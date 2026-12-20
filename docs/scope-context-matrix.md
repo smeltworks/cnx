@@ -2150,6 +2150,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1209-string-array-return/lazy-buffer-call.test.cnx`
 - `bugs/issue-1373-string-comparison-chain/c-string-control.test.cnx`
 - `bugs/issue-1373-string-comparison-chain/chain-control.test.cnx`
+- `bugs/issue-1498-function-value-into-number/string-character.test.cnx`
 - `bugs/issue-1956-string-literal-ordering/c-string-ordering.test.cnx`
 - `bugs/issue-1956-string-literal-ordering/literal-equality-control.test.cnx`
 - `bugs/issue-1956-string-literal-ordering/literal-ordering.test.cnx`
@@ -2255,6 +2256,16 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-045 E0914
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-045 E0922
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2294,6 +2305,16 @@ Linked fixtures with no derivable context:
 | scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | ok        | warn   | warn       | warn        | warn       |
 | for header         | ok        | warn   | warn       | warn        | warn       |
+
+## ADR-045 E0945
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-045 E0947
 
