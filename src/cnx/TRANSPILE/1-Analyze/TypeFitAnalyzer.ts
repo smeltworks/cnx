@@ -15,6 +15,8 @@ import BindingSite from "../../utils/BindingSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import TypeFit from "../../utils/TypeFit";
+import ExpressionShape from "../../utils/ExpressionShape";
+import ConversionText from "./helpers/ConversionText";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import ValuePositions from "./helpers/ValuePositions";
 import BareEnumMemberAnalyzer from "./BareEnumMemberAnalyzer";
@@ -34,6 +36,17 @@ type TVerb = "assign" | "pass" | "return" | "cast";
 
 /** Why `TypeFit` found no conversion between a value and its place */
 type TNoConversion = Extract<TFitVerdict, { kind: "noConversion" }>["reason"];
+
+/** Why `TypeFit` found a conversion only a cast may make */
+type TNeedsCast = Extract<TFitVerdict, { kind: "needsCast" }>["reason"];
+
+/** A value and the place it lands in, as a message words them */
+interface ICastPair {
+  readonly written: string;
+  readonly value: IOperandType;
+  readonly place: IOperandType;
+  readonly placeText: string;
+}
 
 class TypeFitAnalyzer {
   private readonly found: ITypeFitError[] = [];
@@ -150,8 +163,9 @@ class TypeFitAnalyzer {
     placeText: string,
     verb: TVerb,
   ): void {
+    const value = this.fitValueOf(leaf);
     const verdict = TypeFit.judge(
-      this.fitValueOf(leaf),
+      value,
       place,
       verb === "cast" ? "cast" : "store",
     );
@@ -159,12 +173,22 @@ class TypeFitAnalyzer {
     if (verdict.kind === "noConversion") {
       this.report(leaf, verdict.reason, placeText, verb);
     }
+    // A cast is only asked for a typed value: only a type has a category
+    if (verdict.kind === "needsCast" && value.kind === "typed") {
+      this.reportCast(leaf, verdict.reason, value.type, place, placeText);
+    }
   }
 
   /** What `TypeFit` judges for `leaf`: its type, or why it has none */
   private fitValueOf(leaf: TExpression): TFitValue {
     const type = OperandTyper.typeOf(leaf, this.context);
-    if (type !== null) return { kind: "typed", type };
+    if (type !== null) {
+      return {
+        kind: "typed",
+        type,
+        evaluated: ExpressionShape.isEvaluated(leaf),
+      };
+    }
     if (leaf.kind === "structInitializer") {
       return { kind: "untypedLiteral", literal: "struct" };
     }
@@ -252,6 +276,89 @@ class TypeFitAnalyzer {
       helpText: text.help,
     });
   }
+
+  /**
+   * Reports a conversion only a cast may make, in the words every rule that
+   * reports its code uses (`ConversionText`)
+   */
+  private reportCast(
+    leaf: TExpression,
+    reason: TNeedsCast,
+    value: IOperandType,
+    place: IOperandType,
+    placeText: string,
+  ): void {
+    const text = TypeFitAnalyzer.CAST_TEXT[reason]({
+      written: leaf.written,
+      value,
+      place,
+      placeText,
+    });
+    this.found.push({
+      code: text.code,
+      span: leaf.span,
+      declaredAt: BindingSite.ofOperands([leaf], this.context),
+      message: text.message,
+      helpText: text.help,
+    });
+  }
+
+  /** The code and words of each conversion only a cast may make */
+  private static readonly CAST_TEXT: Readonly<
+    Record<
+      TNeedsCast,
+      (pair: ICastPair) => { code: string; message: string; help: string }
+    >
+  > = {
+    category: (pair) => ({
+      code: "E0945",
+      message: ConversionText.category(
+        ConversionText.categoryName(
+          pair.value.category,
+          pair.value.bitmapTypeName !== null,
+        ),
+        pair.placeText,
+        pair.written,
+      ),
+      help: ConversionText.categoryHelp(
+        pair.value.category,
+        pair.value.bitmapTypeName !== null,
+        pair.place.bitmapTypeName !== null,
+        `(${pair.placeText})value`,
+      ),
+    }),
+    floatToInteger: (pair) => ({
+      code: "E0891",
+      message: ConversionText.floatToInteger(
+        pair.value.typeName ?? "",
+        pair.placeText,
+      ),
+      help: "A bitmap takes only an integer, which supplies each field's bits (ADR-034): convert the value to one first, with a cast, which saturates",
+    }),
+    narrowing: (pair) => ({
+      code: "E0869",
+      message: ConversionText.narrowing(
+        "assign",
+        pair.value.typeName ?? "",
+        pair.placeText,
+      ),
+      help: `Use bit indexing to say which bits you mean: value[0, ${pair.place.bitWidth}]`,
+    }),
+    signChange: (pair) => ({
+      code: "E0869",
+      message: ConversionText.signChange(
+        "assign",
+        pair.value.typeName ?? "",
+        pair.placeText,
+      ),
+      help: `Use bit indexing to reinterpret the bits explicitly: value[0, ${pair.value.bitWidth}]`,
+    }),
+    floatNarrowing: (pair) => ({
+      code: "E0959",
+      message: ConversionText.floatNarrowing(pair.written),
+      help: ConversionText.floatNarrowingHelp(),
+    }),
+  };
 
   /** What each pair's message says, by the reason `TypeFit` gave */
   private static readonly TEXT: Readonly<

@@ -3,7 +3,7 @@
 // the value before the clamp helper sees it. The helper takes the wider type
 // (#94), so a saturating write saturates, as the non-atomic form does. A
 // wider integer reaches it only through the bit extraction ADR-024 asks for
-// (#1618). A wider float keeps its precision.
+// (#1618), and a wider float only through the cast it asks for (E0959).
 #pragma target host
 
 atomic u8 counter <- 200;
@@ -37,7 +37,7 @@ u32 main() {
     if (signed_down != -128) {
         return 5;
     }
-    sum +<- tiny;
+    sum +<- (f32)tiny;
     if (sum != (f32)0.1) {
         return 6;
     }

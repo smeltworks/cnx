@@ -62,8 +62,8 @@
  * headers included (#1726).
  */
 
+import ConversionText from "./helpers/ConversionText";
 import BitFieldText from "../../utils/BitFieldText";
-import type TEssentialCategory from "../../types/TEssentialCategory";
 import type ISourceSite from "../../types/ISourceSite";
 import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -99,29 +99,6 @@ import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import StructConversion from "./helpers/StructConversion";
 
 const INTEGER_LITERAL = /^-?(?:\d+|0[xX][0-9a-fA-F]+|0[bB][01]+)$/;
-
-/** How each essential category is named in E0945's message */
-const CATEGORY_NAME: Record<TEssentialCategory, string> = {
-  signed: "a signed integer",
-  unsigned: "an unsigned integer",
-  floating: "a floating",
-  boolean: "a bool",
-  enum: "an enum",
-  character: "a character",
-  none: "an untyped",
-};
-
-/** E0945's help for each category an integer target does not take */
-const INTO_INTEGER: Partial<
-  Record<TEssentialCategory, (asNumber: string) => string>
-> = {
-  boolean: () =>
-    "A bool is not a number (ADR-024); write the number it stands for: (value = true) ? 1 : 0",
-  character: (asNumber) =>
-    `Cast the character to say it is a number: ${asNumber} (ADR-024)`,
-  enum: (asNumber) =>
-    `Cast the enum value to say it is a number: ${asNumber} (ADR-024)`,
-};
 
 /** What a literal operand must fit: the range, the width, or nothing */
 type TLiteralRole = "value" | "bits" | "exempt";
@@ -950,17 +927,18 @@ class IntegerConversionCheck {
     width: number = TYPE_WIDTH[target],
   ): boolean {
     const t = IntegerConversionCheck.categorized(value, this.context);
-    const help = t === null ? undefined : INTO_INTEGER[t.category];
+    if (t === null) return false;
+    const asNumber =
+      width < TYPE_WIDTH[target]
+        ? `((${target})value)[0, ${width}]`
+        : `(${target})value`;
+    const help = ConversionText.intoIntegerHelp(t.category, asNumber);
     if (help === undefined) return false;
     this.reportCategory(
       value,
-      CATEGORY_NAME[t!.category],
+      ConversionText.categoryName(t.category),
       width < TYPE_WIDTH[target] ? BitFieldText.named(width) : target,
-      help(
-        width < TYPE_WIDTH[target]
-          ? `((${target})value)[0, ${width}]`
-          : `(${target})value`,
-      ),
+      help,
       declaredAt,
     );
     return true;
@@ -1006,7 +984,7 @@ class IntegerConversionCheck {
     const number = literal || integerMacro;
     if (from === "boolean" || (from === undefined && !number)) return;
     if (from === "none" && !number) return;
-    let named = from === undefined ? "" : CATEGORY_NAME[from];
+    let named = from === undefined ? "" : ConversionText.categoryName(from);
     if (from === undefined || from === "none") {
       named = literal ? "an integer literal" : "an integer macro";
     }
@@ -1033,7 +1011,11 @@ class IntegerConversionCheck {
       code: "E0869",
       span: value.span,
       declaredAt: BindingSite.ofOperands([value], this.context),
-      message: `Cannot assign ${BitFieldText.named(width, "extraction")} to bool (narrowing)`,
+      message: ConversionText.narrowing(
+        "assign",
+        BitFieldText.named(width, "extraction"),
+        "bool",
+      ),
       helpText:
         "Extract one bit, [start, 1], or say what makes it true: value != 0",
     });
@@ -1063,7 +1045,7 @@ class IntegerConversionCheck {
       code: "E0945",
       span: value.span,
       declaredAt: declaredAt ?? BindingSite.ofOperands([value], this.context),
-      message: `Cannot assign ${what} value to ${target} (MISRA C:2012 Rule 10.3): '${value.written}'`,
+      message: ConversionText.category(what, target, value.written),
       helpText,
     });
   }
@@ -1106,8 +1088,8 @@ class IntegerConversionCheck {
       code: "E0891",
       span: value.span,
       declaredAt: BindingSite.ofOperands([value], this.context),
-      message: `Implicit conversion from floating ${floating} to integer ${target}`,
-      helpText: `Write the conversion as a cast, which saturates: (${target})value (ADR-024)`,
+      message: ConversionText.floatToInteger(floating, target),
+      helpText: ConversionText.floatToIntegerHelp(target),
     });
     return true;
   }
@@ -1163,7 +1145,7 @@ class IntegerConversionCheck {
         code: "E0869",
         span: at.span,
         declaredAt: BindingSite.ofOperands([at], this.context),
-        message: `Cannot ${verb} ${source.name} to ${into} (narrowing)`,
+        message: ConversionText.narrowing(verb, source.name, into),
         // An extraction already says which bits; it must take fewer of them
         helpText:
           source.signed === null
@@ -1180,7 +1162,7 @@ class IntegerConversionCheck {
         code: "E0869",
         span: at.span,
         declaredAt: BindingSite.ofOperands([at], this.context),
-        message: `Cannot ${verb} ${source.name} to ${into} (sign change)`,
+        message: ConversionText.signChange(verb, source.name, into),
         // No wider than the source, or the extraction is out of bounds
         helpText: `Use bit indexing to reinterpret the bits explicitly: ${subject}[0, ${Math.min(source.width, targetWidth)}]`,
       });

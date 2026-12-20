@@ -1,7 +1,8 @@
 /**
  * `TypeFit`'s answer for one value landing in one place (#1498). It asks
  * two questions in order: is the value's type the place's type (`same`),
- * and only if not, may the value convert to it (`converts` or `rejected`).
+ * and only if not, may the value convert to it (`converts`), and if so whether only a cast
+ * says it (`needsCast`) or no conversion exists (`noConversion`).
  */
 type TFitVerdict =
   | { readonly kind: "same" }
@@ -20,6 +21,21 @@ type TFitVerdict =
         | "array"
         | "string"
         | "toString";
+    }
+  /**
+   * A conversion that exists, but only written as a cast (ADR-024): a lone
+   * value of another essential type category (E0945), a floating value where
+   * an integer goes (E0891), an integer that narrows or changes sign
+   * (E0869), and an `f64` where an `f32` goes (E0959)
+   */
+  | {
+      readonly kind: "needsCast";
+      readonly reason:
+        | "category"
+        | "floatToInteger"
+        | "narrowing"
+        | "signChange"
+        | "floatNarrowing";
     }
   /**
    * A pair a rule that has not moved into `TypeFit` yet still decides

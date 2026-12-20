@@ -1065,7 +1065,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | warn      | warn   | warn       | warn        | warn       |
-| top-level function | warn      | warn   | warn       | warn        | warn       |
+| top-level function | ok        | ok     | warn       | warn        | warn       |
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
@@ -1583,6 +1583,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
 
+## ADR-034 E0891
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-034 E0893
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1712,6 +1722,16 @@ Linked fixtures with no derivable context:
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 E0959
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 enum-field-constant
 
@@ -3237,7 +3257,7 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | error    | ok (25)  |
+| declaration initializer   | error    | ok (26)  |
 | assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (1)   |
 | struct field assignment   | error    | ok (2)   |
@@ -3254,11 +3274,11 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | warn     | warn     |
+| declaration initializer   | warn     | ok (1)   |
 | assignment                | warn     | warn     |
 | array element assignment  | warn     | warn     |
 | struct field assignment   | warn     | warn     |
-| compound assignment       | warn     | warn     |
+| compound assignment       | warn     | ok (1)   |
 | return statement          | warn     | warn     |
 | call argument             | warn     | warn     |
 | array element initializer | warn     | warn     |

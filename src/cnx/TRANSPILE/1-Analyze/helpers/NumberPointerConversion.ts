@@ -14,6 +14,16 @@ import type IBaseAnalysisError from "../types/IBaseAnalysisError";
 import type ISourceSite from "../../../types/ISourceSite";
 
 /** How a message names a number by its essential type category */
+/** How a literal the typer reads is named, by the literal it is */
+const LITERAL_FORM_NAME: Readonly<
+  Record<Extract<IOperandType["form"], { kind: "literal" }>["literal"], string>
+> = {
+  integer: "an integer",
+  float: "a float",
+  bool: "a bool",
+  char: "a character",
+};
+
 const NUMBER_NAME: Partial<Record<TEssentialCategory, string>> = {
   signed: "an integer",
   unsigned: "an integer",
@@ -81,6 +91,11 @@ class NumberPointerConversion {
   ): string | null {
     if (value.kind === "literal") {
       return NumberPointerConversion.literalName(value.literalKind);
+    }
+    // A negated literal, `-5`, is a literal the typer reads through its
+    // minus: its category is the place's to give, as a literal's is (#1498)
+    if (typed?.form.kind === "literal") {
+      return LITERAL_FORM_NAME[typed.form.literal];
     }
     if (typed !== null) {
       // An array is no number: C passes it as a pointer to its first element

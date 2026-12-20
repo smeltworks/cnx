@@ -12,7 +12,7 @@
 // the value before the clamp helper sees it. The helper takes the wider type
 // (#94), so a saturating write saturates, as the non-atomic form does. A
 // wider integer reaches it only through the bit extraction ADR-024 asks for
-// (#1618). A wider float keeps its precision.
+// (#1618), and a wider float only through the cast it asks for (E0959).
 
 #include <stdint.h>
 
@@ -125,7 +125,7 @@ int main(void) {
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        double __operand = tiny;
+        float __operand = static_cast<float>(tiny);
         float __old;
         float __new;
         __atomic_load(&sum, &__old, __ATOMIC_RELAXED);

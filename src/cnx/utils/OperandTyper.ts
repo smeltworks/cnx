@@ -1110,6 +1110,7 @@ class OperandTyper {
         kind: "literal",
         literal: "char",
         negated: false,
+        suffixed: false,
       },
     };
   }
@@ -1129,6 +1130,7 @@ class OperandTyper {
           kind: "literal",
           literal: "bool",
           negated: false,
+          suffixed: false,
         },
       };
     }
@@ -1141,6 +1143,7 @@ class OperandTyper {
           kind: "literal",
           literal: "float",
           negated: false,
+          suffixed: floatParts.unsuffixed !== text,
         },
       };
     }
@@ -1151,7 +1154,7 @@ class OperandTyper {
       ...OperandTyper.plain(typeName),
       category: suffixed ? OperandTyper.categoryOf(typeName) : "none",
       bitWidth: suffixed ? OperandTyper.widthOf(typeName) : null,
-      form: { kind: "literal", literal: "integer", negated: false },
+      form: { kind: "literal", literal: "integer", negated: false, suffixed },
     };
   }
 
@@ -1562,14 +1565,34 @@ class OperandTyper {
   private static namedFacts(
     name: string,
     ctx: ITypingContext,
-  ): Pick<IOperandType, "category" | "enumTypeName" | "bitmapTypeName"> {
+  ): Pick<
+    IOperandType,
+    "category" | "enumTypeName" | "bitmapTypeName" | "bitWidth"
+  > {
     if (ctx.symbols.knownEnums.has(name)) {
-      return { category: "enum", enumTypeName: name, bitmapTypeName: null };
+      return {
+        category: "enum",
+        enumTypeName: name,
+        bitmapTypeName: null,
+        bitWidth: null,
+      };
     }
+    // ADR-034: a bitmap converts as the unsigned integer that holds it, so
+    // it carries its width, as that integer would (#1498)
     if (ctx.symbols.knownBitmaps.has(name)) {
-      return { category: "none", enumTypeName: null, bitmapTypeName: name };
+      return {
+        category: "none",
+        enumTypeName: null,
+        bitmapTypeName: name,
+        bitWidth: ctx.symbols.bitmapBitWidth.get(name) ?? null,
+      };
     }
-    return { category: "none", enumTypeName: null, bitmapTypeName: null };
+    return {
+      category: "none",
+      enumTypeName: null,
+      bitmapTypeName: null,
+      bitWidth: null,
+    };
   }
 
   // --------------------------------------------------------------------------

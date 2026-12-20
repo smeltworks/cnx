@@ -19,6 +19,12 @@ type TOperandForm =
       readonly literal: "integer" | "float" | "bool" | "char";
       /** A minus applied to the literal itself, `-5` (not `-(5 + a)`) */
       readonly negated: boolean;
+      /**
+       * Whether a suffix gives it its type, `5u8` or `2.5f64`. An unsuffixed
+       * literal has none of its own: it takes the type its expression is
+       * evaluated at (ADR-024), so `typeName` is only C's default for it
+       */
+      readonly suffixed: boolean;
     }
   | {
       readonly kind: "cast";

@@ -11,7 +11,8 @@
 // #1760 review: a C cast binds tighter than a shift, so an integer shift
 // converted to float as `(float)x << 1` shifted a float, which C rejects.
 // The cast converts the whole shift, as static_cast does in C++. A value
-// needs no parentheses (the control in `plain`).
+// needs no parentheses (the control in `plain`, which writes the cast
+// ADR-024 asks of a lone integer converted to a float, E0945).
 float doubled(const uint32_t x) {
     const float r = static_cast<float>(x << 1);
     return r;

@@ -64,6 +64,31 @@ describe("ExpressionShape", () => {
 
   // #1203 review: only the bracketed node itself is seen through; a chain
   // keeps its own nodes, so 2.2's plans keyed by them still find them
+  // #1498: a value an operator computes is evaluated at its destination's
+  // type (ADR-024, #1754); a bool an operator gives, and a negated literal,
+  // are not
+  describe("isEvaluated", () => {
+    it.each([
+      ["a + b", true],
+      ["(a * b)", true],
+      ["a << 1", true],
+      ["a | b", true],
+      ["-a", true],
+      ["~a", true],
+      ["a", false],
+      ["(a)", false],
+      ["-5", false],
+      ["!a", false],
+      ["a < b", false],
+      ["a = b", false],
+      ["a && b", false],
+      ["a || b", false],
+      ["f(a + b)", false],
+    ])("%s is %s", (source, expected) => {
+      expect(ExpressionShape.isEvaluated(lowered(source))).toBe(expected);
+    });
+  });
+
   describe("unparenthesized", () => {
     it.each([
       ["(myVar)", "identifier"],

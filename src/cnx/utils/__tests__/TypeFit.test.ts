@@ -44,8 +44,45 @@ const T = {
   integerLiteral: type({
     typeName: "int",
     ...NONE,
-    form: { kind: "literal", literal: "integer", negated: false },
+    form: {
+      kind: "literal",
+      literal: "integer",
+      negated: false,
+      suffixed: false,
+    },
   }),
+  u32Literal: type({
+    form: {
+      kind: "literal",
+      literal: "integer",
+      negated: false,
+      suffixed: true,
+    },
+  }),
+  floatLiteral: type({
+    typeName: "f64",
+    category: "floating",
+    bitWidth: null,
+    form: {
+      kind: "literal",
+      literal: "float",
+      negated: false,
+      suffixed: false,
+    },
+  }),
+  f64Literal: type({
+    typeName: "f64",
+    category: "floating",
+    bitWidth: null,
+    form: { kind: "literal", literal: "float", negated: false, suffixed: true },
+  }),
+  f64: type({ typeName: "f64", category: "floating", bitWidth: null }),
+  u16: type({ typeName: "u16", bitWidth: 16 }),
+  i16: type({ typeName: "i16", category: "signed", bitWidth: 16 }),
+  char: type({ typeName: "char", category: "character", bitWidth: 8 }),
+  byte: type({ typeName: "Byte", bitWidth: 8, bitmapTypeName: "Byte" }),
+  word: type({ typeName: "Word", bitWidth: 16, bitmapTypeName: "Word" }),
+  untypedNumber: type({ typeName: "int", ...NONE }),
   u8Bits: type({
     typeName: "u8",
     bitWidth: 8,
@@ -79,7 +116,20 @@ const T = {
   }),
 };
 
-const typed = (t: IOperandType): TFitValue => ({ kind: "typed", type: t });
+const typed = (t: IOperandType): TFitValue => ({
+  kind: "typed",
+  type: t,
+  evaluated: false,
+});
+/** A value an operator computes, `a + b`: the evaluation's (#1754) */
+const evaluated = (t: IOperandType): TFitValue => ({
+  kind: "typed",
+  type: t,
+  evaluated: true,
+});
+const cast = (
+  reason: Extract<TFitVerdict, { kind: "needsCast" }>["reason"],
+): TFitVerdict => ({ kind: "needsCast", reason });
 const SAME: TFitVerdict = { kind: "same" };
 const CONVERTS: TFitVerdict = { kind: "converts" };
 const ELSEWHERE: TFitVerdict = { kind: "decidedElsewhere" };
@@ -271,6 +321,61 @@ describe("TypeFit.judge", () => {
       "store",
       ELSEWHERE,
     ],
+    // ADR-024: a lone value keeps its essential type category
+    ["bool into f32", typed(T.bool), T.f32, "store", cast("category")],
+    ["enum into f32", typed(T.color), T.f32, "store", cast("category")],
+    ["u32 into f32", typed(T.u32), T.f32, "store", cast("category")],
+    ["char into f32", typed(T.char), T.f32, "store", cast("category")],
+    ["f64 into f32", typed(T.f64), T.f32, "store", cast("floatNarrowing")],
+    ["f32 into f64", typed(T.f32), T.f64, "store", CONVERTS],
+    [
+      "2.5f64 into f32",
+      typed(T.f64Literal),
+      T.f32,
+      "store",
+      cast("floatNarrowing"),
+    ],
+    ["2.5 into f32", typed(T.floatLiteral), T.f32, "store", ELSEWHERE],
+    ["5u32 into f32", typed(T.u32Literal), T.f32, "store", cast("category")],
+    ["5u32 into u32", typed(T.u32Literal), T.u32, "store", SAME],
+    [
+      "untyped number into f32",
+      typed(T.untypedNumber),
+      T.f32,
+      "store",
+      ELSEWHERE,
+    ],
+    ["u32 + u32 into f32", evaluated(T.u32), T.f32, "store", ELSEWHERE],
+    ["f64 * f64 into f32", evaluated(T.f64), T.f32, "store", ELSEWHERE],
+    ["(f32)d", typed(T.f64), T.f32, "cast", ELSEWHERE],
+    // ADR-034: a bitmap takes an integer, and converts as one that holds it
+    [
+      "f32 into a bitmap",
+      typed(T.f32),
+      T.byte,
+      "store",
+      cast("floatToInteger"),
+    ],
+    ["bool into a bitmap", typed(T.bool), T.byte, "store", cast("category")],
+    ["enum into a bitmap", typed(T.color), T.byte, "store", cast("category")],
+    ["char into a bitmap", typed(T.char), T.byte, "store", cast("category")],
+    ["u8 into a bitmap", typed(T.u8), T.byte, "store", ELSEWHERE],
+    ["a bitmap into f32", typed(T.byte), T.f32, "store", cast("category")],
+    ["a bitmap into bool", typed(T.byte), T.bool, "store", cast("category")],
+    ["a bitmap into i8", typed(T.byte), T.i8, "store", cast("signChange")],
+    ["a bitmap into i16", typed(T.byte), T.i16, "store", cast("signChange")],
+    ["a bitmap16 into u8", typed(T.word), T.u8, "store", cast("narrowing")],
+    ["a bitmap16 into i8", typed(T.word), T.i8, "store", cast("narrowing")],
+    ["a bitmap into u16", typed(T.byte), T.u16, "store", CONVERTS],
+    ["a bitmap into an enum", typed(T.byte), T.color, "store", ELSEWHERE],
+    [
+      "a bitmap into a header int of unread width",
+      typed(T.byte),
+      type({ typeName: "int", category: "signed", bitWidth: null }),
+      "store",
+      ELSEWHERE,
+    ],
+    ["a bitmap into another", typed(T.byte), T.word, "store", ELSEWHERE],
     ["integer narrowing", typed(T.u32), T.i8, "store", ELSEWHERE],
     ["integer cast", typed(T.u32), T.i8, "cast", ELSEWHERE],
     ["array into bool", typed(T.u8x4), T.bool, "store", ELSEWHERE],

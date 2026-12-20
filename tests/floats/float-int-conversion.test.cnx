@@ -1,15 +1,16 @@
 // Test conversions between float and integer types
 void test_int_to_float() {
-    // Integer to f32
+    // Integer to f32: a floating place takes an integer only through a
+    // cast (ADR-024, E0945)
     i32 int_val <- 42;
-    mut f32 float_val <- int_val;
+    mut f32 float_val <- (f32)int_val;
 
     u32 uint_val <- 100;
-    float_val <- uint_val;
+    float_val <- (f32)uint_val;
 
     // Integer to f64
-    mut f64 double_val <- int_val;
-    double_val <- uint_val;
+    mut f64 double_val <- (f64)int_val;
+    double_val <- (f64)uint_val;
 
     // Literal integers to float
     float_val <- 123;

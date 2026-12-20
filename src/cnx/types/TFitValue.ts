@@ -6,7 +6,16 @@ import type IOperandType from "./IOperandType";
  * it skips (owner ruling, 2026-12-19).
  */
 type TFitValue =
-  | { readonly kind: "typed"; readonly type: IOperandType }
+  | {
+      readonly kind: "typed";
+      readonly type: IOperandType;
+      /**
+       * Whether an operator computes it from operands of its own, which
+       * ADR-024 evaluates at the destination's type operand by operand: its
+       * category is that evaluation's to judge (E0810, #1754), not this one's
+       */
+      readonly evaluated: boolean;
+    }
   /**
    * A header's value cnx cannot read -- an unreadable macro, a name a C or
    * C++ header declares whose type cnx does not read yet (#1788). ADR-024:

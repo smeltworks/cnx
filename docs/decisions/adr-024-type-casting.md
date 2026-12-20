@@ -1212,12 +1212,12 @@ warn: the fixture assigns across categories in a same-file top-level function; e
 | Context            | Relationship            | Severity |
 | ------------------ | ----------------------- | -------- |
 | global variable    | same file               | warn     |
-| top-level function | same file               | warn     |
+| top-level function | same file               | error    |
 | scope member       | same file               | warn     |
 | scope method       | same file               | warn     |
 | for header         | same file               | warn     |
 | global variable    | imported direct         | warn     |
-| top-level function | imported direct         | warn     |
+| top-level function | imported direct         | error    |
 | scope member       | imported direct         | warn     |
 | scope method       | imported direct         | warn     |
 | for header         | imported direct         | warn     |
@@ -1237,7 +1237,9 @@ warn: the fixture assigns across categories in a same-file top-level function; e
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-warn: an `f64` value can reach an `f32` place in every context, a `for` header's initializer included, and no fixture asserts E0959 yet.
+error: a top-level function converts an `f64` value to `f32` in its own file and one an included file declares.
+
+warn: an `f64` value can reach an `f32` place in every other context, a `for` header's initializer included, and the same check judges it there.
 
 <!-- MATRIX-SEVERITY code: E0969 -->
 

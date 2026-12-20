@@ -3,10 +3,14 @@ import type IOperandType from "../types/IOperandType";
 import type TFitValue from "../types/TFitValue";
 import type TFitVerdict from "../types/TFitVerdict";
 import type TFitLanding from "../types/TFitLanding";
+import type TEssentialCategory from "../types/TEssentialCategory";
 
 const SAME: TFitVerdict = { kind: "same" };
 const CONVERTS: TFitVerdict = { kind: "converts" };
 const DECIDED_ELSEWHERE: TFitVerdict = { kind: "decidedElsewhere" };
+
+/** A value's essential category, or a bitmap, which converts apart */
+type TValueKind = TEssentialCategory | "bitmap";
 
 /**
  * The one check of whether a value's type fits the place it lands in
@@ -52,7 +56,7 @@ class TypeFit {
       case "typed":
         return TypeFit.isSame(value.type, place)
           ? SAME
-          : TypeFit.conversion(value.type, place, landing);
+          : TypeFit.conversion(value, place, landing);
     }
   }
 
@@ -70,19 +74,22 @@ class TypeFit {
   }
 
   /**
-   * A value whose type is its own: not a literal, whose type the place gives
-   * it, and not a bit range, whose type is only a holding width for its bits
+   * A value whose type is its own: not an unsuffixed literal, whose type the
+   * place gives it (ADR-024), and not a bit range, whose type is only a
+   * holding width for its bits. A suffix gives a literal its own: `2.5f64`.
    */
   private static hasOwnType(value: IOperandType): boolean {
-    return value.form.kind !== "literal" && value.form.kind !== "bitRange";
+    if (value.form.kind === "literal") return value.form.suffixed;
+    return value.form.kind !== "bitRange";
   }
 
   /** Question 2: a value of another type, or a literal, converts to the place's */
   private static conversion(
-    value: IOperandType,
+    typed: Extract<TFitValue, { kind: "typed" }>,
     place: IOperandType,
     landing: TFitLanding,
   ): TFitVerdict {
+    const value = typed.type;
     // A header's type cnx does not read -- a pointer typedef, a C++
     // template's instance -- is C's to judge, as a header's value is
     if (place.unreadHeaderType === true) return CONVERTS;
@@ -112,7 +119,105 @@ class TypeFit {
     if (value.dimensions.length > 0 && place.category !== "boolean") {
       return TypeFit.noConversion("array");
     }
-    return DECIDED_ELSEWHERE;
+    // ADR-024: a conversion is judged here for a lone value of its own type;
+    // one an operator computes is evaluated at the destination's type,
+    // operand by operand (E0810, #1754)
+    if (typed.evaluated || value.dimensions.length > 0) {
+      return DECIDED_ELSEWHERE;
+    }
+    return TypeFit.hasOwnType(value)
+      ? TypeFit.categoryFit(value, place)
+      : DECIDED_ELSEWHERE;
+  }
+
+  /**
+   * ADR-024: "A conversion keeps the value's essential type category" (MISRA
+   * C:2012 Rule 10.3), and a bitmap converts as the integer that holds it
+   * (ADR-034). The pairs the integer rules decide -- a value to an integer
+   * or a bool, and an integer to a bitmap -- are theirs until they move here.
+   */
+  private static categoryFit(
+    value: IOperandType,
+    place: IOperandType,
+  ): TFitVerdict {
+    const from = TypeFit.kindOf(value);
+    switch (TypeFit.kindOf(place)) {
+      case "floating":
+        return TypeFit.intoFloating(value, place, from);
+      case "bitmap":
+        return TypeFit.intoBitmap(from);
+      default:
+        return from === "bitmap"
+          ? TypeFit.fromBitmap(value, place)
+          : DECIDED_ELSEWHERE;
+    }
+  }
+
+  /**
+   * A floating place takes a floating value, an `f64` only into an `f64`
+   * (E0959), and no value of another category but an unsuffixed literal
+   */
+  private static intoFloating(
+    value: IOperandType,
+    place: IOperandType,
+    from: TValueKind,
+  ): TFitVerdict {
+    if (from === "floating") {
+      return value.typeName === "f64" && place.typeName === "f32"
+        ? TypeFit.needsCast("floatNarrowing")
+        : CONVERTS;
+    }
+    return from === "none" ? DECIDED_ELSEWHERE : TypeFit.needsCast("category");
+  }
+
+  /**
+   * ADR-034: "An integer beside a whole bitmap … supplies each field's
+   * bits". Only an integer does, and how wide one may be is the integer
+   * rules' (E0869)
+   */
+  private static intoBitmap(from: TValueKind): TFitVerdict {
+    switch (from) {
+      case "floating":
+        return TypeFit.needsCast("floatToInteger");
+      case "boolean":
+      case "enum":
+      case "character":
+        return TypeFit.needsCast("category");
+      default:
+        return DECIDED_ELSEWHERE;
+    }
+  }
+
+  /**
+   * A bitmap converts as the unsigned integer that holds it (ADR-034): to
+   * an integer no narrower and unsigned, and to no bool. The place is a
+   * bool's or an integer's: a float's and a bitmap's are asked first, and
+   * an enum's or a character's is no place for one number
+   */
+  private static fromBitmap(
+    value: IOperandType,
+    place: IOperandType,
+  ): TFitVerdict {
+    if (place.category === "boolean") return TypeFit.needsCast("category");
+    // An integer whose width cnx does not read -- a header's -- is C's
+    if (value.bitWidth === null || place.bitWidth === null) {
+      return DECIDED_ELSEWHERE;
+    }
+    if (value.bitWidth > place.bitWidth) return TypeFit.needsCast("narrowing");
+    return place.category === "signed"
+      ? TypeFit.needsCast("signChange")
+      : CONVERTS;
+  }
+
+  /** A type's essential category, or `bitmap`, which ADR-034 converts apart */
+  private static kindOf(type: IOperandType): TValueKind {
+    return type.bitmapTypeName === null ? type.category : "bitmap";
+  }
+
+  private static needsCast(
+    reason: Extract<TFitVerdict, { kind: "needsCast" }>["reason"],
+  ): TFitVerdict {
+    return { kind: "needsCast", reason };
   }
 
   /**
