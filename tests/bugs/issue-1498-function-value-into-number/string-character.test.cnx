@@ -1,0 +1,18 @@
+// test-execution
+// test-adr: 045
+// #1498: a string's character is a one-character string where a string<1>
+// goes (ADR-045), from a string<N> or from a string literal. A literal's
+// character, `"hi"[0]`, is typed as the string it subscripts, and copied
+// from the literal itself.
+u32 main() {
+    string<8> name <- "pump";
+    string<1> first <- "hi"[0];
+    string<1> own <- name[0];
+    if (first != "h") {
+        return 1;
+    }
+    if (own != "p") {
+        return 2;
+    }
+    return 0;
+}

@@ -21,6 +21,7 @@ import ConstantEvaluator from "./ConstantEvaluator";
 import BitmapFieldStep from "./BitmapFieldStep";
 import ConstantFold from "./ConstantFold";
 import TTypeUtils from "./TTypeUtils";
+import StringUtils from "./StringUtils";
 import HeaderReading from "./HeaderReading";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import PrimitiveKindUtils from "./PrimitiveKindUtils";
@@ -1625,12 +1626,34 @@ class OperandTyper {
     if (head.identifier !== null) {
       return OperandTyper.namedStart(head.identifier.name, rest, at, ctx);
     }
-    const t = OperandTyper.typeOf(head.primary, ctx);
+    const t = OperandTyper.primaryType(head.primary, rest, ctx);
     return {
       binding: null,
       value: t ? { k: "value", t, registerMember: null } : UNKNOWN,
       ops: rest,
     };
+  }
+
+  /**
+   * A chain's primary that is not a name. A string literal standing alone is
+   * the untyped value ADR-045 lands by its own rules, but one the chain goes
+   * on from, `"hi"[0]`, is read as the string it is: a `string<N>` of its own
+   * length, so its character is typed as any string's is
+   */
+  private static primaryType(
+    primary: TExpression,
+    ops: TChainOps,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    if (
+      ops.length > 0 &&
+      primary.kind === "literal" &&
+      primary.text.startsWith('"')
+    ) {
+      const length = StringUtils.literalLength(primary.text);
+      return OperandTyper.fromType(TTypeUtils.createString(length), [], ctx);
+    }
+    return OperandTyper.typeOf(primary, ctx);
   }
 
   /** `this.name` or `global.name`, with that first member consumed */

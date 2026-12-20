@@ -4012,11 +4012,24 @@ class CodeGenWalker {
   private renderSubstringStart(
     part: Extract<TStringPart, { kind: "substring" }>,
   ): string {
-    const source = this.generateAssignmentTarget(
-      part.chain,
-      AssignmentTarget.parts(part.chain).ops.length - 1,
-    );
+    const source = this.renderSubstringSource(part.chain);
     return `${source}[${this.renderExpression(part.start)}]`;
+  }
+
+  /**
+   * The string a substring subscripts: the chain read up to its last
+   * subscript, as a target is. A string literal's character, `"hi"[0]`,
+   * subscripts the literal itself, which names no place
+   */
+  private renderSubstringSource(chain: TExpression): string {
+    const head = ExpressionShape.headOf(chain);
+    if (head.root === null && head.identifier === null) {
+      return this.renderExpression(head.primary);
+    }
+    return this.generateAssignmentTarget(
+      chain,
+      AssignmentTarget.parts(chain).ops.length - 1,
+    );
   }
 
   /**
@@ -4175,11 +4188,7 @@ class CodeGenWalker {
       }
       return {
         kind: "substring",
-        // The chain read up to the string it subscripts, as a target is
-        source: this.generateAssignmentTarget(
-          part.chain,
-          AssignmentTarget.parts(part.chain).ops.length - 1,
-        ),
+        source: this.renderSubstringSource(part.chain),
         start: this.renderExpression(part.start),
         length: this.substringCount(part.chain),
       };

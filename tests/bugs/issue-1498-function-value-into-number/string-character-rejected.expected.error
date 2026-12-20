@@ -1,0 +1,6 @@
+10:14 error[E0945]: Cannot assign a character value to u8 (MISRA C:2012 Rule 10.3): 'name[0]'
+       help: Cast the character to say it is a number: (u8)value (ADR-024)
+11:18 error[E0945]: Cannot assign a character value to u8 (MISRA C:2012 Rule 10.3): '"hi"[0]'
+       help: Cast the character to say it is a number: (u8)value (ADR-024)
+12:16 error[E0914]: A string value cannot be assigned to u8: 'name'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)

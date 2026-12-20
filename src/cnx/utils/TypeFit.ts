@@ -1,4 +1,5 @@
 import FunctionOperand from "./FunctionOperand";
+import OperandTyper from "./OperandTyper";
 import type IOperandType from "../types/IOperandType";
 import type TFitValue from "../types/TFitValue";
 import type TFitVerdict from "../types/TFitVerdict";
@@ -172,9 +173,19 @@ class TypeFit {
         ? TypeFit.noConversion("intoString")
         : null;
     }
-    return facts.value.string === true && facts.place.number !== null
+    return TypeFit.landsString(value) && facts.place.number !== null
       ? TypeFit.noConversion("stringAtNumber")
       : null;
+  }
+
+  /**
+   * A string that lands as one value where a number goes: a string literal
+   * or a whole `string<N>`. One of its characters, `s[0]`, is a character,
+   * which the character rules judge (E0945), though a `string<1>` takes it
+   */
+  private static landsString(value: TFitValue): boolean {
+    if (value.kind === "untypedLiteral") return value.literal === "string";
+    return value.kind === "typed" && OperandTyper.isScalarString(value.type);
   }
 
   /** Where C holds a pointer: a number is E0969, a struct E0971 */

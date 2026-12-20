@@ -266,6 +266,22 @@ describe("TypeFit.judge, a string", () => {
       none("stringAtNumber"),
     ],
     [
+      "a whole string<N> where a number goes",
+      typed(T.string8),
+      T.u32,
+      "store",
+      facts({ string: true }, { number: "u32" }),
+      none("stringAtNumber"),
+    ],
+    [
+      "a string's character where a number goes is a character, not a string",
+      typed(T.char),
+      T.u8,
+      "store",
+      facts({ string: true }, { number: "u8" }),
+      ELSEWHERE,
+    ],
+    [
       "a string added to a number is judged as a store",
       { kind: "untypedLiteral", literal: "string" },
       T.u32,
