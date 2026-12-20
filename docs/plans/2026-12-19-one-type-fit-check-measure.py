@@ -100,6 +100,21 @@ VALUES = [
     ("bool literal", "true", None),
     ("string literal", '"hi"', None),
     ("enum member E.A", "E.A", None),
+    # A value read through a subscript, a field or parentheses: the typer's
+    # chain and wrapper paths, which no spelling above reaches
+    ("char literal", "'a'", None),
+    ("string character", "vStr[0]", None),
+    ("substring", "vStr[0, 2]", None),
+    ("string literal character", '"hi"[0]', None),
+    ("u8 array element", "vArr[1]", "u8"),
+    ("u32 array element", "vArr32[1]", "u32"),
+    ("u32 bit range", "vU32[0, 4]", None),
+    ("u32 bit", "vU32[3]", None),
+    ("f32 bit range", "vF32[0, 8]", None),
+    ("struct field", "vS.x", "u32"),
+    ("bitmap field", "vBm.lo", None),
+    ("parenthesized u32", "(vU32)", "u32"),
+    ("sum of u8s", "vU8 + vU8", None),
 ]
 
 PLACES = [
@@ -183,6 +198,9 @@ def run(case):
     args = ["node", CNX, "m.cnx", "--target", "host"] + (["--cpp"] if mode == "cpp" else [])
     p = subprocess.run(args, capture_output=True, text=True, cwd=d)
     codes = sorted(set(CODE.findall(p.stdout + p.stderr)))
+    # A transpiler crash prints no code: it is its own outcome, never "-"
+    if "Internal:" in p.stdout + p.stderr:
+        codes.append("INTERNAL")
     out = "m.cpp" if mode == "cpp" else "m.c"
     compiled = "-"
     lossy = "-"

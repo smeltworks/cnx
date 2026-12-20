@@ -316,6 +316,31 @@ does not branch on the operator. A compound's own codes for a value rule go:
 compound fixture is run beside its twin; after it, the two give the same
 diagnostics, except E0857 and the wording that names the operator written.
 
+#### The contract, so the compiler lists every reader
+
+`IAssignmentSyntax.operator` goes. In its place:
+
+- `value` is the unfolded `t op e`, a binary whose left operand is a second
+  lowering of the target -- its own nodes, so a value position is never a
+  target position -- and whose right operand is `e` as written.
+- `compound` is null for `<-`, or `{ operator, operand, operatorSpan }`: the
+  operator written and `e`. Render reads it to emit `t op= e`, the
+  single-evaluation temp and ADR-049's read-modify-write loop from the one
+  location; ADR-007's and ADR-035's E0857 read it for the target. Nothing
+  else may.
+
+`tsc` then names every reader of the operator. Each is moved to `value` or
+to `compound`, and a reader that moves to `compound` says which of those
+two rules it is. A hand-written `t <- t + e` has `compound` null, so it is
+never made atomic or a `for` step by the unfold.
+
+Steps: (1) a script runs every compound operator against every target shape
+beside its twin, on the build before the change; every difference is either
+an ADR's target rule or a defect, and one no ADR decides is the owner's
+question. (2) The unfold lands with the rendered C byte-identical and only
+the diagnostic moves the sweep listed. (3) Any rendered-C change is its own
+commit, re-run after the update.
+
 ## Landing order (one PR; each step is a commit with the suite green)
 
 | Step | What lands                                                                                                                                                                                                                                                    |
