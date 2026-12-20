@@ -65,7 +65,7 @@ class WholeArrayValueAnalyzer {
         found.push(...this.arrayCopy(value, at, at.dimensions, "declaration"));
         continue;
       }
-      if (declared?.kind === "return" && at.isArray && !at.inList) {
+      if (declared?.kind === "return" && at.isArray && at.listDepth === 0) {
         WholeArrayValueAnalyzer.markAsked(value, at, positions, asked);
         found.push(...this.returned(value, at, declared.function.returnType));
         continue;
@@ -144,7 +144,7 @@ class WholeArrayValueAnalyzer {
     return (
       at.isDeclaration &&
       at.isArray &&
-      !at.inList &&
+      at.listDepth === 0 &&
       ExpressionShape.isArrayValue(value)
     );
   }

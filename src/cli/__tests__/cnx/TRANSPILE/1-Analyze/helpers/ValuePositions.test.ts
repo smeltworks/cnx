@@ -284,7 +284,7 @@ describe("ValuePositions -- a C header's array typedef", () => {
     );
     const { positions, sites } = ValuePositions.of(syntax, context);
     const lists = [...positions].flatMap(([value, at]) =>
-      value.kind === "arrayInitializer" && !at.inList
+      value.kind === "arrayInitializer" && at.listDepth === 0
         ? [
             [
               sites.get(value)?.site.kind,
@@ -301,5 +301,31 @@ describe("ValuePositions -- a C header's array typedef", () => {
       ["argument", "u8", true, [3]],
       ["declaration", "u8[3]", true, [3]],
     ]);
+  });
+});
+
+describe("ValuePositions.landingOf (#1498)", () => {
+  // A list's element lands in one element of the place it fills, so each
+  // list it stands in drops one dimension, outermost first
+  const grid = testOperandType("u8", [2, 3]);
+  const at = (listDepth: number) => ({
+    typeText: "u8",
+    isArray: true,
+    dimensions: [2, 3],
+    isDeclaration: true,
+    listDepth,
+    supplied: false,
+  });
+
+  it("is the whole place outside any list", () => {
+    expect(ValuePositions.landingOf(grid, at(0)).dimensions).toEqual([2, 3]);
+  });
+
+  it("is a row inside one list", () => {
+    expect(ValuePositions.landingOf(grid, at(1)).dimensions).toEqual([3]);
+  });
+
+  it("is one element inside two lists", () => {
+    expect(ValuePositions.landingOf(grid, at(2)).dimensions).toEqual([]);
   });
 });

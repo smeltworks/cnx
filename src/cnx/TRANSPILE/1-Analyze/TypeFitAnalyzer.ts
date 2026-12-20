@@ -16,6 +16,8 @@ import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import TypeFit from "../../utils/TypeFit";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
+import ValuePositions from "./helpers/ValuePositions";
+import BareEnumMemberAnalyzer from "./BareEnumMemberAnalyzer";
 import type IOperandType from "../../types/IOperandType";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
@@ -103,25 +105,29 @@ class TypeFitAnalyzer {
     at: IValueSite,
     positions: IValuePositions,
   ): IOperandType | null {
-    const place = at.destination;
-    if (place === null) return null;
-    return positions.positions.get(value)?.inList
-      ? { ...place, dimensions: [] }
-      : place;
+    return at.destination === null
+      ? null
+      : ValuePositions.landingOf(
+          at.destination,
+          ValuePositions.at(positions.positions, value),
+        );
   }
 
   /**
    * The place's type as its position writes it; for a value in a list, the
-   * element's, without the sizes the array's type writes after it
+   * element's, without one size for each list it stands in
    */
   private static placeText(
     value: TExpression,
     place: IOperandType,
     positions: IValuePositions,
   ): string {
-    const position = positions.positions.get(value);
-    const written = position?.typeText ?? place.typeName ?? "";
-    return position?.inList ? written.replace(/(\[[^\]]*\])+$/, "") : written;
+    const position = ValuePositions.at(positions.positions, value);
+    let written = position.typeText ?? place.typeName ?? "";
+    for (let list = 0; list < position.listDepth; list += 1) {
+      written = written.replace(/\[[^\]]*\]/, "");
+    }
+    return written;
   }
 
   /** How a message says a site lands its value */
@@ -164,12 +170,44 @@ class TypeFitAnalyzer {
     if (leaf.kind === "literal" && leaf.literalKind === "null") {
       return { kind: "untypedLiteral", literal: "null" };
     }
-    if (OperandTyper.rootOfTarget(leaf, this.context)?.kind === "foreign") {
-      return { kind: "leftToC" };
+    if (this.readsHeaderValue(leaf)) return { kind: "leftToC" };
+    if (
+      leaf.kind === "identifier" &&
+      BareEnumMemberAnalyzer.namesBareMember(leaf, this.context)
+    ) {
+      return { kind: "bareEnumMember" };
     }
-    return this.isConstant(leaf)
-      ? { kind: "constant" }
+    if (this.isConstant(leaf)) return { kind: "constant" };
+    return this.namesHeaderMacro(leaf)
+      ? { kind: "leftToC" }
       : { kind: "cnxUntyped" };
+  }
+
+  /**
+   * Whether C types `leaf`, which cnx reads no type of: a header's value, or
+   * a value reached through a header's type cnx does not read -- an element
+   * of a pointer typedef (#2497), `data[i]` on a `CsiBytes data`
+   */
+  private readsHeaderValue(leaf: TExpression): boolean {
+    if (OperandTyper.rootOfTarget(leaf, this.context)?.kind === "foreign") {
+      return true;
+    }
+    return OperandTyper.chainOf(leaf, this.context).steps.some(
+      (step) => step.before?.unreadHeaderType === true,
+    );
+  }
+
+  /**
+   * Whether `leaf` is a header's macro, or a call of one, which the
+   * preprocessor expands: `WIDGET_SCALE(4)`. A header's integer macro is a
+   * constant, which `isConstant` reads first.
+   */
+  private namesHeaderMacro(leaf: TExpression): boolean {
+    const root = leaf.kind === "postfix" ? leaf.primary : leaf;
+    return (
+      root.kind === "identifier" &&
+      this.context.program.seesHeaderMacro(this.context.sourceFile, root.name)
+    );
   }
 
   /**
@@ -225,7 +263,7 @@ class TypeFitAnalyzer {
     }),
     notFunction: (written, place) => ({
       what: `'${written}'`,
-      why: "a callback type takes only a function (ADR-029)",
+      why: "a place of a function type takes only a function (ADR-029)",
       help: `Name a function whose signature is ${place}'s`,
     }),
     array: (written) => ({

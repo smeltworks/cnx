@@ -104,6 +104,7 @@ import CPointerParameter from "../../utils/CPointerParameter";
 import BoundDeclaration from "../1-Analyze/helpers/BoundDeclaration";
 import StringWriteSites from "../1-Analyze/helpers/StringWriteSites";
 import SafeDivision from "../../utils/SafeDivision";
+import SafeDivisionName from "../../utils/SafeDivisionName";
 import StatementNodes from "../../utils/StatementNodes";
 import CppModeHelper from "./CppModeHelper";
 import RegisterAccessMode from "../../utils/RegisterAccessMode";
@@ -661,7 +662,7 @@ class FilePlanner {
       invariant(cnxType !== null, `${call.name}'s output argument is typed`);
       const behavior = division.overflow;
       invariant(behavior !== null, `${call.name} divides with a behavior`);
-      const operation = SafeDivision.operationOf(call.name);
+      const operation = SafeDivisionName.operationOf(call.name);
       const operator = SafeDivision.operatorOf(call.name);
       const bounded = BoundsNarrowing.ofSafeDivision(
         division,
@@ -3567,7 +3568,7 @@ class FilePlanner {
       if (!ExpressionShape.isStringLiteral(value)) continue;
       if (copied.has(value) || narrowed.has(value)) continue;
       const position = ValuePositions.at(valuePositions.positions, value);
-      if (position.typeText === null || position.inList) continue;
+      if (position.typeText === null || position.listDepth > 0) continue;
       const isString =
         TypeCheckUtils.sizedStringCapacity(position.typeText) !== null;
       if (!isString && !position.isArray) continue;
@@ -3938,7 +3939,7 @@ class FilePlanner {
   ): ReadonlyMap<TExpressionOf<"arrayInitializer">, number> {
     const found = new Map<TExpressionOf<"arrayInitializer">, number>();
     for (const [value, at] of valuePositions.positions) {
-      if (value.kind !== "arrayInitializer" || at.inList) continue;
+      if (value.kind !== "arrayInitializer" || at.listDepth > 0) continue;
       FilePlanner.fillSizesOf(value, FilePlanner.listSizes(at), 0, found);
     }
     return found;

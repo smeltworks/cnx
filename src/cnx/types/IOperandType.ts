@@ -122,10 +122,13 @@ interface IOperandType {
    */
   readonly unreadHeaderType?: true;
   /**
-   * #1498: a C or C++ header's function named without a call after it --
-   * the function itself, which converts to no number. Absent otherwise
+   * #1498: a function as C holds it, other than a cnx callback (which is
+   * `callbackTypeName`): a C or C++ header's function named without a call
+   * after it, a value of a C function-pointer type -- a header's variable
+   * or field, or a cnx declaration of a header's typedef (#2065, #2543) --
+   * or an ISR (ADR-040). It converts to no number. Absent otherwise
    */
-  readonly headerFunction?: true;
+  readonly functionPointer?: true;
   /**
    * A header bit-field whose type says neither `signed` nor `unsigned`, so
    * the C compiler chooses whether it is signed (ADR-072 ruling 20)

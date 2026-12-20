@@ -38,11 +38,12 @@ class TypeFit {
       case "leftToC":
         return CONVERTS;
       case "untypedLiteral":
+      case "bareEnumMember":
         return DECIDED_ELSEWHERE;
       case "constant":
-        // A number: it fills no callback slot, and the integer rules judge
-        // the rest as they judge a literal
-        return TypeFit.isCallback(place)
+        // A number: it fills no place of a function type, and the integer
+        // rules judge the rest as they judge a literal
+        return TypeFit.isFunctionValue(place)
           ? TypeFit.noConversion("notFunction")
           : DECIDED_ELSEWHERE;
       case "cnxUntyped":
@@ -81,9 +82,14 @@ class TypeFit {
     place: IOperandType,
     landing: TFitLanding,
   ): TFitVerdict {
-    if (TypeFit.isCallback(place)) {
-      // Which function a callback slot takes -- a cnx one or a C header's
-      // (ADR-029) -- is E0879's and E0880's
+    // A header's type cnx does not read -- a pointer typedef, a C++
+    // template's instance -- is C's to judge, as a header's value is
+    if (place.unreadHeaderType === true) return CONVERTS;
+    if (TypeFit.isFunctionValue(place)) {
+      // A place of a function type -- a cnx callback type, or a header's
+      // function pointer -- takes a function and nothing else. Which
+      // function it takes, a cnx one or a C header's (ADR-029), is E0879's
+      // and E0880's
       return TypeFit.isFunctionValue(value)
         ? DECIDED_ELSEWHERE
         : TypeFit.noConversion("notFunction");
@@ -127,9 +133,15 @@ class TypeFit {
     return t.callbackTypeName !== null && t.dimensions.length === 0;
   }
 
-  /** A function as a value: a cnx one (its callback type) or a header's */
+  /**
+   * One function as a value: a cnx one (its callback type), or a header's
+   * function or function pointer; an array of them is an array
+   */
   private static isFunctionValue(t: IOperandType): boolean {
-    return TypeFit.isCallback(t) || t.headerFunction === true;
+    return (
+      TypeFit.isCallback(t) ||
+      (t.functionPointer === true && t.dimensions.length === 0)
+    );
   }
 
   private static noConversion(

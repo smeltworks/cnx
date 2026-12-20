@@ -1330,3 +1330,119 @@ u8 next() {
     expect(pure.typed ?? pure.found).toBe(false);
   });
 });
+
+describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () => {
+  const pointers = header(
+    [
+      "#include <stdint.h>",
+      "typedef uint32_t (*op_fn)(uint32_t);",
+      "extern uint32_t (*g_op)(uint32_t);",
+      "extern op_fn g_typed;",
+      "extern op_fn g_ops[2];",
+      "extern const char* (*g_make)(void);",
+      "extern uint32_t g_count;",
+      "typedef struct { float (*read)(int channel); op_fn op; uint32_t n; } Driver;",
+      "extern Driver drv;",
+    ].join("\n"),
+  );
+  const typed = (expr: string) =>
+    typeOf(inMain(`u32 r <- ${expr};`), "r", pointers);
+
+  it.each([
+    ["an inline variable", "g_op", "uint32_t (*)(uint32_t)"],
+    ["a variable of a typedef", "g_typed", "op_fn"],
+    ["global. before a variable", "global.g_op", "uint32_t (*)(uint32_t)"],
+    ["a pointer-returning variable", "g_make", "const char* (*)(void)"],
+    ["an array's element", "g_ops[1]", "op_fn"],
+    ["an inline field", "drv.read", "float (*)(int channel)"],
+    ["a field of a typedef", "drv.op", "op_fn"],
+  ])("%s is a function value: %s", (_, expr, typeName) => {
+    expect(typed(expr)).toMatchObject({ typeName, functionPointer: true });
+  });
+
+  it.each([
+    ["a variable's call", "g_op(4)", "u32"],
+    ["a typedef variable's call", "g_typed(4)", "u32"],
+    ["a field's call", "drv.op(4)", "u32"],
+  ])("%s is its result: %s", (_, expr, typeName) => {
+    const t = typed(expr);
+    expect(t).toMatchObject({ typeName, hasSideEffect: true });
+    expect(t?.functionPointer).toBeUndefined();
+  });
+
+  it.each([
+    ["a number variable", "g_count", "u32"],
+    ["a number field", "drv.n", "u32"],
+  ])("%s stays a number: %s", (_, expr, typeName) => {
+    expect(typed(expr)).toMatchObject({ typeName });
+    expect(typed(expr)?.functionPointer).toBeUndefined();
+  });
+
+  it("an array of function pointers keeps its dimensions", () => {
+    expect(typed("g_ops")).toMatchObject({
+      typeName: "op_fn",
+      dimensions: [2],
+      functionPointer: true,
+    });
+  });
+});
+
+describe("OperandTyper.typeOf: values the typer once left untyped (#1498)", () => {
+  it("types a safe-division call's result as a bool", () => {
+    const t = typeOf(
+      "mut u16 q;\n" + inMain("u16 a <- 1;\nbool r <- safe_div(q, a, a, 0);"),
+    );
+    expect(t).toMatchObject({ typeName: "bool", category: "boolean" });
+  });
+
+  it("types a safe-modulo call's result as a bool", () => {
+    const t = typeOf(
+      "mut u16 q;\n" + inMain("u16 a <- 1;\nbool r <- safe_mod(q, a, a, 0);"),
+    );
+    expect(t).toMatchObject({ typeName: "bool", category: "boolean" });
+  });
+
+  it("leaves a call of another name no header declares untyped", () => {
+    expect(typeOf(inMain("u32 r <- mystery(1);"))).toBeNull();
+  });
+
+  it("types a whole register instance as its register type", () => {
+    const source = [
+      "register Uart {",
+      "    DR: rw u32 @ 0x00,",
+      "}",
+      "Uart UART0(0x40001000);",
+      "void send(Uart u) {",
+      "    u32 r <- u.DR;",
+      "}",
+      inMain("Uart r <- UART0;"),
+    ].join("\n");
+    expect(typeOf(source)).toMatchObject({ typeName: "Uart" });
+  });
+
+  it("types an ISR as a function pointer", () => {
+    const t = typeOf(
+      "void tick() { }\nISR h <- tick;\n" + inMain("ISR r <- h;"),
+    );
+    expect(t).toMatchObject({ typeName: "ISR", functionPointer: true });
+  });
+
+  it("types a declaration of a C function-pointer typedef, and its call", () => {
+    const table = header(
+      "typedef float (*getter_t)(void);\nextern getter_t g_get;",
+    );
+    const through = (expr: string) =>
+      typeOf(
+        `f32 through(getter_t g) {\n    f32 r <- ${expr};\n    return r;\n}`,
+        "r",
+        table,
+      );
+    expect(
+      typeOf("void f(getter_t g) {\n    getter_t r <- g;\n}", "r", table),
+    ).toMatchObject({ typeName: "getter_t", functionPointer: true });
+    expect(through("g()")).toMatchObject({
+      typeName: "f32",
+      hasSideEffect: true,
+    });
+  });
+});

@@ -346,8 +346,10 @@ class IntegerConversionCheck {
       return IntegerConversionCheck.landingOf(typing);
     }
     // A value in a list lands as one element of the array the list builds
-    return ValuePositions.at(this.positions, value).inList
-      ? IntegerConversionCheck.landingOf({ ...typing, dimensions: [] })
+    const position = ValuePositions.at(this.positions, value);
+    const landing = ValuePositions.landingOf(typing, position);
+    return position.listDepth > 0 && landing.dimensions.length === 0
+      ? IntegerConversionCheck.landingOf(landing)
       : null;
   }
 
@@ -689,7 +691,7 @@ class IntegerConversionCheck {
    */
   private checkNonStringAt(value: TExpression): boolean {
     const position = ValuePositions.at(this.positions, value);
-    if (position.inList) return false;
+    if (position.listDepth > 0) return false;
     const target = StructInitializerType.valueTypeAt(position);
     if (target === null || !TypeCheckUtils.isSizedStringName(target)) {
       return false;

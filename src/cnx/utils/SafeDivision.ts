@@ -20,18 +20,10 @@ import type ISafeDivisionArguments from "../types/ISafeDivisionArguments";
 import type TExpression from "../types/syntax/TExpression";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
+import SafeDivisionName from "./SafeDivisionName";
+import type TSafeDivisionName from "../types/TSafeDivisionName";
 import type ITypingContext from "../types/ITypingContext";
 import type ISourceSpan from "../types/ISourceSpan";
-
-type TSafeDivisionName = "safe_div" | "safe_mod";
-
-const OPERATIONS: Readonly<Record<TSafeDivisionName, "div" | "mod">> = {
-  safe_div: "div",
-  safe_mod: "mod",
-};
-
-const isName = (name: string): name is TSafeDivisionName =>
-  Object.hasOwn(OPERATIONS, name);
 
 /** ADR-051's arguments, in order: output, numerator, divisor, default */
 const OUTPUT = 0;
@@ -58,18 +50,13 @@ class SafeDivision {
     if (expr.primary.kind !== "identifier") return null;
     const name = expr.primary.name;
     const op = expr.ops[0];
-    if (!isName(name) || op.kind !== "call") return null;
+    if (!SafeDivisionName.isName(name) || op.kind !== "call") return null;
     return { name, args: op.arguments };
-  }
-
-  /** The helper family a call is written through: `cnx_safe_div_*` or `cnx_safe_mod_*` */
-  static operationOf(name: TSafeDivisionName): "div" | "mod" {
-    return OPERATIONS[name];
   }
 
   /** The operator a call divides with: `safe_div` is `/`, `safe_mod` is `%` */
   static operatorOf(name: TSafeDivisionName): "/" | "%" {
-    return OPERATIONS[name] === "div" ? "/" : "%";
+    return SafeDivisionName.operationOf(name) === "div" ? "/" : "%";
   }
 
   /**

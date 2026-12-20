@@ -65,10 +65,13 @@ class CallParameter {
   ): IFunctionSignature["parameters"][0] | undefined {
     const reached = CallParameter.reached(funcName, symbolTable, argumentCount);
     const p = reached.length === 1 ? reached[0][index] : undefined;
+    // #1498: a function-pointer parameter's `type` is what its function
+    // returns (`int32_t (*transform)(int32_t)` is `int32_t`), not its own
     if (
       p === undefined ||
       p.isArray ||
-      ("isReference" in p && p.isReference === true)
+      ("isReference" in p && p.isReference === true) ||
+      ("isFunctionPointer" in p && p.isFunctionPointer === true)
     ) {
       return undefined;
     }

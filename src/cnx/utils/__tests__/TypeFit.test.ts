@@ -61,13 +61,22 @@ const T = {
   flags: type({ typeName: "Flags", ...NONE, bitmapTypeName: "Flags" }),
   helper: type({ typeName: "helper", ...NONE, callbackTypeName: "helper" }),
   other: type({ typeName: "other", ...NONE, callbackTypeName: "other" }),
-  helperx2: type({
+  helperArray: type({
     typeName: "helper",
     ...NONE,
     callbackTypeName: "helper",
     dimensions: [2],
   }),
-  sensorRead: type({ typeName: "sensor_read", ...NONE, headerFunction: true }),
+  sensorRead: type({ typeName: "sensor_read", ...NONE, functionPointer: true }),
+  opFn: type({ typeName: "op_fn", ...NONE, functionPointer: true }),
+  isr: type({ typeName: "ISR", ...NONE, functionPointer: true }),
+  csiBytes: type({ typeName: "CsiBytes", ...NONE, unreadHeaderType: true }),
+  opFnArray: type({
+    typeName: "op_fn",
+    ...NONE,
+    functionPointer: true,
+    dimensions: [2],
+  }),
 };
 
 const typed = (t: IOperandType): TFitValue => ({ kind: "typed", type: t });
@@ -103,6 +112,49 @@ describe("TypeFit.judge", () => {
     ["bit range into u8", typed(T.u8Bits), T.u8, "store", ELSEWHERE],
     // Question 2: no conversion exists
     ["function into u32", typed(T.helper), T.u32, "store", none("function")],
+    // #2065, #2543: a header's function pointer holds a function
+    [
+      "header function pointer into u32",
+      typed(T.opFn),
+      T.u32,
+      "store",
+      none("function"),
+    ],
+    [
+      "number into a header function pointer",
+      typed(T.u32),
+      T.opFn,
+      "store",
+      none("notFunction"),
+    ],
+    [
+      "function into a header function pointer",
+      typed(T.helper),
+      T.opFn,
+      "store",
+      ELSEWHERE,
+    ],
+    [
+      "header function into a header function pointer",
+      typed(T.sensorRead),
+      T.opFn,
+      "store",
+      ELSEWHERE,
+    ],
+    [
+      "header function pointer into its own type",
+      typed(T.opFn),
+      T.opFn,
+      "store",
+      SAME,
+    ],
+    [
+      "array of header function pointers into u32",
+      typed(T.opFnArray),
+      T.u32,
+      "store",
+      none("array"),
+    ],
     ["function into bool", typed(T.helper), T.bool, "store", none("function")],
     ["function into f32", typed(T.helper), T.f32, "store", none("function")],
     [
@@ -164,7 +216,7 @@ describe("TypeFit.judge", () => {
     ],
     [
       "callback array into a callback",
-      typed(T.helperx2),
+      typed(T.helperArray),
       T.helper,
       "store",
       none("notFunction"),
@@ -176,6 +228,15 @@ describe("TypeFit.judge", () => {
       "store",
       none("notFunction"),
     ],
+    [
+      "constant into a header function pointer",
+      { kind: "constant" },
+      T.opFn,
+      "store",
+      none("notFunction"),
+    ],
+    ["function into an ISR", typed(T.helper), T.isr, "store", ELSEWHERE],
+    ["number into an ISR", typed(T.u32), T.isr, "store", none("notFunction")],
     ["array into u32", typed(T.u8x4), T.u32, "store", none("array")],
     ["array into a bitmap", typed(T.u8x4), T.flags, "store", none("array")],
     ["array cast to u32", typed(T.u8x4), T.u32, "cast", none("array")],
@@ -237,6 +298,20 @@ describe("TypeFit.judge", () => {
       "a header value cnx cannot read",
       { kind: "leftToC" },
       T.u32,
+      "store",
+      CONVERTS,
+    ],
+    [
+      "a bare enum member",
+      { kind: "bareEnumMember" },
+      T.color,
+      "store",
+      ELSEWHERE,
+    ],
+    [
+      "a function into a header type cnx does not read",
+      typed(T.helper),
+      T.csiBytes,
       "store",
       CONVERTS,
     ],

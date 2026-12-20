@@ -46,6 +46,12 @@ interface IHeaderTypeReading {
    */
   readonly noValue: "void" | "function" | null;
   /**
+   * Where the typedefs name a function pointer (`typedef float
+   * (*getter_t)(void)`), what calling a value of it gives, read in the same
+   * headers; null for any other type (#1498)
+   */
+  readonly call: IHeaderTypeReading | null;
+  /**
    * The fields of the struct the typedefs name, each read in the same
    * headers, so a field of the value is the field the declaring file reads.
    * Null for a type that is no struct, and for one those headers declare no

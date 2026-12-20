@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import SafeDivision from "../SafeDivision";
+import SafeDivisionName from "../SafeDivisionName";
 import ExpressionShape from "../ExpressionShape";
 import CnxSourceParser from "../../PARSE/2-Parse/CnxSourceParser";
 import SyntaxLowering from "../../PARSE/2-Parse/SyntaxLowering";
@@ -31,7 +32,7 @@ describe("SafeDivision", () => {
     const call = SafeDivision.callOf(lowered(source));
     expect(call?.name).toBe(name);
     expect(call?.args).toHaveLength(4);
-    expect(SafeDivision.operationOf(call!.name)).toBe(operation);
+    expect(SafeDivisionName.operationOf(call!.name)).toBe(operation);
     expect(SafeDivision.outputVariableOf(call!.args)?.name).toBe("r");
   });
 

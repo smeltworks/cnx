@@ -9,7 +9,7 @@ function at(written: string, settled: IOperandType, inList: boolean) {
   const projected = ValuePositions.projected(written, settled, () => {
     throw new Error("the position read the syntax although a type was settled");
   });
-  return { ...projected, inList };
+  return { ...projected, listDepth: inList ? 1 : 0 };
 }
 
 // #1754 review (thread 360): E0914 names the type a value in a list lands as,

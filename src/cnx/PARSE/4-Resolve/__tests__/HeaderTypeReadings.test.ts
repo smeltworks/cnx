@@ -157,6 +157,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       fieldCount: null,
       namesStruct: false,
       noValue: null,
+      call: null,
       fields: null,
       membersListed: false,
       header: null,

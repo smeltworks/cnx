@@ -264,6 +264,7 @@ class ForeignTypeFacts {
       fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
       namesStruct: ForeignTypeFacts.namesStruct(element, lookup),
       noValue: walked?.noValue ?? null,
+      call: ForeignTypeFacts.callReading(name, [], lookup, target, visiting),
       fields,
       membersListed:
         fields !== null &&
@@ -322,18 +323,28 @@ class ForeignTypeFacts {
       name,
       info,
       type: ForeignTypeFacts.readingIn(info.type, lookup, target, inside),
-      call: ForeignTypeFacts.callReading(info, lookup, target, inside),
+      call: ForeignTypeFacts.callReading(
+        info.type,
+        info.arrayDimensions ?? [],
+        lookup,
+        target,
+        inside,
+      ),
     }));
   }
 
-  /** What calling a function-pointer field gives, read in the same headers */
+  /**
+   * What calling a value of `cType` gives, read in the same headers: a
+   * function-pointer field's, or a function-pointer typedef's
+   */
   private static callReading(
-    info: IStructFieldInfo,
+    cType: string,
+    dimensions: ReadonlyArray<number | string>,
     lookup: IForeignSymbolLookup,
     target: ITargetDescription | null,
     visiting: ReadonlySet<string>,
   ): IHeaderTypeReading | null {
-    const result = ForeignTypeFacts.callResultOf(info, lookup);
+    const result = ForeignTypeFacts.callResultOf(cType, dimensions, lookup);
     return result === undefined
       ? null
       : ForeignTypeFacts.readingIn(result, lookup, target, visiting);
@@ -471,6 +482,13 @@ class ForeignTypeFacts {
   ): IOperandType | null {
     const symbol = ForeignTypeFacts.foreignSymbol(lookup, name);
     if (symbol?.kind !== "variable" || !symbol.type) return null;
+    // #2543: a function pointer, or an array of them, holds a function
+    if (ForeignTypeFacts.callResultOf(symbol.type, [], lookup) !== undefined) {
+      return ForeignTypeFacts.functionValue(
+        symbol.type,
+        symbol.isArray ? (symbol.arrayDimensions ?? [""]) : [],
+      );
+    }
     return ForeignTypeFacts.operandType(
       ForeignTypeFacts.inNamespaceOf(symbol, symbol.type, lookup),
       lookup,
@@ -667,15 +685,54 @@ class ForeignTypeFacts {
   }
 
   /**
-   * The spelling of what calling a field gives, through any typedefs to its
-   * function pointer; undefined for a field that is no function pointer
+   * #1498: a header's function as a value, or a value of a header's
+   * function-pointer type (#2065, #2543), named by the function or by the
+   * pointer's C type; an array of function pointers keeps its dimensions
+   */
+  static functionValue(
+    typeName: string,
+    dimensions: ReadonlyArray<number | string> = [],
+  ): IOperandType {
+    return {
+      ...BareOperand.of(typeName, { kind: "declared" }),
+      dimensions,
+      functionPointer: true,
+    };
+  }
+
+  /**
+   * #2543: a header variable whose type is a function pointer, written
+   * inline (`uint32_t (*g_op)(uint32_t)`) or through a typedef (`op_fn
+   * g_typed`): its declared type, and the spelling of what calling it gives,
+   * which `operandType` types. Undefined for any other variable, an array of
+   * function pointers included.
+   */
+  static functionPointerVariable(
+    name: string,
+    lookup: IForeignSymbolLookup,
+  ): { cType: string; result: string } | undefined {
+    const symbol = ForeignTypeFacts.foreignSymbol(lookup, name);
+    if (symbol?.kind !== "variable" || !symbol.type) return undefined;
+    const result = ForeignTypeFacts.callResultOf(
+      symbol.type,
+      symbol.isArray ? (symbol.arrayDimensions ?? [""]) : [],
+      lookup,
+    );
+    return result === undefined ? undefined : { cType: symbol.type, result };
+  }
+
+  /**
+   * The spelling of what calling a value of `cType` gives, through any
+   * typedefs to its function pointer; undefined for a type that is no
+   * function pointer, and for an array of them
    */
   private static callResultOf(
-    info: IStructFieldInfo,
+    cType: string,
+    dimensions: ReadonlyArray<number | string>,
     lookup: IForeignSymbolLookup,
   ): string | undefined {
-    if (!info.type || info.arrayDimensions?.length) return undefined;
-    let type = ForeignTypeFacts.spellingOf(info.type);
+    if (!cType || dimensions.length > 0) return undefined;
+    let type = ForeignTypeFacts.spellingOf(cType);
     for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
       const result = ForeignTypeFacts.pointedFunctionResult(type);
       if (result !== null) return result;
@@ -693,8 +750,20 @@ class ForeignTypeFacts {
    * (SonarCloud S5852).
    */
   private static pointedFunctionResult(type: string): string | null {
-    const star = type.indexOf("*");
-    const open = star < 0 ? -1 : type.lastIndexOf("(", star);
+    // The `(*` that opens the declarator: a `*` before it is the result's,
+    // `char* (*)(void)` (#2543: the first `*` was taken, so a function
+    // pointer returning a pointer was no function pointer)
+    let open = type.indexOf("(");
+    while (
+      open >= 0 &&
+      !type
+        .slice(open + 1)
+        .trimStart()
+        .startsWith("*")
+    ) {
+      open = type.indexOf("(", open + 1);
+    }
+    const star = open < 0 ? -1 : type.indexOf("*", open);
     const close = star < 0 ? -1 : type.indexOf(")", star);
     if (open < 0 || close < 0) return null;
     const between = type.slice(open + 1, star) + type.slice(star + 1, close);

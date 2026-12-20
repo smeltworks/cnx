@@ -28,6 +28,11 @@ type TFitValue =
    */
   | { readonly kind: "constant" }
   /**
+   * A bare enum member, `RED`, which names its enum only through the place
+   * it stands in (ADR-017): E0424 judges whether that place names its enum
+   */
+  | { readonly kind: "bareEnumMember" }
+  /**
    * A cnx value the typer did not type. In a program 2.1 accepts it is a
    * compiler defect, never a pass; in one it rejects, the rule that rejects
    * it says why (a field the bitmap does not declare)

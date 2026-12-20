@@ -33,7 +33,7 @@ const NOWHERE: IValuePosition = {
   isArray: false,
   dimensions: [],
   isDeclaration: false,
-  inList: false,
+  listDepth: 0,
   supplied: false,
 };
 
@@ -323,7 +323,7 @@ class ValuePositionWalk {
         this.fields(expr, at, site);
         return;
       case "arrayInitializer": {
-        const listed = { ...at, inList: true };
+        const listed = { ...at, listDepth: at.listDepth + 1 };
         for (const element of expr.elements) {
           this.place(element, listed, site);
         }
@@ -750,6 +750,24 @@ class ValuePositions {
     expr: TExpression,
   ): IValuePosition {
     return positions.get(expr) ?? NOWHERE;
+  }
+
+  /**
+   * Where a value lands: its destination, less one dimension for each list
+   * it stands in. A list builds one array, and each of its elements is one
+   * element of it -- a row of a two-dimensional array, `[row, row]`, is an
+   * array (#1498: every dimension was dropped, so a row was a scalar's place)
+   */
+  static landingOf(
+    destination: IOperandType,
+    position: IValuePosition,
+  ): IOperandType {
+    return position.listDepth === 0
+      ? destination
+      : {
+          ...destination,
+          dimensions: destination.dimensions.slice(position.listDepth),
+        };
   }
 }
 

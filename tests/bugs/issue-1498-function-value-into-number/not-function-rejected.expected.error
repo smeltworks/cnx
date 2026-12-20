@@ -1,8 +1,8 @@
-20:26 error[E0978]: Cannot assign '5' to handler: a callback type takes only a function (ADR-029)
+20:26 error[E0978]: Cannot assign '5' to handler: a place of a function type takes only a function (ADR-029)
        help: Name a function whose signature is handler's
-21:24 error[E0978]: Cannot assign 'Mode.RUN' to handler: a callback type takes only a function (ADR-029)
+21:24 error[E0978]: Cannot assign 'Mode.RUN' to handler: a place of a function type takes only a function (ADR-029)
        help: Name a function whose signature is handler's
-22:28 error[E0978]: Cannot assign 'count' to handler: a callback type takes only a function (ADR-029)
+22:28 error[E0978]: Cannot assign 'count' to handler: a place of a function type takes only a function (ADR-029)
        help: Name a function whose signature is handler's
-23:9 error[E0978]: Cannot pass 'count' as handler: a callback type takes only a function (ADR-029)
+23:9 error[E0978]: Cannot pass 'count' as handler: a place of a function type takes only a function (ADR-029)
        help: Name a function whose signature is handler's
