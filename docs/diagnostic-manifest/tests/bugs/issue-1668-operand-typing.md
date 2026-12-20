@@ -4,7 +4,7 @@
 
 - `tests/bugs/issue-1668-operand-typing/bit-subscript-sites.test.cnx`: E0856
 - `tests/bugs/issue-1668-operand-typing/bitmap-field-sites.test.cnx`: E0881, E0882
-- `tests/bugs/issue-1668-operand-typing/bool-for-header-compound.test.cnx`: E0806, E0807
+- `tests/bugs/issue-1668-operand-typing/bool-for-header-compound.test.cnx`: E0807
 - `tests/bugs/issue-1668-operand-typing/c-integer-categories.test.cnx`: E0810
 - `tests/bugs/issue-1668-operand-typing/callback-assign-sites.test.cnx`: E0879
 - `tests/bugs/issue-1668-operand-typing/compound-assign-sites.test.cnx`: E0857

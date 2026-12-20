@@ -320,14 +320,44 @@ diagnostics, except E0857 and the wording that names the operator written.
 
 `IAssignmentSyntax.operator` goes. In its place:
 
-- `value` is the unfolded `t op e`, a binary whose left operand is a second
-  lowering of the target -- its own nodes, so a value position is never a
-  target position -- and whose right operand is `e` as written.
-- `compound` is null for `<-`, or `{ operator, operand, operatorSpan }`: the
-  operator written and `e`. Render reads it to emit `t op= e`, the
-  single-evaluation temp and ADR-049's read-modify-write loop from the one
-  location; ADR-007's and ADR-035's E0857 read it for the target. Nothing
-  else may.
+- `value` is the unfolded `t op e`, a binary whose left operand reads the
+  target: a node of its own, so a value position is never a target
+  position, holding the target's own root and subscripts, because the one
+  location is read and written and its subscripts are evaluated once. Its
+  right operand is `e` itself, with no synthetic parentheses, so a fact 2.1
+  keys on `e` is the fact render asks for.
+- `compound` is null for `<-`, or `{ operator, binary, operand,
+operatorSpan }`: the operator written and `e`. Render reads it to emit
+  `t op= e`, the single-evaluation temp and ADR-049's read-modify-write loop
+  from the one location; ADR-007's and ADR-035's E0857 read it for the
+  target. A diagnostic's wording may ask whether a level is a compound's
+  value, so E0810's help does not tell anyone to cast a target. A rule about
+  a store (a string copy, a slice, a character write, a whole array) skips a
+  compound, which E0857 has already judged. Nothing else may.
+- 2.2 and 2.3 read `e` through `WrittenOperand.of(site)`, and walk a
+  declaration's parts as written (`DeclarationParts.of(..., "written")`:
+  the target and `e`). 2.1 walks them as judged: a compound's parts are its
+  operation alone, whose read carries the target's root and subscripts, so
+  each subscript is judged once. Measured on the advisor's probes: E0854 and
+  E0886 in a compound's index each reported twice when the read was a
+  second lowering, once each now.
+- E0857 is a target rule, so its step runs before the operand steps (shift,
+  Rule 10.1, Rule 10.4): a target that is no one location is reported once,
+  and the operation built on it reaches no operand rule.
+- One decider each: a compound's evaluation is its operation's
+  (`Evaluations`), and so are its whole-bitmap operation and computed type.
+  The compound halves of E0805, E0806, E0810, the integer rule and the
+  division-by-zero check are deleted; the operation's level is judged
+  instead. E0806 retires: `b +<- 1` on a bool is E0807, as `b <- b + 1` is.
+  `m +<- 1` on an enum becomes E0925, as `m <- m + 1` already was (ADR-017);
+  that is the compound half of #2264, whose bit-index half stays open.
+- A float operand of a whole-bitmap operation stays accepted: ADR-034 says
+  "A float operand is not converted", and that "a compound assignment is
+  written as its form written whole is". So `flags *<- ratio`, E0891 before
+  the unfold, compiles as `flags <- flags * ratio` does. Making the mix
+  E0810 is #2684, which changes ADR-034 and is the owner's call. A commit
+  that made it E0891 was dropped before it was pushed, because it went
+  against ADR-034 and against two fixtures that pin the accepted behavior.
 
 `tsc` then names every reader of the operator. Each is moved to `value` or
 to `compound`, and a reader that moves to `compound` says which of those
@@ -340,6 +370,15 @@ an ADR's target rule or a defect, and one no ADR decides is the owner's
 question. (2) The unfold lands with the rendered C byte-identical and only
 the diagnostic moves the sweep listed. (3) Any rendered-C change is its own
 commit, re-run after the update.
+
+#### Open from the extended measurement (17864 cases, baseline 5c01b6a96)
+
+INTERNAL 0, double reports 0. 162 cases where cnx exits 0 and the compiler
+rejects the C, among them 18 C-mode arguments to a by-reference bitmap
+parameter `take(Bm p)`: a char literal or a sum renders `&value` from an
+integer, an array element, a struct field or a parenthesized `u32` renders
+`&` of another type, and a bit, a bit range or a bitmap field renders `&` of
+an rvalue. They belong to Step 4, with the rest of the 162.
 
 ## Landing order (one PR; each step is a commit with the suite green)
 

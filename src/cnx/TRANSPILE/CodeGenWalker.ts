@@ -1,4 +1,5 @@
 import type IPlannedBoundsNarrowing from "./2-Plan/types/IPlannedBoundsNarrowing";
+import WrittenOperand from "../utils/WrittenOperand";
 import type IConstSpelling from "./2-Plan/types/IConstSpelling";
 import UnnamedPlaceSpelling from "./3-Render/codegen/helpers/UnnamedPlaceSpelling";
 import type IPlannedUnnamedPlace from "./2-Plan/types/IPlannedUnnamedPlace";
@@ -4348,14 +4349,16 @@ class CodeGenWalker {
     const target = this.planner.targetDeclaration(targetExpr);
     // #1257: a concatenation or a substring is built from its parts, so the
     // value as one C expression is never rendered
-    const stringForm = this.filePlan.stringValueForms.get(site.value);
+    // A compound renders its own form, `t += e` (ADR-024 makes it `t + e`)
+    const written = WrittenOperand.of(site);
+    const stringForm = this.filePlan.stringValueForms.get(written);
     const builtApart =
       stringForm !== undefined && StringValueForm.builds(stringForm);
     const character = this.filePlan.characterWrites.get(site);
     if (character !== undefined) {
       return { notes: [], code: this.renderCharacterWrite(site, character) };
     }
-    const value = builtApart ? "" : this.renderExpression(site.value);
+    const value = builtApart ? "" : this.renderExpression(written);
     const notes: string[] = [];
 
     // #1322: the operator was mapped to its C form here and used for nothing
@@ -4423,7 +4426,7 @@ class CodeGenWalker {
         site,
         this.rendering.boundedCompounds,
       ),
-      plannedStoreBounds: partialBounds ?? this.arrayStoreBounds(site.value),
+      plannedStoreBounds: partialBounds ?? this.arrayStoreBounds(written),
       narrowBounds: (narrowing, values) =>
         this.renderBoundsNarrowing(narrowing, values),
       plannedSliceSource: this.filePlan.sliceSources.get(site) ?? null,

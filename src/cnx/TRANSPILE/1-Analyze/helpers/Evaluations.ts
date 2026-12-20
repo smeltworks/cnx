@@ -1,8 +1,6 @@
 import invariant from "../../../utils/invariant";
 import BindingSite from "../../../utils/BindingSite";
 import CompositeType from "../../../utils/CompositeType";
-import CompoundOperator from "../../../utils/CompoundOperator";
-import BinaryOperator from "../../../utils/BinaryOperator";
 import ConstantEvaluator from "../../../utils/ConstantEvaluator";
 import ConstExprLowering from "../../../utils/ConstExprLowering";
 import DeclarationParts from "../../../utils/DeclarationParts";
@@ -96,8 +94,15 @@ class Evaluations {
     const compounds = new Map<IAssignmentSyntax, IEvaluation>();
     for (const member of program.members) {
       for (const site of StatementNodes.assignments(member.declaration)) {
-        if (site.operator === "<-") continue;
-        compounds.set(site, Evaluations.compound(site, positions, typing));
+        if (site.compound === null) continue;
+        // ADR-024: `y op<- b` is the operation `y op b`, which 1.2 made its
+        // value, so the compound is that operation's one evaluation
+        const evaluation = of.get(site.value);
+        invariant(
+          evaluation !== undefined,
+          "a compound's value is the operation it applies",
+        );
+        compounds.set(site, evaluation);
       }
     }
     const divisions = new Map<TExpression, IEvaluation>();
@@ -120,7 +125,7 @@ class Evaluations {
       of,
       compounds,
       divisions,
-      operands: Evaluations.operandsOf(nodes, compounds.keys(), environment),
+      operands: Evaluations.operandsOf(nodes, environment),
       stores: Evaluations.boundedStoresOf(nodes, positions, typing),
       arguments: Evaluations.boundedArgumentsOf(positions, typing),
       quotients: Evaluations.storedQuotientsOf(divisions, typing),
@@ -258,15 +263,10 @@ class Evaluations {
    */
   private static operandsOf(
     nodes: readonly TExpression[],
-    compounds: Iterable<IAssignmentSyntax>,
     environment: IConstantEnvironment,
   ): ReadonlyMap<TExpression, TConstResult> {
-    const operands = [
-      ...nodes.flatMap(Evaluations.checkedOperandsOf),
-      ...[...compounds].flatMap((site) =>
-        site.value.kind === "missing" ? [] : [site.value],
-      ),
-    ];
+    // A compound's `e` is its operation's right operand (ADR-024)
+    const operands = nodes.flatMap(Evaluations.checkedOperandsOf);
     return new Map(
       operands.map((operand) => [
         operand,
@@ -444,12 +444,28 @@ class Evaluations {
   ): IOperationOverflow {
     // ADR-024 "Overflow", ADR-044 (#2732): a cast that names a modifier
     // gives it to every operand it encloses, in place of their own
-    const decided =
-      (enclosing === undefined
+    const written =
+      enclosing === undefined
         ? null
-        : OperandTyper.writtenOverflowOf(enclosing, typing)) ??
-      OverflowBehaviorUtils.operationOf(leaves);
-    return Evaluations.reducedOverflow(operators, decided);
+        : OperandTyper.writtenOverflowOf(enclosing, typing);
+    return written === null
+      ? Evaluations.operationOverflowOf(operators, leaves)
+      : Evaluations.reducedOverflow(operators, written);
+  }
+
+  /**
+   * ADR-044: the behavior and bounds of an operation no cast encloses, by
+   * its operands' modifiers. A compound's operation is one (ADR-024), so a
+   * test standing in for 2.1's walk asks this rule too
+   */
+  static operationOverflowOf(
+    operators: readonly string[],
+    leaves: ReadonlyArray<IOperandType | null>,
+  ): IOperationOverflow {
+    return Evaluations.reducedOverflow(
+      operators,
+      OverflowBehaviorUtils.operationOf(leaves),
+    );
   }
 
   /**
@@ -503,11 +519,12 @@ class Evaluations {
   }
 
   /**
-   * The composite of these value leaves (#1668): their one category and name
+   * The composite of these value leaves (#1668), an arithmetic level's type:
+   * their one category and name
    * if they share them, and the integer type `CompositeType` computes them
    * in, with its width
    */
-  private static compositeOf(
+  static compositeOf(
     leaves: ReadonlyArray<IOperandType | null>,
     hasSideEffect: boolean,
   ): IOperandType {
@@ -612,61 +629,6 @@ class Evaluations {
       overflowBounds: null,
       binding: null,
       hasSideEffect,
-    };
-  }
-
-  /** A compound assignment's operation, as the walk placed its value */
-  private static compound(
-    site: IAssignmentSyntax,
-    positions: IValuePositions,
-    typing: ITypingContext,
-  ): IEvaluation {
-    const at = ValuePositions.siteOf(positions.sites, site.value);
-    return Evaluations.compoundOf(
-      at.destination,
-      site.operator,
-      () => OperandTyper.valueLeaves(site.value, typing),
-      OperandTyper.hasSideEffect(site.value, typing),
-      Evaluations.originOf(at),
-    );
-  }
-
-  /**
-   * ADR-024: `y op<- b` is `y <- y op b`, so it runs at the composite of the
-   * target's type, `destination`, and the value's leaves; a shift's count is
-   * no leaf of it, so its leaves are not asked for, but it is evaluated, so
-   * its side effect counts (#2724). ADR-044 makes the two forms one
-   * operation, so its behavior and bounds are `y op b`'s, by the one rule an
-   * operation follows: a mix saturates (#2621), a C header target clamps
-   * (#2617), and a bounded target keeps its bounds only when the value's
-   * counted leaves carry the same ones. The one rule (#1754 review): 2.1's
-   * walk decides each compound by it, and a test that stands in for the
-   * walk asks it too
-   */
-  static compoundOf(
-    destination: IOperandType | null,
-    operator: string,
-    valueLeaves: () => ReadonlyArray<IOperandType | null>,
-    valueHasSideEffect: boolean,
-    origin: TEvaluationOrigin,
-  ): IEvaluation {
-    const binary = CompoundOperator.binaryOf(operator);
-    const leaves = [
-      destination,
-      ...(BinaryOperator.isShift(binary) ? [] : valueLeaves()),
-    ];
-    return {
-      type: Evaluations.compositeOf(
-        leaves,
-        (destination?.hasSideEffect ?? false) || valueHasSideEffect,
-      ),
-      constant: null,
-      origin,
-      // A statement, so no cast encloses it
-      ...Evaluations.reducedOverflow(
-        binary === null ? [] : [binary],
-        OverflowBehaviorUtils.operationOf(leaves),
-      ),
     };
   }
 

@@ -43,6 +43,7 @@
  * 10.1 concern handled elsewhere (Issue #1085 review).
  */
 
+import CompoundValue from "./helpers/CompoundValue";
 import type TExpression from "../../types/syntax/TExpression";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type ISourceSite from "../../types/ISourceSite";
@@ -53,19 +54,14 @@ import EnumValueResolver from "./EnumValueResolver";
 import OperandTyper from "../../utils/OperandTyper";
 import EssentialCategory from "../../utils/EssentialCategory";
 import ComparisonChain from "../../utils/ComparisonChain";
-import CompoundOperator from "../../utils/CompoundOperator";
-import BinaryOperator from "../../utils/BinaryOperator";
 import CLAMP_HELPER_FOR_OPERATOR from "../../types/CLAMP_HELPER_FOR_OPERATOR";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type TBinaryOperatorLevel from "./types/TBinaryOperatorLevel";
 import type IOperandType from "../../types/IOperandType";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import EnumMemberValue from "./EnumMemberValue";
-import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
-import ValuePositions from "./helpers/ValuePositions";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
 
@@ -175,7 +171,7 @@ class MixedCategoryCheck {
               ),
               running!,
               right!,
-              "binary",
+              this.siteOf(expr),
               operator,
               this.hasOwnEnumMember(operands, enumBeingDeclared),
             );
@@ -273,7 +269,7 @@ class MixedCategoryCheck {
 
   /**
    * Whether Rule 10.1 reports this pair: an operand its operator does not
-   * take (E0804/E0806/E0807/E0925), so that one defect has one code.
+   * take (E0804/E0807/E0925), so that one defect has one code.
    */
   private ownedElsewhere(
     operator: string,
@@ -316,36 +312,13 @@ class MixedCategoryCheck {
     );
   }
 
-  public checkCompound(site: IAssignmentSyntax): void {
-    const operator = CompoundOperator.binaryOf(site.operator);
-    // A shift's operands are not Rule 10.4 operands. The binary walk skips
-    // the same operators by level (`level === "shift"`); #2049 makes the two
-    // one rule
-    if (operator === null || BinaryOperator.isShift(operator)) return;
-
-    const value = site.value;
-    const target = ValuePositions.assignedTo(this.sites, site);
-    if (
-      this.ownedElsewhere(
-        operator,
-        target,
-        OperandTyper.typeOf(value, this.context),
-      )
-    ) {
-      return;
-    }
-    const left = EssentialCategory.ofType(target);
-    const right = this.operandCategory(value, null);
-    if (EssentialCategory.differ(left, right, operator)) {
-      this.analyzer.addError(
-        value.span,
-        BindingSite.ofOperands([site.target, value], this.context),
-        left!,
-        right!,
-        "compound",
-        operator,
-      );
-    }
+  /**
+   * Whether a level is a compound assignment's value, `t op e` (ADR-024):
+   * its first operand is the target, which no cast can convert, so the
+   * help writes the assignment out
+   */
+  private siteOf(expr: TBinaryExpression): TOperatorSite {
+    return CompoundValue.of(expr, this.sites) === null ? "binary" : "compound";
   }
 }
 
@@ -381,9 +354,6 @@ class MixedTypeCategoryAnalyzer {
       check.checkLevel(expr, level, enumBeingDeclared);
     }
 
-    for (const site of ProgramAccesses.writes(program)) {
-      check.checkCompound(site);
-    }
     for (const [expr, enumBeingDeclared] of expressions) {
       check.checkTernary(expr, enumBeingDeclared);
     }

@@ -415,7 +415,11 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
       .sort((a, b) => Number(a[1]) - Number(b[1]));
   const compounds = (source: string) =>
     [...analyzed(source).compounds]
-      .map(([site, bitmap]) => [site.operator, site.operatorSpan.line, bitmap])
+      .map(([site, bitmap]) => [
+        site.compound?.operator ?? "<-",
+        site.operatorSpan.line,
+        bitmap,
+      ])
       .sort((a, b) => Number(a[1]) - Number(b[1]));
 
   it("records each run-time value placed into the whole bitmap", () => {

@@ -70,7 +70,7 @@ class SliceAssignmentListener {
 
   /** `buf[offset, length] <- value`, in a statement or a `for` header */
   public checkSite(site: IAssignmentSyntax): void {
-    if (site.operator !== "<-") return;
+    if (site.compound !== null) return;
     const span = OperandTyper.characterSpan(site.target, this.context);
     if (span !== null) {
       this.checkSpan(site, span);

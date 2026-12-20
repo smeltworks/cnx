@@ -214,14 +214,15 @@ class ValuePositionWalk {
       this.unplacedAssignment(site);
       return;
     }
-    if (site.operator === "<-") this.stored(site.value);
+    // A compound's value is its operation (ADR-024), whose bounded store
+    // 2.1 decides as a compound's (`Evaluations`)
+    if (site.compound === null) this.stored(site.value);
     const target = OperandTyper.typeOfTarget(site.target, this.context);
     // A compound operator takes no whole array; E0857 rejects it there
     const dimensions =
-      site.operator === "<-"
+      site.compound === null
         ? OperandTyper.wholeArrayDimensions(site.target, this.context)
         : [];
-    this.place(site.target, NOWHERE, TARGET);
     this.place(
       site.value,
       {
@@ -232,17 +233,20 @@ class ValuePositionWalk {
       },
       this.assigned(site, target),
     );
+    // After the value: a compound's value reads the target through its own
+    // root and subscripts (ADR-024), which are the target's
+    this.place(site.target, NOWHERE, TARGET);
   }
 
   /** A `for` clause's: no position for 2.1, the target's type for 2.2 */
   private unplacedAssignment(site: IAssignmentSyntax): void {
-    if (site.operator === "<-") this.stored(site.value);
-    this.place(site.target, NOWHERE, TARGET);
+    if (site.compound === null) this.stored(site.value);
     this.place(
       site.value,
       NOWHERE,
       this.assigned(site, OperandTyper.typeOfTarget(site.target, this.context)),
     );
+    this.place(site.target, NOWHERE, TARGET);
   }
 
   private assigned(

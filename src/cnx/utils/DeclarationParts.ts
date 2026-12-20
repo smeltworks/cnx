@@ -6,6 +6,9 @@ import type TMemberDeclaration from "../types/syntax/TMemberDeclaration";
 import type TExpression from "../types/syntax/TExpression";
 import type TStatement from "../types/syntax/TStatement";
 import type TSyntaxPart from "../types/syntax/TSyntaxPart";
+import type IAssignmentSyntax from "../types/syntax/IAssignmentSyntax";
+import WrittenOperand from "./WrittenOperand";
+import type TPartsReading from "../types/syntax/TPartsReading";
 import StatementChildren from "./StatementChildren";
 import TypeParts from "./TypeParts";
 
@@ -19,10 +22,14 @@ import TypeParts from "./TypeParts";
  * until it is placed (#1991).
  */
 class DeclarationParts {
-  /** `omitted`: statements in a function body that 2.2 decided write nothing (#1791) */
+  /**
+   * `omitted`: statements in a function body that 2.2 decided write nothing
+   * (#1791). `reading`: which value a compound assignment has (`TPartsReading`)
+   */
   static of(
     declaration: TMemberDeclaration,
     omitted: ReadonlySet<ISyntaxNode> = new Set(),
+    reading: TPartsReading = "judged",
   ): readonly TSyntaxPart[] {
     switch (declaration.kind) {
       case "variableDeclaration":
@@ -31,7 +38,11 @@ class DeclarationParts {
       case "function":
         return [
           ...DeclarationParts.signature(declaration),
-          ...DeclarationParts.statements(declaration.body.statements, omitted),
+          ...DeclarationParts.statements(
+            declaration.body.statements,
+            omitted,
+            reading,
+          ),
         ];
       case "register":
         return [
@@ -99,12 +110,17 @@ class DeclarationParts {
   static statements(
     statements: readonly TStatement[],
     omitted: ReadonlySet<ISyntaxNode> = new Set(),
+    reading: TPartsReading = "judged",
   ): readonly TSyntaxPart[] {
     return statements.flatMap((statement) => [
       ...(omitted.has(statement)
         ? []
-        : DeclarationParts.statement(statement, omitted)),
-      ...DeclarationParts.statements(StatementChildren.of(statement), omitted),
+        : DeclarationParts.statement(statement, omitted, reading)),
+      ...DeclarationParts.statements(
+        StatementChildren.of(statement),
+        omitted,
+        reading,
+      ),
     ]);
   }
 
@@ -112,6 +128,7 @@ class DeclarationParts {
   static statement(
     statement: TStatement,
     omitted: ReadonlySet<ISyntaxNode> = new Set(),
+    reading: TPartsReading = "judged",
   ): readonly TSyntaxPart[] {
     switch (statement.kind) {
       case "variableDeclaration":
@@ -124,10 +141,7 @@ class DeclarationParts {
           : [type];
       }
       case "assignment":
-        return DeclarationParts.expressions([
-          statement.target,
-          statement.value,
-        ]);
+        return DeclarationParts.assignment(statement, reading);
       case "expression":
         return [DeclarationParts.expression(statement.expression)];
       case "if":
@@ -138,12 +152,11 @@ class DeclarationParts {
         return [
           ...(statement.init === null || omitted.has(statement.init)
             ? []
-            : DeclarationParts.statement(statement.init)),
-          ...DeclarationParts.expressions([
-            statement.condition,
-            statement.update?.target ?? null,
-            statement.update?.value ?? null,
-          ]),
+            : DeclarationParts.statement(statement.init, omitted, reading)),
+          ...DeclarationParts.expressions([statement.condition]),
+          ...(statement.update === null
+            ? []
+            : DeclarationParts.assignment(statement.update, reading)),
         ];
       case "switch":
         return [DeclarationParts.expression(statement.subject)];
@@ -159,6 +172,23 @@ class DeclarationParts {
         return unplaced;
       }
     }
+  }
+
+  /**
+   * An assignment's target and value. A compound's value is its operation,
+   * `t op e` (ADR-024), whose left operand reads the target through the
+   * target's own root and subscripts: judged, that operation is the whole
+   * assignment, so each subscript is judged once; written, the C keeps
+   * `t op= e`, so the target and `e`
+   */
+  private static assignment(
+    site: IAssignmentSyntax,
+    reading: TPartsReading,
+  ): readonly TSyntaxPart[] {
+    if (site.compound !== null && reading === "judged") {
+      return DeclarationParts.expressions([site.value]);
+    }
+    return DeclarationParts.expressions([site.target, WrittenOperand.of(site)]);
   }
 
   private static variable(

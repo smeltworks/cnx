@@ -113,7 +113,7 @@ class WholeArrayValueAnalyzer {
         continue;
       }
       const assignment = site.assignment;
-      if (assignment.operator !== "<-") continue;
+      if (assignment.compound !== null) continue;
       if ((positions.positions.get(value)?.dimensions.length ?? 0) > 0) {
         continue;
       }

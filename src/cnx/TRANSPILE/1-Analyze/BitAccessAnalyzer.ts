@@ -98,7 +98,8 @@ class BitAccessCheck {
     target: TExpressionOf<"postfix">,
     steps: readonly IChainStep[],
   ): void {
-    if (site.operator !== "<-" || !this.isReadModifyWrite(steps)) return;
+    // A compound on a bit is E0857's: no compound reaches a bit write
+    if (site.compound !== null || !this.isReadModifyWrite(steps)) return;
     const indices = target.ops.flatMap((op) =>
       op.kind === "subscript" ? [op.start, op.length] : [],
     );

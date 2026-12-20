@@ -19,7 +19,7 @@
  * strings, so a string beside a number is no concatenation either (ADR-045).
  *
  * Which code reports a rejection depends only on what the operand is: a bool
- * is E0807 (a bool target of a compound assignment E0806, Issue #1145), a
+ * is E0807 (a compound's too: `b +<- 1` is `b <- b + 1`, ADR-024), a
  * float under `%` is E0804, and everything else is E0925.
  *
  * Equality and the logical operators are not this rule's: cnx requires
@@ -36,16 +36,16 @@
  * is reported under one code.
  */
 
+import CompoundValue from "./helpers/CompoundValue";
+import type IValueSite from "../../types/IValueSite";
+import type IValuePositions from "../../types/IValuePositions";
 import BindingSite from "../../utils/BindingSite";
 import IOperatorOperandError from "./types/IOperatorOperandError";
 import ComparisonChain from "../../utils/ComparisonChain";
 import OperandTyper from "../../utils/OperandTyper";
 import StringOperand from "../../utils/StringOperand";
-import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
-import CompoundOperator from "../../utils/CompoundOperator";
 import EnumMemberValue from "./EnumMemberValue";
 import ExpressionShape from "../../utils/ExpressionShape";
-import ProgramAccesses from "../../utils/ProgramAccesses";
 import SourceOrder from "../../utils/SourceOrder";
 import SourceSpanRange from "../../utils/SourceSpanRange";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -53,12 +53,8 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import type IOperandType from "../../types/IOperandType";
 import type TEssentialCategory from "../../types/TEssentialCategory";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
-import ValuePositions from "./helpers/ValuePositions";
-import type IValuePositions from "../../types/IValuePositions";
-import type IValueSite from "../../types/IValueSite";
 import HeaderReading from "../../utils/HeaderReading";
 
 type TCategories = ReadonlySet<TEssentialCategory>;
@@ -242,8 +238,53 @@ class OperatorOperandCheck {
       // E0804 has always been reported at the left operand
       const at =
         leftRejection !== null || rejection === "floatModulo" ? left : right;
-      this.analyzer.addError(at, operator, rejection);
+      this.report(level, i, at, rejection);
     });
+  }
+
+  /**
+   * The enum a rejected target holds, read as an enum operand: a field
+   * typed by one (ADR-034, #2583) or a variable of one (ADR-017). Null for
+   * any other rejection
+   */
+  private enumTargetType(
+    target: TExpression,
+    rejection: TRejection,
+  ): { enumType: string; isField: boolean } | null {
+    const field =
+      OperandTyper.chainOf(target, this.context).steps.at(-1)?.enumField ??
+      null;
+    if (field !== null) return { enumType: field.enumType, isField: true };
+    const typeName =
+      rejection === "enum"
+        ? (OperandTyper.typeOf(target, this.context)?.typeName ?? null)
+        : null;
+    return typeName === null ? null : { enumType: typeName, isField: false };
+  }
+
+  /**
+   * One rejected operand of `level`'s operator `i`. A compound's operation
+   * reads its target as its left operand (ADR-024), and a target cannot be
+   * cast, so its help writes the assignment out, and an enum target's is
+   * the member write
+   */
+  private report(
+    level: TBinaryExpression,
+    i: number,
+    at: TExpression,
+    rejection: TRejection,
+  ): void {
+    const operator = CompoundValue.writtenOperator(level, i, this.sites);
+    const readsTarget =
+      i === 0 &&
+      at === level.operands[0] &&
+      CompoundValue.of(level, this.sites) !== null;
+    const held = readsTarget ? this.enumTargetType(at, rejection) : null;
+    if (held !== null) {
+      this.analyzer.addEnumTargetError(at, operator, held);
+      return;
+    }
+    this.analyzer.addError(at, operator, rejection, readsTarget);
   }
 
   /**
@@ -311,63 +352,6 @@ class OperatorOperandCheck {
     );
     if (rejection !== null)
       this.analyzer.addError(expr, expr.operator, rejection);
-  }
-
-  /**
-   * A compound assignment applies a binary operator that the expression
-   * grammar never expresses as a level, so both halves are checked here:
-   * `n +<- flag` must fail as `n <- n + flag` does. A bool target is E0806.
-   * The value is judged before the target's shape, as on main, so `m +<- f`
-   * with a bool `f` stays E0807 whatever `m` is; a whole array or string
-   * target is then E0857's (`CompoundAssignmentAnalyzer`).
-   */
-  public checkAssignment(site: IAssignmentSyntax): void {
-    const operator = CompoundOperator.binaryOf(site.operator);
-    if (operator === null) return;
-    const target = ValuePositions.assignedTo(this.sites, site);
-    if (OperandTyper.isBoolean(target)) {
-      this.analyzer.addCompoundAssignmentError(site.target);
-      return;
-    }
-    const admits = BINARY.get(operator);
-    if (admits === undefined) return;
-    // ADR-034 (#2583): a field typed by an enum reads as the enum, so a
-    // compound operator on it is an enum operand, E0925, and not E0857
-    const enumField =
-      OperandTyper.chainOf(site.target, this.context).steps.at(-1)?.enumField ??
-      null;
-    // A whole-array or string target is E0857's whatever its value (#2193)
-    if (
-      enumField === null &&
-      CompoundAssignmentAnalyzer.rejectsTarget(
-        site.target,
-        target,
-        this.context,
-      )
-    ) {
-      return;
-    }
-    const rejection = this.rejection(operator, admits, site.value, null);
-    if (rejection !== null) {
-      this.analyzer.addError(site.value, site.operator, rejection);
-      return;
-    }
-    if (enumField !== null) {
-      this.analyzer.addEnumFieldCompoundError(site, enumField.enumType);
-      return;
-    }
-    // An enum target, `m +<- 1`, is #2264's open question, so it is left as
-    // on main until that is decided
-    if (target?.category === "enum") return;
-    const targetRejection = OperatorOperandAnalyzer.rejection(
-      operator,
-      admits,
-      target,
-      this.context,
-    );
-    if (targetRejection !== null) {
-      this.analyzer.addError(site.target, site.operator, targetRejection, true);
-    }
   }
 }
 
@@ -544,10 +528,6 @@ class OperatorOperandAnalyzer {
     )) {
       check.checkExpression(expr, enumBeingDeclared);
     }
-    for (const site of ProgramAccesses.writes(program)) {
-      check.checkAssignment(site);
-    }
-
     return this.errors.sort(SourceOrder.bySpan);
   }
 
@@ -561,32 +541,35 @@ class OperatorOperandAnalyzer {
     this.errors.push({ code: "E0807", span, message, helpText });
   }
 
-  /**
-   * ADR-034 (#2583): a compound operator on a field typed by an enum. The
-   * field reads as the enum, so this is E0925 as for any enum operand (ADR-017).
-   * A field cannot be cast, so the help names the member write.
-   */
-  public addEnumFieldCompoundError(
-    site: IAssignmentSyntax,
-    enumType: string,
-  ): void {
-    const span = site.target.span;
-    if (!this.claim(span)) return;
-    this.errors.push({
-      code: "E0925",
-      span,
-      declaredAt: BindingSite.ofOperands([site.target], this.context),
-      message: `Operator '${site.operator}' is not valid on an enum: field '${site.target.written}' holds a '${enumType}'`,
-      helpText: `MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign the field a member of '${enumType}' instead, e.g. ${site.target.written} <- ${enumType}.<member>.`,
-    });
-  }
-
   /** One error per source position; whether this span is still unreported */
   private claim(span: ISourceSpan): boolean {
     const position = `${span.line}:${span.column}`;
     if (this.reportedAt.has(position)) return false;
     this.reportedAt.add(position);
     return true;
+  }
+
+  /**
+   * A compound operator on an enum target: a variable of an enum, or a
+   * field typed by one (ADR-034, #2583), which reads as the enum. It is
+   * E0925 as for any enum operand (ADR-017); a target cannot be cast, so
+   * the help names the member write.
+   */
+  public addEnumTargetError(
+    at: TExpression,
+    operator: string,
+    held: { enumType: string; isField: boolean },
+  ): void {
+    if (!this.claim(at.span)) return;
+    const enumType = held.enumType;
+    const named = held.isField ? `field '${at.written}'` : `'${at.written}'`;
+    this.errors.push({
+      code: "E0925",
+      span: at.span,
+      declaredAt: BindingSite.ofOperands([at], this.context),
+      message: `Operator '${operator}' is not valid on an enum: ${named} holds a '${enumType}'`,
+      helpText: `MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign ${held.isField ? "the field" : "it"} a member of '${enumType}' instead, e.g. ${at.written} <- ${enumType}.<member>.`,
+    });
   }
 
   public addError(
@@ -598,13 +581,16 @@ class OperatorOperandAnalyzer {
     const span = at.span;
     if (!this.claim(span)) return;
     if (rejection === "bool") {
+      // A target is named as written, so the fix can be pasted back
+      // (#1183 review: `flags[0] +<- true` once suggested `flags <- !flags`)
       this.errors.push({
         code: "E0807",
         span,
         message: `Operator '${operator}' is not valid on a bool`,
-        helpText:
-          "MISRA C:2012 Rule 10.1: a bool is not a number. Use the logical operators " +
-          "(&&, ||, !) to combine flags, or '=' / '!=' to compare them.",
+        helpText: isTarget
+          ? `MISRA C:2012 Rule 10.1: a bool is not a number. To flip it, use '${at.written} <- !${at.written}'.`
+          : "MISRA C:2012 Rule 10.1: a bool is not a number. Use the logical operators " +
+            "(&&, ||, !) to combine flags, or '=' / '!=' to compare them.",
       });
       return;
     }
@@ -630,21 +616,6 @@ class OperatorOperandAnalyzer {
         isTarget && rejection !== "cstring" && rejection !== "handle"
           ? "MISRA C:2012 Rule 10.1: a compound target cannot be cast. Write the read and the write out separately, casting the read, e.g. x <- (u8)x * 2."
           : `${OperatorOperandAnalyzer.citation(rejection)}: ${HELP[rejection]}`,
-    });
-  }
-
-  /**
-   * Add a compound-assignment-to-bool error, naming the target as written so
-   * the suggested fix is code that can be pasted back (Issue #1183 review:
-   * `flags[0] +<- true` used to suggest `flags <- !flags`, which does not
-   * compile).
-   */
-  public addCompoundAssignmentError(target: IAssignmentSyntax["target"]): void {
-    this.errors.push({
-      code: "E0806",
-      span: target.span,
-      message: `Compound assignment is not valid on bool '${target.written}' - only '<-' is`,
-      helpText: `MISRA C:2012 Rule 10.1: a bool is not a number. To flip it, use '${target.written} <- !${target.written}'.`,
     });
   }
 }

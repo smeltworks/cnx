@@ -66,10 +66,9 @@ class CompoundAssignmentCheck {
 
   /** A compound assignment, in a statement or a `for` header (#1726) */
   public checkSite(site: IAssignmentSyntax): void {
-    // `ASSIGN` is the plain `<-`; every other operator in the rule is compound.
-    // Asking what it is NOT keeps this from listing the operators, which is the
-    // enumeration that let E0853 miss `switch`.
-    if (site.operator === "<-") return;
+    // ADR-007, ADR-035: a compound reads and writes one storage location,
+    // which is a rule about its target; its value is judged as any value is
+    if (site.compound === null) return;
 
     const reason = CompoundAssignmentCheck.rejectionFor(
       site.target,

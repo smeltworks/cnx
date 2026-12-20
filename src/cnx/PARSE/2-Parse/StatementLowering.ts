@@ -8,11 +8,27 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import ASSIGNMENT_OPERATORS from "../../types/syntax/ASSIGNMENT_OPERATORS";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
-import type TAssignmentOperator from "../../types/syntax/TAssignmentOperator";
+import COMPOUND_BINARY_OPERATORS from "../../types/syntax/COMPOUND_BINARY_OPERATORS";
+import type TBinaryLevel from "../../types/syntax/TBinaryLevel";
+import type TCompoundOperator from "../../types/syntax/TCompoundOperator";
 import type TCaseLabelSyntax from "../../types/syntax/TCaseLabelSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type TStatement from "../../types/syntax/TStatement";
 import type TBlockSyntax from "../../types/syntax/TBlockSyntax";
+
+/** The grammar level of the operator each compound applies */
+const COMPOUND_LEVELS: Readonly<Record<TCompoundOperator, TBinaryLevel>> = {
+  "+<-": "additive",
+  "-<-": "additive",
+  "*<-": "multiplicative",
+  "/<-": "multiplicative",
+  "%<-": "multiplicative",
+  "&<-": "bitwiseAnd",
+  "|<-": "bitwiseOr",
+  "^<-": "bitwiseXor",
+  "<<<-": "shift",
+  ">><-": "shift",
+};
 
 const ASSIGNMENT_OPERATOR_SET: ReadonlySet<string> = new Set(
   ASSIGNMENT_OPERATORS,
@@ -69,12 +85,58 @@ class StatementLowering {
     if (!target || !operatorCtx) return null;
     const operator = operatorCtx.getText();
     if (!ASSIGNMENT_OPERATOR_SET.has(operator)) return null;
-    return {
+    const operatorSpan = ParserUtils.getSpan(operatorCtx);
+    const written = StatementLowering.expressionOf(ctx);
+    const lowered = {
       target: SyntaxLowering.assignmentTarget(target),
-      operator: operator as TAssignmentOperator,
-      operatorSpan: ParserUtils.getSpan(operatorCtx),
-      value: StatementLowering.expressionOf(ctx),
+      operatorSpan,
       ...SyntaxLowering.node(ctx),
+    };
+    if (operator === "<-") {
+      return { ...lowered, value: written, compound: null };
+    }
+    const compound = operator as TCompoundOperator;
+    const binary = COMPOUND_BINARY_OPERATORS[compound];
+    return {
+      ...lowered,
+      value: StatementLowering.unfolded(lowered.target, compound, written),
+      compound: { operator: compound, binary, operand: written, operatorSpan },
+    };
+  }
+
+  /** How `e` reads as the right operand of `t op e`: grouped when it is an operation */
+  private static grouped(operand: TExpression): string {
+    return operand.kind === "binary" || operand.kind === "ternary"
+      ? `(${operand.written})`
+      : operand.written;
+  }
+
+  /**
+   * ADR-024: `t op<- e` is `t <- t op e`, evaluated at the target's type.
+   * The left operand reads the target: a node of its own, so a value
+   * position is never the target's, holding the target's own root and
+   * subscripts, since the one location is read and written and its
+   * subscripts are evaluated once. `e` is its right operand, whole:
+   * `t -<- a - b` is `t - (a - b)`, a level whose operand is a level
+   */
+  private static unfolded(
+    target: TExpression,
+    compound: TCompoundOperator,
+    operand: TExpression,
+  ): TExpression {
+    const operator = COMPOUND_BINARY_OPERATORS[compound];
+    const read: TExpression = { ...target };
+    return {
+      kind: "binary",
+      level: COMPOUND_LEVELS[compound],
+      operands: [read, operand],
+      operators: [operator],
+      span: {
+        ...read.span,
+        endLine: operand.span.endLine,
+        endColumn: operand.span.endColumn,
+      },
+      written: `${read.written} ${operator} ${StatementLowering.grouped(operand)}`,
     };
   }
 

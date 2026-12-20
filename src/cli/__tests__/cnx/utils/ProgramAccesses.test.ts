@@ -23,24 +23,53 @@ describe("ProgramAccesses", () => {
   it("lists every assignment site as a write, a for loop's update included", () => {
     expect(
       ProgramAccesses.writes(file).map(
-        (site) => `${site.target.written} ${site.operator}`,
+        (site) => `${site.target.written} ${site.compound?.operator ?? "<-"}`,
       ),
     ).toEqual(["x <-", "x +<-", "i +<-"]);
   });
 
   it("reads every expression once but a write's target, which its site owns", () => {
-    // A compound operator reads its target too, but that read is the write
-    // site's to judge (checkSite), so it is not a second, separate read.
+    // ADR-024: a compound's value is `x + 2`, whose left operand is a read
+    // of the target, a node of its own; the target itself is the write's
     expect(
       ProgramAccesses.reads(file, ValuePositions.of(file, context)).map(
         (expr) => expr.written,
       ),
-    ).toEqual(["1", "2", "x", "0", "i < 2", "i", "2", "1"]);
+    ).toEqual([
+      "1",
+      "x + 2",
+      "x",
+      "2",
+      "x",
+      "0",
+      "i < 2",
+      "i",
+      "2",
+      "i + 1",
+      "i",
+      "1",
+    ]);
   });
 
+  // A compound's target is listed as its operation's read, which holds the
+  // target's root and subscripts, so each is listed once
   it("lists every expression, targets included, each once", () => {
     expect(
       ProgramAccesses.expressions(file).map((expr) => expr.written),
-    ).toEqual(["x", "1", "x", "2", "x", "0", "i < 2", "i", "2", "i", "1"]);
+    ).toEqual([
+      "x",
+      "1",
+      "x + 2",
+      "x",
+      "2",
+      "x",
+      "0",
+      "i < 2",
+      "i",
+      "2",
+      "i + 1",
+      "i",
+      "1",
+    ]);
   });
 });

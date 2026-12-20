@@ -88,11 +88,11 @@ import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import IEnumTypeSafetyError from "./types/IEnumTypeSafetyError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
+import type ICompoundWriteSyntax from "../../types/syntax/ICompoundWriteSyntax";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
-import CompoundOperator from "../../utils/CompoundOperator";
 import SourceOrder from "../../utils/SourceOrder";
 
 /**
@@ -187,12 +187,7 @@ class EnumTypeSafetyCheck {
         }
       });
     }
-    for (const [site, bitmap] of this.wholeBitmap.compounds) {
-      const operator = CompoundOperator.binaryOf(site.operator) ?? "";
-      if (this.dividesByZero(bitmap, operator, site.value, site)) {
-        zero.add(site.value);
-      }
-    }
+    // A compound's division is its value's operation (ADR-024)
     return zero;
   }
 
@@ -241,8 +236,8 @@ class EnumTypeSafetyCheck {
     // Only a plain `<-` assigns a whole value. A compound operator on an
     // enum-typed field is E0925's (`OperatorOperandAnalyzer`), and reporting
     // both would be two diagnostics for one mistake.
-    if (site.operator !== "<-") {
-      this.checkCompoundOnBitmap(site);
+    if (site.compound !== null) {
+      this.checkCompoundOnBitmap(site, site.compound);
       return;
     }
     this.checkFlow(
@@ -318,7 +313,7 @@ class EnumTypeSafetyCheck {
    * subscript is E0857's.
    */
   private checkBitsWritten(site: IAssignmentSyntax): void {
-    if (site.operator !== "<-" || site.target.kind !== "postfix") return;
+    if (site.compound !== null || site.target.kind !== "postfix") return;
     for (const step of OperandTyper.chainOf(site.target, this.context).steps) {
       const typed = step.enumField;
       if (typed?.use !== "bits") continue;
@@ -532,17 +527,23 @@ class EnumTypeSafetyCheck {
    * result fixes every bit of an enum-typed field is judged by the same
    * fold as a value written whole, with the bitmap's own bits unknown.
    */
-  private checkCompoundOnBitmap(site: IAssignmentSyntax): void {
+  private checkCompoundOnBitmap(
+    site: IAssignmentSyntax,
+    compound: ICompoundWriteSyntax,
+  ): void {
     const bitmap = this.wholeBitmap.compounds.get(site);
-    const operator = WholeBitmapOperation.ofCompound(site.operator);
+    const operator = WholeBitmapOperation.ofCompound(compound.operator);
     if (bitmap === undefined || operator === null) return;
     this.clampedCompounds.set(site, bitmap);
     if (this.enumFieldsOf(bitmap).length === 0) return;
-    const how = `used with '${site.operator}' on`;
-    if (operator === "|" && this.isNegativeOperand(site.value, null, how)) {
+    const how = `used with '${compound.operator}' on`;
+    if (
+      operator === "|" &&
+      this.isNegativeOperand(compound.operand, null, how)
+    ) {
       return;
     }
-    const operand = this.knownBitsOf(bitmap, site.value);
+    const operand = this.knownBitsOf(bitmap, compound.operand);
     if (operand === null) return;
     this.checkFixedFields(
       bitmap,
@@ -553,8 +554,8 @@ class EnumTypeSafetyCheck {
         this.widthOf(bitmap),
         this.computedAt(site),
       ),
-      site.value.span,
-      `Cannot use '${site.operator}' on the whole bitmap`,
+      compound.operand.span,
+      `Cannot use '${compound.operator}' on the whole bitmap`,
       true,
     );
   }

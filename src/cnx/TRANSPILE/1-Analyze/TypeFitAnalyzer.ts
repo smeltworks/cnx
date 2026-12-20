@@ -237,7 +237,7 @@ class TypeFitAnalyzer {
   /** Whether a site is a compound assignment's, `s +<- 1` */
   private static isCompound(at: IValueSite): boolean {
     return (
-      at.site.kind === "assignment" && at.site.assignment.operator !== "<-"
+      at.site.kind === "assignment" && at.site.assignment.compound !== null
     );
   }
 

@@ -81,8 +81,6 @@ import invariant from "../../utils/invariant";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
-import CompoundOperator from "../../utils/CompoundOperator";
-import BinaryOperator from "../../utils/BinaryOperator";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ValuePositions from "./helpers/ValuePositions";
 import ConstantDiagnostics from "./helpers/ConstantDiagnostics";
@@ -348,48 +346,16 @@ class IntegerConversionCheck {
     if (targetTyping === null) return;
     const landing = IntegerConversionCheck.landingOf(targetTyping);
     const targetType = landing.type;
-    if (targetType === "bool" && site.operator === "<-") {
+    if (targetType === "bool") {
       this.checkBoolean(site.value, BindingSite.ofChain(target, this.context));
       return;
     }
     if (!TypeCheckUtils.isInteger(targetType)) return;
     const targetWidth = landing.width;
     const declaredAt = BindingSite.ofChain(target, this.context);
-    if (site.operator === "<-") {
-      this.check(targetType, site.value, true, declaredAt, targetWidth);
-      return;
-    }
-    this.checkCompound(targetType, site, declaredAt);
-  }
-
-  /**
-   * ADR-024: `y op<- b` is `y <- y op b`, so what lands in `y` is the
-   * composite of the two, typed as any composite is. A shift's count is no
-   * leaf of it, so `y <<<- n` lands `y`'s own type.
-   */
-  private checkCompound(
-    targetType: string,
-    site: IAssignmentSyntax,
-    declaredAt: ISourceSite | undefined,
-  ): void {
-    const binary = CompoundOperator.binaryOf(site.operator);
-    const shift = BinaryOperator.isShift(binary);
-    const integer = CompositeType.integerNameOf(
-      Evaluated.compound(site, this.context).type,
-    );
-    const source =
-      integer === null ? null : IntegerConversionCheck.named(integer);
-    if (!shift) {
-      this.checkLiteralLeaves(
-        targetType,
-        site.value,
-        IntegerConversionCheck.roleOf(binary, null),
-        declaredAt,
-      );
-    }
-    if (source !== null) {
-      this.checkConversion(targetType, source, site.value, "assign");
-    }
+    // ADR-024: a compound's value is its operation, `y op b`, which lands
+    // in `y` as the plain form's does
+    this.check(targetType, site.value, true, declaredAt, targetWidth);
   }
 
   /**
@@ -617,7 +583,7 @@ class IntegerConversionCheck {
    * essential type categories. True when reported.
    */
   private checkCharacterAt(site: IAssignmentSyntax): boolean {
-    if (site.operator !== "<-") return false;
+    if (site.compound !== null) return false;
     const write = CharacterWrite.of(site.target, site.value, this.context);
     if (write !== "other") return false;
     this.found.push({

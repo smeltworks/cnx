@@ -406,26 +406,21 @@ class InitializationWalk {
     this.analyzer.handover(statement, statement.nameSpan, statement.name);
   }
 
-  /** The target's read (`reads`) or its write */
-  private targetAccess(assignment: IAssignmentSyntax, reads: boolean): void {
+  /** The target's write */
+  private targetWrite(assignment: IAssignmentSyntax): void {
     const place = this.analyzer.placeOf(assignment.target);
     if (place === null) return;
-    if (reads) {
-      this.analyzer.access(place, assignment.span);
-      return;
-    }
     this.analyzer.readBoundedHolder(place, assignment.span);
     this.analyzer.recordWrite(place.key, place.ops, assignment.value);
   }
 
   /**
-   * An assignment reads its value before it writes its target (#2035); a
-   * compound one (`+<-`) reads its target first
+   * An assignment reads its value before it writes its target (#2035). A
+   * compound's value, `t op e`, is where it reads its target (ADR-024)
    */
   private assignment(assignment: IAssignmentSyntax): void {
-    if (assignment.operator !== "<-") this.targetAccess(assignment, true);
     this.assignmentParts(assignment);
-    this.targetAccess(assignment, false);
+    this.targetWrite(assignment);
   }
 
   /** What an assignment reads: its target's subscripts and calls, then its value */

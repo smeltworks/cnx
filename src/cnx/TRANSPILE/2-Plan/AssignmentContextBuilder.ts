@@ -20,6 +20,7 @@
  * carrier. They hold no nodes now, and the two modules that did name types are
  * out of the population for real rather than by spelling.
  */
+import WrittenOperand from "../../utils/WrittenOperand";
 import BindingSite from "../../utils/BindingSite";
 import AssignmentTarget from "../../utils/AssignmentTarget";
 import type TExpression from "../../types/syntax/TExpression";
@@ -257,10 +258,10 @@ function buildAssignmentContext(
 ): IAssignmentContext {
   const targetExpr = site.target;
   const parts = AssignmentTarget.parts(targetExpr);
-  const valueExpr = site.value;
+  const valueExpr = WrittenOperand.of(site);
 
   // Extract operator info
-  const cnxOp = site.operator;
+  const cnxOp = site.compound?.operator ?? "<-";
   const cOp = deps.toCOperator(cnxOp, site.operatorSpan.line);
   const isCompound = cOp !== "=";
 

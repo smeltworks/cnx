@@ -22,6 +22,8 @@ import TYPE_WIDTH from "../../../../../../types/TYPE_WIDTH";
 import TypeCheckUtils from "../../../../../../utils/TypeCheckUtils";
 import AssignmentClassifier from "../../../../../2-Plan/AssignmentClassifier";
 import Evaluations from "../../../../../1-Analyze/helpers/Evaluations";
+import CompoundOperator from "../../../../../../utils/CompoundOperator";
+import BinaryOperator from "../../../../../../utils/BinaryOperator";
 import BitmapFieldStep from "../../../../../../utils/BitmapFieldStep";
 
 /**
@@ -273,10 +275,12 @@ function writtenOf(target: IChainBase): IOperandType | null {
 
 /**
  * #1991: 2.2's clamp decision for a case, made by the call 2.2 makes, from
- * the compound's evaluation as 2.1 decides it (#1754 review): by the one rule,
- * `Evaluations.compoundOf`, over the target's type and a value of type
+ * the compound's evaluation as 2.1 decides it: a compound is the operation
+ * `t op e` (ADR-024), typed and given its overflow by the rules 2.1's walk
+ * applies to an operation, over the target's type and a value of type
  * `value` -- by default the target's own. No walk runs here, so the case's
- * declared types stand in for the operands the walk would type.
+ * declared types stand in for the operands the walk would type, and a
+ * shift's count is no leaf, as `OperandTyper.valueLeaves` has it.
  */
 function plannedClampOf(
   ctx: Pick<IAssignmentContext, "cnxOp">,
@@ -284,13 +288,15 @@ function plannedClampOf(
   value?: IOperandType | null,
 ): IPlannedOverflowHelper | null {
   const written = writtenOf(target);
-  const evaluation = Evaluations.compoundOf(
-    written,
-    ctx.cnxOp,
-    () => [value === undefined ? written : value],
-    false,
-    { kind: "standalone" },
-  );
+  const binary = CompoundOperator.binaryOf(ctx.cnxOp);
+  const leaves =
+    binary !== null && BinaryOperator.isShift(binary)
+      ? [written]
+      : [written, value === undefined ? written : value];
+  const evaluation = {
+    type: Evaluations.compositeOf(leaves, false),
+    ...Evaluations.operationOverflowOf(binary === null ? [] : [binary], leaves),
+  };
   return AssignmentClassifier.overflowOfWrite(
     written,
     evaluation.overflow,

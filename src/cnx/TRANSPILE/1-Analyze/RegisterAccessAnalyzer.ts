@@ -88,7 +88,7 @@ class RegisterAccessCheck {
   /** A write, in a statement or a `for` header (#1726) */
   public checkSite(site: IAssignmentSyntax): void {
     const target = site.target;
-    if (site.operator === "<-") this.checkIgnoredBits(site);
+    if (site.compound === null) this.checkIgnoredBits(site);
     const found = this.memberOf(target);
     if (found === null) return;
     if (found.access === "ro") {
@@ -102,10 +102,8 @@ class RegisterAccessCheck {
       });
       return;
     }
-    if (site.operator !== "<-") {
-      // `R.SET +<- 1` reads SET to compute the new value.
-      this.reportRead(found, target);
-    }
+    // `R.SET +<- 1` reads SET to compute the new value: its value,
+    // `R.SET + 1` (ADR-024), is where that read is reported
   }
 
   /**

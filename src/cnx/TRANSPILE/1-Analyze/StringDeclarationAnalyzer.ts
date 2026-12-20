@@ -96,7 +96,7 @@ class StringDeclarationCheck {
    * its errors -- at every target that writes one whole `string<N>`
    */
   public assignment(site: IAssignmentSyntax): void {
-    if (site.operator !== "<-") return;
+    if (site.compound !== null) return;
     // #1748, #2373, #2385: a range `s[i, n]` is a `string<n>` when a string
     // is written into it, and `s[i]` is `s[i, 1]` (ADR-045)
     if (CharacterWrite.of(site.target, site.value, this.context) === "string") {

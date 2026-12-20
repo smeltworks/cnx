@@ -31,7 +31,9 @@ class AtomicOwner {
     context: ITypingContext,
     bitmapField: IBitmapFieldTarget | null,
   ): IAtomicAccess | null {
-    if (site.operator === "<-") {
+    // A compound reads and writes its one location: on an atomic target,
+    // ADR-049's read-modify-write. A store writes it, bit by bit or whole
+    if (site.compound === null) {
       return AtomicOwner.ofBits(
         OperandTyper.chainOf(site.target, context).steps.at(-1),
         bitmapField,

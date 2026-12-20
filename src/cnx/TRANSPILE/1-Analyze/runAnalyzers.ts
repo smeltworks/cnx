@@ -389,6 +389,20 @@ function runAnalyzers(
       run: () => new ArrayIndexTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // A target rule (ADR-007, ADR-035): a compound reads and writes one
+      // storage location. 1.2 lowered `t op<- e` to `t <- t op e` (ADR-024),
+      // whose operation the operand steps below judge, so a target that is
+      // no one location is reported here first, once, and the operation
+      // built on it never reaches them
+      label:
+        "compound assignment needs a whole storage location (ADR-007, E0857)",
+      run: () =>
+        new CompoundAssignmentAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
+    },
+    {
       label:
         "shift operands and amounts (MISRA C:2012 Rules 10.1 and 12.2, E0805/E0873)",
       run: () =>
@@ -407,7 +421,7 @@ function runAnalyzers(
       // file with both a float `%` (E0804) and a signed index (E0850) now
       // reports E0850 first (#1191).
       label:
-        "operator operand types (MISRA C:2012 Rule 10.1, E0804/E0806/E0807/E0925)",
+        "operator operand types (MISRA C:2012 Rule 10.1, E0804/E0807/E0925)",
       run: () =>
         new OperatorOperandAnalyzer(context).analyze(
           parsed.program,
@@ -455,15 +469,6 @@ function runAnalyzers(
     {
       label: "nested ternary in a condition or branch (ADR-022, E0710)",
       run: () => new NestedTernaryAnalyzer().analyze(parsed.program),
-    },
-    {
-      label:
-        "compound assignment needs a whole storage location (ADR-007, E0857)",
-      run: () =>
-        new CompoundAssignmentAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
     },
     {
       label: "C++ constructor arguments must be read-only (ADR-071, #375)",
