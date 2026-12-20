@@ -1257,7 +1257,11 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1562-fn-type-variable-header/fn-type-variable.test.cnx`
 - `bugs/issue-1566-struct-init-all-fields/struct-init-all-fields.test.cnx`
 - `bugs/issue-1568-init-designated-position/init-designated-position.test.cnx`
+- `bugs/issue-2065-function-pointer-field/field-call.test.cnx`
+- `bugs/issue-2065-function-pointer-field/value-rejected.test.cnx`
 - `bugs/issue-2157-array-parameter-list/chained-call.test.cnx`
+- `bugs/issue-2543-function-pointer-variable/variable-call.test.cnx`
+- `bugs/issue-2543-function-pointer-variable/variable-rejected.test.cnx`
 
 ## ADR-029 E0359
 
@@ -1973,12 +1977,9 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-044/bounded-define-before-use-storage.test.cnx`
-- `adr-044/bounded-safe-division.test.cnx`
 - `adr-044/bounded-static-macro.test.cnx`
 - `adr-044/bounded-unreadable-size-error.test.cnx`
 - `bugs/issue-1669-enum-member-values/value-overflow.test.cnx`
-- `bugs/issue-1790-mixed-chain-clamp/mixed-chain-clamp.test.cnx`
-- `bugs/issue-1790-shared-safe-division/shared-safe-division.test.cnx`
 - `bugs/issue-2409-header-arithmetic/header-arithmetic.test.cnx`
 
 ## ADR-044 E0381
@@ -2547,7 +2548,6 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
-- `adr-057/issue-1130-scope-type-qualification.test.cnx`
 - `adr-057/local-shadows-scope.test.cnx`
 - `adr-057/scope-variable-does-not-capture-type.test.cnx`
 - `adr-057/shadowing-all-levels.test.cnx`
