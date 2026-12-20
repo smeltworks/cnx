@@ -6,6 +6,7 @@ import type TFitLanding from "../types/TFitLanding";
 import type TEssentialCategory from "../types/TEssentialCategory";
 import type IFitFacts from "../types/IFitFacts";
 import type IFitPair from "../types/IFitPair";
+import type TEnumValueKind from "../types/TEnumValueKind";
 
 const SAME: TFitVerdict = { kind: "same" };
 const CONVERTS: TFitVerdict = { kind: "converts" };
@@ -94,18 +95,12 @@ class TypeFit {
     facts: IFitPair,
     landing: TFitLanding,
   ): TFitVerdict | null {
-    // ADR-017: an enum takes only a member of its own enum. Its pairs are
-    // decided before a struct's, a string's or a pointer's: E0428 names any
-    // value that is no member (a name nothing resolves is E0427's)
-    // A cast to an enum is ADR-017's explicit conversion, judged as a cast,
-    // and a compound's operand is the operator's (E0857, E0925)
+    // ADR-017: an enum's pairs are decided before a struct's, a string's or
+    // a pointer's. A cast to an enum is ADR-017's explicit conversion,
+    // judged as a cast, and a compound's operand is the operator's (E0857,
+    // E0925)
     if (facts.place.enumType !== null && landing === "store") {
-      const from = facts.value.enumValue;
-      if (from.kind === "unresolved") return null;
-      if (from.kind === "enum" && from.typeName === facts.place.enumType) {
-        return null;
-      }
-      return TypeFit.noConversion("intoEnum");
+      return TypeFit.enumPair(facts.value.enumValue, facts.place.enumType);
     }
     if (
       value.kind === "untypedLiteral" &&
@@ -115,13 +110,42 @@ class TypeFit {
     }
     const from = facts.value;
     const into = facts.place;
-    if (into.pointer !== null) {
-      if (from.number !== null) return TypeFit.noConversion("numberAtPointer");
-      return from.struct === null ? null : TypeFit.noConversion("outOfStruct");
-    }
+    if (into.pointer !== null) return TypeFit.atPointer(from);
     if (into.number !== null && from.pointer !== null) {
       return TypeFit.noConversion("pointerAtNumber");
     }
+    return TypeFit.structPair(from, into, landing);
+  }
+
+  /**
+   * E0428: an enum takes only a member of its own enum (ADR-017); null for
+   * one of its members, and for a name nothing resolves, which is E0427's
+   */
+  private static enumPair(
+    from: TEnumValueKind,
+    enumType: string,
+  ): TFitVerdict | null {
+    if (from.kind === "unresolved") return null;
+    if (from.kind === "enum" && from.typeName === enumType) return null;
+    return TypeFit.noConversion("intoEnum");
+  }
+
+  /** Where C holds a pointer: a number is E0969, a struct E0971 */
+  private static atPointer(from: IFitFacts): TFitVerdict | null {
+    if (from.number !== null) return TypeFit.noConversion("numberAtPointer");
+    return from.struct === null ? null : TypeFit.noConversion("outOfStruct");
+  }
+
+  /**
+   * E0971: a struct holds only a struct of its own type, and goes into no
+   * number. A cast to a struct is judged on the cast; a value cnx cannot
+   * name is not judged
+   */
+  private static structPair(
+    from: IFitFacts,
+    into: IFitFacts,
+    landing: TFitLanding,
+  ): TFitVerdict | null {
     if (into.struct !== null) {
       if (landing === "cast" || from.struct === into.struct) return null;
       const other =
@@ -210,17 +234,33 @@ class TypeFit {
       return TypeFit.noConversion("toString");
     }
     if (!TypeFit.isScalarPlace(place)) return DECIDED_ELSEWHERE;
-    if (landing === "cast") {
-      // A cast converts a number (ADR-024): an array or a string is none
-      if (value.dimensions.length > 0) return TypeFit.noConversion("array");
-      if (value.stringCapacity !== null) return TypeFit.noConversion("string");
-      // A bitmap cast to an integer is its holding integer's cast (ADR-034)
-      return !typed.evaluated &&
-        TypeFit.kindOf(value) === "bitmap" &&
-        (place.category === "signed" || place.category === "unsigned")
-        ? TypeFit.fromBitmap(value, place)
-        : DECIDED_ELSEWHERE;
-    }
+    return landing === "cast"
+      ? TypeFit.castConversion(typed, place)
+      : TypeFit.storedConversion(typed, place);
+  }
+
+  /** A cast converts a number (ADR-024): an array or a string is none */
+  private static castConversion(
+    typed: Extract<TFitValue, { kind: "typed" }>,
+    place: IOperandType,
+  ): TFitVerdict {
+    const value = typed.type;
+    if (value.dimensions.length > 0) return TypeFit.noConversion("array");
+    if (value.stringCapacity !== null) return TypeFit.noConversion("string");
+    // A bitmap cast to an integer is its holding integer's cast (ADR-034)
+    return !typed.evaluated &&
+      TypeFit.kindOf(value) === "bitmap" &&
+      (place.category === "signed" || place.category === "unsigned")
+      ? TypeFit.fromBitmap(value, place)
+      : DECIDED_ELSEWHERE;
+  }
+
+  /** A value stored, passed or returned into a place holding one number */
+  private static storedConversion(
+    typed: Extract<TFitValue, { kind: "typed" }>,
+    place: IOperandType,
+  ): TFitVerdict {
+    const value = typed.type;
     // A whole array into a bool is E0945's, which judges it by category
     if (value.dimensions.length > 0 && place.category !== "boolean") {
       return TypeFit.noConversion("array");

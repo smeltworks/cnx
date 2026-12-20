@@ -83,29 +83,37 @@ class TypeFitAnalyzer {
     positions: IValuePositions,
   ): ITypeFitError[] {
     for (const [value, at] of positions.sites) {
-      if (!TypeFitAnalyzer.lands(value, at, positions)) continue;
-      const place = TypeFitAnalyzer.placeOf(value, at, positions);
-      if (place === null) continue;
-      const placeText = TypeFitAnalyzer.placeText(value, place, positions);
-      for (const leaf of NumberPointerConversion.landing(value)) {
-        this.judge(
-          leaf,
-          place,
-          placeText,
-          TypeFitAnalyzer.verbAt(at),
-          TypeFitAnalyzer.isCompound(at) ? "compound" : "store",
-        );
-      }
+      this.judgeSite(value, at, positions);
     }
     for (const node of ExpressionNodes.ofProgram(program)) {
-      if (node.kind !== "cast") continue;
-      const place = OperandTyper.typeOf(node, this.context);
-      if (place === null) continue;
-      for (const leaf of NumberPointerConversion.landing(node.operand)) {
-        this.judge(leaf, place, node.type.text, "cast", "cast");
-      }
+      if (node.kind === "cast") this.judgeCast(node);
     }
     return this.found;
+  }
+
+  /** Each leaf of a value a site lands, against the place it lands in */
+  private judgeSite(
+    value: TExpression,
+    at: IValueSite,
+    positions: IValuePositions,
+  ): void {
+    if (!TypeFitAnalyzer.lands(value, at, positions)) return;
+    const place = TypeFitAnalyzer.placeOf(value, at, positions);
+    if (place === null) return;
+    const placeText = TypeFitAnalyzer.placeText(value, place, positions);
+    const landing = TypeFitAnalyzer.isCompound(at) ? "compound" : "store";
+    for (const leaf of NumberPointerConversion.landing(value)) {
+      this.judge(leaf, place, placeText, TypeFitAnalyzer.verbAt(at), landing);
+    }
+  }
+
+  /** Each leaf of a cast's operand, against the type it casts to */
+  private judgeCast(node: Extract<TExpression, { kind: "cast" }>): void {
+    const place = OperandTyper.typeOf(node, this.context);
+    if (place === null) return;
+    for (const leaf of NumberPointerConversion.landing(node.operand)) {
+      this.judge(leaf, place, node.type.text, "cast", "cast");
+    }
   }
 
   /**
