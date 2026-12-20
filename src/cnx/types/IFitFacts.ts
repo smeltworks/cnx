@@ -1,3 +1,5 @@
+import type TEnumValueKind from "./TEnumValueKind";
+
 /**
  * What 2.1 knows of a value or a place besides its type, which a type does
  * not say (#1498): the struct it is, the C pointer it is or holds -- a
@@ -21,6 +23,13 @@ interface IFitFacts {
   readonly number: string | null;
   /** Whether a value is a string, which no struct or number holds */
   readonly string: boolean;
+  /**
+   * A value's kind as ADR-017 reads it; unresolved for a place. A member
+   * path that names nothing is a value of no enum (`other`)
+   */
+  readonly enumValue: TEnumValueKind;
+  /** The enum a place is, by the name 2.1 settled; null for any other */
+  readonly enumType: string | null;
 }
 
 export default IFitFacts;

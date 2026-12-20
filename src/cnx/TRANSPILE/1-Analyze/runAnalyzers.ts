@@ -495,13 +495,25 @@ function runAnalyzers(
         ),
     },
     {
-      label: "enum type safety (ADR-017, E0428/E0434)",
+      // #1498: every value that lands in a place, in any scope, is asked
+      // once whether its type fits the place's, in one step with the rules
+      // that judge its enum and its integer conversions, so no one of them
+      // hides another's errors
+      label:
+        "a value's type fitting its place: enums, integer conversions, structs, C pointers, functions (ADR-017, ADR-024, ADR-029, E0428/E0434/E0868/E0869/E0910/E0969/E0971/E0978)",
       run: () =>
-        enumTypeSafety.analyze(
-          parsed.program,
-          positions(),
-          wholeBitmapOperations(),
-        ),
+        [
+          ...enumTypeSafety.analyze(
+            parsed.program,
+            positions(),
+            wholeBitmapOperations(),
+          ),
+          ...new IntegerConversionAnalyzer(context).analyze(
+            parsed.program,
+            positions(),
+          ),
+          ...typeFit.analyze(parsed.program, positions()),
+        ].sort(SourceOrder.bySpan),
     },
     {
       // ADR-051 at a bitmap's width (ADR-034): a whole-bitmap divisor that is
@@ -543,21 +555,6 @@ function runAnalyzers(
     {
       label: "a type named as a value (ADR-058, E0897)",
       run: () => new TypeNameValueAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // #1498: every value that lands in a place, in any scope, is asked
-      // once whether its type fits the place's, in the step that judges its
-      // integer conversions, so neither rule's errors hide the other's
-      label:
-        "integer conversions and a value's type fitting its place (ADR-024, ADR-029, E0868/E0869/E0910/E0969/E0971/E0978)",
-      run: () =>
-        [
-          ...new IntegerConversionAnalyzer(context).analyze(
-            parsed.program,
-            positions(),
-          ),
-          ...typeFit.analyze(parsed.program, positions()),
-        ].sort(SourceOrder.bySpan),
     },
     {
       // After integer conversions: arithmetic that leaves its type's range

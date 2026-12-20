@@ -100,8 +100,6 @@ import SourceOrder from "../../utils/SourceOrder";
  * field are known and are no member, the name its rule table carries
  */
 const ENUM_FIELD_CONSTANT = "enum-field-constant";
-const ASSIGN_HELP =
-  "ADR-017: an enum is its own type, not an integer. Assign one of its members, or convert explicitly with a cast.";
 const BITS_HELP =
   "ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.";
 const WHOLE_HELP =
@@ -306,9 +304,8 @@ class EnumTypeSafetyCheck {
         break;
     }
     if (target.dimensions > 0) return;
-    if (target.enumType !== null) {
-      this.checkEnumValue(target.enumType, value);
-    } else if (target.bitmapType !== null) {
+    // An enum's type pair is the one type-fit check's (E0428, #1498)
+    if (target.bitmapType !== null) {
       this.checkWholeBitmap(target.bitmapType, value, placed);
     }
   }
@@ -790,45 +787,6 @@ class EnumTypeSafetyCheck {
       : null;
   }
 
-  /**
-   * How a classified operand is named in a message.
-   *
-   * #1322 review: this mapping was written twice in this file -- once in the
-   * assignment path, once as a local arrow in the comparison path -- so the
-   * two messages were free to drift into describing one verdict differently.
-   */
-  private static describe(
-    verdict: ReturnType<EnumValueResolver["classify"]>,
-  ): string {
-    if (verdict.kind === "enum") return `${verdict.typeName} enum`;
-    if (verdict.kind === "integer") return "integer";
-    return "non-enum value";
-  }
-
-  /**
-   * E0428 (ADR-017): a value flowing into `targetType` is a member of it. An
-   * integer header macro is the integer it expands to (ADR-024, #2424).
-   */
-  private checkEnumValue(targetType: string, value: TExpression): void {
-    let verdict = this.values.classify(value);
-    if (
-      verdict.kind === "unresolved" &&
-      !EnumValueResolver.isPureMemberPath(value)
-    ) {
-      if (this.integerConstantOf(value) === null) return;
-      verdict = { kind: "integer" };
-    }
-    if (verdict.kind === "enum" && verdict.typeName === targetType) return;
-
-    this.found.push({
-      code: "E0428",
-      span: value.span,
-      declaredAt: BindingSite.ofCName(targetType, this.context),
-      message: `Cannot assign ${EnumTypeSafetyCheck.describe(verdict)} to ${targetType} enum`,
-      helpText: ASSIGN_HELP,
-    });
-  }
-
   /** Call arguments and struct literal fields, then the comparisons */
   public checkExpression(expr: TExpression): void {
     if (expr.kind === "postfix") {
@@ -870,7 +828,7 @@ class EnumTypeSafetyCheck {
           ?.typeName ?? null,
         this.context,
       ),
-      message: `Cannot compare ${EnumTypeSafetyCheck.describe(left)} to ${EnumTypeSafetyCheck.describe(right)}`,
+      message: `Cannot compare ${EnumValueResolver.describe(left)} to ${EnumValueResolver.describe(right)}`,
       helpText: COMPARE_HELP,
     });
   }

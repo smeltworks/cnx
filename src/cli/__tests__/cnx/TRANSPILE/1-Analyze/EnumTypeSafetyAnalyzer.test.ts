@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import EnumTypeSafetyAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import WholeBitmapOperations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
+import TypeFitAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeFitAnalyzer";
+import SourceOrder from "../../../../../cnx/utils/SourceOrder";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -12,17 +14,24 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
  *
  * The rule needs `knownEnums`, which 1.3 and 1.4 settle from the enums each
  * test's source declares -- the same path as production.
+ *
+ * Whether a value lands in an enum is the one type-fit check's (E0428,
+ * #1498), which runs in the same 2.1 step as this analyzer, so each test
+ * reads what both report, in source order.
  */
 const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
   const positions = ValuePositions.of(syntax, context);
-  return new EnumTypeSafetyAnalyzer(context).analyze(
-    syntax,
-    positions,
-    WholeBitmapOperations.of(syntax, positions, context),
-  );
+  return [
+    ...new EnumTypeSafetyAnalyzer(context).analyze(
+      syntax,
+      positions,
+      WholeBitmapOperations.of(syntax, positions, context),
+    ),
+    ...new TypeFitAnalyzer(context).analyze(syntax, positions),
+  ].sort(SourceOrder.bySpan);
 };
 
 describe("EnumTypeSafetyAnalyzer", () => {

@@ -16,6 +16,8 @@ const NONE: IFitFacts = {
   pointer: null,
   number: null,
   string: false,
+  enumValue: { kind: "unresolved" },
+  enumType: null,
 };
 const NO_FACTS: IFitPair = { value: NONE, place: NONE };
 
@@ -92,6 +94,19 @@ class TypeFit {
     facts: IFitPair,
     landing: TFitLanding,
   ): TFitVerdict | null {
+    // ADR-017: an enum takes only a member of its own enum. Its pairs are
+    // decided before a struct's, a string's or a pointer's: E0428 names any
+    // value that is no member (a name nothing resolves is E0427's)
+    // A cast to an enum is ADR-017's explicit conversion, judged as a cast,
+    // and a compound's operand is the operator's (E0857, E0925)
+    if (facts.place.enumType !== null && landing === "store") {
+      const from = facts.value.enumValue;
+      if (from.kind === "unresolved") return null;
+      if (from.kind === "enum" && from.typeName === facts.place.enumType) {
+        return null;
+      }
+      return TypeFit.noConversion("intoEnum");
+    }
     if (
       value.kind === "untypedLiteral" &&
       (value.literal === "struct" || value.literal === "list")

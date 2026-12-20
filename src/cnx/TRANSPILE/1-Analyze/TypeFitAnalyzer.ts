@@ -21,6 +21,7 @@ import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import FitInputs from "./helpers/FitInputs";
 import StructConversion from "./helpers/StructConversion";
+import EnumConversion from "./helpers/EnumConversion";
 import type IFitFacts from "../../types/IFitFacts";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
 import ValuePositions from "./helpers/ValuePositions";
@@ -28,6 +29,7 @@ import type IOperandType from "../../types/IOperandType";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
 import type TFitVerdict from "../../types/TFitVerdict";
+import type TFitLanding from "../../types/TFitLanding";
 
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
@@ -48,7 +50,8 @@ type THeld =
   | "numberAtPointer"
   | "pointerAtNumber"
   | "intoStruct"
-  | "outOfStruct";
+  | "outOfStruct"
+  | "intoEnum";
 
 /** E0978's pairs: no conversion exists between the two */
 type TNoConversion = Exclude<TAnyNoConversion, THeld>;
@@ -85,7 +88,13 @@ class TypeFitAnalyzer {
       if (place === null) continue;
       const placeText = TypeFitAnalyzer.placeText(value, place, positions);
       for (const leaf of NumberPointerConversion.landing(value)) {
-        this.judge(leaf, place, placeText, TypeFitAnalyzer.verbAt(at));
+        this.judge(
+          leaf,
+          place,
+          placeText,
+          TypeFitAnalyzer.verbAt(at),
+          TypeFitAnalyzer.isCompound(at) ? "compound" : "store",
+        );
       }
     }
     for (const node of ExpressionNodes.ofProgram(program)) {
@@ -93,7 +102,7 @@ class TypeFitAnalyzer {
       const place = OperandTyper.typeOf(node, this.context);
       if (place === null) continue;
       for (const leaf of NumberPointerConversion.landing(node.operand)) {
-        this.judge(leaf, place, node.type.text, "cast");
+        this.judge(leaf, place, node.type.text, "cast", "cast");
       }
     }
     return this.found;
@@ -171,6 +180,13 @@ class TypeFitAnalyzer {
     return close < 0 ? text : text.slice(0, open) + text.slice(close + 1);
   }
 
+  /** Whether a site is a compound assignment's, `s +<- 1` */
+  private static isCompound(at: IValueSite): boolean {
+    return (
+      at.site.kind === "assignment" && at.site.assignment.operator !== "<-"
+    );
+  }
+
   /** How a message says a site lands its value */
   private static verbAt(at: IValueSite): TVerb {
     if (at.site.kind === "argument") return "pass";
@@ -183,18 +199,14 @@ class TypeFitAnalyzer {
     place: IOperandType,
     placeText: string,
     verb: TVerb,
+    landing: TFitLanding,
   ): void {
     const value = FitInputs.value(leaf, this.context);
     const facts = {
       value: FitInputs.valueFacts(leaf, value, this.context),
       place: FitInputs.placeFacts(place, this.context),
     };
-    const verdict = TypeFit.judge(
-      value,
-      place,
-      verb === "cast" ? "cast" : "store",
-      facts,
-    );
+    const verdict = TypeFit.judge(value, place, landing, facts);
     if (verdict.kind === "untypedValue") this.untyped.push(leaf);
     if (verdict.kind === "noConversion") {
       const reason = verdict.reason;
@@ -213,7 +225,7 @@ class TypeFitAnalyzer {
   }
 
   /**
-   * The E0969 and E0971 errors, each in the words its rule's other sites
+   * The E0428, E0969 and E0971 errors, each in the words its rule's other sites
    * use. Each pair `TypeFit` gives the reason for carries the facts its
    * message names, so a missing one is a defect in this file
    */
@@ -258,6 +270,13 @@ class TypeFitAnalyzer {
             facts.value.number,
           ),
         ),
+        context,
+      ),
+    intoEnum: (leaf, facts, context) =>
+      EnumConversion.intoEnum(
+        leaf,
+        facts.value.enumValue,
+        TypeFitAnalyzer.given(facts.place.enumType),
         context,
       ),
     outOfStruct: (leaf, facts, context) =>

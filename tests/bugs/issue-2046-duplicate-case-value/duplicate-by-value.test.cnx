@@ -12,7 +12,7 @@
 
 u8 REAL <- 1;
 u8 ONE <- 1;
-u8 CH <- 'A';
+u8 CH <- (u8)'A';
 u8 VIA_MACRO <- HDR_K;
 
 scope Panel {

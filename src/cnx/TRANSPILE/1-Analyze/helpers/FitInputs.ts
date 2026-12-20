@@ -3,10 +3,12 @@ import ExpressionShape from "../../../utils/ExpressionShape";
 import OperandTyper from "../../../utils/OperandTyper";
 import NumberPointerConversion from "./NumberPointerConversion";
 import ScalarPlace from "./ScalarPlace";
+import EnumValueResolver from "../EnumValueResolver";
 import StructConversion from "./StructConversion";
 import type IFitFacts from "../../../types/IFitFacts";
 import type IOperandType from "../../../types/IOperandType";
 import type TFitValue from "../../../types/TFitValue";
+import type TEnumValueKind from "../../../types/TEnumValueKind";
 import type TExpression from "../../../types/syntax/TExpression";
 import type IAnalysisContext from "../types/IAnalysisContext";
 
@@ -16,6 +18,8 @@ import type IAnalysisContext from "../types/IAnalysisContext";
  * (`IFitFacts`). Every rule that asks `TypeFit` builds its inputs here, so
  * one value is never described two ways.
  */
+const UNRESOLVED: TEnumValueKind = { kind: "unresolved" };
+
 class FitInputs {
   /** What `TypeFit` judges for `leaf`: its type, or why it has none */
   static value(leaf: TExpression, context: IAnalysisContext): TFitValue {
@@ -127,6 +131,8 @@ class FitInputs {
         held === null ? null : { text: held.text, declared: held.declared },
       number: NumberPointerConversion.numberName(leaf, typed, context),
       string: OperandTyper.isStringValue(leaf, context) === true,
+      enumValue: FitInputs.enumValue(leaf, typed, context),
+      enumType: null,
     };
   }
 
@@ -137,7 +143,32 @@ class FitInputs {
       pointer: NumberPointerConversion.pointerPlace(place, context),
       number: ScalarPlace.numberType(place),
       string: false,
+      enumValue: UNRESOLVED,
+      enumType:
+        place.category === "enum" && place.dimensions.length === 0
+          ? place.enumTypeName
+          : null,
     };
+  }
+
+  /**
+   * A value's kind as ADR-017 reads it (`EnumValueResolver`). A value the
+   * typer does not type is an integer when it folds to one -- a header's
+   * integer macro (ADR-024, #2424) -- and a member path that names nothing
+   * is a value of no enum; any other is unresolved, which E0427 judges
+   */
+  private static enumValue(
+    leaf: TExpression,
+    typed: IOperandType | null,
+    context: IAnalysisContext,
+  ): TEnumValueKind {
+    const kind = EnumValueResolver.kindOf(typed);
+    if (kind.kind !== "unresolved") return kind;
+    if (EnumValueResolver.isPureMemberPath(leaf)) return { kind: "other" };
+    const folded = OperandTyper.constantResultOf(leaf, context);
+    return folded.kind === "value" && folded.typeName !== "bool"
+      ? { kind: "integer" }
+      : UNRESOLVED;
   }
 
   /**
@@ -150,6 +181,8 @@ class FitInputs {
       pointer: { text: where, declared },
       number: null,
       string: false,
+      enumValue: UNRESOLVED,
+      enumType: null,
     };
   }
 }

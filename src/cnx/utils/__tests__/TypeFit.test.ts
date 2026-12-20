@@ -96,6 +96,7 @@ const T = {
   string16: type({ typeName: "string<16>", ...NONE, stringCapacity: 16 }),
   point: type({ typeName: "Point", ...NONE }),
   color: type({ typeName: "Color", category: "enum", enumTypeName: "Color" }),
+  mode: type({ typeName: "Mode", category: "enum", enumTypeName: "Mode" }),
   flags: type({ typeName: "Flags", ...NONE, bitmapTypeName: "Flags" }),
   helper: type({ typeName: "helper", ...NONE, callbackTypeName: "helper" }),
   other: type({ typeName: "other", ...NONE, callbackTypeName: "other" }),
@@ -140,13 +141,22 @@ const none = (
 
 type TRow = [string, TFitValue, IOperandType, TFitLanding, TFitVerdict];
 
+const NO_FACT: IFitFacts = {
+  struct: null,
+  pointer: null,
+  number: null,
+  string: false,
+  enumValue: { kind: "unresolved" },
+  enumType: null,
+};
+
 /** What 2.1 knows of each side besides its type, with `over` changed */
 const facts = (
   value: Partial<IFitFacts> = {},
   place: Partial<IFitFacts> = {},
 ) => ({
-  value: { struct: null, pointer: null, number: null, string: false, ...value },
-  place: { struct: null, pointer: null, number: null, string: false, ...place },
+  value: { ...NO_FACT, ...value },
+  place: { ...NO_FACT, ...place },
 });
 const DEV = { text: "Dev handle", declared: "Dev" };
 
@@ -299,6 +309,64 @@ describe("TypeFit.judge, a struct or a C pointer", () => {
     ],
   ] as const)("%s", (_name, value, place, landing, given, expected) => {
     expect(TypeFit.judge(value, place, landing, given)).toEqual(expected);
+  });
+});
+
+// E0428: ADR-017's enum pair, from the value's kind and the place's enum
+describe("TypeFit.judge, an enum place", () => {
+  const MODE = { enumType: "Mode" };
+  it.each([
+    [
+      "an integer where an enum goes",
+      typed(T.u32),
+      "store",
+      facts({ enumValue: { kind: "integer" } }, MODE),
+      none("intoEnum"),
+    ],
+    [
+      "another enum where an enum goes",
+      typed(T.color),
+      "store",
+      facts({ enumValue: { kind: "enum", typeName: "Color" } }, MODE),
+      none("intoEnum"),
+    ],
+    [
+      "a value of no enum where an enum goes, a struct among them",
+      typed(T.point),
+      "store",
+      facts({ enumValue: { kind: "other" }, struct: "Point" }, MODE),
+      none("intoEnum"),
+    ],
+    [
+      "a member of its own enum is the enum",
+      typed(T.u32),
+      "store",
+      facts({ enumValue: { kind: "enum", typeName: "Mode" } }, MODE),
+      ELSEWHERE,
+    ],
+    [
+      "a name nothing resolves is E0427's",
+      { kind: "cnxUntyped" },
+      "store",
+      facts({}, MODE),
+      { kind: "untypedValue" },
+    ],
+    [
+      "a compound's operand is the operator's",
+      typed(T.u32),
+      "compound",
+      facts({ enumValue: { kind: "integer" } }, MODE),
+      ELSEWHERE,
+    ],
+    [
+      "a cast to an enum is ADR-017's explicit conversion",
+      typed(T.u32),
+      "cast",
+      facts({ enumValue: { kind: "integer" } }, MODE),
+      ELSEWHERE,
+    ],
+  ] as const)("%s", (_name, value, landing, given, expected) => {
+    expect(TypeFit.judge(value, T.mode, landing, given)).toEqual(expected);
   });
 });
 
