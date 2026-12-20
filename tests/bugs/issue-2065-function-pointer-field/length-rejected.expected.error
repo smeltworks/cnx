@@ -1,0 +1,2 @@
+9:21 error[E0867]: Cannot determine .type_bit_length for type 'float (*)(int32_t channel)'
+       help: A length in bits is only defined for a primitive, a string, or an array of them.

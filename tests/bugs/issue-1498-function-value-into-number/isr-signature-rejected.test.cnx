@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 029
+// #1498: an ISR is `void (*)(void)` (ADR-040), and a function given to one
+// is held to that signature as to any callback type's (E0879): one that
+// returns a value, and one that takes a parameter, are rejected. The control
+// stays silent: a function that takes nothing and returns nothing.
+void tick() {}
+
+u32 counted() {
+    return 1;
+}
+
+void withArgument(u32 value) {}
+
+mut ISR handler <- tick;
+
+void install() {
+    handler <- counted;
+    handler <- withArgument;
+
+    handler <- tick;
+}

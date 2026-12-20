@@ -1,0 +1,4 @@
+16:12 error[E0978]: Cannot pass '0' as function pointer: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+17:23 error[E0978]: Cannot pass 'count' as function pointer: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes

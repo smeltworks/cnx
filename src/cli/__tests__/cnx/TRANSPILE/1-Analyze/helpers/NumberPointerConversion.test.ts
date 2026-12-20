@@ -188,13 +188,12 @@ describe("E0969: a handle where a number goes", () => {
 });
 
 describe("E0969: a number for a C pointer parameter", () => {
-  it("names the parameter's pointer, through a typedef, an array or a function pointer", async () => {
+  it("names the parameter's pointer, through a typedef or an array", async () => {
     const found = await e0969([
       "void f(u32 wide) {",
       "    show_bytes(wide + 1);",
       "    task_delete(0);",
       "    with_array(DEV_NONE);",
-      "    on_done(0);",
       "}",
     ]);
     expect(found).toEqual([
@@ -207,9 +206,19 @@ describe("E0969: a number for a C pointer parameter", () => {
       expect.stringContaining(
         "'DEV_NONE' is C's null pointer, passed for parameter 1 of 'with_array' (const uint8_t[])",
       ),
-      expect.stringContaining(
-        "'0' is C's null pointer, passed for parameter 1 of 'on_done' (function pointer)",
-      ),
+    ]);
+  });
+
+  // #1498: a pointer to a function takes a function, which the one type-fit
+  // check decides for every place, a number among the rest
+  it("leaves a number for a pointer to a function to the type-fit check", async () => {
+    const found = await errorsOf("E0978", [
+      "void f() {",
+      "    on_done(0);",
+      "}",
+    ]);
+    expect(found.map((e) => e.message)).toEqual([
+      "error[E0978]: Cannot pass '0' as function pointer: a place of a function type takes only a function (ADR-029)",
     ]);
   });
 

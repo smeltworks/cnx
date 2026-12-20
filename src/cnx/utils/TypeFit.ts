@@ -1,3 +1,4 @@
+import FunctionOperand from "./FunctionOperand";
 import type IOperandType from "../types/IOperandType";
 import type TFitValue from "../types/TFitValue";
 import type TFitVerdict from "../types/TFitVerdict";
@@ -43,7 +44,7 @@ class TypeFit {
       case "constant":
         // A number: it fills no place of a function type, and the integer
         // rules judge the rest as they judge a literal
-        return TypeFit.isFunctionValue(place)
+        return FunctionOperand.isFunction(place)
           ? TypeFit.noConversion("notFunction")
           : DECIDED_ELSEWHERE;
       case "cnxUntyped":
@@ -85,17 +86,18 @@ class TypeFit {
     // A header's type cnx does not read -- a pointer typedef, a C++
     // template's instance -- is C's to judge, as a header's value is
     if (place.unreadHeaderType === true) return CONVERTS;
-    if (TypeFit.isFunctionValue(place)) {
+    if (FunctionOperand.isFunction(place)) {
       // A place of a function type -- a cnx callback type, or a header's
       // function pointer -- takes a function and nothing else. Which
       // function it takes, a cnx one or a C header's (ADR-029), is E0879's
       // and E0880's
-      return TypeFit.isFunctionValue(value)
+      return FunctionOperand.isFunction(value)
         ? DECIDED_ELSEWHERE
         : TypeFit.noConversion("notFunction");
     }
     // ADR-029: a function is a value of its own callback type and no other
-    if (TypeFit.isFunctionValue(value)) return TypeFit.noConversion("function");
+    if (FunctionOperand.isFunction(value))
+      return TypeFit.noConversion("function");
     if (landing === "cast" && place.stringCapacity !== null) {
       return TypeFit.noConversion("toString");
     }
@@ -125,22 +127,6 @@ class TypeFit {
       place.category === "unsigned" ||
       place.category === "floating" ||
       place.category === "boolean"
-    );
-  }
-
-  /** One value of a callback type: a function, or a variable holding one */
-  private static isCallback(t: IOperandType): boolean {
-    return t.callbackTypeName !== null && t.dimensions.length === 0;
-  }
-
-  /**
-   * One function as a value: a cnx one (its callback type), or a header's
-   * function or function pointer; an array of them is an array
-   */
-  private static isFunctionValue(t: IOperandType): boolean {
-    return (
-      TypeFit.isCallback(t) ||
-      (t.functionPointer === true && t.dimensions.length === 0)
     );
   }
 

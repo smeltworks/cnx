@@ -142,10 +142,11 @@ class CPointerArgumentCheck {
 
   /**
    * E0969 (ADR-024, ADR-046): a number for a pointer parameter -- one C
-   * spells with a `*`, through its typedefs too, an array or a function
-   * pointer. Only an object is passed by its address; any other number
-   * reaches C as the pointer itself, and `0` as its null pointer. The caller
-   * passes only an argument that is no object.
+   * spells with a `*`, through its typedefs too, or an array. Only an object
+   * is passed by its address; any other number reaches C as the pointer
+   * itself, and `0` as its null pointer. The caller passes only an argument
+   * that is no object. A pointer to a function takes a function, which the
+   * one type-fit check judges, a number among the rest (E0978, #1498).
    */
   private rejectsNumber(
     arg: TExpression,
@@ -249,15 +250,16 @@ class CPointerArgumentCheck {
 
   /**
    * How a message names a pointer parameter's type as C declares it --
-   * `const char*`, `TaskHandle`, `uint8_t[]`, `function pointer` -- or null
-   * for one that is no pointer. 1.3 keeps a leading `const` apart.
+   * `const char*`, `TaskHandle`, `uint8_t[]` -- or null for one that is no
+   * pointer, or a pointer to a function (E0978's). 1.3 keeps a leading
+   * `const` apart.
    */
   private static pointerText(
     parameter: ICCalleeSignature["parameters"][number],
     context: IAnalysisContext,
   ): string | null {
     if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
-      return "function pointer";
+      return null;
     }
     const spelled = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
     if (parameter.isArray) return `${spelled}[]`;

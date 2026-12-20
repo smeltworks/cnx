@@ -261,10 +261,10 @@ class TypeFitAnalyzer {
       why: "a function is not a value of any other type (ADR-029)",
       help: `Call it to use its result: ${written}()`,
     }),
-    notFunction: (written, place) => ({
+    notFunction: (written) => ({
       what: `'${written}'`,
       why: "a place of a function type takes only a function (ADR-029)",
-      help: `Name a function whose signature is ${place}'s`,
+      help: "Name a function with the signature the place takes",
     }),
     array: (written) => ({
       what: `array '${written}'`,

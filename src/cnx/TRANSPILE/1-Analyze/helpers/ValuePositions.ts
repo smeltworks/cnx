@@ -457,15 +457,23 @@ class ValuePositionWalk {
   } {
     const call = chain.ops[callAt];
     const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
-    const param =
-      name == null || call?.kind !== "call"
-        ? undefined
-        : CallParameter.destination(
-            name,
-            index,
-            this.context.symbolTable,
-            call.arguments.length,
-          );
+    if (name == null || call?.kind !== "call") {
+      return { position: NO_TYPE, destination: null, callee: null };
+    }
+    const argumentCount = call.arguments.length;
+    const table = this.context.symbolTable;
+    // #1498: a pointer to a function takes a function, as a header's
+    // function-pointer variable does; named as E0969 names it
+    if (CallParameter.takesFunction(name, index, table, argumentCount)) {
+      return {
+        position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
+        destination: ForeignTypeFacts.functionValue(
+          CallParameter.FUNCTION_POINTER_TEXT,
+        ),
+        callee: null,
+      };
+    }
+    const param = CallParameter.destination(name, index, table, argumentCount);
     const destination =
       param === undefined
         ? null

@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 029
+// #1498: a C function's parameter that points to a function takes a
+// function, and a number is none: a literal, and a variable, which C would
+// otherwise receive as the pointer itself. The controls stay silent: a cnx
+// function of the parameter's signature, for each parameter.
+#include "function-pointer.h"
+
+void finished() {}
+
+i32 twice(i32 value) {
+    return value * 2;
+}
+
+i32 call(i32 count) {
+    on_done(0);
+    i32 wrong <- apply(count, 3);
+
+    on_done(finished);
+    i32 right <- apply(twice, 3);
+    return wrong + right;
+}

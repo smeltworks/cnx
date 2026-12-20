@@ -648,6 +648,16 @@ class OperandTyper {
     ctx: ITypingContext,
   ): IOperandType | null {
     if (current.k === "value" || current.k === "type") return current.t;
+    // #2065: a function, a cnx one or a header's field, subscripted or
+    // measured, is the function value it is: it has no bits, and no length
+    // but its storage's. A call applies to the function's signature, which
+    // the call's own step reads
+    if (
+      (current.k === "function" || current.k === "foreignFunction") &&
+      op.kind !== "call"
+    ) {
+      return OperandTyper.chainValue(current, ctx);
+    }
     if (
       current.k === "enumType" &&
       op.kind === "member" &&
@@ -1683,8 +1693,10 @@ class OperandTyper {
     if (valued) return valued;
 
     const scopePath = ctx.program.lexicalFrameAt(ctx.sourceFile, at).scopePath;
+    // A function called, or subscripted: a type takes no subscript in an
+    // expression, so `handler[0, 8]` reads the function (#2065)
     const nextIsCall = ops[0] !== undefined && OperandTyper.isCall(ops[0]);
-    if (nextIsCall) {
+    if (nextIsCall || ops[0]?.kind === "subscript") {
       const fn = ctx.program.resolveFunction(name, scopePath);
       if (fn)
         return {

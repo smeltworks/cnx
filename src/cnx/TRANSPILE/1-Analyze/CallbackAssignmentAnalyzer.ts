@@ -57,6 +57,7 @@ import TypeResolver from "../../utils/TypeResolver";
 import CCallbackSignature from "./helpers/CCallbackSignature";
 import CallbackSignature from "./helpers/CallbackSignature";
 import FunctionReference from "./helpers/FunctionReference";
+import IsrCallbackType from "./helpers/IsrCallbackType";
 import RegisterArguments from "./helpers/RegisterArguments";
 import type IRegisterArgument from "./types/IRegisterArgument";
 import ValuePositions from "./helpers/ValuePositions";
@@ -203,11 +204,11 @@ class CallbackAssignmentCheck {
   ): void {
     if (slotTypeText === null) return;
     const scopePath = OperandTyper.scopePathAt(value.span, this.context);
-    const expected = FunctionReference.ofTypeText(
-      slotTypeText,
-      scopePath,
-      this.context,
-    );
+    // ADR-040: the built-in `ISR` is a callback type no program declares
+    const isIsr = slotTypeText === IsrCallbackType.NAME;
+    const expected = isIsr
+      ? IsrCallbackType.at(this.context.sourceFile, value.span)
+      : FunctionReference.ofTypeText(slotTypeText, scopePath, this.context);
     if (expected === null) return;
     const actual = FunctionReference.ofValue(value, scopePath, this.context);
     if (actual === null) {
@@ -240,7 +241,7 @@ class CallbackAssignmentCheck {
         message: `${verb} ${slot.description} (expected ${slotTypeText} type, got ${valueText} type - nominal typing)`,
         helpText:
           "A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029).",
-        declaredAt: BindingSite.ofSymbol(expected),
+        ...CallbackAssignmentCheck.about(expected),
       });
     }
   }
@@ -266,6 +267,18 @@ class CallbackAssignmentCheck {
     this.reportSignatureMismatch(value, slotTypeText, expected);
   }
 
+  /**
+   * What an error about a slot of `callbackType` is about: the type's
+   * declaration, or the value itself for the built-in `ISR`, which has none
+   */
+  private static about(
+    callbackType: IFunctionSymbol,
+  ): Pick<ICallbackAssignmentError, "declaredAt" | "aboutItsPosition"> {
+    return callbackType.name === IsrCallbackType.NAME
+      ? { aboutItsPosition: true }
+      : { declaredAt: BindingSite.ofSymbol(callbackType) };
+  }
+
   private reportSignatureMismatch(
     value: TExpression,
     slotTypeText: string,
@@ -277,7 +290,7 @@ class CallbackAssignmentCheck {
       message: `Function '${value.written}' signature does not match callback type '${slotTypeText}'`,
       helpText:
         "A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).",
-      declaredAt: BindingSite.ofSymbol(callbackType),
+      ...CallbackAssignmentCheck.about(callbackType),
     });
   }
 
