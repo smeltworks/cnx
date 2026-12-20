@@ -3,6 +3,7 @@
  * declared and resolved programs.
  */
 import SyntaxLowering from "../../../../cnx/PARSE/2-Parse/SyntaxLowering";
+import ForeignTypeFacts from "../../../../cnx/utils/ForeignTypeFacts";
 import { describe, it, expect } from "vitest";
 import { ParserRuleContext, ParseTreeWalker } from "antlr4ng";
 import { CnxListener } from "../../../../cnx/PARSE/2-Parse/grammar/CnxListener";
@@ -1376,6 +1377,14 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
   ])("%s stays a number: %s", (_, expr, typeName) => {
     expect(typed(expr)).toMatchObject({ typeName });
     expect(typed(expr)?.functionPointer).toBeUndefined();
+  });
+
+  // #2543: a variable is recorded with its function pointer's type, and
+  // the result a call through it gives keeps the return's `const`
+  it("records a const-returning variable's call as a const char*", () => {
+    expect(
+      ForeignTypeFacts.functionPointerVariable("g_make", pointers),
+    ).toEqual({ cType: "const char* (*)(void)", result: "const char*" });
   });
 
   it("an array of function pointers keeps its dimensions", () => {
