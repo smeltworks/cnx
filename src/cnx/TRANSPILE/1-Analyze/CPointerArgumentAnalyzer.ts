@@ -57,6 +57,8 @@ import type TStringPart from "../../types/TStringPart";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
+import FitInputs from "./helpers/FitInputs";
+import TypeFit from "../../utils/TypeFit";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ICCallee from "./types/ICCallee";
 import type ICCalleeSignature from "./types/ICCalleeSignature";
@@ -158,23 +160,30 @@ class CPointerArgumentCheck {
     if (pointer === null) return false;
     const where = `passed for parameter ${index + 1} of '${name}' (${pointer})`;
     const declaredAt = BindingSite.ofCName(name, this.context, "function");
+    const place = FitInputs.pointerParameter(pointer, name);
     const found = NumberPointerConversion.landing(arg).flatMap((leaf) => {
-      const number = NumberPointerConversion.numberName(
-        leaf,
-        OperandTyper.typeOf(leaf, this.context),
-        this.context,
+      const value = FitInputs.value(leaf, this.context);
+      const facts = FitInputs.valueFacts(leaf, value, this.context);
+      // The one type-fit check decides the pair (#1498). A struct or a
+      // pointer for this parameter is the address rules' (E0970, E0895)
+      const verdict = TypeFit.judgeHeld(
+        value,
+        { value: facts, place },
+        "store",
       );
-      return number === null
-        ? []
-        : [
+      return verdict.kind === "noConversion" &&
+        verdict.reason === "numberAtPointer" &&
+        facts.number !== null
+        ? [
             NumberPointerConversion.numberAtPointer(
               leaf,
-              number,
+              facts.number,
               where,
               declaredAt,
               this.context,
             ),
-          ];
+          ]
+        : [];
     });
     this.found.push(...found);
     return found.length > 0;

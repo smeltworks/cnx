@@ -1,0 +1,157 @@
+import BareEnumMemberAnalyzer from "../BareEnumMemberAnalyzer";
+import ExpressionShape from "../../../utils/ExpressionShape";
+import OperandTyper from "../../../utils/OperandTyper";
+import NumberPointerConversion from "./NumberPointerConversion";
+import ScalarPlace from "./ScalarPlace";
+import StructConversion from "./StructConversion";
+import type IFitFacts from "../../../types/IFitFacts";
+import type IOperandType from "../../../types/IOperandType";
+import type TFitValue from "../../../types/TFitValue";
+import type TExpression from "../../../types/syntax/TExpression";
+import type IAnalysisContext from "../types/IAnalysisContext";
+
+/**
+ * What `TypeFit` is given for a value and its place (#1498): the value as
+ * `TFitValue`, and what 2.1 knows of each side besides its type
+ * (`IFitFacts`). Every rule that asks `TypeFit` builds its inputs here, so
+ * one value is never described two ways.
+ */
+class FitInputs {
+  /** What `TypeFit` judges for `leaf`: its type, or why it has none */
+  static value(leaf: TExpression, context: IAnalysisContext): TFitValue {
+    const type = OperandTyper.typeOf(leaf, context);
+    if (type !== null) {
+      return {
+        kind: "typed",
+        type,
+        evaluated: ExpressionShape.isEvaluated(leaf),
+      };
+    }
+    if (leaf.kind === "structInitializer") {
+      return { kind: "untypedLiteral", literal: "struct" };
+    }
+    if (leaf.kind === "arrayInitializer") {
+      return { kind: "untypedLiteral", literal: "list" };
+    }
+    if (leaf.kind === "literal" && leaf.literalKind === "string") {
+      return { kind: "untypedLiteral", literal: "string" };
+    }
+    if (leaf.kind === "literal" && leaf.literalKind === "null") {
+      return { kind: "untypedLiteral", literal: "null" };
+    }
+    if (FitInputs.readsHeaderValue(leaf, context)) return { kind: "leftToC" };
+    if (
+      leaf.kind === "identifier" &&
+      BareEnumMemberAnalyzer.namesBareMember(leaf, context)
+    ) {
+      return { kind: "bareEnumMember" };
+    }
+    if (FitInputs.isConstant(leaf, context)) return { kind: "constant" };
+    return FitInputs.namesHeaderMacro(leaf, context)
+      ? { kind: "leftToC" }
+      : { kind: "cnxUntyped" };
+  }
+
+  /**
+   * Whether C types `leaf`, which cnx reads no type of: a header's value, or
+   * a value reached through a header's type cnx does not read -- an element
+   * of a pointer typedef (#2497), `data[i]` on a `CsiBytes data`
+   */
+  private static readsHeaderValue(
+    leaf: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    if (OperandTyper.rootOfTarget(leaf, context)?.kind === "foreign") {
+      return true;
+    }
+    return OperandTyper.chainOf(leaf, context).steps.some(
+      (step) => step.before?.unreadHeaderType === true,
+    );
+  }
+
+  /**
+   * Whether `leaf` is a header's macro, or a call of one, which the
+   * preprocessor expands: `WIDGET_SCALE(4)`. A header's integer macro is a
+   * constant, which `isConstant` reads first.
+   */
+  private static namesHeaderMacro(
+    leaf: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    const root = leaf.kind === "postfix" ? leaf.primary : leaf;
+    return (
+      root.kind === "identifier" &&
+      context.program.seesHeaderMacro(context.sourceFile, root.name)
+    );
+  }
+
+  /**
+   * Whether `leaf` is a number cnx gives no declared type: a chain whose
+   * last step reads a length property, as the typer recorded it, or a
+   * header's integer macro
+   */
+  private static isConstant(
+    leaf: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    if (OperandTyper.chainOf(leaf, context).steps.at(-1)?.property) {
+      return true;
+    }
+    return (
+      leaf.kind === "identifier" &&
+      context.program.headerMacro(context.sourceFile, leaf.name)?.kind ===
+        "integer"
+    );
+  }
+
+  /**
+   * Reports the pair in the author's own spelling: the value as written, and
+   * the place's type as its position or cast writes it
+   */
+  /**
+   * What 2.1 knows of a value besides its type: the struct it is, the C
+   * pointer it holds, the number it is, and whether it is a string, each
+   * as the rule that owns it answers (`StructConversion`,
+   * `NumberPointerConversion`)
+   */
+  static valueFacts(
+    leaf: TExpression,
+    value: TFitValue,
+    context: IAnalysisContext,
+  ): IFitFacts {
+    const typed = value.kind === "typed" ? value.type : null;
+    const held = NumberPointerConversion.heldPointer(leaf, typed, context);
+    return {
+      struct: StructConversion.structOf(typed, context),
+      pointer:
+        held === null ? null : { text: held.text, declared: held.declared },
+      number: NumberPointerConversion.numberName(leaf, typed, context),
+      string: OperandTyper.isStringValue(leaf, context) === true,
+    };
+  }
+
+  /** What 2.1 knows of a place besides its type, as `valueFacts` says */
+  static placeFacts(place: IOperandType, context: IAnalysisContext): IFitFacts {
+    return {
+      struct: StructConversion.structOf(place, context),
+      pointer: NumberPointerConversion.pointerPlace(place, context),
+      number: ScalarPlace.numberType(place),
+      string: false,
+    };
+  }
+
+  /**
+   * The facts of a C function's pointer parameter, which C takes an
+   * object's address for: `where` says it as a message does (ADR-046)
+   */
+  static pointerParameter(where: string, declared: string): IFitFacts {
+    return {
+      struct: null,
+      pointer: { text: where, declared },
+      number: null,
+      string: false,
+    };
+  }
+}
+
+export default FitInputs;

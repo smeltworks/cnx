@@ -302,6 +302,24 @@ describe("TypeFit.judge, a struct or a C pointer", () => {
   });
 });
 
+// A C function's pointer parameter: 2.1 gives it no type, only its facts
+describe("TypeFit.judgeHeld", () => {
+  it.each([
+    [
+      "a number for a pointer parameter",
+      facts({ number: "an integer" }, { pointer: DEV }),
+      none("numberAtPointer"),
+    ],
+    [
+      "a value that is no number is the address rules'",
+      facts({}, { pointer: DEV }),
+      ELSEWHERE,
+    ],
+  ] as const)("%s", (_name, given, expected) => {
+    expect(TypeFit.judgeHeld(typed(T.u32), given, "store")).toEqual(expected);
+  });
+});
+
 describe("TypeFit.judge", () => {
   const rows: TRow[] = [
     // Question 1: the same type

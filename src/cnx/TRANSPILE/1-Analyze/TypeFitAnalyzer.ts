@@ -15,21 +15,18 @@ import BindingSite from "../../utils/BindingSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import TypeFit from "../../utils/TypeFit";
-import ExpressionShape from "../../utils/ExpressionShape";
 import ConversionText from "./helpers/ConversionText";
 import BitFieldText from "../../utils/BitFieldText";
 import CNX_TO_C_TYPE_MAP from "../../utils/constants/TypeMappings";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
+import FitInputs from "./helpers/FitInputs";
 import StructConversion from "./helpers/StructConversion";
-import ScalarPlace from "./helpers/ScalarPlace";
 import type IFitFacts from "../../types/IFitFacts";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
 import ValuePositions from "./helpers/ValuePositions";
-import BareEnumMemberAnalyzer from "./BareEnumMemberAnalyzer";
 import type IOperandType from "../../types/IOperandType";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
-import type TFitValue from "../../types/TFitValue";
 import type TFitVerdict from "../../types/TFitVerdict";
 
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -187,10 +184,10 @@ class TypeFitAnalyzer {
     placeText: string,
     verb: TVerb,
   ): void {
-    const value = this.fitValueOf(leaf);
+    const value = FitInputs.value(leaf, this.context);
     const facts = {
-      value: this.valueFacts(leaf, value),
-      place: this.placeFacts(place),
+      value: FitInputs.valueFacts(leaf, value, this.context),
+      place: FitInputs.placeFacts(place, this.context),
     };
     const verdict = TypeFit.judge(
       value,
@@ -213,116 +210,6 @@ class TypeFitAnalyzer {
     if (verdict.kind === "needsCast" && value.kind === "typed") {
       this.reportCast(leaf, verdict.reason, value.type, place, placeText, verb);
     }
-  }
-
-  /** What `TypeFit` judges for `leaf`: its type, or why it has none */
-  private fitValueOf(leaf: TExpression): TFitValue {
-    const type = OperandTyper.typeOf(leaf, this.context);
-    if (type !== null) {
-      return {
-        kind: "typed",
-        type,
-        evaluated: ExpressionShape.isEvaluated(leaf),
-      };
-    }
-    if (leaf.kind === "structInitializer") {
-      return { kind: "untypedLiteral", literal: "struct" };
-    }
-    if (leaf.kind === "arrayInitializer") {
-      return { kind: "untypedLiteral", literal: "list" };
-    }
-    if (leaf.kind === "literal" && leaf.literalKind === "string") {
-      return { kind: "untypedLiteral", literal: "string" };
-    }
-    if (leaf.kind === "literal" && leaf.literalKind === "null") {
-      return { kind: "untypedLiteral", literal: "null" };
-    }
-    if (this.readsHeaderValue(leaf)) return { kind: "leftToC" };
-    if (
-      leaf.kind === "identifier" &&
-      BareEnumMemberAnalyzer.namesBareMember(leaf, this.context)
-    ) {
-      return { kind: "bareEnumMember" };
-    }
-    if (this.isConstant(leaf)) return { kind: "constant" };
-    return this.namesHeaderMacro(leaf)
-      ? { kind: "leftToC" }
-      : { kind: "cnxUntyped" };
-  }
-
-  /**
-   * Whether C types `leaf`, which cnx reads no type of: a header's value, or
-   * a value reached through a header's type cnx does not read -- an element
-   * of a pointer typedef (#2497), `data[i]` on a `CsiBytes data`
-   */
-  private readsHeaderValue(leaf: TExpression): boolean {
-    if (OperandTyper.rootOfTarget(leaf, this.context)?.kind === "foreign") {
-      return true;
-    }
-    return OperandTyper.chainOf(leaf, this.context).steps.some(
-      (step) => step.before?.unreadHeaderType === true,
-    );
-  }
-
-  /**
-   * Whether `leaf` is a header's macro, or a call of one, which the
-   * preprocessor expands: `WIDGET_SCALE(4)`. A header's integer macro is a
-   * constant, which `isConstant` reads first.
-   */
-  private namesHeaderMacro(leaf: TExpression): boolean {
-    const root = leaf.kind === "postfix" ? leaf.primary : leaf;
-    return (
-      root.kind === "identifier" &&
-      this.context.program.seesHeaderMacro(this.context.sourceFile, root.name)
-    );
-  }
-
-  /**
-   * Whether `leaf` is a number cnx gives no declared type: a chain whose
-   * last step reads a length property, as the typer recorded it, or a
-   * header's integer macro
-   */
-  private isConstant(leaf: TExpression): boolean {
-    if (OperandTyper.chainOf(leaf, this.context).steps.at(-1)?.property) {
-      return true;
-    }
-    return (
-      leaf.kind === "identifier" &&
-      this.context.program.headerMacro(this.context.sourceFile, leaf.name)
-        ?.kind === "integer"
-    );
-  }
-
-  /**
-   * Reports the pair in the author's own spelling: the value as written, and
-   * the place's type as its position or cast writes it
-   */
-  /**
-   * What 2.1 knows of a value besides its type: the struct it is, the C
-   * pointer it holds, the number it is, and whether it is a string, each
-   * as the rule that owns it answers (`StructConversion`,
-   * `NumberPointerConversion`)
-   */
-  private valueFacts(leaf: TExpression, value: TFitValue): IFitFacts {
-    const typed = value.kind === "typed" ? value.type : null;
-    const held = NumberPointerConversion.heldPointer(leaf, typed, this.context);
-    return {
-      struct: StructConversion.structOf(typed, this.context),
-      pointer:
-        held === null ? null : { text: held.text, declared: held.declared },
-      number: NumberPointerConversion.numberName(leaf, typed, this.context),
-      string: OperandTyper.isStringValue(leaf, this.context) === true,
-    };
-  }
-
-  /** What 2.1 knows of a place besides its type, as `valueFacts` says */
-  private placeFacts(place: IOperandType): IFitFacts {
-    return {
-      struct: StructConversion.structOf(place, this.context),
-      pointer: NumberPointerConversion.pointerPlace(place, this.context),
-      number: ScalarPlace.numberType(place),
-      string: false,
-    };
   }
 
   /**

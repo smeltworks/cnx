@@ -5,16 +5,11 @@ import type TFitVerdict from "../types/TFitVerdict";
 import type TFitLanding from "../types/TFitLanding";
 import type TEssentialCategory from "../types/TEssentialCategory";
 import type IFitFacts from "../types/IFitFacts";
+import type IFitPair from "../types/IFitPair";
 
 const SAME: TFitVerdict = { kind: "same" };
 const CONVERTS: TFitVerdict = { kind: "converts" };
 const DECIDED_ELSEWHERE: TFitVerdict = { kind: "decidedElsewhere" };
-
-/** What 2.1 knows of a value and its place besides their types */
-interface IFitPair {
-  readonly value: IFitFacts;
-  readonly place: IFitFacts;
-}
 
 const NONE: IFitFacts = {
   struct: null,
@@ -69,6 +64,20 @@ class TypeFit {
       TypeFit.heldPair(value, facts, landing) ??
       TypeFit.byKind(value, place, landing)
     );
+  }
+
+  /**
+   * A struct's and a C pointer's pairs alone, for a place 2.1 gives no type
+   * of its own: a C function's pointer parameter (E0969). Any other pair is
+   * decided elsewhere -- for that parameter, by the rules that take an
+   * object's address (ADR-046)
+   */
+  static judgeHeld(
+    value: TFitValue,
+    facts: IFitPair,
+    landing: TFitLanding,
+  ): TFitVerdict {
+    return TypeFit.heldPair(value, facts, landing) ?? DECIDED_ELSEWHERE;
   }
 
   /**
