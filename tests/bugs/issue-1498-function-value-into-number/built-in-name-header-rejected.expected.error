@@ -1,4 +1,4 @@
-11:4 error[E0979]: 'ISR' is a built-in type of cnx, and tests/bugs/issue-1498-function-value-into-number/built-in-names.h:4 declares 'ISR' too
+12:4 error[E0979]: 'ISR' is a built-in type of cnx, and tests/bugs/issue-1498-function-value-into-number/built-in-names.h:4 declares 'ISR' too
        help: A file that sees both cannot say which one it means. Rename the header's 'ISR', or use cnx's 'ISR' only in files that do not include that header.
-15:0 error[E0979]: 'cstring' is a built-in type of cnx, and tests/bugs/issue-1498-function-value-into-number/built-in-names.h:5 declares 'cstring' too
+16:0 error[E0980]: 'cstring' is a built-in type of cnx, and tests/bugs/issue-1498-function-value-into-number/built-in-names.h:5 declares 'cstring' too
        help: A file that sees both cannot say which one it means. Rename the header's 'cstring', or use cnx's 'cstring' only in files that do not include that header.

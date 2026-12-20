@@ -1,4 +1,5 @@
 // test-error
+// test-adr: 040, 046
 // #1498: ISR (ADR-040) and cstring (ADR-046) are built-in types of cnx, and
 // this header declares both. cnx emits its own ISR typedef, which C then
 // rejects as a conflict, and the header's cstring silently replaced cnx's.

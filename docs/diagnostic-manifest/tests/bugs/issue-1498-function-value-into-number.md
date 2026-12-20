@@ -3,7 +3,7 @@
      Regenerate: npm run diagnostics:manifest -->
 
 - `tests/bugs/issue-1498-function-value-into-number/array-rejected.test.cnx`: E0978
-- `tests/bugs/issue-1498-function-value-into-number/built-in-name-header-rejected.test.cnx`: E0979
+- `tests/bugs/issue-1498-function-value-into-number/built-in-name-header-rejected.test.cnx`: E0979, E0980
 - `tests/bugs/issue-1498-function-value-into-number/c-function-pointer-parameter-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/compound-rejected.test.cnx`: E0925
 - `tests/bugs/issue-1498-function-value-into-number/contexts-rejected.test.cnx`: E0978
