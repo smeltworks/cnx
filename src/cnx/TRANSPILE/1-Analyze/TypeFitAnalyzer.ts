@@ -22,6 +22,7 @@ import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import FitInputs from "./helpers/FitInputs";
 import StructConversion from "./helpers/StructConversion";
 import EnumConversion from "./helpers/EnumConversion";
+import StringConversion from "./helpers/StringConversion";
 import type IFitFacts from "../../types/IFitFacts";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
 import ValuePositions from "./helpers/ValuePositions";
@@ -51,7 +52,9 @@ type THeld =
   | "pointerAtNumber"
   | "intoStruct"
   | "outOfStruct"
-  | "intoEnum";
+  | "intoEnum"
+  | "intoString"
+  | "stringAtNumber";
 
 /** E0978's pairs: no conversion exists between the two */
 type TNoConversion = Exclude<TAnyNoConversion, THeld>;
@@ -102,8 +105,19 @@ class TypeFitAnalyzer {
     if (place === null) return;
     const placeText = TypeFitAnalyzer.placeText(value, place, positions);
     const landing = TypeFitAnalyzer.isCompound(at) ? "compound" : "store";
+    const placeFacts = FitInputs.placeFacts(
+      place,
+      {
+        wholeString: this.writesWholeString(value, at, positions),
+        window: at.site.kind === "assignment" && at.site.window !== null,
+      },
+      this.context,
+    );
     for (const leaf of NumberPointerConversion.landing(value)) {
-      this.judge(leaf, place, placeText, TypeFitAnalyzer.verbAt(at), landing);
+      this.judge(leaf, place, placeFacts, placeText, {
+        verb: TypeFitAnalyzer.verbAt(at),
+        landing,
+      });
     }
   }
 
@@ -111,8 +125,16 @@ class TypeFitAnalyzer {
   private judgeCast(node: Extract<TExpression, { kind: "cast" }>): void {
     const place = OperandTyper.typeOf(node, this.context);
     if (place === null) return;
+    const placeFacts = FitInputs.placeFacts(
+      place,
+      { wholeString: true, window: false },
+      this.context,
+    );
     for (const leaf of NumberPointerConversion.landing(node.operand)) {
-      this.judge(leaf, place, node.type.text, "cast", "cast");
+      this.judge(leaf, place, placeFacts, node.type.text, {
+        verb: "cast",
+        landing: "cast",
+      });
     }
   }
 
@@ -195,6 +217,28 @@ class TypeFitAnalyzer {
     );
   }
 
+  /**
+   * Whether a value a site lands writes a whole `string<N>`: not one element
+   * of a list, and for an assignment, a target that is the whole string
+   * rather than its characters (`OperandTyper.stringCopyCapacity`)
+   */
+  private writesWholeString(
+    value: TExpression,
+    at: IValueSite,
+    positions: IValuePositions,
+  ): boolean {
+    if (ValuePositions.at(positions.positions, value).listDepth > 0) {
+      return false;
+    }
+    return (
+      at.site.kind !== "assignment" ||
+      OperandTyper.stringCopyCapacity(
+        at.site.assignment.target,
+        this.context,
+      ) !== null
+    );
+  }
+
   /** How a message says a site lands its value */
   private static verbAt(at: IValueSite): TVerb {
     if (at.site.kind === "argument") return "pass";
@@ -205,14 +249,16 @@ class TypeFitAnalyzer {
   private judge(
     leaf: TExpression,
     place: IOperandType,
+    placeFacts: IFitFacts,
     placeText: string,
-    verb: TVerb,
-    landing: TFitLanding,
+    how: { readonly verb: TVerb; readonly landing: TFitLanding },
   ): void {
+    const verb = how.verb;
+    const landing = how.landing;
     const value = FitInputs.value(leaf, this.context);
     const facts = {
       value: FitInputs.valueFacts(leaf, value, this.context),
-      place: FitInputs.placeFacts(place, this.context),
+      place: placeFacts,
     };
     const verdict = TypeFit.judge(value, place, landing, facts);
     if (verdict.kind === "untypedValue") this.untyped.push(leaf);
@@ -220,7 +266,12 @@ class TypeFitAnalyzer {
       const reason = verdict.reason;
       if (TypeFitAnalyzer.isHeld(reason)) {
         this.found.push(
-          TypeFitAnalyzer.HELD_TEXT[reason](leaf, facts, this.context),
+          TypeFitAnalyzer.HELD_TEXT[reason](
+            leaf,
+            facts,
+            placeText,
+            this.context,
+          ),
         );
       } else {
         this.report(leaf, reason, placeText, verb);
@@ -233,7 +284,7 @@ class TypeFitAnalyzer {
   }
 
   /**
-   * The E0428, E0969 and E0971 errors, each in the words its rule's other sites
+   * The E0428, E0914, E0923, E0969 and E0971 errors, each in the words its rule's other sites
    * use. Each pair `TypeFit` gives the reason for carries the facts its
    * message names, so a missing one is a defect in this file
    */
@@ -243,11 +294,12 @@ class TypeFitAnalyzer {
       (
         leaf: TExpression,
         facts: { value: IFitFacts; place: IFitFacts },
+        placeText: string,
         context: IAnalysisContext,
       ) => IBaseAnalysisError
     >
   > = {
-    numberAtPointer: (leaf, facts, context) => {
+    numberAtPointer: (leaf, facts, _placeText, context) => {
       const pointer = TypeFitAnalyzer.given(facts.place.pointer);
       return NumberPointerConversion.numberAtPointer(
         leaf,
@@ -257,7 +309,7 @@ class TypeFitAnalyzer {
         context,
       );
     },
-    pointerAtNumber: (leaf, facts, context) => {
+    pointerAtNumber: (leaf, facts, _placeText, context) => {
       const pointer = TypeFitAnalyzer.given(facts.value.pointer);
       return NumberPointerConversion.handleAtNumber(
         leaf,
@@ -266,28 +318,32 @@ class TypeFitAnalyzer {
         BindingSite.ofCName(pointer.declared, context),
       );
     },
-    intoStruct: (leaf, facts, context) =>
+    intoStruct: (leaf, facts, _placeText, context) =>
       StructConversion.intoStruct(
         leaf,
         TypeFitAnalyzer.given(facts.place.struct),
         TypeFitAnalyzer.given(
           StructConversion.valueName(
             facts.value.struct,
-            facts.value.string,
+            facts.value.string === true,
             facts.value.pointer?.text ?? null,
             facts.value.number,
           ),
         ),
         context,
       ),
-    intoEnum: (leaf, facts, context) =>
+    intoString: (leaf, _facts, placeText) =>
+      StringConversion.intoString(leaf, placeText),
+    stringAtNumber: (leaf, _facts, placeText) =>
+      StringConversion.stringAtNumber(leaf, placeText),
+    intoEnum: (leaf, facts, _placeText, context) =>
       EnumConversion.intoEnum(
         leaf,
         facts.value.enumValue,
         TypeFitAnalyzer.given(facts.place.enumType),
         context,
       ),
-    outOfStruct: (leaf, facts, context) =>
+    outOfStruct: (leaf, facts, _placeText, context) =>
       StructConversion.outOfStruct(
         leaf,
         TypeFitAnalyzer.given(facts.value.struct),

@@ -64,7 +64,6 @@
 
 import ConversionText from "./helpers/ConversionText";
 import BitFieldText from "../../utils/BitFieldText";
-import ScalarPlace from "./helpers/ScalarPlace";
 import type ISourceSite from "../../types/ISourceSite";
 import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -76,7 +75,6 @@ import type TExpression from "../../types/syntax/TExpression";
 import StatementNodes from "../../utils/StatementNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import CharacterWrite from "../../utils/CharacterWrite";
-import ExpressionShape from "../../utils/ExpressionShape";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
 import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import invariant from "../../utils/invariant";
@@ -170,7 +168,6 @@ class IntegerConversionCheck {
 
   public checkDeclaration(declaration: IVariableDeclarationSyntax): void {
     if (!declaration.initializer) return;
-    if (this.checkStringsAt(declaration.initializer)) return;
     // The declared type as 2.1 settled it, so a C typedef is checked at the
     // integer it names, as an assignment to the variable is (#2721). A whole
     // array's elements are checked where each one lands (#1618).
@@ -292,11 +289,10 @@ class IntegerConversionCheck {
   }
 
   /**
-   * E0914, then every integer rule, for a value at the type its position
+   * Every integer rule, for a value at the type its position
    * gives it: a return value, an argument, a field, an element (#1618)
    */
   public checkAt(value: TExpression, declaredAt?: ISourceSite): void {
-    if (this.checkStringsAt(value)) return;
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
     const landing = this.landingAt(value);
@@ -327,12 +323,6 @@ class IntegerConversionCheck {
       : null;
   }
 
-  /** Where a value lands in a window -- one element, whatever its size */
-  private landingInWindow(value: TExpression): TLanding | null {
-    const typing = ValuePositions.destinationOf(this.sites, value);
-    return typing === null ? null : IntegerConversionCheck.landingOf(typing);
-  }
-
   /**
    * The type a destination judges a value as, and the bits it holds: a C
    * typedef's is the type it names (#2721), and a header bit-field or a
@@ -353,10 +343,6 @@ class IntegerConversionCheck {
     // ADR-007 judges its width, not the integer rules below. The walk
     // decided it from the last step: `arr[0, 2][1]` writes one element
     const window = ValuePositions.windowOf(this.sites, site) !== null;
-    if (this.checkStringAt(site.value, window)) return;
-    if (this.writesWholeString(site) && this.checkNonStringAt(site.value)) {
-      return;
-    }
     if (window) return;
     const targetTyping = ValuePositions.assignedTo(this.sites, site);
     if (targetTyping === null) return;
@@ -642,88 +628,6 @@ class IntegerConversionCheck {
         "The characters of a string<N> take a character, a string that fits them, or an integer split into bytes (ADR-045)",
     });
     return true;
-  }
-
-  /** E0914, then E0923: a string lands only in a string, and only a string does */
-  private checkStringsAt(value: TExpression): boolean {
-    return this.checkStringAt(value) || this.checkNonStringAt(value);
-  }
-
-  /**
-   * E0923: a value that is not a string at a position that types it one
-   * string<N> (ADR-045, #1634) -- whatever it is, as `OperandTyper.isStringValue`
-   * decides. True when reported. Unreported, it reached the string copy, which
-   * takes the value as an address. A string array's list element is E0866's
-   * (ADR-035, #2195), which takes only a string literal there.
-   */
-  private checkNonStringAt(value: TExpression): boolean {
-    const position = ValuePositions.at(this.positions, value);
-    if (position.listDepth > 0) return false;
-    const target = StructInitializerType.valueTypeAt(position);
-    if (target === null || !TypeCheckUtils.isSizedStringName(target)) {
-      return false;
-    }
-    if (OperandTyper.isStringValue(value, this.context) !== false) {
-      return false;
-    }
-    this.found.push({
-      code: "E0923",
-      span: value.span,
-      message: `A value that is not a string cannot be assigned to ${target}: '${value.written}'`,
-      helpText:
-        "A string<N> holds only a string (ADR-045): a literal, another string<N>, a concatenation, a substring or a C string",
-    });
-    return true;
-  }
-
-  /** Whether the write lands one whole string<N>, by the copy's own rule */
-  private writesWholeString(site: IAssignmentSyntax): boolean {
-    return OperandTyper.stringCopyCapacity(site.target, this.context) !== null;
-  }
-
-  /**
-   * E0914: a string value at a position that types it a cnx scalar -- an
-   * integer, a float, a bool, an enum or a bitmap. True when reported, so the
-   * value is not judged again as a number.
-   */
-  private checkStringAt(value: TExpression, window = false): boolean {
-    const landing = window
-      ? this.landingInWindow(value)
-      : this.landingAt(value);
-    const scalar = landing !== null && ScalarPlace.is(landing.typing);
-    // The message names the type as the author wrote it: a scope's enum by
-    // its own name, not its C name
-    const position = ValuePositions.at(this.positions, value);
-    if (!this.landsString(value)) return false;
-    if (!scalar) return false;
-    const target = StructInitializerType.valueTypeAt(position) ?? landing.type;
-    this.found.push({
-      code: "E0914",
-      span: value.span,
-      message: `A string value cannot be assigned to ${target}: '${value.written}'`,
-      helpText:
-        "A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)",
-    });
-    return true;
-  }
-
-  /**
-   * Whether a string is what lands: the value itself, the one it
-   * parenthesizes, or either arm of a ternary -- each arm lands in the target
-   */
-  private landsString(value: TExpression): boolean {
-    if (value.kind === "parenthesized") {
-      return this.landsString(value.expression);
-    }
-    if (value.kind === "ternary") {
-      return (
-        this.landsString(value.whenTrue) || this.landsString(value.whenFalse)
-      );
-    }
-    return (
-      ExpressionShape.isStringLiteral(value) ||
-      OperandTyper.isScalarString(OperandTyper.typeOf(value, this.context))
-    );
   }
 
   /**

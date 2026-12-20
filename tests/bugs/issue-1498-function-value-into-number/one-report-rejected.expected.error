@@ -1,0 +1,2 @@
+13:23 error[E0978]: Cannot assign function 'helper' to string<8>: a function is not a value of any other type (ADR-029)
+       help: Call it to use its result: helper()

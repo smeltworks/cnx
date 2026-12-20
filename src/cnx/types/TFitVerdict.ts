@@ -14,7 +14,9 @@ type TFitVerdict =
    * a number, or anything cast to a string. E0969: a number where C holds a
    * pointer, or a C pointer where a number goes. E0971: a value of another
    * type where a struct goes, or a struct where a number or a pointer goes.
-   * E0428: a value that is no member of the enum where the enum goes
+   * E0428: a value that is no member of the enum where the enum goes.
+   * E0923: a value that is no string where a `string<N>` goes; E0914: a
+   * string where a number goes
    */
   | {
       readonly kind: "noConversion";
@@ -28,7 +30,9 @@ type TFitVerdict =
         | "pointerAtNumber"
         | "intoStruct"
         | "outOfStruct"
-        | "intoEnum";
+        | "intoEnum"
+        | "intoString"
+        | "stringAtNumber";
     }
   /**
    * A conversion that exists, but only written as a cast (ADR-024): a lone

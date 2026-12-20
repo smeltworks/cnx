@@ -4,11 +4,14 @@ import TypeCheckUtils from "../../../utils/TypeCheckUtils";
 
 /**
  * A place that holds one number: an integer, a float, a bool, an enum or a
- * bitmap, as the destination 2.1 settled says, and not a string. The one
- * answer the conversion rules ask of a place (ADR-024).
+ * bitmap, as the destination 2.1 settled says -- not a string, and not an
+ * array of them. The one answer the conversion rules ask of a place
+ * (ADR-024).
  */
 class ScalarPlace {
   static is(typing: IOperandType): boolean {
+    // A whole array holds its elements, each judged where it lands (#1618)
+    if (typing.dimensions.length > 0) return false;
     const type = BitFieldIntegerType.of(typing);
     return (
       TypeCheckUtils.isInteger(type) ||

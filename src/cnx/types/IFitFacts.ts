@@ -21,8 +21,12 @@ interface IFitFacts {
    * ("u32"). Null for a value or a place that is no number
    */
   readonly number: string | null;
-  /** Whether a value is a string, which no struct or number holds */
-  readonly string: boolean;
+  /**
+   * A value: true for a string, false for a value cnx knows is none, null
+   * where cnx cannot tell (`OperandTyper.isStringValue`). A place: whether
+   * a whole `string<N>` lands there, not one element of a list of them
+   */
+  readonly string: boolean | null;
   /**
    * A value's kind as ADR-017 reads it; unresolved for a place. A member
    * path that names nothing is a value of no enum (`other`)

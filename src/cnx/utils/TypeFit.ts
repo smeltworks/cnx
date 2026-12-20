@@ -96,12 +96,19 @@ class TypeFit {
     landing: TFitLanding,
   ): TFitVerdict | null {
     // ADR-017: an enum's pairs are decided before a struct's, a string's or
-    // a pointer's. A cast to an enum is ADR-017's explicit conversion,
-    // judged as a cast, and a compound's operand is the operator's (E0857,
-    // E0925)
+    // a pointer's; a value whose enum kind cnx cannot tell -- a string, a
+    // name nothing resolves -- is left to them. A cast to an enum is
+    // ADR-017's explicit conversion, judged as a cast, and a compound's
+    // operand is the operator's (E0857, E0925)
     if (facts.place.enumType !== null && landing === "store") {
-      return TypeFit.enumPair(facts.value.enumValue, facts.place.enumType);
+      const intoEnum = TypeFit.enumPair(
+        facts.value.enumValue,
+        facts.place.enumType,
+      );
+      if (intoEnum !== null) return intoEnum;
     }
+    const string = landing === "cast" ? null : TypeFit.stringPair(value, facts);
+    if (string !== null) return string;
     if (
       value.kind === "untypedLiteral" &&
       (value.literal === "struct" || value.literal === "list")
@@ -130,6 +137,29 @@ class TypeFit {
     return TypeFit.noConversion("intoEnum");
   }
 
+  /**
+   * ADR-045: a string lands only in a `string<N>` (E0914), and a `string<N>`
+   * holds only a string (E0923). A function is no value of either, which
+   * E0978 says; a value cnx cannot tell is a string is not judged. A cast
+   * is judged as one
+   */
+  private static stringPair(
+    value: TFitValue,
+    facts: IFitPair,
+  ): TFitVerdict | null {
+    if (value.kind === "typed" && FunctionOperand.isFunction(value.type)) {
+      return null;
+    }
+    if (facts.place.string === true) {
+      return facts.value.string === false
+        ? TypeFit.noConversion("intoString")
+        : null;
+    }
+    return facts.value.string === true && facts.place.number !== null
+      ? TypeFit.noConversion("stringAtNumber")
+      : null;
+  }
+
   /** Where C holds a pointer: a number is E0969, a struct E0971 */
   private static atPointer(from: IFitFacts): TFitVerdict | null {
     if (from.number !== null) return TypeFit.noConversion("numberAtPointer");
@@ -152,7 +182,7 @@ class TypeFit {
         from.struct !== null ||
         from.number !== null ||
         from.pointer !== null ||
-        from.string;
+        from.string === true;
       return other ? TypeFit.noConversion("intoStruct") : null;
     }
     return from.struct !== null && into.number !== null

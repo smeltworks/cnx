@@ -10,5 +10,6 @@
 - `tests/bugs/issue-1498-function-value-into-number/isr-number-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/isr-signature-rejected.test.cnx`: E0879
 - `tests/bugs/issue-1498-function-value-into-number/not-function-rejected.test.cnx`: E0978
+- `tests/bugs/issue-1498-function-value-into-number/one-report-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/positions-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/safe-division-result-rejected.test.cnx`: E0945

@@ -191,6 +191,38 @@ name a type`.
 - **A value passed whole to a bitmap parameter** goes to a pointer parameter as an
   integer. gcc: `makes pointer from integer`.
 
+- **2026-12-20: struct, pointer, C argument, enum and string moved, `4e6820125`,
+  `867b1dab4`, `6d7ec40ae` and the string commit.** `TypeFit` decides E0971, E0969 (a
+  C pointer parameter's number included), E0428, E0914 and E0923, and the old deciders
+  are deleted. The enum, integer-conversion and type-fit rules run as one 2.1 step,
+  sorted by position, so one rule's error no longer hides another's.
+  - The facts `TypeFit` reads beside the two types -- which struct, a pointer C holds,
+    the number a place holds, whether a value is a string, an enum value's kind -- are
+    built per value in 2.1 (`FitInputs`), not on `IOperandType` as the Architecture
+    below says. Moving them is the step after the order-of-operations change.
+  - A function value where a `string<N>` goes reported E0923 alone before the step
+    merge, then E0923 and E0978. Now E0978 alone, asserted by
+    `one-report-rejected.test.cnx`.
+- **2026-12-20: owner ruling on order of operations (PR #2765 review).** "a cast should
+  be handled FIRST in the order of operations, and a compound asssignment should first
+  be unfolded so it is computed THEN assigned. By the time it gets to this point, it
+  should no longer be a cast OR a compound assignment". ADR-024 already says both: `(T)e`
+  is "then an operand of type `T`" (Nesting), and `t +<- e` is `t <- t + e`
+  (Destinations). So `TypeFit.judge` loses its third argument:
+  - **A cast** is decided on its own, before the value it makes lands anywhere: a
+    separate pure check of whether any conversion exists from its operand to `T`. It
+    has a row for every value kind. On `main` and on this branch `(f32)"hi"` exits 0,
+    and gcc rejects `(float)"hi"`.
+  - **A compound assignment** is unfolded in 1.2, owner's scope choice: no analyzer,
+    planner or renderer branches on a compound operator (39 files do). Measured
+    against its twin `t <- t op e`: `s +<- 1` on an enum is accepted and renders
+    `s += 1` (the twin is E0925), and `n +<- "q"` is E0914 (the twin E0925).
+    E0806 (a bool target) and E0857 (a target that is not one location) are a
+    compound's own codes. The unfolding keeps what a compound means beyond its
+    value: the target is evaluated once (`buf[next()] +<- 1` calls `next()` once) and
+    an `atomic` target stays one read-modify-write, so the lowering records the target
+    as one location for render to read.
+
 ## Architecture
 
 ### The two inputs must be total before a pure check can exist
@@ -270,6 +302,9 @@ and each family's own unwrapper and return loop is deleted with it.
 | 1    | The two total inputs: a function value typed as its callback type, and a settled destination for callback and `string<N>` places.                                                                                                                             |
 | 2    | `TypeFit`, its exhaustive table test and the 100% coverage gate. Then the one judging step, which closes D1–D9 and #1498's boxes.                                                                                                                             |
 | 3    | Migrate the existing families one at a time: struct (E0971), enum (E0428), string (E0914/E0923), integer (E0868/E0869/E0891/E0945), pointer and handle (E0969), array (E0866), callback (E0879/E0880). Each one deletes its own unwrapper and same-type test. |
+| 3a   | Order of operations (owner ruling 2026-12-20): a cast's own check moves out of `TypeFit`, and 1.2 unfolds every compound assignment. `TypeFit.judge(value, place)` takes no landing argument.                                                                 |
+| 3b   | The facts `TypeFit` reads move onto `IOperandType`, where the typer computes them once. The measurement table must not change.                                                                                                                                |
+| 3c   | The remaining families: integer, array (E0866), callback (E0879/E0880).                                                                                                                                                                                       |
 | 4    | The two codegen defects.                                                                                                                                                                                                                                      |
 | 5    | Re-run the measurement. Expect no HOLE in either mode. Every same-type control and every by-design row stays accepted.                                                                                                                                        |
 

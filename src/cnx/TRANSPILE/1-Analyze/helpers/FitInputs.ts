@@ -5,6 +5,7 @@ import NumberPointerConversion from "./NumberPointerConversion";
 import ScalarPlace from "./ScalarPlace";
 import EnumValueResolver from "../EnumValueResolver";
 import StructConversion from "./StructConversion";
+import type IFitPlaceShape from "../../../types/IFitPlaceShape";
 import type IFitFacts from "../../../types/IFitFacts";
 import type IOperandType from "../../../types/IOperandType";
 import type TFitValue from "../../../types/TFitValue";
@@ -130,19 +131,36 @@ class FitInputs {
       pointer:
         held === null ? null : { text: held.text, declared: held.declared },
       number: NumberPointerConversion.numberName(leaf, typed, context),
-      string: OperandTyper.isStringValue(leaf, context) === true,
+      string: OperandTyper.isStringValue(leaf, context),
       enumValue: FitInputs.enumValue(leaf, typed, context),
       enumType: null,
     };
   }
 
-  /** What 2.1 knows of a place besides its type, as `valueFacts` says */
-  static placeFacts(place: IOperandType, context: IAnalysisContext): IFitFacts {
+  /**
+   * What 2.1 knows of a place besides its type, as `valueFacts` says. A
+   * `string<N>` is a whole string's place only where the whole string is
+   * written: a list element of a string array is E0866's (ADR-035), and a
+   * write into a string's characters, `s[0, 2] <-`, is E0928's (ADR-045).
+   * A window -- a slice or a bit range written -- holds its element's type
+   */
+  static placeFacts(
+    place: IOperandType,
+    how: IFitPlaceShape,
+    context: IAnalysisContext,
+  ): IFitFacts {
     return {
       struct: StructConversion.structOf(place, context),
       pointer: NumberPointerConversion.pointerPlace(place, context),
-      number: ScalarPlace.numberType(place),
-      string: false,
+      // A window of an array lands one value of its element type, whatever
+      // its size (ADR-007): a string there is E0914 at the element's type
+      number: ScalarPlace.numberType(
+        how.window ? { ...place, dimensions: [] } : place,
+      ),
+      string:
+        place.stringCapacity !== null &&
+        place.dimensions.length === 0 &&
+        how.wholeString,
       enumValue: UNRESOLVED,
       enumType:
         place.category === "enum" && place.dimensions.length === 0

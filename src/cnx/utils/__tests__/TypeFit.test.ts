@@ -338,6 +338,13 @@ describe("TypeFit.judge, an enum place", () => {
       none("intoEnum"),
     ],
     [
+      "a string where an enum goes is the string's pair",
+      { kind: "untypedLiteral", literal: "string" },
+      "store",
+      facts({ string: true }, { ...MODE, number: "Mode" }),
+      none("stringAtNumber"),
+    ],
+    [
       "a member of its own enum is the enum",
       typed(T.u32),
       "store",
@@ -367,6 +374,78 @@ describe("TypeFit.judge, an enum place", () => {
     ],
   ] as const)("%s", (_name, value, landing, given, expected) => {
     expect(TypeFit.judge(value, T.mode, landing, given)).toEqual(expected);
+  });
+});
+
+// E0914 and E0923: ADR-045's string pair, from the string facts
+describe("TypeFit.judge, a string", () => {
+  it.each([
+    [
+      "a value cnx knows is no string where a string<N> goes",
+      typed(T.u32),
+      T.string8,
+      "store",
+      facts({ string: false }, { string: true }),
+      none("intoString"),
+    ],
+    [
+      "a value cnx cannot tell is a string is not judged",
+      typed(T.u32),
+      T.string8,
+      "store",
+      facts({ string: null }, { string: true }),
+      ELSEWHERE,
+    ],
+    [
+      "a string where a string<N> goes",
+      typed(T.string8),
+      T.string8,
+      "store",
+      facts({ string: true }, { string: true }),
+      SAME,
+    ],
+    [
+      "a function where a string<N> goes is E0978's",
+      typed(T.helper),
+      T.string8,
+      "store",
+      facts({ string: false }, { string: true }),
+      none("function"),
+    ],
+    [
+      "a string where a number goes",
+      { kind: "untypedLiteral", literal: "string" },
+      T.u32,
+      "store",
+      facts({ string: true }, { number: "u32" }),
+      none("stringAtNumber"),
+    ],
+    [
+      "a string added to a number is judged as a store",
+      { kind: "untypedLiteral", literal: "string" },
+      T.u32,
+      "compound",
+      facts({ string: true }, { number: "u32" }),
+      none("stringAtNumber"),
+    ],
+    [
+      "a string where neither a number nor a string<N> goes",
+      { kind: "untypedLiteral", literal: "string" },
+      T.point,
+      "store",
+      facts({ string: true }),
+      ELSEWHERE,
+    ],
+    [
+      "a string cast to a number is the cast's pair",
+      typed(T.string8),
+      T.u32,
+      "cast",
+      facts({ string: true }, { number: "u32" }),
+      none("string"),
+    ],
+  ] as const)("%s", (_name, value, place, landing, given, expected) => {
+    expect(TypeFit.judge(value, place, landing, given)).toEqual(expected);
   });
 });
 
