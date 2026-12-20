@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 029
+// #1498: a typedef of a C function-pointer typedef is a function pointer
+// too, so a number is no value of it, as a declaration's, a header
+// variable's or a C parameter's, and it is no number to read. The controls
+// stay silent: a cnx function of its signature in each place.
+#include "aliases.h"
+
+u32 tripled(u32 value) {
+    return value * 3;
+}
+
+u32 misuse(u32 count) {
+    operation_alias_t local <- 5;
+    g_alias <- 7;
+    u32 read <- g_alias;
+    u32 applied <- apply(count, 4);
+
+    operation_alias_t control <- tripled;
+    g_alias <- tripled;
+    u32 passed <- apply(tripled, 4);
+    return read + applied + passed + control(1);
+}

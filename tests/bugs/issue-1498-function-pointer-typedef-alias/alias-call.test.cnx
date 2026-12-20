@@ -1,0 +1,31 @@
+// test-execution
+// test-adr: 029
+// #1498: a typedef of a C function-pointer typedef is a function pointer
+// too. A cnx value of it holds a cnx function and is called through, a
+// header variable of it is called once checked against C_NULL, and a C
+// parameter of it takes a cnx function, in C and C++.
+#include "aliases.h"
+
+u32 tripled(u32 value) {
+    return value * 3;
+}
+
+u32 main() {
+    operation_alias_t local <- tripled;
+    u32 called <- local(4);
+    if (called != 12) {
+        return 1;
+    }
+    mut u32 held <- 0;
+    if (g_alias != C_NULL) {
+        held <- g_alias(5);
+    }
+    if (held != 10) {
+        return 2;
+    }
+    u32 applied <- apply(tripled, 6);
+    if (applied != 18) {
+        return 3;
+    }
+    return 0;
+}

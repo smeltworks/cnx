@@ -8,6 +8,7 @@
  * Used by Issue #895 to determine if callback params should be pointers or values.
  */
 
+import FunctionPointerSpelling from "./FunctionPointerSpelling";
 /**
  * Parsed parameter info from a typedef.
  */
@@ -93,23 +94,17 @@ class TypedefParamParser {
    * @returns Parsed result with return type and parameters, or null if parsing fails
    */
   static parse(typedefType: string): ITypedefParseResult | null {
-    // Expected format: "return_type (*)(param1, param2, ...)"
-    // Find the (*) marker first
-    const funcPtrIndex = typedefType.indexOf("(*)");
-    if (funcPtrIndex === -1) {
+    // "return_type (*)(param1, param2, ...)", read as every reader reads it
+    const pointer = FunctionPointerSpelling.of(typedefType);
+    if (pointer === null) {
       return null;
     }
-
-    const returnType = typedefType.substring(0, funcPtrIndex).trim();
-
-    // Find the opening paren after (*)
-    const afterFuncPtr = typedefType.substring(funcPtrIndex + 3).trim();
-    if (!afterFuncPtr.startsWith("(")) {
-      return null;
-    }
+    const returnType = pointer.result;
 
     // Extract params by finding the matching closing paren
-    const paramsStr = TypedefParamParser.extractParenContent(afterFuncPtr);
+    const paramsStr = TypedefParamParser.extractParenContent(
+      pointer.parameters,
+    );
     if (paramsStr === null) {
       return null;
     }

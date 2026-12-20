@@ -6,6 +6,7 @@
  * question about that type, not about how the write is spelled: E0900 for a
  * `char*` C may write through, E0879 for a function returning one.
  */
+import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import type IValuePositions from "../../../types/IValuePositions";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
@@ -112,12 +113,11 @@ class CLandingType {
     context: IAnalysisContext,
   ): string | null {
     if (place.returnsType) return place.read;
-    const symbols = context.symbolTable;
-    const typedef = symbols.getCSymbol(place.type);
     const functionType =
-      typedef?.kind === "type" && symbols.isCFunctionPointerTypedef(place.type)
-        ? `${typedef.isConst === true ? "const " : ""}${typedef.type}`
-        : place.type;
+      ForeignTypeFacts.functionPointerSpelling(
+        place.type,
+        context.symbolTable,
+      ) ?? place.type;
     return TypedefParamParser.parse(functionType)?.returnType ?? null;
   }
 

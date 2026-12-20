@@ -1,0 +1,8 @@
+14:31 error[E0978]: Cannot assign '5' to operation_alias_t: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+15:15 error[E0978]: Cannot assign '7' to operation_alias_t: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+16:16 error[E0978]: Cannot assign function 'g_alias' to u32: a function is not a value of any other type (ADR-029)
+       help: Call it to use its result: g_alias()
+17:25 error[E0978]: Cannot pass 'count' as operation_alias_t: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes

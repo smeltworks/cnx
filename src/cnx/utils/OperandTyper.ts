@@ -1527,17 +1527,12 @@ class OperandTyper {
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType {
     if (foreign) return { ...foreign, form: DECLARED };
-    // #1498: a C function-pointer typedef holds a function, and a call
-    // through it gives the result its reading records
-    if (reading.call !== null) {
-      return {
-        ...ForeignTypeFacts.functionValue(
-          TypeResolver.getTypeName(type),
-          dimensions,
-        ),
-        header: reading,
-      };
-    }
+    const held = OperandTyper.functionHeld(
+      TypeResolver.getTypeName(type),
+      reading,
+      dimensions,
+    );
+    if (held !== null) return held;
     // #2497: one the typer cannot read -- the typedef walk stops at a `*`,
     // so a pointer or function-pointer typedef, and a C++ template's
     // instance (`Vector<uint32_t>`)
@@ -2341,7 +2336,29 @@ class OperandTyper {
     ctx: ITypingContext,
   ): IOperandType | null {
     const reading = OperandTyper.headerReader(ctx)(cType, true);
-    return reading === null ? null : ForeignTypeFacts.readOperand(reading, []);
+    if (reading === null) return null;
+    return (
+      OperandTyper.functionHeld(cType, reading, []) ??
+      ForeignTypeFacts.readOperand(reading, [])
+    );
+  }
+
+  /**
+   * #1498: a value of a header's function-pointer type, through as many
+   * typedefs as it takes, holds a function, and a call through it gives
+   * the result its reading records; null for a reading of any other type
+   */
+  private static functionHeld(
+    typeName: string,
+    reading: IHeaderTypeReading,
+    dimensions: ReadonlyArray<number | string>,
+  ): IOperandType | null {
+    return reading.call === null
+      ? null
+      : {
+          ...ForeignTypeFacts.functionValue(typeName, dimensions),
+          header: reading,
+        };
   }
 
   /**

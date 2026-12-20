@@ -17,6 +17,7 @@ import type IStructFieldInfo from "../types/symbols/IStructFieldInfo";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import type TSystemHeader from "../types/TSystemHeader";
 import HeaderReading from "./HeaderReading";
+import FunctionPointerSpelling from "./FunctionPointerSpelling";
 
 /** What a C spelling says of an operand: its name, category and width */
 type TForeignElement = Pick<IOperandType, "typeName" | "category" | "bitWidth">;
@@ -215,6 +216,12 @@ class ForeignTypeFacts {
     target: ITargetDescription | null,
     dimensions: ReadonlyArray<number | string> = [],
   ): IOperandType | null {
+    // #1498, #2543: a function pointer, through any typedefs, or an array of
+    // them, holds a function -- a header's variable, a C parameter, a cnx
+    // declaration of a header's typedef alike
+    if (ForeignTypeFacts.functionPointerSpelling(cType, lookup) !== null) {
+      return ForeignTypeFacts.functionValue(cType, dimensions);
+    }
     return ForeignTypeFacts.operandOf(
       ForeignTypeFacts.elementOf(cType, lookup, target),
       dimensions,
@@ -482,13 +489,6 @@ class ForeignTypeFacts {
   ): IOperandType | null {
     const symbol = ForeignTypeFacts.foreignSymbol(lookup, name);
     if (symbol?.kind !== "variable" || !symbol.type) return null;
-    // #2543: a function pointer, or an array of them, holds a function
-    if (ForeignTypeFacts.callResultOf(symbol.type, [], lookup) !== undefined) {
-      return ForeignTypeFacts.functionValue(
-        symbol.type,
-        symbol.isArray ? (symbol.arrayDimensions ?? [""]) : [],
-      );
-    }
     return ForeignTypeFacts.operandType(
       ForeignTypeFacts.inNamespaceOf(symbol, symbol.type, lookup),
       lookup,
@@ -731,52 +731,47 @@ class ForeignTypeFacts {
     dimensions: ReadonlyArray<number | string>,
     lookup: IForeignSymbolLookup,
   ): string | undefined {
-    if (!cType || dimensions.length > 0) return undefined;
-    let type = ForeignTypeFacts.spellingOf(cType);
-    for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
-      const result = ForeignTypeFacts.pointedFunctionResult(type);
-      if (result !== null) return result;
-      const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
-      if (typedef?.kind !== "type" || !typedef.type) return undefined;
-      type = ForeignTypeFacts.spellingOf(typedef.type);
-    }
-    return undefined;
+    if (dimensions.length > 0) return undefined;
+    const pointer = ForeignTypeFacts.functionPointerSpelling(cType, lookup);
+    return pointer === null
+      ? undefined
+      : (FunctionPointerSpelling.of(pointer)?.result ?? undefined);
   }
 
   /**
-   * The result type a function-pointer spelling names: `float` for
-   * `float (*)(void)`, null for any other spelling. String operations rather
-   * than a regex, as `stripOnePointer` does, to avoid backtracking
-   * (SonarCloud S5852).
+   * #1498: the function pointer a C type reaches -- itself, or through its
+   * typedefs, as many as it has (`typedef op_fn op_alias;`) -- as its
+   * spelling, `int32_t (*)(int32_t)`; null for a type that reaches none. The
+   * one answer to "is this C type a function pointer" for every reader.
    */
-  private static pointedFunctionResult(type: string): string | null {
-    // The `(*` that opens the declarator: a `*` before it is the result's,
-    // `char* (*)(void)` (#2543: the first `*` was taken, so a function
-    // pointer returning a pointer was no function pointer)
-    let open = type.indexOf("(");
-    while (
-      open >= 0 &&
-      !type
-        .slice(open + 1)
-        .trimStart()
-        .startsWith("*")
-    ) {
-      open = type.indexOf("(", open + 1);
+  static functionPointerSpelling(
+    cType: string,
+    lookup: Pick<IForeignSymbolLookup, "getCSymbol" | "getCppSymbol">,
+  ): string | null {
+    // The spelling as written -- a parameter's `const` is part of the
+    // signature -- and the name a typedef is looked up by unqualified
+    let type = cType.trim();
+    for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
+      if (FunctionPointerSpelling.of(type) !== null) return type;
+      const typedef = ForeignTypeFacts.foreignSymbol(
+        lookup,
+        ForeignTypeFacts.spellingOf(type),
+      );
+      if (typedef?.kind !== "type" || !typedef.type) return null;
+      if (
+        "arrayDimensions" in typedef &&
+        (typedef.arrayDimensions ?? []).length > 0
+      ) {
+        return null;
+      }
+      // A typedef's leading `const` is recorded apart from its type:
+      // `typedef const char* (*name_fn)(void)` returns a `const char*`
+      type =
+        "isConst" in typedef && typedef.isConst === true
+          ? `const ${typedef.type}`
+          : typedef.type;
     }
-    const star = open < 0 ? -1 : type.indexOf("*", open);
-    const close = star < 0 ? -1 : type.indexOf(")", star);
-    if (open < 0 || close < 0) return null;
-    const between = type.slice(open + 1, star) + type.slice(star + 1, close);
-    const parameters = type.slice(close + 1).trim();
-    if (
-      between.trim() !== "" ||
-      !parameters.startsWith("(") ||
-      !parameters.endsWith(")")
-    ) {
-      return null;
-    }
-    const result = type.slice(0, open).trim();
-    return result === "" ? null : result;
+    return null;
   }
 
   /**
