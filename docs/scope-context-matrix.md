@@ -3295,7 +3295,7 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | warn     | ok (3)   |
+| declaration initializer   | warn     | ok (4)   |
 | assignment                | warn     | ok (1)   |
 | array element assignment  | warn     | warn     |
 | struct field assignment   | warn     | warn     |

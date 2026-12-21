@@ -39,8 +39,8 @@ export default defineConfig({
         "src/cnx/PARSE/2-Parse/c/grammar/**", // Generated C parser
         "src/cnx/PARSE/2-Parse/cpp/grammar/**", // Generated C++ parser
       ],
-      // #1498: the one type-assignment check, and the cast's check made before
-      // it, are held to every line and branch, so a pair a table does not
+      // #1498: the one type-assignment check, the cast's check made before it,
+      // and the verdicts both give are held to every line and branch, so a pair a table does not
       // cover fails the unit run, not a reading
       thresholds: {
         "src/cnx/utils/ValidTypeAssignment.ts": {
@@ -50,6 +50,12 @@ export default defineConfig({
           statements: 100,
         },
         "src/cnx/utils/ValidTypeCast.ts": {
+          lines: 100,
+          branches: 100,
+          functions: 100,
+          statements: 100,
+        },
+        "src/cnx/utils/TypeAssignmentVerdicts.ts": {
           lines: 100,
           branches: 100,
           functions: 100,

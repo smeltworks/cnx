@@ -57,6 +57,7 @@ import type TStringPart from "../../types/TStringPart";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
+import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
 import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -158,27 +159,31 @@ class CPointerArgumentCheck {
   ): boolean {
     const pointer = CPointerArgumentCheck.pointerText(parameter, this.context);
     if (pointer === null) return false;
-    const where = `passed for parameter ${index + 1} of '${name}' (${pointer})`;
-    const declaredAt = BindingSite.ofCName(name, this.context, "function");
-    const place = TypeAssignmentInputs.pointerParameter(pointer, name);
+    const place = TypeAssignmentInputs.pointerParameter(
+      pointer,
+      `passed for parameter ${index + 1} of '${name}' (${pointer})`,
+      name,
+    );
     const found = NumberPointerConversion.landing(arg).flatMap((leaf) => {
-      const value = TypeAssignmentInputs.value(leaf, this.context);
-      const facts = TypeAssignmentInputs.valueFacts(leaf, value, this.context);
+      const inputs = TypeAssignmentInputs.of(leaf, place, this.context);
       // The one type-assignment check decides the pair (#1498). A struct or a
       // pointer for this parameter is the address rules' (E0970, E0895)
-      const verdict = ValidTypeAssignment.judgeHeld(value, {
-        value: facts,
-        place,
-      });
-      return verdict.kind === "noConversion" &&
-        verdict.reason === "numberAtPointer" &&
-        facts.number !== null
+      const conversion = ValidTypeAssignment.judgeWithoutPlaceType(
+        inputs.value,
+        inputs.facts,
+      );
+      return conversion.kind === "noConversion" &&
+        conversion.reason === "numberIntoPointer"
         ? [
-            NumberPointerConversion.numberAtPointer(
-              leaf,
-              facts.number,
-              where,
-              declaredAt,
+            TypeAssignmentErrors.ofNoConversion(
+              conversion.reason,
+              {
+                leaf,
+                written: leaf.written,
+                facts: inputs.facts,
+                placeText: pointer,
+                verb: "pass",
+              },
               this.context,
             ),
           ]

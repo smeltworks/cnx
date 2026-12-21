@@ -23,6 +23,7 @@ const ELSEWHERE = TypeAssignmentTable.ELSEWHERE;
 const none = TypeAssignmentTable.none;
 const facts = TypeAssignmentTable.facts;
 const DEV = TypeAssignmentTable.DEV;
+const DEV_PLACE = TypeAssignmentTable.DEV_PLACE;
 const type = TypeAssignmentTable.type;
 
 type TRow = [
@@ -39,71 +40,71 @@ describe("ValidTypeAssignment.judge, a struct or a C pointer", () => {
       "a number where C holds a pointer",
       typed(T.u32),
       T.u32,
-      facts({ number: "an integer" }, { pointer: DEV }),
-      none("numberAtPointer"),
+      facts({ numberName: "an integer" }, { pointer: DEV_PLACE }),
+      none("numberIntoPointer"),
     ],
     [
       "a struct where C holds a pointer",
       typed(T.point),
       T.u32,
-      facts({ struct: "Point" }, { pointer: DEV }),
-      none("outOfStruct"),
+      facts({ struct: "Point" }, { pointer: DEV_PLACE }),
+      none("structIntoScalar"),
     ],
     [
       "a function where C holds a pointer is the function's pair",
       typed(T.helper),
       T.u32,
-      facts({}, { pointer: DEV }),
-      none("function"),
+      facts({}, { pointer: DEV_PLACE }),
+      none("functionIntoValue"),
     ],
     [
       "a pointer where a number goes",
       typed(T.u32),
       T.u8,
-      facts({ pointer: DEV }, { number: "u8" }),
-      none("pointerAtNumber"),
+      facts({ pointer: DEV }, { numberType: "u8" }),
+      none("pointerIntoNumber"),
     ],
     [
       "a held u8 into a u8 is not the same type",
       typed(T.u8),
       T.u8,
-      facts({ pointer: DEV }, { number: "u8" }),
-      none("pointerAtNumber"),
+      facts({ pointer: DEV }, { numberType: "u8" }),
+      none("pointerIntoNumber"),
     ],
     [
       "two held u8s are the same type",
       typed(T.u8),
       T.u8,
-      facts({ pointer: DEV }, { pointer: DEV }),
+      facts({ pointer: DEV }, { pointer: DEV_PLACE }),
       SAME,
     ],
     [
       "a number where a struct goes",
       typed(T.u32),
       T.point,
-      facts({ number: "an integer" }, { struct: "Point" }),
-      none("intoStruct"),
+      facts({ numberName: "an integer" }, { struct: "Point" }),
+      none("valueIntoStruct"),
     ],
     [
       "a string where a struct goes",
       { kind: "untypedLiteral", literal: "string" },
       T.point,
-      facts({ string: true }, { struct: "Point" }),
-      none("intoStruct"),
+      facts({ isString: true }, { struct: "Point" }),
+      none("valueIntoStruct"),
     ],
     [
       "a pointer where a struct goes",
       typed(T.u32),
       T.point,
       facts({ pointer: DEV }, { struct: "Point" }),
-      none("intoStruct"),
+      none("valueIntoStruct"),
     ],
     [
       "another struct where a struct goes",
       typed(T.u32),
       T.point,
       facts({ struct: "Other" }, { struct: "Point" }),
-      none("intoStruct"),
+      none("valueIntoStruct"),
     ],
     [
       "a header typedef into its tag is one struct",
@@ -137,8 +138,8 @@ describe("ValidTypeAssignment.judge, a struct or a C pointer", () => {
       "a struct where a number goes",
       typed(T.point),
       T.u32,
-      facts({ struct: "Point" }, { number: "u32" }),
-      none("outOfStruct"),
+      facts({ struct: "Point" }, { numberType: "u32" }),
+      none("structIntoScalar"),
     ],
     [
       "a struct where neither a number nor a pointer goes",
@@ -160,25 +161,25 @@ describe("ValidTypeAssignment.judge, an enum place", () => {
       "an integer where an enum goes",
       typed(T.u32),
       facts({ enumValue: { kind: "integer" } }, MODE),
-      none("intoEnum"),
+      none("valueIntoEnum"),
     ],
     [
       "another enum where an enum goes",
       typed(T.color),
       facts({ enumValue: { kind: "enum", typeName: "Color" } }, MODE),
-      none("intoEnum"),
+      none("valueIntoEnum"),
     ],
     [
       "a value of no enum where an enum goes, a struct among them",
       typed(T.point),
       facts({ enumValue: { kind: "other" }, struct: "Point" }, MODE),
-      none("intoEnum"),
+      none("valueIntoEnum"),
     ],
     [
       "a string where an enum goes is the string's pair",
       { kind: "untypedLiteral", literal: "string" },
-      facts({ string: true }, { ...MODE, number: "Mode" }),
-      none("stringAtNumber"),
+      facts({ isString: true }, { ...MODE, numberType: "Mode" }),
+      none("stringIntoNumber"),
     ],
     [
       "a member of its own enum is the enum",
@@ -204,56 +205,56 @@ describe("ValidTypeAssignment.judge, a string", () => {
       "a value cnx knows is no string where a string<N> goes",
       typed(T.u32),
       T.string8,
-      facts({ string: false }, { string: true }),
-      none("intoString"),
+      facts({ isString: false }, { takesWholeString: true }),
+      none("valueIntoString"),
     ],
     [
       "a value cnx cannot tell is a string is not judged",
       typed(T.u32),
       T.string8,
-      facts({ string: null }, { string: true }),
+      facts({ isString: null }, { takesWholeString: true }),
       ELSEWHERE,
     ],
     [
       "a string where a string<N> goes",
       typed(T.string8),
       T.string8,
-      facts({ string: true }, { string: true }),
+      facts({ isString: true }, { takesWholeString: true }),
       SAME,
     ],
     [
       "a function where a string<N> goes is E0978's",
       typed(T.helper),
       T.string8,
-      facts({ string: false }, { string: true }),
-      none("function"),
+      facts({ isString: false }, { takesWholeString: true }),
+      none("functionIntoValue"),
     ],
     [
       "a string where a number goes",
       { kind: "untypedLiteral", literal: "string" },
       T.u32,
-      facts({ string: true }, { number: "u32" }),
-      none("stringAtNumber"),
+      facts({ isString: true }, { numberType: "u32" }),
+      none("stringIntoNumber"),
     ],
     [
       "a whole string<N> where a number goes",
       typed(T.string8),
       T.u32,
-      facts({ string: true }, { number: "u32" }),
-      none("stringAtNumber"),
+      facts({ isString: true }, { numberType: "u32" }),
+      none("stringIntoNumber"),
     ],
     [
       "a string's character where a number goes is a character, not a string",
       typed(T.char),
       T.u8,
-      facts({ string: true }, { number: "u8" }),
+      facts({ isString: true }, { numberType: "u8" }),
       ELSEWHERE,
     ],
     [
       "a string where neither a number nor a string<N> goes",
       { kind: "untypedLiteral", literal: "string" },
       T.point,
-      facts({ string: true }),
+      facts({ isString: true }),
       ELSEWHERE,
     ],
   ] as const)("%s", (_name, value, place, given, expected) => {
@@ -262,22 +263,22 @@ describe("ValidTypeAssignment.judge, a string", () => {
 });
 
 // A C function's pointer parameter: 2.1 gives it no type, only its facts
-describe("ValidTypeAssignment.judgeHeld", () => {
+describe("ValidTypeAssignment.judgeWithoutPlaceType", () => {
   it.each([
     [
       "a number for a pointer parameter",
-      facts({ number: "an integer" }, { pointer: DEV }),
-      none("numberAtPointer"),
+      facts({ numberName: "an integer" }, { pointer: DEV_PLACE }),
+      none("numberIntoPointer"),
     ],
     [
       "a value that is no number is the address rules'",
-      facts({}, { pointer: DEV }),
+      facts({}, { pointer: DEV_PLACE }),
       ELSEWHERE,
     ],
   ] as const)("%s", (_name, given, expected) => {
-    expect(ValidTypeAssignment.judgeHeld(typed(T.u32), given)).toEqual(
-      expected,
-    );
+    expect(
+      ValidTypeAssignment.judgeWithoutPlaceType(typed(T.u32), given),
+    ).toEqual(expected);
   });
 });
 
@@ -296,19 +297,19 @@ describe("ValidTypeAssignment.judge", () => {
     ["integer literal into u32", typed(T.integerLiteral), T.u32, ELSEWHERE],
     ["bit range into u8", typed(T.u8Bits), T.u8, ELSEWHERE],
     // Question 2: no conversion exists
-    ["function into u32", typed(T.helper), T.u32, none("function")],
+    ["function into u32", typed(T.helper), T.u32, none("functionIntoValue")],
     // #2065, #2543: a header's function pointer holds a function
     [
       "header function pointer into u32",
       typed(T.opFn),
       T.u32,
-      none("function"),
+      none("functionIntoValue"),
     ],
     [
       "number into a header function pointer",
       typed(T.u32),
       T.opFn,
-      none("notFunction"),
+      none("valueIntoFunction"),
     ],
     [
       "function into a header function pointer",
@@ -327,45 +328,75 @@ describe("ValidTypeAssignment.judge", () => {
       "array of header function pointers into u32",
       typed(T.opFnArray),
       T.u32,
-      none("array"),
+      none("arrayIntoNumber"),
     ],
-    ["function into bool", typed(T.helper), T.bool, none("function")],
-    ["function into f32", typed(T.helper), T.f32, none("function")],
-    ["function into a bitmap", typed(T.helper), T.flags, none("function")],
-    ["function into a struct", typed(T.helper), T.point, none("function")],
-    ["function into an enum", typed(T.helper), T.color, none("function")],
-    ["function into a string", typed(T.helper), T.string8, none("function")],
-    ["header function into u32", typed(T.sensorRead), T.u32, none("function")],
-    ["u32 into a callback", typed(T.u32), T.helper, none("notFunction")],
+    ["function into bool", typed(T.helper), T.bool, none("functionIntoValue")],
+    ["function into f32", typed(T.helper), T.f32, none("functionIntoValue")],
+    [
+      "function into a bitmap",
+      typed(T.helper),
+      T.flags,
+      none("functionIntoValue"),
+    ],
+    [
+      "function into a struct",
+      typed(T.helper),
+      T.point,
+      none("functionIntoValue"),
+    ],
+    [
+      "function into an enum",
+      typed(T.helper),
+      T.color,
+      none("functionIntoValue"),
+    ],
+    [
+      "function into a string",
+      typed(T.helper),
+      T.string8,
+      none("functionIntoValue"),
+    ],
+    [
+      "header function into u32",
+      typed(T.sensorRead),
+      T.u32,
+      none("functionIntoValue"),
+    ],
+    ["u32 into a callback", typed(T.u32), T.helper, none("valueIntoFunction")],
     [
       "literal into a callback",
       typed(T.integerLiteral),
       T.helper,
-      none("notFunction"),
+      none("valueIntoFunction"),
     ],
-    ["enum into a callback", typed(T.color), T.helper, none("notFunction")],
+    [
+      "enum into a callback",
+      typed(T.color),
+      T.helper,
+      none("valueIntoFunction"),
+    ],
     [
       "callback array into a callback",
       typed(T.helperArray),
       T.helper,
-      none("notFunction"),
+      none("valueIntoFunction"),
     ],
     [
       "constant into a callback",
       { kind: "constant" },
       T.helper,
-      none("notFunction"),
+      none("valueIntoFunction"),
     ],
     [
       "constant into a header function pointer",
       { kind: "constant" },
       T.opFn,
-      none("notFunction"),
+      none("valueIntoFunction"),
     ],
     ["function into an ISR", typed(T.helper), T.isr, ELSEWHERE],
-    ["number into an ISR", typed(T.u32), T.isr, none("notFunction")],
-    ["array into u32", typed(T.u8x4), T.u32, none("array")],
-    ["array into a bitmap", typed(T.u8x4), T.flags, none("array")],
+    ["number into an ISR", typed(T.u32), T.isr, none("valueIntoFunction")],
+    ["array into u32", typed(T.u8x4), T.u32, none("arrayIntoNumber")],
+    ["array into a bitmap", typed(T.u8x4), T.flags, none("arrayIntoNumber")],
     // Pairs other rules still decide (Step 3 drains these)
     ["another function's type (E0880)", typed(T.helper), T.other, ELSEWHERE],
     [
@@ -459,6 +490,6 @@ describe("ValidTypeAssignment.judge", () => {
   ];
 
   it.each(rows)("%s", (_name, value, place, expected) => {
-    expect(ValidTypeAssignment.judge(value, place)).toEqual(expected);
+    expect(ValidTypeAssignment.judge(value, place, facts())).toEqual(expected);
   });
 });

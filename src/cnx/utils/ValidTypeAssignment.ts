@@ -1,33 +1,24 @@
 import FunctionOperand from "./FunctionOperand";
 import OperandTyper from "./OperandTyper";
+import TypeAssignmentVerdicts from "./TypeAssignmentVerdicts";
 import type IOperandType from "../types/IOperandType";
+import type IPlaceFacts from "../types/IPlaceFacts";
+import type IValueFacts from "../types/IValueFacts";
 import type TTypeAssignmentValue from "../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../types/TTypeAssignmentVerdict";
 import type TEssentialCategory from "../types/TEssentialCategory";
-import type ITypeAssignmentFacts from "../types/ITypeAssignmentFacts";
 import type ITypeAssignmentPair from "../types/ITypeAssignmentPair";
 import type TEnumValueKind from "../types/TEnumValueKind";
-
-const SAME: TTypeAssignmentVerdict = { kind: "same" };
-const CONVERTS: TTypeAssignmentVerdict = { kind: "converts" };
-const DECIDED_ELSEWHERE: TTypeAssignmentVerdict = { kind: "decidedElsewhere" };
-
-const NONE: ITypeAssignmentFacts = {
-  struct: null,
-  pointer: null,
-  number: null,
-  string: false,
-  enumValue: { kind: "unresolved" },
-  enumType: null,
-};
-const NO_FACTS: ITypeAssignmentPair = { value: NONE, place: NONE };
 
 /** A value's essential category, or a bitmap, which converts apart */
 type TValueKind = TEssentialCategory | "bitmap";
 
+/** A value the typer typed */
+type TTypedValue = Extract<TTypeAssignmentValue, { kind: "typed" }>;
+
 /**
- * The one check of whether a value's type fits the place it lands in
- * (#1498, owner rulings 2026-12-19). It is pure: it reads only its
+ * The one check of whether a value's type may be assigned to the place it
+ * lands in (#1498, owner rulings 2026-12-19). It is pure: it reads only its
  * arguments. It asks two questions, in order:
  *
  * 1. Is the value's type the place's type? Equal identity: the settled C
@@ -44,13 +35,14 @@ type TValueKind = TEssentialCategory | "bitmap";
  *
  * A cast is not a landing: it is decided first, by `ValidTypeCast`, and
  * the value it makes is a value of its type that lands like any other
- * (ADR-024 Nesting; owner ruling 2026-12-20).
+ * (ADR-024 Nesting; owner ruling 2026-12-20). The rules a store and a cast
+ * share are this class's, and `ValidTypeCast` asks them here.
  */
 class ValidTypeAssignment {
   static judge(
     value: TTypeAssignmentValue,
     place: IOperandType,
-    facts: ITypeAssignmentPair = NO_FACTS,
+    facts: ITypeAssignmentPair,
   ): TTypeAssignmentVerdict {
     // A variable C holds through a pointer is spelled as the type it points
     // to (ADR-046, #895): the same spelling is not the same type unless
@@ -60,35 +52,42 @@ class ValidTypeAssignment {
       ValidTypeAssignment.isSame(value.type, place) &&
       (facts.value.pointer === null) === (facts.place.pointer === null)
     ) {
-      return SAME;
+      return TypeAssignmentVerdicts.SAME;
     }
+    const decided =
+      ValidTypeAssignment.judgeByFacts(value, facts) ??
+      ValidTypeAssignment.judgeByValueKind(value, place);
+    if (decided !== null) return decided;
+    // What is left is a typed value, or a literal, which its own rule judges
+    return value.kind === "typed"
+      ? ValidTypeAssignment.judgeTyped(value, place)
+      : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+  }
+
+  /**
+   * A value landing in a place 2.1 gives no type of its own, a C function's
+   * pointer parameter (E0969): only the C pointer's and the struct's pairs
+   * are decided. Any other is decided elsewhere -- for that parameter, by
+   * the rules that take an object's address (ADR-046)
+   */
+  static judgeWithoutPlaceType(
+    value: TTypeAssignmentValue,
+    facts: ITypeAssignmentPair,
+  ): TTypeAssignmentVerdict {
     return (
-      ValidTypeAssignment.heldPair(value, facts) ??
-      ValidTypeAssignment.byKind(value, place)
+      ValidTypeAssignment.pointerOrStructPair(value, facts) ??
+      TypeAssignmentVerdicts.DECIDED_ELSEWHERE
     );
   }
 
   /**
-   * A struct's and a C pointer's pairs alone, for a place 2.1 gives no type
-   * of its own: a C function's pointer parameter (E0969). Any other pair is
-   * decided elsewhere -- for that parameter, by the rules that take an
-   * object's address (ADR-046)
+   * The pairs decided from what 2.1 knows of each side besides its type
+   * (`IValueFacts`, `IPlaceFacts`): an enum's, a string's, a struct's and a
+   * C pointer's; null for a pair none of them is in. A struct or list
+   * literal is typed by its place, and a cast to a struct is judged on the
+   * cast
    */
-  static judgeHeld(
-    value: TTypeAssignmentValue,
-    facts: ITypeAssignmentPair,
-  ): TTypeAssignmentVerdict {
-    return ValidTypeAssignment.heldPair(value, facts) ?? DECIDED_ELSEWHERE;
-  }
-
-  /**
-   * A struct's and a C pointer's pairs, from what 2.1 knows of each side
-   * (`ITypeAssignmentFacts`); null for a pair neither is in. A number and a C pointer
-   * never convert into each other (ADR-024, ADR-046: E0969), and a struct
-   * and any other type never do (ADR-024: E0971). A struct or list literal
-   * is typed by its place, and a cast to a struct is judged on the cast
-   */
-  private static heldPair(
+  private static judgeByFacts(
     value: TTypeAssignmentValue,
     facts: ITypeAssignmentPair,
   ): TTypeAssignmentVerdict | null {
@@ -104,11 +103,12 @@ class ValidTypeAssignment {
     }
     const string = ValidTypeAssignment.stringPair(value, facts);
     if (string !== null) return string;
-    if (facts.place.struct === null)
-      return ValidTypeAssignment.heldValue(value, facts);
+    if (facts.place.struct === null) {
+      return ValidTypeAssignment.pointerOrStructPair(value, facts);
+    }
     return ValidTypeAssignment.isTypedByPlace(value)
       ? null
-      : ValidTypeAssignment.intoStructPair(facts.value, facts.place);
+      : ValidTypeAssignment.intoStruct(facts.value, facts.place);
   }
 
   /**
@@ -118,19 +118,19 @@ class ValidTypeAssignment {
    * or a pointer goes (E0971). Null for a pair neither is in. The place is
    * no struct: what goes into a struct is its own pair
    */
-  static heldValue(
+  static pointerOrStructPair(
     value: TTypeAssignmentValue,
     facts: ITypeAssignmentPair,
   ): TTypeAssignmentVerdict | null {
     if (ValidTypeAssignment.isTypedByPlace(value)) return null;
     const from = facts.value;
     const into = facts.place;
-    if (into.pointer !== null) return ValidTypeAssignment.atPointer(from);
-    if (into.number !== null && from.pointer !== null) {
-      return ValidTypeAssignment.noConversion("pointerAtNumber");
+    if (into.pointer !== null) return ValidTypeAssignment.intoPointer(from);
+    if (into.numberType !== null && from.pointer !== null) {
+      return TypeAssignmentVerdicts.noConversion("pointerIntoNumber");
     }
-    return from.struct !== null && into.number !== null
-      ? ValidTypeAssignment.noConversion("outOfStruct")
+    return from.struct !== null && into.numberType !== null
+      ? TypeAssignmentVerdicts.noConversion("structIntoScalar")
       : null;
   }
 
@@ -152,7 +152,7 @@ class ValidTypeAssignment {
   ): TTypeAssignmentVerdict | null {
     if (from.kind === "unresolved") return null;
     if (from.kind === "enum" && from.typeName === enumType) return null;
-    return ValidTypeAssignment.noConversion("intoEnum");
+    return TypeAssignmentVerdicts.noConversion("valueIntoEnum");
   }
 
   /**
@@ -168,13 +168,14 @@ class ValidTypeAssignment {
     if (value.kind === "typed" && FunctionOperand.isFunction(value.type)) {
       return null;
     }
-    if (facts.place.string === true) {
-      return facts.value.string === false
-        ? ValidTypeAssignment.noConversion("intoString")
+    if (facts.place.takesWholeString) {
+      return facts.value.isString === false
+        ? TypeAssignmentVerdicts.noConversion("valueIntoString")
         : null;
     }
-    return ValidTypeAssignment.landsString(value) && facts.place.number !== null
-      ? ValidTypeAssignment.noConversion("stringAtNumber")
+    return ValidTypeAssignment.landsString(value) &&
+      facts.place.numberType !== null
+      ? TypeAssignmentVerdicts.noConversion("stringIntoNumber")
       : null;
   }
 
@@ -189,55 +190,75 @@ class ValidTypeAssignment {
   }
 
   /** Where C holds a pointer: a number is E0969, a struct E0971 */
-  private static atPointer(
-    from: ITypeAssignmentFacts,
-  ): TTypeAssignmentVerdict | null {
-    if (from.number !== null)
-      return ValidTypeAssignment.noConversion("numberAtPointer");
+  private static intoPointer(from: IValueFacts): TTypeAssignmentVerdict | null {
+    if (from.numberName !== null) {
+      return TypeAssignmentVerdicts.noConversion("numberIntoPointer");
+    }
     return from.struct === null
       ? null
-      : ValidTypeAssignment.noConversion("outOfStruct");
+      : TypeAssignmentVerdicts.noConversion("structIntoScalar");
   }
 
   /**
    * E0971: a struct holds only a struct of its own type. A value cnx cannot
    * name is not judged
    */
-  private static intoStructPair(
-    from: ITypeAssignmentFacts,
-    into: ITypeAssignmentFacts,
+  private static intoStruct(
+    from: IValueFacts,
+    into: IPlaceFacts,
   ): TTypeAssignmentVerdict | null {
     if (from.struct === into.struct) return null;
     const other =
       from.struct !== null ||
-      from.number !== null ||
+      from.numberName !== null ||
       from.pointer !== null ||
-      from.string === true;
-    return other ? ValidTypeAssignment.noConversion("intoStruct") : null;
+      from.isString === true;
+    return other
+      ? TypeAssignmentVerdicts.noConversion("valueIntoStruct")
+      : null;
   }
 
-  /** Each kind of value, past the pairs a struct or a C pointer is in */
-  private static byKind(
+  /**
+   * The rules a store and a cast share, by the value's kind; null for a
+   * literal, which each judges by its own rule, and for a typed value that
+   * is no function in no function's place.
+   *
+   * A cnx value with no type is a defect wherever it lands, and a header's
+   * value is C's. A header's type cnx does not read -- a pointer typedef, a
+   * C++ template's instance -- is C's to judge too; the typer reads every
+   * function type, so it is never one. ADR-029: a place of a function type
+   * takes a function and nothing else, and a function is a value of its own
+   * callback type and no other
+   */
+  static judgeByValueKind(
     value: TTypeAssignmentValue,
     place: IOperandType,
-  ): TTypeAssignmentVerdict {
-    switch (value.kind) {
-      case "leftToC":
-        return CONVERTS;
-      case "untypedLiteral":
-      case "bareEnumMember":
-        return DECIDED_ELSEWHERE;
-      case "constant":
-        // A number: it fills no place of a function type, and the integer
-        // rules judge the rest as they judge a literal
-        return FunctionOperand.isFunction(place)
-          ? ValidTypeAssignment.noConversion("notFunction")
-          : DECIDED_ELSEWHERE;
-      case "cnxUntyped":
-        return { kind: "untypedValue" };
-      case "typed":
-        return ValidTypeAssignment.conversion(value, place);
+  ): TTypeAssignmentVerdict | null {
+    if (value.kind === "cnxUntyped")
+      return TypeAssignmentVerdicts.UNTYPED_VALUE;
+    if (value.kind === "leftToC") return TypeAssignmentVerdicts.CONVERTS;
+    if (value.kind === "bareEnumMember") {
+      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
+    if (place.unreadHeaderType === true) return TypeAssignmentVerdicts.CONVERTS;
+    if (value.kind === "untypedLiteral") return null;
+    const isFunction =
+      value.kind === "typed" && FunctionOperand.isFunction(value.type);
+    if (FunctionOperand.isFunction(place)) {
+      // Which function it takes, a cnx one or a C header's (ADR-029), is
+      // E0879's and E0880's
+      return isFunction
+        ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
+        : TypeAssignmentVerdicts.noConversion("valueIntoFunction");
+    }
+    if (isFunction) {
+      return TypeAssignmentVerdicts.noConversion("functionIntoValue");
+    }
+    // A constant is a number, which the integer rules judge as they judge a
+    // literal
+    return value.kind === "constant"
+      ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
+      : null;
   }
 
   /** Question 1: the value's type is the place's type */
@@ -263,50 +284,39 @@ class ValidTypeAssignment {
     return value.form.kind !== "bitRange";
   }
 
-  /** Question 2: a value of another type, or a literal, converts to the place's */
-  private static conversion(
-    typed: Extract<TTypeAssignmentValue, { kind: "typed" }>,
+  /**
+   * Question 2 for a typed value that is no function in no function's
+   * place: whether it converts to the place's type
+   */
+  private static judgeTyped(
+    typed: TTypedValue,
     place: IOperandType,
   ): TTypeAssignmentVerdict {
-    const value = typed.type;
-    // A header's type cnx does not read -- a pointer typedef, a C++
-    // template's instance -- is C's to judge, as a header's value is
-    if (place.unreadHeaderType === true) return CONVERTS;
-    if (FunctionOperand.isFunction(place)) {
-      // A place of a function type -- a cnx callback type, or a header's
-      // function pointer -- takes a function and nothing else. Which
-      // function it takes, a cnx one or a C header's (ADR-029), is E0879's
-      // and E0880's
-      return FunctionOperand.isFunction(value)
-        ? DECIDED_ELSEWHERE
-        : ValidTypeAssignment.noConversion("notFunction");
-    }
-    // ADR-029: a function is a value of its own callback type and no other
-    if (FunctionOperand.isFunction(value))
-      return ValidTypeAssignment.noConversion("function");
-    if (!ValidTypeAssignment.holdsOneNumber(place)) return DECIDED_ELSEWHERE;
-    return ValidTypeAssignment.storedConversion(typed, place);
+    return ValidTypeAssignment.holdsOneNumber(place)
+      ? ValidTypeAssignment.judgeIntoNumberPlace(typed, place)
+      : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
   }
 
   /** A value stored, passed or returned into a place holding one number */
-  private static storedConversion(
-    typed: Extract<TTypeAssignmentValue, { kind: "typed" }>,
+  private static judgeIntoNumberPlace(
+    typed: TTypedValue,
     place: IOperandType,
   ): TTypeAssignmentVerdict {
-    const value = typed.type;
-    // A whole array into a bool is E0945's, which judges it by category
-    if (value.dimensions.length > 0 && place.category !== "boolean") {
-      return ValidTypeAssignment.noConversion("array");
+    const valueType = typed.type;
+    if (valueType.dimensions.length > 0) {
+      // A whole array into a bool is E0945's, which judges it by category
+      return place.category === "boolean"
+        ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
+        : TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
     }
-    if (value.dimensions.length > 0) return DECIDED_ELSEWHERE;
     // ADR-024: a value an operator computes is evaluated at the
     // destination's type, operand by operand
     if (typed.evaluated) {
-      return ValidTypeAssignment.evaluatedConversion(value, place);
+      return ValidTypeAssignment.evaluatedConversion(valueType, place);
     }
-    return ValidTypeAssignment.hasOwnType(value)
-      ? ValidTypeAssignment.categoryFit(value, place)
-      : DECIDED_ELSEWHERE;
+    return ValidTypeAssignment.hasOwnType(valueType)
+      ? ValidTypeAssignment.judgeByCategory(valueType, place)
+      : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
   }
 
   /**
@@ -315,20 +325,20 @@ class ValidTypeAssignment {
    * (ADR-034). The pairs the integer rules decide -- a value to an integer
    * or a bool, and an integer to a bitmap -- are theirs until they move here.
    */
-  private static categoryFit(
-    value: IOperandType,
+  private static judgeByCategory(
+    valueType: IOperandType,
     place: IOperandType,
   ): TTypeAssignmentVerdict {
-    const from = ValidTypeAssignment.kindOf(value);
+    const valueKind = ValidTypeAssignment.kindOf(valueType);
     switch (ValidTypeAssignment.kindOf(place)) {
       case "floating":
-        return ValidTypeAssignment.intoFloating(value, place, from);
+        return ValidTypeAssignment.intoFloating(valueType, place, valueKind);
       case "bitmap":
-        return ValidTypeAssignment.intoBitmap(from);
+        return ValidTypeAssignment.intoBitmap(valueKind);
       default:
-        return from === "bitmap"
-          ? ValidTypeAssignment.fromBitmap(value, place)
-          : DECIDED_ELSEWHERE;
+        return valueKind === "bitmap"
+          ? ValidTypeAssignment.fromBitmap(valueType, place)
+          : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
   }
 
@@ -342,14 +352,14 @@ class ValidTypeAssignment {
    * E0891; #1754)
    */
   static evaluatedConversion(
-    value: IOperandType,
+    valueType: IOperandType,
     place: IOperandType,
   ): TTypeAssignmentVerdict {
     if (ValidTypeAssignment.kindOf(place) !== "floating") {
-      return DECIDED_ELSEWHERE;
+      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
     const operands =
-      value.form.kind === "composite" ? value.form.leaves : [value];
+      valueType.form.kind === "composite" ? valueType.form.leaves : [valueType];
     const narrows = operands.some(
       (operand) =>
         operand !== null &&
@@ -359,8 +369,8 @@ class ValidTypeAssignment {
           "needsCast",
     );
     return narrows
-      ? ValidTypeAssignment.needsCast("floatOperandNarrowing")
-      : DECIDED_ELSEWHERE;
+      ? TypeAssignmentVerdicts.needsCast("floatOperandNarrowing")
+      : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
   }
 
   /**
@@ -368,18 +378,18 @@ class ValidTypeAssignment {
    * (E0959), and no value of another category but an unsuffixed literal
    */
   private static intoFloating(
-    value: IOperandType,
+    valueType: IOperandType,
     place: IOperandType,
-    from: TValueKind,
+    valueKind: TValueKind,
   ): TTypeAssignmentVerdict {
-    if (from === "floating") {
-      return value.typeName === "f64" && place.typeName === "f32"
-        ? ValidTypeAssignment.needsCast("floatNarrowing")
-        : CONVERTS;
+    if (valueKind === "floating") {
+      return valueType.typeName === "f64" && place.typeName === "f32"
+        ? TypeAssignmentVerdicts.needsCast("floatNarrowing")
+        : TypeAssignmentVerdicts.CONVERTS;
     }
-    return from === "none"
-      ? DECIDED_ELSEWHERE
-      : ValidTypeAssignment.needsCast("category");
+    return valueKind === "none"
+      ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
+      : TypeAssignmentVerdicts.needsCast("category");
   }
 
   /**
@@ -387,54 +397,52 @@ class ValidTypeAssignment {
    * bits". Only an integer does, and how wide one may be is the integer
    * rules' (E0869)
    */
-  private static intoBitmap(from: TValueKind): TTypeAssignmentVerdict {
-    switch (from) {
+  private static intoBitmap(valueKind: TValueKind): TTypeAssignmentVerdict {
+    switch (valueKind) {
       case "floating":
-        return ValidTypeAssignment.needsCast("floatToInteger");
+        return TypeAssignmentVerdicts.needsCast("floatToInteger");
       case "boolean":
       case "enum":
       case "character":
-        return ValidTypeAssignment.needsCast("category");
+        return TypeAssignmentVerdicts.needsCast("category");
       default:
-        return DECIDED_ELSEWHERE;
+        return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
   }
 
   /**
    * A bitmap converts as the unsigned integer that holds it (ADR-034): to
    * an integer no narrower and unsigned, and to no bool. A cast converts a
-   * bitmap so too (`ValidTypeCast`). The place is a
-   * bool's or an integer's: a float's and a bitmap's are asked first, and
-   * an enum's or a character's is no place for one number
+   * bitmap so too (`ValidTypeCast`). The place is a bool's or an integer's:
+   * a float's and a bitmap's are asked first, and an enum's or a
+   * character's is no place for one number
    */
   static fromBitmap(
-    value: IOperandType,
+    valueType: IOperandType,
     place: IOperandType,
   ): TTypeAssignmentVerdict {
-    if (place.category === "boolean")
-      return ValidTypeAssignment.needsCast("category");
-    // A bit range's width is judged with the operands that fill it (#1754)
-    if (place.form.kind === "bitRange") return DECIDED_ELSEWHERE;
-    // An integer whose width cnx does not read -- a header's -- is C's
-    if (value.bitWidth === null || place.bitWidth === null) {
-      return DECIDED_ELSEWHERE;
+    if (place.category === "boolean") {
+      return TypeAssignmentVerdicts.needsCast("category");
     }
-    if (value.bitWidth > place.bitWidth)
-      return ValidTypeAssignment.needsCast("narrowing");
+    // A bit range's width is judged with the operands that fill it (#1754)
+    if (place.form.kind === "bitRange") {
+      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+    }
+    // An integer whose width cnx does not read -- a header's -- is C's
+    if (valueType.bitWidth === null || place.bitWidth === null) {
+      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+    }
+    if (valueType.bitWidth > place.bitWidth) {
+      return TypeAssignmentVerdicts.needsCast("narrowing");
+    }
     return place.category === "signed"
-      ? ValidTypeAssignment.needsCast("signChange")
-      : CONVERTS;
+      ? TypeAssignmentVerdicts.needsCast("signChange")
+      : TypeAssignmentVerdicts.CONVERTS;
   }
 
   /** A type's essential category, or `bitmap`, which ADR-034 converts apart */
   static kindOf(type: IOperandType): TValueKind {
     return type.bitmapTypeName === null ? type.category : "bitmap";
-  }
-
-  private static needsCast(
-    reason: Extract<TTypeAssignmentVerdict, { kind: "needsCast" }>["reason"],
-  ): TTypeAssignmentVerdict {
-    return { kind: "needsCast", reason };
   }
 
   /**
@@ -450,12 +458,6 @@ class ValidTypeAssignment {
       place.category === "floating" ||
       place.category === "boolean"
     );
-  }
-
-  private static noConversion(
-    reason: Extract<TTypeAssignmentVerdict, { kind: "noConversion" }>["reason"],
-  ): TTypeAssignmentVerdict {
-    return { kind: "noConversion", reason };
   }
 
   private static sameDimensions(

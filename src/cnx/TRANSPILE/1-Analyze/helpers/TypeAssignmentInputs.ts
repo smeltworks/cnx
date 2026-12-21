@@ -6,21 +6,25 @@ import ScalarPlace from "./ScalarPlace";
 import EnumValueResolver from "../EnumValueResolver";
 import StructConversion from "./StructConversion";
 import type ITypeAssignmentPlaceShape from "../../../types/ITypeAssignmentPlaceShape";
-import type ITypeAssignmentFacts from "../../../types/ITypeAssignmentFacts";
+import type IValueFacts from "../../../types/IValueFacts";
+import type ITypeAssignmentPair from "../../../types/ITypeAssignmentPair";
+import type IPlaceFacts from "../../../types/IPlaceFacts";
+import type ICPointerPlace from "../../../types/ICPointerPlace";
 import type IOperandType from "../../../types/IOperandType";
 import type TTypeAssignmentValue from "../../../types/TTypeAssignmentValue";
 import type TEnumValueKind from "../../../types/TEnumValueKind";
 import type TExpression from "../../../types/syntax/TExpression";
 import type IAnalysisContext from "../types/IAnalysisContext";
 
-/**
- * What `ValidTypeAssignment` is given for a value and its place (#1498): the value as
- * `TTypeAssignmentValue`, and what 2.1 knows of each side besides its type
- * (`ITypeAssignmentFacts`). Every rule that asks `ValidTypeAssignment` builds its inputs here, so
- * one value is never described two ways.
- */
 const UNRESOLVED: TEnumValueKind = { kind: "unresolved" };
 
+/**
+ * What `ValidTypeAssignment` and `ValidTypeCast` are given for a value and
+ * its place (#1498): the value as `TTypeAssignmentValue`, and what 2.1 knows
+ * of each side besides its type (`IValueFacts`, `IPlaceFacts`). Every rule
+ * that asks either check builds its inputs here, so one value is never
+ * described two ways.
+ */
 class TypeAssignmentInputs {
   /** What `ValidTypeAssignment` judges for `leaf`: its type, or why it has none */
   static value(
@@ -115,9 +119,24 @@ class TypeAssignmentInputs {
   }
 
   /**
-   * Reports the pair in the author's own spelling: the value as written, and
-   * the place's type as its position or cast writes it
+   * What a type-assignment check is given for `leaf` landing in a place:
+   * the value, and what 2.1 knows of it and of the place besides their types
    */
+  static of(
+    leaf: TExpression,
+    place: IPlaceFacts,
+    context: IAnalysisContext,
+  ): { value: TTypeAssignmentValue; facts: ITypeAssignmentPair } {
+    const value = TypeAssignmentInputs.value(leaf, context);
+    return {
+      value,
+      facts: {
+        value: TypeAssignmentInputs.valueFacts(leaf, value, context),
+        place,
+      },
+    };
+  }
+
   /**
    * What 2.1 knows of a value besides its type: the struct it is, the C
    * pointer it holds, the number it is, and whether it is a string, each
@@ -128,22 +147,22 @@ class TypeAssignmentInputs {
     leaf: TExpression,
     value: TTypeAssignmentValue,
     context: IAnalysisContext,
-  ): ITypeAssignmentFacts {
+  ): IValueFacts {
     const typed = value.kind === "typed" ? value.type : null;
     const held = NumberPointerConversion.heldPointer(leaf, typed, context);
     return {
       struct: StructConversion.structOf(typed, context),
       pointer:
         held === null ? null : { text: held.text, declared: held.declared },
-      number: NumberPointerConversion.numberName(leaf, typed, context),
-      string: OperandTyper.isStringValue(leaf, context),
+      numberName: NumberPointerConversion.numberName(leaf, typed, context),
+      isString: OperandTyper.isStringValue(leaf, context),
       enumValue: TypeAssignmentInputs.enumValue(leaf, typed, context),
-      enumType: null,
     };
   }
 
   /**
-   * What 2.1 knows of a place besides its type, as `valueFacts` says. A
+   * What 2.1 knows of a place besides its type, as `valueFacts` says of a
+   * value. A
    * `string<N>` is a whole string's place only where the whole string is
    * written: a list element of a string array is E0866's (ADR-035), and a
    * write into a string's characters, `s[0, 2] <-`, is E0928's (ADR-045).
@@ -151,22 +170,21 @@ class TypeAssignmentInputs {
    */
   static placeFacts(
     place: IOperandType,
-    how: ITypeAssignmentPlaceShape,
+    shape: ITypeAssignmentPlaceShape,
     context: IAnalysisContext,
-  ): ITypeAssignmentFacts {
+  ): IPlaceFacts {
     return {
       struct: StructConversion.structOf(place, context),
-      pointer: NumberPointerConversion.pointerPlace(place, context),
+      pointer: TypeAssignmentInputs.pointerPlace(place, context),
       // A window of an array lands one value of its element type, whatever
       // its size (ADR-007): a string there is E0914 at the element's type
-      number: ScalarPlace.numberType(
-        how.window ? { ...place, dimensions: [] } : place,
+      numberType: ScalarPlace.numberType(
+        shape.writesPartOfTarget ? { ...place, dimensions: [] } : place,
       ),
-      string:
+      takesWholeString:
         place.stringCapacity !== null &&
         place.dimensions.length === 0 &&
-        how.wholeString,
-      enumValue: UNRESOLVED,
+        shape.wholeString,
       enumType:
         place.category === "enum" && place.dimensions.length === 0
           ? place.enumTypeName
@@ -194,20 +212,43 @@ class TypeAssignmentInputs {
       : UNRESOLVED;
   }
 
+  /** The C pointer a place of type `place` is: a handle or a header's pointer */
+  private static pointerPlace(
+    place: IOperandType,
+    context: IAnalysisContext,
+  ): ICPointerPlace | null {
+    const pointer = NumberPointerConversion.pointerPlace(place, context);
+    return pointer === null
+      ? null
+      : {
+          text: pointer.text,
+          landsAs: NumberPointerConversion.writtenAt(pointer.text),
+          declared: pointer.declared,
+          declaredKind: null,
+        };
+  }
+
   /**
    * The facts of a C function's pointer parameter, which C takes an
-   * object's address for: `where` says it as a message does (ADR-046)
+   * object's address for (ADR-046): `pointer` is its type as C spells it,
+   * `landsAs` says how a value is passed for it, and `callee` is the
+   * function that declares it
    */
   static pointerParameter(
-    where: string,
-    declared: string,
-  ): ITypeAssignmentFacts {
+    pointer: string,
+    landsAs: string,
+    callee: string,
+  ): IPlaceFacts {
     return {
       struct: null,
-      pointer: { text: where, declared },
-      number: null,
-      string: false,
-      enumValue: UNRESOLVED,
+      pointer: {
+        text: pointer,
+        landsAs,
+        declared: callee,
+        declaredKind: "function",
+      },
+      numberType: null,
+      takesWholeString: false,
       enumType: null,
     };
   }

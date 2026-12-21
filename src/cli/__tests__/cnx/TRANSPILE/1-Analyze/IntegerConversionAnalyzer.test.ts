@@ -172,9 +172,11 @@ describe("IntegerConversionAnalyzer", () => {
       ).toEqual(["E0910"]);
       expect(errors(inMain("    u8 x <- byte / 300;"))).toEqual([]);
       expect(errors(inMain("    u8 x <- byte & 0x1FF;"))).toEqual([]);
-      expect(errors(inMain("    u8 x <- 0;\n    x %<- 300;"))).toEqual([]);
-      expect(errors(inMain("    i16 x <- 0;\n    x ^<- 0xAAAA;"))).toEqual([]);
-      expect(errors(inMain("    u8 x <- 0;\n    x +<- 255;"))).toEqual([]);
+      expect(errors(inMain("    mut u8 x <- 0;\n    x %<- 300;"))).toEqual([]);
+      expect(errors(inMain("    mut i16 x <- 0;\n    x ^<- 0xAAAA;"))).toEqual(
+        [],
+      );
+      expect(errors(inMain("    mut u8 x <- 0;\n    x +<- 255;"))).toEqual([]);
     });
 
     it("checks a compound operator as its target and value combined", () => {

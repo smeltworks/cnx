@@ -69,25 +69,34 @@ class ConversionText {
       return "A bitmap is not a bool (ADR-034); say what makes it true: value != 0";
     }
     if (place === "bitmap" && category !== "boolean") {
-      return "A bitmap takes only an integer, which supplies each field's bits (ADR-034): cast the value to an unsigned integer first";
-    }
-    if (fromBitmap) {
-      return `Write the conversion as a cast: ${asNumber} (ADR-024)`;
+      return ConversionText.intoBitmapHelp(false);
     }
     return (
-      ConversionText.intoIntegerHelp(category, asNumber) ??
+      (fromBitmap
+        ? null
+        : ConversionText.intoIntegerHelp(category, asNumber)) ??
       `Write the conversion as a cast: ${asNumber} (ADR-024)`
     );
   }
 
   /**
-   * E0869's help for a bitmap into a narrower or a signed integer: a bitmap
-   * takes no bit index, so it is stored in the integer that holds it, which
-   * the integer rules then convert
+   * The help for a value that is no integer where a whole bitmap goes: a
+   * floating value converts to one with a saturating cast
    */
-  static fromBitmapHelp(holding: string | null): string {
-    const into = holding ?? "the unsigned integer that holds it";
-    return `A bitmap converts as the unsigned integer that holds it, and takes no bit index (ADR-034): store it in ${into} first, then convert that`;
+  static intoBitmapHelp(fromFloating: boolean): string {
+    const convert = fromFloating
+      ? "convert the value to one first, with a cast, which saturates"
+      : "cast the value to an unsigned integer first";
+    return `A bitmap takes only an integer, which supplies each field's bits (ADR-034): ${convert}`;
+  }
+
+  /**
+   * E0869's help for a bitmap into a narrower or a signed integer: a bitmap
+   * takes no bit index, so it is stored in its backing integer, which the
+   * integer rules then convert
+   */
+  static fromBitmapHelp(backing: string): string {
+    return `A bitmap converts as the unsigned integer that holds it, and takes no bit index (ADR-034): store it in ${backing} first, then convert that`;
   }
 
   /** E0945's name for a category, or for a bitmap, which ADR-034 names */

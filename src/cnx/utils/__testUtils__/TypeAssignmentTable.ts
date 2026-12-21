@@ -6,7 +6,9 @@
 import type IOperandType from "../../types/IOperandType";
 import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
-import type ITypeAssignmentFacts from "../../types/ITypeAssignmentFacts";
+import type IValueFacts from "../../types/IValueFacts";
+import type IPlaceFacts from "../../types/IPlaceFacts";
+import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
 
 /** A `u32` variable, with `over` changed */
 const type = (over: Partial<IOperandType> = {}): IOperandType => ({
@@ -171,24 +173,36 @@ const none = (
   reason: Extract<TTypeAssignmentVerdict, { kind: "noConversion" }>["reason"],
 ): TTypeAssignmentVerdict => ({ kind: "noConversion", reason });
 
-const NO_FACT: ITypeAssignmentFacts = {
+const NO_VALUE_FACT: IValueFacts = {
   struct: null,
   pointer: null,
-  number: null,
-  string: false,
+  numberName: null,
+  isString: false,
   enumValue: { kind: "unresolved" },
+};
+const NO_PLACE_FACT: IPlaceFacts = {
+  struct: null,
+  pointer: null,
+  numberType: null,
+  takesWholeString: false,
   enumType: null,
 };
 
-/** What 2.1 knows of each side besides its type, with `over` changed */
+/** What 2.1 knows of each side besides its type, with what a row changes */
 const facts = (
-  value: Partial<ITypeAssignmentFacts> = {},
-  place: Partial<ITypeAssignmentFacts> = {},
-) => ({
-  value: { ...NO_FACT, ...value },
-  place: { ...NO_FACT, ...place },
+  value: Partial<IValueFacts> = {},
+  place: Partial<IPlaceFacts> = {},
+): ITypeAssignmentPair => ({
+  value: { ...NO_VALUE_FACT, ...value },
+  place: { ...NO_PLACE_FACT, ...place },
 });
 const DEV = { text: "Dev handle", declared: "Dev" };
+const DEV_PLACE = {
+  text: "Dev handle",
+  landsAs: "written where a Dev handle goes",
+  declared: "Dev",
+  declaredKind: null,
+};
 
 /** The table vocabulary, as one default export */
 class TypeAssignmentTable {
@@ -202,6 +216,7 @@ class TypeAssignmentTable {
   static readonly none = none;
   static readonly facts = facts;
   static readonly DEV = DEV;
+  static readonly DEV_PLACE = DEV_PLACE;
   static readonly type = type;
 }
 

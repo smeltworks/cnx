@@ -1,0 +1,14 @@
+17:11 error[E0971]: '(Point)raw' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.
+22:20 error[E0971]: '(Point)raw' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.
+24:16 error[E0971]: '(Point)raw' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.
+25:23 error[E0971]: '(Point)raw' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.
+26:22 error[E0971]: '(Point)raw' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.
+27:29 error[E0971]: '(Point)raw' casts to the struct Point; a cast converts only between numbers
+       help: A cast converts a number (ADR-024); no cast makes a struct. Write its fields, as `{ x: 1, y: 2 }`.
+28:18 error[E0959]: Cannot assign an f64 value to f32 (MISRA C:2012 Rule 10.3): '(f64)raw'
+       help: Write the conversion as a cast, which rounds to the nearest f32: (f32)value

@@ -1,0 +1,302 @@
+import BindingSite from "../../../utils/BindingSite";
+import BitFieldText from "../../../utils/BitFieldText";
+import BitmapBacking from "../../../utils/BitmapBacking";
+import invariant from "../../../utils/invariant";
+import ConversionText from "./ConversionText";
+import EnumConversion from "./EnumConversion";
+import NumberPointerConversion from "./NumberPointerConversion";
+import StringConversion from "./StringConversion";
+import StructConversion from "./StructConversion";
+import type IOperandType from "../../../types/IOperandType";
+import type TTypeAssignmentVerdict from "../../../types/TTypeAssignmentVerdict";
+import type IAnalysisContext from "../types/IAnalysisContext";
+import type IBaseAnalysisError from "../types/IBaseAnalysisError";
+import type ITypeAssignmentReport from "../types/ITypeAssignmentReport";
+
+/**
+ * Why no conversion exists between one value and its place. A cast to a
+ * struct is the cast's error, reported once for the cast
+ * (`StructConversion.castToStruct`), not once for each value it casts
+ */
+type TValueNoConversion = Exclude<
+  Extract<TTypeAssignmentVerdict, { kind: "noConversion" }>["reason"],
+  "castToStruct"
+>;
+
+/** Why a conversion exists only written as a cast */
+type TNeedsCast = Extract<
+  TTypeAssignmentVerdict,
+  { kind: "needsCast" }
+>["reason"];
+
+/** A conversion only a cast may make, as its message words it */
+interface INeedsCastMessage {
+  readonly written: string;
+  readonly valueType: IOperandType;
+  /** The integer rule says "assign" for an argument and a return too */
+  readonly verb: "assign" | "cast";
+  /** The place as the message names it: a type, or "a 4-bit field" */
+  readonly placeText: string;
+  readonly intoBool: boolean;
+  readonly intoBitmap: boolean;
+  /** A bitmap value's backing integer, or null for another value */
+  readonly backing: string | null;
+}
+
+/** What E0978 says of a pair between which no conversion exists */
+interface IUnconvertible {
+  readonly what: string;
+  readonly why: string;
+  readonly help: string;
+}
+
+/**
+ * The errors `ValidTypeAssignment` and `ValidTypeCast` verdicts name
+ * (#1498), each in the words its rule's other sites use. Every rule that
+ * asks either check reports through here, so one verdict is never worded
+ * two ways. Each verdict carries the facts its message names, so a missing
+ * one is a defect in the check.
+ */
+class TypeAssignmentErrors {
+  static ofNoConversion(
+    reason: TValueNoConversion,
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    return TypeAssignmentErrors.NO_CONVERSION[reason](report, context);
+  }
+
+  /**
+   * A conversion only a cast may make, in the words every rule that reports
+   * its code uses (`ConversionText`)
+   */
+  static ofNeedsCast(
+    reason: TNeedsCast,
+    report: ITypeAssignmentReport,
+    valueType: IOperandType,
+    place: IOperandType,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    const text = TypeAssignmentErrors.NEEDS_CAST[reason]({
+      written: report.written,
+      valueType,
+      verb: report.verb === "cast" ? "cast" : "assign",
+      placeText: BitFieldText.placeName(report.placeText, place.bitWidth),
+      intoBool: place.category === "boolean",
+      intoBitmap: place.bitmapTypeName !== null,
+      backing:
+        valueType.bitmapTypeName === null
+          ? null
+          : BitmapBacking.integerOf(
+              valueType.bitmapTypeName,
+              context.symbols.bitmapBackingType,
+            ).typeName,
+    });
+    return {
+      code: text.code,
+      span: report.leaf.span,
+      declaredAt: BindingSite.ofOperands([report.leaf], context),
+      message: text.message,
+      helpText: text.help,
+    };
+  }
+
+  /** A fact the verdict's reason says is there */
+  private static required<T>(fact: T | null): T {
+    invariant(
+      fact !== null,
+      "a type-assignment verdict gave a reason its facts do not hold",
+    );
+    return fact;
+  }
+
+  /** E0978: between the two no conversion exists */
+  private static unconvertible(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+    text: IUnconvertible,
+  ): IBaseAnalysisError {
+    const preposition =
+      report.verb === "assign" || report.verb === "cast" ? "to" : "as";
+    return {
+      code: "E0978",
+      span: report.leaf.span,
+      declaredAt: BindingSite.ofOperands([report.leaf], context),
+      message: `Cannot ${report.verb} ${text.what} ${preposition} ${report.placeText}: ${text.why}`,
+      helpText: text.help,
+    };
+  }
+
+  private static readonly NO_CONVERSION: Readonly<
+    Record<
+      TValueNoConversion,
+      (
+        report: ITypeAssignmentReport,
+        context: IAnalysisContext,
+      ) => IBaseAnalysisError
+    >
+  > = {
+    functionIntoValue: (report, context) =>
+      TypeAssignmentErrors.unconvertible(report, context, {
+        what: `function '${report.written}'`,
+        why: "a function is not a value of any other type (ADR-029)",
+        help: `Call it to use its result: ${report.written}()`,
+      }),
+    valueIntoFunction: (report, context) =>
+      TypeAssignmentErrors.unconvertible(report, context, {
+        what: `'${report.written}'`,
+        why: "a place of a function type takes only a function (ADR-029)",
+        help: "Name a function with the signature the place takes",
+      }),
+    arrayIntoNumber: (report, context) =>
+      TypeAssignmentErrors.unconvertible(report, context, {
+        what: `array '${report.written}'`,
+        why: "a whole array converts to no single value (ADR-024)",
+        help: `Name one element: ${report.written}[index]`,
+      }),
+    castStringToNumber: (report, context) =>
+      TypeAssignmentErrors.unconvertible(report, context, {
+        what: `string '${report.written}'`,
+        why: "a cast converts a number, and a string is not one (ADR-024)",
+        help: report.written.startsWith('"')
+          ? "Write the character as a character literal, as 'a'"
+          : `Read one character: ${report.written}[index]`,
+      }),
+    castToString: (report, context) =>
+      TypeAssignmentErrors.unconvertible(report, context, {
+        what: `'${report.written}'`,
+        why: "a cast converts a number, and makes no string (ADR-024, ADR-045)",
+        help: "Assign the value to a string<N> instead of casting it",
+      }),
+    numberIntoPointer: (report, context) => {
+      const pointer = TypeAssignmentErrors.required(report.facts.place.pointer);
+      return NumberPointerConversion.numberAtPointer(
+        report.leaf,
+        TypeAssignmentErrors.required(report.facts.value.numberName),
+        pointer.landsAs,
+        BindingSite.ofCName(
+          pointer.declared,
+          context,
+          pointer.declaredKind ?? undefined,
+        ),
+        context,
+      );
+    },
+    pointerIntoNumber: (report, context) => {
+      const pointer = TypeAssignmentErrors.required(report.facts.value.pointer);
+      return NumberPointerConversion.handleAtNumber(
+        report.leaf,
+        pointer.text,
+        TypeAssignmentErrors.required(report.facts.place.numberType),
+        BindingSite.ofCName(pointer.declared, context),
+      );
+    },
+    valueIntoStruct: (report, context) => {
+      const value = report.facts.value;
+      return StructConversion.intoStruct(
+        report.leaf,
+        TypeAssignmentErrors.required(report.facts.place.struct),
+        TypeAssignmentErrors.required(
+          StructConversion.valueName(
+            value.struct,
+            value.isString === true,
+            value.pointer?.text ?? null,
+            value.numberName,
+          ),
+        ),
+        context,
+      );
+    },
+    structIntoScalar: (report, context) =>
+      StructConversion.outOfStruct(
+        report.leaf,
+        TypeAssignmentErrors.required(report.facts.value.struct),
+        report.facts.place.pointer?.text ??
+          TypeAssignmentErrors.required(report.facts.place.numberType),
+        context,
+      ),
+    valueIntoEnum: (report, context) =>
+      EnumConversion.intoEnum(
+        report.leaf,
+        report.facts.value.enumValue,
+        TypeAssignmentErrors.required(report.facts.place.enumType),
+        context,
+      ),
+    valueIntoString: (report) =>
+      StringConversion.intoString(report.leaf, report.placeText),
+    stringIntoNumber: (report) =>
+      StringConversion.stringAtNumber(report.leaf, report.placeText),
+  };
+
+  /** The code and words of each conversion only a cast may make */
+  private static readonly NEEDS_CAST: Readonly<
+    Record<
+      TNeedsCast,
+      (message: INeedsCastMessage) => {
+        code: string;
+        message: string;
+        help: string;
+      }
+    >
+  > = {
+    category: (message) => ({
+      code: "E0945",
+      message: ConversionText.category(
+        ConversionText.categoryName(
+          message.valueType.category,
+          message.valueType.bitmapTypeName !== null,
+        ),
+        message.placeText,
+        message.written,
+      ),
+      help: ConversionText.categoryHelp(
+        message.valueType.category,
+        message.backing !== null,
+        ConversionText.placeKind(message.intoBool, message.intoBitmap),
+        `(${message.placeText})value`,
+      ),
+    }),
+    floatToInteger: (message) => ({
+      code: "E0891",
+      message: ConversionText.floatToInteger(
+        message.valueType.typeName ?? "",
+        message.placeText,
+      ),
+      help: ConversionText.intoBitmapHelp(true),
+    }),
+    narrowing: (message) => ({
+      code: "E0869",
+      message: ConversionText.narrowing(
+        message.verb,
+        message.valueType.typeName ?? "",
+        message.placeText,
+      ),
+      help: ConversionText.fromBitmapHelp(
+        TypeAssignmentErrors.required(message.backing),
+      ),
+    }),
+    signChange: (message) => ({
+      code: "E0869",
+      message: ConversionText.signChange(
+        message.verb,
+        message.valueType.typeName ?? "",
+        message.placeText,
+      ),
+      help: ConversionText.fromBitmapHelp(
+        TypeAssignmentErrors.required(message.backing),
+      ),
+    }),
+    floatNarrowing: (message) => ({
+      code: "E0959",
+      message: ConversionText.floatNarrowing(message.written),
+      help: ConversionText.floatNarrowingHelp(),
+    }),
+    floatOperandNarrowing: (message) => ({
+      code: "E0959",
+      message: ConversionText.floatOperandNarrowing(message.written),
+      help: ConversionText.floatOperandNarrowingHelp(),
+    }),
+  };
+}
+
+export default TypeAssignmentErrors;

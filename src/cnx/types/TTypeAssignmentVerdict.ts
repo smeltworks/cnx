@@ -1,39 +1,46 @@
 /**
- * `ValidTypeAssignment`'s answer for one value landing in one place (#1498). It asks
- * two questions in order: is the value's type the place's type (`same`),
- * and only if not, may the value convert to it (`converts`), and if so whether only a cast
+ * `ValidTypeAssignment`'s answer for one value landing in one place, and
+ * `ValidTypeCast`'s for one operand of a cast (#1498). It asks two questions
+ * in order: is the value's type the place's type (`same`), and only if not,
+ * may the value convert to it (`converts`), and if so whether only a cast
  * says it (`needsCast`) or no conversion exists (`noConversion`).
  */
 type TTypeAssignmentVerdict =
   | { readonly kind: "same" }
   | { readonly kind: "converts" }
   /**
-   * Between the two no conversion exists. `reason` says which pair. E0978:
-   * a function where a value goes, a value that is not a function where a
-   * callback type goes, a whole array where one value goes, a string cast to
-   * a number, or anything cast to a string. E0969: a number where C holds a
-   * pointer, or a C pointer where a number goes. E0971: a value of another
-   * type where a struct goes, or a struct where a number or a pointer goes.
-   * E0428: a value that is no member of the enum where the enum goes.
-   * E0923: a value that is no string where a `string<N>` goes; E0914: a
-   * string where a number goes. E0971 too: any cast to a struct type
+   * Between the two no conversion exists. `reason` names the pair as
+   * `<value>Into<place>`, and a pair only a cast makes as `cast<...>`:
+   *
+   * - E0978: `functionIntoValue`, a function where a value of another type
+   *   goes; `valueIntoFunction`, a value that is no function where a
+   *   function goes; `arrayIntoNumber`, a whole array where one value goes;
+   *   `castStringToNumber`; `castToString`.
+   * - E0969: `numberIntoPointer`, a number where C holds a pointer;
+   *   `pointerIntoNumber`, a C pointer where a number goes.
+   * - E0971: `valueIntoStruct`, a value of another type where a struct
+   *   goes; `structIntoScalar`, a struct where a number or a C pointer
+   *   goes (C's scalar types); `castToStruct`.
+   * - E0428: `valueIntoEnum`, a value that is no member of the enum.
+   * - E0923: `valueIntoString`, a value that is no string where a
+   *   `string<N>` goes; E0914: `stringIntoNumber`.
    */
   | {
       readonly kind: "noConversion";
       readonly reason:
-        | "function"
-        | "notFunction"
-        | "array"
-        | "string"
-        | "toString"
-        | "numberAtPointer"
-        | "pointerAtNumber"
-        | "intoStruct"
-        | "outOfStruct"
-        | "intoEnum"
-        | "intoString"
-        | "toStruct"
-        | "stringAtNumber";
+        | "functionIntoValue"
+        | "valueIntoFunction"
+        | "arrayIntoNumber"
+        | "castStringToNumber"
+        | "castToString"
+        | "numberIntoPointer"
+        | "pointerIntoNumber"
+        | "valueIntoStruct"
+        | "structIntoScalar"
+        | "castToStruct"
+        | "valueIntoEnum"
+        | "valueIntoString"
+        | "stringIntoNumber";
     }
   /**
    * A conversion that exists, but only written as a cast (ADR-024): a lone

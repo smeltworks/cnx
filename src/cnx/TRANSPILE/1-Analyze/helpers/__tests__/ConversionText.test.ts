@@ -58,16 +58,25 @@ describe("ConversionText.placeKind", () => {
 });
 
 describe("ConversionText.fromBitmapHelp", () => {
-  it("names the integer that holds the bitmap", () => {
+  it("names the bitmap's backing integer", () => {
     expect(ConversionText.fromBitmapHelp("u16")).toContain(
       "store it in u16 first",
     );
   });
-  it("describes it when 1.3 gave no holding integer", () => {
-    expect(ConversionText.fromBitmapHelp(null)).toContain(
-      "store it in the unsigned integer that holds it first",
-    );
-  });
+});
+
+describe("ConversionText.intoBitmapHelp", () => {
+  it.each([
+    [true, "convert the value to one first, with a cast, which saturates"],
+    [false, "cast the value to an unsigned integer first"],
+  ] as const)(
+    "a floating value %s ends with how to convert it",
+    (floating, ending) => {
+      expect(ConversionText.intoBitmapHelp(floating)).toBe(
+        `A bitmap takes only an integer, which supplies each field's bits (ADR-034): ${ending}`,
+      );
+    },
+  );
 });
 
 describe("ConversionText.intoIntegerHelp", () => {
