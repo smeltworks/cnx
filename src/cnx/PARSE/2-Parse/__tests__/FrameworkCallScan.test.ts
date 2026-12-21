@@ -84,6 +84,26 @@ describe("FrameworkCallScan: the calls it reads", () => {
     ]);
   });
 
+  it.each([
+    ["a value an operator multiplies", "int n = x * setup();", "setup(0)"],
+    [
+      "a value a return gives",
+      "return ready && setup();",
+      "(setup(0) | -) end",
+    ],
+    ["a word an operand follows", "return *setup();", "setup(0) end"],
+    [
+      "a value in a condition",
+      "if (ready && setup()) loop();",
+      "(setup(0) | -) (loop(0) | -)",
+    ],
+  ])("reads a call after an operation's mark after %s", (_what, body, flow) => {
+    expect(read(inRun(body))).toEqual({
+      calls: [`run: ${flow}`],
+      unfollowed: [],
+    });
+  });
+
   it("counts the arguments at a call's own level, a call of no program function among them", () => {
     expect(read(inRun("setup(a, f(b, c), {d, e});")).calls).toEqual([
       "run: setup(3)",
@@ -386,7 +406,10 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ["an operator's body", "Pin operator+(Pin a, Pin b) { return setup(a); }"],
     ["a name in a return type", "struct setup *run(void) { return 0; }"],
     ["a declaration in a body", inRun("Pin *setup(void);")],
-    ["what a body multiplies", inRun("int n = x * setup();")],
+    [
+      "a statement's name after a mark, which may declare a function that returns a pointer",
+      inRun("x * setup();"),
+    ],
     [
       "a declaration in a body past its attribute",
       inRun("void setup [[deprecated]] ();"),
@@ -987,6 +1010,18 @@ describe("FrameworkCallScan: what C++ keeps apart, as a framework writes it", ()
       "struct Board { int setup = 0; int loop{1}; };",
     ],
     [
+      "a member's call after `&&`",
+      "struct Board { bool ready; bool setup(); bool readyToRun() { return ready && setup(); } };",
+    ],
+    [
+      "a member's call after `*`",
+      "struct Board { int scale; int setup(); int gained() { return scale * setup(); } };",
+    ],
+    [
+      "a member's call after `&&` in a condition",
+      "struct Board { bool armed; bool setup(); void fire() { if (armed && setup()) { } } };",
+    ],
+    [
       "an operator's parameter past its attributes",
       "struct Board { Board operator+ [[deprecated, nodiscard]] (Board setup) const { return setup; } };",
     ],
@@ -1013,6 +1048,14 @@ describe("FrameworkCallScan: what C++ keeps apart, as a framework writes it", ()
     [
       "a member's call after its body declares the function past an attribute",
       "struct Board { bool loop(); void fire() { void loop [[deprecated]] (); loop(); } };",
+    ],
+    [
+      "a member's call after its body declares the function returning a reference",
+      "struct Board { bool loop(); void fire() { Board &&loop(); loop(); } };",
+    ],
+    [
+      "a member's call after its body declares the function returning a pointer",
+      "struct Board { bool loop(); void fire() { Board *loop(); loop(); } };",
     ],
   ])("unfollows %s, which the function at file scope may be", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({

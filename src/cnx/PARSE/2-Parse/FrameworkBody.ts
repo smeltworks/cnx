@@ -91,9 +91,6 @@ const ONCE_WORDS = new Set([
 /** What may follow the name a local's declarator declares */
 const LOCAL_DECLARATOR_ENDS = new Set(["=", ";", ",", "[", "{"]);
 
-/** Marks of a pointer or a reference before a declarator's name */
-const POINTER_MARKS = new Set(["*", "&", "&&"]);
-
 /** What ends an operand of the operators that order nothing */
 const STOPS = new Set([";", ")", "]", "}", ",", ":", "?", "&&"]);
 
@@ -828,7 +825,7 @@ class FrameworkBody {
   }
 
   private marksPointer(index: number): boolean {
-    return POINTER_MARKS.has(this.tokens.text(index));
+    return CompilationWords.POINTER_MARKS.has(this.tokens.text(index));
   }
 
   /** True for a type that ends at `index` and that a keyword names, as `char *const` does */

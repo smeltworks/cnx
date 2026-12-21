@@ -52,7 +52,7 @@ const TYPE_OPERATORS = new Set([
 ]);
 
 /** Marks of a pointer, a reference, a block: what makes the parentheses around them a declarator's */
-const DECLARATOR_MARKS = new Set(["*", "&", "&&", "^"]);
+const DECLARATOR_MARKS = new Set([...CompilationWords.POINTER_MARKS, "^"]);
 
 /**
  * Marks a declaration may have before a declarator's name: those of a

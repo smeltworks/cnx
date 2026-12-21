@@ -156,6 +156,11 @@ describe("CompilationTokens: reading by place", () => {
     return CompilationTokens.of(content, "main.cpp", false);
   }
 
+  /** Where the last `setup` in `tokens` is */
+  function lastSetupIn(tokens: CompilationTokens): number {
+    return [...tokens].map((token) => token.text).lastIndexOf("setup");
+  }
+
   it("counts its tokens, and reads them in order", () => {
     const tokens = tokensOf("a + b");
 
@@ -289,25 +294,114 @@ describe("CompilationTokens: reading by place", () => {
   );
 
   it.each([
-    ["after a type's name", "Board setup ( )", 1, true],
-    ["after a word an operand follows", "return setup ( )", 1, false],
-    ["after a pointer's mark", "Board * setup ( )", 2, true],
-    ["after a template's arguments", "Pick < int > setup ( )", 4, true],
-    ["after an attribute", "[ [ nodiscard ] ] setup ( )", 5, true],
-    ["after a namespace's qualifier", "vendor :: setup ( )", 2, true],
-    ["after a template's qualifier", "Pick < int > :: setup ( )", 5, true],
-    ["after `::` alone", ":: setup ( )", 1, false],
+    ["after a type's name", "Board setup ( )", true],
+    ["after a word an operand follows", "return setup ( )", false],
+    ["after a pointer's mark", "Board * setup ( )", true],
+    ["after a reference's mark", "Board & setup ( )", true],
+    ["after a pointer's marks", "Board * * setup ( )", true],
+    ["after `&&` that may follow a type", "; Board && setup ( ) ;", true],
+    ["after a template's arguments", "Pick < int > setup ( )", true],
+    ["after an attribute", "[ [ nodiscard ] ] setup ( )", true],
+    ["after a namespace's qualifier", "vendor :: setup ( )", true],
+    ["after a template's qualifier", "Pick < int > :: setup ( )", true],
+    ["after `::` alone", ":: setup ( )", false],
     [
       "after `::` after a word an operand follows",
       "return :: setup ( )",
-      2,
       false,
     ],
-    ["after an operator", "= setup ( )", 1, false],
+    ["after an operator", "= setup ( )", false],
   ])(
     "reads a name %s as one that may be declared there: %s",
-    (_what, content, index, expected) => {
-      expect(tokensOf(content).mayBeDeclared(index)).toBe(expected);
+    (_what, content, expected) => {
+      const tokens = tokensOf(content);
+
+      expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["a value a return gives", "return ready && setup ( )"],
+    ["a value after an operator", "= scale * setup ( )"],
+    ["a member", "= board . ready && setup ( )"],
+    ["a qualified value", "return vendor :: ready && setup ( )"],
+    ["a value `::` alone qualifies", "= :: ready && setup ( )"],
+    [
+      "a value `::` alone qualifies after a word an operand follows",
+      "return :: ready && setup ( )",
+    ],
+    ["a dereferenced value", "return * ready && setup ( )"],
+    ["a literal", "= 1 && setup ( )"],
+    ["a parenthesized value", "= ( gain ) * setup ( )"],
+    ["a call in an expression", "return scale ( gain ) * setup ( )"],
+    ["a value in a condition", "if ( ready && setup ( ) )"],
+    [
+      "a value in a condition a lambda's statement follows",
+      "if ( ready && setup ( ) && run ( [ ] { ; } ) )",
+    ],
+    ["a value in a call's arguments", "= f ( ready && setup ( ) )"],
+    ["a value in parentheses after an operator", "= ( ready && setup ( ) )"],
+  ])(
+    "reads a name after an operation's mark after %s as no declaration's: %s",
+    (_what, content) => {
+      const tokens = tokensOf(content);
+
+      expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(false);
+    },
+  );
+
+  it.each([
+    ["a word an operand follows", "return * setup ( )"],
+    ["a word an operand follows and another mark", "return * * setup ( )"],
+    ["`sizeof`", "sizeof * setup ( )"],
+  ])(
+    "reads a name after a mark an operand starts with, after %s, as no declaration's: %s",
+    (_what, content) => {
+      const tokens = tokensOf(content);
+
+      expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(false);
+    },
+  );
+
+  it.each([
+    ["a statement's first name", "; ready * setup ( ) ;"],
+    ["a type a specifier comes before", "static Board * setup ( )"],
+    ["a comma, before another declarator", "int a , * setup ( )"],
+    ["a parenthesis that groups a declarator", "Board ( * setup ( ) )"],
+    ["a type an operand gives", "; decltype ( x ) * setup ( )"],
+    [
+      "a cast's operand after template arguments",
+      "= static_cast < int > ( x ) * setup ( )",
+    ],
+    [
+      "a type template arguments qualify",
+      "return Pick < int > :: ready && setup ( )",
+    ],
+    [
+      "a condition's statement, which may declare",
+      "if ( ready && setup ( ) ; x )",
+    ],
+    ["a function's parameters", "void f ( ready * setup ( ) )"],
+    ["an object's parameters or initializer", "Widget w ( ready * setup ( ) )"],
+    [
+      "a pointer to a function's parameters",
+      "void ( * handler ) ( Board * setup ( ) )",
+    ],
+    [
+      "an operator function's parameters",
+      "Board operator + ( ready * setup ( ) )",
+    ],
+    [
+      "the parameters of an operator function a long symbol names",
+      "Board operator > > = ( ready * setup ( ) )",
+    ],
+    ["a handler's parameter", "} catch ( Board * setup ( ) )"],
+  ])(
+    "reads a name after a mark after %s as one that may be declared there: %s",
+    (_what, content) => {
+      const tokens = tokensOf(content);
+
+      expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(true);
     },
   );
 
@@ -355,9 +449,8 @@ describe("CompilationTokens: reading by place", () => {
     "reads %s name as one a using-declaration declares: %s",
     (_what, content, expected) => {
       const tokens = tokensOf(content);
-      const setup = [...tokens].map((token) => token.text).lastIndexOf("setup");
 
-      expect(tokens.declaresInUsing(setup)).toBe(expected);
+      expect(tokens.declaresInUsing(lastSetupIn(tokens))).toBe(expected);
     },
   );
 });

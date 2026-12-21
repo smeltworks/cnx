@@ -199,6 +199,25 @@ public:
     }
 };
 
+// A member function's calls of a member after an operator's `&&` and `*`,
+// in a return and in a condition
+class Latch {
+public:
+    bool tether(void) { return armed; }
+    bool ready(void) { return armed && tether(); }
+    int scaled(void) { return gain * tether(); }
+    void fire(void)
+    {
+        if (armed && tether()) {
+            armed = false;
+        }
+    }
+
+private:
+    bool armed = false;
+    int gain = 1;
+};
+
 // Operator functions whose attributes come between their symbol and their
 // parameter list, and their parameters
 class Gauge {

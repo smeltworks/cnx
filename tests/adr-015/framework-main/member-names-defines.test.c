@@ -14,11 +14,12 @@
 // functions of classes inside a namespace and of a class with a base, their
 // parameters, and members defined outside their class, one of which calls
 // another. It and core/ports.c name tether() more ways a framework may:
-// members a constructor initializes or a member function calls, a nested
-// class's or a derived class's, a member a using-declaration brings in, a
-// member function's parameter and local, members of typedef'd structures, an
-// enum class's enumerator, a declaration's parameter, a member after an
-// operator function's definition, an operator's parameter, the parameters of
+// members a constructor initializes or a member function calls, a member a
+// member function calls after `&&` or `*`, a nested class's or a derived
+// class's, a member a using-declaration brings in, a member function's
+// parameter and local, members of typedef'd structures, an enum class's
+// enumerator, a declaration's parameter, a member after an operator
+// function's definition, an operator's parameter, the parameters of
 // operators and of a function whose attributes come before their parameter
 // lists, a member that a member defined outside its class calls, the
 // attribute of whose definition comes before its parameter list, the member

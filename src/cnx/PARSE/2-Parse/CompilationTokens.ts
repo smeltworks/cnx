@@ -87,10 +87,55 @@ const AFTER_A_USING_DECLARATOR = new Set([";", ",", "."]);
 
 /**
  * Before a name, what may make it a declaration or another function's name:
- * a type's `*`, `&`, `&&` or `>`, an attribute's `]`, a qualifier, a
- * destructor's `~`
+ * a type's `>`, an attribute's `]`, a qualifier, a destructor's `~`. A
+ * pointer's or a reference's mark may too, where it makes no operation.
  */
-const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "*", "&", "&&", "]"]);
+const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "]"]);
+
+/**
+ * Before a pointer's or a reference's mark, what may come before a
+ * declarator's: a comma before another, a parenthesis that groups one, a
+ * type's body, a qualifier's `::`, template arguments' `>`, an attribute's
+ * `]`, a label's `:`
+ */
+const BEFORE_A_DECLARATOR_MARK = new Set([",", "(", "}", "::", ">", "]", ":"]);
+
+/**
+ * Before a name, the operators that make it an operand, as `=` does in
+ * `= ready && name(`; a name after anything else may start a declaration,
+ * as one after `;` may
+ */
+const OPERATORS_BEFORE_A_VALUE = new Set([
+  "=",
+  "+",
+  "-",
+  "!",
+  "~",
+  "/",
+  "%",
+  "|",
+  "^",
+  "?",
+  ".",
+  "->",
+  "[",
+]);
+
+/**
+ * Before a parenthesis, what may end the name of a function whose parameter
+ * list it opens: a grouped declarator's `)`, an attribute's `]`, template
+ * arguments' `>`
+ */
+const BEFORE_A_PARAMETER_LIST = new Set([")", "]", ">"]);
+
+/** Words whose parentheses hold a condition, and maybe a statement before it that may declare */
+const CONDITION_WORDS = new Set(["if", "switch", "for", "while"]);
+
+/** Words whose parentheses declare names: a handler's, a requirement's parameters */
+const PARAMETER_WORDS = new Set(["catch", "requires"]);
+
+/** The most tokens an operator function's symbol spells, as `>>=` and `new[]` do */
+const LONGEST_OPERATOR_SYMBOL = 3;
 
 /**
  * ADR-015: the tokens of a C or C++ file as its build preprocessed it, each
@@ -285,13 +330,18 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   /**
    * True when the name at `index` may be declared there, or be another
    * function's name than the one at file scope: after a name no operand
-   * follows, as a type's is, or after one of NOT_A_CALL_AFTER, but not as
-   * the name `::` alone qualifies
+   * follows, as a type's is; after a pointer's or a reference's mark that
+   * makes no operation, as `&` in `Board &name(` makes none and `&&` in
+   * `return ready && name(` makes one; or after one of NOT_A_CALL_AFTER;
+   * but not as the name `::` alone qualifies
    */
   mayBeDeclared(index: number): boolean {
     const before = index - 1;
     if (this.isName(before)) return !this.beginsOperand(before);
     if (this.namesFileScope(index)) return false;
+    if (CompilationWords.POINTER_MARKS.has(this.text(before))) {
+      return !this.operatesAt(before);
+    }
     return NOT_A_CALL_AFTER.has(this.text(before));
   }
 
@@ -311,6 +361,117 @@ class CompilationTokens implements Iterable<ICompilationToken> {
         return index;
       }
     }
+  }
+
+  /**
+   * True for the pointer's or reference's mark at `mark` that an operation
+   * makes: one after an operand, as `&&` in `return ready && name(`, or one
+   * an operand starts with, as `*` in `return *name(`. A mark that may follow
+   * a type, as `&` in `Board &name(`, makes none.
+   */
+  private operatesAt(mark: number): boolean {
+    const before = mark - 1;
+    const text = this.text(before);
+    if (CompilationWords.POINTER_MARKS.has(text)) {
+      return this.operatesAt(before);
+    }
+    if (this.isName(before)) return this.isInExpression(before);
+    if (text === ")") return this.closesOperand(before);
+    return !BEFORE_A_DECLARATOR_MARK.has(text);
+  }
+
+  /** True for the name at `index` that is in an expression: a word a value follows, as `return` is, or a value */
+  private isInExpression(index: number): boolean {
+    return (
+      CompilationWords.BEFORE_A_VALUE.has(this.text(index)) ||
+      this.namesValue(index)
+    );
+  }
+
+  /**
+   * True for the `)` at `close` that closes an operand: a parenthesized
+   * expression or a cast's type, as `(gain)` is, or a call or the like in an
+   * expression, as `scale(gain)` is in `return scale(gain) * name(`; not a
+   * type's, as `decltype(gain)` is before `* name(`
+   */
+  private closesOperand(close: number): boolean {
+    const before = this.opening(close) - 1;
+    if (this.isName(before)) return this.isInExpression(before);
+    return !BEFORE_A_PARAMETER_LIST.has(this.text(before));
+  }
+
+  /**
+   * True for the name at `index` that names a value: one after an operator,
+   * after a word a value follows, or in a condition's or a call's
+   * parentheses. A name that may start a declaration, as a type's may, names
+   * none.
+   */
+  private namesValue(index: number): boolean {
+    const before = this.qualifiedNameStart(index) - 1;
+    const text = this.text(before);
+    if (CompilationWords.POINTER_MARKS.has(text)) {
+      return this.operatesAt(before);
+    }
+    if (this.isName(before)) return CompilationWords.BEFORE_A_VALUE.has(text);
+    if (text === "(") return this.holdsOperands(before);
+    return OPERATORS_BEFORE_A_VALUE.has(text);
+  }
+
+  /**
+   * Where the name at `index` starts with the qualifiers before it, as
+   * `vendor::ready` does at `vendor`; at the first `::` no name gives, as
+   * `::ready` starts, and `Pick<int>::type`'s qualifier, which is a type's
+   */
+  private qualifiedNameStart(index: number): number {
+    let start = index;
+    while (this.text(start - 1) === "::") {
+      const qualifier = start - 2;
+      if (!this.isName(qualifier) || this.beginsOperand(qualifier)) {
+        return start - 1;
+      }
+      start = qualifier;
+    }
+    return start;
+  }
+
+  /**
+   * True for the parentheses at `open` that hold operands: a condition, as
+   * `if`'s do, the arguments of a call, or a parenthesized expression; not a
+   * declarator's parameters, nor a statement before a condition that may
+   * declare, as in `if (Board &name(); ready)`
+   */
+  private holdsOperands(open: number): boolean {
+    const before = open - 1;
+    const text = this.text(before);
+    if (CONDITION_WORDS.has(text)) return !this.endsStatementWithin(open);
+    if (this.opensOperatorParameters(open)) return false;
+    if (this.isName(before)) {
+      return !PARAMETER_WORDS.has(text) && !this.mayBeDeclared(before);
+    }
+    return !BEFORE_A_PARAMETER_LIST.has(text);
+  }
+
+  /** True for the parentheses at `open` that end a statement within them, as an init-statement's `;` does */
+  private endsStatementWithin(open: number): boolean {
+    const close = this.closing(open);
+    let index = open + 1;
+    while (index < close) {
+      if (this.text(index) === ";") return true;
+      index = this.opensBracket(index) ? this.closing(index) + 1 : index + 1;
+    }
+    return false;
+  }
+
+  /** True for the `(` at `open` that opens an operator function's parameters, after its symbol, as in `operator==(` */
+  private opensOperatorParameters(open: number): boolean {
+    for (
+      let index = open - 1;
+      index >= open - 1 - LONGEST_OPERATOR_SYMBOL;
+      index--
+    ) {
+      if (this.text(index) === "operator") return true;
+    }
+    return false;
   }
 
   /**

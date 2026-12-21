@@ -260,6 +260,21 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
       "struct Board { enum { setup }; int run() { return setup; } };",
       "struct Board { enum { [setup] } ; int run ( ) { return [setup] ; } } ;",
     ],
+    [
+      "a call of a member after `&&`",
+      "struct Board { bool ready; bool setup(); bool readyToRun() { return ready && setup(); } };",
+      "struct Board { bool ready ; bool [setup] ( ) ; bool readyToRun ( ) { return ready && [setup] ( ) ; } } ;",
+    ],
+    [
+      "a call of a member after `*`",
+      "struct Board { int scale; int setup(); int gained() { return scale * setup(); } };",
+      "struct Board { int scale ; int [setup] ( ) ; int gained ( ) { return scale * [setup] ( ) ; } } ;",
+    ],
+    [
+      "a call of a member after `&&` in a condition",
+      "struct Board { bool armed; bool setup(); void fire() { if (armed && setup()) { } } };",
+      "struct Board { bool armed ; bool [setup] ( ) ; void fire ( ) { if ( armed && [setup] ( ) ) { } } } ;",
+    ],
   ])("keeps apart %s", (_what, code, expected) => {
     expect(marked(code)).toBe(expected);
   });
@@ -445,6 +460,16 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "a member function's call after a declaration of a function in its body",
       "struct Board { void loop(int ticks); void run() { void loop(void); loop(); } };",
       "struct Board { void [loop] ( int ticks ) ; void run ( ) { void loop ( void ) ; loop ( ) ; } } ;",
+    ],
+    [
+      "a member function's call after a declaration in its body of a function that returns a pointer",
+      "struct Board { bool setup(); void fire() { Board *setup(); setup(); } };",
+      "struct Board { bool [setup] ( ) ; void fire ( ) { Board * setup ( ) ; setup ( ) ; } } ;",
+    ],
+    [
+      "a member function's call after a declaration in its body of a function that returns a reference",
+      "struct Board { bool setup(); void fire() { Board &&setup(); setup(); } };",
+      "struct Board { bool [setup] ( ) ; void fire ( ) { Board && setup ( ) ; setup ( ) ; } } ;",
     ],
     [
       "a member function's call after a declaration in its body of a function past its attribute",

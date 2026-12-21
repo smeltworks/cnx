@@ -5,14 +5,12 @@
  */
 class CompilationWords {
   /**
-   * Words a name follows only as an operand: a name after one of them is in
-   * an expression, so two names in a row declare something only where the
-   * first is none of these
+   * Words a value follows: after one of them a name, or a pointer's or a
+   * reference's mark, is an operand of an expression, and no declaration
+   * starts there
    */
-  static readonly BEFORE_AN_OPERAND: ReadonlySet<string> = new Set([
+  static readonly BEFORE_A_VALUE: ReadonlySet<string> = new Set([
     "return",
-    "else",
-    "do",
     "case",
     "throw",
     "sizeof",
@@ -20,17 +18,35 @@ class CompilationWords {
     "_Alignof",
     "__alignof__",
     "__alignof",
-    "new",
     "delete",
     "co_await",
     "co_yield",
     "co_return",
+    "__real__",
+    "__imag__",
+  ]);
+
+  /**
+   * Words a name follows only as an operand: a name after one of them is in
+   * an expression, so two names in a row declare something only where the
+   * first is none of these
+   */
+  static readonly BEFORE_AN_OPERAND: ReadonlySet<string> = new Set([
+    ...CompilationWords.BEFORE_A_VALUE,
+    "else",
+    "do",
+    "new",
     "typename",
     "template",
     "operator",
     "__extension__",
-    "__real__",
-    "__imag__",
+  ]);
+
+  /** Marks of a pointer or a reference before a declarator's name */
+  static readonly POINTER_MARKS: ReadonlySet<string> = new Set([
+    "*",
+    "&",
+    "&&",
   ]);
 
   /** Words and marks that name or qualify a type, and are no value */
