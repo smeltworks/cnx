@@ -226,6 +226,9 @@ class CallbackAssignmentCheck {
       this.reportSignatureMismatch(value, slotTypeText, expected);
       return;
     }
+    // ADR-040: any `void()` function is an ISR, by its signature alone; the
+    // nominal rule below is ADR-029's, for a callback type a function names
+    if (isIsr) return;
 
     const actualName = FunctionReference.cNameOf(actual);
     if (

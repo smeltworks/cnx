@@ -149,6 +149,33 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   beside ADR-035's rules for the rest of an array's value, so a shape error does not
   hide a list's count. A list, a string and a value that is no array stay with those
   rules.
+- **2026-12-21: the review of `6dec36b03` and `7877f4745`.** Six findings, each reproduced
+  on `main` and on the head before it was fixed:
+  - An `ISR` takes any `void()` function by its signature (ADR-040), one a struct's field
+    has as its type included. ADR-029's nominal rule had been applied to it (E0880).
+  - A written `ISR` types as the keyword does at a chain's head, and the reserved name is
+    decided before a header is asked. A declaration and a return of one were untyped, so
+    `ISR h <- 5;` and `return 5;` were not judged where `h <- 5;` was (E0978).
+  - A header's type has one decider for its operand, written or settled. The settled one
+    read an array of a function-pointer typedef as untyped, and the written one left a
+    pointer typedef with no type, so `IntPtr[2] d <- s;` with four pointers in `s` was
+    accepted and its copy wrote past `d`. A whole array's shape is judged before the rule
+    that leaves a header's unread type to C.
+  - An element of a header's type cnx does not read, or of a C function-pointer type, is
+    C's to tell apart, as one such value is. An alias of a C callback typedef was another
+    type (E0866), and `int *slots[2]` passed for a `u32[2]` crashed while its message was
+    built.
+  - A call through an element of a header's array of function pointers gives its
+    function's result, as a call through one does: `f32 x <- g_readers[0]();` was
+    accepted.
+  - Typing an array of a C function-pointer typedef by its name exposed two older
+    readings, both fixed here. A whole array passed to a C function was read as one
+    pointer passed by value, so `fill_slots(slots)` left `slots` undefined (E0381); C
+    passes its first element's address, as 2.2 already wrote it. And a typedef of a
+    pointer to a function, `uint8_t (*)(int32_t)`, never matched a pointer to the C
+    function type it points to, `Handler*`: E0895 rejected the array, and on `main`
+    `take_slot(handler)` for a `Handler **` passed the pointer rather than its address,
+    which C rejects as an incompatible pointer.
 
 ## Measured
 

@@ -1431,6 +1431,8 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
     ["a variable's call", "g_op(4)", "u32"],
     ["a typedef variable's call", "g_typed(4)", "u32"],
     ["a field's call", "drv.op(4)", "u32"],
+    // #1498 review: an element of a header's array of them was untyped
+    ["an array element's call", "g_ops[1](4)", "u32"],
   ])("%s is its result: %s", (_, expr, typeName) => {
     const t = typed(expr);
     expect(t).toMatchObject({ typeName, hasSideEffect: true });
@@ -1445,12 +1447,12 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
     expect(typed(expr)?.functionPointer).toBeUndefined();
   });
 
-  // #2543: a variable is recorded with its function pointer's type, and
-  // the result a call through it gives keeps the return's `const`
-  it("records a const-returning variable's call as a const char*", () => {
-    expect(
-      ForeignTypeFacts.functionPointerVariable("g_make", pointers),
-    ).toEqual({ cType: "const char* (*)(void)", result: "const char*" });
+  // #2543: a variable is recorded with its function pointer's type, the
+  // return's `const` included
+  it("records a const-returning variable's type whole", () => {
+    expect(ForeignTypeFacts.functionPointerVariable("g_make", pointers)).toBe(
+      "const char* (*)(void)",
+    );
   });
 
   it("an array of function pointers keeps its dimensions", () => {

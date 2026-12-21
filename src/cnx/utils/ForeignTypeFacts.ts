@@ -725,14 +725,13 @@ class ForeignTypeFacts {
   /**
    * #2543: a header variable whose type is a function pointer, written
    * inline (`uint32_t (*g_op)(uint32_t)`) or through a typedef (`op_fn
-   * g_typed`): its declared type, and the spelling of what calling it gives,
-   * which `operandType` types. Undefined for any other variable, an array of
-   * function pointers included.
+   * g_typed`): its declared type, whose call `callResult` types. Undefined
+   * for any other variable, an array of function pointers included.
    */
   static functionPointerVariable(
     name: string,
     lookup: IForeignSymbolLookup,
-  ): { cType: string; result: string } | undefined {
+  ): string | undefined {
     const symbol = ForeignTypeFacts.foreignSymbol(lookup, name);
     if (symbol?.kind !== "variable" || !symbol.type) return undefined;
     const result = ForeignTypeFacts.callResultOf(
@@ -740,7 +739,25 @@ class ForeignTypeFacts {
       symbol.isArray ? (symbol.arrayDimensions ?? [""]) : [],
       lookup,
     );
-    return result === undefined ? undefined : { cType: symbol.type, result };
+    return result === undefined ? undefined : symbol.type;
+  }
+
+  /**
+   * What calling a value of C type `cType` gives, through its typedefs to
+   * its function pointer; null for a type that is no function pointer, and
+   * for one whose result cnx does not read. One answer for a header's
+   * function-pointer variable and for an element of a header's array of
+   * them (#1498 review: `g_ops[0]()` was untyped, where `g_one()` was not)
+   */
+  static callResult(
+    cType: string,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+  ): IOperandType | null {
+    const result = ForeignTypeFacts.callResultOf(cType, [], lookup);
+    return result === undefined
+      ? null
+      : ForeignTypeFacts.operandType(result, lookup, target);
   }
 
   /**

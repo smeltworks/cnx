@@ -1,4 +1,5 @@
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
+import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type ITypeAsRead from "../types/symbols/ITypeAsRead";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
@@ -156,6 +157,25 @@ class CPointerParameter {
   }
 
   /**
+   * Whether a value of C type `pointerType` points to a `pointee`: the
+   * relation `takesAddressOf` reads, from the pointer's side. A `bytes_t` C
+   * declares `uint8_t *` points to a `uint8_t`, and a `HandlerPointer`,
+   * `uint8_t (*)(int32_t)`, to the C function type `Handler`.
+   */
+  static pointsTo(
+    pointerType: string,
+    pointee: string,
+    symbols: TTypedefLookup | null,
+  ): boolean {
+    return CPointerParameter.takesAddressOf(
+      pointerType,
+      pointee,
+      CPointerParameter.depthOf(pointee, symbols),
+      symbols,
+    );
+  }
+
+  /**
    * How many pointers deep a value of C type `argType` is: as its type says
    * (`depthOf`), or as its holder makes it where its type does not say so,
    * `heldDepth`: 1 for a handle or a C function type parameter
@@ -218,9 +238,19 @@ class CPointerParameter {
     return names(one).some((name) => theirs.has(name));
   }
 
-  /** A type under its pointers, qualifiers and `struct`/`union` keyword */
+  /**
+   * A type under its pointers, qualifiers and `struct`/`union` keyword. A
+   * pointer to a function, `uint8_t (*)(int32_t)`, is under its pointer the
+   * function type a C function typedef records, `uint8_t (int32_t)`, as
+   * `depthOf` counts its `(*)` as its one pointer: a `HandlerPointer` is a
+   * `Handler*` (#1498 review: `take_slot(handler)` for a `Handler **`
+   * passed the pointer, not its address)
+   */
   private static innermost(type: string): string {
-    return CPointerParameter.withoutPointers(type).replace(
+    const pointer = FunctionPointerSpelling.of(type);
+    const under =
+      pointer === null ? type : `${pointer.result} ${pointer.parameters}`;
+    return CPointerParameter.withoutPointers(under).replace(
       /^(?:struct|union|enum) /,
       "",
     );

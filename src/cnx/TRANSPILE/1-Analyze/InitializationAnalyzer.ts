@@ -1520,9 +1520,12 @@ class InitializationAnalyzer {
     arg: TExpression,
   ): boolean {
     if (this.placeOf(arg) === null) return false;
-    const cType = CHandleArgument.cTypeOf(arg, this.context);
-    if (cType === null) return false;
-    return CHandleArgument.passedByValue(callee, index, cType, this.context);
+    return CHandleArgument.isPointerPassedByValue(
+      callee,
+      index,
+      arg,
+      this.context,
+    );
   }
 
   /**

@@ -281,6 +281,12 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
     ...T.u8x4,
     dimensions,
   });
+  /** What a header's element no reading names has: no type at all */
+  const NAMELESS = {
+    category: "none",
+    bitWidth: null,
+    form: { kind: "foreign", indeterminate: false },
+  } as const;
   const copied = facts({}, { wholeArray: "declaration" });
   const passed = facts({}, { wholeArray: "parameter" });
   it.each([
@@ -334,6 +340,66 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
     ],
     // A list, a string or a scalar is ADR-035's value rules'
     ["a scalar", typed(T.u8), T.u8x4, copied, ELSEWHERE],
+    // #1498 review: a header's type cnx does not read is C's element, but
+    // its shape is cnx's, judged before C is left anything
+    [
+      "of an unread header type and another size, copied",
+      typed({ ...T.csiBytes, dimensions: [4] }),
+      { ...T.csiBytes, dimensions: [2] },
+      copied,
+      none("arrayShape"),
+    ],
+    [
+      "of an unread header type, into an array of numbers",
+      typed({ ...T.csiBytes, dimensions: [4] }),
+      T.u8x4,
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of numbers, into an array of an unread header type",
+      typed(T.u8x4),
+      { ...T.csiBytes, dimensions: [4] },
+      copied,
+      CONVERTS,
+    ],
+    [
+      "of a header's element no reading names, a pointer",
+      typed({ ...T.u8x4, typeName: null, ...NAMELESS }),
+      T.u8x4,
+      passed,
+      CONVERTS,
+    ],
+    // Two C function-pointer types are one when C says so: an alias is
+    [
+      "of one C function pointer type, into another's",
+      typed({ ...T.opFnArray, typeName: "op_alias" }),
+      T.opFnArray,
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of a cnx callback, into a C function pointer's",
+      typed(T.helperArray),
+      T.opFnArray,
+      passed,
+      CONVERTS,
+    ],
+    // A cnx callback type is its own (ADR-029), and a function is no number
+    [
+      "of a cnx callback, into another's",
+      typed(T.helperArray),
+      { ...T.other, dimensions: [2] },
+      passed,
+      none("arrayElement"),
+    ],
+    [
+      "of C function pointers, into an array of numbers",
+      typed({ ...T.opFnArray, dimensions: [4] }),
+      T.u8x4,
+      passed,
+      none("arrayElement"),
+    ],
   ] as const)("%s", (_name, value, place, given, expected) => {
     expect(ValidTypeAssignment.judge(value, place, given)).toEqual(expected);
   });

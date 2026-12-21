@@ -736,15 +736,15 @@ class CPointerArgumentCheck {
   /**
    * #2541: an argument whose type is a typedef of a pointer is that pointer,
    * which a parameter of the same pointer takes as it is: a `PointRef` for a
-   * `Point*`, as 2.2 writes it (`CArgumentAddress`)
+   * `Point*`, as 2.2 writes it (`CArgumentAddress`). A typedef of a pointer
+   * to a function is one too: a `HandlerPointer` points to a `Handler`
+   * (`CPointerParameter.pointsTo`).
    */
   private isPointerTo(argType: string, pointee: string): boolean {
-    const pointer = this.context.symbolTable.pointerTypedefOf(argType);
-    const argPointee =
-      pointer === null ? null : CPointerParameter.pointee(pointer.type);
-    return (
-      argPointee !== null &&
-      this.structIdentity(argPointee) === this.structIdentity(pointee)
+    return CPointerParameter.pointsTo(
+      argType,
+      pointee,
+      this.context.symbolTable,
     );
   }
 

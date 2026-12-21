@@ -1,0 +1,6 @@
+19:25 error[E0866]: An array of shape [4] is copied into a declaration of shape [2]
+       help: Copy an array of the same shape, or write its elements as a list (ADR-035).
+24:9 error[E0866]: An array of shape [4] is passed for a parameter of shape [2]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+28:10 error[E0866]: An array of operation_alias_t is passed for a parameter of u32
+       help: Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).

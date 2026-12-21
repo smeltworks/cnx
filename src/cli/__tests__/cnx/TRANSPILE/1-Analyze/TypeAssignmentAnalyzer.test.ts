@@ -466,6 +466,29 @@ describe("TypeAssignmentAnalyzer", () => {
   // #1209, #2194, #2209, moved from the array rule (#1498): an array is
   // never converted, so a whole array lands as one of its place's shape and
   // element type
+  // ADR-029, ADR-040: an ISR's declaration and its return are its places as
+  // its assignment is (#1498 review: `ISR handler <- 5;` was not judged)
+  describe("E0978 -- an ISR takes only a function", () => {
+    const handlers =
+      "void tick() {\n}\nISR numbered() {\n    return 5;\n}\nISR made() {\n    return tick;\n}\n";
+
+    it("rejects a number returned as, initializing and assigned to an ISR", () => {
+      const found = errors(
+        handlers +
+          inMain(
+            "    ISR first <- 5;\n    mut ISR second <- tick;\n    second <- 7;\n    first();\n    second();",
+          ),
+      );
+      expect(found.map((e) => `${e.code} ${e.span.line} ${e.message}`)).toEqual(
+        [
+          "E0978 4 Cannot return '5' as ISR: a place of a function type takes only a function (ADR-029)",
+          "E0978 13 Cannot assign '5' to ISR: a place of a function type takes only a function (ADR-029)",
+          "E0978 15 Cannot assign '7' to ISR: a place of a function type takes only a function (ADR-029)",
+        ],
+      );
+    });
+  });
+
   describe("E0866 -- an array lands as an array of its place's type", () => {
     const declarations = [
       "enum E { A, B }",

@@ -246,3 +246,60 @@ describe("CPointerParameter typedef chain (#2602)", () => {
     expect(CPointerParameter.isPointer(type, typedefs())).toBe(pointer);
   });
 });
+
+// #1498 review: a typedef of a pointer to a function and a pointer to the C
+// function type it points to are one type, as `depthOf` already counted it
+describe("CPointerParameter function pointers (#1498 review)", () => {
+  const functions = (): SymbolTable => {
+    const table = typedefs();
+    for (const [name, type, isFunctionType] of [
+      ["Handler", "uint8_t (int32_t)", true],
+      ["Other", "uint16_t (int32_t)", true],
+      ["HandlerPointer", "uint8_t (*)(int32_t)", false],
+    ] as const) {
+      table.addCSymbol({
+        name,
+        kind: "type",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "c.h",
+        span: TestSourceSpan.at(1),
+        visibility: "public",
+        type,
+        ...(isFunctionType ? { isFunctionType: true } : {}),
+      });
+    }
+    return table;
+  };
+
+  it.each([
+    ["a pointer to the function type", "Handler**", "HandlerPointer", true],
+    ["the typedef's own pointer", "HandlerPointer*", "HandlerPointer", true],
+    ["the same depth", "Handler*", "HandlerPointer", false],
+    ["another function type", "Other**", "HandlerPointer", false],
+  ])(
+    "takes a HandlerPointer's address for %s: %s",
+    (_case, paramType, argType, takes) => {
+      const symbols = functions();
+      expect(
+        CPointerParameter.takesAddressOf(
+          paramType,
+          argType,
+          CPointerParameter.depthOf(argType, symbols),
+          symbols,
+        ),
+      ).toBe(takes);
+    },
+  );
+
+  it.each([
+    ["HandlerPointer", "Handler", true],
+    ["TaskHandle", "struct Task", true],
+    ["HandlerPointer", "Other", false],
+    ["Handler", "Handler", false],
+    ["count_t", "uint32_t", false],
+  ])("reads %s as pointing to %s: %s", (pointerType, pointee, points) => {
+    expect(CPointerParameter.pointsTo(pointerType, pointee, functions())).toBe(
+      points,
+    );
+  });
+});

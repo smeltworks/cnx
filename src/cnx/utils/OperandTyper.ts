@@ -24,7 +24,6 @@ import TTypeUtils from "./TTypeUtils";
 import StringUtils from "./StringUtils";
 import HeaderReading from "./HeaderReading";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
-import PrimitiveKindUtils from "./PrimitiveKindUtils";
 import TypeCheckUtils from "./TypeCheckUtils";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
 import ForeignTypeFacts from "./ForeignTypeFacts";
@@ -1317,16 +1316,12 @@ class OperandTyper {
         ],
       };
     }
-    if (
-      type.kind === "primitive" &&
-      PrimitiveKindUtils.isPrimitive(type.name)
-    ) {
-      return OperandTyper.fromType(
-        TTypeUtils.createPrimitive(type.name),
-        [],
-        ctx,
-      );
-    }
+    // A keyword types as a chain's head of it does: ADR-040's `ISR` is one,
+    // a function pointer (#1498 review: a declaration of one was untyped,
+    // so `ISR handler <- 5;` was not judged where `handler <- 5;` was)
+    const keyword =
+      type.kind === "primitive" ? TypeHead.primitive(type.name) : null;
+    if (keyword !== null) return OperandTyper.fromType(keyword, [], ctx);
     // #1498: a `string<N>` place has a type like any other; a bare `string`
     // states no capacity, and stays unsettled
     if (type.kind === "string") {
@@ -1482,12 +1477,21 @@ class OperandTyper {
     // file claims, and that is a C type or a header's, is a header's too
     // (#1668 review: it was untyped, and `x * i` went to an integer clamp
     // helper).
+    // ADR-040: an ISR is a function pointer, `void (*)(void)`. The name is
+    // reserved (a built-in type), and decides it whatever kind 1.3 guessed
+    // from the spelling -- a declared `ISR` settles as a named type (#1720),
+    // a keyword as an external one -- and before a header is asked
+    if (
+      type.kind !== "array" &&
+      TypeResolver.getTypeName(type) === ISR_TYPE_NAME
+    ) {
+      return ForeignTypeFacts.cFunctionPointerValue(ISR_TYPE_NAME, dimensions);
+    }
     const header = HeaderReading.ofType(type, OperandTyper.headerReader(ctx));
     if (header !== null) {
       return OperandTyper.headerOperand(
-        type,
+        TypeResolver.getTypeName(type),
         header,
-        ForeignTypeFacts.readOperand(header, dimensions),
         dimensions,
       );
     }
@@ -1499,12 +1503,6 @@ class OperandTyper {
       );
     }
     const typeName = TypeResolver.getTypeName(type);
-    // ADR-040: an ISR is a function pointer, `void (*)(void)`. The name is
-    // reserved (a built-in type), and decides it whatever kind 1.3 guessed
-    // from the spelling: a declared `ISR` settles as a named type (#1720)
-    if (typeName === ISR_TYPE_NAME) {
-      return ForeignTypeFacts.cFunctionPointerValue(typeName, dimensions);
-    }
     const base = { ...OperandTyper.plain(typeName), dimensions };
     switch (type.kind) {
       case "primitive":
@@ -1522,25 +1520,32 @@ class OperandTyper {
     }
   }
 
-  /** A header's type, as `operandType` or a recorded reading types it */
+  /**
+   * A header's type named `name`, as `reading` reads it: the one answer for
+   * a settled type (`fromType`) and a written one (`headerTypeNamed`), which
+   * typed an array of function pointers, and a pointer typedef, two ways
+   * (#1498 review)
+   */
   private static headerOperand(
-    type: TType,
+    name: string,
     reading: IHeaderTypeReading,
-    foreign: IOperandType | null,
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType {
-    if (foreign) return { ...foreign, form: DECLARED };
+    // A function pointer first: an array of them reads as an array of
+    // nothing the walk types (#1498 review: `operation_t[2]` was untyped)
     const held = OperandTyper.functionPointerTypeValue(
-      TypeResolver.getTypeName(type),
+      name,
       reading,
       dimensions,
     );
     if (held !== null) return held;
+    const foreign = ForeignTypeFacts.readOperand(reading, dimensions);
+    if (foreign) return { ...foreign, form: DECLARED };
     // #2497: one the typer cannot read -- the typedef walk stops at a `*`,
-    // so a pointer or function-pointer typedef, and a C++ template's
-    // instance (`Vector<uint32_t>`)
+    // so a pointer typedef, and a C++ template's instance
+    // (`Vector<uint32_t>`)
     return {
-      ...OperandTyper.plain(TypeResolver.getTypeName(type)),
+      ...OperandTyper.plain(name),
       dimensions,
       unreadHeaderType: true,
     };
@@ -1942,9 +1947,9 @@ class OperandTyper {
         binding,
         value: {
           k: "foreignFunction",
-          cType: pointer.cType,
-          result: ForeignTypeFacts.operandType(
-            pointer.result,
+          cType: pointer,
+          result: ForeignTypeFacts.callResult(
+            pointer,
             ctx.symbolTable,
             OperandTyper.target(ctx),
           ),
@@ -2393,11 +2398,9 @@ class OperandTyper {
     ctx: ITypingContext,
   ): IOperandType | null {
     const reading = OperandTyper.headerReader(ctx)(cType, true);
-    if (reading === null) return null;
-    return (
-      OperandTyper.functionPointerTypeValue(cType, reading, []) ??
-      ForeignTypeFacts.readOperand(reading, [])
-    );
+    return reading === null
+      ? null
+      : OperandTyper.headerOperand(cType, reading, []);
   }
 
   /**
@@ -2713,18 +2716,27 @@ class OperandTyper {
   }
 
   /**
-   * What calling a value of a C function-pointer typedef gives, as the
-   * typedef's reading records it (#1498: `g()` on a `getter_t g` was
-   * untyped). Null for any other value.
+   * What calling a value of a C function-pointer type gives (#1498: `g()`
+   * on a `getter_t g` was untyped): as a typedef's reading records it, the
+   * one its declaring file reads (#2531), or else as this file's headers
+   * read the type, an element of a header's array of function pointers
+   * among them. Null for any other value.
    */
   private static resultOfCallingFunctionPointer(
     current: TChainValue,
+    ctx: ITypingContext,
   ): IOperandType | null {
     if (current.k !== "value" || current.t.dimensions.length > 0) return null;
+    if (current.t.functionPointer !== true) return null;
     const call = current.t.header?.call ?? null;
-    return current.t.functionPointer === true && call !== null
-      ? ForeignTypeFacts.readOperand(call, [])
-      : null;
+    if (call !== null) return ForeignTypeFacts.readOperand(call, []);
+    return current.t.typeName === null
+      ? null
+      : ForeignTypeFacts.callResult(
+          current.t.typeName,
+          ctx.symbolTable,
+          OperandTyper.target(ctx),
+        );
   }
 
   private static callOf(
@@ -2745,7 +2757,7 @@ class OperandTyper {
         },
       };
     }
-    const pointed = OperandTyper.resultOfCallingFunctionPointer(current);
+    const pointed = OperandTyper.resultOfCallingFunctionPointer(current, ctx);
     if (pointed !== null) {
       return {
         k: "value",

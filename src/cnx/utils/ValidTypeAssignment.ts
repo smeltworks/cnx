@@ -73,6 +73,7 @@ class ValidTypeAssignment {
     }
     const decided =
       ValidTypeAssignment.judgeByFacts(value, facts) ??
+      ValidTypeAssignment.intoWholeArray(value, place, facts.place) ??
       ValidTypeAssignment.judgeByValueKind(value, place);
     if (decided !== null) return decided;
     // What is left is a typed value, a constant, or a literal, which its own
@@ -243,8 +244,9 @@ class ValidTypeAssignment {
    *
    * A cnx value with no type is a defect wherever it lands, and a header's
    * value is C's. A header's type cnx does not read -- a pointer typedef, a
-   * C++ template's instance -- is C's to judge too; the typer reads every
-   * function type, so it is never one. ADR-029: a place of a function type
+   * C++ template's instance -- is C's to judge too, but for a whole array's
+   * shape (`intoWholeArray`); the typer reads every function type, so it is
+   * never one. ADR-029: a place of a function type
    * takes a function and nothing else, and a function is a value of its own
    * callback type and no other
    */
@@ -323,12 +325,10 @@ class ValidTypeAssignment {
     place: IOperandType,
     placeFacts: IPlaceFacts,
   ): TTypeAssignmentVerdict {
+    // A value that is no array -- a list, a string, a scalar -- is ADR-035's
+    // value rules' where a whole array goes
     if (placeFacts.wholeArray !== null) {
-      return ValidTypeAssignment.intoArray(
-        typed.type,
-        place,
-        placeFacts.wholeArray,
-      );
+      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
     return NumberPlace.holdsOne(place)
       ? ValidTypeAssignment.judgeIntoNumberPlace(typed, place)
@@ -336,20 +336,41 @@ class ValidTypeAssignment {
   }
 
   /**
+   * A typed array landing whole, which is judged before any rule of the
+   * value's kind: its shape is cnx's even where its elements are C's (#1498
+   * review: a pointer typedef's array was C's whole, so a declaration of two
+   * took a copy of four). Null for any other pair
+   */
+  private static intoWholeArray(
+    value: TTypeAssignmentValue,
+    place: IOperandType,
+    placeFacts: IPlaceFacts,
+  ): TTypeAssignmentVerdict | null {
+    if (
+      placeFacts.wholeArray === null ||
+      value.kind !== "typed" ||
+      value.type.dimensions.length === 0
+    ) {
+      return null;
+    }
+    return ValidTypeAssignment.intoArray(
+      value.type,
+      place,
+      placeFacts.wholeArray,
+    );
+  }
+
+  /**
    * E0866: a whole array lands as an array of its place's shape and element
    * type, since no element is converted (ADR-014, ADR-035). A parameter
    * reads the caller's array, so a size that does not fold may agree there
-   * (#2194); a copy writes, so its sizes are the same (#1209). A value that
-   * is no array -- a list, a string, a scalar -- is ADR-035's value rules'
+   * (#2194); a copy writes, so its sizes are the same (#1209).
    */
   private static intoArray(
     value: IOperandType,
     place: IOperandType,
     arrayPlace: TArrayPlace,
   ): TTypeAssignmentVerdict {
-    if (value.dimensions.length === 0) {
-      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
-    }
     if (
       !ValidTypeAssignment.sameShape(
         value.dimensions,
@@ -359,12 +380,43 @@ class ValidTypeAssignment {
     ) {
       return TypeAssignmentVerdicts.noConversion("arrayShape");
     }
-    return ValidTypeAssignment.isSame(
-      { ...value, dimensions: [] },
-      { ...place, dimensions: [] },
-    )
+    const valueElement = { ...value, dimensions: [] };
+    const placeElement = { ...place, dimensions: [] };
+    if (ValidTypeAssignment.areCElements(valueElement, placeElement)) {
+      return TypeAssignmentVerdicts.CONVERTS;
+    }
+    return ValidTypeAssignment.isSame(valueElement, placeElement)
       ? TypeAssignmentVerdicts.CONVERTS
       : TypeAssignmentVerdicts.noConversion("arrayElement");
+  }
+
+  /**
+   * Whether C decides that two arrays' elements are one type, as it decides
+   * it for one value of them: an element is a header's type cnx does not
+   * read (#2497), or both are functions and one is a C function pointer,
+   * which is the header compiler's to tell apart (#1498 review: an alias of
+   * a C callback typedef was another type, and `int *slots[2]` crashed)
+   */
+  private static areCElements(value: IOperandType, place: IOperandType) {
+    if (
+      ValidTypeAssignment.isUnreadElement(value) ||
+      ValidTypeAssignment.isUnreadElement(place)
+    ) {
+      return true;
+    }
+    return (
+      FunctionOperand.isFunction(value) &&
+      FunctionOperand.isFunction(place) &&
+      (value.functionPointer === true || place.functionPointer === true)
+    );
+  }
+
+  /**
+   * An element of a header's type cnx does not read: one the typer marks,
+   * and one it names nothing at all, a header array's pointer element
+   */
+  private static isUnreadElement(element: IOperandType): boolean {
+    return element.unreadHeaderType === true || element.typeName === null;
   }
 
   /**
