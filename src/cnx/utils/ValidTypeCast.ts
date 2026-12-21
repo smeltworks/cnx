@@ -1,3 +1,4 @@
+import NumberPlace from "./NumberPlace";
 import ValidTypeAssignment from "./ValidTypeAssignment";
 import TypeAssignmentVerdicts from "./TypeAssignmentVerdicts";
 import type IOperandType from "../types/IOperandType";
@@ -70,7 +71,7 @@ class ValidTypeCast {
       return ValidTypeAssignment.evaluatedConversion(valueType, into);
     }
     // A bitmap cast to an integer is its holding integer's cast (ADR-034)
-    return ValidTypeAssignment.holdsOneNumber(into) &&
+    return NumberPlace.holdsOne(into) &&
       ValidTypeAssignment.kindOf(valueType) === "bitmap" &&
       (into.category === "signed" || into.category === "unsigned")
       ? ValidTypeAssignment.fromBitmap(valueType, into)

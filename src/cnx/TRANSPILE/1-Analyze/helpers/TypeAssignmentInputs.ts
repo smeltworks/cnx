@@ -1,8 +1,8 @@
 import BareEnumMemberAnalyzer from "../BareEnumMemberAnalyzer";
 import ExpressionShape from "../../../utils/ExpressionShape";
+import NumberPlace from "../../../utils/NumberPlace";
 import OperandTyper from "../../../utils/OperandTyper";
 import NumberPointerConversion from "./NumberPointerConversion";
-import ScalarPlace from "./ScalarPlace";
 import EnumValueResolver from "../EnumValueResolver";
 import StructConversion from "./StructConversion";
 import type ITypeAssignmentPlaceShape from "../../../types/ITypeAssignmentPlaceShape";
@@ -178,7 +178,7 @@ class TypeAssignmentInputs {
       pointer: TypeAssignmentInputs.pointerPlace(place, context),
       // A window of an array lands one value of its element type, whatever
       // its size (ADR-007): a string there is E0914 at the element's type
-      numberType: ScalarPlace.numberType(
+      numberType: NumberPlace.typeNameOf(
         shape.writesPartOfTarget ? { ...place, dimensions: [] } : place,
       ),
       takesWholeString:

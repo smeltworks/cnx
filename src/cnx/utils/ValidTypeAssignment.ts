@@ -1,4 +1,5 @@
 import FunctionOperand from "./FunctionOperand";
+import NumberPlace from "./NumberPlace";
 import OperandTyper from "./OperandTyper";
 import TypeAssignmentVerdicts from "./TypeAssignmentVerdicts";
 import type IOperandType from "../types/IOperandType";
@@ -292,7 +293,7 @@ class ValidTypeAssignment {
     typed: TTypedValue,
     place: IOperandType,
   ): TTypeAssignmentVerdict {
-    return ValidTypeAssignment.holdsOneNumber(place)
+    return NumberPlace.holdsOne(place)
       ? ValidTypeAssignment.judgeIntoNumberPlace(typed, place)
       : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
   }
@@ -443,21 +444,6 @@ class ValidTypeAssignment {
   /** A type's essential category, or `bitmap`, which ADR-034 converts apart */
   static kindOf(type: IOperandType): TValueKind {
     return type.bitmapTypeName === null ? type.category : "bitmap";
-  }
-
-  /**
-   * A place for one number: an integer, a float, a bool or a whole bitmap.
-   * An enum's, a struct's, a string's and a handle's are their own rules'.
-   */
-  static holdsOneNumber(place: IOperandType): boolean {
-    if (place.dimensions.length > 0) return false;
-    if (place.bitmapTypeName !== null) return true;
-    return (
-      place.category === "signed" ||
-      place.category === "unsigned" ||
-      place.category === "floating" ||
-      place.category === "boolean"
-    );
   }
 
   private static sameDimensions(
