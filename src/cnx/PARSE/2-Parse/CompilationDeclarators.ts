@@ -179,7 +179,9 @@ class CompilationDeclarators {
    * The declarator the word `operator` at `keyword` starts, an operator
    * function's: its parameter list follows the operator's symbol, as in
    * `operator==(...)`, the call operator's own `()`, or the type a
-   * conversion function converts to, as in `operator bool()`
+   * conversion function converts to, as in `operator bool()`. A comma
+   * other than the comma operator's own ends the declarator, as one does
+   * before another in `using Base::operator==, Base::operator();`.
    */
   operatorDeclaratorAt(keyword: number): ICompilationDeclarator {
     let index = keyword + 1;
@@ -188,12 +190,12 @@ class CompilationDeclarators {
       this.tokens.text(index + 1) === ")"
     ) {
       index += 2; // the call operator's symbol
+    } else if (this.tokens.text(index) === ",") {
+      index++; // the comma operator's symbol
     }
-    while (
-      index < this.tokens.length &&
-      !CompilationWords.DECLARATION_BOUNDS.has(this.tokens.text(index))
-    ) {
+    while (index < this.tokens.length) {
       const text = this.tokens.text(index);
+      if (text === "," || CompilationWords.DECLARATION_BOUNDS.has(text)) break;
       if (text === "(") return { name: keyword, parameters: index };
       if (TYPE_OPERATORS.has(text)) index = this.pastOperand(index);
       else index = this.tokens.pastName(index);
@@ -265,11 +267,16 @@ class CompilationDeclarators {
   ): Generator<[number, number], void, undefined> {
     let from = start;
     let initialized = false;
+    // The `<` that a `>` closes before `end`, read once an initializer has one
+    let anglesClosed: ReadonlySet<number> | null = null;
     let index = start;
     while (index < end) {
       const text = this.tokens.text(index);
-      const compares =
-        initialized && text === "<" && !this.tokens.closesBefore(index, end);
+      let compares = false;
+      if (initialized && text === "<") {
+        anglesClosed ??= this.tokens.anglesClosedBetween(index, end);
+        compares = !anglesClosed.has(index);
+      }
       if (this.opensGroup(index) && !compares) {
         index = this.tokens.closing(index) + 1;
         continue;

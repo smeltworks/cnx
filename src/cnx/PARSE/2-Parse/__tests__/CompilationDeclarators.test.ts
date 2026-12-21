@@ -242,6 +242,7 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
     ["a conversion's type decltype gives", "operator decltype(x)();", 1],
     ["an array's `new`", "void *operator new[](unsigned long size);", 0],
     ["a literal operator's suffix", 'long operator""_km(long double d);', 0],
+    ["the comma operator's own symbol", "Board operator,(Board other);", 0],
   ])("finds the parameter list after %s", (_what, code, parenthesis) => {
     const { tokens, declarators } = reading(code);
     const keyword = at(tokens, "operator");
@@ -254,6 +255,10 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
 
   it.each([
     ["a using-declaration's end", "using Base::operator();"],
+    [
+      "the comma before another declarator",
+      "using Base::operator==, Base::operator();",
+    ],
     ["a body", "operator {"],
     ["the end of the tokens", "operator"],
   ])("finds no parameter list before %s", (_what, code) => {

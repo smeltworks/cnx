@@ -472,6 +472,28 @@ describe("FrameworkCallScan: what it unfollows", () => {
     expect(performance.now() - started).toBeLessThan(2000);
   });
 
+  it.each([
+    [
+      "initializes many members by comparisons",
+      `struct S { bool ${"member = a < b, ".repeat(30_000)}setup; }; ${inRun("setup();")}`,
+      { calls: ["run: setup(0)"], unfollowed: [] },
+    ],
+    [
+      "takes many operators' addresses",
+      `auto ${"member = &Board::operator+, ".repeat(30_000)}last = 0; ${inRun("setup();")}`,
+      { calls: ["run: setup(0)"], unfollowed: [] },
+    ],
+    [
+      "names a function at file scope as many items' values",
+      `bool ${"member = ::loop, ".repeat(30_000)}last; ${inRun("setup();")}`,
+      { calls: ["run: setup(0)"], unfollowed: ["loop"] },
+    ],
+  ])("reads a declaration that %s in time", (_what, code, expected) => {
+    const started = performance.now();
+    expect(read(code)).toEqual(expected);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   it("reads a body with a long chain of else if", () => {
     const chain = `${"if (c) {} else ".repeat(150)}{}`;
     expect(read(inRun(`setup(); ${chain} loop();`))).toEqual({

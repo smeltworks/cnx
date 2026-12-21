@@ -97,6 +97,9 @@ const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "*", "&", "&&", "]"]);
  * with the file its line markers say it comes from, read by their place
  */
 class CompilationTokens implements Iterable<ICompilationToken> {
+  /** Each token's nearest `using` in its declaration, as `nearestUsing` reads it; null until first asked */
+  private nearestUsings: Int32Array | null = null;
+
   private constructor(private readonly tokens: readonly ICompilationToken[]) {}
 
   /** True when `content` starts as a preprocessing run's output does: with a line marker */
@@ -169,27 +172,35 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    * last token's place when it never does
    */
   closing(open: number): number {
-    return (
-      this.closingBefore(open, this.tokens.length) ?? this.tokens.length - 1
-    );
-  }
-
-  /** True when the group the `(`, `[`, `{` or `<` at `open` opens closes before `end` */
-  closesBefore(open: number, end: number): boolean {
-    return this.closingBefore(open, end) !== null;
-  }
-
-  /** Where the group the `(`, `[`, `{` or `<` at `open` opens closes before `end`, or null where it does not */
-  private closingBefore(open: number, end: number): number | null {
     const opener = this.text(open);
     const closer = CLOSER.get(opener) ?? opener;
     let depth = 0;
-    for (let index = open; index < end; index++) {
+    for (let index = open; index < this.tokens.length; index++) {
       const text = this.text(index);
       if (text === opener) depth++;
       else if (text === closer && --depth === 0) return index;
     }
-    return null;
+    return this.tokens.length - 1;
+  }
+
+  /**
+   * Each `<` from `start` to `end` that a `>` closes before `end`, counted as
+   * `closing` counts them: read in one pass, so a declaration whose many
+   * initializers compare is read in time
+   */
+  anglesClosedBetween(start: number, end: number): ReadonlySet<number> {
+    const closed = new Set<number>();
+    const unclosed: number[] = [];
+    for (let index = start; index < end; index++) {
+      const text = this.text(index);
+      if (text === "<") {
+        unclosed.push(index);
+      } else if (text === ">") {
+        const opening = unclosed.pop();
+        if (opening !== undefined) closed.add(opening);
+      }
+    }
+    return closed;
   }
 
   /**
@@ -307,16 +318,36 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       this.text(index - 1) === "::" &&
       AFTER_A_USING_DECLARATOR.has(this.text(index + 1));
     if (!endsDeclarator) return false;
-    for (let before = index - 2; before >= 0; before--) {
-      const text = this.text(before);
-      if (CompilationWords.DECLARATION_BOUNDS.has(text)) return false;
-      if (text === "using") {
-        return (
-          this.text(before + 1) !== "namespace" && this.text(before + 2) !== "="
-        );
-      }
+    const keyword = this.nearestUsing(index - 2);
+    return (
+      keyword >= 0 &&
+      this.text(keyword + 1) !== "namespace" &&
+      this.text(keyword + 2) !== "="
+    );
+  }
+
+  /**
+   * The `using` at `index` or nearest before it in the declaration `index`
+   * is in, or -1: each token's is read in one pass, when first asked, so a
+   * declaration that names many functions at file scope is read in time
+   */
+  private nearestUsing(index: number): number {
+    if (index < 0) return -1;
+    this.nearestUsings ??= this.readNearestUsings();
+    return this.nearestUsings[index];
+  }
+
+  /** For each token, the `using` at it or nearest before it that no declaration's bound follows, or -1 */
+  private readNearestUsings(): Int32Array {
+    const nearest = new Int32Array(this.tokens.length);
+    let keyword = -1;
+    for (let index = 0; index < this.tokens.length; index++) {
+      const text = this.text(index);
+      if (CompilationWords.DECLARATION_BOUNDS.has(text)) keyword = -1;
+      else if (text === "using") keyword = index;
+      nearest[index] = keyword;
     }
-    return false;
+    return nearest;
   }
 
   /** What comes before the name at `index`, past a `template` that says it names a template */

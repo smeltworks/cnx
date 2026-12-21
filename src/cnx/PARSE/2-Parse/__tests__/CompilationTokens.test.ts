@@ -274,13 +274,16 @@ describe("CompilationTokens: reading by place", () => {
     expect(tokensOf(content).isQualified(index)).toBe(expected);
   });
   it.each([
-    ["a `>` before the end", "f < a , b > ( )", 6, true],
-    ["a `>` only at the end", "f < a , b > ( )", 5, false],
-    ["no `>`", "a < b , c", 5, false],
+    ["template arguments a `>` closes", "f < a , b > ( )", 8, [1]],
+    ["none whose `>` is the end", "f < a , b > ( )", 5, []],
+    ["none for a comparison", "a < b , c", 5, []],
+    ["each of nested arguments", "f < g < a > , b >", 9, [1, 3]],
+    ["the arguments after a comparison", "a < b , c = f < d >", 10, [7]],
   ])(
-    "reads a template's arguments that close at %s as closing before it: %s",
+    "reads which `<` a `>` closes: %s, in %s",
     (_what, content, end, expected) => {
-      expect(tokensOf(content).closesBefore(1, end)).toBe(expected);
+      const closed = tokensOf(content).anglesClosedBetween(0, end);
+      expect([...closed].sort((a, b) => a - b)).toEqual(expected);
     },
   );
 
