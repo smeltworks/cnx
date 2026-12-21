@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 015
+// core/brining.cpp declares brine() by heat_t, the array the namespace
+// foundry names, which a using-directive brings to file scope, and again
+// with heat_t const, which qualifies its elements, not the parameter, so
+// C++ reads two functions. The class the namespace shop names alike is no
+// type a use at file scope finds. Its call brine(heats) passes heats that
+// are not const and reaches the overload, which cnx does not follow, so
+// that file's calls of brine() are not credited, and lathe() may run before
+// brine().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 brined;
+
+void brine(u32[4] heats) {
+    brined <- heats[0];
+}
+
+void lathe() {
+    brined +<- 1; // ERROR E0381
+}

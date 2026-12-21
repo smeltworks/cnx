@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import CompilationTokens from "../CompilationTokens";
 import FrameworkClasses from "../FrameworkClasses";
+import type IFrameworkClassReading from "../types/IFrameworkClassReading";
 
 /** The program's functions in these tests */
 const NAMES = new Set(["setup", "loop"]);
@@ -553,13 +554,20 @@ function CompilationTokensSpaced(code: string): string {
 }
 
 describe("FrameworkClasses: the names it proves name no array", () => {
-  /** The names `code`, read as C++, proves name no array, in order */
-  function provenNoArray(code: string): string[] {
+  /** `code`, read as C++, as its classes' reader reads it */
+  function readingOf(code: string): IFrameworkClassReading {
     const tokens = CompilationTokens.of(code, "unit.cpp", false);
-    const { namesProvenNoArray } = FrameworkClasses.read(tokens, () => false);
-    return [...namesProvenNoArray].sort((first, second) =>
-      first.localeCompare(second),
-    );
+    return FrameworkClasses.read(tokens, () => false);
+  }
+
+  /** `names`, in order */
+  function inOrder(names: ReadonlySet<string>): string[] {
+    return [...names].sort((first, second) => first.localeCompare(second));
+  }
+
+  /** The names `code`, read as C++, proves name no array where a use at file scope spells one alone, in order */
+  function provenNoArray(code: string): string[] {
+    return inOrder(readingOf(code).namesProvenNoArray);
   }
 
   it.each([
@@ -591,9 +599,24 @@ describe("FrameworkClasses: the names it proves name no array", () => {
       ["Shade"],
     ],
     [
-      "the first of a typedef's declarators, but not a pointer after it",
+      "each of a typedef's declarators, a pointer after a value",
       "typedef int count_t, *pointer_t;",
-      ["count_t"],
+      ["count_t", "pointer_t"],
+    ],
+    [
+      "a typedef of a pointer to a function, as a callback's is",
+      "typedef void (*Notify)(int);",
+      ["Notify"],
+    ],
+    [
+      "an alias of a pointer to a function",
+      "using Notify = void (*)(int);",
+      ["Notify"],
+    ],
+    [
+      "a later name a typedef gives the type before the first",
+      "typedef unsigned int Alternate, Count;",
+      ["Alternate", "Count"],
     ],
     [
       "a class, but not a typedef of a template's parameter in it, which may be any type",
@@ -612,8 +635,29 @@ describe("FrameworkClasses: the names it proves name no array", () => {
       "typedef __builtin_va_list list_t;",
       [],
     ],
-    ["no typedef of a pointer", "typedef char *text_t;", []],
-    ["no typedef of a function", "typedef void handler_t(int);", []],
+    ["a typedef of a pointer", "typedef char *text_t;", ["text_t"]],
+    [
+      "a typedef whose specifiers come before its word",
+      "unsigned int typedef count_t;",
+      ["count_t"],
+    ],
+    [
+      "a typedef after a word that marks a GNU extension, as a C library's header has one",
+      "__extension__ typedef unsigned long long count_t;",
+      ["count_t"],
+    ],
+    [
+      "no typedef of an array whose specifiers come before its word, though a class elsewhere has its name",
+      "namespace shop { struct Pins { int pin; }; } unsigned int typedef Pins[4];",
+      [],
+    ],
+    ["a typedef of a function", "typedef void handler_t(int);", ["handler_t"]],
+    ["no typedef of an array of pointers", "typedef int *Pointers[4];", []],
+    [
+      "no typedef whose declarator is not read here, though a class elsewhere has its name",
+      "namespace shop { struct Pins { int pin; }; } typedef unsigned int (Pins)[4];",
+      [],
+    ],
     [
       "no name given two types, one an array",
       "namespace one { typedef int Pins; } namespace two { typedef int Pins[4]; }",
@@ -637,4 +681,106 @@ describe("FrameworkClasses: the names it proves name no array", () => {
   ])("proves %s", (_what, code, expected) => {
     expect(provenNoArray(code)).toEqual(expected);
   });
+
+  it.each([
+    [
+      "a type at file scope, though a namespace gives its name an array",
+      "typedef unsigned int count_t; namespace vendor { using count_t = unsigned int[4]; }",
+      ["count_t"],
+      [],
+    ],
+    [
+      "no type a using-directive may bring to file scope, by its namespace's name",
+      "typedef unsigned int count_t; namespace vendor { using count_t = unsigned int[4]; } using namespace vendor;",
+      [],
+      [],
+    ],
+    [
+      "no type a using-directive may bring to file scope, by the name of a namespace around its own",
+      "typedef unsigned int count_t; namespace outer { namespace vendor { typedef unsigned int count_t[4]; } } using namespace outer;",
+      [],
+      [],
+    ],
+    [
+      "no type a using-declaration of its name may bring to file scope",
+      "typedef unsigned int count_t; namespace vendor { using count_t = unsigned int[4]; } namespace user { using vendor::count_t; }",
+      [],
+      [],
+    ],
+    [
+      "a type a using-declaration by `::` alone names at file scope, which brings no namespace's",
+      "typedef unsigned int count_t; namespace vendor { using count_t = unsigned int[4]; } namespace std { using ::count_t; }",
+      ["count_t"],
+      [],
+    ],
+    [
+      "no type a namespace hides, where an alias may let a using-directive name any namespace",
+      "typedef unsigned int count_t; namespace vendor { using count_t = unsigned int[4]; } namespace v = vendor;",
+      [],
+      [],
+    ],
+    [
+      "no type an inline namespace gives, which is at file scope",
+      "typedef unsigned int count_t; inline namespace v1 { typedef unsigned int count_t[4]; }",
+      [],
+      [],
+    ],
+    [
+      "no type an unnamed namespace gives, which is at file scope",
+      "namespace { typedef unsigned int count_t[4]; } typedef unsigned int count_t;",
+      [],
+      [],
+    ],
+    [
+      "a type a linkage block gives, which is at file scope",
+      'extern "C" { typedef unsigned int count_t; }',
+      ["count_t"],
+      ["count_t"],
+    ],
+    [
+      "a type at file scope, though an inline namespace in a named one gives its name an array",
+      "typedef unsigned int count_t; namespace vendor::inline v1 { typedef unsigned int count_t[4]; }",
+      ["count_t"],
+      [],
+    ],
+    [
+      "a type at file scope, though a class gives a member its name",
+      "typedef unsigned int count_t; struct Box { typedef unsigned int count_t[4]; };",
+      ["Box", "count_t"],
+      ["Box"],
+    ],
+    [
+      "a type at file scope, though a template gives a parameter its name",
+      "typedef unsigned int count_t; template <class count_t> struct Box {};",
+      ["Box", "count_t"],
+      ["Box"],
+    ],
+    [
+      "a typedef at file scope of the type a use there finds, though a namespace gives its name an array",
+      "namespace vendor { typedef unsigned int base_t[4]; } typedef unsigned int base_t; typedef base_t count_t;",
+      ["base_t", "count_t"],
+      ["count_t"],
+    ],
+    [
+      "no typedef in a namespace of a name another namespace gives an array, a use in a namespace finding any",
+      "typedef unsigned int base_t; namespace other { typedef unsigned int base_t[4]; } namespace vendor { typedef base_t count_t; } using namespace vendor;",
+      ["base_t"],
+      [],
+    ],
+    [
+      "no typedef at file scope of a qualified name, a qualifier finding a type in any scope",
+      "typedef unsigned int count_t; namespace vendor { typedef unsigned int count_t[4]; } typedef vendor::count_t level_t;",
+      ["count_t"],
+      [],
+    ],
+  ])(
+    "proves where a use at file scope spells a name alone, and where a qualifier qualifies one, %s",
+    (_what, code, alone, qualified) => {
+      const reading = readingOf(code);
+      expect({
+        alone: inOrder(reading.namesProvenNoArray),
+        qualified: inOrder(reading.qualifiedNamesProvenNoArray),
+      }).toEqual({ alone, qualified });
+    },
+  );
 });

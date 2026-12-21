@@ -108,11 +108,14 @@ class FrameworkCallScan {
   private readonly apart: ReadonlySet<number>;
 
   /**
-   * In C++, the names the compilation proves name no array: a parameter's
-   * `const` before one qualifies the parameter, and C++ leaves it out of
-   * its function's type
+   * In C++, the names the compilation proves name no array where a use at
+   * file scope spells one alone: a parameter's `const` before one qualifies
+   * the parameter, and C++ leaves it out of its function's type
    */
   private readonly namesProvenNoArray: ReadonlySet<string>;
+
+  /** In C++, the names the compilation proves name no array where a qualifier qualifies one */
+  private readonly qualifiedNamesProvenNoArray: ReadonlySet<string>;
 
   private constructor(
     private readonly tokens: CompilationTokens,
@@ -128,12 +131,14 @@ class FrameworkCallScan {
       this.apart = FrameworkCallScan.tagsAndMembers(tokens);
       // C declares no overloads, whose parameters' types would be compared
       this.namesProvenNoArray = new Set();
+      this.qualifiedNamesProvenNoArray = new Set();
     } else {
       const classes = FrameworkClasses.read(tokens, (index) =>
         this.namesCandidate(index),
       );
       this.apart = classes.apart;
       this.namesProvenNoArray = classes.namesProvenNoArray;
+      this.qualifiedNamesProvenNoArray = classes.qualifiedNamesProvenNoArray;
     }
   }
 
@@ -457,8 +462,13 @@ class FrameworkCallScan {
   }: ICompilationDeclarator): boolean {
     if (!this.isCandidateAt(name)) return false;
     const functionName = this.tokens.text(name);
-    const types = this.declarators.parameterTypesOf(parameters, (typeName) =>
-      this.namesProvenNoArray.has(typeName),
+    const types = this.declarators.parameterTypesOf(
+      parameters,
+      (typeName, qualified) =>
+        (qualified
+          ? this.qualifiedNamesProvenNoArray
+          : this.namesProvenNoArray
+        ).has(typeName),
     );
     const firstTypes = this.typesFirstDeclared.get(functionName);
     if (firstTypes === undefined) {

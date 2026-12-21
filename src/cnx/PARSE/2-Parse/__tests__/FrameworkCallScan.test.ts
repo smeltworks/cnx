@@ -708,6 +708,22 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "declarations of one function, one with the top-level `const` of a type a typedef names",
       "typedef unsigned int count_t; void setup(count_t pin); void setup(const count_t pin);",
     ],
+    [
+      "declarations of one function, one with the top-level `const` of a pointer to a function a typedef names, as a callback's",
+      "typedef void (*Notify)(int); void setup(Notify done); void setup(const Notify done);",
+    ],
+    [
+      "declarations of one function, one with the top-level `const` of a pointer a typedef names",
+      "typedef unsigned int *Pointer; void setup(Pointer pin); void setup(const Pointer pin);",
+    ],
+    [
+      "declarations of one function, one with the top-level `const` of a type a typedef's later declarator names",
+      "typedef unsigned int Width, Count; void setup(Count pin); void setup(const Count pin);",
+    ],
+    [
+      "declarations of one function, one with the top-level `const` of a type at file scope a namespace names an array",
+      "typedef unsigned int Count; namespace vendor { using Count = unsigned int[4]; } void setup(Count pin); void setup(const Count pin);",
+    ],
   ])("neither reads nor unfollows %s", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({
       calls: ["run: setup(0)"],
@@ -762,6 +778,22 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     [
       "an overload's declaration whose `const` qualifies a type nothing proves no array, as `__builtin_va_list` is one on some targets",
       "typedef __builtin_va_list list_t; void setup(list_t list); void setup(const list_t list);",
+    ],
+    [
+      "an overload's declaration whose `const` before an array of pointers to functions qualifies its elements",
+      "typedef void (*Ticks[4])(int); void setup(Ticks ticks); void setup(const Ticks ticks);",
+    ],
+    [
+      "an overload's declaration whose `const` before an array a typedef's later declarator names qualifies its elements",
+      "typedef unsigned int Count, Pins[4]; void setup(Pins pins); void setup(const Pins pins);",
+    ],
+    [
+      "an overload's declaration whose `const` before an array a using-directive brings to file scope qualifies its elements",
+      "namespace vendor { using Pins = unsigned int[4]; } using namespace vendor; void setup(Pins pins); void setup(const Pins pins);",
+    ],
+    [
+      "an overload's declaration whose `const` before an array a qualifier names qualifies its elements, though one at file scope has its name",
+      "typedef unsigned int Pins; namespace vendor { using Pins = unsigned int[4]; } void setup(vendor::Pins pins); void setup(const vendor::Pins pins);",
     ],
   ])("unfollows a name in %s", (_what, code) => {
     expect(read(`${code} ${calling}`).unfollowed).toEqual(["setup"]);

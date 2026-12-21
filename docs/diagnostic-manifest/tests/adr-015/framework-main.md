@@ -11,6 +11,8 @@
 - `tests/adr-015/framework-main/class-body-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-array-alias-overload-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/const-later-array-declarator-overload-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/const-used-namespace-alias-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/deep-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/deep-first-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/default-argument-error.test.cnx`: E0381

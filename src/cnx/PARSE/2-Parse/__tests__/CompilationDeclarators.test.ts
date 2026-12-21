@@ -39,6 +39,11 @@ describe("CompilationDeclarators.declaratorsOf", () => {
   it.each([
     ["an object", "int setup;", ["setup"]],
     [
+      "a pointer to a member of a class the global scope's `::` qualifies, after a keyword's type",
+      "int ::Board::*setup;",
+      ["setup"],
+    ],
+    [
       "several, each its own kind",
       "int a, *b, c[3], &d = a;",
       ["a", "b", "c", "d"],
@@ -184,12 +189,17 @@ describe("CompilationDeclarators.parametersOf", () => {
 });
 
 describe("CompilationDeclarators.parameterTypesOf", () => {
-  /** The types the first parameter list in `code` declares, where only `count_t` is proven to name no array */
+  /**
+   * The types the first parameter list in `code` declares, where only
+   * `count_t` is proven to name no array, and `level_t` only where no
+   * qualifier qualifies it
+   */
   function typesOf(code: string): string {
     const { tokens, declarators } = reading(code);
     return declarators.parameterTypesOf(
       at(tokens, "("),
-      (name) => name === "count_t",
+      (name, qualified) =>
+        name === "count_t" || (name === "level_t" && !qualified),
     );
   }
 
@@ -265,6 +275,11 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       ":: vendor :: count_t",
     ],
     [
+      "a value's whose type's name is proven to name no array where it stands alone",
+      "void f(const level_t pin);",
+      "level_t",
+    ],
+    [
       "a class's that its key names",
       "void f(const struct Board board);",
       "struct Board",
@@ -286,6 +301,11 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       "a name nothing proves names no array, as an array's alias",
       "void f(const Pins pins);",
       "const Pins",
+    ],
+    [
+      "a name proven to name no array only where it stands alone, after a qualifier",
+      "void f(const vendor::level_t pin);",
+      "const vendor :: level_t",
     ],
     [
       "a template's instance, which an alias template may make an array",
@@ -349,6 +369,263 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       expect(typesOf(code)).toBe(expected);
     },
   );
+});
+
+/** True for the type's name `count_t` alone, the only one these tests prove names no array */
+function namesCountType(name: string): boolean {
+  return name === "count_t";
+}
+
+describe("CompilationDeclarators: the types a typedef gives its names", () => {
+  /**
+   * Each name the typedef `code`, to its last token, gives a type, with
+   * whether that type is proven no array; null where the typedef's
+   * declarator is not read here, so that it spells no type
+   */
+  function typesGiven(code: string): [string, boolean | null][] {
+    const { tokens, declarators } = reading(code);
+    return declarators
+      .typeNamesOf(at(tokens, "typedef") + 1, tokens.length - 1)
+      .map(({ name, spelling }) => [
+        tokens.text(name),
+        spelling === null
+          ? null
+          : declarators.declaresTypeProvenNoArray(spelling, namesCountType),
+      ]);
+  }
+
+  it.each([
+    ["a fundamental type", "typedef unsigned int Count;", [["Count", true]]],
+    [
+      "a type by a name proven to name no array",
+      "typedef count_t Count;",
+      [["Count", true]],
+    ],
+    [
+      "a pointer",
+      "typedef unsigned int *CountPointer;",
+      [["CountPointer", true]],
+    ],
+    [
+      "a pointer to a type that may be an array",
+      "typedef Pins *PinsPointer;",
+      [["PinsPointer", true]],
+    ],
+    [
+      "a pointer, its own `const` after its mark",
+      "typedef int *const Fixed;",
+      [["Fixed", true]],
+    ],
+    [
+      "a pointer to a function, as a callback's typedef is",
+      "typedef void (*Notify)(int);",
+      [["Notify", true]],
+    ],
+    ["a pointer to an array", "typedef int (*Row)[4];", [["Row", true]]],
+    ["a reference", "typedef int &Alias;", [["Alias", true]]],
+    ["a reference to an array", "typedef int (&Pins)[4];", [["Pins", true]]],
+    ["a function", "typedef void Handler(int);", [["Handler", true]]],
+    [
+      "a pointer to a member",
+      "typedef int Board::*Member;",
+      [["Member", true]],
+    ],
+    [
+      "a pointer to a member function",
+      "typedef void (Board::*Method)(int);",
+      [["Method", true]],
+    ],
+    [
+      "each declarator the type before the first, which they share",
+      "typedef unsigned int Alternate, Count;",
+      [
+        ["Alternate", true],
+        ["Count", true],
+      ],
+    ],
+    [
+      "a later declarator the type before the first one's pointer's mark",
+      "typedef unsigned int *Pointer, Count;",
+      [
+        ["Pointer", true],
+        ["Count", true],
+      ],
+    ],
+    [
+      "a later declarator the type before the first one's class a pointer to a member names",
+      "typedef int Board::*Member, Count;",
+      [
+        ["Member", true],
+        ["Count", true],
+      ],
+    ],
+    [
+      "a later declarator the type before the first one's class a pointer to a member names after the global scope's `::`",
+      "typedef int ::Board::*Member, Count;",
+      [
+        ["Member", true],
+        ["Count", true],
+      ],
+    ],
+    [
+      "a type the attribute after its specifiers leaves as it is",
+      "typedef unsigned int [[gnu::aligned(16)]] Count;",
+      [["Count", true]],
+    ],
+    [
+      "a later declarator the type a class's body gives",
+      "typedef struct { int pin; } Board, *BoardPointer;",
+      [
+        ["Board", true],
+        ["BoardPointer", true],
+      ],
+    ],
+    [
+      "no type by a name nothing proves names no array",
+      "typedef Pins Row;",
+      [["Row", false]],
+    ],
+    ["no array", "typedef unsigned int Pins[4];", [["Pins", false]]],
+    [
+      "no array of pointers",
+      "typedef int *Pointers[4];",
+      [["Pointers", false]],
+    ],
+    [
+      "no array of pointers to functions",
+      "typedef void (*Ticks[4])(int);",
+      [["Ticks", false]],
+    ],
+    [
+      "no array whose bound comes after an attribute",
+      "typedef unsigned int Pins [[gnu::aligned(16)]] [4];",
+      [["Pins", false]],
+    ],
+    [
+      "no later declarator's array",
+      "typedef unsigned int Count, Pins[4];",
+      [
+        ["Count", true],
+        ["Pins", false],
+      ],
+    ],
+    [
+      "no type a declarator spells with a word not read here",
+      "typedef int * _Nonnull Pointer;",
+      [["Pointer", false]],
+    ],
+    [
+      "no type to a name in parentheses with no mark, a declarator not read here",
+      "typedef unsigned int (Pins)[4];",
+      [["Pins", null]],
+    ],
+    [
+      "no type to any name after a declarator not read here",
+      "typedef unsigned int Count, (Pins)[SIZE];",
+      [
+        ["Count", true],
+        ["Pins", null],
+        ["SIZE", null],
+      ],
+    ],
+  ])("gives %s: %s", (_what, code, expected) => {
+    expect(typesGiven(code)).toEqual(expected);
+  });
+});
+
+describe("CompilationDeclarators.declaresTypeProvenNoArray", () => {
+  /**
+   * Whether the typedef `code` proves the type it gives `Pins` no array,
+   * where its declarator, from its first `(` to its last token, has
+   * parentheses that hold the name alone, as no declarator the reader
+   * finds has, but a spelling may
+   */
+  function provesNoArray(code: string): boolean {
+    const { tokens, declarators } = reading(code);
+    const open = at(tokens, "(");
+    return declarators.declaresTypeProvenNoArray(
+      {
+        from: at(tokens, "typedef") + 1,
+        to: open,
+        declarator: {
+          from: open,
+          to: tokens.length - 1,
+          name: at(tokens, "Pins"),
+        },
+      },
+      namesCountType,
+    );
+  }
+
+  it.each([
+    [
+      "no array, past parentheses that hold the name alone",
+      "typedef unsigned int (Pins)[4];",
+      false,
+    ],
+    [
+      "a function, past parentheses that hold the name alone",
+      "typedef void (Pins)(int);",
+      true,
+    ],
+    [
+      "the type of the specifiers, where parentheses hold the name alone",
+      "typedef unsigned int (Pins);",
+      true,
+    ],
+  ])("proves %s: %s", (_what, code, expected) => {
+    expect(provesNoArray(code)).toBe(expected);
+  });
+});
+
+describe("CompilationDeclarators: the type an alias declaration gives its name", () => {
+  /** Whether the type the alias declaration `code`, to its last token, gives its name is proven no array */
+  function provesNoArray(code: string): boolean {
+    const { tokens, declarators } = reading(code);
+    const spelling = declarators.typeIdSpelling(
+      at(tokens, "=") + 1,
+      tokens.length - 1,
+    );
+    return declarators.declaresTypeProvenNoArray(spelling, namesCountType);
+  }
+
+  it.each([
+    ["a fundamental type", "using Count = unsigned int;"],
+    [
+      "a type by a name proven to name no array",
+      "using Count = vendor::count_t;",
+    ],
+    ["a pointer", "using CountPointer = unsigned int *;"],
+    ["a pointer to a function", "using Notify = void (*)(int);"],
+    ["a pointer to an array", "using Row = int (*)[4];"],
+    ["a reference", "using Alias = int &;"],
+    ["a reference to an array", "using Pins = int (&)[4];"],
+    ["a function", "using Handler = void(int);"],
+    ["a function with no parameters", "using Handler = void();"],
+    ["a pointer to a member", "using Member = int Board::*;"],
+    ["a pointer to a member function", "using Method = void (Board::*)(int);"],
+    [
+      "a function whose parameter has an attribute",
+      "using Handler = void([[maybe_unused]] int);",
+    ],
+  ])("proves %s no array: %s", (_what, code) => {
+    expect(provesNoArray(code)).toBe(true);
+  });
+
+  it.each([
+    ["by a name nothing proves names no array", "using Row = Pins;"],
+    ["an array", "using Pins = unsigned int[4];"],
+    ["an array of pointers", "using Pointers = int *[4];"],
+    ["an array in parentheses", "using Pins = int ([4]);"],
+    ["a type's operand", "using Pins = decltype(wired);"],
+    ["a template's instance", "using Pins = Row<int, 4>;"],
+    [
+      "a type a declarator spells with a word not read here",
+      "using Pointer = int * _Nonnull;",
+    ],
+  ])("proves no type %s no array: %s", (_what, code) => {
+    expect(provesNoArray(code)).toBe(false);
+  });
 });
 
 describe("CompilationDeclarators.templateParametersOf", () => {

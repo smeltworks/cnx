@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/dredging.cpp declares dredge() by depths_t, the later of two names
+// one typedef gives, an array, and again with depths_t const, which
+// qualifies its elements, not the parameter, so C++ reads two functions.
+// Its call dredge(depths) passes depths that are not const and reaches the
+// overload, which cnx does not follow, so that file's calls of dredge() are
+// not credited, and moor() may run before dredge().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 dredged;
+
+void dredge(u32[4] depths) {
+    dredged <- depths[0];
+}
+
+void moor() {
+    dredged +<- 1; // ERROR E0381
+}

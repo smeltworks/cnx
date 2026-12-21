@@ -2,20 +2,29 @@ import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
 import type ICompilationDeclarator from "./types/ICompilationDeclarator";
 import type ICompilationParameter from "./types/ICompilationParameter";
+import type ICompilationTypeDeclarator from "./types/ICompilationTypeDeclarator";
+import type ICompilationTypeName from "./types/ICompilationTypeName";
+import type ICompilationTypeSpelling from "./types/ICompilationTypeSpelling";
+import type TNamesNoArray from "./types/TNamesNoArray";
 
 /** A parameter's own `const` and `volatile`, which C++ leaves out of its function's type where they are top-level */
 const QUALIFIERS = new Set(["const", "volatile"]);
+
+/** The qualifiers a pointer's mark may have after it: `const`, `volatile`, and their other words */
+const POINTER_QUALIFIERS = new Set([
+  ...QUALIFIERS,
+  "restrict",
+  "__restrict",
+  "__restrict__",
+  "__volatile__",
+]);
 
 /**
  * Words that name nothing of a declaration's own: a qualifier's, a
  * specifier's, the word a tag follows, a word an operand follows
  */
 const NAMING_NOTHING = new Set([
-  ...QUALIFIERS,
-  "restrict",
-  "__restrict",
-  "__restrict__",
-  "__volatile__",
+  ...POINTER_QUALIFIERS,
   "static",
   "extern",
   "inline",
@@ -151,10 +160,7 @@ class CompilationDeclarators {
    * the same types declare one function; lists spelled otherwise, as
    * `const int *` and `int const *` are, may declare overloads.
    */
-  parameterTypesOf(
-    open: number,
-    namesNoArray: (name: string) => boolean,
-  ): string {
+  parameterTypesOf(open: number, namesNoArray: TNamesNoArray): string {
     const types = [...this.parametersIn(open)].map((parameter) =>
       this.parameterTypeOf(parameter, namesNoArray),
     );
@@ -165,7 +171,7 @@ class CompilationDeclarators {
   /** The type `parameter` declares, spelled as `parameterTypesOf` spells each */
   private parameterTypeOf(
     { from, to, declarator }: ICompilationParameter,
-    namesNoArray: (name: string) => boolean,
+    namesNoArray: TNamesNoArray,
   ): string {
     const end = this.defaultArgumentAt(from, to);
     const topLevel = this.topLevelQualifiersOf(
@@ -205,7 +211,7 @@ class CompilationDeclarators {
     from: number,
     end: number,
     declarator: ICompilationDeclarator | null,
-    namesNoArray: (name: string) => boolean,
+    namesNoArray: TNamesNoArray,
   ): ReadonlySet<number> {
     const named = declarator?.name ?? end;
     if (declarator !== null) {
@@ -239,17 +245,21 @@ class CompilationDeclarators {
    * among them qualifies that type itself: a fundamental type, as
    * `unsigned int` is; a class or an enumeration its key names, as
    * `struct Board` does, with its body if it has one; or a type by a name
-   * `namesNoArray` is true for, past the names that qualify it, as
-   * `vendor::count_t` has. A template's arguments or a type's operand may
-   * give an array, as `decltype(pins)` may, and prove none.
+   * `namesNoArray` is true for, where a use spells it as it is spelled
+   * there: alone, as `count_t`, or past the names that qualify it, as in
+   * `vendor::count_t`. A specifier's word, as `typedef` in
+   * `int typedef count_t;`, names no type. A template's arguments or a
+   * type's operand may give an array, as `decltype(pins)` may, and prove
+   * none.
    */
-  spellsTypeProvenNoArray(
+  private spellsTypeProvenNoArray(
     from: number,
     to: number,
-    namesNoArray: (name: string) => boolean,
+    namesNoArray: TNamesNoArray,
   ): boolean {
     let keyed = false;
     let typeName = "";
+    let qualified = false;
     let index = this.tokens.pastAttributes(from);
     while (index < to) {
       const text = this.tokens.text(index);
@@ -259,7 +269,10 @@ class CompilationDeclarators {
       } else if (CompilationWords.TYPE_KEYS.has(text)) {
         keyed = true;
       } else if (this.tokens.isName(index)) {
-        if (!QUALIFIERS.has(text)) typeName = text;
+        if (!NAMING_NOTHING.has(text)) {
+          typeName = text;
+          qualified = this.tokens.text(index - 1) === "::";
+        }
       } else if (text !== "::") {
         return false;
       }
@@ -268,8 +281,219 @@ class CompilationDeclarators {
     return (
       keyed ||
       CompilationWords.FUNDAMENTAL_TYPES.has(typeName) ||
-      namesNoArray(typeName)
+      namesNoArray(typeName, qualified)
     );
+  }
+
+  /**
+   * The names the typedef from `start` to `end` gives types, each with
+   * where it spells the type: the specifiers before its first declarator,
+   * which each declarator shares, and the name's own declarator, which may
+   * make another type of theirs. Once a declarator is not read here, as
+   * `(Pins)[4]` is not, each name from it on is given a type the typedef
+   * does not spell, which may be any.
+   */
+  typeNamesOf(start: number, end: number): ICompilationTypeName[] {
+    const names: ICompilationTypeName[] = [];
+    let specifiersEnd = -1;
+    for (const [from, to] of this.itemsOf(start, end)) {
+      const first = specifiersEnd < 0;
+      const declarator = this.declaratorOf(from, to, !first, null);
+      if (declarator === null) {
+        names.push(...this.namesUnreadDeclaratorsMayDeclare(from, end));
+        break;
+      }
+      const { name } = declarator;
+      if (first) specifiersEnd = this.specifiersEnd(from, to, name);
+      names.push({
+        name,
+        spelling: {
+          from: start,
+          to: specifiersEnd,
+          declarator: { from: first ? specifiersEnd : from, to, name },
+        },
+      });
+    }
+    return names;
+  }
+
+  /**
+   * Where the type-id from `start` to `end`, as an alias declaration has
+   * after its `=`, spells its type: its specifiers, and the declarator
+   * after them, which declares no name, as `(*)(int)` in `void (*)(int)`
+   */
+  typeIdSpelling(start: number, end: number): ICompilationTypeSpelling {
+    const specifiersEnd = this.specifiersEnd(start, end, -1);
+    return {
+      from: start,
+      to: specifiersEnd,
+      declarator: { from: specifiersEnd, to: end, name: -1 },
+    };
+  }
+
+  /**
+   * True for the type `spelling` spells proven no array: one its declarator
+   * makes a pointer, a reference, a pointer to a member or a function of,
+   * as `*Pointer` and `(*Notify)(int)` do, whatever type its specifiers
+   * spell; or, where the declarator is the name alone, the type its
+   * specifiers spell, where that is proven no array, each name in it as
+   * `namesNoArray` says
+   */
+  declaresTypeProvenNoArray(
+    spelling: ICompilationTypeSpelling,
+    namesNoArray: TNamesNoArray,
+  ): boolean {
+    return (
+      this.declaratorMakesNoArray(spelling.declarator) ??
+      this.spellsTypeProvenNoArray(spelling.from, spelling.to, namesNoArray)
+    );
+  }
+
+  /**
+   * Whether `declarator` makes the type its specifiers spell into one
+   * proven no array: true where it makes a pointer, a reference, a pointer
+   * to a member or a function of it; false where it makes an array, or has
+   * what is not read here; null where it is the name alone, which leaves
+   * the specifiers' type. The group closest around the name decides first,
+   * as `(*Row)[4]` makes a pointer, and `*Pointers[4]` an array.
+   */
+  private declaratorMakesNoArray({
+    from,
+    to,
+    name,
+  }: ICompilationTypeDeclarator): boolean | null {
+    const { end, marked } = this.pastPointerMarks(from, to);
+    let after: number;
+    if (this.opensGroupAround(end, name)) {
+      const close = this.tokens.closing(end);
+      const grouped = this.declaratorMakesNoArray({
+        from: end + 1,
+        to: close,
+        name,
+      });
+      if (grouped !== null) return grouped;
+      after = close + 1;
+    } else if (this.standsForName(end, name)) {
+      after = name < 0 ? end : name + 1;
+    } else {
+      return false;
+    }
+    // A function's parameter list, or an array's bound
+    const suffix = this.tokens.pastAttributes(after);
+    if (suffix < to) return this.tokens.text(suffix) === "(";
+    return marked || null;
+  }
+
+  /**
+   * Where the declarator from `from`, before `to`, goes on past the marks
+   * before its name or its group, with whether it has any: a pointer's, a
+   * reference's or a block's, the qualifiers and attributes after one, and
+   * the class a pointer to a member names, as `Board::` in `Board::*`
+   */
+  private pastPointerMarks(
+    from: number,
+    to: number,
+  ): { end: number; marked: boolean } {
+    let marked = false;
+    let index = this.tokens.pastAttributes(from);
+    while (index < to && this.isPointerMarkWord(index)) {
+      marked ||= DECLARATOR_MARKS.has(this.tokens.text(index));
+      index = this.tokens.pastAttributes(index + 1);
+    }
+    return { end: index, marked };
+  }
+
+  /** True for a word of the marks before a declarator's name: a mark, a qualifier, a pointer to a member's class or its `::` */
+  private isPointerMarkWord(index: number): boolean {
+    const text = this.tokens.text(index);
+    return (
+      DECLARATOR_MARKS.has(text) ||
+      POINTER_QUALIFIERS.has(text) ||
+      text === "::" ||
+      this.tokens.text(index + 1) === "::"
+    );
+  }
+
+  /**
+   * True for the parentheses at `index` that group the declarator's name at
+   * `name`, as `(*Notify)` does, or the place a type-id's declarator leaves
+   * for one, where `name` is -1, as `(*)` does: the marks or the bound a
+   * declarator starts with follow their `(`, as no function's parameters do
+   */
+  private opensGroupAround(index: number, name: number): boolean {
+    if (this.tokens.text(index) !== "(") return false;
+    if (name >= 0) return this.tokens.closing(index) > name;
+    let first = index + 1;
+    while (this.tokens.isName(first) && this.tokens.text(first + 1) === "::") {
+      first += 2; // a pointer to a member's class
+    }
+    return this.startsDeclarator(first);
+  }
+
+  /** True for the place of the declarator's name at `index`: its name, or for a type-id's, where `name` is -1, a place no name has */
+  private standsForName(index: number, name: number): boolean {
+    return name < 0 ? !this.tokens.isName(index) : index === name;
+  }
+
+  /**
+   * Where the specifiers from `from` end, before `to`: at the declarator's
+   * name at `name`, or at what a declarator starts with, before the class a
+   * pointer to a member names, as `Board::` in `int Board::*member`
+   */
+  private specifiersEnd(from: number, to: number, name: number): number {
+    let index = from;
+    while (index < to && index !== name && !this.startsDeclarator(index)) {
+      index = this.pastSpecifier(index);
+    }
+    return DECLARATOR_MARKS.has(this.tokens.text(index))
+      ? this.memberClassBefore(index)
+      : index;
+  }
+
+  /** True for what a declarator may start with after the specifiers: a mark, a group's `(`, or a bound's `[`, which no attribute's second `[` follows */
+  private startsDeclarator(index: number): boolean {
+    const text = this.tokens.text(index);
+    if (text === "[") return this.tokens.text(index + 1) !== "[";
+    return text === "(" || DECLARATOR_MARKS.has(text);
+  }
+
+  /**
+   * Where the specifier at `index` ends: past its attributes, a type's
+   * operand, a template's arguments, or a class's or an enumeration's body
+   */
+  private pastSpecifier(index: number): number {
+    const pastAttributes = this.tokens.pastAttributes(index);
+    if (pastAttributes > index) return pastAttributes;
+    if (TYPE_OPERATORS.has(this.tokens.text(index))) {
+      return this.pastOperand(index);
+    }
+    return this.opensGroup(index) ? this.tokens.closing(index) + 1 : index + 1;
+  }
+
+  /**
+   * Where the class a pointer to a member names, as `Board::` in
+   * `int Board::*member`, starts before the mark at `mark`, which starts
+   * the declarator: its first name, or the global scope's `::` after a
+   * keyword's type, as in `int ::Board::*member`; `mark` for a pointer of
+   * another kind
+   */
+  private memberClassBefore(mark: number): number {
+    let index = mark;
+    while (this.tokens.text(index - 1) === "::") {
+      if (!this.canNameDeclarator(index - 2)) return index - 1;
+      index -= 2;
+    }
+    return index;
+  }
+
+  /** Each name from `from` to `end` a declarator not read here may declare, each given a type no declaration spells */
+  private *namesUnreadDeclaratorsMayDeclare(
+    from: number,
+    end: number,
+  ): Generator<ICompilationTypeName, void, undefined> {
+    for (const index of this.placesBetween(from, end)) {
+      if (this.canNameDeclarator(index)) yield { name: index, spelling: null };
+    }
   }
 
   /** Where the `const` and `volatile` from `from` to `to` are, outside any group and template arguments */
@@ -487,8 +711,11 @@ class CompilationDeclarators {
         index = this.pastOperand(index);
         continue;
       }
-      if (this.tokens.text(index + 1) === "::") {
-        index += 2; // a qualifier
+      if (
+        this.tokens.text(index + 1) === "::" &&
+        this.canNameDeclarator(index)
+      ) {
+        index += 2; // a qualifier; after a keyword, `::` is the global scope's
         continue;
       }
       const declares = typeSeen || this.namesConstructor(index, ownClass);

@@ -3,10 +3,12 @@ import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
 import FrameworkBody from "./FrameworkBody";
 import type ICompilationDeclarator from "./types/ICompilationDeclarator";
-import type ICompilationTypeSpelling from "./types/ICompilationTypeSpelling";
 import type IFrameworkClass from "./types/IFrameworkClass";
 import type IFrameworkClassReading from "./types/IFrameworkClassReading";
 import type IFrameworkMember from "./types/IFrameworkMember";
+import type IFrameworkNamespace from "./types/IFrameworkNamespace";
+import type IFrameworkTypeDeclaration from "./types/IFrameworkTypeDeclaration";
+import type TFrameworkTypeLookup from "./types/TFrameworkTypeLookup";
 
 /** Words that make a class's body's member declarations public, protected or private */
 const ACCESS_WORDS = new Set(["public", "protected", "private"]);
@@ -16,6 +18,21 @@ const BASE_CLAUSE_WORDS = new Set([...ACCESS_WORDS, "virtual"]);
 
 /** What nothing names: the names a declaration declares where it gives none */
 const NO_NAMES: readonly ICompilationDeclarator[] = [];
+
+/** The names of the namespaces that hide a declaration at file scope from a use there: none */
+const NO_NAMESPACES: readonly string[] = [];
+
+/** A linkage block, as `extern "C" { ... }` is: its declarations are the scope's around it */
+const LINKAGE_BLOCK: IFrameworkNamespace = {
+  names: NO_NAMESPACES,
+  hides: false,
+};
+
+/** What a template's parameter is: any type, which only the template's own scope finds */
+const TEMPLATE_PARAMETER: IFrameworkTypeDeclaration = {
+  spelling: null,
+  namespaces: null,
+};
 
 /**
  * ADR-015: where a C++ compilation names something a class's scope keeps
@@ -58,18 +75,32 @@ class FrameworkClasses {
    * The names the compilation gives something other than a class whose body
    * it has: a type's alias, a typedef's name, a template's parameter. A base
    * spelled with one may be any class, whose members are unknown. Each has
-   * where each declaration of it spells the type it names, or null where
-   * none spells it alone: a template's parameter may be any type, and a
-   * typedef's declarator that is more than its name, as `Pins[4]` is, makes
-   * another type of the one spelled.
+   * each declaration that gives it a type: where that spells the type, and
+   * the namespaces that hide it from a use at file scope.
    */
   private readonly namedOtherwise = new Map<
     string,
-    readonly (ICompilationTypeSpelling | null)[]
+    readonly IFrameworkTypeDeclaration[]
   >();
 
-  /** For each name asked about, whether the compilation proves it names no array; false while that is being found */
-  private readonly provenNoArray = new Map<string, boolean>();
+  /** The names of the namespaces a using-directive brings to the scope it is in, those that qualify one included */
+  private readonly namespacesUsed = new Set<string>();
+
+  /** The names a using-declaration brings from a namespace to the scope it is in */
+  private readonly namesUsingDeclares = new Set<string>();
+
+  /** True where a namespace's alias names a namespace, which a using-directive may then bring by the alias's name */
+  private namespaceAliased = false;
+
+  /**
+   * For each lookup, and each name asked about, whether the compilation
+   * proves each type the lookup may find by the name no array; false while
+   * that is being found
+   */
+  private readonly provenNoArray: Record<
+    TFrameworkTypeLookup,
+    Map<string, boolean>
+  > = { "at file scope": new Map(), "in any scope": new Map() };
 
   /** Each function's declarator at namespace scope, where a member function's definition outside its class may be */
   private readonly declaratorsAtNamespaceScope: ICompilationDeclarator[] = [];
@@ -106,7 +137,8 @@ class FrameworkClasses {
     classes.keepDefinitionsOutsideClassesApart();
     return {
       apart: classes.apart,
-      namesProvenNoArray: classes.namesProvenNoArray(),
+      namesProvenNoArray: classes.namesProvenNoArray("at file scope"),
+      qualifiedNamesProvenNoArray: classes.namesProvenNoArray("in any scope"),
     };
   }
 
@@ -116,37 +148,47 @@ class FrameworkClasses {
 
   /**
    * Each class's body, each namespace's name, each enumeration's, each name
-   * the compilation gives something else, and each function's declarator
-   * at namespace scope
+   * the compilation gives something else, what each using-directive and
+   * using-declaration brings, and each function's declarator at namespace
+   * scope
    */
   private findScopes(): void {
     const open: IFrameworkClass[] = [];
-    // For each brace open, whether it opens a namespace's body
-    const braces: boolean[] = [];
+    // For each brace open, the namespace or the linkage block it opens, or null for a brace of another kind
+    const braces: (IFrameworkNamespace | null)[] = [];
     let bracesOutsideNamespaces = 0;
     for (let index = 0; index < this.tokens.length; index++) {
       const text = this.tokens.text(index);
       if (text === "{") {
-        const namespaceBody = this.opensNamespaceBody(index);
-        braces.push(namespaceBody);
-        if (!namespaceBody) bracesOutsideNamespaces++;
+        const opened = this.namespaceOpenedAt(index);
+        braces.push(opened);
+        if (opened === null) bracesOutsideNamespaces++;
       } else if (text === "}") {
-        if (braces.pop() === false) bracesOutsideNamespaces--;
+        if (braces.pop() === null) bracesOutsideNamespaces--;
       } else {
         if (bracesOutsideNamespaces === 0) this.functionAtNamespaceScope(index);
-        this.scopeAt(index, open);
+        this.scopeAt(index, open, braces);
       }
     }
   }
 
-  /** What the word at `index` starts, among `open`, the classes whose bodies are open there */
-  private scopeAt(index: number, open: IFrameworkClass[]): void {
+  /**
+   * What the word at `index` starts, among `open`, the classes whose bodies
+   * are open there, and `braces`, the namespaces and the linkage blocks
+   */
+  private scopeAt(
+    index: number,
+    open: IFrameworkClass[],
+    braces: readonly (IFrameworkNamespace | null)[],
+  ): void {
     const text = this.tokens.text(index);
     if (text === "namespace") this.namespaceAt(index);
     else if (text === "enum") this.enumerationAt(index);
-    else if (text === "using") this.aliasAt(index);
-    else if (text === "typedef") this.typedefAt(index);
-    else if (text === "template") this.templateParametersAt(index);
+    else if (text === "using") {
+      this.usingAt(index, this.namespacesAround(index, open, braces));
+    } else if (text === "typedef") {
+      this.typedefAt(index, this.namespacesAround(index, open, braces));
+    } else if (text === "template") this.templateParametersAt(index);
     else if (
       CompilationWords.CLASS_KEYS.has(text) &&
       this.tokens.text(index - 1) !== "enum"
@@ -179,26 +221,60 @@ class FrameworkClasses {
   }
 
   /**
-   * The name an alias declaration at `keyword` gives a type, as
-   * `using Name = Type;` does, and the type it spells
+   * What the `using` at `keyword`, in `namespaces`, gives: a
+   * using-directive brings its namespaces, an alias declaration gives its
+   * name a type, and a using-declaration brings its names from a namespace
    */
-  private aliasAt(keyword: number): void {
+  private usingAt(keyword: number, namespaces: readonly string[] | null): void {
+    if (this.tokens.text(keyword + 1) === "namespace") {
+      for (const name of this.namesJoinedFrom(keyword + 2)) {
+        this.namespacesUsed.add(this.tokens.text(name));
+      }
+      return;
+    }
+    this.aliasAt(keyword, namespaces);
+    this.namesBroughtBy(keyword);
+  }
+
+  /**
+   * The name an alias declaration at `keyword`, in `namespaces`, gives a
+   * type, as `using Name = Type;` does, and the type it spells
+   */
+  private aliasAt(keyword: number, namespaces: readonly string[] | null): void {
     const name = keyword + 1;
     const equals = this.tokens.pastAttributes(name + 1);
     if (this.tokens.isName(name) && this.tokens.text(equals) === "=") {
-      this.namesType(name, {
-        from: equals + 1,
-        to: this.declarationEnd(equals),
-      });
+      const end = this.declarationEnd(equals);
+      const spelling = this.declarators.typeIdSpelling(equals + 1, end);
+      this.namesType(name, { spelling, namespaces });
     }
   }
 
   /**
-   * The names the typedef at `keyword` gives types, but the name of the
-   * class it names, as in `typedef struct Name Name;`, and where it spells
-   * the type it gives each
+   * The names the using-declaration at `keyword` brings from a namespace,
+   * but none it brings from the global one, as `using ::name;` does
    */
-  private typedefAt(keyword: number): void {
+  private namesBroughtBy(keyword: number): void {
+    const end = this.declarationEnd(keyword);
+    for (let index = keyword + 1; index < end; index++) {
+      if (
+        this.tokens.declaresInUsing(index) &&
+        this.tokens.text(index - 2) !== "using"
+      ) {
+        this.namesUsingDeclares.add(this.tokens.text(index));
+      }
+    }
+  }
+
+  /**
+   * The names the typedef at `keyword`, in `namespaces`, gives types, but
+   * the name of the class it names, as in `typedef struct Name Name;`, and
+   * where it spells the type it gives each
+   */
+  private typedefAt(
+    keyword: number,
+    namespaces: readonly string[] | null,
+  ): void {
     const end = this.declarationEnd(keyword);
     const named = keyword + 2;
     const ownClass =
@@ -206,33 +282,28 @@ class FrameworkClasses {
       this.tokens.isName(named)
         ? this.tokens.text(named)
         : null;
-    for (const declarator of this.declarators.declaratorsOf(
-      keyword,
-      end,
-      null,
-    )) {
-      if (this.tokens.text(declarator.name) !== ownClass) {
-        this.namesType(
-          declarator.name,
-          this.typeSpelledBefore(keyword, declarator.name),
-        );
+    const start = this.specifiersBefore(keyword);
+    for (const { name, spelling } of this.declarators.typeNamesOf(start, end)) {
+      if (this.tokens.text(name) !== ownClass) {
+        this.namesType(name, { spelling, namespaces });
       }
     }
   }
 
   /**
-   * Where the typedef at `keyword` spells the type it gives the name at
-   * `name`: all before the name, where nothing after it, as an array's
-   * bound would, makes another type of that one; null where something does
+   * Where the declaration whose word `typedef` is at `keyword` starts: at
+   * the specifiers it may have before the word, as `unsigned int` in
+   * `unsigned int typedef Pins[4];`
    */
-  private typeSpelledBefore(
-    keyword: number,
-    name: number,
-  ): ICompilationTypeSpelling | null {
-    const after = this.tokens.text(this.tokens.pastAttributes(name + 1));
-    return after === ";" || after === ","
-      ? { from: keyword + 1, to: name }
-      : null;
+  private specifiersBefore(keyword: number): number {
+    let start = keyword;
+    while (
+      this.tokens.isName(start - 1) ||
+      this.tokens.text(start - 1) === "::"
+    ) {
+      start--;
+    }
+    return start;
   }
 
   /** The parameters' names the template whose head is at `keyword` gives, each of which may name any type */
@@ -240,17 +311,41 @@ class FrameworkClasses {
     const open = keyword + 1;
     if (this.tokens.text(open) !== "<") return;
     for (const parameter of this.declarators.templateParametersOf(open)) {
-      this.namesType(parameter, null);
+      this.namesType(parameter, TEMPLATE_PARAMETER);
     }
   }
 
-  /** That a declaration gives the name at `name` a type: the one `spelling` spells, or for null one it does not spell alone */
+  /** That `declaration` gives the name at `name` a type */
   private namesType(
     name: number,
-    spelling: ICompilationTypeSpelling | null,
+    declaration: IFrameworkTypeDeclaration,
   ): void {
     const text = this.tokens.text(name);
-    this.namedOtherwise.set(text, [...this.typeSpellingsOf(text), spelling]);
+    this.namedOtherwise.set(text, [
+      ...this.typeDeclarationsOf(text),
+      declaration,
+    ]);
+  }
+
+  /**
+   * The names of the namespaces around the declaration at `index` that
+   * hide it from a use at file scope, among `braces`, the namespaces and
+   * the linkage blocks open there: none where none does, as an inline
+   * namespace, an unnamed one and a linkage block do not; null in the body
+   * of a class among `open`, which only a use in its scope finds
+   */
+  private namespacesAround(
+    index: number,
+    open: readonly IFrameworkClass[],
+    braces: readonly (IFrameworkNamespace | null)[],
+  ): readonly string[] | null {
+    if (open.some((found) => found.open < index && index < found.close)) {
+      return null;
+    }
+    const around = braces.filter((brace) => brace !== null);
+    return around.some((enclosing) => enclosing.hides)
+      ? around.flatMap((enclosing) => enclosing.names)
+      : NO_NAMESPACES;
   }
 
   /** Where the declaration from `start` ends: its `;` outside any bracket */
@@ -265,29 +360,65 @@ class FrameworkClasses {
   }
 
   /**
-   * True for the brace at `open` that opens a namespace's body or a linkage
-   * block, in which what is declared is at namespace scope
+   * The namespace whose body the brace at `open` opens, or the linkage
+   * block it opens, in which what is declared is at namespace scope; null
+   * for a brace of another kind
    */
-  private opensNamespaceBody(open: number): boolean {
+  private namespaceOpenedAt(open: number): IFrameworkNamespace | null {
     const linkage =
       this.tokens.text(open - 2) === "extern" &&
       this.tokens.text(open - 1).startsWith('"');
-    if (linkage) return true;
+    if (linkage) return LINKAGE_BLOCK;
     let index = open - 1;
     while (this.tokens.isName(index) || this.tokens.text(index) === "::") {
-      if (this.tokens.text(index) === "namespace") return true;
+      if (this.tokens.text(index) === "namespace") {
+        return this.namespaceHeadAt(index);
+      }
       index--;
     }
-    return false;
+    return null;
   }
 
-  /** The names a namespace's head at `keyword` gives, its enclosing namespaces' included */
-  private namespaceAt(keyword: number): void {
-    let index = keyword + 1;
-    while (this.tokens.isName(index) || this.tokens.text(index) === "::") {
-      if (this.tokens.isName(index)) {
-        this.namespaces.add(this.tokens.text(index));
+  /**
+   * The names a namespace's head at `keyword` gives, its enclosing
+   * namespaces' included, and whether one of them is a named namespace that
+   * is not inline, which hides the declarations in its body from a use at
+   * file scope; `inline` before `namespace` makes the first inline
+   */
+  private namespaceHeadAt(keyword: number): IFrameworkNamespace {
+    const names: string[] = [];
+    let hides = false;
+    let inline = this.tokens.text(keyword - 1) === "inline";
+    for (const index of this.namesJoinedFrom(keyword + 1)) {
+      const name = this.tokens.text(index);
+      if (name === "inline") {
+        inline = true;
+      } else {
+        names.push(name);
+        hides ||= !inline;
+        inline = false;
       }
+    }
+    return { names, hides };
+  }
+
+  /**
+   * The names a namespace's head at `keyword` gives, its enclosing
+   * namespaces' included; and whether it is a namespace's alias, whose name
+   * a using-directive may then bring any namespace by
+   */
+  private namespaceAt(keyword: number): void {
+    for (const name of this.namespaceHeadAt(keyword).names) {
+      this.namespaces.add(name);
+    }
+    if (this.tokens.text(keyword + 2) === "=") this.namespaceAliased = true;
+  }
+
+  /** Where each name is among the names and the `::` from `start`, as `outer` and `vendor` are in `outer::vendor` */
+  private *namesJoinedFrom(start: number): Generator<number, void, undefined> {
+    let index = start;
+    while (this.tokens.isName(index) || this.tokens.text(index) === "::") {
+      if (this.tokens.isName(index)) yield index;
       index++;
     }
   }
@@ -813,51 +944,94 @@ class FrameworkClasses {
     return this.classesNamed.get(name) ?? [];
   }
 
-  /** Where each declaration of `name` that gives it a type, other than a class's or an enumeration's, spells the type */
-  private typeSpellingsOf(
+  /** Each declaration that gives `name` a type other than a class's whose body the compilation has */
+  private typeDeclarationsOf(
     name: string,
-  ): readonly (ICompilationTypeSpelling | null)[] {
+  ): readonly IFrameworkTypeDeclaration[] {
     return this.namedOtherwise.get(name) ?? [];
   }
 
-  /** The names the compilation proves name no array, of its classes, its enumerations and the types it names otherwise */
-  private namesProvenNoArray(): ReadonlySet<string> {
+  /**
+   * The names the compilation proves name no array where `lookup` finds the
+   * types a use may mean by one: of its classes, its enumerations and the
+   * types it names otherwise
+   */
+  private namesProvenNoArray(
+    lookup: TFrameworkTypeLookup,
+  ): ReadonlySet<string> {
     const names = [
       ...this.namedOtherwise.keys(),
       ...this.classesNamed.keys(),
       ...this.enumerationNames,
     ];
-    return new Set(names.filter((name) => this.namesNoArray(name)));
+    return new Set(names.filter((name) => this.namesNoArray(name, lookup)));
   }
 
   /**
-   * True when each type the compilation gives the name `name` is proven no
+   * True when each type `lookup` may find by the name `name` is proven no
    * array: a class's, an enumeration's, or one a typedef or an alias
-   * declaration spells as a type proven no array. False for a name it gives
-   * no type, and for one whose type it spells by the name itself.
+   * declaration spells as a type proven no array. False for a name it finds
+   * no type by, and for one whose type is spelled by the name itself.
    */
-  private namesNoArray(name: string): boolean {
-    const found = this.provenNoArray.get(name);
+  private namesNoArray(name: string, lookup: TFrameworkTypeLookup): boolean {
+    const known = this.provenNoArray[lookup];
+    const found = known.get(name);
     if (found !== undefined) return found;
-    this.provenNoArray.set(name, false);
-    const spellings = this.typeSpellingsOf(name);
+    known.set(name, false);
+    const declarations = this.typeDeclarationsOf(name).filter(
+      (declaration) =>
+        lookup === "in any scope" || this.isFoundAtFileScope(name, declaration),
+    );
     const named =
-      spellings.length > 0 ||
+      declarations.length > 0 ||
       this.classesNamed.has(name) ||
       this.enumerationNames.has(name);
     const proven =
       named &&
-      spellings.every(
-        (spelling) =>
-          spelling !== null &&
-          this.declarators.spellsTypeProvenNoArray(
-            spelling.from,
-            spelling.to,
-            (typeName) => this.namesNoArray(typeName),
-          ),
+      declarations.every((declaration) =>
+        this.declaresTypeProvenNoArray(declaration),
       );
-    this.provenNoArray.set(name, proven);
+    known.set(name, proven);
     return proven;
+  }
+
+  /**
+   * True for `declaration` of the name `name` that a use at file scope may
+   * find by the name alone: one at file scope, or one in a namespace a
+   * using-directive may bring there, or a namespace's alias may, or a
+   * using-declaration of the name may
+   */
+  private isFoundAtFileScope(
+    name: string,
+    { namespaces }: IFrameworkTypeDeclaration,
+  ): boolean {
+    if (namespaces === null) return false;
+    return (
+      namespaces.length === 0 ||
+      this.namespaceAliased ||
+      this.namesUsingDeclares.has(name) ||
+      namespaces.some((around) => this.namespacesUsed.has(around))
+    );
+  }
+
+  /**
+   * True for the type `declaration` spells proven no array, each name in its
+   * spelling found where the declaration is: alone at file scope for one
+   * there, in any scope for one a qualifier qualifies or one in a
+   * namespace's body or a class's, which may find a type in it or around it
+   */
+  private declaresTypeProvenNoArray({
+    spelling,
+    namespaces,
+  }: IFrameworkTypeDeclaration): boolean {
+    if (spelling === null) return false;
+    const lookupAlone: TFrameworkTypeLookup =
+      namespaces?.length === 0 ? "at file scope" : "in any scope";
+    return this.declarators.declaresTypeProvenNoArray(
+      spelling,
+      (typeName, qualified) =>
+        this.namesNoArray(typeName, qualified ? "in any scope" : lookupAlone),
+    );
   }
 
   /** The names each of `sets` has; none for no sets */

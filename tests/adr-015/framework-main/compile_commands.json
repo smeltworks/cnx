@@ -298,5 +298,30 @@
     "directory": ".",
     "command": "c++ -I core -c core/riveting.cpp",
     "file": "core/riveting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/winding.cpp",
+    "file": "core/winding.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/gauging.cpp",
+    "file": "core/gauging.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/slaking.cpp",
+    "file": "core/slaking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/dredging.cpp",
+    "file": "core/dredging.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/brining.cpp",
+    "file": "core/brining.cpp"
   }
 ]
