@@ -454,7 +454,11 @@ describe("InitializationAnalyzer", () => {
         ofMain(
           "void hook(void (*)(void)); int main(void) { hook(setup); setup(); setup(); for (;;) loop(); }",
         ),
-      ).toHaveLength(1);
+      ).toEqual([
+        notCredited(
+          "core/main.cpp uses the name 'setup' in a way cnx does not follow",
+        ),
+      ]);
     });
 
     it("names no call whose function defines nothing the read needs", () => {

@@ -279,6 +279,7 @@ describe("CompilationTokens: reading by place", () => {
     ["none for a comparison", "a < b , c", 5, []],
     ["each of nested arguments", "f < g < a > , b >", 9, [1, 3]],
     ["the arguments after a comparison", "a < b , c = f < d >", 10, [7]],
+    ["the arguments after a `>` no `<` opened", "a > b , c < d >", 8, [5]],
   ])(
     "reads which `<` a `>` closes: %s, in %s",
     (_what, content, end, expected) => {

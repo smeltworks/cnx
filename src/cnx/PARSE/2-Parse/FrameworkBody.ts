@@ -873,9 +873,11 @@ class FrameworkBody {
     const close = this.tokens.closing(open);
     if (close === open + 1) return 0;
     let count = 1;
-    for (let index = open + 1; index < close; index++) {
+    let index = open + 1;
+    while (index < close) {
       if (this.tokens.opensBracket(index)) index = this.tokens.closing(index);
       else if (this.tokens.text(index) === ",") count++;
+      index++;
     }
     return count;
   }
