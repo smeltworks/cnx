@@ -442,7 +442,18 @@ describe("ValidTypeAssignment.judge", () => {
     ],
     ["k * 0.1 into f32", evaluated(T.kTimesLiteral), T.f32, ELSEWHERE],
     ["k * d into f64", evaluated(T.kTimesD), T.f64, SAME],
-    ["d * d into u32", evaluated(T.kTimesD), T.u32, ELSEWHERE],
+    // ADR-024: no float converts to an integer but by a cast (E0891)
+    ["d * d into u32", evaluated(T.kTimesD), T.u32, cast("floatToInteger")],
+    [
+      "k * 0.1 into i8",
+      evaluated(T.kTimesLiteral),
+      T.i8,
+      cast("floatToInteger"),
+    ],
+    ["f32 into u32", typed(T.f32), T.u32, cast("floatToInteger")],
+    ["f64 into i16", typed(T.f64), T.i16, cast("floatToInteger")],
+    ["2.5 into u32", typed(T.floatLiteral), T.u32, cast("floatToInteger")],
+    ["u32 + u32 into u8", evaluated(T.u32), T.u8, ELSEWHERE],
     // ADR-034: a bitmap takes an integer, and converts as one that holds it
     ["f32 into a bitmap", typed(T.f32), T.byte, cast("floatToInteger")],
     ["bool into a bitmap", typed(T.bool), T.byte, cast("category")],

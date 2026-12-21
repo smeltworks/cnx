@@ -1,7 +1,8 @@
 /**
- * ADR-024 integer conversions: E0868, E0869 and E0891, and E0910 where a
- * value known at compile time overflows outside a static initializer; E0945
- * where a value crosses essential type categories (MISRA C:2012 Rule 10.3).
+ * ADR-024 integer conversions: E0868 and E0869, and E0910 where a value
+ * known at compile time overflows outside a static initializer; E0945 where a
+ * value crosses essential type categories (MISRA C:2012 Rule 10.3). A float
+ * into an integer (E0891) is the one type-assignment check's (#1498).
  *
  * #1322. Six rules across `TypeResolver` and `CodeGenerator`, reached through
  * three entry points -- a declaration's initializer, an assignment, a cast --
@@ -623,7 +624,6 @@ class IntegerConversionCheck {
       this.checkLiteral(target, text, value, declaredAt);
       return;
     }
-    if (this.checkFloating(target, value)) return;
     const ternary = IntegerConversionCheck.ternaryOf(value);
     if (ternary !== null) {
       this.check(target, ternary.whenTrue, typeComposites, declaredAt, width);
@@ -804,21 +804,6 @@ class IntegerConversionCheck {
     if (literal.kind !== "literal") return null;
     const text = negated ? `-${literal.text}` : literal.text;
     return INTEGER_LITERAL.test(text) ? text : null;
-  }
-
-  private checkFloating(target: string, value: TExpression): boolean {
-    const floating = CompositeType.floatingOf(
-      OperandTyper.valueLeaves(value, this.context),
-    );
-    if (floating === null) return false;
-    this.found.push({
-      code: "E0891",
-      span: value.span,
-      declaredAt: BindingSite.ofOperands([value], this.context),
-      message: ConversionText.floatToInteger(floating, target),
-      helpText: ConversionText.floatToIntegerHelp(target),
-    });
-    return true;
   }
 
   private checkLiteral(

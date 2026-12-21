@@ -115,6 +115,9 @@ describe("ValidTypeCast.judge", () => {
       cast("floatOperandNarrowing"),
     ],
     ["(f32)(k * 0.1)", evaluated(T.kTimesLiteral), T.f32, ELSEWHERE],
+    // A cast is how a float converts to an integer (ADR-024): it saturates
+    ["(u32)(k * d)", evaluated(T.kTimesD), T.u32, ELSEWHERE],
+    ["(u32)f", typed(T.f32), T.u32, ELSEWHERE],
     ["integer cast", typed(T.u32), T.i8, ELSEWHERE],
     [
       "a number cast to where C holds a pointer",

@@ -305,6 +305,17 @@ class ValidTypeAssignment {
     if (valueType.dimensions.length > 0) {
       return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
     }
+    // ADR-024: no float converts to an integer but by a cast, which
+    // saturates -- a float operand of an operation, and an unsuffixed float
+    // literal, included
+    if (
+      ValidTypeAssignment.isIntegerPlace(place) &&
+      ValidTypeAssignment.operandsOf(valueType).some(
+        (operand) => operand?.category === "floating",
+      )
+    ) {
+      return TypeAssignmentVerdicts.needsCast("floatToInteger");
+    }
     // ADR-024: a value an operator computes is evaluated at the
     // destination's type, operand by operand
     if (typed.evaluated) {
@@ -354,8 +365,7 @@ class ValidTypeAssignment {
     if (ValidTypeAssignment.kindOf(place) !== "floating") {
       return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
-    const operands =
-      valueType.form.kind === "composite" ? valueType.form.leaves : [valueType];
+    const operands = ValidTypeAssignment.operandsOf(valueType);
     const narrows = operands.some(
       (operand) =>
         operand !== null &&
@@ -434,6 +444,21 @@ class ValidTypeAssignment {
     return place.category === "signed"
       ? TypeAssignmentVerdicts.needsCast("signChange")
       : TypeAssignmentVerdicts.CONVERTS;
+  }
+
+  /** A place for one integer: a signed or an unsigned one, not a bitmap */
+  private static isIntegerPlace(place: IOperandType): boolean {
+    const kind = ValidTypeAssignment.kindOf(place);
+    return kind === "signed" || kind === "unsigned";
+  }
+
+  /** The operands an operation evaluates, or the value itself */
+  private static operandsOf(
+    valueType: IOperandType,
+  ): ReadonlyArray<IOperandType | null> {
+    return valueType.form.kind === "composite"
+      ? valueType.form.leaves
+      : [valueType];
   }
 
   /** A type's essential category, or `bitmap`, which ADR-034 converts apart */

@@ -90,6 +90,16 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   of it, which render reads too, and the assignment check reads it from the binding
   the operand carries. Copying it onto `IOperandType` would compose the same
   predicates a second time, per binding kind.
+- **2026-12-21: Step 3c, E0891.** A float into a signed or unsigned integer place
+  is `needsCast("floatToInteger")` in `ValidTypeAssignment`: a float value, a float
+  literal, and an operation with a float operand. A cast stays the conversion
+  (`ValidTypeCast` leaves it to the saturating cast). The integer analyzer's rule is
+  deleted. The full suite ran with both rules logging: they agreed on every report
+  but one, `implicit-rejected.test.cnx` line 16, where the ternary
+  `(c = true) ? k : 1.0` was one report at the ternary and is now one per float
+  arm. That is how every pair the check decides is reported, a string arm's E0914
+  included. The message reads the float's name the typer stored, which the probe
+  showed equal to the name the old rule recomputed from the leaves.
 
 ## Measured
 

@@ -7,7 +7,8 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
 /**
  * #1498: the one type-assignment check's analyzer. ADR-045's string pair -- E0914,
  * a string where a number goes, and E0923, a value that is no string where a
- * `string<N>` goes -- moved here from the integer rule with these tests.
+ * `string<N>` goes -- moved here from the integer rule with these tests, and
+ * so did E0891, a float where an integer goes.
  */
 const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
@@ -23,6 +24,109 @@ const inMain = (body: string): string =>
   `u32 wide <- 1000;\ni32 neg <- -5;\nu8 byte <- 7;\nu32 main() {\n${body}\n    return 0;\n}`;
 
 describe("TypeAssignmentAnalyzer", () => {
+  // #1800, owner ruling 2026-09-28: "this should be a compiler error with an
+  // explicit cast". The implicit form was emitted as C's conversion, which is
+  // undefined for NaN and past the target's range; the cast saturates.
+  describe("E0891 -- a float reaches an integer only through a cast", () => {
+    const withFloat = (line: string): string =>
+      `f32 read() {\n    return 1.5;\n}\n${inMain(`    f32 k <- 2.5;\n    bool c <- true;\n${line}`)}`;
+    const codes = (line: string): string[] =>
+      errors(withFloat(line)).map((error) => error.code);
+
+    it.each([
+      ["a float variable", "    u32 b <- k;"],
+      ["a floating composite", "    u32 b <- k + 1.0;"],
+      ["a call returning a float", "    u32 b <- read();"],
+      ["a float literal", "    u32 b <- 3.5;"],
+      ["an assignment", "    u32 b <- 0;\n    b <- k;"],
+    ])("rejects %s", (_label, line) => {
+      expect(codes(line)).toEqual(["E0891"]);
+    });
+
+    // An integer into a float is the category's pair (E0945), not E0891's
+    it("reports an integer into a float as its category, not as E0891", () => {
+      expect(codes("    f32 f <- byte;")).toEqual(["E0945"]);
+    });
+
+    it("names the floating type and the cast to write", () => {
+      const [found] = errors(withFloat("    i16 b <- k;"));
+      expect(found.message).toBe(
+        "Implicit conversion from floating f32 to integer i16",
+      );
+      expect(found.helpText).toContain("(i16)value");
+    });
+
+    it.each([
+      ["the explicit cast", "    u32 b <- (u32)k;"],
+      ["a float's bit range (ADR-007)", "    u32 b <- k[0, 32];"],
+      ["an integer", "    u32 b <- byte;"],
+    ])("accepts %s", (_label, line) => {
+      expect(codes(line)).toEqual([]);
+    });
+
+    // #1760 second review, owner ruling "all positions now": every position
+    // a value lands in, not only a declaration or an assignment
+    const positioned = (body: string): string[] =>
+      errors(
+        [
+          "struct Pair {\n    u32 a;\n    f32 b;\n}",
+          "void take(u32 n) {\n}",
+          "void takeFloat(f32 x) {\n}",
+          "u32 give(f32 x) {\n" + body + "\n}",
+        ].join("\n"),
+      ).map((error) => error.code);
+
+    it.each([
+      ["an argument", "    take(x);\n    return 0;"],
+      ["a return value", "    return x;"],
+      ["a struct field", "    Pair p <- { a: x, b: x };\n    return 0;"],
+      ["an array element", "    u32[2] l <- [x, 1];\n    return 0;"],
+      ["an array fill", "    u32[2] l <- [x*];\n    return 0;"],
+      ["a nested element", "    u32[1][2] l <- [[x, 1]];\n    return 0;"],
+    ])("rejects a float as %s", (_label, body) => {
+      expect(positioned(body)).toEqual(["E0891"]);
+    });
+
+    it.each([
+      ["a cast argument", "    take((u32)x);\n    return 0;"],
+      ["a float parameter", "    takeFloat(x);\n    return 0;"],
+      ["a cast return", "    return (u32)x;"],
+      ["a cast field", "    Pair p <- { a: (u32)x, b: x };\n    return 0;"],
+      ["an integer element", "    u32[2] l <- [(u32)x, 1];\n    return 0;"],
+    ])("accepts %s", (_label, body) => {
+      expect(positioned(body)).toEqual([]);
+    });
+
+    // A `for` header's declaration is a declaration (#1760 second review)
+    it("rejects a float in a for header", () => {
+      expect(codes("    for (u32 i <- k; i < 10; i +<- 1) {\n    }")).toEqual([
+        "E0891",
+      ]);
+    });
+
+    // #1498: each arm of a ternary lands in the place, so each float arm is
+    // its own conversion, as every other pair the check decides
+    it("rejects each float arm of a ternary, and only those", () => {
+      const found = errors(withFloat("    u32 b <- (c = true) ? k : 1.0;"));
+      expect(found.map((error) => error.message)).toEqual([
+        "Implicit conversion from floating f32 to integer u32",
+        "Implicit conversion from floating f64 to integer u32",
+      ]);
+      // CONTROL: an integer arm beside a float one is no conversion
+      expect(codes("    u32 b <- (c = true) ? k : byte;")).toEqual(["E0891"]);
+    });
+
+    // A bitmap takes an integer too, and words its own help (ADR-034)
+    it("rejects a float into a bitmap with the bitmap's help", () => {
+      const [found] = errors(
+        "bitmap8 Flags { a, b, c, d, e, f, g, h }\n" +
+          withFloat("    Flags f <- k;"),
+      );
+      expect(found.code).toBe("E0891");
+      expect(found.helpText).toContain("A bitmap takes only an integer");
+    });
+  });
+
   describe("E0914 -- a string lands in no scalar (#1739)", () => {
     const codes = (source: string) => errors(source).map((e) => e.code);
 

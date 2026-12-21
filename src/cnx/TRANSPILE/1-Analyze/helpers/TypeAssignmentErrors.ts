@@ -37,6 +37,12 @@ interface INeedsCastMessage {
   readonly verb: "assign" | "cast";
   /** The place as the message names it: a type, or "a 4-bit field" */
   readonly placeText: string;
+  /**
+   * The integer type a number place holds, as the integer rules name it:
+   * cnx's spelling, a C typedef's or a field's included (`u8`, not
+   * `uint8_t` or "a 4-bit field")
+   */
+  readonly integerName: string;
   readonly intoBool: boolean;
   readonly intoBitmap: boolean;
   /** A bitmap value's backing integer, or null for another value */
@@ -82,6 +88,7 @@ class TypeAssignmentErrors {
       valueType,
       verb: report.verb === "cast" ? "cast" : "assign",
       placeText: BitFieldText.placeName(report.placeText, place.bitWidth),
+      integerName: place.typeName ?? report.placeText,
       intoBool: place.category === "boolean",
       intoBitmap: place.bitmapTypeName !== null,
       backing:
@@ -256,14 +263,19 @@ class TypeAssignmentErrors {
         `(${message.placeText})value`,
       ),
     }),
-    floatToInteger: (message) => ({
-      code: "E0891",
-      message: ConversionText.floatToInteger(
-        message.valueType.typeName ?? "",
-        message.placeText,
-      ),
-      help: ConversionText.intoBitmapHelp(true),
-    }),
+    floatToInteger: (message) => {
+      const into = message.intoBitmap ? message.placeText : message.integerName;
+      return {
+        code: "E0891",
+        message: ConversionText.floatToInteger(
+          message.valueType.typeName ?? "",
+          into,
+        ),
+        help: message.intoBitmap
+          ? ConversionText.intoBitmapHelp(true)
+          : ConversionText.floatToIntegerHelp(into),
+      };
+    },
     narrowing: (message) => ({
       code: "E0869",
       message: ConversionText.narrowing(
