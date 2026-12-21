@@ -13,6 +13,7 @@ const U16: IOperandType = {
   stringCapacity: null,
   enumTypeName: null,
   bitmapTypeName: null,
+  structTypeName: null,
   callbackTypeName: null,
   overflow: null,
   overflowBounds: null,

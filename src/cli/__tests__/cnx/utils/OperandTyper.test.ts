@@ -880,6 +880,62 @@ describe("OperandTyper.typeOf: headers, end to end", () => {
   });
 });
 
+describe("OperandTyper.typeOf: a struct's name (#1498)", () => {
+  const point = "struct Point {\n    u32 x;\n}\n";
+  it.each([
+    [
+      "a cnx struct",
+      point + inMain("Point p <- {x: 1};\nPoint r <- p;"),
+      "Point",
+    ],
+    [
+      "an array of them",
+      point + inMain("Point[2] ps;\nPoint r <- ps;"),
+      "Point",
+    ],
+    [
+      "a cnx enum",
+      "enum Mode {\n    A\n}\n" + inMain("Mode r <- Mode.A;"),
+      null,
+    ],
+    [
+      "a cnx bitmap",
+      "bitmap8 Flags {\n    a,\n    rest[7]\n}\n" +
+        inMain("Flags f <- 0;\nFlags r <- f;"),
+      null,
+    ],
+    ["a number", inMain("u32 r <- 1;"), null],
+  ])("%s", (_shape, source, expected) => {
+    expect(typeOf(source)?.structTypeName).toBe(expected);
+  });
+
+  it("names a C struct a header declares, read through its typedef", () => {
+    const table = header(
+      "typedef struct { float v; } Sample;\nextern Sample cs;",
+    );
+    expect(typeOf(inMain("Sample r <- cs;"), "r", table)?.structTypeName).toBe(
+      "Sample",
+    );
+  });
+
+  it("names no C++ struct, which cnx does not convert as a C struct", () => {
+    const table = header(
+      "struct Vec {\n    float x;\n};\nextern Vec cv;",
+      true,
+    );
+    const t = typeOf(inMain("Vec r <- cv;"), "r", table);
+    expect(t?.typeName).toBe("Vec");
+    expect(t?.structTypeName).toBeNull();
+  });
+
+  it("names no opaque struct, whose fields no header lists", () => {
+    const table = header("typedef struct Dev Dev;\nvoid use(Dev* d);");
+    const t = typeOf("void f(Dev d) {\n    Dev r <- d;\n}", "r", table);
+    expect(t?.typeName).toBe("Dev");
+    expect(t?.structTypeName).toBeNull();
+  });
+});
+
 describe("OperandTyper.typeOf: callbacks (ADR-029)", () => {
   it("types a callback field's call by its defining function", () => {
     const t = typeOf(`u16 handler(u8 x) {

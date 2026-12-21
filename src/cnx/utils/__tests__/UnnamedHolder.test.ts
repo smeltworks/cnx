@@ -19,6 +19,7 @@ const value = (typeName: string | null, dimensions: number[] = []) =>
     stringCapacity: null,
     enumTypeName: null,
     bitmapTypeName: null,
+    structTypeName: null,
     callbackTypeName: null,
     overflow: null,
     overflowBounds: null,

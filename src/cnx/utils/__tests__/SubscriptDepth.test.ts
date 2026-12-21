@@ -26,6 +26,7 @@ const value = (
   stringCapacity: null,
   enumTypeName: null,
   bitmapTypeName: null,
+  structTypeName: null,
   callbackTypeName: options.callbackTypeName ?? null,
   ...(options.functionPointer && { functionPointer: true }),
   overflow: null,

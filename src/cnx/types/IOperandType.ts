@@ -95,6 +95,12 @@ interface IOperandType {
   /** The bitmap's C name, for a whole bitmap value */
   readonly bitmapTypeName: string | null;
   /**
+   * The struct's name, for a value of a struct type: a cnx struct or a
+   * header's, never a bitmap or a C++ class (#1498). An array of them keeps
+   * it, as `enumTypeName` does; a whole struct value has no dimensions
+   */
+  readonly structTypeName: string | null;
+  /**
    * ADR-029: the function that is the value's type, for a value 1.4 settled
    * as a callback (#1984) -- read off its `TType`, never its name
    */

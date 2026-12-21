@@ -131,6 +131,7 @@ describe("OverflowBehaviorUtils.operationOf (ADR-044)", () => {
       stringCapacity: null,
       enumTypeName: null,
       bitmapTypeName: null,
+      structTypeName: null,
       callbackTypeName: null,
       overflow: null,
       overflowBounds: null,

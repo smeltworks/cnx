@@ -20,7 +20,10 @@ import HeaderReading from "./HeaderReading";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 
 /** What a C spelling says of an operand: its name, category and width */
-type TForeignElement = Pick<IOperandType, "typeName" | "category" | "bitWidth">;
+type TForeignElement = Pick<
+  IOperandType,
+  "typeName" | "category" | "bitWidth" | "structTypeName"
+>;
 
 /** An integer whose width its spelling fixes: `uint8_t`, `int_least16_t` */
 const FIXED_INTEGER = /^(u?)int(?:_least)?(8|16|32|64)_t$/;
@@ -30,6 +33,7 @@ const BOOLEAN: TForeignElement = {
   typeName: "bool",
   category: "boolean",
   bitWidth: null,
+  structTypeName: null,
 };
 
 /**
@@ -445,6 +449,7 @@ class ForeignTypeFacts {
       stringCapacity: null,
       enumTypeName: null,
       bitmapTypeName: null,
+      structTypeName: element?.structTypeName ?? null,
       callbackTypeName: null,
       overflow: null,
       overflowBounds: null,
@@ -921,7 +926,7 @@ class ForeignTypeFacts {
     if (outside.includes("*") || outside.includes("&")) return null;
     if (!ForeignTypeFacts.isStruct(lookup, spelled.name)) return null;
     return {
-      element: { typeName: spelled.name, category: "none", bitWidth: null },
+      element: ForeignTypeFacts.structElement(spelled.name, lookup),
       dimensions: [],
       volatile: ForeignTypeFacts.isVolatile(outside),
       spelling: null,
@@ -952,11 +957,18 @@ class ForeignTypeFacts {
       const typeName = type.startsWith("enum {")
         ? typedefName
         : type.replace(/^enum /, "");
-      return { element: { typeName, category: "enum", bitWidth: null } };
+      return {
+        element: {
+          typeName,
+          category: "enum",
+          bitWidth: null,
+          structTypeName: null,
+        },
+      };
     }
     const tag = type.replace(/^struct /, "");
     if (ForeignTypeFacts.isStruct(lookup, tag)) {
-      return { element: { typeName: tag, category: "none", bitWidth: null } };
+      return { element: ForeignTypeFacts.structElement(tag, lookup) };
     }
     const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
     if (typedef?.kind !== "type") return null;
@@ -967,6 +979,26 @@ class ForeignTypeFacts {
     const dimensions =
       "arrayDimensions" in typedef ? (typedef.arrayDimensions ?? []) : [];
     return { aliases: typedef.type, dimensions };
+  }
+
+  /**
+   * #1498: a struct the walk names. It is a struct value only where its
+   * headers list its fields and it is no C++ class or struct, which cnx does
+   * not convert as a C struct; an opaque one is held through a pointer
+   */
+  private static structElement(
+    name: string,
+    lookup: IForeignSymbolLookup,
+  ): TForeignElement {
+    const cpp = lookup.getCppSymbol(name);
+    const cppClass = cpp?.kind === "class" || cpp?.kind === "struct";
+    const fields = lookup.getStructFields(name) !== undefined;
+    return {
+      typeName: name,
+      category: "none",
+      bitWidth: null,
+      structTypeName: fields && !cppClass ? name : null,
+    };
   }
 
   private static isEnum(lookup: IForeignSymbolLookup, type: string): boolean {
@@ -1085,7 +1117,12 @@ class ForeignTypeFacts {
         };
       case "char":
         return {
-          element: { typeName: "char", category: "character", bitWidth: 8 },
+          element: {
+            typeName: "char",
+            category: "character",
+            bitWidth: 8,
+            structTypeName: null,
+          },
           header: null,
         };
       case "_Bool":
@@ -1153,6 +1190,7 @@ class ForeignTypeFacts {
       typeName: sized ? `${prefix}${width}` : null,
       category: isUnsigned ? "unsigned" : "signed",
       bitWidth: width,
+      structTypeName: null,
     };
   }
 
@@ -1161,6 +1199,7 @@ class ForeignTypeFacts {
       typeName: width === 32 || width === 64 ? `f${width}` : null,
       category: "floating",
       bitWidth: null,
+      structTypeName: null,
     };
   }
 
