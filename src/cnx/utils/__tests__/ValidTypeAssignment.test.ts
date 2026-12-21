@@ -395,13 +395,13 @@ describe("ValidTypeAssignment.judge", () => {
     ],
     [
       "constant into a callback",
-      { kind: "constant" },
+      { kind: "constant", source: "integerMacro" },
       T.helper,
       none("valueIntoFunction"),
     ],
     [
       "constant into a header function pointer",
-      { kind: "constant" },
+      { kind: "constant", source: "integerMacro" },
       T.opFn,
       none("valueIntoFunction"),
     ],
@@ -510,7 +510,61 @@ describe("ValidTypeAssignment.judge", () => {
     ["u32 into a struct", typed(T.u32), T.point, ELSEWHERE],
     ["u32 into an enum", typed(T.u32), T.color, ELSEWHERE],
     ["u32 into a string", typed(T.u32), T.string8, ELSEWHERE],
-    ["constant into u32", { kind: "constant" }, T.u32, ELSEWHERE],
+    [
+      "constant into u32",
+      { kind: "constant", source: "integerMacro" },
+      T.u32,
+      ELSEWHERE,
+    ],
+    // ADR-024: a constant is a number, which lands in no bool
+    [
+      "a length into bool",
+      { kind: "constant", source: "length" },
+      T.bool,
+      cast("category"),
+    ],
+    [
+      "an integer macro into bool",
+      { kind: "constant", source: "integerMacro" },
+      T.bool,
+      cast("category"),
+    ],
+    // ADR-024: a Boolean takes only a Boolean
+    ["u32 into bool", typed(T.u32), T.bool, cast("category")],
+    ["f32 into bool", typed(T.f32), T.bool, cast("category")],
+    ["enum into bool", typed(T.color), T.bool, cast("category")],
+    ["char into bool", typed(T.char), T.bool, cast("category")],
+    ["'a' into bool", typed(T.charLiteral), T.bool, cast("category")],
+    ["1 into bool", typed(T.integerLiteral), T.bool, cast("category")],
+    ["1 + 1 into bool", evaluated(T.literalSum), T.bool, cast("category")],
+    ["wide + 1 into bool", evaluated(T.u32), T.bool, cast("category")],
+    ["true into bool", typed(T.trueLiteral), T.bool, CONVERTS],
+    ["a comparison into bool", evaluated(T.bool), T.bool, SAME],
+    ["an untyped number into bool", typed(T.untypedNumber), T.bool, ELSEWHERE],
+    // ADR-072: an extraction is judged by its bits; one bit is a Boolean
+    ["a 1-bit extraction into bool", typed(T.oneBit), T.bool, CONVERTS],
+    [
+      "an extraction of unread width into bool",
+      typed(T.unreadBits),
+      T.bool,
+      CONVERTS,
+    ],
+    [
+      "an 8-bit extraction into bool",
+      typed(T.u8Bits),
+      T.bool,
+      cast("narrowing"),
+    ],
+    // A bit window is filled by the bits ADR-007 judges
+    ["u32 into a bit window", typed(T.u32), T.bitWindow, ELSEWHERE],
+    [
+      "an integer macro into a bit window",
+      { kind: "constant", source: "integerMacro" },
+      T.bitWindow,
+      ELSEWHERE,
+    ],
+    // An operation with an untyped operand is no literal
+    ["x + 1 into bool", evaluated(T.untypedPlusOne), T.bool, ELSEWHERE],
     [
       "struct literal",
       { kind: "untypedLiteral", literal: "struct" },

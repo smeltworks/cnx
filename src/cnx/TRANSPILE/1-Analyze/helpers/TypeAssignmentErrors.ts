@@ -9,6 +9,8 @@ import NumberPointerConversion from "./NumberPointerConversion";
 import StringConversion from "./StringConversion";
 import StructConversion from "./StructConversion";
 import type IOperandType from "../../../types/IOperandType";
+import type TEssentialCategory from "../../../types/TEssentialCategory";
+import type TTypeAssignmentValue from "../../../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../../../types/TTypeAssignmentVerdict";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IBaseAnalysisError from "../types/IBaseAnalysisError";
@@ -33,7 +35,11 @@ type TNeedsCast = Extract<
 /** A conversion only a cast may make, as its message words it */
 interface INeedsCastMessage {
   readonly written: string;
-  readonly valueType: IOperandType;
+  /** The value's type; null for a constant, which only a category reaches */
+  readonly valueType: IOperandType | null;
+  /** What the value is called: "an enum", "an integer macro" */
+  readonly valueName: string;
+  readonly valueCategory: TEssentialCategory;
   /** The integer rule says "assign" for an argument and a return too */
   readonly verb: "assign" | "cast";
   /** The place as the message names it: a type, or "a 4-bit field" */
@@ -82,18 +88,31 @@ class TypeAssignmentErrors {
   static ofNeedsCast(
     reason: TNeedsCast,
     report: ITypeAssignmentReport,
-    valueType: IOperandType,
+    value: TTypeAssignmentValue,
     place: IOperandType,
     context: IAnalysisContext,
   ): IBaseAnalysisError {
-    // An integer place is named as the integer it holds (`u8` for a
-    // `uint8_t`), a field narrower than that by its bits
-    const named = NumberPlace.holdsInteger(place)
-      ? (NumberPlace.typeNameOf(place) ?? report.placeText)
-      : report.placeText;
+    const valueType = value.kind === "typed" ? value.type : null;
+    invariant(
+      valueType !== null ||
+        (value.kind === "constant" && reason === "category"),
+      "only a typed value, or a constant's category, needs a cast",
+    );
+    const bitmap = valueType?.bitmapTypeName ?? null;
+    // An integer or a bool place is named as the type it holds (`u8` for a
+    // `uint8_t`, `bool` for a C typedef of one), a field narrower than that
+    // by its bits
+    const named =
+      NumberPlace.holdsInteger(place) ||
+      (place.category === "boolean" && place.bitmapTypeName === null)
+        ? (NumberPlace.typeNameOf(place) ?? report.placeText)
+        : report.placeText;
     const text = TypeAssignmentErrors.NEEDS_CAST[reason]({
       written: report.written,
       valueType,
+      valueName: TypeAssignmentErrors.valueName(value),
+      // A constant is a number, of no category
+      valueCategory: valueType?.category ?? "none",
       verb: report.verb === "cast" ? "cast" : "assign",
       placeText: BitFieldText.placeName(named, place.bitWidth),
       integerName: named,
@@ -101,12 +120,10 @@ class TypeAssignmentErrors {
       intoBool: place.category === "boolean",
       intoBitmap: place.bitmapTypeName !== null,
       backing:
-        valueType.bitmapTypeName === null
+        bitmap === null
           ? null
-          : BitmapBacking.integerOf(
-              valueType.bitmapTypeName,
-              context.symbols.bitmapBackingType,
-            ).typeName,
+          : BitmapBacking.integerOf(bitmap, context.symbols.bitmapBackingType)
+              .typeName,
     });
     return {
       code: text.code,
@@ -115,6 +132,25 @@ class TypeAssignmentErrors {
       message: text.message,
       helpText: text.help,
     };
+  }
+
+  /**
+   * What a value that needs a cast is called. A typed value of no category
+   * needs one only as an integer literal does, into a bool
+   */
+  private static valueName(value: TTypeAssignmentValue): string {
+    if (value.kind === "constant") {
+      return ConversionText.constantName(value.source);
+    }
+    invariant(value.kind === "typed", "a typed value or a constant");
+    const type = value.type;
+    if (type.bitmapTypeName === null && type.category === "none") {
+      return "an integer literal";
+    }
+    return ConversionText.categoryName(
+      type.category,
+      type.bitmapTypeName !== null,
+    );
   }
 
   /** A fact the verdict's reason says is there */
@@ -258,15 +294,12 @@ class TypeAssignmentErrors {
     category: (message) => ({
       code: "E0945",
       message: ConversionText.category(
-        ConversionText.categoryName(
-          message.valueType.category,
-          message.valueType.bitmapTypeName !== null,
-        ),
+        message.valueName,
         message.placeText,
         message.written,
       ),
       help: ConversionText.categoryHelp(
-        message.valueType.category,
+        message.valueCategory,
         message.backing !== null,
         ConversionText.placeKind(message.intoBool, message.intoBitmap),
         message.asNumber,
@@ -277,7 +310,7 @@ class TypeAssignmentErrors {
       return {
         code: "E0891",
         message: ConversionText.floatToInteger(
-          message.valueType.typeName ?? "",
+          TypeAssignmentErrors.required(message.valueType).typeName ?? "",
           into,
         ),
         help: message.intoBitmap
@@ -285,22 +318,40 @@ class TypeAssignmentErrors {
           : ConversionText.floatToIntegerHelp(into),
       };
     },
-    narrowing: (message) => ({
-      code: "E0869",
-      message: ConversionText.narrowing(
-        message.verb,
-        message.valueType.typeName ?? "",
-        message.placeText,
-      ),
-      help: ConversionText.fromBitmapHelp(
-        TypeAssignmentErrors.required(message.backing),
-      ),
-    }),
+    narrowing: (message) => {
+      const valueType = TypeAssignmentErrors.required(message.valueType);
+      // A bit extraction is named by its bits (ADR-072): into a bool only
+      if (valueType.form.kind === "bitRange") {
+        return {
+          code: "E0869",
+          message: ConversionText.narrowing(
+            message.verb,
+            BitFieldText.named(
+              TypeAssignmentErrors.required(valueType.form.width),
+              "extraction",
+            ),
+            message.placeText,
+          ),
+          help: "Extract one bit, [start, 1], or say what makes it true: value != 0",
+        };
+      }
+      return {
+        code: "E0869",
+        message: ConversionText.narrowing(
+          message.verb,
+          valueType.typeName ?? "",
+          message.placeText,
+        ),
+        help: ConversionText.fromBitmapHelp(
+          TypeAssignmentErrors.required(message.backing),
+        ),
+      };
+    },
     signChange: (message) => ({
       code: "E0869",
       message: ConversionText.signChange(
         message.verb,
-        message.valueType.typeName ?? "",
+        TypeAssignmentErrors.required(message.valueType).typeName ?? "",
         message.placeText,
       ),
       help: ConversionText.fromBitmapHelp(

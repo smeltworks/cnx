@@ -111,6 +111,19 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   `f32 f <- 'a' + 1` (E0945) and `Flags f <- 1.5` (E0891).
   `literal-category-rejected.test.cnx` holds them. An operation with a float
   operand into a bitmap is still #2684's: three execution fixtures pin its value.
+- **2026-12-21: Step 3c, a bool's place.** Any value that is no Boolean into a bool is
+  `needsCast("category")` (E0945): a number, a character, an enum, a bitmap, an
+  integer literal, and an operation of integer literals. A one-bit extraction is a
+  Boolean; a wider one is `needsCast("narrowing")` (E0869, named by its bits). A
+  constant the typer gives no type, a length or a header's integer macro, is a number,
+  and so is an operation of integer macros and literals. A write into one bit of an
+  integer is the bit write's. The integer analyzer's `checkBoolean` and
+  `checkBooleanExtraction` are deleted. The full suite ran with both logging: the
+  first run disagreed on 23 reports, all of them writes into one bit (`x[3] <- 1`),
+  which the new rule wrongly judged as a bool's place, and on `ON_FLAG + 1`, which it
+  missed; the second run agreed on all 13, message and help included. Deciding it once
+  closed one hole: `bool b <- table.type_element_count` was accepted and C-converted.
+  `length-into-bool-rejected.test.cnx` holds it.
 
 ## Measured
 

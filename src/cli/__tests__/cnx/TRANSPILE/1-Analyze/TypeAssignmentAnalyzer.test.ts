@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import type THeaderMacro from "../../../../../cnx/types/THeaderMacro";
 
 /**
  * #1498: the one type-assignment check's analyzer. ADR-045's string pair -- E0914,
@@ -10,9 +11,10 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
  * `string<N>` goes -- moved here from the integer rule with these tests, and
  * so did E0891, a float where an integer goes.
  */
-const errors = (source: string) => {
+const errors = (source: string, macros: Record<string, THeaderMacro> = {}) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
+    macros,
   });
   return new TypeAssignmentAnalyzer(context).analyze(
     syntax,
@@ -62,6 +64,125 @@ describe("TypeAssignmentAnalyzer", () => {
       expect(found.code).toBe("E0945");
       expect(found.message).toContain("to a 3-bit field");
       expect(found.helpText).toContain("((u8)value)[0, 3]");
+    });
+  });
+
+  // #2372, moved from the integer rule with its tests (#1498): a bool takes
+  // only a Boolean (ADR-024), and an extraction is judged by its bits
+  describe("a bool keeps its essential type category", () => {
+    const declarations =
+      "enum Color { RED, GREEN }\nmut Color color;\nmut bool flag;\nu8[4] table;\n";
+    const bools = (body: string, macros: Record<string, THeaderMacro> = {}) =>
+      errors(declarations + inMain(body), macros);
+    const integerMacro = (value: number): THeaderMacro => ({
+      kind: "integer",
+      valueByIntBits: new Map([
+        [16, value],
+        [32, value],
+      ]),
+    });
+    const ON: THeaderMacro = {
+      kind: "integer",
+      valueByIntBits: new Map([
+        [16, 1],
+        [32, 1],
+      ]),
+      isBoolean: true,
+    };
+
+    it("rejects a number into a bool, a literal past parentheses or folded", () => {
+      const found = bools(
+        "    bool a <- 1;\n    bool b <- (1);\n    bool c <- 1 + 1;\n    bool d <- wide;\n    bool e <- 'y';\n    bool f <- color;",
+      );
+      expect(found.map((e) => `${e.code} ${e.message}`)).toEqual([
+        "E0945 Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '1'",
+        "E0945 Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '1'",
+        "E0945 Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '1 + 1'",
+        "E0945 Cannot assign an unsigned integer value to bool (MISRA C:2012 Rule 10.3): 'wide'",
+        "E0945 Cannot assign a character value to bool (MISRA C:2012 Rule 10.3): ''y''",
+        "E0945 Cannot assign an enum value to bool (MISRA C:2012 Rule 10.3): 'color'",
+      ]);
+      expect(found[0].helpText).toBe(
+        "A number is not a bool (ADR-024); say what makes it true: value != 0",
+      );
+    });
+
+    it("judges each ternary arm into a bool on its own", () => {
+      expect(
+        bools("    bool a <- (wide = 1) ? true : 0;").map((e) => e.message),
+      ).toEqual([
+        "Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '0'",
+      ]);
+    });
+
+    it("accepts a bool, a comparison and a one-bit extraction into a bool", () => {
+      expect(
+        bools(
+          "    bool a <- ((true));\n    bool b <- wide != 0;\n    bool c <- flag;\n    bool d <- wide[0, 1];\n    bool e <- wide[3];",
+        ),
+      ).toEqual([]);
+    });
+
+    it("rejects a wider extraction into a bool as narrowing, named by its bits", () => {
+      const [found, ...rest] = bools("    bool a <- wide[0, 3];");
+      expect(rest).toEqual([]);
+      expect(found.code).toBe("E0869");
+      expect(found.message).toBe(
+        "Cannot assign a 3-bit extraction to bool (narrowing)",
+      );
+      expect(found.helpText).toBe(
+        "Extract one bit, [start, 1], or say what makes it true: value != 0",
+      );
+    });
+
+    it("leaves a value written into a bit to the bit write's own check", () => {
+      expect(
+        bools("    mut u8 x <- 0;\n    x[3] <- 1;\n    x[0, 1] <- wide;"),
+      ).toEqual([]);
+    });
+
+    it("rejects a length and an integer macro, alone or in an operation", () => {
+      const found = bools(
+        "    bool a <- table.type_element_count;\n    bool b <- MODE;\n    bool c <- MODE + 1;",
+        { MODE: integerMacro(2) },
+      );
+      expect(found.map((e) => `${e.code} ${e.message}`)).toEqual([
+        "E0945 Cannot assign a length value to bool (MISRA C:2012 Rule 10.3): 'table.type_element_count'",
+        "E0945 Cannot assign an integer macro value to bool (MISRA C:2012 Rule 10.3): 'MODE'",
+        "E0945 Cannot assign an integer macro value to bool (MISRA C:2012 Rule 10.3): 'MODE + 1'",
+      ]);
+    });
+
+    it("takes a bool macro into a bool, and into no number", () => {
+      expect(bools("    bool a <- ON;", { ON })).toEqual([]);
+      const found = bools("    u8 a <- ON;\n    f32 b <- ON;", { ON });
+      expect(found.map((e) => `${e.code} ${e.message}`)).toEqual([
+        "E0945 Cannot assign a bool value to u8 (MISRA C:2012 Rule 10.3): 'ON'",
+        "E0945 Cannot assign a bool value to f32 (MISRA C:2012 Rule 10.3): 'ON'",
+      ]);
+      expect(found[0].helpText).toContain("(value = true) ? 1 : 0");
+    });
+
+    it("converts a bitmap as its unsigned integer, and into no bool (ADR-034)", () => {
+      const found = errors(
+        "bitmap16 Wide { LOW[8], HIGH[8] }\n" +
+          inMain(
+            "    Wide w <- 3;\n    u8 a <- w;\n    i16 b <- w;\n    u32 c <- w;\n    bool d <- w;",
+          ),
+      );
+      expect(found.map((e) => `${e.code} ${e.message}`)).toEqual([
+        "E0869 Cannot assign Wide to u8 (narrowing)",
+        "E0869 Cannot assign Wide to i16 (sign change)",
+        "E0945 Cannot assign a bitmap value to bool (MISRA C:2012 Rule 10.3): 'w'",
+      ]);
+      expect(found[0].helpText).toContain("store it in u16 first");
+      expect(found[2].helpText).toBe(
+        "A bitmap is not a bool (ADR-034); say what makes it true: value != 0",
+      );
+    });
+
+    it("takes an integer macro into a number", () => {
+      expect(bools("    u8 a <- MODE;", { MODE: integerMacro(2) })).toEqual([]);
     });
   });
 

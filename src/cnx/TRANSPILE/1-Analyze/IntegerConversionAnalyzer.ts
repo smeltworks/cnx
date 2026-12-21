@@ -1,9 +1,9 @@
 /**
  * ADR-024 integer conversions: E0868 and E0869, and E0910 where a value
- * known at compile time overflows outside a static initializer; E0945 where
- * a value of another category lands in a bool (MISRA C:2012 Rule 10.3). A
- * float into an integer (E0891) and a Boolean, character or enum into one
- * (E0945) are the one type-assignment check's (#1498).
+ * known at compile time overflows outside a static initializer. A float into
+ * an integer (E0891), a Boolean, character or enum into one (E0945), and any
+ * value into a bool (E0945, E0869) are the one type-assignment check's
+ * (#1498).
  *
  * #1322. Six rules across `TypeResolver` and `CodeGenerator`, reached through
  * three entry points -- a declaration's initializer, an assignment, a cast --
@@ -174,10 +174,6 @@ class IntegerConversionCheck {
     const landing = this.landingAt(declaration.initializer);
     if (landing === null) return;
     const declaredAt = BindingSite.ofSpan(declaration.span, this.context);
-    if (landing.type === "bool") {
-      this.checkBoolean(declaration.initializer, declaredAt);
-      return;
-    }
     if (!TypeCheckUtils.isInteger(landing.type)) return;
     this.check(
       landing.type,
@@ -297,7 +293,6 @@ class IntegerConversionCheck {
     // it names, as its u8 twin is (#2721)
     const landing = this.landingAt(value);
     if (landing === null) return;
-    if (landing.type === "bool") this.checkBoolean(value, declaredAt);
     if (TypeCheckUtils.isInteger(landing.type)) {
       this.check(landing.type, value, true, declaredAt, landing.width);
     }
@@ -348,10 +343,6 @@ class IntegerConversionCheck {
     if (targetTyping === null) return;
     const landing = IntegerConversionCheck.landingOf(targetTyping);
     const targetType = landing.type;
-    if (targetType === "bool") {
-      this.checkBoolean(site.value, BindingSite.ofChain(target, this.context));
-      return;
-    }
     if (!TypeCheckUtils.isInteger(targetType)) return;
     const targetWidth = landing.width;
     const declaredAt = BindingSite.ofChain(target, this.context);
@@ -638,115 +629,6 @@ class IntegerConversionCheck {
     }
   }
 
-  /**
-   * E0945: Rule 10.3 -- a Boolean takes only a Boolean (ADR-024, #2372): no
-   * integer, literal or not, no character, enum or float. Each arm of a
-   * ternary lands on its own.
-   */
-  private checkBoolean(
-    value: TExpression,
-    declaredAt: ISourceSite | undefined,
-  ): void {
-    const ternary = IntegerConversionCheck.ternaryOf(value);
-    if (ternary !== null) {
-      this.checkBoolean(ternary.whenTrue, declaredAt);
-      this.checkBoolean(ternary.whenFalse, declaredAt);
-      return;
-    }
-    if (value.kind === "parenthesized") {
-      this.checkBoolean(value.expression, declaredAt);
-      return;
-    }
-    if (this.checkBooleanExtraction(value)) return;
-    // An untyped value of integer literals alone (`1`, `-1`, `1 + 1`) is a
-    // number, and so is a header's integer macro (`#define MODE 2`)
-    const leaves = OperandTyper.valueLeafExpressions(value);
-    const literal = leaves.every(
-      (leaf) => IntegerConversionCheck.integerLiteralText(leaf) !== null,
-    );
-    const integerMacro =
-      !literal &&
-      leaves.every(
-        (leaf) =>
-          IntegerConversionCheck.integerLiteralText(leaf) !== null ||
-          this.isIntegerMacro(leaf),
-      );
-    const from = IntegerConversionCheck.categorized(
-      value,
-      this.context,
-    )?.category;
-    const number = literal || integerMacro;
-    if (from === "boolean" || (from === undefined && !number)) return;
-    if (from === "none" && !number) return;
-    let named = from === undefined ? "" : ConversionText.categoryName(from);
-    if (from === undefined || from === "none") {
-      named = literal ? "an integer literal" : "an integer macro";
-    }
-    this.reportCategory(
-      value,
-      named,
-      "bool",
-      "A number is not a bool (ADR-024); say what makes it true: value != 0",
-      declaredAt,
-    );
-  }
-
-  /**
-   * E0869: a Boolean holds one bit, so an extraction is judged by the bits it
-   * takes there as everywhere (ADR-072 rulings 17 and 18, #2484 review):
-   * `f.Enable <- m[0, 3]` would keep 5 as true. True when reported.
-   */
-  private checkBooleanExtraction(value: TExpression): boolean {
-    const t = OperandTyper.typeOf(value, this.context);
-    if (t?.form.kind !== "bitRange") return false;
-    const width = t.form.width;
-    if (width === null || width <= 1) return false;
-    this.found.push({
-      code: "E0869",
-      span: value.span,
-      declaredAt: BindingSite.ofOperands([value], this.context),
-      message: ConversionText.narrowing(
-        "assign",
-        BitFieldText.named(width, "extraction"),
-        "bool",
-      ),
-      helpText:
-        "Extract one bit, [start, 1], or say what makes it true: value != 0",
-    });
-    return true;
-  }
-
-  /**
-   * The value's type, unless it is a bit extraction, which reinterprets bits
-   * and carries no category (ADR-024), or a whole array, which is no single
-   * value: the type-assignment check names it (E0978, or E0914 for a string)
-   * (#1498 review: a `char[8]` into a `u32` was a character and an array)
-   */
-  private static categorized(
-    value: TExpression,
-    context: IAnalysisContext,
-  ): IOperandType | null {
-    const t = OperandTyper.typeOf(value, context);
-    if (t === null || t.form.kind === "bitRange") return null;
-    return t.dimensions.length > 0 ? null : t;
-  }
-
-  private reportCategory(
-    value: TExpression,
-    what: string,
-    target: string,
-    helpText: string,
-    declaredAt: ISourceSite | undefined,
-  ): void {
-    this.found.push({
-      code: "E0945",
-      span: value.span,
-      declaredAt: declaredAt ?? BindingSite.ofOperands([value], this.context),
-      message: ConversionText.category(what, target, value.written),
-      helpText,
-    });
-  }
-
   /** The ternary a value is, past its parentheses: each arm lands (ADR-022) */
   private static ternaryOf(
     value: TExpression,
@@ -758,16 +640,6 @@ class IntegerConversionCheck {
   }
 
   /** An integer literal, or a minus over one, as one token: `-1`, `0xFF` */
-  /** A bare name the file's headers define as an integer macro */
-  private isIntegerMacro(leaf: TExpression): boolean {
-    if (leaf.kind !== "identifier") return false;
-    const macro = this.context.program.headerMacro(
-      this.context.sourceFile,
-      leaf.name,
-    );
-    return macro?.kind === "integer" && macro.isBoolean !== true;
-  }
-
   private static integerLiteralText(value: TExpression): string | null {
     const negated = value.kind === "unary" && value.operator === "-";
     const literal = negated ? value.operand : value;

@@ -1,6 +1,7 @@
 import BareEnumMemberAnalyzer from "../BareEnumMemberAnalyzer";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import NumberPlace from "../../../utils/NumberPlace";
+import ValidTypeAssignment from "../../../utils/ValidTypeAssignment";
 import OperandTyper from "../../../utils/OperandTyper";
 import NumberPointerConversion from "./NumberPointerConversion";
 import EnumValueResolver from "../EnumValueResolver";
@@ -32,6 +33,11 @@ class TypeAssignmentInputs {
     context: IAnalysisContext,
   ): TTypeAssignmentValue {
     const type = OperandTyper.typeOf(leaf, context);
+    // An operation of header integer macros and integer literals is a
+    // compile-time number, as the macro alone is (#2372)
+    if (type !== null && TypeAssignmentInputs.isMacroOperation(leaf, context)) {
+      return { kind: "constant", source: "integerMacro" };
+    }
     if (type !== null) {
       return {
         kind: "typed",
@@ -59,8 +65,8 @@ class TypeAssignmentInputs {
     ) {
       return { kind: "bareEnumMember" };
     }
-    if (TypeAssignmentInputs.isConstant(leaf, context))
-      return { kind: "constant" };
+    const constant = TypeAssignmentInputs.constantOf(leaf, context);
+    if (constant !== null) return { kind: "constant", source: constant };
     return TypeAssignmentInputs.namesHeaderMacro(leaf, context)
       ? { kind: "leftToC" }
       : { kind: "cnxUntyped" };
@@ -100,22 +106,50 @@ class TypeAssignmentInputs {
   }
 
   /**
-   * Whether `leaf` is a number cnx gives no declared type: a chain whose
-   * last step reads a length property, as the typer recorded it, or a
-   * header's integer macro
+   * Whether `leaf` is an operation whose operands are header integer macros
+   * and integer literals, at least one of them a macro: the typer types it
+   * with no category, its macros untyped
    */
-  private static isConstant(
+  private static isMacroOperation(
     leaf: TExpression,
     context: IAnalysisContext,
   ): boolean {
-    if (OperandTyper.chainOf(leaf, context).steps.at(-1)?.property) {
-      return true;
+    const operands = OperandTyper.valueLeafExpressions(leaf);
+    if (operands.length < 2) return false;
+    let macro = false;
+    for (const operand of operands) {
+      if (
+        TypeAssignmentInputs.constantOf(operand, context) === "integerMacro"
+      ) {
+        macro = true;
+        continue;
+      }
+      const type = OperandTyper.typeOf(operand, context);
+      if (type === null || !ValidTypeAssignment.isIntegerLiteral(type)) {
+        return false;
+      }
     }
-    return (
-      leaf.kind === "identifier" &&
-      context.program.headerMacro(context.sourceFile, leaf.name)?.kind ===
-        "integer"
-    );
+    return macro;
+  }
+
+  /**
+   * Which number `leaf` is that cnx gives no declared type: a chain whose
+   * last step reads a length property, as the typer recorded it, or a
+   * header's integer macro; null for none. The typer types a macro C
+   * defines as a Boolean, as a bool
+   */
+  private static constantOf(
+    leaf: TExpression,
+    context: IAnalysisContext,
+  ): "length" | "integerMacro" | null {
+    if (OperandTyper.chainOf(leaf, context).steps.at(-1)?.property) {
+      return "length";
+    }
+    if (leaf.kind !== "identifier") return null;
+    const macro = context.program.headerMacro(context.sourceFile, leaf.name);
+    return macro?.kind === "integer" && macro.isBoolean !== true
+      ? "integerMacro"
+      : null;
   }
 
   /**

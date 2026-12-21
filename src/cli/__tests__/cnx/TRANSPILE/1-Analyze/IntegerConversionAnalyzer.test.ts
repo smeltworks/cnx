@@ -334,42 +334,6 @@ describe("IntegerConversionAnalyzer -- on 1.2's syntax", () => {
   });
 
   // Into an integer, E0945 is the one type-assignment check's (#1498)
-  describe("E0945 -- a bool keeps its essential type category (#2372)", () => {
-    const declarations =
-      "enum Color { RED, GREEN }\nmut Color color;\nmut bool flag;\n";
-    const category = (body: string) =>
-      errors(declarations + inMain(body)).filter((e) => e.code === "E0945");
-
-    it("rejects a number into a bool, a literal past parentheses or folded", () => {
-      const found = category(
-        "    bool a <- 1;\n    bool b <- (1);\n    bool c <- 1 + 1;\n    bool d <- wide;\n    bool e <- 'y';",
-      );
-      expect(found.map((e) => e.message)).toEqual([
-        "Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '1'",
-        "Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '1'",
-        "Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '1 + 1'",
-        "Cannot assign an unsigned integer value to bool (MISRA C:2012 Rule 10.3): 'wide'",
-        "Cannot assign a character value to bool (MISRA C:2012 Rule 10.3): ''y''",
-      ]);
-      expect(found[0].helpText).toContain("value != 0");
-    });
-
-    it("judges each ternary arm into a bool on its own", () => {
-      expect(
-        category("    bool a <- (wide = 1) ? true : 0;").map((e) => e.message),
-      ).toEqual([
-        "Cannot assign an integer literal value to bool (MISRA C:2012 Rule 10.3): '0'",
-      ]);
-    });
-
-    it("accepts a bool, a comparison and a bit extraction into a bool", () => {
-      expect(
-        category(
-          "    bool a <- ((true));\n    bool b <- wide != 0;\n    bool c <- flag;\n    bool d <- wide[0, 1];",
-        ),
-      ).toEqual([]);
-    });
-  });
 
   describe("a struct initializer's field is declared by the struct it builds", () => {
     // Devin, #2746: the assignment target's type is a C name already, which

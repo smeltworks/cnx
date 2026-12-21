@@ -126,6 +126,76 @@ const T = {
     form: { kind: "bitRange", width: 8 },
   }),
   u8: type({ typeName: "u8", bitWidth: 8 }),
+  /** `x[3] <-`: a one-bit window, which ADR-007 fills */
+  bitWindow: type({
+    typeName: "bool",
+    category: "boolean",
+    bitWidth: null,
+    form: { kind: "bitRange", width: 1 },
+  }),
+  /** `MACRO + 1`: the typer leaves the macro operand untyped */
+  untypedPlusOne: type({
+    typeName: "int",
+    ...NONE,
+    form: {
+      kind: "composite",
+      leaves: [
+        null,
+        type({
+          typeName: "int",
+          ...NONE,
+          form: {
+            kind: "literal",
+            literal: "integer",
+            negated: false,
+            suffixed: false,
+          },
+        }),
+      ],
+    },
+  }),
+  /** `x[3]`: one bit */
+  oneBit: type({
+    typeName: "u8",
+    bitWidth: 1,
+    form: { kind: "bitRange", width: 1 },
+  }),
+  /** A bit range whose width is not known when 2.1 runs */
+  unreadBits: type({
+    typeName: "u8",
+    bitWidth: null,
+    form: { kind: "bitRange", width: null },
+  }),
+  /** `1 + 1`: an operation of integer literals has no category of its own */
+  literalSum: type({
+    typeName: "int",
+    ...NONE,
+    form: {
+      kind: "composite",
+      leaves: [
+        type({
+          typeName: "int",
+          ...NONE,
+          form: {
+            kind: "literal",
+            literal: "integer",
+            negated: false,
+            suffixed: false,
+          },
+        }),
+        type({
+          typeName: "int",
+          ...NONE,
+          form: {
+            kind: "literal",
+            literal: "integer",
+            negated: false,
+            suffixed: false,
+          },
+        }),
+      ],
+    },
+  }),
   /** `true`: a literal keeps its category (ADR-024) */
   trueLiteral: type({
     typeName: "bool",

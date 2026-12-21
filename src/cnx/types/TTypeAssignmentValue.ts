@@ -35,7 +35,15 @@ type TTypeAssignmentValue =
    * A compile-time number cnx gives no declared type: a length property
    * (ADR-058), a header's integer macro. It converts as a literal does.
    */
-  | { readonly kind: "constant" }
+  | {
+      readonly kind: "constant";
+      /**
+       * Which number it is: a length (ADR-058) or a header's integer macro,
+       * or a header macro C defines as a Boolean (`#define ON true`), which
+       * keeps that category (ADR-024)
+       */
+      readonly source: "length" | "integerMacro";
+    }
   /**
    * A bare enum member, `RED`, which names its enum only through the place
    * it stands in (ADR-017): E0424 judges whether that place names its enum

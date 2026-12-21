@@ -73,9 +73,13 @@ class ValidTypeAssignment {
       ValidTypeAssignment.judgeByFacts(value, facts) ??
       ValidTypeAssignment.judgeByValueKind(value, place);
     if (decided !== null) return decided;
-    // What is left is a typed value, or a literal, which its own rule judges
-    return value.kind === "typed"
-      ? ValidTypeAssignment.judgeTyped(value, place)
+    // What is left is a typed value, a constant, or a literal, which its own
+    // rule judges
+    if (value.kind === "typed") {
+      return ValidTypeAssignment.judgeTyped(value, place);
+    }
+    return value.kind === "constant"
+      ? ValidTypeAssignment.judgeConstant(place)
       : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
   }
 
@@ -266,11 +270,7 @@ class ValidTypeAssignment {
     if (isFunction) {
       return TypeAssignmentVerdicts.noConversion("functionIntoValue");
     }
-    // A constant is a number, which the integer rules judge as they judge a
-    // literal
-    return value.kind === "constant"
-      ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
-      : null;
+    return null;
   }
 
   /** Question 1: the value's type is the place's type */
@@ -297,6 +297,20 @@ class ValidTypeAssignment {
   }
 
   /**
+   * A constant is a number, and keeps its category as a literal does
+   * (ADR-024): it lands in no bool. A number into a number is the integer
+   * rules', as a literal's is (E0868), and a bit window is filled by the
+   * bits ADR-007 judges
+   */
+  private static judgeConstant(place: IOperandType): TTypeAssignmentVerdict {
+    return place.form.kind !== "bitRange" &&
+      NumberPlace.holdsOne(place) &&
+      ValidTypeAssignment.kindOf(place) === "boolean"
+      ? TypeAssignmentVerdicts.needsCast("category")
+      : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+  }
+
+  /**
    * Question 2 for a typed value that is no function in no function's
    * place: whether it converts to the place's type
    */
@@ -319,6 +333,9 @@ class ValidTypeAssignment {
     // elements' category is no category of the array's (#1498 review)
     if (valueType.dimensions.length > 0) {
       return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
+    }
+    if (ValidTypeAssignment.kindOf(place) === "boolean") {
+      return ValidTypeAssignment.intoBool(valueType, place);
     }
     if (ValidTypeAssignment.floatIntoInteger(typed, place)) {
       return TypeAssignmentVerdicts.needsCast("floatToInteger");
@@ -418,18 +435,15 @@ class ValidTypeAssignment {
 
   /**
    * A bitmap converts as the unsigned integer that holds it (ADR-034): to
-   * an integer no narrower and unsigned, and to no bool. A cast converts a
-   * bitmap so too (`ValidTypeCast`). The place is a bool's or an integer's:
-   * a float's and a bitmap's are asked first, and an enum's or a
-   * character's is no place for one number
+   * an integer no narrower and unsigned. A cast converts a bitmap so too
+   * (`ValidTypeCast`). The place is an integer's: a bool's, a float's and a
+   * bitmap's are asked first, and an enum's or a character's is no place
+   * for one number
    */
   static fromBitmap(
     valueType: IOperandType,
     place: IOperandType,
   ): TTypeAssignmentVerdict {
-    if (place.category === "boolean") {
-      return TypeAssignmentVerdicts.needsCast("category");
-    }
     // A bit range's width is judged with the operands that fill it (#1754)
     if (place.form.kind === "bitRange") {
       return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
@@ -444,6 +458,50 @@ class ValidTypeAssignment {
     return place.category === "signed"
       ? TypeAssignmentVerdicts.needsCast("signChange")
       : TypeAssignmentVerdicts.CONVERTS;
+  }
+
+  /**
+   * ADR-024 (MISRA C:2012 Rule 10.3): a Boolean takes only a Boolean -- no
+   * integer, literal or not, no character, enum, float or bitmap (ADR-034).
+   * A bit extraction is judged by its bits, as everywhere (ADR-072): one
+   * bit is a Boolean, and more are narrowing. A bit window is filled by the
+   * bits ADR-007 judges, whatever the value
+   */
+  private static intoBool(
+    valueType: IOperandType,
+    place: IOperandType,
+  ): TTypeAssignmentVerdict {
+    if (place.form.kind === "bitRange") {
+      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+    }
+    const form = valueType.form;
+    if (form.kind === "bitRange") {
+      return form.width === null || form.width <= 1
+        ? TypeAssignmentVerdicts.CONVERTS
+        : TypeAssignmentVerdicts.needsCast("narrowing");
+    }
+    const kind = ValidTypeAssignment.kindOf(valueType);
+    if (kind === "boolean") return TypeAssignmentVerdicts.CONVERTS;
+    if (kind !== "none" || ValidTypeAssignment.isIntegerLiteral(valueType)) {
+      return TypeAssignmentVerdicts.needsCast("category");
+    }
+    return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+  }
+
+  /**
+   * An unsuffixed integer literal, or an operation of nothing else
+   * (`1 + 1`), which has no category until a place gives it one
+   */
+  static isIntegerLiteral(valueType: IOperandType): boolean {
+    const form = valueType.form;
+    if (form.kind === "literal") return form.literal === "integer";
+    return (
+      form.kind === "composite" &&
+      form.leaves.length > 0 &&
+      form.leaves.every(
+        (leaf) => leaf !== null && ValidTypeAssignment.isIntegerLiteral(leaf),
+      )
+    );
   }
 
   /**

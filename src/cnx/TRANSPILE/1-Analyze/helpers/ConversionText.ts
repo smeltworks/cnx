@@ -30,6 +30,12 @@ const CATEGORY_NAMES: Readonly<
   none: { category: "an untyped", number: null },
 };
 
+/** What each constant is called (ADR-058 lengths, header macros) */
+const CONSTANT_NAMES = {
+  length: "a length",
+  integerMacro: "an integer macro",
+} as const;
+
 /** E0945's help for each category a number's place does not take */
 const INTO_NUMBER: Partial<
   Record<TEssentialCategory, (asNumber: string) => string>
@@ -75,8 +81,10 @@ class ConversionText {
     place: "bool" | "bitmap" | "number",
     asNumber: string,
   ): string {
-    if (fromBitmap && place === "bool") {
-      return "A bitmap is not a bool (ADR-034); say what makes it true: value != 0";
+    if (place === "bool") {
+      return fromBitmap
+        ? "A bitmap is not a bool (ADR-034); say what makes it true: value != 0"
+        : "A number is not a bool (ADR-024); say what makes it true: value != 0";
     }
     if (place === "bitmap" && category !== "boolean") {
       return ConversionText.intoBitmapHelp(false);
@@ -123,6 +131,11 @@ class ConversionText {
     bitmap = false,
   ): string | null {
     return bitmap ? "a bitmap" : CATEGORY_NAMES[category].number;
+  }
+
+  /** What a constant is called where it meets a place of another category */
+  static constantName(source: "length" | "integerMacro"): string {
+    return CONSTANT_NAMES[source];
   }
 
   /** E0945: MISRA C:2012 Rule 10.3, a value of another category */

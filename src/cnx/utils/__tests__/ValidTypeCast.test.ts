@@ -177,10 +177,15 @@ describe("ValidTypeCast.judge", () => {
     ["an untyped cnx value", { kind: "cnxUntyped" }, T.u32, UNTYPED],
     ["a header value cnx cannot read", { kind: "leftToC" }, T.u32, CONVERTS],
     ["a bare enum member", { kind: "bareEnumMember" }, T.u32, ELSEWHERE],
-    ["a constant cast to a number", { kind: "constant" }, T.u32, ELSEWHERE],
+    [
+      "a constant cast to a number",
+      { kind: "constant", source: "integerMacro" },
+      T.u32,
+      ELSEWHERE,
+    ],
     [
       "a constant cast to a callback type",
-      { kind: "constant" },
+      { kind: "constant", source: "integerMacro" },
       T.helper,
       none("valueIntoFunction"),
     ],

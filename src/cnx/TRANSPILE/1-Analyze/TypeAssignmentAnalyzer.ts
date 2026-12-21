@@ -259,13 +259,14 @@ class TypeAssignmentAnalyzer {
       );
       return true;
     }
-    // A cast is only asked for a typed value: only a type has a category
-    if (conversion.kind === "needsCast" && inputs.value.kind === "typed") {
+    // A cast is asked for a value with a category: a typed one, or a
+    // constant (a length, a header macro)
+    if (conversion.kind === "needsCast") {
       this.found.push(
         TypeAssignmentErrors.ofNeedsCast(
           conversion.reason,
           report,
-          inputs.value.type,
+          inputs.value,
           place,
           this.context,
         ),
