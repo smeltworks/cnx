@@ -125,6 +125,16 @@ class ConversionText {
     return `Cannot assign an f64 value to f32 (MISRA C:2012 Rule 10.3): '${written}'`;
   }
 
+  /** E0959 for an operation evaluated at `f32` with an `f64` operand */
+  static floatOperandNarrowing(written: string): string {
+    return `Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): '${written}'`;
+  }
+
+  /** E0959's help for an operand */
+  static floatOperandNarrowingHelp(): string {
+    return "The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand";
+  }
+
   /** E0959's help */
   static floatNarrowingHelp(): string {
     return "Write the conversion as a cast, which rounds to the nearest f32: (f32)value";

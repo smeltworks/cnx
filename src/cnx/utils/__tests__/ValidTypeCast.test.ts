@@ -101,6 +101,14 @@ describe("ValidTypeCast.judge", () => {
     ["(u16)bitmap8", typed(T.byte), T.u16, CONVERTS],
     ["(f32)bitmap8", typed(T.byte), T.f32, ELSEWHERE],
     ["(u8)(bitmap16 + 1)", evaluated(T.word), T.u8, ELSEWHERE],
+    // ADR-024: the cast evaluates its operation at f32
+    [
+      "(f32)(k * d)",
+      evaluated(T.kTimesD),
+      T.f32,
+      cast("floatOperandNarrowing"),
+    ],
+    ["(f32)(k * 0.1)", evaluated(T.kTimesLiteral), T.f32, ELSEWHERE],
     ["integer cast", typed(T.u32), T.i8, ELSEWHERE],
     [
       "a number cast to where C holds a pointer",

@@ -4306,7 +4306,7 @@ class FilePlanner {
   } {
     const at = (
       bitmap: string,
-      operation: TExpression | IAssignmentSyntax,
+      operation: TExpression,
     ): IPlannedBitmapOperation => {
       const computed = decided.computed.get(operation);
       invariant(
@@ -4338,7 +4338,8 @@ class FilePlanner {
     const compounds = new Map<IAssignmentSyntax, IPlannedBitmapOperation>();
     for (const site of FilePlanner.assignmentSites(program)) {
       const bitmap = decided.compounds.get(site);
-      if (bitmap !== undefined) compounds.set(site, at(bitmap, site));
+      // A compound's operation is its value (ADR-024)
+      if (bitmap !== undefined) compounds.set(site, at(bitmap, site.value));
     }
     return { operations, compounds };
   }

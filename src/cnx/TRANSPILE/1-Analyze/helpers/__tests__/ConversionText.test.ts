@@ -115,6 +115,14 @@ describe("ConversionText messages", () => {
       ConversionText.floatNarrowingHelp(),
       "Write the conversion as a cast, which rounds to the nearest f32: (f32)value",
     ],
+    [
+      ConversionText.floatOperandNarrowing("k * d"),
+      "Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): 'k * d'",
+    ],
+    [
+      ConversionText.floatOperandNarrowingHelp(),
+      "The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand",
+    ],
   ])("%s", (actual, expected) => {
     expect(actual).toBe(expected);
   });

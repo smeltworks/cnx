@@ -11,6 +11,7 @@
  * `ValidTypeAssignment` (the #1498 plan's Step 3).
  */
 
+import CompoundValue from "./helpers/CompoundValue";
 import invariant from "../../utils/invariant";
 import BindingSite from "../../utils/BindingSite";
 import ExpressionNodes from "../../utils/ExpressionNodes";
@@ -84,6 +85,8 @@ interface ICastPair {
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
   private readonly untyped: TExpression[] = [];
+  /** Where 2.1 placed each value, read only to word a compound as written */
+  private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
 
   public constructor(private readonly context: IAnalysisContext) {}
 
@@ -91,6 +94,7 @@ class TypeAssignmentAnalyzer {
     program: IProgramSyntax,
     positions: IValuePositions,
   ): ITypeAssignmentError[] {
+    this.sites = positions.sites;
     for (const [value, at] of positions.sites) {
       this.judgeSite(value, at, positions);
     }
@@ -412,7 +416,10 @@ class TypeAssignmentAnalyzer {
     placeText: string,
     verb: TVerb,
   ): void {
-    const text = TypeAssignmentAnalyzer.TEXT[reason](leaf.written, placeText);
+    const text = TypeAssignmentAnalyzer.TEXT[reason](
+      CompoundValue.writtenText(leaf, this.sites),
+      placeText,
+    );
     this.found.push({
       code: "E0978",
       span: leaf.span,
@@ -435,7 +442,7 @@ class TypeAssignmentAnalyzer {
     verb: TVerb,
   ): void {
     const text = TypeAssignmentAnalyzer.CAST_TEXT[reason]({
-      written: leaf.written,
+      written: CompoundValue.writtenText(leaf, this.sites),
       value,
       // The integer rule says "assign" for an argument and a return too
       verb: verb === "cast" ? "cast" : "assign",
@@ -523,6 +530,11 @@ class TypeAssignmentAnalyzer {
       code: "E0959",
       message: ConversionText.floatNarrowing(pair.written),
       help: ConversionText.floatNarrowingHelp(),
+    }),
+    floatOperandNarrowing: (pair) => ({
+      code: "E0959",
+      message: ConversionText.floatOperandNarrowing(pair.written),
+      help: ConversionText.floatOperandNarrowingHelp(),
     }),
   };
 

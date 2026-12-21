@@ -3295,15 +3295,15 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | warn     | ok (1)   |
-| assignment                | warn     | warn     |
+| declaration initializer   | warn     | ok (3)   |
+| assignment                | warn     | ok (1)   |
 | array element assignment  | warn     | warn     |
 | struct field assignment   | warn     | warn     |
-| compound assignment       | warn     | ok (1)   |
-| return statement          | warn     | warn     |
-| call argument             | warn     | warn     |
-| array element initializer | warn     | warn     |
-| struct field initializer  | warn     | warn     |
+| compound assignment       | warn     | ok (3)   |
+| return statement          | warn     | ok (1)   |
+| call argument             | warn     | ok (1)   |
+| array element initializer | warn     | ok (1)   |
+| struct field initializer  | warn     | ok (1)   |
 | ternary branch            | warn     | warn     |
-| cast operand              | warn     | warn     |
+| cast operand              | warn     | ok (1)   |
 | range write               | warn     | warn     |

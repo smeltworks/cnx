@@ -75,7 +75,13 @@ function positionOf(
     node instanceof ForAssignmentContext ||
     node instanceof ForUpdateContext
   ) {
-    return inside(node.expression()) ? assignmentPosition(node) : null;
+    // ADR-024: a compound's value is its operation, `t op e`, which spans
+    // its target, so a diagnostic there is the compound's
+    const compound = node.assignmentOperator().getText() !== "<-";
+    return inside(node.expression()) ||
+      (compound && inside(node.assignmentTarget()))
+      ? assignmentPosition(node)
+      : null;
   }
   if (
     node instanceof VariableDeclarationContext ||

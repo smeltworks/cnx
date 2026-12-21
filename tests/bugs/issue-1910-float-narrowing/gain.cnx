@@ -1,0 +1,2 @@
+// The included f64 an operation in operand-narrowing-error reads
+f64 WIDE_GAIN <- 2.5;

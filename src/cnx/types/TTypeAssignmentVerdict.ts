@@ -39,7 +39,8 @@ type TTypeAssignmentVerdict =
    * A conversion that exists, but only written as a cast (ADR-024): a lone
    * value of another essential type category (E0945), a floating value where
    * an integer goes (E0891), an integer that narrows or changes sign
-   * (E0869), and an `f64` where an `f32` goes (E0959)
+   * (E0869), and an `f64` where an `f32` goes (E0959), alone or as an
+   * operand of an operation evaluated at `f32`
    */
   | {
       readonly kind: "needsCast";
@@ -48,7 +49,8 @@ type TTypeAssignmentVerdict =
         | "floatToInteger"
         | "narrowing"
         | "signChange"
-        | "floatNarrowing";
+        | "floatNarrowing"
+        | "floatOperandNarrowing";
     }
   /**
    * A pair a rule that has not moved into `ValidTypeAssignment` yet still decides

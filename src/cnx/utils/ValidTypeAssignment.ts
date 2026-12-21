@@ -298,11 +298,11 @@ class ValidTypeAssignment {
     if (value.dimensions.length > 0 && place.category !== "boolean") {
       return ValidTypeAssignment.noConversion("array");
     }
-    // ADR-024: a conversion is judged here for a lone value of its own type;
-    // one an operator computes is evaluated at the destination's type,
-    // operand by operand (E0810, #1754)
-    if (typed.evaluated || value.dimensions.length > 0) {
-      return DECIDED_ELSEWHERE;
+    if (value.dimensions.length > 0) return DECIDED_ELSEWHERE;
+    // ADR-024: a value an operator computes is evaluated at the
+    // destination's type, operand by operand
+    if (typed.evaluated) {
+      return ValidTypeAssignment.evaluatedConversion(value, place);
     }
     return ValidTypeAssignment.hasOwnType(value)
       ? ValidTypeAssignment.categoryFit(value, place)
@@ -330,6 +330,37 @@ class ValidTypeAssignment {
           ? ValidTypeAssignment.fromBitmap(value, place)
           : DECIDED_ELSEWHERE;
     }
+  }
+
+  /**
+   * ADR-024: an operation is evaluated at its destination's type, operand by
+   * operand, a cast's at the type it casts to. Into a floating type each
+   * operand with a type of its own converts to it, so an `f64` operand
+   * narrows into an `f32` (E0959), and an unsuffixed literal takes the
+   * destination's type. The pairs an operation makes with an integer
+   * operand or into an integer type are the integer rules' (E0810, E0869,
+   * E0891; #1754)
+   */
+  static evaluatedConversion(
+    value: IOperandType,
+    place: IOperandType,
+  ): TTypeAssignmentVerdict {
+    if (ValidTypeAssignment.kindOf(place) !== "floating") {
+      return DECIDED_ELSEWHERE;
+    }
+    const operands =
+      value.form.kind === "composite" ? value.form.leaves : [value];
+    const narrows = operands.some(
+      (operand) =>
+        operand !== null &&
+        ValidTypeAssignment.hasOwnType(operand) &&
+        ValidTypeAssignment.kindOf(operand) === "floating" &&
+        ValidTypeAssignment.intoFloating(operand, place, "floating").kind ===
+          "needsCast",
+    );
+    return narrows
+      ? ValidTypeAssignment.needsCast("floatOperandNarrowing")
+      : DECIDED_ELSEWHERE;
   }
 
   /**

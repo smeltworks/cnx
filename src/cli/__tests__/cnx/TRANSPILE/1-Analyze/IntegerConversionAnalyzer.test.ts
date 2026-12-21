@@ -145,7 +145,7 @@ describe("IntegerConversionAnalyzer", () => {
 
     it("rejects a literal operand that does not fit the target", () => {
       expect(
-        errors(inMain("    u8 x <- 0;\n    x +<- 300;")).map((e) => e.code),
+        errors(inMain("    mut u8 x <- 0;\n    x +<- 300;")).map((e) => e.code),
       ).toEqual(["E0868"]);
       expect(
         errors(

@@ -195,14 +195,11 @@ class WholeBitmapOperationWalk {
 
   /**
    * The type each operation the walk found is computed in
-   * (`WholeBitmapOperation.computedOf`), and each compound's, which is its
-   * operation's
+   * (`WholeBitmapOperation.computedOf`). A compound's is its operation's,
+   * `site.value` (ADR-024)
    */
-  computed(): ReadonlyMap<TExpression | IAssignmentSyntax, IComputedOperation> {
-    const computed = new Map<
-      TExpression | IAssignmentSyntax,
-      IComputedOperation
-    >();
+  computed(): ReadonlyMap<TExpression, IComputedOperation> {
+    const computed = new Map<TExpression, IComputedOperation>();
     for (const [operation, entry] of this.operandsOf) {
       const widths = entry.operands.map((operand) =>
         operand === null ? null : this.operandWidth(operand),
@@ -216,11 +213,6 @@ class WholeBitmapOperationWalk {
           this.shiftWidthsOf(operation),
         ),
       );
-    }
-    for (const site of this.compounds.keys()) {
-      const operation = computed.get(site.value);
-      invariant(operation !== undefined, "a compound's operation is computed");
-      computed.set(site, operation);
     }
     return computed;
   }

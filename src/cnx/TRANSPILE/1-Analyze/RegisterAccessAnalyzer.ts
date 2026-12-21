@@ -102,8 +102,12 @@ class RegisterAccessCheck {
       });
       return;
     }
-    // `R.SET +<- 1` reads SET to compute the new value: its value,
-    // `R.SET + 1` (ADR-024), is where that read is reported
+    if (site.compound !== null) {
+      // `R.SET +<- 1` reads SET to compute the new value (ADR-024). The
+      // operation holds the target's own node, which 2.1 placed as the
+      // write's, so the write site reports the read
+      this.reportRead(found, target);
+    }
   }
 
   /**

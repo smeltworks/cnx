@@ -73,6 +73,43 @@ const T = {
     form: { kind: "literal", literal: "float", negated: false, suffixed: true },
   }),
   f64: type({ typeName: "f64", category: "floating", bitWidth: null }),
+  /** `k * d`, an `f32 k` and an `f64 d`: C's `double` */
+  kTimesD: type({
+    typeName: "f64",
+    category: "floating",
+    bitWidth: null,
+    form: {
+      kind: "composite",
+      leaves: [
+        type({ typeName: "f32", category: "floating" }),
+        null,
+        type({ typeName: "f64", category: "floating", bitWidth: null }),
+      ],
+    },
+  }),
+  /** `k * 0.1`: the unsuffixed literal takes the destination's type */
+  kTimesLiteral: type({
+    typeName: "f64",
+    category: "floating",
+    bitWidth: null,
+    form: {
+      kind: "composite",
+      leaves: [
+        type({ typeName: "f32", category: "floating" }),
+        type({
+          typeName: "f64",
+          category: "floating",
+          bitWidth: null,
+          form: {
+            kind: "literal",
+            literal: "float",
+            negated: false,
+            suffixed: false,
+          },
+        }),
+      ],
+    },
+  }),
   u16: type({ typeName: "u16", bitWidth: 16 }),
   i16: type({ typeName: "i16", category: "signed", bitWidth: 16 }),
   char: type({ typeName: "char", category: "character", bitWidth: 8 }),

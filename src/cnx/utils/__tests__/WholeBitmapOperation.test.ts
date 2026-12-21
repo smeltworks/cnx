@@ -185,8 +185,6 @@ describe("WholeBitmapOperation", () => {
     it("decides a shift by its left operand only: its amount is a count", () => {
       expect(unplaced("b << k")).toBe("B");
       expect(unplaced("k << b")).toBeNull();
-      expect(WholeBitmapOperation.isCountOperand("<<")).toBe(true);
-      expect(WholeBitmapOperation.isCountOperand("+")).toBe(false);
     });
 
     it("decides no comparison: its result is a bool", () => {

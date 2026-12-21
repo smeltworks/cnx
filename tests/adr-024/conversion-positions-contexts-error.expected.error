@@ -16,7 +16,7 @@
        help: Widen the target type, or narrow the value.
 38:15 error[E0869]: Cannot assign u64 to u32 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 32]
-47:14 error[E0869]: Cannot assign u64 to u32 (narrowing)
+47:8 error[E0869]: Cannot assign u64 to u32 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 32]
 48:13 error[E0869]: Cannot assign u64 to u32 (narrowing)
        help: Use bit indexing to say which bits you mean: value[0, 32]

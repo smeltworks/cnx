@@ -91,9 +91,12 @@ class ValidTypeCast {
     if (value.stringCapacity !== null) {
       return ValidTypeCast.noConversion("string");
     }
+    // ADR-024: a cast evaluates its operation at the type it casts to
+    if (typed.evaluated) {
+      return ValidTypeAssignment.evaluatedConversion(value, into);
+    }
     // A bitmap cast to an integer is its holding integer's cast (ADR-034)
-    return !typed.evaluated &&
-      ValidTypeAssignment.holdsOneNumber(into) &&
+    return ValidTypeAssignment.holdsOneNumber(into) &&
       ValidTypeAssignment.kindOf(value) === "bitmap" &&
       (into.category === "signed" || into.category === "unsigned")
       ? ValidTypeAssignment.fromBitmap(value, into)

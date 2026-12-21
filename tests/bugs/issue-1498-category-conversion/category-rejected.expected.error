@@ -10,8 +10,8 @@
        help: Write the conversion as a cast, which rounds to the nearest f32: (f32)value
 23:20 error[E0959]: Cannot assign an f64 value to f32 (MISRA C:2012 Rule 10.3): 'RATIO'
        help: Write the conversion as a cast, which rounds to the nearest f32: (f32)value
-24:17 error[E0959]: Cannot assign an f64 value to f32 (MISRA C:2012 Rule 10.3): 'wide'
-       help: Write the conversion as a cast, which rounds to the nearest f32: (f32)value
+24:4 error[E0959]: Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): 'assigned +<- wide'
+       help: The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand
 25:20 error[E0959]: Cannot assign an f64 value to f32 (MISRA C:2012 Rule 10.3): '2.5f64'
        help: Write the conversion as a cast, which rounds to the nearest f32: (f32)value
 26:21 error[E0869]: Cannot assign Byte to i8 (sign change)

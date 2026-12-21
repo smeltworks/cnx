@@ -387,7 +387,17 @@ describe("ValidTypeAssignment.judge", () => {
     ["5u32 into u32", typed(T.u32Literal), T.u32, SAME],
     ["untyped number into f32", typed(T.untypedNumber), T.f32, ELSEWHERE],
     ["u32 + u32 into f32", evaluated(T.u32), T.f32, ELSEWHERE],
-    ["f64 * f64 into f32", evaluated(T.f64), T.f32, ELSEWHERE],
+    // ADR-024: evaluated at the destination's type, operand by operand
+    ["-d into f32", evaluated(T.f64), T.f32, cast("floatOperandNarrowing")],
+    [
+      "k * d into f32",
+      evaluated(T.kTimesD),
+      T.f32,
+      cast("floatOperandNarrowing"),
+    ],
+    ["k * 0.1 into f32", evaluated(T.kTimesLiteral), T.f32, ELSEWHERE],
+    ["k * d into f64", evaluated(T.kTimesD), T.f64, SAME],
+    ["d * d into u32", evaluated(T.kTimesD), T.u32, ELSEWHERE],
     // ADR-034: a bitmap takes an integer, and converts as one that holds it
     ["f32 into a bitmap", typed(T.f32), T.byte, cast("floatToInteger")],
     ["bool into a bitmap", typed(T.bool), T.byte, cast("category")],

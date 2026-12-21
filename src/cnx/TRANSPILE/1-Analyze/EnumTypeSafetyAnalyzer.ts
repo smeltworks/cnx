@@ -195,7 +195,7 @@ class EnumTypeSafetyCheck {
     bitmap: string,
     operator: string,
     divisor: TExpression,
-    operation: TExpression | IAssignmentSyntax,
+    operation: TExpression,
   ): boolean {
     if (operator !== "/" && operator !== "%") return false;
     if (divisor.kind === "missing") return false;
@@ -552,7 +552,7 @@ class EnumTypeSafetyCheck {
         KnownBits.unknown(true),
         operand,
         this.widthOf(bitmap),
-        this.computedAt(site),
+        this.computedAt(site.value),
       ),
       compound.operand.span,
       `Cannot use '${compound.operator}' on the whole bitmap`,
@@ -706,10 +706,8 @@ class EnumTypeSafetyCheck {
     });
   }
 
-  /** The type 2.1 decided a whole-bitmap operation or compound is computed in */
-  private computedAt(
-    operation: TExpression | IAssignmentSyntax,
-  ): IComputedOperation {
+  /** The type 2.1 decided a whole-bitmap operation is computed in */
+  private computedAt(operation: TExpression): IComputedOperation {
     const computed = this.wholeBitmap.computed.get(operation);
     invariant(
       computed !== undefined,

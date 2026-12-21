@@ -1,0 +1,10 @@
+11:19 error[E0959]: Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): 'k * d'
+       help: The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand
+12:19 error[E0959]: Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): '-d'
+       help: The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand
+13:21 error[E0959]: Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): 'd + d'
+       help: The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand
+14:4 error[E0959]: Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): 'c *<- d'
+       help: The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand
+15:20 error[E0959]: Cannot evaluate an f64 operand at f32 (MISRA C:2012 Rule 10.3): 'k * WIDE_GAIN'
+       help: The operation runs at f32 (ADR-024). Cast the f64 operand, which rounds it to the nearest f32: (f32)operand

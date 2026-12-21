@@ -134,7 +134,10 @@ class CompoundAssignmentCheck {
     }
     // #2159: a bitmap field is a bit or a run of bits of its backing value, as
     // a bit index is (ADR-007), whatever spells its prefix. ADR-034 now gives
-    // every field but an enum-typed one compound assignment; #2592 lifts this
+    // every field but an enum-typed one compound assignment; #2592 lifts this.
+    // A field typed by an enum reads as the enum, so its compound is the
+    // operand rule's E0925 (ADR-034, #2583), which runs after this one
+    if ((typing.steps.at(-1)?.enumField ?? null) !== null) return null;
     if (
       BitmapFieldStep.fieldOf(
         typing.steps.at(-1),

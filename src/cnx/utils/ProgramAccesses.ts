@@ -70,21 +70,15 @@ class ProgramAccesses {
 
   /**
    * Every expression node but a write's target, which 2.1 placed as one. A
-   * compound's target is read too, since its value is `t op e` (ADR-024)
+   * compound's operation holds its target's own node (ADR-024), so that
+   * read is its write site's to judge, as the target is
    */
   static reads(
     program: IProgramSyntax,
     valuePositions: IValuePositions,
   ): readonly TExpression[] {
-    const compoundTargets = new Set(
-      ProgramAccesses.writes(program)
-        .filter((site) => site.compound !== null)
-        .map((site) => site.target),
-    );
     return ProgramAccesses.expressions(program).filter(
-      (expr) =>
-        compoundTargets.has(expr) ||
-        valuePositions.sites.get(expr)?.site.kind !== "target",
+      (expr) => valuePositions.sites.get(expr)?.site.kind !== "target",
     );
   }
 }

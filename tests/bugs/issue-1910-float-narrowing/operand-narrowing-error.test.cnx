@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 024
+// #1910: an operation is evaluated at its destination's type, operand by
+// operand (ADR-024), so an f64 operand narrows into an f32 (E0959): written
+// out, negated, under a cast, as a compound, and read from an included
+// file. The controls stay silent: an unsuffixed literal takes f32, a cast
+// operand is already f32, and an f64 destination holds the f64 operand.
+#include "gain.cnx"
+
+f32 narrowed(f64 d, f32 k, mut f32 c) {
+    f32 product <- k * d;
+    f32 negated <- -d;
+    f32 sum <- (f32)(d + d);
+    c *<- d;
+    f32 included <- k * WIDE_GAIN;
+    f32 literal <- k * 0.1;
+    f32 operand <- k * (f32)d;
+    f64 wide <- k * d;
+    return product + negated + sum + c + included + literal + operand + (f32)wide;
+}

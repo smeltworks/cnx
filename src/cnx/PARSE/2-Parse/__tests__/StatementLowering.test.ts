@@ -86,12 +86,28 @@ describe("StatementLowering", () => {
   });
 
   it("records an assignment's lowered target, operator and value", () => {
-    expect(only("p.x[i] +<- a - -1;")).toMatchObject({
+    expect(only("p.x[i] <- a - -1;")).toMatchObject({
       kind: "assignment",
-      operator: "+<-",
+      compound: null,
       target: { kind: "postfix", written: "p.x[i]" },
       value: { kind: "binary", written: "a - -1" },
     });
+  });
+
+  // ADR-024: `t op<- e` is `t <- t op e`, whose left operand is the
+  // target's own node and whose right operand is `e`, whole
+  it("unfolds a compound into its operation, which holds the target", () => {
+    const site = only("p.x[i] +<- a - -1;");
+    if (site.kind !== "assignment") throw new Error("kind");
+    expect(site).toMatchObject({
+      target: { kind: "postfix", written: "p.x[i]" },
+      value: { kind: "binary", written: "p.x[i] + (a - -1)" },
+      compound: { operator: "+<-", operand: { written: "a - -1" } },
+    });
+    if (site.value.kind !== "binary") throw new Error("value");
+    expect(site.value.operands[0]).toBe(site.target);
+    expect(site.value.operands[1]).toBe(site.compound?.operand);
+    expect(site.compound?.binary).toBe("+");
   });
 
   it("keeps an if's else and a for header's three parts", () => {
@@ -101,9 +117,9 @@ describe("StatementLowering", () => {
     });
     expect(only("if (a) b();")).toMatchObject({ whenFalse: null });
     expect(only("for (i <- 0; i < 3; i +<- 1) { }")).toMatchObject({
-      init: { kind: "assignment", operator: "<-" },
+      init: { kind: "assignment", compound: null },
       condition: { written: "i < 3" },
-      update: { operator: "+<-" },
+      update: { compound: { operator: "+<-" } },
     });
     expect(only("for (;;) { }")).toMatchObject({
       init: null,
