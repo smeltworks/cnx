@@ -304,13 +304,19 @@ class FrameworkClasses {
 
   /**
    * Where the declaration whose word `typedef` is at `keyword` starts: at
-   * the words of the specifiers it may have before the word, as
-   * `unsigned int` in `unsigned int typedef Pins[4];`. A type's name a
-   * qualifier qualifies there is read as qualified from the `::` before it.
+   * the specifiers it may have before the word, the `::` between their
+   * names included, as `unsigned int` in `unsigned int typedef Pins[4];`,
+   * and `struct vendor::Item` in `struct vendor::Item typedef Alias;`,
+   * whose key proves the type no array
    */
   private specifiersBefore(keyword: number): number {
     let start = keyword;
-    while (this.tokens.isName(start - 1)) start--;
+    while (
+      this.tokens.isName(start - 1) ||
+      this.tokens.text(start - 1) === "::"
+    ) {
+      start--;
+    }
     return start;
   }
 

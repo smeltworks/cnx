@@ -707,6 +707,11 @@ describe("FrameworkClasses: the names it proves name no array", () => {
       ["count_t"],
     ],
     [
+      "a typedef whose class's key and qualified name come before its word, though another namespace gives the name an array",
+      "namespace vendor { struct Item { int pin; }; } namespace other { using Item = unsigned int[4]; } struct vendor::Item typedef Alias;",
+      ["Alias", "Item"],
+    ],
+    [
       "a typedef after a word that marks a GNU extension, as a C library's header has one",
       "__extension__ typedef unsigned long long count_t;",
       ["count_t"],
