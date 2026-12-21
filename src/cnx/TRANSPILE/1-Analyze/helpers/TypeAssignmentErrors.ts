@@ -1,5 +1,6 @@
 import BindingSite from "../../../utils/BindingSite";
 import BitFieldText from "../../../utils/BitFieldText";
+import IntegerConversion from "../../../utils/IntegerConversion";
 import NumberPlace from "../../../utils/NumberPlace";
 import BitmapBacking from "../../../utils/BitmapBacking";
 import invariant from "../../../utils/invariant";
@@ -9,6 +10,7 @@ import NumberPointerConversion from "./NumberPointerConversion";
 import StringConversion from "./StringConversion";
 import StructConversion from "./StructConversion";
 import type IOperandType from "../../../types/IOperandType";
+import type IIntegerSource from "../../../types/IIntegerSource";
 import type TEssentialCategory from "../../../types/TEssentialCategory";
 import type TTypeAssignmentValue from "../../../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../../../types/TTypeAssignmentVerdict";
@@ -56,6 +58,8 @@ interface INeedsCastMessage {
   readonly intoBitmap: boolean;
   /** A bitmap value's backing integer, or null for another value */
   readonly backing: string | null;
+  /** The bits an integer place holds, a field's own; null for no integer's */
+  readonly placeBits: number | null;
 }
 
 /** What E0978 says of a pair between which no conversion exists */
@@ -119,6 +123,7 @@ class TypeAssignmentErrors {
       asNumber: BitFieldText.castTo(named, place.bitWidth),
       intoBool: place.category === "boolean",
       intoBitmap: place.bitmapTypeName !== null,
+      placeBits: IntegerConversion.placeOf(place)?.width ?? null,
       backing:
         bitmap === null
           ? null
@@ -150,6 +155,37 @@ class TypeAssignmentErrors {
     return ConversionText.categoryName(
       type.category,
       type.bitmapTypeName !== null,
+    );
+  }
+
+  /** A bitmap converts as the integer that holds it (ADR-034) */
+  private static fromBitmap(
+    message: INeedsCastMessage,
+    wording: (verb: "assign" | "cast", from: string, into: string) => string,
+  ): { code: string; message: string; help: string } {
+    return {
+      code: "E0869",
+      message: wording(
+        message.verb,
+        TypeAssignmentErrors.required(message.valueType).typeName ?? "",
+        message.placeText,
+      ),
+      help: ConversionText.fromBitmapHelp(
+        TypeAssignmentErrors.required(message.backing),
+      ),
+    };
+  }
+
+  /**
+   * The integer a value that narrows or changes sign converts as: a cast
+   * judges only an operand's own type (ADR-024)
+   */
+  private static integerSource(message: INeedsCastMessage): IIntegerSource {
+    return TypeAssignmentErrors.required(
+      IntegerConversion.sourceOf(
+        TypeAssignmentErrors.required(message.valueType),
+        message.verb === "assign",
+      ),
     );
   }
 
@@ -319,45 +355,54 @@ class TypeAssignmentErrors {
       };
     },
     narrowing: (message) => {
-      const valueType = TypeAssignmentErrors.required(message.valueType);
-      // A bit extraction is named by its bits (ADR-072): into a bool only
-      if (valueType.form.kind === "bitRange") {
-        return {
-          code: "E0869",
-          message: ConversionText.narrowing(
-            message.verb,
-            BitFieldText.named(
-              TypeAssignmentErrors.required(valueType.form.width),
-              "extraction",
-            ),
-            message.placeText,
-          ),
-          help: "Extract one bit, [start, 1], or say what makes it true: value != 0",
-        };
+      if (message.backing !== null) {
+        return TypeAssignmentErrors.fromBitmap(
+          message,
+          ConversionText.narrowing,
+        );
       }
+      const source = TypeAssignmentErrors.integerSource(message);
       return {
         code: "E0869",
         message: ConversionText.narrowing(
           message.verb,
-          valueType.typeName ?? "",
+          source.name,
           message.placeText,
         ),
-        help: ConversionText.fromBitmapHelp(
-          TypeAssignmentErrors.required(message.backing),
+        help: message.intoBool
+          ? "Extract one bit, [start, 1], or say what makes it true: value != 0"
+          : ConversionText.narrowingHelp(
+              message.verb,
+              source.signed === null,
+              TypeAssignmentErrors.required(message.placeBits),
+            ),
+      };
+    },
+    signChange: (message) => {
+      if (message.backing !== null) {
+        return TypeAssignmentErrors.fromBitmap(
+          message,
+          ConversionText.signChange,
+        );
+      }
+      const source = TypeAssignmentErrors.integerSource(message);
+      return {
+        code: "E0869",
+        message: ConversionText.signChange(
+          message.verb,
+          source.name,
+          message.placeText,
+        ),
+        // No wider than the source, or the extraction is out of bounds
+        help: ConversionText.signChangeHelp(
+          message.verb,
+          Math.min(
+            source.width,
+            TypeAssignmentErrors.required(message.placeBits),
+          ),
         ),
       };
     },
-    signChange: (message) => ({
-      code: "E0869",
-      message: ConversionText.signChange(
-        message.verb,
-        TypeAssignmentErrors.required(message.valueType).typeName ?? "",
-        message.placeText,
-      ),
-      help: ConversionText.fromBitmapHelp(
-        TypeAssignmentErrors.required(message.backing),
-      ),
-    }),
     floatNarrowing: (message) => ({
       code: "E0959",
       message: ConversionText.floatNarrowing(message.written),

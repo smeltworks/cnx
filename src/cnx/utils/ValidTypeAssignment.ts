@@ -1,4 +1,5 @@
 import FunctionOperand from "./FunctionOperand";
+import IntegerConversion from "./IntegerConversion";
 import NumberPlace from "./NumberPlace";
 import TypeAssignmentVerdicts from "./TypeAssignmentVerdicts";
 import type IOperandType from "../types/IOperandType";
@@ -278,6 +279,8 @@ class ValidTypeAssignment {
     return (
       ValidTypeAssignment.hasOwnType(value) &&
       value.typeName === place.typeName &&
+      // A field holds its own width, not its integer's (ADR-034)
+      value.bitWidth === place.bitWidth &&
       value.stringCapacity === place.stringCapacity &&
       value.callbackTypeName === place.callbackTypeName &&
       value.enumTypeName === place.enumTypeName &&
@@ -346,9 +349,16 @@ class ValidTypeAssignment {
       return TypeAssignmentVerdicts.needsCast("category");
     }
     // ADR-024: a value an operator computes is evaluated at the
-    // destination's type, operand by operand
+    // destination's type, operand by operand, and lands in an integer at
+    // the integer type it is evaluated at
     if (typed.evaluated) {
-      return ValidTypeAssignment.evaluatedConversion(valueType, place);
+      return NumberPlace.holdsInteger(place)
+        ? IntegerConversion.judge(valueType, place, true)
+        : ValidTypeAssignment.evaluatedConversion(valueType, place);
+    }
+    // ADR-072: a bit extraction is judged by the bits it takes
+    if (valueType.form.kind === "bitRange") {
+      return IntegerConversion.judge(valueType, place, true);
     }
     return ValidTypeAssignment.hasOwnType(valueType)
       ? ValidTypeAssignment.judgeByCategory(valueType, place)
@@ -357,10 +367,9 @@ class ValidTypeAssignment {
 
   /**
    * ADR-024: "A conversion keeps the value's essential type category" (MISRA
-   * C:2012 Rule 10.3), and a bitmap converts as the integer that holds it
-   * (ADR-034). The pairs the integer rules decide -- a value to a bool, an
-   * integer to an integer, and an integer to a bitmap -- are theirs until
-   * they move here.
+   * C:2012 Rule 10.3), an integer converts to an integer no narrower and of
+   * its sign, and a bitmap converts as the integer that holds it (ADR-034).
+   * An integer into a whole bitmap supplies each field's bits (ADR-034).
    */
   private static judgeByCategory(
     valueType: IOperandType,
@@ -377,7 +386,7 @@ class ValidTypeAssignment {
       default:
         return valueKind === "bitmap"
           ? ValidTypeAssignment.fromBitmap(valueType, place)
-          : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+          : IntegerConversion.judge(valueType, place, true);
     }
   }
 

@@ -8,7 +8,7 @@
        help: Extract no more bits than the target holds: [start, 16]
 31:9 error[E0869]: Cannot assign a 16-bit extraction to u8 (narrowing)
        help: Extract no more bits than the target holds: [start, 8]
-32:12 error[E0869]: Cannot cast a 16-bit extraction to u8 (narrowing)
+32:16 error[E0869]: Cannot cast a 16-bit extraction to u8 (narrowing)
        help: Extract no more bits than the target holds: [start, 8]
 33:20 error[E0869]: Cannot assign a 16-bit extraction to u8 (narrowing)
        help: Extract no more bits than the target holds: [start, 8]

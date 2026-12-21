@@ -1,71 +1,19 @@
 /**
- * ADR-024 integer conversions: E0868 and E0869, and E0910 where a value
- * known at compile time overflows outside a static initializer. A float into
- * an integer (E0891), a Boolean, character or enum into one (E0945), and any
- * value into a bool (E0945, E0869) are the one type-assignment check's
- * (#1498).
+ * ADR-024's values known at compile time: E0868 where a literal, or a value
+ * that folds to one, does not fit its integer target, and E0910 where such a
+ * value overflows outside a static initializer. Whether a value's TYPE fits
+ * its place -- E0869's narrowing and sign change, E0891, E0945 -- is the one
+ * type-assignment check's (#1498, `ValidTypeAssignment`).
  *
- * #1322. Six rules across `TypeResolver` and `CodeGenerator`, reached through
- * three entry points -- a declaration's initializer, an assignment, a cast --
- * and two rethrow WRAPPERS that caught the message and prefixed `${line}:${col}`
- * onto it. The wrappers are why the assignment fixtures already showed a real
- * position while the cast fixtures showed `1:0`: the same rule, smuggling its
- * position through the message on one path and not the other.
- *
- * ## The rule, once
- *
- * A literal must fit the target's range. A non-literal integer source must not
- * be wider than the target, and must agree with it on signedness. That is the
- * whole of it, whichever of the three spellings reaches it -- which is why it
- * is one analyzer with three listener methods rather than three checks.
- *
- * #1618: those three were not the only places a value lands. Every position
- * `ValuePositions` names reaches `checkAt` -- a return, an argument, an array
- * element, a field initializer, a ternary's arm -- and a compound assignment
- * lands its target and value combined, so each is checked as a declaration is.
- *
- * ## A bit extraction is typed by its width
- *
- * A lone bit extraction, `large[0, 8]`, is ADR-024's explicit reinterpret --
- * the escape hatch the rule tells the author to use. It carries no sign and
- * no essential type category, so neither E0868 nor E0945 judges it, but it
- * is judged by the bits it takes (ADR-072 ruling 18): `large[0, 8]` lands in
- * a `u8` and is E0869 at a 3-bit field. A composite's integer type is the
- * one 2.1 evaluated it at (#1754), settled by `CompositeType.integerOf` over
- * its value leaves -- category from the first integer operand, width from
- * the widest -- the one rule 2.2 sizes its clamp helper by (#1668).
- *
- * ## Two holes codegen had, both closed
- *
- * A COMPOSITE source was typed on a declaration and not on an assignment, and
- * an assignment was checked against the ROOT variable's declared type rather
- * than the type the value actually lands in. The second is the sharper one:
- * `c.col <- wide` emitted `c.col = wide;`, a u32 truncated into a u8 field with
- * no diagnostic, because the lookup found `c` -- a struct -- and skipped.
- * Reading the chain to the field is what ADR-036's bounds rule already did,
- * so both holes closed by asking the question that was already being asked
- * next door -- now the one operand typer's `typeOfTarget` (#1668).
- *
- * ## A third hole this closes
- *
- * `u8 narrow <- this.wide;` inside a scope compiled clean, while the identical
- * line at top level was rejected -- codegen's text-keyed lookup did not resolve
- * the `this.` spelling, so the source read as untyped and untyped never
- * rejects. The lexical frames resolve it, so the rule now holds in the scope
- * contexts too. Measured against the corpus before relying on it.
- *
- * ## Typed by the one operand typer (#1668)
- *
- * Source and target come from `OperandTyper`, so a suffixed literal is its
- * suffix's type (`u8 x <- 300u16` narrows), `-w` is `w`'s type, a cast inside
- * a composite counts at the type it names, a bit range's const width folds,
- * and a C or C++ header's integer -- a source, or the field a value lands in
- * -- has its width on this target. Every assignment site is read, `for`
- * headers included (#1726).
+ * #1618: every position `ValuePositions` names reaches `checkAt` -- a return,
+ * an argument, an array element, a field initializer, a ternary's arm -- and
+ * a compound assignment lands its target and value combined, so each is
+ * checked as a declaration is. Source and target come from `OperandTyper`
+ * (#1668): a suffixed literal is its suffix's type, a bit range's const
+ * width folds, and a C or C++ header's integer has its width on this target.
+ * Every assignment site is read, `for` headers included (#1726).
  */
 
-import ConversionText from "./helpers/ConversionText";
-import BitFieldText from "../../utils/BitFieldText";
 import type ISourceSite from "../../types/ISourceSite";
 import BindingSite from "../../utils/BindingSite";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
@@ -118,27 +66,6 @@ const CONSTANT_FORMS: ReadonlySet<TExpression["kind"]> = new Set([
 
 type TFold = ReturnType<typeof OperandTyper.constantResultOf>;
 
-/**
- * Where a value lands: the type it is judged at and the bits that hold it,
- * read from the destination 2.1's walk decided for its site (#1754)
- */
-type TLanding = {
-  readonly type: string;
-  readonly width: number;
-  readonly typing: IOperandType;
-};
-
-/**
- * What a source converts from: the bits it carries, whether they are
- * signed -- null for a bit extraction, the explicit reinterpret, whose sign
- * is not judged -- and how a message names it.
- */
-type TSource = {
-  readonly width: number;
-  readonly signed: boolean | null;
-  readonly name: string;
-};
-
 class IntegerConversionCheck {
   /**
    * A literal's exact value. BigInt, not parseInt: a u64 bound is past 2^53,
@@ -171,17 +98,11 @@ class IntegerConversionCheck {
     // The declared type as 2.1 settled it, so a C typedef is checked at the
     // integer it names, as an assignment to the variable is (#2721). A whole
     // array's elements are checked where each one lands (#1618).
-    const landing = this.landingAt(declaration.initializer);
-    if (landing === null) return;
+    const type = this.landingAt(declaration.initializer);
+    if (type === null) return;
     const declaredAt = BindingSite.ofSpan(declaration.span, this.context);
-    if (!TypeCheckUtils.isInteger(landing.type)) return;
-    this.check(
-      landing.type,
-      declaration.initializer,
-      true,
-      declaredAt,
-      landing.width,
-    );
+    if (!TypeCheckUtils.isInteger(type)) return;
+    this.check(type, declaration.initializer, declaredAt);
   }
 
   /** The values typed by their position: arguments, fields, elements (#1618) */
@@ -195,9 +116,6 @@ class IntegerConversionCheck {
         return;
       case "arrayInitializer":
         this.checkElements(expr);
-        return;
-      case "cast":
-        this.checkCast(expr);
         return;
       case "binary":
         if (expr.level === "equality" || expr.level === "relational") {
@@ -291,10 +209,10 @@ class IntegerConversionCheck {
   public checkAt(value: TExpression, declaredAt?: ISourceSite): void {
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
-    const landing = this.landingAt(value);
-    if (landing === null) return;
-    if (TypeCheckUtils.isInteger(landing.type)) {
-      this.check(landing.type, value, true, declaredAt, landing.width);
+    const type = this.landingAt(value);
+    if (type === null) return;
+    if (TypeCheckUtils.isInteger(type)) {
+      this.check(type, value, declaredAt);
     }
   }
 
@@ -304,7 +222,7 @@ class IntegerConversionCheck {
    * where the site sets no type. An element's destination carries the
    * array's sizes; a whole C array typedef's (`Buf`) carries them unwritten.
    */
-  private landingAt(value: TExpression): TLanding | null {
+  private landingAt(value: TExpression): string | null {
     const typing = ValuePositions.destinationOf(this.sites, value);
     if (typing === null) return null;
     if (typing.dimensions.length === 0) {
@@ -319,14 +237,12 @@ class IntegerConversionCheck {
   }
 
   /**
-   * The type a destination judges a value as, and the bits it holds: a C
-   * typedef's is the type it names (#2721), and a header bit-field or a
-   * bitmap field holds its own width, which the integer holding it is wider
-   * than (ADR-072 rulings 17 and 19)
+   * The type a destination judges a value as: a C typedef's is the type it
+   * names (#2721), and a header bit-field's or a bitmap field's is the
+   * integer holding it (ADR-072 rulings 17 and 19)
    */
-  private static landingOf(typing: IOperandType): TLanding {
-    const type = BitFieldIntegerType.of(typing);
-    return { type, width: typing.bitWidth ?? TYPE_WIDTH[type], typing };
+  private static landingOf(typing: IOperandType): string {
+    return BitFieldIntegerType.of(typing);
   }
 
   /** An assignment statement, or a `for` loop's init or update */
@@ -341,14 +257,12 @@ class IntegerConversionCheck {
     if (window) return;
     const targetTyping = ValuePositions.assignedTo(this.sites, site);
     if (targetTyping === null) return;
-    const landing = IntegerConversionCheck.landingOf(targetTyping);
-    const targetType = landing.type;
+    const targetType = IntegerConversionCheck.landingOf(targetTyping);
     if (!TypeCheckUtils.isInteger(targetType)) return;
-    const targetWidth = landing.width;
     const declaredAt = BindingSite.ofChain(target, this.context);
     // ADR-024: a compound's value is its operation, `y op b`, which lands
     // in `y` as the plain form's does
-    this.check(targetType, site.value, true, declaredAt, targetWidth);
+    this.check(targetType, site.value, declaredAt);
   }
 
   /**
@@ -594,22 +508,10 @@ class IntegerConversionCheck {
    * it: a header's `uint8_t`, or a typedef of one, is the integer the header
    * declares, as it is in a declaration, not a name to skip (ADR-024)
    */
-  private checkCast(cast: Extract<TExpression, { kind: "cast" }>): void {
-    const typing = OperandTyper.typeOf(cast, this.context);
-    if (typing === null) return;
-    const landing = IntegerConversionCheck.landingOf(typing);
-    if (!TypeCheckUtils.isInteger(landing.type)) return;
-    const source = this.conversionSource(cast.operand, false);
-    if (source === null) return;
-    this.checkConversion(landing.type, source, cast, "cast", landing.width);
-  }
-
   private check(
     target: string,
     value: TExpression,
-    typeComposites: boolean,
     declaredAt: ISourceSite | undefined,
-    width: number = TYPE_WIDTH[target],
   ): void {
     const text = IntegerConversionCheck.integerLiteralText(value);
     if (text !== null) {
@@ -618,15 +520,11 @@ class IntegerConversionCheck {
     }
     const ternary = IntegerConversionCheck.ternaryOf(value);
     if (ternary !== null) {
-      this.check(target, ternary.whenTrue, typeComposites, declaredAt, width);
-      this.check(target, ternary.whenFalse, typeComposites, declaredAt, width);
+      this.check(target, ternary.whenTrue, declaredAt);
+      this.check(target, ternary.whenFalse, declaredAt);
       return;
     }
     this.checkLiteralLeaves(target, value, "value", declaredAt);
-    const source = this.conversionSource(value, typeComposites);
-    if (source !== null) {
-      this.checkConversion(target, source, value, "assign", width);
-    }
   }
 
   /** The ternary a value is, past its parentheses: each arm lands (ADR-022) */
@@ -678,108 +576,6 @@ class IntegerConversionCheck {
         helpText: "Widen the target type, or narrow the value.",
       });
     }
-  }
-
-  private checkConversion(
-    target: string,
-    source: TSource,
-    at: TExpression,
-    kind: "assign" | "cast",
-    targetWidth: number = TYPE_WIDTH[target],
-  ): void {
-    const verb = kind === "cast" ? "cast" : "assign";
-    const subject = kind === "cast" ? "expr" : "value";
-    const into = BitFieldText.placeName(target, targetWidth);
-
-    if (source.width > targetWidth) {
-      this.found.push({
-        code: "E0869",
-        span: at.span,
-        declaredAt: BindingSite.ofOperands([at], this.context),
-        message: ConversionText.narrowing(verb, source.name, into),
-        // An extraction already says which bits; it must take fewer of them
-        helpText:
-          source.signed === null
-            ? `Extract no more bits than the target holds: [start, ${targetWidth}]`
-            : `Use bit indexing to say which bits you mean: ${subject}[0, ${targetWidth}]`,
-      });
-      return;
-    }
-    if (
-      source.signed !== null &&
-      source.signed !== TypeCheckUtils.isSigned(target)
-    ) {
-      this.found.push({
-        code: "E0869",
-        span: at.span,
-        declaredAt: BindingSite.ofOperands([at], this.context),
-        message: ConversionText.signChange(verb, source.name, into),
-        // No wider than the source, or the extraction is out of bounds
-        helpText: `Use bit indexing to reinterpret the bits explicitly: ${subject}[0, ${Math.min(source.width, targetWidth)}]`,
-      });
-    }
-  }
-
-  // --- What type a source is ------------------------------------------------
-
-  /**
-   * What a source converts from, or null when the rule does not judge it
-   * (#1668, the design's §5 row):
-   *
-   * - a top-level ternary, which only a cast brings here: `check` takes
-   *   each arm where it stands;
-   * - a lone bit extraction, `large[0, 8]`: ADR-024's explicit reinterpret,
-   *   the form this rule tells the author to use, judged by the bits it
-   *   takes and never by sign;
-   * - a bitmap field, by its own width, not its `u8`'s (ruling 17);
-   * - a composite, `a + b`: its integer type, as the typer settled it -- the
-   *   one rule 2.2 sizes its clamp helper by -- unless `composites` is false,
-   *   as for a cast;
-   * - anything else: the typer's type, a C or C++ integer included, at its
-   *   width on this target; a suffixed literal is its suffix's type.
-   */
-  private conversionSource(
-    expr: TExpression,
-    composites: boolean,
-  ): TSource | null {
-    if (expr.kind === "ternary") return null;
-    const t = OperandTyper.typeOf(expr, this.context);
-    if (t === null) return null;
-    if (t.form.kind === "composite") {
-      return composites && t.bitWidth !== null && t.typeName !== null
-        ? IntegerConversionCheck.named(t.typeName)
-        : null;
-    }
-    if (t.form.kind === "bitRange") {
-      const width = t.form.width;
-      return width === null
-        ? null
-        : {
-            width,
-            signed: null,
-            name: BitFieldText.named(width, "extraction"),
-          };
-    }
-    return IntegerConversionCheck.integerSource(t);
-  }
-
-  private static named(typeName: string): TSource | null {
-    if (!TypeCheckUtils.isInteger(typeName)) return null;
-    return {
-      width: TYPE_WIDTH[typeName],
-      signed: TypeCheckUtils.isSigned(typeName),
-      name: typeName,
-    };
-  }
-
-  private static integerSource(t: IOperandType): TSource | null {
-    if (t.dimensions.length > 0 || t.bitWidth === null) return null;
-    if (t.category !== "signed" && t.category !== "unsigned") return null;
-    const signed = t.category === "signed";
-    const name = `${signed ? "i" : "u"}${t.bitWidth}`;
-    if (TypeCheckUtils.isInteger(name))
-      return { width: t.bitWidth, signed, name };
-    return { width: t.bitWidth, signed, name: BitFieldText.named(t.bitWidth) };
   }
 }
 

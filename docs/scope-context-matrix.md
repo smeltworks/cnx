@@ -884,7 +884,6 @@ Linked fixtures with no derivable context:
 - `adr-024/c-parameter-int-avr-error.test.cnx`
 - `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
-- `adr-024/narrowing-cast-header-error.test.cnx`
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
@@ -892,6 +891,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1268-qualified-zero-const/float-cast-dimension.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-enum.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-imported.test.cnx`
+- `bugs/issue-1498-category-conversion/literal-category-rejected.test.cnx`
 - `bugs/issue-1618-conversion-positions/c-source-positions-rejected.test.cnx`
 - `bugs/issue-1668-c-integers/subscript-cpp.test.cnx`
 - `bugs/issue-1668-c-integers/subscript.test.cnx`
@@ -905,6 +905,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1806-memory-length-u32/memory-length-imported-direct-narrowing-error.test.cnx`
 - `bugs/issue-1806-memory-length-u32/memory-length-imported-transitive-narrowing-error.test.cnx`
 - `bugs/issue-2372-category-conversion/integer-macro-bool-arithmetic-error.test.cnx`
+- `bugs/issue-2372-category-conversion/integer-macro-bool-error.test.cnx`
 - `bugs/issue-2499-char-literal-integer-operand/char-literal-cast-control.test.cnx`
 - `bugs/issue-2618-field-read-arithmetic/field-read-narrowing-error.test.cnx`
 - `bugs/issue-2714-field-arithmetic-sign/field-arithmetic-sign-error.test.cnx`
@@ -1054,7 +1055,7 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | warn   | warn       | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
 | top-level function | ok        | warn   | warn       | warn        | warn       |
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
@@ -1453,6 +1454,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-static-operation-width.test.cnx`
 - `bitmap/bitmap-whole-width.test.cnx`
 - `bitmap/bitmap16-operation-unsigned.test.cnx`
+- `bugs/issue-1498-category-conversion/literal-category-rejected.test.cnx`
 - `bugs/issue-1514-cross-file-bitmap-register/cross-file-bitmap-register.test.cnx`
 - `bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`
 - `bugs/issue-2251-bitmap-field-bit-index/field-bit-index-register.test.cnx`
@@ -3288,17 +3290,17 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | error    | ok (26)  |
+| declaration initializer   | error    | ok (23)  |
 | assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (1)   |
 | struct field assignment   | error    | ok (3)   |
 | compound assignment       | error    | ok (4)   |
-| return statement          | error    | ok (8)   |
+| return statement          | error    | ok (7)   |
 | call argument             | error    | ok (8)   |
 | array element initializer | error    | ok (5)   |
 | struct field initializer  | error    | ok (6)   |
 | ternary branch            | error    | ok (5)   |
-| cast operand              | warn     | ok (1)   |
+| cast operand              | warn     | ok (5)   |
 | range write               | warn     | warn     |
 
 ### ADR-024 E0959

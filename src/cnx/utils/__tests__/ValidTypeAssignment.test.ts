@@ -305,9 +305,9 @@ describe("ValidTypeAssignment.judge", () => {
     ["enum into its enum", typed(T.color), T.color, SAME],
     ["bitmap into its bitmap", typed(T.flags), T.flags, SAME],
     ["function into its own type", typed(T.helper), T.helper, SAME],
-    // A literal and a bit range take the second question
+    // A literal takes the second question, and a bit range is judged by its bits
     ["integer literal into u32", typed(T.integerLiteral), T.u32, ELSEWHERE],
-    ["bit range into u8", typed(T.u8Bits), T.u8, ELSEWHERE],
+    ["bit range into u8", typed(T.u8Bits), T.u8, CONVERTS],
     // Question 2: no conversion exists
     ["function into u32", typed(T.helper), T.u32, none("functionIntoValue")],
     // #2065, #2543: a header's function pointer holds a function
@@ -453,7 +453,7 @@ describe("ValidTypeAssignment.judge", () => {
     ["f32 into u32", typed(T.f32), T.u32, cast("floatToInteger")],
     ["f64 into i16", typed(T.f64), T.i16, cast("floatToInteger")],
     ["2.5 into u32", typed(T.floatLiteral), T.u32, cast("floatToInteger")],
-    ["u32 + u32 into u8", evaluated(T.u32), T.u8, ELSEWHERE],
+    ["-wide into u8", evaluated(T.u32), T.u8, cast("narrowing")],
     [
       "1.5 into a bitmap",
       typed(T.floatLiteral),
@@ -479,8 +479,8 @@ describe("ValidTypeAssignment.judge", () => {
     ["'a' + 1 into a bitmap", evaluated(T.charPlusOne), T.byte, ELSEWHERE],
     // A bit range is filled by the bits ADR-007 judges
     ["bool into an 8-bit range", typed(T.bool), T.u8Bits, ELSEWHERE],
-    // An extraction reinterprets bits and has no category
-    ["an 8-bit extraction into u8", typed(T.u8Bits), T.u8, ELSEWHERE],
+    // An extraction reinterprets bits and has no category (ADR-072)
+    ["an 8-bit extraction into u8", typed(T.u8Bits), T.u8, CONVERTS],
     // ADR-034: a bitmap takes an integer, and converts as one that holds it
     ["f32 into a bitmap", typed(T.f32), T.byte, cast("floatToInteger")],
     ["bool into a bitmap", typed(T.bool), T.byte, cast("category")],
@@ -504,8 +504,17 @@ describe("ValidTypeAssignment.judge", () => {
     ["a bitmap into another", typed(T.byte), T.word, ELSEWHERE],
     // A bit range is filled operand by operand (#1754)
     ["a bitmap16 into an 8-bit range", typed(T.word), T.u8Bits, ELSEWHERE],
-    // A bitmap cast to an integer is its holding integer's cast
-    ["integer narrowing", typed(T.u32), T.i8, ELSEWHERE],
+    // ADR-024: an integer converts to one no narrower and of its sign
+    ["integer narrowing", typed(T.u32), T.i8, cast("narrowing")],
+    ["integer sign change", typed(T.u32), T.i32, cast("signChange")],
+    ["integer widening", typed(T.u8), T.u32, CONVERTS],
+    // ADR-034: a field holds its own width, so a u8 is no u8 field of 7 bits
+    [
+      "u8 into a 7-bit u8 field",
+      typed(T.u8),
+      { ...T.u8, bitWidth: 7 },
+      cast("narrowing"),
+    ],
     ["array of another size", typed(T.u8x4), T.u8x5, ELSEWHERE],
     ["u32 into a struct", typed(T.u32), T.point, ELSEWHERE],
     ["u32 into an enum", typed(T.u32), T.color, ELSEWHERE],

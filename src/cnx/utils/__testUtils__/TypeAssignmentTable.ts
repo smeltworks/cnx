@@ -116,6 +116,7 @@ const T = {
   }),
   u16: type({ typeName: "u16", bitWidth: 16 }),
   i16: type({ typeName: "i16", category: "signed", bitWidth: 16 }),
+  i32: type({ typeName: "i32", category: "signed", bitWidth: 32 }),
   char: type({ typeName: "char", category: "character", bitWidth: 8 }),
   byte: type({ typeName: "Byte", bitWidth: 8, bitmapTypeName: "Byte" }),
   word: type({ typeName: "Word", bitWidth: 16, bitmapTypeName: "Word" }),

@@ -113,6 +113,31 @@ class ConversionText {
    * takes no bit index, so it is stored in its backing integer, which the
    * integer rules then convert
    */
+  /**
+   * E0869's help for an integer that narrows: an extraction already says
+   * which bits, so it must take fewer of them; any other value says which
+   * bits it means with an extraction
+   */
+  static narrowingHelp(
+    verb: "assign" | "cast",
+    extraction: boolean,
+    bits: number,
+  ): string {
+    return extraction
+      ? `Extract no more bits than the target holds: [start, ${bits}]`
+      : `Use bit indexing to say which bits you mean: ${ConversionText.subject(verb)}[0, ${bits}]`;
+  }
+
+  /** E0869's help for an integer that changes sign */
+  static signChangeHelp(verb: "assign" | "cast", bits: number): string {
+    return `Use bit indexing to reinterpret the bits explicitly: ${ConversionText.subject(verb)}[0, ${bits}]`;
+  }
+
+  /** What a help calls the value: a cast's operand is an expression */
+  private static subject(verb: "assign" | "cast"): string {
+    return verb === "cast" ? "expr" : "value";
+  }
+
   static fromBitmapHelp(backing: string): string {
     return `A bitmap converts as the unsigned integer that holds it, and takes no bit index (ADR-034): store it in ${backing} first, then convert that`;
   }

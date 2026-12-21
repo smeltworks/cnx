@@ -1,3 +1,4 @@
+import IntegerConversion from "./IntegerConversion";
 import NumberPlace from "./NumberPlace";
 import ValidTypeAssignment from "./ValidTypeAssignment";
 import TypeAssignmentVerdicts from "./TypeAssignmentVerdicts";
@@ -66,15 +67,20 @@ class ValidTypeCast {
     if (valueType.stringCapacity !== null) {
       return TypeAssignmentVerdicts.noConversion("castStringToNumber");
     }
-    // ADR-024: a cast evaluates its operation at the type it casts to
-    if (typed.evaluated) {
-      return ValidTypeAssignment.evaluatedConversion(valueType, into);
+    // A cast to an integer: a bitmap is its holding integer's cast
+    // (ADR-034), and an integer neither narrows nor changes sign (ADR-024).
+    // A cast evaluates its operation at the type it casts to, so only an
+    // operand's own type is judged
+    if (NumberPlace.holdsInteger(into)) {
+      if (ValidTypeAssignment.kindOf(valueType) !== "bitmap") {
+        return IntegerConversion.judge(valueType, into, false);
+      }
+      return typed.evaluated
+        ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
+        : ValidTypeAssignment.fromBitmap(valueType, into);
     }
-    // A bitmap cast to an integer is its holding integer's cast (ADR-034)
-    return NumberPlace.holdsOne(into) &&
-      ValidTypeAssignment.kindOf(valueType) === "bitmap" &&
-      (into.category === "signed" || into.category === "unsigned")
-      ? ValidTypeAssignment.fromBitmap(valueType, into)
+    return typed.evaluated
+      ? ValidTypeAssignment.evaluatedConversion(valueType, into)
       : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
   }
 }

@@ -124,6 +124,18 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   missed; the second run agreed on all 13, message and help included. Deciding it once
   closed one hole: `bool b <- table.type_element_count` was accepted and C-converted.
   `length-into-bool-rejected.test.cnx` holds it.
+- **2026-12-21: Step 3c, E0869 into an integer.** An integer into an integer place
+  narrower than it is `needsCast("narrowing")`, and one of the other sign
+  `needsCast("signChange")`, in a cast as in an assignment. `IntegerConversion` is the
+  one reading of which integer a value and a place are: a bit extraction by the bits it
+  takes, with no sign; a field by its own width; an operation at the integer type it is
+  evaluated at, except a cast's operation, which is evaluated at the cast's type. The
+  integer analyzer's `checkConversion`, `checkCast` and `conversionSource` are deleted;
+  it keeps E0868 and E0910, which judge a value known at compile time. The full suite
+  ran with both logging: all 201 reports agreed, message and help included. The 7 cast
+  reports now stand at the cast's operand, where the one check reports every cast. A
+  `u8` value into a `u8` field of fewer bits had been judged the same type, since
+  `isSame` read no width; a field's width is now part of its type.
 
 ## Measured
 

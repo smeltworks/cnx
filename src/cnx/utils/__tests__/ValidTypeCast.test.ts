@@ -84,12 +84,7 @@ describe("ValidTypeCast.judge", () => {
       facts({ isString: true }, { numberType: "u32" }),
       none("castStringToNumber"),
     ],
-    [
-      "a cast to the value's type is the integer rules'",
-      typed(T.u32),
-      T.u32,
-      ELSEWHERE,
-    ],
+    ["a cast to the value's own type", typed(T.u32), T.u32, CONVERTS],
     ["function cast to u32", typed(T.helper), T.u32, none("functionIntoValue")],
     ["array cast to u32", typed(T.u8x4), T.u32, none("arrayIntoNumber")],
     ["array cast to bool", typed(T.u8x4), T.bool, none("arrayIntoNumber")],
@@ -118,7 +113,10 @@ describe("ValidTypeCast.judge", () => {
     // A cast is how a float converts to an integer (ADR-024): it saturates
     ["(u32)(k * d)", evaluated(T.kTimesD), T.u32, ELSEWHERE],
     ["(u32)f", typed(T.f32), T.u32, ELSEWHERE],
-    ["integer cast", typed(T.u32), T.i8, ELSEWHERE],
+    // ADR-024: a cast neither narrows nor changes sign
+    ["integer cast", typed(T.u32), T.i8, cast("narrowing")],
+    ["(i32)u32", typed(T.u32), T.i32, cast("signChange")],
+    ["(u32)u8", typed(T.u8), T.u32, CONVERTS],
     [
       "a number cast to where C holds a pointer",
       typed(T.u32),

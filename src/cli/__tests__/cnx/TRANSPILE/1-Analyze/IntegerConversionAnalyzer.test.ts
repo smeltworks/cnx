@@ -5,10 +5,9 @@ import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Value
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
- * #1322. ADR-024's integer conversions -- E0868 (a literal out of range) and
- * E0869 (narrowing or sign change) -- replacing six rules and two rethrow
- * wrappers spread across `TypeResolver`, `TypeValidator`, `CodeGenerator` and
- * two helpers. One rule, three spellings, one analyzer.
+ * #1322. ADR-024's values known at compile time -- E0868 (a literal out of
+ * range) and E0910 (a fold that overflows). E0869, narrowing or sign change,
+ * moved to the one type-assignment check with its tests (#1498).
  */
 /**
  * A struct field's type comes from the per-file symbol view, which 1.3 and 1.4
@@ -69,80 +68,7 @@ describe("IntegerConversionAnalyzer", () => {
     });
   });
 
-  describe("E0869 -- no implicit narrowing or sign change", () => {
-    it("rejects narrowing in a declaration, an assignment and a cast", () => {
-      expect(errors(inMain("    u8 x <- wide;"))[0].message).toContain(
-        "narrowing",
-      );
-      expect(
-        errors(inMain("    u8 x <- 0;\n    x <- wide;"))[0].message,
-      ).toContain("assign u32 to u8");
-      expect(errors(inMain("    u8 x <- (u8)wide;"))[0].message).toContain(
-        "cast u32 to u8",
-      );
-    });
-
-    it("rejects a sign change and accepts a widening", () => {
-      expect(errors(inMain("    u32 x <- neg;"))[0].message).toContain(
-        "sign change",
-      );
-      expect(errors(inMain("    u32 x <- byte;"))).toEqual([]);
-      // The help never extracts more bits than the source has
-      expect(errors(inMain("    i16 x <- byte;"))[0].helpText).toContain(
-        "value[0, 8]",
-      );
-      expect(errors(inMain("    i16 x <- byte[0, 8];"))).toEqual([]);
-      expect(errors(inMain("    u32 x <- (u32)byte;"))).toEqual([]);
-    });
-
-    // ADR-072 ruling 17: a bitmap field holds its own width, not the u8's
-    it("judges a bitmap field write against the field's width", () => {
-      const field = (body: string): string =>
-        `bitmap16 F { Mode[3], Wide[8], Flag, Rest[4] }\nmut F f <- 0;\nu8 FITS <- 7;\n${inMain(body)}`;
-      const found = errors(
-        field(
-          "    f.Mode <- byte;\n    f.Mode <- neg;\n    f.Mode <- FITS;\n    f.Wide <- wide;",
-        ),
-      );
-      expect(found.map((e) => e.message)).toEqual([
-        "Cannot assign u8 to a 3-bit field (narrowing)",
-        "Cannot assign i32 to a 3-bit field (narrowing)",
-        "Cannot assign u8 to a 3-bit field (narrowing)",
-        "Cannot assign u32 to u8 (narrowing)",
-      ]);
-      expect(found[0].helpText).toContain("[0, 3]");
-      expect(
-        errors(
-          field(
-            "    f.Mode <- byte[0, 3];\n    f.Mode <- 7;\n    f.Wide <- byte;\n    f.Rest <- f.Mode;\n    i8 x <- wide[0, 8];",
-          ),
-        ),
-      ).toEqual([]);
-      expect(
-        errors(field("    f.Mode <- f.Rest;\n    f.Mode <- byte[0, 4];")).map(
-          (e) => e.message,
-        ),
-      ).toEqual([
-        "Cannot assign a 4-bit field to a 3-bit field (narrowing)",
-        "Cannot assign a 4-bit extraction to a 3-bit field (narrowing)",
-      ]);
-      expect(errors(field("    i8 x <- f.Mode;"))[0].helpText).toContain(
-        "value[0, 3]",
-      );
-      // An extraction already names its bits: the help narrows it, rather
-      // than subscripting it again (E0856)
-      expect(errors(field("    f.Mode <- byte[0, 4];"))[0].helpText).toBe(
-        "Extract no more bits than the target holds: [start, 3]",
-      );
-    });
-
-    it("accepts a bit extraction -- the explicit reinterpret the message asks for", () => {
-      // Typing `wide[0, 8]` would make the sanctioned form fail the very check
-      // it exists to satisfy.
-      expect(errors(inMain("    u8 x <- wide[0, 8];"))).toEqual([]);
-      expect(errors(inMain("    u8 x <- (u8)wide[0, 8];"))).toEqual([]);
-    });
-
+  describe("E0868, E0910 -- a literal operand must fit its target", () => {
     it("rejects a literal operand that does not fit the target", () => {
       expect(
         errors(inMain("    mut u8 x <- 0;\n    x +<- 300;")).map((e) => e.code),
@@ -178,91 +104,16 @@ describe("IntegerConversionAnalyzer", () => {
       );
       expect(errors(inMain("    mut u8 x <- 0;\n    x +<- 255;"))).toEqual([]);
     });
-
-    it("checks a compound operator as its target and value combined", () => {
-      const found = errors(inMain("    u8 x <- 0;\n    x +<- wide;"));
-      expect(found.map((e) => e.code)).toEqual(["E0869"]);
-      expect(found[0].helpText).toContain("[0, 8]");
-      expect(errors(inMain("    u8 x <- 0;\n    x +<- wide[0, 8];"))).toEqual(
-        [],
-      );
-    });
-
-    it("skips a slice target, which ADR-007 governs", () => {
-      expect(errors(inMain("    u8[16] buf;\n    buf[0, 4] <- wide;"))).toEqual(
-        [],
-      );
-    });
-  });
-
-  describe("what is typed, and what codegen never typed", () => {
-    it("types a composite in a declaration: first operand's category, widest width", () => {
-      expect(errors(inMain("    u8 x <- wide + 1;"))).toHaveLength(1);
-      expect(errors(inMain("    u32 x <- byte + 1;"))).toEqual([]);
-    });
-
-    it("types a composite through an assignment too -- the divergence closed", () => {
-      // Codegen never typed a composite on this path, and #1322 reproduced
-      // that rather than closing it. Ruled a bug: the same operands convert the
-      // same way whichever side of a declaration they land on.
-      expect(
-        errors(inMain("    u8[4] cells;\n    cells[0] <- wide + 1;")),
-      ).toHaveLength(1);
-    });
-
-    it("does not type a composite with a float literal as an integer (#1668)", () => {
-      // 2.2 types a float literal operand as floating, so this composite is not
-      // an integer composite and is no integer narrowing. 2.1 reads the literal
-      // the same way; skipping it read `wide * 2.5` as a u32 and reported a u32
-      // narrowing. E0810 rejects the mix itself -- this is the passes agreeing.
-      // Storing that floating composite in a u8 is E0891 (#1800), which the
-      // one type-assignment check decides (#1498).
-      expect(errors(inMain("    u8 x <- wide * 2.5;"))).toEqual([]);
-      // CONTROL: an integer literal is contextually typed and still narrows.
-      expect(errors(inMain("    u8 x <- wide * 2;"))).toHaveLength(1);
-    });
-
-    it("leaves a ternary untyped: literal branches have no declared type", () => {
-      expect(errors(inMain("    i32 s <- (wide > 0) ? 1 : -1;"))).toEqual([]);
-    });
-
-    it("checks an assignment against the type the value lands in, not the root's", () => {
-      // Codegen looked up `arr` / `p` and skipped anything whose declared base
-      // type was not an integer, so a struct root was never checked at all and
-      // `p.col <- wide` emitted a silent truncation. Ruled a bug and closed.
-      expect(
-        errors(inMain("    u8[4] arr;\n    arr[0] <- wide;")),
-      ).toHaveLength(1);
-      expect(
-        errors(
-          "struct P { u8 col; u32 data; }\nu32 wide <- 9;\nu32 main() {\n    P p;\n    p.col <- wide;\n    return 0;\n}",
-        ),
-      ).toHaveLength(1);
-      // CONTROL: the same chain into a field wide enough for the value.
-      expect(
-        errors(
-          "struct P { u8 col; u32 data; }\nu32 wide <- 9;\nu32 main() {\n    mut P p;\n    p.data <- wide + 1;\n    return 0;\n}",
-        ),
-      ).toEqual([]);
-    });
-
-    it("resolves `this.` inside a scope -- the hole this closes", () => {
-      const found = errors(
-        "scope S {\n    u32 wide <- 1000;\n    u8 narrow <- this.wide;\n}",
-      );
-      expect(found).toHaveLength(1);
-      expect(found[0].span.line).toBe(3);
-    });
   });
 
   // A `for` header's declaration is a declaration (#1760 second review)
   describe("a for header's declaration", () => {
-    it.each([
-      ["E0868", "    for (u8 j <- 300; j < 10; j +<- 1) {\n    }"],
-      ["E0869", "    for (u8 q <- wide; q < 10; q +<- 1) {\n    }"],
-    ])("reports %s", (code, line) => {
-      expect(errors(inMain(line)).map((error) => error.code)).toEqual([code]);
-    });
+    it.each([["E0868", "    for (u8 j <- 300; j < 10; j +<- 1) {\n    }"]])(
+      "reports %s",
+      (code, line) => {
+        expect(errors(inMain(line)).map((error) => error.code)).toEqual([code]);
+      },
+    );
   });
 });
 
@@ -273,18 +124,6 @@ describe("IntegerConversionAnalyzer -- on 1.2's syntax", () => {
     const found = errors("void f() {\n    u8 x <- - 5;\n}");
     expect(found.map((e) => e.code)).toEqual(["E0868"]);
     expect(found[0].message).toContain("-5");
-  });
-
-  it("checks each arm of a ternary against the target", () => {
-    const found = errors(
-      "u16 a;\nu16 b;\nvoid f(bool c) {\n    u8 x <- (c) ? a : b;\n}",
-    );
-    expect(found.map((e) => e.code)).toEqual(["E0869", "E0869"]);
-    expect(
-      errors(
-        "u16 a;\nu16 b;\nvoid f(bool c) {\n    u8 x <- (c) ? a[0, 8] : b[0, 8];\n}",
-      ),
-    ).toEqual([]);
   });
 
   describe("E0928 -- a string<N>'s characters take a character, a string or an integer (#1748, #2385)", () => {
