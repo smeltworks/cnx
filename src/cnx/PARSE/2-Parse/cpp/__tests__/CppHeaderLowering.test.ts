@@ -231,6 +231,17 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
         arrayDimensions: ["2", "8"],
       },
     ]);
+    // #1498 review: an element that is itself a const pointer
+    expect(parametersOf(`void names(char *const named[2]);`, "names")).toEqual([
+      {
+        name: "named",
+        type: "char*",
+        isConst: false,
+        isArray: true,
+        arrayDimensions: ["2"],
+        constPointerElement: true,
+      },
+    ]);
   });
 });
 
@@ -244,6 +255,8 @@ describe("CppHeaderLowering parameters as C lowers them (#2745)", () => {
     "void f(int (*)(char));",
     "void f(unsigned char data[4]);",
     "void f(const unsigned char[2][8]);",
+    "void f(char *const names[2]);",
+    "void f(const char *const[2]);",
     "void f(volatile int* p);",
     "void f(int** pp);",
     "void f(struct foo* c);",

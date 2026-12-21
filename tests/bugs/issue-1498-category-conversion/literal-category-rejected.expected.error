@@ -1,0 +1,10 @@
+12:20 error[E0945]: Cannot assign a bool value to f32 (MISRA C:2012 Rule 10.3): 'true'
+       help: A bool is not a number (ADR-024); write the number it stands for: (value = true) ? 1 : 0
+13:21 error[E0945]: Cannot assign a bool value to f64 (MISRA C:2012 Rule 10.3): 'false'
+       help: A bool is not a number (ADR-024); write the number it stands for: (value = true) ? 1 : 0
+14:25 error[E0945]: Cannot assign a character value to f32 (MISRA C:2012 Rule 10.3): ''a''
+       help: Cast the character to say it is a number: (f32)value (ADR-024)
+15:28 error[E0945]: Cannot assign a character value to f32 (MISRA C:2012 Rule 10.3): ''a' + 1'
+       help: Cast the character to say it is a number: (f32)value (ADR-024)
+16:22 error[E0891]: Implicit conversion from floating f64 to integer Byte
+       help: A bitmap takes only an integer, which supplies each field's bits (ADR-034): convert the value to one first, with a cast, which saturates

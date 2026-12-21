@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 007
+// #2065: a function has no bits of its own, so a function-pointer field, a
+// cnx callback variable and a function named bare take no bit index or bit
+// range (E0856). The control stays silent: an array of callbacks takes one
+// subscript per dimension, which picks a function.
+#include "driver.h"
+
+u32 handler() {
+    return 1;
+}
+
+handler[2] table <- [handler, handler];
+
+u32 bits(handler h) {
+    u32 field <- drv.read[0, 8];
+    u32 variable <- h[0, 8];
+    u32 named <- handler[3];
+    handler picked <- table[1];
+    return field + variable + named + picked();
+}

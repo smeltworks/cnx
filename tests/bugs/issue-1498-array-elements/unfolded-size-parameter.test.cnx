@@ -1,0 +1,30 @@
+// test-execution
+// #2194, kept by the one type-assignment check (#1498): a callee only reads
+// its array parameter, so a size that does not fold agrees with any other
+// there. A copy writes, so its sizes must be the same
+// (`tests/bugs/issue-1209-string-array-return/macro-size-copy-error`).
+#include "sizes.h"
+
+u8 first(u8[N] buffer) {
+    return buffer[0];
+}
+
+u8 second(u8[4] buffer) {
+    return buffer[1];
+}
+
+u32 main() {
+    u8[4] folded <- [7, 8, 9, 10];
+    u8[N] unfolded <- [3, 4, 5, 6];
+    // A folded size for an unfolded parameter, and an unfolded size for a
+    // folded one
+    u8 a <- first(folded);
+    u8 b <- second(unfolded);
+    if (a != 7) {
+        return 1;
+    }
+    if (b != 4) {
+        return 2;
+    }
+    return 0;
+}

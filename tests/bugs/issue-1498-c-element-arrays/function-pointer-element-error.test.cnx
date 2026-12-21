@@ -1,0 +1,20 @@
+// test-error
+// ADR-029: an element of a cnx array of a C function-pointer typedef is a
+// function, and a function is no number (#1498: `u32 number <- values[0];`
+// had no diagnostic, as no function assigned to a u32 had one).
+#include "c-elements.h"
+
+u32 kept(operation_t[2] operations) {
+    // NEGATIVE CONTROL -- an element into its own type
+    operation_t first <- operations[0];
+    if (first != C_NULL) {
+        return 1;
+    }
+    return 0;
+}
+
+u32 counted(operation_t[2] operations) {
+    // ASSERTION -- a function into a number
+    u32 number <- operations[1];
+    return number;
+}

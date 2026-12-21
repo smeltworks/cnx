@@ -60,8 +60,6 @@ import type IFoldedConstant from "../../types/IFoldedConstant";
 import OpaqueTypeResolution from "../../utils/OpaqueTypeResolution";
 import SMALL_PRIMITIVES from "./SMALL_PRIMITIVES";
 
-/** Scalars ADR-006 never listed as primitives, passed by value all the same */
-const BY_VALUE_SCALARS: ReadonlySet<string> = new Set(["f32", "f64", "ISR"]);
 import TypeResolver from "../../utils/TypeResolver";
 import SymbolGuards from "../../types/symbols/SymbolGuards";
 import type IVariableSymbol from "../../types/symbols/IVariableSymbol";
@@ -105,6 +103,14 @@ import type THeaderMacro from "../../types/THeaderMacro";
 import OverflowBounds from "../../utils/OverflowBounds";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type IMemberMacros from "../../types/IMemberMacros";
+import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
+
+/** Scalars ADR-006 never listed as primitives, passed by value all the same */
+const BY_VALUE_SCALARS: ReadonlySet<string> = new Set([
+  "f32",
+  "f64",
+  ISR_TYPE_NAME,
+]);
 
 /** Shared empty result, so a miss does not allocate. */
 const EMPTY_NAMES: ReadonlySet<string> = new Set<string>();

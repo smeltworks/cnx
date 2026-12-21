@@ -152,25 +152,41 @@ class BareEnumMemberAnalyzer {
     return BindingSite.ofCName(enumName, this.context);
   }
 
+  /**
+   * Whether `identifier` is a bare enum member: some enum declares the name,
+   * and nothing else does -- a local, parameter, const, function or register
+   * of the spelling wins (E0427's predicate). Whether the place it stands in
+   * names its enum is `check`'s.
+   */
+  static namesBareMember(
+    identifier: TIdentifier,
+    context: IAnalysisContext,
+  ): boolean {
+    const name = identifier.name;
+    if (
+      EnumMemberSuggestion.enumsDeclaring(name, context.symbols).length === 0
+    ) {
+      return false;
+    }
+    const scopePath = OperandTyper.scopePathAt(identifier.span, context);
+    return !UndeclaredValueAnalyzer.isDeclaredValue(
+      name,
+      identifier.span,
+      scopePath,
+      context,
+    );
+  }
+
   private check(
     identifier: TIdentifier,
     expected: TExpected,
   ): IBareEnumMemberError | null {
     const symbols = this.context.symbols;
     const name = identifier.name;
-    const declaring = EnumMemberSuggestion.enumsDeclaring(name, symbols);
-    if (declaring.length === 0) return null;
-    const scopePath = OperandTyper.scopePathAt(identifier.span, this.context);
-    if (
-      UndeclaredValueAnalyzer.isDeclaredValue(
-        name,
-        identifier.span,
-        scopePath,
-        this.context,
-      )
-    ) {
+    if (!BareEnumMemberAnalyzer.namesBareMember(identifier, this.context)) {
       return null;
     }
+    const declaring = EnumMemberSuggestion.enumsDeclaring(name, symbols);
     if (expected !== null && symbols.enumMembers.get(expected)?.has(name)) {
       return null;
     }

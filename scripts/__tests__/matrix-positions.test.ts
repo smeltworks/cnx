@@ -85,6 +85,12 @@ describe("FixturePosition.at (#1618)", () => {
     expect(positionAt("take((u32)")).toBe("cast-operand");
   });
 
+  // ADR-024: a compound's value is `b + wide`, which starts at its target
+  it("reads a compound's target as the compound's position", () => {
+    const index = LINES.indexOf("    b +<- wide;");
+    expect(FixturePosition.at(TREE, index + 1, 4)).toBe("compound-assignment");
+  });
+
   it("finds no position on an assignment's target", () => {
     const index = LINES.indexOf("    b <- wide;");
     expect(FixturePosition.at(TREE, index + 1, 4)).toBeNull();

@@ -33,7 +33,7 @@ const NOWHERE: IValuePosition = {
   isArray: false,
   dimensions: [],
   isDeclaration: false,
-  inList: false,
+  listDepth: 0,
   supplied: false,
 };
 
@@ -214,14 +214,15 @@ class ValuePositionWalk {
       this.unplacedAssignment(site);
       return;
     }
-    if (site.operator === "<-") this.stored(site.value);
+    // A compound's value is its operation (ADR-024), whose bounded store
+    // 2.1 decides as a compound's (`Evaluations`)
+    if (site.compound === null) this.stored(site.value);
     const target = OperandTyper.typeOfTarget(site.target, this.context);
     // A compound operator takes no whole array; E0857 rejects it there
     const dimensions =
-      site.operator === "<-"
+      site.compound === null
         ? OperandTyper.wholeArrayDimensions(site.target, this.context)
         : [];
-    this.place(site.target, NOWHERE, TARGET);
     this.place(
       site.value,
       {
@@ -232,17 +233,20 @@ class ValuePositionWalk {
       },
       this.assigned(site, target),
     );
+    // After the value: a compound's value reads the target through its own
+    // root and subscripts (ADR-024), which are the target's
+    this.place(site.target, NOWHERE, TARGET);
   }
 
   /** A `for` clause's: no position for 2.1, the target's type for 2.2 */
   private unplacedAssignment(site: IAssignmentSyntax): void {
-    if (site.operator === "<-") this.stored(site.value);
-    this.place(site.target, NOWHERE, TARGET);
+    if (site.compound === null) this.stored(site.value);
     this.place(
       site.value,
       NOWHERE,
       this.assigned(site, OperandTyper.typeOfTarget(site.target, this.context)),
     );
+    this.place(site.target, NOWHERE, TARGET);
   }
 
   private assigned(
@@ -323,7 +327,7 @@ class ValuePositionWalk {
         this.fields(expr, at, site);
         return;
       case "arrayInitializer": {
-        const listed = { ...at, inList: true };
+        const listed = { ...at, listDepth: at.listDepth + 1 };
         for (const element of expr.elements) {
           this.place(element, listed, site);
         }
@@ -457,15 +461,23 @@ class ValuePositionWalk {
   } {
     const call = chain.ops[callAt];
     const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
-    const param =
-      name == null || call?.kind !== "call"
-        ? undefined
-        : CallParameter.destination(
-            name,
-            index,
-            this.context.symbolTable,
-            call.arguments.length,
-          );
+    if (name == null || call?.kind !== "call") {
+      return { position: NO_TYPE, destination: null, callee: null };
+    }
+    const argumentCount = call.arguments.length;
+    const table = this.context.symbolTable;
+    // #1498: a pointer to a function takes a function, as a header's
+    // function-pointer variable does; named as E0969 names it
+    if (CallParameter.takesFunction(name, index, table, argumentCount)) {
+      return {
+        position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
+        destination: ForeignTypeFacts.cFunctionPointerValue(
+          CallParameter.FUNCTION_POINTER_TEXT,
+        ),
+        callee: null,
+      };
+    }
+    const param = CallParameter.destination(name, index, table, argumentCount);
     const destination =
       param === undefined
         ? null
@@ -750,6 +762,24 @@ class ValuePositions {
     expr: TExpression,
   ): IValuePosition {
     return positions.get(expr) ?? NOWHERE;
+  }
+
+  /**
+   * Where a value lands: its destination, less one dimension for each list
+   * it stands in. A list builds one array, and each of its elements is one
+   * element of it -- a row of a two-dimensional array, `[row, row]`, is an
+   * array (#1498: every dimension was dropped, so a row was a scalar's place)
+   */
+  static landingOf(
+    destination: IOperandType,
+    position: IValuePosition,
+  ): IOperandType {
+    return position.listDepth === 0
+      ? destination
+      : {
+          ...destination,
+          dimensions: destination.dimensions.slice(position.listDepth),
+        };
   }
 }
 

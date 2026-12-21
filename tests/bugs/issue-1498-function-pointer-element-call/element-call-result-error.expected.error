@@ -1,0 +1,4 @@
+14:24 error[E0869]: Cannot assign i64 to i32 (narrowing)
+       help: Use bit indexing to say which bits you mean: value[0, 32]
+20:19 error[E0869]: Cannot assign u32 to u8 (narrowing)
+       help: Use bit indexing to say which bits you mean: value[0, 8]

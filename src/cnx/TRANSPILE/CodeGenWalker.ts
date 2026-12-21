@@ -1,4 +1,5 @@
 import type IPlannedBoundsNarrowing from "./2-Plan/types/IPlannedBoundsNarrowing";
+import WrittenOperand from "../utils/WrittenOperand";
 import type IConstSpelling from "./2-Plan/types/IConstSpelling";
 import UnnamedPlaceSpelling from "./3-Render/codegen/helpers/UnnamedPlaceSpelling";
 import type IPlannedUnnamedPlace from "./2-Plan/types/IPlannedUnnamedPlace";
@@ -4012,11 +4013,24 @@ class CodeGenWalker {
   private renderSubstringStart(
     part: Extract<TStringPart, { kind: "substring" }>,
   ): string {
-    const source = this.generateAssignmentTarget(
-      part.chain,
-      AssignmentTarget.parts(part.chain).ops.length - 1,
-    );
+    const source = this.renderSubstringSource(part.chain);
     return `${source}[${this.renderExpression(part.start)}]`;
+  }
+
+  /**
+   * The string a substring subscripts: the chain read up to its last
+   * subscript, as a target is. A string literal's character, `"hi"[0]`,
+   * subscripts the literal itself, which names no place
+   */
+  private renderSubstringSource(chain: TExpression): string {
+    const head = ExpressionShape.headOf(chain);
+    if (head.root === null && head.identifier === null) {
+      return this.renderExpression(head.primary);
+    }
+    return this.generateAssignmentTarget(
+      chain,
+      AssignmentTarget.parts(chain).ops.length - 1,
+    );
   }
 
   /**
@@ -4175,11 +4189,7 @@ class CodeGenWalker {
       }
       return {
         kind: "substring",
-        // The chain read up to the string it subscripts, as a target is
-        source: this.generateAssignmentTarget(
-          part.chain,
-          AssignmentTarget.parts(part.chain).ops.length - 1,
-        ),
+        source: this.renderSubstringSource(part.chain),
         start: this.renderExpression(part.start),
         length: this.substringCount(part.chain),
       };
@@ -4339,14 +4349,16 @@ class CodeGenWalker {
     const target = this.planner.targetDeclaration(targetExpr);
     // #1257: a concatenation or a substring is built from its parts, so the
     // value as one C expression is never rendered
-    const stringForm = this.filePlan.stringValueForms.get(site.value);
+    // A compound renders its own form, `t += e` (ADR-024 makes it `t + e`)
+    const written = WrittenOperand.of(site);
+    const stringForm = this.filePlan.stringValueForms.get(written);
     const builtApart =
       stringForm !== undefined && StringValueForm.builds(stringForm);
     const character = this.filePlan.characterWrites.get(site);
     if (character !== undefined) {
       return { notes: [], code: this.renderCharacterWrite(site, character) };
     }
-    const value = builtApart ? "" : this.renderExpression(site.value);
+    const value = builtApart ? "" : this.renderExpression(written);
     const notes: string[] = [];
 
     // #1322: the operator was mapped to its C form here and used for nothing
@@ -4414,7 +4426,7 @@ class CodeGenWalker {
         site,
         this.rendering.boundedCompounds,
       ),
-      plannedStoreBounds: partialBounds ?? this.arrayStoreBounds(site.value),
+      plannedStoreBounds: partialBounds ?? this.arrayStoreBounds(written),
       narrowBounds: (narrowing, values) =>
         this.renderBoundsNarrowing(narrowing, values),
       plannedSliceSource: this.filePlan.sliceSources.get(site) ?? null,

@@ -1,0 +1,43 @@
+// test-execution
+// #1498 control: a function where its own ADR-029 callback type goes is
+// accepted and compiles -- a local initialized from it, an assignment, an
+// argument and a struct field -- and each holds the function. A rule that
+// rejected every function value would fail here.
+u32 localHelper() {
+    return 7;
+}
+
+u32 otherHelper() {
+    return 11;
+}
+
+struct Holder {
+    localHelper handler;
+}
+
+u32 callThrough(localHelper given) {
+    return given();
+}
+
+u32 main() {
+    mut localHelper chosen <- localHelper;
+    u32 first <- chosen();
+    if (first != 7) {
+        return 1;
+    }
+    chosen <- otherHelper;
+    u32 second <- chosen();
+    if (second != 11) {
+        return 2;
+    }
+    u32 through <- callThrough(localHelper);
+    if (through != 7) {
+        return 3;
+    }
+    Holder holder <- { handler: otherHelper };
+    u32 held <- holder.handler();
+    if (held != 11) {
+        return 4;
+    }
+    return 0;
+}

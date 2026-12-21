@@ -8,8 +8,9 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
 /**
  * ADR-014: an array's whole value is ADR-035's list (E0866) wherever a whole
  * array is taken. A declaration's is 1.2's and ArrayDeclarationAnalyzer's;
- * a field, an assignment target and a parameter are this analyzer's (#1782),
- * and so is another array copied into one of the same shape (#1209).
+ * a field, an assignment target and a parameter are this analyzer's (#1782).
+ * Another array's shape and element type are the one type-assignment
+ * check's (#1209, #1498).
  */
 const types = [
   "struct S { u32 a; }",
@@ -100,13 +101,11 @@ describe("WholeArrayValueAnalyzer (E0866)", () => {
     ]);
   });
 
-  it.each([
-    ["an assignment target", "    mut u8[2] a;\n    a <- src;", "target"],
-    ["a declaration", "    u8[2] a <- src;", "declaration"],
-  ])("rejects another array's shape at %s (#1209)", (_label, body, noun) => {
-    expect(messages(body)).toEqual([
-      `An array of shape [4] is copied into a ${noun} of shape [2]`,
-    ]);
+  // Another array's shape and element type are the one type-assignment
+  // check's (#1498), in TypeAssignmentAnalyzer.test.ts
+  it("leaves another array, of any shape, to the one check", () => {
+    expect(messages("    mut u8[2] a;\n    a <- src;")).toEqual([]);
+    expect(messages("    u8[2] a <- src;")).toEqual([]);
   });
 
   it("counts a list for an array parameter (#2157)", () => {

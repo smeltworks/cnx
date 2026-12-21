@@ -22,6 +22,10 @@ interface IHeaderTypeReading {
     readonly typeName: string | null;
     readonly category: TEssentialCategory;
     readonly bitWidth: number | null;
+    /** The struct's name, where the element is a struct value (#1498) */
+    readonly structTypeName: string | null;
+    /** The handle's name, where the element is an opaque C type (ADR-030) */
+    readonly handleTypeName: string | null;
   } | null;
   /** The dimensions the typedefs add: `typedef uint8_t buf_t[4]` adds 4 */
   readonly dimensions: ReadonlyArray<number | string>;
@@ -45,6 +49,12 @@ interface IHeaderTypeReading {
    * type (`typedef uint8_t Fn(int)`, not a pointer to one); null otherwise
    */
   readonly noValue: "void" | "function" | null;
+  /**
+   * Where the typedefs name a function pointer (`typedef float
+   * (*getter_t)(void)`), what calling a value of it gives, read in the same
+   * headers; null for any other type (#1498)
+   */
+  readonly call: IHeaderTypeReading | null;
   /**
    * The fields of the struct the typedefs name, each read in the same
    * headers, so a field of the value is the field the declaring file reads.

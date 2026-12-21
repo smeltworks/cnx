@@ -1,8 +1,8 @@
 import DeclaredTypeInfo from "../../../PARSE/3-Declare/DeclaredTypeInfo";
 import CPointerParameter from "../../../utils/CPointerParameter";
-import DeclaredPointer from "../../../utils/DeclaredPointer";
 import NullableCPointer from "../../../utils/NullableCPointer";
 import CCallee from "./CCallee";
+import ConversionText from "./ConversionText";
 import HeaderVariable from "./HeaderVariable";
 import type IHeldPointer from "../types/IHeldPointer";
 import OperandTyper from "../../../utils/OperandTyper";
@@ -13,14 +13,17 @@ import type IAnalysisContext from "../types/IAnalysisContext";
 import type IBaseAnalysisError from "../types/IBaseAnalysisError";
 import type ISourceSite from "../../../types/ISourceSite";
 
-/** How a message names a number by its essential type category */
-const NUMBER_NAME: Partial<Record<TEssentialCategory, string>> = {
-  signed: "an integer",
-  unsigned: "an integer",
-  floating: "a float",
-  boolean: "a bool",
-  character: "a character",
-  enum: "an enum value",
+/** The category of each literal the typer reads, by its form */
+const LITERAL_CATEGORY: Readonly<
+  Record<
+    Extract<IOperandType["form"], { kind: "literal" }>["literal"],
+    TEssentialCategory
+  >
+> = {
+  integer: "signed",
+  float: "floating",
+  bool: "boolean",
+  char: "character",
 };
 
 const NULL_HELP =
@@ -80,14 +83,23 @@ class NumberPointerConversion {
     context: IAnalysisContext,
   ): string | null {
     if (value.kind === "literal") {
-      return NumberPointerConversion.literalName(value.literalKind);
+      const form = NumberPointerConversion.literalForm(value.literalKind);
+      return form === null
+        ? null
+        : ConversionText.numberName(LITERAL_CATEGORY[form]);
+    }
+    // A negated literal, `-5`, is a literal the typer reads through its
+    // minus: its category is the place's to give, as a literal's is (#1498)
+    if (typed?.form.kind === "literal") {
+      return ConversionText.numberName(LITERAL_CATEGORY[typed.form.literal]);
     }
     if (typed !== null) {
       // An array is no number: C passes it as a pointer to its first element
       if (typed.dimensions.length > 0) return null;
-      return typed.bitmapTypeName === null
-        ? (NUMBER_NAME[typed.category] ?? null)
-        : "a bitmap";
+      return ConversionText.numberName(
+        typed.category,
+        typed.bitmapTypeName !== null,
+      );
     }
     const folded = OperandTyper.constantResultOf(value, context).kind;
     return folded === "value" || folded === "overflow" ? "an integer" : null;
@@ -120,7 +132,7 @@ class NumberPointerConversion {
     typed: IOperandType | null,
     context: IAnalysisContext,
   ): IHeldPointer | null {
-    const handle = NumberPointerConversion.handleOf(typed, context);
+    const handle = NumberPointerConversion.handleOf(typed);
     if (value.kind !== "identifier") {
       return handle === null
         ? NumberPointerConversion.returnedPointer(value, context)
@@ -203,16 +215,14 @@ class NumberPointerConversion {
       : null;
   }
 
-  /** Whether a typed value or place is a C handle, held through a pointer */
-  static handleOf(
-    typed: IOperandType | null,
-    context: Pick<IAnalysisContext, "symbolTable">,
-  ): string | null {
-    const name = typed?.typeName ?? null;
-    if (name === null || typed!.dimensions.length > 0) return null;
-    return DeclaredPointer.isHandleType(name, context.symbolTable)
-      ? name
-      : null;
+  /**
+   * The handle a typed value or place is, held through a pointer: the
+   * typer's answer, for a value that is not a whole array of them
+   */
+  static handleOf(typed: IOperandType | null): string | null {
+    return typed === null || typed.dimensions.length > 0
+      ? null
+      : typed.handleTypeName;
   }
 
   /**
@@ -225,7 +235,7 @@ class NumberPointerConversion {
     typed: IOperandType | null,
     context: IAnalysisContext,
   ): Omit<IHeldPointer, "holder"> | null {
-    const handle = NumberPointerConversion.handleOf(typed, context);
+    const handle = NumberPointerConversion.handleOf(typed);
     if (handle !== null) return { text: `${handle} handle`, declared: handle };
     return typed === null
       ? null
@@ -322,9 +332,13 @@ class NumberPointerConversion {
     }
   }
 
-  private static literalName(
+  /**
+   * The form the typer reads a literal as, by how it is written; null for a
+   * literal that is no number
+   */
+  private static literalForm(
     kind: Extract<TExpression, { kind: "literal" }>["literalKind"],
-  ): string | null {
+  ): keyof typeof LITERAL_CATEGORY | null {
     switch (kind) {
       // C_NULL is ADR-046's, and a string is E0914's
       case "null":
@@ -332,14 +346,14 @@ class NumberPointerConversion {
         return null;
       case "float":
       case "suffixedFloat":
-        return "a float";
+        return "float";
       case "char":
-        return "a character";
+        return "char";
       case "true":
       case "false":
-        return "a bool";
+        return "bool";
       default:
-        return "an integer";
+        return "integer";
     }
   }
 }

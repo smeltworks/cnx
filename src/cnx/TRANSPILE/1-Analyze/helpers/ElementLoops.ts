@@ -78,7 +78,7 @@ class ElementLoops<TPlace> {
     const condition = loop.condition;
     if (!init || !condition) return null;
     // `i +<- 0` adds zero: only a plain `<-` sets the counter to zero
-    if (init.kind === "assignment" && init.operator !== "<-") return null;
+    if (init.kind === "assignment" && init.compound !== null) return null;
     const start = init.kind === "assignment" ? init.value : init.initializer;
     if (!ElementLoops.isLiteral(start, /^0$/)) return null;
     if (
@@ -137,12 +137,8 @@ class ElementLoops<TPlace> {
     const update = loop.update;
     if (update?.target.kind !== "identifier") return false;
     if (update.target.name !== counter.name) return false;
-    if (update.operator === "+<-") {
-      return ElementLoops.isLiteral(update.value, /^1$/);
-    }
-    return (
-      update.operator === "<-" && ElementLoops.isIncrement(update, counter)
-    );
+    // `i +<- 1` is `i <- i + 1` (ADR-024)
+    return ElementLoops.isIncrement(update, counter);
   }
 
   /**
@@ -247,7 +243,7 @@ class ElementLoops<TPlace> {
     assignment: IAssignmentSyntax,
     counters: readonly string[],
   ): IElementWrite<TPlace>[] {
-    if (assignment.operator !== "<-") return [];
+    if (assignment.compound !== null) return [];
     const place = this.host.placeOf(assignment.target);
     if (place === null) return [];
     const ops = this.host.opsOf(place);
@@ -443,7 +439,7 @@ class ElementLoops<TPlace> {
 
   /** An initializer `assignment` stores whole, as a left-out write */
   private leftOutOf(assignment: IAssignmentSyntax): ILeftOutWrite<TPlace>[] {
-    if (assignment.operator !== "<-") return [];
+    if (assignment.compound !== null) return [];
     if (WrittenFields.of(assignment.value) === null) return [];
     const place = this.host.placeOf(assignment.target);
     return place === null

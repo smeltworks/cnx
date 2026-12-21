@@ -1,0 +1,42 @@
+// test-error
+// test-adr: 024
+// #1910: an f64 value narrows into an f32 (E0959) at every position a
+// conversion is checked, an operation included (ADR-024), with the header
+// sources across a real .h. The controls stay silent: a cast says the
+// conversion, an unsuffixed literal takes f32, an f32 widens to an f64,
+// and a header macro whose literals are all f-suffixed is an f32. Pinned
+// to the host: on a target whose C double is 32 bits, sensorGain is an f32.
+#pragma target host
+#include "wide.h"
+
+struct Sample {
+    f32 v;
+}
+
+f32 takesFloat(f32 x) {
+    return x;
+}
+
+f32 narrowings(f64 m) {
+    f32 declared <- m;
+    mut f32 assigned <- 0.0;
+    assigned <- m;
+    f32 product <- declared * m;
+    mut f32 compound <- 1.0;
+    compound *<- m;
+    f32 argument <- takesFloat(m);
+    Sample s <- { v: m };
+    f32[2] elements <- [m, m];
+    f32 suffixed <- 2.5f64;
+    f32 headerVariable <- sensorGain;
+    f32 headerMacro <- SCALE_D;
+    return m;
+}
+
+f64 controls(f64 m, f32 f32Value) {
+    f32 cast <- (f32)m;
+    f32 literal <- 2.5;
+    f64 widened <- f32Value;
+    f32 suffixedMacro <- K;
+    return widened + cast + literal + suffixedMacro;
+}

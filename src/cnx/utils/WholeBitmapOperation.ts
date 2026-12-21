@@ -222,11 +222,6 @@ class WholeBitmapOperation {
     return `uint${bits}_t`;
   }
 
-  /** Whether a compound operator's operand is a count rather than a value */
-  static isCountOperand(operator: TWholeBitmapBinaryOperator): boolean {
-    return WHOLE_BITMAP_BINARY_ROLES[operator] === "shift";
-  }
-
   /** A binary operator that is a whole-bitmap operation */
   static isOperationBinary(
     operator: TBinaryOperator,

@@ -1,0 +1,22 @@
+// test-error
+// ADR-024: a call through an element of a header's array of function
+// pointers gives the type its function returns, as a call through one
+// function pointer does (#1498 review: the element's call was untyped, so
+// what it returned was stored in a narrower place with no diagnostic). An
+// integer, since a C `double` is 32 bits on some targets.
+#include "operations.h"
+
+void run() {
+    if (g_readers[0] != C_NULL) {
+        // NEGATIVE CONTROL -- an i64 into an i64
+        i64 kept <- g_readers[0]();
+        // ASSERTION -- an i64 into an i32
+        i32 narrowed <- g_readers[0]();
+    }
+    if (g_operations[1] != C_NULL) {
+        // NEGATIVE CONTROL -- a typedef's u32 into a u32
+        u32 whole <- g_operations[1](4);
+        // ASSERTION -- a typedef's u32 into a u8
+        u8 part <- g_operations[1](4);
+    }
+}

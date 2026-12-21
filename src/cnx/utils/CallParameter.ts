@@ -63,16 +63,64 @@ class CallParameter {
     symbolTable: IResolvedSymbols,
     argumentCount: number,
   ): IFunctionSignature["parameters"][0] | undefined {
-    const reached = CallParameter.reached(funcName, symbolTable, argumentCount);
-    const p = reached.length === 1 ? reached[0][index] : undefined;
+    const p = CallParameter.parameterAt(
+      funcName,
+      index,
+      symbolTable,
+      argumentCount,
+    );
+    // #1498: a function-pointer parameter's `type` is what its function
+    // returns (`int32_t (*transform)(int32_t)` is `int32_t`), not its own;
+    // its place is `takesFunction`'s
     if (
       p === undefined ||
       p.isArray ||
-      ("isReference" in p && p.isReference === true)
+      ("isReference" in p && p.isReference === true) ||
+      CallParameter.isFunctionPointer(p)
     ) {
       return undefined;
     }
     return CallParameter.signatureOf(p);
+  }
+
+  /** How a message names a parameter that takes a pointer to a function */
+  static readonly FUNCTION_POINTER_TEXT = "function pointer";
+
+  /**
+   * #1498: whether the one declaration a call reaches takes a pointer to a
+   * function at `index`, a C or C++ parameter such as
+   * `int32_t (*transform)(int32_t)`
+   */
+  static takesFunction(
+    funcName: string,
+    index: number,
+    symbolTable: IResolvedSymbols,
+    argumentCount: number,
+  ): boolean {
+    const p = CallParameter.parameterAt(
+      funcName,
+      index,
+      symbolTable,
+      argumentCount,
+    );
+    return p !== undefined && CallParameter.isFunctionPointer(p);
+  }
+
+  /** Parameter `index` of the one declaration a call reaches, if one */
+  private static parameterAt(
+    funcName: string,
+    index: number,
+    symbolTable: IResolvedSymbols,
+    argumentCount: number,
+  ): IParameterInfo | ICParameterInfo | ICppParameterInfo | undefined {
+    const reached = CallParameter.reached(funcName, symbolTable, argumentCount);
+    return reached.length === 1 ? reached[0][index] : undefined;
+  }
+
+  private static isFunctionPointer(
+    p: IParameterInfo | ICParameterInfo | ICppParameterInfo,
+  ): boolean {
+    return "isFunctionPointer" in p && p.isFunctionPointer === true;
   }
 
   /**

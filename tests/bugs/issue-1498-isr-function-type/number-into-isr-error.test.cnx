@@ -1,0 +1,24 @@
+// test-error
+// ADR-029, ADR-040: a place of a function type takes only a function. An
+// ISR's declaration and its return are judged as its assignment is (#1498
+// review: `handler <- 5;` was E0978, `ISR handler <- 5;` was not judged).
+
+void tick() {}
+
+ISR made() {
+    // NEGATIVE CONTROL -- a function returned as an ISR
+    return tick;
+}
+
+ISR numbered() {
+    // ASSERTION -- a number returned as an ISR
+    return 5;
+}
+
+void run() {
+    // NEGATIVE CONTROL -- a function initializing an ISR
+    ISR handler <- tick;
+    handler();
+    // ASSERTION -- a number initializing an ISR
+    ISR numberHandler <- 5;
+}

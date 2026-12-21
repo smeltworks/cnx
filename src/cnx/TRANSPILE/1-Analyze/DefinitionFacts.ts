@@ -563,6 +563,9 @@ class DefinitionFacts implements IDefinitionFacts {
     context: IAnalysisContext,
   ): void {
     if (node.ops[0]?.kind === "call") callees.add(node.primary);
+    // A function subscripted is not handed over: no bits or elements of a
+    // function exist, which E0856 reports (#2065)
+    if (node.ops[0]?.kind === "subscript") callees.add(node.primary);
     for (const call of FunctionReference.callsIn(node, scopePath, context)) {
       if (call.callee !== null && call.named) {
         this.start(from, call.callee.fullyQualifiedCName);

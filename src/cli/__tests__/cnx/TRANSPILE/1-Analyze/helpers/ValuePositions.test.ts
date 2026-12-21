@@ -284,7 +284,7 @@ describe("ValuePositions -- a C header's array typedef", () => {
     );
     const { positions, sites } = ValuePositions.of(syntax, context);
     const lists = [...positions].flatMap(([value, at]) =>
-      value.kind === "arrayInitializer" && !at.inList
+      value.kind === "arrayInitializer" && at.listDepth === 0
         ? [
             [
               sites.get(value)?.site.kind,
@@ -300,6 +300,82 @@ describe("ValuePositions -- a C header's array typedef", () => {
       ["field", "u8", true, [3]],
       ["argument", "u8", true, [3]],
       ["declaration", "u8[3]", true, [3]],
+    ]);
+  });
+});
+
+describe("ValuePositions.landingOf (#1498)", () => {
+  // A list's element lands in one element of the place it fills, so each
+  // list it stands in drops one dimension, outermost first
+  const grid = testOperandType("u8", [2, 3]);
+  const at = (listDepth: number) => ({
+    typeText: "u8",
+    isArray: true,
+    dimensions: [2, 3],
+    isDeclaration: true,
+    listDepth,
+    supplied: false,
+  });
+
+  it("is the whole place outside any list", () => {
+    expect(ValuePositions.landingOf(grid, at(0)).dimensions).toEqual([2, 3]);
+  });
+
+  it("is a row inside one list", () => {
+    expect(ValuePositions.landingOf(grid, at(1)).dimensions).toEqual([3]);
+  });
+
+  it("is one element inside two lists", () => {
+    expect(ValuePositions.landingOf(grid, at(2)).dimensions).toEqual([]);
+  });
+});
+
+describe("ValuePositions -- a C function's parameter that points to a function (#1498)", () => {
+  // `int32_t (*transform)(int32_t)` records `int32_t`, what its function
+  // returns, as its type: the place takes a function, never an int32_t. The
+  // plain `int32_t value` beside it is the control.
+  it("takes a function at the pointer, and its own type at a plain parameter", () => {
+    const table = new SymbolTable();
+    table.addCSymbol({
+      name: "apply",
+      kind: "function",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "apply.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "int32_t",
+      parameters: [
+        {
+          name: "transform",
+          type: "int32_t",
+          isConst: false,
+          isArray: false,
+          isNestedDeclarator: true,
+          isFunctionPointer: true,
+        },
+        { name: "value", type: "int32_t", isConst: false, isArray: false },
+      ],
+    });
+    const { syntax, context } = testAnalysisContextFor(
+      ["void t(i32 count) {", "    i32 r <- apply(count, 3);", "}"].join("\n"),
+      { symbolTable: table, cppMode: false },
+    );
+    const { positions, sites } = ValuePositions.of(syntax, context);
+    const parameters = [...sites].flatMap(([value, at]) =>
+      at.site.kind === "argument"
+        ? [
+            [
+              value.written,
+              ValuePositions.at(positions, value).typeText,
+              at.destination?.typeName,
+              at.destination?.functionPointer ?? false,
+            ],
+          ]
+        : [],
+    );
+    expect(parameters).toEqual([
+      ["count", "function pointer", "function pointer", true],
+      ["3", "int32_t", "i32", false],
     ]);
   });
 });

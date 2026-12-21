@@ -3,7 +3,6 @@
  *
  * Error codes:
  * - E0804: `%` on a floating-point operand
- * - E0806: Compound assignment to a bool
  * - E0807: Operator not valid on a bool
  * - E0925: Operator not valid on any other operand outside its set
  *

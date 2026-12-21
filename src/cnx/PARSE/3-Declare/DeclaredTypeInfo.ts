@@ -215,7 +215,7 @@ class DeclaredTypeInfo {
       isString,
       stringCapacity: isString ? capacity : undefined,
       // #958, ADR-030: a handle is held through a pointer -- the one predicate
-      ...(DeclaredPointer.isHandleType(baseType, symbolTable) && {
+      ...(ForeignTypeFacts.isHandleType(baseType, symbolTable) && {
         isPointer: true,
       }),
     };

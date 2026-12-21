@@ -1,0 +1,45 @@
+// test-error
+// test-adr: 029
+// #1498: a function named without a call is a value of its ADR-029 callback
+// type, and that type converts to no number or bool (ADR-024, a conversion
+// keeps its essential type category). Each spelling -- bare, global., a
+// scope's, an included file's and a C header's -- is rejected at every
+// position a value lands in. The controls stay silent: a function into a
+// slot of its own callback type, and a call's result into a u32. A compound
+// assignment's function is an operator's operand, and E0925's
+// (compound-rejected.test.cnx).
+#include "functions.cnx"
+#include "sensor.h"
+
+struct Reading {
+    u32 raw;
+}
+
+u32 localHelper() {
+    return 7;
+}
+
+void take(u32 n) {}
+
+u32 give() {
+    return localHelper;
+}
+
+void positions() {
+    u32 bare <- localHelper;
+    u32 qualified <- global.localHelper;
+    u32 scoped <- Library.version;
+    u32 included <- libraryCount;
+    u32 header <- sensor_read;
+    bool always <- localHelper;
+    mut u32 written <- 0;
+    written <- localHelper;
+    take(localHelper);
+    Reading r <- { raw: localHelper };
+    u32[1] list <- [localHelper];
+    u32 chosen <- (written = 0) ? localHelper : 1;
+    u32 cast <- (u32)localHelper;
+
+    localHelper callback <- localHelper;
+    u32 called <- localHelper();
+}

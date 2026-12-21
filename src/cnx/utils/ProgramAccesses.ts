@@ -68,7 +68,11 @@ class ProgramAccesses {
     );
   }
 
-  /** Every expression node but a write's target, which 2.1 placed as one */
+  /**
+   * Every expression node but a write's target, which 2.1 placed as one. A
+   * compound's operation holds its target's own node (ADR-024), so that
+   * read is its write site's to judge, as the target is
+   */
   static reads(
     program: IProgramSyntax,
     valuePositions: IValuePositions,

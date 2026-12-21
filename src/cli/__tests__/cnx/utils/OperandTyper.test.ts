@@ -3,6 +3,7 @@
  * declared and resolved programs.
  */
 import SyntaxLowering from "../../../../cnx/PARSE/2-Parse/SyntaxLowering";
+import ForeignTypeFacts from "../../../../cnx/utils/ForeignTypeFacts";
 import { describe, it, expect } from "vitest";
 import { ParserRuleContext, ParseTreeWalker } from "antlr4ng";
 import { CnxListener } from "../../../../cnx/PARSE/2-Parse/grammar/CnxListener";
@@ -879,6 +880,72 @@ describe("OperandTyper.typeOf: headers, end to end", () => {
   });
 });
 
+describe("OperandTyper.typeOf: a struct's name (#1498)", () => {
+  const point = "struct Point {\n    u32 x;\n}\n";
+  it.each([
+    [
+      "a cnx struct",
+      point + inMain("Point p <- {x: 1};\nPoint r <- p;"),
+      "Point",
+    ],
+    [
+      "an array of them",
+      point + inMain("Point[2] ps;\nPoint r <- ps;"),
+      "Point",
+    ],
+    [
+      "a cnx enum",
+      "enum Mode {\n    A\n}\n" + inMain("Mode r <- Mode.A;"),
+      null,
+    ],
+    [
+      "a cnx bitmap",
+      "bitmap8 Flags {\n    a,\n    rest[7]\n}\n" +
+        inMain("Flags f <- 0;\nFlags r <- f;"),
+      null,
+    ],
+    ["a number", inMain("u32 r <- 1;"), null],
+  ])("%s", (_shape, source, expected) => {
+    expect(typeOf(source)?.structTypeName).toBe(expected);
+  });
+
+  it("names a C struct a header declares, read through its typedef", () => {
+    const table = header(
+      "typedef struct { float v; } Sample;\nextern Sample cs;",
+    );
+    expect(typeOf(inMain("Sample r <- cs;"), "r", table)?.structTypeName).toBe(
+      "Sample",
+    );
+  });
+
+  it("names no C++ struct, which cnx does not convert as a C struct", () => {
+    const table = header(
+      "struct Vec {\n    float x;\n};\nextern Vec cv;",
+      true,
+    );
+    const t = typeOf(inMain("Vec r <- cv;"), "r", table);
+    expect(t?.typeName).toBe("Vec");
+    expect(t?.structTypeName).toBeNull();
+  });
+
+  it("names no opaque struct, whose fields no header lists, but its handle", () => {
+    const table = header("typedef struct Dev Dev;\nvoid use(Dev* d);");
+    const t = typeOf("void f(Dev d) {\n    Dev r <- d;\n}", "r", table);
+    expect(t?.typeName).toBe("Dev");
+    expect(t?.structTypeName).toBeNull();
+    expect(t?.handleTypeName).toBe("Dev");
+  });
+
+  it("names no handle for a struct whose fields a header lists", () => {
+    const table = header(
+      "typedef struct { float v; } Sample;\nextern Sample cs;",
+    );
+    expect(
+      typeOf(inMain("Sample r <- cs;"), "r", table)?.handleTypeName,
+    ).toBeNull();
+  });
+});
+
 describe("OperandTyper.typeOf: callbacks (ADR-029)", () => {
   it("types a callback field's call by its defining function", () => {
     const t = typeOf(`u16 handler(u8 x) {
@@ -1328,5 +1395,131 @@ u8 next() {
     const pure = answersFor(control);
     expect(pure.found).toBe(false);
     expect(pure.typed ?? pure.found).toBe(false);
+  });
+});
+
+describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () => {
+  const pointers = header(
+    [
+      "#include <stdint.h>",
+      "typedef uint32_t (*op_fn)(uint32_t);",
+      "extern uint32_t (*g_op)(uint32_t);",
+      "extern op_fn g_typed;",
+      "extern op_fn g_ops[2];",
+      "extern const char* (*g_make)(void);",
+      "extern uint32_t g_count;",
+      "typedef struct { float (*read)(int channel); op_fn op; uint32_t n; } Driver;",
+      "extern Driver drv;",
+    ].join("\n"),
+  );
+  const typed = (expr: string) =>
+    typeOf(inMain(`u32 r <- ${expr};`), "r", pointers);
+
+  it.each([
+    ["an inline variable", "g_op", "uint32_t (*)(uint32_t)"],
+    ["a variable of a typedef", "g_typed", "op_fn"],
+    ["global. before a variable", "global.g_op", "uint32_t (*)(uint32_t)"],
+    ["a pointer-returning variable", "g_make", "const char* (*)(void)"],
+    ["an array's element", "g_ops[1]", "op_fn"],
+    ["an inline field", "drv.read", "float (*)(int channel)"],
+    ["a field of a typedef", "drv.op", "op_fn"],
+  ])("%s is a function value: %s", (_, expr, typeName) => {
+    expect(typed(expr)).toMatchObject({ typeName, functionPointer: true });
+  });
+
+  it.each([
+    ["a variable's call", "g_op(4)", "u32"],
+    ["a typedef variable's call", "g_typed(4)", "u32"],
+    ["a field's call", "drv.op(4)", "u32"],
+    // #1498 review: an element of a header's array of them was untyped
+    ["an array element's call", "g_ops[1](4)", "u32"],
+  ])("%s is its result: %s", (_, expr, typeName) => {
+    const t = typed(expr);
+    expect(t).toMatchObject({ typeName, hasSideEffect: true });
+    expect(t?.functionPointer).toBeUndefined();
+  });
+
+  it.each([
+    ["a number variable", "g_count", "u32"],
+    ["a number field", "drv.n", "u32"],
+  ])("%s stays a number: %s", (_, expr, typeName) => {
+    expect(typed(expr)).toMatchObject({ typeName });
+    expect(typed(expr)?.functionPointer).toBeUndefined();
+  });
+
+  // #2543: a variable is recorded with its function pointer's type, the
+  // return's `const` included
+  it("records a const-returning variable's type whole", () => {
+    expect(ForeignTypeFacts.functionPointerVariable("g_make", pointers)).toBe(
+      "const char* (*)(void)",
+    );
+  });
+
+  it("an array of function pointers keeps its dimensions", () => {
+    expect(typed("g_ops")).toMatchObject({
+      typeName: "op_fn",
+      dimensions: [2],
+      functionPointer: true,
+    });
+  });
+});
+
+describe("OperandTyper.typeOf: values the typer once left untyped (#1498)", () => {
+  it("types a safe-division call's result as a bool", () => {
+    const t = typeOf(
+      "mut u16 q;\n" + inMain("u16 a <- 1;\nbool r <- safe_div(q, a, a, 0);"),
+    );
+    expect(t).toMatchObject({ typeName: "bool", category: "boolean" });
+  });
+
+  it("types a safe-modulo call's result as a bool", () => {
+    const t = typeOf(
+      "mut u16 q;\n" + inMain("u16 a <- 1;\nbool r <- safe_mod(q, a, a, 0);"),
+    );
+    expect(t).toMatchObject({ typeName: "bool", category: "boolean" });
+  });
+
+  it("leaves a call of another name no header declares untyped", () => {
+    expect(typeOf(inMain("u32 r <- mystery(1);"))).toBeNull();
+  });
+
+  it("types a whole register instance as its register type", () => {
+    const source = [
+      "register Uart {",
+      "    DR: rw u32 @ 0x00,",
+      "}",
+      "Uart UART0(0x40001000);",
+      "void send(Uart u) {",
+      "    u32 r <- u.DR;",
+      "}",
+      inMain("Uart r <- UART0;"),
+    ].join("\n");
+    expect(typeOf(source)).toMatchObject({ typeName: "Uart" });
+  });
+
+  it("types an ISR as a function pointer", () => {
+    const t = typeOf(
+      "void tick() { }\nISR h <- tick;\n" + inMain("ISR r <- h;"),
+    );
+    expect(t).toMatchObject({ typeName: "ISR", functionPointer: true });
+  });
+
+  it("types a declaration of a C function-pointer typedef, and its call", () => {
+    const table = header(
+      "typedef float (*getter_t)(void);\nextern getter_t g_get;",
+    );
+    const through = (expr: string) =>
+      typeOf(
+        `f32 through(getter_t g) {\n    f32 r <- ${expr};\n    return r;\n}`,
+        "r",
+        table,
+      );
+    expect(
+      typeOf("void f(getter_t g) {\n    getter_t r <- g;\n}", "r", table),
+    ).toMatchObject({ typeName: "getter_t", functionPointer: true });
+    expect(through("g()")).toMatchObject({
+      typeName: "f32",
+      hasSideEffect: true,
+    });
   });
 });

@@ -32,7 +32,6 @@ import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import SafeDivision from "../../utils/SafeDivision";
 import ISafeDivisionError from "./types/ISafeDivisionError";
-import BoundDeclaration from "./helpers/BoundDeclaration";
 import type ISourceSite from "../../types/ISourceSite";
 import BindingSite from "../../utils/BindingSite";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -103,13 +102,7 @@ class SafeDivisionAnalyzer {
   }
 
   private isVariable(name: string, at: ISourceSpan): boolean {
-    const binding = this.context.program.bindValue(
-      this.context.sourceFile,
-      null,
-      name,
-      at,
-    );
-    return BoundDeclaration.of(binding) !== null;
+    return SafeDivision.namesVariable(name, at, this.context);
   }
 }
 

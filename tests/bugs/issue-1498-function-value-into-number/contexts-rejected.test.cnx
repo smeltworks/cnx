@@ -1,0 +1,33 @@
+// test-error
+// test-adr: 029
+// #1498: a function named without a call is rejected in every context a
+// value lands in -- file scope, a scope member, a scope method, a for
+// header and a function -- and whether the function is declared in this
+// file, an included one, or one an included file includes. The control,
+// a function into its own callback type at file scope, stays silent.
+#include "functions.cnx"
+#include "relay.cnx"
+
+u32 localHelper() {
+    return 7;
+}
+
+u32 fileScope <- localHelper;
+localHelper fileCallback <- localHelper;
+
+scope Holder {
+    u32 held <- localHelper;
+
+    public void method() {
+        u32 inMethod <- libraryCount;
+    }
+}
+
+void loops() {
+    for (u32 i <- deepCount; i < 3; i +<- 1) {}
+}
+
+void imported() {
+    u32 direct <- Library.version;
+    u32 transitive <- deepCount;
+}

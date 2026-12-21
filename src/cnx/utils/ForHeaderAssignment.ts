@@ -47,7 +47,7 @@ class ForHeaderAssignment {
     if (AtomicOwner.ofWrite(site, written, ctx, field) !== null) {
       return "an atomic read-modify-write is more than one statement";
     }
-    if (site.operator !== "<-") {
+    if (site.compound !== null) {
       // The form is the rule: a `wrap` target that `+=` writes once today is
       // rejected too, so the rule never depends on the target's overflow
       return AssignmentTarget.indexHasSideEffect(target, ctx)

@@ -14,6 +14,8 @@ const value = (
     dimensions?: number[];
     bitWidth?: number | null;
     category?: TEssentialCategory;
+    callbackTypeName?: string;
+    functionPointer?: true;
   } = {},
 ): IOperandType => ({
   typeName,
@@ -24,7 +26,10 @@ const value = (
   stringCapacity: null,
   enumTypeName: null,
   bitmapTypeName: null,
-  callbackTypeName: null,
+  structTypeName: null,
+  handleTypeName: null,
+  callbackTypeName: options.callbackTypeName ?? null,
+  ...(options.functionPointer && { functionPointer: true }),
   overflow: null,
   overflowBounds: null,
   hasSideEffect: false,
@@ -71,6 +76,28 @@ describe("SubscriptDepth.limitOf", () => {
     ],
     ["a 1-bit C bit-field", step(value("u32", { bitWidth: 1 }), true), 0],
     ["a 3-bit field", step(value("u8", { bitWidth: 3 }), true), 1],
+    // #2065: a function has no bits, so only an array of them is indexed
+    [
+      "a cnx callback value",
+      step(value("handler", { callbackTypeName: "handler", category: "none" })),
+      0,
+    ],
+    [
+      "a header's function pointer",
+      step(value("op_t", { functionPointer: true, category: "none" })),
+      0,
+    ],
+    [
+      "an array of callbacks",
+      step(
+        value("handler", {
+          callbackTypeName: "handler",
+          category: "none",
+          dimensions: [2],
+        }),
+      ),
+      1,
+    ],
   ])("%s takes %i", (_what, at, allowed) => {
     expect(SubscriptDepth.limitOf(at)?.allowed).toBe(allowed);
   });

@@ -13,11 +13,11 @@ interface IWholeBitmapOperations {
   readonly operations: ReadonlyMap<TExpression, string>;
   /** Each compound assignment whose operation is one */
   readonly compounds: ReadonlyMap<IAssignmentSyntax, string>;
-  /** The type each of those operations and compounds is computed in */
-  readonly computed: ReadonlyMap<
-    TExpression | IAssignmentSyntax,
-    IComputedOperation
-  >;
+  /**
+   * The type each of those operations is computed in. A compound's is its
+   * operation's, `site.value` (ADR-024)
+   */
+  readonly computed: ReadonlyMap<TExpression, IComputedOperation>;
 }
 
 export default IWholeBitmapOperations;

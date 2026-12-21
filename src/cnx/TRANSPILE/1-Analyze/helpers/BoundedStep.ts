@@ -18,9 +18,7 @@ class BoundedStep {
     site: IAssignmentSyntax,
     context: ITypingContext,
   ): TExpression | null {
-    if (site.value.kind === "missing") return null;
-    if (site.operator === "+<-" || site.operator === "-<-") return site.value;
-    if (site.operator !== "<-") return null;
+    // A compound is its operation (ADR-024): `p +<- k` is `p <- p + k`
     const value = ExpressionShape.unparenthesized(site.value);
     if (value.kind !== "binary" || value.operands.length !== 2) return null;
     const operator = value.operators[0];

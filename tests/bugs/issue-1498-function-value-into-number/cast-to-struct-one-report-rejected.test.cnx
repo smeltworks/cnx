@@ -1,0 +1,29 @@
+// test-error
+// test-adr: 024
+// #1498 review: a cast is decided first, as its own operation. A cast to a
+// struct converts no operand (E0971), so it makes no value for the place it
+// lands in to judge: one mistake is one error, wherever the cast lands.
+// NEGATIVE CONTROL: a cast that converts still makes a value of its type, and
+// the place it lands in judges it: an f64 into an f32 is E0959.
+struct Point {
+    u32 x;
+}
+
+u32 take(u32 value) {
+    return value;
+}
+
+u32 returned(u32 raw) {
+    return (Point)raw;
+}
+
+void main() {
+    u32 raw <- 0;
+    u32 declared <- (Point)raw;
+    mut u32 assigned <- 0;
+    assigned <- (Point)raw;
+    u32 passed <- take((Point)raw);
+    u32[2] listed <- [(Point)raw, 1];
+    u32 armed <- (raw = 0) ? (Point)raw : 1;
+    f32 single <- (f64)raw;
+}

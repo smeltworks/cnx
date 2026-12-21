@@ -99,7 +99,7 @@ class StringLengthCounter {
           ValuePositions.assignedTo(sites, assignment),
         ),
     );
-    const calls = DeclarationParts.statements(region)
+    const calls = DeclarationParts.statements(region, new Set(), "written")
       .flatMap(ExpressionNodes.of)
       .flatMap((node) => (node.kind === "postfix" ? node.ops : []))
       .flatMap((op) => (op.kind === "call" ? [op] : []));

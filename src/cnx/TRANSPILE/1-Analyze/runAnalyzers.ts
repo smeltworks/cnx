@@ -70,12 +70,14 @@ import SizeofAnalyzer from "./SizeofAnalyzer";
 import NullSpellingAnalyzer from "./NullSpellingAnalyzer";
 import StructLiteralAnalyzer from "./StructLiteralAnalyzer";
 import WholeArrayValueAnalyzer from "./WholeArrayValueAnalyzer";
+import TypeAssignmentAnalyzer from "./TypeAssignmentAnalyzer";
 import ConstAssignmentAnalyzer from "./ConstAssignmentAnalyzer";
 import type ISourceSite from "../../types/ISourceSite";
 import type ISourceSpan from "../../types/ISourceSpan";
 import LoopAnalyzer from "./LoopAnalyzer";
 import SliceAssignmentAnalyzer from "./SliceAssignmentAnalyzer";
 import ControllingExpressionAnalyzer from "./ControllingExpressionAnalyzer";
+import SourceOrder from "../../utils/SourceOrder";
 import IntegerConversionAnalyzer from "./IntegerConversionAnalyzer";
 import WholeBitmapOperations from "./helpers/WholeBitmapOperations";
 import type IFileAnalysis from "./types/IFileAnalysis";
@@ -222,6 +224,9 @@ function runAnalyzers(
   // ADR-034 (#2583): its judgment of each value written to a whole bitmap
   // also names the run-time ones 2.2 clamps, handed on with the positions
   const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
+  // #1498: whether every value it judged was typed is asked after the last
+  // step, once no step has rejected the file
+  const typeAssignments = new TypeAssignmentAnalyzer(context);
 
   const steps: readonly TAnalyzerStep[] = [
     {
@@ -384,6 +389,20 @@ function runAnalyzers(
       run: () => new ArrayIndexTypeAnalyzer(context).analyze(parsed.program),
     },
     {
+      // A target rule (ADR-007, ADR-035): a compound reads and writes one
+      // storage location. 1.2 lowered `t op<- e` to `t <- t op e` (ADR-024),
+      // whose operation the operand steps below judge, so a target that is
+      // no one location is reported here first, once, and the operation
+      // built on it never reaches them
+      label:
+        "compound assignment needs a whole storage location (ADR-007, E0857)",
+      run: () =>
+        new CompoundAssignmentAnalyzer(context).analyze(
+          parsed.program,
+          positions(),
+        ),
+    },
+    {
       label:
         "shift operands and amounts (MISRA C:2012 Rules 10.1 and 12.2, E0805/E0873)",
       run: () =>
@@ -402,7 +421,7 @@ function runAnalyzers(
       // file with both a float `%` (E0804) and a signed index (E0850) now
       // reports E0850 first (#1191).
       label:
-        "operator operand types (MISRA C:2012 Rule 10.1, E0804/E0806/E0807/E0925)",
+        "operator operand types (MISRA C:2012 Rule 10.1, E0804/E0807/E0925)",
       run: () =>
         new OperatorOperandAnalyzer(context).analyze(
           parsed.program,
@@ -452,15 +471,6 @@ function runAnalyzers(
       run: () => new NestedTernaryAnalyzer().analyze(parsed.program),
     },
     {
-      label:
-        "compound assignment needs a whole storage location (ADR-007, E0857)",
-      run: () =>
-        new CompoundAssignmentAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
-    },
-    {
       label: "C++ constructor arguments must be read-only (ADR-071, #375)",
       run: () =>
         new ConstructorArgumentAnalyzer(context).analyze(parsed.program),
@@ -490,13 +500,25 @@ function runAnalyzers(
         ),
     },
     {
-      label: "enum type safety (ADR-017, E0428/E0434)",
+      // #1498: every value that lands in a place, in any scope, is asked
+      // once whether its type fits the place's, in one step with the rules
+      // that judge its enum and its integer conversions, so no one of them
+      // hides another's errors
+      label:
+        "a value's type fitting its place: enums, integer conversions, structs, C pointers, functions (ADR-017, ADR-024, ADR-029, E0428/E0434/E0868/E0869/E0910/E0969/E0971/E0978)",
       run: () =>
-        enumTypeSafety.analyze(
-          parsed.program,
-          positions(),
-          wholeBitmapOperations(),
-        ),
+        [
+          ...enumTypeSafety.analyze(
+            parsed.program,
+            positions(),
+            wholeBitmapOperations(),
+          ),
+          ...new IntegerConversionAnalyzer(context).analyze(
+            parsed.program,
+            positions(),
+          ),
+          ...typeAssignments.analyze(parsed.program, positions()),
+        ].sort(SourceOrder.bySpan),
     },
     {
       // ADR-051 at a bitmap's width (ADR-034): a whole-bitmap divisor that is
@@ -538,14 +560,6 @@ function runAnalyzers(
     {
       label: "a type named as a value (ADR-058, E0897)",
       run: () => new TypeNameValueAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      label: "integer conversions (ADR-024, E0868/E0869/E0910)",
-      run: () =>
-        new IntegerConversionAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
     },
     {
       // After integer conversions: arithmetic that leaves its type's range
@@ -614,11 +628,17 @@ function runAnalyzers(
         ),
     },
     {
+      // #1498: the one type-assignment check's verdicts on a whole array's
+      // shape and element type are reported here, with the rules for the
+      // rest of an array's value, so no one of them hides another's errors
       label: "whole-array values (ADR-014/ADR-035, E0866)",
       run: () =>
-        new WholeArrayValueAnalyzer(context, (value) =>
-          enumTypeSafety.isZeroConstant(value),
-        ).analyze(positions()),
+        [
+          ...new WholeArrayValueAnalyzer(context, (value) =>
+            enumTypeSafety.isZeroConstant(value),
+          ).analyze(positions()),
+          ...typeAssignments.wholeArrayErrors(),
+        ].sort(SourceOrder.bySpan),
     },
     {
       label: "struct initializers (ADR-014, E0357/E0358/E0964)",
@@ -692,6 +712,8 @@ function runAnalyzers(
       break;
     }
   }
+
+  if (!halted) typeAssignments.assertEveryValueTyped();
 
   return {
     errors,

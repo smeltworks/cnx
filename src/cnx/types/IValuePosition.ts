@@ -25,8 +25,11 @@ interface IValuePosition {
   readonly dimensions: ReadonlyArray<number | string>;
   /** A declaration, whose whole-array initializer ADR-035's rule checks */
   readonly isDeclaration: boolean;
-  /** Whether an array initializer stands between the value and the position */
-  readonly inList: boolean;
+  /**
+   * How many array initializers stand between the value and the position:
+   * 0 outside a list, 1 for an element, 2 for an element of a row
+   */
+  readonly listDepth: number;
   /** False where nothing establishes a type, as under a subscript (E0357) */
   readonly supplied: boolean;
 }

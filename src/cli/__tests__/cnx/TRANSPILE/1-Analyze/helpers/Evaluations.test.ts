@@ -201,12 +201,6 @@ describe("Evaluations -- an operation a postfix chain starts with", () => {
       "u8",
     ],
     [
-      "a sum in a compound target's index",
-      "ring[(head + 1)[0, 4]] +<- 1;",
-      "binary",
-      "u8",
-    ],
-    [
       "a complement in a target's index",
       "ring[(~head)[0, 4]] <- 7;",
       "unary",
@@ -239,6 +233,15 @@ describe("Evaluations -- an operation a postfix chain starts with", () => {
   ] as const)("decides %s", (_shape, statement, kind, typeName) => {
     const evaluation = evaluationOf(inFunction(statement), inStatement(kind));
     expect(evaluation.type?.typeName).toBe(typeName);
+  });
+
+  // ADR-024: a compound is its operation, `ring[…] + 1`, a binary of its own
+  it("decides a sum in a compound target's index", () => {
+    const evaluation = evaluationOf(
+      inFunction("ring[(head + 1)[0, 4]] +<- 1;"),
+      (node) => inStatement("binary")(node) && node.written === "head + 1",
+    );
+    expect(evaluation.type?.typeName).toBe("u8");
   });
 
   it("stands a target index's chain primary alone", () => {
@@ -357,13 +360,6 @@ describe("Evaluations -- a safe division", () => {
 // each operand an operation checks with no context, as the divisor and
 // negation rules read it.
 describe("Evaluations -- constants", () => {
-  /** The binary node at `level`, the one in the file */
-  const binaryAt = (syntax: IProgramSyntax, level: string): TExpression => {
-    const nodes = ExpressionNodes.ofProgram(syntax).filter(atLevel(level));
-    expect(nodes).toHaveLength(1);
-    return nodes[0]!;
-  };
-
   it("stores 200 + 55 as the constant 255 on the node", () => {
     expect(
       evaluationOf("u8 r <- 200 + 55;\n", atLevel("additive")).constant,
@@ -390,10 +386,13 @@ describe("Evaluations -- constants", () => {
     const { syntax, evaluations } = evaluate(
       "u32 K <- 6;\nmut i32 x <- 100;\nvoid t() {\n    x <- x / 4;\n    x <- -K;\n    x /<- 3;\n}\n",
     );
-    const division = binaryAt(syntax, "multiplicative");
-    expect(division.kind).toBe("binary");
+    // `x /<- 3` is `x / 3` (ADR-024), a second division
+    const division = ExpressionNodes.ofProgram(syntax).find(
+      (node) => node.written === "x / 4",
+    );
+    expect(division?.kind).toBe("binary");
     const divisor =
-      division.kind === "binary" ? division.operands[1] : undefined;
+      division?.kind === "binary" ? division.operands[1] : undefined;
     expect(evaluations.operands.get(divisor!)).toMatchObject({
       kind: "value",
       value: 4n,
@@ -407,10 +406,12 @@ describe("Evaluations -- constants", () => {
       value: 6n,
     });
     const compound = [...evaluations.compounds.keys()][0];
-    expect(evaluations.operands.get(compound!.value)).toMatchObject({
-      kind: "value",
-      value: 3n,
-    });
+    expect(evaluations.operands.get(compound!.compound!.operand)).toMatchObject(
+      {
+        kind: "value",
+        value: 3n,
+      },
+    );
   });
 
   // Flips in Task 9, which folds the divisor at the division's type

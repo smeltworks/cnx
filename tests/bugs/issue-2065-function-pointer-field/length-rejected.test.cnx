@@ -1,0 +1,13 @@
+// test-error
+// test-adr: 058
+// #2065: a function-pointer field has no declared width cnx can name, so a
+// type length property of it is rejected (E0867), as it is for a cnx
+// callback. The control stays silent: the length of a number beside it.
+#include "driver.h"
+
+u32 width() {
+    u32 w <- drv.read.type_bit_length;
+    i32 channel <- 3;
+    u32 n <- channel.type_bit_length;
+    return w + n;
+}

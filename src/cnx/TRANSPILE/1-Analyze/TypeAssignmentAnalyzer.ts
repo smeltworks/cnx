@@ -1,0 +1,323 @@
+/**
+ * #1498: the one type-assignment step. Every value assigned to a place -- an
+ * initializer, an assignment's value (a compound's is its operation,
+ * ADR-024), a return value, a struct field's, a list element, an argument --
+ * is asked `ValidTypeAssignment.judge` once, whatever scope it is written
+ * in, and every cast's operand `ValidTypeCast.judge`, first. Ternary arms and
+ * parentheses land where the value they make up lands.
+ *
+ * It reports E0978, the pairs between which no conversion exists. The pairs
+ * other rules still decide are theirs until they move into
+ * `ValidTypeAssignment` (the #1498 plan's Step 3).
+ */
+
+import CompoundValue from "./helpers/CompoundValue";
+import invariant from "../../utils/invariant";
+import ExpressionNodes from "../../utils/ExpressionNodes";
+import OperandTyper from "../../utils/OperandTyper";
+import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
+import ValidTypeCast from "../../utils/ValidTypeCast";
+import NumberPointerConversion from "./helpers/NumberPointerConversion";
+import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
+import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
+import StructConversion from "./helpers/StructConversion";
+import ValuePositions from "./helpers/ValuePositions";
+import type IOperandType from "../../types/IOperandType";
+import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
+import type IValuePosition from "../../types/IValuePosition";
+import type IValuePositions from "../../types/IValuePositions";
+import type IValueSite from "../../types/IValueSite";
+import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
+import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
+import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
+import type TExpression from "../../types/syntax/TExpression";
+import type IAnalysisContext from "./types/IAnalysisContext";
+import type ITypeAssignmentError from "./types/ITypeAssignmentError";
+import type TArrayPlace from "../../types/TArrayPlace";
+import type TTypeAssignmentVerb from "./types/TTypeAssignmentVerb";
+
+/** A cast, `(T)e` */
+type TCast = Extract<TExpression, { kind: "cast" }>;
+
+class TypeAssignmentAnalyzer {
+  private readonly found: ITypeAssignmentError[] = [];
+  /**
+   * E0866's verdicts, a whole array of another shape or element type. They
+   * are reported in the whole-array step with ADR-035's other rules for an
+   * array's value, so no one array error hides another (`wholeArrayErrors`)
+   */
+  private readonly arrayErrors: ITypeAssignmentError[] = [];
+  private readonly untyped: TExpression[] = [];
+  /** Where 2.1 placed each value, read only to word a compound as written */
+  private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
+
+  public constructor(private readonly context: IAnalysisContext) {}
+
+  public analyze(
+    program: IProgramSyntax,
+    positions: IValuePositions,
+  ): ITypeAssignmentError[] {
+    this.sites = positions.sites;
+    // A cast is decided first, as its own operation (ADR-024 Nesting). One
+    // that converts no operand makes no value for the place it lands in to
+    // judge: its error is the one mistake
+    const rejectedCasts = new Set<TExpression>();
+    for (const node of ExpressionNodes.ofProgram(program)) {
+      if (node.kind === "cast" && this.checkCastOperand(node)) {
+        rejectedCasts.add(node);
+      }
+    }
+    for (const [value, at] of positions.sites) {
+      this.checkValueLandingInPlace(value, at, positions, rejectedCasts);
+    }
+    return this.found;
+  }
+
+  /** Each leaf of a value a site lands, against the place it lands in */
+  private checkValueLandingInPlace(
+    value: TExpression,
+    at: IValueSite,
+    positions: IValuePositions,
+    rejectedCasts: ReadonlySet<TExpression>,
+  ): void {
+    if (!TypeAssignmentAnalyzer.lands(value, at, positions)) return;
+    if (at.destination === null) return;
+    const position = ValuePositions.at(positions.positions, value);
+    const place = ValuePositions.landingOf(at.destination, position);
+    if (place === null) return;
+    const placeText = TypeAssignmentAnalyzer.placeText(place, position);
+    const placeFacts = TypeAssignmentInputs.placeFacts(
+      place,
+      {
+        wholeString: this.writesWholeString(at, position),
+        writesPartOfTarget:
+          at.site.kind === "assignment" && at.site.window !== null,
+        arrayPlace: TypeAssignmentAnalyzer.arrayPlaceAt(at, position),
+      },
+      this.context,
+    );
+    const verb = TypeAssignmentAnalyzer.verbAt(at);
+    for (const leaf of NumberPointerConversion.landing(value)) {
+      if (rejectedCasts.has(leaf)) continue;
+      const inputs = TypeAssignmentInputs.of(leaf, placeFacts, this.context);
+      const conversion = ValidTypeAssignment.judge(
+        inputs.value,
+        place,
+        inputs.facts,
+      );
+      this.reportConversion(leaf, inputs, conversion, place, placeText, verb);
+    }
+  }
+
+  /**
+   * A cast's operand, each leaf of it against the type it casts to
+   * (`ValidTypeCast`); whether the cast converts none of them. A cast to a
+   * struct is one error, whatever it casts
+   */
+  private checkCastOperand(node: TCast): boolean {
+    const place = OperandTyper.typeOf(node, this.context);
+    if (place === null) return false;
+    const placeFacts = TypeAssignmentInputs.placeFacts(
+      place,
+      { wholeString: true, writesPartOfTarget: false, arrayPlace: null },
+      this.context,
+    );
+    let rejected = false;
+    for (const leaf of NumberPointerConversion.landing(node.operand)) {
+      const inputs = TypeAssignmentInputs.of(leaf, placeFacts, this.context);
+      const conversion = ValidTypeCast.judge(inputs.value, place, inputs.facts);
+      if (TypeAssignmentAnalyzer.isCastToStruct(conversion)) {
+        this.found.push(
+          StructConversion.castToStruct(
+            node,
+            TypeAssignmentAnalyzer.required(placeFacts.struct),
+            this.context,
+          ),
+        );
+        return true;
+      }
+      rejected =
+        this.reportConversion(
+          leaf,
+          inputs,
+          conversion,
+          place,
+          node.type.text,
+          "cast",
+        ) || rejected;
+    }
+    return rejected;
+  }
+
+  private static isCastToStruct(conversion: TTypeAssignmentVerdict): boolean {
+    return (
+      conversion.kind === "noConversion" && conversion.reason === "castToStruct"
+    );
+  }
+
+  /** A fact the place's verdict says is there */
+  private static required<T>(fact: T | null): T {
+    invariant(fact !== null, "a cast to a struct names its struct");
+    return fact;
+  }
+
+  /**
+   * Once every step has run and none rejected the file: a cnx value 2.1 did
+   * not type is a compiler defect, reported loudly. Asked only then, since
+   * in a rejected file the rule that rejects it explains it.
+   */
+  public assertEveryValueTyped(): void {
+    const first = this.untyped[0];
+    invariant(
+      first === undefined,
+      `2.1 types every cnx value that lands in a place (#1498): '${first?.written}'`,
+    );
+  }
+
+  /** E0866's errors, which the whole-array step reports */
+  public wholeArrayErrors(): readonly ITypeAssignmentError[] {
+    return this.arrayErrors;
+  }
+
+  /**
+   * Whether `value` is the whole value a site lands, not an operand inside
+   * one: a store's value, a compound assignment's, or an argument
+   */
+  private static lands(
+    value: TExpression,
+    at: IValueSite,
+    positions: IValuePositions,
+  ): boolean {
+    if (positions.stores.has(value)) return true;
+    const site = at.site;
+    if (site.kind === "assignment") return site.assignment.value === value;
+    if (site.kind !== "argument") return false;
+    const op = site.call.ops[site.op];
+    return op?.kind === "call" && op.arguments[site.argument] === value;
+  }
+
+  /**
+   * The place's type as its position writes it; for a value in a list, the
+   * element's, without one size for each list it stands in
+   */
+  private static placeText(
+    place: IOperandType,
+    position: IValuePosition,
+  ): string {
+    let written = position.typeText ?? place.typeName ?? "";
+    for (let list = 0; list < position.listDepth; list += 1) {
+      written = TypeAssignmentAnalyzer.withoutFirstSize(written);
+    }
+    return written;
+  }
+
+  /** `text` without its first `[...]`, or unchanged when it has none */
+  private static withoutFirstSize(text: string): string {
+    const open = text.indexOf("[");
+    const close = open < 0 ? -1 : text.indexOf("]", open);
+    return close < 0 ? text : text.slice(0, open) + text.slice(close + 1);
+  }
+
+  /**
+   * Whether a value a site lands writes a whole `string<N>`: not one element
+   * of a list, and for an assignment, a target that is the whole string
+   * rather than its characters (`OperandTyper.stringCopyCapacity`)
+   */
+  private writesWholeString(at: IValueSite, position: IValuePosition): boolean {
+    if (position.listDepth > 0) return false;
+    return (
+      at.site.kind !== "assignment" ||
+      OperandTyper.stringCopyCapacity(
+        at.site.assignment.target,
+        this.context,
+      ) !== null
+    );
+  }
+
+  /**
+   * The place a whole array lands in at a site, as E0866 names it; null for
+   * an element of a list and for a struct's field, which take only a list
+   * (ADR-035, #1782)
+   */
+  private static arrayPlaceAt(
+    at: IValueSite,
+    position: IValuePosition,
+  ): TArrayPlace | null {
+    if (position.listDepth > 0) return null;
+    switch (at.site.kind) {
+      case "argument":
+        return "parameter";
+      case "return":
+        return "return type";
+      case "declaration":
+        return "declaration";
+      case "assignment":
+        return "target";
+      default:
+        return null;
+    }
+  }
+
+  /** How a message says a site lands its value */
+  private static verbAt(at: IValueSite): TTypeAssignmentVerb {
+    if (at.site.kind === "argument") return "pass";
+    if (at.site.kind === "return") return "return";
+    return "assign";
+  }
+
+  /**
+   * Reports the error a verdict names for `leaf`: no conversion, or one only
+   * a cast may make; whether it named one of no conversion
+   */
+  private reportConversion(
+    leaf: TExpression,
+    inputs: { value: TTypeAssignmentValue; facts: ITypeAssignmentPair },
+    conversion: TTypeAssignmentVerdict,
+    place: IOperandType,
+    placeText: string,
+    verb: TTypeAssignmentVerb,
+  ): boolean {
+    if (conversion.kind === "untypedValue") this.untyped.push(leaf);
+    const report = {
+      leaf,
+      value: inputs.value,
+      place,
+      written: CompoundValue.writtenText(leaf, this.sites),
+      facts: inputs.facts,
+      placeText,
+      verb,
+    };
+    if (conversion.kind === "noConversion") {
+      const reason = conversion.reason;
+      invariant(
+        reason !== "castToStruct",
+        "a cast to a struct is reported once, for the cast",
+      );
+      const error = TypeAssignmentErrors.ofNoConversion(
+        reason,
+        report,
+        this.context,
+      );
+      if (reason === "arrayShape" || reason === "arrayElement") {
+        this.arrayErrors.push(error);
+      } else {
+        this.found.push(error);
+      }
+      return true;
+    }
+    // A cast is asked for a value with a category: a typed one, or a
+    // constant (a length, a header macro)
+    if (conversion.kind === "needsCast") {
+      this.found.push(
+        TypeAssignmentErrors.ofNeedsCast(
+          conversion.reason,
+          report,
+          this.context,
+        ),
+      );
+    }
+    return false;
+  }
+}
+
+export default TypeAssignmentAnalyzer;

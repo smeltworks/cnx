@@ -1,0 +1,9 @@
+u32 libraryCount() {
+    return 9;
+}
+
+scope Library {
+    public u32 version() {
+        return 2;
+    }
+}

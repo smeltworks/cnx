@@ -1,0 +1,32 @@
+// test-error
+// ADR-014, ADR-035: an array whose element is a header's type cnx does not
+// read -- a pointer typedef, a pointer a header's array declares, a C
+// function pointer -- is C's to judge element by element, but its shape is
+// cnx's (#1498 review: a pointer typedef's array was not judged at all, so
+// a copy of four wrote past a declaration of two).
+#include "c-elements.h"
+
+void take(IntPtr[2] values) {}
+
+void apply(operation_t[2] operations) {}
+
+void count(u32[2] values) {}
+
+void run() {
+    // NEGATIVE CONTROL -- four pointers copied into four
+    IntPtr[4] same <- g_sources;
+    // ASSERTION -- four pointers copied into two
+    IntPtr[2] shorter <- g_sources;
+    // NEGATIVE CONTROL -- a header's array of pointers, for a parameter of
+    // its shape (#1498 review: this crashed)
+    take(g_slots);
+    // ASSERTION -- four passed for a parameter of two
+    take(g_sources);
+    // NEGATIVE CONTROL -- an alias of a C callback typedef is its type
+    apply(g_callbacks);
+    // ASSERTION -- functions are no numbers
+    count(g_callbacks);
+    // ASSERTION -- nor are pointers (#1498 review: this was left to C, which
+    // rejected it)
+    count(g_slots);
+}

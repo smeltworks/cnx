@@ -57,6 +57,9 @@ import type TStringPart from "../../types/TStringPart";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
+import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
+import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
+import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ICCallee from "./types/ICCallee";
 import type ICCalleeSignature from "./types/ICCalleeSignature";
@@ -142,10 +145,11 @@ class CPointerArgumentCheck {
 
   /**
    * E0969 (ADR-024, ADR-046): a number for a pointer parameter -- one C
-   * spells with a `*`, through its typedefs too, an array or a function
-   * pointer. Only an object is passed by its address; any other number
-   * reaches C as the pointer itself, and `0` as its null pointer. The caller
-   * passes only an argument that is no object.
+   * spells with a `*`, through its typedefs too, or an array. Only an object
+   * is passed by its address; any other number reaches C as the pointer
+   * itself, and `0` as its null pointer. The caller passes only an argument
+   * that is no object. A pointer to a function takes a function, which the
+   * one type-assignment check judges, a number among the rest (E0978, #1498).
    */
   private rejectsNumber(
     arg: TExpression,
@@ -155,25 +159,37 @@ class CPointerArgumentCheck {
   ): boolean {
     const pointer = CPointerArgumentCheck.pointerText(parameter, this.context);
     if (pointer === null) return false;
-    const where = `passed for parameter ${index + 1} of '${name}' (${pointer})`;
-    const declaredAt = BindingSite.ofCName(name, this.context, "function");
+    const place = TypeAssignmentInputs.pointerParameter(
+      pointer,
+      `passed for parameter ${index + 1} of '${name}' (${pointer})`,
+      name,
+    );
     const found = NumberPointerConversion.landing(arg).flatMap((leaf) => {
-      const number = NumberPointerConversion.numberName(
-        leaf,
-        OperandTyper.typeOf(leaf, this.context),
-        this.context,
+      const inputs = TypeAssignmentInputs.of(leaf, place, this.context);
+      // The one type-assignment check decides the pair (#1498). A struct or a
+      // pointer for this parameter is the address rules' (E0970, E0895)
+      const conversion = ValidTypeAssignment.judgeWithoutPlaceType(
+        inputs.value,
+        inputs.facts,
       );
-      return number === null
-        ? []
-        : [
-            NumberPointerConversion.numberAtPointer(
-              leaf,
-              number,
-              where,
-              declaredAt,
+      return conversion.kind === "noConversion" &&
+        conversion.reason === "numberIntoPointer"
+        ? [
+            TypeAssignmentErrors.ofNoConversion(
+              conversion.reason,
+              {
+                leaf,
+                value: inputs.value,
+                place: null,
+                written: leaf.written,
+                facts: inputs.facts,
+                placeText: pointer,
+                verb: "pass",
+              },
               this.context,
             ),
-          ];
+          ]
+        : [];
     });
     this.found.push(...found);
     return found.length > 0;
@@ -228,7 +244,7 @@ class CPointerArgumentCheck {
       typeName === null ||
       typed.form.kind === "literal" ||
       typed.dimensions.length > 0 ||
-      NumberPointerConversion.handleOf(typed, this.context) !== null
+      NumberPointerConversion.handleOf(typed) !== null
     ) {
       return false;
     }
@@ -249,15 +265,16 @@ class CPointerArgumentCheck {
 
   /**
    * How a message names a pointer parameter's type as C declares it --
-   * `const char*`, `TaskHandle`, `uint8_t[]`, `function pointer` -- or null
-   * for one that is no pointer. 1.3 keeps a leading `const` apart.
+   * `const char*`, `TaskHandle`, `uint8_t[]` -- or null for one that is no
+   * pointer, or a pointer to a function (E0978's). 1.3 keeps a leading
+   * `const` apart.
    */
   private static pointerText(
     parameter: ICCalleeSignature["parameters"][number],
     context: IAnalysisContext,
   ): string | null {
     if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
-      return "function pointer";
+      return null;
     }
     const spelled = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
     if (parameter.isArray) return `${spelled}[]`;
@@ -695,7 +712,7 @@ class CPointerArgumentCheck {
       typed.form.kind === "literal" ||
       typed.dimensions.length > 0 ||
       CPointerParameter.depthOf(cType, symbols) > 0 ||
-      NumberPointerConversion.handleOf(typed, this.context) !== null ||
+      NumberPointerConversion.handleOf(typed) !== null ||
       NumberPointerConversion.declaredPointer(typed, this.context) !== null ||
       !(
         this.isStruct(typeName) ||
@@ -719,15 +736,15 @@ class CPointerArgumentCheck {
   /**
    * #2541: an argument whose type is a typedef of a pointer is that pointer,
    * which a parameter of the same pointer takes as it is: a `PointRef` for a
-   * `Point*`, as 2.2 writes it (`CArgumentAddress`)
+   * `Point*`, as 2.2 writes it (`CArgumentAddress`). A typedef of a pointer
+   * to a function is one too: a `HandlerPointer` points to a `Handler`
+   * (`CPointerParameter.pointsTo`).
    */
   private isPointerTo(argType: string, pointee: string): boolean {
-    const pointer = this.context.symbolTable.pointerTypedefOf(argType);
-    const argPointee =
-      pointer === null ? null : CPointerParameter.pointee(pointer.type);
-    return (
-      argPointee !== null &&
-      this.structIdentity(argPointee) === this.structIdentity(pointee)
+    return CPointerParameter.pointsTo(
+      argType,
+      pointee,
+      this.context.symbolTable,
     );
   }
 

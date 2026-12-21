@@ -1,0 +1,13 @@
+// test-error
+// test-adr: 045
+// #1498: a string's character where a number goes is a character, which
+// MISRA's character rule judges (E0945), not a string (E0914): from a
+// string<N> and from a string literal alike. The control, a whole string in
+// a number, stays E0914.
+string<8> name <- "pump";
+
+void characters() {
+    u8 own <- name[0];
+    u8 literal <- "hi"[0];
+    u8 whole <- name;
+}

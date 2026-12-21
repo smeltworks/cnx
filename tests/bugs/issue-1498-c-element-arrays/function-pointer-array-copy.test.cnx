@@ -1,0 +1,22 @@
+// ADR-035, ADR-029: a cnx array of a C function-pointer typedef is an array
+// of function pointers, so a whole-array copy of a header's array of them is
+// a copy element by element (#1498 review: code generation failed on it,
+// "a whole array's element type is named").
+#include "c-elements.h"
+
+u32 assigned() {
+    mut operation_t[2] local;
+    local <- g_callbacks;
+    if (local[0] != C_NULL) {
+        return 1;
+    }
+    return 0;
+}
+
+u32 declared() {
+    operation_t[2] copy <- g_callbacks;
+    if (copy[1] != C_NULL) {
+        return 1;
+    }
+    return 0;
+}

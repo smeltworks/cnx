@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 040, 046
+// #1498: ISR (ADR-040) and cstring (ADR-046) are built-in types of cnx, and
+// this header declares both. cnx emits its own ISR typedef, which C then
+// rejects as a conflict, and the header's cstring silently replaced cnx's.
+// The control stays silent: the header's vector_t, which is no built-in.
+#include "built-in-names.h"
+
+void tick() {}
+
+void install() {
+    ISR handler <- tick;
+    handler();
+}
+
+cstring name() {
+    return "sensor";
+}
+
+vector_t first() {
+    return 3;
+}

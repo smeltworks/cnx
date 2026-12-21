@@ -9,6 +9,7 @@ import TYPE_WIDTH from "../types/TYPE_WIDTH";
 import RegisterAddress from "./RegisterAddress";
 import HoldingWidth from "./HoldingWidth";
 import type IRegisterMemberSymbol from "../types/symbols/IRegisterMemberSymbol";
+import ISR_TYPE_NAME from "./constants/ISR_TYPE_NAME";
 
 class RegisterLayout {
   /**
@@ -23,7 +24,7 @@ class RegisterLayout {
   ): bigint | null {
     const name = RegisterLayout.typeNameOf(member);
     const bits =
-      name === "ISR"
+      name === ISR_TYPE_NAME
         ? widths.pointerBits
         : name === "f64"
           ? widths.doubleBits

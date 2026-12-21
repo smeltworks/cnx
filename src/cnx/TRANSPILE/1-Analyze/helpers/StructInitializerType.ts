@@ -42,7 +42,7 @@ class StructInitializerType {
    * Null where no position types the initializer, and for a whole array.
    */
   static candidatesAt(
-    position: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    position: Pick<IValuePosition, "typeText" | "isArray" | "listDepth">,
     site: IValueSite | null | undefined,
     at: ISourcePosition,
     context: IAnalysisContext,
@@ -88,7 +88,7 @@ class StructInitializerType {
    * none has a category.
    */
   static nonStructTypeOf(
-    established: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    established: Pick<IValuePosition, "typeText" | "isArray" | "listDepth">,
     site: IValueSite | null | undefined,
     at: ISourcePosition,
     context: IAnalysisContext,
@@ -168,7 +168,7 @@ class StructInitializerType {
    * its position names one -- where its fields, and their types, are declared
    */
   static declarationOf(
-    position: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    position: Pick<IValuePosition, "typeText" | "isArray" | "listDepth">,
     site: IValueSite | null | undefined,
     at: ISourcePosition,
     context: IAnalysisContext,
@@ -187,11 +187,11 @@ class StructInitializerType {
   }
 
   static valueTypeAt(
-    established: Pick<IValuePosition, "typeText" | "isArray" | "inList">,
+    established: Pick<IValuePosition, "typeText" | "isArray" | "listDepth">,
   ): string | null {
     const typeText = established.typeText;
     if (typeText === null) return null;
-    if (established.isArray && !established.inList) return null;
+    if (established.isArray && established.listDepth === 0) return null;
     return TypeText.withoutDimensions(typeText);
   }
 
@@ -204,10 +204,15 @@ class StructInitializerType {
    * E0358's -- or, for an array of structs, emitted as one struct.
    */
   static takesWholeArrayAt(
-    established: Pick<IValuePosition, "isArray" | "inList" | "isDeclaration">,
+    established: Pick<
+      IValuePosition,
+      "isArray" | "listDepth" | "isDeclaration"
+    >,
   ): boolean {
     return (
-      established.isArray && !established.inList && !established.isDeclaration
+      established.isArray &&
+      established.listDepth === 0 &&
+      !established.isDeclaration
     );
   }
 }

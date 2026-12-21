@@ -6,6 +6,7 @@ import OperandTyper from "../../../utils/OperandTyper";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type TExpression from "../../../types/syntax/TExpression";
 import type ICCallee from "../types/ICCallee";
+import type IOperandType from "../../../types/IOperandType";
 
 /**
  * A C callee and an argument whose value is already a pointer: a C handle
@@ -51,12 +52,48 @@ class CHandleArgument {
    * `CPointerParameter.takesAddressOf` compares.
    */
   static cTypeOf(arg: TExpression, context: IAnalysisContext): string | null {
-    const typed = OperandTyper.typeOf(arg, context);
+    return CHandleArgument.cTypeOfTyped(
+      arg,
+      OperandTyper.typeOf(arg, context),
+      context,
+    );
+  }
+
+  /** `cTypeOf`, for an argument the typer has typed as `typed` */
+  private static cTypeOfTyped(
+    arg: TExpression,
+    typed: IOperandType | null,
+    context: IAnalysisContext,
+  ): string | null {
     // As 2.2 spells it (`CPointerParameter.valueType`): `cstring` is `const char*`
     if (typed?.typeName != null) {
       return CPointerParameter.valueType(typed, typed.typeName);
     }
     return typed?.cType ?? HeaderVariable.named(arg, context)?.type ?? null;
+  }
+
+  /**
+   * Whether argument `index`, `arg`, is a pointer the callee takes by value
+   * (`passedByValue`), so it reads the pointer and writes nothing it holds.
+   * A whole array is no pointer: C passes the address of its first element,
+   * through which the callee writes its elements, so 2.2 never takes its
+   * address (`CArgumentAddress`). #1498 review: an array of a C
+   * function-pointer typedef, once typed, read as one pointer, so
+   * `fill_slots(slots)` left `slots` undefined (E0381).
+   */
+  static isPointerPassedByValue(
+    callee: ICCallee,
+    index: number,
+    arg: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    const typed = OperandTyper.typeOf(arg, context);
+    if (typed !== null && typed.dimensions.length > 0) return false;
+    const cType = CHandleArgument.cTypeOfTyped(arg, typed, context);
+    return (
+      cType !== null &&
+      CHandleArgument.passedByValue(callee, index, cType, context)
+    );
   }
 
   /**
@@ -78,7 +115,7 @@ class CHandleArgument {
    * `Dev**` is written. A pointer is one as its type says, typedefs
    * followed (a `buffer_t` C declares `char *`), or an opaque handle.
    */
-  static passedByValue(
+  private static passedByValue(
     callee: ICCallee,
     index: number,
     cType: string,

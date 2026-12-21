@@ -4,6 +4,7 @@ import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
 import type ITargetDescription from "../types/ITargetDescription";
 import type TSymbol from "../types/symbols/TSymbol";
 import type TType from "../types/TType";
+import ISR_TYPE_NAME from "./constants/ISR_TYPE_NAME";
 
 /**
  * #1975 review: the cnx type a chain's head names (`u32`, `Point`,
@@ -18,7 +19,7 @@ class TypeHead {
    * review: `ISR.type_byte_length` reached the C as written).
    */
   static primitive(name: string): TType | null {
-    if (name === "ISR") return { kind: "external", name };
+    if (name === ISR_TYPE_NAME) return { kind: "external", name };
     return PrimitiveKindUtils.isPrimitive(name) && name !== "void"
       ? { kind: "primitive", primitive: name }
       : null;

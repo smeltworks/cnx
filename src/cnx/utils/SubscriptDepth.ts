@@ -1,6 +1,7 @@
 import type IChainStep from "../types/IChainStep";
 import type IOverIndexedRun from "./types/IOverIndexedRun";
 import SubscriptClassifier from "./SubscriptClassifier";
+import FunctionOperand from "./FunctionOperand";
 
 /**
  * ADR-036/ADR-007: how deep each run of subscripts in a typed chain may go.
@@ -27,6 +28,11 @@ class SubscriptDepth {
         allowed: SubscriptClassifier.fieldDepthLimit(width),
         fieldWidth: width,
       };
+    }
+    // #2065: a function is one value with no bits of its own: an array of
+    // functions takes a subscript per dimension, and a function none
+    if (FunctionOperand.isFunctionTyped(indexed)) {
+      return { allowed: indexed.dimensions.length, fieldWidth: null };
     }
     if (indexed.typeName === null) return null;
     const allowed = SubscriptClassifier.depthLimit(

@@ -1,0 +1,8 @@
+15:19 error[E0978]: Cannot assign '5' to uint32_t (*)(uint32_t): a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+16:15 error[E0978]: Cannot assign '7' to operation_t: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+17:16 error[E0978]: Cannot assign function 'g_operation' to u32: a function is not a value of any other type (ADR-029)
+       help: Call it with its arguments to use its result: g_operation(...)
+18:17 error[E0978]: Cannot assign function 'g_name' to u32: a function is not a value of any other type (ADR-029)
+       help: Call it with its arguments to use its result: g_name(...)

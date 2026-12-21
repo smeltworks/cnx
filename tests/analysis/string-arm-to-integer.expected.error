@@ -1,6 +1,8 @@
-6:13 error[E0914]: A string value cannot be assigned to u32: '(a = 1) ? "x" : "y"'
+6:23 error[E0914]: A string value cannot be assigned to u32: '"x"'
        help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
-7:13 error[E0914]: A string value cannot be assigned to u32: '("y")'
+6:29 error[E0914]: A string value cannot be assigned to u32: '"y"'
        help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
-8:13 error[E0914]: A string value cannot be assigned to u32: '(a = 1) ? 2 : "n"'
+7:14 error[E0914]: A string value cannot be assigned to u32: '"y"'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+8:27 error[E0914]: A string value cannot be assigned to u32: '"n"'
        help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)

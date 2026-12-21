@@ -21,7 +21,6 @@ import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import StatementNodes from "../../utils/StatementNodes";
-import CompoundOperator from "../../utils/CompoundOperator";
 import SourceOrder from "../../utils/SourceOrder";
 import IDivisionByZeroError from "./types/IDivisionByZeroError";
 import OperandTyper from "../../utils/OperandTyper";
@@ -47,7 +46,7 @@ class DivisionByZeroAnalyzer {
     for (const member of program.members) {
       this.declaration(member.declaration);
     }
-    // Binary levels, then compound writes; report in source order
+    // A compound's division is its value's, `x / d` (ADR-024)
     return this.errors.sort(SourceOrder.bySpan);
   }
 
@@ -63,20 +62,6 @@ class DivisionByZeroAnalyzer {
       for (const expr of ExpressionNodes.of(part)) {
         if (expr.kind === "binary") this.check(expr, atRunTime.has(expr));
       }
-    }
-    this.compoundDivisions(declaration);
-  }
-
-  /**
-   * `x /<- d` and `x %<- d` divide `x` by `d`, in a statement or a `for`
-   * header (#1770)
-   */
-  private compoundDivisions(declaration: TMemberDeclaration): void {
-    for (const site of StatementNodes.assignments(declaration)) {
-      const operator = CompoundOperator.binaryOf(site.operator);
-      if (operator !== "/" && operator !== "%") continue;
-      if (site.value.kind === "missing" || !this.isZero(site.value)) continue;
-      this.addError(operator, site.value, true);
     }
   }
 

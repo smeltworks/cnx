@@ -1,0 +1,28 @@
+// A typedef of a pointer to a C function type is a pointer to that type, as
+// C reads it (#1498 review): a variable of one passed to a pointer to it
+// passes its address, which the callee stores through, and an array of them
+// passes the address of its first element.
+#include "handlers.h"
+
+u8 readHandler() {
+    mut HandlerPointer handler;
+    // ASSERTION -- `&handler`, which the callee defines
+    take_slot(handler);
+    if (handler != C_NULL) {
+        return handler(1);
+    }
+    return 0;
+}
+
+u8 readSlots() {
+    mut HandlerPointer[2] slots;
+    // ASSERTION -- an array of them, for an array of pointers to the type
+    fill_slots(slots);
+    mut HandlerPointer[2] more;
+    // NEGATIVE CONTROL -- an array of them, for a pointer to a pointer
+    take_slots(more);
+    if (slots[0] != C_NULL && more[1] != C_NULL) {
+        return 1;
+    }
+    return 0;
+}

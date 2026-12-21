@@ -1,4 +1,5 @@
 import type IRegisterSymbol from "../../types/symbols/IRegisterSymbol";
+import WrittenOperand from "../../utils/WrittenOperand";
 import RegisterInstance from "../../utils/RegisterInstance";
 import RegisterAddress from "../../utils/RegisterAddress";
 import BindingSite from "../../utils/BindingSite";
@@ -104,6 +105,7 @@ import CPointerParameter from "../../utils/CPointerParameter";
 import BoundDeclaration from "../1-Analyze/helpers/BoundDeclaration";
 import StringWriteSites from "../1-Analyze/helpers/StringWriteSites";
 import SafeDivision from "../../utils/SafeDivision";
+import SafeDivisionName from "../../utils/SafeDivisionName";
 import StatementNodes from "../../utils/StatementNodes";
 import CppModeHelper from "./CppModeHelper";
 import RegisterAccessMode from "../../utils/RegisterAccessMode";
@@ -661,7 +663,7 @@ class FilePlanner {
       invariant(cnxType !== null, `${call.name}'s output argument is typed`);
       const behavior = division.overflow;
       invariant(behavior !== null, `${call.name} divides with a behavior`);
-      const operation = SafeDivision.operationOf(call.name);
+      const operation = SafeDivisionName.operationOf(call.name);
       const operator = SafeDivision.operatorOf(call.name);
       const bounded = BoundsNarrowing.ofSafeDivision(
         division,
@@ -1245,7 +1247,7 @@ class FilePlanner {
     member: TDeclarationSyntax,
   ): TExpression[] {
     if (member.kind !== "function") return [];
-    return DeclarationParts.of(member).flatMap((part) =>
+    return DeclarationParts.of(member, new Set(), "written").flatMap((part) =>
       part.kind === "expression" ? [part.expression] : [],
     );
   }
@@ -1545,8 +1547,8 @@ class FilePlanner {
     },
     omitted: ReadonlySet<TVariableStatement>,
   ): ReadonlyMap<ILocalDeclaration, boolean> {
-    const parts = DeclarationParts.of(func);
-    const writtenParts = DeclarationParts.of(func, omitted);
+    const parts = DeclarationParts.of(func, new Set(), "written");
+    const writtenParts = DeclarationParts.of(func, omitted, "written");
     const nodes = parts.flatMap(ExpressionNodes.of);
     const written = new Set(writtenParts.flatMap(ExpressionNodes.of));
     const folded = new Set<TExpression>(
@@ -2935,7 +2937,7 @@ class FilePlanner {
       // bytes as a slice's is, `s[i]` as `s[i, 1]`; any other value written
       // into them is no slice source
       const write =
-        site.operator === "<-"
+        site.compound === null
           ? CharacterWrite.of(site.target, site.value, typing)
           : null;
       if (write !== null) {
@@ -2973,7 +2975,7 @@ class FilePlanner {
         );
         continue;
       }
-      if (site.operator === "<-" || (atomicForms.get(site) ?? null) !== null) {
+      if (site.compound === null || (atomicForms.get(site) ?? null) !== null) {
         continue;
       }
       // ADR-044 (#2602): a compound into a bounded place stores a helper's result
@@ -2991,7 +2993,7 @@ class FilePlanner {
         continue;
       }
       const cOp = AssignmentOperatorMapper.toCOperator(
-        site.operator,
+        site.compound.operator,
         site.operatorSpan.line,
       );
       if (
@@ -3174,7 +3176,7 @@ class FilePlanner {
     const typing = this.state.typingContext();
     for (const site of FilePlanner.assignmentSites(program)) {
       compound.set(site, null);
-      if (site.operator === "<-") continue;
+      if (site.compound === null) continue;
       const atBitmap = wholeBitmap.compounds.get(site);
       let clamp: IPlannedOverflowHelper | null;
       let reduction: IPlannedLinkReduction | null = null;
@@ -3191,13 +3193,13 @@ class FilePlanner {
         reduction = BoundsNarrowing.ofCompound(
           ValuePositions.destinationOf(valuePositions.sites, site.value),
           evaluated,
-          site.operator,
+          site.compound.operator,
           typing,
         );
       } else {
         // ADR-044 (#2602): a bitmap takes no bounds (E0955)
         clamp = FilePlanner.bitmapOverflowHelper(
-          WholeBitmapOperation.ofCompound(site.operator),
+          WholeBitmapOperation.ofCompound(site.compound.operator),
           atBitmap,
           0,
         );
@@ -3227,14 +3229,15 @@ class FilePlanner {
     typing: ReturnType<TranspileState["typingContext"]>,
   ): IPlannedOverflowHelper | null {
     const written = ValuePositions.assignedTo(valuePositions.sites, site);
+    const operand = WrittenOperand.of(site);
     return AssignmentClassifier.overflowOfWrite(
       written,
       evaluation.overflow,
-      site.operator,
+      site.compound?.operator ?? "<-",
       evaluation.type,
-      site.value.kind === "missing"
+      operand.kind === "missing"
         ? null
-        : PlanTyping.constantValue(site.value, typing),
+        : PlanTyping.constantValue(operand, typing),
       this.state.debugMode,
     );
   }
@@ -3375,7 +3378,7 @@ class FilePlanner {
     const writes = new Map<IAssignmentSyntax, IPlannedCharacterWrite>();
     const typing = this.state.typingContext();
     for (const site of FilePlanner.assignmentSites(program)) {
-      if (site.operator !== "<-") continue;
+      if (site.compound !== null) continue;
       const write = CharacterWrite.of(site.target, site.value, typing);
       const span = OperandTyper.characterSpan(site.target, typing);
       if (write === null || write === "other" || span === null) continue;
@@ -3567,7 +3570,7 @@ class FilePlanner {
       if (!ExpressionShape.isStringLiteral(value)) continue;
       if (copied.has(value) || narrowed.has(value)) continue;
       const position = ValuePositions.at(valuePositions.positions, value);
-      if (position.typeText === null || position.inList) continue;
+      if (position.typeText === null || position.listDepth > 0) continue;
       const isString =
         TypeCheckUtils.sizedStringCapacity(position.typeText) !== null;
       if (!isString && !position.isArray) continue;
@@ -3938,7 +3941,7 @@ class FilePlanner {
   ): ReadonlyMap<TExpressionOf<"arrayInitializer">, number> {
     const found = new Map<TExpressionOf<"arrayInitializer">, number>();
     for (const [value, at] of valuePositions.positions) {
-      if (value.kind !== "arrayInitializer" || at.inList) continue;
+      if (value.kind !== "arrayInitializer" || at.listDepth > 0) continue;
       FilePlanner.fillSizesOf(value, FilePlanner.listSizes(at), 0, found);
     }
     return found;
@@ -4303,7 +4306,7 @@ class FilePlanner {
   } {
     const at = (
       bitmap: string,
-      operation: TExpression | IAssignmentSyntax,
+      operation: TExpression,
     ): IPlannedBitmapOperation => {
       const computed = decided.computed.get(operation);
       invariant(
@@ -4335,7 +4338,8 @@ class FilePlanner {
     const compounds = new Map<IAssignmentSyntax, IPlannedBitmapOperation>();
     for (const site of FilePlanner.assignmentSites(program)) {
       const bitmap = decided.compounds.get(site);
-      if (bitmap !== undefined) compounds.set(site, at(bitmap, site));
+      // A compound's operation is its value (ADR-024)
+      if (bitmap !== undefined) compounds.set(site, at(bitmap, site.value));
     }
     return { operations, compounds };
   }
@@ -4506,7 +4510,7 @@ class FilePlanner {
         const field = bitmapFieldWrites.get(site) ?? null;
         const atomic = (atomicForms.get(site) ?? null) !== null;
         if (
-          site.operator !== "<-" ||
+          site.compound !== null ||
           (atomic && !FilePlanner.enumTyped(field)) ||
           (floatBitWrites.get(site.target) ?? null) !== null ||
           registerAccesses.has(site)
@@ -4765,12 +4769,14 @@ class FilePlanner {
       form,
       exclusive: form === "ldrex-strex" ? exclusive : null,
     };
+    // A compound's C applies its operator to `e`, `t += e`
+    const operand = WrittenOperand.of(site);
     const valueCType = AtomicOperandType.valueCTypeOf(
-      OperandTyper.typeOf(site.value, typing),
-      this.tryEvaluateConstant(site.value),
+      OperandTyper.typeOf(operand, typing),
+      this.tryEvaluateConstant(operand),
       access,
     );
-    if (site.operator !== "<-") {
+    if (site.compound !== null) {
       return {
         ...planned,
         operandCType: AtomicOperandType.ofCompound(

@@ -88,11 +88,11 @@ import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import IEnumTypeSafetyError from "./types/IEnumTypeSafetyError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
+import type ICompoundWriteSyntax from "../../types/syntax/ICompoundWriteSyntax";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
-import CompoundOperator from "../../utils/CompoundOperator";
 import SourceOrder from "../../utils/SourceOrder";
 
 /**
@@ -100,8 +100,6 @@ import SourceOrder from "../../utils/SourceOrder";
  * field are known and are no member, the name its rule table carries
  */
 const ENUM_FIELD_CONSTANT = "enum-field-constant";
-const ASSIGN_HELP =
-  "ADR-017: an enum is its own type, not an integer. Assign one of its members, or convert explicitly with a cast.";
 const BITS_HELP =
   "ADR-034: a field typed by an enum takes a whole member of its enum, and a bit or a bit range of it is an integer. Assign a member to the whole field.";
 const WHOLE_HELP =
@@ -189,12 +187,7 @@ class EnumTypeSafetyCheck {
         }
       });
     }
-    for (const [site, bitmap] of this.wholeBitmap.compounds) {
-      const operator = CompoundOperator.binaryOf(site.operator) ?? "";
-      if (this.dividesByZero(bitmap, operator, site.value, site)) {
-        zero.add(site.value);
-      }
-    }
+    // A compound's division is its value's operation (ADR-024)
     return zero;
   }
 
@@ -202,7 +195,7 @@ class EnumTypeSafetyCheck {
     bitmap: string,
     operator: string,
     divisor: TExpression,
-    operation: TExpression | IAssignmentSyntax,
+    operation: TExpression,
   ): boolean {
     if (operator !== "/" && operator !== "%") return false;
     if (divisor.kind === "missing") return false;
@@ -243,8 +236,8 @@ class EnumTypeSafetyCheck {
     // Only a plain `<-` assigns a whole value. A compound operator on an
     // enum-typed field is E0925's (`OperatorOperandAnalyzer`), and reporting
     // both would be two diagnostics for one mistake.
-    if (site.operator !== "<-") {
-      this.checkCompoundOnBitmap(site);
+    if (site.compound !== null) {
+      this.checkCompoundOnBitmap(site, site.compound);
       return;
     }
     this.checkFlow(
@@ -306,9 +299,8 @@ class EnumTypeSafetyCheck {
         break;
     }
     if (target.dimensions > 0) return;
-    if (target.enumType !== null) {
-      this.checkEnumValue(target.enumType, value);
-    } else if (target.bitmapType !== null) {
+    // An enum's type pair is the one type-assignment check's (E0428, #1498)
+    if (target.bitmapType !== null) {
       this.checkWholeBitmap(target.bitmapType, value, placed);
     }
   }
@@ -321,7 +313,7 @@ class EnumTypeSafetyCheck {
    * subscript is E0857's.
    */
   private checkBitsWritten(site: IAssignmentSyntax): void {
-    if (site.operator !== "<-" || site.target.kind !== "postfix") return;
+    if (site.compound !== null || site.target.kind !== "postfix") return;
     for (const step of OperandTyper.chainOf(site.target, this.context).steps) {
       const typed = step.enumField;
       if (typed?.use !== "bits") continue;
@@ -535,17 +527,23 @@ class EnumTypeSafetyCheck {
    * result fixes every bit of an enum-typed field is judged by the same
    * fold as a value written whole, with the bitmap's own bits unknown.
    */
-  private checkCompoundOnBitmap(site: IAssignmentSyntax): void {
+  private checkCompoundOnBitmap(
+    site: IAssignmentSyntax,
+    compound: ICompoundWriteSyntax,
+  ): void {
     const bitmap = this.wholeBitmap.compounds.get(site);
-    const operator = WholeBitmapOperation.ofCompound(site.operator);
+    const operator = WholeBitmapOperation.ofCompound(compound.operator);
     if (bitmap === undefined || operator === null) return;
     this.clampedCompounds.set(site, bitmap);
     if (this.enumFieldsOf(bitmap).length === 0) return;
-    const how = `used with '${site.operator}' on`;
-    if (operator === "|" && this.isNegativeOperand(site.value, null, how)) {
+    const how = `used with '${compound.operator}' on`;
+    if (
+      operator === "|" &&
+      this.isNegativeOperand(compound.operand, null, how)
+    ) {
       return;
     }
-    const operand = this.knownBitsOf(bitmap, site.value);
+    const operand = this.knownBitsOf(bitmap, compound.operand);
     if (operand === null) return;
     this.checkFixedFields(
       bitmap,
@@ -554,10 +552,10 @@ class EnumTypeSafetyCheck {
         KnownBits.unknown(true),
         operand,
         this.widthOf(bitmap),
-        this.computedAt(site),
+        this.computedAt(site.value),
       ),
-      site.value.span,
-      `Cannot use '${site.operator}' on the whole bitmap`,
+      compound.operand.span,
+      `Cannot use '${compound.operator}' on the whole bitmap`,
       true,
     );
   }
@@ -708,10 +706,8 @@ class EnumTypeSafetyCheck {
     });
   }
 
-  /** The type 2.1 decided a whole-bitmap operation or compound is computed in */
-  private computedAt(
-    operation: TExpression | IAssignmentSyntax,
-  ): IComputedOperation {
+  /** The type 2.1 decided a whole-bitmap operation is computed in */
+  private computedAt(operation: TExpression): IComputedOperation {
     const computed = this.wholeBitmap.computed.get(operation);
     invariant(
       computed !== undefined,
@@ -790,45 +786,6 @@ class EnumTypeSafetyCheck {
       : null;
   }
 
-  /**
-   * How a classified operand is named in a message.
-   *
-   * #1322 review: this mapping was written twice in this file -- once in the
-   * assignment path, once as a local arrow in the comparison path -- so the
-   * two messages were free to drift into describing one verdict differently.
-   */
-  private static describe(
-    verdict: ReturnType<EnumValueResolver["classify"]>,
-  ): string {
-    if (verdict.kind === "enum") return `${verdict.typeName} enum`;
-    if (verdict.kind === "integer") return "integer";
-    return "non-enum value";
-  }
-
-  /**
-   * E0428 (ADR-017): a value flowing into `targetType` is a member of it. An
-   * integer header macro is the integer it expands to (ADR-024, #2424).
-   */
-  private checkEnumValue(targetType: string, value: TExpression): void {
-    let verdict = this.values.classify(value);
-    if (
-      verdict.kind === "unresolved" &&
-      !EnumValueResolver.isPureMemberPath(value)
-    ) {
-      if (this.integerConstantOf(value) === null) return;
-      verdict = { kind: "integer" };
-    }
-    if (verdict.kind === "enum" && verdict.typeName === targetType) return;
-
-    this.found.push({
-      code: "E0428",
-      span: value.span,
-      declaredAt: BindingSite.ofCName(targetType, this.context),
-      message: `Cannot assign ${EnumTypeSafetyCheck.describe(verdict)} to ${targetType} enum`,
-      helpText: ASSIGN_HELP,
-    });
-  }
-
   /** Call arguments and struct literal fields, then the comparisons */
   public checkExpression(expr: TExpression): void {
     if (expr.kind === "postfix") {
@@ -870,7 +827,7 @@ class EnumTypeSafetyCheck {
           ?.typeName ?? null,
         this.context,
       ),
-      message: `Cannot compare ${EnumTypeSafetyCheck.describe(left)} to ${EnumTypeSafetyCheck.describe(right)}`,
+      message: `Cannot compare ${EnumValueResolver.describe(left)} to ${EnumValueResolver.describe(right)}`,
       helpText: COMPARE_HELP,
     });
   }

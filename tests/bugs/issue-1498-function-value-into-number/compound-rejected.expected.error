@@ -1,0 +1,2 @@
+13:16 error[E0925]: Operator '+<-' is not valid on this value
+       help: MISRA C:2012 Rule 10.1: this operator takes numbers only.

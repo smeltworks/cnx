@@ -153,7 +153,7 @@ class StructLiteralCheck {
    */
   private checkUnnamedValue(init: TExpression, at: IValuePosition): boolean {
     const site = this.walked.sites.get(init);
-    if (at.inList || site === undefined) return false;
+    if (at.listDepth > 0 || site === undefined) return false;
     const kind = site.site.kind;
     if (kind === "field" || kind === "declaration") return false;
     if (kind === "assignment") {
@@ -196,7 +196,7 @@ class StructLiteralCheck {
     if (
       site?.site.kind !== "assignment" ||
       !UnnamedHolder.isUnnamed(site.destination) ||
-      ValuePositions.at(this.walked.positions, list).inList
+      ValuePositions.at(this.walked.positions, list).listDepth > 0
     ) {
       return;
     }

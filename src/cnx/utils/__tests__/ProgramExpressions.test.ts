@@ -42,8 +42,7 @@ describe("ProgramExpressions", () => {
       "f(a)",
       "0",
       "i < 2",
-      "i",
-      "1",
+      "i + 1",
       "a[0]",
       "8",
     ]);

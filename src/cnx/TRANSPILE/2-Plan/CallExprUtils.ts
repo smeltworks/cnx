@@ -3,7 +3,8 @@
  * Extracted from CallExprGenerator for testability (Issue #420).
  */
 import TYPE_MAP from "./types/TYPE_MAP";
-import SafeDivision from "../../utils/SafeDivision";
+import SafeDivisionName from "../../utils/SafeDivisionName";
+import type TSafeDivisionName from "../../types/TSafeDivisionName";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
 import type TOverflowBehavior from "../../types/TOverflowBehavior";
 import ReservedCnxName from "../../utils/ReservedCnxName";
@@ -27,14 +28,14 @@ class CallExprUtils {
    * (ADR-044, #2602).
    */
   static generateSafeDivModHelperName(
-    funcName: "safe_div" | "safe_mod",
+    funcName: TSafeDivisionName,
     cnxType: string,
     inner: IPlannedOverflowHelper | null,
     reduction: TOverflowBehavior | null,
     narrowing: TOverflowBehavior | null,
   ): string {
     return ReservedCnxName.safeDivisionHelper(
-      SafeDivision.operationOf(funcName),
+      SafeDivisionName.operationOf(funcName),
       cnxType,
       inner?.behavior === "wrap",
       reduction,

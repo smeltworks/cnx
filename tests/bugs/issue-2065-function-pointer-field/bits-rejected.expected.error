@@ -1,0 +1,6 @@
+16:17 error[E0856]: too many subscripts on 'drv.read': it is a function of type 'float (*)(int32_t channel)', so it allows at most 0
+       help: 0 for the array dimensions and no bit index: 'drv.read' is already a single bit (ADR-036/ADR-007).
+17:20 error[E0856]: too many subscripts on 'h': it is a function of type 'handler', so it allows at most 0
+       help: 0 for the array dimensions and no bit index: 'h' is already a single bit (ADR-036/ADR-007).
+18:17 error[E0856]: too many subscripts on 'handler': it is a function of type 'handler', so it allows at most 0
+       help: 0 for the array dimensions and no bit index: 'handler' is already a single bit (ADR-036/ADR-007).

@@ -45,6 +45,8 @@
 import BUILTIN_TYPE_NAMES from "./BUILTIN_TYPE_NAMES";
 import IUndeclaredTypeError from "./types/IUndeclaredTypeError";
 import BindingSite from "../../utils/BindingSite";
+import DeclarationSite from "../../utils/DeclarationSite";
+import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import NameExistence from "../../PARSE/3-Declare/NameExistence";
 import RegisterInstance from "../../utils/RegisterInstance";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
@@ -116,6 +118,13 @@ class UndeclaredTypeWalk {
       case "array":
         // A cast in a dimension is its own type part
         this.type(type.element, scope, elsewhere);
+        return;
+      case "primitive":
+        // ADR-040: `ISR` is a keyword, so it parses as a primitive, and it is
+        // still a built-in name a header can declare too (E0979)
+        if (BUILTIN_TYPE_NAMES.has(type.name)) {
+          this.analyzer.checkUse(type.name, scope, type.span, elsewhere);
+        }
         return;
       default:
         return;
@@ -205,7 +214,9 @@ class UndeclaredTypeAnalyzer {
     span: ISourceSpan,
     ownedElsewhere = false,
   ): void {
-    if (BUILTIN_TYPE_NAMES.has(typeName)) {
+    const builtinCode = BUILTIN_TYPE_NAMES.get(typeName);
+    if (builtinCode !== undefined) {
+      this.checkBuiltinNotRedeclared(typeName, builtinCode, span);
       return;
     }
     const bound =
@@ -441,6 +452,38 @@ class UndeclaredTypeAnalyzer {
       { aboutItsPosition: true },
     );
     return true;
+  }
+
+  /**
+   * E0979 and E0980: a built-in type's name that a header this file sees
+   * declares too. cnx emits `ISR` under its own name, which then conflicts
+   * with the header's (E0979), and the header's `cstring` silently replaces
+   * cnx's (E0980): either way the file cannot say which one it names.
+   */
+  private checkBuiltinNotRedeclared(
+    typeName: string,
+    code: string,
+    span: ISourceSpan,
+  ): void {
+    const header = this.context.symbolTable
+      .getOverloadsByCName(typeName)
+      .find(
+        (symbol) =>
+          symbol.sourceLanguage !== ESourceLanguage.Cnx &&
+          this.context.program.seesForeignSymbol(
+            this.context.sourceFile,
+            symbol,
+          ),
+      );
+    if (header === undefined) return;
+    this.errors.push({
+      code,
+      typeName,
+      span,
+      declaredAt: BindingSite.ofSymbol(header),
+      message: `'${typeName}' is a built-in type of cnx, and ${DeclarationSite.display(header.sourceFile, header.span.line)} declares '${typeName}' too`,
+      helpText: `A file that sees both cannot say which one it means. Rename the header's '${typeName}', or use cnx's '${typeName}' only in files that do not include that header.`,
+    });
   }
 
   /** E0936: a register type anywhere but the type of a one-address instance */

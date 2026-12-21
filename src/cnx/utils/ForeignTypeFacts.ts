@@ -17,9 +17,13 @@ import type IStructFieldInfo from "../types/symbols/IStructFieldInfo";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import type TSystemHeader from "../types/TSystemHeader";
 import HeaderReading from "./HeaderReading";
+import FunctionPointerSpelling from "./FunctionPointerSpelling";
 
 /** What a C spelling says of an operand: its name, category and width */
-type TForeignElement = Pick<IOperandType, "typeName" | "category" | "bitWidth">;
+type TForeignElement = Pick<
+  IOperandType,
+  "typeName" | "category" | "bitWidth" | "structTypeName" | "handleTypeName"
+>;
 
 /** An integer whose width its spelling fixes: `uint8_t`, `int_least16_t` */
 const FIXED_INTEGER = /^(u?)int(?:_least)?(8|16|32|64)_t$/;
@@ -29,6 +33,8 @@ const BOOLEAN: TForeignElement = {
   typeName: "bool",
   category: "boolean",
   bitWidth: null,
+  structTypeName: null,
+  handleTypeName: null,
 };
 
 /**
@@ -164,6 +170,21 @@ class ForeignTypeFacts {
   }
 
   /**
+   * ADR-030 / #958: whether a type is a C handle -- an incomplete (opaque) or
+   * typedef struct type from a C header, which cnx only ever holds through
+   * a pointer. `DeclaredPointer.of`'s first arm, the walk that types a
+   * header's value, and `TranspileState.isHeldThroughPointer`, which every
+   * other declaration site asks: one predicate, so a declaration's
+   * pointer-ness and the sites that ask about its type cannot differ.
+   */
+  static isHandleType(
+    cType: string,
+    foreign: Pick<IForeignSymbolLookup, "isOpaqueType">,
+  ): boolean {
+    return foreign.isOpaqueType(cType);
+  }
+
+  /**
    * A header struct, or an opaque (incomplete) one -- the one predicate. A
    * struct a header writes with no name is one by its spelling (#2602): a
    * parameter's has no other record, and no value can be passed to it
@@ -215,6 +236,12 @@ class ForeignTypeFacts {
     target: ITargetDescription | null,
     dimensions: ReadonlyArray<number | string> = [],
   ): IOperandType | null {
+    // #1498, #2543: a function pointer, through any typedefs, or an array of
+    // them, holds a function -- a header's variable, a C parameter, a cnx
+    // declaration of a header's typedef alike
+    if (ForeignTypeFacts.functionPointerSpelling(cType, lookup) !== null) {
+      return ForeignTypeFacts.cFunctionPointerValue(cType, dimensions);
+    }
     return ForeignTypeFacts.operandOf(
       ForeignTypeFacts.elementOf(cType, lookup, target),
       dimensions,
@@ -264,6 +291,7 @@ class ForeignTypeFacts {
       fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
       namesStruct: ForeignTypeFacts.namesStruct(element, lookup),
       noValue: walked?.noValue ?? null,
+      call: ForeignTypeFacts.callReading(name, [], lookup, target, visiting),
       fields,
       membersListed:
         fields !== null &&
@@ -322,18 +350,28 @@ class ForeignTypeFacts {
       name,
       info,
       type: ForeignTypeFacts.readingIn(info.type, lookup, target, inside),
-      call: ForeignTypeFacts.callReading(info, lookup, target, inside),
+      call: ForeignTypeFacts.callReading(
+        info.type,
+        info.arrayDimensions ?? [],
+        lookup,
+        target,
+        inside,
+      ),
     }));
   }
 
-  /** What calling a function-pointer field gives, read in the same headers */
+  /**
+   * What calling a value of `cType` gives, read in the same headers: a
+   * function-pointer field's, or a function-pointer typedef's
+   */
   private static callReading(
-    info: IStructFieldInfo,
+    cType: string,
+    dimensions: ReadonlyArray<number | string>,
     lookup: IForeignSymbolLookup,
     target: ITargetDescription | null,
     visiting: ReadonlySet<string>,
   ): IHeaderTypeReading | null {
-    const result = ForeignTypeFacts.callResultOf(info, lookup);
+    const result = ForeignTypeFacts.callResultOf(cType, dimensions, lookup);
     return result === undefined
       ? null
       : ForeignTypeFacts.readingIn(result, lookup, target, visiting);
@@ -427,6 +465,8 @@ class ForeignTypeFacts {
       stringCapacity: null,
       enumTypeName: null,
       bitmapTypeName: null,
+      structTypeName: element?.structTypeName ?? null,
+      handleTypeName: element?.handleTypeName ?? null,
       callbackTypeName: null,
       overflow: null,
       overflowBounds: null,
@@ -667,47 +707,110 @@ class ForeignTypeFacts {
   }
 
   /**
-   * The spelling of what calling a field gives, through any typedefs to its
-   * function pointer; undefined for a field that is no function pointer
+   * #1498: a header's function as a value, or a value of a header's
+   * function-pointer type (#2065, #2543), named by the function or by the
+   * pointer's C type; an array of function pointers keeps its dimensions
    */
-  private static callResultOf(
-    info: IStructFieldInfo,
-    lookup: IForeignSymbolLookup,
-  ): string | undefined {
-    if (!info.type || info.arrayDimensions?.length) return undefined;
-    let type = ForeignTypeFacts.spellingOf(info.type);
-    for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
-      const result = ForeignTypeFacts.pointedFunctionResult(type);
-      if (result !== null) return result;
-      const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
-      if (typedef?.kind !== "type" || !typedef.type) return undefined;
-      type = ForeignTypeFacts.spellingOf(typedef.type);
-    }
-    return undefined;
+  static cFunctionPointerValue(
+    typeName: string,
+    dimensions: ReadonlyArray<number | string> = [],
+  ): IOperandType {
+    return {
+      ...BareOperand.of(typeName, { kind: "declared" }),
+      dimensions,
+      functionPointer: true,
+    };
   }
 
   /**
-   * The result type a function-pointer spelling names: `float` for
-   * `float (*)(void)`, null for any other spelling. String operations rather
-   * than a regex, as `stripOnePointer` does, to avoid backtracking
-   * (SonarCloud S5852).
+   * #2543: a header variable whose type is a function pointer, written
+   * inline (`uint32_t (*g_op)(uint32_t)`) or through a typedef (`op_fn
+   * g_typed`): its declared type, whose call `callResult` types. Undefined
+   * for any other variable, an array of function pointers included.
    */
-  private static pointedFunctionResult(type: string): string | null {
-    const star = type.indexOf("*");
-    const open = star < 0 ? -1 : type.lastIndexOf("(", star);
-    const close = star < 0 ? -1 : type.indexOf(")", star);
-    if (open < 0 || close < 0) return null;
-    const between = type.slice(open + 1, star) + type.slice(star + 1, close);
-    const parameters = type.slice(close + 1).trim();
-    if (
-      between.trim() !== "" ||
-      !parameters.startsWith("(") ||
-      !parameters.endsWith(")")
-    ) {
-      return null;
+  static functionPointerVariable(
+    name: string,
+    lookup: IForeignSymbolLookup,
+  ): string | undefined {
+    const symbol = ForeignTypeFacts.foreignSymbol(lookup, name);
+    if (symbol?.kind !== "variable" || !symbol.type) return undefined;
+    const result = ForeignTypeFacts.callResultOf(
+      symbol.type,
+      symbol.isArray ? (symbol.arrayDimensions ?? [""]) : [],
+      lookup,
+    );
+    return result === undefined ? undefined : symbol.type;
+  }
+
+  /**
+   * What calling a value of C type `cType` gives, through its typedefs to
+   * its function pointer; null for a type that is no function pointer, and
+   * for one whose result cnx does not read. One answer for a header's
+   * function-pointer variable and for an element of a header's array of
+   * them (#1498 review: `g_ops[0]()` was untyped, where `g_one()` was not)
+   */
+  static callResult(
+    cType: string,
+    lookup: IForeignSymbolLookup,
+    target: ITargetDescription | null,
+  ): IOperandType | null {
+    const result = ForeignTypeFacts.callResultOf(cType, [], lookup);
+    return result === undefined
+      ? null
+      : ForeignTypeFacts.operandType(result, lookup, target);
+  }
+
+  /**
+   * The spelling of what calling a value of `cType` gives, through any
+   * typedefs to its function pointer; undefined for a type that is no
+   * function pointer, and for an array of them
+   */
+  private static callResultOf(
+    cType: string,
+    dimensions: ReadonlyArray<number | string>,
+    lookup: IForeignSymbolLookup,
+  ): string | undefined {
+    if (dimensions.length > 0) return undefined;
+    const pointer = ForeignTypeFacts.functionPointerSpelling(cType, lookup);
+    return pointer === null
+      ? undefined
+      : (FunctionPointerSpelling.of(pointer)?.result ?? undefined);
+  }
+
+  /**
+   * #1498: the function pointer a C type reaches -- itself, or through its
+   * typedefs, as many as it has (`typedef op_fn op_alias;`) -- as its
+   * spelling, `int32_t (*)(int32_t)`; null for a type that reaches none. The
+   * one answer to "is this C type a function pointer" for every reader.
+   */
+  static functionPointerSpelling(
+    cType: string,
+    lookup: Pick<IForeignSymbolLookup, "getCSymbol" | "getCppSymbol">,
+  ): string | null {
+    // The spelling as written -- a parameter's `const` is part of the
+    // signature -- and the name a typedef is looked up by unqualified
+    let type = cType.trim();
+    for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
+      if (FunctionPointerSpelling.of(type) !== null) return type;
+      const typedef = ForeignTypeFacts.foreignSymbol(
+        lookup,
+        ForeignTypeFacts.spellingOf(type),
+      );
+      if (typedef?.kind !== "type" || !typedef.type) return null;
+      if (
+        "arrayDimensions" in typedef &&
+        (typedef.arrayDimensions ?? []).length > 0
+      ) {
+        return null;
+      }
+      // A typedef's leading `const` is recorded apart from its type:
+      // `typedef const char* (*name_fn)(void)` returns a `const char*`
+      type =
+        "isConst" in typedef && typedef.isConst === true
+          ? `const ${typedef.type}`
+          : typedef.type;
     }
-    const result = type.slice(0, open).trim();
-    return result === "" ? null : result;
+    return null;
   }
 
   /**
@@ -857,7 +960,7 @@ class ForeignTypeFacts {
     if (outside.includes("*") || outside.includes("&")) return null;
     if (!ForeignTypeFacts.isStruct(lookup, spelled.name)) return null;
     return {
-      element: { typeName: spelled.name, category: "none", bitWidth: null },
+      element: ForeignTypeFacts.structElement(spelled.name, lookup),
       dimensions: [],
       volatile: ForeignTypeFacts.isVolatile(outside),
       spelling: null,
@@ -888,11 +991,19 @@ class ForeignTypeFacts {
       const typeName = type.startsWith("enum {")
         ? typedefName
         : type.replace(/^enum /, "");
-      return { element: { typeName, category: "enum", bitWidth: null } };
+      return {
+        element: {
+          typeName,
+          category: "enum",
+          bitWidth: null,
+          structTypeName: null,
+          handleTypeName: null,
+        },
+      };
     }
     const tag = type.replace(/^struct /, "");
     if (ForeignTypeFacts.isStruct(lookup, tag)) {
-      return { element: { typeName: tag, category: "none", bitWidth: null } };
+      return { element: ForeignTypeFacts.structElement(tag, lookup) };
     }
     const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
     if (typedef?.kind !== "type") return null;
@@ -903,6 +1014,28 @@ class ForeignTypeFacts {
     const dimensions =
       "arrayDimensions" in typedef ? (typedef.arrayDimensions ?? []) : [];
     return { aliases: typedef.type, dimensions };
+  }
+
+  /**
+   * #1498: a struct the walk names. It is a struct value only where its
+   * headers list its fields and it is no C++ class or struct, which cnx does
+   * not convert as a C struct; an opaque one is a handle, held through a
+   * pointer (ADR-030)
+   */
+  private static structElement(
+    name: string,
+    lookup: IForeignSymbolLookup,
+  ): TForeignElement {
+    const cpp = lookup.getCppSymbol(name);
+    const cppClass = cpp?.kind === "class" || cpp?.kind === "struct";
+    const fields = lookup.getStructFields(name) !== undefined;
+    return {
+      typeName: name,
+      category: "none",
+      bitWidth: null,
+      structTypeName: fields && !cppClass ? name : null,
+      handleTypeName: ForeignTypeFacts.isHandleType(name, lookup) ? name : null,
+    };
   }
 
   private static isEnum(lookup: IForeignSymbolLookup, type: string): boolean {
@@ -1021,7 +1154,13 @@ class ForeignTypeFacts {
         };
       case "char":
         return {
-          element: { typeName: "char", category: "character", bitWidth: 8 },
+          element: {
+            typeName: "char",
+            category: "character",
+            bitWidth: 8,
+            structTypeName: null,
+            handleTypeName: null,
+          },
           header: null,
         };
       case "_Bool":
@@ -1089,6 +1228,8 @@ class ForeignTypeFacts {
       typeName: sized ? `${prefix}${width}` : null,
       category: isUnsigned ? "unsigned" : "signed",
       bitWidth: width,
+      structTypeName: null,
+      handleTypeName: null,
     };
   }
 
@@ -1097,6 +1238,8 @@ class ForeignTypeFacts {
       typeName: width === 32 || width === 64 ? `f${width}` : null,
       category: "floating",
       bitWidth: null,
+      structTypeName: null,
+      handleTypeName: null,
     };
   }
 

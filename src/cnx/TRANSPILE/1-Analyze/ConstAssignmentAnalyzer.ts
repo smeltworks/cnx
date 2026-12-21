@@ -81,8 +81,10 @@ class ConstAssignmentCheck {
     this.noteWrite(target.binding);
     const kind = ConstAssignmentCheck.constKind(target.binding);
     if (kind === null) {
-      if (site.operator === "<-")
+      // A store copies its value; a compound's is an operation's result
+      if (site.compound === null) {
         this.checkHandleStore(site.value, target.name);
+      }
       return;
     }
     if (this.writesThroughRegister(target)) return;

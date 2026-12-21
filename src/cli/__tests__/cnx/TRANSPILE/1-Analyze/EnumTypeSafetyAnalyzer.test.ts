@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import EnumTypeSafetyAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import WholeBitmapOperations from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
+import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
+import SourceOrder from "../../../../../cnx/utils/SourceOrder";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -12,17 +14,24 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
  *
  * The rule needs `knownEnums`, which 1.3 and 1.4 settle from the enums each
  * test's source declares -- the same path as production.
+ *
+ * Whether a value lands in an enum is the one type-assignment check's (E0428,
+ * #1498), which runs in the same 2.1 step as this analyzer, so each test
+ * reads what both report, in source order.
  */
 const errors = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
   const positions = ValuePositions.of(syntax, context);
-  return new EnumTypeSafetyAnalyzer(context).analyze(
-    syntax,
-    positions,
-    WholeBitmapOperations.of(syntax, positions, context),
-  );
+  return [
+    ...new EnumTypeSafetyAnalyzer(context).analyze(
+      syntax,
+      positions,
+      WholeBitmapOperations.of(syntax, positions, context),
+    ),
+    ...new TypeAssignmentAnalyzer(context).analyze(syntax, positions),
+  ].sort(SourceOrder.bySpan);
 };
 
 describe("EnumTypeSafetyAnalyzer", () => {
@@ -90,13 +99,15 @@ describe("EnumTypeSafetyAnalyzer", () => {
       expect(found).toHaveLength(2);
     });
 
-    it("says nothing about a compound operator, which is E0857's", () => {
-      // One mistake must not yield two diagnostics.
-      expect(
+    // ADR-024: `s +<- 1` is `s <- s + 1`, and judged as it. In 2.1 the
+    // operand rule's E0925 runs first, so the file gets one diagnostic
+    it("judges a compound as its operation, as `s <- s + 1` is", () => {
+      const codes = (statement: string) =>
         errors(
-          "enum State { IDLE }\nvoid main() {\n    mut State s <- State.IDLE;\n    s +<- 1;\n}",
-        ).filter((e) => e.code === "E0428"),
-      ).toEqual([]);
+          `enum State { IDLE }\nvoid main() {\n    mut State s <- State.IDLE;\n    ${statement}\n}`,
+        ).map((e) => e.code);
+      expect(codes("s +<- 1;")).toEqual(["E0428"]);
+      expect(codes("s +<- 1;")).toEqual(codes("s <- s + 1;"));
     });
   });
 
@@ -196,13 +207,21 @@ describe("EnumTypeSafetyAnalyzer -- sites on 1.2's syntax", () => {
         "for (s <- 2; s = 1; s <- State.IDLE) { }",
         "s +<- 1;",
       ]),
-    ).toEqual(["E0428@3:18", "E0428@7:20", "E0428@8:14", "E0434@8:21"]);
+    ).toEqual([
+      "E0428@3:18",
+      "E0428@7:20",
+      "E0428@8:14",
+      "E0434@8:21",
+      "E0428@9:4",
+    ]);
   });
 
   it("only equality and relational operators compare", () => {
     expect(
       at(["State s <- State.IDLE;", "u8 n <- s + 1;", "u8 m <- s & 1;"]),
-    ).toEqual(["E0428@3:18"]);
+      // An enum's operation keeps its category into a u8 (E0945, #1498),
+      // which the type-assignment check this harness runs decides
+    ).toEqual(["E0428@3:18", "E0945@7:12", "E0945@8:12"]);
   });
 
   it("a path of members that resolves to nothing names nothing", () => {
@@ -406,7 +425,11 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
       .sort((a, b) => Number(a[1]) - Number(b[1]));
   const compounds = (source: string) =>
     [...analyzed(source).compounds]
-      .map(([site, bitmap]) => [site.operator, site.operatorSpan.line, bitmap])
+      .map(([site, bitmap]) => [
+        site.compound?.operator ?? "<-",
+        site.operatorSpan.line,
+        bitmap,
+      ])
       .sort((a, b) => Number(a[1]) - Number(b[1]));
 
   it("records each run-time value placed into the whole bitmap", () => {

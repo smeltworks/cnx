@@ -109,8 +109,10 @@ class OverflowModifierAnalyzer {
         this.context.includesForeignHeader,
       `2.1 places every named type before ADR-044's check ('${type.text}')`,
     );
+    // A header's type cnx does not read is typed as one (#1498 review), so
+    // a declaration's place is judged where it is written
     const unread =
-      typed === null &&
+      (typed === null || typed.unreadHeaderType === true) &&
       named !== null &&
       declaration?.sourceLanguage !== ESourceLanguage.Cnx;
     this.found.push({

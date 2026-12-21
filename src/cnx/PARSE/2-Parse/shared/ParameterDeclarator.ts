@@ -1,3 +1,6 @@
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+import DeclaratorTypes from "./DeclaratorTypes";
+
 /**
  * What a parameter's declarator says beyond its name and its pointers, read
  * from the text after the pointers (`data[4]`, `[2][8]`, `(*make)(void)`). One
@@ -13,13 +16,17 @@ class ParameterDeclarator {
   /**
    * #1619: what a parameter's type string cannot carry -- a `volatile`
    * pointee, each `[...]` of an array, and whether the declarator nests (`(*f)(void)`, `(*rows)[4]`,
-   * `f(void)`), which makes it a pointer to a function or to an array.
+   * `f(void)`), which makes it a pointer to a function or to an array. An
+   * array's element is the pointer its last `*` declares, so that `*`'s
+   * `const` is the element's (`pointerLevels`, outermost first).
    */
   static extras(
     isVolatile: boolean,
     directText: string,
+    pointerLevels: ReadonlyArray<readonly string[]>,
   ): {
     arrayDimensions?: string[];
+    constPointerElement?: true;
     isNestedDeclarator?: true;
     isFunctionPointer?: true;
     isVolatile?: true;
@@ -30,7 +37,7 @@ class ParameterDeclarator {
         ...qualifiers,
         isNestedDeclarator: true,
         // `(*make)(void)`: a pointer to a function returning `type` (#2348 review)
-        ...(/^\(\*\w*\)\(/.test(directText) && {
+        ...(FunctionPointerSpelling.isDeclarator(directText) && {
           isFunctionPointer: true as const,
         }),
       };
@@ -43,7 +50,14 @@ class ParameterDeclarator {
       .split("]")
       .filter((part) => part.startsWith("["))
       .map((part) => part.slice(1));
-    return { ...qualifiers, arrayDimensions: dimensions };
+    return {
+      ...qualifiers,
+      arrayDimensions: dimensions,
+      // `char *const names[2]`: the callee writes no element (#1498 review)
+      ...(DeclaratorTypes.isConstPointer({ pointerLevels }) && {
+        constPointerElement: true as const,
+      }),
+    };
   }
 }
 

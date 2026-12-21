@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 029
+// #2543: a C variable declared as a pointer to a function, inline or through
+// a typedef, holds a function. A number is no function to write into it, and
+// it is no number to read, one returning `const char*` too. The controls
+// stay silent: a cnx function of its signature written into each, and one
+// variable copied into the other.
+#include "operations.h"
+
+u32 tripled(u32 value) {
+    return value * 3;
+}
+
+u32 misuse() {
+    g_operation <- 5;
+    g_typed <- 7;
+    u32 read <- g_operation;
+    u32 named <- g_name;
+
+    g_operation <- tripled;
+    g_typed <- tripled;
+    g_typed <- g_operation;
+    return read + named;
+}

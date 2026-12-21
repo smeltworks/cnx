@@ -2,6 +2,15 @@ import type TExpression from "../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../types/syntax/TPostfixOpSyntax";
 import type IChainHead from "../types/IChainHead";
 import type TExpressionOf from "../types/syntax/TExpressionOf";
+import type TBinaryLevel from "../types/syntax/TBinaryLevel";
+
+/** The levels whose result is a bool, not a number the operands compute */
+const BOOLEAN_LEVELS: ReadonlySet<TBinaryLevel> = new Set<TBinaryLevel>([
+  "or",
+  "and",
+  "equality",
+  "relational",
+]);
 
 /**
  * Shape questions over a lowered expression, asked by 2.1 Analyze (which lowers
@@ -55,6 +64,21 @@ class ExpressionShape {
    */
   static isOperatorResult(expr: TExpression): boolean {
     return ExpressionShape.postfixView(expr) === null;
+  }
+
+  /**
+   * #1498: whether an operator computes `expr`'s value from operands of its
+   * own -- arithmetic, bitwise or a shift, or a unary `-` or `~` over a
+   * value -- so ADR-024 evaluates it at its destination's type, operand by
+   * operand (E0810, #1754). A comparison or a logical operator gives a bool
+   * of its own, and a negated literal, `-5`, is one literal, so neither is.
+   */
+  static isEvaluated(expr: TExpression): boolean {
+    const value = ExpressionShape.unparenthesized(expr);
+    if (value.kind === "binary") return !BOOLEAN_LEVELS.has(value.level);
+    if (value.kind !== "unary") return false;
+    if (value.operator !== "-" && value.operator !== "~") return false;
+    return value.operand.kind !== "literal";
   }
 
   /** The identifier a postfix chain starts from, or null */

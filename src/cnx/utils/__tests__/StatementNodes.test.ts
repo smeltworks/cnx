@@ -12,7 +12,9 @@ describe("StatementNodes", () => {
     const sites = CnxSourceParser.parse(
       `void f() { mut u8 a <- 0; for (a <- 1; a < 3; a +<- 1) { a -<- 0; } }`,
     ).program.members.flatMap((member) =>
-      StatementNodes.assignments(member.declaration).map((s) => s.operator),
+      StatementNodes.assignments(member.declaration).map(
+        (s) => s.compound?.operator ?? "<-",
+      ),
     );
     expect(sites).toEqual(["<-", "+<-", "-<-"]);
   });
@@ -23,7 +25,9 @@ describe("StatementNodes", () => {
     ).program.members;
     const statements = StatementNodes.roots(member.declaration);
     expect(
-      StatementNodes.assignmentsIn(statements).map((s) => s.operator),
+      StatementNodes.assignmentsIn(statements).map(
+        (s) => s.compound?.operator ?? "<-",
+      ),
     ).toEqual(["<-", "+<-"]);
   });
 

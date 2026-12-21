@@ -1,4 +1,4 @@
-import type TAssignmentOperator from "./TAssignmentOperator";
+import type TCompoundOperator from "./TCompoundOperator";
 import type TBinaryOperator from "./TBinaryOperator";
 
 /**
@@ -6,7 +6,7 @@ import type TBinaryOperator from "./TBinaryOperator";
  * `x <- x op y`, so a rule about `op` is a rule about `op<-` (#1770)
  */
 const COMPOUND_BINARY_OPERATORS: Readonly<
-  Record<Exclude<TAssignmentOperator, "<-">, TBinaryOperator>
+  Record<TCompoundOperator, TBinaryOperator>
 > = {
   "+<-": "+",
   "-<-": "-",

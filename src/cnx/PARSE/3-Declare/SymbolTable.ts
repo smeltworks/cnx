@@ -27,6 +27,8 @@ import ForeignRedeclaration from "../../utils/ForeignRedeclaration";
 import TAnySymbol from "../../types/symbols/TAnySymbol";
 import IStructSymbol from "../../types/symbols/IStructSymbol";
 import TypeResolver from "../../utils/TypeResolver";
+import ForeignTypeFacts from "../../utils/ForeignTypeFacts";
+import FunctionPointerSpelling from "../../utils/FunctionPointerSpelling";
 import type ITargetDescription from "../../types/ITargetDescription";
 import invariant from "../../utils/invariant";
 import Linkage from "../../utils/Linkage";
@@ -675,19 +677,18 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   /**
-   * Whether `typeName` is a C typedef of a function pointer: its underlying
-   * type contains "(*)".
+   * Whether `typeName` is a C typedef of a function pointer, through as many
+   * typedefs as it takes (`typedef op_fn op_alias;`, #1498).
    *
    * One rule for two readers (#1825): 1.4 recognizes a function assigned to
    * such a typedef as an ADR-029 callback, and 2.1 treats a variable of one as
-   * callable (ADR-040).
+   * callable (ADR-040). Read from `ForeignTypeFacts.functionPointerSpelling`,
+   * the one answer for a C type.
    */
   isCFunctionPointerTypedef(typeName: string): boolean {
-    const sym = this.getCSymbol(typeName);
-    if (sym?.kind !== "type") return false;
-    // ICTypedefSymbol has a `type` field with the underlying C type string
     return (
-      "type" in sym && typeof sym.type === "string" && sym.type.includes("(*)")
+      this.getCSymbol(typeName)?.kind === "type" &&
+      ForeignTypeFacts.functionPointerSpelling(typeName, this) !== null
     );
   }
 
@@ -760,7 +761,7 @@ class SymbolTable implements IResolvedSymbols {
 
   /** Whether a type spells a pointer itself: `T *` or `R (*)(...)` */
   private static spellsPointer(type: string): boolean {
-    return type.endsWith("*") || type.includes("(*)");
+    return type.endsWith("*") || FunctionPointerSpelling.of(type) !== null;
   }
 
   /**
@@ -1827,7 +1828,7 @@ class SymbolTable implements IResolvedSymbols {
     // of the whole program; 1.4's parameter stamp (#1722) reads that. This is
     // the same rule over the same marks, for the readers that hold a table:
     // #985 phantom-body recovery (a throwaway table), `ForeignTypeFacts`'
-    // struct checks, and `DeclaredPointer.isHandleType` (ADR-030). There used
+    // struct checks, and `ForeignTypeFacts.isHandleType` (ADR-030). There used
     // to be a second mark, `typedefStructTypes`, set under the identical
     // condition and resolved by a copy of this rule; one mark and one rule
     // mean a handle parameter's signature and call site cannot disagree.

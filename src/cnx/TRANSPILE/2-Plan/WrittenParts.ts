@@ -68,6 +68,7 @@ class WrittenParts {
     return DeclarationParts.of(
       WrittenParts.asSpelled(declaration),
       unwritten.declarations,
+      "written",
     ).map((part) => ({ part, scope }));
   }
 

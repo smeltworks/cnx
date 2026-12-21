@@ -540,6 +540,43 @@ at two. A `for` header's loop variable is a declaration too, so its
 initializer, and any call argument inside it, is a callback slot: the
 `for header` row is `error` in every column.
 
+<!-- MATRIX-SEVERITY code: E0978 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- | ----------------------------------------------------------------------------------------------------- |
+| top-level function | same file               | error    |
+| scope method       | same file               | warn     |
+| global variable    | same file               | error    |
+| scope member       | same file               | error    |
+| for header         | same file               | warn     |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| global variable    | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| top-level function | imported transitive     | error    |
+| scope method       | imported transitive     | warn     |
+| global variable    | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| for header         | imported transitive     | error    |
+| top-level function | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| global variable    | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| top-level function | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| global variable    | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     | Each `error` cell has a fixture; each `warn` cell is reachable and is an obligation not yet asserted. |
+
+E0978 is about the declaration of the function a value names, wherever a value
+lands: a global's or a scope member's initializer, a function or a method, and
+a `for` header's initializer. A function is a value of its own callback type
+and of no other, and a callback type takes only a function, so the rule has no
+context it cannot reach. A function is declared in an included file as readily
+as in this one, so each context is reached one and two includes away.
+
 ## Research: MISRA C Guidelines
 
 ### Rule 11.1 - Function Pointer Conversions

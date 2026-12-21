@@ -1,3 +1,5 @@
+import ISR_TYPE_NAME from "./ISR_TYPE_NAME";
+
 /**
  * cnx to C Type Mappings
  *
@@ -25,7 +27,7 @@ const CNX_TO_C_TYPE_MAP: Record<string, string> = {
   f64: "double",
   bool: "bool",
   void: "void",
-  ISR: "ISR", // ADR-040: Interrupt Service Routine function pointer
+  ISR: ISR_TYPE_NAME, // ADR-040: Interrupt Service Routine function pointer
   cstring: "const char*", // ADR-046: C string pointer type (nullable, #2311)
 };
 

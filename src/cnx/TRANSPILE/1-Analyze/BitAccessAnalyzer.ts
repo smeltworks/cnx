@@ -54,6 +54,7 @@ import type IOverIndexedRun from "../../utils/types/IOverIndexedRun";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import StatementNodes from "../../utils/StatementNodes";
+import FunctionOperand from "../../utils/FunctionOperand";
 import OperandTyper from "../../utils/OperandTyper";
 import IBitAccessError from "./types/IBitAccessError";
 import RegisterAccessMode from "../../utils/RegisterAccessMode";
@@ -97,7 +98,8 @@ class BitAccessCheck {
     target: TExpressionOf<"postfix">,
     steps: readonly IChainStep[],
   ): void {
-    if (site.operator !== "<-" || !this.isReadModifyWrite(steps)) return;
+    // A compound on a bit is E0857's: no compound reaches a bit write
+    if (site.compound !== null || !this.isReadModifyWrite(steps)) return;
     const indices = target.ops.flatMap((op) =>
       op.kind === "subscript" ? [op.start, op.length] : [],
     );
@@ -235,7 +237,11 @@ class BitAccessCheck {
     const dimensions = run.indexed.dimensions.length;
     const baseType = run.indexed.typeName ?? "";
     if (run.fieldWidth !== null) return BitFieldText.named(run.fieldWidth);
-    if (dimensions === 0) return `a scalar '${baseType}'`;
+    if (dimensions === 0) {
+      return FunctionOperand.isFunctionTyped(run.indexed)
+        ? `a function of type '${baseType}'`
+        : `a scalar '${baseType}'`;
+    }
     return `a ${dimensions}-dimensional '${baseType}' array`;
   }
 

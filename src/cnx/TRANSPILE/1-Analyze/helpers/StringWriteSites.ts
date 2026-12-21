@@ -23,7 +23,7 @@ class StringWriteSites {
       const write = StringWriteSites.writeAt(value, at.site);
       if (write === null) continue;
       const position = ValuePositions.at(positions.positions, value);
-      if (position.inList) continue;
+      if (position.listDepth > 0) continue;
       const target = StructInitializerType.valueTypeAt(position);
       const capacity =
         target === null ? null : TypeCheckUtils.sizedStringCapacity(target);

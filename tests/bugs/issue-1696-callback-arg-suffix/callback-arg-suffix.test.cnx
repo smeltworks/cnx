@@ -23,12 +23,12 @@ struct Handlers {
 }
 
 u32 run(Handlers h, sinkI cb) {
-    f32 x <- h.f(5);
+    f32 x <- (f32)h.f(5);
     h.w(5);
     u64 big <- h.f(12);
     i64 b <- wide(cb(6));
     u32 same <- h.f(7);
-    f32 y <- sink32(8);
+    f32 y <- (f32)sink32(8);
     sinkVoid(9);
     i64 c <- wide(sinkI(6));
     if (x < 4.5) {

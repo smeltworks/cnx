@@ -4,14 +4,13 @@ import type IOperandType from "../types/IOperandType";
 import type IAssignmentSyntax from "../types/syntax/IAssignmentSyntax";
 import type IAtomicAccess from "../types/IAtomicAccess";
 import type ITypingContext from "../types/ITypingContext";
+import BitmapBacking from "./BitmapBacking";
 import BitmapFieldStep from "./BitmapFieldStep";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import OperandTyper from "./OperandTyper";
 import invariant from "./invariant";
-
-const UNSIGNED = ["u8", "u16", "u32", "u64"];
 
 /**
  * ADR-049: the one answer to "which `atomic` value does this write
@@ -31,7 +30,9 @@ class AtomicOwner {
     context: ITypingContext,
     bitmapField: IBitmapFieldTarget | null,
   ): IAtomicAccess | null {
-    if (site.operator === "<-") {
+    // A compound reads and writes its one location: on an atomic target,
+    // ADR-049's read-modify-write. A store writes it, bit by bit or whole
+    if (site.compound === null) {
       return AtomicOwner.ofBits(
         OperandTyper.chainOf(site.target, context).steps.at(-1),
         bitmapField,
@@ -76,18 +77,11 @@ class AtomicOwner {
   ): IAtomicAccess {
     const bitmap = t.bitmapTypeName;
     if (bitmap !== null) {
-      const backing = bitmapBackingType.get(bitmap);
-      const accessed = UNSIGNED.find(
-        (name) => CNX_TO_C_TYPE_MAP[name] === backing,
-      );
-      invariant(
-        accessed !== undefined && backing !== undefined,
-        `a bitmap's backing type is an unsigned integer ('${backing}')`,
-      );
+      const backing = BitmapBacking.integerOf(bitmap, bitmapBackingType);
       return {
-        typeName: accessed,
-        cType: backing,
-        bits: TYPE_WIDTH[accessed] ?? null,
+        typeName: backing.typeName,
+        cType: backing.cType,
+        bits: TYPE_WIDTH[backing.typeName] ?? null,
       };
     }
     if (t.enumTypeName !== null) {

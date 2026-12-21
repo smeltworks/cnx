@@ -43,7 +43,10 @@ class CArgumentWrite {
    * pointer by its address (`CPointerParameter.takesAddressOf`), `const char
    * **` for a `const char*`, writes the pointer, which is what `mut` allows,
    * and what it points to only where its first level is not const: `char **`.
-   * Any other parameter writes it as `mayWrite` says.
+   * An array parameter is one too, the address of its first element (C11
+   * 6.7.6.3p7): `const char *names[2]` writes a `cstring[2]`'s elements and
+   * no character (#1498 review). Any other parameter writes it as `mayWrite`
+   * says.
    */
   static mayWritePointee(
     callee: ICCallee,
@@ -59,12 +62,13 @@ class CArgumentWrite {
         const parameter = signature.parameters[index];
         const byAddress =
           parameter !== undefined &&
-          CPointerParameter.takesAddressOf(
-            parameter.type,
-            cType,
-            CPointerParameter.valueDepth(cType, 1, symbols),
-            symbols,
-          );
+          (parameter.isArray ||
+            CPointerParameter.takesAddressOf(
+              parameter.type,
+              cType,
+              CPointerParameter.valueDepth(cType, 1, symbols),
+              symbols,
+            ));
         return byAddress
           ? !CPointerParameter.pointsToConst(parameter)
           : CArgumentWrite.signatureWrites(signature, callee, index, context);

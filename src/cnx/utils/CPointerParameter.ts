@@ -1,4 +1,5 @@
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
+import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type ITypeAsRead from "../types/symbols/ITypeAsRead";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
@@ -156,6 +157,25 @@ class CPointerParameter {
   }
 
   /**
+   * Whether a value of C type `pointerType` points to a `pointee`: the
+   * relation `takesAddressOf` reads, from the pointer's side. A `bytes_t` C
+   * declares `uint8_t *` points to a `uint8_t`, and a `HandlerPointer`,
+   * `uint8_t (*)(int32_t)`, to the C function type `Handler`.
+   */
+  static pointsTo(
+    pointerType: string,
+    pointee: string,
+    symbols: TTypedefLookup | null,
+  ): boolean {
+    return CPointerParameter.takesAddressOf(
+      pointerType,
+      pointee,
+      CPointerParameter.depthOf(pointee, symbols),
+      symbols,
+    );
+  }
+
+  /**
    * How many pointers deep a value of C type `argType` is: as its type says
    * (`depthOf`), or as its holder makes it where its type does not say so,
    * `heldDepth`: 1 for a handle or a C function type parameter
@@ -218,9 +238,19 @@ class CPointerParameter {
     return names(one).some((name) => theirs.has(name));
   }
 
-  /** A type under its pointers, qualifiers and `struct`/`union` keyword */
+  /**
+   * A type under its pointers, qualifiers and `struct`/`union` keyword. A
+   * pointer to a function, `uint8_t (*)(int32_t)`, is under its pointer the
+   * function type a C function typedef records, `uint8_t (int32_t)`, as
+   * `depthOf` counts its `(*)` as its one pointer: a `HandlerPointer` is a
+   * `Handler*` (#1498 review: `take_slot(handler)` for a `Handler **`
+   * passed the pointer, not its address)
+   */
   private static innermost(type: string): string {
-    return CPointerParameter.withoutPointers(type).replace(
+    const pointer = FunctionPointerSpelling.of(type);
+    const under =
+      pointer === null ? type : `${pointer.result} ${pointer.parameters}`;
+    return CPointerParameter.withoutPointers(under).replace(
       /^(?:struct|union|enum) /,
       "",
     );
@@ -270,19 +300,33 @@ class CPointerParameter {
     if ("isReference" in parameter && parameter.isReference === true) {
       return parameter.referencesConst !== true;
     }
+    if (parameter.isArray) {
+      return !CPointerParameter.hasConstElement(parameter);
+    }
     // #2541: a typedef of a pointer is the pointer it names
     const type = CPointerParameter.asRead(parameter).type;
     if (CPointerParameter.pointee(type) !== null) {
       return !CPointerParameter.pointsToConst(parameter);
     }
-    if (type.trim().endsWith("*")) {
-      return CPointerParameter.storesThroughLast(parameter);
-    }
     return (
-      parameter.isArray &&
-      !parameter.isConst &&
-      !parameter.type.split(/\s+/).includes("const")
+      type.trim().endsWith("*") &&
+      CPointerParameter.storesThroughLast(parameter)
     );
+  }
+
+  /**
+   * Whether an array parameter's element is itself const, so the callee
+   * writes none: C reads the parameter as a pointer to its first element
+   * (C11 6.7.6.3p7). A pointer element's leading `const` is what it points
+   * to: `const char *names[2]` is `const char **`, whose elements the callee
+   * writes, and `char *const names[2]` records its own (#1498 review). Any
+   * other element is const as its type says: `const uint8_t data[8]` (#986).
+   */
+  private static hasConstElement(parameter: TParameter): boolean {
+    if (parameter.type.trim().endsWith("*")) {
+      return parameter.constPointerElement === true;
+    }
+    return parameter.isConst || parameter.type.split(/\s+/).includes("const");
   }
 
   /**
@@ -290,12 +334,14 @@ class CPointerParameter {
    * E0900 offers: `const` on what it points to and on each pointer it
    * reaches, `const Device* const*`, with a `volatile` on what it points to
    * kept (`const volatile uint8_t*`). Null for a pointer to a function, for
-   * a C++ reference, which binds the object it names (`Handler*&`), and for a
-   * parameter that is no pointer.
+   * a C++ reference, which binds the object it names (`Handler*&`), for an
+   * array, whose `type` is its element's (#1498 review), and for a parameter
+   * that is no pointer.
    */
   static constSpelled(parameter: TParameter): string | null {
     if (
       parameter.isFunctionPointer === true ||
+      parameter.isArray ||
       ("isReference" in parameter && parameter.isReference === true)
     ) {
       return null;

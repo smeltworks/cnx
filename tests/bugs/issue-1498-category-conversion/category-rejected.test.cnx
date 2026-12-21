@@ -1,0 +1,46 @@
+// test-error
+// test-adr: 024, 034
+// #1498 D4-D7: a lone value keeps its essential type category (ADR-024),
+// and a bitmap converts as the unsigned integer that holds it (ADR-034).
+// Each pair was accepted, and C then converted it silently. The controls
+// stay silent: an unsuffixed literal takes the place's type, an f32 widens
+// to an f64, a bitmap8 fits a u8, a cast says the conversion, and a
+// bitmap's cast to an integer is judged as its holding integer's is.
+#include "conversions.cnx"
+
+f32 fromBool(bool flag) {
+    return flag;
+}
+
+void takeFloat(f32 value) {}
+
+void rejected(bool flag, Color color, u32 count, f64 wide, Byte byte, Word word, f32 ratio) {
+    f32 fromEnum <- color;
+    mut f32 assigned <- 0.0;
+    assigned <- count;
+    takeFloat(byte);
+    f32 narrowed <- wide;
+    f32 included <- RATIO;
+    assigned +<- wide;
+    f32 suffixed <- 2.5f64;
+    i8 signChange <- byte;
+    u8 narrowing <- word;
+    bool truth <- byte;
+    mut Byte bits <- byte;
+    bits <- flag;
+    bits <- color;
+    bits <- ratio;
+    bits.LOW <- word;
+    u8 castNarrowing <- (u8)word;
+    i16 castSign <- (i16)byte;
+}
+
+void controls(u32 count, f32 ratio, Byte byte) {
+    f32 literal <- 2.0;
+    f64 widened <- ratio;
+    u8 holding <- byte;
+    f32 converted <- (f32)count;
+    f32 fromBitmap <- (f32)byte;
+    u16 castWidened <- (u16)byte;
+    bool castTruth <- (bool)byte;
+}

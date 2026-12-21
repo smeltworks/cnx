@@ -192,6 +192,31 @@ describe("CPointerParameter (#1977)", () => {
       );
     },
   );
+
+  // #1498 review: C reads `T x[2]` as `T *x`, so the callee writes each
+  // element unless the element is const. A pointer element's leading `const`
+  // is what it points to, and its own is the lowering's `constPointerElement`
+  it.each([
+    ["const char *names[2]", "char*", true, false, true],
+    ["char *const names[2]", "char*", false, true, false],
+    ["const char *const names[2]", "char*", true, true, false],
+    ["uint8_t data[8]", "uint8_t", false, false, true],
+    ["const uint8_t data[8]", "uint8_t", true, false, false],
+    ["TaskHandle tasks[2]", "TaskHandle", false, false, true],
+    ["const TaskHandle tasks[2]", "TaskHandle", true, false, false],
+  ])(
+    "writes the elements of an array parameter: %s",
+    (_declared, type, isConst, constPointerElement, writes) => {
+      const array = {
+        ...param(type, isConst),
+        isArray: true,
+        ...(constPointerElement && { constPointerElement: true }),
+      };
+      expect(CPointerParameter.writesThrough(array)).toBe(writes);
+      // E0900 names an array as an array, never as the pointer it holds
+      expect(CPointerParameter.constSpelled(array)).toBeNull();
+    },
+  );
 });
 
 describe("CPointerParameter typedef chain (#2602)", () => {
@@ -244,5 +269,62 @@ describe("CPointerParameter typedef chain (#2602)", () => {
     ["loop_a", false],
   ])("reads %s as a pointer: %s", (type, pointer) => {
     expect(CPointerParameter.isPointer(type, typedefs())).toBe(pointer);
+  });
+});
+
+// #1498 review: a typedef of a pointer to a function and a pointer to the C
+// function type it points to are one type, as `depthOf` already counted it
+describe("CPointerParameter function pointers (#1498 review)", () => {
+  const functions = (): SymbolTable => {
+    const table = typedefs();
+    for (const [name, type, isFunctionType] of [
+      ["Handler", "uint8_t (int32_t)", true],
+      ["Other", "uint16_t (int32_t)", true],
+      ["HandlerPointer", "uint8_t (*)(int32_t)", false],
+    ] as const) {
+      table.addCSymbol({
+        name,
+        kind: "type",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "c.h",
+        span: TestSourceSpan.at(1),
+        visibility: "public",
+        type,
+        ...(isFunctionType ? { isFunctionType: true } : {}),
+      });
+    }
+    return table;
+  };
+
+  it.each([
+    ["a pointer to the function type", "Handler**", "HandlerPointer", true],
+    ["the typedef's own pointer", "HandlerPointer*", "HandlerPointer", true],
+    ["the same depth", "Handler*", "HandlerPointer", false],
+    ["another function type", "Other**", "HandlerPointer", false],
+  ])(
+    "takes a HandlerPointer's address for %s: %s",
+    (_case, paramType, argType, takes) => {
+      const symbols = functions();
+      expect(
+        CPointerParameter.takesAddressOf(
+          paramType,
+          argType,
+          CPointerParameter.depthOf(argType, symbols),
+          symbols,
+        ),
+      ).toBe(takes);
+    },
+  );
+
+  it.each([
+    ["HandlerPointer", "Handler", true],
+    ["TaskHandle", "struct Task", true],
+    ["HandlerPointer", "Other", false],
+    ["Handler", "Handler", false],
+    ["count_t", "uint32_t", false],
+  ])("reads %s as pointing to %s: %s", (pointerType, pointee, points) => {
+    expect(CPointerParameter.pointsTo(pointerType, pointee, functions())).toBe(
+      points,
+    );
   });
 });

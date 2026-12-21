@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 029
+// #1498: a value that lands in a place is judged by one rule, so one mistake
+// is one error. A function where a string<N> goes is E0978 alone: a function
+// is a value of its own callback type and no other (ADR-029), which says more
+// than that it is not a string (E0923). NEGATIVE CONTROL: a string into a
+// string<N> stays silent.
+u32 helper() {
+    return 7;
+}
+
+void main() {
+    string<8> named <- helper;
+    string<8> greeting <- "hi";
+}

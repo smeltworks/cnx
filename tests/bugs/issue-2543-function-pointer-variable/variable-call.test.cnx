@@ -1,0 +1,37 @@
+// test-execution
+// test-adr: 029
+// #2543: a C variable declared as a pointer to a function is called through,
+// once it is checked against C_NULL, and holds the cnx function written into
+// it: inline and through a typedef, in C and C++.
+#include "operations.h"
+
+u32 tripled(u32 value) {
+    return value * 3;
+}
+
+u32 main() {
+    mut u32 first <- 0;
+    if (g_operation != C_NULL) {
+        first <- g_operation(4);
+    }
+    if (first != 8) {
+        return 1;
+    }
+    g_operation <- tripled;
+    mut u32 second <- 0;
+    if (g_operation != C_NULL) {
+        second <- g_operation(4);
+    }
+    if (second != 12) {
+        return 2;
+    }
+    g_typed <- g_operation;
+    mut u32 third <- 0;
+    if (g_typed != C_NULL) {
+        third <- g_typed(5);
+    }
+    if (third != 15) {
+        return 3;
+    }
+    return 0;
+}

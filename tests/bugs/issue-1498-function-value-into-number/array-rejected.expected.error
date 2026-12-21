@@ -1,0 +1,10 @@
+14:17 error[E0978]: Cannot assign array 'table' to u32: a whole array converts to no single value (ADR-024)
+       help: Name one element: table[index]
+15:20 error[E0978]: Cannot assign array 'DEEP_TABLE' to u32: a whole array converts to no single value (ADR-024)
+       help: Name one element: DEEP_TABLE[index]
+16:26 error[E0978]: Cannot cast array 'table' to u32: a whole array converts to no single value (ADR-024)
+       help: Name one element: table[index]
+17:27 error[E0978]: Cannot cast string 'name' to u32: a cast converts a number, and a string is not one (ADR-024)
+       help: Read one character: name[index]
+18:43 error[E0978]: Cannot cast 'name' to string<16>: a cast converts a number, and makes no string (ADR-024, ADR-045)
+       help: Assign the value to a string<N> instead of casting it

@@ -177,7 +177,9 @@ class BoundsNarrowing {
     typing: ITypingContext,
   ): ReadonlySet<ILocalDeclaration> {
     const read = new Set<ILocalDeclaration>();
-    for (const node of DeclarationParts.of(fn).flatMap(ExpressionNodes.of)) {
+    for (const node of DeclarationParts.of(fn, new Set(), "written").flatMap(
+      ExpressionNodes.of,
+    )) {
       if (node.kind !== "identifier") continue;
       const binding = typing.program.bindValue(
         typing.sourceFile,

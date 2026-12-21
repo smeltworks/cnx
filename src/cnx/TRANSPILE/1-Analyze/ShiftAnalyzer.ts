@@ -27,17 +27,17 @@
  * site is checked, `for` headers included (#1726).
  */
 
+import CompoundValue from "./helpers/CompoundValue";
+import type IValueSite from "../../types/IValueSite";
+import type IValuePositions from "../../types/IValuePositions";
 import IShiftError from "./types/IShiftError";
 import type ISourceSpan from "../../types/ISourceSpan";
 import OperandTyper from "../../utils/OperandTyper";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
-import ProgramAccesses from "../../utils/ProgramAccesses";
-import CompoundOperator from "../../utils/CompoundOperator";
 import EnumMemberValue from "./EnumMemberValue";
 import ShiftedWidth from "./helpers/ShiftedWidth";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
-import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type IOperandType from "../../types/IOperandType";
@@ -45,9 +45,6 @@ import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
 import ExpressionShape from "../../utils/ExpressionShape";
 import invariant from "../../utils/invariant";
 import SourceOrder from "../../utils/SourceOrder";
-import ValuePositions from "./helpers/ValuePositions";
-import type IValuePositions from "../../types/IValuePositions";
-import type IValueSite from "../../types/IValueSite";
 
 class ShiftCheck {
   constructor(
@@ -62,13 +59,18 @@ class ShiftCheck {
     level: TBinaryExpression,
     enumBeingDeclared: string | null,
   ): void {
+    // A compound's operation is named as written, `a <<<- 9` (ADR-024)
+    const written = CompoundValue.writtenText(level, this.sites);
     for (let i = 0; i < level.operators.length; i += 1) {
       const operator = level.operators[i];
       if (operator !== "<<" && operator !== ">>") continue;
 
       const left = level.operands[i];
       if (this.isSigned(left, enumBeingDeclared)) {
-        this.analyzer.addError(left.span, operator);
+        this.analyzer.addError(
+          left.span,
+          CompoundValue.writtenOperator(level, i, this.sites),
+        );
         continue;
       }
 
@@ -85,7 +87,7 @@ class ShiftCheck {
           this.bitmapBits(bitmap),
           bitmap,
           level.operands[i + 1],
-          level.written,
+          written,
         );
         continue;
       }
@@ -98,26 +100,9 @@ class ShiftCheck {
       this.checkAmount(
         ShiftCheck.shiftedType(left, this.context, enumBeingDeclared),
         level.operands[i + 1],
-        level.written,
+        written,
       );
     }
-  }
-
-  /**
-   * `<<<-` and `>><-`: a signed target is E0805 (#1008), and the amount is
-   * checked against the target's width, which codegen never did -- `a <<<- 9`
-   * on a u8 emitted `a = (uint8_t)(a << 9U)` at exit 0.
-   */
-  public checkAssignment(site: IAssignmentSyntax): void {
-    const operator = CompoundOperator.binaryOf(site.operator);
-    if (operator !== "<<" && operator !== ">>") return;
-
-    const targetType = ValuePositions.assignedTo(this.sites, site);
-    if (targetType?.category === "signed") {
-      this.analyzer.addError(site.target.span, site.operator);
-      return;
-    }
-    this.checkAmount(targetType, site.value, site.written);
   }
 
   /**
@@ -245,11 +230,7 @@ class ShiftAnalyzer {
     )) {
       if (expr.kind === "binary") check.checkLevel(expr, enumBeingDeclared);
     }
-    for (const site of ProgramAccesses.writes(program)) {
-      check.checkAssignment(site);
-    }
-
-    // Levels, then assignments; report in source order
+    // A compound shift is its operation's level (ADR-024); in source order
     return this.errors.sort(SourceOrder.bySpan);
   }
 

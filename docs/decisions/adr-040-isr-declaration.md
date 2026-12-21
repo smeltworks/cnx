@@ -152,6 +152,53 @@ These are not enforced by the type system but are documented best practices.
 2. Generate `typedef void (*ISR)(void);` in C output
 3. Allow any `void()` function to be assigned to `ISR`
 
+## Scope-Context Matrix
+
+`ISR` is a name a C or C++ header can declare too. A file that writes `ISR` and
+sees such a header cannot say which of the two it means, and cnx's own typedef
+then conflicts with the header's in C, so each place the file writes `ISR` is
+an error (E0979). A header that declares the name in a file that never writes
+it is not an error.
+
+<!-- MATRIX-SEVERITY code: E0979 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| top-level function | same file               | off      |
+| scope method       | same file               | off      |
+| global variable    | same file               | off      |
+| scope member       | same file               | off      |
+| for header         | same file               | off      |
+| top-level function | imported direct         | error    |
+| scope method       | imported direct         | warn     |
+| global variable    | imported direct         | warn     |
+| scope member       | imported direct         | warn     |
+| for header         | imported direct         | warn     |
+| top-level function | imported transitive     | warn     |
+| scope method       | imported transitive     | warn     |
+| global variable    | imported transitive     | warn     |
+| scope member       | imported transitive     | warn     |
+| for header         | imported transitive     | warn     |
+| top-level function | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| global variable    | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| top-level function | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| global variable    | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+The position is about the header's declaration, which is never in the file
+itself, so no `same file` cell can exist: each is `off`. `ISR` is a type,
+so it can be written wherever a declaration is: a global, a scope member, a
+function's or a method's local, parameter or result, and a `for` header's loop
+variable. The header can be included directly or through a cnx file, and the
+file writing `ISR` can itself be included, so every other cell is reachable.
+The direct `top-level function` cell has a fixture; each `warn` cell is an
+obligation not yet asserted.
+
 ## References
 
 - ADR-009: ISR Safety (shared state patterns)

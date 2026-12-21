@@ -1,0 +1,24 @@
+// test-execution
+// test-adr: 029
+// #2065: a C struct's function-pointer field takes a cnx function of its
+// signature, and is called through once it is checked against C_NULL.
+#include "driver-instance.h"
+
+f32 sample(i32 channel) {
+    return 1.5 * (f32)channel;
+}
+
+u32 main() {
+    if (device.read != C_NULL) {
+        return 1;
+    }
+    device.read <- sample;
+    mut f32 value <- 0.0;
+    if (device.read != C_NULL) {
+        value <- device.read(2);
+    }
+    if (value != 3.0) {
+        return 2;
+    }
+    return 0;
+}

@@ -203,15 +203,20 @@ describe("OperatorOperandAnalyzer", () => {
     });
   });
 
-  // Issue #1183 review: a compound assignment applies an operator the
-  // expression grammar never expresses as a level, so neither the operator
-  // levels nor a target-only check saw both halves.
+  // ADR-024: `t op<- e` is the operation `t op e`, whose left operand reads
+  // the target, so both halves are this rule's operands (Issue #1183 review),
+  // and a bool target is E0807 as in `a <- a + true`. The operator is named
+  // as written, and a target's help writes the flip out.
   describe("compound assignment (Issue #1183 review)", () => {
     it("rejects a compound assignment to a bool target", () => {
       const errors = analyze(inMain("a +<- true;"));
-      expect(errors).toHaveLength(1);
-      expect(errors[0].code).toBe("E0806");
-      expect(errors[0].message).toContain("bool 'a'");
+      expect(errors.map((e) => [e.code, e.message, e.helpText])).toEqual([
+        [
+          "E0807",
+          "Operator '+<-' is not valid on a bool",
+          "MISRA C:2012 Rule 10.1: a bool is not a number. To flip it, use 'a <- !a'.",
+        ],
+      ]);
     });
 
     it.each(["+<-", "-<-", "*<-", "/<-", "&<-", "|<-", "^<-"])(
@@ -219,7 +224,8 @@ describe("OperatorOperandAnalyzer", () => {
       (operator) => {
         const errors = analyze(inMain(`a ${operator} true;`));
         expect(errors).toHaveLength(1);
-        expect(errors[0].code).toBe("E0806");
+        expect(errors[0].code).toBe("E0807");
+        expect(errors[0].message).toContain(`'${operator}'`);
       },
     );
 
@@ -252,9 +258,8 @@ describe("OperatorOperandAnalyzer", () => {
         void main() { flags[0] +<- true; }
       `);
       expect(errors).toHaveLength(1);
-      expect(errors[0].code).toBe("E0806");
-      expect(errors[0].message).toContain("'flags[0]'");
-      expect(errors[0].helpText).toContain("flags[0] <- !flags[0]");
+      expect(errors[0].code).toBe("E0807");
+      expect(errors[0].helpText).toContain("'flags[0] <- !flags[0]'");
     });
   });
 
@@ -321,8 +326,8 @@ describe("OperatorOperandAnalyzer", () => {
         bool[2][3] flags;
         void main() { flags[0][1] +<- true; }
       `);
-      expect(errors[0].code).toBe("E0806");
-      expect(errors[0].message).toContain("'flags[0][1]'");
+      expect(errors[0].code).toBe("E0807");
+      expect(errors[0].helpText).toContain("'flags[0][1] <- !flags[0][1]'");
     });
 
     it("reports a partially indexed bool array as an array, not a bool", () => {
@@ -352,7 +357,7 @@ describe("OperatorOperandAnalyzer", () => {
         }
       `);
       expect(errors).toHaveLength(1);
-      expect(errors[0].code).toBe("E0806");
+      expect(errors[0].code).toBe("E0807");
     });
 
     it("rejects arithmetic on a global.member bool", () => {
@@ -556,9 +561,9 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
       },
     );
 
-    it("judges the value first, so a bool value stays E0807", () => {
+    it("judges it as `c.MODE + flag`, its target the left operand", () => {
       expect(fields("c.MODE +<- flag;").map(([code]) => code)).toEqual([
-        "E0807",
+        "E0925",
       ]);
     });
 
@@ -731,7 +736,6 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
     ["a ternary's number arms", "u8 r <- ((n = 1) ? n : 2) + 1;"],
     ["a number composite", "u8 r <- (n + 1) * 2;"],
     ["concatenated literals", 'string<8> r <- "ab" + "cd";'],
-    ["an enum compound target (#2264)", "mut EMode e <- EMode.IDLE; e +<- 1;"],
   ])("takes %s", (_label, body) => {
     expect(run(body)).toEqual([]);
   });
@@ -743,11 +747,26 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
     expect(errors.map((e) => e.code)).toEqual(["E0807", "E0807"]);
   });
 
-  it("judges a compound value before its target, as main does", () => {
+  // ADR-024: `m +<- f` is `m <- m + f`, whose left operand is first
+  it("judges a compound as its operation, the target first", () => {
     const errors = analyze(
       "enum EMode { IDLE } void main() { bool f <- true; mut EMode m <- EMode.IDLE; m +<- f; }",
     );
-    expect(errors.map((e) => e.code)).toEqual(["E0807"]);
+    expect(errors.map((e) => e.code)).toEqual(["E0925"]);
+  });
+
+  // #2264's compound half: `e +<- 1` is `e <- e + 1`, which ADR-017 rejects
+  it("rejects an enum compound target, naming the member write", () => {
+    const errors = analyze(
+      "enum EMode { IDLE } void main() { mut EMode e <- EMode.IDLE; e +<- 1; }",
+    );
+    expect(errors.map((e) => [e.code, e.message, e.helpText])).toEqual([
+      [
+        "E0925",
+        "Operator '+<-' is not valid on an enum: 'e' holds a 'EMode'",
+        "MISRA C:2012 Rule 10.1: an enum is not a number (ADR-017). Assign it a member of 'EMode' instead, e.g. e <- EMode.<member>.",
+      ],
+    ]);
   });
 
   it("takes a combination of the enum being declared's members (ADR-017)", () => {

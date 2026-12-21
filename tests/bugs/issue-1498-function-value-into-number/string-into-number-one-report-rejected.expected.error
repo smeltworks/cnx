@@ -1,0 +1,10 @@
+16:22 error[E0914]: A string value cannot be assigned to u32: 'header_buffer'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+17:22 error[E0914]: A string value cannot be assigned to u32: 'buffer'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+18:18 error[E0914]: A string value cannot be assigned to bool: 'buffer'
+       help: A string lands only in a string<N> (ADR-045); a u8 array may be initialized by a string literal (ADR-035)
+19:22 error[E0978]: Cannot assign array 'bytes' to bool: a whole array converts to no single value (ADR-024)
+       help: Name one element: bytes[index]
+20:20 error[E0945]: Cannot assign a character value to u8 (MISRA C:2012 Rule 10.3): 'text[0]'
+       help: Cast the character to say it is a number: (u8)value (ADR-024)

@@ -1,6 +1,6 @@
 import type ICallbackTypedefParameter from "../types/ICallbackTypedefParameter";
 import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
-import DeclaredPointer from "./DeclaredPointer";
+import ForeignTypeFacts from "./ForeignTypeFacts";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import type IByValueFacts from "./types/IByValueFacts";
 import cTypeName from "./cTypeName";
@@ -160,7 +160,7 @@ class CallbackParameterShape {
     // beside `void aPoke(Dev* d)`. Not ADR-006 reference semantics, so not
     // `isStruct` -- which is also what keeps an unmodified handle free of the
     // auto-const its prototype never takes.
-    if (DeclaredPointer.isHandleType(typeName, facts.symbolTable)) {
+    if (ForeignTypeFacts.isHandleType(typeName, facts.symbolTable)) {
       return {
         type: cTypeName(typeName, facts.symbolTable),
         isStruct: false,

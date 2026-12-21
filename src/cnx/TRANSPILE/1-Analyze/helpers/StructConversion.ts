@@ -1,5 +1,4 @@
 import BindingSite from "../../../utils/BindingSite";
-import DeclaredTypeFacts from "../../../utils/DeclaredTypeFacts";
 import OperandTyper from "../../../utils/OperandTyper";
 import type IOperandType from "../../../types/IOperandType";
 import type TExpression from "../../../types/syntax/TExpression";
@@ -30,11 +29,11 @@ const COMPARED_HELP =
  * struct. A C++ class is not judged: a constructor or a conversion operator
  * of its own may convert, which cnx does not read.
  *
- * The one judgment of the value and the one message for each place a value
- * lands -- an initializer, an assignment, a return, an argument, a field and
- * an element (`IntegerConversionAnalyzer`) -- for a cast, for an equality,
- * and for an array's elements (`WholeArrayValueAnalyzer`, E0866). Each error
- * is about the struct's declaration.
+ * The one message for each place a value lands -- an initializer, an
+ * assignment, a return, an argument, a field and an element -- for a cast
+ * and for an equality, which `ValidTypeAssignment` judges (#1498). An
+ * array's struct elements are its element type, which the one check holds
+ * equal (E0866). Each error is about the struct's declaration.
  */
 class StructConversion {
   /**
@@ -48,97 +47,77 @@ class StructConversion {
     typed: IOperandType | null,
     context: IAnalysisContext,
   ): string | null {
-    const name = typed?.typeName ?? null;
-    if (typed === null || name === null) return null;
-    if (typed.dimensions.length > 0) return null;
+    if (typed === null || typed.dimensions.length > 0) return null;
     if (NumberPointerConversion.declaredPointer(typed, context) !== null) {
       return null;
     }
-    // `isStruct` counts a bitmap, which C passes as a struct is passed. Asked
-    // of the name, since a whole-bitmap operation's result is typed by the
-    // bitmap's name and is not itself a whole bitmap value (#2583)
-    if (context.symbols.knownBitmaps.has(name)) return null;
-    const cpp = context.symbolTable.getCppSymbol(name);
-    if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
-    return DeclaredTypeFacts.isStruct(
-      context.symbols,
-      context.symbolTable,
-      name,
-    )
-      ? name
-      : null;
+    return typed.structTypeName;
   }
 
   /**
-   * E0971 for each value `value` lands as where the struct `typed` goes: one
-   * of another struct, a number, a string, or a handle. A struct or list
-   * literal is typed by the place itself, and a value cnx cannot type is
-   * not judged.
+   * E0971 for a value `name` names -- another struct, a number, a string, a
+   * pointer -- where the struct `struct` goes (`ValidTypeAssignment` decides the pair)
    */
   static intoStruct(
-    value: TExpression,
-    typed: IOperandType,
+    leaf: TExpression,
+    struct: string,
+    name: string,
     context: IAnalysisContext,
-  ): IBaseAnalysisError[] {
-    const struct = StructConversion.structOf(typed, context);
-    if (struct === null) return [];
-    return NumberPointerConversion.landing(value).flatMap((leaf) => {
-      if (leaf.kind === "structInitializer") return [];
-      if (leaf.kind === "arrayInitializer") return [];
-      const given = OperandTyper.typeOf(leaf, context);
-      const source = StructConversion.structOf(given, context);
-      if (source === struct) return [];
-      const name =
-        source === null
-          ? StructConversion.otherName(leaf, given, context)
-          : `a struct ${source}`;
-      if (name === null) return [];
-      return [
-        {
-          code: "E0971",
-          span: leaf.span,
-          message: `'${leaf.written}' is ${name}, written where a struct ${struct} goes; a struct holds only a struct of its own type`,
-          helpText: INTO_HELP,
-          declaredAt: BindingSite.ofCName(struct, context),
-        },
-      ];
-    });
+  ): IBaseAnalysisError {
+    return {
+      code: "E0971",
+      span: leaf.span,
+      message: `'${leaf.written}' is ${name}, written where a struct ${struct} goes; a struct holds only a struct of its own type`,
+      helpText: INTO_HELP,
+      declaredAt: BindingSite.ofCName(struct, context),
+    };
   }
 
   /**
-   * E0971 for each struct `value` lands as where a `place` goes: a number,
-   * a bool, an enum, a bitmap or a handle, as the caller names it (`u32`,
-   * `Dev handle`)
+   * E0971 for the struct `struct` where a `place` goes: a number's type, or
+   * a pointer as `NumberPointerConversion` names it (`ValidTypeAssignment` decides it)
    */
   static outOfStruct(
-    value: TExpression,
+    leaf: TExpression,
+    struct: string,
     place: string,
     context: IAnalysisContext,
-  ): IBaseAnalysisError[] {
-    return NumberPointerConversion.landing(value).flatMap((leaf) => {
-      const given = OperandTyper.typeOf(leaf, context);
-      const struct = StructConversion.structOf(given, context);
-      if (struct === null) return [];
-      return [
-        {
-          code: "E0971",
-          span: leaf.span,
-          message: `'${leaf.written}' is a struct ${struct}, written where a ${place} goes; a struct converts to no other type`,
-          helpText: OUT_OF_HELP,
-          declaredAt: BindingSite.ofCName(struct, context),
-        },
-      ];
-    });
+  ): IBaseAnalysisError {
+    return {
+      code: "E0971",
+      span: leaf.span,
+      message: `'${leaf.written}' is a struct ${struct}, written where a ${place} goes; a struct converts to no other type`,
+      helpText: OUT_OF_HELP,
+      declaredAt: BindingSite.ofCName(struct, context),
+    };
   }
 
-  /** E0971 for a cast to a struct type, whatever it casts; null for any other cast */
+  /**
+   * How a message names a value that is not the place's struct: another
+   * struct, a string, a pointer it holds, or a number; null when cnx cannot
+   * name it, and then no struct rule judges it
+   */
+  static valueName(
+    struct: string | null,
+    string: boolean,
+    pointer: string | null,
+    number: string | null,
+  ): string | null {
+    if (struct !== null) return `a struct ${struct}`;
+    if (string) return "a string";
+    if (pointer !== null) return `a ${pointer}`;
+    return number;
+  }
+
+  /**
+   * E0971 for a cast to the struct `struct`, whatever it casts
+   * (`ValidTypeCast` decides it)
+   */
   static castToStruct(
     cast: Extract<TExpression, { kind: "cast" }>,
-    typed: IOperandType,
+    struct: string,
     context: IAnalysisContext,
-  ): IBaseAnalysisError | null {
-    const struct = StructConversion.structOf(typed, context);
-    if (struct === null) return null;
+  ): IBaseAnalysisError {
     return {
       code: "E0971",
       span: cast.span,
@@ -172,18 +151,6 @@ class StructConversion {
       };
     }
     return null;
-  }
-
-  /** How a message names a value that is not a struct; null when cnx cannot type it */
-  private static otherName(
-    leaf: TExpression,
-    typed: IOperandType | null,
-    context: IAnalysisContext,
-  ): string | null {
-    if (OperandTyper.isStringValue(leaf, context) === true) return "a string";
-    const held = NumberPointerConversion.heldPointer(leaf, typed, context);
-    if (held !== null) return `a ${held.text}`;
-    return NumberPointerConversion.numberName(leaf, typed, context);
   }
 }
 

@@ -90,6 +90,8 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       typeName: "u32",
       category: "unsigned",
       bitWidth: 32,
+      structTypeName: null,
+      handleTypeName: null,
     });
     expect(reading?.bits).toBe(32);
   });
@@ -157,6 +159,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       fieldCount: null,
       namesStruct: false,
       noValue: null,
+      call: null,
       fields: null,
       membersListed: false,
       header: null,

@@ -88,7 +88,7 @@ class RegisterAccessCheck {
   /** A write, in a statement or a `for` header (#1726) */
   public checkSite(site: IAssignmentSyntax): void {
     const target = site.target;
-    if (site.operator === "<-") this.checkIgnoredBits(site);
+    if (site.compound === null) this.checkIgnoredBits(site);
     const found = this.memberOf(target);
     if (found === null) return;
     if (found.access === "ro") {
@@ -102,8 +102,10 @@ class RegisterAccessCheck {
       });
       return;
     }
-    if (site.operator !== "<-") {
-      // `R.SET +<- 1` reads SET to compute the new value.
+    if (site.compound !== null) {
+      // `R.SET +<- 1` reads SET to compute the new value (ADR-024). The
+      // operation holds the target's own node, which 2.1 placed as the
+      // write's, so the write site reports the read
       this.reportRead(found, target);
     }
   }

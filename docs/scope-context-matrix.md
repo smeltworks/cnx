@@ -884,7 +884,6 @@ Linked fixtures with no derivable context:
 - `adr-024/c-parameter-int-avr-error.test.cnx`
 - `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
-- `adr-024/narrowing-cast-header-error.test.cnx`
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
@@ -892,6 +891,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1268-qualified-zero-const/float-cast-dimension.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-enum.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-imported.test.cnx`
+- `bugs/issue-1498-category-conversion/literal-category-rejected.test.cnx`
 - `bugs/issue-1618-conversion-positions/c-source-positions-rejected.test.cnx`
 - `bugs/issue-1668-c-integers/subscript-cpp.test.cnx`
 - `bugs/issue-1668-c-integers/subscript.test.cnx`
@@ -905,6 +905,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1806-memory-length-u32/memory-length-imported-direct-narrowing-error.test.cnx`
 - `bugs/issue-1806-memory-length-u32/memory-length-imported-transitive-narrowing-error.test.cnx`
 - `bugs/issue-2372-category-conversion/integer-macro-bool-arithmetic-error.test.cnx`
+- `bugs/issue-2372-category-conversion/integer-macro-bool-error.test.cnx`
 - `bugs/issue-2499-char-literal-integer-operand/char-literal-cast-control.test.cnx`
 - `bugs/issue-2618-field-read-arithmetic/field-read-narrowing-error.test.cnx`
 - `bugs/issue-2714-field-arithmetic-sign/field-arithmetic-sign-error.test.cnx`
@@ -1054,7 +1055,7 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | warn   | warn       | warn        | warn       |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
 | top-level function | ok        | warn   | warn       | warn        | warn       |
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
@@ -1065,7 +1066,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | warn      | warn   | warn       | warn        | warn       |
-| top-level function | warn      | warn   | warn       | warn        | warn       |
+| top-level function | ok        | ok     | warn       | warn        | warn       |
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
@@ -1119,6 +1120,16 @@ Linked fixtures with no derivable context:
 | scope member       | ok        | ok     | ok         | warn        | warn       |
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
+
+## ADR-024 E0978
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | warn      | warn   | warn       | warn        | warn       |
+| top-level function | ok        | warn   | ok         | warn        | warn       |
+| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope method       | warn      | warn   | warn       | warn        | warn       |
+| for header         | warn      | warn   | warn       | warn        | warn       |
 
 ## ADR-025
 
@@ -1241,13 +1252,18 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1491-cross-file-function-as-type/cross-file-callback.test.cnx`
 - `bugs/issue-1491-cross-file-function-as-type/cross-file-string-param.test.cnx`
 - `bugs/issue-1491-duplicate-typedef/two-consumers.test.cnx`
+- `bugs/issue-1498-function-pointer-typedef-alias/alias-call.test.cnx`
 - `bugs/issue-1544-cross-file-callback/cross-file-callback.test.cnx`
 - `bugs/issue-1552-cross-file-typedef-const/cross-file-typedef-const.test.cnx`
 - `bugs/issue-1562-fn-type-variable-header/cross-file-fn-type-variable.test.cnx`
 - `bugs/issue-1562-fn-type-variable-header/fn-type-variable.test.cnx`
 - `bugs/issue-1566-struct-init-all-fields/struct-init-all-fields.test.cnx`
 - `bugs/issue-1568-init-designated-position/init-designated-position.test.cnx`
+- `bugs/issue-2065-function-pointer-field/field-call.test.cnx`
+- `bugs/issue-2065-function-pointer-field/value-rejected.test.cnx`
 - `bugs/issue-2157-array-parameter-list/chained-call.test.cnx`
+- `bugs/issue-2543-function-pointer-variable/variable-call.test.cnx`
+- `bugs/issue-2543-function-pointer-variable/variable-rejected.test.cnx`
 
 ## ADR-029 E0359
 
@@ -1298,6 +1314,16 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | ok     | -          | -           | -          |
 | for header         | ok        | ok     | -          | -           | -          |
+
+## ADR-029 E0978
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | warn   | warn       | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | warn   | warn       | warn        | warn       |
+| scope method       | warn      | ok     | warn       | warn        | warn       |
+| for header         | warn      | warn   | ok         | warn        | warn       |
 
 ## ADR-030
 
@@ -1428,6 +1454,7 @@ Linked fixtures with no derivable context:
 - `bitmap/bitmap-static-operation-width.test.cnx`
 - `bitmap/bitmap-whole-width.test.cnx`
 - `bitmap/bitmap16-operation-unsigned.test.cnx`
+- `bugs/issue-1498-category-conversion/literal-category-rejected.test.cnx`
 - `bugs/issue-1514-cross-file-bitmap-register/cross-file-bitmap-register.test.cnx`
 - `bugs/issue-1531-declaration-rejections/cross-file-bitmap.test.cnx`
 - `bugs/issue-2251-bitmap-field-bit-index/field-bit-index-register.test.cnx`
@@ -1558,6 +1585,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
 
+## ADR-034 E0891
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-034 E0893
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1687,6 +1724,16 @@ Linked fixtures with no derivable context:
 | scope member       | warn      | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
+
+## ADR-034 E0959
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034 enum-field-constant
 
@@ -1940,6 +1987,26 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-040 E0979
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | warn   | warn       | warn        | warn       |
+| top-level function | -         | ok     | warn       | warn        | warn       |
+| scope member       | -         | warn   | warn       | warn        | warn       |
+| scope method       | -         | warn   | warn       | warn        | warn       |
+| for header         | -         | warn   | warn       | warn        | warn       |
+
+## ADR-040 E0980
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-044
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2085,6 +2152,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1209-string-array-return/lazy-buffer-call.test.cnx`
 - `bugs/issue-1373-string-comparison-chain/c-string-control.test.cnx`
 - `bugs/issue-1373-string-comparison-chain/chain-control.test.cnx`
+- `bugs/issue-1498-function-value-into-number/string-character.test.cnx`
 - `bugs/issue-1956-string-literal-ordering/c-string-ordering.test.cnx`
 - `bugs/issue-1956-string-literal-ordering/literal-equality-control.test.cnx`
 - `bugs/issue-1956-string-literal-ordering/literal-ordering.test.cnx`
@@ -2190,6 +2258,16 @@ Linked fixtures with no derivable context:
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
+## ADR-045 E0914
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-045 E0922
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2230,6 +2308,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | warn   | warn       | warn        | warn       |
 | for header         | ok        | warn   | warn       | warn        | warn       |
 
+## ADR-045 E0945
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-045 E0947
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -2249,6 +2337,16 @@ Linked fixtures with no derivable context:
 | scope member       | ok        | -      | -          | warn        | warn       |
 | scope method       | ok        | -      | -          | warn        | warn       |
 | for header         | ok        | -      | -          | warn        | warn       |
+
+## ADR-045 E0978
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
 
 ## ADR-045 string-copy
 
@@ -2292,6 +2390,26 @@ Linked fixtures with no derivable context:
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
 | top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-046 E0979
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-046 E0980
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
@@ -3172,32 +3290,32 @@ ADR declares a position table.
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | error    | ok (25)  |
+| declaration initializer   | error    | ok (23)  |
 | assignment                | error    | ok (3)   |
 | array element assignment  | error    | ok (1)   |
-| struct field assignment   | error    | ok (2)   |
+| struct field assignment   | error    | ok (3)   |
 | compound assignment       | error    | ok (4)   |
-| return statement          | error    | ok (8)   |
+| return statement          | error    | ok (7)   |
 | call argument             | error    | ok (8)   |
 | array element initializer | error    | ok (5)   |
 | struct field initializer  | error    | ok (6)   |
 | ternary branch            | error    | ok (5)   |
-| cast operand              | warn     | warn     |
+| cast operand              | warn     | ok (5)   |
 | range write               | warn     | warn     |
 
 ### ADR-024 E0959
 
 | Position                  | Severity | Fixtures |
 | ------------------------- | -------- | -------- |
-| declaration initializer   | warn     | warn     |
-| assignment                | warn     | warn     |
+| declaration initializer   | warn     | ok (4)   |
+| assignment                | warn     | ok (1)   |
 | array element assignment  | warn     | warn     |
 | struct field assignment   | warn     | warn     |
-| compound assignment       | warn     | warn     |
-| return statement          | warn     | warn     |
-| call argument             | warn     | warn     |
-| array element initializer | warn     | warn     |
-| struct field initializer  | warn     | warn     |
+| compound assignment       | warn     | ok (3)   |
+| return statement          | warn     | ok (1)   |
+| call argument             | warn     | ok (1)   |
+| array element initializer | warn     | ok (1)   |
+| struct field initializer  | warn     | ok (1)   |
 | ternary branch            | warn     | warn     |
-| cast operand              | warn     | warn     |
+| cast operand              | warn     | ok (1)   |
 | range write               | warn     | warn     |

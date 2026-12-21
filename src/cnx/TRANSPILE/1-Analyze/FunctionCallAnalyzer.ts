@@ -30,6 +30,7 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import invariant from "../../utils/invariant";
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import CCallee from "./helpers/CCallee";
+import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 
 /**
  * cnx built-in functions
@@ -281,7 +282,9 @@ class FunctionCallAnalyzer {
   private isCallableType(type: TType): boolean {
     if (TTypeUtils.isCallback(type)) return true;
     if (!("name" in type)) return false;
-    return type.name === "ISR" || this.isCFunctionPointerTypedef(type.name);
+    return (
+      type.name === ISR_TYPE_NAME || this.isCFunctionPointerTypedef(type.name)
+    );
   }
 
   /**

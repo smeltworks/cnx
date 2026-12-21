@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 024
+// #1498: a length is a number (ADR-058), so it lands in no bool (ADR-024),
+// as an integer literal does not. A declared length is a constant the typer
+// gives no type, and the bool rule asked only typed values and macros, so
+// `full` compiled to C's conversion; a length cnx reads at run time is typed,
+// and was already rejected. The one type-assignment check now judges every
+// value into a bool. The controls stay silent: a comparison of a length is a
+// bool, a length lands in a number, and a value written into one bit of an
+// integer is the bit write's.
+u8[4] table;
+
+void main() {
+    string<8> name <- "ab";
+    bool full <- table.type_element_count;
+    bool named <- name.value_char_count;
+    bool sized <- table.memory_byte_length;
+    bool any <- table.type_element_count != 0;
+    u32 count <- table.type_element_count;
+    mut u8 bits <- 0;
+    bits[3] <- 1;
+}

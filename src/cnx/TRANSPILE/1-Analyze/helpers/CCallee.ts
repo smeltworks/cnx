@@ -262,12 +262,10 @@ class CCallee {
     typeName: string,
     context: IAnalysisContext,
   ): string | null {
-    if (typeName.includes("(*)")) return typeName;
-    const typedef = context.symbolTable.getCSymbol(typeName);
-    return typedef?.kind === "type" &&
-      context.symbolTable.isCFunctionPointerTypedef(typeName)
-      ? typedef.type
-      : null;
+    return ForeignTypeFacts.functionPointerSpelling(
+      typeName,
+      context.symbolTable,
+    );
   }
 
   /**

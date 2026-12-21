@@ -19,14 +19,11 @@
 import OperandTyper from "../../utils/OperandTyper";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IOperandType from "../../types/IOperandType";
+import type TEnumValueKind from "../../types/TEnumValueKind";
 import type TExpression from "../../types/syntax/TExpression";
 
 /** An expression's kind, as ADR-017's rules need to see it. */
-type TValueKind =
-  | { readonly kind: "enum"; readonly typeName: string }
-  | { readonly kind: "integer" }
-  | { readonly kind: "other" }
-  | { readonly kind: "unresolved" };
+type TValueKind = TEnumValueKind;
 
 const UNRESOLVED: TValueKind = { kind: "unresolved" };
 const INTEGER: TValueKind = { kind: "integer" };
@@ -100,6 +97,16 @@ class EnumValueResolver {
     if (t.dimensions.length > 0) return false;
     if (t.category === "signed" || t.category === "unsigned") return true;
     return t.form.kind === "literal" && t.form.literal === "integer";
+  }
+
+  /**
+   * How a message names a kind: "integer", "Mode enum", "non-enum value".
+   * One mapping, which the assignment and the comparison messages both read
+   */
+  public static describe(kind: TValueKind): string {
+    if (kind.kind === "enum") return `${kind.typeName} enum`;
+    if (kind.kind === "integer") return "integer";
+    return "non-enum value";
   }
 
   /**

@@ -45,18 +45,16 @@ class WholeBitmapOperationWalk {
   readonly operations = new Map<TExpression, string>();
   readonly compounds = new Map<IAssignmentSyntax, string>();
   /**
-   * Each operation and compound, its operands in source order, null for
-   * one that is no value of it, and how many are values: decided once the
-   * walk has found every operation, since an operand may be one
+   * Each operation, its operands in source order, null for one that is no
+   * value of it, and how many are values: decided once the walk has found
+   * every operation, since an operand may be one
    */
   private readonly operandsOf = new Map<
-    TExpression | IAssignmentSyntax,
+    TExpression,
     {
       readonly bitmap: string;
       readonly operands: ReadonlyArray<TExpression | null>;
       readonly values: number;
-      /** The operation's expression; null for a compound, whose left is its target */
-      readonly expression: TExpression | null;
     }
   >();
   private readonly visited = new Set<TExpression>();
@@ -66,31 +64,20 @@ class WholeBitmapOperationWalk {
     private readonly context: IAnalysisContext,
   ) {}
 
-  /** `<-` writes the value to the target; a compound is the target's operation */
+  /**
+   * `<-` writes the value to the target. A compound's value is the
+   * operation it applies (ADR-024), so the compound is that operation's
+   */
   assignment(site: IAssignmentSyntax): void {
-    const destination = this.destinationOfType(
-      ValuePositions.assignedTo(this.positions.sites, site),
-    );
-    const operator = WholeBitmapOperation.ofCompound(site.operator);
-    if (operator === null) {
-      if (site.operator === "<-") this.walk(site.value, destination);
-      return;
-    }
-    const bitmap = WholeBitmapOperation.bitmapAt(destination, [], () => null);
-    const counted = WholeBitmapOperation.isCountOperand(operator);
-    if (bitmap !== null) {
-      this.compounds.set(site, bitmap);
-      this.operandsOf.set(site, {
-        bitmap,
-        operands: [site.target, counted ? null : site.value],
-        values: counted ? 1 : 2,
-        expression: null,
-      });
-    }
     this.walk(
       site.value,
-      counted ? null : this.operandDestination(bitmap, destination),
+      this.destinationOfType(
+        ValuePositions.assignedTo(this.positions.sites, site),
+      ),
     );
+    if (site.compound === null) return;
+    const bitmap = this.operations.get(site.value);
+    if (bitmap !== undefined) this.compounds.set(site, bitmap);
   }
 
   /** A value whose place is a type: a declaration's, or a return's */
@@ -185,7 +172,6 @@ class WholeBitmapOperationWalk {
           values.includes(operand) ? operand : null,
         ),
         values: values.length,
-        expression: expr,
       });
     }
     const operandDestination = this.operandDestination(bitmap, destination);
@@ -208,31 +194,23 @@ class WholeBitmapOperationWalk {
   }
 
   /**
-   * The type each operation and compound the walk found is computed in
-   * (`WholeBitmapOperation.computedOf`); a compound's target is a value of
-   * its bitmap
+   * The type each operation the walk found is computed in
+   * (`WholeBitmapOperation.computedOf`). A compound's is its operation's,
+   * `site.value` (ADR-024)
    */
-  computed(): ReadonlyMap<TExpression | IAssignmentSyntax, IComputedOperation> {
-    const computed = new Map<
-      TExpression | IAssignmentSyntax,
-      IComputedOperation
-    >();
+  computed(): ReadonlyMap<TExpression, IComputedOperation> {
+    const computed = new Map<TExpression, IComputedOperation>();
     for (const [operation, entry] of this.operandsOf) {
-      const { bitmap, operands, values, expression } = entry;
-      const widths = operands.map((operand, index) => {
-        if (operand === null) return null;
-        if (expression === null && index === 0) {
-          return WholeBitmapOperation.unsignedWidth(this.bitmapBits(bitmap));
-        }
-        return this.operandWidth(operand);
-      });
+      const widths = entry.operands.map((operand) =>
+        operand === null ? null : this.operandWidth(operand),
+      );
       computed.set(
         operation,
         WholeBitmapOperation.computedOf(
-          this.bitmapBits(bitmap),
+          this.bitmapBits(entry.bitmap),
           widths,
-          values,
-          expression === null ? [] : this.shiftWidthsOf(expression),
+          entry.values,
+          this.shiftWidthsOf(operation),
         ),
       );
     }

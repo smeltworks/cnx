@@ -21,9 +21,9 @@ import ConstantEvaluator from "./ConstantEvaluator";
 import BitmapFieldStep from "./BitmapFieldStep";
 import ConstantFold from "./ConstantFold";
 import TTypeUtils from "./TTypeUtils";
+import StringUtils from "./StringUtils";
 import HeaderReading from "./HeaderReading";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
-import PrimitiveKindUtils from "./PrimitiveKindUtils";
 import TypeCheckUtils from "./TypeCheckUtils";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
 import ForeignTypeFacts from "./ForeignTypeFacts";
@@ -33,7 +33,9 @@ import LiteralUtils from "./LiteralUtils";
 import LengthProperty from "./LengthProperty";
 import TypeHead from "./TypeHead";
 import RegisterInstance from "./RegisterInstance";
+import SafeDivisionName from "./SafeDivisionName";
 import type IRegisterMemberSymbol from "../types/symbols/IRegisterMemberSymbol";
+import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import ResolvedTarget from "./ResolvedTarget";
 import PROPERTY_NAMES from "./constants/PROPERTY_NAMES";
 import SubscriptClassifier from "./SubscriptClassifier";
@@ -63,6 +65,7 @@ import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import type IOverflowBounds from "../types/IOverflowBounds";
+import ISR_TYPE_NAME from "./constants/ISR_TYPE_NAME";
 
 /** Where a chain walk stands between operations */
 type TChainValue =
@@ -104,8 +107,15 @@ type TChainValue =
       readonly owner: string | undefined;
       readonly path: readonly string[];
     }
-  /** A header's function pointer, not yet called: its call's result */
-  | { readonly k: "foreignFunction"; readonly result: IOperandType | null }
+  /**
+   * A header's function pointer, a variable or a struct's field, not yet
+   * called: its declared C type, and its call's result
+   */
+  | {
+      readonly k: "foreignFunction";
+      readonly cType: string;
+      readonly result: IOperandType | null;
+    }
   | { readonly k: "unknown" };
 
 const UNKNOWN: TChainValue = { k: "unknown" };
@@ -565,8 +575,66 @@ class OperandTyper {
         ops: start.ops,
         endsOnBitField: bitField,
       },
-      last: current.k === "value" ? current.t : null,
+      last: OperandTyper.chainValue(current, ctx),
     };
+  }
+
+  /**
+   * The value a chain ends on: a value's type, or a function's (#1498) when
+   * the chain names one with no call after it -- `global.f`, `Scope.f`, or a
+   * C or C++ header's function
+   */
+  private static chainValue(
+    current: TChainValue,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    if (current.k === "value") return current.t;
+    if (current.k === "function") {
+      return OperandTyper.callbackValueOf(current.cName, ctx);
+    }
+    if (current.k === "foreignPath") {
+      const name = OperandTyper.foreignPathName(current, ctx);
+      return name === null ? null : OperandTyper.headerFunctionValue(name, ctx);
+    }
+    if (current.k === "foreignFunction") {
+      return ForeignTypeFacts.cFunctionPointerValue(current.cType);
+    }
+    if (current.k === "register") {
+      return OperandTyper.registerValue(current.name, ctx);
+    }
+    return null;
+  }
+
+  /**
+   * The register a bare name names at `scopePath`, by its C name: a scope's
+   * own, else the file's; null where it names none
+   */
+  private static registerNamed(
+    name: string,
+    scopePath: string,
+    ctx: ITypingContext,
+  ): string | null {
+    const registers = ctx.symbols.knownRegisters;
+    const scoped =
+      scopePath === "" ? undefined : ctx.program.memberOf(scopePath, name);
+    if (scoped !== undefined && registers.has(scoped.fullyQualifiedCName)) {
+      return scoped.fullyQualifiedCName;
+    }
+    return registers.has(name) ? name : null;
+  }
+
+  /**
+   * #1498: a whole register instance, `UART0`, is a value of its register
+   * type, the type a register parameter it is passed to declares (ADR-072)
+   */
+  private static registerValue(
+    instance: string,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    const symbol = ctx.program.symbolByCName(instance);
+    return RegisterInstance.isInstance(symbol)
+      ? OperandTyper.plain(symbol.registerType)
+      : null;
   }
 
   /**
@@ -579,6 +647,16 @@ class OperandTyper {
     ctx: ITypingContext,
   ): IOperandType | null {
     if (current.k === "value" || current.k === "type") return current.t;
+    // #2065: a function, a cnx one or a header's field, subscripted or
+    // measured, is the function value it is: it has no bits, and no length
+    // but its storage's. A call applies to the function's signature, which
+    // the call's own step reads
+    if (
+      (current.k === "function" || current.k === "foreignFunction") &&
+      op.kind !== "call"
+    ) {
+      return OperandTyper.chainValue(current, ctx);
+    }
     if (
       current.k === "enumType" &&
       op.kind === "member" &&
@@ -982,7 +1060,32 @@ class OperandTyper {
     );
     const macro = OperandTyper.headerMacroType(binding, expr.name, ctx);
     if (macro) return macro;
-    return binding ? OperandTyper.boundValue(binding, ctx) : null;
+    if (binding === null) {
+      const register = OperandTyper.registerNamed(
+        expr.name,
+        OperandTyper.scopePathAt(expr.span, ctx),
+        ctx,
+      );
+      return register === null
+        ? null
+        : OperandTyper.registerValue(register, ctx);
+    }
+    const bound = OperandTyper.boundValue(binding, ctx);
+    if (bound !== null || binding.kind !== "foreign") return bound;
+    return OperandTyper.headerFunctionValue(expr.name, ctx);
+  }
+
+  /**
+   * #1498: a C or C++ header's function named without a call after it --
+   * the function itself, which converts to no value of another type
+   */
+  private static headerFunctionValue(
+    name: string,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    return OperandTyper.headerNamesFunction(name, ctx)
+      ? ForeignTypeFacts.cFunctionPointerValue(name)
+      : null;
   }
 
   private static positionOf(node: TExpression): {
@@ -1006,6 +1109,7 @@ class OperandTyper {
         kind: "literal",
         literal: "char",
         negated: false,
+        suffixed: false,
       },
     };
   }
@@ -1025,6 +1129,7 @@ class OperandTyper {
           kind: "literal",
           literal: "bool",
           negated: false,
+          suffixed: false,
         },
       };
     }
@@ -1037,6 +1142,7 @@ class OperandTyper {
           kind: "literal",
           literal: "float",
           negated: false,
+          suffixed: floatParts.unsuffixed !== text,
         },
       };
     }
@@ -1047,7 +1153,7 @@ class OperandTyper {
       ...OperandTyper.plain(typeName),
       category: suffixed ? OperandTyper.categoryOf(typeName) : "none",
       bitWidth: suffixed ? OperandTyper.widthOf(typeName) : null,
-      form: { kind: "literal", literal: "integer", negated: false },
+      form: { kind: "literal", literal: "integer", negated: false, suffixed },
     };
   }
 
@@ -1210,21 +1316,36 @@ class OperandTyper {
         ],
       };
     }
-    if (
-      type.kind === "primitive" &&
-      PrimitiveKindUtils.isPrimitive(type.name)
-    ) {
-      return OperandTyper.fromType(
-        TTypeUtils.createPrimitive(type.name),
-        [],
-        ctx,
-      );
+    // A keyword types as a chain's head of it does: ADR-040's `ISR` is one,
+    // a function pointer (#1498 review: a declaration of one was untyped,
+    // so `ISR handler <- 5;` was not judged where `handler <- 5;` was)
+    const keyword =
+      type.kind === "primitive" ? TypeHead.primitive(type.name) : null;
+    if (keyword !== null) return OperandTyper.fromType(keyword, [], ctx);
+    // #1498: a `string<N>` place has a type like any other; a bare `string`
+    // states no capacity, and stays unsettled
+    if (type.kind === "string") {
+      return type.capacity === null
+        ? null
+        : OperandTyper.fromType(
+            { kind: "string", capacity: Number(type.capacity) },
+            [],
+            ctx,
+          );
     }
     // Whether the name is a cnx type this file sees is `declaresNamedType`
     // (#1668 review: the trio was spelled out here by hand)
     const cName = OperandTyper.writtenTypeName(type, ctx, at)?.name ?? null;
     if (cName !== null && OperandTyper.declaresNamedType(cName, ctx)) {
       return OperandTyper.fromType({ kind: "struct", name: cName }, [], ctx);
+    }
+    // #1498: a function named as a type is its ADR-029 callback type, by the
+    // symbol 1.4 settled the name to
+    if (
+      cName !== null &&
+      ctx.program.symbolByCName(cName)?.kind === "function"
+    ) {
+      return OperandTyper.callbackValueOf(cName, ctx);
     }
     // A header's type, by the name the ladder resolved, never the spelling:
     // `global.uint8_t` is `uint8_t` (#2726 review)
@@ -1314,10 +1435,29 @@ class OperandTyper {
         );
         return t ? { ...t, binding } : null;
       }
-      case "scope":
       case "function":
+        return {
+          ...OperandTyper.callbackValueOf(
+            binding.symbol.fullyQualifiedCName,
+            ctx,
+          ),
+          binding,
+        };
+      case "scope":
         return null;
     }
+  }
+
+  /**
+   * #1498: a function named without a call is a value of its ADR-029
+   * callback type -- the function itself is that type -- so every rule that
+   * types a value sees what it is, not an untyped value it skips
+   */
+  private static callbackValueOf(
+    cName: string,
+    ctx: ITypingContext,
+  ): IOperandType {
+    return OperandTyper.fromType({ kind: "callback", name: cName }, [], ctx);
   }
 
   /**
@@ -1337,11 +1477,21 @@ class OperandTyper {
     // file claims, and that is a C type or a header's, is a header's too
     // (#1668 review: it was untyped, and `x * i` went to an integer clamp
     // helper).
+    // ADR-040: an ISR is a function pointer, `void (*)(void)`. The name is
+    // reserved (a built-in type), and decides it whatever kind 1.3 guessed
+    // from the spelling -- a declared `ISR` settles as a named type (#1720),
+    // a keyword as an external one -- and before a header is asked
+    if (
+      type.kind !== "array" &&
+      TypeResolver.getTypeName(type) === ISR_TYPE_NAME
+    ) {
+      return ForeignTypeFacts.cFunctionPointerValue(ISR_TYPE_NAME, dimensions);
+    }
     const header = HeaderReading.ofType(type, OperandTyper.headerReader(ctx));
     if (header !== null) {
       return OperandTyper.headerOperand(
-        type,
-        ForeignTypeFacts.readOperand(header, dimensions),
+        TypeResolver.getTypeName(type),
+        header,
         dimensions,
       );
     }
@@ -1370,18 +1520,32 @@ class OperandTyper {
     }
   }
 
-  /** A header's type, as `operandType` or a recorded reading types it */
+  /**
+   * A header's type named `name`, as `reading` reads it: the one answer for
+   * a settled type (`fromType`) and a written one (`headerTypeNamed`), which
+   * typed an array of function pointers, and a pointer typedef, two ways
+   * (#1498 review)
+   */
   private static headerOperand(
-    type: TType,
-    foreign: IOperandType | null,
+    name: string,
+    reading: IHeaderTypeReading,
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType {
+    // A function pointer first: an array of them reads as an array of
+    // nothing the walk types (#1498 review: `operation_t[2]` was untyped)
+    const held = OperandTyper.functionPointerTypeValue(
+      name,
+      reading,
+      dimensions,
+    );
+    if (held !== null) return held;
+    const foreign = ForeignTypeFacts.readOperand(reading, dimensions);
     if (foreign) return { ...foreign, form: DECLARED };
     // #2497: one the typer cannot read -- the typedef walk stops at a `*`,
-    // so a pointer or function-pointer typedef, and a C++ template's
-    // instance (`Vector<uint32_t>`)
+    // so a pointer typedef, and a C++ template's instance
+    // (`Vector<uint32_t>`)
     return {
-      ...OperandTyper.plain(TypeResolver.getTypeName(type)),
+      ...OperandTyper.plain(name),
       dimensions,
       unreadHeaderType: true,
     };
@@ -1406,14 +1570,46 @@ class OperandTyper {
   private static namedFacts(
     name: string,
     ctx: ITypingContext,
-  ): Pick<IOperandType, "category" | "enumTypeName" | "bitmapTypeName"> {
+  ): Pick<
+    IOperandType,
+    | "category"
+    | "enumTypeName"
+    | "bitmapTypeName"
+    | "structTypeName"
+    | "handleTypeName"
+    | "bitWidth"
+  > {
     if (ctx.symbols.knownEnums.has(name)) {
-      return { category: "enum", enumTypeName: name, bitmapTypeName: null };
+      return {
+        category: "enum",
+        enumTypeName: name,
+        bitmapTypeName: null,
+        structTypeName: null,
+        handleTypeName: null,
+        bitWidth: null,
+      };
     }
+    // ADR-034: a bitmap converts as the unsigned integer that holds it, so
+    // it carries its width, as that integer would (#1498)
     if (ctx.symbols.knownBitmaps.has(name)) {
-      return { category: "none", enumTypeName: null, bitmapTypeName: name };
+      return {
+        category: "none",
+        enumTypeName: null,
+        bitmapTypeName: name,
+        structTypeName: null,
+        handleTypeName: null,
+        bitWidth: ctx.symbols.bitmapBitWidth.get(name) ?? null,
+      };
     }
-    return { category: "none", enumTypeName: null, bitmapTypeName: null };
+    return {
+      category: "none",
+      enumTypeName: null,
+      bitmapTypeName: null,
+      // #1498: a header's struct is named by the walk that reads its type
+      structTypeName: ctx.symbols.knownStructs.has(name) ? name : null,
+      handleTypeName: null,
+      bitWidth: null,
+    };
   }
 
   // --------------------------------------------------------------------------
@@ -1446,12 +1642,34 @@ class OperandTyper {
     if (head.identifier !== null) {
       return OperandTyper.namedStart(head.identifier.name, rest, at, ctx);
     }
-    const t = OperandTyper.typeOf(head.primary, ctx);
+    const t = OperandTyper.primaryType(head.primary, rest, ctx);
     return {
       binding: null,
       value: t ? { k: "value", t, registerMember: null } : UNKNOWN,
       ops: rest,
     };
+  }
+
+  /**
+   * A chain's primary that is not a name. A string literal standing alone is
+   * the untyped value ADR-045 lands by its own rules, but one the chain goes
+   * on from, `"hi"[0]`, is read as the string it is: a `string<N>` of its own
+   * length, so its character is typed as any string's is
+   */
+  private static primaryType(
+    primary: TExpression,
+    ops: TChainOps,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    if (
+      ops.length > 0 &&
+      primary.kind === "literal" &&
+      primary.text.startsWith('"')
+    ) {
+      const length = StringUtils.literalLength(primary.text);
+      return OperandTyper.fromType(TTypeUtils.createString(length), [], ctx);
+    }
+    return OperandTyper.typeOf(primary, ctx);
   }
 
   /** `this.name` or `global.name`, with that first member consumed */
@@ -1532,8 +1750,10 @@ class OperandTyper {
     if (valued) return valued;
 
     const scopePath = ctx.program.lexicalFrameAt(ctx.sourceFile, at).scopePath;
+    // A function called, or subscripted: a type takes no subscript in an
+    // expression, so `handler[0, 8]` reads the function (#2065)
     const nextIsCall = ops[0] !== undefined && OperandTyper.isCall(ops[0]);
-    if (nextIsCall) {
+    if (nextIsCall || ops[0]?.kind === "subscript") {
       const fn = ctx.program.resolveFunction(name, scopePath);
       if (fn)
         return {
@@ -1556,14 +1776,8 @@ class OperandTyper {
     if (symbols.knownEnums.has(enumCName)) {
       return { binding: null, value: { k: "enumType", name: enumCName }, ops };
     }
-    const scoped =
-      scopePath === "" ? undefined : ctx.program.memberOf(scopePath, name);
-    const registerCName =
-      scoped !== undefined &&
-      symbols.knownRegisters.has(scoped.fullyQualifiedCName)
-        ? scoped.fullyQualifiedCName
-        : name;
-    if (symbols.knownRegisters.has(registerCName)) {
+    const registerCName = OperandTyper.registerNamed(name, scopePath, ctx);
+    if (registerCName !== null) {
       return {
         binding: null,
         value: { k: "register", name: registerCName },
@@ -1613,6 +1827,21 @@ class OperandTyper {
       ...ctx.symbolTable.getCppOverloads(name),
     ].some(
       (symbol) => symbol.kind === "function" || symbol.kind === "variable",
+    );
+  }
+
+  /** #1498: whether a header declares `name` as a function and not a variable */
+  private static headerNamesFunction(
+    name: string,
+    ctx: ITypingContext,
+  ): boolean {
+    const symbols = [
+      ...ctx.symbolTable.getCOverloads(name),
+      ...ctx.symbolTable.getCppOverloads(name),
+    ];
+    return (
+      symbols.some((symbol) => symbol.kind === "function") &&
+      !symbols.some((symbol) => symbol.kind === "variable")
     );
   }
 
@@ -1708,6 +1937,26 @@ class OperandTyper {
     ops: TChainOps,
     ctx: ITypingContext,
   ): IChainStart {
+    // #2543: a function-pointer variable, which a call after it calls
+    const pointer = ForeignTypeFacts.functionPointerVariable(
+      name,
+      ctx.symbolTable,
+    );
+    if (pointer !== undefined) {
+      return {
+        binding,
+        value: {
+          k: "foreignFunction",
+          cType: pointer,
+          result: ForeignTypeFacts.callResult(
+            pointer,
+            ctx.symbolTable,
+            OperandTyper.target(ctx),
+          ),
+        },
+        ops,
+      };
+    }
     const t = OperandTyper.boundValue(binding, ctx);
     return {
       binding,
@@ -2142,14 +2391,37 @@ class OperandTyper {
   /**
    * #2531: a header's type by its C spelling, as this file's headers read it
    * through 1.4's reader -- one cnx's own types were asked about first, or
-   * that only a header can name
+   * that only a header can name. Null for a name no header declares and C
+   * does not spell: one this file sees as a cnx type, such as the enum a
+   * register member is typed by (#1498 review: `headerOperand` types every
+   * reading, so a reader told the name is foreign answered for `EMode`)
    */
   private static headerTypeNamed(
     cType: string,
     ctx: ITypingContext,
   ): IOperandType | null {
-    const reading = OperandTyper.headerReader(ctx)(cType, true);
-    return reading === null ? null : ForeignTypeFacts.readOperand(reading, []);
+    const reading = OperandTyper.headerReader(ctx)(cType, false);
+    return reading === null
+      ? null
+      : OperandTyper.headerOperand(cType, reading, []);
+  }
+
+  /**
+   * #1498: a value of a header's function-pointer type, through as many
+   * typedefs as it takes, holds a function, and a call through it gives
+   * the result its reading records; null for a reading of any other type
+   */
+  private static functionPointerTypeValue(
+    typeName: string,
+    reading: IHeaderTypeReading,
+    dimensions: ReadonlyArray<number | string>,
+  ): IOperandType | null {
+    return reading.call === null
+      ? null
+      : {
+          ...ForeignTypeFacts.cFunctionPointerValue(typeName, dimensions),
+          header: reading,
+        };
   }
 
   /**
@@ -2207,7 +2479,7 @@ class OperandTyper {
     // A C struct's function-pointer field, `ops.get()` (#1668 review: its
     // call's result was untyped)
     if (field?.call !== undefined) {
-      return { k: "foreignFunction", result: field.call };
+      return { k: "foreignFunction", cType: field.cType, result: field.call };
     }
     const foreign = field?.value ?? null;
     if (foreign) {
@@ -2446,6 +2718,30 @@ class OperandTyper {
     return null;
   }
 
+  /**
+   * What calling a value of a C function-pointer type gives (#1498: `g()`
+   * on a `getter_t g` was untyped): as a typedef's reading records it, the
+   * one its declaring file reads (#2531), or else as this file's headers
+   * read the type, an element of a header's array of function pointers
+   * among them. Null for any other value.
+   */
+  private static resultOfCallingFunctionPointer(
+    current: TChainValue,
+    ctx: ITypingContext,
+  ): IOperandType | null {
+    if (current.k !== "value" || current.t.dimensions.length > 0) return null;
+    if (current.t.functionPointer !== true) return null;
+    const call = current.t.header?.call ?? null;
+    if (call !== null) return ForeignTypeFacts.readOperand(call, []);
+    return current.t.typeName === null
+      ? null
+      : ForeignTypeFacts.callResult(
+          current.t.typeName,
+          ctx.symbolTable,
+          OperandTyper.target(ctx),
+        );
+  }
+
   private static callOf(
     current: TChainValue,
     ctx: ITypingContext,
@@ -2460,6 +2756,19 @@ class OperandTyper {
           overflow: current.returnOverflow,
           overflowBounds: current.returnOverflowBounds,
           hasSideEffect: true,
+          form: call,
+        },
+      };
+    }
+    const pointed = OperandTyper.resultOfCallingFunctionPointer(current, ctx);
+    if (pointed !== null) {
+      return {
+        k: "value",
+        registerMember: null,
+        t: {
+          ...pointed,
+          hasSideEffect: true,
+          volatileAccess: false,
           form: call,
         },
       };
@@ -2498,16 +2807,38 @@ class OperandTyper {
     if (current.k === "foreignPath") {
       const name = OperandTyper.foreignPathName(current, ctx);
       const t =
-        name === null
+        (name === null
           ? null
           : ForeignTypeFacts.callOperand(
               name,
               ctx.symbolTable,
               OperandTyper.target(ctx),
-            );
+            )) ?? OperandTyper.builtinCallResult(current);
       return t ? { k: "value", registerMember: null, t } : UNKNOWN;
     }
     return UNKNOWN;
+  }
+
+  /**
+   * #1498: an ADR-051 built-in's result, `safe_div(q, a, b, 0)`: whether the
+   * divisor was zero, a bool. Null for a call of any other name no header
+   * declares.
+   */
+  private static builtinCallResult(
+    current: Extract<TChainValue, { k: "foreignPath" }>,
+  ): IOperandType | null {
+    const named =
+      current.owner === undefined && current.path.length === 1
+        ? current.path[0]
+        : null;
+    return named !== null && SafeDivisionName.isName(named)
+      ? {
+          ...OperandTyper.plain("bool"),
+          category: "boolean",
+          hasSideEffect: true,
+          form: { kind: "call" },
+        }
+      : null;
   }
 
   // --------------------------------------------------------------------------

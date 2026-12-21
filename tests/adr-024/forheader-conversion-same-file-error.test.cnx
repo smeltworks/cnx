@@ -10,7 +10,7 @@ f32 floatLocal <- 2.5;
 
 void loops() {
     // NEGATIVE CONTROL 1 -- the boundary assertion 1 is one past.
-    for (u8 okLiteral <- 255; okLiteral < 9; okLiteral +<- 1) {}
+    for (mut u8 okLiteral <- 255; okLiteral < 9; okLiteral +<- 1) {}
     // ASSERTION 1 -- E0868: a literal past the loop variable's range.
     for (u8 literal <- 256; literal < 9; literal +<- 1) {}
 

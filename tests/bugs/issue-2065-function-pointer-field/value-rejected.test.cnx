@@ -1,0 +1,29 @@
+// test-error
+// test-adr: 029
+// #2065: a C struct's function-pointer field holds a function. It is no
+// number to read into a u32, and a number is no function to write into it.
+// The controls stay silent: a cnx function of its signature written into
+// it, and a call through it after a C_NULL check.
+#include "driver.h"
+
+f32 sample(i32 channel) {
+    return 1.5;
+}
+
+u32 asValue() {
+    u32 x <- drv.read;
+    return x;
+}
+
+void overwrite() {
+    drv.read <- 5;
+}
+
+f32 controls() {
+    drv.read <- sample;
+    mut f32 value <- 0.0;
+    if (drv.read != C_NULL) {
+        value <- drv.read(3);
+    }
+    return value;
+}

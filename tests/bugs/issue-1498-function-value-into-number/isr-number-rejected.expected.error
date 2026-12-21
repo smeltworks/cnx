@@ -1,0 +1,4 @@
+11:15 error[E0978]: Cannot assign '5' to ISR: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+12:15 error[E0978]: Cannot assign 'count' to ISR: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes

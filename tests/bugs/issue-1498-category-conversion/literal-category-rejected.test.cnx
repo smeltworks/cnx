@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 024, 034
+// #1498: a literal keeps its essential type category as a variable does
+// (ADR-024): a bool or a character literal, and an operation the typer
+// names by its character operand, land in no float. A float literal lands
+// in no bitmap, which takes only an integer (ADR-034). Each was accepted,
+// and C converted it silently. The controls stay silent: an unsuffixed
+// integer literal takes the place's type, and a cast says the conversion.
+#include "conversions.cnx"
+
+void rejected() {
+    f32 fromTrue <- true;
+    f64 fromFalse <- false;
+    f32 fromCharacter <- 'a';
+    f32 fromCharacterSum <- 'a' + 1;
+    Byte fromFloat <- 1.5;
+}
+
+void accepted() {
+    f32 fromInteger <- 1;
+    f32 fromCast <- (f32)'a';
+    Byte fromCastFloat <- (u8)1.5;
+}

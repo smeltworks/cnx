@@ -2718,6 +2718,44 @@ u32 main() {
     });
   });
 
+  // #1498 review: a whole array a C function is passed is the address of its
+  // first element, which the callee writes through, and a pointer to a C
+  // function type is a typedef of a pointer to it, whose address is passed
+  describe("a C function's out-parameter of function pointers", () => {
+    it("is defined by the call, an array's elements as a variable", () => {
+      const table = new SymbolTable();
+      table.addCSymbols(
+        CResolver.resolve(
+          HeaderParser.parseC(
+            "typedef unsigned char Handler(int); typedef unsigned char (*HandlerPointer)(int); void fill_slots(Handler *slots[2]); void take_slot(Handler **slot);",
+          ).syntax!,
+          "api.h",
+          table,
+        ).symbols,
+      );
+      const code = `u32 run() {
+  mut HandlerPointer[2] slots;
+  fill_slots(slots);
+  mut HandlerPointer handler;
+  take_slot(handler);
+  mut HandlerPointer[2] unwritten;
+  if (slots[0] != C_NULL && handler != C_NULL) {
+    return 1;
+  }
+  if (unwritten[1] != C_NULL) {
+    return 2;
+  }
+  return 0;
+}`;
+      expect(
+        analyzeAlone(
+          contextFor(code, table),
+          ProgramLowering.program(parse(code), null),
+        ).map((error) => [error.variable, error.span.line]),
+      ).toEqual([["unwritten[1]", 10]]);
+    });
+  });
+
   // ADR-015: a call through a callback value is a call of each function the
   // value may hold -- each the run names as a value with its signature
   describe("a call through a callback value", () => {

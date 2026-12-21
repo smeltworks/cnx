@@ -18,10 +18,7 @@ const computedIn = (source: string) => {
   const decided = WholeBitmapOperations.of(syntax, positions, context);
   return [...decided.computed]
     .map(([operation, computed]) => ({
-      line:
-        "operatorSpan" in operation
-          ? operation.operatorSpan.line
-          : operation.span.line,
+      line: operation.span.line,
       ...computed,
     }))
     .sort((a, b) => a.line - b.line);
@@ -81,7 +78,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         converted: [true, false],
         complete: true,
         operandsFit: [false],
-        shiftWidths: [],
+        shiftWidths: [null],
       },
       {
         line: 6,
@@ -97,7 +94,7 @@ describe("WholeBitmapOperations -- the computed type", () => {
         converted: [true, false],
         complete: false,
         operandsFit: [false],
-        shiftWidths: [],
+        shiftWidths: [null],
       },
     ]);
   });

@@ -36,6 +36,7 @@ import type INamedTypeResolution from "../../types/INamedTypeResolution";
 import type IPlannedType from "./types/IPlannedType";
 import cTypeName from "../../utils/cTypeName";
 import type ITypeGenerationDeps from "./types/ITypeGenerationDeps";
+import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 
 /**
  * Result of generating a primitive type.
@@ -56,7 +57,7 @@ class TypeGenerationHelper {
     // `<stdint.h>`, `<stdbool.h>` and `<stddef.h>` are decided from the C
     // type returned here, not from the cnx name (#1927): `f32` is in
     // `TYPE_MAP` and needs none of them.
-    if (type === "ISR") {
+    if (type === ISR_TYPE_NAME) {
       include = "isr";
     }
 

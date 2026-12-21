@@ -1,0 +1,18 @@
+// #1498: the types and the f64 the category fixtures convert, declared in
+// another file, so a conversion is judged across an include too
+enum Color {
+    RED,
+    GREEN
+}
+
+bitmap8 Byte {
+    LOW[4],
+    HIGH[4]
+}
+
+bitmap16 Word {
+    LOW[8],
+    HIGH[8]
+}
+
+f64 RATIO <- 0.5;

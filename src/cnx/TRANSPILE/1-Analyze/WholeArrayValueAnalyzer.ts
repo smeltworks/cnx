@@ -14,12 +14,14 @@
  * partial initialization, which MISRA C:2012 Rule 9.3 forbids.
  *
  * What is accepted is `ExpressionShape.givesWholeArray`, the declaration's
- * rule; a list is counted by `ArrayListCount`, the declaration's count.
+ * rule; a list is counted by `ArrayListCount`, the declaration's count. An
+ * array value's shape and element type are the one type-assignment check's
+ * (`ValidTypeAssignment`, #1498): an array is never converted, so its
+ * elements are of the place's type.
  */
 
 import BindingSite from "../../utils/BindingSite";
 import ArrayListCount from "./helpers/ArrayListCount";
-import StructConversion from "./helpers/StructConversion";
 import SourceOrder from "../../utils/SourceOrder";
 import StructInitializerType from "./helpers/StructInitializerType";
 import ExpressionChildren from "../../utils/ExpressionChildren";
@@ -27,7 +29,6 @@ import ExpressionShape from "../../utils/ExpressionShape";
 import OperandTyper from "../../utils/OperandTyper";
 import ArrayValueRule from "../../utils/ArrayValueRule";
 import ForHeaderVariable from "../../utils/ForHeaderVariable";
-import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import TypeText from "../../utils/TypeText";
 import type TTypeSyntax from "../../types/syntax/TTypeSyntax";
 import StringUtils from "../../utils/StringUtils";
@@ -38,19 +39,13 @@ import type IArrayDeclarationError from "./types/IArrayDeclarationError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type TZeroConstant from "./types/TZeroConstant";
 
-/** Where an array is copied, as a diagnostic names it */
-type TCopyNoun = "parameter" | "target" | "declaration" | "return type";
-
 class WholeArrayValueAnalyzer {
-  private sites: IValuePositions["sites"] = new Map();
-
   public constructor(
     private readonly context: IAnalysisContext,
     private readonly isZeroConstant: TZeroConstant,
   ) {}
 
   public analyze(positions: IValuePositions): IArrayDeclarationError[] {
-    this.sites = positions.sites;
     const found: IArrayDeclarationError[] = [];
     // A value's operands stand in its position too; only the value is asked
     const asked = new Set<TExpression>();
@@ -62,10 +57,10 @@ class WholeArrayValueAnalyzer {
         WholeArrayValueAnalyzer.isArrayCopy(value, at)
       ) {
         WholeArrayValueAnalyzer.markAsked(value, at, positions, asked);
-        found.push(...this.arrayCopy(value, at, at.dimensions, "declaration"));
+        found.push(...this.arrayCopy(value));
         continue;
       }
-      if (declared?.kind === "return" && at.isArray && !at.inList) {
+      if (declared?.kind === "return" && at.isArray && at.listDepth === 0) {
         WholeArrayValueAnalyzer.markAsked(value, at, positions, asked);
         found.push(...this.returned(value, at, declared.function.returnType));
         continue;
@@ -79,20 +74,13 @@ class WholeArrayValueAnalyzer {
       }
       // #2157: an argument passes an array by reference, so an array value
       // is one too -- and so is each arm of a ternary of arrays. #1209: an
-      // assignment copies one in element by element.
+      // assignment copies one in element by element. Its shape and element
+      // type are the one type-assignment check's (#1498)
       const site = positions.sites.get(value)?.site;
-      const arms =
-        site?.kind === "argument" || site?.kind === "assignment"
-          ? OperandTyper.arrayArms(value, this.context)
-          : null;
-      if (arms !== null) {
-        const noun = site?.kind === "argument" ? "parameter" : "target";
-        for (const arm of arms) {
-          found.push(...this.shapeMismatch(arm, at, noun));
-        }
-        continue;
-      }
-      found.push(...this.check(value, at));
+      const passesArray =
+        (site?.kind === "argument" || site?.kind === "assignment") &&
+        OperandTyper.arrayArms(value, this.context) !== null;
+      if (!passesArray) found.push(...this.check(value, at));
     }
     found.push(...this.forClauseArrays(positions));
     return found.sort(SourceOrder.bySpan);
@@ -113,7 +101,7 @@ class WholeArrayValueAnalyzer {
         continue;
       }
       const assignment = site.assignment;
-      if (assignment.operator !== "<-") continue;
+      if (assignment.compound !== null) continue;
       if ((positions.positions.get(value)?.dimensions.length ?? 0) > 0) {
         continue;
       }
@@ -144,30 +132,26 @@ class WholeArrayValueAnalyzer {
     return (
       at.isDeclaration &&
       at.isArray &&
-      !at.inList &&
+      at.listDepth === 0 &&
       ExpressionShape.isArrayValue(value)
     );
   }
 
-  /** #1209: another array of the declaration's, or return type's, element type and shape */
-  private arrayCopy(
-    value: TExpression,
-    at: IValuePosition,
-    declared: ReadonlyArray<number | string>,
-    site: TCopyNoun,
-  ): IArrayDeclarationError[] {
-    const arms = OperandTyper.arrayArms(value, this.context);
-    if (arms === null) {
-      return [
-        {
-          code: "E0866",
-          span: value.span,
-          message: ArrayValueRule.notAnArrayMessage(value),
-          helpText: ArrayValueRule.NOT_AN_ARRAY_HELP,
-        },
-      ];
-    }
-    return arms.flatMap((arm) => this.shapeMismatch(arm, at, site, declared));
+  /**
+   * #1209: a declaration or a return type copies another array, which the
+   * one type-assignment check holds to its shape and element type (#1498);
+   * a value that is no array copies nothing
+   */
+  private arrayCopy(value: TExpression): IArrayDeclarationError[] {
+    if (OperandTyper.arrayArms(value, this.context) !== null) return [];
+    return [
+      {
+        code: "E0866",
+        span: value.span,
+        message: ArrayValueRule.notAnArrayMessage(value),
+        helpText: ArrayValueRule.NOT_AN_ARRAY_HELP,
+      },
+    ];
   }
 
   /**
@@ -204,50 +188,7 @@ class WholeArrayValueAnalyzer {
     if (ExpressionShape.isStringLiteral(value)) {
       return this.check(value, at);
     }
-    return this.arrayCopy(value, at, dimensions, "return type");
-  }
-
-  /**
-   * #2194: the callee reads an array argument with the parameter's shape, so
-   * the two agree wherever both sizes fold. #1209: an array copied into a
-   * declaration, an assignment's target or a return type has its shape --
-   * the same size, or the same size that does not fold.
-   */
-  private shapeMismatch(
-    value: TExpression,
-    at: IValuePosition,
-    noun: TCopyNoun,
-    taken: ReadonlyArray<number | string> = at.dimensions,
-  ): IArrayDeclarationError[] {
-    const given = OperandTyper.typeOf(value, this.context)?.dimensions;
-    if (given === undefined) return [];
-    // A callee only reads its parameter, so a size that does not fold may
-    // agree (#2194); a copy writes, so its sizes are the same (#1209)
-    const agree =
-      given.length === taken.length &&
-      given.every(
-        (size, i) =>
-          size === taken[i] ||
-          (noun === "parameter" &&
-            (typeof size !== "number" || typeof taken[i] !== "number")),
-      );
-    if (agree) return this.elementMismatch(value, at, noun);
-    const shape = (sizes: ReadonlyArray<number | string>) =>
-      sizes.map((size) => `[${size}]`).join("");
-    return [
-      {
-        code: "E0866",
-        span: value.span,
-        message:
-          noun === "parameter"
-            ? `An array of shape ${shape(given)} is passed for a parameter of shape ${shape(taken)}`
-            : `An array of shape ${shape(given)} is copied into a ${noun} of shape ${shape(taken)}`,
-        helpText:
-          noun === "parameter"
-            ? "Pass an array of the parameter's shape, or write its elements as a list (ADR-014)."
-            : "Copy an array of the same shape, or write its elements as a list (ADR-035).",
-      },
-    ];
+    return this.arrayCopy(value);
   }
 
   private check(
@@ -293,59 +234,6 @@ class WholeArrayValueAnalyzer {
         helpText: `Widen the header's array to char[${length + 1}], or shorten the value.`,
       },
     ];
-  }
-
-  /**
-   * #2209: the callee reads an array argument with the parameter's element
-   * layout, so a primitive or a string element agrees too -- `u16[4]` for
-   * `u8[4]`, or `string<4>[2]` for `string<8>[2]`, was misread at exit 0.
-   */
-  private elementMismatch(
-    value: TExpression,
-    at: IValuePosition,
-    noun: TCopyNoun,
-  ): IArrayDeclarationError[] {
-    if (at.typeText === null) return [];
-    const taken = TypeText.withoutDimensions(at.typeText);
-    const given = OperandTyper.typeOf(value, this.context)?.typeName ?? null;
-    if (given === null || given === taken) return [];
-    const compared =
-      TypeCheckUtils.isInteger(taken) ||
-      TypeCheckUtils.isFloat(taken) ||
-      taken === "bool" ||
-      TypeCheckUtils.isSizedStringName(taken) ||
-      this.takesStructOtherThan(value, given);
-    if (!compared) return [];
-    return [
-      {
-        code: "E0866",
-        span: value.span,
-        message:
-          noun === "parameter"
-            ? `An array of ${given} is passed for a parameter of ${taken}`
-            : `An array of ${given} is copied into a ${noun} of ${taken}`,
-        helpText:
-          noun === "parameter"
-            ? "Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014)."
-            : "Copy an array of the same element type; an array's elements are not converted (ADR-035).",
-      },
-    ];
-  }
-
-  /**
-   * E0971's rule for an array's elements (ADR-024, #2602): an array of
-   * structs takes an array of the same struct, by the name 2.1 settled for
-   * each, so a header's typedef and its tag agree. C copies the elements one
-   * by one, `ps[i] = os[i]`, which it rejects for structs of two types.
-   */
-  private takesStructOtherThan(value: TExpression, given: string): boolean {
-    const destination = this.sites.get(value)?.destination ?? null;
-    if (destination === null) return false;
-    const element = { ...destination, dimensions: [] };
-    return (
-      StructConversion.structOf(element, this.context) !== null &&
-      destination.typeName !== given
-    );
   }
 
   private static markAsked(

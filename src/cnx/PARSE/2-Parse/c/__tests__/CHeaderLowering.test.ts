@@ -405,6 +405,29 @@ describe("CHeaderLowering", () => {
       ).toEqual(["char* const*"]);
     });
 
+    // #1498 review: C reads an array parameter as a pointer to its element
+    // (C11 6.7.6.3p7), so the `const` after its last `*` is each element's
+    // own, which `type` leaves out
+    it("records an array element that is itself a const pointer", () => {
+      const lowered = declarations(
+        `void names(char *const named[2], const char *read[2], const char *const both[], char *const *plain, char *const[4]);`,
+      )[0];
+      expect(
+        lowered.kind === "declaration" &&
+          lowered.declarators?.[0]?.parameters?.map((p) => [
+            p.type,
+            p.isConst,
+            p.constPointerElement,
+          ]),
+      ).toEqual([
+        ["char*", false, true],
+        ["char*", true, undefined],
+        ["char*", true, true],
+        ["char* const*", false, undefined],
+        ["char*", false, true],
+      ]);
+    });
+
     it("keeps each array dimension and marks a nested declarator (#1619)", () => {
       const lowered = declarations(
         `void grid(const unsigned char g[4][8], int (*f)(void), int (*)[4], int[2][3]);`,
