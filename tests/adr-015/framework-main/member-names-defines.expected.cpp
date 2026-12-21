@@ -18,11 +18,15 @@
 // class's or a derived class's, a member a using-declaration brings in, a
 // member function's parameter and local, members of typedef'd structures, an
 // enum class's enumerator, a declaration's parameter, a member after an
-// operator function's definition, an operator's parameter, the member of a
-// base a typedef names by its own name, and a member a member function calls
-// beside a local class that names the function at file scope again. A call
-// at file scope reaches none of them, so each file's call of tether() is the
-// program's, and drift() runs after it defines what drift() reads (#2769).
+// operator function's definition, an operator's parameter, the parameters of
+// operators and of a function whose attributes come before their parameter
+// lists, a member that a member defined outside its class calls, the
+// attribute of whose definition comes before its parameter list, the member
+// of a base a typedef names by its own name, and a member a member function
+// calls beside a local class that names the function at file scope again. A
+// call at file scope reaches none of them, so each file's call of tether()
+// is the program's, and drift() runs after it defines what drift() reads
+// (#2769).
 // Both files name drift() as a function's parameter or local, which only a
 // call in that function reaches, so nothing starts drift() before tether()
 // runs.

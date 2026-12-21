@@ -141,26 +141,26 @@ class FrameworkClasses {
   }
 
   /**
-   * The declarator at namespace scope whose parameter list opens at `index`,
-   * or the operator function's whose name starts there
+   * The function's declarator at namespace scope whose name is at `index`:
+   * an operator function's, or one a parameter list follows, past the
+   * attributes between them
    */
   private functionAtNamespaceScope(index: number): void {
-    const text = this.tokens.text(index);
-    if (text === "operator") {
-      const declarator = this.declarators.operatorDeclaratorAt(index);
-      // A using-declaration's operator, or one whose address is taken, has no parameter list
-      if (declarator.parameters >= 0) {
-        this.declaratorsAtNamespaceScope.push(declarator);
-      }
-    } else if (
-      text === "(" &&
-      this.tokens.isName(index - 1) &&
-      this.tokens.text(index - 1) !== "operator"
-    ) {
-      // A destructor's name is its class's, after `~`
-      const name = this.tokens.text(index - 2) === "~" ? index - 2 : index - 1;
-      this.declaratorsAtNamespaceScope.push({ name, parameters: index });
+    if (!this.tokens.isName(index)) return;
+    const declarator =
+      this.tokens.text(index) === "operator"
+        ? this.declarators.operatorDeclaratorAt(index)
+        : this.declaratorNamedAt(index);
+    // A using-declaration's operator, or one whose address is taken, has no parameter list
+    if (declarator.parameters >= 0) {
+      this.declaratorsAtNamespaceScope.push(declarator);
     }
+  }
+
+  /** The declarator whose name is at `index`, with the parameter list after it if any; a destructor's at its `~` */
+  private declaratorNamedAt(index: number): ICompilationDeclarator {
+    const name = this.tokens.text(index - 1) === "~" ? index - 1 : index;
+    return { name, parameters: this.declarators.parameterListAfter(index) };
   }
 
   /** The name an alias declaration at `keyword` gives a type, as `using Name = Type;` does */
@@ -168,7 +168,7 @@ class FrameworkClasses {
     const name = keyword + 1;
     const aliases =
       this.tokens.isName(name) &&
-      this.tokens.text(this.pastAttributes(name + 1)) === "=";
+      this.tokens.text(this.tokens.pastAttributes(name + 1)) === "=";
     if (aliases) this.namedOtherwise.add(this.tokens.text(name));
   }
 
@@ -251,7 +251,7 @@ class FrameworkClasses {
     let index = keyword + 1;
     const scoped = CompilationWords.CLASS_KEYS.has(this.tokens.text(index));
     if (scoped) index++;
-    index = this.pastAttributes(index);
+    index = this.tokens.pastAttributes(index);
     if (this.tokens.isName(index)) {
       this.enumerationNames.add(this.tokens.text(index));
       index++;
@@ -282,7 +282,7 @@ class FrameworkClasses {
    */
   private classAt(keyword: number, open: IFrameworkClass[]): void {
     if (this.anonymousBodyAt(keyword) >= 0) return;
-    let index = this.pastAttributes(keyword + 1);
+    let index = this.tokens.pastAttributes(keyword + 1);
     let nameAt = -1;
     while (this.tokens.isName(index) && this.tokens.text(index) !== "final") {
       nameAt = index;
@@ -290,7 +290,7 @@ class FrameworkClasses {
       if (this.tokens.text(index) !== "::") break;
       index++;
     }
-    index = this.pastAttributes(index);
+    index = this.tokens.pastAttributes(index);
     if (this.tokens.text(index) === "final") index++;
     const bases: (readonly string[])[] = [];
     if (this.tokens.text(index) === ":") index = this.basesAt(index + 1, bases);
@@ -322,9 +322,9 @@ class FrameworkClasses {
    */
   private anonymousBodyAt(keyword: number): number {
     if (!CompilationWords.CLASS_KEYS.has(this.tokens.text(keyword))) return -1;
-    const open = this.pastAttributes(keyword + 1);
+    const open = this.tokens.pastAttributes(keyword + 1);
     if (this.tokens.text(open) !== "{") return -1;
-    const after = this.pastAttributes(this.tokens.closing(open) + 1);
+    const after = this.tokens.pastAttributes(this.tokens.closing(open) + 1);
     return this.tokens.text(after) === ";" ? open : -1;
   }
 
@@ -598,13 +598,14 @@ class FrameworkClasses {
 
   /**
    * True for an unqualified name at `index` that may declare a function in
-   * a block: a name that may be declared, before its parameter list, as in
-   * `void name(void);`, or a name in parentheses before one, as in
-   * `void (name)(void);`
+   * a block: a name that may be declared, before its parameter list and the
+   * attributes before it, as in `void name(void);` and
+   * `void name [[deprecated]] (void);`, or a name in parentheses before one,
+   * as in `void (name)(void);`
    */
   private mayDeclareFunctionInBlock(index: number): boolean {
     if (this.tokens.isQualified(index)) return false;
-    if (this.tokens.text(index + 1) === "(") {
+    if (this.declarators.parameterListAfter(index) >= 0) {
       return this.tokens.mayBeDeclared(index);
     }
     let before = index - 1;
@@ -771,24 +772,6 @@ class FrameworkClasses {
     return new Set(
       [...first].filter((name) => others.every((set) => set.has(name))),
     );
-  }
-
-  /** Where the token after the attributes from `start` is: `[[...]]`, `__attribute__((...))`, `alignas(...)` */
-  private pastAttributes(start: number): number {
-    let index = start;
-    for (;;) {
-      const text = this.tokens.text(index);
-      if (text === "[" && this.tokens.text(index + 1) === "[") {
-        index = this.tokens.closing(index) + 1;
-      } else if (
-        CompilationWords.NOT_DECLARING.has(text) &&
-        this.tokens.text(index + 1) === "("
-      ) {
-        index = this.tokens.closing(index + 1) + 1;
-      } else {
-        return index;
-      }
-    }
   }
 }
 

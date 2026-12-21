@@ -387,6 +387,10 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ["a name in a return type", "struct setup *run(void) { return 0; }"],
     ["a declaration in a body", inRun("Pin *setup(void);")],
     ["what a body multiplies", inRun("int n = x * setup();")],
+    [
+      "a declaration in a body past its attribute",
+      inRun("void setup [[deprecated]] ();"),
+    ],
     ["what follows &&, which may declare a reference", inRun("x && setup();")],
     ["text whose brackets do not balance", "void run(void) { setup();"],
   ])("unfollows %s", (_what, code) => {
@@ -950,10 +954,38 @@ describe("FrameworkCallScan: what C++ keeps apart, as a framework writes it", ()
       "a data member's default initializer",
       "struct Board { int setup = 0; int loop{1}; };",
     ],
+    [
+      "an operator's parameter past its attributes",
+      "struct Board { Board operator+ [[deprecated, nodiscard]] (Board setup) const { return setup; } };",
+    ],
+    [
+      "an operator's parameter past an attribute's argument",
+      'struct Board { Board operator+ [[deprecated("old")]] (Board setup) const { return setup; } };',
+    ],
+    [
+      "a function's parameter past its attribute",
+      "int measure [[nodiscard]] (int setup) { return setup; }",
+    ],
+    [
+      "a member's call in a definition past its attribute",
+      "struct Board { void loop(); void begin(); }; void Board::begin [[gnu::cold]] () { loop(); }",
+    ],
   ])("neither reads nor unfollows %s", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({
       calls: read_,
       unfollowed: [],
+    });
+  });
+
+  it.each([
+    [
+      "a member's call after its body declares the function past an attribute",
+      "struct Board { bool loop(); void fire() { void loop [[deprecated]] (); loop(); } };",
+    ],
+  ])("unfollows %s, which the function at file scope may be", (_what, code) => {
+    expect(read(`${code} ${calling}`)).toEqual({
+      calls: ["run: setup(0)"],
+      unfollowed: ["loop"],
     });
   });
 

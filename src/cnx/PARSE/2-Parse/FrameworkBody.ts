@@ -810,13 +810,14 @@ class FrameworkBody {
 
   /**
    * True for a name a declaration in the body proves it declares, before
-   * what may follow a local's declarator: after a type, as two names in a
-   * row prove, or after a pointer's or a reference's mark that follows a
-   * type's keyword, the mark and the name in parentheses or not, as in
-   * `char *name` and `void (*name)(void)`
+   * what may follow a local's declarator past its attributes: after a type,
+   * as two names in a row prove, or after a pointer's or a reference's mark
+   * that follows a type's keyword, the mark and the name in parentheses or
+   * not, as in `char *name` and `void (*name)(void)`. A function's
+   * declaration, as `void name [[deprecated]] ();` is, declares no local.
    */
   private declaresLocal(index: number): boolean {
-    const after = this.tokens.text(index + 1);
+    const after = this.tokens.text(this.tokens.pastAttributes(index + 1));
     const mark = index - 1;
     if (after === ")" && this.tokens.text(mark - 1) === "(") {
       return this.marksPointer(mark) && this.endsKeywordType(mark - 2);

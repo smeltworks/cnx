@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/brazier.cpp calls spark() and then cinder(), but a member function of
+// its class Brazier, which has a member spark() of its own, declares the
+// function spark() in its body, an attribute between its name and its
+// parameter list, and then calls it. That call is the program's spark(),
+// which cnx does not follow there, so that file's calls of spark() are not
+// credited, and cinder() may run before spark().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 glowing;
+
+void spark() {
+    glowing <- 0;
+}
+
+void cinder() {
+    glowing +<- 1; // ERROR E0381
+}

@@ -278,5 +278,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/smelter.cpp",
     "file": "core/smelter.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/brazier.cpp",
+    "file": "core/brazier.cpp"
   }
 ]

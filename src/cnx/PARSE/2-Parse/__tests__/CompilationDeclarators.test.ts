@@ -56,6 +56,11 @@ describe("CompilationDeclarators.declaratorsOf", () => {
     ],
     ["a braced initializer", "Board a{1, 2}, b;", ["a", "b"]],
     ["a function", "void setup(int pin);", ["setup()"]],
+    [
+      "a function past its attribute",
+      "void setup [[deprecated]] (int pin);",
+      ["setup()"],
+    ],
     ["a pointer to a function", "void (*setup)(int pin);", ["setup()"]],
     ["a pointer to an array", "int (*setup)[4];", ["setup"]],
     ["an atomic type", "_Atomic int setup;", ["setup"]],
@@ -107,6 +112,9 @@ describe("CompilationDeclarators.declaratorsOf", () => {
   it("reads a constructor its class names", () => {
     expect(declared("Board(int pin);", "Board")).toEqual(["Board()"]);
     expect(declared("explicit Board(int pin);", "Board")).toEqual(["Board()"]);
+    expect(declared("Board [[deprecated]] (int pin);", "Board")).toEqual([
+      "Board()",
+    ]);
   });
 
   it("reads a constructor defined outside its class", () => {
@@ -243,6 +251,21 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
     ["an array's `new`", "void *operator new[](unsigned long size);", 0],
     ["a literal operator's suffix", 'long operator""_km(long double d);', 0],
     ["the comma operator's own symbol", "Board operator,(Board other);", 0],
+    [
+      "attributes, a list of them",
+      "Board operator+ [[deprecated, nodiscard]] (Board other);",
+      0,
+    ],
+    [
+      "an attribute's argument",
+      'Board operator+ [[deprecated("old")]] (Board other);',
+      1,
+    ],
+    [
+      "the call operator's own parentheses and an attribute",
+      "int operator() [[nodiscard]] (int pin);",
+      1,
+    ],
   ])("finds the parameter list after %s", (_what, code, parenthesis) => {
     const { tokens, declarators } = reading(code);
     const keyword = at(tokens, "operator");
@@ -270,9 +293,42 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
   });
 });
 
+describe("CompilationDeclarators.parameterListAfter", () => {
+  it.each([
+    ["right after the name", "setup(int pin);", 0],
+    ["past an attribute", "setup [[deprecated]] (int pin);", 0],
+    [
+      "past an attribute's argument",
+      'setup [[deprecated("old")]] (int pin);',
+      1,
+    ],
+  ])("finds the list %s", (_what, code, parenthesis) => {
+    const { tokens, declarators } = reading(code);
+
+    expect(declarators.parameterListAfter(at(tokens, "setup"))).toBe(
+      at(tokens, "(", parenthesis),
+    );
+  });
+
+  it.each([
+    ["an array's bound", "setup[4];"],
+    ["an initializer", "setup = 1;"],
+    ["an attribute before no list", "setup [[maybe_unused]];"],
+  ])("finds none before %s", (_what, code) => {
+    const { tokens, declarators } = reading(code);
+
+    expect(declarators.parameterListAfter(at(tokens, "setup"))).toBe(-1);
+  });
+});
+
 describe("CompilationDeclarators.namesFunction", () => {
   it.each([
     ["a function's", "void setup(int pin);", true],
+    [
+      "a function's past an attribute",
+      "void setup [[deprecated]] (int pin);",
+      true,
+    ],
     ["an operator function's", "bool operator==(Board other);", true],
     ["a pointer's to a function", "void (*setup)(int pin);", false],
     ["an object's", "int setup;", false],

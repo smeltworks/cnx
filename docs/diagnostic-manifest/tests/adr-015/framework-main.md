@@ -5,6 +5,7 @@
 - `tests/adr-015/framework-main/alias-base-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/and-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/arity-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/attributed-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-static-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-value-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/class-body-call-error.test.cnx`: E0381

@@ -149,6 +149,16 @@ describe("FrameworkClasses: what a class's scope keeps apart", () => {
       "struct Board { bool operator = = ( const Board & [setup] ) const ; } ;",
     ],
     [
+      "an operator function's parameter past its attributes",
+      "struct Board { Board operator+ [[deprecated, nodiscard]] (Board setup) const { return setup; } };",
+      "struct Board { Board operator + [ [ deprecated , nodiscard ] ] ( Board [setup] ) const { return [setup] ; } } ;",
+    ],
+    [
+      "an operator function's parameter past an attribute's argument",
+      'struct Board { Board operator+ [[deprecated("old")]] (Board setup) const { return setup; } };',
+      'struct Board { Board operator + [ [ deprecated ( "old" ) ] ] ( Board [setup] ) const { return [setup] ; } } ;',
+    ],
+    [
       "a conversion function's use of a member",
       "struct Board { int setup; operator bool() const { return setup; } };",
       "struct Board { int [setup] ; operator bool ( ) const { return [setup] ; } } ;",
@@ -276,6 +286,11 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "a destructor's call of a member",
       "struct Board { ~Board(); void setup(); }; Board::~Board() { setup(); }",
       "struct Board { ~ Board ( ) ; void [setup] ( ) ; } ; Board :: ~ Board ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition past its attribute",
+      "struct Board { void loop(); void begin(); }; void Board::begin [[gnu::cold]] () { loop(); }",
+      "struct Board { void [loop] ( ) ; void begin ( ) ; } ; void Board :: begin [ [ gnu :: cold ] ] ( ) { [loop] ( ) ; }",
     ],
     [
       "a template's member",
@@ -430,6 +445,11 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "a member function's call after a declaration of a function in its body",
       "struct Board { void loop(int ticks); void run() { void loop(void); loop(); } };",
       "struct Board { void [loop] ( int ticks ) ; void run ( ) { void loop ( void ) ; loop ( ) ; } } ;",
+    ],
+    [
+      "a member function's call after a declaration in its body of a function past its attribute",
+      "struct Board { bool setup(); void fire() { void setup [[deprecated]] (); setup(); } };",
+      "struct Board { bool [setup] ( ) ; void fire ( ) { void setup [ [ deprecated ] ] ( ) ; setup ( ) ; } } ;",
     ],
     [
       "a member function's call after a declaration of a function in parentheses",

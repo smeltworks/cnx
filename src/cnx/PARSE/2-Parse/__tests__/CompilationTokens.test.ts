@@ -312,6 +312,23 @@ describe("CompilationTokens: reading by place", () => {
   );
 
   it.each([
+    ["none", "setup ( )", 0],
+    ["a standard attribute", "[ [ nodiscard ] ] setup", 5],
+    [
+      "a standard attribute with a list and an argument",
+      '[ [ deprecated ( "old" ) , nodiscard ] ] setup',
+      10,
+    ],
+    ["a GNU attribute", "__attribute__ ( ( unused ) ) setup", 6],
+    ["an alignment", "alignas ( 8 ) setup", 4],
+    ["attributes in a row", "[ [ nodiscard ] ] alignas ( 8 ) setup", 9],
+    ["a subscript's bracket, which is none", "[ 0 ] setup", 0],
+    ["an attribute's word with no operand", "alignas setup", 0],
+  ])("finds the token past %s: %s", (_what, content, expected) => {
+    expect(tokensOf(content).pastAttributes(0)).toBe(expected);
+  });
+
+  it.each([
     ["the file's", "using :: setup ;", true],
     ["a namespace's", "using vendor :: setup ;", true],
     ["a template's base's", "using Base < T > :: setup ;", true],

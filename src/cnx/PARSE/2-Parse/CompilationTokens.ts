@@ -295,6 +295,24 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return NOT_A_CALL_AFTER.has(this.text(before));
   }
 
+  /** Where the token after the attributes from `start` is: `[[...]]`, `__attribute__((...))`, `alignas(...)` */
+  pastAttributes(start: number): number {
+    let index = start;
+    for (;;) {
+      const text = this.text(index);
+      if (text === "[" && this.text(index + 1) === "[") {
+        index = this.closing(index) + 1;
+      } else if (
+        CompilationWords.NOT_DECLARING.has(text) &&
+        this.text(index + 1) === "("
+      ) {
+        index = this.closing(index + 1) + 1;
+      } else {
+        return index;
+      }
+    }
+  }
+
   /**
    * True for a name `::` alone qualifies, as in `::name`, which is the
    * function at file scope itself: no name or template's arguments before

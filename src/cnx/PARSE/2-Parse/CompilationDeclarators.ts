@@ -194,13 +194,25 @@ class CompilationDeclarators {
       index++; // the comma operator's symbol
     }
     while (index < this.tokens.length) {
+      index = this.tokens.pastAttributes(index);
       const text = this.tokens.text(index);
       if (text === "," || CompilationWords.DECLARATION_BOUNDS.has(text)) break;
       if (text === "(") return { name: keyword, parameters: index };
-      if (TYPE_OPERATORS.has(text)) index = this.pastOperand(index);
-      else index = this.tokens.pastName(index);
+      index = TYPE_OPERATORS.has(text)
+        ? this.pastOperand(index)
+        : this.tokens.pastName(index);
     }
     return { name: keyword, parameters: -1 };
+  }
+
+  /**
+   * Where the parameter list after the declarator's name at `name` opens,
+   * past the attributes between them, as in `name [[deprecated]] (...)`;
+   * -1 where none follows
+   */
+  parameterListAfter(name: number): number {
+    const open = this.tokens.pastAttributes(name + 1);
+    return this.tokens.text(open) === "(" ? open : -1;
   }
 
   /**
@@ -210,7 +222,7 @@ class CompilationDeclarators {
   namesFunction(declarator: ICompilationDeclarator): boolean {
     if (declarator.parameters < 0) return false;
     return (
-      declarator.parameters === declarator.name + 1 ||
+      declarator.parameters === this.parameterListAfter(declarator.name) ||
       this.tokens.text(declarator.name) === "operator"
     );
   }
@@ -356,8 +368,7 @@ class CompilationDeclarators {
       }
       const declares = typeSeen || this.namesConstructor(index, ownClass);
       if (declares && this.isDeclaratorName(index, end)) {
-        const parameters = this.tokens.text(index + 1) === "(" ? index + 1 : -1;
-        return { name: index, parameters };
+        return { name: index, parameters: this.parameterListAfter(index) };
       }
       typeSeen ||= !NAMING_NOTHING.has(text);
       index = this.tokens.pastName(index);
@@ -388,7 +399,7 @@ class CompilationDeclarators {
 
   /** True for a function's name its own class gives it: a constructor's, a destructor's */
   private namesConstructor(index: number, ownClass: string | null): boolean {
-    if (this.tokens.text(index + 1) !== "(") return false;
+    if (this.parameterListAfter(index) < 0) return false;
     const name = this.tokens.text(index);
     const before = this.tokens.text(index - 1);
     if (before === "~" || name === ownClass) return true;

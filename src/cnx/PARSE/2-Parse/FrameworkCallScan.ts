@@ -7,6 +7,7 @@ import FrameworkClasses from "./FrameworkClasses";
 import FrameworkFlows from "./FrameworkFlows";
 import type IFrameworkCaller from "./types/IFrameworkCaller";
 import type IFrameworkCall from "./types/IFrameworkCall";
+import type ICompilationDeclarator from "./types/ICompilationDeclarator";
 import type IFrameworkCalls from "./types/IFrameworkCalls";
 import type IFrameworkUncreditedCall from "./types/IFrameworkUncreditedCall";
 
@@ -238,8 +239,8 @@ class FrameworkCallScan {
       return stop === ";" ? end + 1 : end;
     }
     const close = this.tokens.closing(end);
-    const name = this.definedName(start, end);
-    if (name !== null) this.definition(start, name, end, close);
+    const declarator = this.definedDeclarator(start, end);
+    if (declarator !== null) this.definition(start, declarator, end, close);
     else if (this.inC && this.definesType(start, end)) {
       this.declaredInC(start, close + 1, -1);
     } else this.unread(start, close + 1);
@@ -378,29 +379,26 @@ class FrameworkCallScan {
   }
 
   /**
-   * The name a head declares a function by: the name before its first
-   * parenthesis that is no attribute's, unless a qualifier or a declarator
-   * before it makes it none; -1 for none
+   * The declarator a head declares a function by: the name before its first
+   * parenthesis, with the attributes between them, outside the attributes
+   * the head has; null where a qualifier or a declarator before the name
+   * makes it none, or no name comes before the parenthesis
    */
-  private declaratorAt(start: number, end: number): number {
-    let index = start;
-    while (index < end) {
-      if (this.tokens.text(index) !== "(") {
-        index++;
-      } else if (
-        CompilationWords.NOT_DECLARING.has(this.tokens.text(index - 1))
-      ) {
-        index = this.tokens.closing(index) + 1;
-      } else {
-        const name = index - 1;
-        const named =
-          name >= start &&
-          this.tokens.isName(name) &&
-          !QUALIFIED_BEFORE.has(this.tokens.text(name - 1));
-        return named ? name : -1;
-      }
+  private declaratorAt(
+    start: number,
+    end: number,
+  ): ICompilationDeclarator | null {
+    let name = -1;
+    let index = this.tokens.pastAttributes(start);
+    while (index < end && this.tokens.text(index) !== "(") {
+      name = index;
+      index = this.tokens.pastAttributes(index + 1);
     }
-    return -1;
+    const named =
+      index < end &&
+      this.tokens.isName(name) &&
+      !QUALIFIED_BEFORE.has(this.tokens.text(name - 1));
+    return named ? { name, parameters: index } : null;
   }
 
   /**
@@ -410,35 +408,41 @@ class FrameworkCallScan {
    */
   private declared(start: number, end: number): void {
     const plain = !this.anyIn(start, end, NOT_PLAIN);
-    const named = plain ? this.declaratorAt(start, end) : -1;
+    const named = plain ? this.declaratorAt(start, end) : null;
     if (this.inC) {
       // C has no initializer in parentheses: a declarator before them is a function's
-      this.declaredInC(start, end, named);
+      this.declaredInC(start, end, named?.name ?? -1);
       return;
     }
-    const declarator = named >= 0 && this.declaresFunction(named) ? named : -1;
-    if (declarator >= 0 && this.declaresOverload(declarator)) {
-      this.unitUnfollowed.add(declarator);
+    const declarator =
+      named !== null && this.declaresFunction(named) ? named : null;
+    if (declarator !== null && this.declaresOverload(declarator)) {
+      this.unitUnfollowed.add(declarator.name);
     }
     const parameters = new Set(
-      declarator < 0 ? [] : this.declarators.parametersOf(declarator + 1),
+      declarator === null
+        ? []
+        : this.declarators.parametersOf(declarator.parameters),
     );
     for (let index = start; index < end; index++) {
-      if (index === declarator || parameters.has(index)) continue;
+      if (index === declarator?.name || parameters.has(index)) continue;
       if (this.isCandidateAt(index)) this.unitUnfollowed.add(index);
     }
   }
 
   /**
-   * True when the plain function's declarator at `name` may declare an
-   * overload of a function by its name, which a call of the name may reach
-   * in place of the program's: an earlier declaration of the name spells
-   * its parameters' types otherwise
+   * True when the plain function's `declarator` may declare an overload of
+   * a function by its name, which a call of the name may reach in place of
+   * the program's: an earlier declaration of the name spells its
+   * parameters' types otherwise
    */
-  private declaresOverload(name: number): boolean {
+  private declaresOverload({
+    name,
+    parameters,
+  }: ICompilationDeclarator): boolean {
     if (!this.isCandidateAt(name)) return false;
     const functionName = this.tokens.text(name);
-    const types = this.declarators.parameterTypesOf(name + 1);
+    const types = this.declarators.parameterTypesOf(parameters);
     const firstTypes = this.typesFirstDeclared.get(functionName);
     if (firstTypes === undefined) {
       this.typesFirstDeclared.set(functionName, types);
@@ -447,15 +451,18 @@ class FrameworkCallScan {
   }
 
   /**
-   * True when the C++ declarator at `name`, before parentheses, declares a
+   * True when the C++ `declarator`, before parentheses, declares a
    * function. `T name(x);` may declare an object `x` initializes, so a
    * function's is one whose type is `void`, which no object has, or whose
    * parentheses no initializer can be.
    */
-  private declaresFunction(name: number): boolean {
+  private declaresFunction({
+    name,
+    parameters,
+  }: ICompilationDeclarator): boolean {
     return (
       this.tokens.text(name - 1) === "void" ||
-      this.listsOnlyParameters(name + 1)
+      this.listsOnlyParameters(parameters)
     );
   }
 
@@ -520,10 +527,12 @@ class FrameworkCallScan {
   }
 
   /** The declarator of a function definition whose body is read, or null */
-  private definedName(start: number, open: number): number | null {
+  private definedDeclarator(
+    start: number,
+    open: number,
+  ): ICompilationDeclarator | null {
     if (this.anyIn(start, open, NOT_READ)) return null;
-    const name = this.declaratorAt(start, open);
-    return name < 0 ? null : name;
+    return this.declaratorAt(start, open);
   }
 
   /** What nothing reads: every name it uses that may mean one of the program's functions is unfollowed */
@@ -547,10 +556,11 @@ class FrameworkCallScan {
    */
   private definition(
     start: number,
-    nameIndex: number,
+    declarator: ICompilationDeclarator,
     open: number,
     close: number,
   ): void {
+    const nameIndex = declarator.name;
     const name = this.tokens.text(nameIndex);
     // The compilation defines a function by the name: no call of it is the
     // program's. In C that is its own function, or a second definition the
@@ -559,7 +569,9 @@ class FrameworkCallScan {
       (this.inC ? this.unitOwn : this.unitUnfollowed).add(nameIndex);
       this.defined.add(name);
     }
-    const parameters = new Set(this.declarators.parametersOf(nameIndex + 1));
+    const parameters = new Set(
+      this.declarators.parametersOf(declarator.parameters),
+    );
     const usedOtherwise = new CompilationNameUses(this.tokens);
     for (let index = start; index < open; index++) {
       if (index === nameIndex || parameters.has(index)) continue;

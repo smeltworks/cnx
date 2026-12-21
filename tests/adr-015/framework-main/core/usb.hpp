@@ -199,4 +199,38 @@ public:
     }
 };
 
+// Operator functions whose attributes come between their symbol and their
+// parameter list, and their parameters
+class Gauge {
+public:
+    Gauge operator+ [[deprecated, nodiscard]] (Gauge tether) const
+    {
+        return tether;
+    }
+    Gauge operator- [[deprecated("use operator+")]] (Gauge tether) const
+    {
+        return tether;
+    }
+};
+
+// A function whose attribute comes between its name and its parameter
+// list, and its parameter
+inline int measure [[nodiscard]] (int tether)
+{
+    return tether;
+}
+
+// A member defined outside its class, an attribute between its name and its
+// parameter list, and its call of a member
+class Spool {
+public:
+    void tether(void) {}
+    void wind(void);
+};
+
+inline void Spool::wind [[gnu::cold]] (void)
+{
+    tether();
+}
+
 #endif
