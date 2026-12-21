@@ -294,7 +294,9 @@ class TypeAssignmentErrors {
         sizes.map((size) => `[${size}]`).join("");
       return TypeAssignmentErrors.arrayCopy(
         report,
-        shape(TypeAssignmentErrors.typed(report).dimensions),
+        shape(
+          report.comparedShape ?? TypeAssignmentErrors.typed(report).dimensions,
+        ),
         shape(TypeAssignmentErrors.required(report.place).dimensions),
         "shape ",
         {

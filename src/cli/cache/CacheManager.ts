@@ -151,7 +151,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 47: an array parameter records that its element is a pointer that is itself
 // const (`char *const names[2]`), which its type does not spell; an entry
 // written before reads it as an element the callee writes (#1498 review).
-const CACHE_VERSION = 47;
+// 48: an array parameter's sizes are read as C reads them (`[8]` is 8), as a
+// variable's are, so an argument is judged against its shape; an entry
+// written before holds each size as text (#1498 review).
+const CACHE_VERSION = 48;
 
 const TRANSPILER_VERSION = packageJson.version;
 

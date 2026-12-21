@@ -283,6 +283,9 @@ class TypeAssignmentAnalyzer {
       value: inputs.value,
       place,
       written: CompoundValue.writtenText(leaf, this.sites),
+      ...(conversion.kind === "noConversion" && conversion.shape !== undefined
+        ? { comparedShape: conversion.shape }
+        : {}),
       facts: inputs.facts,
       placeText,
       verb,

@@ -21,6 +21,7 @@ const at = (body: string[]): string[] => {
     ["any", "void *", false, false],
     ["fill", "uint8_t", false, true],
     ["scan", "uint8_t", true, true],
+    ["poke", "char *", false, false],
   ] as const) {
     symbolTable.addCSymbol({
       name,
@@ -83,6 +84,27 @@ describe("CPointerArgumentAnalyzer on 1.2's syntax (#1991)", () => {
   it("checks a call with something chained after it (#2473)", () => {
     expect(at(["u8 b <- 1;", "u8 r <- take(b)[0];"])).toEqual([
       "E0900@3:17 'b' is read-only uint8_t, and parameter 1 of 'take' is a pointer 'take' may write through",
+    ]);
+  });
+});
+
+// #2205 (ADR-035): a value no variable holds reaches an array parameter as a
+// temporary of its shape, so C's write to it is lost
+describe("CPointerArgumentAnalyzer on an array parameter given a value (#2205)", () => {
+  it("rejects one for an array C may write, and passes one for a const array", () => {
+    expect(
+      at(["fill([1, 2]);", 'fill("ab");', "scan([1, 2]);", 'scan("ab");']),
+    ).toEqual([
+      "E0915@2:9 cannot pass '[1, 2]' to parameter 1 of 'fill', which 'fill' may write through: it is not a variable, so the write would be lost",
+      `E0915@3:9 cannot pass '"ab"' to parameter 1 of 'fill', which 'fill' may write through: it is not a variable, so the write would be lost`,
+    ]);
+  });
+
+  // ADR-046: a literal's characters are C's where C takes the literal itself,
+  // and a literal that fills an array is copied into it
+  it("rejects a string literal C takes as a char* it may write through", () => {
+    expect(at(['poke("ab");'])).toEqual([
+      `E0900@2:9 '"ab"' is a C string, whose characters cnx does not write, and argument 1 of 'poke' is a 'char *' C may write through`,
     ]);
   });
 });

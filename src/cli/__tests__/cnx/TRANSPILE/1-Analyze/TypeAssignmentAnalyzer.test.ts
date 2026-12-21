@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import type THeaderMacro from "../../../../../cnx/types/THeaderMacro";
 
 /**
@@ -562,6 +565,32 @@ describe("TypeAssignmentAnalyzer", () => {
           (e) => e.message,
         ),
       ).toEqual(["An array of E is copied into a return type of F"]);
+    });
+
+    // ADR-045: an array of string<N> reaches C's rows of `char` as rows of
+    // N + 1, and says so (#1498 review: `string<15>[2]` passed for `const
+    // char names[2][16]`, which C accepts, was E0866)
+    it("compares strings with C's rows of char as the rows they are stored in", () => {
+      const table = new SymbolTable();
+      const tree = HeaderParser.parseC(
+        "void names_of(const char names[2][16]);",
+      ).syntax;
+      table.addCSymbols(CResolver.resolve(tree!, "rows.h", table).symbols);
+      const passed = (capacity: number) => {
+        const { syntax, context } = testAnalysisContextFor(
+          inMain(
+            `    string<${capacity}>[2] names <- ["ab", "cd"];\n    global.names_of(names);`,
+          ),
+          { cppMode: false, symbolTable: table },
+        );
+        const analyzer = new TypeAssignmentAnalyzer(context);
+        analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+        return analyzer.wholeArrayErrors().map((e) => e.message);
+      };
+      expect(passed(15)).toEqual([]);
+      expect(passed(7)).toEqual([
+        "An array of shape [2][8] is passed for a parameter of shape [2][16]",
+      ]);
     });
 
     it("judges each arm of a ternary of arrays", () => {

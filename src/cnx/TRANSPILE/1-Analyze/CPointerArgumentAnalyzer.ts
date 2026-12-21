@@ -29,6 +29,7 @@ const NO_ADDRESS_HELP =
  */
 
 import OperandTyper from "../../utils/OperandTyper";
+import ExpressionShape from "../../utils/ExpressionShape";
 import CCallee from "./helpers/CCallee";
 import CFunctionPointerParameter from "./helpers/CFunctionPointerParameter";
 import FunctionReference from "./helpers/FunctionReference";
@@ -44,7 +45,9 @@ import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import StringValueForm from "../../utils/StringValueForm";
 import CStringArgument from "../../utils/CStringArgument";
 import CallReach from "../../utils/CallReach";
+import CallParameter from "../../utils/CallParameter";
 import BuiltStringArgument from "./helpers/BuiltStringArgument";
+import ConstantExpression from "./helpers/ConstantExpression";
 import CLandingType from "./helpers/CLandingType";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import type TValueSite from "../../types/TValueSite";
@@ -59,6 +62,7 @@ import type TExpression from "../../types/syntax/TExpression";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
 import TypeAssignmentErrors from "./helpers/TypeAssignmentErrors";
 import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
+import ValuePositions from "./helpers/ValuePositions";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ICCallee from "./types/ICCallee";
@@ -104,12 +108,15 @@ class CPointerArgumentCheck {
       const parameter = only?.parameters[index];
       // An object is passed by its address (#1978), E0895 where its type is
       // not the pointee's. A ternary is not one, though its arms may be: C
-      // gives it no address
+      // gives it no address. An array parameter takes a whole array, which
+      // reaches it as a temporary of its shape (ADR-035, #2205)
       if (
         parameter !== undefined &&
         !MutArgument.isWritable(arg, this.context) &&
-        (this.rejectsNoAddress(arg, parameter, index, callee.name) ||
-          this.rejectsNumber(arg, parameter, index, callee.name))
+        (CallParameter.takesWholeArray(parameter, this.context)
+          ? this.rejectsLostArrayWrite(arg, callee, index)
+          : this.rejectsNoAddress(arg, parameter, index, callee.name) ||
+            this.rejectsNumber(arg, parameter, index, callee.name))
       ) {
         return;
       }
@@ -135,7 +142,10 @@ class CPointerArgumentCheck {
       ) {
         return;
       }
-      if (this.rejectsReadOnlyWrite(callee, index, parameter, pointee)) {
+      if (
+        this.rejectsReadOnlyWrite(callee, index, parameter, pointee) ||
+        this.rejectsShortStorage(arg, parameter, index, callee)
+      ) {
         return;
       }
       if (pointee === null) return;
@@ -145,11 +155,13 @@ class CPointerArgumentCheck {
 
   /**
    * E0969 (ADR-024, ADR-046): a number for a pointer parameter -- one C
-   * spells with a `*`, through its typedefs too, or an array. Only an object
-   * is passed by its address; any other number reaches C as the pointer
-   * itself, and `0` as its null pointer. The caller passes only an argument
-   * that is no object. A pointer to a function takes a function, which the
-   * one type-assignment check judges, a number among the rest (E0978, #1498).
+   * spells with a `*`, through its typedefs too. Only an object is passed
+   * by its address; any other number reaches C as the pointer itself, and
+   * `0` as its null pointer. The caller passes only an argument that is no
+   * object. A pointer to a function takes a function, which the one
+   * type-assignment check judges, a number among the rest (E0978, #1498). An
+   * array parameter takes a whole array, so a number for one is E0866, which
+   * ADR-035's step reports before this one (#1498 review).
    */
   private rejectsNumber(
     arg: TExpression,
@@ -265,7 +277,7 @@ class CPointerArgumentCheck {
 
   /**
    * How a message names a pointer parameter's type as C declares it --
-   * `const char*`, `TaskHandle`, `uint8_t[]` -- or null for one that is no
+   * `const char*`, `TaskHandle` -- or null for one that is no
    * pointer, or a pointer to a function (E0978's). 1.3 keeps a leading
    * `const` apart.
    */
@@ -277,7 +289,6 @@ class CPointerArgumentCheck {
       return null;
     }
     const spelled = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
-    if (parameter.isArray) return `${spelled}[]`;
     return CPointerParameter.isPointer(parameter.type, context.symbolTable)
       ? spelled
       : null;
@@ -308,11 +319,59 @@ class CPointerArgumentCheck {
     if (
       this.rejectsBuiltWrite(arg, callee, reached, index) ||
       this.rejectsUnknownLength(arg, callee, index) ||
-      this.rejectsPointerResult(arg, callee, reached, index)
+      this.rejectsPointerResult(arg, callee, reached, index) ||
+      this.rejectsShortStorage(
+        arg,
+        CallReach.shapedFor(
+          reached.map((signature) => signature.parameters),
+          index,
+        ),
+        index,
+        callee,
+      )
     ) {
       return;
     }
     this.warnsNotMemorySafe(arg, callee, index);
+  }
+
+  /**
+   * E0866: a value passed for a `char` array parameter of a size cnx folds,
+   * which C may access whole through the `char*` it is (`const char
+   * name[16]`: 16 bytes), is stored in that many bytes, or gcc rejects the
+   * call (-Wstringop-overread, -Wstringop-overflow; #1498 review). A
+   * string's storage is its capacity and its terminator, a built one's what
+   * it is built at. One cnx cannot count, a `cstring`'s, is reported too, as
+   * a part of unknown length is (E0947): gcc rejects a `cstring` holding a
+   * shorter literal.
+   */
+  private rejectsShortStorage(
+    arg: TExpression,
+    parameter: ICCalleeSignature["parameters"][number] | undefined,
+    index: number,
+    callee: ICCallee,
+  ): boolean {
+    const size =
+      parameter === undefined
+        ? null
+        : CallParameter.charsRead(parameter, this.context);
+    if (size === null) return false;
+    const bytes = StringValueForm.storageBytes(arg, this.context, (length) =>
+      ConstantExpression.valueAt(length, this.context),
+    );
+    if (bytes === null || (bytes !== "unseen" && bytes >= size)) return false;
+    const stored =
+      bytes === "unseen"
+        ? "is stored in bytes cnx cannot count"
+        : `is stored in ${bytes} bytes`;
+    this.found.push({
+      code: "E0866",
+      span: arg.span,
+      declaredAt: BindingSite.ofCName(callee.name, this.context, "function"),
+      message: `'${arg.written}' ${stored}, and parameter ${index + 1} of '${callee.name}' is a char[${size}], all of which C may access`,
+      helpText: `Pass a string<${size - 1}> or a longer one, or a char array of ${size} or more: a char array parameter's size is the bytes C may access through it.`,
+    });
+    return true;
   }
 
   /**
@@ -349,11 +408,44 @@ class CPointerArgumentCheck {
     this.found.push({
       code: "E0915",
       span: arg.span,
-      message: `cannot pass '${arg.written}' to parameter ${index + 1} of '${callee.name}', which '${callee.name}' may write through: it is not a variable, so the write would be lost`,
+      message: CPointerArgumentCheck.lostWrite(arg, callee, index),
       helpText: `A C pointer parameter that is not const writes its argument (ADR-071 Decision 2); copy '${arg.written}' into a \`mut\` string<N> and pass that, or declare the C parameter const char*.`,
       severity: "error",
     });
     return true;
+  }
+
+  /**
+   * E0915 (#2205): a value that is no object, for an array parameter C may
+   * write through (`CArgumentWrite`). It reaches C as a temporary of the
+   * parameter's shape, so the write is lost, as it would be for a cnx `mut`
+   * array parameter (ADR-071 Decision 2). Any other such value is the
+   * temporary C reads.
+   */
+  private rejectsLostArrayWrite(
+    arg: TExpression,
+    callee: ICCallee,
+    index: number,
+  ): boolean {
+    if (!CArgumentWrite.mayWrite(callee, index, this.context)) return false;
+    this.found.push({
+      code: "E0915",
+      span: arg.span,
+      declaredAt: BindingSite.ofCName(callee.name, this.context, "function"),
+      message: CPointerArgumentCheck.lostWrite(arg, callee, index),
+      helpText: `An array parameter whose elements are not const writes its argument (ADR-071 Decision 2); assign '${arg.written}' to a \`mut\` array and pass that, or declare the C parameter's elements const.`,
+      severity: "error",
+    });
+    return true;
+  }
+
+  /** E0915's message: a write C would make into a temporary */
+  private static lostWrite(
+    arg: TExpression,
+    callee: ICCallee,
+    index: number,
+  ): string {
+    return `cannot pass '${arg.written}' to parameter ${index + 1} of '${callee.name}', which '${callee.name}' may write through: it is not a variable, so the write would be lost`;
   }
 
   /** E0930: a scanf-family format that is not a string literal */
@@ -503,10 +595,22 @@ class CPointerArgumentCheck {
 
   /**
    * ADR-046: a C string, whose characters are C's and cnx never writes, by
-   * its C type (`CPointerParameter.valueType`, `const char*`); null for any
-   * other value
+   * its C type (`CPointerParameter.valueType`, `const char*`): a `cstring`,
+   * or a string literal C takes as itself, whose characters ADR-046 names
+   * as C's too (#2205: C++ rejects one for a `char*`). A literal that fills
+   * an array is copied into it (ADR-035), so its characters are the
+   * array's. Null for any other value
    */
-  private cStringType(value: TExpression): string | null {
+  private cStringType(
+    value: TExpression,
+    positions: IValuePositions,
+  ): string | null {
+    if (ExpressionShape.isStringLiteral(value)) {
+      const position = ValuePositions.at(positions.positions, value);
+      return position.dimensions.length > position.listDepth
+        ? null
+        : "const char*";
+    }
     const typed = OperandTyper.typeOf(value, this.context);
     return typed?.typeName === "cstring"
       ? CPointerParameter.valueType(typed, typed.typeName)
@@ -520,14 +624,22 @@ class CPointerArgumentCheck {
    * characters of (`CArgumentWrite.mayWritePointee`: `void*`, `...`, every
    * overload, `char **`). `mut` reassigns a `cstring`, and never writes its
    * characters (ADR-046), so its address to a `const char **` is no landing.
+   * A concatenation's part is copied into the string it builds (ADR-045),
+   * and lands nowhere as itself.
    */
   public checkCStringLandings(positions: IValuePositions): void {
+    const parts = new Set(
+      [...positions.sites.keys()]
+        .filter((value) => value.kind === "binary")
+        .flatMap((value) => OperandTyper.valueLeafExpressions(value)),
+    );
     for (const [value, site] of positions.sites) {
       // A ternary's arms are sites of their own: judging it too reports one write three times
-      const cType = this.cStringType(value);
+      const cType = this.cStringType(value, positions);
       if (
         !CLandingType.isLanding(site.site) ||
         value.kind === "ternary" ||
+        parts.has(value) ||
         cType === null
       ) {
         continue;

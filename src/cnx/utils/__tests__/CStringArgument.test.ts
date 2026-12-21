@@ -59,12 +59,35 @@ describe("CStringArgument", () => {
     ]) {
       expect(CStringArgument.isBuiltFor({ type }, table)).toBe(true);
     }
+    for (const arrayDimensions of [[16], [""]]) {
+      expect(
+        CStringArgument.isBuiltFor(
+          { type: "const char", isArray: true, arrayDimensions },
+          table,
+        ),
+      ).toBe(true);
+      expect(
+        CStringArgument.isBuiltFor(
+          { type: "character", isArray: true, arrayDimensions },
+          table,
+        ),
+      ).toBe(true);
+    }
+  });
+
+  // #1498 review: `char names[2][16]` is a pointer to rows, and a declarator
+  // 1.2 reads no size of, `(**rows)[16]`, is no `char*` either
+  it("builds for a char array of one dimension only", () => {
+    const table = symbols();
     expect(
-      CStringArgument.isBuiltFor({ type: "const char", isArray: true }, table),
-    ).toBe(true);
+      CStringArgument.isBuiltFor(
+        { type: "char", isArray: true, arrayDimensions: [2, 16] },
+        table,
+      ),
+    ).toBe(false);
     expect(
-      CStringArgument.isBuiltFor({ type: "character", isArray: true }, table),
-    ).toBe(true);
+      CStringArgument.isBuiltFor({ type: "char", isArray: true }, table),
+    ).toBe(false);
   });
 
   it("builds for nothing else", () => {
@@ -74,7 +97,10 @@ describe("CStringArgument", () => {
       expect(CStringArgument.isBuiltFor({ type }, table)).toBe(false);
     }
     expect(
-      CStringArgument.isBuiltFor({ type: "uint8_t", isArray: true }, table),
+      CStringArgument.isBuiltFor(
+        { type: "uint8_t", isArray: true, arrayDimensions: [8] },
+        table,
+      ),
     ).toBe(false);
     // a typedef the run never declared
     expect(CStringArgument.isBuiltFor({ type: "text_t" }, symbols([]))).toBe(

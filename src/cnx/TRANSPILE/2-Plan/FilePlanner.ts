@@ -3655,7 +3655,11 @@ class FilePlanner {
         !CStringArgument.isBuiltFor(
           passing.param === undefined
             ? undefined
-            : { type: passing.param.baseType, isArray: passing.param.isArray },
+            : {
+                type: passing.param.baseType,
+                isArray: passing.param.isArray,
+                arrayDimensions: passing.param.arrayDimensions,
+              },
           this.state.typingContext(),
         )
       ) {

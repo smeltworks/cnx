@@ -28,6 +28,10 @@ int32_t dev_pokes(Dev* d) {
     return d->pokes;
 }
 
+int32_t dev_peek(const Dev* d) {
+    return d->pokes;
+}
+
 static dev_pair_cb_t pair_registered = 0;
 
 void dev_pair_register(dev_pair_cb_t cb) {

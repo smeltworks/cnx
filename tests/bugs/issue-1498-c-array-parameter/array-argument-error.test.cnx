@@ -1,0 +1,73 @@
+// test-error
+// ADR-035: an array parameter of a C function takes a whole array of its
+// shape, as a cnx function's does -- the function, which an include can
+// declare, says the parameter is an array (#1498 review: a `u8`, a `u32[8]`,
+// a `u8[4]`, a `u8[16]` and a `u8[2][8]` passed for `uint8_t data[8]` were
+// accepted, and C read eight bytes through each). Its element is the one
+// check's: a C pointer is no number, and what a macro names is C's to judge.
+// A `char` array of one dimension is the `char*` C passes, which takes a
+// string (ADR-045); rows of `char` take strings stored as those rows; and
+// `T (*rows)[4]` is C's spelling of the parameter `T rows[][4]`.
+#include "c-arrays.h"
+
+void run(u8 one, cstring single, string<15> label) {
+    u8[8] exact <- [1, 2, 3, 4, 5, 6, 7, 8];
+    u32[8] wide <- [1, 2, 3, 4, 5, 6, 7, 8];
+    u8[4] small <- [1, 2, 3, 4];
+    u8[16] long <- [0*];
+    u8[2][8] grid <- [[0*], [0*]];
+    cstring[2] pair <- ["a", "b"];
+    u16[2] counts <- [1, 2];
+    u16[1] count <- [1];
+    u32[2] numbers <- [1, 2];
+    u8[2][4] rows <- [[0*], [0*]];
+    string<15>[2] names <- ["ab", "cd"];
+    string<7>[2] brief_names <- ["ab", "cd"];
+    // NEGATIVE CONTROL -- an array of the parameter's shape
+    global.take8(exact);
+    // NEGATIVE CONTROL -- a parameter of no size takes any size
+    global.take_any(small);
+    // NEGATIVE CONTROL -- a pointer parameter takes an object's address
+    global.take_pointer(one);
+    // NEGATIVE CONTROL -- C strings, for an array of C strings
+    u32 named <- global.count_two(pair);
+    // NEGATIVE CONTROL -- what a macro names is C's to judge
+    global.take_counts(counts);
+    // NEGATIVE CONTROL -- C pointers, for an array of C pointers
+    global.take_slots(global.g_slots);
+    // NEGATIVE CONTROL -- a string, for the `char*` a `char` array is
+    global.label_of(label);
+    // NEGATIVE CONTROL -- rows of four, for a pointer to rows of four
+    global.rows_of(rows);
+    // NEGATIVE CONTROL -- strings of 15, stored as the rows of 16 C reads
+    global.names_of(names);
+    // ASSERTION -- one byte, for eight
+    global.take8(one);
+    // ASSERTION -- a number, where C reads an array (was E0969)
+    global.take8(0);
+    // ASSERTION -- another element type
+    global.take8(wide);
+    // ASSERTION -- fewer elements than the parameter's
+    global.take8(small);
+    // ASSERTION -- more elements than the parameter's
+    global.take8(long);
+    // ASSERTION -- an array of arrays
+    global.take8(grid);
+    // ASSERTION -- a parameter of no size still takes an array
+    global.take_any(one);
+    // ASSERTION -- one C string, for two
+    u32 single_named <- global.count_two(single);
+    // ASSERTION -- its shape is cnx's whatever its element
+    global.take_counts(count);
+    // ASSERTION -- numbers are no C pointers
+    global.take_slots(numbers);
+    // ASSERTION -- rows of eight, for a pointer to rows of four
+    global.rows_of(grid);
+    // ASSERTION -- one byte, for a pointer to rows
+    global.rows_of(one);
+    // ASSERTION -- a string, for rows of `char`: only a `char` array of one
+    // dimension is a `char*` (#1498 review: C rejected it)
+    global.names_of(label);
+    // ASSERTION -- strings of 7, stored as rows of 8
+    global.names_of(brief_names);
+}

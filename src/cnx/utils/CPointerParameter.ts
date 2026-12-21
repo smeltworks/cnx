@@ -323,10 +323,33 @@ class CPointerParameter {
    * other element is const as its type says: `const uint8_t data[8]` (#986).
    */
   private static hasConstElement(parameter: TParameter): boolean {
-    if (parameter.type.trim().endsWith("*")) {
+    if (CPointerParameter.isPointerElement(parameter)) {
       return parameter.constPointerElement === true;
     }
     return parameter.isConst || parameter.type.split(/\s+/).includes("const");
+  }
+
+  /**
+   * The type of the values an array parameter's elements hold, as C reads
+   * them (#2205): a pointer element keeps the leading `const` of what it
+   * points to, so `const char *const names[2]`'s is `const char*`. Any
+   * other element's leading `const` is its own, which `hasConstElement`
+   * reads, so `const uint8_t data[8]`'s is `uint8_t`.
+   */
+  static elementValueType(
+    parameter: Pick<TParameter, "type" | "isConst" | "spelledPointer">,
+  ): string {
+    const read = CPointerParameter.asRead(parameter);
+    return CPointerParameter.isPointerElement(parameter) && read.isConst
+      ? `const ${read.type}`
+      : read.type;
+  }
+
+  /** Whether an array parameter's element is a pointer C spells with its `*` */
+  private static isPointerElement(
+    parameter: Pick<TParameter, "type">,
+  ): boolean {
+    return parameter.type.trim().endsWith("*");
   }
 
   /**

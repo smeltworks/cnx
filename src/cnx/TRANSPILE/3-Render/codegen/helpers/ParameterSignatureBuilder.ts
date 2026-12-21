@@ -97,7 +97,11 @@ class ParameterSignatureBuilder {
     const elementType = param.isOpaqueHandle
       ? `${param.mappedType}*`
       : param.mappedType;
-    return `${constPrefix}${elementType} ${param.name}${dims}`;
+    // #2205: as the temporary a list is passed for it as spells it
+    const element = this._isReadOnly(param)
+      ? ConstQualifier.readOnlyElement(elementType)
+      : elementType;
+    return `${element} ${param.name}${dims}`;
   }
 
   /**
@@ -164,11 +168,12 @@ class ParameterSignatureBuilder {
    * typedef's signature says const (#895, `forceConst`).
    */
   private static _getConstPrefix(param: IParameterInput): string {
-    // Any source of const results in "const " prefix
-    return ConstQualifier.prefix(
-      param.mappedType,
-      param.forceConst === true || param.isConst,
-    );
+    return ConstQualifier.prefix(param.mappedType, this._isReadOnly(param));
+  }
+
+  /** Any source of const makes the parameter read-only */
+  private static _isReadOnly(param: IParameterInput): boolean {
+    return param.forceConst === true || param.isConst;
   }
 }
 

@@ -10,6 +10,8 @@ interface IFunctionSignature {
     baseType: string; // The cnx type (e.g., 'u32', 'f32')
     isConst: boolean;
     isArray: boolean;
+    /** A C array parameter's sizes, leading first, as 1.2 read them */
+    arrayDimensions?: ReadonlyArray<number | string>;
   }>;
 }
 

@@ -180,17 +180,80 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     pointers before a header's type is read any other way. Read as a type cnx does not
     read, its element went into a `u32` with no diagnostic, and a whole-array copy of
     one failed code generation on `main` ("a whole array's element type is named").
-  - An element of a header's type cnx does not read is C's to compare only with an
-    element C also holds as a pointer: another such element, a handle, a function or a
-    `cstring`. Against a number, a bool, an enum, a string or a struct, cnx reports it
-    (E0866). Once the crash was fixed, `int *slots[2]` passed for a `u32[2]` was left to
-    C, which rejected it.
+  - An array's element that C holds as a pointer cnx reads no target of, a header's
+    `int *` or a pointer typedef's, is C's to compare only with another element C holds
+    as a pointer: such a pointer, a handle, a function or a `cstring`. Against a number,
+    a bool, an enum, a string or a struct, cnx reports it (E0866). Once the crash was
+    fixed, `int *slots[2]` passed for a `u32[2]` was left to C, which rejected it. The
+    walk of a header's type records that it stopped at a `*`, so an element of a type
+    cnx reads nothing of, one a macro names (`typedef VENDOR_INT vendor_count_t`) or a
+    C++ template's instance, is not taken for a pointer: it is C's against any element,
+    once its shape is cnx's. Taken for one, `vendor_count_t counts[2]` passed for a
+    `u16[2]` was E0866, and C accepts it.
   - C reads an array parameter as a pointer to its element, so the leading `const` of
     `const char *names[2]` is what each element points to. The callee writes the
     elements: its call defines a `mut cstring[2]`, where E0381 called it a read, and a
     read-only one is E0900, where it was accepted. An element that is itself a const
     pointer, `char *const names[2]`, is recorded with the parameter, since its type does
     not spell it, so the header cache's version moves to 47.
+  - A C function's array parameter takes a whole array of its shape, as a cnx function's
+    does (ADR-035: whether a parameter is an array is read from its function, which an
+    include can declare). It was never a place an argument lands in, so a `u8`, a
+    `u32[8]`, a `u8[4]`, a `u8[16]` and a `u8[2][8]` passed for `uint8_t data[8]` all
+    compiled, and gcc rejected four of them under `-Werror`. Its sizes are folded where
+    1.2 reads the declarator, as a header variable's are (`[0x10]` is 16), so the header
+    cache's version moves to 48. A number passed for one is E0866, as `f(0)` is for a cnx
+    `u8[4]` parameter; it was E0969, which ADR-024 decides for a pointer parameter. A
+    `char` array parameter is the `char*` C passes it as (C11 6.7.6.3p7), which takes a
+    string as ADR-045 says, so it is no whole-array place: taken for one, a string passed
+    for `const char text[]` was E0866, and #2348's fixture went red. `T (*rows)[4]` is
+    C's spelling of the parameter `T rows[][4]`, so 1.2 reads its sizes as `[][4]`: read
+    as one unsized dimension, a `u8[2][4]` passed for it was E0866. Only a `char` array
+    of one dimension is that `char*`: `char names[2][16]` is a pointer to rows, so it
+    takes a whole array of its shape, and a string passed for it is E0866. A
+    `string<N>` is stored as `char[N + 1]` (ADR-045), so an array of them is compared
+    with C's rows of `char` as those rows: `string<15>[2]` passed for
+    `const char names[2][16]` is accepted, as it was on v0.5.0, and a `string<7>[2]`
+    is E0866 at `[2][8]`, which the message says. `char` is never cnx's type, and
+    nothing terminates a row, so rows are not read as strings the other way.
+  - C may access as many bytes through a `char` array parameter as its size, and gcc
+    rejects a call passing fewer (`-Wstringop-overread`, `-Wstringop-overflow`), so cnx
+    does too, with E0866. Before, both v0.5.0 and this branch emitted the call at exit 0
+    (`string<7>` for `const char name[16]`). A string is stored in its capacity and its
+    terminator, a concatenation in what it is built at, and a `char` array, cnx's or a
+    header's, in its size. A `cstring`'s storage cnx cannot count, so it is E0866 too, as
+    a part of unknown length is E0947: gcc rejected a `cstring` holding a shorter
+    literal. A `char` array of a size cnx does not fold is C's to judge, as its shape is
+    against an array parameter. Two defects that predate this card were filed by the
+    owner's ruling of 2026-12-21: a `string<N>` parameter bound to a smaller argument
+    reaches such a parameter with fewer bytes than `N + 1` (#2771), and a `cstring`
+    cannot be copied into a `string<N>`, though ADR-046 says to (#2772).
+  - A list, or a `u8` array's string, passed for a C function's array parameter reaches
+    it as a temporary of the parameter's shape, as one passed for a cnx function's does
+    (#2205: it was a bare braced list, which neither C nor C++ accepts, at exit 0). Where
+    C may write the elements, as for `uint8_t buf[4]` or `const char *names[2]`, the
+    write would be lost: E0915, as for a cnx `mut` array parameter. The temporary holds
+    its elements read-only, and a pointer element is const itself: a list passed for
+    `const char *const names[2]` is `(const char* const[2]){"ab", "cde"}`. A `const`
+    written before the element's type made a `cstring` element `const const char*`, and
+    left a C pointer element writable, so C++ bound no reference to it. Such a list was
+    E0970 before, which took the array for a pointer to its element. A read-only array
+    parameter of a cnx function is written with that same element, one decision for
+    both: `cstring[2] names` is `const char* const names[2]`, where it was
+    `const char* names[2]`, which the list's temporary did not convert to (v0.5.0
+    wrote the temporary `const const char*[2]`, and gcc rejected that instead). A
+    read-only array of ADR-030 handles is `Dev* const arr[2]`, where v0.5.0 wrote
+    `const Dev* arr[2]`: C converts a `mut` array (`Dev**`) to the first and not to
+    the second, so gcc rejected passing one. A write through a handle stays E0900's.
+    A list of handles still makes a temporary of the incomplete `Dev` on v0.5.0 and
+    here; that defect predates this work, so it has its own card.
+  - A string literal that C takes as itself is a C string, whose characters are C's
+    (ADR-046), so it cannot land where C may write them, as a `cstring` cannot: E0900 for
+    `poke("ab")` with `char *s`, for an element of a list passed for
+    `char *const names[2]`, and for a `char*` field or global. C++ rejects a literal
+    there, and the transpiler exited 0. A literal that fills an array is copied into it,
+    so one passed for `const uint8_t text[6]` stays accepted, and so is a concatenation's
+    part, copied into the string it builds: `chars_upper(buffer + "!")` is E0915 alone.
   - E0978's help writes no argument list: it said `drv.read()` for `float
 (*read)(int32_t channel)`. A function value's arity is not one fact, since a C++
     overload set has several, so the help reads `drv.read(...)`.

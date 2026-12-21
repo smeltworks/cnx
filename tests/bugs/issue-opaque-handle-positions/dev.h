@@ -12,6 +12,8 @@ typedef struct Dev Dev;
 Dev* dev_create(void);
 void dev_poke(Dev* d);
 int32_t dev_pokes(Dev* d);
+/* Reads a handle and writes nothing through it, for `read-only-array-param`. */
+int32_t dev_peek(const Dev* d);
 
 /* A C callback registry over an ARRAY of handles, for `callback-compatible-array`. */
 typedef void (*dev_pair_cb_t)(Dev* pair[2]);

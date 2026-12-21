@@ -50,6 +50,13 @@ interface IHeaderTypeReading {
    */
   readonly noValue: "void" | "function" | null;
   /**
+   * Whether the typedefs name a C pointer, or a C++ reference, whose target
+   * cnx does not read: `typedef int *IntPtr` (#2497). False for any other
+   * type, one cnx does not read at all included -- what a macro names, a
+   * C++ template's instance -- which only C can judge (#1498 review)
+   */
+  readonly pointer: boolean;
+  /**
    * Where the typedefs name a function pointer (`typedef float
    * (*getter_t)(void)`), what calling a value of it gives, read in the same
    * headers; null for any other type (#1498)

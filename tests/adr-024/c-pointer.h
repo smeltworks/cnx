@@ -20,6 +20,5 @@ uint8_t *bytes_get(void);
 long parse(const char *s, char **end);
 TaskHandle task_current(void);
 void task_delete(TaskHandle t);
-void with_array(const uint8_t v[4]);
 void on_done(void (*cb)(void));
 #endif

@@ -10,6 +10,8 @@ interface IArgumentPassing {
         readonly isArray?: boolean;
         /** ADR-071: a parameter the callee does not write (not `mut`) */
         readonly isConst: boolean;
+        /** A C array parameter's sizes, leading first (#1498 review) */
+        readonly arrayDimensions?: ReadonlyArray<number | string>;
       }
     | undefined;
   /** To a C function, by value, or by reference */

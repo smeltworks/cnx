@@ -13,6 +13,8 @@ interface ITypeAssignmentReport {
   readonly place: IOperandType | null;
   /** The value as its author wrote it: a compound's as the compound */
   readonly written: string;
+  /** E0866: the sizes the check compared the value at, where not its own */
+  readonly comparedShape?: ReadonlyArray<number | string>;
   readonly facts: ITypeAssignmentPair;
   /** The place's type as its position or its cast writes it */
   readonly placeText: string;

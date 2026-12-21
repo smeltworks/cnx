@@ -223,7 +223,7 @@ class CCallbackSignature {
     if (CCallbackSignature.resolve(element, context) === null) return "unknown";
     const dimensions = CCallbackSignature.innerDimensions(
       slotDimensions,
-      cParameter.arrayDimensions ?? [],
+      (cParameter.arrayDimensions ?? []).map(String),
     );
     if (dimensions !== "match") return dimensions;
     return CCallbackSignature.same(

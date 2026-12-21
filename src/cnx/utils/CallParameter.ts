@@ -1,9 +1,12 @@
 import CallReach from "./CallReach";
 import CPointerParameter from "./CPointerParameter";
+import CStringArgument from "./CStringArgument";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
 import TypeResolver from "./TypeResolver";
 import ESourceLanguage from "./types/ESourceLanguage";
+import type ICTypeNames from "./types/ICTypeNames";
+import type IParameterDestination from "./types/IParameterDestination";
 import type IChainStep from "../types/IChainStep";
 import type IFunctionSignature from "../types/IFunctionSignature";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
@@ -53,20 +56,23 @@ class CallParameter {
    * The parameter `index` as a destination a value converts into (ADR-024):
    * of the one declaration a call reaches, taking a value. None when the
    * call reaches an overload set, whose parameter C++ picks from the
-   * argument; nor for an array parameter, which C passes as a pointer, or a
-   * reference, which binds the object itself, whose type must be the
-   * parameter's (#1764)
+   * argument; nor for a reference, which binds the object itself, whose
+   * type must be the parameter's (#1764). An array parameter takes a whole
+   * array of its shape, as a cnx function's does (ADR-035): C passes its
+   * first element's address, and the callee reads it with that shape
+   * (#1498 review: a `u8` and a `u32[8]` passed for `uint8_t data[8]` were
+   * accepted, and gcc rejected both)
    */
   static destination(
     funcName: string,
     index: number,
-    symbolTable: IResolvedSymbols,
+    names: ICTypeNames & { readonly symbolTable: IResolvedSymbols },
     argumentCount: number,
-  ): IFunctionSignature["parameters"][0] | undefined {
+  ): IParameterDestination | undefined {
     const p = CallParameter.parameterAt(
       funcName,
       index,
-      symbolTable,
+      names.symbolTable,
       argumentCount,
     );
     // #1498: a function-pointer parameter's `type` is what its function
@@ -74,13 +80,79 @@ class CallParameter {
     // its place is `takesFunction`'s
     if (
       p === undefined ||
-      p.isArray ||
       ("isReference" in p && p.isReference === true) ||
       CallParameter.isFunctionPointer(p)
     ) {
       return undefined;
     }
-    return CallParameter.signatureOf(p);
+    if (!CallParameter.takesWholeArray(p, names)) {
+      return {
+        baseType: CallParameter.signatureOf(CallParameter.asPassed(p)).baseType,
+        dimensions: [],
+      };
+    }
+    // A declarator 1.2 reads no size of, `(**rows)[4]`: no whole array is
+    // counted against it
+    if (p.arrayDimensions === undefined) return undefined;
+    const paramType = p.type;
+    return {
+      // An element's own `const` is the read-only spelling's (#2205)
+      baseType:
+        typeof paramType === "string"
+          ? CPointerParameter.elementValueType({ ...p, type: paramType })
+          : CallParameter.signatureOf(p).baseType,
+      dimensions: p.arrayDimensions,
+    };
+  }
+
+  /**
+   * Whether a parameter takes a whole array of its shape (ADR-035): an array
+   * parameter, but one of `char`, which C reads text through. That one is
+   * the `char*` C passes it as (C11 6.7.6.3p7), which ADR-045 passes a
+   * string to as it does a `const char*`: `CStringArgument`'s one answer
+   */
+  static takesWholeArray(
+    parameter: {
+      readonly type: unknown;
+      readonly isArray?: boolean;
+      readonly arrayDimensions?: ReadonlyArray<number | string>;
+    },
+    names: ICTypeNames,
+  ): boolean {
+    if (parameter.isArray !== true) return false;
+    const type = parameter.type;
+    return (
+      typeof type !== "string" ||
+      !CStringArgument.isBuiltFor(
+        { type, isArray: true, arrayDimensions: parameter.arrayDimensions },
+        names,
+      )
+    );
+  }
+
+  /**
+   * The bytes C reads through a `char` array parameter that takes no whole
+   * array (`takesWholeArray`): `const char name[16]` reads 16, and gcc
+   * rejects a call that passes fewer (-Wstringop-overread,
+   * -Wstringop-overflow). Null for any other parameter, and for a size cnx
+   * does not fold
+   */
+  static charsRead(
+    parameter: {
+      readonly type: unknown;
+      readonly isArray?: boolean;
+      readonly arrayDimensions?: ReadonlyArray<number | string>;
+    },
+    names: ICTypeNames,
+  ): number | null {
+    if (
+      parameter.isArray !== true ||
+      CallParameter.takesWholeArray(parameter, names)
+    ) {
+      return null;
+    }
+    const size = parameter.arrayDimensions?.[0];
+    return typeof size === "number" ? size : null;
   }
 
   /** How a message names a parameter that takes a pointer to a function */
@@ -148,6 +220,25 @@ class CallParameter {
     });
   }
 
+  /** An array parameter's sizes, for its signature */
+  private static dimensionsOf(
+    p: IParameterInfo | ICParameterInfo | ICppParameterInfo,
+  ): Pick<IFunctionSignature["parameters"][0], "arrayDimensions"> {
+    return p.arrayDimensions === undefined
+      ? {}
+      : { arrayDimensions: p.arrayDimensions };
+  }
+
+  /** A parameter as C passes it: a `char` array is a pointer to `char` */
+  private static asPassed<
+    TParameter extends IParameterInfo | ICParameterInfo | ICppParameterInfo,
+  >(p: TParameter): TParameter {
+    const type = p.type;
+    return p.isArray && typeof type === "string"
+      ? { ...p, type: `${type}*`, isArray: false, arrayDimensions: undefined }
+      : p;
+  }
+
   private static signatureOf(
     p: IParameterInfo | ICParameterInfo | ICppParameterInfo,
   ): IFunctionSignature["parameters"][0] {
@@ -159,6 +250,7 @@ class CallParameter {
         baseType: TypeResolver.getTypeName(paramType),
         isConst: p.isConst,
         isArray: p.isArray,
+        ...CallParameter.dimensionsOf(p),
       };
     }
     // #2541: a C or C++ parameter as 2.1 judges it, a typedef of a pointer
@@ -173,6 +265,7 @@ class CallParameter {
       baseType: read.type,
       isConst: read.isConst,
       isArray: p.isArray,
+      ...CallParameter.dimensionsOf(p),
     };
   }
 }

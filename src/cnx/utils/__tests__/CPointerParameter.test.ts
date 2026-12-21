@@ -217,6 +217,23 @@ describe("CPointerParameter (#1977)", () => {
       expect(CPointerParameter.constSpelled(array)).toBeNull();
     },
   );
+
+  // #2205: what an element holds keeps a pointer's pointee `const`, and
+  // leaves out any other element's own, which the read-only spelling adds
+  it.each([
+    ["const char *const names[2]", "char*", true, "const char*"],
+    ["const char *names[2]", "char*", true, "const char*"],
+    ["char *const names[2]", "char*", false, "char*"],
+    ["const uint8_t data[8]", "uint8_t", true, "uint8_t"],
+    ["const TaskHandle tasks[2]", "TaskHandle", true, "TaskHandle"],
+  ])(
+    "reads the values an array parameter's elements hold: %s",
+    (_declared, type, isConst, held) => {
+      expect(CPointerParameter.elementValueType(param(type, isConst))).toBe(
+        held,
+      );
+    },
+  );
 });
 
 describe("CPointerParameter typedef chain (#2602)", () => {

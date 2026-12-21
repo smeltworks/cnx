@@ -107,6 +107,37 @@ describe("ParameterSignatureBuilder", () => {
       expect(result).toBe("const char* strings[5]");
     });
 
+    // #2205: as the temporary a list is passed for it as is written, so the
+    // one converts to the other in C and binds in C++
+    it("writes a read-only cstring array's elements as const pointers", () => {
+      const input = createInput({
+        name: "names",
+        baseType: "cstring",
+        mappedType: "const char*",
+        isArray: true,
+        arrayDimensions: ["2"],
+        isConst: true,
+      });
+
+      const result = ParameterSignatureBuilder.build(input, "*");
+
+      expect(result).toBe("const char* const names[2]");
+    });
+
+    it("leaves a mut cstring array's elements reassignable", () => {
+      const input = createInput({
+        name: "names",
+        baseType: "cstring",
+        mappedType: "const char*",
+        isArray: true,
+        arrayDimensions: ["2"],
+      });
+
+      const result = ParameterSignatureBuilder.build(input, "*");
+
+      expect(result).toBe("const char* names[2]");
+    });
+
     it("emits no const for a mut array parameter", () => {
       const input = createInput({
         name: "arr",
@@ -397,11 +428,15 @@ describe("ParameterSignatureBuilder", () => {
      * ADR-030 / #996: an array of handles is an array of pointers, in both
      * modes -- `widget_t widgets[3]` is an array of an incomplete type. The
      * last row is the control: the same array without the flag is unchanged.
+     * A read-only one holds const pointers (#2205), as the temporary a list
+     * is passed for it as does: a `mut` array converts to `widget_t* const*`,
+     * where C converts it to no `const widget_t**`, and a write through a
+     * handle is cnx's to refuse (E0900).
      */
     it.each<[string, string, boolean, boolean, string]>([
       ["in C", "*", false, true, "widget_t* widgets[3]"],
       ["in C++", "&", false, true, "widget_t* widgets[3]"],
-      ["with explicit const", "*", true, true, "const widget_t* widgets[3]"],
+      ["with explicit const", "*", true, true, "widget_t* const widgets[3]"],
       ["without the flag", "*", false, false, "widget_t widgets[3]"],
     ])(
       "spells an array of opaque handles %s",

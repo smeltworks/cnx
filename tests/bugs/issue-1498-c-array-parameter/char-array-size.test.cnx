@@ -1,0 +1,36 @@
+// test-execution
+// test-no-warnings
+// #1498 review: what `char-array-size-error` accepts compiles with gcc's
+// -Wstringop-overread and -Wstringop-overflow on, and C reads every byte it
+// is given: a string of as many bytes as a `char` array parameter or more,
+// a concatenation built at as many, a `char` array of its size, and a
+// string of as many bytes as C may write.
+#include "c-labels.h"
+
+u32 main() {
+    string<15> label <- "Hello";
+    u32 exact <- c_label_length(label);
+    if (exact != 5) {
+        return 1;
+    }
+    string<31> wide <- "Hi";
+    u32 longer <- c_label_length(wide);
+    if (longer != 2) {
+        return 2;
+    }
+    u32 built <- c_label_length(label + "!");
+    if (built != 6) {
+        return 3;
+    }
+    char[16] chars <- "abc";
+    u32 fromChars <- c_label_length(chars);
+    if (fromChars != 3) {
+        return 4;
+    }
+    mut string<7> name <- "abc";
+    c_fill_name(name);
+    if (name != "Zbc") {
+        return 5;
+    }
+    return 0;
+}

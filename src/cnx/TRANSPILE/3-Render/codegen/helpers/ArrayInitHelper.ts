@@ -14,6 +14,7 @@
 import invariant from "../../../../utils/invariant";
 import ComplianceAnnotations from "../../../2-Plan/ComplianceAnnotations";
 import UnnamedPlaceSpelling from "./UnnamedPlaceSpelling";
+import ConstQualifier from "../../../../utils/ConstQualifier";
 import type TranspileState from "../../../TranspileState";
 import type IPlannedWholeArrayWrite from "../../../2-Plan/types/IPlannedWholeArrayWrite";
 
@@ -180,7 +181,7 @@ class ArrayInitHelper {
     const name = state.getNextTempVarName();
     return {
       name,
-      declaration: `const ${UnnamedPlaceSpelling.named(array.elementCType)} ${name}${ArrayInitHelper.shapeOf(array)} = ${renderedValue};`,
+      declaration: `${ArrayInitHelper.readOnlyElement(array)} ${name}${ArrayInitHelper.shapeOf(array)} = ${renderedValue};`,
     };
   }
 
@@ -204,13 +205,22 @@ class ArrayInitHelper {
     // in braces initializes a `uint8_t` array (C11 6.7.9p14, C++ [dcl.init.string])
     const init = array.fromList ? renderedValue : `{${renderedValue}}`;
     const shape = ArrayInitHelper.shapeOf(array);
-    UnnamedPlaceSpelling.named(array.elementCType);
-    if (!state.cppMode) return `(const ${array.elementCType}${shape})${init}`;
+    const element = ArrayInitHelper.readOnlyElement(array);
+    if (!state.cppMode) return `(${element}${shape})${init}`;
     const type = `${state.getNextTempVarName()}_t`;
-    state.pendingTempDeclarations.push(
-      `typedef const ${array.elementCType} ${type}${shape};`,
-    );
+    state.pendingTempDeclarations.push(`typedef ${element} ${type}${shape};`);
     return `static_cast<${type}&>(${type}${init})`;
+  }
+
+  /**
+   * A whole array's element as a temporary holds it, read-only, as a
+   * read-only parameter is written (`ConstQualifier.readOnlyElement`): `const
+   * uint8_t`, and a pointer const itself, `const char* const` (#2205).
+   */
+  private static readOnlyElement(array: IPlannedWholeArrayWrite): string {
+    return ConstQualifier.readOnlyElement(
+      UnnamedPlaceSpelling.named(array.elementCType),
+    );
   }
 
   /**

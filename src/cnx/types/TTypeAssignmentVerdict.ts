@@ -45,6 +45,12 @@ type TTypeAssignmentVerdict =
         | "stringIntoNumber"
         | "arrayShape"
         | "arrayElement";
+      /**
+       * `arrayShape`: the sizes the value was compared at, where they are
+       * not its own. An array of `string<N>` reaches C's rows of `char` as
+       * `char[N + 1]` rows (ADR-045)
+       */
+      readonly shape?: ReadonlyArray<number | string>;
     }
   /**
    * A conversion that exists, but only written as a cast (ADR-024): a lone

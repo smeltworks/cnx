@@ -34,6 +34,7 @@ class BuiltStringArgument {
           : {
               type: CPointerParameter.asRead(shaped).type,
               isArray: shaped.isArray,
+              arrayDimensions: shaped.arrayDimensions,
             },
         context,
       )

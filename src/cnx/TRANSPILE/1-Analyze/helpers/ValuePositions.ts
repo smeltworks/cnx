@@ -477,7 +477,12 @@ class ValuePositionWalk {
         callee: null,
       };
     }
-    const param = CallParameter.destination(name, index, table, argumentCount);
+    const param = CallParameter.destination(
+      name,
+      index,
+      this.context,
+      argumentCount,
+    );
     const destination =
       param === undefined
         ? null
@@ -485,6 +490,7 @@ class ValuePositionWalk {
             param.baseType,
             this.context.symbolTable,
             OperandTyper.target(this.context),
+            param.dimensions,
           );
     if (param === undefined || destination === null) {
       return { position: NO_TYPE, destination: null, callee: null };
@@ -493,8 +499,8 @@ class ValuePositionWalk {
       position: {
         ...NO_TYPE,
         ...ValuePositions.projected(param.baseType, destination, () => ({
-          isArray: false,
-          dimensions: [],
+          isArray: param.dimensions.length > 0,
+          dimensions: param.dimensions,
         })),
       },
       destination,

@@ -1,26 +1,24 @@
-19:24 warning[E0896]: cnx cannot see how 'parse' uses parameter 1, so passing '"12"' to it is not memory safe
+20:24 warning[E0896]: cnx cannot see how 'parse' uses parameter 1, so passing '"12"' to it is not memory safe
        help: Consider converting 'parse' to cnx.
 24:15 warning[E0896]: cnx cannot see how 'show_bytes' uses parameter 1, so passing 'byte' to it is not memory safe
        help: Consider converting 'show_bytes' to cnx.
 27:9 warning[E0896]: cnx cannot see how 'show' uses parameter 1, so passing '"ok"' to it is not memory safe
        help: Consider converting 'show' to cnx.
-13:14 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'dev_close' (Dev*); cnx does not create a null pointer
+14:14 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'dev_close' (Dev*); cnx does not create a null pointer
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
-14:14 error[E0969]: '5' is an integer, passed for parameter 1 of 'dev_close' (Dev*); cnx makes no pointer from a number
+15:14 error[E0969]: '5' is an integer, passed for parameter 1 of 'dev_close' (Dev*); cnx makes no pointer from a number
        help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
-15:14 error[E0969]: 'DEV_NONE' is C's null pointer, passed for parameter 1 of 'dev_close' (Dev*); cnx does not create a null pointer
+16:14 error[E0969]: 'DEV_NONE' is C's null pointer, passed for parameter 1 of 'dev_close' (Dev*); cnx does not create a null pointer
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
-16:9 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'show' (const char*); cnx does not create a null pointer
+17:9 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'show' (const char*); cnx does not create a null pointer
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
-17:15 error[E0970]: 'narrow + 1' has no address, and parameter 1 of 'show_bytes' (const uint8_t*) takes one
+18:15 error[E0970]: 'narrow + 1' has no address, and parameter 1 of 'show_bytes' (const uint8_t*) takes one
        help: C takes its address, and it has none: a list, a struct literal, a bit, a bitmap's field, a C bit-field and a call's or an operator's result, a ternary's among them, are values. Copy it into a variable and pass that.
-18:15 error[E0969]: 'wide + 1' is an integer, passed for parameter 1 of 'show_bytes' (const uint8_t*); cnx makes no pointer from a number
+19:15 error[E0969]: 'wide + 1' is an integer, passed for parameter 1 of 'show_bytes' (const uint8_t*); cnx makes no pointer from a number
        help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
-19:30 error[E0969]: '0' is C's null pointer, passed for parameter 2 of 'parse' (char**); cnx does not create a null pointer
+20:30 error[E0969]: '0' is C's null pointer, passed for parameter 2 of 'parse' (char**); cnx does not create a null pointer
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
-20:16 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'task_delete' (TaskHandle); cnx does not create a null pointer
-       help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
-21:15 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'with_array' (const uint8_t[]); cnx does not create a null pointer
+21:16 error[E0969]: '0' is C's null pointer, passed for parameter 1 of 'task_delete' (TaskHandle); cnx does not create a null pointer
        help: cnx creates no null pointer (ADR-046). Take the handle from the C function that returns one, inside a function; where a C function takes a null pointer, call it from a C wrapper.
 26:16 error[E0900]: 'task' is read-only TaskHandle, and parameter 1 of 'task_delete' is a pointer 'task_delete' may write through
        help: Declare 'task' `mut`, or declare the C parameter const Task*.

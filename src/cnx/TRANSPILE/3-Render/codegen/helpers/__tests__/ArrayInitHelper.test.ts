@@ -236,4 +236,47 @@ describe("ArrayInitHelper", () => {
       expect(ArrayInitHelper.list(["a", "b"], true)).toBe("{[0] = a, [1] = b}");
     });
   });
+
+  // #2205: a temporary holds its elements read-only. A `const` before a
+  // pointer type is what it points to, so a pointer's own follows its `*`
+  describe("read-only temporaries", () => {
+    const array = (elementCType: string) => ({
+      elementCType,
+      dimensions: [2],
+      fromList: true,
+      fromArray: false,
+      groupedSource: false,
+      volatileTarget: false,
+    });
+
+    it.each([
+      ["uint8_t", "(const uint8_t[2]){1U, 2U}", "typedef const uint8_t"],
+      [
+        "const char*",
+        '(const char* const[2]){"a", "b"}',
+        "typedef const char* const",
+      ],
+    ])("passes a list for an array of %s", (elementCType, inC, typedef) => {
+      const list = elementCType === "uint8_t" ? "{1U, 2U}" : '{"a", "b"}';
+      expect(
+        ArrayInitHelper.arrayArgument(array(elementCType), list, state),
+      ).toBe(inC);
+      const cpp = new TranspileState();
+      cpp.cppMode = true;
+      ArrayInitHelper.arrayArgument(array(elementCType), list, cpp);
+      expect(cpp.pendingTempDeclarations).toContain(
+        `${typedef} cnx_tmp0_t[2];`,
+      );
+    });
+
+    it("declares a temporary of a pointer element const itself", () => {
+      expect(
+        ArrayInitHelper.temporaryArray(
+          array("const char*"),
+          '{"a", "b"}',
+          state,
+        ).declaration,
+      ).toBe('const char* const cnx_tmp0[2] = {"a", "b"};');
+    });
+  });
 });

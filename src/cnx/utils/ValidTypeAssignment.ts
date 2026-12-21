@@ -371,15 +371,17 @@ class ValidTypeAssignment {
     place: IOperandType,
     arrayPlace: TArrayPlace,
   ): TTypeAssignmentVerdict {
+    const rows = ValidTypeAssignment.charRowsOf(value, place);
     if (
       !ValidTypeAssignment.sameShape(
-        value.dimensions,
+        rows ?? value.dimensions,
         place.dimensions,
         arrayPlace === "parameter",
       )
     ) {
-      return TypeAssignmentVerdicts.noConversion("arrayShape");
+      return TypeAssignmentVerdicts.noConversion("arrayShape", rows);
     }
+    if (rows !== null) return TypeAssignmentVerdicts.CONVERTS;
     const valueElement = { ...value, dimensions: [] };
     const placeElement = { ...place, dimensions: [] };
     if (ValidTypeAssignment.areCElements(valueElement, placeElement)) {
@@ -391,23 +393,52 @@ class ValidTypeAssignment {
   }
 
   /**
+   * ADR-045: a `string<N>` is stored as `char[N + 1]`, so an array of them
+   * reaches C's rows of `char` as those rows: the sizes it is compared at.
+   * `char` is C's type, never cnx's, so only C reads such rows (#1498
+   * review: `string<15>[2]` passed for `const char names[2][16]`, which C
+   * accepts, was E0866). Rows of `char` are no strings, since nothing
+   * terminates them, so they are not read the other way. Null for any
+   * other pair.
+   */
+  private static charRowsOf(
+    value: IOperandType,
+    place: IOperandType,
+  ): ReadonlyArray<number | string> | null {
+    if (
+      place.typeName !== "char" ||
+      value.stringCapacity === null ||
+      place.dimensions.length !== value.dimensions.length + 1
+    ) {
+      return null;
+    }
+    return [...value.dimensions, value.stringCapacity + 1];
+  }
+
+  /**
    * Whether C decides that two arrays' elements are one type, as it decides
-   * it for one value of them. An element of a header's type cnx does not
-   * read (#2497) is a C pointer or a C++ template's instance: C compares it
-   * with another such element, or with one C holds as a pointer. Any other
-   * element is none of them, which cnx can say (#1498 review: `int
+   * it for one value of them. An element of a header's type cnx reads
+   * nothing of -- one a macro names, a C++ template's instance -- is C's
+   * against any element (#1498 review: a typedef of a macro's `unsigned
+   * short` was taken for no `u16`). A C pointer cnx reads no target of
+   * (#2497) is C's to compare with another element C holds as a pointer;
+   * any other element is none, which cnx can say (#1498 review: `int
    * *slots[2]` passed for a `u32[2]`, and four `u8` copied into four
    * `CsiBytes` pointers, reached C, which rejected both). Two functions, one
    * a C function pointer, are the header compiler's to tell apart too (#1498
    * review: an alias of a C callback typedef was another type).
    */
   private static areCElements(value: IOperandType, place: IOperandType) {
-    const valueUnread = ValidTypeAssignment.isUnreadElement(value);
-    const placeUnread = ValidTypeAssignment.isUnreadElement(place);
-    if (valueUnread || placeUnread) {
+    if (
+      ValidTypeAssignment.isUnknownElement(value) ||
+      ValidTypeAssignment.isUnknownElement(place)
+    ) {
+      return true;
+    }
+    if (value.cPointer === true || place.cPointer === true) {
       return (
-        (valueUnread || ValidTypeAssignment.isHeldAsPointer(value)) &&
-        (placeUnread || ValidTypeAssignment.isHeldAsPointer(place))
+        ValidTypeAssignment.isHeldAsPointer(value) &&
+        ValidTypeAssignment.isHeldAsPointer(place)
       );
     }
     return (
@@ -418,12 +449,13 @@ class ValidTypeAssignment {
   }
 
   /**
-   * An element C holds as a pointer, which may be the pointer an unread
-   * header type names: an ADR-030 handle, a function, a `cstring`. A
-   * number, a bool, an enum, a string or a struct is held as itself.
+   * An element C holds as a pointer: a C pointer cnx reads no target of,
+   * an ADR-030 handle, a function, a `cstring`. A number, a bool, an enum,
+   * a string or a struct is held as itself.
    */
   private static isHeldAsPointer(element: IOperandType): boolean {
     return (
+      element.cPointer === true ||
       element.handleTypeName !== null ||
       FunctionOperand.isFunction(element) ||
       element.typeName === "cstring"
@@ -431,11 +463,14 @@ class ValidTypeAssignment {
   }
 
   /**
-   * An element of a header's type cnx does not read: one the typer marks,
-   * and one it names nothing at all, a header array's pointer element
+   * An element of a header's type cnx reads nothing of: one the typer marks
+   * as unread, or one it names nothing at all, and that is no C pointer
    */
-  private static isUnreadElement(element: IOperandType): boolean {
-    return element.unreadHeaderType === true || element.typeName === null;
+  private static isUnknownElement(element: IOperandType): boolean {
+    return (
+      (element.unreadHeaderType === true || element.typeName === null) &&
+      element.cPointer !== true
+    );
   }
 
   /**

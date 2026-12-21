@@ -287,6 +287,17 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
     bitWidth: null,
     form: { kind: "foreign", indeterminate: false },
   } as const;
+  /** A pointer typedef's element, which the walk of its type ends at */
+  const POINTERS = { ...T.csiBytes, cPointer: true } as const;
+  /** A header's array of C pointers: `int *slots[4]` */
+  const HEADER_POINTERS = {
+    ...T.u8x4,
+    typeName: null,
+    ...NAMELESS,
+    cPointer: true,
+  } as const;
+  /** A header's array of a type a macro names: `vendor_count_t counts[4]` */
+  const HEADER_UNKNOWN = { ...T.u8x4, typeName: null, ...NAMELESS } as const;
   const copied = facts({}, { wholeArray: "declaration" });
   const passed = facts({}, { wholeArray: "parameter" });
   it.each([
@@ -305,6 +316,38 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
       none("arrayShape"),
     ],
     ["of another rank", typed(u8x(4)), u8x(2, 2), passed, none("arrayShape")],
+    // ADR-045: a string<N> is stored as char[N + 1], so an array of them
+    // reaches C's rows of char as those rows (#1498 review: `string<15>[2]`
+    // for `const char names[2][16]`, which C accepts, was E0866)
+    [
+      "of string<8>, into C's rows of nine chars",
+      typed({ ...T.string8, dimensions: [2] }),
+      { ...T.char, dimensions: [2, 9] },
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of string<8>, into C's rows of sixteen chars",
+      typed({ ...T.string8, dimensions: [2] }),
+      { ...T.char, dimensions: [2, 16] },
+      passed,
+      { kind: "noConversion", reason: "arrayShape", shape: [2, 9] },
+    ],
+    [
+      "of string<8>, into C's chars of its own rank",
+      typed({ ...T.string8, dimensions: [2] }),
+      { ...T.char, dimensions: [2] },
+      passed,
+      none("arrayElement"),
+    ],
+    // Nothing terminates C's rows, so they are no strings
+    [
+      "of C's rows of nine chars, into string<8>s",
+      typed({ ...T.char, dimensions: [2, 9] }),
+      { ...T.string8, dimensions: [2] },
+      passed,
+      none("arrayShape"),
+    ],
     // A callee reads its parameter, so a size that does not fold may agree
     // (#2194); a copy writes, so its sizes are the same (#1209)
     ["of an unfolded size, passed", typed(u8x("N")), T.u8x4, passed, CONVERTS],
@@ -344,69 +387,93 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
     // shape judged before its element
     [
       "of an unread header type and another size, copied",
-      typed({ ...T.csiBytes, dimensions: [4] }),
-      { ...T.csiBytes, dimensions: [2] },
+      typed({ ...POINTERS, dimensions: [4] }),
+      { ...POINTERS, dimensions: [2] },
       copied,
       none("arrayShape"),
     ],
     [
-      "of an unread header type, into an array of numbers",
-      typed({ ...T.csiBytes, dimensions: [4] }),
+      "of a type cnx reads nothing of and another size, passed",
+      typed({ ...HEADER_UNKNOWN, dimensions: [2] }),
+      T.u8x4,
+      passed,
+      none("arrayShape"),
+    ],
+    // A C pointer cnx reads no target of is C's to compare with another
+    // element C holds as a pointer, and no number (#1498 review: both
+    // reached C, which rejected them)
+    [
+      "of a pointer typedef, into an array of numbers",
+      typed({ ...POINTERS, dimensions: [4] }),
       T.u8x4,
       passed,
       none("arrayElement"),
     ],
-    // An unread element is a C pointer or a C++ template's instance: C's to
-    // compare with another such element or one C holds as a pointer, and
-    // no number (#1498 review: both reached C, which rejected them)
     [
-      "of numbers, into an array of an unread header type",
+      "of numbers, into an array of a pointer typedef",
       typed(T.u8x4),
-      { ...T.csiBytes, dimensions: [4] },
+      { ...POINTERS, dimensions: [4] },
       copied,
       none("arrayElement"),
     ],
     [
-      "of a header's element no reading names, into numbers",
-      typed({ ...T.u8x4, typeName: null, ...NAMELESS }),
+      "of a header's C pointers, into numbers",
+      typed(HEADER_POINTERS),
       T.u8x4,
       passed,
       none("arrayElement"),
     ],
     [
-      "of a header's element no reading names, into an unread header type",
-      typed({ ...T.u8x4, typeName: null, ...NAMELESS }),
-      { ...T.csiBytes, dimensions: [4] },
+      "of a header's C pointers, into an array of a pointer typedef",
+      typed(HEADER_POINTERS),
+      { ...POINTERS, dimensions: [4] },
       passed,
       CONVERTS,
     ],
     [
-      "of an unread header type, into an array of handles",
-      typed({ ...T.csiBytes, dimensions: [2] }),
+      "of a pointer typedef, into an array of handles",
+      typed({ ...POINTERS, dimensions: [2] }),
       { ...T.point, handleTypeName: "Point", dimensions: [2] },
       passed,
       CONVERTS,
     ],
     [
-      "of an unread header type, into an array of callbacks",
-      typed({ ...T.csiBytes, dimensions: [2] }),
+      "of a pointer typedef, into an array of callbacks",
+      typed({ ...POINTERS, dimensions: [2] }),
       T.helperArray,
       passed,
       CONVERTS,
     ],
     [
-      "of C strings, into an array of an unread header type",
+      "of C strings, into an array of a pointer typedef",
       typed({ ...T.point, typeName: "cstring", dimensions: [2] }),
-      { ...T.csiBytes, dimensions: [2] },
+      { ...POINTERS, dimensions: [2] },
       passed,
       CONVERTS,
     ],
     [
-      "of structs, into an array of an unread header type",
+      "of structs, into an array of a pointer typedef",
       typed({ ...T.point, dimensions: [2] }),
-      { ...T.csiBytes, dimensions: [2] },
+      { ...POINTERS, dimensions: [2] },
       passed,
       none("arrayElement"),
+    ],
+    // An element of a type cnx reads nothing of -- one a macro names, a C++
+    // template's instance -- is C's against any element (#1498 review: a
+    // typedef of a macro's `unsigned short` was taken for no `u16`)
+    [
+      "of a type cnx reads nothing of, into numbers",
+      typed(HEADER_UNKNOWN),
+      T.u8x4,
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of numbers, into an unread header type that is no pointer",
+      typed(T.u8x4),
+      { ...T.csiBytes, dimensions: [4] },
+      copied,
+      CONVERTS,
     ],
     // Two C function-pointer types are one when C says so: an alias is
     [
