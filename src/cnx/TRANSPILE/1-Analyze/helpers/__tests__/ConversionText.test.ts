@@ -94,6 +94,21 @@ describe("ConversionText.categoryName", () => {
   });
 });
 
+describe("ConversionText.numberName", () => {
+  it.each([
+    ["signed", false, "an integer"],
+    ["unsigned", false, "an integer"],
+    ["floating", false, "a float"],
+    ["boolean", false, "a bool"],
+    ["enum", false, "an enum value"],
+    ["character", false, "a character"],
+    ["none", false, null],
+    ["none", true, "a bitmap"],
+  ] as const)("names %s (bitmap: %s)", (category, bitmap, expected) => {
+    expect(ConversionText.numberName(category, bitmap)).toBe(expected);
+  });
+});
+
 describe("ConversionText messages", () => {
   it.each([
     [

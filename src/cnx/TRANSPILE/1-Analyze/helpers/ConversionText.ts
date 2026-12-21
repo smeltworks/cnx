@@ -9,15 +9,25 @@
 
 import type TEssentialCategory from "../../../types/TEssentialCategory";
 
-/** How each essential category is named in E0945's message */
-const CATEGORY_NAME: Readonly<Record<TEssentialCategory, string>> = {
-  signed: "a signed integer",
-  unsigned: "an unsigned integer",
-  floating: "a floating",
-  boolean: "a bool",
-  enum: "an enum",
-  character: "a character",
-  none: "an untyped",
+/**
+ * How a message names a value of each essential category: the one table, so
+ * a category added names itself everywhere at once (#1498 review).
+ * `category` is E0945's, which turns on the category itself, so a signed and
+ * an unsigned integer differ there ("a signed integer value"). `number` is
+ * what a number is called where it meets no number -- a C pointer (E0969), a
+ * struct (E0971), a string (E0914) -- where its sign is beside the point; a
+ * value of no category is no number there.
+ */
+const CATEGORY_NAMES: Readonly<
+  Record<TEssentialCategory, { category: string; number: string | null }>
+> = {
+  signed: { category: "a signed integer", number: "an integer" },
+  unsigned: { category: "an unsigned integer", number: "an integer" },
+  floating: { category: "a floating", number: "a float" },
+  boolean: { category: "a bool", number: "a bool" },
+  enum: { category: "an enum", number: "an enum value" },
+  character: { category: "a character", number: "a character" },
+  none: { category: "an untyped", number: null },
 };
 
 /** E0945's help for each category a number's place does not take */
@@ -101,7 +111,18 @@ class ConversionText {
 
   /** E0945's name for a category, or for a bitmap, which ADR-034 names */
   static categoryName(category: TEssentialCategory, bitmap = false): string {
-    return bitmap ? "a bitmap" : CATEGORY_NAME[category];
+    return bitmap ? "a bitmap" : CATEGORY_NAMES[category].category;
+  }
+
+  /**
+   * What a number of a category, or a bitmap, is called where it meets no
+   * number; null for a value of no category
+   */
+  static numberName(
+    category: TEssentialCategory,
+    bitmap = false,
+  ): string | null {
+    return bitmap ? "a bitmap" : CATEGORY_NAMES[category].number;
   }
 
   /** E0945: MISRA C:2012 Rule 10.3, a value of another category */
