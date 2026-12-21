@@ -162,11 +162,11 @@ class TypeAssignmentInputs {
 
   /**
    * What 2.1 knows of a place besides its type, as `valueFacts` says of a
-   * value. A
-   * `string<N>` is a whole string's place only where the whole string is
-   * written: a list element of a string array is E0866's (ADR-035), and a
-   * write into a string's characters, `s[0, 2] <-`, is E0928's (ADR-045).
-   * A window -- a slice or a bit range written -- holds its element's type
+   * value. A `string<N>` is a whole string's place only where the whole
+   * string is written: a list element of a string array is E0866's
+   * (ADR-035), and a write into a string's characters, `s[0, 2] <-`, is
+   * E0928's (ADR-045). A write of part of the target -- a slice or a bit
+   * range -- holds its element's type
    */
   static placeFacts(
     place: IOperandType,
