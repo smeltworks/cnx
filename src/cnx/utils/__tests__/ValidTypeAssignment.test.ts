@@ -247,8 +247,20 @@ describe("ValidTypeAssignment.judge, a string", () => {
       "a string's character where a number goes is a character, not a string",
       typed(T.char),
       T.u8,
-      facts({ isString: true }, { numberType: "u8" }),
+      facts(
+        { isString: true, numberName: "a character" },
+        { numberType: "u8" },
+      ),
       ELSEWHERE,
+    ],
+    [
+      // #1498 review: one answer to "is this a string" on both branches, so a
+      // char[N] is a string where a number goes as it is where a string<N> goes
+      "a char[N] where a number goes is a string",
+      typed(type({ ...T.char, dimensions: [8] })),
+      T.u32,
+      facts({ isString: true }, { numberType: "u32" }),
+      none("stringIntoNumber"),
     ],
     [
       "a string where neither a number nor a string<N> goes",
@@ -397,6 +409,8 @@ describe("ValidTypeAssignment.judge", () => {
     ["number into an ISR", typed(T.u32), T.isr, none("valueIntoFunction")],
     ["array into u32", typed(T.u8x4), T.u32, none("arrayIntoNumber")],
     ["array into a bitmap", typed(T.u8x4), T.flags, none("arrayIntoNumber")],
+    // A whole array is no single value, a bool's place included (#1498 review)
+    ["array into bool", typed(T.u8x4), T.bool, none("arrayIntoNumber")],
     // Pairs other rules still decide (Step 3 drains these)
     ["another function's type (E0880)", typed(T.helper), T.other, ELSEWHERE],
     [
@@ -454,7 +468,6 @@ describe("ValidTypeAssignment.judge", () => {
     ["a bitmap16 into an 8-bit range", typed(T.word), T.u8Bits, ELSEWHERE],
     // A bitmap cast to an integer is its holding integer's cast
     ["integer narrowing", typed(T.u32), T.i8, ELSEWHERE],
-    ["array into bool", typed(T.u8x4), T.bool, ELSEWHERE],
     ["array of another size", typed(T.u8x4), T.u8x5, ELSEWHERE],
     ["u32 into a struct", typed(T.u32), T.point, ELSEWHERE],
     ["u32 into an enum", typed(T.u32), T.color, ELSEWHERE],

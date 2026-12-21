@@ -1,6 +1,5 @@
 import FunctionOperand from "./FunctionOperand";
 import NumberPlace from "./NumberPlace";
-import OperandTyper from "./OperandTyper";
 import TypeAssignmentVerdicts from "./TypeAssignmentVerdicts";
 import type IOperandType from "../types/IOperandType";
 import type IPlaceFacts from "../types/IPlaceFacts";
@@ -158,9 +157,13 @@ class ValidTypeAssignment {
 
   /**
    * ADR-045: a string lands only in a `string<N>` (E0914), and a `string<N>`
-   * holds only a string (E0923). A function is no value of either, which
-   * E0978 says; a value cnx cannot tell is a string is not judged. A cast
-   * is judged as one
+   * holds only a string (E0923). Both ask the one answer to "is this value a
+   * string", so a `char[N]`, a substring and a concatenation are strings
+   * wherever they land. One of a string's characters, `s[0]`, is both: a
+   * `string<N>` takes it as `s[0, 1]`, and where a number goes it is the
+   * character it is typed as, which the character rules judge (E0945). A function is no
+   * value of either, which E0978 says; a value cnx cannot tell is a string
+   * is not judged
    */
   private static stringPair(
     value: TTypeAssignmentValue,
@@ -174,20 +177,13 @@ class ValidTypeAssignment {
         ? TypeAssignmentVerdicts.noConversion("valueIntoString")
         : null;
     }
-    return ValidTypeAssignment.landsString(value) &&
-      facts.place.numberType !== null
+    // A string that is also a character, `s[0]`, is the character rules'
+    // where a number goes
+    const string =
+      facts.value.isString === true && facts.value.numberName === null;
+    return string && facts.place.numberType !== null
       ? TypeAssignmentVerdicts.noConversion("stringIntoNumber")
       : null;
-  }
-
-  /**
-   * A string that lands as one value where a number goes: a string literal
-   * or a whole `string<N>`. One of its characters, `s[0]`, is a character,
-   * which the character rules judge (E0945), though a `string<1>` takes it
-   */
-  private static landsString(value: TTypeAssignmentValue): boolean {
-    if (value.kind === "untypedLiteral") return value.literal === "string";
-    return value.kind === "typed" && OperandTyper.isScalarString(value.type);
   }
 
   /** Where C holds a pointer: a number is E0969, a struct E0971 */
@@ -304,11 +300,10 @@ class ValidTypeAssignment {
     place: IOperandType,
   ): TTypeAssignmentVerdict {
     const valueType = typed.type;
+    // A whole array is no single value, a bool's place included: its
+    // elements' category is no category of the array's (#1498 review)
     if (valueType.dimensions.length > 0) {
-      // A whole array into a bool is E0945's, which judges it by category
-      return place.category === "boolean"
-        ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
-        : TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
+      return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
     }
     // ADR-024: a value an operator computes is evaluated at the
     // destination's type, operand by operand

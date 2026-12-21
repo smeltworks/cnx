@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 045
+// #1498 review: "is this value a string" has one answer, read where a string
+// goes and where a number goes, so a char[N] lands where a number goes as the
+// string it is where a string<N> goes: one E0914, not a character (E0945) and
+// an array (E0978) at once. A whole array is the type check's alone, a
+// bool's place included.
+// NEGATIVE CONTROLS: one of a string's characters is a character where a
+// number goes (E0945, no E0914), and a string<N> takes it as s[0, 1].
+#include "string-buffer.h"
+
+void main() {
+    char[8] buffer <- "xy";
+    string<8> text <- "abc";
+    u8[4] bytes <- [1, 2, 3, 4];
+    u32 fromHeader <- header_buffer;
+    u32 fromBuffer <- buffer;
+    bool truth <- buffer;
+    bool fromBytes <- bytes;
+    u8 character <- text[0];
+    string<8> first <- text[0];
+}

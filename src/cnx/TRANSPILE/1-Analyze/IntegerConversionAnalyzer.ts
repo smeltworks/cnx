@@ -747,15 +747,18 @@ class IntegerConversionCheck {
   }
 
   /**
-   * The value's type, unless it is a bit extraction: a subscript into a
-   * scalar reinterprets bits and carries no category (ADR-024)
+   * The value's type, unless it is a bit extraction, which reinterprets bits
+   * and carries no category (ADR-024), or a whole array, which is no single
+   * value: the type-assignment check names it (E0978, or E0914 for a string)
+   * (#1498 review: a `char[8]` into a `u32` was a character and an array)
    */
   private static categorized(
     value: TExpression,
     context: IAnalysisContext,
   ): IOperandType | null {
     const t = OperandTyper.typeOf(value, context);
-    return t === null || t.form.kind === "bitRange" ? null : t;
+    if (t === null || t.form.kind === "bitRange") return null;
+    return t.dimensions.length > 0 ? null : t;
   }
 
   private reportCategory(
