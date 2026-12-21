@@ -661,6 +661,26 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "declarations of one function, one with `(void)` and one with `()`",
       "void setup(void); void setup();",
     ],
+    [
+      "declarations of one function, one with a parameter's top-level `const`",
+      "void setup(int pin); void setup(const int pin);",
+    ],
+    [
+      "declarations of one function, one with a parameter's `const` after its type",
+      "void setup(int pin); void setup(int const pin);",
+    ],
+    [
+      "declarations of one function, one with a pointer's own `const`",
+      "void setup(char *name); void setup(char *const name);",
+    ],
+    [
+      "declarations of one function, but for the names in a pointer to a function's parameters",
+      "void setup(void (*done)(int code)); void setup(void (*done)(int));",
+    ],
+    [
+      "declarations of one function, one with a pointer to a function's own `const` and one in its parameters",
+      "void setup(void (*done)(int)); void setup(void (*const done)(const int code));",
+    ],
   ])("neither reads nor unfollows %s", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({
       calls: ["run: setup(0)"],
@@ -695,6 +715,18 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     [
       "an overload's declaration, which a call may reach in place of the program's function",
       'extern "C" { void setup(void); } void setup(const char *name);',
+    ],
+    [
+      "an overload's declaration whose parameter's pointee is `const`",
+      "void setup(char *name); void setup(const char *name);",
+    ],
+    [
+      "an overload's declaration whose parameter's referee is `const`",
+      "void setup(int &pin); void setup(const int &pin);",
+    ],
+    [
+      "an overload's declaration whose parameter's pointee is `const`, before another word after the `*`",
+      "void setup(char *__restrict name); void setup(const char *__restrict name);",
     ],
   ])("unfollows a name in %s", (_what, code) => {
     expect(read(`${code} ${calling}`).unfollowed).toEqual(["setup"]);

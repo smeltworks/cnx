@@ -571,6 +571,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-static-defines.test.cnx`
 - `adr-015/framework-main/c-tag-defines.test.cnx`
 - `adr-015/framework-main/condition-defines.test.cnx`
+- `adr-015/framework-main/const-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/generated-file-defines.test.cnx`
 - `adr-015/framework-main/jump-defines.test.cnx`
 - `adr-015/framework-main/member-names-defines.test.cnx`

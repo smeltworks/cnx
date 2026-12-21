@@ -1,14 +1,17 @@
 import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
 import type ICompilationDeclarator from "./types/ICompilationDeclarator";
+import type ICompilationParameter from "./types/ICompilationParameter";
+
+/** A parameter's own `const` and `volatile`, which C++ leaves out of its function's type where they are top-level */
+const QUALIFIERS = new Set(["const", "volatile"]);
 
 /**
  * Words that name nothing of a declaration's own: a qualifier's, a
  * specifier's, the word a tag follows, a word an operand follows
  */
 const NAMING_NOTHING = new Set([
-  "const",
-  "volatile",
+  ...QUALIFIERS,
   "restrict",
   "__restrict",
   "__restrict__",
@@ -139,23 +142,124 @@ class CompilationDeclarators {
 
   /**
    * The types the parameter list at `open` declares, spelled as its tokens
-   * spell them, without the parameters' names and default arguments, and
-   * `(void)` as `()`. Two declarations whose lists spell the same types
-   * declare one function; lists spelled otherwise may declare overloads.
+   * spell them, without what C++ leaves out of a function's type: each
+   * parameter's name and default argument, the names in a parameter list its
+   * declarator has, and its top-level `const` and `volatile`; and `(void)`
+   * as `()`. Two declarations whose lists spell the same types declare one
+   * function; lists spelled otherwise, as `const int *` and `int const *`
+   * are, may declare overloads.
    */
   parameterTypesOf(open: number): string {
-    const types = [...this.parametersIn(open)].map(
-      ({ from, to, declarator }) => {
-        const words: string[] = [];
-        const end = this.defaultArgumentAt(from, to);
-        for (let index = from; index < end; index++) {
-          if (index !== declarator?.name) words.push(this.tokens.text(index));
-        }
-        return words.join(" ");
-      },
+    const types = [...this.parametersIn(open)].map((parameter) =>
+      this.parameterTypeOf(parameter),
     );
     const spelled = types.join(", ");
     return spelled === "void" ? "" : spelled;
+  }
+
+  /** The type `parameter` declares, spelled as `parameterTypesOf` spells each */
+  private parameterTypeOf({
+    from,
+    to,
+    declarator,
+  }: ICompilationParameter): string {
+    const end = this.defaultArgumentAt(from, to);
+    const topLevel = this.topLevelQualifiersOf(from, end, declarator);
+    const words: string[] = [];
+    let index = from;
+    while (index < end) {
+      if (index === declarator?.parameters) {
+        // The list of a function or of a pointer to one: its names are no part of the type either
+        const types = this.parameterTypesOf(index);
+        words.push(types === "" ? "( )" : `( ${types} )`);
+        index = this.tokens.closing(index) + 1;
+        continue;
+      }
+      if (index !== declarator?.name && !topLevel.has(index)) {
+        words.push(this.tokens.text(index));
+      }
+      index++;
+    }
+    return words.join(" ");
+  }
+
+  /**
+   * Where the `const` and `volatile` that qualify the parameter from `from`
+   * to `end` itself are, which C++ leaves out of its function's type: a
+   * pointer's own after its `*`, as in `char *const name`, or a value's, as
+   * in `const int pin`, where all before the name spells its type; none for
+   * a reference, an array, a function, or a declarator in parentheses, whose
+   * qualifiers are another type's
+   */
+  private topLevelQualifiersOf(
+    from: number,
+    end: number,
+    declarator: ICompilationDeclarator | null,
+  ): ReadonlySet<number> {
+    const named = declarator?.name ?? end;
+    if (declarator !== null) {
+      const after = this.tokens.text(this.tokens.pastAttributes(named + 1));
+      if (after === "[" || this.namesFunction(declarator)) return new Set();
+    }
+    let before = named - 1;
+    while (before >= from && QUALIFIERS.has(this.tokens.text(before))) {
+      before--;
+    }
+    const mark = this.tokens.text(before);
+    if (mark === "*" || mark === "^") {
+      return new Set(this.placesBetween(before + 1, named));
+    }
+    return this.spellsOnlyType(from, named)
+      ? this.qualifiersOutsideGroups(from, named)
+      : new Set();
+  }
+
+  /** Each place from `from` up to `to` */
+  private *placesBetween(
+    from: number,
+    to: number,
+  ): Generator<number, void, undefined> {
+    for (let index = from; index < to; index++) yield index;
+  }
+
+  /**
+   * True for the tokens from `from` up to `to` that spell a type and nothing
+   * of a declarator: names, qualifiers, template arguments, a type's
+   * operand, attributes
+   */
+  private spellsOnlyType(from: number, to: number): boolean {
+    let index = this.tokens.pastAttributes(from);
+    while (index < to) {
+      if (TYPE_OPERATORS.has(this.tokens.text(index))) {
+        index = this.pastOperand(index);
+      } else if (this.tokens.opensTemplateArguments(index)) {
+        index = this.tokens.closing(index) + 1;
+      } else if (
+        this.tokens.isName(index) ||
+        this.tokens.text(index) === "::"
+      ) {
+        index++;
+      } else {
+        return false;
+      }
+      index = this.tokens.pastAttributes(index);
+    }
+    return true;
+  }
+
+  /** Where the `const` and `volatile` from `from` to `to` are, outside any group and template arguments */
+  private qualifiersOutsideGroups(from: number, to: number): Set<number> {
+    const qualifiers = new Set<number>();
+    let index = from;
+    while (index < to) {
+      if (this.opensGroup(index)) {
+        index = this.tokens.closing(index) + 1;
+        continue;
+      }
+      if (QUALIFIERS.has(this.tokens.text(index))) qualifiers.add(index);
+      index++;
+    }
+    return qualifiers;
   }
 
   /**
@@ -307,11 +411,7 @@ class CompilationDeclarators {
   /** Each item the parameter list at `open` lists, with the declarator it proves, or null */
   private *parametersIn(
     open: number,
-  ): Generator<
-    { from: number; to: number; declarator: ICompilationDeclarator | null },
-    void,
-    undefined
-  > {
+  ): Generator<ICompilationParameter, void, undefined> {
     const close = this.tokens.closing(open);
     for (const [from, to] of this.itemsOf(open + 1, close)) {
       yield { from, to, declarator: this.declaratorOf(from, to, false, null) };

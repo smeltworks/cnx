@@ -283,5 +283,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/brazier.cpp",
     "file": "core/brazier.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tempering.cpp",
+    "file": "core/tempering.cpp"
   }
 ]

@@ -199,11 +199,100 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       "void f(void (*loop)(int));",
       "void ( * ) ( int )",
     ],
+    [
+      "a pointer to a function, without the names in its parameters",
+      "void f(void (*loop)(int pin));",
+      "void ( * ) ( int )",
+    ],
+    [
+      "a pointer to a function's `(void)` as none",
+      "void f(void (*loop)(void));",
+      "void ( * ) ( )",
+    ],
   ])("spells %s", (_what, code, expected) => {
     const { tokens, declarators } = reading(code);
 
     expect(declarators.parameterTypesOf(at(tokens, "("))).toBe(expected);
   });
+
+  it.each([
+    ["a value's", "void f(const int pin);", "int"],
+    ["a value's, after its type", "void f(int const pin);", "int"],
+    ["a value's `volatile`", "void f(volatile int pin);", "int"],
+    ["an unnamed value's", "void f(const int);", "int"],
+    ["a pointer's own, after its `*`", "void f(char *const name);", "char *"],
+    ["an unnamed pointer's own", "void f(char *const);", "char *"],
+    [
+      "a pointer to a function's own",
+      "void f(void (*const loop)(int));",
+      "void ( * ) ( int )",
+    ],
+    [
+      "one in a pointer to a function's parameters",
+      "void f(void (*loop)(const int pin));",
+      "void ( * ) ( int )",
+    ],
+    [
+      "a value's, outside its template's arguments",
+      "void f(const Pick<const int> pin);",
+      "Pick < const int >",
+    ],
+    [
+      "a value's, outside its type's operand",
+      "void f(const decltype(x) pin);",
+      "decltype ( x )",
+    ],
+    [
+      "a value's, after an attribute",
+      "void f([[maybe_unused]] const int pin);",
+      "[ [ maybe_unused ] ] int",
+    ],
+  ])(
+    "spells a parameter without its top-level qualifier, %s: %s",
+    (_what, code, expected) => {
+      const { tokens, declarators } = reading(code);
+
+      expect(declarators.parameterTypesOf(at(tokens, "("))).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["a pointee's", "void f(const char *name);", "const char *"],
+    [
+      "a pointee's, after its type",
+      "void f(char const *name);",
+      "char const *",
+    ],
+    [
+      "a pointee's, before another word after the `*`",
+      "void f(const char *__restrict name);",
+      "const char * __restrict",
+    ],
+    [
+      "a pointee's, under another pointer",
+      "void f(char *const *names);",
+      "char * const *",
+    ],
+    ["a reference's", "void f(const Board &board);", "const Board &"],
+    ["an array's elements'", "void f(const int pins[4]);", "const int [ 4 ]"],
+    [
+      "an unnamed array's elements'",
+      "void f(const int[4]);",
+      "const int [ 4 ]",
+    ],
+    [
+      "a function's return type's",
+      "void f(const int read(int pin));",
+      "const int ( int )",
+    ],
+  ])(
+    "spells the qualifier of another type than the parameter's own, %s: %s",
+    (_what, code, expected) => {
+      const { tokens, declarators } = reading(code);
+
+      expect(declarators.parameterTypesOf(at(tokens, "("))).toBe(expected);
+    },
+  );
 });
 
 describe("CompilationDeclarators.templateParametersOf", () => {
