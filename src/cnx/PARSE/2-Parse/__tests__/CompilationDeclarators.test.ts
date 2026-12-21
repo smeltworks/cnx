@@ -245,6 +245,16 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       "[ [ maybe_unused ] ] int",
     ],
     [
+      "a value's, after an attribute that has a qualifier's word",
+      "void f([[gnu::const]] const int pin);",
+      "[ [ gnu :: const ] ] int",
+    ],
+    [
+      "a value's, before an attribute after its type",
+      "void f(const int __attribute__((unused)) pin);",
+      "int __attribute__ ( ( unused ) )",
+    ],
+    [
       "a value's whose type's name is proven to name no array",
       "void f(const count_t pin);",
       "count_t",

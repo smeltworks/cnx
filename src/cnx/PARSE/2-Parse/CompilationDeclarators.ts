@@ -253,7 +253,8 @@ class CompilationDeclarators {
     let index = this.tokens.pastAttributes(from);
     while (index < to) {
       const text = this.tokens.text(index);
-      if (keyed && text === "{") {
+      if (text === "{") {
+        // The body of the class or the enumeration a key before it names
         index = this.tokens.closing(index);
       } else if (CompilationWords.TYPE_KEYS.has(text)) {
         keyed = true;

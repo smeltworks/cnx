@@ -569,6 +569,11 @@ describe("FrameworkClasses: the names it proves name no array", () => {
       ["count_t"],
     ],
     [
+      "a typedef of a fundamental type, before an attribute after its name",
+      "typedef unsigned int count_t __attribute__((aligned(4)));",
+      ["count_t"],
+    ],
+    [
       "a typedef of a name proven to name no array",
       "typedef unsigned int base_t; typedef base_t count_t;",
       ["base_t", "count_t"],
