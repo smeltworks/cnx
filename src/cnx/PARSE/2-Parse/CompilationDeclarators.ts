@@ -145,32 +145,41 @@ class CompilationDeclarators {
    * spell them, without what C++ leaves out of a function's type: each
    * parameter's name and default argument, the names in a parameter list its
    * declarator has, and its top-level `const` and `volatile`; and `(void)`
-   * as `()`. Two declarations whose lists spell the same types declare one
-   * function; lists spelled otherwise, as `const int *` and `int const *`
-   * are, may declare overloads.
+   * as `()`. `namesNoArray` is true for a name the compilation proves names
+   * no array: a `const` before a name that may be an array's qualifies its
+   * elements, and is no top-level one. Two declarations whose lists spell
+   * the same types declare one function; lists spelled otherwise, as
+   * `const int *` and `int const *` are, may declare overloads.
    */
-  parameterTypesOf(open: number): string {
+  parameterTypesOf(
+    open: number,
+    namesNoArray: (name: string) => boolean,
+  ): string {
     const types = [...this.parametersIn(open)].map((parameter) =>
-      this.parameterTypeOf(parameter),
+      this.parameterTypeOf(parameter, namesNoArray),
     );
     const spelled = types.join(", ");
     return spelled === "void" ? "" : spelled;
   }
 
   /** The type `parameter` declares, spelled as `parameterTypesOf` spells each */
-  private parameterTypeOf({
-    from,
-    to,
-    declarator,
-  }: ICompilationParameter): string {
+  private parameterTypeOf(
+    { from, to, declarator }: ICompilationParameter,
+    namesNoArray: (name: string) => boolean,
+  ): string {
     const end = this.defaultArgumentAt(from, to);
-    const topLevel = this.topLevelQualifiersOf(from, end, declarator);
+    const topLevel = this.topLevelQualifiersOf(
+      from,
+      end,
+      declarator,
+      namesNoArray,
+    );
     const words: string[] = [];
     let index = from;
     while (index < end) {
       if (index === declarator?.parameters) {
         // The list of a function or of a pointer to one: its names are no part of the type either
-        const types = this.parameterTypesOf(index);
+        const types = this.parameterTypesOf(index, namesNoArray);
         words.push(types === "" ? "( )" : `( ${types} )`);
         index = this.tokens.closing(index) + 1;
         continue;
@@ -187,14 +196,16 @@ class CompilationDeclarators {
    * Where the `const` and `volatile` that qualify the parameter from `from`
    * to `end` itself are, which C++ leaves out of its function's type: a
    * pointer's own after its `*`, as in `char *const name`, or a value's, as
-   * in `const int pin`, where all before the name spells its type; none for
-   * a reference, an array, a function, or a declarator in parentheses, whose
-   * qualifiers are another type's
+   * in `const int pin`, where all before the name spells a type proven no
+   * array; none for a reference, an array, a function, a declarator in
+   * parentheses, or a type that may be an array, as `const Pins pins` may
+   * be, whose qualifiers are another type's
    */
   private topLevelQualifiersOf(
     from: number,
     end: number,
     declarator: ICompilationDeclarator | null,
+    namesNoArray: (name: string) => boolean,
   ): ReadonlySet<number> {
     const named = declarator?.name ?? end;
     if (declarator !== null) {
@@ -209,7 +220,7 @@ class CompilationDeclarators {
     if (mark === "*" || mark === "^") {
       return new Set(this.placesBetween(before + 1, named));
     }
-    return this.spellsOnlyType(from, named)
+    return this.spellsTypeProvenNoArray(from, named, namesNoArray)
       ? this.qualifiersOutsideGroups(from, named)
       : new Set();
   }
@@ -223,28 +234,41 @@ class CompilationDeclarators {
   }
 
   /**
-   * True for the tokens from `from` up to `to` that spell a type and nothing
-   * of a declarator: names, qualifiers, template arguments, a type's
-   * operand, attributes
+   * True for the tokens from `from` up to `to` that spell a type proven no
+   * array and nothing of a declarator, so that each `const` and `volatile`
+   * among them qualifies that type itself: a fundamental type, as
+   * `unsigned int` is; a class or an enumeration its key names, as
+   * `struct Board` does, with its body if it has one; or a type by a name
+   * `namesNoArray` is true for, past the names that qualify it, as
+   * `vendor::count_t` has. A template's arguments or a type's operand may
+   * give an array, as `decltype(pins)` may, and prove none.
    */
-  private spellsOnlyType(from: number, to: number): boolean {
+  spellsTypeProvenNoArray(
+    from: number,
+    to: number,
+    namesNoArray: (name: string) => boolean,
+  ): boolean {
+    let keyed = false;
+    let typeName = "";
     let index = this.tokens.pastAttributes(from);
     while (index < to) {
-      if (TYPE_OPERATORS.has(this.tokens.text(index))) {
-        index = this.pastOperand(index);
-      } else if (this.tokens.opensTemplateArguments(index)) {
-        index = this.tokens.closing(index) + 1;
-      } else if (
-        this.tokens.isName(index) ||
-        this.tokens.text(index) === "::"
-      ) {
-        index++;
-      } else {
+      const text = this.tokens.text(index);
+      if (keyed && text === "{") {
+        index = this.tokens.closing(index);
+      } else if (CompilationWords.TYPE_KEYS.has(text)) {
+        keyed = true;
+      } else if (this.tokens.isName(index)) {
+        if (!QUALIFIERS.has(text)) typeName = text;
+      } else if (text !== "::") {
         return false;
       }
-      index = this.tokens.pastAttributes(index);
+      index = this.tokens.pastAttributes(index + 1);
     }
-    return true;
+    return (
+      keyed ||
+      CompilationWords.FUNDAMENTAL_TYPES.has(typeName) ||
+      namesNoArray(typeName)
+    );
   }
 
   /** Where the `const` and `volatile` from `from` to `to` are, outside any group and template arguments */

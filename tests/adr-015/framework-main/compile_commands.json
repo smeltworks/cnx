@@ -293,5 +293,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/belfry.cpp",
     "file": "core/belfry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/riveting.cpp",
+    "file": "core/riveting.cpp"
   }
 ]

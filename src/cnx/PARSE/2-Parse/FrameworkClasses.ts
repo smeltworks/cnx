@@ -3,7 +3,9 @@ import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
 import FrameworkBody from "./FrameworkBody";
 import type ICompilationDeclarator from "./types/ICompilationDeclarator";
+import type ICompilationTypeSpelling from "./types/ICompilationTypeSpelling";
 import type IFrameworkClass from "./types/IFrameworkClass";
+import type IFrameworkClassReading from "./types/IFrameworkClassReading";
 import type IFrameworkMember from "./types/IFrameworkMember";
 
 /** Words that make a class's body's member declarations public, protected or private */
@@ -55,9 +57,19 @@ class FrameworkClasses {
   /**
    * The names the compilation gives something other than a class whose body
    * it has: a type's alias, a typedef's name, a template's parameter. A base
-   * spelled with one may be any class, whose members are unknown.
+   * spelled with one may be any class, whose members are unknown. Each has
+   * where each declaration of it spells the type it names, or null where
+   * none spells it alone: a template's parameter may be any type, and a
+   * typedef's declarator that is more than its name, as `Pins[4]` is, makes
+   * another type of the one spelled.
    */
-  private readonly namedOtherwise = new Set<string>();
+  private readonly namedOtherwise = new Map<
+    string,
+    readonly (ICompilationTypeSpelling | null)[]
+  >();
+
+  /** For each name asked about, whether the compilation proves it names no array; false while that is being found */
+  private readonly provenNoArray = new Map<string, boolean>();
 
   /** Each function's declarator at namespace scope, where a member function's definition outside its class may be */
   private readonly declaratorsAtNamespaceScope: ICompilationDeclarator[] = [];
@@ -76,12 +88,12 @@ class FrameworkClasses {
    * Where `tokens`, a C++ compilation's, name something a class's scope
    * keeps apart from the program's functions: each a name `namesCandidate`
    * accepts, a name the program's functions may have that is no member's
-   * after `.` or `->`
+   * after `.` or `->`; and the names they prove name no array
    */
-  static apartIn(
+  static read(
     tokens: CompilationTokens,
     namesCandidate: (index: number) => boolean,
-  ): ReadonlySet<number> {
+  ): IFrameworkClassReading {
     const classes = new FrameworkClasses(tokens, namesCandidate);
     classes.findScopes();
     for (const found of classes.classes) classes.readMembers(found);
@@ -92,7 +104,10 @@ class FrameworkClasses {
       classes.keepMembersApart(found);
     }
     classes.keepDefinitionsOutsideClassesApart();
-    return classes.apart;
+    return {
+      apart: classes.apart,
+      namesProvenNoArray: classes.namesProvenNoArray(),
+    };
   }
 
   // ==========================================================================
@@ -163,18 +178,25 @@ class FrameworkClasses {
     return { name, parameters: this.declarators.parameterListAfter(index) };
   }
 
-  /** The name an alias declaration at `keyword` gives a type, as `using Name = Type;` does */
+  /**
+   * The name an alias declaration at `keyword` gives a type, as
+   * `using Name = Type;` does, and the type it spells
+   */
   private aliasAt(keyword: number): void {
     const name = keyword + 1;
-    const aliases =
-      this.tokens.isName(name) &&
-      this.tokens.text(this.tokens.pastAttributes(name + 1)) === "=";
-    if (aliases) this.namedOtherwise.add(this.tokens.text(name));
+    const equals = this.tokens.pastAttributes(name + 1);
+    if (this.tokens.isName(name) && this.tokens.text(equals) === "=") {
+      this.namesType(name, {
+        from: equals + 1,
+        to: this.declarationEnd(equals),
+      });
+    }
   }
 
   /**
    * The names the typedef at `keyword` gives types, but the name of the
-   * class it names, as in `typedef struct Name Name;`
+   * class it names, as in `typedef struct Name Name;`, and where it spells
+   * the type it gives each
    */
   private typedefAt(keyword: number): void {
     const end = this.declarationEnd(keyword);
@@ -189,18 +211,46 @@ class FrameworkClasses {
       end,
       null,
     )) {
-      const name = this.tokens.text(declarator.name);
-      if (name !== ownClass) this.namedOtherwise.add(name);
+      if (this.tokens.text(declarator.name) !== ownClass) {
+        this.namesType(
+          declarator.name,
+          this.typeSpelledBefore(keyword, declarator.name),
+        );
+      }
     }
   }
 
-  /** The parameters' names the template whose head is at `keyword` gives */
+  /**
+   * Where the typedef at `keyword` spells the type it gives the name at
+   * `name`: all before the name, where nothing after it, as an array's
+   * bound would, makes another type of that one; null where something does
+   */
+  private typeSpelledBefore(
+    keyword: number,
+    name: number,
+  ): ICompilationTypeSpelling | null {
+    const after = this.tokens.text(this.tokens.pastAttributes(name + 1));
+    return after === ";" || after === ","
+      ? { from: keyword + 1, to: name }
+      : null;
+  }
+
+  /** The parameters' names the template whose head is at `keyword` gives, each of which may name any type */
   private templateParametersAt(keyword: number): void {
     const open = keyword + 1;
     if (this.tokens.text(open) !== "<") return;
     for (const parameter of this.declarators.templateParametersOf(open)) {
-      this.namedOtherwise.add(this.tokens.text(parameter));
+      this.namesType(parameter, null);
     }
+  }
+
+  /** That a declaration gives the name at `name` a type: the one `spelling` spells, or for null one it does not spell alone */
+  private namesType(
+    name: number,
+    spelling: ICompilationTypeSpelling | null,
+  ): void {
+    const text = this.tokens.text(name);
+    this.namedOtherwise.set(text, [...this.typeSpellingsOf(text), spelling]);
   }
 
   /** Where the declaration from `start` ends: its `;` outside any bracket */
@@ -761,6 +811,53 @@ class FrameworkClasses {
   /** The classes the compilation has by the name `name`: none, one, or one in each of several scopes */
   private classesNamedBy(name: string): readonly IFrameworkClass[] {
     return this.classesNamed.get(name) ?? [];
+  }
+
+  /** Where each declaration of `name` that gives it a type, other than a class's or an enumeration's, spells the type */
+  private typeSpellingsOf(
+    name: string,
+  ): readonly (ICompilationTypeSpelling | null)[] {
+    return this.namedOtherwise.get(name) ?? [];
+  }
+
+  /** The names the compilation proves name no array, of its classes, its enumerations and the types it names otherwise */
+  private namesProvenNoArray(): ReadonlySet<string> {
+    const names = [
+      ...this.namedOtherwise.keys(),
+      ...this.classesNamed.keys(),
+      ...this.enumerationNames,
+    ];
+    return new Set(names.filter((name) => this.namesNoArray(name)));
+  }
+
+  /**
+   * True when each type the compilation gives the name `name` is proven no
+   * array: a class's, an enumeration's, or one a typedef or an alias
+   * declaration spells as a type proven no array. False for a name it gives
+   * no type, and for one whose type it spells by the name itself.
+   */
+  private namesNoArray(name: string): boolean {
+    const found = this.provenNoArray.get(name);
+    if (found !== undefined) return found;
+    this.provenNoArray.set(name, false);
+    const spellings = this.typeSpellingsOf(name);
+    const named =
+      spellings.length > 0 ||
+      this.classesNamed.has(name) ||
+      this.enumerationNames.has(name);
+    const proven =
+      named &&
+      spellings.every(
+        (spelling) =>
+          spelling !== null &&
+          this.declarators.spellsTypeProvenNoArray(
+            spelling.from,
+            spelling.to,
+            (typeName) => this.namesNoArray(typeName),
+          ),
+      );
+    this.provenNoArray.set(name, proven);
+    return proven;
   }
 
   /** The names each of `sets` has; none for no sets */

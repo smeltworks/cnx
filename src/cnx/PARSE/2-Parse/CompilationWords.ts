@@ -49,8 +49,8 @@ class CompilationWords {
     "&&",
   ]);
 
-  /** Words and marks that name or qualify a type, and are no value */
-  static readonly TYPE_ONLY: ReadonlySet<string> = new Set([
+  /** Words that spell a fundamental type, as `unsigned int` does: none is an array */
+  static readonly FUNDAMENTAL_TYPES: ReadonlySet<string> = new Set([
     "void",
     "bool",
     "_Bool",
@@ -66,12 +66,15 @@ class CompilationWords {
     "unsigned",
     "float",
     "double",
+  ]);
+
+  /** Words and marks that name or qualify a type, and are no value */
+  static readonly TYPE_ONLY: ReadonlySet<string> = new Set([
+    ...CompilationWords.FUNDAMENTAL_TYPES,
     "auto",
     "const",
     "volatile",
-    "*",
-    "&",
-    "&&",
+    ...CompilationWords.POINTER_MARKS,
   ]);
 
   /** The words a class's body may follow: in C++ a structure and a union are classes */
@@ -79,6 +82,15 @@ class CompilationWords {
     "class",
     "struct",
     "union",
+  ]);
+
+  /**
+   * Words that start a type's definition where a body may give one, and
+   * name a class or an enumeration, which is never an array
+   */
+  static readonly TYPE_KEYS: ReadonlySet<string> = new Set([
+    ...CompilationWords.CLASS_KEYS,
+    "enum",
   ]);
 
   /** Words of an attribute, whose parenthesized operand says how to compile */

@@ -107,6 +107,13 @@ class FrameworkCallScan {
    */
   private readonly apart: ReadonlySet<number>;
 
+  /**
+   * In C++, the names the compilation proves name no array: a parameter's
+   * `const` before one qualifies the parameter, and C++ leaves it out of
+   * its function's type
+   */
+  private readonly namesProvenNoArray: ReadonlySet<string>;
+
   private constructor(
     private readonly tokens: CompilationTokens,
     private readonly isCandidate: (name: string) => boolean,
@@ -117,9 +124,17 @@ class FrameworkCallScan {
     this.unfollowed = new CompilationNameUses(tokens);
     this.declarators = new CompilationDeclarators(tokens);
     this.overloadsSequencing = FrameworkCallScan.overloadsSequencing(tokens);
-    this.apart = inC
-      ? FrameworkCallScan.tagsAndMembers(tokens)
-      : FrameworkClasses.apartIn(tokens, (index) => this.namesCandidate(index));
+    if (inC) {
+      this.apart = FrameworkCallScan.tagsAndMembers(tokens);
+      // C declares no overloads, whose parameters' types would be compared
+      this.namesProvenNoArray = new Set();
+    } else {
+      const classes = FrameworkClasses.read(tokens, (index) =>
+        this.namesCandidate(index),
+      );
+      this.apart = classes.apart;
+      this.namesProvenNoArray = classes.namesProvenNoArray;
+    }
   }
 
   /**
@@ -442,7 +457,9 @@ class FrameworkCallScan {
   }: ICompilationDeclarator): boolean {
     if (!this.isCandidateAt(name)) return false;
     const functionName = this.tokens.text(name);
-    const types = this.declarators.parameterTypesOf(parameters);
+    const types = this.declarators.parameterTypesOf(parameters, (typeName) =>
+      this.namesProvenNoArray.has(typeName),
+    );
     const firstTypes = this.typesFirstDeclared.get(functionName);
     if (firstTypes === undefined) {
       this.typesFirstDeclared.set(functionName, types);

@@ -704,6 +704,10 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "declarations of one function, one with a pointer to a function's own `const` and one in its parameters",
       "void setup(void (*done)(int)); void setup(void (*const done)(const int code));",
     ],
+    [
+      "declarations of one function, one with the top-level `const` of a type a typedef names",
+      "typedef unsigned int count_t; void setup(count_t pin); void setup(const count_t pin);",
+    ],
   ])("neither reads nor unfollows %s", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({
       calls: ["run: setup(0)"],
@@ -750,6 +754,14 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     [
       "an overload's declaration whose parameter's pointee is `const`, before another word after the `*`",
       "void setup(char *__restrict name); void setup(const char *__restrict name);",
+    ],
+    [
+      "an overload's declaration whose `const` before an array's alias qualifies its elements",
+      "using Pins = unsigned int[4]; void setup(Pins pins); void setup(const Pins pins);",
+    ],
+    [
+      "an overload's declaration whose `const` qualifies a type nothing proves no array, as `__builtin_va_list` is one on some targets",
+      "typedef __builtin_va_list list_t; void setup(list_t list); void setup(const list_t list);",
     ],
   ])("unfollows a name in %s", (_what, code) => {
     expect(read(`${code} ${calling}`).unfollowed).toEqual(["setup"]);

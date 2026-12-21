@@ -74,9 +74,6 @@ const NOT_EVALUATED = new Set([
   ...CompilationWords.ALIGNMENTS,
 ]);
 
-/** Words that start a type's definition where a body may give one */
-const TYPE_WORDS = new Set([...CompilationWords.CLASS_KEYS, "enum"]);
-
 /** Between such a word and a type's body: its name, a template's, its bases */
 const TYPE_HEAD = new Set(["::", ":", ",", "<", ">"]);
 
@@ -182,7 +179,9 @@ class FrameworkBody {
     for (const word of CompilationWords.ASSEMBLY) {
       terms.set(word, () => this.assembly());
     }
-    for (const word of TYPE_WORDS) terms.set(word, () => this.typeBody());
+    for (const word of CompilationWords.TYPE_KEYS) {
+      terms.set(word, () => this.typeBody());
+    }
     this.terms = terms;
   }
 

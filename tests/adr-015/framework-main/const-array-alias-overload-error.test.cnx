@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/riveting.cpp declares fasten() as its generated header does, the
+// array cnx reads only const, by an alias of the array's type, and an
+// overload whose array is not const: `const` before an array's alias
+// qualifies its elements, not the parameter, so C++ reads two functions.
+// Its call fasten(rivets) passes rivets that are not const and reaches the
+// overload, which cnx does not follow, so that file's calls of fasten() are
+// not credited, and clinch() may run before fasten().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 fastened;
+
+void fasten(u32[4] rivets) {
+    fastened <- rivets[0];
+}
+
+void clinch() {
+    fastened +<- 1; // ERROR E0381
+}

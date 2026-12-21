@@ -184,6 +184,15 @@ describe("CompilationDeclarators.parametersOf", () => {
 });
 
 describe("CompilationDeclarators.parameterTypesOf", () => {
+  /** The types the first parameter list in `code` declares, where only `count_t` is proven to name no array */
+  function typesOf(code: string): string {
+    const { tokens, declarators } = reading(code);
+    return declarators.parameterTypesOf(
+      at(tokens, "("),
+      (name) => name === "count_t",
+    );
+  }
+
   it.each([
     ["each type, without the names", "void f(int a, char *b);", "int, char *"],
     ["a type with no name", "void f(int, char *);", "int, char *"],
@@ -210,9 +219,7 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       "void ( * ) ( )",
     ],
   ])("spells %s", (_what, code, expected) => {
-    const { tokens, declarators } = reading(code);
-
-    expect(declarators.parameterTypesOf(at(tokens, "("))).toBe(expected);
+    expect(typesOf(code)).toBe(expected);
   });
 
   it.each([
@@ -233,26 +240,62 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       "void ( * ) ( int )",
     ],
     [
-      "a value's, outside its template's arguments",
-      "void f(const Pick<const int> pin);",
-      "Pick < const int >",
-    ],
-    [
-      "a value's, outside its type's operand",
-      "void f(const decltype(x) pin);",
-      "decltype ( x )",
-    ],
-    [
       "a value's, after an attribute",
       "void f([[maybe_unused]] const int pin);",
       "[ [ maybe_unused ] ] int",
     ],
+    [
+      "a value's whose type's name is proven to name no array",
+      "void f(const count_t pin);",
+      "count_t",
+    ],
+    [
+      "a value's whose type's name is qualified",
+      "void f(const ::vendor::count_t pin);",
+      ":: vendor :: count_t",
+    ],
+    [
+      "a class's that its key names",
+      "void f(const struct Board board);",
+      "struct Board",
+    ],
+    [
+      "an enumeration's that its key names",
+      "void f(const enum Shade shade);",
+      "enum Shade",
+    ],
   ])(
     "spells a parameter without its top-level qualifier, %s: %s",
     (_what, code, expected) => {
-      const { tokens, declarators } = reading(code);
+      expect(typesOf(code)).toBe(expected);
+    },
+  );
 
-      expect(declarators.parameterTypesOf(at(tokens, "("))).toBe(expected);
+  it.each([
+    [
+      "a name nothing proves names no array, as an array's alias",
+      "void f(const Pins pins);",
+      "const Pins",
+    ],
+    [
+      "a template's instance, which an alias template may make an array",
+      "void f(const Pick<const int> pin);",
+      "const Pick < const int >",
+    ],
+    [
+      "a type's operand, which may be an array",
+      "void f(const decltype(x) pin);",
+      "const decltype ( x )",
+    ],
+    [
+      "the type a placeholder takes, which may be an array",
+      "void f(const auto pin);",
+      "const auto",
+    ],
+  ])(
+    "keeps the qualifier of a type that may be an array, whose elements it qualifies, %s: %s",
+    (_what, code, expected) => {
+      expect(typesOf(code)).toBe(expected);
     },
   );
 
@@ -274,6 +317,11 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       "char * const *",
     ],
     ["a reference's", "void f(const Board &board);", "const Board &"],
+    [
+      "a reference's, to a class its key names",
+      "void f(const struct Board &board);",
+      "const struct Board &",
+    ],
     ["an array's elements'", "void f(const int pins[4]);", "const int [ 4 ]"],
     [
       "an unnamed array's elements'",
@@ -288,9 +336,7 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
   ])(
     "spells the qualifier of another type than the parameter's own, %s: %s",
     (_what, code, expected) => {
-      const { tokens, declarators } = reading(code);
-
-      expect(declarators.parameterTypesOf(at(tokens, "("))).toBe(expected);
+      expect(typesOf(code)).toBe(expected);
     },
   );
 });

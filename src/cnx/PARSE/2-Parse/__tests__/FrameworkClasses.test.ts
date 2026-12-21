@@ -9,7 +9,7 @@ const NAMES = new Set(["setup", "loop"]);
 /** `code`, read as C++, its tokens spaced, each name kept apart in brackets */
 function marked(code: string): string {
   const tokens = CompilationTokens.of(code, "unit.cpp", false);
-  const apart = FrameworkClasses.apartIn(
+  const { apart } = FrameworkClasses.read(
     tokens,
     (index) =>
       tokens.isName(index) &&
@@ -551,3 +551,85 @@ function CompilationTokensSpaced(code: string): string {
     .map((token) => token.text)
     .join(" ");
 }
+
+describe("FrameworkClasses: the names it proves name no array", () => {
+  /** The names `code`, read as C++, proves name no array, in order */
+  function provenNoArray(code: string): string[] {
+    const tokens = CompilationTokens.of(code, "unit.cpp", false);
+    const { namesProvenNoArray } = FrameworkClasses.read(tokens, () => false);
+    return [...namesProvenNoArray].sort((first, second) =>
+      first.localeCompare(second),
+    );
+  }
+
+  it.each([
+    [
+      "a typedef of a fundamental type",
+      "typedef unsigned int count_t;",
+      ["count_t"],
+    ],
+    [
+      "a typedef of a name proven to name no array",
+      "typedef unsigned int base_t; typedef base_t count_t;",
+      ["base_t", "count_t"],
+    ],
+    [
+      "an alias of a fundamental type",
+      "using count_t = unsigned int;",
+      ["count_t"],
+    ],
+    ["a class whose body it has", "struct Board { int pin; };", ["Board"]],
+    ["an enumeration", "enum Shade { LIGHT };", ["Shade"]],
+    [
+      "a typedef of an unnamed enumeration's body, as cnx generates one",
+      "typedef enum { LIGHT } Shade;",
+      ["Shade"],
+    ],
+    [
+      "the first of a typedef's declarators, but not a pointer after it",
+      "typedef int count_t, *pointer_t;",
+      ["count_t"],
+    ],
+    [
+      "a class, but not a typedef of a template's parameter in it, which may be any type",
+      "template <class T> struct Box { typedef T item_t; };",
+      ["Box"],
+    ],
+    ["no typedef of an array", "typedef unsigned int Pins[4];", []],
+    ["no alias of an array", "using Pins = unsigned int[4];", []],
+    [
+      "no typedef of an array's typedef",
+      "typedef unsigned int Pins[4]; typedef Pins Row;",
+      [],
+    ],
+    [
+      "no typedef of a type the compilation does not name, as `__builtin_va_list` is an array on some targets",
+      "typedef __builtin_va_list list_t;",
+      [],
+    ],
+    ["no typedef of a pointer", "typedef char *text_t;", []],
+    ["no typedef of a function", "typedef void handler_t(int);", []],
+    [
+      "no name given two types, one an array",
+      "namespace one { typedef int Pins; } namespace two { typedef int Pins[4]; }",
+      [],
+    ],
+    [
+      "no names whose types are spelled by each other",
+      "typedef count_t base_t; typedef base_t count_t;",
+      [],
+    ],
+    [
+      "no alias of an alias template's instance, which may be an array",
+      "template <class T, int N> using Row = T[N]; using Pins = Row<int, 4>;",
+      [],
+    ],
+    [
+      "no alias of a type's operand, which may be an array",
+      "int wired[4]; using Pins = decltype(wired);",
+      [],
+    ],
+  ])("proves %s", (_what, code, expected) => {
+    expect(provenNoArray(code)).toEqual(expected);
+  });
+});
