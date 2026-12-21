@@ -30,6 +30,18 @@ class NumberPlace {
    * number, or an enum's, whose members C holds as numbers. A C bit-field's
    * is the integer it is judged as. Null for any other place
    */
+  /**
+   * A place for one integer: a signed or an unsigned one, a C bit-field
+   * included, and no whole bitmap, which takes an integer apart (ADR-034)
+   */
+  static holdsInteger(place: IOperandType): boolean {
+    return (
+      place.dimensions.length === 0 &&
+      place.bitmapTypeName === null &&
+      (place.category === "signed" || place.category === "unsigned")
+    );
+  }
+
   static typeNameOf(place: IOperandType): string | null {
     const enumPlace =
       place.enumTypeName !== null && place.dimensions.length === 0;

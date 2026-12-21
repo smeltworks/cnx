@@ -13,6 +13,21 @@ import type TEnumValueKind from "../types/TEnumValueKind";
 /** A value's essential category, or a bitmap, which converts apart */
 type TValueKind = TEssentialCategory | "bitmap";
 
+/** The categories no number place but their own takes (ADR-024) */
+const KEPT_CATEGORIES: ReadonlySet<TValueKind> = new Set([
+  "boolean",
+  "character",
+  "enum",
+]);
+
+/** The number places a value of a kept category does not land in */
+const CATEGORY_FREE_PLACES: ReadonlySet<TValueKind> = new Set([
+  "signed",
+  "unsigned",
+  "floating",
+  "bitmap",
+]);
+
 /** A value the typer typed */
 type TTypedValue = Extract<TTypeAssignmentValue, { kind: "typed" }>;
 
@@ -305,16 +320,13 @@ class ValidTypeAssignment {
     if (valueType.dimensions.length > 0) {
       return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
     }
-    // ADR-024: no float converts to an integer but by a cast, which
-    // saturates -- a float operand of an operation, and an unsuffixed float
-    // literal, included
-    if (
-      ValidTypeAssignment.isIntegerPlace(place) &&
-      ValidTypeAssignment.operandsOf(valueType).some(
-        (operand) => operand?.category === "floating",
-      )
-    ) {
+    if (ValidTypeAssignment.floatIntoInteger(typed, place)) {
       return TypeAssignmentVerdicts.needsCast("floatToInteger");
+    }
+    // ADR-024 (MISRA C:2012 Rule 10.3): a Boolean, a character or an enum
+    // keeps its category, a literal's and an operation's included
+    if (ValidTypeAssignment.keepsCategory(typed, place)) {
+      return TypeAssignmentVerdicts.needsCast("category");
     }
     // ADR-024: a value an operator computes is evaluated at the
     // destination's type, operand by operand
@@ -329,8 +341,9 @@ class ValidTypeAssignment {
   /**
    * ADR-024: "A conversion keeps the value's essential type category" (MISRA
    * C:2012 Rule 10.3), and a bitmap converts as the integer that holds it
-   * (ADR-034). The pairs the integer rules decide -- a value to an integer
-   * or a bool, and an integer to a bitmap -- are theirs until they move here.
+   * (ADR-034). The pairs the integer rules decide -- a value to a bool, an
+   * integer to an integer, and an integer to a bitmap -- are theirs until
+   * they move here.
    */
   private static judgeByCategory(
     valueType: IOperandType,
@@ -340,8 +353,10 @@ class ValidTypeAssignment {
     switch (ValidTypeAssignment.kindOf(place)) {
       case "floating":
         return ValidTypeAssignment.intoFloating(valueType, place, valueKind);
+      // ADR-034: "An integer beside a whole bitmap … supplies each field's
+      // bits", and how wide one may be is the integer rules' (E0869)
       case "bitmap":
-        return ValidTypeAssignment.intoBitmap(valueKind);
+        return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
       default:
         return valueKind === "bitmap"
           ? ValidTypeAssignment.fromBitmap(valueType, place)
@@ -354,9 +369,10 @@ class ValidTypeAssignment {
    * operand, a cast's at the type it casts to. Into a floating type each
    * operand with a type of its own converts to it, so an `f64` operand
    * narrows into an `f32` (E0959), and an unsuffixed literal takes the
-   * destination's type. The pairs an operation makes with an integer
-   * operand or into an integer type are the integer rules' (E0810, E0869,
-   * E0891; #1754)
+   * destination's type. A float operand into an integer, and an operation
+   * of a kept category, are decided before it is reached; the other pairs
+   * an operation makes with an integer operand or into an integer type are
+   * the integer rules' (E0810, E0869; #1754)
    */
   static evaluatedConversion(
     valueType: IOperandType,
@@ -393,27 +409,11 @@ class ValidTypeAssignment {
         ? TypeAssignmentVerdicts.needsCast("floatNarrowing")
         : TypeAssignmentVerdicts.CONVERTS;
     }
+    // An integer or a bitmap: a Boolean, a character and an enum are
+    // decided before
     return valueKind === "none"
       ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
       : TypeAssignmentVerdicts.needsCast("category");
-  }
-
-  /**
-   * ADR-034: "An integer beside a whole bitmap … supplies each field's
-   * bits". Only an integer does, and how wide one may be is the integer
-   * rules' (E0869)
-   */
-  private static intoBitmap(valueKind: TValueKind): TTypeAssignmentVerdict {
-    switch (valueKind) {
-      case "floating":
-        return TypeAssignmentVerdicts.needsCast("floatToInteger");
-      case "boolean":
-      case "enum":
-      case "character":
-        return TypeAssignmentVerdicts.needsCast("category");
-      default:
-        return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
-    }
   }
 
   /**
@@ -446,10 +446,49 @@ class ValidTypeAssignment {
       : TypeAssignmentVerdicts.CONVERTS;
   }
 
-  /** A place for one integer: a signed or an unsigned one, not a bitmap */
-  private static isIntegerPlace(place: IOperandType): boolean {
-    const kind = ValidTypeAssignment.kindOf(place);
-    return kind === "signed" || kind === "unsigned";
+  /**
+   * ADR-024: no float converts to an integer but by a cast, which saturates
+   * -- an unsuffixed float literal, and into an integer a float operand of
+   * an operation, included. A bitmap takes an integer (ADR-034); an
+   * operation with a float operand into one is #2684's (E0810)
+   */
+  private static floatIntoInteger(
+    typed: TTypedValue,
+    place: IOperandType,
+  ): boolean {
+    const valueType = typed.type;
+    if (NumberPlace.holdsInteger(place)) {
+      return ValidTypeAssignment.operandsOf(valueType).some(
+        (operand) => operand?.category === "floating",
+      );
+    }
+    return (
+      place.bitmapTypeName !== null &&
+      !typed.evaluated &&
+      valueType.category === "floating"
+    );
+  }
+
+  /**
+   * Whether a Boolean, character or enum value lands in an integer, a
+   * float or a bitmap, none of which takes its category. A bit extraction
+   * reinterprets bits and has none, and a bit range is filled by the bits
+   * ADR-007 judges. An operation into a bitmap is the operation's rules'
+   * (#2583, #2684), as its float operand is
+   */
+  private static keepsCategory(
+    typed: TTypedValue,
+    place: IOperandType,
+  ): boolean {
+    const valueType = typed.type;
+    if (valueType.form.kind === "bitRange" || place.form.kind === "bitRange") {
+      return false;
+    }
+    if (typed.evaluated && place.bitmapTypeName !== null) return false;
+    return (
+      KEPT_CATEGORIES.has(ValidTypeAssignment.kindOf(valueType)) &&
+      CATEGORY_FREE_PLACES.has(ValidTypeAssignment.kindOf(place))
+    );
   }
 
   /** The operands an operation evaluates, or the value itself */

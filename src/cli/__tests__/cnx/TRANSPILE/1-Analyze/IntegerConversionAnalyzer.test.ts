@@ -333,33 +333,12 @@ describe("IntegerConversionAnalyzer -- on 1.2's syntax", () => {
     });
   });
 
-  describe("E0945 -- a value keeps its essential type category (#2372)", () => {
+  // Into an integer, E0945 is the one type-assignment check's (#1498)
+  describe("E0945 -- a bool keeps its essential type category (#2372)", () => {
     const declarations =
       "enum Color { RED, GREEN }\nmut Color color;\nmut bool flag;\n";
     const category = (body: string) =>
       errors(declarations + inMain(body)).filter((e) => e.code === "E0945");
-
-    it("rejects a bool, character or enum into an integer, with its help", () => {
-      const found = category(
-        "    u8 a <- flag;\n    u8 b <- 'a';\n    u8 c <- color;",
-      );
-      expect(found.map((e) => e.message)).toEqual([
-        "Cannot assign a bool value to u8 (MISRA C:2012 Rule 10.3): 'flag'",
-        "Cannot assign a character value to u8 (MISRA C:2012 Rule 10.3): ''a''",
-        "Cannot assign an enum value to u8 (MISRA C:2012 Rule 10.3): 'color'",
-      ]);
-      expect(found[0].helpText).toContain("(value = true) ? 1 : 0");
-      expect(found[1].helpText).toContain("(u8)value");
-      expect(found[2].helpText).toContain("(u8)value");
-    });
-
-    it("accepts each conversion written, and a bit extraction", () => {
-      expect(
-        category(
-          "    u8 a <- (u8)'a';\n    u8 b <- (u8)color;\n    u8 c <- (flag = true) ? 1 : 0;\n    u8 d <- wide[0, 8];",
-        ),
-      ).toEqual([]);
-    });
 
     it("rejects a number into a bool, a literal past parentheses or folded", () => {
       const found = category(

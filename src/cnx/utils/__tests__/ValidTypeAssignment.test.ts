@@ -251,7 +251,7 @@ describe("ValidTypeAssignment.judge, a string", () => {
         { isString: true, numberName: "a character" },
         { numberType: "u8" },
       ),
-      ELSEWHERE,
+      cast("category"),
     ],
     [
       // #1498 review: one answer to "is this a string" on both branches, so a
@@ -454,6 +454,33 @@ describe("ValidTypeAssignment.judge", () => {
     ["f64 into i16", typed(T.f64), T.i16, cast("floatToInteger")],
     ["2.5 into u32", typed(T.floatLiteral), T.u32, cast("floatToInteger")],
     ["u32 + u32 into u8", evaluated(T.u32), T.u8, ELSEWHERE],
+    [
+      "1.5 into a bitmap",
+      typed(T.floatLiteral),
+      T.byte,
+      cast("floatToInteger"),
+    ],
+    ["f32 into a bitmap", typed(T.f32), T.byte, cast("floatToInteger")],
+    // #2684 decides an operation's float operand into a bitmap (E0810)
+    ["p * d into a bitmap", evaluated(T.kTimesD), T.byte, ELSEWHERE],
+    // ADR-024 (MISRA C:2012 Rule 10.3): a Boolean, a character or an enum
+    // keeps its category, a literal's and an operation's included
+    ["bool into u32", typed(T.bool), T.u32, cast("category")],
+    ["enum into i8", typed(T.color), T.i8, cast("category")],
+    ["char into i16", typed(T.char), T.i16, cast("category")],
+    ["true into u8", typed(T.trueLiteral), T.u8, cast("category")],
+    ["true into f32", typed(T.trueLiteral), T.f32, cast("category")],
+    ["'a' into u8", typed(T.charLiteral), T.u8, cast("category")],
+    ["'a' into f32", typed(T.charLiteral), T.f32, cast("category")],
+    ["'a' into a bitmap", typed(T.charLiteral), T.byte, cast("category")],
+    ["'a' + 1 into u32", evaluated(T.charPlusOne), T.u32, cast("category")],
+    ["'a' + 1 into f32", evaluated(T.charPlusOne), T.f32, cast("category")],
+    // An operation into a bitmap is the operation's rules' (#2583, #2684)
+    ["'a' + 1 into a bitmap", evaluated(T.charPlusOne), T.byte, ELSEWHERE],
+    // A bit range is filled by the bits ADR-007 judges
+    ["bool into an 8-bit range", typed(T.bool), T.u8Bits, ELSEWHERE],
+    // An extraction reinterprets bits and has no category
+    ["an 8-bit extraction into u8", typed(T.u8Bits), T.u8, ELSEWHERE],
     // ADR-034: a bitmap takes an integer, and converts as one that holds it
     ["f32 into a bitmap", typed(T.f32), T.byte, cast("floatToInteger")],
     ["bool into a bitmap", typed(T.bool), T.byte, cast("category")],

@@ -219,7 +219,9 @@ describe("EnumTypeSafetyAnalyzer -- sites on 1.2's syntax", () => {
   it("only equality and relational operators compare", () => {
     expect(
       at(["State s <- State.IDLE;", "u8 n <- s + 1;", "u8 m <- s & 1;"]),
-    ).toEqual(["E0428@3:18"]);
+      // An enum's operation keeps its category into a u8 (E0945, #1498),
+      // which the type-assignment check this harness runs decides
+    ).toEqual(["E0428@3:18", "E0945@7:12", "E0945@8:12"]);
   });
 
   it("a path of members that resolves to nothing names nothing", () => {

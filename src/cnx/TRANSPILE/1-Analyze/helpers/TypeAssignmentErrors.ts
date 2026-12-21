@@ -1,5 +1,6 @@
 import BindingSite from "../../../utils/BindingSite";
 import BitFieldText from "../../../utils/BitFieldText";
+import NumberPlace from "../../../utils/NumberPlace";
 import BitmapBacking from "../../../utils/BitmapBacking";
 import invariant from "../../../utils/invariant";
 import ConversionText from "./ConversionText";
@@ -43,6 +44,8 @@ interface INeedsCastMessage {
    * `uint8_t` or "a 4-bit field")
    */
   readonly integerName: string;
+  /** The cast that makes a value the place's number: `(u8)value` */
+  readonly asNumber: string;
   readonly intoBool: boolean;
   readonly intoBitmap: boolean;
   /** A bitmap value's backing integer, or null for another value */
@@ -83,12 +86,18 @@ class TypeAssignmentErrors {
     place: IOperandType,
     context: IAnalysisContext,
   ): IBaseAnalysisError {
+    // An integer place is named as the integer it holds (`u8` for a
+    // `uint8_t`), a field narrower than that by its bits
+    const named = NumberPlace.holdsInteger(place)
+      ? (NumberPlace.typeNameOf(place) ?? report.placeText)
+      : report.placeText;
     const text = TypeAssignmentErrors.NEEDS_CAST[reason]({
       written: report.written,
       valueType,
       verb: report.verb === "cast" ? "cast" : "assign",
-      placeText: BitFieldText.placeName(report.placeText, place.bitWidth),
-      integerName: place.typeName ?? report.placeText,
+      placeText: BitFieldText.placeName(named, place.bitWidth),
+      integerName: named,
+      asNumber: BitFieldText.castTo(named, place.bitWidth),
       intoBool: place.category === "boolean",
       intoBitmap: place.bitmapTypeName !== null,
       backing:
@@ -260,7 +269,7 @@ class TypeAssignmentErrors {
         message.valueType.category,
         message.backing !== null,
         ConversionText.placeKind(message.intoBool, message.intoBitmap),
-        `(${message.placeText})value`,
+        message.asNumber,
       ),
     }),
     floatToInteger: (message) => {

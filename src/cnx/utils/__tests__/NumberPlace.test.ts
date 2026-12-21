@@ -25,6 +25,21 @@ describe("NumberPlace", () => {
   });
 });
 
+describe("NumberPlace.holdsInteger", () => {
+  it.each([
+    ["an unsigned integer", T.u32, true],
+    ["a signed integer", T.i8, true],
+    ["a float", T.f32, false],
+    ["a bool", T.bool, false],
+    // A bitmap takes an integer apart, field by field (ADR-034)
+    ["a whole bitmap", T.byte, false],
+    ["an array of integers", T.u8x4, false],
+    ["an enum", T.mode, false],
+  ])("%s", (_name, place, holdsInteger) => {
+    expect(NumberPlace.holdsInteger(place)).toBe(holdsInteger);
+  });
+});
+
 describe("NumberPlace for a C type", () => {
   it.each([
     // A C typedef holds what its category says, whatever its spelling

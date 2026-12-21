@@ -1,8 +1,9 @@
 /**
  * ADR-024 integer conversions: E0868 and E0869, and E0910 where a value
- * known at compile time overflows outside a static initializer; E0945 where a
- * value crosses essential type categories (MISRA C:2012 Rule 10.3). A float
- * into an integer (E0891) is the one type-assignment check's (#1498).
+ * known at compile time overflows outside a static initializer; E0945 where
+ * a value of another category lands in a bool (MISRA C:2012 Rule 10.3). A
+ * float into an integer (E0891) and a Boolean, character or enum into one
+ * (E0945) are the one type-assignment check's (#1498).
  *
  * #1322. Six rules across `TypeResolver` and `CodeGenerator`, reached through
  * three entry points -- a declaration's initializer, an assignment, a cast --
@@ -630,42 +631,11 @@ class IntegerConversionCheck {
       this.check(target, ternary.whenFalse, typeComposites, declaredAt, width);
       return;
     }
-    if (this.checkCategory(target, value, declaredAt, width)) return;
     this.checkLiteralLeaves(target, value, "value", declaredAt);
     const source = this.conversionSource(value, typeComposites);
     if (source !== null) {
       this.checkConversion(target, source, value, "assign", width);
     }
-  }
-
-  /**
-   * E0945: MISRA C:2012 Rule 10.3 -- an integer takes no Boolean, character
-   * or enum value (ADR-024, #2372). True when reported. At a field narrower
-   * than its storage type the help takes the field's bits as well, since the
-   * cast alone is E0869 there.
-   */
-  private checkCategory(
-    target: string,
-    value: TExpression,
-    declaredAt: ISourceSite | undefined,
-    width: number = TYPE_WIDTH[target],
-  ): boolean {
-    const t = IntegerConversionCheck.categorized(value, this.context);
-    if (t === null) return false;
-    const asNumber =
-      width < TYPE_WIDTH[target]
-        ? `((${target})value)[0, ${width}]`
-        : `(${target})value`;
-    const help = ConversionText.intoIntegerHelp(t.category, asNumber);
-    if (help === undefined) return false;
-    this.reportCategory(
-      value,
-      ConversionText.categoryName(t.category),
-      BitFieldText.placeName(target, width),
-      help,
-      declaredAt,
-    );
-    return true;
   }
 
   /**

@@ -17,6 +17,18 @@ class BitFieldText {
       : BitFieldText.named(width);
   }
 
+  /**
+   * The cast that makes a value a number of a place: `(u8)value`, or for a
+   * field narrower than its integer, that cast's bits, since the cast alone
+   * is still too wide for it (E0869)
+   */
+  static castTo(target: string, width: number | null): string {
+    const cast = `(${target})value`;
+    return BitFieldText.placeName(target, width) === target
+      ? cast
+      : `(${cast})[0, ${width}]`;
+  }
+
   static named(width: number, noun = "field"): string {
     return `${BitFieldText.article(width)} ${width}-bit ${noun}`;
   }

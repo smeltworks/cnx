@@ -24,6 +24,47 @@ const inMain = (body: string): string =>
   `u32 wide <- 1000;\ni32 neg <- -5;\nu8 byte <- 7;\nu32 main() {\n${body}\n    return 0;\n}`;
 
 describe("TypeAssignmentAnalyzer", () => {
+  // #2372, moved from the integer rule with its tests (#1498): an integer
+  // takes no Boolean, character or enum value (MISRA C:2012 Rule 10.3)
+  describe("E0945 -- a value keeps its essential type category", () => {
+    const declarations =
+      "enum Color { RED, GREEN }\nmut Color color;\nmut bool flag;\n";
+    const category = (body: string) =>
+      errors(declarations + inMain(body)).filter((e) => e.code === "E0945");
+
+    it("rejects a bool, character or enum into an integer, with its help", () => {
+      const found = category(
+        "    u8 a <- flag;\n    u8 b <- 'a';\n    u8 c <- color;",
+      );
+      expect(found.map((e) => e.message)).toEqual([
+        "Cannot assign a bool value to u8 (MISRA C:2012 Rule 10.3): 'flag'",
+        "Cannot assign a character value to u8 (MISRA C:2012 Rule 10.3): ''a''",
+        "Cannot assign an enum value to u8 (MISRA C:2012 Rule 10.3): 'color'",
+      ]);
+      expect(found[0].helpText).toContain("(value = true) ? 1 : 0");
+      expect(found[1].helpText).toContain("(u8)value");
+      expect(found[2].helpText).toContain("(u8)value");
+    });
+
+    it("accepts each conversion written, and a bit extraction", () => {
+      expect(
+        category(
+          "    u8 a <- (u8)'a';\n    u8 b <- (u8)color;\n    u8 c <- (flag = true) ? 1 : 0;\n    u8 d <- wide[0, 8];",
+        ),
+      ).toEqual([]);
+    });
+
+    it("names a field by its bits, and casts to its integer and takes them", () => {
+      const [found] = errors(
+        "enum Color { RED, GREEN }\nmut Color color;\nbitmap8 Small { LOW[3], HIGH[5] }\n" +
+          inMain("    mut Small s;\n    s.LOW <- color;"),
+      );
+      expect(found.code).toBe("E0945");
+      expect(found.message).toContain("to a 3-bit field");
+      expect(found.helpText).toContain("((u8)value)[0, 3]");
+    });
+  });
+
   // #1800, owner ruling 2026-09-28: "this should be a compiler error with an
   // explicit cast". The implicit form was emitted as C's conversion, which is
   // undefined for NaN and past the target's range; the cast saturates.

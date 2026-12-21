@@ -126,6 +126,27 @@ const T = {
     form: { kind: "bitRange", width: 8 },
   }),
   u8: type({ typeName: "u8", bitWidth: 8 }),
+  /** `true`: a literal keeps its category (ADR-024) */
+  trueLiteral: type({
+    typeName: "bool",
+    category: "boolean",
+    bitWidth: 1,
+    form: { kind: "literal", literal: "bool", negated: false, suffixed: false },
+  }),
+  /** `'a'` */
+  charLiteral: type({
+    typeName: "char",
+    category: "character",
+    bitWidth: 8,
+    form: { kind: "literal", literal: "char", negated: false, suffixed: false },
+  }),
+  /** `'a' + 1`: the typer names an operation by its first operand */
+  charPlusOne: type({
+    typeName: "char",
+    category: "character",
+    bitWidth: 8,
+    form: { kind: "composite", leaves: [] },
+  }),
   u8x4: type({ typeName: "u8", bitWidth: 8, dimensions: [4] }),
   u8x5: type({ typeName: "u8", bitWidth: 8, dimensions: [5] }),
   string8: type({ typeName: "string<8>", ...NONE, stringCapacity: 8 }),

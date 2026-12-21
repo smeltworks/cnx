@@ -3,3 +3,4 @@
      Regenerate: npm run diagnostics:manifest -->
 
 - `tests/bugs/issue-1498-category-conversion/category-rejected.test.cnx`: E0869, E0891, E0945, E0959
+- `tests/bugs/issue-1498-category-conversion/literal-category-rejected.test.cnx`: E0891, E0945

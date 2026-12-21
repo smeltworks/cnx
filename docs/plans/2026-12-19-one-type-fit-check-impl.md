@@ -100,6 +100,17 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   arm. That is how every pair the check decides is reported, a string arm's E0914
   included. The message reads the float's name the typer stored, which the probe
   showed equal to the name the old rule recomputed from the leaves.
+- **2026-12-21: Step 3c, E0945 into an integer.** A Boolean, a character or an enum
+  value into an integer, a float or a bitmap is `needsCast("category")`, for a
+  literal and an operation as for a variable; a bit extraction has no category, a
+  bit range is ADR-007's, and an operation into a bitmap stays with the operation's
+  rules (#2583, #2684). The integer analyzer's `checkCategory` is deleted. The full
+  suite ran with both logging: all 25 integer-place reports agreed, message and
+  help included. Deciding it once closed holes in the other places, each accepted
+  before and C-converted silently: `f32 f <- true`, `f32 f <- 'a'`,
+  `f32 f <- 'a' + 1` (E0945) and `Flags f <- 1.5` (E0891).
+  `literal-category-rejected.test.cnx` holds them. An operation with a float
+  operand into a bitmap is still #2684's: three execution fixtures pin its value.
 
 ## Measured
 
