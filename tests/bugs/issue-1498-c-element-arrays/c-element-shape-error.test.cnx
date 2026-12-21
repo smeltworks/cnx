@@ -26,4 +26,7 @@ void run() {
     apply(g_callbacks);
     // ASSERTION -- functions are no numbers
     count(g_callbacks);
+    // ASSERTION -- nor are pointers (#1498 review: this was left to C, which
+    // rejected it)
+    count(g_slots);
 }

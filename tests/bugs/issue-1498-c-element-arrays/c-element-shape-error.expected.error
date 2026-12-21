@@ -4,3 +4,5 @@
        help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
 28:10 error[E0866]: An array of operation_alias_t is passed for a parameter of u32
        help: Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).
+31:10 error[E0866]: An array of a C type cnx does not read is passed for a parameter of u32
+       help: Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).

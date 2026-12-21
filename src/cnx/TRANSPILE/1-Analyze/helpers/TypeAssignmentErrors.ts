@@ -307,9 +307,11 @@ class TypeAssignmentErrors {
     arrayElement: (report) =>
       TypeAssignmentErrors.arrayCopy(
         report,
-        TypeAssignmentErrors.required(
-          TypeAssignmentErrors.typed(report).typeName,
-        ),
+        // A header's element no reading names, `int *slots[2]`'s, has no
+        // spelling the typer keeps (#1498 review: formatting it crashed)
+        TypeAssignmentErrors.typed(report).typeName ??
+          TypeAssignmentErrors.typed(report).cType ??
+          "a C type cnx does not read",
         TypeText.withoutDimensions(report.placeText),
         "",
         {

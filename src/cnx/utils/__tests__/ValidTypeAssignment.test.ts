@@ -340,8 +340,8 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
     ],
     // A list, a string or a scalar is ADR-035's value rules'
     ["a scalar", typed(T.u8), T.u8x4, copied, ELSEWHERE],
-    // #1498 review: a header's type cnx does not read is C's element, but
-    // its shape is cnx's, judged before C is left anything
+    // #1498 review: an array of a header's type cnx does not read has its
+    // shape judged before its element
     [
       "of an unread header type and another size, copied",
       typed({ ...T.csiBytes, dimensions: [4] }),
@@ -354,21 +354,59 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
       typed({ ...T.csiBytes, dimensions: [4] }),
       T.u8x4,
       passed,
-      CONVERTS,
+      none("arrayElement"),
     ],
+    // An unread element is a C pointer or a C++ template's instance: C's to
+    // compare with another such element or one C holds as a pointer, and
+    // no number (#1498 review: both reached C, which rejected them)
     [
       "of numbers, into an array of an unread header type",
       typed(T.u8x4),
       { ...T.csiBytes, dimensions: [4] },
       copied,
-      CONVERTS,
+      none("arrayElement"),
     ],
     [
-      "of a header's element no reading names, a pointer",
+      "of a header's element no reading names, into numbers",
       typed({ ...T.u8x4, typeName: null, ...NAMELESS }),
       T.u8x4,
       passed,
+      none("arrayElement"),
+    ],
+    [
+      "of a header's element no reading names, into an unread header type",
+      typed({ ...T.u8x4, typeName: null, ...NAMELESS }),
+      { ...T.csiBytes, dimensions: [4] },
+      passed,
       CONVERTS,
+    ],
+    [
+      "of an unread header type, into an array of handles",
+      typed({ ...T.csiBytes, dimensions: [2] }),
+      { ...T.point, handleTypeName: "Point", dimensions: [2] },
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of an unread header type, into an array of callbacks",
+      typed({ ...T.csiBytes, dimensions: [2] }),
+      T.helperArray,
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of C strings, into an array of an unread header type",
+      typed({ ...T.point, typeName: "cstring", dimensions: [2] }),
+      { ...T.csiBytes, dimensions: [2] },
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of structs, into an array of an unread header type",
+      typed({ ...T.point, dimensions: [2] }),
+      { ...T.csiBytes, dimensions: [2] },
+      passed,
+      none("arrayElement"),
     ],
     // Two C function-pointer types are one when C says so: an alias is
     [

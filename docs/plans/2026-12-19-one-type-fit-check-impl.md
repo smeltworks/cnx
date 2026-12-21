@@ -180,6 +180,11 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     pointers before a header's type is read any other way. Read as a type cnx does not
     read, its element went into a `u32` with no diagnostic, and a whole-array copy of
     one failed code generation on `main` ("a whole array's element type is named").
+  - An element of a header's type cnx does not read is C's to compare only with an
+    element C also holds as a pointer: another such element, a handle, a function or a
+    `cstring`. Against a number, a bool, an enum, a string or a struct, cnx reports it
+    (E0866). Once the crash was fixed, `int *slots[2]` passed for a `u32[2]` was left to
+    C, which rejected it.
   - E0978's help writes no argument list: it said `drv.read()` for `float
 (*read)(int32_t channel)`. A function value's arity is not one fact, since a C++
     overload set has several, so the help reads `drv.read(...)`.

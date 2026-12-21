@@ -392,22 +392,41 @@ class ValidTypeAssignment {
 
   /**
    * Whether C decides that two arrays' elements are one type, as it decides
-   * it for one value of them: an element is a header's type cnx does not
-   * read (#2497), or both are functions and one is a C function pointer,
-   * which is the header compiler's to tell apart (#1498 review: an alias of
-   * a C callback typedef was another type, and `int *slots[2]` crashed)
+   * it for one value of them. An element of a header's type cnx does not
+   * read (#2497) is a C pointer or a C++ template's instance: C compares it
+   * with another such element, or with one C holds as a pointer. Any other
+   * element is none of them, which cnx can say (#1498 review: `int
+   * *slots[2]` passed for a `u32[2]`, and four `u8` copied into four
+   * `CsiBytes` pointers, reached C, which rejected both). Two functions, one
+   * a C function pointer, are the header compiler's to tell apart too (#1498
+   * review: an alias of a C callback typedef was another type).
    */
   private static areCElements(value: IOperandType, place: IOperandType) {
-    if (
-      ValidTypeAssignment.isUnreadElement(value) ||
-      ValidTypeAssignment.isUnreadElement(place)
-    ) {
-      return true;
+    const valueUnread = ValidTypeAssignment.isUnreadElement(value);
+    const placeUnread = ValidTypeAssignment.isUnreadElement(place);
+    if (valueUnread || placeUnread) {
+      return (
+        (valueUnread || ValidTypeAssignment.isHeldAsPointer(value)) &&
+        (placeUnread || ValidTypeAssignment.isHeldAsPointer(place))
+      );
     }
     return (
       FunctionOperand.isFunction(value) &&
       FunctionOperand.isFunction(place) &&
       (value.functionPointer === true || place.functionPointer === true)
+    );
+  }
+
+  /**
+   * An element C holds as a pointer, which may be the pointer an unread
+   * header type names: an ADR-030 handle, a function, a `cstring`. A
+   * number, a bool, an enum, a string or a struct is held as itself.
+   */
+  private static isHeldAsPointer(element: IOperandType): boolean {
+    return (
+      element.handleTypeName !== null ||
+      FunctionOperand.isFunction(element) ||
+      element.typeName === "cstring"
     );
   }
 
