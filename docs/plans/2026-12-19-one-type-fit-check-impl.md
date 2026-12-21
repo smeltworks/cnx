@@ -79,6 +79,17 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     constant) and of the landing (a whole string written, part of a target written).
   - Each moved fact is its own commit, and the families' fixtures are its evidence.
     The measurement runs once, at Step 5.
+- **2026-12-20: Step 3b landed for the type's facts.** `structTypeName` (`e46f758a3`)
+  and `handleTypeName` (`cc6576bb2`) are decided once, a cnx struct by `namedFacts`
+  and a header's struct or handle by the walk that reads its type; E0971, E0969 and
+  E0925 read them. Each move ran the full suite with the old and the new answer
+  computed at every call: none disagreed, and a forced disagreement logged.
+- **The C pointer a declared variable is, stays where it is.** It is a fact of the
+  declaration, not the type: `FILE c_f` and `FILE f` have one type and differ in
+  how C holds them (ADR-046). `DeclaredTypeInfo.of(binding)` is 1.3's one projection
+  of it, which render reads too, and the assignment check reads it from the binding
+  the operand carries. Copying it onto `IOperandType` would compose the same
+  predicates a second time, per binding kind.
 
 ## Measured
 
