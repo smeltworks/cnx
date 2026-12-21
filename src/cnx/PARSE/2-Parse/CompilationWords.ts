@@ -1,0 +1,99 @@
+/**
+ * ADR-015: the words of C and C++ that the framework reader tells a
+ * declaration from an expression by. Each set is kept here once, for every
+ * part of the reader that asks it.
+ */
+class CompilationWords {
+  /**
+   * Words a name follows only as an operand: a name after one of them is in
+   * an expression, so two names in a row declare something only where the
+   * first is none of these
+   */
+  static readonly BEFORE_AN_OPERAND: ReadonlySet<string> = new Set([
+    "return",
+    "else",
+    "do",
+    "case",
+    "throw",
+    "sizeof",
+    "alignof",
+    "_Alignof",
+    "__alignof__",
+    "__alignof",
+    "new",
+    "delete",
+    "co_await",
+    "co_yield",
+    "co_return",
+    "typename",
+    "template",
+    "operator",
+    "__extension__",
+    "__real__",
+    "__imag__",
+  ]);
+
+  /** Words and marks that name or qualify a type, and are no value */
+  static readonly TYPE_ONLY: ReadonlySet<string> = new Set([
+    "void",
+    "bool",
+    "_Bool",
+    "char",
+    "char8_t",
+    "char16_t",
+    "char32_t",
+    "wchar_t",
+    "short",
+    "int",
+    "long",
+    "signed",
+    "unsigned",
+    "float",
+    "double",
+    "auto",
+    "const",
+    "volatile",
+    "*",
+    "&",
+    "&&",
+  ]);
+
+  /** The words a class's body may follow: in C++ a structure and a union are classes */
+  static readonly CLASS_KEYS: ReadonlySet<string> = new Set([
+    "class",
+    "struct",
+    "union",
+  ]);
+
+  /** Words of an attribute, whose parenthesized operand says how to compile */
+  static readonly ATTRIBUTES: ReadonlySet<string> = new Set([
+    "__attribute__",
+    "__attribute",
+    "__declspec",
+  ]);
+
+  /** Words of an alignment, whose parenthesized operand is never evaluated */
+  static readonly ALIGNMENTS: ReadonlySet<string> = new Set([
+    "alignas",
+    "_Alignas",
+  ]);
+
+  /** Words of inline assembly, or of an assembler label after a declarator */
+  static readonly ASSEMBLY: ReadonlySet<string> = new Set([
+    "asm",
+    "__asm__",
+    "__asm",
+  ]);
+
+  /**
+   * Words whose parenthesized operand is no part of a declarator: an
+   * attribute's, an alignment's, an assembler label's
+   */
+  static readonly NOT_DECLARING: ReadonlySet<string> = new Set([
+    ...CompilationWords.ATTRIBUTES,
+    ...CompilationWords.ALIGNMENTS,
+    ...CompilationWords.ASSEMBLY,
+  ]);
+}
+
+export default CompilationWords;

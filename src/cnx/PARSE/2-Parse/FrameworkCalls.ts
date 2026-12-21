@@ -20,7 +20,7 @@ const AT_ONCE = 8;
  * what is read of a file changes (`FrameworkCallScan`, `FrameworkBody`, the
  * flows), so a run does not take an older reading for a new one
  */
-const READING = 1;
+const READING = 2;
 
 /**
  * ADR-015: what the C and C++ files the build compiles call of the program's
@@ -58,7 +58,8 @@ class FrameworkCalls {
       reader.readOne(source),
     );
     const callers: IFrameworkCaller[] = [];
-    const unfollowed = new Set<string>();
+    // Each name's first file, in the database's order
+    const unfollowed = new Map<string, string>();
     const definitions: IFrameworkDefinition[] = [];
     for (const [index, read] of reads.entries()) {
       const source = sources[index];
@@ -66,19 +67,23 @@ class FrameworkCalls {
         return { kind: "unread", source, why: read.why };
       }
       callers.push(...read.calls.callers);
-      for (const name of read.calls.unfollowed) unfollowed.add(name);
+      for (const use of read.calls.unfollowed) {
+        if (!unfollowed.has(use.name)) unfollowed.set(use.name, use.file);
+      }
       for (const name of read.calls.defined) {
         definitions.push({ name, file: source.file, line: source.line });
       }
     }
-    const sorted = (names: Iterable<string>) =>
-      [...names].sort((a, b) => a.localeCompare(b));
     return {
       kind: "read",
       calls: {
         callers,
-        unfollowed: sorted(unfollowed),
-        defined: sorted(new Set(definitions.map((defined) => defined.name))),
+        unfollowed: [...unfollowed]
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([name, file]) => ({ name, file })),
+        defined: [...new Set(definitions.map((defined) => defined.name))].sort(
+          (a, b) => a.localeCompare(b),
+        ),
       },
       definitions,
     };
@@ -153,7 +158,10 @@ class FrameworkCalls {
     if (content === "") {
       return {
         callers: [],
-        unfollowed: [...this.namesIn(read.text)],
+        unfollowed: [...this.namesIn(read.text)].map((name) => ({
+          name,
+          file: source.file,
+        })),
         defined: [],
       };
     }
@@ -162,10 +170,11 @@ class FrameworkCalls {
       return "what its compiler prints for it is not the file preprocessed";
     }
     if (!this.mention.test(content)) return FrameworkCalls.NONE;
+    const inC = CompileLanguage.isC(source, read.driver);
     return FrameworkCallScan.of(
-      CompilationTokens.of(content, source.file),
+      CompilationTokens.of(content, source.file, inC),
       this.isCandidate,
-      CompileLanguage.isC(source, read.driver),
+      inC,
     );
   }
 

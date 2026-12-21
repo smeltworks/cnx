@@ -1,1 +1,2 @@
 14:4 error[E0381]: use of uninitialized variable 'lit'
+       help: 'shineEntry' in core/lamp.cpp calls 'shine', which defines 'lit', but that call is not credited: core/lamp.cpp uses the name 'shine' in a way cnx does not follow

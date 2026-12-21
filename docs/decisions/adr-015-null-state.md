@@ -306,6 +306,14 @@ function that may return twice such as `setjmp`. A body nested deeper than cnx r
 ways through it than cnx follows, is checked as if nothing ran before each call it makes of the
 program's functions.
 
+A framework file's call is credited only where the file can mean nothing but the program's function
+by its name. Where the file also uses the name in a way cnx does not follow, such as a value, a
+declaration inside a namespace, a call inside a class's body, or a default argument, none of the
+file's calls of it is credited, and the function is an entry point. A declaration of something else
+by the name that no call outside its own scope can reach is no such use: a class's member, a
+function's parameter, or a local. A call of the name inside that scope means what the declaration
+declares, and is not credited.
+
 A variable passed to a parameter that is not `mut` is read at the call. One passed to a `mut`
 parameter is checked against what the callee needs of that parameter, and is defined where the
 callee defines it. A C function writes what it is passed through a pointer parameter that is not

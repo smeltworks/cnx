@@ -37,6 +37,11 @@ interface IDefinitionFacts {
   /** Why `callee` is an entry point, or null where something in the run starts it */
   entryPointReason(callee: IFunctionSymbol): TEntryReason | null;
   /**
+   * ADR-015: the first file, as the build names it, whose use of `callee`'s
+   * name a framework's reading does not follow; null where none does
+   */
+  unfollowedIn(callee: IFunctionSymbol): string | null;
+  /**
    * The functions `node` hands over: the one an expression names as a value,
    * or each a variable declaration with no initializer creates its variable
    * holding (ADR-029); empty for any other node. Asking checks the handover.

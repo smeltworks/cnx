@@ -6,6 +6,11 @@ import type TFrameworkFlow from "./types/TFrameworkFlow";
 const GROUPS = new Set(["sequence", "unordered", "choice"]);
 const MARKS = new Set(["break", "continue", "end", "case"]);
 const LABELLED = new Set(["goto", "label"]);
+const UNCREDITED: ReadonlySet<unknown> = new Set([
+  "unfollowed",
+  "own",
+  "local",
+]);
 
 type TFields = Readonly<Record<string, unknown>>;
 
@@ -27,18 +32,45 @@ class FrameworkCallsShape {
     const unfollowed = value.unfollowed;
     const defined = value.defined;
     return (
-      Array.isArray(unfollowed) &&
-      unfollowed.every((name) => typeof name === "string") &&
-      Array.isArray(defined) &&
-      defined.every((name) => typeof name === "string") &&
-      Array.isArray(callers) &&
-      callers.every(
-        (caller: unknown) =>
-          FrameworkCallsShape.isFields(caller) &&
-          typeof caller.file === "string" &&
-          typeof caller.name === "string" &&
-          FrameworkCallsShape.holdsFlow(caller.body),
+      FrameworkCallsShape.holdsEach(unfollowed, (use) =>
+        FrameworkCallsShape.holdsStrings(use, ["name", "file"]),
+      ) &&
+      FrameworkCallsShape.holdsEach(
+        defined,
+        (name) => typeof name === "string",
+      ) &&
+      FrameworkCallsShape.holdsEach(
+        callers,
+        (caller) =>
+          FrameworkCallsShape.holdsStrings(caller, ["file", "name"]) &&
+          FrameworkCallsShape.holdsFlow(caller.body) &&
+          FrameworkCallsShape.holdsEach(
+            caller.uncredited,
+            (call) =>
+              FrameworkCallsShape.holdsStrings(call, ["callee", "file"]) &&
+              typeof call.arguments === "number" &&
+              UNCREDITED.has(call.why),
+          ),
       )
+    );
+  }
+
+  /** Whether `value` is an array whose every item `holds` accepts */
+  private static holdsEach(
+    value: unknown,
+    holds: (item: unknown) => boolean,
+  ): boolean {
+    return Array.isArray(value) && value.every((item) => holds(item));
+  }
+
+  /** Whether `value` has a string at each of `keys` */
+  private static holdsStrings(
+    value: unknown,
+    keys: readonly string[],
+  ): value is TFields {
+    return (
+      FrameworkCallsShape.isFields(value) &&
+      keys.every((key) => typeof value[key] === "string")
     );
   }
 

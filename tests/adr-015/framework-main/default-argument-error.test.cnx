@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/hearth.cpp calls stoke() and then smolder(), but a member of its class
+// Hearth calls stoke() in a default argument, wherever the member is called,
+// which cnx does not follow. That file's calls of stoke() are not credited,
+// so smolder() may run before stoke().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 coals;
+
+u32 stoke() {
+    coals <- 0;
+    return coals;
+}
+
+void smolder() {
+    coals +<- 1; // ERROR E0381
+}

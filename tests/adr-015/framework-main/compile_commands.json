@@ -193,5 +193,35 @@
     "directory": ".",
     "command": "c++ -I core -c core/clock.cpp",
     "file": "core/clock.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/usb.cpp",
+    "file": "core/usb.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/ports.c",
+    "file": "core/ports.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/scoped.cpp",
+    "file": "core/scoped.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/furnace.cpp",
+    "file": "core/furnace.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/hearth.cpp",
+    "file": "core/hearth.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/oven.c",
+    "file": "core/oven.c"
   }
 ]

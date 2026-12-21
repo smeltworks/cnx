@@ -51,6 +51,7 @@ import type IAnalysisContext from "./types/IAnalysisContext";
 import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IFunctionDefinitions from "./types/IFunctionDefinitions";
 import type IFrameworkBody from "./types/IFrameworkBody";
+import type IUncreditedCall from "./types/IUncreditedCall";
 import type TEntryReason from "./types/TEntryReason";
 import FrameworkFlows from "../../PARSE/2-Parse/FrameworkFlows";
 import type IFrameworkCall from "../../PARSE/2-Parse/types/IFrameworkCall";
@@ -115,8 +116,12 @@ class DefinitionFacts implements IDefinitionFacts {
   /** Each handover a walk has checked */
   private readonly checked = new Set<ISyntaxNode>();
 
-  /** Each function a framework's file may call from anywhere: a use of its name that was not read */
-  private readonly unfollowed = new Set<string>();
+  /**
+   * Each name a framework's file uses in a way that was not read, with the
+   * first file that uses it so: the program's function by one may be called
+   * from anywhere
+   */
+  private readonly unfollowed = new Map<string, string>();
 
   private readonly callers: IFrameworkBody[] = [];
 
@@ -177,6 +182,11 @@ class DefinitionFacts implements IDefinitionFacts {
     return this.definitions.find((defined) => defined.name === cName) ?? null;
   }
 
+  unfollowedIn(callee: IFunctionSymbol): string | null {
+    this.indexAll();
+    return this.unfollowed.get(callee.fullyQualifiedCName) ?? null;
+  }
+
   entryPointReason(callee: IFunctionSymbol): TEntryReason | null {
     this.indexAll();
     this.entryPoints ??= this.findEntryPoints();
@@ -208,9 +218,11 @@ class DefinitionFacts implements IDefinitionFacts {
     const startedByAnother = this.startedByAnother();
     const entries = new Map<string, TEntryReason>();
     for (const name of this.functions.keys()) {
+      // A framework's calls of a function its file uses in a way that was
+      // not read are not credited: that nothing starts it follows from that
       if (name === "main") entries.set(name, "main");
-      else if (!startedByAnother.has(name)) entries.set(name, "notStarted");
       else if (this.unfollowed.has(name)) entries.set(name, "unfollowed");
+      else if (!startedByAnother.has(name)) entries.set(name, "notStarted");
     }
     const reached = this.reachedFrom([
       ...entries.keys(),
@@ -421,19 +433,28 @@ class DefinitionFacts implements IDefinitionFacts {
    * another function by that name, and the name was not read.
    */
   private indexFramework(): void {
-    for (const name of this.framework.unfollowed) {
-      if (this.functions.has(name)) this.unfollowed.add(name);
+    for (const use of this.framework.unfollowed) {
+      this.unfollow(use.name, use.file);
     }
     for (const caller of this.framework.callers) {
       const callees = new Map<IFrameworkCall, IFunctionSymbol>();
+      const uncredited: IUncreditedCall[] = [];
+      for (const call of caller.uncredited) {
+        const callee = this.functions.get(call.callee)?.symbol;
+        if (callee !== undefined) uncredited.push({ ...call, callee });
+      }
       for (const call of FrameworkFlows.calls(caller.body)) {
         const callee = this.functions.get(call.callee)?.symbol;
         if (callee === undefined) continue;
-        if (
-          !Linkage.isExternal(callee) ||
-          call.arguments !== callee.parameters.length
-        ) {
-          this.unfollowed.add(call.callee);
+        const why = DefinitionFacts.reachesAnother(call, callee);
+        if (why !== null) {
+          this.unfollow(call.callee, caller.file);
+          uncredited.push({
+            callee,
+            why,
+            file: caller.file,
+            arguments: call.arguments,
+          });
           continue;
         }
         this.start(BEFORE_MAIN, call.callee);
@@ -445,9 +466,28 @@ class DefinitionFacts implements IDefinitionFacts {
           file: caller.file,
           flow: caller.body,
           callees,
+          uncredited,
         });
       }
     }
+  }
+
+  /**
+   * Why `call` reaches another function than `callee`, by its name: one
+   * the linker keeps inside its own file, or with another number of
+   * arguments than it has parameters, is another's; null for neither
+   */
+  private static reachesAnother(
+    call: IFrameworkCall,
+    callee: IFunctionSymbol,
+  ): "private" | "arity" | null {
+    if (!Linkage.isExternal(callee)) return "private";
+    return call.arguments === callee.parameters.length ? null : "arity";
+  }
+
+  /** `name`, which `file` uses in a way that was not read, unless a file before it does */
+  private unfollow(name: string, file: string): void {
+    if (!this.unfollowed.has(name)) this.unfollowed.set(name, file);
   }
 
   /** One file's functions, the calls it makes, and the functions it uses as values */

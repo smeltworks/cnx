@@ -27,6 +27,9 @@ import type IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymb
 import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
 import FrameworkCalls from "../../../../../cnx/PARSE/2-Parse/FrameworkCalls";
+import FrameworkCallScan from "../../../../../cnx/PARSE/2-Parse/FrameworkCallScan";
+import CompilationTokens from "../../../../../cnx/PARSE/2-Parse/CompilationTokens";
+import type IFrameworkCalls from "../../../../../cnx/PARSE/2-Parse/types/IFrameworkCalls";
 
 /**
  * Parse cnx source code into an AST
@@ -58,14 +61,32 @@ function analyzeAlone(
   syntax: IProgramSyntax,
   database: string | null = null,
   definitions: readonly IFrameworkDefinition[] = [],
+  framework: IFrameworkCalls = FrameworkCalls.NONE,
 ) {
   const facts = DefinitionFacts.of(
     [{ sourceFile: context.sourceFile, program: syntax }],
     () => context,
-    FrameworkCalls.NONE,
+    framework,
     { database, definitions },
   );
   return new InitializationAnalyzer(context, facts).analyze(syntax);
+}
+
+/**
+ * ADR-015: what `text`, a framework's file the build compiles as
+ * core/main.cpp, or as core/main.c when `inC`, calls of the functions
+ * `names` names
+ */
+function frameworkOf(
+  text: string,
+  names: readonly string[],
+  inC = false,
+): IFrameworkCalls {
+  return FrameworkCallScan.of(
+    CompilationTokens.of(text, inC ? "core/main.c" : "core/main.cpp", inC),
+    (name) => names.some((named) => name.endsWith(named)),
+    inC,
+  );
 }
 
 describe("InitializationAnalyzer", () => {
@@ -331,6 +352,223 @@ describe("InitializationAnalyzer", () => {
       expect(helps[0]).toMatch(
         /^'tick' starts with only what initializers define: .*src\/old\.cpp, at compile_commands\.json:7, defines 'tick' too, .*remove it or rebuild it\. 'step' reads 'count' at [^:]+:4:\d+; define it before this call/,
       );
+    });
+  });
+
+  // ADR-015: a framework's call that does not count as the program's says
+  // why, where it would have defined what a read finds undefined
+  describe("a framework's call that is not credited says why", () => {
+    const code = `
+      mut u32 count;
+      void setup() {
+        count <- 0;
+      }
+      void loop() {
+        count +<- 1;
+      }
+    `;
+    const helpsOf = (framework: IFrameworkCalls, cnx = code) =>
+      analyzeAlone(
+        contextFor(cnx),
+        ProgramLowering.program(parse(cnx), null),
+        "/proj/compile_commands.json",
+        [],
+        framework,
+      ).map((error) => error.helpText);
+    const ofMain = (text: string, inC = false) =>
+      helpsOf(frameworkOf(text, ["setup", "loop"], inC));
+    const notCredited = (why: string) =>
+      `'main' in core/main.cpp calls 'setup', which defines 'count', but that call is not credited: ${why}`;
+
+    it("names the file that uses the name in a way cnx does not follow", () => {
+      expect(
+        ofMain(
+          "void hook(void (*)(void)); int main(void) { hook(setup); setup(); for (;;) loop(); }",
+        ),
+      ).toEqual([
+        notCredited(
+          "core/main.cpp uses the name 'setup' in a way cnx does not follow",
+        ),
+      ]);
+    });
+
+    it("names the file that declares a function of its own by the name", () => {
+      expect(
+        ofMain(
+          "static void setup(void) {} int main(void) { setup(); for (;;) loop(); }",
+          true,
+        ),
+      ).toEqual([
+        "'main' in core/main.c calls 'setup', which defines 'count', but that call is not credited: core/main.c declares a 'setup' of its own, which the call reaches",
+      ]);
+    });
+
+    it("says the call reaches a parameter or local by the name", () => {
+      expect(
+        ofMain("int main(void (*setup)(void)) { setup(); for (;;) loop(); }"),
+      ).toEqual([
+        notCredited(
+          "the call reaches a parameter or local named 'setup' in core/main.cpp",
+        ),
+      ]);
+    });
+
+    it("says how many arguments the call passes, and how many the function takes", () => {
+      expect(ofMain("int main(void) { setup(1); for (;;) loop(); }")).toEqual([
+        notCredited(
+          "the call passes 1 argument, and 'setup' takes 0 arguments",
+        ),
+      ]);
+    });
+
+    it("says the function is private to its file", () => {
+      const scoped = `
+        mut u32 count;
+        scope Board {
+          private void setup() {
+            count <- 0;
+          }
+          public void loop() {
+            count +<- 1;
+          }
+        }
+      `;
+
+      expect(
+        helpsOf(
+          frameworkOf(
+            "int main(void) { Board__setup(); for (;;) Board__loop(); }",
+            ["setup", "loop"],
+          ),
+          scoped,
+        ),
+      ).toEqual([
+        notCredited(
+          "'setup' is private to its file, so the call reaches another function by its name",
+        ),
+      ]);
+    });
+
+    it("names each call once", () => {
+      expect(
+        ofMain(
+          "void hook(void (*)(void)); int main(void) { hook(setup); setup(); setup(); for (;;) loop(); }",
+        ),
+      ).toHaveLength(1);
+    });
+
+    it("names no call whose function defines nothing the read needs", () => {
+      const quiet = `
+        mut u32 count;
+        void setup() {
+        }
+        void loop() {
+          count +<- 1;
+        }
+      `;
+
+      expect(
+        helpsOf(
+          frameworkOf("int main(void) { setup(1); for (;;) loop(); }", [
+            "setup",
+            "loop",
+          ]),
+          quiet,
+        ),
+      ).toEqual([undefined]);
+    });
+
+    it("names no call whose function leaves what the read needs undefined on a way out", () => {
+      const partly = `
+        mut u32 count;
+        mut bool ready;
+        void setup() {
+          ready <- true;
+          if (ready = true) {
+            count <- 0;
+          }
+        }
+        void loop() {
+          count +<- 1;
+        }
+      `;
+
+      expect(
+        helpsOf(
+          frameworkOf("int main(void) { setup(1); for (;;) loop(); }", [
+            "setup",
+            "loop",
+          ]),
+          partly,
+        ),
+      ).toEqual([undefined]);
+    });
+
+    it("names no call where the walk has more ways than cnx follows, and each call is checked from the start", () => {
+      const whisked = `
+        mut u32 count;
+        void setup() {
+          count <- 0;
+        }
+        u32 dollop() {
+          return 1;
+        }
+        void whisk(u32 first, u32 second) {
+          count +<- first;
+        }
+      `;
+      const nested = `${"whisk(dollop(), ".repeat(13)}dollop()${")".repeat(13)}`;
+
+      expect(
+        helpsOf(
+          frameworkOf(
+            `void hook(void (*)(void)); int main(void) { hook(setup); setup(); ${nested}; }`,
+            ["setup", "dollop", "whisk"],
+          ),
+          whisked,
+        ),
+      ).toEqual([
+        "'whisk' is checked as if nothing ran before it: 'main' in core/main.cpp, which calls it, has more ways through it than cnx follows",
+      ]);
+    });
+
+    it("names no call of a name that is none of the program's functions", () => {
+      expect(
+        ofMain(
+          "void hook(void (*)(void)); int main(void) { hook(Vendor_setup); Vendor_setup(); for (;;) loop(); }",
+        ),
+      ).toEqual([undefined]);
+    });
+
+    it("names the first file that uses an entry point's name in a way cnx does not follow", () => {
+      expect(
+        helpsOf({
+          callers: [
+            {
+              file: "core/main.cpp",
+              name: "main",
+              body: { kind: "call", callee: "loop", arguments: 1 },
+              uncredited: [],
+            },
+          ],
+          unfollowed: [{ name: "loop", file: "core/hook.cpp" }],
+          defined: [],
+        }),
+      ).toEqual([
+        "'loop' starts with only what initializers define: core/hook.cpp uses its name in a way cnx does not follow",
+      ]);
+    });
+
+    it("names the file that uses an entry point's name in a way cnx does not follow, though nothing else starts it", () => {
+      expect(
+        helpsOf({
+          callers: [],
+          unfollowed: [{ name: "loop", file: "core/hook.cpp" }],
+          defined: [],
+        }),
+      ).toEqual([
+        "'loop' starts with only what initializers define: core/hook.cpp uses its name in a way cnx does not follow",
+      ]);
     });
   });
 

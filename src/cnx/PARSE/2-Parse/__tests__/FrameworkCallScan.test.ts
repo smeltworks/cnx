@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import CompilationTokens from "../CompilationTokens";
 import FrameworkCallScan from "../FrameworkCallScan";
+import type IFrameworkCalls from "../types/IFrameworkCalls";
 import type TFrameworkFlow from "../types/TFrameworkFlow";
 
 /** The program's functions in these tests */
@@ -38,7 +39,16 @@ function written(flow: TFrameworkFlow): string {
   }
 }
 
-/** Each caller as `name: flow`, of `code` compiled as C++, or as C when `inC` */
+/** What `code`, compiled as C++, or as C when `inC`, calls of the program's functions */
+function scan(code: string, inC = false): IFrameworkCalls {
+  return FrameworkCallScan.of(
+    CompilationTokens.of(code, inC ? "unit.c" : "unit.cpp", inC),
+    (name) => NAMES.has(name),
+    inC,
+  );
+}
+
+/** Each caller as `name: flow`, of `code` compiled as C++, or as C when `inC`, and the names it unfollows */
 function read(
   code: string,
   inC = false,
@@ -46,16 +56,12 @@ function read(
   calls: string[];
   unfollowed: readonly string[];
 } {
-  const result = FrameworkCallScan.of(
-    CompilationTokens.of(code, inC ? "unit.c" : "unit.cpp"),
-    (name) => NAMES.has(name),
-    inC,
-  );
+  const result = scan(code, inC);
   return {
     calls: result.callers.map(
       (caller) => `${caller.name}: ${written(caller.body)}`,
     ),
-    unfollowed: result.unfollowed,
+    unfollowed: result.unfollowed.map((use) => use.name),
   };
 }
 
@@ -98,9 +104,80 @@ describe("FrameworkCallScan: the calls it reads", () => {
   });
 });
 
+describe("FrameworkCallScan: the functions it finds defined", () => {
+  it("lists each of the program's names the unit defines a function by, in order", () => {
+    expect(scan("void setup(void) {} void loop(void) {}").defined).toEqual([
+      "loop",
+      "setup",
+    ]);
+  });
+});
+
+describe("FrameworkCallScan: why a call is not credited", () => {
+  /** Each caller's calls that are not credited, as `callee: why in file` */
+  const uncreditedIn = (code: string, inC = false) =>
+    scan(code, inC).callers.map((caller) =>
+      caller.uncredited.map(
+        (call) =>
+          `${call.callee}(${call.arguments}): ${call.why} in ${call.file}`,
+      ),
+    );
+
+  it("says its body uses the name in a way cnx does not follow", () => {
+    expect(uncreditedIn(inRun("hook(setup); setup(); loop();"))).toEqual([
+      ["setup(0): unfollowed in unit.cpp"],
+    ]);
+  });
+
+  it("says which header the compilation uses the name in, the first to", () => {
+    const unit = [
+      '# 1 "board.hpp"',
+      "void attach(void (*)(void) = setup);",
+      '# 1 "pins.hpp"',
+      "void (*handler)(void) = setup;",
+      '# 1 "main.cpp"',
+      inRun("setup(1); loop();"),
+    ].join("\n");
+
+    expect(uncreditedIn(unit)).toEqual([["setup(1): unfollowed in board.hpp"]]);
+    expect(scan(unit).unfollowed).toEqual([
+      { name: "setup", file: "board.hpp" },
+    ]);
+  });
+
+  it("says the compilation declares one of its own by the name, in C", () => {
+    expect(
+      uncreditedIn(
+        `static void setup(void) {} ${inRun("setup(); loop();")}`,
+        true,
+      ),
+    ).toEqual([["setup(0): own in unit.c"]]);
+  });
+
+  it("says the call reaches a parameter or local by the name", () => {
+    expect(
+      uncreditedIn(
+        "void run(void (*setup)(int)) { setup(2); { int loop = 0; } loop(); }",
+      ),
+    ).toEqual([["setup(1): local in unit.cpp"]]);
+  });
+
+  it("says the name is unfollowed in the head, before the body's own reasons", () => {
+    expect(
+      uncreditedIn("auto run(void) -> decltype(setup()) { setup(); loop(); }"),
+    ).toEqual([["setup(0): unfollowed in unit.cpp"]]);
+  });
+});
+
 describe("FrameworkCallScan: the ways through a body", () => {
   it.each([
+    ["an empty statement", "; setup();", "setup(0)"],
     ["a braced if", "if (x) { setup(); } loop();", "(setup(0) | -) loop(0)"],
+    [
+      "C++'s if constexpr",
+      "if constexpr (x) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
     ["an if", "if (x) setup(); loop();", "(setup(0) | -) loop(0)"],
     [
       "an if and its else",
@@ -125,6 +202,16 @@ describe("FrameworkCallScan: the ways through a body", () => {
     ["what follows ||", "setup() || loop();", "setup(0) (loop(0) | -)"],
     ["the operands of +", "setup() + loop();", "{setup(0), loop(0)}"],
     ["an assignment's sides", "a[setup()] = loop();", "{setup(0), loop(0)}"],
+    [
+      "a compound assignment's sides",
+      "a[setup()] += loop();",
+      "{setup(0), loop(0)}",
+    ],
+    [
+      "the operands of a comparison, whose = assigns nothing",
+      "n = setup() == loop();",
+      "{setup(0), loop(0)}",
+    ],
     [
       "a call's arguments, then the call",
       "other(setup(), loop());",
@@ -156,6 +243,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
     ["while (1)", "while (1) loop();", "while ever [loop(0); -]"],
     ["a do loop", "do setup(); while (loop());", "do [setup(0)] while loop(0)"],
     [
+      "a do loop that never ends",
+      "do setup(); while (1);",
+      "do [setup(0)] while ever",
+    ],
+    [
       "a for loop",
       "for (setup(); x; loop()) {}",
       "setup(0) while - [-; loop(0)]",
@@ -163,6 +255,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
     [
       "a range for",
       "for (auto v : items(setup())) loop();",
+      "setup(0) while - [loop(0); -]",
+    ],
+    [
+      "a range for with a statement first",
+      "for (setup(); auto v : items) loop();",
       "setup(0) while - [loop(0); -]",
     ],
     [
@@ -186,6 +283,7 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "(setup(0) end | -) loop(0)",
     ],
     ["a throw", "x ? throw setup() : loop();", "(setup(0) end | loop(0))"],
+    ["a throw with no operand", "if (x) throw; loop();", "(end | -) loop(0)"],
     [
       "a goto and its label",
       "setup(); goto out; out: loop();",
@@ -195,6 +293,32 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "sizeof's operand, which may run",
       "n = sizeof(setup()); loop();",
       "(setup(0) | -) loop(0)",
+    ],
+    [
+      "sizeof's operand after an operator, which may run",
+      "n = sizeof -setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    ["sizeof's literal operand", "n = sizeof 1; loop();", "loop(0)"],
+    [
+      "noexcept with no operand",
+      "void (*handler)(void) noexcept = 0; loop();",
+      "loop(0)",
+    ],
+    [
+      "inline assembly, which calls nothing",
+      '__asm__ volatile ("nop"); setup();',
+      "setup(0)",
+    ],
+    [
+      "an attribute that names none",
+      "int n __attribute__((unused)) = 0; loop();",
+      "loop(0)",
+    ],
+    [
+      "an attribute word no parentheses follow",
+      "int n __attribute__; loop();",
+      "loop(0)",
     ],
     [
       "decltype's operand, which never runs",
@@ -237,8 +361,8 @@ describe("FrameworkCallScan: what it unfollows", () => {
   it.each([
     ["a value", inRun("hook(setup);")],
     ["a call qualified by a namespace", inRun("Vendor::setup();")],
+    ["a call a template's class qualifies", inRun("Box<int>::setup();")],
     ["a namespace's function", "namespace Vendor { void setup(void); }"],
-    ["a class's member", "struct Board { void setup(); };"],
     ["a template's body", "template <class T> void run(T) { setup(); }"],
     ["a function the unit defines", "static void setup(void) {}"],
     ["a type", "typedef void (*setup)(void);"],
@@ -250,7 +374,11 @@ describe("FrameworkCallScan: what it unfollows", () => {
       "Lamp setup(static_cast<unsigned int>(x));",
     ],
     ["an object an operator word initializes", "Lamp setup(x and y);"],
-    ["a declaration whose type a name alone gives", "void setup(Pin *pin);"],
+    ["a declaration whose type a name alone gives", "Lamp setup(Pin *pin);"],
+    [
+      "a declaration whose type is a pointer, which an object may have",
+      "void *setup(Pin *pin);",
+    ],
     [
       "a function-try-block's body",
       "void run(void) try { setup(); } catch (...) {}",
@@ -286,6 +414,29 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ],
     ["assembly that may jump", 'asm goto ("" :::: out); setup(); out: loop();'],
     [
+      "assembly whose qualifiers say it may jump",
+      'asm volatile goto ("" :::: out); setup(); out: loop();',
+    ],
+    ["assembly that names one", '__asm__ ("" : : "r"(setup)); loop();'],
+    [
+      "C++'s if consteval, which has no condition",
+      "if consteval { setup(); } loop();",
+    ],
+    ["a condition with no parentheses", "switch setup() { } loop();"],
+    ["a condition with a statement too many", "if (setup(); x; y) loop();"],
+    ["a do with no while", "do { setup(); } loop();"],
+    ["a for with no parentheses", "for setup(); loop();"],
+    ["a for with one part", "for (setup()) loop();"],
+    ["a for with four parts", "for (;;;) setup(); loop();"],
+    [
+      "a for whose step stops before its parenthesis",
+      "for (;; setup() : x) loop();",
+    ],
+    ["a case outside a switch", "case 1: setup(); loop();"],
+    ["a default outside a switch", "default: setup(); loop();"],
+    ["a default no colon follows", "switch (x) { default setup(); } loop();"],
+    ["a goto no label follows", "goto (out); setup(); out: loop();"],
+    [
       "an attribute that names one",
       "int n __attribute__((cleanup(setup))); loop();",
     ],
@@ -316,9 +467,8 @@ describe("FrameworkCallScan: what it unfollows", () => {
     const members = "member, ".repeat(100_000);
     const started = performance.now();
     expect(
-      read(`struct S { int ${members}setup; }; ${inRun("setup();")}`)
-        .unfollowed,
-    ).toEqual(["setup"]);
+      read(`struct S { int ${members}setup; }; ${inRun("setup();")}`),
+    ).toEqual({ calls: ["run: setup(0)"], unfollowed: [] });
     expect(performance.now() - started).toBeLessThan(2000);
   });
 
@@ -336,17 +486,17 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ).toHaveLength(1);
   });
 
-  it("drops a body's calls of a name a local declares", () => {
+  it("takes a body's calls of a name a local declares for the local's, and unfollows none", () => {
     expect(read(inRun("Shadow setup; setup(); loop();"))).toEqual({
       calls: ["run: loop(0)"],
-      unfollowed: ["setup"],
+      unfollowed: [],
     });
   });
 
-  it("drops a body's calls of a name a parameter declares", () => {
+  it("takes a body's calls of a name a parameter declares for the parameter's, and unfollows none", () => {
     expect(read("void run(Hook setup) { setup(); loop(); }")).toEqual({
       calls: ["run: loop(0)"],
-      unfollowed: ["setup"],
+      unfollowed: [],
     });
   });
 
@@ -452,6 +602,31 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "a declaration throw() proves a function's",
       "void setup(Level *level) throw();",
     ],
+    ["a member function a class declares", "struct Board { void setup(); };"],
+    [
+      "a member function and its parameter, named alike after an access specifier",
+      "class Module { public: virtual bool setup(Request &setup) = 0; };",
+    ],
+    [
+      "a member function's parameter",
+      "struct Port { int read(Request &setup); };",
+    ],
+    [
+      "a static member function",
+      "struct Board { static void setup(int pin); };",
+    ],
+    [
+      "a parameter's name in a declaration at file scope",
+      "void configure(int setup);",
+    ],
+    [
+      "a declaration whose type void proves a function's",
+      "void setup(Level *level);",
+    ],
+    [
+      "a parameter of a declaration whose type void proves a function's",
+      "void attach(Level *setup);",
+    ],
   ])("neither reads nor unfollows %s", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({
       calls: ["run: setup(0)"],
@@ -473,8 +648,284 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "void go(void) { union { Handler setup; }; setup(); }",
     ],
     ["a using-declaration of a namespace's function", "using Vendor::setup;"],
-    ["a declaration nothing proves a function's", "void setup(Level *level);"],
+    ["a declaration nothing proves a function's", "Lamp setup(Level *level);"],
+    [
+      "a friend a class declares, which a call's arguments may find",
+      "struct Board { friend void setup(Board &board); };",
+    ],
+    [
+      "a member function's default argument",
+      "struct Board { void go(int mode = setup()); };",
+    ],
+    ["a default argument at file scope", "void configure(int mode = setup());"],
   ])("unfollows a name in %s", (_what, code) => {
     expect(read(`${code} ${calling}`).unfollowed).toEqual(["setup"]);
+  });
+});
+
+describe("FrameworkCallScan: what a function's scope keeps apart", () => {
+  it.each([
+    [
+      "a parameter that points to a function, in C++",
+      "void attach(void (*loop)(void)) { setup(); loop(); }",
+      false,
+      ["attach: setup(0)"],
+    ],
+    [
+      "a parameter that points to a function, in C",
+      "void attach(void (*loop)(void)) { setup(); loop(); }",
+      true,
+      ["attach: setup(0)"],
+    ],
+    [
+      "a for loop's counter, in C++",
+      "void run(void) { for (int loop = 0; loop < 3; loop++) setup(); }",
+      false,
+      ["run: while - [setup(0); -]"],
+    ],
+    [
+      "a for loop's counter, in C",
+      "void run(void) { for (int loop = 0; loop < 3; loop++) setup(); }",
+      true,
+      ["run: while - [setup(0); -]"],
+    ],
+    [
+      "a range for's element",
+      "void run(void) { for (auto setup : hooks) setup(); loop(); }",
+      false,
+      ["run: while - [-; -] loop(0)"],
+    ],
+    [
+      "a local an if declares",
+      "void run(void) { if (Hook setup = next()) setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local a while declares",
+      "void run(void) { while (Hook setup = next()) setup(); loop(); }",
+      false,
+      ["run: while - [-; -] loop(0)"],
+    ],
+    [
+      "a local a switch declares",
+      "void run(void) { switch (Mode setup = next()) { default: setup(); } loop(); }",
+      false,
+      ["run: switch [case] loop(0)"],
+    ],
+    [
+      "a local an inline function declares",
+      "inline void blink(void) { int loop = 0; loop++; setup(); }",
+      false,
+      ["blink: setup(0)"],
+    ],
+    [
+      "a local that points to a type's keyword",
+      "void run(void) { char *const setup = name; setup[0]; loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local that refers to a type's keyword",
+      "void run(void) { int &setup = count; setup++; loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local that points to a function",
+      "void run(void) { void (*setup)(void) = hook; setup(); (*setup)(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local a brace initializes",
+      "void run(void) { Hook setup{hook}; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local that points to a pointer, a type's keyword before both",
+      "void run(void) { char **setup = names; setup[0]; loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a member a pointer to a member names",
+      "void run(void) { (board->*method)(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a parameter of a declaration an attribute starts",
+      "__attribute__((weak)) void attach(int setup); void run(void) { loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a type in C a function's return type names",
+      "setup *run(void) { loop(); }",
+      true,
+      ["run: loop(0)"],
+    ],
+    [
+      "a member template's name",
+      "void run(void) { board.template setup<int>(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+  ])("neither reads nor unfollows %s", (_what, code, inC, calls) => {
+    expect(read(code, inC)).toEqual({ calls, unfollowed: [] });
+  });
+
+  it.each([
+    [
+      "a block's local, after the block",
+      "{ Hook setup; setup(); } setup();",
+      ["run: setup(0)"],
+    ],
+    [
+      "a substatement's local, after the statement",
+      "if (c) Hook setup = next(); setup();",
+      ["run: setup(0)"],
+    ],
+    [
+      "a local, before it is declared",
+      "setup(); Hook setup; setup();",
+      ["run: setup(0)"],
+    ],
+    [
+      "the function at file scope a qualifier names past a local",
+      "Hook setup; ::setup();",
+      ["run: setup(0)"],
+    ],
+    [
+      "the function at file scope a qualifier names after a word an operand follows",
+      "return ::setup();",
+      ["run: setup(0) end"],
+    ],
+  ])("reads a call of %s", (_what, body, calls) => {
+    expect(read(inRun(body))).toEqual({ calls, unfollowed: [] });
+  });
+
+  it.each([
+    [
+      "a local whose type a name gives, which may be a multiplication",
+      inRun("Hook *setup = hook; setup(); loop();"),
+    ],
+    [
+      "a local a name's reference refers to, which may be a bitwise and",
+      inRun("Hook &setup = hook; setup(); loop();"),
+    ],
+    [
+      "a pointer to a function whose type a name gives",
+      inRun("Hook (*setup)(int) = hook; setup(1); loop();"),
+    ],
+    [
+      "a name in a trailing return type",
+      "auto run(void) -> decltype(setup()) { setup(); loop(); }",
+    ],
+  ])("unfollows %s", (_what, code) => {
+    expect(read(code)).toEqual({
+      calls: ["run: loop(0)"],
+      unfollowed: ["setup"],
+    });
+  });
+
+  it("unfollows a name in a declaration the text ends before its end", () => {
+    expect(read("int mode = setup()")).toEqual({
+      calls: [],
+      unfollowed: ["setup"],
+    });
+  });
+
+  it("drops the unit's calls of a name C gives a declarator after an initialized one", () => {
+    expect(
+      read(`int mode = 1, setup; ${inRun("setup(); loop();")}`, true),
+    ).toEqual({
+      calls: ["run: loop(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it("unfollows a parameter's name in a body that is not read", () => {
+    expect(read("void run(Hook setup) { setup(); auto f = [] {}; }")).toEqual({
+      calls: [],
+      unfollowed: ["setup"],
+    });
+  });
+
+  it("refuses a range for whose declaration names one of the program's functions before its name", () => {
+    expect(read(inRun("for (setup x : hooks) loop();"))).toEqual({
+      calls: [],
+      unfollowed: ["loop", "setup"],
+    });
+  });
+});
+
+describe("FrameworkCallScan: what C++ keeps apart, as a framework writes it", () => {
+  const calling = inRun("setup(); loop();");
+  const read_ = ["run: setup(0) loop(0)"];
+
+  it.each([
+    [
+      "a pluggable module's member and parameter, in a namespace",
+      "namespace arduino { struct USBSetup { int request; }; class PluggableUSBModule { public: PluggableUSBModule(int numEps) : numEndpoints(numEps) {} protected: virtual bool setup(USBSetup &setup) = 0; int numEndpoints; }; }",
+    ],
+    [
+      "the definition of a member outside its class, and its loop over others",
+      "namespace arduino { class PluggableUSB_ { public: bool setup(USBSetup &setup); PluggableUSBModule *rootNode; }; } using namespace arduino; bool PluggableUSB_::setup(USBSetup &setup) { PluggableUSBModule *node; for (node = rootNode; node; node = node->next) { if (node->setup(setup)) { return true; } } return false; }",
+    ],
+    [
+      "a constructor that calls a member",
+      "class HardwareTimer { public: HardwareTimer(TIM_TypeDef *instance); void setup(TIM_TypeDef *instance); private: timerObj_t _timerObj; }; HardwareTimer::HardwareTimer(TIM_TypeDef *instance) { _timerObj.instance = nullptr; setup(instance); }",
+    ],
+    [
+      "a structure a typedef names",
+      "typedef struct { void (*loop)(void); int setup; } Settings;",
+    ],
+    [
+      "a member that points to a function",
+      "struct Task { void (*setup)(void); void (*loop)(void); };",
+    ],
+    ["a final class's member", "class Board final { public: void setup(); };"],
+    [
+      "a derived class's member and its call of a base's",
+      "struct Base { void loop(); }; struct Board : public Base { void setup() { loop(); } };",
+    ],
+    [
+      "a member defined outside its class",
+      "struct Board { void setup(); }; void Board::setup() { }",
+    ],
+    [
+      "a member's call of its own class's member",
+      "struct Board { void setup(); void run() { setup(); } };",
+    ],
+    [
+      "a member a constructor initializes",
+      "struct Board { Board() : loop(0) {} int loop; };",
+    ],
+    [
+      "a data member's default initializer",
+      "struct Board { int setup = 0; int loop{1}; };",
+    ],
+  ])("neither reads nor unfollows %s", (_what, code) => {
+    expect(read(`${code} ${calling}`)).toEqual({
+      calls: read_,
+      unfollowed: [],
+    });
+  });
+
+  it("reads the calls past a digraph's braces", () => {
+    expect(read(inRun("if (c) <% setup(); %> loop();"))).toEqual({
+      calls: ["run: (setup(0) | -) loop(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it("reads an operator word as the operator it spells", () => {
+    expect(read(inRun("c or setup(); loop();"))).toEqual({
+      calls: ["run: (setup(0) | -) loop(0)"],
+      unfollowed: [],
+    });
   });
 });

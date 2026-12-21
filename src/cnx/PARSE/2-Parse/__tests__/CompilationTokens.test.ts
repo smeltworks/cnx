@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import CompilationTokens from "../CompilationTokens";
 
-function texts(content: string): string[] {
-  return CompilationTokens.of(content, "main.c").map((token) => token.text);
+/** The texts of `content`'s tokens, read as C, or as C++ where `inC` is false */
+function texts(content: string, inC = true): string[] {
+  return [...CompilationTokens.of(content, "main.c", inC)].map(
+    (token) => token.text,
+  );
 }
 
 describe("CompilationTokens.of", () => {
@@ -58,7 +61,7 @@ describe("CompilationTokens.of", () => {
 
   it("marks names, and nothing else", () => {
     expect(
-      CompilationTokens.of('setup ( "loop" ) 3', "main.c").map(
+      [...CompilationTokens.of('setup ( "loop" ) 3', "main.c", true)].map(
         (token) => token.name,
       ),
     ).toEqual([true, false, false, false, false]);
@@ -68,10 +71,11 @@ describe("CompilationTokens.of", () => {
     const tokens = CompilationTokens.of(
       'int a;\n# 1 "inc/b.h" 1\nint b;\n#line 7 "main.c"\nint c;\n',
       "main.c",
+      true,
     );
 
     expect(
-      tokens
+      [...tokens]
         .filter((token) => token.name && token.text !== "int")
         .map((token) => `${token.text}@${token.file}`),
     ).toEqual(["a@main.c", "b@inc/b.h", "c@main.c"]);
@@ -83,5 +87,190 @@ describe("CompilationTokens.of", () => {
       "a",
       ";",
     ]);
+  });
+});
+
+describe("CompilationTokens.of: alternative spellings", () => {
+  it.each([
+    ["C", true],
+    ["C++", false],
+  ])(
+    "reads each digraph in %s as the punctuator it spells",
+    (_language, inC) => {
+      expect(texts("<% a <: 1 :> %>", inC)).toEqual([
+        "{",
+        "a",
+        "[",
+        "1",
+        "]",
+        "}",
+      ]);
+    },
+  );
+
+  it.each([
+    ["`<::` before a name", "Pick<::Item>", ["Pick", "<", "::", "Item", ">"]],
+    ["`<::>`", "a<::>", ["a", "[", "]"]],
+    ["`<:::`", "a<:::b:>", ["a", "[", "::", "b", "]"]],
+  ])("reads %s as C++11 does", (_what, content, expected) => {
+    expect(texts(content, false)).toEqual(expected);
+  });
+
+  it.each([
+    ["and", ["&&"]],
+    ["and_eq", ["&", "="]],
+    ["bitand", ["&"]],
+    ["bitor", ["|"]],
+    ["compl", ["~"]],
+    ["not", ["!"]],
+    ["not_eq", ["!", "="]],
+    ["or", ["|", "|"]],
+    ["or_eq", ["|", "="]],
+    ["xor", ["^"]],
+    ["xor_eq", ["^", "="]],
+  ])("reads C++'s `%s` as the operator it spells", (word, expected) => {
+    expect(texts(`a ${word} b`, false)).toEqual(["a", ...expected, "b"]);
+  });
+
+  it("reads an operator word in C as a name", () => {
+    const tokens = CompilationTokens.of("a and b", "main.c", true);
+
+    expect([...tokens].map((token) => [token.text, token.name])).toEqual([
+      ["a", true],
+      ["and", true],
+      ["b", true],
+    ]);
+  });
+
+  it("marks no operator a word spells in C++ as a name", () => {
+    const tokens = CompilationTokens.of("not a", "main.cpp", false);
+
+    expect(tokens.isName(0)).toBe(false);
+    expect(tokens.isName(1)).toBe(true);
+  });
+});
+
+describe("CompilationTokens: reading by place", () => {
+  /** `content`'s tokens, read as C++ */
+  function tokensOf(content: string): CompilationTokens {
+    return CompilationTokens.of(content, "main.cpp", false);
+  }
+
+  it("counts its tokens, and reads them in order", () => {
+    const tokens = tokensOf("a + b");
+
+    expect(tokens.length).toBe(3);
+    expect([...tokens].map((token) => token.text)).toEqual(["a", "+", "b"]);
+  });
+
+  it("reads nothing past either end", () => {
+    const tokens = tokensOf("a");
+
+    expect([tokens.text(-1), tokens.text(1)]).toEqual(["", ""]);
+    expect([tokens.isName(-1), tokens.isName(1)]).toEqual([false, false]);
+  });
+
+  it("gives each token's file", () => {
+    const tokens = CompilationTokens.of('a\n# 1 "b.h" 1\nb', "main.cpp", false);
+
+    expect([tokens.fileOf(0), tokens.fileOf(1)]).toEqual(["main.cpp", "b.h"]);
+  });
+
+  it.each([
+    ["a parenthesis", "f ( a ( b ) ) c", 1, 6],
+    ["a bracket", "a [ b [ 1 ] ] c", 1, 6],
+    ["a brace", "{ { } } c", 0, 3],
+    ["a template's arguments", "Pick < Box < int > , 3 > x", 1, 8],
+  ])(
+    "finds where %s closes, and where it opens",
+    (_what, content, open, close) => {
+      const tokens = tokensOf(content);
+
+      expect(tokens.closing(open)).toBe(close);
+      expect(tokens.opening(close)).toBe(open);
+    },
+  );
+
+  it("closes a group that never closes at the last token, and opens one that never opens at the first", () => {
+    expect(tokensOf("( ( b )").closing(0)).toBe(3);
+    expect(tokensOf("a ( b ) )").opening(4)).toBe(0);
+  });
+
+  it("closes what opens no group at the last token, and opens what closes none at the first", () => {
+    const tokens = tokensOf("a b a b");
+
+    expect(tokens.closing(0)).toBe(3);
+    expect(tokens.opening(3)).toBe(0);
+  });
+
+  it("tells a bracket that opens a group from one that closes it", () => {
+    const tokens = tokensOf("( [ { } ] ) < >");
+
+    expect(
+      [...tokens].map((_token, index) => tokens.opensBracket(index)),
+    ).toEqual([true, true, true, false, false, false, false, false]);
+    expect(
+      [...tokens].map((_token, index) => tokens.closesBracket(index)),
+    ).toEqual([false, false, false, true, true, true, false, false]);
+  });
+
+  it.each([
+    ["brackets each closed innermost first", "f ( a [ { } ] )", true],
+    ["no brackets", "a < b", true],
+    ["a bracket another closes", "f ( a ]", false],
+    ["a bracket that never closes", "f ( a", false],
+    ["a closer nothing opened", "a )", false],
+    ["brackets closed out of order", "( [ ) ]", false],
+  ])("reads text with %s as balanced: %s", (_what, content, expected) => {
+    expect(tokensOf(content).isBalanced()).toBe(expected);
+  });
+
+  it.each([
+    ["after a name", "Pick < int >", 1, true],
+    ["after an operator's name", "operator < ( a )", 1, false],
+    ["after no name", "1 < 2", 1, false],
+  ])(
+    "reads a `<` %s as opening a template's arguments: %s",
+    (_what, content, index, expected) => {
+      expect(tokensOf(content).opensTemplateArguments(index)).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["a name", "a b", 0, 1],
+    ["a template's name, past its arguments", "Pick < int , 3 > x", 0, 6],
+    ["an operator's name, whose `<` is its own", "operator < ( )", 0, 1],
+  ])("finds what follows %s", (_what, content, index, expected) => {
+    expect(tokensOf(content).pastName(index)).toBe(expected);
+  });
+
+  it("reads two `|` as `||`, and one as no `||`", () => {
+    const tokens = tokensOf("a || b | c");
+
+    expect([1, 2, 4].map((index) => tokens.spellsOr(index))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it.each([
+    ["after `.`", "a . setup", 2, true],
+    ["after `->`", "a -> setup", 2, true],
+    ["after `.template`", "a . template setup", 3, true],
+    ["after `::`", "a :: setup", 2, false],
+    ["alone", "setup", 0, false],
+  ])("reads a name %s as a member's: %s", (_what, content, index, expected) => {
+    expect(tokensOf(content).namesMember(index)).toBe(expected);
+  });
+
+  it.each([
+    ["after a qualifier", "a :: setup", 2, true],
+    ["after `::` alone", ":: setup", 1, true],
+    ["after `::template`", "a :: template setup", 3, true],
+    ["after `.`", "a . setup", 2, false],
+    ["alone", "setup", 0, false],
+  ])("reads a name %s as qualified: %s", (_what, content, index, expected) => {
+    expect(tokensOf(content).isQualified(index)).toBe(expected);
   });
 });
