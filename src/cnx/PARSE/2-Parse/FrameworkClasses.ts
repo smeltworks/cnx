@@ -226,14 +226,17 @@ class FrameworkClasses {
    * name a type, and a using-declaration brings its names from a namespace
    */
   private usingAt(keyword: number, namespaces: readonly string[] | null): void {
-    if (this.tokens.text(keyword + 1) === "namespace") {
-      for (const name of this.namesJoinedFrom(keyword + 2)) {
-        this.namespacesUsed.add(this.tokens.text(name));
-      }
-      return;
-    }
+    this.namespacesBroughtBy(keyword);
     this.aliasAt(keyword, namespaces);
     this.namesBroughtBy(keyword);
+  }
+
+  /** The namespaces the using-directive at `keyword` brings, those that qualify one included, as `outer` in `using namespace outer::vendor;` */
+  private namespacesBroughtBy(keyword: number): void {
+    if (this.tokens.text(keyword + 1) !== "namespace") return;
+    for (const name of this.namesJoinedFrom(keyword + 2)) {
+      this.namespacesUsed.add(this.tokens.text(name));
+    }
   }
 
   /**
@@ -292,17 +295,13 @@ class FrameworkClasses {
 
   /**
    * Where the declaration whose word `typedef` is at `keyword` starts: at
-   * the specifiers it may have before the word, as `unsigned int` in
-   * `unsigned int typedef Pins[4];`
+   * the words of the specifiers it may have before the word, as
+   * `unsigned int` in `unsigned int typedef Pins[4];`. A type's name a
+   * qualifier qualifies there is read as qualified from the `::` before it.
    */
   private specifiersBefore(keyword: number): number {
     let start = keyword;
-    while (
-      this.tokens.isName(start - 1) ||
-      this.tokens.text(start - 1) === "::"
-    ) {
-      start--;
-    }
+    while (this.tokens.isName(start - 1)) start--;
     return start;
   }
 
@@ -339,9 +338,8 @@ class FrameworkClasses {
     open: readonly IFrameworkClass[],
     braces: readonly (IFrameworkNamespace | null)[],
   ): readonly string[] | null {
-    if (open.some((found) => found.open < index && index < found.close)) {
-      return null;
-    }
+    // A class whose body closed before `index` is no longer open, and no declaration is in a class's head
+    if (open.some((found) => index < found.close)) return null;
     const around = braces.filter((brace) => brace !== null);
     return around.some((enclosing) => enclosing.hides)
       ? around.flatMap((enclosing) => enclosing.names)
@@ -380,26 +378,18 @@ class FrameworkClasses {
   }
 
   /**
-   * The names a namespace's head at `keyword` gives, its enclosing
-   * namespaces' included, and whether one of them is a named namespace that
-   * is not inline, which hides the declarations in its body from a use at
-   * file scope; `inline` before `namespace` makes the first inline
+   * The names a namespace's head at `keyword` spells, its enclosing
+   * namespaces' included, and whether it hides the declarations in its
+   * body from a use at file scope: a namespace hides them but where
+   * `inline` comes before `namespace`, as in `inline namespace v1`. The
+   * first name of a head such as `namespace vendor::inline v1` is never an
+   * inline namespace's, and an unnamed namespace has no name to hide them by.
    */
   private namespaceHeadAt(keyword: number): IFrameworkNamespace {
-    const names: string[] = [];
-    let hides = false;
-    let inline = this.tokens.text(keyword - 1) === "inline";
-    for (const index of this.namesJoinedFrom(keyword + 1)) {
-      const name = this.tokens.text(index);
-      if (name === "inline") {
-        inline = true;
-      } else {
-        names.push(name);
-        hides ||= !inline;
-        inline = false;
-      }
-    }
-    return { names, hides };
+    const names = [...this.namesJoinedFrom(keyword + 1)].map((index) =>
+      this.tokens.text(index),
+    );
+    return { names, hides: this.tokens.text(keyword - 1) !== "inline" };
   }
 
   /**

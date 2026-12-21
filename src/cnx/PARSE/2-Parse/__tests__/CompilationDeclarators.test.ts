@@ -468,6 +468,24 @@ describe("CompilationDeclarators: the types a typedef gives its names", () => {
       ],
     ],
     [
+      "a pointer, an attribute after its mark",
+      "typedef int * [[gnu::aligned(8)]] Pointer;",
+      [["Pointer", true]],
+    ],
+    [
+      "a later declarator a pointer, an attribute before its mark",
+      "typedef int Count, __attribute__((aligned(8))) *Pointer;",
+      [
+        ["Count", true],
+        ["Pointer", true],
+      ],
+    ],
+    [
+      "a type the GNU attribute after its specifiers leaves as it is",
+      "typedef unsigned int __attribute__((aligned(4))) Count;",
+      [["Count", true]],
+    ],
+    [
       "a type the attribute after its specifiers leaves as it is",
       "typedef unsigned int [[gnu::aligned(16)]] Count;",
       [["Count", true]],
@@ -617,6 +635,7 @@ describe("CompilationDeclarators: the type an alias declaration gives its name",
     ["an array", "using Pins = unsigned int[4];"],
     ["an array of pointers", "using Pointers = int *[4];"],
     ["an array in parentheses", "using Pins = int ([4]);"],
+    ["an array of pointers to members", "using Members = int (Board::*[4]);"],
     ["a type's operand", "using Pins = decltype(wired);"],
     ["a template's instance", "using Pins = Row<int, 4>;"],
     [

@@ -744,6 +744,18 @@ describe("FrameworkClasses: the names it proves name no array", () => {
       [],
     ],
     [
+      "a type at file scope, though a using-declaration brings a name a namespace has",
+      "typedef unsigned int count_t; namespace vendor { using count_t = unsigned int[4]; } namespace user { using shop::vendor; }",
+      ["count_t"],
+      [],
+    ],
+    [
+      "no typedef at file scope after a class's body, though a class elsewhere has its name",
+      "namespace shop { struct Pins { int pin; }; } struct Box { int pin; }; typedef unsigned int Pins[4];",
+      ["Box"],
+      ["Box"],
+    ],
+    [
       "a type at file scope, though a class gives a member its name",
       "typedef unsigned int count_t; struct Box { typedef unsigned int count_t[4]; };",
       ["Box", "count_t"],

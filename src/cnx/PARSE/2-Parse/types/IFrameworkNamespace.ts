@@ -6,8 +6,9 @@ interface IFrameworkNamespace {
    */
   readonly names: readonly string[];
   /**
-   * True where a use at file scope finds none of its declarations by their
-   * names alone: a named namespace's that is not inline
+   * True but for an inline namespace and a linkage block: a use at file
+   * scope finds the declarations in its body only by its names, and an
+   * unnamed namespace has none, which leaves its declarations at file scope
    */
   readonly hides: boolean;
 }

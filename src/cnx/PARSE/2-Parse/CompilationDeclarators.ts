@@ -373,8 +373,10 @@ class CompilationDeclarators {
       });
       if (grouped !== null) return grouped;
       after = close + 1;
-    } else if (this.standsForName(end, name)) {
-      after = name < 0 ? end : name + 1;
+    } else if (name < 0) {
+      after = end; // the place a type-id's declarator leaves for a name
+    } else if (end === name) {
+      after = name + 1;
     } else {
       return false;
     }
@@ -416,23 +418,19 @@ class CompilationDeclarators {
 
   /**
    * True for the parentheses at `index` that group the declarator's name at
-   * `name`, as `(*Notify)` does, or the place a type-id's declarator leaves
-   * for one, where `name` is -1, as `(*)` does: the marks or the bound a
-   * declarator starts with follow their `(`, as no function's parameters do
+   * `name`, as `(*Notify)` does, which each `(` before the name does; or,
+   * where `name` is -1, the place a type-id's declarator leaves for one, as
+   * `(*)` does: the marks or the bound a declarator starts with follow
+   * their `(`, as no function's parameters do
    */
   private opensGroupAround(index: number, name: number): boolean {
     if (this.tokens.text(index) !== "(") return false;
-    if (name >= 0) return this.tokens.closing(index) > name;
+    if (name >= 0) return true;
     let first = index + 1;
     while (this.tokens.isName(first) && this.tokens.text(first + 1) === "::") {
       first += 2; // a pointer to a member's class
     }
     return this.startsDeclarator(first);
-  }
-
-  /** True for the place of the declarator's name at `index`: its name, or for a type-id's, where `name` is -1, a place no name has */
-  private standsForName(index: number, name: number): boolean {
-    return name < 0 ? !this.tokens.isName(index) : index === name;
   }
 
   /**
