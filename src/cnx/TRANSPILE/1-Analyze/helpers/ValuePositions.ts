@@ -471,7 +471,7 @@ class ValuePositionWalk {
     if (CallParameter.takesFunction(name, index, table, argumentCount)) {
       return {
         position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
-        destination: ForeignTypeFacts.functionValue(
+        destination: ForeignTypeFacts.cFunctionPointerValue(
           CallParameter.FUNCTION_POINTER_TEXT,
         ),
         callee: null,

@@ -220,7 +220,7 @@ class ForeignTypeFacts {
     // them, holds a function -- a header's variable, a C parameter, a cnx
     // declaration of a header's typedef alike
     if (ForeignTypeFacts.functionPointerSpelling(cType, lookup) !== null) {
-      return ForeignTypeFacts.functionValue(cType, dimensions);
+      return ForeignTypeFacts.cFunctionPointerValue(cType, dimensions);
     }
     return ForeignTypeFacts.operandOf(
       ForeignTypeFacts.elementOf(cType, lookup, target),
@@ -689,7 +689,7 @@ class ForeignTypeFacts {
    * function-pointer type (#2065, #2543), named by the function or by the
    * pointer's C type; an array of function pointers keeps its dimensions
    */
-  static functionValue(
+  static cFunctionPointerValue(
     typeName: string,
     dimensions: ReadonlyArray<number | string> = [],
   ): IOperandType {

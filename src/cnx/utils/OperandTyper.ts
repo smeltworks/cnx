@@ -591,16 +591,14 @@ class OperandTyper {
   ): IOperandType | null {
     if (current.k === "value") return current.t;
     if (current.k === "function") {
-      return OperandTyper.functionValue(current.cName, ctx);
+      return OperandTyper.callbackValueOf(current.cName, ctx);
     }
     if (current.k === "foreignPath") {
       const name = OperandTyper.foreignPathName(current, ctx);
-      return name === null
-        ? null
-        : OperandTyper.functionPointerValue(name, ctx);
+      return name === null ? null : OperandTyper.headerFunctionValue(name, ctx);
     }
     if (current.k === "foreignFunction") {
-      return ForeignTypeFacts.functionValue(current.cType);
+      return ForeignTypeFacts.cFunctionPointerValue(current.cType);
     }
     if (current.k === "register") {
       return OperandTyper.registerValue(current.name, ctx);
@@ -1075,19 +1073,19 @@ class OperandTyper {
     }
     const bound = OperandTyper.boundValue(binding, ctx);
     if (bound !== null || binding.kind !== "foreign") return bound;
-    return OperandTyper.functionPointerValue(expr.name, ctx);
+    return OperandTyper.headerFunctionValue(expr.name, ctx);
   }
 
   /**
    * #1498: a C or C++ header's function named without a call after it --
    * the function itself, which converts to no value of another type
    */
-  private static functionPointerValue(
+  private static headerFunctionValue(
     name: string,
     ctx: ITypingContext,
   ): IOperandType | null {
     return OperandTyper.headerNamesFunction(name, ctx)
-      ? ForeignTypeFacts.functionValue(name)
+      ? ForeignTypeFacts.cFunctionPointerValue(name)
       : null;
   }
 
@@ -1352,7 +1350,7 @@ class OperandTyper {
       cName !== null &&
       ctx.program.symbolByCName(cName)?.kind === "function"
     ) {
-      return OperandTyper.functionValue(cName, ctx);
+      return OperandTyper.callbackValueOf(cName, ctx);
     }
     // A header's type, by the name the ladder resolved, never the spelling:
     // `global.uint8_t` is `uint8_t` (#2726 review)
@@ -1444,7 +1442,7 @@ class OperandTyper {
       }
       case "function":
         return {
-          ...OperandTyper.functionValue(
+          ...OperandTyper.callbackValueOf(
             binding.symbol.fullyQualifiedCName,
             ctx,
           ),
@@ -1460,7 +1458,7 @@ class OperandTyper {
    * callback type -- the function itself is that type -- so every rule that
    * types a value sees what it is, not an untyped value it skips
    */
-  private static functionValue(
+  private static callbackValueOf(
     cName: string,
     ctx: ITypingContext,
   ): IOperandType {
@@ -1505,7 +1503,7 @@ class OperandTyper {
     // reserved (a built-in type), and decides it whatever kind 1.3 guessed
     // from the spelling: a declared `ISR` settles as a named type (#1720)
     if (typeName === ISR_TYPE_NAME) {
-      return ForeignTypeFacts.functionValue(typeName, dimensions);
+      return ForeignTypeFacts.cFunctionPointerValue(typeName, dimensions);
     }
     const base = { ...OperandTyper.plain(typeName), dimensions };
     switch (type.kind) {
@@ -1532,7 +1530,7 @@ class OperandTyper {
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType {
     if (foreign) return { ...foreign, form: DECLARED };
-    const held = OperandTyper.functionHeld(
+    const held = OperandTyper.functionPointerTypeValue(
       TypeResolver.getTypeName(type),
       reading,
       dimensions,
@@ -2385,7 +2383,7 @@ class OperandTyper {
     const reading = OperandTyper.headerReader(ctx)(cType, true);
     if (reading === null) return null;
     return (
-      OperandTyper.functionHeld(cType, reading, []) ??
+      OperandTyper.functionPointerTypeValue(cType, reading, []) ??
       ForeignTypeFacts.readOperand(reading, [])
     );
   }
@@ -2395,7 +2393,7 @@ class OperandTyper {
    * typedefs as it takes, holds a function, and a call through it gives
    * the result its reading records; null for a reading of any other type
    */
-  private static functionHeld(
+  private static functionPointerTypeValue(
     typeName: string,
     reading: IHeaderTypeReading,
     dimensions: ReadonlyArray<number | string>,
@@ -2403,7 +2401,7 @@ class OperandTyper {
     return reading.call === null
       ? null
       : {
-          ...ForeignTypeFacts.functionValue(typeName, dimensions),
+          ...ForeignTypeFacts.cFunctionPointerValue(typeName, dimensions),
           header: reading,
         };
   }
@@ -2707,7 +2705,9 @@ class OperandTyper {
    * typedef's reading records it (#1498: `g()` on a `getter_t g` was
    * untyped). Null for any other value.
    */
-  private static pointedCall(current: TChainValue): IOperandType | null {
+  private static resultOfCallingFunctionPointer(
+    current: TChainValue,
+  ): IOperandType | null {
     if (current.k !== "value" || current.t.dimensions.length > 0) return null;
     const call = current.t.header?.call ?? null;
     return current.t.functionPointer === true && call !== null
@@ -2733,7 +2733,7 @@ class OperandTyper {
         },
       };
     }
-    const pointed = OperandTyper.pointedCall(current);
+    const pointed = OperandTyper.resultOfCallingFunctionPointer(current);
     if (pointed !== null) {
       return {
         k: "value",
