@@ -6,7 +6,7 @@ import TestSymbolTable from "../../../../cnx/TRANSPILE/__tests__/TestSymbolTable
 import ProgramLowering from "../../../../cnx/PARSE/2-Parse/ProgramLowering";
 import type IScopeSymbol from "../../../../cnx/types/symbols/IScopeSymbol";
 import { describe, it, expect, beforeEach } from "vitest";
-import DeclaredPointer from "../../../../cnx/utils/DeclaredPointer";
+import ForeignTypeFacts from "../../../../cnx/utils/ForeignTypeFacts";
 import installMockSymbols from "../../../../cnx/TRANSPILE/__tests__/installMockSymbols";
 import TranspileState from "../../../../cnx/TRANSPILE/TranspileState";
 import type IFileTyping from "../../../../cnx/types/IFileTyping";
@@ -177,7 +177,7 @@ describe("TranspileState", () => {
 
         expect(state.isHeldThroughPointer("Dev")).toBe(expected);
         expect(state.isHeldThroughPointer("Dev")).toBe(
-          DeclaredPointer.isHandleType("Dev", state.symbolTable),
+          ForeignTypeFacts.isHandleType("Dev", state.symbolTable),
         );
       },
     );

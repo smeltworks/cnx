@@ -1571,6 +1571,7 @@ class OperandTyper {
     | "enumTypeName"
     | "bitmapTypeName"
     | "structTypeName"
+    | "handleTypeName"
     | "bitWidth"
   > {
     if (ctx.symbols.knownEnums.has(name)) {
@@ -1579,6 +1580,7 @@ class OperandTyper {
         enumTypeName: name,
         bitmapTypeName: null,
         structTypeName: null,
+        handleTypeName: null,
         bitWidth: null,
       };
     }
@@ -1590,6 +1592,7 @@ class OperandTyper {
         enumTypeName: null,
         bitmapTypeName: name,
         structTypeName: null,
+        handleTypeName: null,
         bitWidth: ctx.symbols.bitmapBitWidth.get(name) ?? null,
       };
     }
@@ -1599,6 +1602,7 @@ class OperandTyper {
       bitmapTypeName: null,
       // #1498: a header's struct is named by the walk that reads its type
       structTypeName: ctx.symbols.knownStructs.has(name) ? name : null,
+      handleTypeName: null,
       bitWidth: null,
     };
   }

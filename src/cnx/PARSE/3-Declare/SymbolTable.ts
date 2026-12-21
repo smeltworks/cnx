@@ -1828,7 +1828,7 @@ class SymbolTable implements IResolvedSymbols {
     // of the whole program; 1.4's parameter stamp (#1722) reads that. This is
     // the same rule over the same marks, for the readers that hold a table:
     // #985 phantom-body recovery (a throwaway table), `ForeignTypeFacts`'
-    // struct checks, and `DeclaredPointer.isHandleType` (ADR-030). There used
+    // struct checks, and `ForeignTypeFacts.isHandleType` (ADR-030). There used
     // to be a second mark, `typedefStructTypes`, set under the identical
     // condition and resolved by a copy of this rule; one mark and one rule
     // mean a handle parameter's signature and call site cannot disagree.

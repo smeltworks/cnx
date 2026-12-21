@@ -91,6 +91,7 @@ describe("HeaderTypeReadings.readerFor (#2531)", () => {
       category: "unsigned",
       bitWidth: 32,
       structTypeName: null,
+      handleTypeName: null,
     });
     expect(reading?.bits).toBe(32);
   });

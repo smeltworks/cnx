@@ -656,6 +656,7 @@ describe("BitUtils.storageOf and widthText", () => {
     enumTypeName: null,
     bitmapTypeName: null,
     structTypeName: null,
+    handleTypeName: null,
     callbackTypeName: null,
     overflow: null,
     overflowBounds: null,

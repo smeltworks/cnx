@@ -242,7 +242,7 @@ class CPointerArgumentCheck {
       typeName === null ||
       typed.form.kind === "literal" ||
       typed.dimensions.length > 0 ||
-      NumberPointerConversion.handleOf(typed, this.context) !== null
+      NumberPointerConversion.handleOf(typed) !== null
     ) {
       return false;
     }
@@ -710,7 +710,7 @@ class CPointerArgumentCheck {
       typed.form.kind === "literal" ||
       typed.dimensions.length > 0 ||
       CPointerParameter.depthOf(cType, symbols) > 0 ||
-      NumberPointerConversion.handleOf(typed, this.context) !== null ||
+      NumberPointerConversion.handleOf(typed) !== null ||
       NumberPointerConversion.declaredPointer(typed, this.context) !== null ||
       !(
         this.isStruct(typeName) ||

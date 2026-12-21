@@ -20,6 +20,7 @@ const value = (typeName: string | null, dimensions: number[] = []) =>
     enumTypeName: null,
     bitmapTypeName: null,
     structTypeName: null,
+    handleTypeName: null,
     callbackTypeName: null,
     overflow: null,
     overflowBounds: null,

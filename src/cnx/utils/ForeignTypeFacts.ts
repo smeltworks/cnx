@@ -22,7 +22,7 @@ import FunctionPointerSpelling from "./FunctionPointerSpelling";
 /** What a C spelling says of an operand: its name, category and width */
 type TForeignElement = Pick<
   IOperandType,
-  "typeName" | "category" | "bitWidth" | "structTypeName"
+  "typeName" | "category" | "bitWidth" | "structTypeName" | "handleTypeName"
 >;
 
 /** An integer whose width its spelling fixes: `uint8_t`, `int_least16_t` */
@@ -34,6 +34,7 @@ const BOOLEAN: TForeignElement = {
   category: "boolean",
   bitWidth: null,
   structTypeName: null,
+  handleTypeName: null,
 };
 
 /**
@@ -166,6 +167,21 @@ class ForeignTypeFacts {
     name: string,
   ): TCSymbol | TCppSymbol | undefined {
     return lookup.getCSymbol(name) ?? lookup.getCppSymbol(name);
+  }
+
+  /**
+   * ADR-030 / #958: whether a type is a C handle -- an incomplete (opaque) or
+   * typedef struct type from a C header, which cnx only ever holds through
+   * a pointer. `DeclaredPointer.of`'s first arm, the walk that types a
+   * header's value, and `TranspileState.isHeldThroughPointer`, which every
+   * other declaration site asks: one predicate, so a declaration's
+   * pointer-ness and the sites that ask about its type cannot differ.
+   */
+  static isHandleType(
+    cType: string,
+    foreign: Pick<IForeignSymbolLookup, "isOpaqueType">,
+  ): boolean {
+    return foreign.isOpaqueType(cType);
   }
 
   /**
@@ -450,6 +466,7 @@ class ForeignTypeFacts {
       enumTypeName: null,
       bitmapTypeName: null,
       structTypeName: element?.structTypeName ?? null,
+      handleTypeName: element?.handleTypeName ?? null,
       callbackTypeName: null,
       overflow: null,
       overflowBounds: null,
@@ -963,6 +980,7 @@ class ForeignTypeFacts {
           category: "enum",
           bitWidth: null,
           structTypeName: null,
+          handleTypeName: null,
         },
       };
     }
@@ -984,7 +1002,8 @@ class ForeignTypeFacts {
   /**
    * #1498: a struct the walk names. It is a struct value only where its
    * headers list its fields and it is no C++ class or struct, which cnx does
-   * not convert as a C struct; an opaque one is held through a pointer
+   * not convert as a C struct; an opaque one is a handle, held through a
+   * pointer (ADR-030)
    */
   private static structElement(
     name: string,
@@ -998,6 +1017,7 @@ class ForeignTypeFacts {
       category: "none",
       bitWidth: null,
       structTypeName: fields && !cppClass ? name : null,
+      handleTypeName: ForeignTypeFacts.isHandleType(name, lookup) ? name : null,
     };
   }
 
@@ -1122,6 +1142,7 @@ class ForeignTypeFacts {
             category: "character",
             bitWidth: 8,
             structTypeName: null,
+            handleTypeName: null,
           },
           header: null,
         };
@@ -1191,6 +1212,7 @@ class ForeignTypeFacts {
       category: isUnsigned ? "unsigned" : "signed",
       bitWidth: width,
       structTypeName: null,
+      handleTypeName: null,
     };
   }
 
@@ -1200,6 +1222,7 @@ class ForeignTypeFacts {
       category: "floating",
       bitWidth: null,
       structTypeName: null,
+      handleTypeName: null,
     };
   }
 

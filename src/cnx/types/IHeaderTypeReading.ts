@@ -24,6 +24,8 @@ interface IHeaderTypeReading {
     readonly bitWidth: number | null;
     /** The struct's name, where the element is a struct value (#1498) */
     readonly structTypeName: string | null;
+    /** The handle's name, where the element is an opaque C type (ADR-030) */
+    readonly handleTypeName: string | null;
   } | null;
   /** The dimensions the typedefs add: `typedef uint8_t buf_t[4]` adds 4 */
   readonly dimensions: ReadonlyArray<number | string>;

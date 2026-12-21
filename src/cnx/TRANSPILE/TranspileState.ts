@@ -14,7 +14,6 @@ import TParameterInfo from "../types/TParameterInfo";
 import ICallbackTypeInfo from "../types/ICallbackTypeInfo";
 import type ICodeGenApi from "./types/ICodeGenApi";
 import DeclaredTypeFacts from "../utils/DeclaredTypeFacts";
-import DeclaredPointer from "../utils/DeclaredPointer";
 import OutputExtensions from "../utils/OutputExtensions";
 import type IOutputExtensions from "../types/IOutputExtensions";
 import ScopeUtils from "../utils/ScopeUtils";
@@ -912,10 +911,10 @@ class TranspileState {
    * of them is an array of pointers (#996). This is the ONE answer each of
    * those sites reads. A declaration's own pointer-ness (`DeclaredPointer.of`,
    * which the `.c` definition and the header's `extern` both follow) asks the
-   * same predicate, `DeclaredPointer.isHandleType`, so the two cannot differ.
+   * same predicate, `ForeignTypeFacts.isHandleType`, so the two cannot differ.
    */
   isHeldThroughPointer(typeName: string): boolean {
-    return DeclaredPointer.isHandleType(typeName, this.symbolTable);
+    return ForeignTypeFacts.isHandleType(typeName, this.symbolTable);
   }
 
   /**

@@ -928,11 +928,21 @@ describe("OperandTyper.typeOf: a struct's name (#1498)", () => {
     expect(t?.structTypeName).toBeNull();
   });
 
-  it("names no opaque struct, whose fields no header lists", () => {
+  it("names no opaque struct, whose fields no header lists, but its handle", () => {
     const table = header("typedef struct Dev Dev;\nvoid use(Dev* d);");
     const t = typeOf("void f(Dev d) {\n    Dev r <- d;\n}", "r", table);
     expect(t?.typeName).toBe("Dev");
     expect(t?.structTypeName).toBeNull();
+    expect(t?.handleTypeName).toBe("Dev");
+  });
+
+  it("names no handle for a struct whose fields a header lists", () => {
+    const table = header(
+      "typedef struct { float v; } Sample;\nextern Sample cs;",
+    );
+    expect(
+      typeOf(inMain("Sample r <- cs;"), "r", table)?.handleTypeName,
+    ).toBeNull();
   });
 });
 

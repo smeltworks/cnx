@@ -19,6 +19,7 @@ const value = (typeName: string, dimensions: number[] = []): IOperandType => ({
   enumTypeName: null,
   bitmapTypeName: null,
   structTypeName: null,
+  handleTypeName: null,
   callbackTypeName: null,
   overflow: null,
   overflowBounds: null,

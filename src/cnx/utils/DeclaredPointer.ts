@@ -40,20 +40,6 @@ class DeclaredPointer {
     return isPointer && !cType.endsWith("*") ? `${cType}*` : cType;
   }
 
-  /**
-   * ADR-030 / #958: whether a type is a C handle -- an incomplete (opaque) or
-   * typedef struct type from a C header, which cnx only ever holds through
-   * a pointer. Arm 1 below, and `TranspileState.isHeldThroughPointer`, which
-   * every other declaration site asks: one predicate, so a declaration's
-   * pointer-ness and the sites that ask about its type cannot differ.
-   */
-  static isHandleType(
-    cType: string,
-    foreign: Pick<IResolvedSymbols, "isOpaqueType">,
-  ): boolean {
-    return foreign.isOpaqueType(cType);
-  }
-
   /** Whether the declaration is a pointer, by the three arms above */
   static of(
     facts: IPointerFacts,
@@ -63,7 +49,7 @@ class DeclaredPointer {
     >,
   ): boolean {
     if (facts.cType.endsWith("*")) return true;
-    if (DeclaredPointer.isHandleType(facts.cType, foreign)) return true;
+    if (ForeignTypeFacts.isHandleType(facts.cType, foreign)) return true;
     if (facts.initialValue === null) {
       // ADR-046: a `c_` variable holds a C pointer before anything is
       // stored in it, so `mut FILE c_f;` is a `FILE*`

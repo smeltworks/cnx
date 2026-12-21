@@ -14,6 +14,7 @@ const U16: IOperandType = {
   enumTypeName: null,
   bitmapTypeName: null,
   structTypeName: null,
+  handleTypeName: null,
   callbackTypeName: null,
   overflow: null,
   overflowBounds: null,

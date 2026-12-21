@@ -1,6 +1,5 @@
 import DeclaredTypeInfo from "../../../PARSE/3-Declare/DeclaredTypeInfo";
 import CPointerParameter from "../../../utils/CPointerParameter";
-import DeclaredPointer from "../../../utils/DeclaredPointer";
 import NullableCPointer from "../../../utils/NullableCPointer";
 import CCallee from "./CCallee";
 import ConversionText from "./ConversionText";
@@ -133,7 +132,7 @@ class NumberPointerConversion {
     typed: IOperandType | null,
     context: IAnalysisContext,
   ): IHeldPointer | null {
-    const handle = NumberPointerConversion.handleOf(typed, context);
+    const handle = NumberPointerConversion.handleOf(typed);
     if (value.kind !== "identifier") {
       return handle === null
         ? NumberPointerConversion.returnedPointer(value, context)
@@ -216,16 +215,14 @@ class NumberPointerConversion {
       : null;
   }
 
-  /** Whether a typed value or place is a C handle, held through a pointer */
-  static handleOf(
-    typed: IOperandType | null,
-    context: Pick<IAnalysisContext, "symbolTable">,
-  ): string | null {
-    const name = typed?.typeName ?? null;
-    if (name === null || typed!.dimensions.length > 0) return null;
-    return DeclaredPointer.isHandleType(name, context.symbolTable)
-      ? name
-      : null;
+  /**
+   * The handle a typed value or place is, held through a pointer: the
+   * typer's answer, for a value that is not a whole array of them
+   */
+  static handleOf(typed: IOperandType | null): string | null {
+    return typed === null || typed.dimensions.length > 0
+      ? null
+      : typed.handleTypeName;
   }
 
   /**
@@ -238,7 +235,7 @@ class NumberPointerConversion {
     typed: IOperandType | null,
     context: IAnalysisContext,
   ): Omit<IHeldPointer, "holder"> | null {
-    const handle = NumberPointerConversion.handleOf(typed, context);
+    const handle = NumberPointerConversion.handleOf(typed);
     if (handle !== null) return { text: `${handle} handle`, declared: handle };
     return typed === null
       ? null

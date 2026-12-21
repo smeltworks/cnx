@@ -101,6 +101,12 @@ interface IOperandType {
    */
   readonly structTypeName: string | null;
   /**
+   * The handle's type name, for a value of a C type its headers declare no
+   * fields of (ADR-030): C holds it through a pointer. An array of them
+   * keeps it, as `structTypeName` does (#1498)
+   */
+  readonly handleTypeName: string | null;
+  /**
    * ADR-029: the function that is the value's type, for a value 1.4 settled
    * as a callback (#1984) -- read off its `TType`, never its name
    */

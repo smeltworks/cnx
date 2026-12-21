@@ -149,7 +149,7 @@ describe("HeaderSymbolAdapter", () => {
      * made from -- it declared `extern Dev device;` against `Dev* device`. The
      * complete type is the control: its variable is declared as its value.
      * The decision is the declaration's `DeclaredPointer` answer, whose handle
-     * arm asks the symbol table (`DeclaredPointer.isHandleType`).
+     * arm asks the symbol table (`ForeignTypeFacts.isHandleType`).
      */
     it.each<[string, string, boolean]>([
       ["an opaque type", "Dev", true],
