@@ -148,8 +148,10 @@ class FrameworkClasses {
     const text = this.tokens.text(index);
     if (text === "operator") {
       const declarator = this.declarators.operatorDeclaratorAt(index);
-      if (declarator !== null)
+      // A using-declaration's operator, or one whose address is taken, has no parameter list
+      if (declarator.parameters >= 0) {
         this.declaratorsAtNamespaceScope.push(declarator);
+      }
     } else if (
       text === "(" &&
       this.tokens.isName(index - 1) &&

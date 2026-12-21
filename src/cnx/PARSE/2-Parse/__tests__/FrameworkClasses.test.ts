@@ -212,8 +212,13 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
     ],
     [
       "a call of the member of a base an attribute comes before",
-      "struct Base { void setup(); }; struct Board : [[deprecated]] Base { void run() { setup(); } };",
-      "struct Base { void [setup] ( ) ; } ; struct Board : [ [ deprecated ] ] Base { void run ( ) { [setup] ( ) ; } } ;",
+      'struct Base { void setup(); }; struct Board : [[deprecated("old")]] Base { void run() { setup(); } };',
+      'struct Base { void [setup] ( ) ; } ; struct Board : [ [ deprecated ( "old" ) ] ] Base { void run ( ) { [setup] ( ) ; } } ;',
+    ],
+    [
+      "a call of the member of a base after a base a template's arguments give",
+      "template <class T> struct Rack { }; struct Base { void setup(); }; struct Board : Rack<int>, Base { void run() { setup(); } };",
+      "template < class T > struct Rack { } ; struct Base { void [setup] ( ) ; } ; struct Board : Rack < int > , Base { void run ( ) { [setup] ( ) ; } } ;",
     ],
     [
       "a call of the member of a base a typedef names by its own name",
@@ -301,6 +306,11 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "the call operator's parameter",
       "struct Board { void operator()(int loop); }; void Board::operator()(int loop) { loop++; }",
       "struct Board { void operator ( ) ( int [loop] ) ; } ; void Board :: operator ( ) ( int [loop] ) { [loop] + + ; }",
+    ],
+    [
+      "its parameter after a using-declaration names an operator",
+      "namespace units { struct Hertz { }; Hertz operator+(Hertz, Hertz); } using units::operator+; struct Board { void run(int loop); }; void Board::run(int loop) { loop++; }",
+      "namespace units { struct Hertz { } ; Hertz operator + ( Hertz , Hertz ) ; } using units :: operator + ; struct Board { void run ( int [loop] ) ; } ; void Board :: run ( int [loop] ) { [loop] + + ; }",
     ],
   ])("keeps apart %s", (_what, code, expected) => {
     expect(marked(code)).toBe(expected);
@@ -449,6 +459,11 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "a call in a class whose base a typedef names",
       "namespace vendor { struct Base { void loop(int ticks); }; } struct Empty { }; typedef Empty Base; struct Board : Base { void run() { loop(); } };",
       "namespace vendor { struct Base { void [loop] ( int ticks ) ; } ; } struct Empty { } ; typedef Empty Base ; struct Board : Base { void run ( ) { loop ( ) ; } } ;",
+    ],
+    [
+      "a call in a member function a typedef's name qualifies, though a class elsewhere has that name",
+      "struct Real { void setup(int pin); }; typedef Real Alias; namespace vendor { struct Alias { void loop(); }; } void Alias::setup(int pin) { loop(); }",
+      "struct Real { void [setup] ( int pin ) ; } ; typedef Real Alias ; namespace vendor { struct Alias { void [loop] ( ) ; } ; } void Alias :: [setup] ( int pin ) { loop ( ) ; }",
     ],
     [
       "a call in a template whose base is its parameter",

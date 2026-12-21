@@ -162,14 +162,14 @@ class CompilationDeclarators {
    * Where the names the template parameter list at `open` declares are:
    * each item's last name before its default argument, as `T` in
    * `class T = int`; an item whose last name is a keyword, as `class` is
-   * alone, declares none
+   * alone, declares none, and nor does an unnamed pack such as `T...`,
+   * which ends with its dots
    */
   templateParametersOf(open: number): number[] {
     const close = this.tokens.closing(open);
     const names: number[] = [];
     for (const [from, to] of this.itemsOf(open + 1, close)) {
-      let last = this.defaultArgumentAt(from, to) - 1;
-      while (last > from && this.tokens.text(last) === ".") last--; // a pack's `...`
+      const last = this.defaultArgumentAt(from, to) - 1;
       if (last >= from && this.canNameDeclarator(last)) names.push(last);
     }
     return names;

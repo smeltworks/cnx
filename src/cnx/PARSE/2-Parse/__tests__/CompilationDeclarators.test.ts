@@ -211,6 +211,18 @@ describe("CompilationDeclarators.templateParametersOf", () => {
     ).toEqual(["T", "U", "N", "TT", "Ts", "V"]);
   });
 
+  it("reads none in an unnamed pack, whose last name is its type", () => {
+    const { tokens, declarators } = reading(
+      "template <class T, T...> struct Sequence;",
+    );
+
+    expect(
+      declarators
+        .templateParametersOf(at(tokens, "<"))
+        .map((name) => tokens.text(name)),
+    ).toEqual(["T"]);
+  });
+
   it("reads none in an explicit specialization's empty list", () => {
     const { tokens, declarators } = reading("template <> struct S<int>;");
 
@@ -224,8 +236,8 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
     ["the call operator's own parentheses", "int operator()(int pin);", 1],
     [
       "a conversion's type and its template's arguments",
-      "operator Pick<int, 3>();",
-      0,
+      "operator Pick<sizeof(int), 3>();",
+      1,
     ],
     ["a conversion's type decltype gives", "operator decltype(x)();", 1],
     ["an array's `new`", "void *operator new[](unsigned long size);", 0],
