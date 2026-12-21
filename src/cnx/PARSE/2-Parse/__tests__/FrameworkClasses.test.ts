@@ -329,6 +329,71 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       'struct Board { void [setup] ( ) ; } ; extern "C++" { void Board :: [setup] ( ) { } }',
     ],
     [
+      "a call of a member in a definition in a linkage block",
+      'struct Board { void setup(); void run(); }; extern "C++" { void Board::run() { setup(); } }',
+      'struct Board { void [setup] ( ) ; void run ( ) ; } ; extern "C++" { void Board :: run ( ) { [setup] ( ) ; } }',
+    ],
+    [
+      "a call of a member in a definition after a GNU attribute",
+      "struct Board { void setup(); void run(); }; __attribute__((cold)) void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; __attribute__ ( ( cold ) ) void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after an attribute with an argument",
+      'struct Board { void setup(); void run(); }; [[gnu::section(".boot")]] void Board::run() { setup(); }',
+      'struct Board { void [setup] ( ) ; void run ( ) ; } ; [ [ gnu :: section ( ".boot" ) ] ] void Board :: run ( ) { [setup] ( ) ; }',
+    ],
+    [
+      "a call of a member in a definition whose return type's decltype calls a function",
+      "int make(int); struct Board { void setup(); int run(); }; decltype(make(1)) Board::run() { setup(); return 0; }",
+      "int make ( int ) ; struct Board { void [setup] ( ) ; int run ( ) ; } ; decltype ( make ( 1 ) ) Board :: run ( ) { [setup] ( ) ; return 0 ; }",
+    ],
+    [
+      "a call of a member in a definition that returns a pointer to a function",
+      "struct Board { void setup(); void (*handler(int pin))(int); }; void (*Board::handler(int pin))(int) { setup(); return nullptr; }",
+      "struct Board { void [setup] ( ) ; void ( * handler ( int pin ) ) ( int ) ; } ; void ( * Board :: handler ( int pin ) ) ( int ) { [setup] ( ) ; return nullptr ; }",
+    ],
+    [
+      "a call of a member in an operator function that compares",
+      "struct Board { void setup(); bool operator<(const Board &other) const; }; bool Board::operator<(const Board &other) const { setup(); return true; }",
+      "struct Board { void [setup] ( ) ; bool operator < ( const Board & other ) const ; } ; bool Board :: operator < ( const Board & other ) const { [setup] ( ) ; return true ; }",
+    ],
+    [
+      "a call of a member in a definition whose return type closes two templates' arguments at once",
+      "template <class T> struct Row { }; struct Board { void setup(); Row<Row<int>> rows(); }; Row<Row<int>> Board::rows() { setup(); return {}; }",
+      "template < class T > struct Row { } ; struct Board { void [setup] ( ) ; Row < Row < int > > rows ( ) ; } ; Row < Row < int > > Board :: rows ( ) { [setup] ( ) ; return { } ; }",
+    ],
+    [
+      "no member of a class a parameter's type in parentheses is nested in",
+      "struct Frame { void setup(); struct Rail { Rail(int gauge); }; }; struct Board { void run(Frame::Rail rail); }; void Board::run(Frame::Rail(rail)) { setup(); }",
+      "struct Frame { void [setup] ( ) ; struct Rail { Rail ( int gauge ) ; } ; } ; struct Board { void run ( Frame :: Rail rail ) ; } ; void Board :: run ( Frame :: Rail ( rail ) ) { setup ( ) ; }",
+    ],
+    [
+      "no member of a class whose member the return type's decltype calls",
+      "struct Outer { static int make(int pin); void setup(); }; struct Board { int run(); }; decltype(Outer::make(1)) Board::run() { setup(); return 0; }",
+      "struct Outer { static int make ( int pin ) ; void [setup] ( ) ; } ; struct Board { int run ( ) ; } ; decltype ( Outer :: make ( 1 ) ) Board :: run ( ) { setup ( ) ; return 0 ; }",
+    ],
+    [
+      "no member of a class whose member a template's argument in the return type calls",
+      "struct Outer { static constexpr int size(int pin) { return pin; } void setup(); }; template <int N> struct Rows { }; struct Board { Rows<1> get(); }; Rows<Outer::size(1)> Board::get() { setup(); return {}; }",
+      "struct Outer { static constexpr int size ( int pin ) { return pin ; } void [setup] ( ) ; } ; template < int N > struct Rows { } ; struct Board { Rows < 1 > get ( ) ; } ; Rows < Outer :: size ( 1 ) > Board :: get ( ) { setup ( ) ; return { } ; }",
+    ],
+    [
+      "no member of a class a constructor's base is nested in, for a class not read here",
+      "struct Outer { void setup(); struct Board { Board(int pin); }; }; Box::Box() : Outer::Board(1) { setup(); }",
+      "struct Outer { void [setup] ( ) ; struct Board { Board ( int pin ) ; } ; } ; Box :: Box ( ) : Outer :: Board ( 1 ) { setup ( ) ; }",
+    ],
+    [
+      "no member of a class a constructor's base is nested in, defined outside its class",
+      "struct Outer { void setup(); struct Board { Board(int pin); }; }; struct Box : Outer::Board { Box(); }; Box::Box() : Outer::Board(1) { setup(); }",
+      "struct Outer { void [setup] ( ) ; struct Board { Board ( int pin ) ; } ; } ; struct Box : Outer :: Board { Box ( ) ; } ; Box :: Box ( ) : Outer :: Board ( 1 ) { setup ( ) ; }",
+    ],
+    [
+      "no member of a class a constructor's base is nested in, in a class's body",
+      "struct Outer { void setup(); struct Board { Board(int pin); }; }; struct Box : Outer::Board { Box() : Outer::Board(1) { setup(); } };",
+      "struct Outer { void [setup] ( ) ; struct Board { Board ( int pin ) ; } ; } ; struct Box : Outer :: Board { Box ( ) : Outer :: Board ( 1 ) { setup ( ) ; } } ;",
+    ],
+    [
       "an operator function's use of a member",
       "struct Board { int setup; bool operator==(const Board &other) const; }; bool Board::operator==(const Board &other) const { return setup == other.setup; }",
       "struct Board { int [setup] ; bool operator = = ( const Board & other ) const ; } ; bool Board :: operator = = ( const Board & other ) const { return [setup] = = other . setup ; }",

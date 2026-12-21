@@ -157,6 +157,8 @@ class FrameworkClasses {
     // For each brace open, the namespace or the linkage block it opens, or null for a brace of another kind
     const braces: (IFrameworkNamespace | null)[] = [];
     let bracesOutsideNamespaces = 0;
+    // Where the last part of a declaration at namespace scope that declares no function ends, which no function's declarator is in
+    let partDeclaringNoFunctionEnd = -1;
     for (let index = 0; index < this.tokens.length; index++) {
       const text = this.tokens.text(index);
       if (text === "{") {
@@ -166,7 +168,14 @@ class FrameworkClasses {
       } else if (text === "}") {
         if (braces.pop() === null) bracesOutsideNamespaces--;
       } else {
-        if (bracesOutsideNamespaces === 0) this.functionAtNamespaceScope(index);
+        if (
+          bracesOutsideNamespaces === 0 &&
+          index > partDeclaringNoFunctionEnd
+        ) {
+          this.functionAtNamespaceScope(index);
+          partDeclaringNoFunctionEnd =
+            this.declarators.endOfPartDeclaringNoFunction(index);
+        }
         this.scopeAt(index, open, braces);
       }
     }

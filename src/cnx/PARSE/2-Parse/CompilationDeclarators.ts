@@ -614,6 +614,24 @@ class CompilationDeclarators {
   }
 
   /**
+   * Where the part of a declaration at namespace scope that starts at
+   * `index` and declares no function there ends: a group, as an operand's,
+   * an attribute's, a parameter list and a template's arguments are, but
+   * parentheses that group a declarator, as `(*handler)` does, at its
+   * closer; a constructor's member initializers after their `:`, as
+   * `Outer::Board(1)` is in `Box::Box() : Outer::Board(1) { }`, at the body
+   * after them. -1 where no such part starts.
+   */
+  endOfPartDeclaringNoFunction(index: number): number {
+    if (this.tokens.text(index) === ":") {
+      return this.bodyAfterInitializers(index + 1);
+    }
+    const declaresNoFunction =
+      this.opensGroup(index) && !this.groupsDeclarator(index);
+    return declaresNoFunction ? this.tokens.closing(index) : -1;
+  }
+
+  /**
    * Where a function's definition from the body at `open` ends: past the
    * body, and past each handler a function-try-block has after it
    */
@@ -739,9 +757,7 @@ class CompilationDeclarators {
    * for parentheses that group no declarator
    */
   private groupedDeclarator(open: number): ICompilationDeclarator | null {
-    // A pointer to a member's mark follows the scopes its class is named in: `(Class::*name)`
-    const mark = this.pastScopesNamed(open + 1);
-    if (!DECLARATOR_MARKS.has(this.tokens.text(mark))) return null;
+    if (!this.groupsDeclarator(open)) return null;
     const close = this.tokens.closing(open);
     const inner = this.declaratorOf(open + 1, close, true, null);
     if (inner === null || inner.parameters >= 0) return inner;
@@ -786,6 +802,16 @@ class CompilationDeclarators {
     return this.tokens.text(operand) === "("
       ? this.tokens.closing(operand) + 1
       : operand;
+  }
+
+  /**
+   * True for the parentheses at `open` that group a declarator: a mark
+   * follows them, past the scopes a pointer to a member's class is named
+   * in, as in `(*name)` and `(Class::*name)`
+   */
+  private groupsDeclarator(open: number): boolean {
+    const mark = this.pastScopesNamed(open + 1);
+    return DECLARATOR_MARKS.has(this.tokens.text(mark));
   }
 
   /** True for what opens a group in a declaration: a bracket, or a template's arguments */

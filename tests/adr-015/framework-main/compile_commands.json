@@ -323,5 +323,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/brining.cpp",
     "file": "core/brining.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/coupling.cpp",
+    "file": "core/coupling.cpp"
   }
 ]
