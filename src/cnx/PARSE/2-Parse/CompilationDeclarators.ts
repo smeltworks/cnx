@@ -390,62 +390,85 @@ class CompilationDeclarators {
    * Where the declarator from `from`, before `to`, goes on past the marks
    * before its name or its group, with whether it has any: a pointer's, a
    * reference's or a block's, the qualifiers and attributes after one, and
-   * the class a pointer to a member names, as `Board::` in `Board::*`
+   * the class a pointer to a member names, as `Board::` in `Board::*`. A
+   * qualifier and a class's name come there only with a mark.
    */
   private pastPointerMarks(
     from: number,
     to: number,
   ): { end: number; marked: boolean } {
-    let marked = false;
-    let index = this.tokens.pastAttributes(from);
-    while (index < to && this.isPointerMarkWord(index)) {
-      marked ||= DECLARATOR_MARKS.has(this.tokens.text(index));
-      index = this.tokens.pastAttributes(index + 1);
+    const start = this.tokens.pastAttributes(from);
+    let index = start;
+    while (index < to) {
+      const past = this.pastPointerMark(index);
+      if (past === index) break;
+      index = this.tokens.pastAttributes(past);
     }
-    return { end: index, marked };
+    return { end: index, marked: index > start };
   }
 
-  /** True for a word of the marks before a declarator's name: a mark, a qualifier, a pointer to a member's class or its `::` */
-  private isPointerMarkWord(index: number): boolean {
+  /**
+   * Where the mark before a declarator's name at `index` ends: a pointer's,
+   * a reference's or a block's, a qualifier after one, or the scopes the
+   * class a pointer to a member names is in, as `Board::` in `Board::*`;
+   * `index` where none is there
+   */
+  private pastPointerMark(index: number): number {
     const text = this.tokens.text(index);
-    return (
-      DECLARATOR_MARKS.has(text) ||
-      POINTER_QUALIFIERS.has(text) ||
-      text === "::" ||
-      this.tokens.text(index + 1) === "::"
-    );
+    if (DECLARATOR_MARKS.has(text) || POINTER_QUALIFIERS.has(text)) {
+      return index + 1;
+    }
+    return this.pastScopesNamed(index);
+  }
+
+  /**
+   * Where what the scopes named from `index` qualify starts: past the global
+   * scope's `::`, and each class's or namespace's name, with its template's
+   * arguments, and the `::` after it, as `::Row<4>::` in
+   * `::Row<4>::*member`; `index` where no scope is named there
+   */
+  private pastScopesNamed(index: number): number {
+    let end = index;
+    let name = this.tokens.text(index) === "::" ? index + 1 : index;
+    while (this.canNameDeclarator(name)) {
+      const after = this.tokens.pastName(name);
+      if (this.tokens.text(after) !== "::") break;
+      end = after + 1;
+      name = end;
+    }
+    return end;
   }
 
   /**
    * True for the parentheses at `index` that group the declarator's name at
    * `name`, as `(*Notify)` does, which each `(` before the name does; or,
    * where `name` is -1, the place a type-id's declarator leaves for one, as
-   * `(*)` does: the marks or the bound a declarator starts with follow
-   * their `(`, as no function's parameters do
+   * `(*)` and `(Board::*)` do: the marks or the bound a declarator starts
+   * with follow their `(`, past the scopes a pointer to a member's class is
+   * named in, as no function's parameters do
    */
   private opensGroupAround(index: number, name: number): boolean {
     if (this.tokens.text(index) !== "(") return false;
     if (name >= 0) return true;
-    let first = index + 1;
-    while (this.tokens.isName(first) && this.tokens.text(first + 1) === "::") {
-      first += 2; // a pointer to a member's class
-    }
-    return this.startsDeclarator(first);
+    return this.startsDeclarator(this.pastScopesNamed(index + 1));
   }
 
   /**
    * Where the specifiers from `from` end, before `to`: at the declarator's
-   * name at `name`, or at what a declarator starts with, before the class a
-   * pointer to a member names, as `Board::` in `int Board::*member`
+   * name at `name`, or at what a declarator starts with, a pointer to a
+   * member's at the scopes its class is named in, as `Board::` in
+   * `int Board::*member`
    */
   private specifiersEnd(from: number, to: number, name: number): number {
     let index = from;
-    while (index < to && index !== name && !this.startsDeclarator(index)) {
+    while (
+      index < to &&
+      index !== name &&
+      !this.startsDeclarator(this.pastScopesNamed(index))
+    ) {
       index = this.pastSpecifier(index);
     }
-    return DECLARATOR_MARKS.has(this.tokens.text(index))
-      ? this.memberClassBefore(index)
-      : index;
+    return index;
   }
 
   /** True for what a declarator may start with after the specifiers: a mark, a group's `(`, or a bound's `[`, which no attribute's second `[` follows */
@@ -466,22 +489,6 @@ class CompilationDeclarators {
       return this.pastOperand(index);
     }
     return this.opensGroup(index) ? this.tokens.closing(index) + 1 : index + 1;
-  }
-
-  /**
-   * Where the class a pointer to a member names, as `Board::` in
-   * `int Board::*member`, starts before the mark at `mark`, which starts
-   * the declarator: its first name, or the global scope's `::` after a
-   * keyword's type, as in `int ::Board::*member`; `mark` for a pointer of
-   * another kind
-   */
-  private memberClassBefore(mark: number): number {
-    let index = mark;
-    while (this.tokens.text(index - 1) === "::") {
-      if (!this.canNameDeclarator(index - 2)) return index - 1;
-      index -= 2;
-    }
-    return index;
   }
 
   /** Each name from `from` to `end` a declarator not read here may declare, each given a type no declaration spells */
@@ -732,11 +739,9 @@ class CompilationDeclarators {
    * for parentheses that group no declarator
    */
   private groupedDeclarator(open: number): ICompilationDeclarator | null {
-    let first = open + 1;
-    while (this.tokens.isName(first) && this.tokens.text(first + 1) === "::") {
-      first += 2; // a pointer to a member: `(Class::*name)`
-    }
-    if (!DECLARATOR_MARKS.has(this.tokens.text(first))) return null;
+    // A pointer to a member's mark follows the scopes its class is named in: `(Class::*name)`
+    const mark = this.pastScopesNamed(open + 1);
+    if (!DECLARATOR_MARKS.has(this.tokens.text(mark))) return null;
     const close = this.tokens.closing(open);
     const inner = this.declaratorOf(open + 1, close, true, null);
     if (inner === null || inner.parameters >= 0) return inner;

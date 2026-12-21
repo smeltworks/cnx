@@ -68,6 +68,16 @@ describe("CompilationDeclarators.declaratorsOf", () => {
     ],
     ["a pointer to a function", "void (*setup)(int pin);", ["setup()"]],
     ["a pointer to an array", "int (*setup)[4];", ["setup"]],
+    [
+      "a pointer to a member of a class the global scope's `::` qualifies, in parentheses",
+      "int (::Board::*setup);",
+      ["setup"],
+    ],
+    [
+      "a pointer to a member of a template's instance, in parentheses",
+      "int (Row<4>::*setup);",
+      ["setup"],
+    ],
     ["an atomic type", "_Atomic int setup;", ["setup"]],
     [
       "a pointer to a member function",
@@ -468,6 +478,14 @@ describe("CompilationDeclarators: the types a typedef gives its names", () => {
       ],
     ],
     [
+      "a later declarator the type before the first one's class a pointer to a member names, a template's instance",
+      "typedef int Row<4>::*Member, Count;",
+      [
+        ["Member", true],
+        ["Count", true],
+      ],
+    ],
+    [
       "a pointer, an attribute after its mark",
       "typedef int * [[gnu::aligned(8)]] Pointer;",
       [["Pointer", true]],
@@ -489,6 +507,21 @@ describe("CompilationDeclarators: the types a typedef gives its names", () => {
       "a type the attribute after its specifiers leaves as it is",
       "typedef unsigned int [[gnu::aligned(16)]] Count;",
       [["Count", true]],
+    ],
+    [
+      "a type the attribute after its name leaves as it is",
+      "typedef unsigned int Count [[gnu::aligned(8)]];",
+      [["Count", true]],
+    ],
+    [
+      "a pointer to the type an operand gives",
+      "typedef decltype(pins) *Pointer;",
+      [["Pointer", true]],
+    ],
+    [
+      "a type a class's body gives, though a mark is in it",
+      "typedef struct { int *pin; } Board;",
+      [["Board", true]],
     ],
     [
       "a later declarator the type a class's body gives",
@@ -626,6 +659,22 @@ describe("CompilationDeclarators: the type an alias declaration gives its name",
       "a function whose parameter has an attribute",
       "using Handler = void([[maybe_unused]] int);",
     ],
+    [
+      "a pointer to a member of a class the global scope's `::` qualifies",
+      "using Member = int (::Board::*);",
+    ],
+    [
+      "a function whose parameter's type a qualifier qualifies",
+      "using Handler = void(Board::Pin);",
+    ],
+    [
+      "a function whose parameter's type the global scope's `::` qualifies",
+      "using Handler = void(::Board);",
+    ],
+    [
+      "a function whose parameter's type a template's instance qualifies",
+      "using Handler = void(Row<4>::Pin);",
+    ],
   ])("proves %s no array: %s", (_what, code) => {
     expect(provesNoArray(code)).toBe(true);
   });
@@ -636,6 +685,14 @@ describe("CompilationDeclarators: the type an alias declaration gives its name",
     ["an array of pointers", "using Pointers = int *[4];"],
     ["an array in parentheses", "using Pins = int ([4]);"],
     ["an array of pointers to members", "using Members = int (Board::*[4]);"],
+    [
+      "an array of pointers to members of a class the global scope's `::` qualifies",
+      "using Members = int (::Board::*[4]);",
+    ],
+    [
+      "an array of pointers to members of a template's instance",
+      "using Members = int (Row<4>::*[4]);",
+    ],
     ["a type's operand", "using Pins = decltype(wired);"],
     ["a template's instance", "using Pins = Row<int, 4>;"],
     [
