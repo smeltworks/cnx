@@ -477,6 +477,11 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "struct Board { bool [setup] ( ) ; void fire ( ) { void setup [ [ deprecated ] ] ( ) ; setup ( ) ; } } ;",
     ],
     [
+      "a lambda's call in a file-scope initializer, after a pointer to a member operator",
+      "struct Board { void operator()(); void loop(int ticks); }; auto handler = subscribe(&Board::operator(), []() { loop(); });",
+      "struct Board { void operator ( ) ( ) ; void [loop] ( int ticks ) ; } ; auto handler = subscribe ( & Board :: operator ( ) , [ ] ( ) { loop ( ) ; } ) ;",
+    ],
+    [
       "a member function's call after a declaration of a function in parentheses",
       "struct Board { void loop(int ticks); void run() { void ((loop))(void); loop(); } };",
       "struct Board { void [loop] ( int ticks ) ; void run ( ) { void ( ( loop ) ) ( void ) ; loop ( ) ; } } ;",

@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/belfry.cpp calls peal() and then toll(), but a file-scope initializer
+// there hands a lambda that calls toll() to a function that runs it at once,
+// before main(), beside a pointer to the call operator of its class Bell,
+// which has a member toll() of its own. The lambda's call is the program's
+// toll(), which cnx does not follow there, so toll() may run before peal()
+// defines what toll() reads.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 chimes;
+
+void peal() {
+    chimes <- 0;
+}
+
+void toll() {
+    chimes +<- 1; // ERROR E0381
+}

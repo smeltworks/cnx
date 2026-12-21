@@ -1046,6 +1046,10 @@ describe("FrameworkCallScan: what C++ keeps apart, as a framework writes it", ()
 
   it.each([
     [
+      "a lambda's call after a pointer to a member operator, in a file-scope initializer",
+      "struct Board { void operator()(); void loop(int ticks); }; auto handler = subscribe(&Board::operator(), []() { loop(); });",
+    ],
+    [
       "a member's call after its body declares the function past an attribute",
       "struct Board { bool loop(); void fire() { void loop [[deprecated]] (); loop(); } };",
     ],

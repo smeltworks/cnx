@@ -288,5 +288,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/tempering.cpp",
     "file": "core/tempering.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/belfry.cpp",
+    "file": "core/belfry.cpp"
   }
 ]
