@@ -1,3 +1,5 @@
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+
 /**
  * What a parameter's declarator says beyond its name and its pointers, read
  * from the text after the pointers (`data[4]`, `[2][8]`, `(*make)(void)`). One
@@ -30,7 +32,7 @@ class ParameterDeclarator {
         ...qualifiers,
         isNestedDeclarator: true,
         // `(*make)(void)`: a pointer to a function returning `type` (#2348 review)
-        ...(/^\(\*\w*\)\(/.test(directText) && {
+        ...(FunctionPointerSpelling.isDeclarator(directText) && {
           isFunctionPointer: true as const,
         }),
       };

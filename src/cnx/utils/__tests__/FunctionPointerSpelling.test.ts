@@ -25,3 +25,18 @@ describe("FunctionPointerSpelling.of", () => {
     expect(FunctionPointerSpelling.of(type)).toBeNull();
   });
 });
+
+describe("FunctionPointerSpelling.isDeclarator", () => {
+  it.each([
+    ["a named declarator", "(*make)(void)", true],
+    ["an unnamed one", "(*)(int)", true],
+    ["a name with a digit and an underscore", "(*on_read2)(int, char*)", true],
+    ["a pointer to an array", "(*rows)[4]", false],
+    ["a function", "f(void)", false],
+    ["a pointer to a function pointer", "(**make)(void)", false],
+    ["a type before it", "int (*make)(void)", false],
+    ["an array", "data[4]", false],
+  ])("reads %s", (_shape, declarator, expected) => {
+    expect(FunctionPointerSpelling.isDeclarator(declarator)).toBe(expected);
+  });
+});
