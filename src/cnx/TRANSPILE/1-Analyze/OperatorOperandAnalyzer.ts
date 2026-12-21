@@ -56,7 +56,6 @@ import type TEssentialCategory from "../../types/TEssentialCategory";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
-import HeaderReading from "../../utils/HeaderReading";
 
 type TCategories = ReadonlySet<TEssentialCategory>;
 
@@ -521,20 +520,14 @@ class OperatorOperandAnalyzer {
     if (operand.bitmapTypeName !== null) return null;
     const typeName = operand.typeName;
     if (typeName === null) return null;
-    if (context.symbols.knownStructs.has(typeName)) return "struct";
+    // #1498: the typer names a cnx struct and a header's alike
+    if (operand.structTypeName !== null) return "struct";
     // Not Rule 10.1's, so the compiler judges it, as on main (#2347 review)
     const cpp = context.symbolTable.getCppSymbol(typeName);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
     if (context.program.isOpaqueType(typeName)) {
       return admits === RELATIONAL ? null : "handle";
     }
-    // #2531: as the file that declared the operand reads its type
-    const header = HeaderReading.of(
-      operand,
-      typeName,
-      OperandTyper.headerReader(context),
-    );
-    if (header?.namesStruct === true) return "struct";
     return "other";
   }
 
