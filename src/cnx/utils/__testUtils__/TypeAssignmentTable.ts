@@ -280,6 +280,7 @@ const NO_PLACE_FACT: IPlaceFacts = {
   numberType: null,
   takesWholeString: false,
   enumType: null,
+  wholeArray: null,
 };
 
 /** What 2.1 knows of each side besides its type, with what a row changes */

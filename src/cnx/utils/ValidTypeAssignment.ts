@@ -10,6 +10,7 @@ import type TTypeAssignmentVerdict from "../types/TTypeAssignmentVerdict";
 import type TEssentialCategory from "../types/TEssentialCategory";
 import type ITypeAssignmentPair from "../types/ITypeAssignmentPair";
 import type TEnumValueKind from "../types/TEnumValueKind";
+import type TArrayPlace from "../types/TArrayPlace";
 
 /** A value's essential category, or a bitmap, which converts apart */
 type TValueKind = TEssentialCategory | "bitmap";
@@ -77,7 +78,7 @@ class ValidTypeAssignment {
     // What is left is a typed value, a constant, or a literal, which its own
     // rule judges
     if (value.kind === "typed") {
-      return ValidTypeAssignment.judgeTyped(value, place);
+      return ValidTypeAssignment.judgeTyped(value, place, facts.place);
     }
     return value.kind === "constant"
       ? ValidTypeAssignment.judgeConstant(place)
@@ -320,10 +321,70 @@ class ValidTypeAssignment {
   private static judgeTyped(
     typed: TTypedValue,
     place: IOperandType,
+    placeFacts: IPlaceFacts,
   ): TTypeAssignmentVerdict {
+    if (placeFacts.wholeArray !== null) {
+      return ValidTypeAssignment.intoArray(
+        typed.type,
+        place,
+        placeFacts.wholeArray,
+      );
+    }
     return NumberPlace.holdsOne(place)
       ? ValidTypeAssignment.judgeIntoNumberPlace(typed, place)
       : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+  }
+
+  /**
+   * E0866: a whole array lands as an array of its place's shape and element
+   * type, since no element is converted (ADR-014, ADR-035). A parameter
+   * reads the caller's array, so a size that does not fold may agree there
+   * (#2194); a copy writes, so its sizes are the same (#1209). A value that
+   * is no array -- a list, a string, a scalar -- is ADR-035's value rules'
+   */
+  private static intoArray(
+    value: IOperandType,
+    place: IOperandType,
+    arrayPlace: TArrayPlace,
+  ): TTypeAssignmentVerdict {
+    if (value.dimensions.length === 0) {
+      return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+    }
+    if (
+      !ValidTypeAssignment.sameShape(
+        value.dimensions,
+        place.dimensions,
+        arrayPlace === "parameter",
+      )
+    ) {
+      return TypeAssignmentVerdicts.noConversion("arrayShape");
+    }
+    return ValidTypeAssignment.isSame(
+      { ...value, dimensions: [] },
+      { ...place, dimensions: [] },
+    )
+      ? TypeAssignmentVerdicts.CONVERTS
+      : TypeAssignmentVerdicts.noConversion("arrayElement");
+  }
+
+  /**
+   * Whether two arrays have one shape: the same sizes, where a size that
+   * does not fold agrees with any other when `unfoldedAgrees`
+   */
+  private static sameShape(
+    value: ReadonlyArray<number | string>,
+    place: ReadonlyArray<number | string>,
+    unfoldedAgrees: boolean,
+  ): boolean {
+    return (
+      value.length === place.length &&
+      value.every(
+        (size, i) =>
+          size === place[i] ||
+          (unfoldedAgrees &&
+            (typeof size !== "number" || typeof place[i] !== "number")),
+      )
+    );
   }
 
   /** A value stored, passed or returned into a place holding one number */

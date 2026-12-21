@@ -29,11 +29,11 @@ const COMPARED_HELP =
  * struct. A C++ class is not judged: a constructor or a conversion operator
  * of its own may convert, which cnx does not read.
  *
- * The one judgment of the value and the one message for each place a value
- * lands -- an initializer, an assignment, a return, an argument, a field and
- * an element (`IntegerConversionAnalyzer`) -- for a cast, for an equality,
- * and for an array's elements (`WholeArrayValueAnalyzer`, E0866). Each error
- * is about the struct's declaration.
+ * The one message for each place a value lands -- an initializer, an
+ * assignment, a return, an argument, a field and an element -- for a cast
+ * and for an equality, which `ValidTypeAssignment` judges (#1498). An
+ * array's struct elements are its element type, which the one check holds
+ * equal (E0866). Each error is about the struct's declaration.
  */
 class StructConversion {
   /**

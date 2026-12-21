@@ -223,6 +223,10 @@ class TypeAssignmentInputs {
         place.category === "enum" && place.dimensions.length === 0
           ? place.enumTypeName
           : null,
+      wholeArray:
+        place.dimensions.length > 0 && !shape.writesPartOfTarget
+          ? shape.arrayPlace
+          : null,
     };
   }
 
@@ -284,6 +288,7 @@ class TypeAssignmentInputs {
       numberType: null,
       takesWholeString: false,
       enumType: null,
+      wholeArray: null,
     };
   }
 }

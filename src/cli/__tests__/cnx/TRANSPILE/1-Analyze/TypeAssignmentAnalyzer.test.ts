@@ -16,10 +16,10 @@ const errors = (source: string, macros: Record<string, THeaderMacro> = {}) => {
     cppMode: false,
     macros,
   });
-  return new TypeAssignmentAnalyzer(context).analyze(
-    syntax,
-    ValuePositions.of(syntax, context),
-  );
+  const analyzer = new TypeAssignmentAnalyzer(context);
+  const found = analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+  // E0866's are reported in the whole-array step, and asserted here too
+  return [...found, ...analyzer.wholeArrayErrors()];
 };
 
 const inMain = (body: string): string =>
@@ -460,6 +460,101 @@ describe("TypeAssignmentAnalyzer", () => {
       );
       expect(found.code).toBe("E0891");
       expect(found.helpText).toContain("A bitmap takes only an integer");
+    });
+  });
+
+  // #1209, #2194, #2209, moved from the array rule (#1498): an array is
+  // never converted, so a whole array lands as one of its place's shape and
+  // element type
+  describe("E0866 -- an array lands as an array of its place's type", () => {
+    const declarations = [
+      "enum E { A, B }",
+      "enum F { X, Y }",
+      "bitmap8 M { P, Q[7] }",
+      "bitmap8 N { R, S[7] }",
+      "struct S { u32 a; }",
+      "struct T { u32 a; }",
+      "void takesU8(u8[4] b) {\n}",
+      "void takesF(F[2] f) {\n}",
+      "u8[4] bytes <- [1, 2, 3, 4];",
+      "u16[4] words <- [1, 2, 3, 4];",
+      "E[2] es <- [E.A, E.B];",
+      "M[2] ms <- [0, 0];",
+      "S[2] ss;",
+      'string<4>[2] short <- ["a", "b"];',
+      "",
+    ].join("\n");
+    const arrays = (body: string) =>
+      errors(declarations + inMain(body))
+        .filter((e) => e.code === "E0866")
+        .map((e) => e.message);
+
+    it.each([
+      [
+        "an assignment target",
+        "    mut u8[2] a;\n    a <- bytes;",
+        "An array of shape [4] is copied into a target of shape [2]",
+      ],
+      [
+        "a declaration",
+        "    u8[2] a <- bytes;",
+        "An array of shape [4] is copied into a declaration of shape [2]",
+      ],
+      [
+        "a parameter",
+        "    u8[2] a <- [1, 2];\n    takesU8(a);",
+        "An array of shape [2] is passed for a parameter of shape [4]",
+      ],
+    ])(
+      "rejects another shape at %s (#1209, #2194)",
+      (_label, body, message) => {
+        expect(arrays(body)).toEqual([message]);
+      },
+    );
+
+    it.each([
+      ["a number's", "    u8[4] a <- words;", "u16", "u8"],
+      [
+        "a string's capacity",
+        "    string<8>[2] a <- short;",
+        "string<4>",
+        "string<8>",
+      ],
+      ["a struct's", "    T[2] a <- ss;", "S", "T"],
+      // Each was copied or passed at exit 0, the C a mismatched pointer
+      ["an enum's", "    F[2] a <- es;", "E", "F"],
+      ["a bitmap's", "    N[2] a <- ms;", "M", "N"],
+    ])("rejects %s element type (#2209)", (_label, body, given, taken) => {
+      expect(arrays(body)).toEqual([
+        `An array of ${given} is copied into a declaration of ${taken}`,
+      ]);
+    });
+
+    it("names the place an array is passed, copied or returned into", () => {
+      expect(arrays("    takesF(es);")).toEqual([
+        "An array of E is passed for a parameter of F",
+      ]);
+      expect(
+        errors(`${declarations}F[2] back() {\n    return es;\n}\n`).map(
+          (e) => e.message,
+        ),
+      ).toEqual(["An array of E is copied into a return type of F"]);
+    });
+
+    it("judges each arm of a ternary of arrays", () => {
+      expect(
+        arrays(
+          "    bool c <- true;\n    u8[4] a <- (c = true) ? bytes : words;",
+        ),
+      ).toEqual(["An array of u16 is copied into a declaration of u8"]);
+    });
+
+    it("accepts an array of the place's type, and leaves a list to ADR-035", () => {
+      expect(
+        arrays(
+          "    u8[4] a <- bytes;\n    takesU8(bytes);\n    F[2] f <- [F.X, F.Y];\n    takesF(f);",
+        ),
+      ).toEqual([]);
     });
   });
 

@@ -1,0 +1,38 @@
+// test-error
+// #1498: an array is never converted, so a whole array lands as an array of
+// its place's element type (ADR-014, ADR-035). An enum's and a bitmap's
+// arrays were passed, copied and returned into another's at exit 0.
+enum E {
+    A,
+    B
+}
+enum F {
+    X,
+    Y
+}
+bitmap8 M {
+    P,
+    Q[7]
+}
+bitmap8 N {
+    R,
+    S[7]
+}
+
+void takesF(F[2] f) {}
+
+F[2] back(E[2] e) {
+    return e;
+}
+
+void run() {
+    E[2] e <- [E.A, E.B];
+    M[2] m <- [0, 0];
+    takesF(e);
+    F[2] g <- e;
+    N[2] h <- m;
+    // Controls: an array of the place's type, and a list, stay silent
+    F[2] f <- [F.X, F.Y];
+    takesF(f);
+    N[2] n <- [0, 0];
+}

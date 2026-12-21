@@ -136,6 +136,19 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   reports now stand at the cast's operand, where the one check reports every cast. A
   `u8` value into a `u8` field of fewer bits had been judged the same type, since
   `isSame` read no width; a field's width is now part of its type.
+- **2026-12-21: Step 3c, E0866 into an array.** A whole array lands only as an array of
+  its place's shape and element type, since an array is never converted (ADR-014,
+  ADR-035). `IPlaceFacts.wholeArray` names the place a whole array lands in. A parameter
+  reads the caller's array, so a size that does not fold agrees with any other there;
+  every other place copies, and its sizes are the same. The array rule compared an
+  element only when it was a number, a bool, a string or a struct, so an enum's array
+  passed, copied or returned into another enum's, and a bitmap's into another
+  bitmap's, were accepted at exit 0 (`tests/bugs/issue-1498-array-elements/`). The
+  full suite ran with both rules logging: all 72 reports agreed, message and help
+  included. The one check's E0866 verdicts are reported in the whole-array step,
+  beside ADR-035's rules for the rest of an array's value, so a shape error does not
+  hide a list's count. A list, a string and a value that is no array stay with those
+  rules.
 
 ## Measured
 

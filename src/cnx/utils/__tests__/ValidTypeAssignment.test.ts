@@ -275,6 +275,70 @@ describe("ValidTypeAssignment.judge, a string", () => {
 });
 
 // A C function's pointer parameter: 2.1 gives it no type, only its facts
+// E0866: an array is never converted (ADR-014, ADR-035)
+describe("ValidTypeAssignment.judge, a whole array", () => {
+  const u8x = (...dimensions: (number | string)[]) => ({
+    ...T.u8x4,
+    dimensions,
+  });
+  const copied = facts({}, { wholeArray: "declaration" });
+  const passed = facts({}, { wholeArray: "parameter" });
+  it.each([
+    [
+      "of another size, copied",
+      typed(T.u8x4),
+      T.u8x5,
+      copied,
+      none("arrayShape"),
+    ],
+    [
+      "of another size, passed",
+      typed(T.u8x4),
+      T.u8x5,
+      passed,
+      none("arrayShape"),
+    ],
+    ["of another rank", typed(u8x(4)), u8x(2, 2), passed, none("arrayShape")],
+    // A callee reads its parameter, so a size that does not fold may agree
+    // (#2194); a copy writes, so its sizes are the same (#1209)
+    ["of an unfolded size, passed", typed(u8x("N")), T.u8x4, passed, CONVERTS],
+    ["for an unfolded size, passed", typed(T.u8x4), u8x("N"), passed, CONVERTS],
+    [
+      "of an unfolded size, copied",
+      typed(u8x("N")),
+      T.u8x4,
+      copied,
+      none("arrayShape"),
+    ],
+    ["of one unfolded size, copied", typed(u8x("N")), u8x("N"), copied, SAME],
+    [
+      "of another element type",
+      typed({ ...T.u8x4, typeName: "u16", bitWidth: 16 }),
+      T.u8x4,
+      copied,
+      none("arrayElement"),
+    ],
+    [
+      "of another enum",
+      typed({ ...T.color, dimensions: [2] }),
+      { ...T.mode, dimensions: [2] },
+      passed,
+      none("arrayElement"),
+    ],
+    [
+      "of an unfolded size and another element type, passed",
+      typed({ ...u8x("N"), typeName: "i8", category: "signed" }),
+      T.u8x4,
+      passed,
+      none("arrayElement"),
+    ],
+    // A list, a string or a scalar is ADR-035's value rules'
+    ["a scalar", typed(T.u8), T.u8x4, copied, ELSEWHERE],
+  ] as const)("%s", (_name, value, place, given, expected) => {
+    expect(ValidTypeAssignment.judge(value, place, given)).toEqual(expected);
+  });
+});
+
 describe("ValidTypeAssignment.judgeWithoutPlaceType", () => {
   it.each([
     [
@@ -515,7 +579,8 @@ describe("ValidTypeAssignment.judge", () => {
       { ...T.u8, bitWidth: 7 },
       cast("narrowing"),
     ],
-    ["array of another size", typed(T.u8x4), T.u8x5, ELSEWHERE],
+    // A window into an array holds one element: no whole array lands
+    ["array into a window of another size", typed(T.u8x4), T.u8x5, ELSEWHERE],
     ["u32 into a struct", typed(T.u32), T.point, ELSEWHERE],
     ["u32 into an enum", typed(T.u32), T.color, ELSEWHERE],
     ["u32 into a string", typed(T.u32), T.string8, ELSEWHERE],

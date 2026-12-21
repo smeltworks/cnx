@@ -628,11 +628,17 @@ function runAnalyzers(
         ),
     },
     {
+      // #1498: the one type-assignment check's verdicts on a whole array's
+      // shape and element type are reported here, with the rules for the
+      // rest of an array's value, so no one of them hides another's errors
       label: "whole-array values (ADR-014/ADR-035, E0866)",
       run: () =>
-        new WholeArrayValueAnalyzer(context, (value) =>
-          enumTypeSafety.isZeroConstant(value),
-        ).analyze(positions()),
+        [
+          ...new WholeArrayValueAnalyzer(context, (value) =>
+            enumTypeSafety.isZeroConstant(value),
+          ).analyze(positions()),
+          ...typeAssignments.wholeArrayErrors(),
+        ].sort(SourceOrder.bySpan),
     },
     {
       label: "struct initializers (ADR-014, E0357/E0358/E0964)",

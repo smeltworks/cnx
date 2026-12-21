@@ -1,0 +1,8 @@
+25:11 error[E0866]: An array of E is copied into a return type of F
+       help: Copy an array of the same element type; an array's elements are not converted (ADR-035).
+31:11 error[E0866]: An array of E is passed for a parameter of F
+       help: Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).
+32:14 error[E0866]: An array of E is copied into a declaration of F
+       help: Copy an array of the same element type; an array's elements are not converted (ADR-035).
+33:14 error[E0866]: An array of M is copied into a declaration of N
+       help: Copy an array of the same element type; an array's elements are not converted (ADR-035).

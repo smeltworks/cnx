@@ -24,6 +24,8 @@ type TTypeAssignmentVerdict =
    * - E0428: `valueIntoEnum`, a value that is no member of the enum.
    * - E0923: `valueIntoString`, a value that is no string where a
    *   `string<N>` goes; E0914: `stringIntoNumber`.
+   * - E0866: `arrayShape`, a whole array of another shape where an array
+   *   goes; `arrayElement`, one of the same shape and another element type.
    */
   | {
       readonly kind: "noConversion";
@@ -40,7 +42,9 @@ type TTypeAssignmentVerdict =
         | "castToStruct"
         | "valueIntoEnum"
         | "valueIntoString"
-        | "stringIntoNumber";
+        | "stringIntoNumber"
+        | "arrayShape"
+        | "arrayElement";
     }
   /**
    * A conversion that exists, but only written as a cast (ADR-024): a lone

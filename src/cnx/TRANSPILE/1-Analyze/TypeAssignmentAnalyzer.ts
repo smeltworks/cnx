@@ -33,6 +33,7 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeAssignmentError from "./types/ITypeAssignmentError";
+import type TArrayPlace from "../../types/TArrayPlace";
 import type TTypeAssignmentVerb from "./types/TTypeAssignmentVerb";
 
 /** A cast, `(T)e` */
@@ -40,6 +41,12 @@ type TCast = Extract<TExpression, { kind: "cast" }>;
 
 class TypeAssignmentAnalyzer {
   private readonly found: ITypeAssignmentError[] = [];
+  /**
+   * E0866's verdicts, a whole array of another shape or element type. They
+   * are reported in the whole-array step with ADR-035's other rules for an
+   * array's value, so no one array error hides another (`wholeArrayErrors`)
+   */
+  private readonly arrayErrors: ITypeAssignmentError[] = [];
   private readonly untyped: TExpression[] = [];
   /** Where 2.1 placed each value, read only to word a compound as written */
   private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
@@ -85,6 +92,7 @@ class TypeAssignmentAnalyzer {
         wholeString: this.writesWholeString(at, position),
         writesPartOfTarget:
           at.site.kind === "assignment" && at.site.window !== null,
+        arrayPlace: TypeAssignmentAnalyzer.arrayPlaceAt(at, position),
       },
       this.context,
     );
@@ -111,7 +119,7 @@ class TypeAssignmentAnalyzer {
     if (place === null) return false;
     const placeFacts = TypeAssignmentInputs.placeFacts(
       place,
-      { wholeString: true, writesPartOfTarget: false },
+      { wholeString: true, writesPartOfTarget: false, arrayPlace: null },
       this.context,
     );
     let rejected = false;
@@ -164,6 +172,11 @@ class TypeAssignmentAnalyzer {
       first === undefined,
       `2.1 types every cnx value that lands in a place (#1498): '${first?.written}'`,
     );
+  }
+
+  /** E0866's errors, which the whole-array step reports */
+  public wholeArrayErrors(): readonly ITypeAssignmentError[] {
+    return this.arrayErrors;
   }
 
   /**
@@ -221,6 +234,30 @@ class TypeAssignmentAnalyzer {
     );
   }
 
+  /**
+   * The place a whole array lands in at a site, as E0866 names it; null for
+   * an element of a list and for a struct's field, which take only a list
+   * (ADR-035, #1782)
+   */
+  private static arrayPlaceAt(
+    at: IValueSite,
+    position: IValuePosition,
+  ): TArrayPlace | null {
+    if (position.listDepth > 0) return null;
+    switch (at.site.kind) {
+      case "argument":
+        return "parameter";
+      case "return":
+        return "return type";
+      case "declaration":
+        return "declaration";
+      case "assignment":
+        return "target";
+      default:
+        return null;
+    }
+  }
+
   /** How a message says a site lands its value */
   private static verbAt(at: IValueSite): TTypeAssignmentVerb {
     if (at.site.kind === "argument") return "pass";
@@ -243,6 +280,8 @@ class TypeAssignmentAnalyzer {
     if (conversion.kind === "untypedValue") this.untyped.push(leaf);
     const report = {
       leaf,
+      value: inputs.value,
+      place,
       written: CompoundValue.writtenText(leaf, this.sites),
       facts: inputs.facts,
       placeText,
@@ -254,9 +293,16 @@ class TypeAssignmentAnalyzer {
         reason !== "castToStruct",
         "a cast to a struct is reported once, for the cast",
       );
-      this.found.push(
-        TypeAssignmentErrors.ofNoConversion(reason, report, this.context),
+      const error = TypeAssignmentErrors.ofNoConversion(
+        reason,
+        report,
+        this.context,
       );
+      if (reason === "arrayShape" || reason === "arrayElement") {
+        this.arrayErrors.push(error);
+      } else {
+        this.found.push(error);
+      }
       return true;
     }
     // A cast is asked for a value with a category: a typed one, or a
@@ -266,8 +312,6 @@ class TypeAssignmentAnalyzer {
         TypeAssignmentErrors.ofNeedsCast(
           conversion.reason,
           report,
-          inputs.value,
-          place,
           this.context,
         ),
       );

@@ -9,6 +9,7 @@ import EnumConversion from "./EnumConversion";
 import NumberPointerConversion from "./NumberPointerConversion";
 import StringConversion from "./StringConversion";
 import StructConversion from "./StructConversion";
+import TypeText from "../../../utils/TypeText";
 import type IOperandType from "../../../types/IOperandType";
 import type IIntegerSource from "../../../types/IIntegerSource";
 import type TEssentialCategory from "../../../types/TEssentialCategory";
@@ -92,10 +93,10 @@ class TypeAssignmentErrors {
   static ofNeedsCast(
     reason: TNeedsCast,
     report: ITypeAssignmentReport,
-    value: TTypeAssignmentValue,
-    place: IOperandType,
     context: IAnalysisContext,
   ): IBaseAnalysisError {
+    const value = report.value;
+    const place = TypeAssignmentErrors.required(report.place);
     const valueType = value.kind === "typed" ? value.type : null;
     invariant(
       valueType !== null ||
@@ -137,6 +138,35 @@ class TypeAssignmentErrors {
       message: text.message,
       helpText: text.help,
     };
+  }
+
+  /**
+   * E0866: a whole array of another shape or element type than its place's,
+   * passed for a parameter or copied into any other place (ADR-014, ADR-035)
+   */
+  private static arrayCopy(
+    report: ITypeAssignmentReport,
+    given: string,
+    taken: string,
+    what: string,
+    help: { readonly parameter: string; readonly copy: string },
+  ): IBaseAnalysisError {
+    const into = TypeAssignmentErrors.required(report.facts.place.wholeArray);
+    return {
+      code: "E0866",
+      span: report.leaf.span,
+      message:
+        into === "parameter"
+          ? `An array of ${what}${given} is passed for a parameter of ${what}${taken}`
+          : `An array of ${what}${given} is copied into a ${into} of ${what}${taken}`,
+      helpText: into === "parameter" ? help.parameter : help.copy,
+    };
+  }
+
+  /** The type of a value the check typed */
+  private static typed(report: ITypeAssignmentReport): IOperandType {
+    invariant(report.value.kind === "typed", "a typed value");
+    return report.value.type;
   }
 
   /**
@@ -256,6 +286,35 @@ class TypeAssignmentErrors {
         why: "a cast converts a number, and makes no string (ADR-024, ADR-045)",
         help: "Assign the value to a string<N> instead of casting it",
       }),
+    arrayShape: (report) => {
+      const shape = (sizes: ReadonlyArray<number | string>): string =>
+        sizes.map((size) => `[${size}]`).join("");
+      return TypeAssignmentErrors.arrayCopy(
+        report,
+        shape(TypeAssignmentErrors.typed(report).dimensions),
+        shape(TypeAssignmentErrors.required(report.place).dimensions),
+        "shape ",
+        {
+          parameter:
+            "Pass an array of the parameter's shape, or write its elements as a list (ADR-014).",
+          copy: "Copy an array of the same shape, or write its elements as a list (ADR-035).",
+        },
+      );
+    },
+    arrayElement: (report) =>
+      TypeAssignmentErrors.arrayCopy(
+        report,
+        TypeAssignmentErrors.required(
+          TypeAssignmentErrors.typed(report).typeName,
+        ),
+        TypeText.withoutDimensions(report.placeText),
+        "",
+        {
+          parameter:
+            "Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).",
+          copy: "Copy an array of the same element type; an array's elements are not converted (ADR-035).",
+        },
+      ),
     numberIntoPointer: (report, context) => {
       const pointer = TypeAssignmentErrors.required(report.facts.place.pointer);
       return NumberPointerConversion.numberAtPointer(

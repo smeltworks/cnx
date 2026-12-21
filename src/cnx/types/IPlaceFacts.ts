@@ -1,3 +1,4 @@
+import type TArrayPlace from "./TArrayPlace";
 import type ICPointerPlace from "./ICPointerPlace";
 
 /**
@@ -21,6 +22,11 @@ interface IPlaceFacts {
   readonly takesWholeString: boolean;
   /** The enum it is, by the name 2.1 settled; null for any other type */
   readonly enumType: string | null;
+  /**
+   * The place a whole array lands in; null for a place of no array, and for
+   * a window into one, a slice or a bit range written (ADR-007)
+   */
+  readonly wholeArray: TArrayPlace | null;
 }
 
 export default IPlaceFacts;

@@ -179,6 +179,8 @@ class CPointerArgumentCheck {
               conversion.reason,
               {
                 leaf,
+                value: inputs.value,
+                place: null,
                 written: leaf.written,
                 facts: inputs.facts,
                 placeText: pointer,
