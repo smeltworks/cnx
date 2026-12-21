@@ -11,8 +11,7 @@
 #pragma target host
 mut u32 wound;
 
-void click(u32 turns) {
-}
+void click(u32 turns) {}
 
 void spring(click ratchet) {
     wound <- 1;
