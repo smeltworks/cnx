@@ -16,3 +16,4 @@
 - `tests/bugs/issue-1498-function-value-into-number/positions-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/safe-division-result-rejected.test.cnx`: E0945
 - `tests/bugs/issue-1498-function-value-into-number/string-character-rejected.test.cnx`: E0914, E0945
+- `tests/bugs/issue-1498-function-value-into-number/string-into-number-one-report-rejected.test.cnx`: E0914, E0945, E0978
