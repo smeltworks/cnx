@@ -300,7 +300,8 @@ class CompilationDeclarators {
       const first = specifiersEnd < 0;
       const declarator = this.declaratorOf(from, to, !first, null);
       if (declarator === null) {
-        names.push(...this.namesUnreadDeclaratorsMayDeclare(from, end));
+        const unread = first ? this.pastTypeName(from, to) : from;
+        names.push(...this.namesUnreadDeclaratorsMayDeclare(unread, end));
         break;
       }
       const { name } = declarator;
@@ -489,6 +490,27 @@ class CompilationDeclarators {
       return this.pastOperand(index);
     }
     return this.opensGroup(index) ? this.tokens.closing(index) + 1 : index + 1;
+  }
+
+  /**
+   * Where the first declarator of the declaration from `start` to `end` may
+   * start: past the name that spells its type, which the declarators share,
+   * as `Base` does in `typedef Base (Alias);`, and past the words before it
+   * that name nothing, the global scope's `::` and the scopes it is named
+   * in. `start` where a keyword, an operand or a mark comes first.
+   */
+  private pastTypeName(start: number, end: number): number {
+    let index = start;
+    while (index < end && this.namesNoType(index)) index++;
+    const name = this.pastScopesNamed(index);
+    if (name >= end || !this.canNameDeclarator(name)) return start;
+    return this.tokens.pastName(name);
+  }
+
+  /** True for a word at `index` before a type's name that names no type: a specifier's or a qualifier's, a key's, or the global scope's `::` */
+  private namesNoType(index: number): boolean {
+    const text = this.tokens.text(index);
+    return NAMING_NOTHING.has(text) || text === "::";
   }
 
   /** Each name from `from` to `end` a declarator not read here may declare, each given a type no declaration spells */

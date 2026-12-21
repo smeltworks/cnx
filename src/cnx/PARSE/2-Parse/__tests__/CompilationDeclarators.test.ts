@@ -571,6 +571,29 @@ describe("CompilationDeclarators: the types a typedef gives its names", () => {
       [["Pins", null]],
     ],
     [
+      "no type to the name its type is spelled by, before a declarator not read here",
+      "typedef Base (Alias);",
+      [["Alias", null]],
+    ],
+    [
+      "no type to the name its type is spelled by, past its key and the scopes it is named in",
+      "typedef const struct shop::Base (Alias);",
+      [["Alias", null]],
+    ],
+    [
+      "no type to the name its type is spelled by, past the global scope's ::",
+      "typedef ::Base (Alias);",
+      [["Alias", null]],
+    ],
+    [
+      "no type to each name of a declaration whose type no name spells first",
+      "typedef enum : unsigned char { IDLE } Pins[4];",
+      [
+        ["IDLE", null],
+        ["Pins", null],
+      ],
+    ],
+    [
       "no type to any name after a declarator not read here",
       "typedef unsigned int Count, (Pins)[SIZE];",
       [

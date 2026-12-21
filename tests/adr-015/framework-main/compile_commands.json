@@ -328,5 +328,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/coupling.cpp",
     "file": "core/coupling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/berthing.cpp",
+    "file": "core/berthing.cpp"
   }
 ]

@@ -232,6 +232,11 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
       "template < class T > struct Rack { } ; struct Base { void [setup] ( ) ; } ; struct Board : Rack < int > , Base { void run ( ) { [setup] ( ) ; } } ;",
     ],
     [
+      "a call of the member of a base a typedef names in parentheses",
+      "struct Base { void setup(); }; typedef Base (Alias); struct Board : Base { void run() { setup(); } };",
+      "struct Base { void [setup] ( ) ; } ; typedef Base ( Alias ) ; struct Board : Base { void run ( ) { [setup] ( ) ; } } ;",
+    ],
+    [
       "a call of the member of a base a typedef names by its own name",
       "typedef struct Base { void setup(); } Base; struct Board : Base { void run() { setup(); } };",
       "typedef struct Base { void [setup] ( ) ; } Base ; struct Board : Base { void run ( ) { [setup] ( ) ; } } ;",
