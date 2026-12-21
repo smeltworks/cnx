@@ -2391,13 +2391,16 @@ class OperandTyper {
   /**
    * #2531: a header's type by its C spelling, as this file's headers read it
    * through 1.4's reader -- one cnx's own types were asked about first, or
-   * that only a header can name
+   * that only a header can name. Null for a name no header declares and C
+   * does not spell: one this file sees as a cnx type, such as the enum a
+   * register member is typed by (#1498 review: `headerOperand` types every
+   * reading, so a reader told the name is foreign answered for `EMode`)
    */
   private static headerTypeNamed(
     cType: string,
     ctx: ITypingContext,
   ): IOperandType | null {
-    const reading = OperandTyper.headerReader(ctx)(cType, true);
+    const reading = OperandTyper.headerReader(ctx)(cType, false);
     return reading === null
       ? null
       : OperandTyper.headerOperand(cType, reading, []);
