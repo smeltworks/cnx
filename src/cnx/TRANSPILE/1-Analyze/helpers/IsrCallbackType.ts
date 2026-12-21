@@ -2,6 +2,7 @@ import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type ISourceSpan from "../../../types/ISourceSpan";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import TTypeUtils from "../../../utils/TTypeUtils";
+import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
 
 /**
  * ADR-040's built-in `ISR`, `void (*)(void)`, as the callback type a function
@@ -10,16 +11,13 @@ import TTypeUtils from "../../../utils/TTypeUtils";
  * and judged by the comparison every callback type is judged by.
  */
 class IsrCallbackType {
-  /** The type name a slot of the built-in writes */
-  static readonly NAME = "ISR";
-
   /** The built-in's signature, about the slot at `span` in `sourceFile` */
   static at(sourceFile: string, span: ISourceSpan): IFunctionSymbol {
     return {
       kind: "function",
-      name: IsrCallbackType.NAME,
-      fullyQualifiedCName: IsrCallbackType.NAME,
-      cnxScopedName: IsrCallbackType.NAME,
+      name: ISR_TYPE_NAME,
+      fullyQualifiedCName: ISR_TYPE_NAME,
+      cnxScopedName: ISR_TYPE_NAME,
       scopePath: "",
       sourceFile,
       span,

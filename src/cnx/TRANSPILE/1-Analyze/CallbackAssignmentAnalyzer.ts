@@ -71,6 +71,7 @@ import CLandingType from "./helpers/CLandingType";
 import type IValuePositions from "../../types/IValuePositions";
 import type ILexicalFrame from "../../types/ILexicalFrame";
 import type IValueSite from "../../types/IValueSite";
+import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 
 /** The slot a value fills, for E0880's wording */
 interface ISlot {
@@ -205,7 +206,7 @@ class CallbackAssignmentCheck {
     if (slotTypeText === null) return;
     const scopePath = OperandTyper.scopePathAt(value.span, this.context);
     // ADR-040: the built-in `ISR` is a callback type no program declares
-    const isIsr = slotTypeText === IsrCallbackType.NAME;
+    const isIsr = slotTypeText === ISR_TYPE_NAME;
     const expected = isIsr
       ? IsrCallbackType.at(this.context.sourceFile, value.span)
       : FunctionReference.ofTypeText(slotTypeText, scopePath, this.context);
@@ -274,7 +275,7 @@ class CallbackAssignmentCheck {
   private static about(
     callbackType: IFunctionSymbol,
   ): Pick<ICallbackAssignmentError, "declaredAt" | "aboutItsPosition"> {
-    return callbackType.name === IsrCallbackType.NAME
+    return callbackType.name === ISR_TYPE_NAME
       ? { aboutItsPosition: true }
       : { declaredAt: BindingSite.ofSymbol(callbackType) };
   }

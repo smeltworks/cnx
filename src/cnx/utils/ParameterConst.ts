@@ -1,3 +1,5 @@
+import ISR_TYPE_NAME from "./constants/ISR_TYPE_NAME";
+
 /**
  * Whether a parameter's generated declaration carries `const` (ADR-071
  * Decision 7): a read-only one does, except a function pointer, whose copy
@@ -15,7 +17,7 @@ class ParameterConst {
     typeName: string,
     isFunctionPointer: boolean,
   ): boolean {
-    return isReadOnly && !isFunctionPointer && typeName !== "ISR";
+    return isReadOnly && !isFunctionPointer && typeName !== ISR_TYPE_NAME;
   }
 }
 

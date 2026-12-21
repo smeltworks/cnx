@@ -1,3 +1,5 @@
+import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
+
 /**
  * Type names that are spelled as a bare identifier but are built into the
  * language, so they reach `userType` in the grammar without ever being
@@ -13,7 +15,7 @@
  * (E0427): they are defined by the language, just not by the program.
  */
 const BUILTIN_TYPE_NAMES: ReadonlyMap<string, "E0979" | "E0980"> = new Map([
-  ["ISR", "E0979"],
+  [ISR_TYPE_NAME, "E0979"],
   ["cstring", "E0980"],
 ]);
 

@@ -66,6 +66,7 @@ import type TTypeSyntax from "../types/syntax/TTypeSyntax";
 import type IVariableDeclarationSyntax from "../types/syntax/IVariableDeclarationSyntax";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import type IOverflowBounds from "../types/IOverflowBounds";
+import ISR_TYPE_NAME from "./constants/ISR_TYPE_NAME";
 
 /** Where a chain walk stands between operations */
 type TChainValue =
@@ -1503,7 +1504,7 @@ class OperandTyper {
     // ADR-040: an ISR is a function pointer, `void (*)(void)`. The name is
     // reserved (a built-in type), and decides it whatever kind 1.3 guessed
     // from the spelling: a declared `ISR` settles as a named type (#1720)
-    if (typeName === "ISR") {
+    if (typeName === ISR_TYPE_NAME) {
       return ForeignTypeFacts.functionValue(typeName, dimensions);
     }
     const base = { ...OperandTyper.plain(typeName), dimensions };
