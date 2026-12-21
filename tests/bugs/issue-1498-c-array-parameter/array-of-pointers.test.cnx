@@ -1,0 +1,18 @@
+#include "c-names.h"
+
+// #1498 review: an array parameter's leading `const` is what each element
+// points to. `fill_names` writes the elements, so its call defines the array.
+u32 written() {
+    // ASSERTION -- E0381 called this a read of an array nothing defined
+    mut cstring[2] names;
+    global.fill_names(names);
+    u32 count <- global.count_names(names);
+    return count;
+}
+
+u32 shown() {
+    // CONTROL -- `count_names` writes no element, so a read-only array passes
+    cstring[2] fixed <- ["a", "b"];
+    u32 count <- global.count_names(fixed);
+    return count;
+}

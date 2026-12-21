@@ -300,19 +300,33 @@ class CPointerParameter {
     if ("isReference" in parameter && parameter.isReference === true) {
       return parameter.referencesConst !== true;
     }
+    if (parameter.isArray) {
+      return !CPointerParameter.hasConstElement(parameter);
+    }
     // #2541: a typedef of a pointer is the pointer it names
     const type = CPointerParameter.asRead(parameter).type;
     if (CPointerParameter.pointee(type) !== null) {
       return !CPointerParameter.pointsToConst(parameter);
     }
-    if (type.trim().endsWith("*")) {
-      return CPointerParameter.storesThroughLast(parameter);
-    }
     return (
-      parameter.isArray &&
-      !parameter.isConst &&
-      !parameter.type.split(/\s+/).includes("const")
+      type.trim().endsWith("*") &&
+      CPointerParameter.storesThroughLast(parameter)
     );
+  }
+
+  /**
+   * Whether an array parameter's element is itself const, so the callee
+   * writes none: C reads the parameter as a pointer to its first element
+   * (C11 6.7.6.3p7). A pointer element's leading `const` is what it points
+   * to: `const char *names[2]` is `const char **`, whose elements the callee
+   * writes, and `char *const names[2]` records its own (#1498 review). Any
+   * other element is const as its type says: `const uint8_t data[8]` (#986).
+   */
+  private static hasConstElement(parameter: TParameter): boolean {
+    if (parameter.type.trim().endsWith("*")) {
+      return parameter.constPointerElement === true;
+    }
+    return parameter.isConst || parameter.type.split(/\s+/).includes("const");
   }
 
   /**
@@ -320,12 +334,14 @@ class CPointerParameter {
    * E0900 offers: `const` on what it points to and on each pointer it
    * reaches, `const Device* const*`, with a `volatile` on what it points to
    * kept (`const volatile uint8_t*`). Null for a pointer to a function, for
-   * a C++ reference, which binds the object it names (`Handler*&`), and for a
-   * parameter that is no pointer.
+   * a C++ reference, which binds the object it names (`Handler*&`), for an
+   * array, whose `type` is its element's (#1498 review), and for a parameter
+   * that is no pointer.
    */
   static constSpelled(parameter: TParameter): string | null {
     if (
       parameter.isFunctionPointer === true ||
+      parameter.isArray ||
       ("isReference" in parameter && parameter.isReference === true)
     ) {
       return null;

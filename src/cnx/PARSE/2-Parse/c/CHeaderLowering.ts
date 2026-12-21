@@ -353,13 +353,14 @@ class CHeaderLowering {
     const declarator = parameterDeclaration.declarator();
     const directText =
       CHeaderLowering.directDeclaratorOf(declarator)?.getText() ?? "";
+    const levels = CHeaderLowering.pointerLevels(declarator?.pointer() ?? null);
     return {
       ...ParameterExtractorUtils.buildParameterInfo(
         declarator,
         ...CHeaderLowering.parameterShape(
           declarationSpecifiers,
           CHeaderLowering.typeSpecifiers(declarationSpecifiers),
-          declarator?.pointer() ?? null,
+          levels,
           directText,
         ),
         CHeaderLowering.declaratorName,
@@ -367,6 +368,7 @@ class CHeaderLowering {
       ...ParameterDeclarator.extras(
         CHeaderLowering.hasQualifier(declarationSpecifiers, "volatile"),
         directText,
+        levels,
       ),
     };
   }
@@ -389,10 +391,11 @@ class CHeaderLowering {
       return null;
     }
     const directText = abstract?.directAbstractDeclarator()?.getText() ?? "";
+    const levels = CHeaderLowering.pointerLevels(abstract?.pointer() ?? null);
     const shape = CHeaderLowering.parameterShape(
       specifiers,
       typeSpecifiers,
-      abstract?.pointer() ?? null,
+      levels,
       directText,
     );
     return {
@@ -403,6 +406,7 @@ class CHeaderLowering {
       ...ParameterDeclarator.extras(
         CHeaderLowering.hasQualifier(specifiers, "volatile"),
         directText,
+        levels,
       ),
     };
   }
@@ -416,13 +420,13 @@ class CHeaderLowering {
   private static parameterShape(
     specifiers: TSpecifiers,
     typeSpecifiers: readonly ICTypeSpecifierSyntax[],
-    pointer: PointerContext | null,
+    levels: ReadonlyArray<readonly string[]>,
     directText: string,
   ): [type: string, isConst: boolean, isArray: boolean] {
     return [
       DeclaratorTypes.withQualifiedPointers(
         DeclaratorTypes.baseType(typeSpecifiers),
-        CHeaderLowering.pointerLevels(pointer),
+        levels,
       ),
       CHeaderLowering.hasQualifier(specifiers, "const"),
       ParameterDeclarator.isArray(directText),

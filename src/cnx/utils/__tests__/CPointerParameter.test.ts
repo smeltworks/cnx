@@ -192,6 +192,31 @@ describe("CPointerParameter (#1977)", () => {
       );
     },
   );
+
+  // #1498 review: C reads `T x[2]` as `T *x`, so the callee writes each
+  // element unless the element is const. A pointer element's leading `const`
+  // is what it points to, and its own is the lowering's `constPointerElement`
+  it.each([
+    ["const char *names[2]", "char*", true, false, true],
+    ["char *const names[2]", "char*", false, true, false],
+    ["const char *const names[2]", "char*", true, true, false],
+    ["uint8_t data[8]", "uint8_t", false, false, true],
+    ["const uint8_t data[8]", "uint8_t", true, false, false],
+    ["TaskHandle tasks[2]", "TaskHandle", false, false, true],
+    ["const TaskHandle tasks[2]", "TaskHandle", true, false, false],
+  ])(
+    "writes the elements of an array parameter: %s",
+    (_declared, type, isConst, constPointerElement, writes) => {
+      const array = {
+        ...param(type, isConst),
+        isArray: true,
+        ...(constPointerElement && { constPointerElement: true }),
+      };
+      expect(CPointerParameter.writesThrough(array)).toBe(writes);
+      // E0900 names an array as an array, never as the pointer it holds
+      expect(CPointerParameter.constSpelled(array)).toBeNull();
+    },
+  );
 });
 
 describe("CPointerParameter typedef chain (#2602)", () => {

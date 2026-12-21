@@ -185,6 +185,12 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     `cstring`. Against a number, a bool, an enum, a string or a struct, cnx reports it
     (E0866). Once the crash was fixed, `int *slots[2]` passed for a `u32[2]` was left to
     C, which rejected it.
+  - C reads an array parameter as a pointer to its element, so the leading `const` of
+    `const char *names[2]` is what each element points to. The callee writes the
+    elements: its call defines a `mut cstring[2]`, where E0381 called it a read, and a
+    read-only one is E0900, where it was accepted. An element that is itself a const
+    pointer, `char *const names[2]`, is recorded with the parameter, since its type does
+    not spell it, so the header cache's version moves to 47.
   - E0978's help writes no argument list: it said `drv.read()` for `float
 (*read)(int32_t channel)`. A function value's arity is not one fact, since a C++
     overload set has several, so the help reads `drv.read(...)`.

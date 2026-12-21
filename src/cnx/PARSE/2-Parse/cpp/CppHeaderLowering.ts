@@ -722,6 +722,7 @@ class CppHeaderLowering {
       ...ParameterDeclarator.extras(
         CppHeaderLowering.hasQualifier(specifiers, "volatile"),
         directText,
+        levels,
       ),
       ...(isReference && { isReference }),
       ...(isReference && bindsConst && { referencesConst: true }),

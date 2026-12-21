@@ -24,6 +24,14 @@ interface IParameterDeclaratorFacts {
 
   /** #1619: the pointee is `volatile`, which `type` does not spell */
   readonly isVolatile?: boolean;
+
+  /**
+   * #1498 review: an array parameter's element is a pointer that is itself
+   * const, `char *const names[2]`, so the callee writes no element. `type`
+   * does not spell it: the qualifiers after a parameter's last `*` are its
+   * own copy's (`withQualifiedPointers`), but an array's are its element's.
+   */
+  readonly constPointerElement?: boolean;
 }
 
 export default IParameterDeclaratorFacts;

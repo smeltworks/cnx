@@ -18,6 +18,13 @@ describe("HeaderParameters", () => {
           isVolatile: true,
         },
         {
+          name: "names",
+          type: "char*",
+          isConst: false,
+          isArray: true,
+          constPointerElement: true,
+        },
+        {
           name: "make",
           type: "int",
           isConst: false,
@@ -42,6 +49,13 @@ describe("HeaderParameters", () => {
         isArray: true,
         arrayDimensions: ["2", "8"],
         isVolatile: true,
+      },
+      {
+        name: "names",
+        type: "char*",
+        isConst: false,
+        isArray: true,
+        constPointerElement: true,
       },
       {
         name: "make",

@@ -21,6 +21,7 @@ class HeaderParameters {
       ...(p.isNestedDeclarator && { isNestedDeclarator: true }),
       ...(p.isFunctionPointer && { isFunctionPointer: true }),
       ...(p.isVolatile && { isVolatile: true }),
+      ...(p.constPointerElement && { constPointerElement: true }),
       ...(p.isReference === true && { isReference: true }),
       ...(p.referencesConst === true && { referencesConst: true }),
       ...(p.hasDefault === true && { hasDefault: true }),

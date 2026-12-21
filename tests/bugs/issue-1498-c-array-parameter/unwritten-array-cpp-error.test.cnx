@@ -1,0 +1,14 @@
+// test-error
+// test-cpp-only
+#include "cpp-names.hpp"
+
+void unwritten() {
+    // CONTROL -- a call that writes each element defines the array
+    mut cstring[2] names;
+    global.fill_cpp_names(names);
+    global.upper_cpp_names(names);
+    // ASSERTION -- a C++ header's `char *const` elements are the callee's to
+    // read, not to write (#1498 review), so this reads an array nothing defined
+    mut cstring[2] empty;
+    global.upper_cpp_names(empty);
+}

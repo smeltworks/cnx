@@ -148,7 +148,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // pointee's `const` apart (#2541); and a typedef records its own `* const`
 // (`isConstPointer`) and keeps a `const` between two of its `*`s. An entry
 // written before holds none of these under an unchanged shape.
-const CACHE_VERSION = 46;
+// 47: an array parameter records that its element is a pointer that is itself
+// const (`char *const names[2]`), which its type does not spell; an entry
+// written before reads it as an element the callee writes (#1498 review).
+const CACHE_VERSION = 47;
 
 const TRANSPILER_VERSION = packageJson.version;
 

@@ -1,0 +1,14 @@
+// test-error
+#include "c-names.h"
+
+u32 unwritten() {
+    // CONTROL -- a call that writes each element defines the array
+    mut cstring[2] names;
+    global.fill_names(names);
+    u32 named <- global.count_names(names);
+    // ASSERTION -- `char *const` elements are the callee's to read, not to
+    // write, so this reads an array nothing defined
+    mut cstring[2] empty;
+    global.upper_names(empty);
+    return named;
+}
