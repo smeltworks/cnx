@@ -60,6 +60,25 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   excludes a variable C holds through a pointer, and names a value by
   `NumberPointerConversion`. So struct (E0971) and pointer (E0969) move together in the
   next commit.
+- **2026-12-20: the owner's review of `ae431520e` (24 findings) is addressed**, each
+  thread answered with its commit. Two fixes found double reports, now one error each:
+  a cast to a struct landing in a number, and a `char[N]` into a number. #1910's four
+  boxes are ticked with a full-suite mutation run (3042 passed, the 4 E0959 fixtures
+  red) and a scan of every fixture and example on `main` (one affected,
+  `atomic-host-wide-operand`, rewritten with `(f32)`).
+- **2026-12-20: Step 3b's split, from reading what each fact is decided from.** A fact
+  goes on `IOperandType` only where the typer can compute it from what it types:
+  - **On the type** (the typer decides it once): which struct a value or place is,
+    beside `enumTypeName` and `bitmapTypeName` in `namedFacts` and the header reading;
+    and the C pointer a declared value is, a handle or a variable C holds through a
+    pointer (`declaredPointer` reads the binding the typer already carries).
+  - **Not on the type**, because the value has none: a C call that returns a pointer,
+    and a header variable. The typer leaves both untyped (`leftToC`), so their facts
+    stay in `TypeAssignmentInputs`, beside the facts of the expression's shape
+    (`isString` for a concatenation or a substring, an enum member path, a folded
+    constant) and of the landing (a whole string written, part of a target written).
+  - Each moved fact is its own commit, and the families' fixtures are its evidence.
+    The measurement runs once, at Step 5.
 
 ## Measured
 
