@@ -627,6 +627,14 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "a parameter of a declaration whose type void proves a function's",
       "void attach(Level *setup);",
     ],
+    [
+      "declarations that spell one function's parameters alike, but for their names",
+      "void setup(int pin); void setup(int);",
+    ],
+    [
+      "declarations of one function, one with `(void)` and one with `()`",
+      "void setup(void); void setup();",
+    ],
   ])("neither reads nor unfollows %s", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({
       calls: ["run: setup(0)"],
@@ -658,8 +666,20 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "struct Board { void go(int mode = setup()); };",
     ],
     ["a default argument at file scope", "void configure(int mode = setup());"],
+    [
+      "an overload's declaration, which a call may reach in place of the program's function",
+      'extern "C" { void setup(void); } void setup(const char *name);',
+    ],
   ])("unfollows a name in %s", (_what, code) => {
     expect(read(`${code} ${calling}`).unfollowed).toEqual(["setup"]);
+  });
+
+  it("reads no call the qualifier `::` alone names where an overload may take it", () => {
+    expect(
+      read(
+        `void setup(void); void setup(const char *name); ${inRun('::setup("board");')}`,
+      ),
+    ).toEqual({ calls: [], unfollowed: ["setup"] });
   });
 });
 

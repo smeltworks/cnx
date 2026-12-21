@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'grain'
+       help: 'chiselEntry' in core/chisel.cpp calls 'carve', which defines 'grain', but that call is not credited: core/chisel.cpp uses the name 'carve' in a way cnx does not follow

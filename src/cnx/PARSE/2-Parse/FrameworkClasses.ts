@@ -52,8 +52,15 @@ class FrameworkClasses {
   /** The names a namespace has: a name one qualifies may be any function's */
   private readonly namespaces = new Set<string>();
 
-  /** Each `(` after a name at namespace scope, where a member function's definition outside its class may be */
-  private readonly parenthesesAtNamespaceScope: number[] = [];
+  /**
+   * The names the compilation gives something other than a class whose body
+   * it has: a type's alias, a typedef's name, a template's parameter. A base
+   * spelled with one may be any class, whose members are unknown.
+   */
+  private readonly namedOtherwise = new Set<string>();
+
+  /** Each function's declarator at namespace scope, where a member function's definition outside its class may be */
+  private readonly declaratorsAtNamespaceScope: ICompilationDeclarator[] = [];
 
   /** For each class, the names of the program's functions a use in its scope finds among its members first */
   private readonly visible = new Map<IFrameworkClass, ReadonlySet<string>>();
@@ -93,8 +100,9 @@ class FrameworkClasses {
   // ==========================================================================
 
   /**
-   * Each class's body, each namespace's name, each enumeration's, and each
-   * parenthesis after a name at namespace scope
+   * Each class's body, each namespace's name, each enumeration's, each name
+   * the compilation gives something else, and each function's declarator
+   * at namespace scope
    */
   private findScopes(): void {
     const open: IFrameworkClass[] = [];
@@ -109,23 +117,99 @@ class FrameworkClasses {
         if (!namespaceBody) bracesOutsideNamespaces++;
       } else if (text === "}") {
         if (braces.pop() === false) bracesOutsideNamespaces--;
-      } else if (
-        text === "(" &&
-        bracesOutsideNamespaces === 0 &&
-        this.tokens.isName(index - 1)
-      ) {
-        this.parenthesesAtNamespaceScope.push(index);
-      } else if (text === "namespace") {
-        this.namespaceAt(index);
-      } else if (text === "enum") {
-        this.enumerationAt(index);
-      } else if (
-        CompilationWords.CLASS_KEYS.has(text) &&
-        this.tokens.text(index - 1) !== "enum"
-      ) {
-        this.classAt(index, open);
+      } else {
+        if (bracesOutsideNamespaces === 0) this.functionAtNamespaceScope(index);
+        this.scopeAt(index, open);
       }
     }
+  }
+
+  /** What the word at `index` starts, among `open`, the classes whose bodies are open there */
+  private scopeAt(index: number, open: IFrameworkClass[]): void {
+    const text = this.tokens.text(index);
+    if (text === "namespace") this.namespaceAt(index);
+    else if (text === "enum") this.enumerationAt(index);
+    else if (text === "using") this.aliasAt(index);
+    else if (text === "typedef") this.typedefAt(index);
+    else if (text === "template") this.templateParametersAt(index);
+    else if (
+      CompilationWords.CLASS_KEYS.has(text) &&
+      this.tokens.text(index - 1) !== "enum"
+    ) {
+      this.classAt(index, open);
+    }
+  }
+
+  /**
+   * The declarator at namespace scope whose parameter list opens at `index`,
+   * or the operator function's whose name starts there
+   */
+  private functionAtNamespaceScope(index: number): void {
+    const text = this.tokens.text(index);
+    if (text === "operator") {
+      const declarator = this.declarators.operatorDeclaratorAt(index);
+      if (declarator !== null)
+        this.declaratorsAtNamespaceScope.push(declarator);
+    } else if (
+      text === "(" &&
+      this.tokens.isName(index - 1) &&
+      this.tokens.text(index - 1) !== "operator"
+    ) {
+      // A destructor's name is its class's, after `~`
+      const name = this.tokens.text(index - 2) === "~" ? index - 2 : index - 1;
+      this.declaratorsAtNamespaceScope.push({ name, parameters: index });
+    }
+  }
+
+  /** The name an alias declaration at `keyword` gives a type, as `using Name = Type;` does */
+  private aliasAt(keyword: number): void {
+    const name = keyword + 1;
+    const aliases =
+      this.tokens.isName(name) &&
+      this.tokens.text(this.pastAttributes(name + 1)) === "=";
+    if (aliases) this.namedOtherwise.add(this.tokens.text(name));
+  }
+
+  /**
+   * The names the typedef at `keyword` gives types, but the name of the
+   * class it names, as in `typedef struct Name Name;`
+   */
+  private typedefAt(keyword: number): void {
+    const end = this.declarationEnd(keyword);
+    const named = keyword + 2;
+    const ownClass =
+      CompilationWords.CLASS_KEYS.has(this.tokens.text(named - 1)) &&
+      this.tokens.isName(named)
+        ? this.tokens.text(named)
+        : null;
+    for (const declarator of this.declarators.declaratorsOf(
+      keyword,
+      end,
+      null,
+    )) {
+      const name = this.tokens.text(declarator.name);
+      if (name !== ownClass) this.namedOtherwise.add(name);
+    }
+  }
+
+  /** The parameters' names the template whose head is at `keyword` gives */
+  private templateParametersAt(keyword: number): void {
+    const open = keyword + 1;
+    if (this.tokens.text(open) !== "<") return;
+    for (const parameter of this.declarators.templateParametersOf(open)) {
+      this.namedOtherwise.add(this.tokens.text(parameter));
+    }
+  }
+
+  /** Where the declaration from `start` ends: its `;` outside any bracket */
+  private declarationEnd(start: number): number {
+    let index = start;
+    while (index < this.tokens.length && this.tokens.text(index) !== ";") {
+      index = this.tokens.opensBracket(index)
+        ? this.tokens.closing(index) + 1
+        : index + 1;
+    }
+    return index;
   }
 
   /**
@@ -206,7 +290,7 @@ class FrameworkClasses {
     }
     index = this.pastAttributes(index);
     if (this.tokens.text(index) === "final") index++;
-    const bases: string[] = [];
+    const bases: (readonly string[])[] = [];
     if (this.tokens.text(index) === ":") index = this.basesAt(index + 1, bases);
     if (this.tokens.text(index) !== "{") return;
     while (open.length > 0 && open[open.length - 1].close < index) open.pop();
@@ -243,29 +327,32 @@ class FrameworkClasses {
   }
 
   /**
-   * Each base the clause from `start` names, into `bases`, but one whose
-   * class a template's arguments or `decltype` gives; where the clause ends
+   * Each base the clause from `start` names, into `bases`, as its names
+   * spell it, `vendor::Base` as `vendor` and `Base`; but none for a base
+   * whose class a template's arguments or `decltype` give, which may be any
+   * class. Where the clause ends.
    */
-  private basesAt(start: number, bases: string[]): number {
+  private basesAt(start: number, bases: (readonly string[])[]): number {
     let index = start;
-    let base: string | null = null;
-    const named = (): void => {
-      if (base !== null) bases.push(base);
-      base = null;
-    };
+    // The names that spell the base being read, or null for one that may be any class
+    let spelling: string[] | null = [];
     while (index < this.tokens.length) {
       const text = this.tokens.text(index);
       if (text === "{" || text === ";") break;
-      if (text === ",") named();
-      else if (text === "<" || text === "(") {
-        base = null;
+      if (text === ",") {
+        if (spelling !== null && spelling.length > 0) bases.push(spelling);
+        spelling = [];
+      } else if (text === "<" || text === "(") {
+        spelling = null;
         index = this.tokens.closing(index);
+      } else if (text === "[") {
+        index = this.tokens.closing(index); // an attribute
       } else if (this.tokens.isName(index) && !BASE_CLAUSE_WORDS.has(text)) {
-        base = text;
+        spelling?.push(text);
       }
       index++;
     }
-    named();
+    if (spelling !== null && spelling.length > 0) bases.push(spelling);
     return index;
   }
 
@@ -377,7 +464,7 @@ class FrameworkClasses {
     const first = this.declarators.firstDeclaratorOf(start, open, scope.name);
     const defines =
       first !== null &&
-      first.parameters === first.name + 1 &&
+      this.declarators.namesFunction(first) &&
       this.declarators.bodyAfter(first.parameters) === open;
     return defines ? first : null;
   }
@@ -437,10 +524,7 @@ class FrameworkClasses {
       }
       this.keepUsesApart(member.start, member.end, members);
       if (member.body >= 0) {
-        this.keepBodysOwnNamesApart(
-          member.declarators[0].parameters,
-          member.body,
-        );
+        this.keepOwnNamesApart(member.declarators[0].parameters, member.body);
       }
     }
   }
@@ -451,16 +535,16 @@ class FrameworkClasses {
    * or of one of its own
    */
   private keepDefinitionsOutsideClassesApart(): void {
-    for (const open of this.parenthesesAtNamespaceScope) {
-      // A destructor's name is its class's, after `~`
-      const name = this.tokens.text(open - 2) === "~" ? open - 2 : open - 1;
+    for (const { name, parameters } of this.declaratorsAtNamespaceScope) {
       const qualifier = this.classQualifying(name);
-      const body = this.declarators.bodyAfter(open);
-      if (qualifier === null || body < 0) continue;
-      this.keepParametersApart(open);
+      if (qualifier === null) continue;
+      const body = this.declarators.bodyAfter(parameters);
+      if (body < 0) continue;
+      this.keepParametersApart(parameters);
       const members = this.membersVisibleIn(qualifier);
-      this.keepUsesApart(open, this.declarators.definitionEnd(body), members);
-      this.keepBodysOwnNamesApart(open, body);
+      const end = this.declarators.definitionEnd(body);
+      this.keepUsesApart(parameters, end, members);
+      this.keepOwnNamesApart(parameters, body);
     }
   }
 
@@ -472,13 +556,72 @@ class FrameworkClasses {
 
   /**
    * From `start` to `end`, each unqualified use of one of `names`, the
-   * members a use there finds first; a nested class's body is read on its own
+   * members a use there finds first, but none of a name the code there
+   * declares again; a nested class's body is read on its own
    */
   private keepUsesApart(
     start: number,
     end: number,
     names: ReadonlySet<string>,
   ): void {
+    const declaredAgain = this.namesDeclaredAgain(start, end);
+    for (const index of this.candidatesOutsideNestedClasses(start, end)) {
+      const name = this.tokens.text(index);
+      const member =
+        !this.tokens.isQualified(index) &&
+        names.has(name) &&
+        !declaredAgain.has(name);
+      if (member) this.keepApart(index);
+    }
+  }
+
+  /**
+   * The names the code from `start` to `end` may declare again, outside its
+   * nested classes, as a namespace's functions: by a using-declaration, as
+   * in `using ::name;`, or by a function's declaration in a block. Past one,
+   * a use of the name means the namespace's function, not a member.
+   */
+  private namesDeclaredAgain(start: number, end: number): Set<string> {
+    const names = new Set<string>();
+    for (const index of this.candidatesOutsideNestedClasses(start, end)) {
+      if (
+        this.tokens.declaresInUsing(index) ||
+        this.mayDeclareFunctionInBlock(index)
+      ) {
+        names.add(this.tokens.text(index));
+      }
+    }
+    return names;
+  }
+
+  /**
+   * True for an unqualified name at `index` that may declare a function in
+   * a block: a name that may be declared, before its parameter list, as in
+   * `void name(void);`, or a name in parentheses before one, as in
+   * `void (name)(void);`
+   */
+  private mayDeclareFunctionInBlock(index: number): boolean {
+    if (this.tokens.isQualified(index)) return false;
+    if (this.tokens.text(index + 1) === "(") {
+      return this.tokens.mayBeDeclared(index);
+    }
+    let before = index - 1;
+    let after = index + 1;
+    while (
+      this.tokens.text(before) === "(" &&
+      this.tokens.text(after) === ")"
+    ) {
+      before--;
+      after++;
+    }
+    return before < index - 1 && this.tokens.text(after) === "(";
+  }
+
+  /** Each name of the program's functions from `start` to `end` that nothing keeps apart yet, outside the bodies of nested classes */
+  private *candidatesOutsideNestedClasses(
+    start: number,
+    end: number,
+  ): Generator<number, void, undefined> {
     let index = start;
     while (index < end) {
       const nested = this.classOpeningAt.get(index);
@@ -486,13 +629,7 @@ class FrameworkClasses {
         index = nested.close + 1;
         continue;
       }
-      if (
-        this.isCandidateNotYetApart(index) &&
-        !this.tokens.isQualified(index) &&
-        names.has(this.tokens.text(index))
-      ) {
-        this.keepApart(index);
-      }
+      if (this.isCandidateNotYetApart(index)) yield index;
       index++;
     }
   }
@@ -502,7 +639,7 @@ class FrameworkClasses {
    * opens at `parameters`, each use of a parameter's name or of a local's
    * the body declares, where the body is read
    */
-  private keepBodysOwnNamesApart(parameters: number, body: number): void {
+  private keepOwnNamesApart(parameters: number, body: number): void {
     const names = new Set(
       this.declarators
         .parametersOf(parameters)
@@ -558,8 +695,8 @@ class FrameworkClasses {
    * name, those all of them have
    */
   private membersVisibleIn(name: string): ReadonlySet<string> {
-    return FrameworkClasses.common(
-      this.classesNamedBy(name).map((found) => this.visibleMembers(found)),
+    return this.membersOfEachClass([name], (found) =>
+      this.visibleMembers(found),
     );
   }
 
@@ -593,14 +730,29 @@ class FrameworkClasses {
     if (reading.has(scope)) return names;
     reading.add(scope);
     for (const base of scope.bases) {
-      const inherited = FrameworkClasses.common(
-        this.classesNamedBy(base).map((found) =>
-          this.inheritedMembers(found, reading),
-        ),
+      const inherited = this.membersOfEachClass(base, (found) =>
+        this.inheritedMembers(found, reading),
       );
       for (const name of inherited) names.add(name);
     }
     return names;
+  }
+
+  /**
+   * The names `membersOf` gives that each class `spelling` may name has,
+   * as `vendor`, `Base` spell `vendor::Base`: none where a name in it names
+   * something other than a class whose body the compilation has, which may
+   * be any class
+   */
+  private membersOfEachClass(
+    spelling: readonly string[],
+    membersOf: (found: IFrameworkClass) => ReadonlySet<string>,
+  ): ReadonlySet<string> {
+    if (spelling.some((name) => this.namedOtherwise.has(name))) {
+      return new Set();
+    }
+    const name = spelling[spelling.length - 1];
+    return FrameworkClasses.common(this.classesNamedBy(name).map(membersOf));
   }
 
   /** The classes the compilation has by the name `name`: none, one, or one in each of several scopes */

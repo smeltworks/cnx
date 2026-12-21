@@ -88,6 +88,13 @@ class FrameworkCallScan {
   /** The program's function names the compilation defines a function by */
   private readonly defined = new Set<string>();
 
+  /**
+   * In C++, the parameter types of each name's first declaration as a plain
+   * function at file scope, as its list spells them: a later declaration
+   * that spells them otherwise may declare an overload
+   */
+  private readonly typesFirstDeclared = new Map<string, string>();
+
   private readonly declarators: CompilationDeclarators;
 
   /** Whether the compilation overloads `&&`, `||` or `,`, which then order nothing */
@@ -193,12 +200,14 @@ class FrameworkCallScan {
     );
   }
 
-  /** True for the name in `using ::name;`, which is no use of the function it names */
+  /**
+   * True for the name in `using ::name;`, which is no use of the function it
+   * names: the one at file scope, whose name `::` alone qualifies
+   */
   private namesItselfInUsing(index: number): boolean {
     return (
-      this.tokens.text(index - 1) === "::" &&
-      this.tokens.text(index - 2) === "using" &&
-      this.tokens.text(index + 1) === ";"
+      this.tokens.declaresInUsing(index) &&
+      this.tokens.text(index - 2) === "using"
     );
   }
 
@@ -396,7 +405,8 @@ class FrameworkCallScan {
 
   /**
    * A declaration with no body: every name it uses but a plain function's
-   * own and its parameters' is unfollowed
+   * own and its parameters' is unfollowed, and so is a plain function's
+   * own where it may declare an overload
    */
   private declared(start: number, end: number): void {
     const plain = !this.anyIn(start, end, NOT_PLAIN);
@@ -407,6 +417,9 @@ class FrameworkCallScan {
       return;
     }
     const declarator = named >= 0 && this.declaresFunction(named) ? named : -1;
+    if (declarator >= 0 && this.declaresOverload(declarator)) {
+      this.unitUnfollowed.add(declarator);
+    }
     const parameters = new Set(
       declarator < 0 ? [] : this.declarators.parametersOf(declarator + 1),
     );
@@ -414,6 +427,23 @@ class FrameworkCallScan {
       if (index === declarator || parameters.has(index)) continue;
       if (this.isCandidateAt(index)) this.unitUnfollowed.add(index);
     }
+  }
+
+  /**
+   * True when the plain function's declarator at `name` may declare an
+   * overload of a function by its name, which a call of the name may reach
+   * in place of the program's: an earlier declaration of the name spells
+   * its parameters' types otherwise
+   */
+  private declaresOverload(name: number): boolean {
+    if (!this.isCandidateAt(name)) return false;
+    const functionName = this.tokens.text(name);
+    const types = this.declarators.parameterTypesOf(name + 1);
+    const firstTypes = this.typesFirstDeclared.get(functionName);
+    if (firstTypes === undefined) {
+      this.typesFirstDeclared.set(functionName, types);
+    }
+    return firstTypes !== undefined && firstTypes !== types;
   }
 
   /**
@@ -469,8 +499,7 @@ class FrameworkCallScan {
         continue;
       }
       const named =
-        this.tokens.isName(index) &&
-        !CompilationWords.BEFORE_AN_OPERAND.has(text);
+        this.tokens.isName(index) && !this.tokens.beginsOperand(index);
       proven ||= named && previousNamed;
       previousNamed = named;
       item.push(text);

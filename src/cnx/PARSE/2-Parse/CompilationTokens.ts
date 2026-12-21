@@ -1,4 +1,5 @@
 import CTokenSource from "../../utils/CTokenSource";
+import CompilationWords from "./CompilationWords";
 import LineMarkers from "./preprocessor/LineMarkers";
 import type ICompilationToken from "./types/ICompilationToken";
 
@@ -81,6 +82,16 @@ const OPENER: ReadonlyMap<string, string> = new Map(
   [...CLOSER].map(([opener, closer]) => [closer, opener]),
 );
 
+/** What may follow the name a using-declaration declares: its `;`, the `,` before another, a pack's `...` */
+const AFTER_A_USING_DECLARATOR = new Set([";", ",", "."]);
+
+/**
+ * Before a name, what may make it a declaration or another function's name:
+ * a type's `*`, `&`, `&&` or `>`, an attribute's `]`, a qualifier, a
+ * destructor's `~`
+ */
+const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "*", "&", "&&", "]"]);
+
 /**
  * ADR-015: the tokens of a C or C++ file as its build preprocessed it, each
  * with the file its line markers say it comes from, read by their place
@@ -158,15 +169,27 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    * last token's place when it never does
    */
   closing(open: number): number {
+    return (
+      this.closingBefore(open, this.tokens.length) ?? this.tokens.length - 1
+    );
+  }
+
+  /** True when the group the `(`, `[`, `{` or `<` at `open` opens closes before `end` */
+  closesBefore(open: number, end: number): boolean {
+    return this.closingBefore(open, end) !== null;
+  }
+
+  /** Where the group the `(`, `[`, `{` or `<` at `open` opens closes before `end`, or null where it does not */
+  private closingBefore(open: number, end: number): number | null {
     const opener = this.text(open);
     const closer = CLOSER.get(opener) ?? opener;
     let depth = 0;
-    for (let index = open; index < this.tokens.length; index++) {
+    for (let index = open; index < end; index++) {
       const text = this.text(index);
       if (text === opener) depth++;
       else if (text === closer && --depth === 0) return index;
     }
-    return this.tokens.length - 1;
+    return null;
   }
 
   /**
@@ -241,6 +264,59 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   /** True for a name after `::`: one a class's or a namespace's scope gives, or the file's */
   isQualified(index: number): boolean {
     return this.beforeName(index) === "::";
+  }
+
+  /** True for a word at `index` that an operand follows, such as `return`: a name after it is in an expression */
+  beginsOperand(index: number): boolean {
+    return CompilationWords.BEFORE_AN_OPERAND.has(this.text(index));
+  }
+
+  /**
+   * True when the name at `index` may be declared there, or be another
+   * function's name than the one at file scope: after a name no operand
+   * follows, as a type's is, or after one of NOT_A_CALL_AFTER, but not as
+   * the name `::` alone qualifies
+   */
+  mayBeDeclared(index: number): boolean {
+    const before = index - 1;
+    if (this.isName(before)) return !this.beginsOperand(before);
+    if (this.namesFileScope(index)) return false;
+    return NOT_A_CALL_AFTER.has(this.text(before));
+  }
+
+  /**
+   * True for a name `::` alone qualifies, as in `::name`, which is the
+   * function at file scope itself: no name or template's arguments before
+   * the `::` qualify it
+   */
+  private namesFileScope(index: number): boolean {
+    if (this.text(index - 1) !== "::") return false;
+    const before = index - 2;
+    if (this.isName(before)) return this.beginsOperand(before);
+    return this.text(before) !== ">";
+  }
+
+  /**
+   * True for the name a using-declaration declares, as `name` in
+   * `using ::name;` and in `using vendor::name, ::other;`: a qualified name
+   * that ends a declarator, in a declaration that `using` starts and that
+   * declares no alias and names no namespace
+   */
+  declaresInUsing(index: number): boolean {
+    const endsDeclarator =
+      this.text(index - 1) === "::" &&
+      AFTER_A_USING_DECLARATOR.has(this.text(index + 1));
+    if (!endsDeclarator) return false;
+    for (let before = index - 2; before >= 0; before--) {
+      const text = this.text(before);
+      if (CompilationWords.DECLARATION_BOUNDS.has(text)) return false;
+      if (text === "using") {
+        return (
+          this.text(before + 1) !== "namespace" && this.text(before + 2) !== "="
+        );
+      }
+    }
+    return false;
   }
 
   /** What comes before the name at `index`, past a `template` that says it names a template */

@@ -308,11 +308,13 @@ program's functions.
 
 A framework file's call is credited only where the file can mean nothing but the program's function
 by its name. Where the file also uses the name in a way cnx does not follow, such as a value, a
-declaration inside a namespace, a call inside a class's body, or a default argument, none of the
-file's calls of it is credited, and the function is an entry point. A declaration of something else
-by the name that no call outside its own scope can reach is no such use: a class's member, a
-function's parameter, or a local. A call of the name inside that scope means what the declaration
-declares, and is not credited.
+declaration inside a namespace, an overload's declaration, a call inside a class's body, or a
+default argument, none of the file's calls of it is credited, and the function is an entry point. A
+declaration of something else by the name that no call outside its own scope can reach is no such
+use: a class's member, a function's parameter, or a local. A call of the name inside that scope
+means what the declaration declares, and is not credited, unless a declaration there names the
+function itself again, as `using ::name;` does in a member function's body: past one, the name is
+the function's, used in a way cnx does not follow.
 
 A variable passed to a parameter that is not `mut` is read at the call. One passed to a `mut`
 parameter is checked against what the callee needs of that parameter, and is defined where the

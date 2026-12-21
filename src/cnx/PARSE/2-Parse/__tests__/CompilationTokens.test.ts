@@ -273,4 +273,70 @@ describe("CompilationTokens: reading by place", () => {
   ])("reads a name %s as qualified: %s", (_what, content, index, expected) => {
     expect(tokensOf(content).isQualified(index)).toBe(expected);
   });
+  it.each([
+    ["a `>` before the end", "f < a , b > ( )", 6, true],
+    ["a `>` only at the end", "f < a , b > ( )", 5, false],
+    ["no `>`", "a < b , c", 5, false],
+  ])(
+    "reads a template's arguments that close at %s as closing before it: %s",
+    (_what, content, end, expected) => {
+      expect(tokensOf(content).closesBefore(1, end)).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["after a type's name", "Board setup ( )", 1, true],
+    ["after a word an operand follows", "return setup ( )", 1, false],
+    ["after a pointer's mark", "Board * setup ( )", 2, true],
+    ["after a template's arguments", "Pick < int > setup ( )", 4, true],
+    ["after an attribute", "[ [ nodiscard ] ] setup ( )", 5, true],
+    ["after a namespace's qualifier", "vendor :: setup ( )", 2, true],
+    ["after a template's qualifier", "Pick < int > :: setup ( )", 5, true],
+    ["after `::` alone", ":: setup ( )", 1, false],
+    [
+      "after `::` after a word an operand follows",
+      "return :: setup ( )",
+      2,
+      false,
+    ],
+    ["after an operator", "= setup ( )", 1, false],
+  ])(
+    "reads a name %s as one that may be declared there: %s",
+    (_what, content, index, expected) => {
+      expect(tokensOf(content).mayBeDeclared(index)).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["the file's", "using :: setup ;", true],
+    ["a namespace's", "using vendor :: setup ;", true],
+    ["a template's base's", "using Base < T > :: setup ;", true],
+    ["a dependent type's", "using typename T :: setup ;", true],
+    ["a type decltype gives", "using decltype ( x ) :: setup ;", true],
+    ["one after another", "using vendor :: loop , :: setup ;", true],
+    ["a pack's", "using Bases :: setup ... ;", true],
+    ["an alias's type", "using Alias = :: setup ;", false],
+    [
+      "a namespace a using-directive names",
+      "using namespace vendor :: setup ;",
+      false,
+    ],
+    ["a qualified name in an expression", "x = vendor :: setup ;", false],
+    [
+      "a name after the using-declaration's end",
+      "using :: loop ; x = :: setup ;",
+      false,
+    ],
+    ["a name no declaration comes before", ":: setup ;", false],
+    ["an unqualified name", "using setup ;", false],
+    ["a call", "using :: setup ( ) ;", false],
+  ])(
+    "reads %s name as one a using-declaration declares: %s",
+    (_what, content, expected) => {
+      const tokens = tokensOf(content);
+      const setup = [...tokens].map((token) => token.text).lastIndexOf("setup");
+
+      expect(tokens.declaresInUsing(setup)).toBe(expected);
+    },
+  );
 });

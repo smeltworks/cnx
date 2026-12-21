@@ -156,4 +156,47 @@ void configure(int tether);
 void tether(void);
 void drift(void);
 
+// An inline call operator, and a member after its definition
+class Trigger {
+public:
+    int operator()(void) { return 0; }
+    int tether;
+};
+
+// A call operator defined outside its class, and its parameter
+class Strobe {
+public:
+    void operator()(int tether);
+};
+
+inline void Strobe::operator()(int tether)
+{
+    (void)tether;
+}
+
+// A base a typedef names by its own structure's name, as a C header names
+// one, and a derived class's call of the base's member
+typedef struct Anchor {
+    void tether(void) {}
+} Anchor;
+
+class Mooring : public Anchor {
+public:
+    void secure(void) { tether(); }
+};
+
+// A member function's call of a member, beside a local class whose member
+// function names the function at file scope again, which only it sees
+class Winch {
+public:
+    void tether(int turns) { (void)turns; }
+    void reel(void)
+    {
+        struct Brake {
+            void grip(void) { using ::tether; }
+        };
+        tether(1);
+    }
+};
+
 #endif

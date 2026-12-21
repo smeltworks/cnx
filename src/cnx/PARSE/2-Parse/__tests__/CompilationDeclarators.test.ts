@@ -43,7 +43,17 @@ describe("CompilationDeclarators.declaratorsOf", () => {
       "int a, *b, c[3], &d = a;",
       ["a", "b", "c", "d"],
     ],
-    ["initializers that compare", "int a = b < c, d = e > f;", ["a", "d"]],
+    ["initializers that compare", "int a = b < c, d = e;", ["a", "d"]],
+    [
+      "an initializer's template arguments, past their commas",
+      "Hook a = make<0, loop, 1>(), b;",
+      ["a", "b"],
+    ],
+    [
+      "an initializer whose `<` a later `>` closes, which may open template arguments, as one",
+      "int a = b < c, d = e > f;",
+      ["a"],
+    ],
     ["a braced initializer", "Board a{1, 2}, b;", ["a", "b"]],
     ["a function", "void setup(int pin);", ["setup()"]],
     ["a pointer to a function", "void (*setup)(int pin);", ["setup()"]],
@@ -77,6 +87,19 @@ describe("CompilationDeclarators.declaratorsOf", () => {
     ["a bit-field", "unsigned setup : 3;", ["setup"]],
     ["a pack's parameter", "Args... setup;", ["setup"]],
     ["a destructor", "~Board();", ["Board()"]],
+    [
+      "an operator function",
+      "bool operator<(Board a, Board b);",
+      ["operator()"],
+    ],
+    ["the call operator", "int operator()(int pin);", ["operator()"]],
+    ["the comma operator", "Board operator,(Board other);", ["operator()"]],
+    ["a conversion function", "operator bool() const;", ["operator()"]],
+    [
+      "an operator a using-declaration names",
+      "using Base::operator();",
+      ["operator"],
+    ],
   ])("reads %s", (_what, code, expected) => {
     expect(declared(code)).toEqual(expected);
   });
@@ -94,7 +117,6 @@ describe("CompilationDeclarators.declaratorsOf", () => {
     ["no type", "setup;"],
     ["a call", "setup(x);"],
     ["parentheses that group no declarator", "int (setup);"],
-    ["an operator", "bool operator<(Board a, Board b);"],
     ["a keyword alone", "int;"],
     ["a value", "-setup;"],
   ])("finds no declarator in %s", (_what, code) => {
@@ -150,6 +172,98 @@ describe("CompilationDeclarators.parametersOf", () => {
     ["an array", "void f(int setup[4]);", ["setup"]],
   ])("reads %s", (_what, code, expected) => {
     expect(parameters(code)).toEqual(expected);
+  });
+});
+
+describe("CompilationDeclarators.parameterTypesOf", () => {
+  it.each([
+    ["each type, without the names", "void f(int a, char *b);", "int, char *"],
+    ["a type with no name", "void f(int, char *);", "int, char *"],
+    ["none", "void f();", ""],
+    ["void, as none", "void f(void);", ""],
+    [
+      "a type without its default argument",
+      "void f(Pick<int, 3> p = {});",
+      "Pick < int , 3 >",
+    ],
+    [
+      "a pointer to a function, without its name",
+      "void f(void (*loop)(int));",
+      "void ( * ) ( int )",
+    ],
+  ])("spells %s", (_what, code, expected) => {
+    const { tokens, declarators } = reading(code);
+
+    expect(declarators.parameterTypesOf(at(tokens, "("))).toBe(expected);
+  });
+});
+
+describe("CompilationDeclarators.templateParametersOf", () => {
+  it("reads each parameter's name, but none for an item that names none", () => {
+    const { tokens, declarators } = reading(
+      "template <class T, typename U = int, int N, template <class> class TT, class... Ts, class = void, class V = Pick<T, N>> struct S;",
+    );
+
+    expect(
+      declarators
+        .templateParametersOf(at(tokens, "<"))
+        .map((name) => tokens.text(name)),
+    ).toEqual(["T", "U", "N", "TT", "Ts", "V"]);
+  });
+
+  it("reads none in an explicit specialization's empty list", () => {
+    const { tokens, declarators } = reading("template <> struct S<int>;");
+
+    expect(declarators.templateParametersOf(at(tokens, "<"))).toEqual([]);
+  });
+});
+
+describe("CompilationDeclarators.operatorDeclaratorAt", () => {
+  it.each([
+    ["an operator's symbol", "bool operator==(Board other);", 0],
+    ["the call operator's own parentheses", "int operator()(int pin);", 1],
+    [
+      "a conversion's type and its template's arguments",
+      "operator Pick<int, 3>();",
+      0,
+    ],
+    ["a conversion's type decltype gives", "operator decltype(x)();", 1],
+    ["an array's `new`", "void *operator new[](unsigned long size);", 0],
+    ["a literal operator's suffix", 'long operator""_km(long double d);', 0],
+  ])("finds the parameter list after %s", (_what, code, parenthesis) => {
+    const { tokens, declarators } = reading(code);
+    const keyword = at(tokens, "operator");
+
+    expect(declarators.operatorDeclaratorAt(keyword)).toEqual({
+      name: keyword,
+      parameters: at(tokens, "(", parenthesis),
+    });
+  });
+
+  it.each([
+    ["a using-declaration's end", "using Base::operator();"],
+    ["a body", "operator {"],
+    ["the end of the tokens", "operator"],
+  ])("finds no parameter list before %s", (_what, code) => {
+    const { tokens, declarators } = reading(code);
+
+    expect(
+      declarators.operatorDeclaratorAt(at(tokens, "operator")).parameters,
+    ).toBe(-1);
+  });
+});
+
+describe("CompilationDeclarators.namesFunction", () => {
+  it.each([
+    ["a function's", "void setup(int pin);", true],
+    ["an operator function's", "bool operator==(Board other);", true],
+    ["a pointer's to a function", "void (*setup)(int pin);", false],
+    ["an object's", "int setup;", false],
+  ])("reads %s declarator as a function's: %s", (_what, code, expected) => {
+    const { tokens, declarators } = reading(code);
+    const [declarator] = declarators.declaratorsOf(0, tokens.length - 1, null);
+
+    expect(declarators.namesFunction(declarator)).toBe(expected);
   });
 });
 

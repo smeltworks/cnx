@@ -223,5 +223,60 @@
     "directory": ".",
     "command": "cc -I core -c core/oven.c",
     "file": "core/oven.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/lantern.cpp",
+    "file": "core/lantern.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/candle.cpp",
+    "file": "core/candle.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bellows.cpp",
+    "file": "core/bellows.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/kettle.cpp",
+    "file": "core/kettle.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/forge.cpp",
+    "file": "core/forge.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/anvil.cpp",
+    "file": "core/anvil.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/chisel.cpp",
+    "file": "core/chisel.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/loom.cpp",
+    "file": "core/loom.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/spindle.cpp",
+    "file": "core/spindle.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/kiln.cpp",
+    "file": "core/kiln.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/smelter.cpp",
+    "file": "core/smelter.cpp"
   }
 ]

@@ -10,8 +10,12 @@ interface IFrameworkClass {
   readonly name: string | null;
   /** Where its name is, or -1 for none */
   readonly nameAt: number;
-  /** The names of its bases that no template's arguments follow */
-  readonly bases: readonly string[];
+  /**
+   * Each base's spelling, its names in order, as `vendor`, `Base` spell
+   * `vendor::Base`; a base whose class a template's arguments or `decltype`
+   * give has none
+   */
+  readonly bases: readonly (readonly string[])[];
   /** The class whose body holds it, or null */
   readonly enclosing: IFrameworkClass | null;
   /** Its members' declarations, in order */

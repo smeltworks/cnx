@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/candle.cpp calls wax() and then gutter(), but a member function of
+// its class Candle, which has a member wax() of its own, declares the
+// function wax() in its body and then calls it. That call is the program's
+// wax(), which cnx does not follow there, so that file's calls of wax() are
+// not credited, and gutter() may run before wax().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 tallow;
+
+void wax() {
+    tallow <- 0;
+}
+
+void gutter() {
+    tallow +<- 1; // ERROR E0381
+}

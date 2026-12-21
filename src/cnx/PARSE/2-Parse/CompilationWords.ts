@@ -94,6 +94,13 @@ class CompilationWords {
     ...CompilationWords.ALIGNMENTS,
     ...CompilationWords.ASSEMBLY,
   ]);
+
+  /** Marks that end a declaration or a statement, or open or close a block: no declaration goes on past one */
+  static readonly DECLARATION_BOUNDS: ReadonlySet<string> = new Set([
+    ";",
+    "{",
+    "}",
+  ]);
 }
 
 export default CompilationWords;

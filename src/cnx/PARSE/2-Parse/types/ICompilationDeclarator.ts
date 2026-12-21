@@ -4,7 +4,8 @@ interface ICompilationDeclarator {
   readonly name: number;
   /**
    * Where the parameter list after it opens: right after the name for a
-   * function's, after the parentheses for a pointer to one; -1 for none
+   * function's, after the operator's symbol for an operator function's,
+   * after the parentheses for a pointer to a function; -1 for none
    */
   readonly parameters: number;
 }

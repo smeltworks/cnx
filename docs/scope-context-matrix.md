@@ -573,7 +573,9 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/condition-defines.test.cnx`
 - `adr-015/framework-main/generated-file-defines.test.cnx`
 - `adr-015/framework-main/jump-defines.test.cnx`
+- `adr-015/framework-main/member-names-defines.test.cnx`
 - `adr-015/framework-main/parameters-define.test.cnx`
+- `adr-015/framework-main/qualified-global-defines.test.cnx`
 - `adr-015/framework-main/setup-defines.test.cnx`
 - `adr-015/framework-main/task-defines.test.cnx`
 - `adr-015/struct-written-field-by-field.test.cnx`

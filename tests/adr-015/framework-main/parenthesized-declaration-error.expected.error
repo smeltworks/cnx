@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'draft'
+       help: 'bellowsEntry' in core/bellows.cpp calls 'fan', which defines 'draft', but that call is not credited: core/bellows.cpp uses the name 'fan' in a way cnx does not follow

@@ -88,12 +88,6 @@ const ONCE_WORDS = new Set([
   "__thread",
 ]);
 
-/**
- * Before a name, what may make it a declaration or another function's name:
- * a type's `*`, `&`, `&&` or `>`, a qualifier, a destructor
- */
-const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "*", "&", "&&", "]"]);
-
 /** What may follow the name a local's declarator declares */
 const LOCAL_DECLARATOR_ENDS = new Set(["=", ";", ",", "[", "{"]);
 
@@ -791,7 +785,7 @@ class FrameworkBody {
       this.callsOfOwnNames.push(call);
       return evaluated;
     }
-    if (!this.is("(") || this.declaring(index)) {
+    if (!this.is("(") || this.tokens.mayBeDeclared(index)) {
       this.usedOtherwise.add(index);
       return this.is("(") ? this.arguments() : NOTHING;
     }
@@ -814,31 +808,6 @@ class FrameworkBody {
     return { evaluated, call };
   }
 
-  /** True when the name at `index` may be declared, or be another function's name */
-  private declaring(index: number): boolean {
-    const before = index - 1;
-    if (this.tokens.isName(before)) return !this.beginsOperand(before);
-    if (this.namesFileScope(index)) return false;
-    return NOT_A_CALL_AFTER.has(this.tokens.text(before));
-  }
-
-  /** True for a word at `index` that an operand follows, such as `return` */
-  private beginsOperand(index: number): boolean {
-    return CompilationWords.BEFORE_AN_OPERAND.has(this.tokens.text(index));
-  }
-
-  /**
-   * True for a name `::` alone qualifies, as in `::name`, which is the
-   * function at file scope itself: no name or template's arguments before
-   * the `::` qualify it
-   */
-  private namesFileScope(index: number): boolean {
-    if (this.tokens.text(index - 1) !== "::") return false;
-    const before = index - 2;
-    if (this.tokens.isName(before)) return this.beginsOperand(before);
-    return this.tokens.text(before) !== ">";
-  }
-
   /**
    * True for a name a declaration in the body proves it declares, before
    * what may follow a local's declarator: after a type, as two names in a
@@ -853,7 +822,7 @@ class FrameworkBody {
       return this.marksPointer(mark) && this.endsKeywordType(mark - 2);
     }
     if (!LOCAL_DECLARATOR_ENDS.has(after)) return false;
-    if (this.tokens.isName(mark)) return !this.beginsOperand(mark);
+    if (this.tokens.isName(mark)) return !this.tokens.beginsOperand(mark);
     return this.marksPointer(mark) && this.endsKeywordType(mark - 1);
   }
 

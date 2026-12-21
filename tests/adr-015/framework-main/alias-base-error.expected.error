@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'strain'
+       help: 'anvilEntry' in core/anvil.cpp calls 'anneal', which defines 'strain', but that call is not credited: core/anvil.cpp uses the name 'anneal' in a way cnx does not follow

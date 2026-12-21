@@ -1,0 +1,2 @@
+17:4 error[E0381]: use of uninitialized variable 'tallow'
+       help: 'candleEntry' in core/candle.cpp calls 'wax', which defines 'tallow', but that call is not credited: core/candle.cpp uses the name 'wax' in a way cnx does not follow

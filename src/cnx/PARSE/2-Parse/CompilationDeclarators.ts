@@ -131,12 +131,86 @@ class CompilationDeclarators {
   /** Where the names the parameter list at `open` declares are */
   parametersOf(open: number): number[] {
     const names: number[] = [];
-    const close = this.tokens.closing(open);
-    for (const [from, to] of this.itemsOf(open + 1, close)) {
-      const declarator = this.declaratorOf(from, to, false, null);
+    for (const { declarator } of this.parametersIn(open)) {
       if (declarator !== null) names.push(declarator.name);
     }
     return names;
+  }
+
+  /**
+   * The types the parameter list at `open` declares, spelled as its tokens
+   * spell them, without the parameters' names and default arguments, and
+   * `(void)` as `()`. Two declarations whose lists spell the same types
+   * declare one function; lists spelled otherwise may declare overloads.
+   */
+  parameterTypesOf(open: number): string {
+    const types = [...this.parametersIn(open)].map(
+      ({ from, to, declarator }) => {
+        const words: string[] = [];
+        const end = this.defaultArgumentAt(from, to);
+        for (let index = from; index < end; index++) {
+          if (index !== declarator?.name) words.push(this.tokens.text(index));
+        }
+        return words.join(" ");
+      },
+    );
+    const spelled = types.join(", ");
+    return spelled === "void" ? "" : spelled;
+  }
+
+  /**
+   * Where the names the template parameter list at `open` declares are:
+   * each item's last name before its default argument, as `T` in
+   * `class T = int`; an item whose last name is a keyword, as `class` is
+   * alone, declares none
+   */
+  templateParametersOf(open: number): number[] {
+    const close = this.tokens.closing(open);
+    const names: number[] = [];
+    for (const [from, to] of this.itemsOf(open + 1, close)) {
+      let last = this.defaultArgumentAt(from, to) - 1;
+      while (last > from && this.tokens.text(last) === ".") last--; // a pack's `...`
+      if (last >= from && this.canNameDeclarator(last)) names.push(last);
+    }
+    return names;
+  }
+
+  /**
+   * The declarator the word `operator` at `keyword` starts, an operator
+   * function's: its parameter list follows the operator's symbol, as in
+   * `operator==(...)`, the call operator's own `()`, or the type a
+   * conversion function converts to, as in `operator bool()`
+   */
+  operatorDeclaratorAt(keyword: number): ICompilationDeclarator {
+    let index = keyword + 1;
+    if (
+      this.tokens.text(index) === "(" &&
+      this.tokens.text(index + 1) === ")"
+    ) {
+      index += 2; // the call operator's symbol
+    }
+    while (
+      index < this.tokens.length &&
+      !CompilationWords.DECLARATION_BOUNDS.has(this.tokens.text(index))
+    ) {
+      const text = this.tokens.text(index);
+      if (text === "(") return { name: keyword, parameters: index };
+      if (TYPE_OPERATORS.has(text)) index = this.pastOperand(index);
+      else index = this.tokens.pastName(index);
+    }
+    return { name: keyword, parameters: -1 };
+  }
+
+  /**
+   * True for a function's declarator, no pointer's to one: its parameter
+   * list follows its name, or the symbol of the operator it names
+   */
+  namesFunction(declarator: ICompilationDeclarator): boolean {
+    if (declarator.parameters < 0) return false;
+    return (
+      declarator.parameters === declarator.name + 1 ||
+      this.tokens.text(declarator.name) === "operator"
+    );
   }
 
   /** Where the names the enumeration's body at `open` declares are: each item's first */
@@ -182,8 +256,8 @@ class CompilationDeclarators {
 
   /**
    * Each item from `start` to `end` that commas separate at the top level,
-   * as found: outside any group, and outside a type's template arguments.
-   * In an initializer `<` compares.
+   * as found: outside any group, and outside template arguments. In an
+   * initializer a `<` that no `>` closes before `end` compares.
    */
   private *itemsOf(
     start: number,
@@ -194,7 +268,9 @@ class CompilationDeclarators {
     let index = start;
     while (index < end) {
       const text = this.tokens.text(index);
-      if (this.opensGroup(index) && !(initialized && text === "<")) {
+      const compares =
+        initialized && text === "<" && !this.tokens.closesBefore(index, end);
+      if (this.opensGroup(index) && !compares) {
         index = this.tokens.closing(index) + 1;
         continue;
       }
@@ -207,6 +283,31 @@ class CompilationDeclarators {
       index++;
     }
     yield [from, end];
+  }
+
+  /** Each item the parameter list at `open` lists, with the declarator it proves, or null */
+  private *parametersIn(
+    open: number,
+  ): Generator<
+    { from: number; to: number; declarator: ICompilationDeclarator | null },
+    void,
+    undefined
+  > {
+    const close = this.tokens.closing(open);
+    for (const [from, to] of this.itemsOf(open + 1, close)) {
+      yield { from, to, declarator: this.declaratorOf(from, to, false, null) };
+    }
+  }
+
+  /** Where the default argument in the item from `start` to `end` starts, at its `=`; `end` for none */
+  private defaultArgumentAt(start: number, end: number): number {
+    let index = start;
+    while (index < end && this.tokens.text(index) !== "=") {
+      index = this.opensGroup(index)
+        ? this.tokens.closing(index) + 1
+        : index + 1;
+    }
+    return Math.min(index, end);
   }
 
   /**
@@ -233,7 +334,7 @@ class CompilationDeclarators {
           : index + 1;
         continue;
       }
-      if (text === "operator") return null;
+      if (text === "operator") return this.operatorDeclaratorAt(index);
       if (
         CompilationWords.NOT_DECLARING.has(text) ||
         TYPE_OPERATORS.has(text)
@@ -290,12 +391,19 @@ class CompilationDeclarators {
 
   /** True for a name at `index` that may be a declarator's: no keyword, and before what may follow one */
   private isDeclaratorName(index: number, end: number): boolean {
-    const word = this.tokens.text(index);
-    if (NAMING_NOTHING.has(word) || CompilationWords.TYPE_ONLY.has(word)) {
-      return false;
-    }
+    if (!this.canNameDeclarator(index)) return false;
     return (
       index + 1 >= end || AFTER_A_DECLARATOR.has(this.tokens.text(index + 1))
+    );
+  }
+
+  /** True for a name at `index` that no keyword spells: no specifier's, qualifier's, or type's */
+  private canNameDeclarator(index: number): boolean {
+    const word = this.tokens.text(index);
+    return (
+      this.tokens.isName(index) &&
+      !NAMING_NOTHING.has(word) &&
+      !CompilationWords.TYPE_ONLY.has(word)
     );
   }
 

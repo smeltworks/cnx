@@ -138,6 +138,21 @@ describe("FrameworkClasses: what a class's scope keeps apart", () => {
       "template <class T> struct Box { static T setup(); }; int x = Box<int>::template setup();",
       "template < class T > struct Box { static T [setup] ( ) ; } ; int x = Box < int > :: template [setup] ( ) ;",
     ],
+    [
+      "a member after an operator function's definition",
+      "struct Board { int operator()() { return 0; } int setup; };",
+      "struct Board { int operator ( ) ( ) { return 0 ; } int [setup] ; } ;",
+    ],
+    [
+      "an operator function's parameter",
+      "struct Board { bool operator==(const Board &setup) const; };",
+      "struct Board { bool operator = = ( const Board & [setup] ) const ; } ;",
+    ],
+    [
+      "a conversion function's use of a member",
+      "struct Board { int setup; operator bool() const { return setup; } };",
+      "struct Board { int [setup] ; operator bool ( ) const { return [setup] ; } } ;",
+    ],
   ])("keeps apart %s", (_what, code, expected) => {
     expect(marked(code)).toBe(expected);
   });
@@ -189,6 +204,26 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
       "a call of a base's base's member",
       "struct A { void setup(); }; struct B : A { }; struct C : B { void run() { setup(); } };",
       "struct A { void [setup] ( ) ; } ; struct B : A { } ; struct C : B { void run ( ) { [setup] ( ) ; } } ;",
+    ],
+    [
+      "a call of the member of a base a namespace qualifies",
+      "namespace vendor { struct Base { void setup(); }; } struct Board : vendor::Base { void run() { setup(); } };",
+      "namespace vendor { struct Base { void [setup] ( ) ; } ; } struct Board : vendor :: Base { void run ( ) { [setup] ( ) ; } } ;",
+    ],
+    [
+      "a call of the member of a base an attribute comes before",
+      "struct Base { void setup(); }; struct Board : [[deprecated]] Base { void run() { setup(); } };",
+      "struct Base { void [setup] ( ) ; } ; struct Board : [ [ deprecated ] ] Base { void run ( ) { [setup] ( ) ; } } ;",
+    ],
+    [
+      "a call of the member of a base a typedef names by its own name",
+      "typedef struct Base { void setup(); } Base; struct Board : Base { void run() { setup(); } };",
+      "typedef struct Base { void [setup] ( ) ; } Base ; struct Board : Base { void run ( ) { [setup] ( ) ; } } ;",
+    ],
+    [
+      "a call of a member in a member function whose nested class declares the name again",
+      "struct Board { void loop(int ticks); void run() { loop(1); } struct Inner { void go() { using ::loop; loop(); } }; };",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) { [loop] ( 1 ) ; } struct Inner { void go ( ) { using :: loop ; loop ( ) ; } } ; } ;",
     ],
     [
       "a nested class's call of the enclosing class's member",
@@ -256,6 +291,16 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "a member defined in a linkage block",
       'struct Board { void setup(); }; extern "C++" { void Board::setup() { } }',
       'struct Board { void [setup] ( ) ; } ; extern "C++" { void Board :: [setup] ( ) { } }',
+    ],
+    [
+      "an operator function's use of a member",
+      "struct Board { int setup; bool operator==(const Board &other) const; }; bool Board::operator==(const Board &other) const { return setup == other.setup; }",
+      "struct Board { int [setup] ; bool operator = = ( const Board & other ) const ; } ; bool Board :: operator = = ( const Board & other ) const { return [setup] = = other . setup ; }",
+    ],
+    [
+      "the call operator's parameter",
+      "struct Board { void operator()(int loop); }; void Board::operator()(int loop) { loop++; }",
+      "struct Board { void operator ( ) ( int [loop] ) ; } ; void Board :: operator ( ) ( int [loop] ) { [loop] + + ; }",
     ],
   ])("keeps apart %s", (_what, code, expected) => {
     expect(marked(code)).toBe(expected);
@@ -365,6 +410,60 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "a call in the initializer of a static member defined outside its class",
       "struct Board { static int setup; static int loop(); }; int Board::setup(loop());",
       "struct Board { static int [setup] ; static int [loop] ( ) ; } ; int Board :: [setup] ( loop ( ) ) ;",
+    ],
+    [
+      "a member function's call after a using-declaration of the function at file scope",
+      "struct Board { void loop(int ticks); void run() { using ::loop; loop(); } };",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) { using :: loop ; loop ( ) ; } } ;",
+    ],
+    [
+      "a member function's call after a declaration of a function in its body",
+      "struct Board { void loop(int ticks); void run() { void loop(void); loop(); } };",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) { void loop ( void ) ; loop ( ) ; } } ;",
+    ],
+    [
+      "a member function's call after a declaration of a function in parentheses",
+      "struct Board { void loop(int ticks); void run() { void ((loop))(void); loop(); } };",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) { void ( ( loop ) ) ( void ) ; loop ( ) ; } } ;",
+    ],
+    [
+      "a call after a using-declaration in a member function defined outside its class",
+      "struct Board { void loop(int ticks); void run(); }; void Board::run() { using ::loop; loop(); }",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) ; } ; void Board :: run ( ) { using :: loop ; loop ( ) ; }",
+    ],
+    [
+      "a name in a data member's initializer among a template's arguments",
+      "struct Board { Hook hook = make<0, loop, 1>(); };",
+    ],
+    [
+      "a call in a class whose base is a type's alias",
+      "namespace vendor { struct Base { void loop(int ticks); }; } struct Empty { }; using Base = Empty; struct Board : Base { void run() { loop(); } };",
+      "namespace vendor { struct Base { void [loop] ( int ticks ) ; } ; } struct Empty { } ; using Base = Empty ; struct Board : Base { void run ( ) { loop ( ) ; } } ;",
+    ],
+    [
+      "a call in a class whose base is an alias with an attribute",
+      "struct Base { void loop(int ticks); }; namespace other { using Base [[deprecated]] = int; } struct Board : Base { void run() { loop(); } };",
+      "struct Base { void [loop] ( int ticks ) ; } ; namespace other { using Base [ [ deprecated ] ] = int ; } struct Board : Base { void run ( ) { loop ( ) ; } } ;",
+    ],
+    [
+      "a call in a class whose base a typedef names",
+      "namespace vendor { struct Base { void loop(int ticks); }; } struct Empty { }; typedef Empty Base; struct Board : Base { void run() { loop(); } };",
+      "namespace vendor { struct Base { void [loop] ( int ticks ) ; } ; } struct Empty { } ; typedef Empty Base ; struct Board : Base { void run ( ) { loop ( ) ; } } ;",
+    ],
+    [
+      "a call in a template whose base is its parameter",
+      "struct Base { void loop(int ticks); }; template <class Base> struct Board : Base { void run() { loop(); } };",
+      "struct Base { void [loop] ( int ticks ) ; } ; template < class Base > struct Board : Base { void run ( ) { loop ( ) ; } } ;",
+    ],
+    [
+      "a call in a template whose base its parameter qualifies",
+      "struct Inner { void loop(int ticks); }; template <class T> struct Board : T::Inner { void run() { loop(); } };",
+      "struct Inner { void [loop] ( int ticks ) ; } ; template < class T > struct Board : T :: Inner { void run ( ) { loop ( ) ; } } ;",
+    ],
+    [
+      "a call in a class whose base a template's arguments qualify",
+      "struct Inner { void loop(int ticks); }; struct Board : Pick<int>::Inner { void run() { loop(); } };",
+      "struct Inner { void [loop] ( int ticks ) ; } ; struct Board : Pick < int > :: Inner { void run ( ) { loop ( ) ; } } ;",
     ],
   ])("leaves %s", (_what, code, expected?: string) => {
     expect(marked(code)).toBe(expected ?? CompilationTokensSpaced(code));

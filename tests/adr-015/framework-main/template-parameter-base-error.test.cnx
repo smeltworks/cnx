@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/loom.cpp calls weave() and then fray(), but a member function of its
+// class template Loom calls weave() too. Loom's base is its parameter Frame,
+// a base C++ looks no unqualified name up in, though a class Frame at file
+// scope has a member weave(). That call is the program's weave(), which cnx
+// does not follow there, so that file's calls of weave() are not credited,
+// and fray() may run before weave().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 thread;
+
+void weave() {
+    thread <- 0;
+}
+
+void fray() {
+    thread +<- 1; // ERROR E0381
+}
