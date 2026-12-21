@@ -258,7 +258,10 @@ class TypeAssignmentErrors {
       TypeAssignmentErrors.unconvertible(report, context, {
         what: `function '${report.written}'`,
         why: "a function is not a value of any other type (ADR-029)",
-        help: `Call it to use its result: ${report.written}()`,
+        // No argument list: a function value's arity is not one fact (a C++
+        // overload set has several), and `drv.read()` for `float
+        // (*read)(int32_t channel)` was a wrong call (#1498 review)
+        help: `Call it with its arguments to use its result: ${report.written}(...)`,
       }),
     valueIntoFunction: (report, context) =>
       TypeAssignmentErrors.unconvertible(report, context, {

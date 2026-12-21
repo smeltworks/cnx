@@ -1,4 +1,4 @@
 14:13 error[E0978]: Cannot assign function 'drv.read' to u32: a function is not a value of any other type (ADR-029)
-       help: Call it to use its result: drv.read()
+       help: Call it with its arguments to use its result: drv.read(...)
 19:16 error[E0978]: Cannot assign '5' to float (*)(int32_t channel): a place of a function type takes only a function (ADR-029)
        help: Name a function with the signature the place takes

@@ -176,6 +176,13 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     function type it points to, `Handler*`: E0895 rejected the array, and on `main`
     `take_slot(handler)` for a `Handler **` passed the pointer rather than its address,
     which C rejects as an incompatible pointer.
+  - A cnx array of a C function-pointer typedef is typed as an array of function
+    pointers before a header's type is read any other way. Read as a type cnx does not
+    read, its element went into a `u32` with no diagnostic, and a whole-array copy of
+    one failed code generation on `main` ("a whole array's element type is named").
+  - E0978's help writes no argument list: it said `drv.read()` for `float
+(*read)(int32_t channel)`. A function value's arity is not one fact, since a C++
+    overload set has several, so the help reads `drv.read(...)`.
 
 ## Measured
 
