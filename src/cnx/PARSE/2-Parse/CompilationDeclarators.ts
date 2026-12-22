@@ -7,58 +7,6 @@ import type ICompilationTypeName from "./types/ICompilationTypeName";
 import type ICompilationTypeSpelling from "./types/ICompilationTypeSpelling";
 import type TNamesNoArray from "./types/TNamesNoArray";
 
-/** A parameter's own `const` and `volatile`, which C++ leaves out of its function's type where they are top-level */
-const QUALIFIERS = new Set(["const", "volatile"]);
-
-/** The qualifiers a pointer's mark may have after it: `const`, `volatile`, and their other words */
-const POINTER_QUALIFIERS = new Set([
-  ...QUALIFIERS,
-  "restrict",
-  "__restrict",
-  "__restrict__",
-  "__volatile__",
-]);
-
-/**
- * Words that name nothing of a declaration's own: a qualifier's, a
- * specifier's, the word a tag follows, a word an operand follows
- */
-const NAMING_NOTHING = new Set([
-  ...POINTER_QUALIFIERS,
-  "static",
-  "extern",
-  "inline",
-  "__inline",
-  "__inline__",
-  "virtual",
-  "explicit",
-  "mutable",
-  "register",
-  "constexpr",
-  "consteval",
-  "constinit",
-  "thread_local",
-  "_Thread_local",
-  "__thread",
-  "friend",
-  "typedef",
-  "_Noreturn",
-  "enum",
-  ...CompilationWords.CLASS_KEYS,
-  ...CompilationWords.BEFORE_AN_OPERAND,
-]);
-
-/**
- * Words an operand follows that no declaration starts with: all but
- * `typename`, which names a type, and `__extension__`, which a GNU
- * declaration may start with
- */
-const BEFORE_AN_OPERAND_ONLY = new Set(
-  [...CompilationWords.BEFORE_AN_OPERAND].filter(
-    (word) => word !== "typename" && word !== "__extension__",
-  ),
-);
-
 /**
  * Specifiers a condition in parentheses may follow, which declares nothing:
  * a conditional `explicit`'s, before a constructor's or a conversion
@@ -212,7 +160,7 @@ class CompilationDeclarators {
    */
   private mayStartWithType(start: number): boolean {
     const word = this.lastWordOf(this.tokens.pastAttributes(start));
-    return word >= 0 && this.maySpellType(word);
+    return word >= 0 && this.tokens.maySpellType(word);
   }
 
   /**
@@ -228,22 +176,6 @@ class CompilationDeclarators {
       word = past + 1;
     }
     return -1;
-  }
-
-  /**
-   * True for the word at `index` that may spell a type, or start a
-   * declaration before one: a word of a specifier, a qualifier, or a
-   * type, as `unsigned` and `decltype` are, or a name the compilation may
-   * give a type; but no word only an operand follows, as `sizeof`
-   */
-  private maySpellType(index: number): boolean {
-    const word = this.tokens.word(index);
-    if (BEFORE_AN_OPERAND_ONLY.has(word)) return false;
-    return (
-      !this.canNameDeclarator(index) ||
-      CompilationWords.TYPE_OPERATORS.has(word) ||
-      this.tokens.mayNameType(index)
-    );
   }
 
   /**
@@ -352,7 +284,10 @@ class CompilationDeclarators {
       if (after === "[" || this.namesFunction(declarator)) return new Set();
     }
     let before = named - 1;
-    while (before >= from && QUALIFIERS.has(this.tokens.text(before))) {
+    while (
+      before >= from &&
+      CompilationWords.QUALIFIERS.has(this.tokens.text(before))
+    ) {
       before--;
     }
     const mark = this.tokens.text(before);
@@ -402,7 +337,7 @@ class CompilationDeclarators {
       } else if (CompilationWords.TYPE_KEYS.has(text)) {
         keyed = true;
       } else if (this.tokens.isName(index)) {
-        if (!NAMING_NOTHING.has(text)) {
+        if (!CompilationWords.NAMING_NOTHING.has(text)) {
           typeName = text;
           qualified = this.tokens.text(index - 1) === "::";
         }
@@ -549,7 +484,10 @@ class CompilationDeclarators {
    */
   private pastPointerMark(index: number): number {
     const text = this.tokens.text(index);
-    if (DECLARATOR_MARKS.has(text) || POINTER_QUALIFIERS.has(text)) {
+    if (
+      DECLARATOR_MARKS.has(text) ||
+      CompilationWords.POINTER_QUALIFIERS.has(text)
+    ) {
       return index + 1;
     }
     return this.pastScopesNamed(index);
@@ -564,7 +502,7 @@ class CompilationDeclarators {
   private pastScopesNamed(index: number): number {
     let end = index;
     let name = this.tokens.text(index) === "::" ? index + 1 : index;
-    while (this.canNameDeclarator(name)) {
+    while (this.tokens.canNameDeclarator(name)) {
       const after = this.tokens.pastName(name);
       if (this.tokens.text(after) !== "::") break;
       end = after + 1;
@@ -642,7 +580,7 @@ class CompilationDeclarators {
   /** True for a word at `index` before a type's name that names no type: a specifier's or a qualifier's, a key's, or the global scope's `::` */
   private namesNoType(index: number): boolean {
     const text = this.tokens.text(index);
-    return NAMING_NOTHING.has(text) || text === "::";
+    return CompilationWords.NAMING_NOTHING.has(text) || text === "::";
   }
 
   /** Each name from `from` to `end` a declarator not read here may declare, each given a type no declaration spells */
@@ -651,7 +589,8 @@ class CompilationDeclarators {
     end: number,
   ): Generator<ICompilationTypeName, void, undefined> {
     for (const index of this.placesBetween(from, end)) {
-      if (this.canNameDeclarator(index)) yield { name: index, spelling: null };
+      if (this.tokens.canNameDeclarator(index))
+        yield { name: index, spelling: null };
     }
   }
 
@@ -664,7 +603,8 @@ class CompilationDeclarators {
         index = this.tokens.closing(index) + 1;
         continue;
       }
-      if (QUALIFIERS.has(this.tokens.text(index))) qualifiers.add(index);
+      if (CompilationWords.QUALIFIERS.has(this.tokens.text(index)))
+        qualifiers.add(index);
       index++;
     }
     return qualifiers;
@@ -682,7 +622,7 @@ class CompilationDeclarators {
     const names: number[] = [];
     for (const [from, to] of this.itemsOf(open + 1, close)) {
       const last = this.defaultArgumentAt(from, to) - 1;
-      if (last >= from && this.canNameDeclarator(last)) names.push(last);
+      if (last >= from && this.tokens.canNameDeclarator(last)) names.push(last);
     }
     return names;
   }
@@ -751,7 +691,7 @@ class CompilationDeclarators {
         this.tokens.text(before) === ">"
           ? this.tokens.opening(before) - 1
           : before;
-      if (!this.canNameDeclarator(scope)) return start - 1; // the global scope's `::`
+      if (!this.tokens.canNameDeclarator(scope)) return start - 1; // the global scope's `::`
       start = scope;
     }
     return start;
@@ -923,7 +863,7 @@ class CompilationDeclarators {
       }
       if (
         this.tokens.text(index + 1) === "::" &&
-        this.canNameDeclarator(index)
+        this.tokens.canNameDeclarator(index)
       ) {
         index += 2; // a qualifier; after a keyword, `::` is the global scope's
         continue;
@@ -932,7 +872,7 @@ class CompilationDeclarators {
       if (declares && this.isDeclaratorName(index, end)) {
         return { name: index, parameters: this.parameterListAfter(index) };
       }
-      typeSeen ||= !NAMING_NOTHING.has(word);
+      typeSeen ||= !CompilationWords.NAMING_NOTHING.has(word);
       index = this.tokens.pastName(index);
     }
     return null;
@@ -982,23 +922,14 @@ class CompilationDeclarators {
   /** True for a name at `index` that may be a declarator's: no keyword, and before what may follow one */
   private isDeclaratorName(index: number, end: number): boolean {
     return (
-      this.canNameDeclarator(index) && this.mayEndDeclarator(index + 1, end)
+      this.tokens.canNameDeclarator(index) &&
+      this.mayEndDeclarator(index + 1, end)
     );
   }
 
   /** True where a declarator may end before `after`: at `end`, or before what may follow one */
   private mayEndDeclarator(after: number, end: number): boolean {
     return after >= end || AFTER_A_DECLARATOR.has(this.tokens.text(after));
-  }
-
-  /** True for a name at `index` that no keyword spells: no specifier's, qualifier's, or type's */
-  private canNameDeclarator(index: number): boolean {
-    const word = this.tokens.word(index);
-    return (
-      this.tokens.isName(index) &&
-      !NAMING_NOTHING.has(word) &&
-      !CompilationWords.TYPE_ONLY.has(word)
-    );
   }
 
   /**

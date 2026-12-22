@@ -7,6 +7,7 @@
 - `tests/adr-015/framework-main/arity-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-member-name-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/c-cplusplus-word-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-grouped-declarator-function-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-grouped-pointer-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-later-declarator-function-error.test.cnx`: E0381
@@ -40,6 +41,7 @@
 - `tests/adr-015/framework-main/object-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/operator-address-lambda-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/operator-address-or-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/operator-allocation-address-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/operator-comma-friend-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/or-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/overload-call-error.test.cnx`: E0381

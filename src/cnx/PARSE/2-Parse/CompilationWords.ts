@@ -42,11 +42,13 @@ class CompilationWords {
     "__extension__",
   ]);
 
+  /** Marks of a reference before a declarator's name, which C++ has and C does not */
+  static readonly REFERENCE_MARKS: ReadonlySet<string> = new Set(["&", "&&"]);
+
   /** Marks of a pointer or a reference before a declarator's name */
   static readonly POINTER_MARKS: ReadonlySet<string> = new Set([
     "*",
-    "&",
-    "&&",
+    ...CompilationWords.REFERENCE_MARKS,
   ]);
 
   /**
@@ -98,6 +100,50 @@ class CompilationWords {
     "class",
     "struct",
     "union",
+  ]);
+
+  /** A parameter's own `const` and `volatile`, which C++ leaves out of its function's type where they are top-level */
+  static readonly QUALIFIERS: ReadonlySet<string> = new Set([
+    "const",
+    "volatile",
+  ]);
+
+  /** The qualifiers a pointer's mark may have after it: `const`, `volatile`, and their other words */
+  static readonly POINTER_QUALIFIERS: ReadonlySet<string> = new Set([
+    ...CompilationWords.QUALIFIERS,
+    "restrict",
+    "__restrict",
+    "__restrict__",
+    "__volatile__",
+  ]);
+
+  /**
+   * Words that name nothing of a declaration's own: a qualifier's, a
+   * specifier's, the word a tag follows, a word an operand follows
+   */
+  static readonly NAMING_NOTHING: ReadonlySet<string> = new Set([
+    ...CompilationWords.POINTER_QUALIFIERS,
+    "static",
+    "extern",
+    "inline",
+    "__inline",
+    "__inline__",
+    "virtual",
+    "explicit",
+    "mutable",
+    "register",
+    "constexpr",
+    "consteval",
+    "constinit",
+    "thread_local",
+    "_Thread_local",
+    "__thread",
+    "friend",
+    "typedef",
+    "_Noreturn",
+    "enum",
+    ...CompilationWords.CLASS_KEYS,
+    ...CompilationWords.BEFORE_AN_OPERAND,
   ]);
 
   /**

@@ -137,6 +137,17 @@ const OPERATORS_BEFORE_A_VALUE = new Set([
  */
 const BEFORE_A_PARAMETER_LIST = new Set([")", "]", ">"]);
 
+/**
+ * Words an operand follows that no declaration starts with: all but
+ * `typename`, which names a type, and `__extension__`, which a GNU
+ * declaration may start with
+ */
+const BEFORE_AN_OPERAND_ONLY = new Set(
+  [...CompilationWords.BEFORE_AN_OPERAND].filter(
+    (word) => word !== "typename" && word !== "__extension__",
+  ),
+);
+
 /** Words whose parentheses hold a condition, and maybe a statement before it that may declare */
 const CONDITION_WORDS = new Set(["if", "switch", "for", "while"]);
 
@@ -589,6 +600,32 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   }
 
   /**
+   * True for the word at `index` that may spell a type, or start a
+   * declaration before one: a word of a specifier, a qualifier, or a
+   * type, as `unsigned` and `decltype` are, or a name the compilation may
+   * give a type; but no word only an operand follows, as `sizeof`
+   */
+  maySpellType(index: number): boolean {
+    const word = this.word(index);
+    if (BEFORE_AN_OPERAND_ONLY.has(word)) return false;
+    return (
+      !this.canNameDeclarator(index) ||
+      CompilationWords.TYPE_OPERATORS.has(word) ||
+      this.mayNameType(index)
+    );
+  }
+
+  /** True for a name at `index` that no keyword spells: no specifier's, qualifier's, or type's */
+  canNameDeclarator(index: number): boolean {
+    const word = this.word(index);
+    return (
+      this.isName(index) &&
+      !CompilationWords.NAMING_NOTHING.has(word) &&
+      !CompilationWords.TYPE_ONLY.has(word)
+    );
+  }
+
+  /**
    * ADR-015: the names the compilation may give types, read with no scope
    * from each declaration that may give one: each word of a typedef and of
    * a template's head, past the braces in them, and the word after one of
@@ -854,10 +891,14 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   /**
    * True for the pointer's or reference's mark at `mark` that an operation
    * makes: one after an operand, as `&&` in `return ready && name(`, or one
-   * an operand starts with, as `*` in `return *name(`. A mark that may follow
-   * a type, as `&` in `Board &name(`, makes none.
+   * an operand starts with, as `*` in `return *name(`; and each `&` and
+   * `&&` in C, which has no references. A mark that may follow a type, as
+   * `&` in `Board &name(`, makes none.
    */
   private operatesAt(mark: number): boolean {
+    if (this.inC && CompilationWords.REFERENCE_MARKS.has(this.text(mark))) {
+      return true;
+    }
     const before = mark - 1;
     const text = this.text(before);
     if (CompilationWords.POINTER_MARKS.has(text)) {
@@ -868,9 +909,29 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return !BEFORE_A_DECLARATOR_MARK.has(text);
   }
 
-  /** True for the name at `index` that is in an expression: a word an operand follows, as `return` and `else` are, or a value */
+  /**
+   * True for the name at `index` that is in an expression: a word an
+   * operand follows, as `return` and `else` are, a value, or a name that
+   * spells no type, as `ready` in `ready && name(` spells none where no
+   * declaration in the compilation gives `ready` a type
+   */
   private isInExpression(index: number): boolean {
-    return this.beginsOperand(index) || this.namesValue(index);
+    return (
+      this.beginsOperand(index) ||
+      this.namesValue(index) ||
+      this.spellsNoType(index)
+    );
+  }
+
+  /**
+   * True for the name at `index` that spells no type, so that no
+   * declaration starts with it: one no keyword spells and no declaration
+   * in the compilation gives a type, as `mayNameType` reads it. A name a
+   * qualifier qualifies may spell one though no declaration names it, as
+   * `T::type` may where `T` is a template's parameter.
+   */
+  private spellsNoType(index: number): boolean {
+    return !this.isQualified(index) && !this.maySpellType(index);
   }
 
   /**

@@ -653,5 +653,15 @@
     "directory": ".",
     "command": "c++ -I core -c core/archery.cpp",
     "file": "core/archery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/dairy.c",
+    "file": "core/dairy.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/cidery.cpp",
+    "file": "core/cidery.cpp"
   }
 ]

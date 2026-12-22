@@ -842,10 +842,29 @@ describe("CompilationTokens: reading by place", () => {
   it.each([
     ["after a type's name", "Board setup ( )", true],
     ["after a word an operand follows", "return setup ( )", false],
-    ["after a pointer's mark", "Board * setup ( )", true],
-    ["after a reference's mark", "Board & setup ( )", true],
-    ["after a pointer's marks", "Board * * setup ( )", true],
-    ["after `&&` that may follow a type", "; Board && setup ( ) ;", true],
+    ["after a pointer's mark", "struct Board ; Board * setup ( )", true],
+    ["after a reference's mark", "struct Board ; Board & setup ( )", true],
+    ["after a pointer's marks", "struct Board ; Board * * setup ( )", true],
+    [
+      "after `&&` that may follow a type",
+      "struct Board ; Board && setup ( ) ;",
+      true,
+    ],
+    [
+      "after a pointer's mark after a name no declaration gives a type, which no declaration starts with",
+      "; ready * setup ( ) ;",
+      false,
+    ],
+    [
+      "after `&&` after a name no declaration gives a type",
+      "; ready && setup ( ) ;",
+      false,
+    ],
+    [
+      "after a pointer's mark after a name a qualifier qualifies, which may name a type no declaration names",
+      "; vendor :: type * setup ( ) ;",
+      true,
+    ],
     ["after a template's arguments", "Pick < int > setup ( )", true],
     ["after an attribute", "[ [ nodiscard ] ] setup ( )", true],
     ["after a namespace's qualifier", "vendor :: setup ( )", true],
@@ -920,6 +939,77 @@ describe("CompilationTokens: reading by place", () => {
     },
   );
 
+  it.each([
+    [
+      "`&&`",
+      "typedef int ready ; void f ( void ) { int ready = 1 ; ready && setup ( ) ; }",
+      false,
+    ],
+    [
+      "`&`",
+      "typedef int ready ; void f ( void ) { int ready = 1 ; ready & setup ( ) ; }",
+      false,
+    ],
+    [
+      "`*`, which may make a pointer's declarator",
+      "typedef int ready ; void f ( void ) { ready * setup ( ) ; }",
+      true,
+    ],
+  ])(
+    "reads a name after %s after a type's name in C, which has no references, as one that may be declared there or not: %s",
+    (_mark, content, expected) => {
+      const tokens = CompilationTokens.of(content, "main.c", true);
+
+      expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["a keyword of a type", "unsigned", false, true],
+    ["a qualifier", "const", false, true],
+    ["a type operator", "decltype", false, true],
+    ["`typename`, which names a type", "typename", false, true],
+    ["a word only an operand follows", "sizeof", false, false],
+    ["a name a declaration gives a type", "struct Board ; Board", false, true],
+    ["a name the implementation reserves", "__int128", false, true],
+    ["a name no declaration gives a type", "ready", false, false],
+    ["a word only C++ keeps, in C++", "new", false, false],
+    [
+      "a word only C++ keeps, in C, which leaves it to names",
+      "new",
+      true,
+      false,
+    ],
+  ])(
+    "reads whether %s may spell a type: %s",
+    (_what, content, inC, expected) => {
+      const tokens = CompilationTokens.of(
+        content,
+        inC ? "main.c" : "main.cpp",
+        inC,
+      );
+
+      expect(tokens.maySpellType(tokens.length - 1)).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["a name", "ready", true],
+    ["a qualifier", "const", false],
+    ["a fundamental type", "int", false],
+    ["a specifier", "static", false],
+    ["the word a tag follows", "struct", false],
+    ["a word an operand follows", "return", false],
+    ["a punctuator", "*", false],
+  ])(
+    "reads whether %s may name a declarator: %s",
+    (_what, content, expected) => {
+      const tokens = tokensOf(content);
+
+      expect(tokens.canNameDeclarator(0)).toBe(expected);
+    },
+  );
+
   it("reads a name after an operation's mark in parentheses after the word `operator` in C, which names no operator function there, as no declaration's", () => {
     const tokens = CompilationTokens.of(
       "x = operator + ( ready * setup ( ) )",
@@ -947,8 +1037,11 @@ describe("CompilationTokens: reading by place", () => {
   );
 
   it.each([
-    ["a statement's first name", "; ready * setup ( ) ;"],
-    ["a type a specifier comes before", "static Board * setup ( )"],
+    ["a statement's first name", "typedef int ready ; ready * setup ( ) ;"],
+    [
+      "a type a specifier comes before",
+      "struct Board ; static Board * setup ( )",
+    ],
     ["a comma, before another declarator", "int a , * setup ( )"],
     ["a parenthesis that groups a declarator", "Board ( * setup ( ) )"],
     ["a type an operand gives", "; decltype ( x ) * setup ( )"],
@@ -962,23 +1055,29 @@ describe("CompilationTokens: reading by place", () => {
     ],
     [
       "a condition's statement, which may declare",
-      "if ( ready && setup ( ) ; x )",
+      "typedef int ready ; if ( ready && setup ( ) ; x )",
     ],
-    ["a function's parameters", "void f ( ready * setup ( ) )"],
-    ["an object's parameters or initializer", "Widget w ( ready * setup ( ) )"],
+    [
+      "a function's parameters",
+      "typedef int ready ; void f ( ready * setup ( ) )",
+    ],
+    [
+      "an object's parameters or initializer",
+      "typedef int ready ; Widget w ( ready * setup ( ) )",
+    ],
     [
       "a pointer to a function's parameters",
-      "void ( * handler ) ( Board * setup ( ) )",
+      "struct Board ; void ( * handler ) ( Board * setup ( ) )",
     ],
     [
       "an operator function's parameters",
-      "Board operator + ( ready * setup ( ) )",
+      "typedef int ready ; Board operator + ( ready * setup ( ) )",
     ],
     [
       "the parameters of an operator function a long symbol its touching tokens spell names",
-      "Board operator>>= ( ready * setup ( ) )",
+      "typedef int ready ; Board operator>>= ( ready * setup ( ) )",
     ],
-    ["a handler's parameter", "} catch ( Board * setup ( ) )"],
+    ["a handler's parameter", "struct Board ; } catch ( Board * setup ( ) )"],
   ])(
     "reads a name after a mark after %s as one that may be declared there: %s",
     (_what, content) => {

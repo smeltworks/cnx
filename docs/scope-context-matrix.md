@@ -566,6 +566,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main-own-output/own-output-defines.test.cnx`
 - `adr-015/framework-main/argument-defines.test.cnx`
 - `adr-015/framework-main/c-comma-call-defines.test.cnx`
+- `adr-015/framework-main/c-cplusplus-word-variable-condition-defines.test.cnx`
 - `adr-015/framework-main/c-grouped-function-declaration-defines.test.cnx`
 - `adr-015/framework-main/c-header-names-defines.test.cnx`
 - `adr-015/framework-main/c-member-defines.test.cnx`
@@ -611,6 +612,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/static-assertion-member-defines.test.cnx`
 - `adr-015/framework-main/task-defines.test.cnx`
 - `adr-015/framework-main/template-argument-comparison-defines.test.cnx`
+- `adr-015/framework-main/variable-and-call-condition-defines.test.cnx`
 - `adr-015/struct-written-field-by-field.test.cnx`
 - `adr-015/union-member-defines.test.cnx`
 

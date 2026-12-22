@@ -729,16 +729,19 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ],
     ["an operator's body", "Pin operator+(Pin a, Pin b) { return setup(a); }"],
     ["a name in a return type", "struct setup *run(void) { return 0; }"],
-    ["a declaration in a body", inRun("Pin *setup(void);")],
+    ["a declaration in a body", `struct Pin; ${inRun("Pin *setup(void);")}`],
     [
       "a statement's name after a mark, which may declare a function that returns a pointer",
-      inRun("x * setup();"),
+      `typedef int x; ${inRun("x * setup();")}`,
     ],
     [
       "a declaration in a body past its attribute",
       inRun("void setup [[deprecated]] ();"),
     ],
-    ["what follows &&, which may declare a reference", inRun("x && setup();")],
+    [
+      "what follows &&, which may declare a reference",
+      `typedef int x; ${inRun("x && setup();")}`,
+    ],
     ["text whose brackets do not balance", "void run(void) { setup();"],
   ])("unfollows %s", (_what, code) => {
     expect(read(code)).toEqual({ calls: [], unfollowed: ["setup"] });
@@ -1910,4 +1913,91 @@ describe("FrameworkCallScan: what C++ keeps apart, as a framework writes it", ()
       unfollowed: [],
     });
   });
+});
+
+describe("FrameworkCallScan: a mark after a name, which a declaration may start with only where it spells a type", () => {
+  it.each([
+    [
+      "`&&` after a variable, in a `for`'s condition",
+      `int ready; ${inRun("for (; ready && setup(); ) loop();")}`,
+      false,
+      "while (setup(0) | -) [loop(0); -]",
+    ],
+    [
+      "`&&` after a variable, in a `for`'s step",
+      `int ready; ${inRun("for (;; ready && setup()) loop();")}`,
+      false,
+      "while ever [loop(0); (setup(0) | -)]",
+    ],
+    [
+      "`&&` after a variable, in a statement",
+      `int ready; ${inRun("ready && setup(); loop();")}`,
+      false,
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "`*` after a variable, in a statement",
+      `int ready; ${inRun("ready * setup(); loop();")}`,
+      false,
+      "setup(0) loop(0)",
+    ],
+    [
+      "`&` after a variable, after a comma",
+      `int ready, x; ${inRun("x = 1, ready & setup(); loop();")}`,
+      false,
+      "setup(0) loop(0)",
+    ],
+    [
+      "`&&` after a C variable named `new`, which C leaves to names, in a `for`'s condition",
+      `int new; ${inRun("for (; new && setup(); ) loop();")}`,
+      true,
+      "while (setup(0) | -) [loop(0); -]",
+    ],
+    [
+      "`&&` after a C variable that hides a type of its name, in a `for`'s condition, since C has no references",
+      `typedef int ready; ${inRun("int ready = 1; for (; ready && setup(); ) loop();")}`,
+      true,
+      "while (setup(0) | -) [loop(0); -]",
+    ],
+    [
+      "`&` after a C variable that hides a type of its name, since C has no references",
+      `typedef int ready; ${inRun("int ready = 1; ready & setup(); loop();")}`,
+      true,
+      "setup(0) loop(0)",
+    ],
+  ])(
+    "reads %s as an operator, so the call after it runs",
+    (_what, code, inC, flow) => {
+      expect(read(code, inC)).toEqual({
+        calls: [`run: ${flow}`],
+        unfollowed: [],
+      });
+    },
+  );
+
+  it.each([
+    [
+      "`*` after a C type's name, which may declare a function that returns a pointer",
+      `typedef int ready; ${inRun("ready * setup(); loop();")}`,
+      true,
+    ],
+    [
+      "`&&` after a type's name, which may declare a function that returns a reference",
+      `typedef int ready; ${inRun("ready && setup(); loop();")}`,
+      false,
+    ],
+    [
+      "`*` after a name a qualifier qualifies, which may name a type no declaration names",
+      inRun("vendor::type * setup(); loop();"),
+      false,
+    ],
+  ])(
+    "reads %s as a declarator's mark, so the name after it calls nothing",
+    (_what, code, inC) => {
+      expect(read(code, inC)).toEqual({
+        calls: ["run: loop(0)"],
+        unfollowed: ["setup"],
+      });
+    },
+  );
 });
