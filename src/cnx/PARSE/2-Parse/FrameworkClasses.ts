@@ -535,11 +535,11 @@ class FrameworkClasses {
   }
 
   /**
-   * Where each name the namespace's head at `keyword` spells is, past the
-   * attributes the head may have around them, the word `inline` before a
-   * nested name, as `vendor` and `v1` are in `namespace vendor::inline v1`,
-   * and the global scope's `::` a using-directive's name may start with, as
-   * `vendor` is in `using namespace ::vendor;`
+   * Where each name the namespace's head at `keyword` spells is: past the
+   * attributes the head may have before its first name, the global scope's
+   * `::` a using-directive's name may start with, as in
+   * `using namespace ::vendor;`, and the word `inline` before a nested
+   * name, as `vendor` and `v1` are in `namespace vendor::inline v1`
    */
   private *namespaceNamesAt(
     keyword: number,
@@ -548,9 +548,8 @@ class FrameworkClasses {
     if (this.tokens.text(index) === "::") index++;
     while (this.tokens.isName(index)) {
       yield index;
-      const after = this.tokens.pastAttributes(index + 1);
-      if (this.tokens.text(after) !== "::") return;
-      index = after + 1;
+      if (this.tokens.text(index + 1) !== "::") return;
+      index += 2;
       if (this.tokens.text(index) === "inline") index++;
     }
   }
