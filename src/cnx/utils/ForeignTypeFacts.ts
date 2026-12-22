@@ -924,32 +924,8 @@ class ForeignTypeFacts {
             }
           : null;
       }
-      if ("noValue" in step || "pointer" in step) {
-        return {
-          element: null,
-          dimensions,
-          volatile,
-          spelling: null,
-          named: null,
-          noValue: "noValue" in step ? step.noValue : null,
-          pointer: "pointer" in step,
-        };
-      }
-      if ("element" in step) {
-        const spelling =
-          ForeignTypeFacts.hasWidth(step.element) &&
-          !ForeignTypeFacts.fixesWidth(type)
-            ? type
-            : null;
-        return {
-          element: step.element,
-          dimensions,
-          volatile,
-          spelling,
-          named: type,
-          noValue: null,
-          pointer: false,
-        };
+      if (!("aliases" in step)) {
+        return ForeignTypeFacts.endOfWalk(step, type, dimensions, volatile);
       }
       dimensions.push(...step.dimensions);
       typedefName = type;
@@ -967,6 +943,44 @@ class ForeignTypeFacts {
    * such struct, so the walk reads it as any other; null where it points to
    * one, or to one whose members were not recorded.
    */
+  /**
+   * Where a typedef walk ends, at a hop it does not follow: the element
+   * `type` names, a type no value has, or a pointer, whose target cnx does
+   * not read
+   */
+  private static endOfWalk(
+    step: Exclude<TTypedefHop, { readonly aliases: string }>,
+    type: string,
+    dimensions: Array<number | string>,
+    volatile: boolean,
+  ): NonNullable<ReturnType<typeof ForeignTypeFacts.elementOf>> {
+    if (!("element" in step)) {
+      return {
+        element: null,
+        dimensions,
+        volatile,
+        spelling: null,
+        named: null,
+        noValue: "noValue" in step ? step.noValue : null,
+        pointer: "pointer" in step,
+      };
+    }
+    const spelling =
+      ForeignTypeFacts.hasWidth(step.element) &&
+      !ForeignTypeFacts.fixesWidth(type)
+        ? type
+        : null;
+    return {
+      element: step.element,
+      dimensions,
+      volatile,
+      spelling,
+      named: type,
+      noValue: null,
+      pointer: false,
+    };
+  }
+
   private static anonymousStruct(
     cType: string,
     lookup: IForeignSymbolLookup,
