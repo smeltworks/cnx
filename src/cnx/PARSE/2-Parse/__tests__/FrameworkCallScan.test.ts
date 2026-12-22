@@ -841,6 +841,20 @@ describe("FrameworkCallScan: what it unfollows", () => {
     expect(performance.now() - started).toBeLessThan(2000);
   });
 
+  it.each([
+    [
+      "statements a comma joins, each started by a name that names no type",
+      "blink(pin), setup(); ",
+    ],
+  ])("reads a body of many %s in time", (_what, statement) => {
+    const started = performance.now();
+    expect(read(inRun(statement.repeat(10_000)))).toEqual({
+      calls: [`run: ${"setup(0) ".repeat(10_000).trimEnd()}`],
+      unfollowed: [],
+    });
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   it("reads a body with a long chain of else if", () => {
     const chain = `${"if (c) {} else ".repeat(150)}{}`;
     expect(read(inRun(`setup(); ${chain} loop();`))).toEqual({

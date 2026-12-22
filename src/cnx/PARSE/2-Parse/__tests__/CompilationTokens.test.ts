@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import CompilationTokens from "../CompilationTokens";
+import placeOf from "./placeOf";
 
 /** The texts of `content`'s tokens, read as C, or as C++ where `inC` is false */
 function texts(content: string, inC = true): string[] {
@@ -455,13 +456,82 @@ describe("CompilationTokens: reading by place", () => {
     },
   );
 
-  it("reads whether a name may name a type, as the compilation's declarations give one", () => {
-    const tokens = tokensOf("class Lamp ; void blink ( int pin ) ;");
+  /** Whether the compilation of `content` may give the first `name` in it a type */
+  function mayNameType(content: string, name: string): boolean {
+    const tokens = tokensOf(content);
+    return tokens.mayNameType(placeOf(tokens, name));
+  }
 
-    expect([tokens.mayNameType(1), tokens.mayNameType(4)]).toEqual([
+  it.each([
+    ["a typedef declares", "typedef int Lamp;"],
+    ["a typedef declares after another declarator", "typedef int Pin, Lamp;"],
+    [
+      "a typedef declares in parentheses, as a pointer to a function's",
+      "typedef void (*Lamp)(int pin);",
+    ],
+    [
+      "a typedef declares past the braces of the type it names",
+      "typedef struct { int level; } Lamp;",
+    ],
+    ["a class's key gives", "class Lamp;"],
+    [
+      "a structure's key gives past an attribute",
+      "struct __attribute__((packed)) Lamp { int level; };",
+    ],
+    ["a union's key gives", "union Lamp;"],
+    ["an enumeration's key gives", "enum Lamp { on };"],
+    ["a scoped enumeration's key gives", "enum class Lamp : int { on };"],
+    ["an alias declares", "using Lamp = int;"],
+    ["a concept declares", "template <class T> concept Lamp = true;"],
+    [
+      "a template's head gives a parameter a concept constrains",
+      "template <std::integral Lamp> void run();",
+    ],
+    [
+      "a template's head gives past a default whose template arguments hold a comma",
+      "template <class T = Pins<1, 2>, std::integral Lamp> void run();",
+    ],
+  ])("reads a name %s as one that may name a type", (_what, content) => {
+    expect(mayNameType(content, "Lamp")).toBe(true);
+  });
+
+  it.each([
+    ["that starts with `__`", "__builtin_va_list"],
+    ["with `__` past its start", "Vendor__Lamp"],
+    ["that starts with `_` and a capital letter", "_Float16"],
+  ])(
+    "reads a name the implementation reserves, one %s, as one that may name a type",
+    (_what, name) => {
+      expect(mayNameType(name, name)).toBe(true);
+    },
+  );
+
+  it("reads any name as one that may name a type where a module is imported, whose names the tokens do not have", () => {
+    expect(mayNameType("import vendor; void blink(int pin);", "blink")).toBe(
       true,
-      false,
-    ]);
+    );
+  });
+
+  it.each([
+    ["a function's", "void blink(int pin);"],
+    [
+      "a member's, in the braces of a type a typedef names",
+      "typedef struct { int blink; } Board;",
+    ],
+    ["a declaration's past a typedef's `;`", "typedef int Lamp; int blink;"],
+    [
+      "a declaration's past an explicit instantiation, whose `template` opens no head",
+      "template struct Lamp<int>; void blink(int pin);",
+    ],
+  ])(
+    "reads a name that is only %s as one that names no type",
+    (_what, content) => {
+      expect(mayNameType(content, "blink")).toBe(false);
+    },
+  );
+
+  it("reads a name that starts with `_` and a small letter as one that names no type, since the implementation reserves none such", () => {
+    expect(mayNameType("void _blink(int pin);", "_blink")).toBe(false);
   });
 
   it("reads no `<` in C as opening a template's arguments", () => {

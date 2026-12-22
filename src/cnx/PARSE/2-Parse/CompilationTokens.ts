@@ -1,5 +1,4 @@
 import CTokenSource from "../../utils/CTokenSource";
-import CompilationTypeNames from "./CompilationTypeNames";
 import CompilationWords from "./CompilationWords";
 import LineMarkers from "./preprocessor/LineMarkers";
 import type ICompilationToken from "./types/ICompilationToken";
@@ -148,6 +147,25 @@ const PARAMETER_WORDS = new Set(["catch", "requires"]);
 const LONGEST_OPERATOR_SYMBOL = 3;
 
 /**
+ * A name the implementation reserves, which may name a type no declaration
+ * gives, as `__builtin_va_list` and `_Float16` do: one with `__` in it, or
+ * that starts with `_` and a capital letter
+ */
+const RESERVED_NAME = /__|^_[A-Z]/;
+
+/**
+ * Words the name a declaration gives a type follows, past its attributes:
+ * a class's key, an enumeration's, an alias's `using`, and a concept's,
+ * whose name may spell a declaration's type as a placeholder's
+ * constraint, as `Integral` does in `Integral auto level = 1;`
+ */
+const BEFORE_A_TYPE_NAME = new Set([
+  ...CompilationWords.TYPE_KEYS,
+  "using",
+  "concept",
+]);
+
+/**
  * ADR-015: the tokens of a C or C++ file as its build preprocessed it, each
  * with the file its line markers say it comes from, read by their place
  */
@@ -156,7 +174,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   private nearestUsings: Int32Array | null = null;
 
   /** The names the compilation may give types, as `mayNameType` reads them; null until first asked */
-  private typeNames: CompilationTypeNames | null = null;
+  private typeNames: ReadonlySet<string> | null = null;
 
   private constructor(
     private readonly tokens: readonly ICompilationToken[],
@@ -468,10 +486,58 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return past;
   }
 
-  /** True for the name at `index` where the compilation may give it a type, as CompilationTypeNames reads them */
+  /**
+   * True for the name at `index` where the compilation may give it a type:
+   * one the implementation reserves, or one `readTypeNames` reads. A name
+   * neither is names no type anywhere in the compilation, so a statement it
+   * starts is no declaration, as `blink(pin), setup();` is none where only
+   * a function is named `blink`.
+   */
   mayNameType(index: number): boolean {
-    this.typeNames ??= CompilationTypeNames.of(this);
-    return this.typeNames.mayName(this.text(index));
+    const name = this.text(index);
+    this.typeNames ??= this.readTypeNames();
+    return RESERVED_NAME.test(name) || this.typeNames.has(name);
+  }
+
+  /**
+   * ADR-015: the names the compilation may give types, read with no scope
+   * from each declaration that may give one: each word of a typedef and of
+   * a template's head, past the braces in them, and the word after one of
+   * BEFORE_A_TYPE_NAME, past its attributes. A file that imports a module
+   * may give any name a type, so the text of each of its tokens is read,
+   * which each name it may ask about has. A lambda's template head is not
+   * read, since no lambda's body is.
+   */
+  private readTypeNames(): ReadonlySet<string> {
+    const names = new Set<string>();
+    for (let index = 0; index < this.tokens.length; index++) {
+      const text = this.text(index);
+      if (text === "import") {
+        return new Set(this.tokens.map((token) => token.text));
+      }
+      if (text === "typedef") {
+        const end = this.endOfPart(index + 1, this.tokens.length);
+        this.addWordsBetween(index + 1, end, names);
+      } else if (text === "template" && this.text(index + 1) === "<") {
+        this.addWordsBetween(index + 2, this.closing(index + 1), names);
+      } else if (BEFORE_A_TYPE_NAME.has(text)) {
+        names.add(this.text(this.pastAttributes(index + 1)));
+      }
+    }
+    return names;
+  }
+
+  /**
+   * The text of each token from `from` to `to`, `to`'s excluded, into
+   * `words`, but those in braces, which a type's body has: its members'
+   * names are no type's, and any type it declares is read where it is
+   */
+  private addWordsBetween(from: number, to: number, words: Set<string>): void {
+    let index = from;
+    while (index < to) {
+      words.add(this.text(index));
+      index = this.text(index) === "{" ? this.closing(index) + 1 : index + 1;
+    }
   }
 
   /** True for the two `|` from `index` that spell `||`, which this reader keeps apart */

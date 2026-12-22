@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import CompilationDeclarators from "../CompilationDeclarators";
 import CompilationTokens from "../CompilationTokens";
+import placeOf from "./placeOf";
 
 /** `code` read as C++, with its declarators' reader */
 function reading(code: string): {
@@ -10,15 +11,6 @@ function reading(code: string): {
 } {
   const tokens = CompilationTokens.of(code, "unit.cpp", false);
   return { tokens, declarators: new CompilationDeclarators(tokens) };
-}
-
-/** Where the `occurrence`th token `text` is in `tokens`, counted from 0 */
-function at(tokens: CompilationTokens, text: string, occurrence = 0): number {
-  let seen = 0;
-  for (let index = 0; index < tokens.length; index++) {
-    if (tokens.text(index) === text && seen++ === occurrence) return index;
-  }
-  throw new Error(`no ${text} #${occurrence}`);
 }
 
 /**
@@ -244,7 +236,7 @@ describe("CompilationDeclarators.functionDefinedBy", () => {
     ownClass: string | null = null,
   ): [string, number] | null {
     const { tokens, declarators } = reading(code);
-    const body = at(tokens, "{", code.split("{").length - 2);
+    const body = placeOf(tokens, "{", code.split("{").length - 2);
     const declarator = declarators.functionDefinedBy(0, body, ownClass);
     if (declarator === null) return null;
     const lists = [...tokens].flatMap((token, index) =>
@@ -403,7 +395,9 @@ describe("CompilationDeclarators.functionDefinedBy", () => {
   ])("finds none for the body of %s", (_what, code) => {
     const { tokens, declarators } = reading(code);
 
-    expect(declarators.functionDefinedBy(0, at(tokens, "{"), null)).toBeNull();
+    expect(
+      declarators.functionDefinedBy(0, placeOf(tokens, "{"), null),
+    ).toBeNull();
   });
 });
 
@@ -671,16 +665,16 @@ describe("CompilationDeclarators.beforeDeclarator", () => {
   ])("finds the token %s", (_what, code) => {
     const { tokens, declarators } = reading(code);
 
-    expect(declarators.beforeDeclarator(at(tokens, "setup"))).toBe(
-      at(tokens, "void"),
+    expect(declarators.beforeDeclarator(placeOf(tokens, "setup"))).toBe(
+      placeOf(tokens, "void"),
     );
   });
 
   it("finds a pointer's mark, which no parentheses around the name hold alone", () => {
     const { tokens, declarators } = reading("void (*setup)(int pin);");
 
-    expect(declarators.beforeDeclarator(at(tokens, "setup"))).toBe(
-      at(tokens, "*"),
+    expect(declarators.beforeDeclarator(placeOf(tokens, "setup"))).toBe(
+      placeOf(tokens, "*"),
     );
   });
 });
@@ -690,7 +684,7 @@ describe("CompilationDeclarators.parametersOf", () => {
   function parameters(code: string): string[] {
     const { tokens, declarators } = reading(code);
     return declarators
-      .parametersOf(at(tokens, "("))
+      .parametersOf(placeOf(tokens, "("))
       .map((name) => tokens.text(name));
   }
 
@@ -716,7 +710,7 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
   function typesOf(code: string): string {
     const { tokens, declarators } = reading(code);
     return declarators.parameterTypesOf(
-      at(tokens, "("),
+      placeOf(tokens, "("),
       (name, qualified) =>
         name === "count_t" || (name === "level_t" && !qualified),
     );
@@ -904,7 +898,7 @@ describe("CompilationDeclarators: the types a typedef gives its names", () => {
   function typesGiven(code: string): [string, boolean | null][] {
     const { tokens, declarators } = reading(code);
     return declarators
-      .typeNamesOf(at(tokens, "typedef") + 1, tokens.length - 1)
+      .typeNamesOf(placeOf(tokens, "typedef") + 1, tokens.length - 1)
       .map(({ name, spelling }) => [
         tokens.text(name),
         spelling === null
@@ -1125,15 +1119,15 @@ describe("CompilationDeclarators.declaresTypeProvenNoArray", () => {
    */
   function provesNoArray(code: string): boolean {
     const { tokens, declarators } = reading(code);
-    const open = at(tokens, "(");
+    const open = placeOf(tokens, "(");
     return declarators.declaresTypeProvenNoArray(
       {
-        from: at(tokens, "typedef") + 1,
+        from: placeOf(tokens, "typedef") + 1,
         to: open,
         declarator: {
           from: open,
           to: tokens.length - 1,
-          name: at(tokens, "Pins"),
+          name: placeOf(tokens, "Pins"),
         },
       },
       namesCountType,
@@ -1166,7 +1160,7 @@ describe("CompilationDeclarators: the type an alias declaration gives its name",
   function provesNoArray(code: string): boolean {
     const { tokens, declarators } = reading(code);
     const spelling = declarators.typeIdSpelling(
-      at(tokens, "=") + 1,
+      placeOf(tokens, "=") + 1,
       tokens.length - 1,
     );
     return declarators.declaresTypeProvenNoArray(spelling, namesCountType);
@@ -1252,7 +1246,7 @@ describe("CompilationDeclarators.templateParametersOf", () => {
 
     expect(
       declarators
-        .templateParametersOf(at(tokens, "<"))
+        .templateParametersOf(placeOf(tokens, "<"))
         .map((name) => tokens.text(name)),
     ).toEqual(["T", "U", "N", "TT", "Ts", "V"]);
   });
@@ -1264,7 +1258,7 @@ describe("CompilationDeclarators.templateParametersOf", () => {
 
     expect(
       declarators
-        .templateParametersOf(at(tokens, "<"))
+        .templateParametersOf(placeOf(tokens, "<"))
         .map((name) => tokens.text(name)),
     ).toEqual(["T"]);
   });
@@ -1272,7 +1266,7 @@ describe("CompilationDeclarators.templateParametersOf", () => {
   it("reads none in an explicit specialization's empty list", () => {
     const { tokens, declarators } = reading("template <> struct S<int>;");
 
-    expect(declarators.templateParametersOf(at(tokens, "<"))).toEqual([]);
+    expect(declarators.templateParametersOf(placeOf(tokens, "<"))).toEqual([]);
   });
 });
 
@@ -1307,11 +1301,11 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
     ],
   ])("finds the parameter list after %s", (_what, code, parenthesis) => {
     const { tokens, declarators } = reading(code);
-    const keyword = at(tokens, "operator");
+    const keyword = placeOf(tokens, "operator");
 
     expect(declarators.operatorDeclaratorAt(keyword)).toEqual({
       name: keyword,
-      parameters: at(tokens, "(", parenthesis),
+      parameters: placeOf(tokens, "(", parenthesis),
     });
   });
 
@@ -1327,7 +1321,7 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
     const { tokens, declarators } = reading(code);
 
     expect(
-      declarators.operatorDeclaratorAt(at(tokens, "operator")).parameters,
+      declarators.operatorDeclaratorAt(placeOf(tokens, "operator")).parameters,
     ).toBe(-1);
   });
 });
@@ -1382,8 +1376,8 @@ describe("CompilationDeclarators.parameterListAfter", () => {
   ])("finds the list %s", (_what, code, parenthesis) => {
     const { tokens, declarators } = reading(code);
 
-    expect(declarators.parameterListAfter(at(tokens, "setup"))).toBe(
-      at(tokens, "(", parenthesis),
+    expect(declarators.parameterListAfter(placeOf(tokens, "setup"))).toBe(
+      placeOf(tokens, "(", parenthesis),
     );
   });
 
@@ -1402,7 +1396,7 @@ describe("CompilationDeclarators.parameterListAfter", () => {
   ])("finds none before %s", (_what, code) => {
     const { tokens, declarators } = reading(code);
 
-    expect(declarators.parameterListAfter(at(tokens, "setup"))).toBe(-1);
+    expect(declarators.parameterListAfter(placeOf(tokens, "setup"))).toBe(-1);
   });
 });
 
@@ -1439,7 +1433,7 @@ describe("CompilationDeclarators.enumeratorsOf", () => {
 
     expect(
       declarators
-        .enumeratorsOf(at(tokens, "{"))
+        .enumeratorsOf(placeOf(tokens, "{"))
         .map((name) => tokens.text(name)),
     ).toEqual(expected);
   });
@@ -1464,7 +1458,9 @@ describe("CompilationDeclarators.bodyAfter", () => {
   ])("finds the body after %s", (_what, code, brace) => {
     const { tokens, declarators } = reading(code);
 
-    expect(declarators.bodyAfter(at(tokens, "("))).toBe(at(tokens, "{", brace));
+    expect(declarators.bodyAfter(placeOf(tokens, "("))).toBe(
+      placeOf(tokens, "{", brace),
+    );
   });
 
   it.each([
@@ -1479,7 +1475,7 @@ describe("CompilationDeclarators.bodyAfter", () => {
   ])("finds no body after %s", (_what, code) => {
     const { tokens, declarators } = reading(code);
 
-    expect(declarators.bodyAfter(at(tokens, "("))).toBe(-1);
+    expect(declarators.bodyAfter(placeOf(tokens, "("))).toBe(-1);
   });
 });
 
@@ -1487,7 +1483,9 @@ describe("CompilationDeclarators.definitionEnd", () => {
   it("ends a definition after its body", () => {
     const { tokens, declarators } = reading("void f() { } int x;");
 
-    expect(declarators.definitionEnd(at(tokens, "{"))).toBe(at(tokens, "int"));
+    expect(declarators.definitionEnd(placeOf(tokens, "{"))).toBe(
+      placeOf(tokens, "int"),
+    );
   });
 
   it("ends a function-try-block after its handlers", () => {
@@ -1495,6 +1493,8 @@ describe("CompilationDeclarators.definitionEnd", () => {
       "void f() try { } catch (A) { } catch (...) { } int x;",
     );
 
-    expect(declarators.definitionEnd(at(tokens, "{"))).toBe(at(tokens, "int"));
+    expect(declarators.definitionEnd(placeOf(tokens, "{"))).toBe(
+      placeOf(tokens, "int"),
+    );
   });
 });
