@@ -367,12 +367,34 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return start;
   }
 
+  /** True for the `[[` at `index`, which opens an attribute */
+  opensAttribute(index: number): boolean {
+    return this.text(index) === "[" && this.text(index + 1) === "[";
+  }
+
+  /**
+   * True for the token at `index` that, past a brace's close, only a
+   * declaration starts with: a name, the global scope's `::`, a
+   * destructor's `~` or an attribute's `[[`, none of which an expression
+   * goes on with, as C++'s operator words are read as the operators they
+   * spell
+   */
+  startsDeclaration(index: number): boolean {
+    const text = this.text(index);
+    return (
+      this.isName(index) ||
+      text === "::" ||
+      text === "~" ||
+      this.opensAttribute(index)
+    );
+  }
+
   /** Where the token after the attributes from `start` is: `[[...]]`, `__attribute__((...))`, `alignas(...)` */
   pastAttributes(start: number): number {
     let index = start;
     for (;;) {
       const text = this.text(index);
-      if (text === "[" && this.text(index + 1) === "[") {
+      if (this.opensAttribute(index)) {
         index = this.closing(index) + 1;
       } else if (
         CompilationWords.NOT_DECLARING.has(text) &&

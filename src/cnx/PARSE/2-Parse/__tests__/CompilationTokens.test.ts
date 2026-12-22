@@ -423,6 +423,38 @@ describe("CompilationTokens: reading by place", () => {
   });
 
   it.each([
+    ["an attribute's first bracket", "[ [ nodiscard ] ] setup", 0, true],
+    ["an attribute's second bracket", "[ [ nodiscard ] ] setup", 1, false],
+    ["a subscript's bracket", "a [ 0 ] = setup", 1, false],
+  ])(
+    "reads whether %s opens an attribute: %s",
+    (_what, content, index, expected) => {
+      expect(tokensOf(content).opensAttribute(index)).toBe(expected);
+    },
+  );
+
+  it.each([
+    ["a name", "} void setup ( ) ;", true],
+    ["the global scope's `::`", "} :: Pin setup ( ) ;", true],
+    ["a destructor's `~`", "} ~ Board ( ) ;", true],
+    ["an attribute's `[[`", "} [ [ nodiscard ] ] int setup ( ) ;", true],
+    ["a `,`", "} , setup", false],
+    ["a `;`", "} ;", false],
+    ["a call's `(`", "} ( )", false],
+    ["a member's `.`", "} . setup", false],
+    ["an operator", "} + setup", false],
+    ["an operator a word spells", "} and setup", false],
+    ["a body's `{`", "} { }", false],
+    ["a subscript's `[`", "} [ 0 ]", false],
+    ["nothing, past the end", "}", false],
+  ])(
+    "reads whether %s, past a brace's close, starts a declaration: %s",
+    (_what, content, expected) => {
+      expect(tokensOf(content).startsDeclaration(1)).toBe(expected);
+    },
+  );
+
+  it.each([
     ["none", "( setup", 1],
     ["nothing before it", "setup", 0],
     ["a GNU attribute", "( __attribute__ ( ( cold ) ) setup", 1],

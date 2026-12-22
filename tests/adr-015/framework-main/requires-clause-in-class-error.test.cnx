@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/knitting.cpp calls purl() and then cable() again and again. In
+// Knitter's body, a member function template whose requires-clause is in
+// parentheses, `requires (sizeof(T) > 1)`, comes before knit(), whose
+// definition calls purl() too, and Knitter declares no member by that name:
+// that call is the program's, in a member function cnx does not follow, so the
+// file's calls of purl() are not credited, and cable() may run before purl()
+// defines what cable() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 courses;
+
+void purl() {
+    courses <- 0;
+}
+
+void cable() {
+    courses +<- 1; // ERROR E0381
+}

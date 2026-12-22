@@ -4,7 +4,8 @@
 // a GNU attribute, as `void (__attribute__((cold)) Hull::caulk)(void)`,
 // which GCC reads as `void Hull::caulk(void)`. Its call of tar() is Hull's
 // own, which defines nothing for seal(), the program's function it calls
-// next (#2769).
+// next, in a member function cnx does not follow: seal() may run before
+// anything defines what it reads (#2769).
 // The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
 mut u32 seams;

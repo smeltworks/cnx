@@ -69,6 +69,9 @@ class FrameworkClasses {
   /** The names an enumeration has: a name one qualifies is its enumerator */
   private readonly enumerationNames = new Set<string>();
 
+  /** Where the body of each enumeration opens, a scoped one's or an unscoped one's */
+  private readonly enumerationBodies = new Set<number>();
+
   /** Where the body of each unscoped enumeration opens, whose enumerators are the scope's around it */
   private readonly unscopedEnumerationBodies = new Set<number>();
 
@@ -210,10 +213,11 @@ class FrameworkClasses {
    * `open`, in the declaration from `start`: past the brace where it opens
    * a namespace's body or a linkage block, the declaration after it
    * starting there; past the definition of the function whose body it
-   * opens, which it keeps; `start` where the brace opens another body, a
-   * class's or an initializer's, which is part of the declaration, or a
-   * function-try-block's handler, past which the function's definition
-   * ends
+   * opens, which it keeps, or past the one whose body it ends the
+   * declaration with, whose declarator is unread; `start` where the brace
+   * opens another body, a class's or an initializer's, which is part of
+   * the declaration, or a function-try-block's handler, past which the
+   * function's definition ends
    */
   private declarationAfterBrace(
     start: number,
@@ -222,10 +226,31 @@ class FrameworkClasses {
   ): number {
     if (opened !== null) return open + 1;
     const declarator = this.declarators.functionDefinedBy(start, open, null);
-    if (declarator === null) return start;
+    if (declarator === null && !this.endsDeclaration(open)) return start;
     const end = this.declarators.definitionEnd(open);
-    this.definitionsAtNamespaceScope.push({ declarator, body: open, end });
+    if (declarator !== null) {
+      this.definitionsAtNamespaceScope.push({ declarator, body: open, end });
+    }
     return end;
+  }
+
+  /**
+   * True for the brace at `open`, at which no function's definition is
+   * read, that ends the declaration it is in: one that opens no type's
+   * body, past whose close comes what only a declaration starts with, as
+   * past the body of a function whose declarator is unread, such as
+   * `config<int>`'s in `template <> void config<int>(int) {}`. Past a
+   * type's body come its declarators, and past the braces of an
+   * initializer, a lambda or a member initializer, what goes on with the
+   * declaration: a `,`, a `;`, a `(`, an operator or a body's `{`. Past a
+   * requires-expression's body comes the head of the function it
+   * constrains, which is read on its own as a declaration is.
+   */
+  private endsDeclaration(open: number): boolean {
+    if (this.classOpeningAt.has(open) || this.enumerationBodies.has(open)) {
+      return false;
+    }
+    return this.tokens.startsDeclaration(this.tokens.closing(open) + 1);
   }
 
   /**
@@ -598,6 +623,7 @@ class FrameworkClasses {
       index++;
     }
     if (this.tokens.text(index) !== "{") return;
+    this.enumerationBodies.add(index);
     if (!scoped) {
       this.unscopedEnumerationBodies.add(index);
       return;
@@ -740,8 +766,8 @@ class FrameworkClasses {
   /**
    * The member declaration from `start`, before `end`, in the body of
    * `scope`: it ends at its `;`, or with the body of the function it
-   * defines; any other brace, a nested type's body or an initializer's, is
-   * part of it
+   * defines, whose declarator may be unread; any other brace, a nested
+   * type's body or an initializer's, is part of it
    */
   private memberAt(
     start: number,
@@ -760,15 +786,8 @@ class FrameworkClasses {
           index,
           scope.name,
         );
-        if (defined !== null) {
-          const definitionEnd = this.declarators.definitionEnd(index);
-          return {
-            start,
-            end: definitionEnd,
-            friend,
-            declarators: [defined],
-            body: index,
-          };
+        if (defined !== null || this.endsDeclaration(index)) {
+          return this.definitionAt(start, index, friend, defined);
         }
         typeNames.push(...this.namesTypeGives(index));
       }
@@ -787,6 +806,27 @@ class FrameworkClasses {
       friend,
       declarators: [...typeNames, ...declarators],
       body: -1,
+    };
+  }
+
+  /**
+   * The member a function's definition from `start` declares, whose body
+   * opens at `open`, by `defined`, its declarator; one whose declarator is
+   * unread declares none it proves, and has no body its parameters are
+   * read in
+   */
+  private definitionAt(
+    start: number,
+    open: number,
+    friend: boolean,
+    defined: ICompilationDeclarator | null,
+  ): IFrameworkMember {
+    return {
+      start,
+      end: this.declarators.definitionEnd(open),
+      friend,
+      declarators: defined === null ? [] : [defined],
+      body: defined === null ? -1 : open,
     };
   }
 

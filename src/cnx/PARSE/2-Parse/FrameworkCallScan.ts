@@ -552,13 +552,25 @@ class FrameworkCallScan {
     return false;
   }
 
-  /** The declarator of a function definition whose body is read, or null */
+  /**
+   * The declarator of a function definition whose body is read, or null:
+   * read as each definition's is, past the linkage its head may name, and
+   * of a function at file scope, which a call reaches by its name. A
+   * member's, which `::` qualifies or a destructor's `~` names, is none,
+   * however parentheses group it, as in `void (Board::run)() {`
+   */
   private definedDeclarator(
     start: number,
     open: number,
   ): ICompilationDeclarator | null {
     if (this.anyIn(start, open, NOT_READ)) return null;
-    return this.declaratorAt(start, open);
+    const head = this.tokens.namesLinkage(start + 1) ? start + 2 : start;
+    const declarator = this.declarators.functionDefinedBy(head, open, null);
+    if (declarator === null) return null;
+    const name = declarator.name;
+    const atFileScope =
+      !this.tokens.isQualified(name) && this.tokens.text(name - 1) !== "~";
+    return atFileScope ? declarator : null;
   }
 
   /** What nothing reads: every name it uses that may mean one of the program's functions is unfollowed */

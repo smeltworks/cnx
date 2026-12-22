@@ -25,6 +25,36 @@ function marked(code: string): string {
 describe("FrameworkClasses: what a class's scope keeps apart", () => {
   it.each([
     [
+      "a member function after a member function template whose requires-clause is in parentheses",
+      "struct Board { template <class T> requires (sizeof(T) > 1) void config(T) {} void setup(); };",
+      "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { } void [setup] ( ) ; } ;",
+    ],
+    [
+      "a member function after a function-try-block's definition whose declarator is unread",
+      "struct Board { template <class T> requires (sizeof(T) > 1) void config(T) try { } catch (...) { } void setup(); };",
+      "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) try { } catch ( . . . ) { } void [setup] ( ) ; } ;",
+    ],
+    [
+      "a call of a member in a member function's definition whose declarator is unread",
+      "struct Board { void setup(); template <class T> requires (sizeof(T) > 1) void config(T) { setup(); } };",
+      "struct Board { void [setup] ( ) ; template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { [setup] ( ) ; } } ;",
+    ],
+    [
+      "a data member a nested class's body comes before",
+      "struct Board { struct Pins { int count; } setup; };",
+      "struct Board { struct Pins { int count ; } [setup] ; } ;",
+    ],
+    [
+      "a data member a scoped enumeration's body comes before",
+      "struct Board { enum class Mode { off } setup; };",
+      "struct Board { enum class Mode { off } [setup] ; } ;",
+    ],
+    [
+      "a data member after another's braced initializer",
+      "struct Board { int pins {1}, setup {2}; };",
+      "struct Board { int pins { 1 } , [setup] { 2 } ; } ;",
+    ],
+    [
       "a member function",
       "struct Board { void setup(); };",
       "struct Board { void [setup] ( ) ; } ;",
@@ -171,6 +201,11 @@ describe("FrameworkClasses: what a class's scope keeps apart", () => {
 
 describe("FrameworkClasses: what a member function's body keeps apart", () => {
   it.each([
+    [
+      "a local in a destructor's body after a member function's definition whose declarator is unread",
+      "struct Board { template <class T> requires (sizeof(T) > 1) void config(T) {} ~Board() { void (*setup)(void) = 0; setup(); } };",
+      "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { } ~ Board ( ) { void ( * [setup] ) ( void ) = 0 ; [setup] ( ) ; } } ;",
+    ],
     [
       "a call of a member",
       "struct Board { void setup(); void run() { setup(); } };",
@@ -527,6 +562,51 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "a call of a member in a definition after its linkage, after a function's definition",
       'struct Board { void setup(); void run(); }; void tick() { } extern "C++" void Board::run() { setup(); }',
       'struct Board { void [setup] ( ) ; void run ( ) ; } ; void tick ( ) { } extern "C++" void Board :: run ( ) { [setup] ( ) ; }',
+    ],
+    [
+      "a call of a member in a definition after an explicit specialization's, whose declarator is unread",
+      "struct Board { void setup(); void run(); }; template <class T> void config(T) {} template <> void config<int>(int) {} void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; template < class T > void config ( T ) { } template < > void config < int > ( int ) { } void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a template's whose requires-clause is in parentheses",
+      "struct Board { void setup(); void run(); }; template <class T> requires (sizeof(T) > 1) void config(T) {} void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { } void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a function-try-block's whose declarator is unread",
+      "struct Board { void setup(); void run(); }; template <class T> void config(T) {} template <> void config<int>(int) try { } catch (...) { } void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; template < class T > void config ( T ) { } template < > void config < int > ( int ) try { } catch ( . . . ) { } void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose head starts with an attribute, after an explicit specialization's",
+      "struct Board { void setup(); void run(); }; template <class T> void config(T) {} template <> void config<int>(int) {} [[gnu::cold]] void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; template < class T > void config ( T ) { } template < > void config < int > ( int ) { } [ [ gnu :: cold ] ] void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose return type the global scope qualifies, after an explicit specialization's",
+      "struct Pin { }; struct Board { void setup(); Pin run(); }; template <class T> void config(T) {} template <> void config<int>(int) {} ::Pin Board::run() { setup(); return {}; }",
+      "struct Pin { } ; struct Board { void [setup] ( ) ; Pin run ( ) ; } ; template < class T > void config ( T ) { } template < > void config < int > ( int ) { } :: Pin Board :: run ( ) { [setup] ( ) ; return { } ; }",
+    ],
+    [
+      "a call of a member in a constructor's definition past its braced member initializer, after an explicit specialization's",
+      "struct Board { Board(); void setup(); int pins; }; template <class T> void config(T) {} template <> void config<int>(int) {} Board::Board() : pins{1} { setup(); }",
+      "struct Board { Board ( ) ; void [setup] ( ) ; int pins ; } ; template < class T > void config ( T ) { } template < > void config < int > ( int ) { } Board :: Board ( ) : pins { 1 } { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a constructor's definition whose member initializers have braces",
+      "struct Board { Board(); void setup(); int pins; int leds; }; Board::Board() : pins{1}, leds{2} { setup(); }",
+      "struct Board { Board ( ) ; void [setup] ( ) ; int pins ; int leds ; } ; Board :: Board ( ) : pins { 1 } , leds { 2 } { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose default argument has braces",
+      "struct Board { void setup(); void run(int pin); }; void Board::run(int pin = {}) { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( int pin ) ; } ; void Board :: run ( int pin = { } ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a requires-expression in its template's head",
+      "template <class T> struct Board { void setup(); void run(T); }; template <class T> requires requires (T t) { t.x; } void Board<T>::run(T) { setup(); }",
+      "template < class T > struct Board { void [setup] ( ) ; void run ( T ) ; } ; template < class T > requires requires ( T t ) { t . x ; } void Board < T > :: run ( T ) { [setup] ( ) ; }",
     ],
   ])("keeps apart %s", (_what, code, expected) => {
     expect(marked(code)).toBe(expected);

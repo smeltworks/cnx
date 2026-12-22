@@ -22,6 +22,7 @@
 - `tests/adr-015/framework-main/default-argument-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/dependent-base-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/grouped-member-definition-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/grouped-member-definition-program-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/header-static-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/jump-past-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/local-declaration-error.test.cnx`: E0381
@@ -41,7 +42,11 @@
 - `tests/adr-015/framework-main/parenthesized-member-name-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/private-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/qualified-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/requires-clause-before-member-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/requires-clause-in-class-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/setup-one-path-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/specialization-before-grouped-member-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/specialization-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/static-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-argument-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-parameter-base-error.test.cnx`: E0381
@@ -49,6 +54,7 @@
 - `tests/adr-015/framework-main/ternary-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/try-block-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/typedef-base-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/typedef-qualified-member-definition-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unfollowed-elsewhere-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unparsed-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unsequenced-error.test.cnx`: E0381

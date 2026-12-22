@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/carving.cpp calls rough() and then sand() again and again. A template's
+// requires-clause in parentheses, `requires (sizeof(T) > 1)`, comes before
+// Lathe::shape()'s definition, which calls rough() too, and Lathe declares no
+// member by that name: that call is the program's, in a member function cnx
+// does not follow, so the file's calls of rough() are not credited, and sand()
+// may run before rough() defines what sand() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 shavings;
+
+void rough() {
+    shavings <- 0;
+}
+
+void sand() {
+    shavings +<- 1; // ERROR E0381
+}

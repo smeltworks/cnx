@@ -378,5 +378,50 @@
     "directory": ".",
     "command": "c++ -I core -c core/sculling.cpp",
     "file": "core/sculling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/drumming.cpp",
+    "file": "core/drumming.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/juggling.cpp",
+    "file": "core/juggling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bowing.cpp",
+    "file": "core/bowing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/miming.cpp",
+    "file": "core/miming.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/roasting.cpp",
+    "file": "core/roasting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/carving.cpp",
+    "file": "core/carving.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/tailoring.cpp",
+    "file": "core/tailoring.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/knitting.cpp",
+    "file": "core/knitting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/guarding.cpp",
+    "file": "core/guarding.cpp"
   }
 ]

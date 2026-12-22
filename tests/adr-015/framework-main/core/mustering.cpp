@@ -1,16 +1,24 @@
-// Ranks::form()'s definition groups its declarator in parentheses, as
-// `void (Ranks::form(void))`, and Ranks declares no member by the name of the
-// program's stand(): its call of stand() is the program's, and then it calls
-// the program's dress()
+// Ranks::form()'s definition groups its declarator in parentheses, as `void
+// (Ranks::form(void))`, and calls Ranks's own stand(), not the program's,
+// beside an entry that calls stand() and then dress() again and again
 void stand(void);
 void dress(void);
 
 struct Ranks {
+    void stand(void) {}
     void form(void);
 };
 
 void (Ranks::form(void))
 {
     stand();
-    dress();
+}
+
+int musteringEntry(void)
+{
+    stand();
+    for (;;) {
+        dress();
+    }
+    return 0;
 }

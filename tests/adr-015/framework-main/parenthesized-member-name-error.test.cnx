@@ -3,7 +3,9 @@
 // core/marching.cpp defines Column::march() with its name in parentheses, as
 // `void (Column::march)(void)`, which C++ reads as
 // `void Column::march(void)`. Its call of wheel() is Column's own, which
-// defines nothing for halt(), the program's function it calls next (#2769).
+// defines nothing for halt(), the program's function it calls next, in a
+// member function cnx does not follow: halt() may run before anything
+// defines what it reads (#2769).
 // The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
 mut u32 pace;

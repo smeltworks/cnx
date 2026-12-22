@@ -131,6 +131,60 @@ describe("FrameworkCallScan: the functions it finds defined", () => {
       "setup",
     ]);
   });
+
+  it("finds a function defined by its name in parentheses", () => {
+    expect(scan("void (setup)(void) {}").defined).toEqual(["setup"]);
+  });
+});
+
+describe("FrameworkCallScan: the definitions whose bodies it reads", () => {
+  it.each([
+    [
+      "its name in parentheses",
+      "void (run)(void) { setup(); }",
+      "run: setup(0)",
+    ],
+    [
+      "a pointer to a function it returns",
+      "void (*pick(void))(int) { setup(); return 0; }",
+      "pick: setup(0) end",
+    ],
+    [
+      "a linkage its head names",
+      'extern "C" void run(void) { setup(); }',
+      "run: setup(0)",
+    ],
+  ])("reads a function's definition by %s", (_what, code, call) => {
+    expect(read(code)).toEqual({ calls: [call], unfollowed: [] });
+  });
+
+  it.each([
+    [
+      "its declarator in parentheses",
+      "struct Board { void setup(); void run(); }; void (Board::run)() { setup(); loop(); }",
+      ["loop"],
+    ],
+    [
+      "its declarator in parentheses after the type it returns, its own class",
+      "struct Board { void setup(); Board make(); }; Board (Board::make)() { setup(); loop(); return {}; }",
+      ["loop"],
+    ],
+    [
+      "a typedef's name, which names its class",
+      "struct Board { void setup(); void run(); }; typedef Board Kit; void (Kit::run(void)) { setup(); loop(); }",
+      ["loop", "setup"],
+    ],
+    [
+      "a destructor's",
+      "struct Board { ~Board(); void setup(); }; Board::~Board() { setup(); loop(); }",
+      ["loop"],
+    ],
+  ])(
+    "reads no member's definition by %s, and unfollows its calls",
+    (_what, code, unfollowed) => {
+      expect(read(code)).toEqual({ calls: [], unfollowed });
+    },
+  );
 });
 
 describe("FrameworkCallScan: why a call is not credited", () => {
