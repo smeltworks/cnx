@@ -411,18 +411,36 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   }
 
   /**
-   * Where the attributes of words like `__attribute__` that end right
-   * before `end` start, as `__attribute__((cold))` does at the start of a
-   * nested declarator; `end` where none end there
+   * Where the attributes that end right before `end` start: words like
+   * `__attribute__` with their parentheses, as `__attribute__((cold))` has
+   * at the start of a nested declarator, and `[[...]]`, as `[[gnu::cold]]`
+   * has between a declaration's type and its declarator; `end` where none
+   * end there. An alignment is none: none comes right before a declarator.
    */
   attributesStartBefore(end: number): number {
     let start = end;
-    while (this.text(start - 1) === ")") {
-      const word = this.opening(start - 1) - 1;
-      if (!CompilationWords.ATTRIBUTES.has(this.text(word))) break;
-      start = word;
+    let attribute = this.attributeEndingAt(start - 1);
+    while (attribute >= 0) {
+      start = attribute;
+      attribute = this.attributeEndingAt(start - 1);
     }
     return start;
+  }
+
+  /**
+   * Where the attribute whose last token is at `last` starts: a `[[...]]`,
+   * or a word like `__attribute__` with its parentheses; -1 where none ends
+   * there
+   */
+  private attributeEndingAt(last: number): number {
+    const text = this.text(last);
+    if (text === "]") {
+      const open = this.opening(last);
+      return this.opensAttribute(open) ? open : -1;
+    }
+    if (text !== ")") return -1;
+    const word = this.opening(last) - 1;
+    return CompilationWords.ATTRIBUTES.has(this.text(word)) ? word : -1;
   }
 
   /** True for the `[[` at `index`, which opens an attribute */

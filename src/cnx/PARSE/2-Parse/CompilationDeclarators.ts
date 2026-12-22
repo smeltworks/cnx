@@ -114,11 +114,15 @@ class CompilationDeclarators {
   constructor(private readonly tokens: CompilationTokens) {}
 
   /**
-   * The declarators of the declaration from `start` to `end`: the first
-   * after the type the declaration begins with, each later one after a comma
-   * at the top level. A function named `ownClass` there is its constructor.
+   * The declarators of a class's member declaration from `start` to `end`:
+   * the first after the type the declaration begins with, each later one
+   * after a comma at the top level. Parentheses with no mark in them group
+   * a declarator's name only where a function's parameter list follows
+   * them, as in `void (setup)(void);`: a deduction guide's list, as in
+   * `Inner(Lamp) -> Inner<Lamp>;`, holds a name no list follows. A function
+   * named `ownClass` there is its constructor.
    */
-  declaratorsOf(
+  memberDeclaratorsOf(
     start: number,
     end: number,
     ownClass: string | null,
@@ -126,7 +130,9 @@ class CompilationDeclarators {
     const declarators: ICompilationDeclarator[] = [];
     let typed = false;
     for (const [from, to] of this.itemsOf(start, end)) {
-      const declarator = this.declaratorOf(from, to, typed, ownClass, false);
+      const declarator =
+        this.declaratorOf(from, to, typed, ownClass, false) ??
+        this.functionDeclaratorOf(from, to, typed, ownClass);
       if (declarator === null) break;
       declarators.push(declarator);
       typed = true;
@@ -136,24 +142,58 @@ class CompilationDeclarators {
 
   /**
    * The declarator of the function the declaration from `start` defines
-   * with the body that opens at `open`, or null for none: its first, for a
-   * function's definition has the one declarator, and in a definition's
-   * head parentheses before the declarator's name can only group it, as
-   * they do in `void (Board::run)() {`. A function named `ownClass` there
-   * is its constructor.
+   * with the body that opens at `open`, or null for none: the one it may
+   * declare a function by, whose parameter list the body follows. A
+   * function named `ownClass` there is its constructor.
    */
   functionDefinedBy(
     start: number,
     open: number,
     ownClass: string | null,
   ): ICompilationDeclarator | null {
-    const [[from, to]] = this.itemsOf(start, open);
-    const first = this.declaratorOf(from, to, false, ownClass, true);
+    const declarator = this.functionDeclaredBy(start, open, ownClass);
     const defines =
-      first !== null &&
-      this.namesFunction(first) &&
-      this.bodyAfter(first.parameters) === open;
-    return defines ? first : null;
+      declarator !== null && this.bodyAfter(declarator.parameters) === open;
+    return defines ? declarator : null;
+  }
+
+  /**
+   * The declarator the declaration from `start` to `end` may declare a
+   * function by, or null for none: its first, for a function's definition
+   * has the one, and one a function's parameter list follows, not a
+   * pointer's to one. Parentheses before its name are read as grouping it,
+   * as they do in `void (Board::run)() {` and in `void (setup)(void);`.
+   * Where no body follows, the list may yet be an object's initializer, as
+   * it is in `Lamp (setup)(level);` when `level` is a value: that is for
+   * the caller to tell. A function named `ownClass` there is its
+   * constructor.
+   */
+  functionDeclaredBy(
+    start: number,
+    end: number,
+    ownClass: string | null,
+  ): ICompilationDeclarator | null {
+    const [[from, to]] = this.itemsOf(start, end);
+    return this.functionDeclaratorOf(from, to, false, ownClass);
+  }
+
+  /**
+   * The declarator in the item from `start` to `end` where it is a
+   * function's, whose parameter list follows its name past the parentheses
+   * around nothing but it, or null for none. Parentheses with no mark in
+   * them are read as grouping the name, as they do in `void (setup)(void)`.
+   * `typed` and `ownClass` as `declaratorOf` takes them.
+   */
+  private functionDeclaratorOf(
+    start: number,
+    end: number,
+    typed: boolean,
+    ownClass: string | null,
+  ): ICompilationDeclarator | null {
+    const declarator = this.declaratorOf(start, end, typed, ownClass, true);
+    return declarator !== null && this.namesFunction(declarator)
+      ? declarator
+      : null;
   }
 
   /** Where the names the parameter list at `open` declares are */
@@ -618,13 +658,34 @@ class CompilationDeclarators {
    * past the last of them, or past the name where none are
    */
   pastParenthesesAround(name: number): number {
+    return this.parenthesesAround(name).after;
+  }
+
+  /**
+   * Where the token before the declarator whose name is at `name` is:
+   * before the scopes it is named in, the parentheses around nothing but
+   * it, and the attributes before them, as `void` is in
+   * `void (setup)(int pin)` and in `void __attribute__((cold)) setup(int pin)`
+   */
+  beforeDeclarator(name: number): number {
+    const { first } = this.parenthesesAround(name);
+    return this.tokens.attributesStartBefore(first) - 1;
+  }
+
+  /**
+   * The parentheses around nothing but the name at `name`, the scopes it is
+   * named in and its attributes: `first`, where the outermost of them opens,
+   * or where the name starts with its scopes where none are, and `after`,
+   * past where it closes, or past the name
+   */
+  private parenthesesAround(name: number): { first: number; after: number } {
     let first = this.scopedNameStart(name);
     let after = name + 1;
     for (;;) {
       const open = this.tokens.attributesStartBefore(first) - 1;
       const close = this.tokens.pastAttributes(after);
       if (this.tokens.text(open) !== "(" || this.tokens.text(close) !== ")") {
-        return after;
+        return { first, after };
       }
       first = open;
       after = close + 1;
@@ -705,7 +766,8 @@ class CompilationDeclarators {
   /**
    * Each item from `start` to `end` that commas separate at the top level,
    * as found: outside any group, and outside template arguments. In an
-   * initializer a `<` that no `>` closes before `end` compares.
+   * initializer a `<` that no `>` closes before `end` compares. The comma
+   * operator's name, `operator,`, separates nothing.
    */
   private *itemsOf(
     start: number,
@@ -728,7 +790,7 @@ class CompilationDeclarators {
         continue;
       }
       if (text === "=") initialized = true;
-      else if (text === ",") {
+      else if (text === "," && this.tokens.text(index - 1) !== "operator") {
         yield [from, index];
         from = index + 1;
         initialized = false;
@@ -764,19 +826,24 @@ class CompilationDeclarators {
    * The declarator in the item from `start` to `end`, or null for none it
    * proves. `typed` when a type comes before the item, as it does before a
    * declarator after a comma; a function named `ownClass` is a constructor.
+   * `readsUnmarkedGroups` where parentheses with no mark in them may group
+   * the declarator's name, as `(setup)` does in `void (setup)(void)`: the
+   * caller proves a function's parameter list follows them.
    */
   private declaratorOf(
     start: number,
     end: number,
     typed: boolean,
     ownClass: string | null,
-    headOfDefinition: boolean,
+    readsUnmarkedGroups: boolean,
   ): ICompilationDeclarator | null {
     let typeSeen = typed;
     let index = start;
     while (index < end) {
       const text = this.tokens.text(index);
-      if (text === "(") return this.groupedDeclarator(index, headOfDefinition);
+      if (text === "(") {
+        return this.groupedDeclarator(index, readsUnmarkedGroups);
+      }
       if (!this.tokens.isName(index)) {
         if (!BEFORE_A_DECLARATOR.has(text)) return null;
         typeSeen ||= text === "{"; // a class's or an enumeration's body
@@ -786,6 +853,7 @@ class CompilationDeclarators {
         continue;
       }
       if (text === "operator") return this.operatorDeclaratorAt(index);
+      if (CompilationWords.STATIC_ASSERTIONS.has(text)) return null;
       if (text === "requires") {
         index = this.pastRequiresClause(index);
         continue;
@@ -818,23 +886,22 @@ class CompilationDeclarators {
 
   /**
    * `(*name)` and the like: the declarator the parentheses at `open` group,
-   * with the parameter list after them, as a pointer to a function has; in
-   * a definition's head, where nothing else may come before the
-   * declarator's name, also `(Board::run)` and the like, with no mark; null
-   * for parentheses that group no declarator
+   * with the parameter list after them, as a pointer to a function has;
+   * where `readsUnmarkedGroups`, also `(setup)`, `(Board::run)` and the like,
+   * with no mark; null for parentheses that group no declarator
    */
   private groupedDeclarator(
     open: number,
-    headOfDefinition: boolean,
+    readsUnmarkedGroups: boolean,
   ): ICompilationDeclarator | null {
-    if (!headOfDefinition && !this.groupsDeclarator(open)) return null;
+    if (!readsUnmarkedGroups && !this.groupsDeclarator(open)) return null;
     const close = this.tokens.closing(open);
     const inner = this.declaratorOf(
       open + 1,
       close,
       true,
       null,
-      headOfDefinition,
+      readsUnmarkedGroups,
     );
     if (inner === null || inner.parameters >= 0) return inner;
     const after = close + 1;

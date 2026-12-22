@@ -1,0 +1,20 @@
+// test-transpile-only
+// test-adr: 015
+// core/felting.cpp calls card() and then roll() again and again. Its class Mat
+// has a static assertion whose condition calls Batt's own card(), as
+// `static_assert(Batt::card(1), "wisps");`: Batt's, not the program's, so no
+// use in the file but the entry's names the program's card(), and roll() runs
+// after card() defines what roll() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 fleece;
+
+void card() {
+    fleece <- 0;
+}
+
+void roll() {
+    fleece +<- 1;
+}

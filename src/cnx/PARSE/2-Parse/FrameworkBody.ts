@@ -69,8 +69,7 @@ const NOT_EVALUATED = new Set([
   "noexcept",
   "offsetof",
   "__builtin_offsetof",
-  "static_assert",
-  "_Static_assert",
+  ...CompilationWords.STATIC_ASSERTIONS,
   ...CompilationWords.ALIGNMENTS,
 ]);
 

@@ -22,20 +22,20 @@ function at(tokens: CompilationTokens, text: string, occurrence = 0): number {
 }
 
 /**
- * The declarators of `code`, one declaration to its last token, each as its
- * name, with `()` after one that has parameters
+ * The declarators of `code`, one class member's declaration to its last
+ * token, each as its name, with `()` after one that has parameters
  */
 function declared(code: string, ownClass: string | null = null): string[] {
   const { tokens, declarators } = reading(code);
   return declarators
-    .declaratorsOf(0, tokens.length - 1, ownClass)
+    .memberDeclaratorsOf(0, tokens.length - 1, ownClass)
     .map(
       (declarator) =>
         `${tokens.text(declarator.name)}${declarator.parameters >= 0 ? "()" : ""}`,
     );
 }
 
-describe("CompilationDeclarators.declaratorsOf", () => {
+describe("CompilationDeclarators.memberDeclaratorsOf", () => {
   it.each([
     ["an object", "int setup;", ["setup"]],
     [
@@ -67,6 +67,22 @@ describe("CompilationDeclarators.declaratorsOf", () => {
       ["setup()"],
     ],
     ["a pointer to a function", "void (*setup)(int pin);", ["setup()"]],
+    ["a function's name in parentheses", "void (setup)(int pin);", ["setup()"]],
+    [
+      "a function's name in parentheses twice",
+      "void ((setup))(int pin);",
+      ["setup()"],
+    ],
+    [
+      "functions' names in parentheses after the first",
+      "void a(int pin), (b)(int pin), ((c))(int pin);",
+      ["a()", "b()", "c()"],
+    ],
+    [
+      "a declarator after the comma operator's",
+      "Board operator,(Board other), spare;",
+      ["operator()", "spare"],
+    ],
     [
       "a function template after a requires-clause in parentheses",
       "template <class T> requires (sizeof(T) > 1) void setup(T pin);",
@@ -157,7 +173,19 @@ describe("CompilationDeclarators.declaratorsOf", () => {
   it.each([
     ["no type", "setup;"],
     ["a call", "setup(x);"],
-    ["parentheses that group no declarator", "int (setup);"],
+    [
+      "parentheses around an object's name, which only a function's parameter list after them proves a declarator's",
+      "int (setup);",
+    ],
+    [
+      "a static assertion whose condition calls a function",
+      'static_assert(setup(1), "pins");',
+    ],
+    [
+      "a static assertion whose condition calls another class's member",
+      "static_assert(Gate::setup(1));",
+    ],
+    ["a C static assertion", '_Static_assert(setup(1), "pins");'],
     ["a keyword alone", "int;"],
     ["a value", "-setup;"],
   ])("finds no declarator in %s", (_what, code) => {
@@ -166,6 +194,7 @@ describe("CompilationDeclarators.declaratorsOf", () => {
 
   it.each([
     ["", "Inner(T pin) -> Inner<T>;"],
+    [" whose parameter has no name", "Inner(Lamp) -> Inner<Lamp>;"],
     [
       " after a requires-clause a qualified concept's name gives",
       "template <class T> requires std::integral<T> Inner(T pin) -> Inner<T>;",
@@ -184,7 +213,7 @@ describe("CompilationDeclarators.declaratorsOf", () => {
   it("reads a declarator whose declaration ends at the range's end", () => {
     const { tokens, declarators } = reading("int setup");
 
-    expect(declarators.declaratorsOf(0, tokens.length, null)).toEqual([
+    expect(declarators.memberDeclaratorsOf(0, tokens.length, null)).toEqual([
       { name: 1, parameters: -1 },
     ]);
   });
@@ -361,6 +390,92 @@ describe("CompilationDeclarators.functionDefinedBy", () => {
     const { tokens, declarators } = reading(code);
 
     expect(declarators.functionDefinedBy(0, at(tokens, "{"), null)).toBeNull();
+  });
+});
+
+describe("CompilationDeclarators.functionDeclaredBy", () => {
+  /**
+   * The function `code`, one declaration to its last token, may declare, as
+   * its name and the place of its parameter list among the `(` there; null
+   * for none
+   */
+  function declaredFunction(code: string): [string, number] | null {
+    const { tokens, declarators } = reading(code);
+    const declarator = declarators.functionDeclaredBy(
+      0,
+      tokens.length - 1,
+      null,
+    );
+    if (declarator === null) return null;
+    const lists = [...tokens].flatMap((token, index) =>
+      token.text === "(" ? [index] : [],
+    );
+    return [tokens.text(declarator.name), lists.indexOf(declarator.parameters)];
+  }
+
+  it.each([
+    ["a function's", "void setup(int pin);", ["setup", 0]],
+    [
+      "a function's name in parentheses",
+      "void (setup)(int pin);",
+      ["setup", 1],
+    ],
+    [
+      "a function's name in parentheses twice",
+      "void ((setup))(int pin);",
+      ["setup", 2],
+    ],
+    [
+      "one returning a pointer to a function",
+      "int (*pick(int pin))(int);",
+      ["pick", 1],
+    ],
+    [
+      "an object's name in parentheses, which the parentheses after them may initialize",
+      "Lamp (setup)(level);",
+      ["setup", 1],
+    ],
+  ])("reads %s", (_what, code, expected) => {
+    expect(declaredFunction(code)).toEqual(expected);
+  });
+
+  it.each([
+    ["a pointer to a function", "void (*setup)(int pin);"],
+    ["an object", "int setup;"],
+    ["an object's name in parentheses", "int (setup);"],
+    ["a later declarator's", "int pins, setup(int pin);"],
+    ["a static assertion", 'static_assert(setup(1), "pins");'],
+  ])("finds none for %s", (_what, code) => {
+    expect(declaredFunction(code)).toBeNull();
+  });
+});
+
+describe("CompilationDeclarators.beforeDeclarator", () => {
+  it.each([
+    ["right before the name", "void setup(int pin);"],
+    ["before parentheses around the name", "void (setup)(int pin);"],
+    ["before parentheses around them twice", "void ((setup))(int pin);"],
+    ["before a GNU attribute", "void __attribute__((cold)) setup(int pin);"],
+    ["before an attribute", "void [[gnu::cold]] setup(int pin);"],
+    [
+      "before an attribute and parentheses around the name",
+      "void __attribute__((cold)) (setup)(int pin);",
+    ],
+    ["before the scopes the name is named in", "void Board::setup(int pin);"],
+  ])("finds the token %s", (_what, code) => {
+    const { tokens, declarators } = reading(code);
+
+    expect(declarators.beforeDeclarator(at(tokens, "setup"))).toBe(
+      at(tokens, "void"),
+    );
+  });
+
+  it("finds a pointer's mark, which no parentheses around the name hold alone", () => {
+    const { tokens, declarators } = reading("void (*setup)(int pin);");
+
+    expect(declarators.beforeDeclarator(at(tokens, "setup"))).toBe(
+      at(tokens, "*"),
+    );
   });
 });
 
@@ -1097,7 +1212,11 @@ describe("CompilationDeclarators.namesFunction", () => {
     ["an object's", "int setup;", false],
   ])("reads %s declarator as a function's: %s", (_what, code, expected) => {
     const { tokens, declarators } = reading(code);
-    const [declarator] = declarators.declaratorsOf(0, tokens.length - 1, null);
+    const [declarator] = declarators.memberDeclaratorsOf(
+      0,
+      tokens.length - 1,
+      null,
+    );
 
     expect(declarators.namesFunction(declarator)).toBe(expected);
   });

@@ -35,12 +35,15 @@
 - `tests/adr-015/framework-main/nested-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/object-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/operator-address-lambda-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/operator-comma-friend-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/or-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/overload-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/paren-for-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/parenthesized-declaration-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/parenthesized-friend-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/parenthesized-member-name-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/parenthesized-object-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/private-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/qualified-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-before-member-error.test.cnx`: E0381
@@ -50,6 +53,7 @@
 - `tests/adr-015/framework-main/setup-one-path-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-grouped-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-member-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/static-assertion-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/static-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-argument-comparison-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-argument-error.test.cnx`: E0381

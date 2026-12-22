@@ -41,13 +41,18 @@ describe("FrameworkClasses: what a class's scope keeps apart", () => {
     ],
     [
       "a member function after a function-try-block's definition whose declarator is unread",
-      "struct Board { template <class T> requires (sizeof(T) > 1) void config(T) try { } catch (...) { } void setup(); };",
-      "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) try { } catch ( . . . ) { } void [setup] ( ) ; } ;",
+      "struct Board { template <class T> void config(T); template <> void config<int>(int) try { } catch (...) { } void setup(); };",
+      "struct Board { template < class T > void config ( T ) ; template < > void config < int > ( int ) try { } catch ( . . . ) { } void [setup] ( ) ; } ;",
+    ],
+    [
+      "a member function after a member function template whose requires-clause holds a requires-expression",
+      "struct Board { template <class T> requires requires (T pin) { pin.check(); } void config(T) {} void setup(); };",
+      "struct Board { template < class T > requires requires ( T pin ) { pin . check ( ) ; } void config ( T ) { } void [setup] ( ) ; } ;",
     ],
     [
       "a call of a member in a member function's definition whose declarator is unread",
-      "struct Board { void setup(); template <class T> requires (sizeof(T) > 1) void config(T) { setup(); } };",
-      "struct Board { void [setup] ( ) ; template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { [setup] ( ) ; } } ;",
+      "struct Board { void setup(); template <class T> void config(T); template <> void config<int>(int) { setup(); } };",
+      "struct Board { void [setup] ( ) ; template < class T > void config ( T ) ; template < > void config < int > ( int ) { [setup] ( ) ; } } ;",
     ],
     [
       "a member function template whose type a name gives, after a requires-clause a qualified concept's name gives",
@@ -63,6 +68,21 @@ describe("FrameworkClasses: what a class's scope keeps apart", () => {
       "a member function template after a requires-clause in parentheses",
       "struct Board { template <class T> requires (sizeof(T) > 1) void setup(T); };",
       "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void [setup] ( T ) ; } ;",
+    ],
+    [
+      "a member function whose name parentheses group",
+      "struct Board { void (setup)(void); };",
+      "struct Board { void ( [setup] ) ( void ) ; } ;",
+    ],
+    [
+      "a static member function whose name parentheses group",
+      "struct Board { static int (setup)(void); };",
+      "struct Board { static int ( [setup] ) ( void ) ; } ;",
+    ],
+    [
+      "a member function the comma operator's declarator comes before",
+      "struct Board { Board operator,(Board other), setup(); };",
+      "struct Board { Board operator , ( Board other ) , [setup] ( ) ; } ;",
     ],
     [
       "a data member a nested class's body comes before",
@@ -228,8 +248,8 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
   it.each([
     [
       "a local in a destructor's body after a member function's definition whose declarator is unread",
-      "struct Board { template <class T> requires (sizeof(T) > 1) void config(T) {} ~Board() { void (*setup)(void) = 0; setup(); } };",
-      "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { } ~ Board ( ) { void ( * [setup] ) ( void ) = 0 ; [setup] ( ) ; } } ;",
+      "struct Board { template <class T> void config(T); template <> void config<int>(int) {} ~Board() { void (*setup)(void) = 0; setup(); } };",
+      "struct Board { template < class T > void config ( T ) ; template < > void config < int > ( int ) { } ~ Board ( ) { void ( * [setup] ) ( void ) = 0 ; [setup] ( ) ; } } ;",
     ],
     [
       "a call of a member",
@@ -362,6 +382,11 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "a call of a member in a member function template's definition after a requires-clause in parentheses",
       "struct Board { template <class T> requires (sizeof(T) > 1) void run(T); void setup(); }; template <class T> requires (sizeof(T) > 1) void Board::run(T) { setup(); }",
       "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void run ( T ) ; void [setup] ( ) ; } ; template < class T > requires ( sizeof ( T ) > 1 ) void Board :: run ( T ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member whose declaration's parentheses group its name",
+      "struct Board { void (setup)(void); void run(); }; void Board::run() { setup(); }",
+      "struct Board { void ( [setup] ) ( void ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; }",
     ],
     [
       "its parameter, a member's call, and a local",
@@ -688,6 +713,15 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
     [
       "a member function's call of a friend, which is no member",
       "struct Board { friend void setup(); void run() { setup(); } };",
+    ],
+    [
+      "a member function's call of a friend whose name parentheses group, which is no member",
+      "struct Board { friend void (setup)(void); void run() { setup(); } };",
+    ],
+    [
+      "a member function's call of a function a static assertion's condition calls",
+      "struct Gate { static constexpr bool setup(int) { return true; } }; struct Board { static_assert(Gate::setup(1)); void run() { setup(); } };",
+      "struct Gate { static constexpr bool [setup] ( int ) { return true ; } } ; struct Board { static_assert ( Gate :: [setup] ( 1 ) ) ; void run ( ) { setup ( ) ; } } ;",
     ],
     [
       "a call in a member function template's definition whose requires-clause calls another class's member",

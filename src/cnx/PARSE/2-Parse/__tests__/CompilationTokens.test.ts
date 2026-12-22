@@ -514,7 +514,13 @@ describe("CompilationTokens: reading by place", () => {
     ["a declaration's attribute", "( __declspec ( deprecated ) setup", 1],
     ["an alignment, which is none", "( alignas ( 8 ) setup", 5],
     ["a call's parentheses, which are none", "f ( x ) setup", 4],
-    ["a standard attribute, which is none", "( [ [ gnu :: cold ] ] setup", 8],
+    ["a standard attribute", "( [ [ gnu :: cold ] ] setup", 1],
+    [
+      "a GNU attribute and a standard one in a row",
+      "( __attribute__ ( ( cold ) ) [ [ gnu :: hot ] ] setup",
+      1,
+    ],
+    ["a subscript's brackets, which are none", "values [ 0 ] setup", 4],
   ])("finds where %s before a name starts: %s", (_what, content, expected) => {
     const tokens = tokensOf(content);
 

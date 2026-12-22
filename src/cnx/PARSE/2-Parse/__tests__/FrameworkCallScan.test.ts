@@ -116,6 +116,12 @@ describe("FrameworkCallScan: the calls it reads", () => {
     ["words that only name a type", "void setup(unsigned long, char *);"],
     ["two names in a row", "void setup(uint32_t speed);"],
     ["a qualifier", "void setup(const Pin *pin);"],
+    ["its name in parentheses", "void (setup)(void);"],
+    ["its name in parentheses twice", "void ((setup))(void);"],
+    [
+      "a linkage, and its name in parentheses",
+      'extern "C" void (setup)(void);',
+    ],
   ])("reads a declaration with %s as a function's", (_what, declaration) => {
     expect(read(`${declaration} ${inRun("setup();")}`)).toEqual({
       calls: ["run: setup(0)"],
@@ -448,6 +454,14 @@ describe("FrameworkCallScan: what it unfollows", () => {
       "Lamp setup(static_cast<unsigned int>(x));",
     ],
     ["an object an operator word initializes", "Lamp setup(x and y);"],
+    [
+      "an object whose name parentheses group, which a value initializes",
+      "Lamp (setup)(level);",
+    ],
+    [
+      "a pointer to a function whose name parentheses group with its mark",
+      "void (*setup)(void);",
+    ],
     ["a declaration whose type a name alone gives", "Lamp setup(Pin *pin);"],
     [
       "a declaration whose type is a pointer, which an object may have",
@@ -707,6 +721,14 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     ],
     ["a member function a class declares", "struct Board { void setup(); };"],
     [
+      "a member function a class declares, its name in parentheses",
+      "struct Board { void (setup)(void); };",
+    ],
+    [
+      "a static member function, its name in parentheses",
+      "struct Board { static int (setup)(void); };",
+    ],
+    [
       "a member function template after a requires-clause in parentheses",
       "struct Board { template <class T> requires (sizeof(T) > 1) void setup(T); };",
     ],
@@ -729,6 +751,18 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     [
       "a declaration whose type void proves a function's",
       "void setup(Level *level);",
+    ],
+    [
+      "a declaration whose type void proves a function's, its name in parentheses",
+      "void (setup)(Level *level);",
+    ],
+    [
+      "a declaration whose type void proves a function's, past a GNU attribute",
+      "void __attribute__((cold)) setup(Level *level);",
+    ],
+    [
+      "a declaration whose type void proves a function's, past an attribute",
+      "void [[gnu::cold]] setup(Level *level);",
     ],
     [
       "a parameter of a declaration whose type void proves a function's",

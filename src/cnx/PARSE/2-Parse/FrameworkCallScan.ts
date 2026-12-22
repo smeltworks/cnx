@@ -44,9 +44,6 @@ const MEMBER_ENDS = new Set([";", ",", ":", "[", ")"]);
 /** What keeps a head with a body from being a function's definition that is read */
 const NOT_READ = new Set(["template", "operator", "try", "="]);
 
-/** Before a declarator, what makes it no name at file scope */
-const QUALIFIED_BEFORE = new Set(["::", "~", ",", "(", ".", "->"]);
-
 /** Where a C declaration's reader is: how deep in brackets, how deep in `[`, and the depth an initializer opened at, or -1 */
 interface IDeclarationDepth {
   depth: number;
@@ -398,36 +395,13 @@ class FrameworkCallScan {
   }
 
   /**
-   * The declarator a head declares a function by: the name before its first
-   * parenthesis, with the attributes between them, outside the attributes
-   * the head has; null where a qualifier or a declarator before the name
-   * makes it none, or no name comes before the parenthesis
-   */
-  private declaratorAt(
-    start: number,
-    end: number,
-  ): ICompilationDeclarator | null {
-    let name = -1;
-    let index = this.tokens.pastAttributes(start);
-    while (index < end && this.tokens.text(index) !== "(") {
-      name = index;
-      index = this.tokens.pastAttributes(index + 1);
-    }
-    const named =
-      index < end &&
-      this.tokens.isName(name) &&
-      !QUALIFIED_BEFORE.has(this.tokens.text(name - 1));
-    return named ? { name, parameters: index } : null;
-  }
-
-  /**
    * A declaration with no body: every name it uses but a plain function's
    * own and its parameters' is unfollowed, and so is a plain function's
    * own where it may declare an overload
    */
   private declared(start: number, end: number): void {
     const plain = !this.anyIn(start, end, NOT_PLAIN);
-    const named = plain ? this.declaratorAt(start, end) : null;
+    const named = plain ? this.declaredDeclarator(start, end) : null;
     if (this.inC) {
       // C has no initializer in parentheses: a declarator before them is a function's
       this.declaredInC(start, end, named?.name ?? -1);
@@ -479,15 +453,17 @@ class FrameworkCallScan {
   /**
    * True when the C++ `declarator`, before parentheses, declares a
    * function. `T name(x);` may declare an object `x` initializes, so a
-   * function's is one whose type is `void`, which no object has, or whose
+   * function's is one whose type is `void`, which no object has, before its
+   * name and the parentheses and attributes around it, or whose
    * parentheses no initializer can be.
    */
   private declaresFunction({
     name,
     parameters,
   }: ICompilationDeclarator): boolean {
+    const before = this.declarators.beforeDeclarator(name);
     return (
-      this.tokens.text(name - 1) === "void" ||
+      this.tokens.text(before) === "void" ||
       this.listsOnlyParameters(parameters)
     );
   }
@@ -564,13 +540,46 @@ class FrameworkCallScan {
     open: number,
   ): ICompilationDeclarator | null {
     if (this.anyIn(start, open, NOT_READ)) return null;
-    const head = this.tokens.namesLinkage(start + 1) ? start + 2 : start;
-    const declarator = this.declarators.functionDefinedBy(head, open, null);
+    const head = this.pastLinkage(start);
+    return this.atFileScope(
+      this.declarators.functionDefinedBy(head, open, null),
+    );
+  }
+
+  /**
+   * The declarator a declaration with no body, from `start` to `end`, may
+   * declare a function at file scope by, or null: read as a definition's
+   * head is, past the linkage it may name, so parentheses group the name in
+   * `void (setup)(void);` as they do in a definition's
+   */
+  private declaredDeclarator(
+    start: number,
+    end: number,
+  ): ICompilationDeclarator | null {
+    const head = this.pastLinkage(start);
+    return this.atFileScope(
+      this.declarators.functionDeclaredBy(head, end, null),
+    );
+  }
+
+  /** Where the declaration from `start` goes on past the linkage it may name, as `extern "C"` */
+  private pastLinkage(start: number): number {
+    return this.tokens.namesLinkage(start + 1) ? start + 2 : start;
+  }
+
+  /**
+   * `declarator` where it names a function at file scope, which a call
+   * reaches by its name; null for none, and for a member's, which `::`
+   * qualifies or a destructor's `~` names
+   */
+  private atFileScope(
+    declarator: ICompilationDeclarator | null,
+  ): ICompilationDeclarator | null {
     if (declarator === null) return null;
     const name = declarator.name;
-    const atFileScope =
+    const named =
       !this.tokens.isQualified(name) && this.tokens.text(name - 1) !== "~";
-    return atFileScope ? declarator : null;
+    return named ? declarator : null;
   }
 
   /** What nothing reads: every name it uses that may mean one of the program's functions is unfollowed */

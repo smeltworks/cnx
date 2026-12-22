@@ -795,7 +795,7 @@ class FrameworkClasses {
         ? this.tokens.closing(index) + 1
         : index + 1;
     }
-    const declarators = this.declarators.declaratorsOf(
+    const declarators = this.declarators.memberDeclaratorsOf(
       start,
       index,
       scope.name,

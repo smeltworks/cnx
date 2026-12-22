@@ -113,6 +113,12 @@ class CompilationWords {
     "__asm",
   ]);
 
+  /** Words of a static assertion, which declares nothing and evaluates its operand only as the build compiles */
+  static readonly STATIC_ASSERTIONS: ReadonlySet<string> = new Set([
+    "static_assert",
+    "_Static_assert",
+  ]);
+
   /**
    * Words whose parenthesized operand is no part of a declarator: an
    * attribute's, an alignment's, an assembler label's

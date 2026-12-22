@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/engraving.cpp calls Plate::ink(), then incise(), and then etch() again
+// and again. Plate declares the comma operator and then the program's etch()
+// its friends in one declaration, as `friend void operator,(Plate fore, Plate
+// aft), etch(void);`, which makes no member, and ink() calls etch(): that call
+// is the program's etch(), which cnx does not follow in a member function, and
+// it runs before incise() defines what etch() reads.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 grooves;
+
+void incise() {
+    grooves <- 0;
+}
+
+void etch() {
+    grooves +<- 1; // ERROR E0381
+}

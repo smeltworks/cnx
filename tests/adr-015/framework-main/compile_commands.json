@@ -458,5 +458,45 @@
     "directory": ".",
     "command": "c++ -std=c++20 -I core -c core/falconry.cpp",
     "file": "core/falconry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/thatching.cpp",
+    "file": "core/thatching.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/gilding.cpp",
+    "file": "core/gilding.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/quilting.cpp",
+    "file": "core/quilting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/tanning.cpp",
+    "file": "core/tanning.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/cooperage.cpp",
+    "file": "core/cooperage.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/engraving.cpp",
+    "file": "core/engraving.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/dyeing.cpp",
+    "file": "core/dyeing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/felting.cpp",
+    "file": "core/felting.cpp"
   }
 ]

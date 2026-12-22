@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/dyeing.cpp calls Dyebath::simmer(), then mordant(), and then steep()
+// again and again. Dyebath has a static assertion whose condition calls
+// Recipe's own steep(), as `static_assert(Recipe::steep(1), "dips");`, which
+// declares nothing, and its simmer() calls steep(): that call is the program's
+// steep(), which cnx does not follow in a member function, and it runs before
+// mordant() defines what steep() reads.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 vats;
+
+void mordant() {
+    vats <- 0;
+}
+
+void steep() {
+    vats +<- 1; // ERROR E0381
+}
