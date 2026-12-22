@@ -357,3 +357,82 @@ describe("CPointerArgumentAnalyzer on a pointer to a C function type", () => {
     ]);
   });
 });
+
+describe("CPointerArgumentAnalyzer on a call two or more overloads can take (#2783)", () => {
+  /** The diagnostics for `body` in a C++ run, given `mut Gadget g` and `mut Dev d` */
+  const overloaded = (body: string[]): string[] => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(
+      [
+        "typedef int int32_t;",
+        "typedef struct Dev Dev;",
+        "typedef struct Widget Widget;",
+        "typedef struct Gadget Gadget;",
+        "Dev *dev_open(void);",
+        "Gadget *gadget_open(void);",
+        "int32_t pick(Widget *widget);",
+        "int32_t pick(Dev *dev);",
+        "int32_t stash(Widget *widget);",
+        "int32_t stash(Gadget **slot);",
+        "int32_t mix(Widget *widget);",
+        "int32_t mix(int32_t value);",
+        "int32_t count(int32_t total, Widget *widget);",
+        "int32_t count(int32_t total, ...);",
+        "int32_t place(Widget *widget);",
+        "int32_t place(Widget *widget, ...);",
+        "int32_t place(Dev *dev);",
+      ].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "devices.h", symbolTable).symbols,
+    );
+    const source = [
+      "void t() {",
+      "    mut Gadget g <- gadget_open();",
+      "    mut Dev d <- dev_open();",
+      ...body.map((line) => `    ${line}`),
+      "}",
+    ].join("\n");
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode: true,
+    });
+    return new CPointerArgumentAnalyzer(context)
+      .analyze(syntax, ValuePositions.of(syntax, context))
+      .filter((e) => e.code !== "E0896")
+      .map(
+        (e) =>
+          `${e.code}@${e.span.line}:${e.span.column} ${e.message} | ${e.helpText}`,
+      );
+  };
+
+  it("rejects a handle no overload takes, as it is or by its address", () => {
+    expect(overloaded(["i32 chosen <- pick(g);"])).toEqual([
+      "E0895@4:23 'g' is Gadget, and no overload of 'pick' this call can reach takes it as argument 1 | A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'g' nor its address is any of the parameters the overloads take there: Widget*, Dev*.",
+    ]);
+  });
+
+  // NEGATIVE CONTROLS: an overload that takes the handle, as it is or by its
+  // address, is the one C++ picks
+  it("accepts a handle one overload takes as it is", () => {
+    expect(overloaded(["i32 chosen <- pick(d);"])).toEqual([]);
+  });
+
+  it("accepts a handle one overload takes by its address", () => {
+    expect(overloaded(["i32 stashed <- stash(g);"])).toEqual([]);
+  });
+
+  it("rules nothing out where an overload's parameter is not a pointer it judges", () => {
+    expect(overloaded(["i32 mixed <- mix(g);"])).toEqual([]);
+  });
+
+  it("rules nothing out where an overload takes the argument through `...`", () => {
+    expect(overloaded(["i32 counted <- count(1, g);"])).toEqual([]);
+  });
+
+  it("names each type the overloads take once", () => {
+    expect(overloaded(["i32 placed <- place(g);"])).toEqual([
+      "E0895@4:24 'g' is Gadget, and no overload of 'place' this call can reach takes it as argument 1 | A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'g' nor its address is any of the parameters the overloads take there: Widget*, Dev*.",
+    ]);
+  });
+});

@@ -14,6 +14,7 @@
  */
 import CallbackParameterShape from "./CallbackParameterShape";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
+import ForeignTypeFacts from "./ForeignTypeFacts";
 import TypedefParamParser from "./TypedefParamParser";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import type ICType from "./types/ICType";
@@ -182,11 +183,17 @@ class CTypeIdentity {
       if (seen.has(name)) return current;
       seen.add(name);
       if (context.program.headerIntegerType(name) !== null) return current;
-      const typedef = context.symbolTable.getCSymbol(name);
+      // A C typedef, or a C++ `typedef` or `using` alias (#2777): the one
+      // lookup a typedef chain is walked with
+      const typedef = ForeignTypeFacts.foreignSymbol(context.symbolTable, name);
       if (typedef?.kind !== "type") {
         return CTypeIdentity.isKnownBase(name, context) ? current : null;
       }
-      if (typedef.type.includes("(") || typedef.arrayDimensions?.length) {
+      if (
+        typedef.type === undefined ||
+        typedef.type.includes("(") ||
+        typedef.arrayDimensions?.length
+      ) {
         return null;
       }
       current = CTypeIdentity.through(
@@ -230,8 +237,8 @@ class CTypeIdentity {
 
   /**
    * A base the run can name: C's own spellings, a `<stdint.h>`-family name
-   * the compiler's macros define or cnx's own primitives spell, a C symbol a
-   * lowered header declares, or a cnx type. Anything else came from a header the run did not lower.
+   * the compiler's macros define or cnx's own primitives spell, a C or C++
+   * symbol a lowered header declares, or a cnx type. Anything else came from a header the run did not lower.
    */
   private static isKnownBase(name: string, context: ICTypeContext) {
     if (name.split(/\s+/).every((word) => INTEGER_WORDS.has(word))) {
@@ -242,7 +249,11 @@ class CTypeIdentity {
     }
     if (Object.values(CNX_TO_C_TYPE_MAP).includes(name)) return true;
     if (context.program.headerIntegerType(name) !== null) return true;
-    if (context.symbolTable.getCSymbol(name) != null) return true;
+    if (
+      ForeignTypeFacts.foreignSymbol(context.symbolTable, name) !== undefined
+    ) {
+      return true;
+    }
     if (
       DeclaredTypeFacts.isStruct(context.symbols, context.symbolTable, name)
     ) {

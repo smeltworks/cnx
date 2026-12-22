@@ -12,7 +12,11 @@ import ESourceLanguage from "../types/ESourceLanguage";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 import type ICTypeContext from "../types/ICTypeContext";
 
-/** A header's typedefs, and a struct `Sample` with one field */
+/**
+ * A header's typedefs, and a struct `Sample` with one field; a C++ header's
+ * class `Widget`, and its aliases: `Gadget` of its own struct tag, `GadgetRef`
+ * of a pointer to it, and `Pending`, one 1.3 records no type of
+ */
 const table = (): SymbolTable => {
   const symbols = new SymbolTable();
   for (const [name, type, extra] of [
@@ -34,6 +38,32 @@ const table = (): SymbolTable => {
       ...extra,
     });
   }
+  for (const [name, type] of [
+    ["Gadget", "struct Gadget"],
+    ["GadgetRef", "Gadget *"],
+    ["Pending", null],
+  ] as const) {
+    symbols.addCppSymbol({
+      name,
+      unqualifiedName: name,
+      kind: "type",
+      sourceLanguage: ESourceLanguage.Cpp,
+      sourceFile: "cpp.hpp",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      ...(type !== null && { type }),
+    });
+  }
+  symbols.addCppSymbol({
+    name: "Widget",
+    unqualifiedName: "Widget",
+    kind: "class",
+    sourceLanguage: ESourceLanguage.Cpp,
+    sourceFile: "cpp.hpp",
+    span: TestSourceSpan.at(1),
+    visibility: "public",
+    hasAggregateShape: false,
+  });
   symbols.registerCStructFields(
     "Sample",
     new Map([["value", { name: "value", type: "int32_t" }]]),
@@ -108,6 +138,10 @@ describe("CTypeIdentity.same", () => {
     ["a typedef of a function pointer", "Handler", "Handler", "match"],
     ["a function pointer and a value", "Handler", "int", "unknown"],
     ["a typedef of an array", "Row", "uint8_t*", "unknown"],
+    // #2777: a C++ header's aliases are followed as a C header's typedefs are
+    ["a C++ alias and a C++ class", "Gadget", "Widget", "mismatch"],
+    ["a C++ alias of a pointer", "GadgetRef", "Gadget*", "match"],
+    ["a C++ alias of no recorded type", "Pending", "int32_t", "unknown"],
   ] as const)("compares %s: %s, %s", (_case, one, other, match) => {
     expect(CTypeIdentity.same(parsed(one), parsed(other), context(false))).toBe(
       match,

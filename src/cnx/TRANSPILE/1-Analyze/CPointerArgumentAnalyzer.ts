@@ -121,15 +121,14 @@ class CPointerArgumentCheck {
         return;
       }
       // A value C holds as a pointer is the parameter, or its address is
-      // (#2774, #2777): one answer at any spelling of the parameter
-      const held =
-        parameter !== undefined && this.judgesPointer(parameter)
-          ? this.heldPointer(arg)
-          : null;
+      // (#2774, #2777): one answer at any spelling of the parameter, asked of
+      // every overload the call can reach (#2783)
+      const judged = this.judgedPointerParameters(reached, index);
+      const held = judged === null ? null : this.heldPointer(arg);
       if (
-        parameter !== undefined &&
+        judged !== null &&
         held !== null &&
-        this.rejectsPointer(arg, parameter, held, index, callee.name)
+        this.rejectsPointer(arg, judged, held, index, callee.name)
       ) {
         return;
       }
@@ -238,7 +237,7 @@ class CPointerArgumentCheck {
   ): boolean {
     const pointee = CPointerParameter.pointeeOf(parameter);
     if (pointee === null) return false;
-    const pointer = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
+    const pointer = CPointerParameter.spelledWithConst(parameter);
     const declaredAt = BindingSite.ofCName(name, this.context, "function");
     const taken = NumberPointerConversion.landing(arg).some((leaf) =>
       this.hasNoAddress(leaf, pointee),
@@ -303,9 +302,8 @@ class CPointerArgumentCheck {
     if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
       return null;
     }
-    const spelled = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
     return CPointerParameter.isPointer(parameter.type, context.symbolTable)
-      ? spelled
+      ? CPointerParameter.spelledWithConst(parameter)
       : null;
   }
 
@@ -927,36 +925,71 @@ class CPointerArgumentCheck {
   }
 
   /**
-   * E0895 (#2774, #2777): a value C holds as a pointer, for a pointer
-   * parameter neither it nor its address is -- a `Dev` handle for a `Widget
-   * **`, a callback for a pointer to a pointer to another function type --
-   * by the answer 2.2 takes `&` from (`CPointerParameter.argumentMatch`).
-   * Where the run cannot say, the pair is C's.
+   * The pointer parameter each overload the call can reach declares for
+   * argument `index`, when every one declares one this rule judges. Null
+   * when any does not -- a pointer to a function, a reference, an array, a
+   * number, a `...` -- since that overload may take the argument in a way
+   * the rule does not read, so it rules nothing out (#2783).
+   */
+  private judgedPointerParameters(
+    reached: readonly ICCalleeSignature[],
+    index: number,
+  ): ICCalleeSignature["parameters"][number][] | null {
+    const parameters = reached.map((signature) => signature.parameters[index]);
+    const judged = parameters.filter(
+      (parameter): parameter is NonNullable<typeof parameter> =>
+        parameter !== undefined && this.judgesPointer(parameter),
+    );
+    return judged.length > 0 && judged.length === parameters.length
+      ? judged
+      : null;
+  }
+
+  /**
+   * E0895 (#2774, #2777, #2783): a value C holds as a pointer, for a call
+   * none of whose overloads takes it as it is or by its address -- a `Dev`
+   * handle for a `Widget **`, a callback for a pointer to a pointer to
+   * another function type, a `Gadget` handle for `pick(Widget*)` and
+   * `pick(Dev*)` -- by the answer 2.2 takes `&` from
+   * (`CPointerParameter.argumentMatch`). Where the run cannot say, the pair
+   * is C's.
    */
   private rejectsPointer(
     arg: TExpression,
-    parameter: ICCalleeSignature["parameters"][number],
+    parameters: readonly ICCalleeSignature["parameters"][number][],
     held: IHeldPointerValue,
     index: number,
     name: string,
   ): boolean {
-    const match = CPointerParameter.argumentMatch(
-      parameter.type,
-      held.cType,
-      held.depth,
-      this.context,
-    );
-    if (match !== "mismatch") return false;
-    const pointsTo = CPointerParameter.pointeeText(
-      parameter.type,
-      this.context.symbolTable,
-    );
-    const pointer = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
+    if (
+      parameters.some(
+        (parameter) =>
+          CPointerParameter.argumentMatch(
+            parameter.type,
+            held.cType,
+            held.depth,
+            this.context,
+          ) !== "mismatch",
+      )
+    ) {
+      return false;
+    }
+    const taken = [
+      ...new Set(parameters.map(CPointerParameter.spelledWithConst)),
+    ].join(", ");
+    const passed = `A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither '${arg.written}' nor its address is`;
+    const only = parameters.length === 1 ? parameters[0] : undefined;
     this.found.push({
       code: "E0895",
       span: arg.span,
-      message: `'${arg.written}' is ${held.cType}, and parameter ${index + 1} of '${name}' points to ${pointsTo}`,
-      helpText: `A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither '${arg.written}' nor its address is the parameter's ${pointer}.`,
+      message:
+        only === undefined
+          ? `'${arg.written}' is ${held.cType}, and no overload of '${name}' this call can reach takes it as argument ${index + 1}`
+          : `'${arg.written}' is ${held.cType}, and parameter ${index + 1} of '${name}' points to ${CPointerParameter.pointeeText(only.type, this.context.symbolTable)}`,
+      helpText:
+        only === undefined
+          ? `${passed} any of the parameters the overloads take there: ${taken}.`
+          : `${passed} the parameter's ${taken}.`,
       severity: "error",
     });
     return true;

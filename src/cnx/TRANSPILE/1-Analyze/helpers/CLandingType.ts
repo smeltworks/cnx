@@ -246,7 +246,7 @@ class CLandingType {
   ): IPlace {
     // `const char*` lowers to `char*` with `isConst`, which the type then
     // spells; read, a typedef of a pointer is the pointer it names (#2541)
-    const written = `${parameter.isConst ? "const " : ""}${parameter.type}`;
+    const written = CPointerParameter.spelledWithConst(parameter);
     const read = CPointerParameter.spelledAsRead(parameter);
     if (parameter.isFunctionPointer === true) {
       return { type: written, read, returnsType: true };

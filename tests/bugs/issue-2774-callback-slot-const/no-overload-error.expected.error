@@ -1,0 +1,2 @@
+12:25 error[E0895]: 'handler' is Callback, and no overload of 'choose' this call can reach takes it as argument 1
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'handler' nor its address is any of the parameters the overloads take there: Other**, Different**.

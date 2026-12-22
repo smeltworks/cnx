@@ -81,6 +81,25 @@ describe("CPointerParameter (#1977)", () => {
     );
   });
 
+  it("spells a parameter as its header writes it, and as C reads it", () => {
+    const throughTypedef = {
+      ...param("bytes_t", true),
+      spelledPointer: { type: "uint8_t*", isConst: false },
+    };
+    // Written, the typedef keeps the `const` 1.3 kept apart; read, it is the
+    // pointer the typedef names
+    expect(CPointerParameter.spelledWithConst(throughTypedef)).toBe(
+      "const bytes_t",
+    );
+    expect(CPointerParameter.spelledAsRead(throughTypedef)).toBe("uint8_t*");
+    expect(
+      CPointerParameter.spelledWithConst({
+        type: " Widget * ",
+        isConst: false,
+      }),
+    ).toBe("Widget *");
+  });
+
   it("reaches no object through a pointer to a function (#2541)", () => {
     // `char* (*make)(void)`: `type` is what `make` returns
     const make = { ...param("char*"), isFunctionPointer: true };

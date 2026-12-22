@@ -77,10 +77,20 @@ class CPointerParameter {
     );
   }
 
+  /**
+   * A type spelled with its `const`: a parameter's as its header writes it
+   * (`const char*`, `TaskHandle`), or as C reads it (`spelledAsRead`). 1.3
+   * keeps a leading `const` apart.
+   */
+  static spelledWithConst(type: Pick<ITypeAsRead, "type" | "isConst">): string {
+    return `${type.isConst ? "const " : ""}${type.type.trim()}`;
+  }
+
   /** `asRead`, spelled with its `const`: `const char*` */
   static spelledAsRead(parameter: TParameter): string {
-    const read = CPointerParameter.asRead(parameter);
-    return `${read.isConst ? "const " : ""}${read.type}`;
+    return CPointerParameter.spelledWithConst(
+      CPointerParameter.asRead(parameter),
+    );
   }
 
   /**
