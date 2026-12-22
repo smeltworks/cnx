@@ -75,9 +75,9 @@ const TYPE_OPERATORS = new Set([
 
 /**
  * After the term of a size operator's operand with no parentheses, what
- * goes on with the operand: template arguments, a qualifier's `::`, braces
+ * goes on with the operand: a qualifier's `::`, braces
  */
-const OPERAND_GOES_ON = new Set(["<", "::", "{"]);
+const OPERAND_GOES_ON = new Set(["::", "{"]);
 
 /** Words whose parenthesized operand is never evaluated */
 const NOT_EVALUATED = new Set([
@@ -981,9 +981,8 @@ class FrameworkBody {
 
   /**
    * A size operator's operand with no parentheses: its term, after the
-   * operators before it. Where a name or OPERAND_GOES_ON follows the term,
-   * the operand goes on past what is read, as `new T(x)`, `f<int>(x)`,
-   * `Vendor::make(x)` and `T{x}` do, and is refused
+   * operators before it. Where the operand goes on past its term, as
+   * `new T(x)`, `f<int>(x)`, `Vendor::make(x)` and `T{x}` do, it is refused
    */
   private unparenthesizedOperand(): TFrameworkFlow {
     while (
@@ -995,11 +994,25 @@ class FrameworkBody {
     }
     if (this.stops()) return NOTHING;
     const operand = this.term();
-    const goesOn =
-      this.tokens.isName(this.at) ||
-      OPERAND_GOES_ON.has(this.tokens.text(this.at));
-    if (goesOn) this.refuse();
+    if (this.operandGoesOn()) this.refuse();
     return FrameworkFlows.maybe(operand);
+  }
+
+  /**
+   * Whether a size operator's operand goes on past the term just read: a
+   * name or OPERAND_GOES_ON follows it, or a `<` that a `>` closes before
+   * the body ends, which may open a template's arguments. A `<` that no `>`
+   * closes compares or shifts, as in `sizeof x < n`, `sizeof x <= n` and
+   * `sizeof x << 2`
+   */
+  private operandGoesOn(): boolean {
+    if (this.is("<")) {
+      return this.tokens.anglesClosedBetween(this.at, this.close).has(this.at);
+    }
+    return (
+      this.tokens.isName(this.at) ||
+      OPERAND_GOES_ON.has(this.tokens.text(this.at))
+    );
   }
 
   /** `typeof (x)` and the like, a type: the operand runs only for a variable length array's type */

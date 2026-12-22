@@ -416,6 +416,21 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "(setup(0) | -) loop(0)",
     ],
     [
+      "a comparison after sizeof's operand with no parentheses, whose `<` no `>` closes",
+      "if (sizeof pins < n) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison for less or equal after sizeof's operand with no parentheses",
+      "if (sizeof pins <= n) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a shift after sizeof's operand with no parentheses",
+      "n = sizeof pins << setup(); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
       "typeof's operand, which may run",
       "__typeof__(setup()) n; loop();",
       "(setup(0) | -) loop(0)",
@@ -489,6 +504,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "no call past a compound literal that goes on with sizeof's operand, and unfollows each",
       "n = sizeof (struct Pin){setup()}; loop();",
       { calls: [], unfollowed: ["loop", "setup"] },
+    ],
+    [
+      "a comparison after sizeof's operand with no parentheses",
+      "if (sizeof pins < n) setup(); loop();",
+      { calls: ["run: (setup(0) | -) loop(0)"], unfollowed: [] },
     ],
   ])("reads, in C, %s", (_what, body, expected) => {
     expect(read(inRun(body), true)).toEqual(expected);
@@ -630,6 +650,10 @@ describe("FrameworkCallScan: what it unfollows", () => {
     [
       "braces that go on with sizeof's operand",
       "n = sizeof Pin{setup()}; loop();",
+    ],
+    [
+      "a `<` after sizeof's operand that a `>` closes, which may open a template's arguments",
+      "if (sizeof pins < n && count > 1) setup(); loop();",
     ],
     [
       "a local type that names one",

@@ -569,6 +569,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-header-names-defines.test.cnx`
 - `adr-015/framework-main/c-member-defines.test.cnx`
 - `adr-015/framework-main/c-prototype-defines.test.cnx`
+- `adr-015/framework-main/c-sizeof-comparison-defines.test.cnx`
 - `adr-015/framework-main/c-static-defines.test.cnx`
 - `adr-015/framework-main/c-tag-defines.test.cnx`
 - `adr-015/framework-main/comparison-before-member-defines.test.cnx`
@@ -594,6 +595,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/requires-clause-member-template-defines.test.cnx`
 - `adr-015/framework-main/setup-defines.test.cnx`
 - `adr-015/framework-main/sizeof-call-defines.test.cnx`
+- `adr-015/framework-main/sizeof-comparison-defines.test.cnx`
 - `adr-015/framework-main/sizeof-subscript-defines.test.cnx`
 - `adr-015/framework-main/sizeof-template-defines.test.cnx`
 - `adr-015/framework-main/specialization-before-member-defines.test.cnx`
