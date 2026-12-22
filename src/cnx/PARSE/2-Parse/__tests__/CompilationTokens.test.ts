@@ -300,6 +300,13 @@ describe("CompilationTokens: reading by place", () => {
     expect(tokensOf(content).pastName(index)).toBe(expected);
   });
 
+  it.each([
+    ["the `...` there, past each of its dots", "f ( args . . . )", 3, 6],
+    ["no `...` there, the place itself", "f ( args )", 3, 3],
+  ])("finds the token after %s", (_what, content, index, expected) => {
+    expect(tokensOf(content).pastEllipsis(index)).toBe(expected);
+  });
+
   it("reads two `|` as `||`, and one as no `||`", () => {
     const tokens = tokensOf("a || b | c");
 

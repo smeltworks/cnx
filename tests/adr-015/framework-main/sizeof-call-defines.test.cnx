@@ -1,0 +1,18 @@
+// test-transpile-only
+// test-adr: 015
+// core/grinding.c, a C file, takes the size of `(mill)(0)`, a call that goes
+// on with an operand in parentheses, then calls grind(), this program's, so
+// tamp() runs after grind() defines what tamp() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 beans;
+
+void grind() {
+    beans <- 0;
+}
+
+void tamp() {
+    beans +<- 1;
+}

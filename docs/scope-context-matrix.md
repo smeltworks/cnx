@@ -593,6 +593,9 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/requires-clause-in-class-defines.test.cnx`
 - `adr-015/framework-main/requires-clause-member-template-defines.test.cnx`
 - `adr-015/framework-main/setup-defines.test.cnx`
+- `adr-015/framework-main/sizeof-call-defines.test.cnx`
+- `adr-015/framework-main/sizeof-subscript-defines.test.cnx`
+- `adr-015/framework-main/sizeof-template-defines.test.cnx`
 - `adr-015/framework-main/specialization-before-member-defines.test.cnx`
 - `adr-015/framework-main/static-assertion-member-defines.test.cnx`
 - `adr-015/framework-main/task-defines.test.cnx`

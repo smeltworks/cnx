@@ -49,19 +49,35 @@ const NOT_READ_THROUGH = new Set([
   "swapcontext",
 ]);
 
-/** Words whose operand is evaluated only for a variable length array's type */
-const MAYBE_EVALUATED = new Set([
+/**
+ * Words whose operand, an expression or a type in parentheses, is evaluated
+ * only for a variable length array's type
+ */
+const SIZE_OPERATORS = new Set([
   "sizeof",
   "alignof",
   "_Alignof",
   "__alignof__",
   "__alignof",
+]);
+
+/**
+ * Words that give the type of their operand in parentheses, evaluated only
+ * for a variable length array's type; a declarator may follow them
+ */
+const TYPE_OPERATORS = new Set([
   "typeof",
   "__typeof__",
   "__typeof",
   "typeof_unqual",
   "__typeof_unqual__",
 ]);
+
+/**
+ * After the term of a size operator's operand with no parentheses, what
+ * goes on with the operand: template arguments, a qualifier's `::`, braces
+ */
+const OPERAND_GOES_ON = new Set(["<", "::", "{"]);
 
 /** Words whose parenthesized operand is never evaluated */
 const NOT_EVALUATED = new Set([
@@ -170,7 +186,12 @@ class FrameworkBody {
       ["goto", () => this.gotoStatement()],
     ]);
     const terms = new Map<string, () => TFrameworkFlow>();
-    for (const word of MAYBE_EVALUATED) terms.set(word, () => this.maybeRun());
+    for (const word of SIZE_OPERATORS) {
+      terms.set(word, () => this.sizeOperand());
+    }
+    for (const word of TYPE_OPERATORS) {
+      terms.set(word, () => this.typeOperand());
+    }
     for (const word of NOT_EVALUATED) terms.set(word, () => this.notRun());
     for (const word of CompilationWords.ATTRIBUTES) {
       terms.set(word, () => this.attribute());
@@ -943,10 +964,28 @@ class FrameworkBody {
     return NOTHING;
   }
 
-  /** `sizeof x` and the like: the operand runs only for a variable length array's type */
-  private maybeRun(): TFrameworkFlow {
-    this.at++;
-    if (this.is("(")) return FrameworkFlows.maybe(this.parenthesized());
+  /**
+   * `sizeof x`, `sizeof...(pack)` and the like: the operand runs only for a
+   * variable length array's type. One in parentheses goes on as an operand
+   * does, with a call, a subscript or a member, as `(fp)(x)` and
+   * `(table)[i]` do; braces after it make a compound literal, which is not
+   * read
+   */
+  private sizeOperand(): TFrameworkFlow {
+    this.at = this.tokens.pastEllipsis(this.at + 1);
+    if (!this.is("(")) return this.unparenthesizedOperand();
+    const operand = this.postfix(this.parenthesized());
+    if (this.is("{")) this.refuse();
+    return FrameworkFlows.maybe(operand);
+  }
+
+  /**
+   * A size operator's operand with no parentheses: its term, after the
+   * operators before it. Where a name or OPERAND_GOES_ON follows the term,
+   * the operand goes on past what is read, as `new T(x)`, `f<int>(x)`,
+   * `Vendor::make(x)` and `T{x}` do, and is refused
+   */
+  private unparenthesizedOperand(): TFrameworkFlow {
     while (
       !this.stops() &&
       !this.tokens.isName(this.at) &&
@@ -954,7 +993,19 @@ class FrameworkBody {
     ) {
       this.at++;
     }
-    return this.stops() ? NOTHING : FrameworkFlows.maybe(this.term());
+    if (this.stops()) return NOTHING;
+    const operand = this.term();
+    const goesOn =
+      this.tokens.isName(this.at) ||
+      OPERAND_GOES_ON.has(this.tokens.text(this.at));
+    if (goesOn) this.refuse();
+    return FrameworkFlows.maybe(operand);
+  }
+
+  /** `typeof (x)` and the like, a type: the operand runs only for a variable length array's type */
+  private typeOperand(): TFrameworkFlow {
+    this.at++;
+    return FrameworkFlows.maybe(this.parenthesized());
   }
 
   /** `decltype(x)` and the like: the operand never runs, and names nothing that does */

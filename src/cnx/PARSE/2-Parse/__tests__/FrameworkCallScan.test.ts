@@ -379,7 +379,37 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "n = sizeof -setup(); loop();",
       "(setup(0) | -) loop(0)",
     ],
+    [
+      "a bracket in sizeof's operand after an operator, which may run",
+      "n = sizeof *(pins + setup()); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
     ["sizeof's literal operand", "n = sizeof 1; loop();", "loop(0)"],
+    [
+      "a call that goes on with sizeof's operand in parentheses, which may run",
+      "n = sizeof (read)(setup()); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a member's call that goes on with sizeof's operand in parentheses, which may run",
+      "n = sizeof (pin).read(setup()); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison after sizeof's operand in parentheses",
+      "if (sizeof(pins) < n) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison after a pack's size, as an abbreviated function template's body has it",
+      "if (sizeof...(pins) < 2) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "typeof's operand, which may run",
+      "__typeof__(setup()) n; loop();",
+      "(setup(0) | -) loop(0)",
+    ],
     [
       "noexcept with no operand",
       "void (*handler)(void) noexcept = 0; loop();",
@@ -430,6 +460,40 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "run: {setup(0), loop(0)} {setup(0), loop(0)}",
     ]);
   });
+
+  it.each([
+    [
+      "no call past a compound literal that goes on with sizeof's operand, and unfollows each",
+      "n = sizeof (struct Pin){setup()}; loop();",
+      { calls: [], unfollowed: ["loop", "setup"] },
+    ],
+  ])("reads, in C, %s", (_what, body, expected) => {
+    expect(read(inRun(body), true)).toEqual(expected);
+  });
+
+  it.each(["sizeof", "alignof", "_Alignof", "__alignof__", "__alignof"])(
+    "reads a subscript that goes on with %s's operand in parentheses as part of the operand, which may run",
+    (word) => {
+      expect(read(inRun(`n = ${word} (pins)[setup()]; loop();`)).calls).toEqual(
+        ["run: (setup(0) | -) loop(0)"],
+      );
+    },
+  );
+
+  it.each([
+    "typeof",
+    "__typeof__",
+    "__typeof",
+    "typeof_unqual",
+    "__typeof_unqual__",
+  ])(
+    "reads, in C, a variable length array's bound in the declarator after %s's operand, which runs",
+    (word) => {
+      expect(
+        read(inRun(`${word}(int) (copy)[setup()]; loop();`), true),
+      ).toEqual({ calls: ["run: setup(0) loop(0)"], unfollowed: [] });
+    },
+  );
 
   it("still sequences || in a unit that overloads only bitwise |", () => {
     const unit = `Flag operator|(Flag a, Flag b); ${inRun("setup() || loop();")}`;
@@ -503,6 +567,26 @@ describe("FrameworkCallScan: what it unfollows", () => {
       "if (setjmp(buffer)) setup(); loop();",
     ],
     ["a statement expression", "int n = ({ setup(); 1; }); loop();"],
+    [
+      "template arguments that go on with sizeof's operand",
+      "n = sizeof pick<int>(setup()); loop();",
+    ],
+    [
+      "a member template's arguments that go on with sizeof's operand",
+      "n = sizeof pin.template read<int>(setup()); loop();",
+    ],
+    [
+      "a name that goes on with sizeof's operand, as one after new does",
+      "n = sizeof new Pin(setup()); loop();",
+    ],
+    [
+      "a qualifier that goes on with sizeof's operand",
+      "n = sizeof Vendor::make(setup()); loop();",
+    ],
+    [
+      "braces that go on with sizeof's operand",
+      "n = sizeof Pin{setup()}; loop();",
+    ],
     [
       "a local type that names one",
       "struct P { void m() { setup(); } }; loop();",

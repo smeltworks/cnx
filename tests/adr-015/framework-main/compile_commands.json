@@ -508,5 +508,35 @@
     "directory": ".",
     "command": "cc -I core -c core/spinning.c",
     "file": "core/spinning.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/measuring.c",
+    "file": "core/measuring.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/sifting.c",
+    "file": "core/sifting.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/weighing.cpp",
+    "file": "core/weighing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/decanting.cpp",
+    "file": "core/decanting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/steeping.c",
+    "file": "core/steeping.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/grinding.c",
+    "file": "core/grinding.c"
   }
 ]

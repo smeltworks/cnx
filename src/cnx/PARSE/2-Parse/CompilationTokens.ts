@@ -379,6 +379,13 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return this.opensTemplateArguments(after) ? this.closing(after) + 1 : after;
   }
 
+  /** Where the token after the `...` at `index` is, each of whose dots is a token; `index` where no `.` is */
+  pastEllipsis(index: number): number {
+    let past = index;
+    while (this.text(past) === ".") past++;
+    return past;
+  }
+
   /** True for the two `|` from `index` that spell `||`, which this reader keeps apart */
   spellsOr(index: number): boolean {
     return this.text(index) === "|" && this.text(index + 1) === "|";

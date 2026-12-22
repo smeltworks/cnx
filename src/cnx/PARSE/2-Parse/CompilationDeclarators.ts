@@ -1039,8 +1039,8 @@ class CompilationDeclarators {
       }
       const opener = this.tokens.text(index);
       if (opener !== "(" && opener !== "{") return -1;
-      index = this.tokens.closing(index) + 1;
-      while (this.tokens.text(index) === ".") index++; // a pack's `...`
+      // Past the arguments, and the `...` that expands a pack's
+      index = this.tokens.pastEllipsis(this.tokens.closing(index) + 1);
       const after = this.tokens.text(index);
       if (after === "{") return index;
       if (after !== ",") return -1;

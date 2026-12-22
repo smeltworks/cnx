@@ -52,6 +52,9 @@
 - `tests/adr-015/framework-main/requires-clause-member-template-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-qualified-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/setup-one-path-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/sizeof-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/sizeof-subscript-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/sizeof-template-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-grouped-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/static-assertion-member-error.test.cnx`: E0381

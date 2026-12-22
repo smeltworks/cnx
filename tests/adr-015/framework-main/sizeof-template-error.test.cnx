@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/weighing.cpp names tare() only in sizeof's operand, as
+// `sizeof funnel<int>((tare(), 0))`: a template's arguments go on with an
+// operand with no parentheses, which never runs, so the file defines nothing
+// for weigh() before weigh() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 grams;
+
+void tare() {
+    grams <- 0;
+}
+
+void weigh() {
+    grams +<- 1; // ERROR E0381
+}

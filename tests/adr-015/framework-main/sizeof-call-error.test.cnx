@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/steeping.c, a C file, names infuse() only in sizeof's operand, as
+// `sizeof (teapot)((infuse(), 0))`: the call goes on with the operand in
+// parentheses, which never runs, so the file defines nothing for brew()
+// before brew() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 infusions;
+
+void infuse() {
+    infusions <- 0;
+}
+
+void brew() {
+    infusions +<- 1; // ERROR E0381
+}
