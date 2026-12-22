@@ -601,6 +601,37 @@ describe("InitializationAnalyzer", () => {
         "'loop' starts with only what initializers define: core/hook.cpp uses its name in a way cnx does not follow",
       ]);
     });
+
+    it.each([
+      [
+        "the first file that uses its name in a way cnx does not follow",
+        "loop",
+        "core/hook.cpp",
+      ],
+      ["null where no file does", "setup", null],
+    ])("unfollowedIn gives %s", (_, name, file) => {
+      const context = contextFor(code);
+      const facts = DefinitionFacts.of(
+        [
+          {
+            sourceFile: context.sourceFile,
+            program: ProgramLowering.program(parse(code), null),
+          },
+        ],
+        () => context,
+        {
+          callers: [],
+          unfollowed: [
+            { name: "loop", file: "core/hook.cpp" },
+            { name: "loop", file: "core/tail.cpp" },
+          ],
+          defined: [],
+        },
+        { database: "/proj/compile_commands.json", definitions: [] },
+      );
+      const callee = context.program.symbolByCName(name) as IFunctionSymbol;
+      expect(facts.unfollowedIn(callee)).toBe(file);
+    });
   });
 
   describe("basic initialization", () => {
