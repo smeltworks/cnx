@@ -588,5 +588,30 @@
     "directory": ".",
     "command": "c++ -I core -c core/wedging.cpp",
     "file": "core/wedging.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/polishing.cpp",
+    "file": "core/polishing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/baling.cpp",
+    "file": "core/baling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/darning.cpp",
+    "file": "core/darning.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/hemming.c",
+    "file": "core/hemming.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/shearing.c",
+    "file": "core/shearing.c"
   }
 ]

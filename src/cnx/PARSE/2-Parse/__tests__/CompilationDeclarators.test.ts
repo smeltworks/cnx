@@ -503,52 +503,156 @@ describe("CompilationDeclarators.firstDeclaratorOf", () => {
 });
 
 describe("CompilationDeclarators.declaratorCommasOf", () => {
-  /** The name after each comma `declaratorCommasOf` finds in `code`, one declaration to its last token */
-  function namesAfterCommas(code: string): string[] {
-    const { tokens, declarators } = reading(code);
-    return declarators
-      .declaratorCommasOf(0, tokens.length - 1)
+  /**
+   * The name after each comma `declaratorCommasOf` finds in `statement`,
+   * read to its last token, after `types`, the declarations that give its
+   * names their types; read as C where `inC`
+   */
+  function namesAfterCommas(
+    types: string,
+    statement: string,
+    inC = false,
+  ): string[] {
+    const file = inC ? "unit.c" : "unit.cpp";
+    const tokens = CompilationTokens.of(`${types} ${statement}`, file, inC);
+    const start = CompilationTokens.of(types, file, inC).length;
+    return new CompilationDeclarators(tokens)
+      .declaratorCommasOf(start, tokens.length - 1)
       .map((comma) => tokens.text(comma + 1));
   }
 
   it.each([
     [
       "several declarators",
+      "struct Lamp;",
       "Lamp lamp, setup(level), other;",
       ["setup", "other"],
     ],
     [
       "a type whose template arguments hold a comma",
+      "template <int A, int B> struct Pins;",
       "Pins<1, 2> pins, setup(level);",
       ["setup"],
     ],
     [
       "an initializer whose parentheses hold a comma",
+      "struct Lamp;",
       "Lamp lamp = pick(1, 2), setup(level);",
       ["setup"],
     ],
-    ["several functions", "void idle(), setup();", ["setup"]],
+    ["several functions", "", "void idle(), setup();", ["setup"]],
     [
       "a pack's declarator past its dots",
+      "template <class... Args> void run(Args... args);",
       "Args... args, setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past a type a class's name spells",
+      "struct Lamp;",
+      "Lamp(lamp), setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past a type the file's scope and a namespace qualify",
+      "namespace vendor { struct Lamp; }",
+      "::vendor::Lamp(lamp), setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past a type template arguments follow",
+      "template <class T> struct Lamp;",
+      "Lamp<int>(lamp), setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past a type `typename` names",
+      "namespace vendor { struct Lamp; }",
+      "typename vendor::Lamp(lamp), setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past `__extension__` and a type",
+      "struct Lamp;",
+      "__extension__ Lamp(lamp), setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past a fundamental type",
+      "",
+      "int(lamp), setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past the type `decltype` gives",
+      "",
+      "decltype(level)(lamp), setup(level);",
+      ["setup"],
+    ],
+    [
+      "a first declarator parentheses group, past a type a name the implementation reserves spells",
+      "",
+      "__int128(lamp), setup(level);",
       ["setup"],
     ],
   ])(
     "reads the commas between the declarators of a declaration with %s",
-    (_what, code, expected) => {
-      expect(namesAfterCommas(code)).toEqual(expected);
+    (_what, types, statement, expected) => {
+      expect(namesAfterCommas(types, statement)).toEqual(expected);
     },
   );
 
+  it("reads the commas between the declarators of a declaration with a first declarator parentheses group, past the type `_BitInt` gives, in C", () => {
+    expect(
+      namesAfterCommas("", "_BitInt(8)(lamp), setup(void);", true),
+    ).toEqual(["setup"]);
+  });
+
   it.each([
-    ["an expression", "ready = 1, setup(level);"],
+    ["an expression", "", "ready = 1, setup(level);"],
     [
       "an expression whose first operand is a member",
+      "",
       "board.ready = 1, setup(level);",
     ],
-    ["a declaration with one declarator", "Lamp setup(level);"],
-  ])("finds none in %s", (_what, code) => {
-    expect(namesAfterCommas(code)).toEqual([]);
+    ["a declaration with one declarator", "struct Lamp;", "Lamp setup(level);"],
+    [
+      "an expression whose first operand parentheses group, which no type comes before",
+      "",
+      "(pin) = 1, setup(level);",
+    ],
+    [
+      "an expression whose first operand a pointer's mark starts",
+      "",
+      "*pin = 1, setup(level);",
+    ],
+    [
+      "an expression whose first operand calls a function, whose name names no type",
+      "void blink(int pin);",
+      "blink(pin), setup();",
+    ],
+    [
+      "an expression whose first operand calls a member function a class qualifies",
+      "struct Board { static void blink(int pin); };",
+      "Board::blink(pin), setup();",
+    ],
+    [
+      "an expression whose first operand calls a member function a class's template arguments qualify",
+      "template <class T> struct Board { static void blink(int pin); };",
+      "Board<int>::blink(pin), setup();",
+    ],
+    [
+      "an expression whose first operand converts to a type a member follows",
+      "struct Lamp;",
+      "Lamp(lamp).on(), setup();",
+    ],
+    [
+      "an expression a word an operand follows starts",
+      "",
+      "sizeof(pin), setup();",
+    ],
+  ])("finds none in %s", (_what, types, statement) => {
+    expect(namesAfterCommas(types, statement)).toEqual([]);
   });
 });
 

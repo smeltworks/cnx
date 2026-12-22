@@ -460,6 +460,51 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "(setup(0) | -) loop(0)",
     ],
     [
+      "a comparison after sizeof's operand, before a `>` only a number follows, which closes no template's arguments",
+      "if (sizeof pins < n && count > 1) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison after sizeof's operand, before a `>` only a name follows",
+      "if (sizeof pins < n && count > limit) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison after sizeof's operand, before a `>` only a `!` that spells no `!=` follows",
+      "if (sizeof pins < n && count > !ready) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call of an operator function a member's name gives in sizeof's operand, which may run",
+      "n = sizeof board.operator<=((setup(), 0)); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call of an operator function a pointer's member gives in sizeof's operand, which may run",
+      "n = sizeof board->operator<<((setup(), 0)); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call of an operator function in sizeof's operand, which may run",
+      "n = sizeof operator+((setup(), 0)); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call of the operator function for a pointer to a member in sizeof's operand, which may run",
+      "n = sizeof board.operator->*((setup(), 0)); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call past the group an operator function's name ends, its own call following none",
+      "pick(&Board::operator<)(setup()); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
+      "a call past an operator function's name no call follows",
+      "sort(pins, &Board::operator<); setup(); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
       "typeof's operand, which may run",
       "__typeof__(setup()) n; loop();",
       "(setup(0) | -) loop(0)",
@@ -543,6 +588,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "a comparison after sizeof's operand with no parentheses, before a `>`, since C has no templates",
       "if (sizeof pins < n && count > 1) setup(); loop();",
       { calls: ["run: (setup(0) | -) loop(0)"], unfollowed: [] },
+    ],
+    [
+      "a call after `operator`, a name sizeof's operand ends at, since C has no operator functions",
+      "n = sizeof operator < (setup(), 1); loop();",
+      { calls: ["run: setup(0) loop(0)"], unfollowed: [] },
     ],
   ])("reads, in C, %s", (_what, body, expected) => {
     expect(read(inRun(body), true)).toEqual(expected);
@@ -686,8 +736,12 @@ describe("FrameworkCallScan: what it unfollows", () => {
       "n = sizeof Pin{setup()}; loop();",
     ],
     [
-      "a `<` after sizeof's operand that a `>` follows, which may open a template's arguments",
-      "if (sizeof pins < n && count > 1) setup(); loop();",
+      "a `<` after sizeof's operand that a `>` a parenthesis follows, which may close a template's arguments",
+      "if (sizeof pins < n && count > (1)) setup(); loop();",
+    ],
+    [
+      "a `<` after sizeof's operand that a `>` before `!=` follows, which may close a template's arguments",
+      "n = sizeof probe<int> != 0; setup(); loop();",
     ],
     [
       "template arguments with a shift in them, which go on with sizeof's operand",
@@ -1221,19 +1275,19 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
     ],
     [
       "a later declarator's local, past the comma before it",
-      "void run(void) { Hook hook = idle, setup = other; setup(); loop(); }",
+      "typedef void (*Hook)(void); void run(void) { Hook hook = idle, setup = other; setup(); loop(); }",
       false,
       ["run: loop(0)"],
     ],
     [
       "a later declarator's pointer, past the comma before its mark",
-      "void run(void) { Hook hook = idle, *setup = &other; setup(); loop(); }",
+      "typedef void (*Hook)(void); void run(void) { Hook hook = idle, *setup = &other; setup(); loop(); }",
       false,
       ["run: loop(0)"],
     ],
     [
       "a later declarator's pointer to a function, past the comma before its parentheses",
-      "void run(void) { Hook hook = idle, (*setup)(void) = other; setup(); loop(); }",
+      "typedef void (*Hook)(void); void run(void) { Hook hook = idle, (*setup)(void) = other; setup(); loop(); }",
       false,
       ["run: loop(0)"],
     ],
@@ -1312,8 +1366,36 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       "if (pins * count, setup()) loop();",
       ["run: setup(0) (loop(0) | -)"],
     ],
+    [
+      "an expression's, past a comma after a call of a function, whose name names no type",
+      "blink(pin), setup(); loop();",
+      ["run: setup(0) loop(0)"],
+    ],
+    [
+      "an expression's, past a comma after parentheses, which no type comes before",
+      "(pin) = 1, setup(); loop();",
+      ["run: setup(0) loop(0)"],
+    ],
+    [
+      "an expression's, past a comma after a word an operand follows",
+      "sizeof(pin), setup(); loop();",
+      ["run: setup(0) loop(0)"],
+    ],
   ])("reads a call of %s", (_what, body, calls) => {
     expect(read(inRun(body))).toEqual({ calls, unfollowed: [] });
+  });
+
+  it("reads a call of an expression's, past a comma after a call of a function, whose name names no type, in C", () => {
+    expect(read(inRun("blink(pin), setup(); loop();"), true)).toEqual({
+      calls: ["run: setup(0) loop(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it("reads a call of an expression's, past a comma after a type's conversion a member follows, which no declarator does", () => {
+    expect(
+      read(`struct Lamp; ${inRun("Lamp(lamp).on(), setup(); loop();")}`),
+    ).toEqual({ calls: ["run: setup(0) loop(0)"], unfollowed: [] });
   });
 
   it.each([
@@ -1335,11 +1417,19 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
     ],
     [
       "a later declarator a parenthesis follows, which may declare an object or a function",
-      inRun("Lamp lamp, setup(level); setup(); loop();"),
+      `struct Lamp; ${inRun("Lamp lamp, setup(level); setup(); loop();")}`,
     ],
     [
       "a later declarator past a type whose template arguments hold a comma",
-      inRun("Pins<1, 2> pins, setup(level); loop();"),
+      `template <int A, int B> struct Pins; ${inRun("Pins<1, 2> pins, setup(level); loop();")}`,
+    ],
+    [
+      "a later declarator after a first one parentheses group, past a type a class's name spells",
+      `struct Lamp; ${inRun("Lamp(lamp), setup(level); loop();")}`,
+    ],
+    [
+      "a later declarator after a first one parentheses group, past a type `typename` names",
+      `namespace vendor { struct Lamp; } ${inRun("typename vendor::Lamp(lamp), setup(level); loop();")}`,
     ],
     [
       "a function a declaration of several declares past the first",
@@ -1357,6 +1447,15 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       calls: ["run: loop(0)"],
       unfollowed: ["setup"],
     });
+  });
+
+  it("unfollows a function a declaration declares past a first declarator parentheses group, whose type a typedef names, in C", () => {
+    expect(
+      read(
+        `typedef int Lamp; ${inRun("Lamp(lamp), setup(void); loop();")}`,
+        true,
+      ),
+    ).toEqual({ calls: ["run: loop(0)"], unfollowed: ["setup"] });
   });
 
   it.each([
@@ -1383,7 +1482,7 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
   ])(
     "unfollows a later declarator a parenthesis follows in %s",
     (_what, body, calls) => {
-      expect(read(inRun(body))).toEqual({
+      expect(read(`struct Lamp; ${inRun(body)}`)).toEqual({
         calls: [calls],
         unfollowed: ["setup"],
       });

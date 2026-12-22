@@ -7,6 +7,7 @@
 - `tests/adr-015/framework-main/arity-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-member-name-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/c-grouped-declarator-function-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-grouped-pointer-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-later-declarator-function-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-static-callee-error.test.cnx`: E0381
@@ -56,6 +57,7 @@
 - `tests/adr-015/framework-main/setup-one-path-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/sizeof-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/sizeof-comparison-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/sizeof-operator-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/sizeof-subscript-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/sizeof-template-comparison-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/sizeof-template-error.test.cnx`: E0381

@@ -381,7 +381,7 @@ describe("CompilationTokens: reading by place", () => {
       true,
     ],
     ["no `>` follows it", "a < b", 1, 3, false],
-    ["the `>` after it is at the end", "a < b > c", 1, 3, false],
+    ["the `>` after it is at the end", "a < b > ( c )", 1, 3, false],
     [
       "the `>` after it is past its statement's `;`",
       "a < b ; c > d",
@@ -405,6 +405,47 @@ describe("CompilationTokens: reading by place", () => {
     ],
     ["it spells `<<`", "a < < b > c", 1, 6, false],
     ["it spells `<=`", "a < = b > c", 1, 6, false],
+    [
+      "the `>` after it only a name follows, which follows no operand",
+      "a < b > c ;",
+      1,
+      6,
+      false,
+    ],
+    ["the `>` after it only a number follows", "a < b > 0 ;", 1, 6, false],
+    [
+      "the `>` after it only a number its point starts follows",
+      "a < b > .5 ;",
+      1,
+      6,
+      false,
+    ],
+    ["the `>` after it only a string follows", 'a < b > "c" ;', 1, 6, false],
+    ["the `>` after it only a character follows", "a < b > 'c' ;", 1, 6, false],
+    [
+      "the `>` after it only a name `$` starts follows",
+      "a < b > $c ;",
+      1,
+      6,
+      false,
+    ],
+    ["the `>` after it only a `~` follows", "a < b > ~ c ;", 1, 7, false],
+    [
+      "the `>` after it only a `!` that spells no `!=` follows",
+      "a < b > ! c ;",
+      1,
+      7,
+      false,
+    ],
+    ["each `>` after it only a name follows", "a < b > c > d ;", 1, 8, false],
+    [
+      "a `>` a parenthesis follows, past one only a name follows",
+      "a < b > c > ( x ) ;",
+      1,
+      10,
+      true,
+    ],
+    ["the `>` after it `!=` follows", "a < b > ! = c ;", 1, 8, true],
   ])(
     "reads whether a `<` may open a template's arguments where %s, in %s",
     (_what, content, open, end, expected) => {
@@ -413,6 +454,15 @@ describe("CompilationTokens: reading by place", () => {
       );
     },
   );
+
+  it("reads whether a name may name a type, as the compilation's declarations give one", () => {
+    const tokens = tokensOf("class Lamp ; void blink ( int pin ) ;");
+
+    expect([tokens.mayNameType(1), tokens.mayNameType(4)]).toEqual([
+      true,
+      false,
+    ]);
+  });
 
   it("reads no `<` in C as opening a template's arguments", () => {
     const tokens = CompilationTokens.of("f < int > ( x )", "main.c", true);

@@ -1,0 +1,20 @@
+// test-transpile-only
+// test-adr: 015
+// core/hemming.c calls pleat(), this program's, after a comma in
+// `crease(seam), pleat();`: `crease` names only a function, never a type, so
+// the statement is an expression, which calls both, and no declaration of
+// `seam` and of a function named pleat(); tuck() runs after pleat() defines
+// what tuck() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 pleats;
+
+void pleat() {
+    pleats <- 0;
+}
+
+void tuck() {
+    pleats +<- 1;
+}

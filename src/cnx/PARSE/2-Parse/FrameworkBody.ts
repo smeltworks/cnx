@@ -805,8 +805,25 @@ class FrameworkBody {
   private member(): TFrameworkFlow {
     this.at++;
     if (this.is("template")) this.at++;
-    if (this.tokens.isName(this.at)) this.at++;
+    if (this.tokens.isName(this.at)) this.at = this.pastWholeName(this.at);
     return NOTHING;
+  }
+
+  /**
+   * Where the token after the whole name at `index` is. In C++, a name
+   * the word `operator` starts goes on with the operator's symbol, up to
+   * the arguments of the call of the operator function it names, as in
+   * `obj.operator<=(level)`, where `<=` compares nothing. Where no such
+   * call follows in its group, as in `sort(&Board::operator<)`, the name is
+   * the word alone.
+   */
+  private pastWholeName(index: number): number {
+    if (this.tokens.inC || this.tokens.text(index) !== "operator") {
+      return index + 1;
+    }
+    const call = this.declarators.operatorDeclaratorAt(index).parameters;
+    const end = this.tokens.endOfPart(index + 1, this.close);
+    return index < call && call < end ? call : index + 1;
   }
 
   /**
@@ -815,7 +832,7 @@ class FrameworkBody {
    */
   private named(): TFrameworkFlow {
     const index = this.at;
-    this.at++;
+    this.at = this.pastWholeName(index);
     if (!this.isCandidateAt(index)) {
       return this.is("(") ? this.arguments() : NOTHING;
     }

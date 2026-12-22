@@ -1,4 +1,5 @@
 import CTokenSource from "../../utils/CTokenSource";
+import CompilationTypeNames from "./CompilationTypeNames";
 import CompilationWords from "./CompilationWords";
 import LineMarkers from "./preprocessor/LineMarkers";
 import type ICompilationToken from "./types/ICompilationToken";
@@ -85,6 +86,12 @@ const BRACKET_MARK = -1;
  */
 const AFTER_LESS_THAN_IN_LONGER_OPERATOR = new Set(["<", "="]);
 
+/**
+ * The start of a token that only begins an operand, and never follows
+ * one: a name's, a number's, a string's, a character's
+ */
+const BEGINS_ONLY_AN_OPERAND = /^(?:[\w$"']|\.\d)/;
+
 /** What may follow the name a using-declaration declares: its `;`, the `,` before another, a pack's `...` */
 const AFTER_A_USING_DECLARATOR = new Set([";", ",", "."]);
 
@@ -147,6 +154,9 @@ const LONGEST_OPERATOR_SYMBOL = 3;
 class CompilationTokens implements Iterable<ICompilationToken> {
   /** Each token's nearest `using` in its declaration, as `nearestUsing` reads it; null until first asked */
   private nearestUsings: Int32Array | null = null;
+
+  /** The names the compilation may give types, as `mayNameType` reads them; null until first asked */
+  private typeNames: CompilationTypeNames | null = null;
 
   private constructor(
     private readonly tokens: readonly ICompilationToken[],
@@ -298,7 +308,9 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    * it. Any other may where a `>` follows it before its statement's `;` or
    * the bracket that closes its group, outside each group opened since,
    * since a template's arguments close there; where none does, it compares
-   * or shifts.
+   * or shifts. A `>` closes none where what follows it only begins an
+   * operand, as `0` does in `n < max && n > 0`: a template's arguments are
+   * an operand's, which no other follows.
    */
   mayOpenTemplateArguments(open: number, end: number): boolean {
     if (
@@ -307,8 +319,30 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     ) {
       return false;
     }
-    const greater = this.endOfPart(open + 1, end, ">");
-    return greater < end && this.text(greater) === ">";
+    let greater = this.endOfPart(open + 1, end, ">");
+    while (
+      this.isGreaterBefore(greater, end) &&
+      !this.mayFollowOperand(greater + 1)
+    ) {
+      greater = this.endOfPart(greater + 1, end, ">");
+    }
+    return this.isGreaterBefore(greater, end);
+  }
+
+  /** True for a `>` at `index`, before `end` */
+  private isGreaterBefore(index: number, end: number): boolean {
+    return index < end && this.text(index) === ">";
+  }
+
+  /**
+   * True for the token at `index` that may follow an operand: an operator,
+   * a bracket, a separator. A name and a literal only begin one, and so do
+   * `~` and a `!` that spells no `!=`.
+   */
+  private mayFollowOperand(index: number): boolean {
+    const text = this.text(index);
+    if (text === "!") return this.text(index + 1) === "=";
+    return text !== "~" && !BEGINS_ONLY_AN_OPERAND.test(text);
   }
 
   /**
@@ -432,6 +466,12 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     let past = index;
     while (this.text(past) === ".") past++;
     return past;
+  }
+
+  /** True for the name at `index` where the compilation may give it a type, as CompilationTypeNames reads them */
+  mayNameType(index: number): boolean {
+    this.typeNames ??= CompilationTypeNames.of(this);
+    return this.typeNames.mayName(this.text(index));
   }
 
   /** True for the two `|` from `index` that spell `||`, which this reader keeps apart */

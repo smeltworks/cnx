@@ -57,8 +57,20 @@ const TYPE_OPERATORS = new Set([
   "typeof_unqual",
   "__typeof_unqual__",
   "_Atomic",
+  "_BitInt",
   "__underlying_type",
 ]);
+
+/**
+ * Words an operand follows that no declaration starts with: all but
+ * `typename`, which names a type, and `__extension__`, which a GNU
+ * declaration may start with
+ */
+const BEFORE_AN_OPERAND_ONLY = new Set(
+  [...CompilationWords.BEFORE_AN_OPERAND].filter(
+    (word) => word !== "typename" && word !== "__extension__",
+  ),
+);
 
 /**
  * Specifiers a condition in parentheses may follow, which declares nothing:
@@ -193,8 +205,58 @@ class CompilationDeclarators {
    * declarator, as an expression, whose commas separate operands, does
    */
   declaratorCommasOf(start: number, end: number): number[] {
-    if (this.firstDeclaratorOf(start, end, null) === null) return [];
+    if (
+      !this.mayStartWithType(start) ||
+      this.firstDeclaratorOf(start, end, null) === null
+    ) {
+      return [];
+    }
     return [...this.itemsOf(start, end)].slice(0, -1).map(([, comma]) => comma);
+  }
+
+  /**
+   * True where the declaration from `start` may start with its type: past
+   * its attributes, at a word that may spell one or start a declaration
+   * before one, past the names that qualify it. A statement that starts
+   * with a parenthesis or a mark has no type before them, so it is an
+   * expression, as `(pin) = 1, setup();` is; and so is one whose first
+   * name, its qualifiers past, names no type in the compilation, as
+   * `blink(pin), setup();` is where only a function is named `blink`.
+   */
+  private mayStartWithType(start: number): boolean {
+    const word = this.lastWordOf(this.tokens.pastAttributes(start));
+    return word >= 0 && this.maySpellType(word);
+  }
+
+  /**
+   * Where the last word of the qualified name at `index` is, as `Lamp` is
+   * of `::vendor::Lamp<int>`, past the template arguments of each name
+   * that qualifies it; -1 where no name is there
+   */
+  private lastWordOf(index: number): number {
+    let word = this.tokens.text(index) === "::" ? index + 1 : index;
+    while (this.tokens.isName(word)) {
+      const past = this.tokens.pastName(word);
+      if (this.tokens.text(past) !== "::") return word;
+      word = past + 1;
+    }
+    return -1;
+  }
+
+  /**
+   * True for the word at `index` that may spell a type, or start a
+   * declaration before one: a word of a specifier, a qualifier, or a
+   * type, as `unsigned` and `decltype` are, or a name the compilation may
+   * give a type; but no word only an operand follows, as `sizeof`
+   */
+  private maySpellType(index: number): boolean {
+    const word = this.tokens.text(index);
+    if (BEFORE_AN_OPERAND_ONLY.has(word)) return false;
+    return (
+      !this.canNameDeclarator(index) ||
+      TYPE_OPERATORS.has(word) ||
+      this.tokens.mayNameType(index)
+    );
   }
 
   /**
@@ -870,7 +932,7 @@ class CompilationDeclarators {
     while (index < end) {
       const text = this.tokens.text(index);
       if (text === "(") {
-        return this.groupedDeclarator(index, readsUnmarkedGroups);
+        return this.groupedDeclarator(index, end, readsUnmarkedGroups);
       }
       if (!this.tokens.isName(index)) {
         if (text === "." && this.tokens.text(index + 1) === ".") {
@@ -918,14 +980,18 @@ class CompilationDeclarators {
    * `(*name)` and the like: the declarator the parentheses at `open` group,
    * with the parameter list after them, as a pointer to a function has;
    * where `readsUnmarkedGroups`, also `(setup)`, `(Board::run)` and the like,
-   * with no mark; null for parentheses that group no declarator
+   * with no mark; null for parentheses that group no declarator, and for
+   * those before `end` that what may follow a declarator does not follow,
+   * as `.` follows `(pin)` in `blink(pin).on()`
    */
   private groupedDeclarator(
     open: number,
+    end: number,
     readsUnmarkedGroups: boolean,
   ): ICompilationDeclarator | null {
     if (!readsUnmarkedGroups && !this.groupsDeclarator(open)) return null;
     const close = this.tokens.closing(open);
+    if (!this.mayEndDeclarator(close + 1, end)) return null;
     const inner = this.declaratorOf(
       open + 1,
       close,
@@ -953,10 +1019,14 @@ class CompilationDeclarators {
 
   /** True for a name at `index` that may be a declarator's: no keyword, and before what may follow one */
   private isDeclaratorName(index: number, end: number): boolean {
-    if (!this.canNameDeclarator(index)) return false;
     return (
-      index + 1 >= end || AFTER_A_DECLARATOR.has(this.tokens.text(index + 1))
+      this.canNameDeclarator(index) && this.mayEndDeclarator(index + 1, end)
     );
+  }
+
+  /** True where a declarator may end before `after`: at `end`, or before what may follow one */
+  private mayEndDeclarator(after: number, end: number): boolean {
+    return after >= end || AFTER_A_DECLARATOR.has(this.tokens.text(after));
   }
 
   /** True for a name at `index` that no keyword spells: no specifier's, qualifier's, or type's */
