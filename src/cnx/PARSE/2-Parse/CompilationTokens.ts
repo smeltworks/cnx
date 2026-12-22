@@ -248,7 +248,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       const text = this.text(index);
       if (text === "<") depth++;
       else if (text === ">" && --depth === 0) return index;
-      index = this.opensBracket(index) ? this.closing(index) + 1 : index + 1;
+      index = this.pastGroupOrToken(index);
     }
     return this.tokens.length - 1;
   }
@@ -327,6 +327,14 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       index = this.closesBracket(index) ? this.opening(index) - 1 : index - 1;
     }
     return 0;
+  }
+
+  /**
+   * Where the token past the one at `index` is: past the group a `(`, `[`
+   * or `{` there opens, as reading past a bracket's contents steps
+   */
+  pastGroupOrToken(index: number): number {
+    return this.opensBracket(index) ? this.closing(index) + 1 : index + 1;
   }
 
   /** True for a `(`, `[` or `{` at `index`: a bracket that opens a group */
@@ -577,7 +585,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     let index = open + 1;
     while (index < close) {
       if (this.text(index) === ";") return true;
-      index = this.opensBracket(index) ? this.closing(index) + 1 : index + 1;
+      index = this.pastGroupOrToken(index);
     }
     return false;
   }

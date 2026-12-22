@@ -420,9 +420,7 @@ class FrameworkClasses {
   private declarationEnd(start: number): number {
     let index = start;
     while (index < this.tokens.length && this.tokens.text(index) !== ";") {
-      index = this.tokens.opensBracket(index)
-        ? this.tokens.closing(index) + 1
-        : index + 1;
+      index = this.tokens.pastGroupOrToken(index);
     }
     return index;
   }
@@ -791,9 +789,7 @@ class FrameworkClasses {
         }
         typeNames.push(...this.namesTypeGives(index));
       }
-      index = this.tokens.opensBracket(index)
-        ? this.tokens.closing(index) + 1
-        : index + 1;
+      index = this.tokens.pastGroupOrToken(index);
     }
     const declarators = this.declarators.memberDeclaratorsOf(
       start,

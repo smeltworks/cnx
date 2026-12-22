@@ -236,6 +236,22 @@ describe("CompilationTokens: reading by place", () => {
     expect(tokensOf("w x < ( a > b )").opening(5)).toBe(0);
   });
 
+  it.each([
+    ["a parenthesis's", "f ( a ( b ) ) c", 1, 7],
+    ["a bracket's", "a [ 0 ] b", 1, 4],
+    ["a brace's", "{ x ; } y", 0, 4],
+  ])("steps past %s group", (_what, content, open, past) => {
+    expect(tokensOf(content).pastGroupOrToken(open)).toBe(past);
+  });
+
+  it.each([
+    ["a name", "a b", 0],
+    ["a template's `<`, which opens no bracket", "Pick < int > x", 1],
+    ["a bracket that closes a group", "( a ) b", 2],
+  ])("steps past %s to the next token", (_what, content, at) => {
+    expect(tokensOf(content).pastGroupOrToken(at)).toBe(at + 1);
+  });
+
   it("closes what opens no group at the last token, and opens what closes none at the first", () => {
     const tokens = tokensOf("a b a b");
 

@@ -569,7 +569,7 @@ class CompilationDeclarators {
     if (TYPE_OPERATORS.has(this.tokens.text(index))) {
       return this.pastOperand(index);
     }
-    return this.opensGroup(index) ? this.tokens.closing(index) + 1 : index + 1;
+    return this.pastGroupOrToken(index);
   }
 
   /**
@@ -767,9 +767,7 @@ class CompilationDeclarators {
       if (text === "{") return index;
       if (text === ":") return this.bodyAfterInitializers(index + 1);
       if (NO_BODY.has(text)) return -1;
-      index = this.opensGroup(index)
-        ? this.tokens.closing(index) + 1
-        : index + 1;
+      index = this.pastGroupOrToken(index);
     }
     return -1;
   }
@@ -839,9 +837,7 @@ class CompilationDeclarators {
   private defaultArgumentAt(start: number, end: number): number {
     let index = start;
     while (index < end && this.tokens.text(index) !== "=") {
-      index = this.opensGroup(index)
-        ? this.tokens.closing(index) + 1
-        : index + 1;
+      index = this.pastGroupOrToken(index);
     }
     return Math.min(index, end);
   }
@@ -871,9 +867,7 @@ class CompilationDeclarators {
       if (!this.tokens.isName(index)) {
         if (!BEFORE_A_DECLARATOR.has(text)) return null;
         typeSeen ||= text === "{"; // a class's or an enumeration's body
-        index = this.opensGroup(index)
-          ? this.tokens.closing(index) + 1
-          : index + 1;
+        index = this.pastGroupOrToken(index);
         continue;
       }
       if (text === "operator") return this.operatorDeclaratorAt(index);
@@ -1014,6 +1008,14 @@ class CompilationDeclarators {
   private groupsDeclarator(open: number): boolean {
     const mark = this.pastScopesNamed(open + 1);
     return DECLARATOR_MARKS.has(this.tokens.text(mark));
+  }
+
+  /**
+   * Where the token past the one at `index` is: past the group it opens in
+   * a declaration, a bracket's or a template's arguments
+   */
+  private pastGroupOrToken(index: number): number {
+    return this.opensGroup(index) ? this.tokens.closing(index) + 1 : index + 1;
   }
 
   /** True for what opens a group in a declaration: a bracket, or a template's arguments */
