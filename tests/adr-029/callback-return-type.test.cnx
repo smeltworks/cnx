@@ -1,0 +1,135 @@
+// test-execution
+// test-adr: 029
+// Tests: a function may return a callback type (#1945). The `.h` and the `.c`
+// write the return type as the type's _fp typedef, and the header declares
+// that typedef ahead of the prototype. Before #1945 the header wrote the
+// function's own name as the return type and forward-declared it as a struct,
+// `typedef struct tickSource tickSource;`, which gcc and g++ reject.
+// Validates: a callback type of this file, of a scope and of an included file
+// returned, a function's name, a callback-typed parameter and a C function
+// returned, an included file's function returning one, and a callback type
+// whose own function returns a callback type, whose typedef then names
+// tickSource_fp, also when the returned type is declared after it. Each
+// returned function is called.
+#include "callback-return-type-remote.cnx"
+#include "callback-return-type-values.h"
+
+u32 tickSource() {
+    return 3;
+}
+
+u32 otherSource() {
+    return 4;
+}
+
+// A function returns a callback type of its own file
+tickSource pick(bool other) {
+    if (other = true) {
+        return otherSource;
+    }
+    return tickSource;
+}
+
+// A callback-typed parameter is returned as it is
+tickSource passThrough(tickSource given) {
+    return given;
+}
+
+// A C function of the callback type's function type is returned as one
+tickSource fromC() {
+    return c_source;
+}
+
+// A callback type an include declares is returned
+remoteSource pickRemote() {
+    return remoteSource;
+}
+
+scope Clock {
+    u32 slow() {
+        return 5;
+    }
+
+    // A scope's function returns a callback type of its scope
+    slow choose() {
+        return slow;
+    }
+
+    // A scope's function is returned as a callback type of the file
+    tickSource asTick() {
+        return slow;
+    }
+}
+
+// The callback type `pick` returns a callback type, so its typedef writes
+// that return type as tickSource_fp
+u32 callChooser(pick chooser) {
+    tickSource chosen <- chooser(false);
+    return chosen();
+}
+
+// The callback type chooseLater returns a callback type declared after it:
+// laterSource_fp is still declared ahead of the typedef that names it
+laterSource chooseLater() {
+    return laterSource;
+}
+
+u32 laterSource() {
+    return 10;
+}
+
+u32 callLater(chooseLater chooser) {
+    laterSource got <- chooser();
+    return got();
+}
+
+u32 main() {
+    tickSource chosen <- pick(false);
+    u32 fromPick <- chosen();
+    if (fromPick != 3) {
+        return 1;
+    }
+    tickSource other <- pick(true);
+    u32 fromOther <- other();
+    if (fromOther != 4) {
+        return 2;
+    }
+    tickSource given <- passThrough(otherSource);
+    u32 fromGiven <- given();
+    if (fromGiven != 4) {
+        return 3;
+    }
+    tickSource cSide <- fromC();
+    u32 fromCSide <- cSide();
+    if (fromCSide != 7) {
+        return 4;
+    }
+    remoteSource remote <- pickRemote();
+    u32 fromRemote <- remote();
+    if (fromRemote != 6) {
+        return 5;
+    }
+    u32 fromRemotePick <- callRemotePick();
+    if (fromRemotePick != 8) {
+        return 6;
+    }
+    Clock.slow scoped <- Clock.choose();
+    u32 fromScoped <- scoped();
+    if (fromScoped != 5) {
+        return 7;
+    }
+    tickSource asTick <- Clock.asTick();
+    u32 fromAsTick <- asTick();
+    if (fromAsTick != 5) {
+        return 8;
+    }
+    u32 fromChooser <- callChooser(pick);
+    if (fromChooser != 3) {
+        return 9;
+    }
+    u32 fromLater <- callLater(chooseLater);
+    if (fromLater != 10) {
+        return 10;
+    }
+    return 0;
+}

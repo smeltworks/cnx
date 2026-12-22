@@ -44,6 +44,23 @@ class HeaderSymbolAdapter {
     }
   }
 
+  /**
+   * ADR-029 (#1562): the `_fp` typedef a function-as-type is spelled by in a
+   * header, the name the .c declares the same variable, parameter or function
+   * with; undefined for any other type. #1984: whether it is one is 1.4's
+   * settled type, read here; the map only spells the typedef. A variable, a
+   * parameter (#1164) and a return type (#1945) all read it here.
+   */
+  static callbackTypedefOf(
+    type: TType,
+    state: TranspileState,
+  ): string | undefined {
+    if (!SettledCallback.isType(type)) {
+      return undefined;
+    }
+    return state.callbackTypes.get(TypeResolver.getTypeName(type))?.typedefName;
+  }
+
   // ========================================================================
   // Private conversion methods for each TSymbol kind
   // ========================================================================
@@ -86,7 +103,11 @@ class HeaderSymbolAdapter {
     });
 
     // Build signature with return type and param types
-    const qualifiedReturn = returnTypeStr;
+    // ADR-029 (#1945): a function returning a function-as-type returns its
+    // `_fp` typedef, the type the .c defines the function with
+    const qualifiedReturn =
+      HeaderSymbolAdapter.callbackTypedefOf(func.returnType, state) ??
+      returnTypeStr;
     const paramTypes = parameters.map((p) => p.type);
     const signature = `${qualifiedReturn} ${cName}(${paramTypes.join(", ")})`;
 
@@ -99,7 +120,8 @@ class HeaderSymbolAdapter {
     const returned = func.returnType;
     const headerType =
       returnBuffer !== undefined && returned.kind === "array"
-        ? TypeResolver.getTypeName(returned.elementType)
+        ? (HeaderSymbolAdapter.callbackTypedefOf(returned.elementType, state) ??
+          TypeResolver.getTypeName(returned.elementType))
         : qualifiedReturn;
 
     return {
@@ -124,14 +146,9 @@ class HeaderSymbolAdapter {
     const isGlobal = ScopeUtils.isGlobalScopePath(variable.scopePath);
 
     // ADR-057: the symbol layer already qualified scope-local type names.
-    // ADR-029 (#1562): a function-as-type is spelled by its `_fp` typedef, the
-    // name the .c declares the same variable with. #1984: whether it is one
-    // is 1.4's settled type, read here; the map only spells the typedef.
-    const declared = TypeResolver.getTypeName(variable.type);
-    const callback = SettledCallback.isType(variable.type)
-      ? state.callbackTypes.get(declared)
-      : undefined;
-    const typeStr = callback?.typedefName ?? declared;
+    const typeStr =
+      HeaderSymbolAdapter.callbackTypedefOf(variable.type, state) ??
+      TypeResolver.getTypeName(variable.type);
 
     // #1175: 1.4 settled each dimension to its value, or, for one only C can
     // evaluate (a header macro), to its C -- there is nothing left to resolve

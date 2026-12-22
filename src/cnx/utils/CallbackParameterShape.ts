@@ -93,8 +93,16 @@ class CallbackParameterShape {
     symbol: IFunctionSymbol,
     facts: ICallbackShapeFacts,
   ): string {
+    // #1945: a function-as-type returned is its `_fp` typedef, as a parameter
+    // of one is. An array return fills a buffer instead (`returnBuffer`).
+    const returned = symbol.returnType;
+    const callback =
+      returned.kind === "array" ? null : SettledCallback.nameOf(returned);
+    if (callback !== null) {
+      return CallbackParameterShape.typedefName(callback);
+    }
     return cTypeName(
-      SymbolTypeResolver.getTypeName(symbol.returnType),
+      SymbolTypeResolver.getTypeName(returned),
       facts.symbolTable,
     );
   }

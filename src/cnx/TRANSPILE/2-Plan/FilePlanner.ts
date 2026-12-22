@@ -5074,12 +5074,7 @@ class FilePlanner {
     );
     catalog.addFunction(
       fullName,
-      this.extractFunctionSignature(
-        catalog,
-        fullName,
-        funcDecl.parameters,
-        typeScopePath,
-      ),
+      this.extractFunctionSignature(catalog, fullName, funcDecl, typeScopePath),
     );
     // #1484: locals in the body name callback types too.
     this._collectLocalCallbackTypeReferences(
@@ -5131,12 +5126,7 @@ class FilePlanner {
   ): void {
     catalog.addFunction(
       funcDecl.name,
-      this.extractFunctionSignature(
-        catalog,
-        funcDecl.name,
-        funcDecl.parameters,
-        "",
-      ),
+      this.extractFunctionSignature(catalog, funcDecl.name, funcDecl, ""),
     );
     // #1484: locals in the body name callback types too.
     this._collectLocalCallbackTypeReferences(catalog, funcDecl.body, "");
@@ -5272,7 +5262,7 @@ class FilePlanner {
   private extractFunctionSignature(
     catalog: FunctionCatalog,
     name: string,
-    params: readonly IParameterSyntax[] | null,
+    funcDecl: IFunctionDeclarationSyntax,
     scopePath: string,
   ): FunctionSignature {
     const parameters: Array<{
@@ -5282,6 +5272,11 @@ class FilePlanner {
       isArray: boolean;
     }> = [];
 
+    // #1945: a return type naming a callback type needs that type's typedef
+    // in the header beside the prototype, exactly as a parameter does.
+    this.noteCallbackReference(catalog, funcDecl.returnType, scopePath, true);
+
+    const params = funcDecl.parameters;
     if (params) {
       for (const param of params) {
         const paramName = param.name;
@@ -5415,8 +5410,8 @@ class FilePlanner {
 
     // Registered dependencies-first: every reader that walks `callbackTypes`
     // emits in its order, and C needs `tickSource_fp` declared before a
-    // typedef whose parameter names it. A cycle cannot be written in C at
-    // all; `seen` also stops the walk from looping on one.
+    // typedef whose parameter or return type (#1945) names it. A cycle cannot
+    // be written in C at all; `seen` also stops the walk from looping on one.
     const seen = new Set<string>();
     const register = (cName: string): void => {
       const symbol = functions.get(cName);
@@ -5427,6 +5422,7 @@ class FilePlanner {
       for (const param of symbol.parameters) {
         register(SymbolTypeResolver.getTypeName(param.type));
       }
+      register(SymbolTypeResolver.getTypeName(symbol.returnType));
       callbackTypes.set(
         cName,
         this.callbackInfoFromSymbol(cName, symbol, symbols),
