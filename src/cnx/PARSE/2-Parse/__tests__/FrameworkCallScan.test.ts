@@ -505,6 +505,31 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "setup(0) loop(0)",
     ],
     [
+      "a call in the operand of `||` after an operator function's address, its name followed by no call",
+      "ready = &Board::operator+ || (setup(), false); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call in the operand of `||` after an operator function's address, its symbol `|` and `||` spelled by the tokens",
+      "ready = &Board::operator| || (setup(), false); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call in an operand of the conditional operator after an operator function's address",
+      "ready = &Board::operator+ ? (setup(), true) : false; loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call in the arguments of an explicit call of an operator function, whose symbol makes no operation",
+      "ready = board.operator||(setup(), false); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
+      "a call in the arguments of the call of the operator function the longest symbol names, before a comparison",
+      "if (board.operator<<(setup()) > (limit)) loop();",
+      "setup(0) (loop(0) | -)",
+    ],
+    [
       "typeof's operand, which may run",
       "__typeof__(setup()) n; loop();",
       "(setup(0) | -) loop(0)",
@@ -846,6 +871,7 @@ describe("FrameworkCallScan: what it unfollows", () => {
       "statements a comma joins, each started by a name that names no type",
       "blink(pin), setup(); ",
     ],
+    ["calls after an operation's mark in parentheses", "x = (a * setup()); "],
   ])("reads a body of many %s in time", (_what, statement) => {
     const started = performance.now();
     expect(read(inRun(statement.repeat(10_000)))).toEqual({

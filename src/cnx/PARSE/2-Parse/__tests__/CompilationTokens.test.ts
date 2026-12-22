@@ -534,6 +534,143 @@ describe("CompilationTokens: reading by place", () => {
     expect(mayNameType("void _blink(int pin);", "_blink")).toBe(false);
   });
 
+  /** Where the parentheses after the whole name the first `operator` in `tokens` starts are, or -1 */
+  function operatorParameters(tokens: CompilationTokens): number {
+    return tokens.operatorParametersAt(placeOf(tokens, "operator"));
+  }
+
+  it.each([
+    ["an operator's symbol", "bool operator==(Board other);", 0],
+    ["the call operator's own parentheses", "int operator()(int pin);", 1],
+    [
+      "the word, where no symbol, word or type follows it, as where C names a function by it",
+      "int operator(int pin);",
+      0,
+    ],
+    [
+      "a conversion's type and its template's arguments",
+      "operator Pick<sizeof(int), 3>();",
+      1,
+    ],
+    ["a conversion's type decltype gives", "operator decltype(x)();", 1],
+    ["an array's `new`", "void *operator new[](unsigned long size);", 0],
+    ["an array's `delete`", "void operator delete[](void *pointer);", 0],
+    ["the word `new`", "void *operator new(unsigned long size);", 0],
+    ["a word, as `co_await`", "Awaiter operator co_await();", 0],
+    ["a literal operator's suffix", 'long operator""_km(long double d);', 0],
+    ["the comma operator's own symbol", "Board operator,(Board other);", 0],
+    ["the subscript operator's own brackets", "Lamp &operator[](int pin);", 0],
+    [
+      "a symbol no `<` follows, before a call's argument that compares",
+      "ready = board.operator+(level > (limit));",
+      0,
+    ],
+    [
+      "a symbol of three tokens",
+      "auto operator<=>(const Board &other) const;",
+      0,
+    ],
+    ["the symbol for a pointer to a member", "Board operator->*(int pin);", 0],
+    [
+      "the longest symbol the tokens spell, as C++ reads it, though a shorter one's template arguments may end before a comparison",
+      "ready = board.operator<<(level) > (limit);",
+      0,
+    ],
+    [
+      "a shorter symbol and its template's arguments, where no parentheses follow the longest",
+      "template <> bool operator< <Lamp>(Lamp a, Lamp b);",
+      0,
+    ],
+    [
+      "the call operator's own parentheses and its template's arguments",
+      "board.operator()<int>(pin);",
+      1,
+    ],
+    [
+      "attributes, a list of them",
+      "Board operator+ [[deprecated, nodiscard]] (Board other);",
+      0,
+    ],
+    [
+      "an attribute's argument",
+      'Board operator+ [[deprecated("old")]] (Board other);',
+      1,
+    ],
+    [
+      "the call operator's own parentheses and an attribute",
+      "int operator() [[nodiscard]] (int pin);",
+      1,
+    ],
+    [
+      "a conversion's type with qualifiers and a pointer's mark",
+      "operator const vendor::Lamp *();",
+      0,
+    ],
+    ["a conversion's type and a reference's `&`", "operator Lamp &();", 0],
+    [
+      "a conversion's type and `&&`, which C++ reads as a reference's mark",
+      "operator bool &&();",
+      0,
+    ],
+    ["a conversion's type that `::` starts", "operator ::vendor::Lamp();", 0],
+    [
+      "a conversion's type, past an attribute between its marks",
+      "operator int * [[gnu::may_alias]] *();",
+      0,
+    ],
+  ])(
+    "reads the parentheses after an operator function's whole name, past %s",
+    (_what, content, parenthesis) => {
+      const tokens = tokensOf(content);
+
+      expect(operatorParameters(tokens)).toBe(
+        placeOf(tokens, "(", parenthesis),
+      );
+    },
+  );
+
+  it.each([
+    ["a using-declaration's end", "using Base::operator();"],
+    [
+      "the comma before another declarator",
+      "using Base::operator==, Base::operator();",
+    ],
+    ["a body", "operator {"],
+    ["the end of the tokens", "operator"],
+    ["a symbol at the end of the tokens", "member = &Board::operator+"],
+    [
+      "`||` and an operand in parentheses",
+      "ready = &Board::operator+ || (setup(), false);",
+    ],
+    [
+      "the conditional operator",
+      "ready = &Board::operator+ ? (setup(), true) : false;",
+    ],
+    [
+      "`||`, after a symbol `|` and `||` spell",
+      "ready = &Board::operator| || (setup(), false);",
+    ],
+    ["`&&`", "ready = &Board::operator- && (setup(), true);"],
+  ])(
+    "reads no parentheses after an operator function's whole name before %s",
+    (_what, content) => {
+      expect(operatorParameters(tokensOf(content))).toBe(-1);
+    },
+  );
+
+  it.each([
+    ["parentheses directly after it", "x = operator ( ) ;", 0],
+    ["no symbol after it, which C has none of", "x = operator + ( a ) ;", -1],
+  ])(
+    "reads the word `operator` in C as a function's name, %s",
+    (_what, content, expected) => {
+      const tokens = CompilationTokens.of(content, "main.c", true);
+      const parentheses = expected < 0 ? -1 : placeOf(tokens, "(", expected);
+
+      expect(operatorParameters(tokens)).toBe(parentheses);
+    },
+  );
+
   it("reads no `<` in C as opening a template's arguments", () => {
     const tokens = CompilationTokens.of("f < int > ( x )", "main.c", true);
 
@@ -616,6 +753,10 @@ describe("CompilationTokens: reading by place", () => {
     ],
     ["a value in a call's arguments", "= f ( ready && setup ( ) )"],
     ["a value in parentheses after an operator", "= ( ready && setup ( ) )"],
+    [
+      "a value in parentheses after an operator function's name no call follows",
+      "= & Board :: operator + || ( ready * setup ( ) )",
+    ],
   ])(
     "reads a name after an operation's mark after %s as no declaration's: %s",
     (_what, content) => {
@@ -624,6 +765,16 @@ describe("CompilationTokens: reading by place", () => {
       expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(false);
     },
   );
+
+  it("reads a name after an operation's mark in parentheses after the word `operator` in C, which names no operator function there, as no declaration's", () => {
+    const tokens = CompilationTokens.of(
+      "x = operator + ( ready * setup ( ) )",
+      "main.c",
+      true,
+    );
+
+    expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(false);
+  });
 
   it.each([
     ["a word an operand follows", "return * setup ( )"],

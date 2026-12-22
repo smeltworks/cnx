@@ -1270,62 +1270,6 @@ describe("CompilationDeclarators.templateParametersOf", () => {
   });
 });
 
-describe("CompilationDeclarators.operatorDeclaratorAt", () => {
-  it.each([
-    ["an operator's symbol", "bool operator==(Board other);", 0],
-    ["the call operator's own parentheses", "int operator()(int pin);", 1],
-    ["the word, where C names a function by it", "int operator(int pin);", 0],
-    [
-      "a conversion's type and its template's arguments",
-      "operator Pick<sizeof(int), 3>();",
-      1,
-    ],
-    ["a conversion's type decltype gives", "operator decltype(x)();", 1],
-    ["an array's `new`", "void *operator new[](unsigned long size);", 0],
-    ["a literal operator's suffix", 'long operator""_km(long double d);', 0],
-    ["the comma operator's own symbol", "Board operator,(Board other);", 0],
-    [
-      "attributes, a list of them",
-      "Board operator+ [[deprecated, nodiscard]] (Board other);",
-      0,
-    ],
-    [
-      "an attribute's argument",
-      'Board operator+ [[deprecated("old")]] (Board other);',
-      1,
-    ],
-    [
-      "the call operator's own parentheses and an attribute",
-      "int operator() [[nodiscard]] (int pin);",
-      1,
-    ],
-  ])("finds the parameter list after %s", (_what, code, parenthesis) => {
-    const { tokens, declarators } = reading(code);
-    const keyword = placeOf(tokens, "operator");
-
-    expect(declarators.operatorDeclaratorAt(keyword)).toEqual({
-      name: keyword,
-      parameters: placeOf(tokens, "(", parenthesis),
-    });
-  });
-
-  it.each([
-    ["a using-declaration's end", "using Base::operator();"],
-    [
-      "the comma before another declarator",
-      "using Base::operator==, Base::operator();",
-    ],
-    ["a body", "operator {"],
-    ["the end of the tokens", "operator"],
-  ])("finds no parameter list before %s", (_what, code) => {
-    const { tokens, declarators } = reading(code);
-
-    expect(
-      declarators.operatorDeclaratorAt(placeOf(tokens, "operator")).parameters,
-    ).toBe(-1);
-  });
-});
-
 describe("CompilationDeclarators.parameterListAfter", () => {
   it.each([
     ["right after the name", "setup(int pin);", 0],

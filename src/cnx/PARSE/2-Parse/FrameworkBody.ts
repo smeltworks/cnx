@@ -815,17 +815,16 @@ class FrameworkBody {
    * Where the token after the whole name at `index` is. In C++, a name
    * the word `operator` starts goes on with the operator's symbol, up to
    * the arguments of the call of the operator function it names, as in
-   * `obj.operator<=(level)`, where `<=` compares nothing. Where no such
-   * call follows in its group, as in `sort(&Board::operator<)`, the name is
-   * the word alone.
+   * `obj.operator<=(level)`, where `<=` compares nothing. Where no call
+   * directly follows the whole name, as in `sort(&Board::operator<)` and
+   * `&Board::operator+ || ready`, the name is the word alone, and its
+   * symbol is read as the operator it spells, which no `||`, `&&` or `?`
+   * after it hides.
    */
   private pastWholeName(index: number): number {
-    if (this.tokens.inC || this.tokens.text(index) !== "operator") {
-      return index + 1;
-    }
-    const call = this.declarators.operatorDeclaratorAt(index).parameters;
-    const end = this.tokens.endOfPart(index + 1, this.close);
-    return index < call && call < end ? call : index + 1;
+    if (this.tokens.text(index) !== "operator") return index + 1;
+    const call = this.tokens.operatorParametersAt(index);
+    return call >= 0 ? call : index + 1;
   }
 
   /**

@@ -616,6 +616,11 @@
   },
   {
     "directory": ".",
+    "command": "c++ -I core -c core/scouring.cpp",
+    "file": "core/scouring.cpp"
+  },
+  {
+    "directory": ".",
     "command": "c++ -I core -c core/stoking.cpp",
     "file": "core/stoking.cpp"
   }

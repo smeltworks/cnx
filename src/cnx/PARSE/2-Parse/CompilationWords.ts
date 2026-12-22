@@ -49,6 +49,22 @@ class CompilationWords {
     "&&",
   ]);
 
+  /**
+   * Words whose parenthesized operand gives a type, as `decltype(level)`
+   * does; one may also stand alone, as `_Atomic` does before a type
+   */
+  static readonly TYPE_OPERATORS: ReadonlySet<string> = new Set([
+    "decltype",
+    "typeof",
+    "__typeof__",
+    "__typeof",
+    "typeof_unqual",
+    "__typeof_unqual__",
+    "_Atomic",
+    "_BitInt",
+    "__underlying_type",
+  ]);
+
   /** Words that spell a fundamental type, as `unsigned int` does: none is an array */
   static readonly FUNDAMENTAL_TYPES: ReadonlySet<string> = new Set([
     "void",

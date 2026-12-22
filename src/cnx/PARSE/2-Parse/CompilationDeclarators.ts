@@ -48,19 +48,6 @@ const NAMING_NOTHING = new Set([
   ...CompilationWords.BEFORE_AN_OPERAND,
 ]);
 
-/** Words whose parenthesized operand gives a type */
-const TYPE_OPERATORS = new Set([
-  "decltype",
-  "typeof",
-  "__typeof__",
-  "__typeof",
-  "typeof_unqual",
-  "__typeof_unqual__",
-  "_Atomic",
-  "_BitInt",
-  "__underlying_type",
-]);
-
 /**
  * Words an operand follows that no declaration starts with: all but
  * `typename`, which names a type, and `__extension__`, which a GNU
@@ -254,7 +241,7 @@ class CompilationDeclarators {
     if (BEFORE_AN_OPERAND_ONLY.has(word)) return false;
     return (
       !this.canNameDeclarator(index) ||
-      TYPE_OPERATORS.has(word) ||
+      CompilationWords.TYPE_OPERATORS.has(word) ||
       this.tokens.mayNameType(index)
     );
   }
@@ -632,8 +619,8 @@ class CompilationDeclarators {
   private pastSpecifier(index: number): number {
     const pastAttributes = this.tokens.pastAttributes(index);
     if (pastAttributes > index) return pastAttributes;
-    if (TYPE_OPERATORS.has(this.tokens.text(index))) {
-      return this.pastOperand(index);
+    if (CompilationWords.TYPE_OPERATORS.has(this.tokens.text(index))) {
+      return this.tokens.pastOperand(index);
     }
     return this.pastGroupOrToken(index);
   }
@@ -698,36 +685,6 @@ class CompilationDeclarators {
       if (last >= from && this.canNameDeclarator(last)) names.push(last);
     }
     return names;
-  }
-
-  /**
-   * The declarator the word `operator` at `keyword` starts, an operator
-   * function's: its parameter list follows the operator's symbol, as in
-   * `operator==(...)`, the call operator's own `()`, or the type a
-   * conversion function converts to, as in `operator bool()`. A comma
-   * other than the comma operator's own ends the declarator, as one does
-   * before another in `using Base::operator==, Base::operator();`.
-   */
-  operatorDeclaratorAt(keyword: number): ICompilationDeclarator {
-    let index = keyword + 1;
-    if (
-      this.tokens.text(index) === "(" &&
-      this.tokens.text(index + 1) === ")"
-    ) {
-      index += 2; // the call operator's symbol
-    } else if (this.tokens.text(index) === ",") {
-      index++; // the comma operator's symbol
-    }
-    while (index < this.tokens.length) {
-      index = this.tokens.pastAttributes(index);
-      const text = this.tokens.text(index);
-      if (text === "," || CompilationWords.DECLARATION_BOUNDS.has(text)) break;
-      if (text === "(") return { name: keyword, parameters: index };
-      index = TYPE_OPERATORS.has(text)
-        ? this.pastOperand(index)
-        : this.tokens.pastName(index);
-    }
-    return { name: keyword, parameters: -1 };
   }
 
   /**
@@ -944,7 +901,12 @@ class CompilationDeclarators {
         index = this.pastGroupOrToken(index);
         continue;
       }
-      if (text === "operator") return this.operatorDeclaratorAt(index);
+      if (text === "operator") {
+        return {
+          name: index,
+          parameters: this.tokens.operatorParametersAt(index),
+        };
+      }
       if (CompilationWords.STATIC_ASSERTIONS.has(text)) return null;
       if (text === "requires") {
         index = this.pastRequiresClause(index);
@@ -952,11 +914,11 @@ class CompilationDeclarators {
       }
       if (
         CompilationWords.NOT_DECLARING.has(text) ||
-        TYPE_OPERATORS.has(text) ||
+        CompilationWords.TYPE_OPERATORS.has(text) ||
         CONDITIONAL_SPECIFIERS.has(text)
       ) {
-        typeSeen ||= TYPE_OPERATORS.has(text);
-        index = this.pastOperand(index);
+        typeSeen ||= CompilationWords.TYPE_OPERATORS.has(text);
+        index = this.tokens.pastOperand(index);
         continue;
       }
       if (
@@ -1068,18 +1030,10 @@ class CompilationDeclarators {
     const text = this.tokens.text(start);
     if (text === "(") return this.tokens.closing(start) + 1;
     if (text === "requires") {
-      const body = this.pastOperand(start);
+      const body = this.tokens.pastOperand(start);
       return this.tokens.closing(body) + 1;
     }
     return this.tokens.pastName(this.pastScopesNamed(start));
-  }
-
-  /** Where the token after the word at `index` is, past the parenthesized operand it has if any */
-  private pastOperand(index: number): number {
-    const operand = index + 1;
-    return this.tokens.text(operand) === "("
-      ? this.tokens.closing(operand) + 1
-      : operand;
   }
 
   /**

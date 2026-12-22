@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/scouring.cpp names scrub() only in the operand of `||` after the
+// address of an operator function, as `&Pan::operator+ || (scrub(), false)`:
+// no call follows the function's name, so the name ends at its `+`, and
+// `||` is the built-in operator, which never runs its right operand past an
+// address, so the file defines nothing for wipe() before wipe() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 gleams;
+
+void scrub() {
+    gleams <- 0;
+}
+
+void wipe() {
+    gleams +<- 1; // ERROR E0381
+}

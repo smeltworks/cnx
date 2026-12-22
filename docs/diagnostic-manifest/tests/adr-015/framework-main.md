@@ -39,6 +39,7 @@
 - `tests/adr-015/framework-main/nested-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/object-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/operator-address-lambda-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/operator-address-or-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/operator-comma-friend-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/or-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/overload-call-error.test.cnx`: E0381

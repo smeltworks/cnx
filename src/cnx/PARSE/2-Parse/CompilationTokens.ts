@@ -143,8 +143,65 @@ const CONDITION_WORDS = new Set(["if", "switch", "for", "while"]);
 /** Words whose parentheses declare names: a handler's, a requirement's parameters */
 const PARAMETER_WORDS = new Set(["catch", "requires"]);
 
-/** The most tokens an operator function's symbol spells, as `>>=` and `new[]` do */
+/** The most tokens an operator function's symbol spells, as `<<=` and `new[]` do */
 const LONGEST_OPERATOR_SYMBOL = 3;
+
+/**
+ * The symbols an operator function's name may end with, each spelled by
+ * its tokens joined, as `<=` is by `<` and `=`: the call operator's `()`,
+ * the subscript operator's `[]`, and an array's allocation function's
+ * `new[]` and `delete[]` among them. A word, as `new` and `co_await` are,
+ * is read as the type a conversion function converts to is.
+ */
+const OPERATOR_SYMBOLS = new Set([
+  "+",
+  "-",
+  "*",
+  "/",
+  "%",
+  "^",
+  "&",
+  "|",
+  "~",
+  "!",
+  "=",
+  "<",
+  ">",
+  ",",
+  "+=",
+  "-=",
+  "*=",
+  "/=",
+  "%=",
+  "^=",
+  "&=",
+  "|=",
+  "<<",
+  ">>",
+  "<<=",
+  ">>=",
+  "==",
+  "!=",
+  "<=",
+  ">=",
+  "<=>",
+  "&&",
+  "||",
+  "++",
+  "--",
+  "->",
+  "->*",
+  "()",
+  "[]",
+  "new[]",
+  "delete[]",
+]);
+
+/** What the type a conversion function converts to holds besides its words: a qualifier's `::`, a pointer's or a reference's mark */
+const CONVERSION_TYPE_MARKS = new Set([
+  "::",
+  ...CompilationWords.POINTER_MARKS,
+]);
 
 /**
  * A name the implementation reserves, which may name a type no declaration
@@ -175,6 +232,9 @@ class CompilationTokens implements Iterable<ICompilationToken> {
 
   /** The names the compilation may give types, as `mayNameType` reads them; null until first asked */
   private typeNames: ReadonlySet<string> | null = null;
+
+  /** The parentheses after each operator function's whole name, as `opensOperatorParameters` reads them; null until first asked */
+  private operatorParameterLists: ReadonlySet<number> | null = null;
 
   private constructor(
     private readonly tokens: readonly ICompilationToken[],
@@ -540,6 +600,106 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     }
   }
 
+  /**
+   * Where the parentheses that directly follow the whole name of the
+   * operator function the word `operator` at `keyword` starts are, past
+   * the name's template arguments and attributes: its parameters', or a
+   * call's arguments; -1 where other tokens follow the name, as `||` does
+   * in `&Board::operator+ || ready`. Of the names the tokens after the
+   * word may spell, the longest the parentheses follow is the one, as C++
+   * reads the longest symbol it can: `operator<<` in
+   * `board.operator<<(level) > (limit)`, though `operator<` with the
+   * template arguments `<(level)>` is followed by `(limit)`, and
+   * `operator<` in `operator< <Lamp>(`.
+   */
+  operatorParametersAt(keyword: number): number {
+    for (const nameEnd of this.operatorNameEnds(keyword)) {
+      const parameters = this.pastAttributes(
+        this.pastTemplateArguments(nameEnd),
+      );
+      if (this.text(parameters) === "(") return parameters;
+    }
+    return -1;
+  }
+
+  /**
+   * Where the whole name of the operator function the word `operator` at
+   * `keyword` starts may end, the longest first: past each symbol the
+   * tokens after the word spell, as `<<=`, `<<` and `<` are; past a literal
+   * operator's suffix; past the type a conversion function converts to,
+   * or a word; and past the word alone in C, which has no operator
+   * functions and may name a function `operator`, or where none of these
+   * follows it
+   */
+  private operatorNameEnds(keyword: number): number[] {
+    const first = keyword + 1;
+    if (this.inC) return [first];
+    const symbolEnds = this.operatorSymbolEnds(first);
+    if (symbolEnds.length > 0) return symbolEnds;
+    const text = this.text(first);
+    if (text === '""') return [first + 2];
+    if (this.isName(first) || text === "::") {
+      return [this.pastConversionType(first)];
+    }
+    return [first];
+  }
+
+  /**
+   * Where each symbol of an operator that the tokens from `first` spell
+   * ends, the longest first. A token past the last spells nothing, so a
+   * symbol at the end of the tokens is found again past them, where no
+   * `(` follows it.
+   */
+  private operatorSymbolEnds(first: number): number[] {
+    const ends: number[] = [];
+    let spelled = "";
+    for (let index = first; index < first + LONGEST_OPERATOR_SYMBOL; index++) {
+      spelled += this.text(index);
+      if (OPERATOR_SYMBOLS.has(spelled)) ends.unshift(index + 1);
+    }
+    return ends;
+  }
+
+  /**
+   * Where the token after the type a conversion function converts to is,
+   * the type from `start`: its words, each past its template arguments,
+   * the operands of the words that give a type, the `::` of its
+   * qualifiers, the marks of a pointer or a reference, and attributes
+   * between them, as in `operator const char*`. The type takes all the
+   * tokens it can, as C++ reads it: `&&` after `operator bool` is a
+   * reference's mark.
+   */
+  private pastConversionType(start: number): number {
+    let index = start;
+    for (;;) {
+      index = this.pastAttributes(index);
+      const text = this.text(index);
+      if (CompilationWords.TYPE_OPERATORS.has(text)) {
+        index = this.pastOperand(index);
+      } else if (this.isName(index)) {
+        index = this.pastName(index);
+      } else if (CONVERSION_TYPE_MARKS.has(text)) {
+        index++;
+      } else {
+        return index;
+      }
+    }
+  }
+
+  /** Where the token after the word at `index` is, past the parenthesized operand it has if any */
+  pastOperand(index: number): number {
+    const operand = index + 1;
+    return this.text(operand) === "(" ? this.closing(operand) + 1 : operand;
+  }
+
+  /** Where the token after the template arguments a `<` at `index` may open is; `index` where none may open there */
+  private pastTemplateArguments(index: number): number {
+    return this.text(index) === "<" &&
+      this.mayOpenTemplateArguments(index, this.tokens.length)
+      ? this.closing(index) + 1
+      : index;
+  }
+
   /** True for the two `|` from `index` that spell `||`, which this reader keeps apart */
   spellsOr(index: number): boolean {
     return this.text(index) === "|" && this.text(index + 1) === "|";
@@ -751,16 +911,26 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return false;
   }
 
-  /** True for the `(` at `open` that opens an operator function's parameters, after its symbol, as in `operator==(` */
+  /**
+   * True for the `(` at `open` that opens an operator function's
+   * parameters, right after its whole name, as in `operator==(`; the
+   * parentheses after each `operator` are read in one pass, when first
+   * asked
+   */
   private opensOperatorParameters(open: number): boolean {
-    for (
-      let index = open - 1;
-      index >= open - 1 - LONGEST_OPERATOR_SYMBOL;
-      index--
-    ) {
-      if (this.text(index) === "operator") return true;
+    this.operatorParameterLists ??= this.readOperatorParameterLists();
+    return this.operatorParameterLists.has(open);
+  }
+
+  /** The parentheses right after each operator function's whole name, and -1 for each name none follow, which no `(` is at */
+  private readOperatorParameterLists(): ReadonlySet<number> {
+    const lists = new Set<number>();
+    for (let index = 0; index < this.tokens.length; index++) {
+      if (this.text(index) === "operator") {
+        lists.add(this.operatorParametersAt(index));
+      }
     }
-    return false;
+    return lists;
   }
 
   /**
