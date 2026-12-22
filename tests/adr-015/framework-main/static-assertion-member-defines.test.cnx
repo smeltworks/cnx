@@ -1,10 +1,12 @@
 // test-transpile-only
 // test-adr: 015
 // core/felting.cpp calls card() and then roll() again and again. Its class Mat
-// has a static assertion whose condition calls Batt's own card(), as
-// `static_assert(Batt::card(1), "wisps");`: Batt's, not the program's, so no
-// use in the file but the entry's names the program's card(), and roll() runs
-// after card() defines what roll() reads.
+// has a static assertion whose condition, `Batt::card(1)`, calls Batt's own
+// card(): Batt's, not the program's, so no use in the file but the entry's
+// names the program's card(), and roll() runs after card() defines what roll()
+// reads. This story leaves out the assertion's keyword: the generated output
+// carries the story, and the toolchain corpus test would read the keyword
+// there as a cost the output pays.
 // The database describes a host build, and the harness compiles a fixture
 // without it, so the fixture is pinned to the host and checked by its
 // transpile.
