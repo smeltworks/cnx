@@ -136,10 +136,14 @@ class DeclaratorTypes {
     dimensions: ReadonlyArray<number | string>;
     isFunctionType: boolean;
   } {
-    const isFunctionType =
-      declarator.isFunction && declarator.functionPointerParams === null;
+    const functionParams = declarator.functionParams;
+    const isFunctionType = functionParams !== null;
+    // `R (P)`, its list as written, as a function pointer's is
+    // (`declaredType`). A list rebuilt from the lowered parameters lost
+    // what they do not record: `uint8_t (int32_t values[2])`, whose
+    // parameter C reads as `int32_t*`, was `uint8_t (int32_t)` (#2776)
     const type = isFunctionType
-      ? DeclaratorTypes.functionType(spelled, declarator)
+      ? `${DeclaratorTypes.pointerType(spelled, declarator)} (${functionParams})`
       : DeclaratorTypes.typedefType(spelled, declarator);
     return {
       type,
@@ -158,31 +162,6 @@ class DeclaratorTypes {
     isVolatile: boolean,
   ): string {
     return `${isConst ? "const " : ""}${isVolatile ? "volatile " : ""}${type}`;
-  }
-
-  /**
-   * `base (params)`: the function type a function declarator spells. Each
-   * parameter keeps the qualifiers 1.3 records apart from its type, its
-   * pointee's among them, which are part of the function's type (#2774:
-   * `Same`, `uint8_t (int32_t, const char*)`, and `Other`, `uint8_t
-   * (int32_t, char*)`, were recorded as one text)
-   */
-  private static functionType(
-    baseType: string,
-    declarator: IHeaderDeclaratorSyntax,
-  ): string {
-    const parameters = declarator.parameters.map((parameter) =>
-      DeclaratorTypes.qualified(
-        parameter.type,
-        parameter.isConst,
-        parameter.isVolatile === true,
-      ),
-    );
-    if (declarator.isVariadic) parameters.push("...");
-    // C's `f()` declares no prototype; C++'s is `f(void)`
-    const unprototyped = declarator.isUnprototyped === true ? "" : "void";
-    const list = parameters.length > 0 ? parameters.join(", ") : unprototyped;
-    return `${DeclaratorTypes.pointerType(baseType, declarator)} (${list})`;
   }
 }
 

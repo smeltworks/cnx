@@ -436,3 +436,68 @@ describe("CPointerArgumentAnalyzer on a call two or more overloads can take (#27
     ]);
   });
 });
+
+describe("CPointerArgumentAnalyzer on a slot whose function type has an array parameter (#2776)", () => {
+  /**
+   * The diagnostics for `body`, given `mut Callback handler`. `Handler`'s
+   * parameter is an array, which C reads as `int32_t *`, so `Handler *` is
+   * `Callback`'s type; `Other` returns another type.
+   */
+  const slots = (body: string[], cppMode: boolean): string[] => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(
+      [
+        "typedef int int32_t;",
+        "typedef short int16_t;",
+        "typedef unsigned char uint8_t;",
+        "typedef uint8_t (*Callback)(int32_t *values);",
+        "typedef uint8_t Handler(int32_t values[2]);",
+        "typedef int16_t Other(int32_t values[2]);",
+        "uint8_t c_sum(int32_t *values);",
+        "void take_slot(Handler **slot);",
+        "void take_other(Other **slot);",
+      ].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "slots.h", symbolTable).symbols,
+    );
+    const source = [
+      "void t() {",
+      "    mut Callback handler <- c_sum;",
+      ...body.map((line) => `    ${line}`),
+      "}",
+    ].join("\n");
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode,
+    });
+    return new CPointerArgumentAnalyzer(context)
+      .analyze(syntax, ValuePositions.of(syntax, context))
+      .map((e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`);
+  };
+
+  // Read as `uint8_t (int32_t)`, its array parameter as its element, the
+  // slot was a pointer to another function type: a false E0895
+  it.each([
+    ["C", false],
+    ["C++", true],
+  ])(
+    "rules nothing out for the function type %s reads the array as",
+    (_mode, cppMode) => {
+      expect(slots(["take_slot(handler);"], cppMode)).toEqual([]);
+    },
+  );
+
+  // NEGATIVE CONTROL: the call is judged; a result of another type differs
+  it.each([
+    ["C", false],
+    ["C++", true],
+  ])(
+    "rejects a slot for a function type of another result in %s",
+    (_mode, cppMode) => {
+      expect(slots(["take_other(handler);"], cppMode)).toEqual([
+        "E0895@3:15 'handler' is Callback, and parameter 1 of 'take_other' points to Other*",
+      ]);
+    },
+  );
+});

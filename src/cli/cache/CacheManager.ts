@@ -159,7 +159,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // an entry written before holds `uint8_t (int32_t, char*)` (#2774). A C++
 // data member's type keeps its leading `const` and `volatile`, as a C struct
 // field's does; an entry written before holds `char*` for `const char*` (#2778).
-const CACHE_VERSION = 49;
+// 50: a function typedef's type holds its parameter list as written, as a
+// function pointer typedef's does (`uint8_t (int32_t values[2])`); an entry
+// written before holds each parameter rebuilt from its lowered facts, which
+// read an array parameter as its element (`uint8_t (int32_t)`) (#2776).
+const CACHE_VERSION = 50;
 
 const TRANSPILER_VERSION = packageJson.version;
 

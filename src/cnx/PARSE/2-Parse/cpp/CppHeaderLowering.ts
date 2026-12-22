@@ -376,6 +376,7 @@ class CppHeaderLowering {
       hasPointer: false,
       pointerLevels: [],
       functionPointerParams: null,
+      functionParams: null,
       parameters: [],
       arrayDimensions: [],
       bitWidth: LiteralUtils.cIntegerLiteral(width) ?? width,
@@ -560,6 +561,13 @@ class CppHeaderLowering {
     const pointer = declarator.pointerDeclarator();
     const noPointer = CppHeaderLowering.noPointer(declarator);
     const paramsAndQuals = noPointer?.parametersAndQualifiers() ?? null;
+    // The list as written, a function's or the one a pointer points to
+    const parameterList =
+      paramsAndQuals === null
+        ? null
+        : SpacedText.of(paramsAndQuals).slice(1, -1);
+    const isFunctionPointer =
+      parameterList !== null && CppHeaderLowering.isFunctionPointer(declarator);
     return {
       name: noPointer ? CppHeaderLowering.noPointerName(noPointer) : null,
       isFunction: paramsAndQuals !== null,
@@ -567,10 +575,8 @@ class CppHeaderLowering {
       pointerLevels: pointer
         ? CppHeaderLowering.pointerLevels(pointer.pointerOperator())
         : [],
-      functionPointerParams:
-        paramsAndQuals && CppHeaderLowering.isFunctionPointer(declarator)
-          ? SpacedText.of(paramsAndQuals).slice(1, -1)
-          : null,
+      functionPointerParams: isFunctionPointer ? parameterList : null,
+      functionParams: isFunctionPointer ? null : parameterList,
       parameters: CppHeaderLowering.parameters(paramsAndQuals),
       isVariadic:
         (paramsAndQuals?.parameterDeclarationClause()?.Ellipsis() ?? null) !==

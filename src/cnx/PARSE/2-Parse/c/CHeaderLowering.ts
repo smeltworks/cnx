@@ -234,16 +234,17 @@ class CHeaderLowering {
         directDeclarator.declarator() === null);
     const isFunctionPointer =
       hasParams && CHeaderLowering.listAppliesToPointer(directDeclarator);
+    // The list as written, a function's or the one a pointer points to
+    const parameterList = hasParams
+      ? CHeaderLowering.parameterListText(directDeclarator.parameterTypeList())
+      : null;
     return {
       name: CHeaderLowering.declaratorName(declarator),
       isFunction: hasParams,
       hasPointer: declarator.pointer() !== null,
       pointerLevels: CHeaderLowering.pointerLevels(declarator.pointer()),
-      functionPointerParams: isFunctionPointer
-        ? CHeaderLowering.parameterListText(
-            directDeclarator.parameterTypeList(),
-          )
-        : null,
+      functionPointerParams: isFunctionPointer ? parameterList : null,
+      functionParams: isFunctionPointer ? null : parameterList,
       parameters: CHeaderLowering.parameters(declarator),
       // `parameterList ',' '...'`: the ellipsis has no accessor of its own
       isVariadic:

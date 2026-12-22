@@ -1,0 +1,13 @@
+// test-error
+// Issue #2774: a function typedef's type is the parameter list its header
+// writes. Handler's array parameter is the int32_t* C reads it as, so a
+// Handler** points to a Callback; read as its element, int32_t, it was a
+// false E0895. ShortResult returns an int16_t, so its E0895 is the control
+// that the call is judged. take_slot(handler) still takes no `&`: #2786.
+#include "array-slots.h"
+
+void run() {
+    mut Callback handler <- c_sum;
+    take_slot(handler);
+    take_short(handler);
+}

@@ -297,23 +297,42 @@ describe("CResolver - Typedefs", () => {
   });
 
   // #2774: a parameter's `const` is part of a function's type, so two
-  // function types one `const` apart are two texts
+  // function types one `const` apart are two texts. The list is the one the
+  // header writes, spaced as a function pointer typedef's is: rebuilt from
+  // what 1.2 records of each parameter, an array parameter was its element
+  // and a pointer to a function its result (#2776)
   it.each([
     [
       "typedef uint8_t Same(int32_t, const char *text);",
       "Same",
-      "uint8_t (int32_t, const char*)",
+      "uint8_t (int32_t,const char*text)",
     ],
     [
       "typedef uint8_t Other(int32_t, char *);",
       "Other",
-      "uint8_t (int32_t, char*)",
+      "uint8_t (int32_t,char*)",
     ],
     [
       "typedef void Poll(volatile uint32_t *reg);",
       "Poll",
-      "void (volatile uint32_t*)",
+      "void (volatile uint32_t*reg)",
     ],
+    [
+      "typedef uint8_t Handler(int32_t values[2]);",
+      "Handler",
+      "uint8_t (int32_t values[2])",
+    ],
+    [
+      "typedef uint8_t Picker(int32_t (*pick)(char));",
+      "Picker",
+      "uint8_t (int32_t(*pick)(char))",
+    ],
+    [
+      "typedef void Log(const char *format, ...);",
+      "Log",
+      "void (const char*format,...)",
+    ],
+    ["typedef int32_t Read();", "Read", "int32_t ()"],
   ])("spells the function type in %j: %j is %j", (source, name, type) => {
     const tree = TestHelpers.parseC(source);
     const result = CResolver.resolve(tree!, "test.h");
