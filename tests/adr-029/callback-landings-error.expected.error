@@ -1,10 +1,12 @@
-28:11 error[E0879]: Function 'onByte' signature does not match callback type 'onAlarm'
+32:11 error[E0879]: Function 'onByte' signature does not match callback type 'onAlarm'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-32:11 error[E0880]: Cannot return 'onFault' from function 'chooseFault' (expected onAlarm type, got onFault type - nominal typing)
+36:11 error[E0880]: Cannot return 'onFault' from function 'chooseFault' (expected onAlarm type, got onFault type - nominal typing)
        help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029).
-43:24 error[E0879]: Value 'byte' of type 'onByte' does not match callback type 'onAlarm'
+49:24 error[E0879]: Value 'byte' of type 'onByte' does not match callback type 'onAlarm'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-45:25 error[E0880]: Cannot assign 'fault' to callback variable 'fromFault' (expected onAlarm type, got onFault type - nominal typing)
+51:25 error[E0880]: Cannot assign 'fault' to callback variable 'fromFault' (expected onAlarm type, got onFault type - nominal typing)
        help: A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029).
-46:35 error[E0879]: Function 'onByte' signature does not match callback type 'onAlarm'
+52:35 error[E0879]: Function 'onByte' signature does not match callback type 'onAlarm'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+53:23 error[E0879]: Value 'tick' of type 'ISR' does not match callback type 'onAlarm'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

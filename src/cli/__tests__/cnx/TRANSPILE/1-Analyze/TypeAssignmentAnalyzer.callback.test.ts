@@ -490,6 +490,15 @@ describe("TypeAssignmentAnalyzer, a function into an ISR (ADR-040)", () => {
       "E0879 Function 'count' signature does not match callback type 'ISR'",
     ]);
   });
+
+  it("names a value of the ISR type by that type, as any C function pointer by its own", () => {
+    const errors = build(
+      `${HANDLERS}void main() {\n    ISR handler <- tick;\n    count fromHandler <- handler;\n}\n`,
+    );
+    expect(errors.map((e) => `${e.code} ${e.message}`)).toEqual([
+      "E0879 Value 'handler' of type 'ISR' does not match callback type 'count'",
+    ]);
+  });
 });
 
 describe("TypeAssignmentAnalyzer, what E0880 says of each place", () => {

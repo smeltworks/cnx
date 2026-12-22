@@ -200,8 +200,16 @@ class CallbackConversion {
   ): string {
     const type = CallbackConversion.functionValue(report);
     const name = type.callbackTypeName;
-    if (name === null) return type.typeName ?? report.written;
-    return context.program.symbolByCName(name)?.cnxScopedName ?? name;
+    if (name !== null) {
+      return context.program.symbolByCName(name)?.cnxScopedName ?? name;
+    }
+    // A value of a function type that no cnx callback type names is a C
+    // function pointer, typed by its C type's name (`clock_fn`, `ISR`)
+    invariant(
+      type.typeName !== null,
+      "a C function-pointer value is typed by its C type's name",
+    );
+    return type.typeName;
   }
 
   /**
