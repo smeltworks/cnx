@@ -727,6 +727,11 @@ describe("CompilationDeclarators.parameterTypesOf", () => {
       "Pick < int , 3 >",
     ],
     [
+      "a type an assignment in its parentheses spells, without its default argument",
+      "void f(decltype(level = 1) pin = level);",
+      "decltype ( level = 1 )",
+    ],
+    [
       "a pointer to a function, without its name",
       "void f(void (*loop)(int));",
       "void ( * ) ( int )",
@@ -1261,6 +1266,18 @@ describe("CompilationDeclarators.templateParametersOf", () => {
         .templateParametersOf(placeOf(tokens, "<"))
         .map((name) => tokens.text(name)),
     ).toEqual(["T"]);
+  });
+
+  it("reads a parameter's name before its default argument, past an assignment in its type's parentheses", () => {
+    const { tokens, declarators } = reading(
+      "template <decltype(level = 1) N = level> struct S;",
+    );
+
+    expect(
+      declarators
+        .templateParametersOf(placeOf(tokens, "<"))
+        .map((name) => tokens.text(name)),
+    ).toEqual(["N"]);
   });
 
   it("reads none in an explicit specialization's empty list", () => {

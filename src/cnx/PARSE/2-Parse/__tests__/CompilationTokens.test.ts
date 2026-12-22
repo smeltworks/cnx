@@ -239,6 +239,24 @@ describe("CompilationTokens: reading by place", () => {
     return [...tokens].map((token) => token.text).lastIndexOf("setup");
   }
 
+  /**
+   * Each row of `rows`, and the same row where the compilation also gives
+   * the values' names `ready` and `scale` a type, as C's `struct ready`
+   * does beside a variable `ready`: no declaration then shows that such a
+   * name names no type, and the place it is in has to show it is a value
+   */
+  function alsoWhereTheValuesNameTypes(
+    rows: [string, string][],
+  ): [string, string][] {
+    return rows.flatMap(([what, content]) => [
+      [what, content],
+      [
+        `${what}, where the compilation also gives \`ready\` and \`scale\` a type`,
+        `struct ready ; struct scale ; ${content}`,
+      ],
+    ]);
+  }
+
   it("counts its tokens, and reads them in order", () => {
     const tokens = tokensOf("a + b");
 
@@ -665,6 +683,11 @@ describe("CompilationTokens: reading by place", () => {
       "operator Pick<sizeof(int), 3>();",
       1,
     ],
+    [
+      "a conversion's type, a pointer to a template's instance, past the template's arguments",
+      "operator Pick<sizeof(int), 3> *();",
+      1,
+    ],
     ["a conversion's type decltype gives", "operator decltype(x)();", 1],
     ["an array's `new`", "void *operator new[](unsigned long size);", 0],
     ["an array's `delete`", "void operator delete[](void *pointer);", 0],
@@ -1018,52 +1041,54 @@ describe("CompilationTokens: reading by place", () => {
     },
   );
 
-  it.each([
-    ["a value a return gives", "return ready && setup ( )"],
-    ["a value after an operator", "= scale * setup ( )"],
-    ["a member", "= board . ready && setup ( )"],
-    ["a qualified value", "return vendor :: ready && setup ( )"],
-    ["a value `::` alone qualifies", "= :: ready && setup ( )"],
-    [
-      "a value `::` alone qualifies after a word an operand follows",
-      "return :: ready && setup ( )",
-    ],
-    ["a dereferenced value", "return * ready && setup ( )"],
-    ["a literal", "= 1 && setup ( )"],
-    ["a parenthesized value", "= ( gain ) * setup ( )"],
-    [
-      "a parenthesized value `else` starts a statement with",
-      "} else ( gain ) * setup ( )",
-    ],
-    ["a call in an expression", "return scale ( gain ) * setup ( )"],
-    [
-      "an explicit call of the call operator",
-      "= board . operator ( ) ( ) * setup ( )",
-    ],
-    [
-      "an explicit call of the subscript operator",
-      "= board . operator [ ] ( 1 ) * setup ( )",
-    ],
-    [
-      "an explicit call of an operator a `>` spells",
-      "= board . operator > ( 1 ) * setup ( )",
-    ],
-    [
-      "an explicit call of a conversion function",
-      "= board . operator int ( ) * setup ( )",
-    ],
-    ["a value in a condition", "if ( ready && setup ( ) )"],
-    [
-      "a value in a condition a lambda's statement follows",
-      "if ( ready && setup ( ) && run ( [ ] { ; } ) )",
-    ],
-    ["a value in a call's arguments", "= f ( ready && setup ( ) )"],
-    ["a value in parentheses after an operator", "= ( ready && setup ( ) )"],
-    [
-      "a value in parentheses after an operator function's name no call follows",
-      "= & Board :: operator + || ( ready * setup ( ) )",
-    ],
-  ])(
+  it.each(
+    alsoWhereTheValuesNameTypes([
+      ["a value a return gives", "return ready && setup ( )"],
+      ["a value after an operator", "= scale * setup ( )"],
+      ["a member", "= board . ready && setup ( )"],
+      ["a qualified value", "return vendor :: ready && setup ( )"],
+      ["a value `::` alone qualifies", "= :: ready && setup ( )"],
+      [
+        "a value `::` alone qualifies after a word an operand follows",
+        "return :: ready && setup ( )",
+      ],
+      ["a dereferenced value", "return * ready && setup ( )"],
+      ["a literal", "= 1 && setup ( )"],
+      ["a parenthesized value", "= ( gain ) * setup ( )"],
+      [
+        "a parenthesized value `else` starts a statement with",
+        "} else ( gain ) * setup ( )",
+      ],
+      ["a call in an expression", "return scale ( gain ) * setup ( )"],
+      [
+        "an explicit call of the call operator",
+        "= board . operator ( ) ( ) * setup ( )",
+      ],
+      [
+        "an explicit call of the subscript operator",
+        "= board . operator [ ] ( 1 ) * setup ( )",
+      ],
+      [
+        "an explicit call of an operator a `>` spells",
+        "= board . operator > ( 1 ) * setup ( )",
+      ],
+      [
+        "an explicit call of a conversion function",
+        "= board . operator int ( ) * setup ( )",
+      ],
+      ["a value in a condition", "if ( ready && setup ( ) )"],
+      [
+        "a value in a condition a lambda's statement follows",
+        "if ( ready && setup ( ) && run ( [ ] { ; } ) )",
+      ],
+      ["a value in a call's arguments", "= f ( ready && setup ( ) )"],
+      ["a value in parentheses after an operator", "= ( ready && setup ( ) )"],
+      [
+        "a value in parentheses after an operator function's name no call follows",
+        "= & Board :: operator + || ( ready * setup ( ) )",
+      ],
+    ]),
+  )(
     "reads a name after an operation's mark after %s as no declaration's: %s",
     (_what, content) => {
       const tokens = tokensOf(content);
@@ -1143,15 +1168,33 @@ describe("CompilationTokens: reading by place", () => {
     },
   );
 
-  it("reads a name after an operation's mark in parentheses after the word `operator` in C, which names no operator function there, as no declaration's", () => {
-    const tokens = CompilationTokens.of(
-      "x = operator + ( ready * setup ( ) )",
-      "main.c",
-      true,
-    );
+  it.each(
+    alsoWhereTheValuesNameTypes([
+      [
+        "the word `operator` in C, which names no operator function there",
+        "x = operator + ( ready * setup ( ) )",
+      ],
+      [
+        "the word `operator` in C, a function's name its call's parentheses follow",
+        "x = operator ( ready * setup ( ) )",
+      ],
+      [
+        "the word `requires` in C, which starts no requirement there",
+        "x = requires ( ready * setup ( ) )",
+      ],
+      [
+        "the word `catch` in C, which starts no handler there",
+        "x = catch ( ready * setup ( ) )",
+      ],
+    ]),
+  )(
+    "reads a name after an operation's mark in parentheses after %s, as no declaration's: %s",
+    (_what, content) => {
+      const tokens = CompilationTokens.of(content, "main.c", true);
 
-    expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(false);
-  });
+      expect(tokens.mayBeDeclared(lastSetupIn(tokens))).toBe(false);
+    },
+  );
 
   it.each([
     ["a word an operand follows", "return * setup ( )"],

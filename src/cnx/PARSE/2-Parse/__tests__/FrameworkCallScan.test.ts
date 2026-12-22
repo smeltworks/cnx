@@ -495,6 +495,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "(setup(0) | -) loop(0)",
     ],
     [
+      "a call of an operator function template a member's name gives, past its template's arguments, in sizeof's operand, which may run",
+      "n = sizeof board.operator()<1>((setup(), 0)); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
       "a call past the group an operator function's name ends, its own call following none",
       "pick(&Board::operator<)(setup()); loop();",
       "setup(0) loop(0)",
@@ -502,6 +507,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
     [
       "a call past an operator function's name no call follows",
       "sort(pins, &Board::operator<); setup(); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
+      "a call in the arguments of an operator function template's call, whose template's arguments hold a `||` that orders nothing here",
+      "board.operator()<true || false>(setup()); loop();",
       "setup(0) loop(0)",
     ],
     [

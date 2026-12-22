@@ -267,6 +267,11 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
       "struct Board { Board ( ) : [loop] ( 0 ) { } int [loop] ; } ;",
     ],
     [
+      "a constructor's parameter in its definition in its class, and the parameter's call in its body",
+      "struct Board { Board(Hook loop) { loop(); } };",
+      "struct Board { Board ( Hook [loop] ) { [loop] ( ) ; } } ;",
+    ],
+    [
       "a local",
       "struct Board { void run() { int setup = 0; setup++; } };",
       "struct Board { void run ( ) { int [setup] = 0 ; [setup] + + ; } } ;",
@@ -330,6 +335,11 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
       "a call of a member in a member function whose nested class declares the name again",
       "struct Board { void loop(int ticks); void run() { loop(1); } struct Inner { void go() { using ::loop; loop(); } }; };",
       "struct Board { void [loop] ( int ticks ) ; void run ( ) { [loop] ( 1 ) ; } struct Inner { void go ( ) { using :: loop ; loop ( ) ; } } ; } ;",
+    ],
+    [
+      "a call of a member in a member function past its local class, which declares the name again in its own",
+      "struct Board { void loop(int ticks); void run() { struct Local { void go() { using ::loop; loop(); } }; loop(1); } };",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) { struct Local { void go ( ) { using :: loop ; loop ( ) ; } } ; [loop] ( 1 ) ; } } ;",
     ],
     [
       "a nested class's call of the enclosing class's member",
@@ -991,6 +1001,11 @@ describe("FrameworkClasses: the names it proves name no array", () => {
       "a typedef of an unnamed enumeration's body, as cnx generates one",
       "typedef enum { LIGHT } Shade;",
       ["Shade"],
+    ],
+    [
+      "a typedef of an unnamed structure's body, as a C library's header has one",
+      "typedef struct { int pin; } Board;",
+      ["Board"],
     ],
     [
       "each of a typedef's declarators, a pointer after a value",
