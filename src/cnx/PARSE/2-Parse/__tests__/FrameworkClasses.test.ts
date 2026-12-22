@@ -25,6 +25,16 @@ function marked(code: string): string {
 describe("FrameworkClasses: what a class's scope keeps apart", () => {
   it.each([
     [
+      "a member function whose type's template arguments hold a comparison in parentheses",
+      "struct Board { Rows<(1 < 2)> setup(); };",
+      "struct Board { Rows < ( 1 < 2 ) > [setup] ( ) ; } ;",
+    ],
+    [
+      "a member function whose type's template arguments hold a `>` in parentheses",
+      "struct Board { Rows<(2 > 1)> setup(); };",
+      "struct Board { Rows < ( 2 > 1 ) > [setup] ( ) ; } ;",
+    ],
+    [
       "a member function after a member function template whose requires-clause is in parentheses",
       "struct Board { template <class T> requires (sizeof(T) > 1) void config(T) {} void setup(); };",
       "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { } void [setup] ( ) ; } ;",
@@ -602,6 +612,16 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "a call of a member in a definition whose default argument has braces",
       "struct Board { void setup(); void run(int pin); }; void Board::run(int pin = {}) { setup(); }",
       "struct Board { void [setup] ( ) ; void run ( int pin ) ; } ; void Board :: run ( int pin = { } ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose type's template arguments hold a comparison in parentheses",
+      "struct Board { void setup(); Rows<(1 < 2)> run(); }; Rows<(1 < 2)> Board::run() { setup(); return {}; }",
+      "struct Board { void [setup] ( ) ; Rows < ( 1 < 2 ) > run ( ) ; } ; Rows < ( 1 < 2 ) > Board :: run ( ) { [setup] ( ) ; return { } ; }",
+    ],
+    [
+      "a call of a member in a definition whose type's template arguments hold a `>` in parentheses",
+      "struct Board { void setup(); Rows<(2 > 1)> run(); }; Rows<(2 > 1)> Board::run() { setup(); return {}; }",
+      "struct Board { void [setup] ( ) ; Rows < ( 2 > 1 ) > run ( ) ; } ; Rows < ( 2 > 1 ) > Board :: run ( ) { [setup] ( ) ; return { } ; }",
     ],
     [
       "a call of a member in a definition after a requires-expression in its template's head",

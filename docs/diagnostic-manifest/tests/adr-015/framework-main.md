@@ -48,6 +48,7 @@
 - `tests/adr-015/framework-main/specialization-before-grouped-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/static-callee-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/template-argument-comparison-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-argument-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-parameter-base-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-qualified-base-error.test.cnx`: E0381

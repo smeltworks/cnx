@@ -423,5 +423,15 @@
     "directory": ".",
     "command": "c++ -I core -c core/guarding.cpp",
     "file": "core/guarding.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/humming.cpp",
+    "file": "core/humming.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/chanting.cpp",
+    "file": "core/chanting.cpp"
   }
 ]

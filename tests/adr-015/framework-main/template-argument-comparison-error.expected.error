@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'psalms'
+       help: 'chantingEntry' in core/chanting.cpp calls 'chant', which defines 'psalms', but that call is not credited: core/chanting.cpp uses the name 'chant' in a way cnx does not follow

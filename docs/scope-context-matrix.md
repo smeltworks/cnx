@@ -589,6 +589,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/setup-defines.test.cnx`
 - `adr-015/framework-main/specialization-before-member-defines.test.cnx`
 - `adr-015/framework-main/task-defines.test.cnx`
+- `adr-015/framework-main/template-argument-comparison-defines.test.cnx`
 - `adr-015/struct-written-field-by-field.test.cnx`
 - `adr-015/union-member-defines.test.cnx`
 

@@ -71,16 +71,13 @@ const BRACKET_CLOSER: ReadonlyMap<string, string> = new Map([
 /** What closes a bracket */
 const BRACKET_CLOSERS: ReadonlySet<string> = new Set(BRACKET_CLOSER.values());
 
-/** What closes each group: a bracket, or a template's arguments' `<` */
-const CLOSER: ReadonlyMap<string, string> = new Map([
-  ...BRACKET_CLOSER,
-  ["<", ">"],
-]);
-
-/** What opens each group a closer closes */
-const OPENER: ReadonlyMap<string, string> = new Map(
-  [...CLOSER].map(([opener, closer]) => [closer, opener]),
+/** What opens each bracket a closer closes */
+const BRACKET_OPENER: ReadonlyMap<string, string> = new Map(
+  [...BRACKET_CLOSER].map(([opener, closer]) => [closer, opener]),
 );
+
+/** In the `<` not yet closed that `anglesClosedBetween` keeps, the mark of a bracket opened since */
+const BRACKET_MARK = -1;
 
 /** What may follow the name a using-declaration declares: its `;`, the `,` before another, a pack's `...` */
 const AFTER_A_USING_DECLARATOR = new Set([";", ",", "."]);
@@ -221,11 +218,14 @@ class CompilationTokens implements Iterable<ICompilationToken> {
 
   /**
    * Where the group the `(`, `[`, `{` or `<` at `open` opens closes, or the
-   * last token's place when it never does
+   * last token's place when it never does. A template's arguments close as
+   * C++ reads them: at the first `>` that no bracket in them holds, for a
+   * `<` or `>` in parentheses, brackets or braces compares
    */
   closing(open: number): number {
     const opener = this.text(open);
-    const closer = CLOSER.get(opener) ?? opener;
+    if (opener === "<") return this.templateArgumentsClosing(open);
+    const closer = BRACKET_CLOSER.get(opener) ?? opener;
     let depth = 0;
     for (let index = open; index < this.tokens.length; index++) {
       const text = this.text(index);
@@ -236,37 +236,95 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   }
 
   /**
-   * Each `<` from `start` to `end` that a `>` closes before `end`, counted as
-   * `closing` counts them: read in one pass, so a declaration whose many
+   * Where the template arguments whose `<` is at `open` close: at the `>`
+   * that closes as many `<` as opened from there, past each group a bracket
+   * opens, whose `<` and `>` compare; the last token's place where a bracket
+   * that opened before them closes first, or nothing closes them
+   */
+  private templateArgumentsClosing(open: number): number {
+    let depth = 0;
+    for (let index = open; index < this.tokens.length; index++) {
+      const text = this.text(index);
+      if (this.opensBracket(index)) index = this.closing(index);
+      else if (this.closesBracket(index)) break;
+      else if (text === "<") depth++;
+      else if (text === ">" && --depth === 0) return index;
+    }
+    return this.tokens.length - 1;
+  }
+
+  /**
+   * Each `<` from `start` to `end` that a `>` closes before `end`, as
+   * `closing` closes them: read in one pass, so a declaration whose many
    * initializers compare is read in time
    */
   anglesClosedBetween(start: number, end: number): ReadonlySet<number> {
     const closed = new Set<number>();
+    // Each `<` not yet closed, with a mark for each bracket opened since, innermost last
     const unclosed: number[] = [];
     for (let index = start; index < end; index++) {
       const text = this.text(index);
       if (text === "<") {
         unclosed.push(index);
+      } else if (this.opensBracket(index)) {
+        unclosed.push(BRACKET_MARK);
+      } else if (this.closesBracket(index)) {
+        CompilationTokens.dropGroup(unclosed);
       } else if (text === ">") {
-        const opening = unclosed.pop();
-        if (opening !== undefined) closed.add(opening);
+        const innermost = unclosed.at(-1);
+        if (innermost !== undefined && innermost !== BRACKET_MARK) {
+          closed.add(innermost);
+          unclosed.pop();
+        }
       }
     }
     return closed;
   }
 
   /**
+   * Drops from `unclosed` the `<` of the group a bracket closes, which no
+   * `>` past its close closes, and the bracket's own mark; where the
+   * bracket opened before them all, every `<`
+   */
+  private static dropGroup(unclosed: number[]): void {
+    let innermost = unclosed.pop();
+    while (innermost !== undefined && innermost !== BRACKET_MARK) {
+      innermost = unclosed.pop();
+    }
+  }
+
+  /**
    * Where the group the `)`, `]`, `}` or `>` at `close` closes opens, or the
-   * first token's place when it never does
+   * first token's place when it never does. A template's arguments open as
+   * `closing` closes them.
    */
   opening(close: number): number {
     const closer = this.text(close);
-    const opener = OPENER.get(closer) ?? closer;
+    if (closer === ">") return this.templateArgumentsOpening(close);
+    const opener = BRACKET_OPENER.get(closer) ?? closer;
     let depth = 0;
     for (let index = close; index >= 0; index--) {
       const text = this.text(index);
       if (text === closer) depth++;
       else if (text === opener && --depth === 0) return index;
+    }
+    return 0;
+  }
+
+  /**
+   * Where the template arguments whose last `>` is at `close` open, read
+   * back as `templateArgumentsClosing` reads forward; the first token's
+   * place where a bracket that closes after them opens first, or nothing
+   * opens them
+   */
+  private templateArgumentsOpening(close: number): number {
+    let depth = 0;
+    for (let index = close; index >= 0; index--) {
+      const text = this.text(index);
+      if (this.closesBracket(index)) index = this.opening(index);
+      else if (this.opensBracket(index)) break;
+      else if (text === ">") depth++;
+      else if (text === "<" && --depth === 0) return index;
     }
     return 0;
   }

@@ -186,6 +186,36 @@ describe("CompilationTokens: reading by place", () => {
     ["a bracket", "a [ b [ 1 ] ] c", 1, 6],
     ["a brace", "{ { } } c", 0, 3],
     ["a template's arguments", "Pick < Box < int > , 3 > x", 1, 8],
+    [
+      "a template's arguments past a comparison in parentheses",
+      "Rows < ( 1 < 2 ) > hum",
+      1,
+      7,
+    ],
+    [
+      "a template's arguments past a `>` in parentheses",
+      "Rows < ( 2 > 1 ) > hum",
+      1,
+      7,
+    ],
+    [
+      "a template's arguments past a `>` in brackets",
+      "Pick < table [ 2 > 1 ] > x",
+      1,
+      8,
+    ],
+    [
+      "a template's arguments past a `>` in braces",
+      "Pick < Wide { 2 > 1 } > x",
+      1,
+      8,
+    ],
+    [
+      "nested template arguments past a `>` in parentheses",
+      "Pick < Rows < ( 2 > 1 ) > > x",
+      1,
+      10,
+    ],
   ])(
     "finds where %s closes, and where it opens",
     (_what, content, open, close) => {
@@ -199,6 +229,11 @@ describe("CompilationTokens: reading by place", () => {
   it("closes a group that never closes at the last token, and opens one that never opens at the first", () => {
     expect(tokensOf("( ( b )").closing(0)).toBe(3);
     expect(tokensOf("a ( b ) )").opening(4)).toBe(0);
+  });
+
+  it("closes a template's arguments at the last token where a bracket from outside them closes first, and opens them at the first", () => {
+    expect(tokensOf("( a < b ) > c d").closing(2)).toBe(7);
+    expect(tokensOf("w x < ( a > b )").opening(5)).toBe(0);
   });
 
   it("closes what opens no group at the last token, and opens what closes none at the first", () => {
@@ -285,6 +320,19 @@ describe("CompilationTokens: reading by place", () => {
     ["each of nested arguments", "f < g < a > , b >", 9, [1, 3]],
     ["the arguments after a comparison", "a < b , c = f < d >", 10, [7]],
     ["the arguments after a `>` no `<` opened", "a > b , c < d >", 8, [5]],
+    [
+      "the arguments around a comparison in parentheses",
+      "f < ( a < b ) >",
+      8,
+      [1],
+    ],
+    ["none for a `>` in parentheses", "a < ( b > c ) , d", 9, []],
+    [
+      "none past a bracket from outside them that closes first",
+      "( a < b ) > c",
+      7,
+      [],
+    ],
   ])(
     "reads which `<` a `>` closes: %s, in %s",
     (_what, content, end, expected) => {
