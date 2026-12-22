@@ -240,6 +240,10 @@ describe("CompilationDeclarators.functionDefinedBy", () => {
     ["a later declarator's initializer", "int a, b{2};"],
     ["parentheses around a name no list follows", "int (pin){4};"],
     ["a pointer to a function", "void (*handler)(int) = [](int pin) { };"],
+    [
+      "a pointer to a function's braced initializer",
+      "void (*handler)(int) {nullptr};",
+    ],
     ["the list's default argument", "void setup(Pins pins = {1}, int pin);"],
     ["a class's body", "struct Board { };"],
   ])("finds none for the body of %s", (_what, code) => {
@@ -955,6 +959,10 @@ describe("CompilationDeclarators.parameterListAfter", () => {
     ["an initializer", "setup = 1;"],
     ["an attribute before no list", "setup [[maybe_unused]];"],
     ["parentheses around a pointer's mark too", "(*setup)(int pin);"],
+    [
+      "parentheses around a pointer's mark and the name in parentheses",
+      "(*(setup))(int pin);",
+    ],
     ["parentheses around more than the name", "(setup + 1)(pin);"],
     ["parentheses after the name only", "setup)(pin);"],
     ["parentheses around an alignment too", "(alignas(8) setup)(int pin);"],

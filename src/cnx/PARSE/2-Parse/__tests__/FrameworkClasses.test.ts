@@ -192,6 +192,11 @@ describe("FrameworkClasses: what a member function's body keeps apart", () => {
       "struct Board { void run ( ) { int [setup] = 0 ; [setup] + + ; } } ;",
     ],
     [
+      "a call of a member after a block whose local has its name",
+      "struct Board { void setup(); void run() { { int setup = 0; } setup(); } };",
+      "struct Board { void [setup] ( ) ; void run ( ) { { int [setup] = 0 ; } [setup] ( ) ; } } ;",
+    ],
+    [
       "a parameter",
       "struct Board { void run(Hook setup) { setup(); } };",
       "struct Board { void run ( Hook [setup] ) { [setup] ( ) ; } } ;",
@@ -484,6 +489,16 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "namespace pins { int count ; } struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; }",
     ],
     [
+      "a call of a member in a definition right after a namespace's body",
+      "namespace pins { struct Board { void setup(); void run(); }; } void pins::Board::run() { setup(); }",
+      "namespace pins { struct Board { void [setup] ( ) ; void run ( ) ; } ; } void pins :: Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition in an unnamed namespace whose head has an attribute",
+      'namespace __attribute__((visibility("hidden"))) { struct Board { void setup(); void run(); }; void Board::run() { setup(); } }',
+      'namespace __attribute__ ( ( visibility ( "hidden" ) ) ) { struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; } }',
+    ],
+    [
       "a call of a member in a definition after a linkage block",
       'extern "C" { void tick(void); } struct Board { void setup(); void run(); }; void Board::run() { setup(); }',
       'extern "C" { void tick ( void ) ; } struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; }',
@@ -492,6 +507,11 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "a call of a member in a definition after a function's definition",
       "struct Board { void setup(); void run(); }; void tick() { } void Board::run() { setup(); }",
       "struct Board { void [setup] ( ) ; void run ( ) ; } ; void tick ( ) { } void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a function's definition whose body ends a statement",
+      "struct Board { void setup(); void run(); }; void tick() { int pins = 0; } void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void tick ( ) { int pins = 0 ; } void Board :: run ( ) { [setup] ( ) ; }",
     ],
     [
       "a call of a member in a definition after a function-try-block's definition",
@@ -960,6 +980,12 @@ describe("FrameworkClasses: the names it proves name no array", () => {
     [
       "no type an inline namespace gives in a definition that reopens it without the word",
       "typedef unsigned int count_t; inline namespace abi {} namespace abi { typedef unsigned int count_t[4]; }",
+      [],
+      [],
+    ],
+    [
+      "no type an inline namespace gives in a definition that reopens it by the names of the inline ones around it",
+      "typedef unsigned int count_t; inline namespace v1 { inline namespace v2 { inline namespace abi {} } } namespace v1::v2::abi { typedef unsigned int count_t[4]; }",
       [],
       [],
     ],

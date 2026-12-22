@@ -506,14 +506,13 @@ class CompilationDeclarators {
    * start: past the name that spells its type, which the declarators share,
    * as `Base` does in `typedef Base (Alias);`, and past the words before it
    * that name nothing, the global scope's `::` and the scopes it is named
-   * in. `start` where a keyword, an operand or a mark comes first.
+   * in. Where a keyword, an operand or a mark comes first instead, past
+   * that token, which names no declarator either.
    */
   private pastTypeName(start: number, end: number): number {
     let index = start;
     while (index < end && this.namesNoType(index)) index++;
-    const name = this.pastScopesNamed(index);
-    if (name >= end || !this.canNameDeclarator(name)) return start;
-    return this.tokens.pastName(name);
+    return this.tokens.pastName(this.pastScopesNamed(index));
   }
 
   /** True for a word at `index` before a type's name that names no type: a specifier's or a qualifier's, a key's, or the global scope's `::` */
