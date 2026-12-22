@@ -285,8 +285,12 @@ class TypedefParamParser {
   private static typeKey(text: string, named: boolean): string {
     // An array's `[N]` or a nested declarator's parentheses: its text, as is
     if (/[[(]/.test(text)) {
+      // Split on `*` rather than matched with /\s*\*\s*/g, which splits a
+      // run of spaces between its two quantifiers (SonarCloud S8786)
       return text
-        .replaceAll(/\s*\*\s*/g, "*")
+        .split("*")
+        .map((part) => part.trim())
+        .join("*")
         .replaceAll(/\s+/g, " ")
         .trim();
     }
