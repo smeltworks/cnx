@@ -908,6 +908,19 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "struct Inner { void [loop] ( int ticks ) ; } ; template < class T > struct Board : T :: Inner { void run ( ) { loop ( ) ; } } ;",
     ],
     [
+      "a member function's call of a name only a scoped enumeration in its class gives",
+      "struct Board { enum class Mode { setup }; void run() { setup(); } };",
+      "struct Board { enum class Mode { [setup] } ; void run ( ) { setup ( ) ; } } ;",
+    ],
+    [
+      "an object after an opaque scoped enumeration's declaration, which has no enumerators",
+      "enum class Mode : int; int pins, setup;",
+    ],
+    [
+      "a call after a local whose type is a class's",
+      "struct Board { int pins; }; void run() { Board board; setup(); }",
+    ],
+    [
       "a call in a class whose base a template's arguments qualify",
       "struct Inner { void loop(int ticks); }; struct Board : Pick<int>::Inner { void run() { loop(); } };",
       "struct Inner { void [loop] ( int ticks ) ; } ; struct Board : Pick < int > :: Inner { void run ( ) { loop ( ) ; } } ;",
@@ -1260,6 +1273,12 @@ describe("FrameworkClasses: the names it proves name no array", () => {
       "typedef unsigned int base_t; namespace other { typedef unsigned int base_t[4]; } namespace vendor { typedef base_t count_t; } using namespace vendor;",
       ["base_t"],
       [],
+    ],
+    [
+      "a type after a template's explicit instantiation, which opens no parameters",
+      "template <class T> struct Box {}; template struct Box<int>; typedef unsigned int count_t;",
+      ["Box", "count_t"],
+      ["Box", "count_t"],
     ],
     [
       "no typedef at file scope of a qualified name, a qualifier finding a type in any scope",

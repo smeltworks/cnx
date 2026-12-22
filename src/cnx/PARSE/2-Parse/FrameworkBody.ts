@@ -281,8 +281,7 @@ class FrameworkBody {
     for (let index = open + 1; index < this.close; index++) {
       const text = this.tokens.text(index);
       if (NOT_READ_THROUGH.has(text)) return false;
-      // A computed `goto`, or one in assembly
-      if (text === "goto" && this.tokens.text(index + 1) === "*") return false;
+      // A `goto` in assembly; gotoStatement refuses a computed one
       if (
         CompilationWords.ASSEMBLY.has(text) &&
         this.assemblyJumps(index + 1)
@@ -629,6 +628,7 @@ class FrameworkBody {
     return FrameworkFlows.sequence([value, { kind: "end" }]);
   }
 
+  /** `goto label;`; a computed goto's `*` names no label, and is refused, as a jump no flow shows */
   private gotoStatement(): TFrameworkFlow {
     this.at++;
     if (!this.tokens.isName(this.at)) {

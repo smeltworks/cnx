@@ -225,7 +225,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   closing(open: number): number {
     const opener = this.text(open);
     if (opener === "<") return this.templateArgumentsClosing(open);
-    const closer = BRACKET_CLOSER.get(opener) ?? opener;
+    const closer = BRACKET_CLOSER.get(opener);
     let depth = 0;
     for (let index = open; index < this.tokens.length; index++) {
       const text = this.text(index);
@@ -301,7 +301,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   opening(close: number): number {
     const closer = this.text(close);
     if (closer === ">") return this.templateArgumentsOpening(close);
-    const opener = BRACKET_OPENER.get(closer) ?? closer;
+    const opener = BRACKET_OPENER.get(closer);
     let depth = 0;
     for (let index = close; index >= 0; index--) {
       const text = this.text(index);

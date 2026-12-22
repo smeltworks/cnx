@@ -164,6 +164,7 @@ class FrameworkCallScan {
           uncredited: [...caller.uncredited, ...split.uncredited],
         };
       })
+      // A caller none of whose calls is credited calls nothing a walk follows
       .filter((caller) => FrameworkFlows.calls(caller.body).length > 0);
     const unfollowed = new CompilationNameUses(tokens);
     unfollowed.addAll(scan.unfollowed);
@@ -658,7 +659,6 @@ class FrameworkCallScan {
     const split = FrameworkFlows.split(reading.flow, (call) =>
       usedOtherwise.uncredited(call, "unfollowed"),
     );
-    if (FrameworkFlows.calls(split.credited).length === 0) return;
     this.callers.push({
       file,
       name,

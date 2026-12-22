@@ -60,6 +60,16 @@ describe("CompilationDeclarators.memberDeclaratorsOf", () => {
       ["a"],
     ],
     ["a braced initializer", "Board a{1, 2}, b;", ["a", "b"]],
+    [
+      "an initializer's call, past the commas between its arguments",
+      "int a = pick(1, 2), b;",
+      ["a", "b"],
+    ],
+    [
+      "an initializer's braces, past the commas in them",
+      "Pair a = {1, 2}, b;",
+      ["a", "b"],
+    ],
     ["a function", "void setup(int pin);", ["setup()"]],
     [
       "a function past its attribute",
@@ -168,6 +178,10 @@ describe("CompilationDeclarators.memberDeclaratorsOf", () => {
 
   it("reads a constructor defined outside its class", () => {
     expect(declared("Board::Board(int pin);")).toEqual(["Board()"]);
+  });
+
+  it("reads no constructor in its class's name that no parameter list follows", () => {
+    expect(declared("friend class Board;", "Board")).toEqual([]);
   });
 
   it.each([
@@ -1107,6 +1121,7 @@ describe("CompilationDeclarators.operatorDeclaratorAt", () => {
   it.each([
     ["an operator's symbol", "bool operator==(Board other);", 0],
     ["the call operator's own parentheses", "int operator()(int pin);", 1],
+    ["the word, where C names a function by it", "int operator(int pin);", 0],
     [
       "a conversion's type and its template's arguments",
       "operator Pick<sizeof(int), 3>();",

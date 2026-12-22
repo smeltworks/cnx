@@ -747,8 +747,6 @@ class FrameworkClasses {
       const anonymous = this.anonymousBodyAt(index);
       if (ACCESS_WORDS.has(text) && this.tokens.text(index + 1) === ":") {
         index += 2;
-      } else if (text === ";") {
-        index++;
       } else if (anonymous >= 0) {
         const close = this.tokens.closing(anonymous);
         this.readMembersBetween(anonymous + 1, close, scope);
@@ -765,7 +763,8 @@ class FrameworkClasses {
    * The member declaration from `start`, before `end`, in the body of
    * `scope`: it ends at its `;`, or with the body of the function it
    * defines, whose declarator may be unread; any other brace, a nested
-   * type's body or an initializer's, is part of it
+   * type's body or an initializer's, is part of it. A `;` alone declares
+   * nothing.
    */
   private memberAt(
     start: number,

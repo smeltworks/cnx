@@ -746,12 +746,16 @@ class CompilationDeclarators {
     );
   }
 
-  /** Where the names the enumeration's body at `open` declares are: each item's first */
+  /**
+   * Where the names the enumeration's body at `open` declares are: each
+   * item's first, a name in all but the empty item a trailing comma or an
+   * empty body leaves, whose first is the body's `}`
+   */
   enumeratorsOf(open: number): number[] {
     const close = this.tokens.closing(open);
     return [...this.itemsOf(open + 1, close)]
       .map(([from]) => from)
-      .filter((first) => first < close && this.tokens.isName(first));
+      .filter((first) => this.tokens.isName(first));
   }
 
   /**

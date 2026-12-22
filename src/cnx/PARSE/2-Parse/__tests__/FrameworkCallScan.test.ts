@@ -297,6 +297,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "other(setup(), loop());",
       "{setup(0), loop(0)}",
     ],
+    [
+      "a call's arguments after a template's arguments",
+      "pick<int>(setup(), loop());",
+      "{setup(0), loop(0)}",
+    ],
     ["the argument of a program's call", "setup(loop());", "loop(0) setup(1)"],
     ["a comma, in order", "setup(), loop();", "setup(0) loop(0)"],
     [
@@ -386,6 +391,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
     ],
     ["sizeof's literal operand", "n = sizeof 1; loop();", "loop(0)"],
     [
+      "a member's call in sizeof's operand, which may run",
+      "n = sizeof pin.read(setup()); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
       "a call that goes on with sizeof's operand in parentheses, which may run",
       "n = sizeof (read)(setup()); loop();",
       "(setup(0) | -) loop(0)",
@@ -454,14 +464,27 @@ describe("FrameworkCallScan: the ways through a body", () => {
     expect(read(inRun(body)).calls).toEqual([`run: ${flow}`]);
   });
 
-  it("orders nothing || and , sequence in a unit that overloads one of them", () => {
-    const unit = `Flag operator||(Flag a, Flag b); ${inRun("setup() || loop(); setup(), loop();")}`;
-    expect(read(unit).calls).toEqual([
-      "run: {setup(0), loop(0)} {setup(0), loop(0)}",
-    ]);
-  });
+  it.each(["||", "&&", ","])(
+    "orders nothing ||, && and , sequence in a unit that overloads %s",
+    (operator) => {
+      const unit = `Flag operator${operator}(Flag a, Flag b); ${inRun("x = setup() || loop(); x = setup() && loop(); setup(), loop();")}`;
+      expect(read(unit).calls).toEqual([
+        "run: {setup(0), loop(0)} {setup(0), loop(0)} {setup(0), loop(0)}",
+      ]);
+    },
+  );
 
   it.each([
+    [
+      "a case value whose structure's body holds a bit-field's colon",
+      "switch (x) { case sizeof(struct { int a : 4; }): setup(); } loop();",
+      { calls: ["run: switch? [case setup(0)] loop(0)"], unfollowed: [] },
+    ],
+    [
+      "a for's declaration whose structure's body holds semicolons",
+      "for (int n = sizeof(struct { int a; int b; }); n > 0; n--) setup(); loop();",
+      { calls: ["run: while - [setup(0); -] loop(0)"], unfollowed: [] },
+    ],
     [
       "no call past a compound literal that goes on with sizeof's operand, and unfollows each",
       "n = sizeof (struct Pin){setup()}; loop();",
@@ -558,6 +581,23 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ).toEqual({ calls: ["run: loop(0)"], unfollowed: ["setup"] });
   });
 
+  it("drops no other function's calls of a name a head uses after its declarator", () => {
+    expect(
+      read(
+        "auto run() -> decltype(setup()) { loop(); } void go(void) { setup(); loop(); }",
+      ),
+    ).toEqual({
+      calls: ["run: loop(0)", "go: setup(0) loop(0)"],
+      unfollowed: ["setup"],
+    });
+  });
+
+  it("unfollows no overload of a name no program function has", () => {
+    expect(
+      read(`void other(int); void other(long); ${inRun("setup();")}`),
+    ).toEqual({ calls: ["run: setup(0)"], unfollowed: [] });
+  });
+
   it.each([
     ["a computed goto", "setup(); goto *where; loop();"],
     ["a lambda", "setup(); auto f = [] { loop(); };"],
@@ -567,6 +607,10 @@ describe("FrameworkCallScan: what it unfollows", () => {
       "if (setjmp(buffer)) setup(); loop();",
     ],
     ["a statement expression", "int n = ({ setup(); 1; }); loop();"],
+    [
+      "a statement expression that starts a statement",
+      "({ while (loop()) {} }); setup();",
+    ],
     [
       "template arguments that go on with sizeof's operand",
       "n = sizeof pick<int>(setup()); loop();",
@@ -723,15 +767,22 @@ describe("FrameworkCallScan: what C keeps apart from a function", () => {
       "struct Board { int setup; void (*loop)(void); unsigned bits : 3; };",
     ],
     ["a union's members", "union Word { int setup[2]; char loop; };"],
-  ])("neither reads nor unfollows %s", (_what, code) => {
-    expect(read(code, true)).toEqual({ calls: [], unfollowed: [] });
-  });
+  ])(
+    "neither reads nor unfollows %s, and credits a call of its name",
+    (_what, code) => {
+      expect(read(`${code} void go(void) { setup(); }`, true)).toEqual({
+        calls: ["go: setup(0)"],
+        unfollowed: [],
+      });
+    },
+  );
 
   it.each([
     ["an enumerator", "enum Mode { other, setup = 1 };"],
     ["a type", "typedef int setup;"],
     ["a structure's type", "typedef struct { int mode; } setup;"],
     ["an object", "int (*setup)(void);"],
+    ["an object after an array", "static int buffer[4], setup;"],
     ["a function it keeps", "static int setup(int x);"],
     ["a function it defines", "static int setup(int x) { return x; }"],
     [
@@ -774,6 +825,10 @@ describe("FrameworkCallScan: what C keeps apart from a function", () => {
   it.each([
     ["its name in parentheses", "void (setup)(void);"],
     ["its name in parentheses twice", "int ((setup))(int pins);"],
+    [
+      "a parameter whose array's bound holds a structure's body",
+      "int setup(int pins[sizeof(struct { int b; })]);",
+    ],
   ])("reads a declaration with %s as a function's", (_what, declaration) => {
     expect(read(`${declaration} ${inRun("setup();")}`, true)).toEqual({
       calls: ["run: setup(0)"],

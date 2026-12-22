@@ -508,6 +508,33 @@ describe("InitializationAnalyzer", () => {
       ).toEqual([undefined]);
     });
 
+    it("names no call whose function defines only some of what the read needs", () => {
+      const halved = `
+        struct Halves {
+          u32 low;
+          u32 high;
+        }
+        mut Halves halves;
+        mut Halves copy;
+        void setup() {
+          halves.low <- 0;
+        }
+        void loop() {
+          copy <- halves;
+        }
+      `;
+
+      expect(
+        helpsOf(
+          frameworkOf("int main(void) { setup(1); for (;;) loop(); }", [
+            "setup",
+            "loop",
+          ]),
+          halved,
+        ),
+      ).toEqual([undefined]);
+    });
+
     it("names no call where the walk has more ways than cnx follows, and each call is checked from the start", () => {
       const whisked = `
         mut u32 count;
