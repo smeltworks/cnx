@@ -1886,6 +1886,44 @@ error: a constant can be written whole to a bitmap in a file-scope or scope memb
 
 warn: a `for` header's declaration can hold the write too, and the rule can fire inside an included file that another file includes; no fixture occupies those cells.
 
+`argument-written-whole` is a value passed to a bitmap parameter that is not an object of the bitmap's own type, which is written whole to the bitmap the parameter takes, as an initializer's value is ([Usage](#usage)). An object of the bitmap's own type is passed as it is.
+
+<!-- MATRIX-SEVERITY rule: argument-written-whole -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | off      |
+| top-level function | same file               | error    |
+| scope member       | same file               | off      |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | off      |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | off      |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | warn     |
+| global variable    | imported transitive     | off      |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | off      |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | warn     |
+| global variable    | exercised from one away | off      |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | off      |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | off      |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | off      |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+error: an argument is written whole in a function, a scope's method and a `for` header's declaration, and the bitmap can be declared in the same file, in an included file or two include hops away. It is written whole the same way whichever file declares the bitmap.
+
+off: a static initializer holds no call, which is E0909, so a global variable's or a scope member's initializer passes no argument.
+
+warn: a `for` header can pass an argument for a bitmap declared in an included file, and an argument can be written whole inside an included file that another file includes; no fixture occupies those cells.
+
 `whole-bitmap-operator` is E0925 for a whole bitmap under an operator that does not take one ([Usage](#usage)).
 
 <!-- MATRIX-SEVERITY rule: whole-bitmap-operator -->

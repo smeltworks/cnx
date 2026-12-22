@@ -722,6 +722,7 @@ function runAnalyzers(
           subscriptWidths: typing.subscriptWidths(),
           wholeBitmapOperations: wholeBitmapOperations(),
           clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+          sameTypeValues: typeAssignments.sameTypeValues(),
         },
   };
 }

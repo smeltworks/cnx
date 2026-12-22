@@ -95,6 +95,7 @@ import CArrayDimensions from "../../utils/CArrayDimensions";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import ExpressionShape from "../../utils/ExpressionShape";
+import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
@@ -203,6 +204,9 @@ interface FunctionSignature {
     isArray: boolean;
   }>;
 }
+
+/** ADR-034's matrix rule for a value written whole to a bitmap parameter */
+const ARGUMENT_WRITTEN_WHOLE = "argument-written-whole";
 
 const NO_EXPECTED_TYPE: IPlannedExpectedType = {
   type: null,
@@ -1953,15 +1957,8 @@ class FilePlanner {
       requirements.require("limits");
     }
     const complementCasts = this.planComplementCasts(program, unwritten);
-    // C passes a bitmap parameter by pointer, which #2622 decides; a C++
-    // `const` reference binds the clamped value
     const bitmapClamps = this.planBitmapClamps(
-      this.state.cppMode
-        ? new Map([
-            ...clampedBitmapWrites.values,
-            ...clampedBitmapWrites.arguments,
-          ])
-        : clampedBitmapWrites.values,
+      clampedBitmapWrites.values,
       requirements,
     );
     const compoundBitmapClamps = this.planBitmapClamps(
@@ -2081,11 +2078,17 @@ class FilePlanner {
       valuePositions.sites,
       requirements,
     );
+    // #2622: an argument 2.1 judged of its parameter's own type (#1498) and
+    // did not clamp (ADR-034)
+    const isOwnTypedArgument = (argument: TExpression): boolean =>
+      typing.sameTypeValues.has(ExpressionShape.unparenthesized(argument)) &&
+      !bitmapClamps.has(argument);
     const argumentPlans = this.planArguments(
       valuePositions,
       stringCopies.arguments,
       structInitializers,
       wholeArrayArguments,
+      isOwnTypedArgument,
       decidedCTypes,
     );
     const wholeBitmap = this.planWholeBitmapOperations(
@@ -2433,6 +2436,7 @@ class FilePlanner {
       TStructInitializerForm
     >,
     wholeArrayArguments: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>,
+    isOwnTypedArgument: (argument: TExpression) => boolean,
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
     const planned = new Map<TExpression, IPlannedArgument>();
@@ -2449,6 +2453,7 @@ class FilePlanner {
               passing,
               wholeArrayArguments.get(expression),
               structInitializers,
+              isOwnTypedArgument(expression),
             )
           : { kind: "string-built", capacity: built };
       const enumCast =
@@ -2503,13 +2508,57 @@ class FilePlanner {
       TExpressionOf<"structInitializer">,
       TStructInitializerForm
     >,
+    isOwnTypedObject: boolean,
   ): TArgumentForm | null {
     if (array !== undefined) return { kind: "array-temp", array };
     if (passing.mode !== "reference") return null;
     if (this.isArrayValue(expression, passing)) {
       return { kind: "array" };
     }
-    return this.referenceForm(expression, passing, structInitializers);
+    return this.bitmapArgumentForm(
+      expression,
+      this.referenceForm(expression, passing, structInitializers),
+      passing,
+      isOwnTypedObject,
+    );
+  }
+
+  /**
+   * #2622: C takes a read-only bitmap parameter through a pointer to the
+   * bitmap. An object of the bitmap's own type that 2.1 left unclamped is
+   * passed at its address. Any other value -- a literal, an operator's or a
+   * call's result, a conditional, a bit range, a field, an object of another
+   * type, or a value 2.1 clamped -- is written whole into a compound literal
+   * of the bitmap (ADR-034), the copy a C++ `const` reference binds.
+   */
+  private bitmapArgumentForm(
+    expression: TExpression,
+    form: TArgumentForm,
+    passing: IArgumentPassing,
+    isOwnTypedObject: boolean,
+  ): TArgumentForm {
+    const param = passing.param;
+    if (
+      this.state.cppMode ||
+      !passing.pointer ||
+      param?.isConst !== true ||
+      !DeclaredTypeFacts.isBitmap(this.state.symbols, param.baseType)
+    ) {
+      return form;
+    }
+    const isObject = form.kind === "identifier" || form.kind === "lvalue";
+    if (isObject && isOwnTypedObject) return form;
+    // ADR-034: a value written whole to the bitmap, wherever it is declared
+    AdrProvenance.record(
+      "034",
+      expression.span,
+      ARGUMENT_WRITTEN_WHOLE,
+      this.state.declarationOf(param.baseType),
+    );
+    return {
+      kind: "rvalue",
+      compoundLiteral: CallExprUtils.mapTypeToCType(param.baseType),
+    };
   }
 
   /**

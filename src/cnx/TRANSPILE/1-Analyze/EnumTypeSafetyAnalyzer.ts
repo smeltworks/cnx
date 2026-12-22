@@ -116,7 +116,6 @@ const COMPARE_HELP =
 class EnumTypeSafetyCheck {
   private readonly found: IEnumTypeSafetyError[] = [];
   private readonly clamped = new Map<TExpression, string>();
-  private readonly clampedArguments = new Map<TExpression, string>();
   private readonly clampedCompounds = new Map<IAssignmentSyntax, string>();
   private readonly folded = new Map<TExpression, bigint>();
   private readonly unknown = new Map<TExpression, IUnknownBitmapValue>();
@@ -156,7 +155,6 @@ class EnumTypeSafetyCheck {
   public clampedWrites(): IClampedBitmapWrites {
     return {
       values: this.clamped,
-      arguments: this.clampedArguments,
       compounds: this.clampedCompounds,
       folded: this.folded,
     };
@@ -510,13 +508,12 @@ class EnumTypeSafetyCheck {
   /**
    * A value known only at run time written to a whole bitmap is clamped into
    * each enum-typed field's enum, to its nearest member (ADR-034), at the
-   * value it is placed as: a ternary is clamped whole. An argument is
-   * recorded apart: C passes a bitmap parameter by pointer, which #2622
-   * decides, so 2.2 clamps an argument in C++ only.
+   * value it is placed as: a ternary is clamped whole. An argument is one
+   * too: C copies it into the bitmap its parameter points at, and C++ binds
+   * the copy (#2622).
    */
   private checkRunTimeWrite(bitmap: string, placed: TExpression): void {
-    const argument = this.positions.sites.get(placed)?.site.kind === "argument";
-    (argument ? this.clampedArguments : this.clamped).set(placed, bitmap);
+    this.clamped.set(placed, bitmap);
   }
 
   /**
@@ -836,7 +833,6 @@ class EnumTypeSafetyCheck {
 class EnumTypeSafetyAnalyzer {
   private clamped: IClampedBitmapWrites = {
     values: new Map(),
-    arguments: new Map(),
     compounds: new Map(),
     folded: new Map(),
   };

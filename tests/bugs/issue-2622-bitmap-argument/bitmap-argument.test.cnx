@@ -1,0 +1,224 @@
+// test-execution
+// test-adr: 034
+// #2622: a read-only bitmap parameter, which C takes through a pointer to the
+// bitmap. An object of the bitmap's own type is passed at its address, and
+// any other value is written whole into a copy of the bitmap (ADR-034), the
+// copy C++'s `const` reference binds. Before, C passed a literal, an
+// operator's or a call's result as a pointer (`takeWord(7)`), an object of
+// another type at its own address (`takeWord(&narrow)`, a `uint8_t*` for a
+// `const Word*`), and a bit range or a field at the address of an rvalue.
+// The values are `u8`s into a `bitmap16`, which keep every bit: a wider or
+// signed value, a bool and a constant out of range are #2643's and #2669's.
+// A variable for a bitmap with an enum-typed field is #2795's in C++, so
+// the clamp is shown on a call's result.
+// #2622's own reproduction, `viaArg(3)`, segfaulted; it is here with a
+// constant expression, a constant and a header macro.
+// NEGATIVE CONTROL: an object of the bitmap's own type is passed as it is.
+
+#include "bitmap-argument-remote.cnx"
+#include "bitmap-argument-values.h"
+
+enum Mode {
+    Idle,
+    Run,
+    Fault
+}
+
+bitmap16 Word {
+    LOW[8],
+    HIGH[8]
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+bitmap8 Plain {
+    A[2],
+    B[6]
+}
+
+u8 SEVEN <- 7;
+
+u32 viaArg(Plain s) {
+    return s.A;
+}
+
+struct Holder {
+    Word word;
+    u8 narrow;
+}
+
+u16 takeWord(Word value) {
+    return value;
+}
+
+u8 takeControl(Control value) {
+    return value;
+}
+
+u8 small(u8 value) {
+    return value;
+}
+
+scope Panel {
+    u16 wordOf(u8 raw) {
+        return takeWord(raw);
+    }
+
+    u8 nearOf(u8 raw) {
+        return nearTake(raw);
+    }
+
+    u16 relay(u8 raw) {
+        return remoteTake(raw);
+    }
+}
+
+u32 main() {
+    Word word <- 0x1234;
+    Word other <- 0x0F0F;
+    Holder holder <- { word: 0x5678, narrow: 0x44 };
+    Word[2] words <- [0x0001, 0x0102];
+    u8[2] bytes <- [0x03, 0x33];
+    u8 narrow <- small(0x2A);
+    Control control <- 0x05;
+
+    // An object of the bitmap's own type, at its address
+    u16 fromWord <- takeWord(word);
+    if (fromWord != 0x1234) {
+        return 1;
+    }
+    u16 fromField <- takeWord(holder.word);
+    if (fromField != 0x5678) {
+        return 2;
+    }
+    u16 fromElement <- takeWord(words[1]);
+    if (fromElement != 0x0102) {
+        return 3;
+    }
+    u16 fromParenthesized <- takeWord((word));
+    if (fromParenthesized != 0x1234) {
+        return 4;
+    }
+
+    // An object of another type
+    u16 fromNarrow <- takeWord(narrow);
+    if (fromNarrow != 0x002A) {
+        return 5;
+    }
+    u16 fromNarrowElement <- takeWord(bytes[1]);
+    if (fromNarrowElement != 0x0033) {
+        return 6;
+    }
+    u16 fromNarrowField <- takeWord(holder.narrow);
+    if (fromNarrowField != 0x0044) {
+        return 7;
+    }
+    u16 fromNarrowParenthesized <- takeWord((narrow));
+    if (fromNarrowParenthesized != 0x002A) {
+        return 8;
+    }
+
+    // A value that is no object
+    u16 fromLiteral <- takeWord(7);
+    if (fromLiteral != 7) {
+        return 9;
+    }
+    u16 fromSum <- takeWord(narrow + narrow);
+    if (fromSum != 0x0054) {
+        return 10;
+    }
+    u16 fromCall <- takeWord(small(9));
+    if (fromCall != 9) {
+        return 11;
+    }
+    u16 fromBitRange <- takeWord(narrow[0, 4]);
+    if (fromBitRange != 0x000A) {
+        return 12;
+    }
+    u16 fromBitmapField <- takeWord(word.LOW);
+    if (fromBitmapField != 0x0034) {
+        return 13;
+    }
+    u16 fromConditional <- takeWord((narrow > 10) ? word : other);
+    if (fromConditional != 0x1234) {
+        return 14;
+    }
+    u16 fromOperation <- takeWord(word + 1);
+    if (fromOperation != 0x1235) {
+        return 15;
+    }
+
+    // A value known only at run time is clamped into MODE, which holds 3
+    // and no Mode: it becomes Fault (2), the nearest member (ADR-034)
+    u8 clamped <- takeControl(small(0x07));
+    if (clamped != 0x06) {
+        return 16;
+    }
+    u8 fromControl <- takeControl(control);
+    if (fromControl != 0x05) {
+        return 17;
+    }
+    u8 fromConstant <- takeControl(0x09);
+    if (fromConstant != 0x09) {
+        return 18;
+    }
+
+    // A for header's declaration
+    mut u16 steps <- 0;
+    for (mut u16 i <- takeWord(narrow); i < 0x002C; i +<- 1) {
+        steps +<- 1;
+    }
+    if (steps != 2) {
+        return 19;
+    }
+
+    // A bitmap one include away and two away, from a function and a scope
+    // method, and this file's own from a scope method
+    u8 fromNear <- nearTake(narrow);
+    if (fromNear != 0x2A) {
+        return 20;
+    }
+    u16 fromRemote <- remoteTake(narrow);
+    if (fromRemote != 0x002A) {
+        return 21;
+    }
+    u16 fromRemoteLiteral <- remoteTake(7);
+    if (fromRemoteLiteral != 7) {
+        return 22;
+    }
+    u16 fromWordMethod <- Panel.wordOf(narrow);
+    if (fromWordMethod != 0x002A) {
+        return 23;
+    }
+    u8 fromNearMethod <- Panel.nearOf(narrow);
+    if (fromNearMethod != 0x2A) {
+        return 24;
+    }
+    u16 fromRemoteMethod <- Panel.relay(narrow);
+    if (fromRemoteMethod != 0x002A) {
+        return 25;
+    }
+
+    // #2622's reproduction, then a constant expression, a constant and a
+    // header macro, each read back through a field: 7 & 0x3 is 3
+    u32 fromIssue <- viaArg(3);
+    if (fromIssue != 3) {
+        return 26;
+    }
+    u32 fromConstantSum <- viaArg(1 + 6);
+    if (fromConstantSum != 3) {
+        return 27;
+    }
+    u32 fromNamedConstant <- viaArg(SEVEN);
+    if (fromNamedConstant != 3) {
+        return 28;
+    }
+    u32 fromMacro <- viaArg(ARGUMENT_SEVEN);
+    if (fromMacro != 3) {
+        return 29;
+    }
+    return 0;
+}

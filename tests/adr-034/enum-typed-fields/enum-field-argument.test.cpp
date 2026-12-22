@@ -68,17 +68,16 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
     return static_cast<uint8_t>((whole & ~(mask << offset)) | (clamped << offset));
 }
 
-// test-cpp-only
 // test-execution
 // test-adr: 034
 // #2583: a value known only at run time passed to a bitmap parameter is
 // written to the whole bitmap, so each enum-typed field is clamped to its
-// nearest member, as it is for an assignment or a `return`. C++ passes the
-// parameter by `const` reference, which binds the clamped value; C passes
-// it by pointer, which #2622 decides, so this is C++ only. A call result,
-// an operator's result, a conditional and a scope method's argument are
-// each clamped. Before, `asByte(atRunTime(0x07))` bound the reference to
-// 0x07, MODE holding 3, no Mode.
+// nearest member, as it is for an assignment or a `return`. C++ binds the
+// parameter's `const` reference to the clamped value, and C passes the
+// address of a copy of it (#2622). A call result, an operator's result, a
+// conditional and a scope method's argument are each clamped. Before,
+// `asByte(atRunTime(0x07))` bound the reference to 0x07, MODE holding 3, no
+// Mode, and C passed the integer as a pointer.
 // NEGATIVE CONTROL: a bitmap's own value is passed as it is.
 uint8_t atRunTime(const uint8_t value) {
     return value;

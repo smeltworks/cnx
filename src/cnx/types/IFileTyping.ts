@@ -27,6 +27,12 @@ interface IFileTyping {
    * enum, which 2.2 clamps field by field
    */
   readonly clampedBitmapWrites: IClampedBitmapWrites;
+  /**
+   * #1498: each value the one type check judged of its place's own type,
+   * keyed as it lands -- inside parentheses, and each arm of a conditional.
+   * 2.2 reads it and never compares two types again (#2622).
+   */
+  readonly sameTypeValues: ReadonlySet<TExpression>;
 }
 
 export default IFileTyping;

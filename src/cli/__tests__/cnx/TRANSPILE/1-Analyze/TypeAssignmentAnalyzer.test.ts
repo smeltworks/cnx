@@ -715,4 +715,49 @@ describe("TypeAssignmentAnalyzer", () => {
       ).toEqual([]);
     });
   });
+
+  // #2622: 2.2 reads which values the check judged of their place's own type
+  // and never compares two types itself
+  describe("records each value of its place's own type, as it lands", () => {
+    // An unsuffixed literal has no type of its own (ADR-024), and a cast's
+    // result is judged where it lands, its operand against the cast
+    it("records a leaf inside parentheses, each arm and a cast's result", () => {
+      const source = [
+        "bitmap8 Flags {",
+        "  LOW[4],",
+        "  HIGH[4]",
+        "}",
+        "u8 take(Flags value) {",
+        "  return value;",
+        "}",
+        "void f(u8 narrow) {",
+        "  Flags own <- 0;",
+        "  u8 a <- take(own);",
+        "  u8 b <- take((own));",
+        "  u8 c <- take(narrow);",
+        "  Flags d <- (narrow > 1) ? own : narrow;",
+        "  u8 e <- (u8)own;",
+        "}",
+      ];
+      const { syntax, context } = testAnalysisContextFor(source.join("\n"), {
+        cppMode: false,
+        macros: {},
+      });
+      const analyzer = new TypeAssignmentAnalyzer(context);
+      analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+      const recorded = [...analyzer.sameTypeValues()].map((value) => {
+        const span = value.span;
+        return `${span.line}:${source[span.line - 1].slice(span.column, span.endColumn)}`;
+      });
+      expect(recorded.sort()).toEqual([
+        "10:own",
+        "10:take(own)",
+        "11:own",
+        "11:take((own))",
+        "12:take(narrow)",
+        "13:own",
+        "14:(u8)own",
+      ]);
+    });
+  });
 });

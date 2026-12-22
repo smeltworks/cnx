@@ -13,7 +13,7 @@ import type IPlannedExpectedType from "../../../../cnx/TRANSPILE/2-Plan/types/IP
 function plannedExpectedTypes(
   source: string,
 ): ReadonlyMap<TExpression, IPlannedExpectedType> {
-  return ProgramGeneration.planSource(source).expectedTypes;
+  return ProgramGeneration.planSource(source, false).expectedTypes;
 }
 
 /** Each literal's planned type, keyed by its text */

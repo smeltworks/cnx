@@ -49,6 +49,8 @@ class TypeAssignmentAnalyzer {
    */
   private readonly arrayErrors: ITypeAssignmentError[] = [];
   private readonly untyped: TExpression[] = [];
+  /** Each leaf judged of its place's own type, which 2.2 reads (#2622) */
+  private readonly sameType = new Set<TExpression>();
   /** Where 2.1 placed each value, read only to word a compound as written */
   private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
 
@@ -106,6 +108,7 @@ class TypeAssignmentAnalyzer {
         place,
         inputs.facts,
       );
+      if (conversion.kind === "same") this.sameType.add(leaf);
       this.reportConversion(leaf, inputs, conversion, place, {
         placeText,
         verb,
@@ -174,6 +177,14 @@ class TypeAssignmentAnalyzer {
       first === undefined,
       `2.1 types every cnx value that lands in a place (#1498): '${first?.written}'`,
     );
+  }
+
+  /**
+   * Each value whose type is its place's own (#1498), as it lands: 2.2
+   * passes such an object at its address where a pointer takes one (#2622)
+   */
+  public sameTypeValues(): ReadonlySet<TExpression> {
+    return this.sameType;
   }
 
   /** E0866's errors, which the whole-array step reports */

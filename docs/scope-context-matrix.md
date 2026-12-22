@@ -1416,7 +1416,6 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
-- `adr-034/enum-typed-fields/enum-field-argument.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-arithmetic.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-exclusive.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
@@ -1738,6 +1737,16 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 argument-written-whole
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | ok        | warn   | warn       | warn        | warn       |
 
 ## ADR-034 enum-field-constant
 

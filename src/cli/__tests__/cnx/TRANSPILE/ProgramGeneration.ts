@@ -18,6 +18,7 @@ import type IProgramSyntax from "../../../../cnx/types/syntax/IProgramSyntax";
 import type IAnalyzedFile from "../../../../cnx/types/IAnalyzedFile";
 import type IFilePlan from "../../../../cnx/TRANSPILE/2-Plan/types/IFilePlan";
 import EnumTypeSafetyAnalyzer from "../../../../cnx/TRANSPILE/1-Analyze/EnumTypeSafetyAnalyzer";
+import TypeAssignmentAnalyzer from "../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import FileTyping from "../../../../cnx/TRANSPILE/1-Analyze/helpers/FileTyping";
 import WholeBitmapOperations from "../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
@@ -142,6 +143,9 @@ class ProgramGeneration {
     );
     const enumTypeSafety = new EnumTypeSafetyAnalyzer(context);
     enumTypeSafety.analyze(program, valuePositions, wholeBitmapOperations);
+    // #1498: the one type check's verdicts, which 2.2 reads (#2622)
+    const typeAssignments = new TypeAssignmentAnalyzer(context);
+    typeAssignments.analyze(program, valuePositions);
     const analyzed: IAnalyzedFile = {
       program,
       declarationCount: program.declarations.length,
@@ -151,6 +155,7 @@ class ProgramGeneration {
         subscriptWidths: typing.subscriptWidths(),
         wholeBitmapOperations,
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
+        sameTypeValues: typeAssignments.sameTypeValues(),
       },
     };
     return generator.plan(
@@ -226,7 +231,7 @@ class ProgramGeneration {
   }
 
   /** 2.2's plan for one whole cnx source, its symbols registered as 1.3 would */
-  static planSource(source: string): IFilePlan {
+  static planSource(source: string, cppMode: boolean): IFilePlan {
     const parsed = CnxSourceParser.parse(source);
     expect(parsed.parseErrors).toEqual([]);
     const registry = new SymbolRegistry();
@@ -236,7 +241,7 @@ class ProgramGeneration {
       registry,
     );
     const symbols = [
-      ...Program.build([declared], { cppMode: false, registry }).symbolsInFile(
+      ...Program.build([declared], { cppMode, registry }).symbolsInFile(
         "test.cnx",
       ),
     ];
@@ -250,7 +255,7 @@ class ProgramGeneration {
       parsed.tree,
       parsed.program,
       {
-        cppMode: false,
+        cppMode,
         symbolInfo: TSymbolInfoAdapter.convert(symbols),
         sourcePath: "test.cnx",
       },

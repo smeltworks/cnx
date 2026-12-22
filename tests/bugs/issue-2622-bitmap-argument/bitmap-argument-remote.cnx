@@ -1,0 +1,15 @@
+// #2622: the include between the fixture and RemoteWord, with a bitmap of
+// its own one include away from the fixture. Each function is declared
+// beside its bitmap: a header naming a bitmap from an included file
+// forward-declares it as a struct (#2242).
+
+#include "bitmap-argument-remote-word.cnx"
+
+bitmap8 NearFlags {
+    LOW[4],
+    HIGH[4]
+}
+
+u8 nearTake(NearFlags value) {
+    return value;
+}
