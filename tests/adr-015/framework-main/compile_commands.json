@@ -643,5 +643,15 @@
     "directory": ".",
     "command": "cc -I core -c core/chandlery.c",
     "file": "core/chandlery.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bloomery.cpp",
+    "file": "core/bloomery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/archery.cpp",
+    "file": "core/archery.cpp"
   }
 ]

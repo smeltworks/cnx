@@ -143,15 +143,12 @@ const CONDITION_WORDS = new Set(["if", "switch", "for", "while"]);
 /** Words whose parentheses declare names: a handler's, a requirement's parameters */
 const PARAMETER_WORDS = new Set(["catch", "requires"]);
 
-/** The most tokens an operator function's symbol spells, as `<<=` and `new[]` do */
+/** The most tokens one symbol of an operator function's name spells, as `<<=` does */
 const LONGEST_OPERATOR_SYMBOL = 3;
 
 /**
- * The symbols an operator function's name may end with, each spelled by
- * its tokens joined, as `<=` is by `<` and `=`: the call operator's `()`,
- * the subscript operator's `[]`, and an array's allocation function's
- * `new[]` and `delete[]` among them. A word, as `new` and `co_await` are,
- * is read as the type a conversion function converts to is.
+ * The symbols of punctuators an operator function's name may end with,
+ * each spelled by tokens that touch, as `<=` is by `<` and `=`
  */
 const OPERATOR_SYMBOLS = new Set([
   "+",
@@ -191,10 +188,23 @@ const OPERATOR_SYMBOLS = new Set([
   "--",
   "->",
   "->*",
-  "()",
-  "[]",
-  "new[]",
-  "delete[]",
+]);
+
+/**
+ * The words an operator function's name may end with: an allocation
+ * function's `new` and a deallocation function's `delete`, each with an
+ * array's `[]` after it if any, and an awaiting's `co_await`
+ */
+const OPERATOR_NAME_WORDS = new Set(["new", "delete", "co_await"]);
+
+/**
+ * The brackets an operator function's name may end with, whose two tokens
+ * spaces may part, as in `operator ( )`: the call operator's and the
+ * subscript operator's
+ */
+const OPERATOR_BRACKETS: ReadonlyMap<string, string> = new Map([
+  ["(", ")"],
+  ["[", "]"],
 ]);
 
 /** What the type a conversion function converts to holds besides its words: a qualifier's `::`, a pointer's or a reference's mark */
@@ -256,6 +266,8 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   static of(content: string, file: string, inC: boolean): CompilationTokens {
     const tokens: ICompilationToken[] = [];
     let current = file;
+    // Where the token before ends; none after an alternative spelling
+    let previousEnd = -1;
     for (const match of content.matchAll(TOKEN)) {
       const text = match[0];
       const marker = LineMarkers.of(text);
@@ -265,23 +277,31 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       }
       // `#pragma`, `#ident`, or a comment a run asked to keep
       if (/^\s*#|^\/[/*]/.test(text)) continue;
-      for (const spelled of CompilationTokens.spelledAs(text, inC)) {
+      const alternative = CompilationTokens.alternativeSpelling(text, inC);
+      const touches = alternative === undefined && match.index === previousEnd;
+      for (const [place, spelled] of (alternative ?? [text]).entries()) {
         tokens.push({
           text: spelled,
           name: /^[A-Za-z_$]/.test(spelled),
+          touchesPrevious: place > 0 || touches,
           file: current,
         });
       }
+      previousEnd = alternative === undefined ? match.index + text.length : -1;
     }
     return new CompilationTokens(tokens, inC);
   }
 
-  /** The tokens `text` stands for: the punctuators an alternative spelling spells, or itself */
-  private static spelledAs(text: string, inC: boolean): readonly string[] {
+  /** The punctuators the alternative spelling `text` spells, as `or` spells two `|`; undefined for any other token */
+  private static alternativeSpelling(
+    text: string,
+    inC: boolean,
+  ): readonly string[] | undefined {
     const punctuators =
       DIGRAPHS.get(text) ?? (inC ? undefined : OPERATOR_WORDS.get(text));
-    if (punctuators === undefined) return [text];
-    return [...punctuators.matchAll(PUNCTUATORS)].map((match) => match[0]);
+    return punctuators === undefined
+      ? undefined
+      : [...punctuators.matchAll(PUNCTUATORS)].map((match) => match[0]);
   }
 
   get length(): number {
@@ -611,15 +631,26 @@ class CompilationTokens implements Iterable<ICompilationToken> {
 
   /**
    * Where the token after the whole name the word `operator` at `keyword`
-   * starts is, where no call follows the name, as in
-   * `&Flag::operator&& == other`: past the shortest symbol its tokens
-   * spell, since they keep no spaces, and `| | |` may spell `operator| ||`
-   * as well as `operator|| |`, so a `||` they leave stays whole; past a
-   * literal operator's suffix or a conversion's type; past the word alone
-   * in C
+   * starts is: past the longest symbol the punctuator after the word spells
+   * with those that touch it, as C++ reads the longest punctuator it can,
+   * so `operator==` ends before `&&`, and `operator|` before a `||` a space
+   * parts from it; past a word, as `new` is, and the `[]` after it that
+   * names an array's; past the call's or the subscript's brackets; past a
+   * literal operator's suffix; past the type a conversion function converts
+   * to; and past the word alone in C, which has no operator functions and
+   * may name a function `operator`, or where none of these follows it
    */
   pastOperatorName(keyword: number): number {
-    return Math.min(...this.operatorNameEnds(keyword));
+    const first = keyword + 1;
+    if (this.inC) return first;
+    const text = this.text(first);
+    if (OPERATOR_NAME_WORDS.has(text)) return this.pastEmptyBrackets(first + 1);
+    if (OPERATOR_BRACKETS.get(text) === this.text(first + 1)) return first + 2;
+    if (text === '""') return first + 2;
+    if (this.isName(first) || text === "::") {
+      return this.pastConversionType(first);
+    }
+    return this.pastOperatorSymbol(first);
   }
 
   /**
@@ -627,59 +658,45 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    * operator function the word `operator` at `keyword` starts are, past
    * the name's template arguments and attributes: its parameters', or a
    * call's arguments; -1 where other tokens follow the name, as `||` does
-   * in `&Board::operator+ || ready`. Of the names the tokens after the
-   * word may spell, the longest the parentheses follow is the one, as C++
-   * reads the longest symbol it can: `operator<<` in
-   * `board.operator<<(level) > (limit)`, though `operator<` with the
-   * template arguments `<(level)>` is followed by `(limit)`, and
-   * `operator<` in `operator< <Lamp>(`.
+   * in `&Board::operator+ || ready`. The name ends as `pastOperatorName`
+   * reads it: at `operator<<` in `board.operator<<(level) > (limit)`, and
+   * at `operator<` in `operator< <Lamp>(`, whose template's arguments come
+   * before its parameters.
    */
   operatorParametersAt(keyword: number): number {
-    for (const nameEnd of this.operatorNameEnds(keyword)) {
-      const parameters = this.pastAttributes(
-        this.pastTemplateArguments(nameEnd),
-      );
-      if (this.text(parameters) === "(") return parameters;
-    }
-    return -1;
+    const parameters = this.pastAttributes(
+      this.pastTemplateArguments(this.pastOperatorName(keyword)),
+    );
+    return this.text(parameters) === "(" ? parameters : -1;
   }
 
   /**
-   * Where the whole name of the operator function the word `operator` at
-   * `keyword` starts may end, the longest first: past each symbol the
-   * tokens after the word spell, as `<<=`, `<<` and `<` are; past a literal
-   * operator's suffix; past the type a conversion function converts to,
-   * or a word; and past the word alone in C, which has no operator
-   * functions and may name a function `operator`, or where none of these
-   * follows it
+   * Where the token after the longest symbol of an operator that the
+   * punctuator at `first` spells with those that touch it is, as C++ reads
+   * the longest punctuator it can: past `==` in `operator== &&`, and past
+   * `|` in `operator| ||`; `first` where it spells none
    */
-  private operatorNameEnds(keyword: number): number[] {
-    const first = keyword + 1;
-    if (this.inC) return [first];
-    const symbolEnds = this.operatorSymbolEnds(first);
-    if (symbolEnds.length > 0) return symbolEnds;
-    const text = this.text(first);
-    if (text === '""') return [first + 2];
-    if (this.isName(first) || text === "::") {
-      return [this.pastConversionType(first)];
-    }
-    return [first];
-  }
-
-  /**
-   * Where each symbol of an operator that the tokens from `first` spell
-   * ends, the longest first. A token past the last spells nothing, so a
-   * symbol at the end of the tokens is found again past them, where no
-   * `(` follows it.
-   */
-  private operatorSymbolEnds(first: number): number[] {
-    const ends: number[] = [];
+  private pastOperatorSymbol(first: number): number {
+    let end = first;
     let spelled = "";
     for (let index = first; index < first + LONGEST_OPERATOR_SYMBOL; index++) {
+      if (index > first && !this.touchesPrevious(index)) break;
       spelled += this.text(index);
-      if (OPERATOR_SYMBOLS.has(spelled)) ends.unshift(index + 1);
+      if (OPERATOR_SYMBOLS.has(spelled)) end = index + 1;
     }
-    return ends;
+    return end;
+  }
+
+  /** Where the token after the `[]` at `index` is, which an array's allocation or deallocation function's name ends with; `index` where none is */
+  private pastEmptyBrackets(index: number): number {
+    return this.text(index) === "[" && this.text(index + 1) === "]"
+      ? index + 2
+      : index;
+  }
+
+  /** True for the token at `index` that touches the one before it, as `ICompilationToken.touchesPrevious` reads it */
+  private touchesPrevious(index: number): boolean {
+    return this.tokens[index]?.touchesPrevious === true;
   }
 
   /**

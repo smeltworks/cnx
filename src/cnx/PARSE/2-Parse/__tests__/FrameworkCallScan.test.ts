@@ -540,6 +540,26 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "(setup(0) | -) loop(0)",
     ],
     [
+      "a call in an operand of a comparison with an operator function's address, whose symbol `==` its two touching tokens spell, before `&&`",
+      "ready = (setup(), guard) == &Flag::operator== && loop();",
+      "setup(0) (loop(0) | -)",
+    ],
+    [
+      "a call in the operand of `&&` after an allocation function's address, whose name ends at its word",
+      "ready = alloc == &Pool::operator new && !setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call in the operand of `&&` after the address of an array's deallocation function, whose name ends at its `[]`",
+      "ready = alloc == &Pool::operator delete[] && !setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call in an operand of a comparison with an operator function's address, whose symbol an alternative spelling spells as a token of its own",
+      "ready = &Flag::operator bitor== (setup(), p); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
       "a call in the arguments of an explicit call of an operator function, whose symbol makes no operation",
       "ready = board.operator||(setup(), false); loop();",
       "setup(0) loop(0)",

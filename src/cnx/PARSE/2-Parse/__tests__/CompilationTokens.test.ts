@@ -556,10 +556,20 @@ describe("CompilationTokens: reading by place", () => {
     ["an array's `new`", "void *operator new[](unsigned long size);", 0],
     ["an array's `delete`", "void operator delete[](void *pointer);", 0],
     ["the word `new`", "void *operator new(unsigned long size);", 0],
+    [
+      "the word `new` and an attribute, whose `[[` is no array's `[]`",
+      "void *operator new [[nodiscard]] (unsigned long size);",
+      0,
+    ],
     ["a word, as `co_await`", "Awaiter operator co_await();", 0],
     ["a literal operator's suffix", 'long operator""_km(long double d);', 0],
     ["the comma operator's own symbol", "Board operator,(Board other);", 0],
     ["the subscript operator's own brackets", "Lamp &operator[](int pin);", 0],
+    [
+      "the call operator's own parentheses, which a space parts",
+      "int operator ( ) (int pin);",
+      1,
+    ],
     [
       "a symbol no `<` follows, before a call's argument that compares",
       "ready = board.operator+(level > (limit));",
@@ -572,12 +582,12 @@ describe("CompilationTokens: reading by place", () => {
     ],
     ["the symbol for a pointer to a member", "Board operator->*(int pin);", 0],
     [
-      "the longest symbol the tokens spell, as C++ reads it, though a shorter one's template arguments may end before a comparison",
+      "the longest symbol its touching tokens spell, as C++ reads it, though a shorter one's template arguments may end before a comparison",
       "ready = board.operator<<(level) > (limit);",
       0,
     ],
     [
-      "a shorter symbol and its template's arguments, where no parentheses follow the longest",
+      "a symbol a space ends and its template's arguments",
       "template <> bool operator< <Lamp>(Lamp a, Lamp b);",
       0,
     ],
@@ -683,10 +693,76 @@ describe("CompilationTokens: reading by place", () => {
   it.each([
     ["its symbol, one token", "x = &Flag::operator&& == y;", "=", 1],
     [
-      "the shortest symbol its tokens spell, which leaves a `||` whole",
+      "a symbol a space ends, which leaves the `||` after it whole",
       "x = &Board::operator| || y;",
       "|",
       1,
+    ],
+    [
+      "the symbol its touching tokens spell, before `&&`",
+      "x = &Flag::operator== && y;",
+      "&&",
+      0,
+    ],
+    [
+      "an allocation function's word, before `&&`",
+      "x = alloc == &Pool::operator new && y;",
+      "&&",
+      0,
+    ],
+    [
+      "an array's deallocation function's word and `[]`",
+      "x = &Pool::operator delete[] && y;",
+      "&&",
+      0,
+    ],
+    [
+      "an array's allocation function's word and the `[]` spaces part from it",
+      "x = &Pool::operator new [ ] && y;",
+      "&&",
+      0,
+    ],
+    [
+      "an allocation function's word, before the brackets that close around it",
+      "n = table[(sizeof &Pool::operator new)];",
+      ")",
+      0,
+    ],
+    [
+      "an awaiting operator function's word",
+      "x = &Task::operator co_await && y;",
+      "&&",
+      0,
+    ],
+    [
+      "the call operator's parentheses, which a space parts",
+      "subscribe(&Bell::operator ( ), handler);",
+      ",",
+      0,
+    ],
+    [
+      "an alternative spelling, a token of its own, before a punctuator that touches it",
+      "x = &Flag::operator bitor== y;",
+      "=",
+      1,
+    ],
+    [
+      "a symbol an alternative spelling spells, its two tokens touching",
+      "x = &Flag::operator not_eq == y;",
+      "=",
+      2,
+    ],
+    [
+      "a punctuator an alternative spelling touches, which is a token of its own",
+      "x = &Board::operator|or y;",
+      "|",
+      1,
+    ],
+    [
+      "a symbol a comment parts from the punctuator after it",
+      "x = &Flag::operator=/**/= y;",
+      "=",
+      2,
     ],
     ["its symbol, before `||`", "x = &Board::operator+ || y;", "|", 0],
     [
@@ -899,8 +975,8 @@ describe("CompilationTokens: reading by place", () => {
       "Board operator + ( ready * setup ( ) )",
     ],
     [
-      "the parameters of an operator function a long symbol names",
-      "Board operator > > = ( ready * setup ( ) )",
+      "the parameters of an operator function a long symbol its touching tokens spell names",
+      "Board operator>>= ( ready * setup ( ) )",
     ],
     ["a handler's parameter", "} catch ( Board * setup ( ) )"],
   ])(

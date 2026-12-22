@@ -592,6 +592,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/operator-address-comparison-defines.test.cnx`
 - `adr-015/framework-main/operator-call-operand-defines.test.cnx`
 - `adr-015/framework-main/operator-comma-member-defines.test.cnx`
+- `adr-015/framework-main/operator-equality-address-defines.test.cnx`
 - `adr-015/framework-main/parameters-define.test.cnx`
 - `adr-015/framework-main/parenthesized-function-declaration-defines.test.cnx`
 - `adr-015/framework-main/parenthesized-member-declaration-defines.test.cnx`
