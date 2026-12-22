@@ -659,6 +659,42 @@ describe("CompilationTokens: reading by place", () => {
   );
 
   it.each([
+    ["its symbol, one token", "x = &Flag::operator&& == y;", "=", 1],
+    [
+      "the shortest symbol its tokens spell, which leaves a `||` whole",
+      "x = &Board::operator| || y;",
+      "|",
+      1,
+    ],
+    ["its symbol, before `||`", "x = &Board::operator+ || y;", "|", 0],
+    [
+      "the call operator's symbol",
+      "subscribe(&Bell::operator(), handler);",
+      ",",
+      0,
+    ],
+    ["a conversion's type", "x = &Lamp::operator bool;", ";", 0],
+    ["a literal operator's suffix", 'x = &operator"" _km;', ";", 0],
+  ])(
+    "reads where an operator function's whole name no call follows ends, past %s",
+    (_what, content, text, occurrence) => {
+      const tokens = tokensOf(content);
+
+      expect(tokens.pastOperatorName(placeOf(tokens, "operator"))).toBe(
+        placeOf(tokens, text, occurrence),
+      );
+    },
+  );
+
+  it("reads the word `operator` in C as a name of its own, where no call follows it", () => {
+    const tokens = CompilationTokens.of("x = operator + y ;", "main.c", true);
+
+    expect(tokens.pastOperatorName(placeOf(tokens, "operator"))).toBe(
+      placeOf(tokens, "+"),
+    );
+  });
+
+  it.each([
     ["parentheses directly after it", "x = operator ( ) ;", 0],
     ["no symbol after it, which C has none of", "x = operator + ( a ) ;", -1],
   ])(

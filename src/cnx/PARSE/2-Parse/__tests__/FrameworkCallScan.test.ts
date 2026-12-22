@@ -520,6 +520,26 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "(setup(0) | -) loop(0)",
     ],
     [
+      "a call in an operand of a comparison with an operator function's address, whose name ends at its own `&&`",
+      "ready = &Flag::operator&& == (setup(), p); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
+      "a call in an operand of a comparison with an operator function's address, whose symbol `||` the tokens may spell as `|` and `|`",
+      "ready = &Flag::operator|| == (setup(), p); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
+      "a call in the operand of `&&` after an operator function's address, whose name ends at its own `&&`",
+      "ready = &Flag::operator&& && (setup(), true); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a call in an operand of the conditional operator after an operator function's address, whose name ends at its own `&&`",
+      "ready = &Flag::operator&& ? (setup(), true) : false; loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
       "a call in the arguments of an explicit call of an operator function, whose symbol makes no operation",
       "ready = board.operator||(setup(), false); loop();",
       "setup(0) loop(0)",

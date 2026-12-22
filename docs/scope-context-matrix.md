@@ -589,6 +589,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/jump-defines.test.cnx`
 - `adr-015/framework-main/later-declarator-initializer-defines.test.cnx`
 - `adr-015/framework-main/member-names-defines.test.cnx`
+- `adr-015/framework-main/operator-address-comparison-defines.test.cnx`
 - `adr-015/framework-main/operator-call-operand-defines.test.cnx`
 - `adr-015/framework-main/operator-comma-member-defines.test.cnx`
 - `adr-015/framework-main/parameters-define.test.cnx`

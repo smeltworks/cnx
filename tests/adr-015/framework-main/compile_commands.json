@@ -633,5 +633,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/surveying.cpp",
     "file": "core/surveying.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/fencing.cpp",
+    "file": "core/fencing.cpp"
   }
 ]

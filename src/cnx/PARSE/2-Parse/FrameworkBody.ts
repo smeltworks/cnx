@@ -817,14 +817,13 @@ class FrameworkBody {
    * the arguments of the call of the operator function it names, as in
    * `obj.operator<=(level)`, where `<=` compares nothing. Where no call
    * directly follows the whole name, as in `sort(&Board::operator<)` and
-   * `&Board::operator+ || ready`, the name is the word alone, and its
-   * symbol is read as the operator it spells, which no `||`, `&&` or `?`
-   * after it hides.
+   * `&Flag::operator&& == other`, the name ends as `pastOperatorName` reads
+   * it, and no `||`, `&&` or `?` after it is hidden.
    */
   private pastWholeName(index: number): number {
     if (this.tokens.text(index) !== "operator") return index + 1;
     const call = this.tokens.operatorParametersAt(index);
-    return call >= 0 ? call : index + 1;
+    return call >= 0 ? call : this.tokens.pastOperatorName(index);
   }
 
   /**

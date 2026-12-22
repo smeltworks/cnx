@@ -601,6 +601,19 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   }
 
   /**
+   * Where the token after the whole name the word `operator` at `keyword`
+   * starts is, where no call follows the name, as in
+   * `&Flag::operator&& == other`: past the shortest symbol its tokens
+   * spell, since they keep no spaces, and `| | |` may spell `operator| ||`
+   * as well as `operator|| |`, so a `||` they leave stays whole; past a
+   * literal operator's suffix or a conversion's type; past the word alone
+   * in C
+   */
+  pastOperatorName(keyword: number): number {
+    return Math.min(...this.operatorNameEnds(keyword));
+  }
+
+  /**
    * Where the parentheses that directly follow the whole name of the
    * operator function the word `operator` at `keyword` starts are, past
    * the name's template arguments and attributes: its parameters', or a
