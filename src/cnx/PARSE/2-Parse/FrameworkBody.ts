@@ -134,7 +134,8 @@ const COMPARISONS = ["==", "!=", "<=", ">="];
  *
  * Operators that sequence nothing run their operands unordered, whatever
  * standard the file is compiled to, and so do `&&`, `||` and `,` in a file
- * that overloads one of them.
+ * that overloads one of them. The right operand of `&&` and `||` there
+ * still only may run: the operator may be the built-in one, which skips it.
  */
 class FrameworkBody {
   private at: number;
@@ -744,14 +745,15 @@ class FrameworkBody {
     return flow;
   }
 
-  /** `right` runs after `left`, if at all; an overloaded operator runs both, in any order */
+  /**
+   * `right` runs after `left`, if at all: a built-in `&&` or `||` may skip
+   * it, and an overload, which runs both, may run them in any order
+   */
   private shortCircuit(
     left: TFrameworkFlow,
     right: TFrameworkFlow,
   ): TFrameworkFlow {
-    return this.overloadsSequencing
-      ? FrameworkFlows.unordered([left, right])
-      : FrameworkFlows.sequence([left, FrameworkFlows.maybe(right)]);
+    return this.sequenced([left, FrameworkFlows.maybe(right)]);
   }
 
   /** Operands of operators that sequence nothing */

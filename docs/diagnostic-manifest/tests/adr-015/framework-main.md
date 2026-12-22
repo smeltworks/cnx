@@ -43,6 +43,7 @@
 - `tests/adr-015/framework-main/or-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/overload-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/overload-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/overloaded-or-built-in-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/paren-for-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/parenthesized-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/parenthesized-friend-declaration-error.test.cnx`: E0381

@@ -554,11 +554,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
   });
 
   it.each(["||", "&&", ","])(
-    "orders nothing ||, && and , sequence in a unit that overloads %s",
+    "orders nothing ||, && and , sequence in a unit that overloads %s, and runs the right operand of || and && only maybe, as the built-in operators do",
     (operator) => {
       const unit = `Flag operator${operator}(Flag a, Flag b); ${inRun("x = setup() || loop(); x = setup() && loop(); setup(), loop();")}`;
       expect(read(unit).calls).toEqual([
-        "run: {setup(0), loop(0)} {setup(0), loop(0)} {setup(0), loop(0)}",
+        "run: {setup(0), (loop(0) | -)} {setup(0), (loop(0) | -)} {setup(0), loop(0)}",
       ]);
     },
   );
