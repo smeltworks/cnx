@@ -1,0 +1,18 @@
+18:23 error[E0978]: Cannot assign '"go"' to handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+21:22 error[E0978]: Cannot assign '"go"' to handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+25:27 error[E0978]: Cannot assign '"go"' to handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+27:15 error[E0978]: Cannot assign '"go"' to handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+28:9 error[E0978]: Cannot pass '"go"' as handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+29:24 error[E0978]: Cannot assign '"go"' to handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+30:24 error[E0978]: Cannot assign '"go"' to handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+32:39 error[E0978]: Cannot assign '"go"' to handler: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes
+33:21 error[E0978]: Cannot assign '"go"' to ISR: a place of a function type takes only a function (ADR-029)
+       help: Name a function with the signature the place takes

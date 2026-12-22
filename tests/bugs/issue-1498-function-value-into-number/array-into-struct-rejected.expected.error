@@ -1,0 +1,26 @@
+22:21 error[E0978]: Cannot assign array 'corners' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]
+25:20 error[E0978]: Cannot assign array 'corners' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]
+31:11 error[E0978]: Cannot return array 'corners' as Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]
+35:25 error[E0978]: Cannot assign array 'corners' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]
+36:25 error[E0978]: Cannot assign array 'bytes' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: bytes[index]
+37:26 error[E0978]: Cannot assign array 'DEEP_TABLE' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: DEEP_TABLE[index]
+39:15 error[E0978]: Cannot assign array 'corners' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]
+40:9 error[E0978]: Cannot pass array 'bytes' as Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: bytes[index]
+41:25 error[E0978]: Cannot assign array 'corners' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]
+42:22 error[E0978]: Cannot assign array 'bytes' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: bytes[index]
+44:17 error[E0978]: Cannot assign array 'corners' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]
+46:16 error[E0978]: Cannot assign array 'bytes' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: bytes[index]
+48:37 error[E0978]: Cannot assign array 'corners' to Point: a whole array converts to no single value (ADR-024)
+       help: Name one element: corners[index]

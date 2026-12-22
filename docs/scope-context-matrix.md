@@ -892,6 +892,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1268-qualified-zero-const/float-cast-enum.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-imported.test.cnx`
 - `bugs/issue-1498-category-conversion/literal-category-rejected.test.cnx`
+- `bugs/issue-1498-function-value-into-number/array-into-struct-control.test.cnx`
 - `bugs/issue-1618-conversion-positions/c-source-positions-rejected.test.cnx`
 - `bugs/issue-1668-c-integers/subscript-cpp.test.cnx`
 - `bugs/issue-1668-c-integers/subscript.test.cnx`
@@ -1125,9 +1126,9 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | warn   | warn       | warn        | warn       |
+| global variable    | ok        | warn   | warn       | warn        | warn       |
 | top-level function | ok        | warn   | ok         | warn        | warn       |
-| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 

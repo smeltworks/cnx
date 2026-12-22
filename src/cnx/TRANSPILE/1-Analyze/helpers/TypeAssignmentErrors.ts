@@ -270,7 +270,7 @@ class TypeAssignmentErrors {
         why: "a place of a function type takes only a function (ADR-029)",
         help: "Name a function with the signature the place takes",
       }),
-    arrayIntoNumber: (report, context) =>
+    arrayIntoValue: (report, context) =>
       TypeAssignmentErrors.unconvertible(report, context, {
         what: `array '${report.written}'`,
         why: "a whole array converts to no single value (ADR-024)",

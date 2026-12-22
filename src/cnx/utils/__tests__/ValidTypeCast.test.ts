@@ -86,8 +86,8 @@ describe("ValidTypeCast.judge", () => {
     ],
     ["a cast to the value's own type", typed(T.u32), T.u32, CONVERTS],
     ["function cast to u32", typed(T.helper), T.u32, none("functionIntoValue")],
-    ["array cast to u32", typed(T.u8x4), T.u32, none("arrayIntoNumber")],
-    ["array cast to bool", typed(T.u8x4), T.bool, none("arrayIntoNumber")],
+    ["array cast to u32", typed(T.u8x4), T.u32, none("arrayIntoValue")],
+    ["array cast to bool", typed(T.u8x4), T.bool, none("arrayIntoValue")],
     ["string cast to u32", typed(T.string8), T.u32, none("castStringToNumber")],
     ["u32 cast to a string", typed(T.u32), T.string16, none("castToString")],
     [
@@ -143,13 +143,19 @@ describe("ValidTypeCast.judge", () => {
       typed(T.u8x4),
       T.mode,
       facts({}, MODE),
-      none("arrayIntoNumber"),
+      none("arrayIntoValue"),
     ],
     [
       "a string literal cast to a float",
       STRING_LITERAL,
       T.f32,
       none("castStringToNumber"),
+    ],
+    [
+      "a string literal cast to a callback is a function place's pair",
+      STRING_LITERAL,
+      T.helper,
+      none("valueIntoFunction"),
     ],
     [
       "a string literal cast to an enum",

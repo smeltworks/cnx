@@ -14,7 +14,7 @@ type TTypeAssignmentVerdict =
    *
    * - E0978: `functionIntoValue`, a function where a value of another type
    *   goes; `valueIntoFunction`, a value that is no function where a
-   *   function goes; `arrayIntoNumber`, a whole array where one value goes;
+   *   function goes; `arrayIntoValue`, a whole array where one value goes;
    *   `castStringToNumber`; `castToString`.
    * - E0969: `numberIntoPointer`, a number where C holds a pointer;
    *   `pointerIntoNumber`, a C pointer where a number goes.
@@ -36,7 +36,7 @@ type TTypeAssignmentVerdict =
       readonly reason:
         | "functionIntoValue"
         | "valueIntoFunction"
-        | "arrayIntoNumber"
+        | "arrayIntoValue"
         | "castStringToNumber"
         | "castToString"
         | "numberIntoPointer"

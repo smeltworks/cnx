@@ -61,9 +61,8 @@ class ValidTypeCast {
     if (into.stringCapacity !== null) {
       return TypeAssignmentVerdicts.noConversion("castToString");
     }
-    if (valueType.dimensions.length > 0) {
-      return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
-    }
+    const wholeArray = ValidTypeAssignment.fromWholeArray(valueType);
+    if (wholeArray !== null) return wholeArray;
     if (valueType.stringCapacity !== null) {
       return TypeAssignmentVerdicts.noConversion("castStringToNumber");
     }

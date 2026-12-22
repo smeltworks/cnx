@@ -239,8 +239,8 @@ class ValidTypeAssignment {
 
   /**
    * The rules a store and a cast share, by the value's kind; null for a
-   * literal, which each judges by its own rule, and for a typed value that
-   * is no function in no function's place.
+   * struct literal, a list and C's null, which each judges by its own rule,
+   * and for a value that is no function in no function's place.
    *
    * A cnx value with no type is a defect wherever it lands, and a header's
    * value is C's. A header's type cnx does not read -- a pointer typedef, a
@@ -262,7 +262,12 @@ class ValidTypeAssignment {
       return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
     if (place.unreadHeaderType === true) return TypeAssignmentVerdicts.CONVERTS;
-    if (value.kind === "untypedLiteral") return null;
+    // A struct or list literal is typed by its place, and C's null is no
+    // value of cnx's: each is its own rule's. A string literal is a string,
+    // which a function's place takes no more than any other value
+    if (value.kind === "untypedLiteral" && value.literal !== "string") {
+      return null;
+    }
     const isFunction =
       value.kind === "typed" && FunctionOperand.isFunction(value.type);
     if (FunctionOperand.isFunction(place)) {
@@ -353,9 +358,29 @@ class ValidTypeAssignment {
     if (placeFacts.wholeArray !== null) {
       return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
-    return NumberPlace.holdsOne(place)
+    const holdsOneNumber = NumberPlace.holdsOne(place);
+    // A struct holds one value as a number's place does (ADR-024)
+    if (holdsOneNumber || placeFacts.struct !== null) {
+      const wholeArray = ValidTypeAssignment.fromWholeArray(typed.type);
+      if (wholeArray !== null) return wholeArray;
+    }
+    return holdsOneNumber
       ? ValidTypeAssignment.judgeIntoNumberPlace(typed, place)
       : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+  }
+
+  /**
+   * ADR-024: a whole array converts to no single value, so it has no
+   * conversion where one value goes -- a number's place, a struct's, or the
+   * type a cast names. Null for a value that is no whole array. A store and a
+   * cast both ask it (#1498 review: a bool's place included)
+   */
+  static fromWholeArray(
+    valueType: IOperandType,
+  ): TTypeAssignmentVerdict | null {
+    return valueType.dimensions.length > 0
+      ? TypeAssignmentVerdicts.noConversion("arrayIntoValue")
+      : null;
   }
 
   /**
@@ -522,11 +547,6 @@ class ValidTypeAssignment {
     place: IOperandType,
   ): TTypeAssignmentVerdict {
     const valueType = typed.type;
-    // A whole array is no single value, a bool's place included: its
-    // elements' category is no category of the array's (#1498 review)
-    if (valueType.dimensions.length > 0) {
-      return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
-    }
     if (ValidTypeAssignment.kindOf(place) === "boolean") {
       return ValidTypeAssignment.intoBool(valueType, place);
     }

@@ -1,0 +1,43 @@
+// test-execution
+// test-adr: 024
+// #1498 control for array-into-struct-rejected: one element of an array of
+// a struct lands where that struct goes -- an initializer, a return, an
+// argument -- and the whole array where an array of its shape goes, and
+// each holds its value. A rule that rejected every array of a struct would
+// fail here.
+struct Point {
+    u32 x;
+}
+
+Point[2] corners <- [{ x: 1 }, { x: 2 }];
+
+Point give() {
+    return corners[1];
+}
+
+u32 readX(Point p) {
+    return p.x;
+}
+
+u32 main() {
+    Point element <- corners[1];
+    if (element.x != 2) {
+        return 1;
+    }
+    Point returned <- give();
+    if (returned.x != 2) {
+        return 2;
+    }
+    u32 passed <- readX(corners[0]);
+    if (passed != 1) {
+        return 3;
+    }
+    Point[2] copied <- corners;
+    if (copied[0].x != 1) {
+        return 4;
+    }
+    if (copied[1].x != 2) {
+        return 5;
+    }
+    return 0;
+}

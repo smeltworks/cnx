@@ -1,0 +1,52 @@
+// test-error
+// test-adr: 024
+// #1498: a whole array converts to no single value (ADR-024), and a struct
+// holds one. A whole array is rejected where a struct goes at every position
+// a value lands in, in every scope: an array of that struct, an array of
+// numbers, and one declared in an include of an include. The controls stay silent: one
+// element of the array of structs where its struct goes, and the whole
+// array where an array of its shape goes (array-into-struct-control.test.cnx
+// compiles both).
+#include "relay.cnx"
+
+struct Point {
+    u32 x;
+}
+
+struct Holder {
+    Point at;
+}
+
+Point[2] corners <- [{ x: 1 }, { x: 2 }];
+u8[4] bytes <- [1, 2, 3, 4];
+Point atFileScope <- corners;
+
+scope Shapes {
+    Point origin <- corners;
+}
+
+void take(Point p) {}
+
+Point give() {
+    return corners;
+}
+
+void positions() {
+    Point fromStructs <- corners;
+    Point fromNumbers <- bytes;
+    Point fromIncluded <- DEEP_TABLE;
+    mut Point written <- corners[0];
+    written <- corners;
+    take(bytes);
+    Holder held <- { at: corners };
+    Point[1] list <- [bytes];
+    mut Holder holder <- { at: corners[0] };
+    holder.at <- corners;
+    mut Point[2] slots <- corners;
+    slots[0] <- bytes;
+    bool first <- true;
+    Point chosen <- (first = true) ? corners : corners[1];
+
+    Point element <- corners[1];
+    Point[2] copied <- corners;
+}

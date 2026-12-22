@@ -120,6 +120,21 @@ describe("ValidTypeAssignment.judge, a struct or a C pointer", () => {
       facts({}, { struct: "Point" }),
       ELSEWHERE,
     ],
+    // ADR-024: a whole array is no single value, and a struct holds one
+    [
+      "a whole array where a struct goes",
+      typed(T.u8x4),
+      T.point,
+      facts({}, { struct: "Point" }),
+      none("arrayIntoValue"),
+    ],
+    [
+      "an array of a struct where that struct goes",
+      typed({ ...T.point, dimensions: [2] }),
+      T.point,
+      facts({}, { struct: "Point" }),
+      none("arrayIntoValue"),
+    ],
     [
       "a struct literal is typed by its place",
       { kind: "untypedLiteral", literal: "struct" },
@@ -664,7 +679,7 @@ describe("ValidTypeAssignment.judge", () => {
       "array of header function pointers into u32",
       typed(T.opFnArray),
       T.u32,
-      none("arrayIntoNumber"),
+      none("arrayIntoValue"),
     ],
     ["function into bool", typed(T.helper), T.bool, none("functionIntoValue")],
     ["function into f32", typed(T.helper), T.f32, none("functionIntoValue")],
@@ -730,10 +745,10 @@ describe("ValidTypeAssignment.judge", () => {
       none("valueIntoFunction"),
     ],
     ["number into an ISR", typed(T.u32), T.isr, none("valueIntoFunction")],
-    ["array into u32", typed(T.u8x4), T.u32, none("arrayIntoNumber")],
-    ["array into a bitmap", typed(T.u8x4), T.flags, none("arrayIntoNumber")],
+    ["array into u32", typed(T.u8x4), T.u32, none("arrayIntoValue")],
+    ["array into a bitmap", typed(T.u8x4), T.flags, none("arrayIntoValue")],
     // A whole array is no single value, a bool's place included (#1498 review)
-    ["array into bool", typed(T.u8x4), T.bool, none("arrayIntoNumber")],
+    ["array into bool", typed(T.u8x4), T.bool, none("arrayIntoValue")],
     // ADR-024: a lone value keeps its essential type category
     ["bool into f32", typed(T.bool), T.f32, cast("category")],
     ["enum into f32", typed(T.color), T.f32, cast("category")],
@@ -901,6 +916,13 @@ describe("ValidTypeAssignment.judge", () => {
       { kind: "untypedLiteral", literal: "string" },
       T.u32,
       ELSEWHERE,
+    ],
+    // ADR-029: a function's place takes a function, and a string is none
+    [
+      "string literal into a callback",
+      { kind: "untypedLiteral", literal: "string" },
+      T.helper,
+      none("valueIntoFunction"),
     ],
     // Values with no type: each a case decided, none skipped
     ["a header value cnx cannot read", { kind: "leftToC" }, T.u32, CONVERTS],
