@@ -9,7 +9,8 @@
 // ADR-029 and ADR-040: what callback-c-landings-error accepts, compiled. A
 // cnx callback-typed value lands in a C function-pointer typedef, a C
 // function pointer in an ISR, and a function's name in a C function's
-// parameter of a function-pointer type written inline.
+// parameter of a function-pointer type written inline, its pointer const
+// or not.
 #include "callback-c-landings.h"
 
 #include <stdint.h>
@@ -26,4 +27,5 @@ void test(void) {
     const ISR fromTick = g_tick_handler;
     apply_code(onCode);
     apply_code(fromCode);
+    apply_fixed(onCode);
 }
