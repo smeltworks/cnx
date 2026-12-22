@@ -583,11 +583,13 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/const-namespace-alias-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-reopened-namespace-alias-redeclaration-defines.test.cnx`
+- `adr-015/framework-main/else-operand-defines.test.cnx`
 - `adr-015/framework-main/generated-file-defines.test.cnx`
 - `adr-015/framework-main/grouped-member-definition-defines.test.cnx`
 - `adr-015/framework-main/jump-defines.test.cnx`
 - `adr-015/framework-main/later-declarator-initializer-defines.test.cnx`
 - `adr-015/framework-main/member-names-defines.test.cnx`
+- `adr-015/framework-main/operator-call-operand-defines.test.cnx`
 - `adr-015/framework-main/operator-comma-member-defines.test.cnx`
 - `adr-015/framework-main/parameters-define.test.cnx`
 - `adr-015/framework-main/parenthesized-function-declaration-defines.test.cnx`
