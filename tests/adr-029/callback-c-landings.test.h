@@ -17,6 +17,7 @@ typedef void (*ISR)(void);
 
 /* Function prototypes */
 void onCode(const uint32_t code);
+void onTick(void);
 void test(void);
 
 #ifdef __cplusplus

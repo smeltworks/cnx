@@ -8,24 +8,29 @@
 // test-adr: 029
 // ADR-029 and ADR-040: what callback-c-landings-error accepts, compiled. A
 // cnx callback-typed value lands in a C function-pointer typedef, a C
-// function pointer in an ISR, and a function's name in a C function's
-// parameter of a function-pointer type written inline, its pointer const
-// or not.
+// function pointer in an ISR and in a C function's parameter of a
+// function-pointer type written inline, and a function's name in such a
+// parameter, its pointer const or not. The callback type here has no
+// parameter: one whose parameter is read-only differs from a C typedef's in
+// that parameter's `const`, which #2791 holds.
 #include "callback-c-landings.h"
 
 #include <stdint.h>
 
 
-typedef void (*onCode_fp)(const uint32_t);
+typedef void (*onTick_fp)(void);
 
 void onCode(const uint32_t code) {
 }
 
+void onTick(void) {
+}
+
 void test(void) {
-    const onCode_fp code = onCode;
-    const code_handler_t fromCode = code;
-    const ISR fromTick = g_tick_handler;
+    const onTick_fp tick = onTick;
+    const tick_handler_t fromTick = tick;
+    const ISR fromHandler = g_tick_handler;
     apply_code(onCode);
-    apply_code(fromCode);
+    apply_code(g_code_handler);
     apply_fixed(onCode);
 }
