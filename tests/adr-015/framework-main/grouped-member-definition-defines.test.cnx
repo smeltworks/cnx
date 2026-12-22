@@ -1,0 +1,20 @@
+// test-transpile-only
+// test-adr: 015
+// core/mustering.cpp defines Ranks::form() with its declarator in
+// parentheses, as `void (Ranks::form(void))`, and Ranks declares no member by
+// the name of stand(): its call of stand() is the program's, so dress(), the
+// program's function it calls next, runs after stand() defines what dress()
+// reads (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 formation;
+
+void stand() {
+    formation <- 0;
+}
+
+void dress() {
+    formation +<- 1;
+}

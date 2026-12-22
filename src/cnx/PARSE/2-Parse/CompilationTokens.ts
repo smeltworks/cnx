@@ -202,6 +202,13 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return this.tokens[index]?.text ?? "";
   }
 
+  /** True for the string at `index` that names a linkage, as `"C"` does after `extern` */
+  namesLinkage(index: number): boolean {
+    return (
+      this.text(index - 1) === "extern" && this.text(index).startsWith('"')
+    );
+  }
+
   /** True for a name at `index`: a keyword or an identifier */
   isName(index: number): boolean {
     return this.tokens[index]?.name === true;
@@ -343,6 +350,21 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       return !this.operatesAt(before);
     }
     return NOT_A_CALL_AFTER.has(this.text(before));
+  }
+
+  /**
+   * Where the attributes of words like `__attribute__` that end right
+   * before `end` start, as `__attribute__((cold))` does at the start of a
+   * nested declarator; `end` where none end there
+   */
+  attributesStartBefore(end: number): number {
+    let start = end;
+    while (this.text(start - 1) === ")") {
+      const word = this.opening(start - 1) - 1;
+      if (!CompilationWords.ATTRIBUTES.has(this.text(word))) break;
+      start = word;
+    }
+    return start;
   }
 
   /** Where the token after the attributes from `start` is: `[[...]]`, `__attribute__((...))`, `alignas(...)` */

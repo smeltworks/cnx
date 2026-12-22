@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/sculling.cpp calls feather() and then pull() again and again. A
+// comparison at file scope, `oars < 2`, comes before Skiff::scull()'s
+// definition, which calls feather() too, and Skiff declares no member by that
+// name: that call is the program's, in a member function cnx does not follow,
+// so the file's calls of feather() are not credited, and pull() may run
+// before feather() defines what pull() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 catches;
+
+void feather() {
+    catches <- 0;
+}
+
+void pull() {
+    catches +<- 1; // ERROR E0381
+}

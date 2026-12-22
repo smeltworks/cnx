@@ -413,7 +413,124 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "namespace units { struct Hertz { }; Hertz operator+(Hertz, Hertz); } using units::operator+; struct Board { void run(int loop); }; void Board::run(int loop) { loop++; }",
       "namespace units { struct Hertz { } ; Hertz operator + ( Hertz , Hertz ) ; } using units :: operator + ; struct Board { void run ( int [loop] ) ; } ; void Board :: run ( int [loop] ) { [loop] + + ; }",
     ],
+    [
+      "a call of a member in a definition whose declarator is in parentheses with its parameter list",
+      "struct Board { void setup(); void run(); }; void (Board::run()) { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void ( Board :: run ( ) ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose name is in parentheses",
+      "struct Board { void setup(); void run(); }; void (Board::run)() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void ( Board :: run ) ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose name is in parentheses twice",
+      "struct Board { void setup(); void run(); }; void ((Board::run))() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void ( ( Board :: run ) ) ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose name is in parentheses after its class's name",
+      "struct Board { void setup(); Board make(); }; Board (Board::make)() { setup(); return {}; }",
+      "struct Board { void [setup] ( ) ; Board make ( ) ; } ; Board ( Board :: make ) ( ) { [setup] ( ) ; return { } ; }",
+    ],
+    [
+      "a call of a member in a definition whose name is in parentheses after a decltype's operand",
+      "struct Board { void setup(); int count(); }; decltype(0) (Board::count)() { setup(); return 0; }",
+      "struct Board { void [setup] ( ) ; int count ( ) ; } ; decltype ( 0 ) ( Board :: count ) ( ) { [setup] ( ) ; return 0 ; }",
+    ],
+    [
+      "a call of a member in a definition whose name is in parentheses in a pointer's to the function it returns",
+      "struct Board { void setup(); void (*handler(int pin))(int); }; void (*(Board::handler)(int pin))(int) { setup(); return nullptr; }",
+      "struct Board { void [setup] ( ) ; void ( * handler ( int pin ) ) ( int ) ; } ; void ( * ( Board :: handler ) ( int pin ) ) ( int ) { [setup] ( ) ; return nullptr ; }",
+    ],
+    [
+      "a call of a member in a definition whose name is in parentheses with a GNU attribute",
+      "struct Board { void setup(); void run(); }; void (__attribute__((cold)) Board::run)() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void ( __attribute__ ( ( cold ) ) Board :: run ) ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition whose name is in parentheses with an attribute after it",
+      "struct Board { void setup(); void run(); }; void (Board::run [[gnu::cold]])() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void ( Board :: run [ [ gnu :: cold ] ] ) ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a comparison no `>` closes",
+      "constexpr int limit = 4; constexpr bool fewer = limit < 2; struct Board { void setup(); void run(); }; void Board::run() { setup(); }",
+      "constexpr int limit = 4 ; constexpr bool fewer = limit < 2 ; struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition between a comparison and a later `>`",
+      "constexpr int limit = 4; constexpr bool fewer = limit < 2; struct Board { void setup(); void run(); }; void Board::run() { setup(); } constexpr bool more = limit > 2;",
+      "constexpr int limit = 4 ; constexpr bool fewer = limit < 2 ; struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; } constexpr bool more = limit > 2 ;",
+    ],
+    [
+      "a call of a member in a definition whose parameter has a braced default argument",
+      "struct Board { void setup(); void run(Pins pins); }; void Board::run(Pins pins = {1}) { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( Pins pins ) ; } ; void Board :: run ( Pins pins = { 1 } ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a constructor's definition past braced member initializers",
+      "struct Board { Board(); void setup(); int rail; int gauge; }; Board::Board() : rail{4}, gauge{2} { setup(); }",
+      "struct Board { Board ( ) ; void [setup] ( ) ; int rail ; int gauge ; } ; Board :: Board ( ) : rail { 4 } , gauge { 2 } { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a function-try-block's handler",
+      "struct Board { void setup(); void run(); }; void Board::run() try { } catch (...) { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) try { } catch ( . . . ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a namespace's body",
+      "namespace pins { int count; } struct Board { void setup(); void run(); }; void Board::run() { setup(); }",
+      "namespace pins { int count ; } struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a linkage block",
+      'extern "C" { void tick(void); } struct Board { void setup(); void run(); }; void Board::run() { setup(); }',
+      'extern "C" { void tick ( void ) ; } struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { [setup] ( ) ; }',
+    ],
+    [
+      "a call of a member in a definition after a function's definition",
+      "struct Board { void setup(); void run(); }; void tick() { } void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void tick ( ) { } void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after a function-try-block's definition",
+      "struct Board { void setup(); void run(); }; void tick() try { } catch (...) { } void Board::run() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void tick ( ) try { } catch ( . . . ) { } void Board :: run ( ) { [setup] ( ) ; }",
+    ],
+    [
+      "a call of a member in a definition after its linkage",
+      'struct Board { void setup(); void run(); }; extern "C++" void Board::run() { setup(); }',
+      'struct Board { void [setup] ( ) ; void run ( ) ; } ; extern "C++" void Board :: run ( ) { [setup] ( ) ; }',
+    ],
+    [
+      "a call of a member in a definition after its linkage, after a function's definition",
+      'struct Board { void setup(); void run(); }; void tick() { } extern "C++" void Board::run() { setup(); }',
+      'struct Board { void [setup] ( ) ; void run ( ) ; } ; void tick ( ) { } extern "C++" void Board :: run ( ) { [setup] ( ) ; }',
+    ],
   ])("keeps apart %s", (_what, code, expected) => {
+    expect(marked(code)).toBe(expected);
+  });
+});
+
+describe("FrameworkClasses: what a member function's definition outside its class leaves to the reader", () => {
+  it.each([
+    [
+      "a call in a function's definition after a member function's",
+      "struct Board { void setup(); void run(); }; void Board::run() { } void tick() { setup(); }",
+      "struct Board { void [setup] ( ) ; void run ( ) ; } ; void Board :: run ( ) { } void tick ( ) { setup ( ) ; }",
+    ],
+    [
+      "a call in a lambda's body at namespace scope",
+      "struct Board { void setup(); }; auto hook = []() { setup(); };",
+      "struct Board { void [setup] ( ) ; } ; auto hook = [ ] ( ) { setup ( ) ; } ;",
+    ],
+    [
+      "a call in a member function's definition in parentheses, of a function its class has no member by",
+      "struct Board { void run(); }; void (Board::run)() { setup(); }",
+      "struct Board { void run ( ) ; } ; void ( Board :: run ) ( ) { setup ( ) ; }",
+    ],
+  ])("keeps nothing apart in %s", (_what, code, expected) => {
     expect(marked(code)).toBe(expected);
   });
 });
@@ -556,6 +673,16 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "a member function's call after a declaration of a function in parentheses",
       "struct Board { void loop(int ticks); void run() { void ((loop))(void); loop(); } };",
       "struct Board { void [loop] ( int ticks ) ; void run ( ) { void ( ( loop ) ) ( void ) ; loop ( ) ; } } ;",
+    ],
+    [
+      "a member function's call after a declaration of a function in parentheses with an attribute after its name",
+      "struct Board { void loop(int ticks); void run() { void (loop [[deprecated]])(void); loop(); } };",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) { void ( loop [ [ deprecated ] ] ) ( void ) ; loop ( ) ; } } ;",
+    ],
+    [
+      "a member function's call after a declaration of a function in parentheses with a GNU attribute",
+      "struct Board { void loop(int ticks); void run() { void (__attribute__((cold)) loop)(void); loop(); } };",
+      "struct Board { void [loop] ( int ticks ) ; void run ( ) { void ( __attribute__ ( ( cold ) ) loop ) ( void ) ; loop ( ) ; } } ;",
     ],
     [
       "a call after a using-declaration in a member function defined outside its class",

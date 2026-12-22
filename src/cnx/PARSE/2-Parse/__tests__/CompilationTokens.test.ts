@@ -423,6 +423,40 @@ describe("CompilationTokens: reading by place", () => {
   });
 
   it.each([
+    ["none", "( setup", 1],
+    ["nothing before it", "setup", 0],
+    ["a GNU attribute", "( __attribute__ ( ( cold ) ) setup", 1],
+    [
+      "GNU attributes in a row",
+      "( __attribute__ ( ( cold ) ) __attribute ( ( used ) ) setup",
+      1,
+    ],
+    ["a declaration's attribute", "( __declspec ( deprecated ) setup", 1],
+    ["an alignment, which is none", "( alignas ( 8 ) setup", 5],
+    ["a call's parentheses, which are none", "f ( x ) setup", 4],
+    ["a standard attribute, which is none", "( [ [ gnu :: cold ] ] setup", 8],
+  ])("finds where %s before a name starts: %s", (_what, content, expected) => {
+    const tokens = tokensOf(content);
+
+    expect(tokens.attributesStartBefore(lastSetupIn(tokens))).toBe(expected);
+  });
+
+  it.each([
+    ["a linkage block's", 'extern "C" { }', '"C"', true],
+    ["a declaration's", 'extern "C++" void setup ( ) ;', '"C++"', true],
+    ["an argument's", 'setup ( "C" ) ;', '"C"', false],
+    ["a word's after extern", "extern int setup ;", "int", false],
+  ])(
+    "reads %s string as a linkage's name: %s",
+    (_what, content, word, expected) => {
+      const tokens = tokensOf(content);
+      const index = [...tokens].map((token) => token.text).indexOf(word);
+
+      expect(tokens.namesLinkage(index)).toBe(expected);
+    },
+  );
+
+  it.each([
     ["the file's", "using :: setup ;", true],
     ["a namespace's", "using vendor :: setup ;", true],
     ["a template's base's", "using Base < T > :: setup ;", true],

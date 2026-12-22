@@ -3,6 +3,7 @@ import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
 import FrameworkBody from "./FrameworkBody";
 import type ICompilationDeclarator from "./types/ICompilationDeclarator";
+import type ICompilationDefinition from "./types/ICompilationDefinition";
 import type IFrameworkClass from "./types/IFrameworkClass";
 import type IFrameworkClassReading from "./types/IFrameworkClassReading";
 import type IFrameworkMember from "./types/IFrameworkMember";
@@ -115,8 +116,8 @@ class FrameworkClasses {
     Map<string, boolean>
   > = { "at file scope": new Map(), "in any scope": new Map() };
 
-  /** Each function's declarator at namespace scope, where a member function's definition outside its class may be */
-  private readonly declaratorsAtNamespaceScope: ICompilationDeclarator[] = [];
+  /** Each function's definition at namespace scope, as a member function's definition outside its class is */
+  private readonly definitionsAtNamespaceScope: ICompilationDefinition[] = [];
 
   /** For each class, the names of the program's functions a use in its scope finds among its members first */
   private readonly visible = new Map<IFrameworkClass, ReadonlySet<string>>();
@@ -169,29 +170,62 @@ class FrameworkClasses {
     const open: IFrameworkClass[] = [];
     // For each brace open, the namespace or the linkage block it opens, or null for a brace of another kind
     const braces: (IFrameworkNamespace | null)[] = [];
-    let bracesOutsideNamespaces = 0;
-    // Where the last part of a declaration at namespace scope that declares no function ends, which no function's declarator is in
-    let partDeclaringNoFunctionEnd = -1;
+    // Where the declaration at namespace scope the scan is in, or was in last, starts
+    let declarationStart = 0;
     for (let index = 0; index < this.tokens.length; index++) {
       const text = this.tokens.text(index);
+      // No brace of another kind is open, as no namespace's body is in one
+      const atNamespaceScope = braces.at(-1) !== null;
       if (text === "{") {
         const opened = this.namespaceOpenedAt(index, braces);
+        if (atNamespaceScope) {
+          declarationStart = this.declarationAfterBrace(
+            declarationStart,
+            index,
+            opened,
+          );
+        }
         braces.push(opened);
-        if (opened === null) bracesOutsideNamespaces++;
       } else if (text === "}") {
-        if (braces.pop() === null) bracesOutsideNamespaces--;
+        if (braces.pop() !== null) declarationStart = index + 1;
       } else {
-        if (
-          bracesOutsideNamespaces === 0 &&
-          index > partDeclaringNoFunctionEnd
-        ) {
-          this.functionAtNamespaceScope(index);
-          partDeclaringNoFunctionEnd =
-            this.declarators.endOfPartDeclaringNoFunction(index);
+        if (atNamespaceScope && this.startsDeclarationAfter(index)) {
+          declarationStart = index + 1;
         }
         this.scopeAt(index, open, braces);
       }
     }
+  }
+
+  /**
+   * True for the token at namespace scope a declaration starts after: a
+   * `;`, or a linkage's name, as `"C++"` is in `extern "C++" void run() {`
+   */
+  private startsDeclarationAfter(index: number): boolean {
+    return this.tokens.text(index) === ";" || this.tokens.namesLinkage(index);
+  }
+
+  /**
+   * Where the declaration at namespace scope goes on after the brace at
+   * `open`, in the declaration from `start`: past the brace where it opens
+   * a namespace's body or a linkage block, the declaration after it
+   * starting there; past the definition of the function whose body it
+   * opens, which it keeps; `start` where the brace opens another body, a
+   * class's or an initializer's, which is part of the declaration, or a
+   * function-try-block's handler, past which the function's definition
+   * ends
+   */
+  private declarationAfterBrace(
+    start: number,
+    open: number,
+    opened: IFrameworkNamespace | null,
+  ): number {
+    if (opened !== null) return open + 1;
+    const declarator = this.declarators.functionDefinedBy(start, open, null);
+    if (declarator === null) return start;
+    const end = this.declarators.definitionEnd(open);
+    this.definitionsAtNamespaceScope.push({ declarator, body: open, end });
+    return end;
   }
 
   /**
@@ -217,29 +251,6 @@ class FrameworkClasses {
     ) {
       this.classAt(index, open);
     }
-  }
-
-  /**
-   * The function's declarator at namespace scope whose name is at `index`:
-   * an operator function's, or one a parameter list follows, past the
-   * attributes between them
-   */
-  private functionAtNamespaceScope(index: number): void {
-    if (!this.tokens.isName(index)) return;
-    const declarator =
-      this.tokens.text(index) === "operator"
-        ? this.declarators.operatorDeclaratorAt(index)
-        : this.declaratorNamedAt(index);
-    // A using-declaration's operator, or one whose address is taken, has no parameter list
-    if (declarator.parameters >= 0) {
-      this.declaratorsAtNamespaceScope.push(declarator);
-    }
-  }
-
-  /** The declarator whose name is at `index`, with the parameter list after it if any; a destructor's at its `~` */
-  private declaratorNamedAt(index: number): ICompilationDeclarator {
-    const name = this.tokens.text(index - 1) === "~" ? index - 1 : index;
-    return { name, parameters: this.declarators.parameterListAfter(index) };
   }
 
   /**
@@ -401,10 +412,7 @@ class FrameworkClasses {
     open: number,
     braces: readonly (IFrameworkNamespace | null)[],
   ): IFrameworkNamespace | null {
-    const linkage =
-      this.tokens.text(open - 2) === "extern" &&
-      this.tokens.text(open - 1).startsWith('"');
-    if (linkage) return LINKAGE_BLOCK;
+    if (this.tokens.namesLinkage(open - 1)) return LINKAGE_BLOCK;
     const keyword = this.namespaceHeadsByBody.get(open);
     if (keyword === undefined) return null;
     return this.namespaceDefinedAt(
@@ -734,7 +742,11 @@ class FrameworkClasses {
       const text = this.tokens.text(index);
       if (text === "friend") friend = true;
       if (text === "{") {
-        const defined = this.functionDefinedBy(start, index, scope);
+        const defined = this.declarators.functionDefinedBy(
+          start,
+          index,
+          scope.name,
+        );
         if (defined !== null) {
           const definitionEnd = this.declarators.definitionEnd(index);
           return {
@@ -763,24 +775,6 @@ class FrameworkClasses {
       declarators: [...typeNames, ...declarators],
       body: -1,
     };
-  }
-
-  /**
-   * The declarator of the function the member declaration from `start`
-   * defines with the body that opens at `open`, or null for none: a
-   * function's definition has the one declarator
-   */
-  private functionDefinedBy(
-    start: number,
-    open: number,
-    scope: IFrameworkClass,
-  ): ICompilationDeclarator | null {
-    const first = this.declarators.firstDeclaratorOf(start, open, scope.name);
-    const defines =
-      first !== null &&
-      this.declarators.namesFunction(first) &&
-      this.declarators.bodyAfter(first.parameters) === open;
-    return defines ? first : null;
   }
 
   /**
@@ -849,16 +843,13 @@ class FrameworkClasses {
    * or of one of its own
    */
   private keepDefinitionsOutsideClassesApart(): void {
-    for (const { name, parameters } of this.declaratorsAtNamespaceScope) {
-      const qualifier = this.classQualifying(name);
+    for (const { declarator, body, end } of this.definitionsAtNamespaceScope) {
+      const qualifier = this.classQualifying(declarator.name);
       if (qualifier === null) continue;
-      const body = this.declarators.bodyAfter(parameters);
-      if (body < 0) continue;
-      this.keepParametersApart(parameters);
+      this.keepParametersApart(declarator.parameters);
       const members = this.membersVisibleIn(qualifier);
-      const end = this.declarators.definitionEnd(body);
-      this.keepUsesApart(parameters, end, members);
-      this.keepOwnNamesApart(parameters, body);
+      this.keepUsesApart(declarator.parameters, end, members);
+      this.keepOwnNamesApart(declarator.parameters, body);
     }
   }
 
@@ -917,19 +908,11 @@ class FrameworkClasses {
    */
   private mayDeclareFunctionInBlock(index: number): boolean {
     if (this.tokens.isQualified(index)) return false;
-    if (this.declarators.parameterListAfter(index) >= 0) {
-      return this.tokens.mayBeDeclared(index);
-    }
-    let before = index - 1;
-    let after = index + 1;
-    while (
-      this.tokens.text(before) === "(" &&
-      this.tokens.text(after) === ")"
-    ) {
-      before--;
-      after++;
-    }
-    return before < index - 1 && this.tokens.text(after) === "(";
+    if (this.declarators.parameterListAfter(index) < 0) return false;
+    // A name in parentheses may be declared whatever comes before them
+    const inParentheses =
+      this.declarators.pastParenthesesAround(index) > index + 1;
+    return inParentheses || this.tokens.mayBeDeclared(index);
   }
 
   /** Each name of the program's functions from `start` to `end` that nothing keeps apart yet, outside the bodies of nested classes */
@@ -987,12 +970,14 @@ class FrameworkClasses {
 
   /**
    * The name of the class or the enumeration that qualifies the name at
-   * `index`, which is its member, a template's arguments after it aside;
-   * null where none does, or where a namespace has the name too
+   * `index`, which is its member, a template's arguments after it and a
+   * destructor's `~` before it aside; null where none does, or where a
+   * namespace has the name too
    */
   private classQualifying(index: number): string | null {
-    if (!this.tokens.isQualified(index)) return null;
-    let before = this.tokens.text(index - 1) === "::" ? index - 2 : index - 3;
+    const name = this.tokens.text(index - 1) === "~" ? index - 1 : index;
+    if (!this.tokens.isQualified(name)) return null;
+    let before = this.tokens.text(name - 1) === "::" ? name - 2 : name - 3;
     if (this.tokens.text(before) === ">") {
       before = this.tokens.opening(before) - 1;
     }

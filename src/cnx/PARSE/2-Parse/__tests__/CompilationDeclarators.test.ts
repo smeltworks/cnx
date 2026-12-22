@@ -159,20 +159,93 @@ describe("CompilationDeclarators.declaratorsOf", () => {
   });
 });
 
-describe("CompilationDeclarators.firstDeclaratorOf", () => {
-  it("reads the first declarator only", () => {
-    const { tokens, declarators } = reading("int a{1}, b{2};");
+describe("CompilationDeclarators.functionDefinedBy", () => {
+  /**
+   * The function `code`'s definition defines with its last body, from its
+   * first token, as its name and the place of its parameter list among the
+   * `(` there; null for none
+   */
+  function defined(
+    code: string,
+    ownClass: string | null = null,
+  ): [string, number] | null {
+    const { tokens, declarators } = reading(code);
+    const body = at(tokens, "{", code.split("{").length - 2);
+    const declarator = declarators.functionDefinedBy(0, body, ownClass);
+    if (declarator === null) return null;
+    const lists = [...tokens].flatMap((token, index) =>
+      token.text === "(" ? [index] : [],
+    );
+    return [tokens.text(declarator.name), lists.indexOf(declarator.parameters)];
+  }
 
-    expect(declarators.firstDeclaratorOf(0, at(tokens, ";"), null)).toEqual({
-      name: at(tokens, "a"),
-      parameters: -1,
-    });
+  it.each([
+    ["a function's", "void setup(int pin) { }", ["setup", 0]],
+    ["a member function's", "void Board::run(int pin) { }", ["run", 0]],
+    [
+      "a member function's in parentheses with its list",
+      "void (Board::run(int pin)) { }",
+      ["run", 1],
+    ],
+    [
+      "a member function's name in parentheses",
+      "void (Board::run)(int pin) { }",
+      ["run", 1],
+    ],
+    [
+      "a member function's name in parentheses twice",
+      "void ((Board::run))(int pin) { }",
+      ["run", 2],
+    ],
+    [
+      "one in parentheses after its type's name",
+      "Board (Board::make)(int pin) { }",
+      ["make", 1],
+    ],
+    [
+      "one in parentheses after a type's operand",
+      "decltype(0) (Board::count)(int pin) { }",
+      ["count", 2],
+    ],
+    [
+      "one in parentheses in a pointer's to a function it returns",
+      "int (*(Board::pick)(int pin))(int) { }",
+      ["pick", 2],
+    ],
+    [
+      "one returning a pointer to a function",
+      "int (*Board::pick(int pin))(int) { }",
+      ["pick", 1],
+    ],
+    [
+      "a member function's name in parentheses with a GNU attribute",
+      "void (__attribute__((cold)) Board::run)(int pin) { }",
+      ["run", 3],
+    ],
+    [
+      "a member function's name in parentheses with an attribute after it",
+      "void (Board::run [[gnu::cold]])(int pin) { }",
+      ["run", 1],
+    ],
+  ])("reads %s", (_what, code, expected) => {
+    expect(defined(code)).toEqual(expected);
   });
 
-  it("finds none where the declaration proves none", () => {
-    const { tokens, declarators } = reading("setup(x);");
+  it("reads a constructor's in its own class", () => {
+    expect(defined("Board(int pin) { }", "Board")).toEqual(["Board", 0]);
+  });
 
-    expect(declarators.firstDeclaratorOf(0, at(tokens, ";"), null)).toBeNull();
+  it.each([
+    ["an object's initializer", "int a{1};"],
+    ["a later declarator's initializer", "int a, b{2};"],
+    ["parentheses around a name no list follows", "int (pin){4};"],
+    ["a pointer to a function", "void (*handler)(int) = [](int pin) { };"],
+    ["the list's default argument", "void setup(Pins pins = {1}, int pin);"],
+    ["a class's body", "struct Board { };"],
+  ])("finds none for the body of %s", (_what, code) => {
+    const { tokens, declarators } = reading(code);
+
+    expect(declarators.functionDefinedBy(0, at(tokens, "{"), null)).toBeNull();
   });
 });
 
@@ -831,6 +904,44 @@ describe("CompilationDeclarators.parameterListAfter", () => {
       'setup [[deprecated("old")]] (int pin);',
       1,
     ],
+    ["past parentheses around the name", "(setup)(int pin);", 1],
+    ["past parentheses around them twice", "((setup))(int pin);", 2],
+    [
+      "past parentheses around the scopes it is named in",
+      "(Rack::Board::setup)(int pin);",
+      1,
+    ],
+    [
+      "past parentheses around a scope's template arguments",
+      "(Row<4>::setup)(int pin);",
+      1,
+    ],
+    ["past parentheses around the global scope's ::", "(::setup)(int pin);", 1],
+    [
+      "past parentheses around a scope after the global scope's ::",
+      "(::Board::setup)(int pin);",
+      1,
+    ],
+    [
+      "past parentheses around a GNU attribute and the name",
+      "(__attribute__((cold)) setup)(int pin);",
+      3,
+    ],
+    [
+      "past parentheses around GNU attributes in a row and the name",
+      "(__attribute__((cold)) __attribute__((used)) setup)(int pin);",
+      5,
+    ],
+    [
+      "past parentheses around the name and an attribute after it",
+      "(setup [[gnu::cold]])(int pin);",
+      1,
+    ],
+    [
+      "past parentheses around a GNU attribute and the name in parentheses",
+      "(__attribute__((cold)) (setup))(int pin);",
+      4,
+    ],
   ])("finds the list %s", (_what, code, parenthesis) => {
     const { tokens, declarators } = reading(code);
 
@@ -843,6 +954,10 @@ describe("CompilationDeclarators.parameterListAfter", () => {
     ["an array's bound", "setup[4];"],
     ["an initializer", "setup = 1;"],
     ["an attribute before no list", "setup [[maybe_unused]];"],
+    ["parentheses around a pointer's mark too", "(*setup)(int pin);"],
+    ["parentheses around more than the name", "(setup + 1)(pin);"],
+    ["parentheses after the name only", "setup)(pin);"],
+    ["parentheses around an alignment too", "(alignas(8) setup)(int pin);"],
   ])("finds none before %s", (_what, code) => {
     const { tokens, declarators } = reading(code);
 

@@ -348,5 +348,35 @@
     "directory": ".",
     "command": "c++ -I core -c core/pedaling.cpp",
     "file": "core/pedaling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/parading.cpp",
+    "file": "core/parading.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/marching.cpp",
+    "file": "core/marching.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/caulking.cpp",
+    "file": "core/caulking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/mustering.cpp",
+    "file": "core/mustering.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/rowing.cpp",
+    "file": "core/rowing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/sculling.cpp",
+    "file": "core/sculling.cpp"
   }
 ]

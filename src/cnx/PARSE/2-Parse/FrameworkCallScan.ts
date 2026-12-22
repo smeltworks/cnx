@@ -246,8 +246,7 @@ class FrameworkCallScan {
   /** One declaration from `start`; where the next one starts */
   private declaration(start: number): number {
     if (
-      this.tokens.text(start) === "extern" &&
-      this.tokens.text(start + 1).startsWith('"') &&
+      this.tokens.namesLinkage(start + 1) &&
       this.tokens.text(start + 2) === "{"
     ) {
       return start + 3; // A linkage block's declarations are at file scope

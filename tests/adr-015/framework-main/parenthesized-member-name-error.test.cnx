@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/marching.cpp defines Column::march() with its name in parentheses, as
+// `void (Column::march)(void)`, which C++ reads as
+// `void Column::march(void)`. Its call of wheel() is Column's own, which
+// defines nothing for halt(), the program's function it calls next (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 pace;
+
+void wheel() {
+    pace <- 0;
+}
+
+void halt() {
+    pace +<- 1; // ERROR E0381
+}
