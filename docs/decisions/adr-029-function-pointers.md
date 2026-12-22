@@ -53,8 +53,8 @@ This single declaration:
 Type identity is the **function name**, not the signature. Two callbacks with identical signatures are distinct types:
 
 ```cnx
-void onMouseDown(const Point p) { }
-void onMouseUp(const Point p) { }
+void onMouseDown(Point p) { }
+void onMouseUp(Point p) { }
 
 // These are DIFFERENT types, even with matching signatures
 handler.down <- onMouseUp;  // COMPILE ERROR - type mismatch
@@ -147,7 +147,7 @@ void setReceiveHandler(defaultCallback handler) {
 
 ```cnx
 // User's handler - must match defaultCallback signature exactly
-void myReceiver(const CAN_Message_T msg) {
+void myReceiver(CAN_Message_T msg) {
     Serial.print("Received: ");
     Serial.println(msg.id);
 }
@@ -157,6 +157,19 @@ controller.setReceiveHandler(myReceiver);
 
 // COMPILE ERROR - wrong type (onError vs defaultCallback)
 controller.setReceiveHandler(myErrorHandler);
+```
+
+### Use as Return Type
+
+```cnx
+// A function may return a callback type: what it returns is a function of
+// that type, which the caller holds or calls like any other value of it
+defaultCallback receiverFor(bool quiet) {
+    if (quiet = true) {
+        return defaultCallback;
+    }
+    return myReceiver;
+}
 ```
 
 ## Recommended Patterns
@@ -300,6 +313,12 @@ Controller Controller_init(void) {
 Controller ctrl = { ._handler = defaultHandler };
 Controller controllers[2] = { { ._handler = defaultHandler }, { ._handler = defaultHandler } };
 ```
+
+A function that returns a callback type returns its `_fp` typedef, in the
+header and in the source alike, and the header declares the typedef ahead of
+the prototype: `defaultHandler_fp chooseHandler(void);`. A callback typedef
+whose own function returns a callback type names that type's typedef as its
+return type.
 
 The default is a constant brace rather than a call to `Controller_init()`
 because C forbids a function call in a file-scope or `static` initializer.

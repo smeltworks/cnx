@@ -291,6 +291,80 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   `tests/adr-029/callback-c-landings-error.test.cnx` (C header, both modes),
   `tests/adr-029/callback-cpp-landings-error.test.cnx` (C++ header), and the accepting
   `tests/adr-029/callback-c-landings.test.cnx`.
+- **2026-12-22: a whole array into a struct, and a string literal into a function type,
+  `471108e69`.** The measurement on `cd9e8323f` found 157 cases where cnx exits 0 and
+  the compiler rejects the C. 108 of them were two answers of `ValidTypeAssignment` that
+  E0978's entry in `docs/error-codes.md` rules out: a whole array where a struct goes
+  (88), and a string literal where a function goes (20). Both are E0978 now, at every
+  position, in C and C++. One rule, `fromWholeArray`, answers for a number's place, a
+  struct's place and a cast. Fixtures, in
+  `tests/bugs/issue-1498-function-value-into-number/`: `array-into-struct-rejected` beside
+  `array-into-struct-control`, and `string-into-callback-rejected` beside
+  `callback-control`. Each of three mutations reddens its own fixture and unit rows, and
+  nothing else.
+- **2026-12-22: Step 4, a callback type as a cast's type, `b1a8f743f`.** 2.2 writes a
+  function-as-type as its `_fp` typedef wherever the `.c` writes a type: a declaration,
+  a struct field, a scope member, a cast and a return type. The four per-site copies
+  are deleted. A cast was `(helperFn)helperFn`, which gcc and g++ reject. Fixture:
+  `tests/adr-029/callback-cast-type`, in C and C++. cppcheck reports a cast of a
+  callback variable as MISRA 11.1, filed as #2793.
+  - The `.h` still declared a function returning a callback type as returning
+    `helperFn`, so such a function compiled on neither version. ADR-029 did not say
+    whether a function may return a callback type. That was #1945, the owner's
+    decision: allowed on 2026-12-22, and fixed by `6ef20e98a` below.
+- **2026-12-22: Step 4, a value passed whole to a read-only bitmap parameter,
+  `11334def6` (#2622).** C takes such a parameter through a pointer. An object of the
+  bitmap's own type that 2.1 left unclamped goes at its address. Every other value is
+  written whole into a compound literal, `&(Word){value}`. 2.2 reads two facts from
+  2.1, the values the one check judged of their place's own type
+  (`IFileTyping.sameTypeValues`) and the clamped whole-bitmap writes, which now hold
+  arguments in both modes. It compares no types. ADR-034 gains an
+  `argument-written-whole` matrix table. Fixtures: `tests/bugs/issue-2622-bitmap-argument/`,
+  and `tests/adr-034/enum-typed-fields/enum-field-argument` in both modes. The clamp
+  guard cannot redden while a register member is typed without its width (#2796).
+  Filed while there: #2794, an object of another type passed to a `mut` parameter, and
+  #2795, a C++ internal error on a variable passed to a bitmap parameter whose bitmap
+  has an enum-typed field.
+- **2026-12-22: the by-design row "an integer → a whole bitmap, at any width or sign"
+  says more than ADR-034.** ADR-034's Usage says a wider or signed operand written
+  whole keeps its low bits. Its Enum-Typed Fields rule 2 says a negative constant
+  written whole is E0868, as `u8 x <- -1` is, and cnx accepts `-5`. #2669 expects E0868
+  for a constant wider than the bitmap, and #2643 expects E0869 for a wider or signed
+  typed value, which contradicts the Usage text. Which text stands is the owner's
+  decision, commented on #2643. In C++, each such value in a brace initializer (a
+  struct literal's bitmap field or a list's bitmap element) narrows, and g++ rejects
+  it. The measurement's `300`, `-5` and the two `-3` rows at those positions are this.
+  It reproduces on v0.5.0 and is filed as #2797, which follows #2643's decision.
+
+- **2026-12-22: Step 4, a callback type as a return type, `6ef20e98a` (#1945).** The
+  owner ruled that a function may return a callback type, and ADR-029 says so. 2.2 notes
+  a function's return type where it notes its parameters, so the header declares the
+  type's `_fp` typedef ahead of the prototype, and the `.c` reads it from there. The
+  header writes the return type with the typedef, through the one helper its variables
+  and parameters now read too. A callback typedef whose function returns a callback type
+  writes that return as the returned type's typedef and is declared after it. Fixture:
+  `tests/adr-029/callback-return-type`, in C and C++, calls every returned function.
+  Six mutations each redden the fixture, their own unit test or both, and no other test. Filed while
+  there: #2798, an included callback type's typedef that the includer declares a second
+  time, and #2799, a returned array of a callback type.
+- **2026-12-22: Step 5, the measurement.** On `11334def6`: 17864 cases, INTERNAL 0, NO
+  OUTPUT 0, HOLE 20, down from 157 on `cd9e8323f`. Against `cd9e8323f`, 110 holes
+  became E0978 and 27 became accepted and compiled, and no other verdict changed. The
+  110 are the 108 that `471108e69` counted and its two `return "go"` rows, which it
+  counted as #1945's and which E0978 now rejects first.
+  - 12 of the 20 were a callback type returned: six values, in C and C++. That is
+    #1945. All 1320 `return` cases, measured again on `6ef20e98a`, differ from
+    `11334def6` in exactly those 12 rows, each now accepted and compiled.
+  - The other 8 are C++ only: a value written into a bitmap in a brace initializer
+    narrows, at a struct literal's field and at a list's element, for `i8` and `i32`
+    variables holding `-3` and for the literals `300` and `-5`. That is #2797, which
+    follows the owner's decision on #2643 (the by-design row above).
+  - 44 same-type controls are not accepted and compiled, 56 on `cd9e8323f`. The 12
+    fewer are the six cast rows `b1a8f743f` fixed and the six same-type `return` rows
+    above. None is new. They are a cast of a struct or a string to its own type (E0971,
+    E0978), a file-scope or scope initializer that is not a constant (E0863, E0909,
+    E0431, and E0866 for an array), and an array variable as a struct literal's field
+    or a list's element (E0866).
 
 ## Measured
 
@@ -419,9 +493,9 @@ checked against the ADR text cited in it.
 
 - **A callback type as a return type or a cast type** emits `helperFn` instead of
   `helperFn_fp`, even for a same-type value. gcc: `unknown type name`; g++: `does not
-name a type`.
+name a type`. Fixed: the cast by `b1a8f743f`, the return type by `6ef20e98a` (#1945).
 - **A value passed whole to a bitmap parameter** goes to a pointer parameter as an
-  integer. gcc: `makes pointer from integer`.
+  integer. gcc: `makes pointer from integer`. Fixed by `11334def6` (#2622).
 
 - **2026-12-20: struct, pointer, C argument, enum and string moved, `4e6820125`,
   `867b1dab4`, `6d7ec40ae` and the string commit.** `ValidTypeAssignment` decides E0971, E0969 (a
