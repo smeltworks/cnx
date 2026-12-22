@@ -50,6 +50,21 @@ const TRAILING_TYPE_KEYWORDS = new Set([
   "unsigned",
 ]);
 
+/** The qualifiers a C type's words may hold */
+const QUALIFIERS = new Set([
+  "const",
+  "volatile",
+  "restrict",
+  "__restrict",
+  "__restrict__",
+]);
+
+/** The keywords before a tag: `struct Dev` names the type `Dev` */
+const TAG_KEYWORDS = new Set(["struct", "union", "enum"]);
+
+/** An identifier, which a parameter's name is */
+const IDENTIFIER = /^[A-Za-z_]\w*$/;
+
 /**
  * Drop a trailing space-separated parameter name, as /\s+\w+$/ did -- except
  * for a trailing type keyword, which belongs to the type (#1189).
@@ -220,6 +235,104 @@ class TypedefParamParser {
       isConst,
       baseType,
     };
+  }
+
+  /**
+   * #2774: the function type `result parameters` in one spelling,
+   * `uint8_t(int32_t,const char*)`, its parameters as `parameterTypes`
+   * spells them: `uint8_t` with `(int32_t code, const char *text)` is that
+   * type, and with `(int32_t, char*)` another
+   */
+  static functionIdentity(result: string, parameters: string): string {
+    const types = TypedefParamParser.parameterTypes(parameters);
+    return `${TypedefParamParser.resultType(result)}(${types.join(",")})`;
+  }
+
+  /**
+   * #2774: each parameter's type in a parameter list, `(int32_t code, const
+   * char *text)`, as C tells function types apart (C11 6.7.6.3p15): without
+   * its name, and without the qualifiers of the parameter itself, which take
+   * no part; what a pointer points to keeps its own. `(void)` and `()`
+   * declare none (`isUnprototyped` tells them apart). A parameter whose text
+   * holds a declarator cnx reads no type from -- an array, a pointer to a
+   * function -- keeps that text.
+   */
+  static parameterTypes(parameters: string): string[] {
+    const list = TypedefParamParser.extractParenContent(parameters.trim());
+    if (list === null || ["", "void"].includes(list.trim())) return [];
+    return TypedefParamParser.splitParams(list).map((parameter) =>
+      TypedefParamParser.typeKey(parameter, true),
+    );
+  }
+
+  /** #2774: a function's result, spelled as `parameterTypes` spells a parameter */
+  static resultType(result: string): string {
+    return TypedefParamParser.typeKey(result, false);
+  }
+
+  /** Whether a parameter list is C's `()`, which declares no prototype */
+  static isUnprototyped(parameters: string): boolean {
+    const list = TypedefParamParser.extractParenContent(parameters.trim());
+    return list?.trim() === "";
+  }
+
+  /**
+   * A C type's words and `*`s in one spelling: a `struct`, `union` or `enum`
+   * keyword dropped, the qualifiers of each pointer level in one order, and
+   * those of the outermost level dropped. A `named` parameter's name is
+   * dropped too.
+   */
+  private static typeKey(text: string, named: boolean): string {
+    // An array's `[N]` or a nested declarator's parentheses: its text, as is
+    if (/[[(]/.test(text)) {
+      return text
+        .replaceAll(/\s*\*\s*/g, "*")
+        .replaceAll(/\s+/g, " ")
+        .trim();
+    }
+    const tokens = text.replaceAll("*", " * ").split(/\s+/).filter(Boolean);
+    const unnamed = named ? TypedefParamParser.withoutName(tokens) : tokens;
+    const levels: string[][] = [[]];
+    for (const token of unnamed) {
+      if (token === "*") levels.push([]);
+      else if (!TAG_KEYWORDS.has(token)) levels[levels.length - 1].push(token);
+    }
+    // The outermost level's qualifiers are the parameter's own
+    levels[levels.length - 1] = levels[levels.length - 1].filter(
+      (token) => !QUALIFIERS.has(token),
+    );
+    return levels
+      .map((level) => {
+        const qualifiers = level.filter((token) => QUALIFIERS.has(token));
+        const words = level.filter((token) => !QUALIFIERS.has(token));
+        return [
+          ...qualifiers.sort((a, b) => a.localeCompare(b)),
+          ...words,
+        ].join(" ");
+      })
+      .join("*");
+  }
+
+  /**
+   * A parameter's words without its name: the identifier after its type, so
+   * not a type keyword, nor a tag after its `struct`, nor a type after no
+   * other word than qualifiers (`const Dev`).
+   */
+  private static withoutName(tokens: readonly string[]): readonly string[] {
+    const last = tokens.at(-1) ?? "";
+    const before = tokens.slice(0, -1);
+    if (
+      !IDENTIFIER.test(last) ||
+      QUALIFIERS.has(last) ||
+      TRAILING_TYPE_KEYWORDS.has(last) ||
+      TAG_KEYWORDS.has(before.at(-1) ?? "")
+    ) {
+      return tokens;
+    }
+    const typed = before.some(
+      (token) => token !== "*" && !QUALIFIERS.has(token),
+    );
+    return typed ? before : tokens;
   }
 
   /**

@@ -460,6 +460,8 @@ class CppHeaderLowering {
         kind: "declaration",
         span,
         fieldType: anonymous?.name ?? CppHeaderLowering.baseType(declSpecSeq),
+        isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
+        isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
         isStatic: CppHeaderLowering.isStatic(declSpecSeq),
         declarators,
         ...(anonymous !== null && { anonymous }),
@@ -521,17 +523,22 @@ class CppHeaderLowering {
     };
   }
 
-  /** Each data member a member of a class with no name declares */
+  /**
+   * Each data member a member of a class with no name declares, its type
+   * qualified as a C struct's member's is
+   */
   private static anonymousMembers(
     member: TCppMemberSyntax,
   ): IAnonymousMemberSpelling[] {
     if (member.kind !== "declaration") return [];
+    const type = DeclaratorTypes.qualified(
+      member.fieldType,
+      member.isConst,
+      member.isVolatile,
+    );
     return member.declarators.length === 0
-      ? [{ type: member.fieldType, declarator: null }]
-      : member.declarators.map((declarator) => ({
-          type: member.fieldType,
-          declarator,
-        }));
+      ? [{ type, declarator: null }]
+      : member.declarators.map((declarator) => ({ type, declarator }));
   }
 
   private static enumSpecifier(enumSpec: EnumSpecifierContext): ICppEnumSyntax {

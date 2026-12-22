@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import CPointerParameter from "../CPointerParameter";
+import TestCTypeContext from "../__testUtils__/testCTypeContext";
 import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../types/ESourceLanguage";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
@@ -239,13 +240,38 @@ describe("CPointerParameter (#1977)", () => {
 describe("CPointerParameter typedef chain (#2602)", () => {
   it("follows each typedef, and says which one was const", () => {
     expect(CPointerParameter.spellings("Alias", typedefs())).toEqual([
-      { text: "Alias", typedefConst: false, namingTypedefConst: false },
-      { text: "TaskHandle", typedefConst: false, namingTypedefConst: false },
-      { text: "struct Task *", typedefConst: false, namingTypedefConst: false },
+      {
+        text: "Alias",
+        typedefConst: false,
+        namingTypedefConst: false,
+        isFunctionType: false,
+      },
+      {
+        text: "TaskHandle",
+        typedefConst: false,
+        namingTypedefConst: false,
+        isFunctionType: false,
+      },
+      {
+        text: "struct Task *",
+        typedefConst: false,
+        namingTypedefConst: false,
+        isFunctionType: false,
+      },
     ]);
     expect(CPointerParameter.spellings("text_t", typedefs())).toEqual([
-      { text: "text_t", typedefConst: false, namingTypedefConst: false },
-      { text: "char*", typedefConst: true, namingTypedefConst: true },
+      {
+        text: "text_t",
+        typedefConst: false,
+        namingTypedefConst: false,
+        isFunctionType: false,
+      },
+      {
+        text: "char*",
+        typedefConst: true,
+        namingTypedefConst: true,
+        isFunctionType: false,
+      },
     ]);
   });
 
@@ -272,7 +298,12 @@ describe("CPointerParameter typedef chain (#2602)", () => {
       CPointerParameter.spellings("loop_a", typedefs()).map((s) => s.text),
     ).toEqual(["loop_a", "loop_b", "loop_a"]);
     expect(CPointerParameter.spellings("Alias", null)).toEqual([
-      { text: "Alias", typedefConst: false, namingTypedefConst: false },
+      {
+        text: "Alias",
+        typedefConst: false,
+        namingTypedefConst: false,
+        isFunctionType: false,
+      },
     ]);
   });
 
@@ -298,6 +329,13 @@ describe("CPointerParameter function pointers (#1498 review)", () => {
       ["Handler", "uint8_t (int32_t)", true],
       ["Other", "uint16_t (int32_t)", true],
       ["HandlerPointer", "uint8_t (*)(int32_t)", false],
+      // #2774: one `const` apart, as a header records them
+      ["Same", "uint8_t (int32_t, const char*)", true],
+      ["Writable", "uint8_t (int32_t, char*)", true],
+      ["Callback", "uint8_t (*)(int32_t,const char*)", false],
+      ["NamedCallback", "uint8_t (*)(int32_t code,const char*text)", false],
+      ["Maker", "char* (void)", true],
+      ["MakerPointer", "char* (*)(void)", false],
     ] as const) {
       table.addCSymbol({
         name,
@@ -327,11 +365,44 @@ describe("CPointerParameter function pointers (#1498 review)", () => {
           paramType,
           argType,
           CPointerParameter.depthOf(argType, symbols),
-          symbols,
+          TestCTypeContext.of(symbols),
         ),
       ).toBe(takes);
     },
   );
+
+  // #2774: a parameter's qualifiers are part of a function's type, its name
+  // is not, and no `*` a function type holds is a pointer of its own
+  it.each([
+    ["its own function type", "Same**", "Callback", true],
+    ["a function type one const apart", "Writable**", "Callback", false],
+    ["a pointer with named parameters", "Same**", "NamedCallback", true],
+    ["a function type returning a pointer", "Maker**", "MakerPointer", true],
+    ["the same depth", "Same*", "Callback", false],
+  ])(
+    "takes a callback's address for %s: %s",
+    (_case, paramType, argType, takes) => {
+      const symbols = functions();
+      expect(
+        CPointerParameter.takesAddressOf(
+          paramType,
+          argType,
+          CPointerParameter.depthOf(argType, symbols),
+          TestCTypeContext.of(symbols),
+        ),
+      ).toBe(takes);
+    },
+  );
+
+  it.each([
+    ["Same**", 2],
+    ["Callback", 1],
+    ["Maker**", 2],
+    ["MakerPointer", 1],
+    ["uint8_t (*)(int32_t, char**)", 1],
+  ])("counts %s %d pointers deep", (type, depth) => {
+    expect(CPointerParameter.depthOf(type, functions())).toBe(depth);
+  });
 
   it.each([
     ["HandlerPointer", "Handler", true],
@@ -340,8 +411,82 @@ describe("CPointerParameter function pointers (#1498 review)", () => {
     ["Handler", "Handler", false],
     ["count_t", "uint32_t", false],
   ])("reads %s as pointing to %s: %s", (pointerType, pointee, points) => {
-    expect(CPointerParameter.pointsTo(pointerType, pointee, functions())).toBe(
-      points,
+    const symbols = functions();
+    expect(
+      CPointerParameter.takesAddressOf(
+        pointerType,
+        pointee,
+        CPointerParameter.depthOf(pointee, symbols),
+        TestCTypeContext.of(symbols),
+      ),
+    ).toBe(points);
+  });
+
+  // #2774, #2777: whether a pointer value, or its address, is a parameter's
+  // type; "unknown" where the run cannot say, which is never an error
+  it.each([
+    ["its address, the same function type", "Same**", "Callback", 1, "match"],
+    ["itself, the same function type", "Same*", "Callback", 1, "match"],
+    [
+      "a function type one const apart",
+      "Writable**",
+      "Callback",
+      1,
+      "mismatch",
+    ],
+    ["another result", "Other**", "HandlerPointer", 1, "mismatch"],
+    ["two pointers deeper", "Handler***", "HandlerPointer", 1, "mismatch"],
+    [
+      "a pointer to no function",
+      "TaskHandle*",
+      "HandlerPointer",
+      1,
+      "mismatch",
+    ],
+    ["a type no header declares", "Mystery**", "HandlerPointer", 1, "unknown"],
+    ["a void pointer, an object pointer", "void*", "TaskHandle", 1, "match"],
+    [
+      "a void pointer, a function pointer",
+      "void*",
+      "HandlerPointer",
+      1,
+      "unknown",
+    ],
+    ["a pointer to a void pointer", "void**", "count_t", 1, "mismatch"],
+  ] as const)(
+    "matches %s: %s for %s",
+    (_case, paramType, argType, depth, match) => {
+      expect(
+        CPointerParameter.argumentMatch(
+          paramType,
+          argType,
+          depth,
+          TestCTypeContext.of(functions()),
+        ),
+      ).toBe(match);
+    },
+  );
+
+  it.each([
+    ["HandlerPointer", true],
+    ["Handler*", true],
+    ["uint8_t (*)(int32_t)", true],
+    ["HandlerPointer*", false],
+    ["Handler", false],
+    ["TaskHandle", false],
+  ])("reads %s as a pointer to a function: %s", (type, pointer) => {
+    expect(CPointerParameter.isFunctionPointer(type, functions())).toBe(
+      pointer,
     );
+  });
+
+  it.each([
+    ["Other**", "Other*"],
+    ["TaskHandle*", "TaskHandle"],
+    ["TaskHandle", "struct Task"],
+    ["HandlerPointer", "uint8_t (int32_t)"],
+    ["count_t", "count_t"],
+  ])("reads %s as pointing to %s", (type, pointee) => {
+    expect(CPointerParameter.pointeeText(type, functions())).toBe(pointee);
   });
 });

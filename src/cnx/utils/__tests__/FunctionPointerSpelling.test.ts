@@ -26,6 +26,28 @@ describe("FunctionPointerSpelling.of", () => {
   });
 });
 
+// #2774: a function type's text, as its typedef records it
+describe("FunctionPointerSpelling.ofFunctionType", () => {
+  it.each([
+    ["uint8_t (int32_t, const char*)", "uint8_t", "(int32_t, const char*)"],
+    ["char* (void)", "char*", "(void)"],
+    ["void (uint8_t (*)(int32_t), int)", "void", "(uint8_t (*)(int32_t), int)"],
+  ])("reads %s", (type, result, parameters) => {
+    expect(FunctionPointerSpelling.ofFunctionType(type)).toEqual({
+      result,
+      parameters,
+    });
+  });
+
+  it.each([
+    ["a type with no parameter list", "uint8_t"],
+    ["no result", "(int)"],
+    ["a list that never opens", "int)"],
+  ])("reads none in %s", (_shape, type) => {
+    expect(FunctionPointerSpelling.ofFunctionType(type)).toBeNull();
+  });
+});
+
 describe("FunctionPointerSpelling.isDeclarator", () => {
   it.each([
     ["a named declarator", "(*make)(void)", true],

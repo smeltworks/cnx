@@ -31,7 +31,16 @@ const at = (body: string[]): string[] => {
       span: TestSourceSpan.at(1),
       visibility: "public",
       type: "uint8_t",
-      parameters: [{ name: "p", type, isConst, isArray }],
+      // `uint8_t p[]`, as 1.3 records it: `[]` is a size of ""
+      parameters: [
+        {
+          name: "p",
+          type,
+          isConst,
+          isArray,
+          ...(isArray ? { arrayDimensions: [""] } : {}),
+        },
+      ],
     });
   }
   const source = ["void t() {", ...body.map((line) => `    ${line}`), "}"].join(

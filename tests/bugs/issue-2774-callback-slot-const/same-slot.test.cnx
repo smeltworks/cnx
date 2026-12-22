@@ -1,0 +1,20 @@
+// test-execution
+// test-link: slots.c
+// Issue #2774: a callback passed for a pointer to a pointer to its own
+// function type goes by its address, so the callee's write through it is the
+// caller's: `handler` then calls c_replacement, which returns 7, not
+// c_report's 3.
+#include "slots.h"
+
+i32 main() {
+    mut Callback handler <- c_report;
+    take_same(handler);
+    mut u8 reported <- 0;
+    if (handler != C_NULL) {
+        reported <- handler(1, "a");
+    }
+    if (reported != 7) {
+        return 1;
+    }
+    return 0;
+}

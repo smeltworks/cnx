@@ -35,6 +35,28 @@ class FunctionPointerSpelling {
   }
 
   /**
+   * The result and the parameter list of a function type, `R (P)`, as a
+   * function typedef records it (#2774). Whether a typedef names a function
+   * type is its symbol's `isFunctionType`, decided from its declarator: text
+   * alone cannot tell `_Atomic(int)` from one. Null for text that does not
+   * end in a parameter list after a result.
+   */
+  static ofFunctionType(type: string): IFunctionPointerSpelling | null {
+    const text = type.trim();
+    if (!text.endsWith(")")) return null;
+    let depth = 0;
+    for (let index = text.length - 1; index >= 0; index--) {
+      if (text[index] === ")") depth++;
+      if (text[index] === "(") depth--;
+      if (depth === 0) {
+        const result = text.slice(0, index).trim();
+        return result === "" ? null : { result, parameters: text.slice(index) };
+      }
+    }
+    return null;
+  }
+
+  /**
    * Whether a parameter's declarator, the text after its type and its
    * pointers, declares a pointer to a function: `(*make)(void)`, or
    * `(*)(int)` with no name. `(*rows)[4]` points to an array, and `f(void)`

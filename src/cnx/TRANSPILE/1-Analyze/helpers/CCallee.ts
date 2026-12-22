@@ -162,21 +162,20 @@ class CCallee {
     context: IAnalysisContext,
   ): ICCalleeSignature[] {
     // A C function that takes none records no parameters, `f(void)` and
-    // `f()` alike; it is a callee still, of no arguments. A declaration that
-    // records some is the prototype, so it is preferred.
-    const declared = context.symbolTable
-      .getCOverloads(name)
-      .filter((symbol) => symbol.kind === "function");
-    const c =
-      declared.find((symbol) => symbol.parameters !== undefined) ?? declared[0];
-    if (c !== undefined) {
-      return [
-        {
-          parameters: c.parameters ?? [],
-          isVariadic: c.isVariadic === true,
-          returnType: c.type ?? null,
-        },
-      ];
+    // `f()` alike; it is a callee still, of no arguments. In a C run it has
+    // one prototype, and in a C++ run an overload per parameter list (#2780).
+    const c = CallReach.cOverloads(
+      context.symbolTable
+        .getCOverloads(name)
+        .filter((symbol) => symbol.kind === "function"),
+      context.program.cppMode(),
+    );
+    if (c.length > 0) {
+      return c.map((symbol) => ({
+        parameters: symbol.parameters ?? [],
+        isVariadic: symbol.isVariadic === true,
+        returnType: symbol.type ?? null,
+      }));
     }
     // A C++ method declared `()` takes no arguments, and records none
     return context.symbolTable.getCppOverloads(name).flatMap((symbol) =>

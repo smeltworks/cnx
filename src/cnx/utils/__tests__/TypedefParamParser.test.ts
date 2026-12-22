@@ -251,4 +251,105 @@ describe("TypedefParamParser", () => {
       expect(TypedefParamParser.isParamConst(typedef, 2)).toBe(false);
     });
   });
+
+  // #2774: a function type as C tells function types apart: no names, and
+  // no qualifier of a parameter itself, what it points to keeping its own
+  describe("functionIdentity", () => {
+    it.each([
+      [
+        "named parameters",
+        "uint8_t",
+        "(int32_t code, const char *text)",
+        "uint8_t(int32_t,const char*)",
+      ],
+      [
+        "a pointee without const",
+        "uint8_t",
+        "(int32_t, char*)",
+        "uint8_t(int32_t,char*)",
+      ],
+      [
+        "a parameter's own qualifiers",
+        "void",
+        "(const int32_t x, char * const p)",
+        "void(int32_t,char*)",
+      ],
+      [
+        "a const between pointers",
+        "void",
+        "(char * const * names)",
+        "void(char*const*)",
+      ],
+      [
+        "qualifiers after the type",
+        "void",
+        "(char const volatile *)",
+        "void(const volatile char*)",
+      ],
+      ["a struct tag", "void", "(struct Dev *d, struct Dev)", "void(Dev*,Dev)"],
+      ["a type after a qualifier", "void", "(const Dev)", "void(Dev)"],
+      [
+        "type keywords",
+        "void",
+        "(unsigned int, unsigned char c)",
+        "void(unsigned int,unsigned char)",
+      ],
+      ["a result that is a pointer", "const char *", "(void)", "const char*()"],
+      ["an empty list", "int", "()", "int()"],
+      ["a result's own const", "const int", "()", "int()"],
+      [
+        "an array",
+        "void",
+        "(const char rows[2][16])",
+        "void(const char rows[2][16])",
+      ],
+      [
+        "a pointer to a function",
+        "void",
+        "(uint8_t (* inner)(int32_t))",
+        "void(uint8_t (*inner)(int32_t))",
+      ],
+      ["no parameter list", "int", "int", "int()"],
+    ])("reads %s", (_shape, result, parameters, identity) => {
+      expect(TypedefParamParser.functionIdentity(result, parameters)).toBe(
+        identity,
+      );
+    });
+  });
+
+  describe("parameterTypes", () => {
+    it.each([
+      ["(int32_t code, const char *text)", ["int32_t", "const char*"]],
+      ["(void)", []],
+      ["()", []],
+      ["( )", []],
+      ["int", []],
+      ["(int, ...)", ["int", "..."]],
+    ])("reads %s as %j", (parameters, types) => {
+      expect(TypedefParamParser.parameterTypes(parameters)).toEqual(types);
+    });
+  });
+
+  describe("resultType", () => {
+    it.each([
+      ["const char *", "const char*"],
+      ["const int", "int"],
+      ["struct Dev *", "Dev*"],
+      ["unsigned long", "unsigned long"],
+    ])("reads %s as %s", (result, type) => {
+      expect(TypedefParamParser.resultType(result)).toBe(type);
+    });
+  });
+
+  // C's `f()` declares no prototype; `f(void)` declares no parameter
+  describe("isUnprototyped", () => {
+    it.each([
+      ["()", true],
+      ["( )", true],
+      ["(void)", false],
+      ["(int)", false],
+    ])("reads %s: %s", (parameters, unprototyped) => {
+      expect(TypedefParamParser.isUnprototyped(parameters)).toBe(unprototyped);
+    });
+  });
 });

@@ -21,6 +21,7 @@ import TestGeneratorState from "../../__tests__/testGeneratorState";
 import type IPlannedCallArgument from "../../../types/IPlannedCallArgument";
 import type IPlannedArgument from "../../../../../2-Plan/types/IPlannedArgument";
 import CallArgumentPassing from "../../../../../2-Plan/CallArgumentPassing";
+import TestCTypeContext from "../../../../../../utils/__testUtils__/testCTypeContext";
 
 // ========================================================================
 // Test Helpers
@@ -79,7 +80,7 @@ function planArguments(
             ? CArgumentAddress.formOf(
                 cArgumentFacts(orchestrator, expression, passing.param),
                 orchestrator,
-                null,
+                TestCTypeContext.of(),
               )
             : null,
         enumCast:

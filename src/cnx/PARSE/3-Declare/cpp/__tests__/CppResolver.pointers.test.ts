@@ -34,6 +34,35 @@ describe("CppResolver pointer and const spellings", () => {
     expect(fields?.get("pp")?.type).toBe("int**");
   });
 
+  // #2778: a data member keeps its leading qualifiers, as a C struct's field
+  // does
+  it.each([
+    ["const char* name;", "name", "const char*"],
+    ["volatile int count;", "count", "volatile int"],
+    ["const volatile int status;", "status", "const volatile int"],
+    ["char* text;", "text", "char*"],
+  ])("records a field declared %s as %s", (member, name, type) => {
+    const symbolTable = new SymbolTable();
+    const header = TestHelpers.parseCpp(`struct Named { ${member} };`);
+    expect(header).not.toBeNull();
+    CppResolver.resolve(header!, "named.hpp", symbolTable);
+
+    expect(symbolTable.getStructFields("Named")?.get(name)?.type).toBe(type);
+  });
+
+  it("spells an unnamed class by its members' qualified types", () => {
+    const symbolTable = new SymbolTable();
+    const header = TestHelpers.parseCpp(
+      `struct Outer { struct { const char* name; } inner; };`,
+    );
+    expect(header).not.toBeNull();
+    CppResolver.resolve(header!, "outer.hpp", symbolTable);
+
+    expect(symbolTable.getStructFields("Outer")?.get("inner")?.type).toBe(
+      "struct { const char *name; }",
+    );
+  });
+
   it("types a named pointer parameter as a pointer", () => {
     const f = functionNamed(`struct Dev; void f(Dev* d);`, "f");
     expect(f?.parameters?.[0]).toMatchObject({ name: "d", type: "Dev*" });

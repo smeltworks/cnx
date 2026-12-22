@@ -25,39 +25,10 @@ import type ICParameterInfo from "../../../types/symbols/c/ICParameterInfo";
 import type TExpression from "../../../types/syntax/TExpression";
 import CallbackParameterShape from "../../../utils/CallbackParameterShape";
 import CallbackTypedefFormatter from "../../../utils/CallbackTypedefFormatter";
-import DeclaredTypeFacts from "../../../utils/DeclaredTypeFacts";
-import CNX_TO_C_TYPE_MAP from "../../../utils/constants/TypeMappings";
+import CTypeIdentity from "../../../utils/CTypeIdentity";
+import type TTypeMatch from "../../../utils/types/TTypeMatch";
 import type ICallbackShapeFacts from "../../../utils/types/ICallbackShapeFacts";
 import type IAnalysisContext from "../types/IAnalysisContext";
-
-/** The words C's integer type spellings are made of, in any order */
-const INTEGER_WORDS = new Set([
-  "signed",
-  "unsigned",
-  "char",
-  "short",
-  "int",
-  "long",
-]);
-
-/** One C type as the compiler tells types apart */
-interface ICType {
-  readonly base: string;
-  /** `*` per pointer level, then `&` for a C++ reference */
-  readonly indirection: string;
-  /** Whether what the pointer points at is const; meaningless with none */
-  readonly pointeeConst: boolean;
-  /** Whether what the pointer points at is volatile; meaningless with none */
-  readonly pointeeVolatile: boolean;
-  /** The base's own qualifiers where there is no pointer: a typedef's `const` */
-  readonly baseConst: boolean;
-  readonly baseVolatile: boolean;
-}
-
-/** Base type names C itself spells, beyond the integer words */
-const BUILTIN_BASES = new Set(["void", "float", "double", "long double"]);
-
-type TSignatureMatch = "match" | "mismatch" | "unknown";
 
 class CCallbackSignature {
   /**
@@ -88,7 +59,7 @@ class CCallbackSignature {
     expected: IFunctionSymbol,
     actual: ICFunctionSymbol,
     context: IAnalysisContext,
-  ): TSignatureMatch {
+  ): TTypeMatch {
     if (actual.isVariadic === true) return "mismatch";
     const returned = CCallbackSignature.sameReturn(
       expected,
@@ -116,7 +87,7 @@ class CCallbackSignature {
     expected: IFunctionSymbol,
     actual: IFunctionSymbol,
     context: IAnalysisContext,
-  ): TSignatureMatch {
+  ): TTypeMatch {
     const facts = CCallbackSignature.facts(context);
     const isCppMode = context.program.cppMode();
     const actualParameters = CallbackParameterShape.parameters(
@@ -158,9 +129,9 @@ class CCallbackSignature {
     expected: IFunctionSymbol,
     actualType: string,
     context: IAnalysisContext,
-  ): TSignatureMatch {
-    return CCallbackSignature.same(
-      CCallbackSignature.parse(
+  ): TTypeMatch {
+    return CTypeIdentity.same(
+      CTypeIdentity.parse(
         CallbackParameterShape.returnType(
           expected,
           CCallbackSignature.facts(context),
@@ -168,17 +139,17 @@ class CCallbackSignature {
         false,
         false,
       ),
-      CCallbackSignature.parse(actualType, false, false),
+      CTypeIdentity.parse(actualType, false, false),
       context,
     );
   }
 
   private static compareParameters(
     expected: IFunctionSymbol,
-    returned: TSignatureMatch,
+    returned: TTypeMatch,
     actualParameters: readonly ICParameterInfo[],
     context: IAnalysisContext,
-  ): TSignatureMatch {
+  ): TTypeMatch {
     if (actualParameters.length !== expected.parameters.length) {
       return "mismatch";
     }
@@ -200,8 +171,7 @@ class CCallbackSignature {
         ),
       ),
     ];
-    if (verdicts.includes("mismatch")) return "mismatch";
-    return verdicts.includes("unknown") ? "unknown" : "match";
+    return CTypeIdentity.combined(verdicts);
   }
 
   private static compareParameter(
@@ -210,29 +180,29 @@ class CCallbackSignature {
     cParameter: ICParameterInfo,
     isCppMode: boolean,
     context: IAnalysisContext,
-  ): TSignatureMatch {
+  ): TTypeMatch {
     if (cParameter.isNestedDeclarator === true) return "unknown";
     // An array typedef's own `[N]` is not among the declarator's dimensions
     // (`const mac_t m[2]` is `const uint8_t (*)[6]`), so they cannot be
     // counted until the base resolves
-    const element = CCallbackSignature.parse(
+    const element = CTypeIdentity.parse(
       cParameter.type,
       cParameter.isConst,
       false,
     );
-    if (CCallbackSignature.resolve(element, context) === null) return "unknown";
+    if (CTypeIdentity.resolve(element, context) === null) return "unknown";
     const dimensions = CCallbackSignature.innerDimensions(
       slotDimensions,
       (cParameter.arrayDimensions ?? []).map(String),
     );
     if (dimensions !== "match") return dimensions;
-    return CCallbackSignature.same(
-      CCallbackSignature.parse(
+    return CTypeIdentity.same(
+      CTypeIdentity.parse(
         CCallbackSignature.typedefText(parameter, isCppMode),
         false,
         parameter.isArray,
       ),
-      CCallbackSignature.parse(
+      CTypeIdentity.parse(
         cParameter.type,
         cParameter.isConst,
         cParameter.isArray,
@@ -263,11 +233,11 @@ class CCallbackSignature {
   private static innerDimensions(
     slot: readonly string[],
     header: readonly string[],
-  ): TSignatureMatch {
+  ): TTypeMatch {
     const slotInner = slot.slice(1);
     const headerInner = header.slice(1);
     if (slotInner.length !== headerInner.length) return "mismatch";
-    let result: TSignatureMatch = "match";
+    let result: TTypeMatch = "match";
     slotInner.forEach((dimension, index) => {
       const other = headerInner[index].trim();
       if (dimension.trim() === other) return;
@@ -294,194 +264,6 @@ class CCallbackSignature {
       return { root: "global", name: value.ops[0].name };
     }
     return null;
-  }
-
-  /**
-   * A C type as a header or the `_fp` typedef spells it: `const Reading*`,
-   * `const Reading&`, or a parameter's `Reading*` with its pointee's `const`
-   * and its array-ness given apart
-   */
-  private static parse(
-    text: string,
-    isConst: boolean,
-    isArray: boolean,
-    isVolatile = false,
-  ): ICType {
-    const stars = (text.match(/\*/g) ?? []).length + (isArray ? 1 : 0);
-    const indirection = "*".repeat(stars) + (text.includes("&") ? "&" : "");
-    const words = text.replaceAll(/[*&]/g, " ").split(/\s+/).filter(Boolean);
-    const qualified = words.includes("const") || isConst;
-    const volatileQualified = words.includes("volatile") || isVolatile;
-    const base = words
-      .filter((word) => word !== "const" && word !== "volatile")
-      .join(" ");
-    const pointed = indirection !== "";
-    return {
-      base,
-      indirection,
-      pointeeConst: pointed && qualified,
-      pointeeVolatile: pointed && volatileQualified,
-      baseConst: !pointed && qualified,
-      baseVolatile: !pointed && volatileQualified,
-    };
-  }
-
-  private static same(
-    a: ICType,
-    b: ICType,
-    context: IAnalysisContext,
-  ): TSignatureMatch {
-    if (CCallbackSignature.equal(a, b, context)) return "match";
-    const resolvedA = CCallbackSignature.resolve(a, context);
-    const resolvedB = CCallbackSignature.resolve(b, context);
-    if (resolvedA === null || resolvedB === null) return "unknown";
-    return CCallbackSignature.equal(resolvedA, resolvedB, context)
-      ? "match"
-      : "mismatch";
-  }
-
-  private static equal(a: ICType, b: ICType, context: IAnalysisContext) {
-    if (a.indirection !== b.indirection) return false;
-    if (
-      a.indirection !== "" &&
-      (a.pointeeConst !== b.pointeeConst ||
-        a.pointeeVolatile !== b.pointeeVolatile)
-    ) {
-      return false;
-    }
-    return (
-      CCallbackSignature.identity(a.base, context) ===
-      CCallbackSignature.identity(b.base, context)
-    );
-  }
-
-  /**
-   * A header typedef followed until its base names none, its own `*`s and
-   * qualifiers counted: `SampleRef` (`typedef Sample *SampleRef`) is
-   * `Sample*`, and `CByte *` (`typedef const uint8_t CByte`) is
-   * `const uint8_t*`. Null for a typedef of a function pointer or an array,
-   * and for a base the run cannot name, whose shape it does not know.
-   *
-   * It stops at a `<stdint.h>`-family name the compiler's macros define:
-   * `identity` takes that name's type from them, and a header's own typedef
-   * of it can spell another. avr-libc declares
-   * `typedef unsigned int uint64_t __attribute__((__mode__(__DI__)))`, an
-   * `unsigned int` only in the words a reader without the attribute sees.
-   */
-  private static resolve(
-    type: ICType,
-    context: IAnalysisContext,
-  ): ICType | null {
-    const seen = new Set<string>();
-    let current = type;
-    for (;;) {
-      const name = CCallbackSignature.untagged(current.base);
-      if (seen.has(name)) return current;
-      seen.add(name);
-      if (context.program.headerIntegerType(name) !== null) return current;
-      const typedef = context.symbolTable.getCSymbol(name);
-      if (typedef?.kind !== "type") {
-        return CCallbackSignature.isKnownBase(name, context) ? current : null;
-      }
-      if (typedef.type.includes("(") || typedef.arrayDimensions?.length) {
-        return null;
-      }
-      current = CCallbackSignature.through(
-        current,
-        CCallbackSignature.parse(typedef.type, typedef.isConst === true, false),
-      );
-    }
-  }
-
-  /** `use` spelled with a typedef whose own type is `inner` */
-  private static through(use: ICType, inner: ICType): ICType {
-    const viaUse = use.indirection !== "";
-    const innerPointer = inner.indirection !== "";
-    // `const SampleRef` is `Sample * const`: the const is the pointer's
-    const pointee = (
-      useQualified: boolean,
-      innerPointee: boolean,
-      innerBase: boolean,
-    ): boolean => {
-      if (innerPointer) return viaUse ? useQualified : innerPointee;
-      return viaUse && (useQualified || innerBase);
-    };
-    return {
-      base: inner.base,
-      indirection: inner.indirection + use.indirection,
-      pointeeConst: pointee(
-        use.pointeeConst,
-        inner.pointeeConst,
-        inner.baseConst,
-      ),
-      pointeeVolatile: pointee(
-        use.pointeeVolatile,
-        inner.pointeeVolatile,
-        inner.baseVolatile,
-      ),
-      baseConst: !viaUse && !innerPointer && (use.baseConst || inner.baseConst),
-      baseVolatile:
-        !viaUse && !innerPointer && (use.baseVolatile || inner.baseVolatile),
-    };
-  }
-
-  /**
-   * A base the run can name: C's own spellings, a `<stdint.h>`-family name
-   * the compiler's macros define or cnx's own primitives spell, a C symbol a
-   * lowered header declares, or a cnx type. Anything else came from a header the run did not lower.
-   */
-  private static isKnownBase(name: string, context: IAnalysisContext) {
-    if (name.split(/\s+/).every((word) => INTEGER_WORDS.has(word))) {
-      return true;
-    }
-    if (BUILTIN_BASES.has(name) || name === "bool" || name === "_Bool") {
-      return true;
-    }
-    if (Object.values(CNX_TO_C_TYPE_MAP).includes(name)) return true;
-    const { program, symbolTable, symbols } = context;
-    if (program.headerIntegerType(name) !== null) return true;
-    if (symbolTable.getCSymbol(name) != null) return true;
-    if (DeclaredTypeFacts.isStruct(symbols, symbolTable, name)) return true;
-    if (program.knownEnums().has(name)) return true;
-    const functionName = CallbackParameterShape.functionOfTypedef(name);
-    return (
-      functionName !== null &&
-      program.symbolByCName(functionName)?.kind === "function"
-    );
-  }
-
-  /**
-   * The type a base type name denotes: a `<stdint.h>`/`<stddef.h>` integer
-   * name as the compiler's predefined macros define it, and C's integer
-   * spellings in one word order (`long unsigned int` is `unsigned long`).
-   */
-  private static identity(text: string, context: IAnalysisContext): string {
-    const untagged = CCallbackSignature.untagged(text);
-    const name = context.program.headerIntegerType(untagged) ?? untagged;
-    const words = name.split(/\s+/);
-    if (words.every((word) => INTEGER_WORDS.has(word))) {
-      return CCallbackSignature.integer(words);
-    }
-    if (name === "bool" || name === "_Bool") return "_Bool";
-    return name;
-  }
-
-  private static untagged(text: string): string {
-    return text.replace(/^(?:struct|enum|union)\s+/, "").trim();
-  }
-
-  private static integer(words: readonly string[]): string {
-    const unsigned = words.includes("unsigned");
-    if (words.includes("char")) {
-      if (unsigned) return "unsigned char";
-      return words.includes("signed") ? "signed char" : "char";
-    }
-    const longs = words.filter((word) => word === "long").length;
-    let size = "int";
-    if (words.includes("short")) size = "short";
-    else if (longs === 2) size = "long long";
-    else if (longs === 1) size = "long";
-    return unsigned ? `unsigned ${size}` : size;
   }
 }
 

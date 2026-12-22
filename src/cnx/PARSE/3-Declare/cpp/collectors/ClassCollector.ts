@@ -427,7 +427,14 @@ class ClassCollector {
       return;
     }
 
-    ClassCollector._collectDataField(fieldName, declarator, fieldType, ctx);
+    // A data member's `const char* name` is a `const char*`, as a C struct's
+    // field is: read without it, a C string for it was E0900 (#2778)
+    ClassCollector._collectDataField(
+      fieldName,
+      declarator,
+      DeclaratorTypes.qualified(fieldType, member.isConst, member.isVolatile),
+      ctx,
+    );
   }
 
   /** A `static` data member: one value the class holds, `Dev::LIMIT` */

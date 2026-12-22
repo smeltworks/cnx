@@ -7,6 +7,8 @@
 import { describe, it, expect } from "vitest";
 import CArgumentAddress from "../CArgumentAddress";
 import type ICArgumentFacts from "../types/ICArgumentFacts";
+import TestCTypeContext from "../../../utils/__testUtils__/testCTypeContext";
+import type ICTypeContext from "../../../utils/types/ICTypeContext";
 
 const queries = {
   isKnownStruct: (name: string) => name === "CPoint",
@@ -54,7 +56,7 @@ describe("CArgumentAddress.formOf", () => {
         CArgumentAddress.formOf(
           facts(argType, argCType, paramType),
           queries,
-          null,
+          TestCTypeContext.of(),
         ),
       ).toBe("address-of");
     },
@@ -76,7 +78,7 @@ describe("CArgumentAddress.formOf", () => {
         CArgumentAddress.formOf(
           facts(argType, argCType, paramType),
           queries,
-          null,
+          TestCTypeContext.of(),
         ),
       ).toBe("as-written");
     },
@@ -87,14 +89,14 @@ describe("CArgumentAddress.formOf", () => {
       CArgumentAddress.formOf(
         facts("u32", "uint32_t", "uint32_t*", { isArray: true }),
         queries,
-        null,
+        TestCTypeContext.of(),
       ),
     ).toBe("as-written");
     expect(
       CArgumentAddress.formOf(
         facts("u32", "uint32_t", "uint32_t"),
         queries,
-        null,
+        TestCTypeContext.of(),
       ),
     ).toBe("as-written");
   });
@@ -104,7 +106,7 @@ describe("CArgumentAddress.formOf", () => {
       CArgumentAddress.formOf(
         facts("CPoint", "CPoint", "CPoint*", { promotedHandle: true }),
         queries,
-        null,
+        TestCTypeContext.of(),
       ),
     ).toBe("promoted-handle");
   });
@@ -114,11 +116,15 @@ describe("CArgumentAddress.formOf", () => {
       CArgumentAddress.formOf(
         facts("u32", "uint32_t", null, { filledByFormat: true }),
         queries,
-        null,
+        TestCTypeContext.of(),
       ),
     ).toBe("address-of");
     expect(
-      CArgumentAddress.formOf(facts("u32", "uint32_t", null), queries, null),
+      CArgumentAddress.formOf(
+        facts("u32", "uint32_t", null),
+        queries,
+        TestCTypeContext.of(),
+      ),
     ).toBe("as-written");
   });
 });
@@ -135,7 +141,8 @@ describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () 
       return type === undefined ? undefined : { kind: "type", type };
     },
     getCppSymbol: () => undefined,
-  } as unknown as Parameters<typeof CArgumentAddress.formOf>[2];
+    getStructFields: () => undefined,
+  } as unknown as ICTypeContext["symbolTable"];
 
   it.each([
     ["a function type parameter", "Handler", "Handler**", "address-of"],
@@ -148,7 +155,7 @@ describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () 
       CArgumentAddress.formOf(
         facts(argType, argType, paramType, { isFunctionTypeParameter: true }),
         queries,
-        symbols,
+        TestCTypeContext.of(symbols),
       ),
     ).toBe(form);
   });
@@ -162,7 +169,7 @@ describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () 
       CArgumentAddress.formOf(
         facts("Dev", "Dev", paramType, { isHandleField: true }),
         queries,
-        symbols,
+        TestCTypeContext.of(symbols),
       ),
     ).toBe(form);
   });
@@ -175,14 +182,14 @@ describe("CArgumentAddress.formOf for a typedef of a pointer (#2541)", () => {
     getCSymbol: (name: string) =>
       name === "PointRef" ? { kind: "type", type: "CPoint*" } : undefined,
     getCppSymbol: () => undefined,
-  } as unknown as Parameters<typeof CArgumentAddress.formOf>[2];
+  } as unknown as ICTypeContext["symbolTable"];
 
   it("passes such a value as itself where its pointer is the parameter", () => {
     expect(
       CArgumentAddress.formOf(
         facts("PointRef", "PointRef", "CPoint*"),
         queries,
-        symbols,
+        TestCTypeContext.of(symbols),
       ),
     ).toBe("as-written");
   });
@@ -193,7 +200,7 @@ describe("CArgumentAddress.formOf for a typedef of a pointer (#2541)", () => {
       CArgumentAddress.formOf(
         facts("PointRef", "PointRef", "CPoint**"),
         queries,
-        symbols,
+        TestCTypeContext.of(symbols),
       ),
     ).toBe("address-of");
     // NEGATIVE CONTROL: with no typedef to follow it is no pointer, and no
@@ -202,7 +209,7 @@ describe("CArgumentAddress.formOf for a typedef of a pointer (#2541)", () => {
       CArgumentAddress.formOf(
         facts("PointRef", "PointRef", "CPoint**"),
         queries,
-        null,
+        TestCTypeContext.of(),
       ),
     ).toBe("as-written");
   });
@@ -213,7 +220,7 @@ describe("CArgumentAddress.formOf for a typedef of a pointer (#2541)", () => {
       CArgumentAddress.formOf(
         facts("CPoint", "CPoint", "CPoint*"),
         queries,
-        symbols,
+        TestCTypeContext.of(symbols),
       ),
     ).toBe("address-of");
   });

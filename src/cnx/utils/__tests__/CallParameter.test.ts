@@ -76,29 +76,37 @@ describe("CallParameter.destination", () => {
       isArray: true,
       arrayDimensions: [16],
     });
-    expect(CallParameter.destination("names", 0, namesIn(table), 1)).toEqual({
+    expect(
+      CallParameter.destination("names", 0, namesIn(table), 1, false),
+    ).toEqual({
       baseType: "const char*",
       dimensions: [2],
     });
     // `[]` is a size nothing writes
-    expect(CallParameter.destination("bytes", 0, namesIn(table), 1)).toEqual({
+    expect(
+      CallParameter.destination("bytes", 0, namesIn(table), 1, false),
+    ).toEqual({
       baseType: "uint8_t",
       dimensions: [""],
     });
     expect(
-      CallParameter.destination("rows", 0, namesIn(table), 1),
+      CallParameter.destination("rows", 0, namesIn(table), 1, false),
     ).toBeUndefined();
-    expect(CallParameter.destination("count", 0, namesIn(table), 1)).toEqual({
+    expect(
+      CallParameter.destination("count", 0, namesIn(table), 1, false),
+    ).toEqual({
       baseType: "uint32_t",
       dimensions: [],
     });
     // ADR-045: the `char*` C passes it as, which takes a string
-    expect(CallParameter.destination("label", 0, namesIn(table), 1)).toEqual({
+    expect(
+      CallParameter.destination("label", 0, namesIn(table), 1, false),
+    ).toEqual({
       baseType: "char*",
       dimensions: [],
     });
     // 2.2's signature carries the sizes, which say it is that `char*`
-    expect(CallParameter.declared("label", 0, table, 1)).toEqual({
+    expect(CallParameter.declared("label", 0, table, 1, false)).toEqual({
       name: "l",
       baseType: "char",
       isConst: true,
@@ -137,7 +145,9 @@ describe("CallParameter.destination", () => {
       ],
       visibility: "public",
     } as IFunctionSymbol);
-    expect(CallParameter.destination("third", 0, namesIn(table), 1)).toEqual({
+    expect(
+      CallParameter.destination("third", 0, namesIn(table), 1, false),
+    ).toEqual({
       baseType: "u8",
       dimensions: [4],
     });
@@ -197,5 +207,64 @@ describe("CallParameter.charsRead", () => {
     expect(
       CallParameter.charsRead({ type, isArray, arrayDimensions }, names),
     ).toBe(read);
+  });
+});
+
+// #2780: a C++ run compiles a header cnx reads as C as C++, where each
+// distinct parameter list of one name is an overload
+describe("CallParameter on a C name declared more than once", () => {
+  const pick = (): SymbolTable => {
+    const table = new SymbolTable();
+    cFunction(table, "pick", {
+      name: "widget",
+      type: "Widget*",
+      isConst: false,
+      isArray: false,
+    });
+    cFunction(table, "pick", {
+      name: "dev",
+      type: "Dev*",
+      isConst: false,
+      isArray: false,
+    });
+    // The first declaration again, named apart: a redeclaration
+    cFunction(table, "pick", {
+      name: "other",
+      type: "Widget*",
+      isConst: false,
+      isArray: false,
+    });
+    return table;
+  };
+
+  it("reads one prototype in a C run", () => {
+    expect(
+      CallParameter.destination("pick", 0, namesIn(pick()), 1, false),
+    ).toEqual({ baseType: "Widget*", dimensions: [] });
+  });
+
+  it("reads an overload set in a C++ run, whose parameter C++ picks", () => {
+    expect(
+      CallParameter.destination("pick", 0, namesIn(pick()), 1, true),
+    ).toBeUndefined();
+    // 2.2 writes the argument for the first overload's parameter
+    expect(CallParameter.declared("pick", 0, pick(), 1, true)).toMatchObject({
+      baseType: "Widget*",
+    });
+  });
+
+  it("reads a redeclaration as the declaration it repeats", () => {
+    const table = new SymbolTable();
+    for (const name of ["a", "b"]) {
+      cFunction(table, "once", {
+        name,
+        type: "Dev*",
+        isConst: false,
+        isArray: false,
+      });
+    }
+    expect(
+      CallParameter.destination("once", 0, namesIn(table), 1, true),
+    ).toEqual({ baseType: "Dev*", dimensions: [] });
   });
 });

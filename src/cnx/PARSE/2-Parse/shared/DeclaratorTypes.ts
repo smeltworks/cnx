@@ -148,12 +148,36 @@ class DeclaratorTypes {
     };
   }
 
-  /** `base (params)`: the function type a function declarator spells */
+  /**
+   * A type with the leading qualifiers its declaration writes before it and
+   * the lowering keeps apart: `const char*` for a `char*` that is `const`
+   */
+  static qualified(
+    type: string,
+    isConst: boolean,
+    isVolatile: boolean,
+  ): string {
+    return `${isConst ? "const " : ""}${isVolatile ? "volatile " : ""}${type}`;
+  }
+
+  /**
+   * `base (params)`: the function type a function declarator spells. Each
+   * parameter keeps the qualifiers 1.3 records apart from its type, its
+   * pointee's among them, which are part of the function's type (#2774:
+   * `Same`, `uint8_t (int32_t, const char*)`, and `Other`, `uint8_t
+   * (int32_t, char*)`, were recorded as one text)
+   */
   private static functionType(
     baseType: string,
     declarator: IHeaderDeclaratorSyntax,
   ): string {
-    const parameters = declarator.parameters.map((parameter) => parameter.type);
+    const parameters = declarator.parameters.map((parameter) =>
+      DeclaratorTypes.qualified(
+        parameter.type,
+        parameter.isConst,
+        parameter.isVolatile === true,
+      ),
+    );
     if (declarator.isVariadic) parameters.push("...");
     // C's `f()` declares no prototype; C++'s is `f(void)`
     const unprototyped = declarator.isUnprototyped === true ? "" : "void";

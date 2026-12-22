@@ -120,6 +120,19 @@ class CPointerArgumentCheck {
       ) {
         return;
       }
+      // A value C holds as a pointer is the parameter, or its address is
+      // (#2774, #2777): one answer at any spelling of the parameter
+      const held =
+        parameter !== undefined && this.judgesPointer(parameter)
+          ? this.heldPointer(arg)
+          : null;
+      if (
+        parameter !== undefined &&
+        held !== null &&
+        this.rejectsPointer(arg, parameter, held, index, callee.name)
+      ) {
+        return;
+      }
       // A pointer to a function type takes a function, not an object
       const pointee =
         parameter === undefined ||
@@ -128,6 +141,7 @@ class CPointerArgumentCheck {
           : CPointerParameter.pointeeOf(parameter);
       if (
         parameter !== undefined &&
+        held === null &&
         pointee !== null &&
         pointee !== "void" &&
         this.rejectsType(arg, callee.name, index, pointee)
@@ -136,6 +150,7 @@ class CPointerArgumentCheck {
       }
       if (
         parameter !== undefined &&
+        held === null &&
         pointee === null &&
         parameter.isFunctionPointer !== true &&
         this.rejectsNoPointer(arg, parameter.type, index, callee.name)
@@ -834,7 +849,7 @@ class CPointerArgumentCheck {
       return false;
     }
     // As the header spells it: `PointRef*` points to `PointRef`
-    const pointsTo = paramType.trim().slice(0, -1).trim();
+    const pointsTo = CPointerParameter.pointeeText(paramType, symbols);
     this.found.push({
       code: "E0895",
       span: arg.span,
@@ -853,17 +868,110 @@ class CPointerArgumentCheck {
    * (`CPointerParameter.pointsTo`).
    */
   private isPointerTo(argType: string, pointee: string): boolean {
-    return CPointerParameter.pointsTo(
+    return CPointerParameter.takesAddressOf(
       argType,
       pointee,
+      CPointerParameter.depthOf(pointee, this.context.symbolTable),
+      this.context,
+    );
+  }
+
+  /**
+   * Whether a parameter takes a pointer `rejectsPointer` judges: one C
+   * declares a pointer, typedefs followed, to anything but a function, whose
+   * argument the callback rules judge (E0879). An array parameter takes a
+   * whole array (ADR-035), and a C++ reference the caller's own object.
+   */
+  private judgesPointer(
+    parameter: ICCalleeSignature["parameters"][number],
+  ): boolean {
+    const symbols = this.context.symbolTable;
+    return (
+      !parameter.isArray &&
+      parameter.isFunctionPointer !== true &&
+      !("isReference" in parameter && parameter.isReference === true) &&
+      CPointerParameter.depthOf(parameter.type, symbols) > 0 &&
+      !CPointerParameter.isFunctionPointer(parameter.type, symbols)
+    );
+  }
+
+  /**
+   * A value C holds as a pointer, and how many pointers deep, as 2.2 reads
+   * it to take `&` (`CArgumentAddress`): one its C type spells -- a
+   * `cstring`, a typedef of a pointer, a callback -- a handle, or a variable
+   * C holds through a pointer though cnx spells its type without one. Null
+   * for any other value, a literal and a whole array among them.
+   */
+  private heldPointer(arg: TExpression): IHeldPointerValue | null {
+    const typed = OperandTyper.typeOf(arg, this.context);
+    const cType = CHandleArgument.cTypeOf(arg, this.context);
+    if (
+      typed === null ||
+      cType === null ||
+      typed.form.kind === "literal" ||
+      typed.dimensions.length > 0
+    ) {
+      return null;
+    }
+    const heldDepth =
+      NumberPointerConversion.handleOf(typed) !== null ||
+      NumberPointerConversion.declaredPointer(typed, this.context) !== null
+        ? 1
+        : 0;
+    const depth = CPointerParameter.valueDepth(
+      cType,
+      heldDepth,
       this.context.symbolTable,
     );
+    return depth > 0 ? { cType, depth } : null;
+  }
+
+  /**
+   * E0895 (#2774, #2777): a value C holds as a pointer, for a pointer
+   * parameter neither it nor its address is -- a `Dev` handle for a `Widget
+   * **`, a callback for a pointer to a pointer to another function type --
+   * by the answer 2.2 takes `&` from (`CPointerParameter.argumentMatch`).
+   * Where the run cannot say, the pair is C's.
+   */
+  private rejectsPointer(
+    arg: TExpression,
+    parameter: ICCalleeSignature["parameters"][number],
+    held: IHeldPointerValue,
+    index: number,
+    name: string,
+  ): boolean {
+    const match = CPointerParameter.argumentMatch(
+      parameter.type,
+      held.cType,
+      held.depth,
+      this.context,
+    );
+    if (match !== "mismatch") return false;
+    const pointsTo = CPointerParameter.pointeeText(
+      parameter.type,
+      this.context.symbolTable,
+    );
+    const pointer = `${parameter.isConst ? "const " : ""}${parameter.type.trim()}`;
+    this.found.push({
+      code: "E0895",
+      span: arg.span,
+      message: `'${arg.written}' is ${held.cType}, and parameter ${index + 1} of '${name}' points to ${pointsTo}`,
+      helpText: `A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither '${arg.written}' nor its address is the parameter's ${pointer}.`,
+      severity: "error",
+    });
+    return true;
   }
 
   /** `widget_t` and the `_widget_t` it aliases are one type (#958) */
   private structIdentity(cType: string): string {
     return this.context.symbolTable.getStructTagForTypedef(cType) ?? cType;
   }
+}
+
+/** A value C holds as a pointer: its C type, and how many pointers deep */
+interface IHeldPointerValue {
+  readonly cType: string;
+  readonly depth: number;
 }
 
 class CPointerArgumentAnalyzer {

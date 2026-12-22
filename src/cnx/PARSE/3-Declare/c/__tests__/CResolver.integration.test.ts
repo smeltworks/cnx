@@ -296,6 +296,32 @@ describe("CResolver - Typedefs", () => {
     expect(symbol?.kind === "function" ? symbol.type : undefined).toBe("foo");
   });
 
+  // #2774: a parameter's `const` is part of a function's type, so two
+  // function types one `const` apart are two texts
+  it.each([
+    [
+      "typedef uint8_t Same(int32_t, const char *text);",
+      "Same",
+      "uint8_t (int32_t, const char*)",
+    ],
+    [
+      "typedef uint8_t Other(int32_t, char *);",
+      "Other",
+      "uint8_t (int32_t, char*)",
+    ],
+    [
+      "typedef void Poll(volatile uint32_t *reg);",
+      "Poll",
+      "void (volatile uint32_t*)",
+    ],
+  ])("spells the function type in %j: %j is %j", (source, name, type) => {
+    const tree = TestHelpers.parseC(source);
+    const result = CResolver.resolve(tree!, "test.h");
+
+    const symbol = result.symbols.find((s) => s.name === name);
+    expect(symbol?.kind === "type" ? symbol.type : undefined).toBe(type);
+  });
+
   it("collects multiple typedefs", () => {
     const tree = TestHelpers.parseC(`
       typedef int Int32;

@@ -63,6 +63,7 @@ class CallExprUtils {
     funcName: string,
     symbolTable: IResolvedSymbols | null,
     argumentCount: number,
+    cppMode: boolean,
   ): {
     param: IFunctionSignature["parameters"][0] | undefined;
   } {
@@ -80,6 +81,7 @@ class CallExprUtils {
               paramIndex,
               symbolTable,
               argumentCount,
+              cppMode,
             ),
     };
   }

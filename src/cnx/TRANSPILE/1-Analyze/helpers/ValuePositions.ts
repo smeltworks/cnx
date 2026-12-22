@@ -468,7 +468,10 @@ class ValuePositionWalk {
     const table = this.context.symbolTable;
     // #1498: a pointer to a function takes a function, as a header's
     // function-pointer variable does; named as E0969 names it
-    if (CallParameter.takesFunction(name, index, table, argumentCount)) {
+    const cppMode = this.context.program.cppMode();
+    if (
+      CallParameter.takesFunction(name, index, table, argumentCount, cppMode)
+    ) {
       return {
         position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
         destination: ForeignTypeFacts.cFunctionPointerValue(
@@ -482,6 +485,7 @@ class ValuePositionWalk {
       index,
       this.context,
       argumentCount,
+      cppMode,
     );
     const destination =
       param === undefined

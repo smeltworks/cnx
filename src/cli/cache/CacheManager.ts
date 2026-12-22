@@ -154,7 +154,12 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 48: an array parameter's sizes are read as C reads them (`[8]` is 8), as a
 // variable's are, so an argument is judged against its shape; an entry
 // written before holds each size as text (#1498 review).
-const CACHE_VERSION = 48;
+// 49: a function typedef's type keeps each parameter's `const` and
+// `volatile` (`uint8_t (int32_t, const char*)`), part of the function's type;
+// an entry written before holds `uint8_t (int32_t, char*)` (#2774). A C++
+// data member's type keeps its leading `const` and `volatile`, as a C struct
+// field's does; an entry written before holds `char*` for `const char*` (#2778).
+const CACHE_VERSION = 49;
 
 const TRANSPILER_VERSION = packageJson.version;
 

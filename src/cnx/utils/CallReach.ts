@@ -5,7 +5,50 @@
  * checks judge the overloads an argument so written can reach, so the two
  * passes read one answer.
  */
+/** What `cOverloads` reads of a C function's declaration */
+interface ICDeclaredFunction {
+  readonly parameters?: readonly object[];
+  readonly isVariadic?: boolean;
+}
+
 class CallReach {
+  /**
+   * #2780: the functions a header's declarations of one C name are. A C run
+   * has one: C overloads nothing, and a later declaration redeclares the
+   * first, so it is the prototype -- the first declaration that records
+   * parameters -- or else the first. A C++ run compiles the header as C++,
+   * though cnx reads it as C when nothing in it is C++ syntax: each distinct
+   * parameter list there declares an overload, `pick(Widget*)` and
+   * `pick(Dev*)`, and `f()` takes none, as `f(void)` does. 2.1 judges the
+   * overloads, and 2.2 writes an argument for them, from this one answer.
+   */
+  static cOverloads<TFunction extends ICDeclaredFunction>(
+    declarations: readonly TFunction[],
+    cppMode: boolean,
+  ): TFunction[] {
+    if (!cppMode) {
+      const prototype =
+        declarations.find((declared) => declared.parameters !== undefined) ??
+        declarations[0];
+      return prototype === undefined ? [] : [prototype];
+    }
+    const seen = new Set<string>();
+    return declarations.filter((declared) => {
+      const key = CallReach.parameterList(declared);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }
+
+  /** A declaration's parameter list, its names left out: what tells overloads apart */
+  private static parameterList(declared: ICDeclaredFunction): string {
+    return JSON.stringify(
+      [declared.isVariadic === true, declared.parameters ?? []],
+      (key, value: unknown) => (key === "name" ? undefined : value),
+    );
+  }
+
   /**
    * Whether a call of `count` arguments can reach a function of these
    * parameters: it passes every one without a default argument, and no more

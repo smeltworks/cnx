@@ -1,0 +1,18 @@
+#ifndef C_SLOTS_H
+#define C_SLOTS_H
+#include <stdint.h>
+
+/* #2777: two typedefs that spell one function pointer type are one type */
+typedef uint8_t (*Callback)(int32_t, const char *);
+typedef uint8_t (*SameCallback)(int32_t, const char *);
+typedef struct Dev Dev;
+typedef struct Widget Widget;
+
+uint8_t c_report(int32_t code, const char *text);
+Dev *dev_open(void);
+void take_slot(SameCallback *slot);
+void take_dev(Dev *dev);
+void take_dev_slot(Dev **slot);
+void take_widget(Widget **slot);
+
+#endif

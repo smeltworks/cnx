@@ -1,0 +1,13 @@
+// test-error
+// Issue #2774: a callback passed for a pointer to a pointer to another
+// function type, one const apart or further: neither the callback nor its
+// address is that parameter's type, so C rejects both. `take_same` is the
+// negative control: its slot is the callback's own type.
+#include "slots.h"
+
+void run() {
+    mut Callback handler <- c_report;
+    take_same(handler);
+    take_other(handler);
+    take_different(handler);
+}

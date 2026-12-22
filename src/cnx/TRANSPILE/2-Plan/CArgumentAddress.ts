@@ -4,7 +4,7 @@ import type IPlanQueries from "./types/IPlanQueries";
 import type TCArgumentForm from "./types/TCArgumentForm";
 import CPointerParameter from "../../utils/CPointerParameter";
 import ParameterByValue from "../../utils/ParameterByValue";
-import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type ICTypeContext from "../../utils/types/ICTypeContext";
 
 type TTypeQueries = Pick<
   IPlanQueries,
@@ -21,7 +21,7 @@ class CArgumentAddress {
   static formOf(
     facts: ICArgumentFacts,
     queries: TTypeQueries,
-    symbols: IResolvedSymbols | null,
+    context: ICTypeContext,
   ): TCArgumentForm {
     const param = facts.param;
     if (param === undefined) {
@@ -34,7 +34,7 @@ class CArgumentAddress {
     // Issue #937: a callback-promoted parameter is already the pointer the
     // callback's typedef takes, so it is passed as its own name
     if (facts.promotedHandle) return "promoted-handle";
-    return CArgumentAddress.needsAddressOf(param, facts, queries, symbols)
+    return CArgumentAddress.needsAddressOf(param, facts, queries, context)
       ? "address-of"
       : "as-written";
   }
@@ -56,7 +56,7 @@ class CArgumentAddress {
     param: NonNullable<IArgumentPassing["param"]>,
     facts: ICArgumentFacts,
     queries: TTypeQueries,
-    symbols: IResolvedSymbols | null,
+    context: ICTypeContext,
   ): boolean {
     const argType = facts.argType;
     // Only an object has an address: 2.1's E0970 rejects any other value a
@@ -73,14 +73,14 @@ class CArgumentAddress {
           facts.isHandleField ||
           facts.isFunctionTypeParameter,
       ),
-      symbols,
+      context.symbolTable,
     );
     if (valueDepth > 0) {
       return CPointerParameter.takesAddressOf(
         param.baseType,
         cType,
         valueDepth,
-        symbols,
+        context,
       );
     }
     return (
@@ -90,7 +90,7 @@ class CArgumentAddress {
         argType,
         facts.argCType,
         queries,
-        symbols,
+        context,
       )
     );
   }
@@ -111,7 +111,7 @@ class CArgumentAddress {
     argType: string,
     argCType: string | null,
     queries: TTypeQueries,
-    symbols: IResolvedSymbols | null,
+    context: ICTypeContext,
   ): boolean {
     if (
       queries.isIntegerType(argType) ||
@@ -120,7 +120,7 @@ class CArgumentAddress {
     ) {
       return argCType === CPointerParameter.pointee(paramType);
     }
-    return CPointerParameter.takesAddressOf(paramType, argType, 0, symbols);
+    return CPointerParameter.takesAddressOf(paramType, argType, 0, context);
   }
 
   /**

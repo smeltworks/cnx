@@ -12,6 +12,7 @@ import type IFunctionSignature from "../types/IFunctionSignature";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import type ITypingContext from "../types/ITypingContext";
 import type IParameterInfo from "../types/symbols/IParameterInfo";
+import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type TExpression from "../types/syntax/TExpression";
@@ -44,9 +45,10 @@ class CallParameter {
     index: number,
     symbolTable: IResolvedSymbols,
     argumentCount: number,
+    cppMode: boolean,
   ): IFunctionSignature["parameters"][0] | undefined {
     const p = CallReach.shapedFor(
-      CallParameter.reached(funcName, symbolTable, argumentCount),
+      CallParameter.reached(funcName, symbolTable, argumentCount, cppMode),
       index,
     );
     return p === undefined ? undefined : CallParameter.signatureOf(p);
@@ -68,12 +70,14 @@ class CallParameter {
     index: number,
     names: ICTypeNames & { readonly symbolTable: IResolvedSymbols },
     argumentCount: number,
+    cppMode: boolean,
   ): IParameterDestination | undefined {
     const p = CallParameter.parameterAt(
       funcName,
       index,
       names.symbolTable,
       argumentCount,
+      cppMode,
     );
     // #1498: a function-pointer parameter's `type` is what its function
     // returns (`int32_t (*transform)(int32_t)` is `int32_t`), not its own;
@@ -168,12 +172,14 @@ class CallParameter {
     index: number,
     symbolTable: IResolvedSymbols,
     argumentCount: number,
+    cppMode: boolean,
   ): boolean {
     const p = CallParameter.parameterAt(
       funcName,
       index,
       symbolTable,
       argumentCount,
+      cppMode,
     );
     return p !== undefined && CallParameter.isFunctionPointer(p);
   }
@@ -184,8 +190,14 @@ class CallParameter {
     index: number,
     symbolTable: IResolvedSymbols,
     argumentCount: number,
+    cppMode: boolean,
   ): IParameterInfo | ICParameterInfo | ICppParameterInfo | undefined {
-    const reached = CallParameter.reached(funcName, symbolTable, argumentCount);
+    const reached = CallParameter.reached(
+      funcName,
+      symbolTable,
+      argumentCount,
+      cppMode,
+    );
     return reached.length === 1 ? reached[0][index] : undefined;
   }
 
@@ -197,17 +209,32 @@ class CallParameter {
 
   /**
    * The parameter list of each declaration of `funcName` a call with
-   * `argumentCount` arguments reaches; a cnx function's every declaration
+   * `argumentCount` arguments reaches; a cnx function's every declaration,
+   * and a C function's overloads (`CallReach.cOverloads`, #2780)
    */
   private static reached(
     funcName: string,
     symbolTable: IResolvedSymbols,
     argumentCount: number,
+    cppMode: boolean,
   ): ReadonlyArray<
     ReadonlyArray<IParameterInfo | ICParameterInfo | ICppParameterInfo>
   > {
-    return symbolTable.getOverloadsByCName(funcName).flatMap((sym) => {
+    const declared = symbolTable.getOverloadsByCName(funcName);
+    const cFunctions: ReadonlySet<object> = new Set(
+      CallReach.cOverloads(
+        declared.filter(
+          (sym): sym is ICFunctionSymbol =>
+            sym.kind === "function" && sym.sourceLanguage === ESourceLanguage.C,
+        ),
+        cppMode,
+      ),
+    );
+    return declared.flatMap((sym) => {
       if (sym.kind !== "function") return [];
+      if (sym.sourceLanguage === ESourceLanguage.C && !cFunctions.has(sym)) {
+        return [];
+      }
       const parameters = sym.parameters ?? [];
       return sym.sourceLanguage === ESourceLanguage.Cnx ||
         CallReach.takes(
