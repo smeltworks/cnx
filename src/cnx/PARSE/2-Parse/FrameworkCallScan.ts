@@ -258,7 +258,7 @@ class FrameworkCallScan {
     const declarator = this.definedDeclarator(start, end);
     if (declarator !== null) this.definition(start, declarator, end, close);
     else if (this.inC && this.definesType(start, end)) {
-      this.declaredInC(start, close + 1, -1);
+      this.declaredInC(start, close + 1, -1, -1);
     } else this.unread(start, close + 1);
     return close + 1;
   }
@@ -272,16 +272,22 @@ class FrameworkCallScan {
 
   /**
    * A C declaration from `start` to `end`, its function's declarator at
-   * `declarator` aside. A name in an initializer or an array's bound is
-   * used; one in a parameter list belongs to the list; any other the
-   * declaration gives the compilation: an object, a type, an enumerator, a
-   * function the compilation keeps or an assembler label renames.
+   * `declarator` aside, with the name of its first declarator at `first`.
+   * A name in an initializer or an array's bound is used; one in a
+   * parameter list belongs to the list; any other the declaration gives
+   * the compilation: an object, a type, an enumerator, a function the
+   * compilation keeps or an assembler label renames.
    */
-  private declaredInC(start: number, end: number, declarator: number): void {
+  private declaredInC(
+    start: number,
+    end: number,
+    declarator: number,
+    first: number,
+  ): void {
     const at: IDeclarationDepth = { depth: 0, bounds: 0, initializer: -1 };
     let index = start;
     while (index < end) {
-      if (at.initializer < 0 && this.listsParameters(index)) {
+      if (at.initializer < 0 && this.listsParameters(index, first)) {
         index = this.tokens.closing(index) + 1;
         continue;
       }
@@ -327,14 +333,18 @@ class FrameworkCallScan {
     return false;
   }
 
-  /** True for a `(` that lists parameters: after a name or a `)`, and not `(*` grouping a declarator */
-  private listsParameters(index: number): boolean {
-    if (
-      this.tokens.text(index) !== "(" ||
-      this.tokens.text(index + 1) === "*"
-    ) {
-      return false;
-    }
+  /**
+   * True for a `(` that lists parameters: after a name or a `)`, and not
+   * one that groups a declarator, as `(*` does, and as those around
+   * `first`, a declaration's first declarator's name, do in C, which has
+   * no initializer in parentheses: `(setup)` in `static handler_t (setup);`
+   */
+  private listsParameters(index: number, first: number): boolean {
+    if (this.tokens.text(index) !== "(") return false;
+    const groups =
+      this.tokens.text(index + 1) === "*" ||
+      (index < first && first < this.tokens.closing(index));
+    if (groups) return false;
     const before = index - 1;
     return this.tokens.isName(before) || this.tokens.text(before) === ")";
   }
@@ -404,7 +414,8 @@ class FrameworkCallScan {
     const named = plain ? this.declaredDeclarator(start, end) : null;
     if (this.inC) {
       // C has no initializer in parentheses: a declarator before them is a function's
-      this.declaredInC(start, end, named?.name ?? -1);
+      const first = this.declarators.firstDeclaratorOf(start, end, null);
+      this.declaredInC(start, end, named?.name ?? -1, first?.name ?? -1);
       return;
     }
     const declarator =

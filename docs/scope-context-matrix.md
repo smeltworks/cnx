@@ -565,6 +565,7 @@ Linked fixtures with no derivable context:
 - `adr-015/cpp-union-member-defines.test.cnx`
 - `adr-015/framework-main-own-output/own-output-defines.test.cnx`
 - `adr-015/framework-main/argument-defines.test.cnx`
+- `adr-015/framework-main/c-grouped-function-declaration-defines.test.cnx`
 - `adr-015/framework-main/c-header-names-defines.test.cnx`
 - `adr-015/framework-main/c-member-defines.test.cnx`
 - `adr-015/framework-main/c-prototype-defines.test.cnx`

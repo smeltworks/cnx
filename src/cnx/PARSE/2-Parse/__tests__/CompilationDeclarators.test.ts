@@ -393,24 +393,28 @@ describe("CompilationDeclarators.functionDefinedBy", () => {
   });
 });
 
+/**
+ * The declarator `method` reads in `code`, one declaration to its last
+ * token, as its name and the place of its parameter list among the `(`
+ * there, -1 for none; null for no declarator
+ */
+function declaratorRead(
+  code: string,
+  method: "functionDeclaredBy" | "firstDeclaratorOf",
+): [string, number] | null {
+  const { tokens, declarators } = reading(code);
+  const declarator = declarators[method](0, tokens.length - 1, null);
+  if (declarator === null) return null;
+  const lists = [...tokens].flatMap((token, index) =>
+    token.text === "(" ? [index] : [],
+  );
+  return [tokens.text(declarator.name), lists.indexOf(declarator.parameters)];
+}
+
 describe("CompilationDeclarators.functionDeclaredBy", () => {
-  /**
-   * The function `code`, one declaration to its last token, may declare, as
-   * its name and the place of its parameter list among the `(` there; null
-   * for none
-   */
+  /** The function `code`, one declaration to its last token, may declare, as `declaratorRead` gives it */
   function declaredFunction(code: string): [string, number] | null {
-    const { tokens, declarators } = reading(code);
-    const declarator = declarators.functionDeclaredBy(
-      0,
-      tokens.length - 1,
-      null,
-    );
-    if (declarator === null) return null;
-    const lists = [...tokens].flatMap((token, index) =>
-      token.text === "(" ? [index] : [],
-    );
-    return [tokens.text(declarator.name), lists.indexOf(declarator.parameters)];
+    return declaratorRead(code, "functionDeclaredBy");
   }
 
   it.each([
@@ -447,6 +451,35 @@ describe("CompilationDeclarators.functionDeclaredBy", () => {
     ["a static assertion", 'static_assert(setup(1), "pins");'],
   ])("finds none for %s", (_what, code) => {
     expect(declaredFunction(code)).toBeNull();
+  });
+});
+
+describe("CompilationDeclarators.firstDeclaratorOf", () => {
+  it.each([
+    ["an object's", "static Hook setup = idle;", ["setup", -1]],
+    [
+      "an object's name in parentheses",
+      "static Hook (setup) = idle;",
+      ["setup", -1],
+    ],
+    [
+      "an object's name in parentheses twice",
+      "static Hook ((setup));",
+      ["setup", -1],
+    ],
+    ["a pointer's to a function", "void (*setup)(void);", ["setup", 1]],
+    ["a function's name in parentheses", "void (setup)(void);", ["setup", 1]],
+    ["one past a type's operand", "__typeof__(other) *setup;", ["setup", -1]],
+    ["the first of several", "Hook (setup), (other);", ["setup", -1]],
+  ])("reads %s", (_what, code, expected) => {
+    expect(declaratorRead(code, "firstDeclaratorOf")).toEqual(expected);
+  });
+
+  it.each([
+    ["a static assertion", '_Static_assert(1, "pins");'],
+    ["a tag's declaration", "struct Board;"],
+  ])("finds none in %s", (_what, code) => {
+    expect(declaratorRead(code, "firstDeclaratorOf")).toBeNull();
   });
 });
 

@@ -498,5 +498,15 @@
     "directory": ".",
     "command": "c++ -std=c++20 -I core -c core/felting.cpp",
     "file": "core/felting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/weaving.c",
+    "file": "core/weaving.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/spinning.c",
+    "file": "core/spinning.c"
   }
 ]

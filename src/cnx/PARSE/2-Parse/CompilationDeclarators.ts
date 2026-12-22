@@ -173,8 +173,24 @@ class CompilationDeclarators {
     end: number,
     ownClass: string | null,
   ): ICompilationDeclarator | null {
+    return this.functionOnly(this.firstDeclaratorOf(start, end, ownClass));
+  }
+
+  /**
+   * The first declarator of the declaration from `start` to `end`, or null
+   * for none it proves. Parentheses with no mark in them before its name
+   * are read as grouping it, as they do in C, which has no initializer in
+   * parentheses: in `static handler_t (setup) = idle;` as in
+   * `void (setup)(void);`. A function named `ownClass` there is its
+   * constructor.
+   */
+  firstDeclaratorOf(
+    start: number,
+    end: number,
+    ownClass: string | null,
+  ): ICompilationDeclarator | null {
     const [[from, to]] = this.itemsOf(start, end);
-    return this.functionDeclaratorOf(from, to, false, ownClass);
+    return this.declaratorOf(from, to, false, ownClass, true);
   }
 
   /**
@@ -190,7 +206,15 @@ class CompilationDeclarators {
     typed: boolean,
     ownClass: string | null,
   ): ICompilationDeclarator | null {
-    const declarator = this.declaratorOf(start, end, typed, ownClass, true);
+    return this.functionOnly(
+      this.declaratorOf(start, end, typed, ownClass, true),
+    );
+  }
+
+  /** `declarator` where it is a function's, as `namesFunction` tells; null for any other */
+  private functionOnly(
+    declarator: ICompilationDeclarator | null,
+  ): ICompilationDeclarator | null {
     return declarator !== null && this.namesFunction(declarator)
       ? declarator
       : null;

@@ -654,6 +654,13 @@ describe("FrameworkCallScan: what C keeps apart from a function", () => {
       "a function an assembler label renames",
       'void setup(void) __asm__("other");',
     ],
+    ["an object, its name in parentheses", "static Hook (setup) = idle;"],
+    ["an object, its name in parentheses twice", "static Hook ((setup));"],
+    [
+      "a function it keeps, its name in parentheses",
+      "static int (setup)(int x);",
+    ],
+    ["a type, its name in parentheses", "typedef int (setup)(int x);"],
   ])(
     "drops the unit's calls of a name it gives %s, and unfollows none",
     (_what, code) => {
@@ -671,6 +678,29 @@ describe("FrameworkCallScan: what C keeps apart from a function", () => {
     ["an enumerator's value", "enum Mode { other = sizeof setup };"],
   ])("unfollows a name it uses in %s", (_what, code) => {
     expect(read(code, true)).toEqual({ calls: [], unfollowed: ["setup"] });
+  });
+
+  it("drops the unit's calls of a name parentheses group after a type's name, whose type may yet be a function's", () => {
+    expect(read(`Hook (setup); ${inRun("setup(); loop();")}`, true)).toEqual({
+      calls: ["run: loop(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it.each([
+    ["its name in parentheses", "void (setup)(void);"],
+    ["its name in parentheses twice", "int ((setup))(int pins);"],
+  ])("reads a declaration with %s as a function's", (_what, declaration) => {
+    expect(read(`${declaration} ${inRun("setup();")}`, true)).toEqual({
+      calls: ["run: setup(0)"],
+      unfollowed: [],
+    });
+  });
+
+  it("reads a call of a name a type's operand before the first declarator holds", () => {
+    expect(read(`__typeof__(setup) *hook; ${inRun("setup();")}`, true)).toEqual(
+      { calls: ["run: setup(0)"], unfollowed: [] },
+    );
   });
 
   it("neither keeps nor unfollows a parameter's name in a declaration", () => {
