@@ -661,7 +661,17 @@
   },
   {
     "directory": ".",
-    "command": "c++ -I core -c core/cidery.cpp",
-    "file": "core/cidery.cpp"
+    "command": "c++ -I core -c core/cellar.cpp",
+    "file": "core/cellar.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bakehouse.cpp",
+    "file": "core/bakehouse.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/creamery.cpp",
+    "file": "core/creamery.cpp"
   }
 ]

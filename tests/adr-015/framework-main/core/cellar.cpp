@@ -6,7 +6,7 @@ bool sieve();
 
 static bool sweet;
 
-void cideryEntry()
+void cellarEntry()
 {
     mash();
     for (; sweet && sieve();) {

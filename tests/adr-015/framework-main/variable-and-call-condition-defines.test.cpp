@@ -7,7 +7,7 @@
 
 // test-transpile-only
 // test-adr: 015
-// core/cidery.cpp calls mash() and then loops while `sweet && sieve()`
+// core/cellar.cpp calls mash() and then loops while `sweet && sieve()`
 // holds, where `sweet` is a variable: no declaration gives `sweet` a type,
 // so no declaration starts with it, that `&&` is an operator, and the
 // condition calls sieve() after mash(). What mash() defines is defined in

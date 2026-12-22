@@ -26,6 +26,7 @@
 - `tests/adr-015/framework-main/deep-first-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/default-argument-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/dependent-base-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/extended-character-type-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/grouped-member-definition-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/grouped-member-definition-program-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/header-static-error.test.cnx`: E0381

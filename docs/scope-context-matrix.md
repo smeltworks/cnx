@@ -585,6 +585,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/const-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-reopened-namespace-alias-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/else-operand-defines.test.cnx`
+- `adr-015/framework-main/extended-character-variable-condition-defines.test.cnx`
 - `adr-015/framework-main/generated-file-defines.test.cnx`
 - `adr-015/framework-main/grouped-member-definition-defines.test.cnx`
 - `adr-015/framework-main/jump-defines.test.cnx`

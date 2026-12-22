@@ -1924,6 +1924,13 @@ describe("FrameworkCallScan: a mark after a name, which a declaration may start 
       "while (setup(0) | -) [loop(0); -]",
     ],
     [
+      "`&&` after a variable whose name GCC spells with a universal character name, in a `for`'s condition",
+      String.raw`bool \U000000e9tat; ` +
+        inRun(String.raw`for (; \U000000e9tat && setup(); ) loop();`),
+      false,
+      "while (setup(0) | -) [loop(0); -]",
+    ],
+    [
       "`&&` after a variable, in a `for`'s step",
       `int ready; ${inRun("for (;; ready && setup()) loop();")}`,
       false,
@@ -1989,6 +1996,17 @@ describe("FrameworkCallScan: a mark after a name, which a declaration may start 
     [
       "`*` after a name a qualifier qualifies, which may name a type no declaration names",
       inRun("vendor::type * setup(); loop();"),
+      false,
+    ],
+    [
+      "`*` after a type's name GCC spells with a universal character name",
+      String.raw`struct \U000000c9Board {}; ` +
+        inRun(String.raw`\U000000c9Board *setup(); loop();`),
+      false,
+    ],
+    [
+      "`*` after a type's name with a character outside the basic set, as clang spells it",
+      `struct ÉBoard {}; ${inRun("ÉBoard *setup(); loop();")}`,
       false,
     ],
   ])(

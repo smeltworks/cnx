@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/creamery.cpp calls whip() and then loops while a variable whose name
+// holds a character outside the basic set, an e with an acute accent, and
+// ripen() hold. No declaration gives that name a type, so no declaration
+// starts with it, the `&&` after it is an operator, and the condition calls
+// ripen() after whip(). What whip() defines is defined in ripen().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 cream;
+
+void whip() {
+    cream <- 0;
+}
+
+bool ripen() {
+    cream +<- 1;
+    return true;
+}

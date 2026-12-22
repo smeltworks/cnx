@@ -10,6 +10,14 @@ function texts(content: string, inC = true): string[] {
   );
 }
 
+/** Each of `content`'s tokens, read as C, as its text and whether it is a name */
+function names(content: string): [string, boolean][] {
+  return [...CompilationTokens.of(content, "main.c", true)].map((token) => [
+    token.text,
+    token.name,
+  ]);
+}
+
 describe("CompilationTokens.of", () => {
   it.each([
     [
@@ -19,8 +27,8 @@ describe("CompilationTokens.of", () => {
     ],
     [
       "a prefixed string or character",
-      'u8"a" L\'b\' U"c"',
-      ['u8"a"', "L'b'", 'U"c"'],
+      "u8\"a\" L'b' U\"c\" u8'd'",
+      ['u8"a"', "L'b'", 'U"c"', "u8'd'"],
     ],
     [
       "a number, its exponent's sign included",
@@ -62,10 +70,79 @@ describe("CompilationTokens.of", () => {
 
   it("marks names, and nothing else", () => {
     expect(
-      [...CompilationTokens.of('setup ( "loop" ) 3', "main.c", true)].map(
-        (token) => token.name,
-      ),
-    ).toEqual([true, false, false, false, false]);
+      [
+        ...CompilationTokens.of(
+          'setup ( "loop" ) 3 L"x" u8\'y\' \\ ÉBoard',
+          "main.c",
+          true,
+        ),
+      ].map((token) => token.name),
+    ).toEqual([true, false, false, false, false, false, false, false, true]);
+  });
+
+  it.each([
+    ["GCC spells as a universal character name", String.raw`\U000000c9Board`],
+    ["a short universal character name spells", String.raw`\u00C9Board`],
+    [
+      "C++23's universal character name in braces spells",
+      String.raw`\u{c9}Board`,
+    ],
+    ["clang spells as the character itself", "ÉBoard"],
+  ])(
+    "reads a name whose first character %s as one name, that character read as itself",
+    (_what, content) => {
+      expect(names(content)).toEqual([["ÉBoard", true]]);
+    },
+  );
+
+  it.each([
+    ["past its start", String.raw`caf\U000000e9 ;`, ["café", true]],
+    [
+      "whose number is past 0xFFFF",
+      String.raw`\U0001d400x ;`,
+      ["\u{1d400}x", true],
+    ],
+    [
+      "whose number is past 0xFFFF, as itself",
+      "\u{1d400}x ;",
+      ["\u{1d400}x", true],
+    ],
+    [
+      "that C++23 names by its Unicode name, which no table here reads, as it is spelled",
+      String.raw`\N{LATIN CAPITAL LETTER E WITH ACUTE}Board ;`,
+      [String.raw`\N{LATIN CAPITAL LETTER E WITH ACUTE}Board`, true],
+    ],
+    [
+      "whose number is Unicode's last character's",
+      String.raw`last\U0010ffff ;`,
+      ["last\u{10ffff}", true],
+    ],
+    [
+      "whose number is past Unicode's last character, which names none, as it is spelled",
+      String.raw`\UFFFFFFFFx ;`,
+      [String.raw`\UFFFFFFFFx`, true],
+    ],
+  ])(
+    "reads a name with a character outside the basic set %s whole",
+    (_what, content, expected) => {
+      expect(names(content)).toEqual([expected, [";", false]]);
+    },
+  );
+
+  it("reads a backslash that starts no universal character name as a punctuator of its own", () => {
+    expect(names(String.raw`a \ b`)).toEqual([
+      ["a", true],
+      ["\\", false],
+      ["b", true],
+    ]);
+  });
+
+  it("skips a space outside the basic set, as one between tokens", () => {
+    expect(names("int\u00a0a\u2003;")).toEqual([
+      ["int", true],
+      ["a", true],
+      [";", false],
+    ]);
   });
 
   it("takes each token's file from the line marker before it", () => {
@@ -430,6 +507,13 @@ describe("CompilationTokens: reading by place", () => {
       6,
       false,
     ],
+    [
+      "the `>` after it only a name a character outside the basic set starts follows",
+      String.raw`a < b > \U000000c9c ;`,
+      1,
+      6,
+      false,
+    ],
     ["the `>` after it only a `~` follows", "a < b > ~ c ;", 1, 7, false],
     [
       "the `>` after it only a `!` that spells no `!=` follows",
@@ -512,6 +596,31 @@ describe("CompilationTokens: reading by place", () => {
     );
   });
 
+  it("reads any name as one that may name a type where a name holds a character only its Unicode name names, whose other spellings no name here matches", () => {
+    expect(
+      mayNameType(
+        String.raw`struct \N{LATIN CAPITAL LETTER E WITH ACUTE}Board; void blink(int pin);`,
+        "blink",
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["GCC's universal character name", String.raw`struct \U000000c9Board;`],
+    ["a short universal character name", String.raw`struct \u00c9Board;`],
+    ["the character itself", "struct ÉBoard;"],
+  ])(
+    "reads a type's name a declaration spells with %s as the name each spelling of it spells",
+    (_what, content) => {
+      expect(
+        mayNameType(
+          `${content} ${String.raw`\U000000c9Board`} * setup();`,
+          "ÉBoard",
+        ),
+      ).toBe(true);
+    },
+  );
+
   it.each([
     ["a function's", "void blink(int pin);"],
     [
@@ -519,6 +628,10 @@ describe("CompilationTokens: reading by place", () => {
       "typedef struct { int blink; } Board;",
     ],
     ["a declaration's past a typedef's `;`", "typedef int Lamp; int blink;"],
+    [
+      "a function's, where a string holds an escape, which holds no name",
+      String.raw`char line[] = "a\n"; void blink(int pin);`,
+    ],
     [
       "a declaration's past an explicit instantiation, whose `template` opens no head",
       "template struct Lamp<int>; void blink(int pin);",
@@ -864,6 +977,26 @@ describe("CompilationTokens: reading by place", () => {
       "after a pointer's mark after a name a qualifier qualifies, which may name a type no declaration names",
       "; vendor :: type * setup ( ) ;",
       true,
+    ],
+    [
+      "after a pointer's mark after a type's name GCC spells with a universal character name",
+      String.raw`struct \U000000c9Board ; \U000000c9Board * setup ( ) ;`,
+      true,
+    ],
+    [
+      "after a pointer's mark after a type's name its declaration spells another way",
+      String.raw`struct ÉBoard ; \u00c9Board * setup ( ) ;`,
+      true,
+    ],
+    [
+      "after a pointer's mark after a type's name its declaration spells by a character's Unicode name",
+      String.raw`struct \N{LATIN CAPITAL LETTER E WITH ACUTE}Board ; ÉBoard * setup ( ) ;`,
+      true,
+    ],
+    [
+      "after a pointer's mark after a name with a character outside the basic set no declaration gives a type",
+      String.raw`; \U000000c9ready * setup ( ) ;`,
+      false,
     ],
     ["after a template's arguments", "Pick < int > setup ( )", true],
     ["after an attribute", "[ [ nodiscard ] ] setup ( )", true],

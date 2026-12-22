@@ -16,6 +16,40 @@ const PUNCTUATOR = String.raw`::|->|&&|\S`;
 const DIGRAPH = String.raw`<%|%>|<:(?!:[^:>])|:>`;
 
 /**
+ * A universal character name (C11 6.4.3, C++ [lex.universal.char]) that
+ * names its character by its number: `\u00c9`, `\U000000c9`, or C++23's
+ * `\u{c9}`, each of which names `É`
+ */
+const NUMBERED_CHARACTER = String.raw`\\(?:u\{[0-9A-Fa-f]+\}|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})`;
+
+/** Each universal character name in a name that names its character by its number */
+const NUMBERED_CHARACTERS = new RegExp(NUMBERED_CHARACTER, "g");
+
+/** The number of Unicode's last character */
+const LAST_CHARACTER = 0x10ffff;
+
+/**
+ * A character outside the basic set that a name may hold, as C and C++
+ * read one: a universal character name, which names its character by its
+ * number or, in C++23, by its Unicode name, as
+ * `\N{LATIN CAPITAL LETTER E WITH ACUTE}` does, or such a character that is
+ * no space, which outside a literal only a name holds
+ */
+const EXTENDED_CHARACTER = String.raw`(?:${NUMBERED_CHARACTER}|\\N\{[^}\n]+\}|[^\x00-\x7F\s])`;
+
+/** The start of a name: a letter, `_`, GCC's `$`, or a character outside the basic set */
+const NAME_START = String.raw`(?:[A-Za-z_$]|${EXTENDED_CHARACTER})`;
+
+/**
+ * A name: its start, and then letters, digits, `_`, `$` and characters
+ * outside the basic set, read as runs of the basic ones between those
+ */
+const NAME = String.raw`${NAME_START}[\w$]*(?:${EXTENDED_CHARACTER}[\w$]*)*`;
+
+/** The prefix that gives a string or a character its encoding */
+const ENCODING_PREFIX = String.raw`(?:u8|[uUL])?`;
+
+/**
  * One token at a time: a directive line, a comment, a raw string (before
  * the name that is its prefix), a string or character literal, a number, a
  * name, a digraph, or a punctuator
@@ -25,10 +59,10 @@ const TOKEN = new RegExp(
     String.raw`^[ \t]*#[^\n]*`,
     String.raw`/\*[\s\S]*?\*/|//[^\n]*`,
     CTokenSource.RAW_STRING_LITERAL,
-    String.raw`(?:u8|[uUL])?` + CTokenSource.STRING_LITERAL,
-    String.raw`[uUL]?` + CTokenSource.CHARACTER_CONSTANT,
+    ENCODING_PREFIX + CTokenSource.STRING_LITERAL,
+    ENCODING_PREFIX + CTokenSource.CHARACTER_CONSTANT,
     CTokenSource.PP_NUMBER,
-    String.raw`[A-Za-z_$][\w$]*`,
+    `(?<name>${NAME})`,
     DIGRAPH,
     PUNCTUATOR,
   ].join("|"),
@@ -89,7 +123,9 @@ const AFTER_LESS_THAN_IN_LONGER_OPERATOR = new Set(["<", "="]);
  * The start of a token that only begins an operand, and never follows
  * one: a name's, a number's, a string's, a character's
  */
-const BEGINS_ONLY_AN_OPERAND = /^(?:[\w$"']|\.\d)/;
+const BEGINS_ONLY_AN_OPERAND = new RegExp(
+  String.raw`^(?:${NAME_START}|[\d"']|\.\d)`,
+);
 
 /** What may follow the name a using-declaration declares: its `;`, the `,` before another, a pack's `...` */
 const AFTER_A_USING_DECLARATOR = new Set([";", ",", "."]);
@@ -289,18 +325,67 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       // `#pragma`, `#ident`, or a comment a run asked to keep
       if (/^\s*#|^\/[/*]/.test(text)) continue;
       const alternative = CompilationTokens.alternativeSpelling(text, inC);
-      const touches = alternative === undefined && match.index === previousEnd;
-      for (const [place, spelled] of (alternative ?? [text]).entries()) {
+      if (alternative === undefined) {
+        const touches = match.index === previousEnd;
+        tokens.push(CompilationTokens.tokenOf(match, touches, current));
+        previousEnd = match.index + text.length;
+        continue;
+      }
+      for (const [place, spelled] of alternative.entries()) {
         tokens.push({
           text: spelled,
-          name: /^[A-Za-z_$]/.test(spelled),
-          touchesPrevious: place > 0 || touches,
+          name: false,
+          touchesPrevious: place > 0,
           file: current,
         });
       }
-      previousEnd = alternative === undefined ? match.index + text.length : -1;
+      previousEnd = -1;
     }
     return new CompilationTokens(tokens, inC);
+  }
+
+  /** The token `match` reads in `file`, which spells no other: a name, as `nameSpelledBy` reads it, or any other token as it is spelled */
+  private static tokenOf(
+    match: RegExpMatchArray,
+    touchesPrevious: boolean,
+    file: string,
+  ): ICompilationToken {
+    const name = match.groups?.name;
+    return {
+      text:
+        name === undefined ? match[0] : CompilationTokens.nameSpelledBy(name),
+      name: name !== undefined,
+      touchesPrevious,
+      file,
+    };
+  }
+
+  /**
+   * The name `spelling` spells, each universal character name in it that
+   * names its character by its number read as that character, so that
+   * `\U000000c9Board`, as GCC spells it, `\u00C9Board` and `ÉBoard`, as
+   * clang spells it, are one name, as they are to a compiler. A number past
+   * Unicode's last character names none, and is left as it is spelled, and
+   * so is C++23's `\N{...}`, which names its character by its Unicode name,
+   * which no table here reads.
+   */
+  private static nameSpelledBy(spelling: string): string {
+    // The common name, read without a search
+    if (!CompilationTokens.holdsUniversalCharacterName(spelling)) {
+      return spelling;
+    }
+    return spelling.replaceAll(NUMBERED_CHARACTERS, (character) => {
+      const digits = character.slice(2).replaceAll(/[{}]/g, "");
+      const number = Number.parseInt(digits, 16);
+      return number <= LAST_CHARACTER
+        ? String.fromCodePoint(number)
+        : character;
+    });
+  }
+
+  /** True for the spelling of a name that holds a universal character name, each of which a `\` starts */
+  private static holdsUniversalCharacterName(spelling: string): boolean {
+    return spelling.includes("\\");
   }
 
   /** The punctuators the alternative spelling `text` spells, as `or` spells two `|`; undefined for any other token */
@@ -630,15 +715,17 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    * from each declaration that may give one: each word of a typedef and of
    * a template's head, past the braces in them, and the word after one of
    * BEFORE_A_TYPE_NAME, past its attributes. A file that imports a module
-   * may give any name a type, so the text of each of its tokens is read,
-   * which each name it may ask about has. A lambda's template head is not
-   * read, since no lambda's body is.
+   * may give any name a type, and so may a file with a name that holds a
+   * character no reading here reads, which may be another spelling of a
+   * name a declaration gives a type; so the text of each of its tokens is
+   * read, which each name it may ask about has. A lambda's template head is
+   * not read, since no lambda's body is.
    */
   private readTypeNames(): ReadonlySet<string> {
     const names = new Set<string>();
     for (let index = 0; index < this.tokens.length; index++) {
       const text = this.text(index);
-      if (text === "import") {
+      if (text === "import" || this.holdsUnreadCharacter(index)) {
         return new Set(this.tokens.map((token) => token.text));
       }
       if (text === "typedef") {
@@ -651,6 +738,18 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       }
     }
     return names;
+  }
+
+  /**
+   * True for the name at `index` that still holds a universal character
+   * name, one `nameSpelledBy` reads as no character, as C++23's `\N{...}`:
+   * which other spellings name what it names, no reading here tells
+   */
+  private holdsUnreadCharacter(index: number): boolean {
+    return (
+      this.isName(index) &&
+      CompilationTokens.holdsUniversalCharacterName(this.text(index))
+    );
   }
 
   /**
