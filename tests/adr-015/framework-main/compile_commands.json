@@ -343,5 +343,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/tinning.cpp",
     "file": "core/tinning.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/pedaling.cpp",
+    "file": "core/pedaling.cpp"
   }
 ]

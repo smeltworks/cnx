@@ -679,6 +679,10 @@ describe("CompilationDeclarators: the type an alias declaration gives its name",
     ["a pointer to a member", "using Member = int Board::*;"],
     ["a pointer to a member function", "using Method = void (Board::*)(int);"],
     [
+      "a pointer to a member function of a template's instance",
+      "using Method = void (Row<4>::*)(int);",
+    ],
+    [
       "a function whose parameter has an attribute",
       "using Handler = void([[maybe_unused]] int);",
     ],
@@ -715,6 +719,10 @@ describe("CompilationDeclarators: the type an alias declaration gives its name",
     [
       "an array of pointers to members of a template's instance",
       "using Members = int (Row<4>::*[4]);",
+    ],
+    [
+      "an array of pointers to member functions of a template's instance",
+      "using Methods = void (Row<4>::*[4])(int);",
     ],
     ["a type's operand", "using Pins = decltype(wired);"],
     ["a template's instance", "using Pins = Row<int, 4>;"],
