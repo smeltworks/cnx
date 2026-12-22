@@ -79,6 +79,12 @@ const BRACKET_OPENER: ReadonlyMap<string, string> = new Map(
 /** In the `<` not yet closed that `anglesClosedBetween` keeps, the mark of a bracket opened since */
 const BRACKET_MARK = -1;
 
+/**
+ * After a `<`, what spells a longer operator with it: `<<`, `<<=`, `<=`,
+ * `<=>`. No template's arguments start with either.
+ */
+const AFTER_LESS_THAN_IN_LONGER_OPERATOR = new Set(["<", "="]);
+
 /** What may follow the name a using-declaration declares: its `;`, the `,` before another, a pack's `...` */
 const AFTER_A_USING_DECLARATOR = new Set([";", ",", "."]);
 
@@ -142,7 +148,11 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   /** Each token's nearest `using` in its declaration, as `nearestUsing` reads it; null until first asked */
   private nearestUsings: Int32Array | null = null;
 
-  private constructor(private readonly tokens: readonly ICompilationToken[]) {}
+  private constructor(
+    private readonly tokens: readonly ICompilationToken[],
+    /** True for a C file's tokens, false for a C++ file's */
+    readonly inC: boolean,
+  ) {}
 
   /** True when `content` starts as a preprocessing run's output does: with a line marker */
   static isPreprocessed(content: string): boolean {
@@ -175,7 +185,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
         });
       }
     }
-    return new CompilationTokens(tokens);
+    return new CompilationTokens(tokens, inC);
   }
 
   /** The tokens `text` stands for: the punctuators an alternative spelling spells, or itself */
@@ -279,6 +289,34 @@ class CompilationTokens implements Iterable<ICompilationToken> {
       }
     }
     return closed;
+  }
+
+  /**
+   * Whether the `<` at `open` may open a template's arguments, as what
+   * follows it before `end` tells. In C, where no template is, it never
+   * does, nor in C++ where it spells a longer operator with the token after
+   * it. Any other may where a `>` follows it before its statement's `;` or
+   * the bracket that closes its group, outside each group opened since,
+   * since a template's arguments close there; where none does, it compares
+   * or shifts.
+   */
+  mayOpenTemplateArguments(open: number, end: number): boolean {
+    if (
+      this.inC ||
+      AFTER_LESS_THAN_IN_LONGER_OPERATOR.has(this.text(open + 1))
+    ) {
+      return false;
+    }
+    let index = open + 1;
+    while (
+      index < end &&
+      !this.closesBracket(index) &&
+      this.text(index) !== ";"
+    ) {
+      if (this.text(index) === ">") return true;
+      index = this.pastGroupOrToken(index);
+    }
+    return false;
   }
 
   /**

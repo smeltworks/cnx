@@ -1,5 +1,5 @@
 // The entry calls graft(), then compares the size of `crates`, an operand
-// with no parentheses whose `<` no `>` closes, and calls bud() whenever it
+// with no parentheses whose `<` no `>` follows, and calls bud() whenever it
 // is less, again and again
 void graft(void);
 void bud(void);

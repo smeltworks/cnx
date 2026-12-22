@@ -2,7 +2,7 @@
 // test-adr: 015
 // core/grafting.cpp calls graft(), this program's, then compares
 // `sizeof crates`, an operand with no parentheses, with a `<` that no `>`
-// closes, so the comparison opens no template's arguments and bud() runs
+// follows, so the comparison opens no template's arguments and bud() runs
 // after graft() defines what bud() reads.
 // The database describes a host build, and the harness compiles a fixture
 // without it, so the fixture is pinned to the host and checked by its

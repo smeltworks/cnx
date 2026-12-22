@@ -569,6 +569,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-header-names-defines.test.cnx`
 - `adr-015/framework-main/c-member-defines.test.cnx`
 - `adr-015/framework-main/c-prototype-defines.test.cnx`
+- `adr-015/framework-main/c-sizeof-comparison-before-greater-defines.test.cnx`
 - `adr-015/framework-main/c-sizeof-comparison-defines.test.cnx`
 - `adr-015/framework-main/c-static-defines.test.cnx`
 - `adr-015/framework-main/c-tag-defines.test.cnx`

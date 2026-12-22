@@ -1,5 +1,5 @@
 // The entry compares the size of `hedges`, an operand with no parentheses
-// whose `<` no `>` closes, and calls tie() when it is less; then it calls
+// whose `<` no `>` follows, and calls tie() when it is less; then it calls
 // train() and then tie() again and again
 void train(void);
 void tie(void);

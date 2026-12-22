@@ -553,5 +553,25 @@
     "directory": ".",
     "command": "cc -I core -c core/mulching.c",
     "file": "core/mulching.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/stacking.cpp",
+    "file": "core/stacking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/milling.cpp",
+    "file": "core/milling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/fermenting.cpp",
+    "file": "core/fermenting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/malting.c",
+    "file": "core/malting.c"
   }
 ]

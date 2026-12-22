@@ -1000,14 +1000,14 @@ class FrameworkBody {
 
   /**
    * Whether a size operator's operand goes on past the term just read: a
-   * name or OPERAND_GOES_ON follows it, or a `<` that a `>` closes before
-   * the body ends, which may open a template's arguments. A `<` that no `>`
-   * closes compares or shifts, as in `sizeof x < n`, `sizeof x <= n` and
-   * `sizeof x << 2`
+   * name or OPERAND_GOES_ON follows it, or a `<` that may open a template's
+   * arguments, as in `sizeof f<int>(x)`, which this reader cannot tell from
+   * a comparison. Any other `<` compares or shifts, as in `sizeof x < n`,
+   * `sizeof x <= n` and `sizeof x << 2`
    */
   private operandGoesOn(): boolean {
     if (this.is("<")) {
-      return this.tokens.anglesClosedBetween(this.at, this.close).has(this.at);
+      return this.tokens.mayOpenTemplateArguments(this.at, this.close);
     }
     return (
       this.tokens.isName(this.at) ||

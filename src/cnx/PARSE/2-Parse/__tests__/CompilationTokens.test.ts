@@ -365,6 +365,62 @@ describe("CompilationTokens: reading by place", () => {
   );
 
   it.each([
+    ["a `>` follows it", "f < int > ( x )", 1, 7, true],
+    [
+      "a `>` follows it past a shift in the arguments",
+      "f < 1 < < 2 > ( x )",
+      1,
+      10,
+      true,
+    ],
+    [
+      "a `>` follows it past a comparison in the arguments",
+      "f < a < b > ( x )",
+      1,
+      9,
+      true,
+    ],
+    ["no `>` follows it", "a < b", 1, 3, false],
+    ["the `>` after it is at the end", "a < b > c", 1, 3, false],
+    [
+      "the `>` after it is past its statement's `;`",
+      "a < b ; c > d",
+      1,
+      7,
+      false,
+    ],
+    [
+      "the `>` after it is past its group's close",
+      "( a < b ) > c",
+      2,
+      7,
+      false,
+    ],
+    [
+      "the `>` after it is in a group opened since",
+      "a < ( b > c ) ;",
+      1,
+      8,
+      false,
+    ],
+    ["it spells `<<`", "a < < b > c", 1, 6, false],
+    ["it spells `<=`", "a < = b > c", 1, 6, false],
+  ])(
+    "reads whether a `<` may open a template's arguments where %s, in %s",
+    (_what, content, open, end, expected) => {
+      expect(tokensOf(content).mayOpenTemplateArguments(open, end)).toBe(
+        expected,
+      );
+    },
+  );
+
+  it("reads no `<` in C as opening a template's arguments", () => {
+    const tokens = CompilationTokens.of("f < int > ( x )", "main.c", true);
+
+    expect(tokens.mayOpenTemplateArguments(1, 7)).toBe(false);
+  });
+
+  it.each([
     ["after a type's name", "Board setup ( )", true],
     ["after a word an operand follows", "return setup ( )", false],
     ["after a pointer's mark", "Board * setup ( )", true],

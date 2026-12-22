@@ -174,7 +174,6 @@ class FrameworkCalls {
     return FrameworkCallScan.of(
       CompilationTokens.of(content, source.file, inC),
       this.isCandidate,
-      inC,
     );
   }
 

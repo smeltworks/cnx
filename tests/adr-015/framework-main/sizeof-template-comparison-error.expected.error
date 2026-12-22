@@ -1,0 +1,2 @@
+16:4 error[E0381]: use of uninitialized variable 'batches'
+       help: 'bottle' starts with only what initializers define: core/fermenting.cpp uses its name in a way cnx does not follow

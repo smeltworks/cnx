@@ -1,7 +1,7 @@
 // test-error
 // test-adr: 015
 // core/hedging.cpp compares `sizeof hedges`, an operand with no
-// parentheses, with a `<` that no `>` closes, and calls tie() when it is
+// parentheses, with a `<` that no `>` follows, and calls tie() when it is
 // less, before it calls train(), so tie() may read what train() has not yet
 // defined. The file's body is read, so the error names no file that uses
 // tie() in a way cnx does not follow.

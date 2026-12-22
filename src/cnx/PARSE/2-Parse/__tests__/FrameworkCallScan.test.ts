@@ -44,7 +44,6 @@ function scan(code: string, inC = false): IFrameworkCalls {
   return FrameworkCallScan.of(
     CompilationTokens.of(code, inC ? "unit.c" : "unit.cpp", inC),
     (name) => NAMES.has(name),
-    inC,
   );
 }
 
@@ -416,7 +415,12 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "(setup(0) | -) loop(0)",
     ],
     [
-      "a comparison after sizeof's operand with no parentheses, whose `<` no `>` closes",
+      "a comparison after a pack's size, before a `>`",
+      "if (sizeof...(pins) < n && count > 1) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison after sizeof's operand with no parentheses, whose `<` no `>` follows",
       "if (sizeof pins < n) setup(); loop();",
       "(setup(0) | -) loop(0)",
     ],
@@ -429,6 +433,31 @@ describe("FrameworkCallScan: the ways through a body", () => {
       "a shift after sizeof's operand with no parentheses",
       "n = sizeof pins << setup(); loop();",
       "setup(0) loop(0)",
+    ],
+    [
+      "a shift after sizeof's operand with no parentheses, before a `>`",
+      "if (sizeof pins << 2 > n) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison for less or equal after sizeof's operand, before a `>`",
+      "if (sizeof pins <= n && count > 1) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison after sizeof's operand, before a `>` in a later statement",
+      "n = sizeof pins < m; ok = count > 1; setup(); loop();",
+      "setup(0) loop(0)",
+    ],
+    [
+      "a comparison after sizeof's operand, before a `>` past the parentheses around it",
+      "if ((sizeof pins < m) || count > 1) setup(); loop();",
+      "(setup(0) | -) loop(0)",
+    ],
+    [
+      "a comparison after sizeof's operand, before a `>` in parentheses",
+      "if (sizeof pins < (count > 1)) setup(); loop();",
+      "(setup(0) | -) loop(0)",
     ],
     [
       "typeof's operand, which may run",
@@ -508,6 +537,11 @@ describe("FrameworkCallScan: the ways through a body", () => {
     [
       "a comparison after sizeof's operand with no parentheses",
       "if (sizeof pins < n) setup(); loop();",
+      { calls: ["run: (setup(0) | -) loop(0)"], unfollowed: [] },
+    ],
+    [
+      "a comparison after sizeof's operand with no parentheses, before a `>`, since C has no templates",
+      "if (sizeof pins < n && count > 1) setup(); loop();",
       { calls: ["run: (setup(0) | -) loop(0)"], unfollowed: [] },
     ],
   ])("reads, in C, %s", (_what, body, expected) => {
@@ -652,8 +686,20 @@ describe("FrameworkCallScan: what it unfollows", () => {
       "n = sizeof Pin{setup()}; loop();",
     ],
     [
-      "a `<` after sizeof's operand that a `>` closes, which may open a template's arguments",
+      "a `<` after sizeof's operand that a `>` follows, which may open a template's arguments",
       "if (sizeof pins < n && count > 1) setup(); loop();",
+    ],
+    [
+      "template arguments with a shift in them, which go on with sizeof's operand",
+      "n = sizeof probe<1 << 2>(setup()); loop();",
+    ],
+    [
+      "template arguments with a comparison for less or equal in them, which go on with sizeof's operand",
+      "n = sizeof probe<1 <= 2>(setup()); loop();",
+    ],
+    [
+      "template arguments with a comparison in them, which go on with sizeof's operand",
+      "n = sizeof probe<a < b>(setup()); loop();",
     ],
     [
       "a local type that names one",

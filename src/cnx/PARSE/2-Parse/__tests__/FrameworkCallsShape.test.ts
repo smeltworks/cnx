@@ -25,7 +25,6 @@ const READ = FrameworkCallScan.of(
     true,
   ),
   (name) => name === "setup" || name === "loop",
-  true,
 );
 
 /** What a file's reading gives of the calls that credit none of the program's functions, and of names it does not follow */
@@ -40,7 +39,6 @@ const UNCREDITED = FrameworkCallScan.of(
     true,
   ),
   (name) => name === "setup" || name === "loop",
-  true,
 );
 
 describe("FrameworkCallsShape.holdsCalls", () => {

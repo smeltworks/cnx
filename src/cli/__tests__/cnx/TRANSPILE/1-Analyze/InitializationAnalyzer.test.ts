@@ -85,7 +85,6 @@ function frameworkOf(
   return FrameworkCallScan.of(
     CompilationTokens.of(text, inC ? "core/main.c" : "core/main.cpp", inC),
     (name) => names.some((named) => name.endsWith(named)),
-    inC,
   );
 }
 

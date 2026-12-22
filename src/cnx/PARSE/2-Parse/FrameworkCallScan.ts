@@ -117,14 +117,13 @@ class FrameworkCallScan {
   private constructor(
     private readonly tokens: CompilationTokens,
     private readonly isCandidate: (name: string) => boolean,
-    private readonly inC: boolean,
   ) {
     this.unitUnfollowed = new CompilationNameUses(tokens);
     this.unitOwn = new CompilationNameUses(tokens);
     this.unfollowed = new CompilationNameUses(tokens);
     this.declarators = new CompilationDeclarators(tokens);
     this.overloadsSequencing = FrameworkCallScan.overloadsSequencing(tokens);
-    if (inC) {
+    if (tokens.inC) {
       this.apart = FrameworkCallScan.tagsAndMembers(tokens);
       // C declares no overloads, whose parameters' types would be compared
       this.namesProvenNoArray = new Set();
@@ -140,16 +139,15 @@ class FrameworkCallScan {
   }
 
   /**
-   * What `tokens` call of each name `isCandidate` accepts. `inC` for a C
-   * compilation, where `T name(...)` declares only a function, and a tag or
-   * a member names nothing a call can reach.
+   * What `tokens` call of each name `isCandidate` accepts. In a C
+   * compilation's tokens, `T name(...)` declares only a function, and a tag
+   * or a member names nothing a call can reach.
    */
   static of(
     tokens: CompilationTokens,
     isCandidate: (name: string) => boolean,
-    inC: boolean,
   ): IFrameworkCalls {
-    const scan = new FrameworkCallScan(tokens, isCandidate, inC);
+    const scan = new FrameworkCallScan(tokens, isCandidate);
     // Text no compiler accepts says nothing about what it calls
     if (tokens.isBalanced()) scan.unit();
     else scan.unread(0, tokens.length);
@@ -258,7 +256,7 @@ class FrameworkCallScan {
     const close = this.tokens.closing(end);
     const declarator = this.definedDeclarator(start, end);
     if (declarator !== null) this.definition(start, declarator, end, close);
-    else if (this.inC && this.definesType(start, end)) {
+    else if (this.tokens.inC && this.definesType(start, end)) {
       this.declaredInC(start, close + 1, -1, -1);
     } else this.unread(start, close + 1);
     return close + 1;
@@ -413,7 +411,7 @@ class FrameworkCallScan {
   private declared(start: number, end: number): void {
     const plain = !this.anyIn(start, end, NOT_PLAIN);
     const named = plain ? this.declaredDeclarator(start, end) : null;
-    if (this.inC) {
+    if (this.tokens.inC) {
       // C has no initializer in parentheses: a declarator before them is a function's
       const first = this.declarators.firstDeclaratorOf(start, end, null);
       this.declaredInC(start, end, named?.name ?? -1, first?.name ?? -1);
@@ -625,7 +623,7 @@ class FrameworkCallScan {
     // program's. In C that is its own function, or a second definition the
     // build cannot link; in C++ it may be an overload, which a call reaches
     if (this.isCandidate(name)) {
-      (this.inC ? this.unitOwn : this.unitUnfollowed).add(nameIndex);
+      (this.tokens.inC ? this.unitOwn : this.unitUnfollowed).add(nameIndex);
       this.defined.add(name);
     }
     const parameters = new Set(
@@ -637,7 +635,7 @@ class FrameworkCallScan {
       if (!this.isCandidateAt(index)) continue;
       // A name in the return type is no call, and in C only a type
       if (index > nameIndex) usedOtherwise.add(index);
-      else if (!this.inC) this.unitUnfollowed.add(index);
+      else if (!this.tokens.inC) this.unitUnfollowed.add(index);
     }
     const reading = FrameworkBody.read(
       this.tokens,
