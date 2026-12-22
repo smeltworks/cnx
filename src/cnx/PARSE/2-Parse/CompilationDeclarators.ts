@@ -60,6 +60,13 @@ const TYPE_OPERATORS = new Set([
   "__underlying_type",
 ]);
 
+/**
+ * Specifiers a condition in parentheses may follow, which declares nothing:
+ * a conditional `explicit`'s, before a constructor's or a conversion
+ * function's declarator
+ */
+const CONDITIONAL_SPECIFIERS = new Set(["explicit"]);
+
 /** Marks of a pointer, a reference, a block: what makes the parentheses around them a declarator's */
 const DECLARATOR_MARKS = new Set([...CompilationWords.POINTER_MARKS, "^"]);
 
@@ -779,9 +786,14 @@ class CompilationDeclarators {
         continue;
       }
       if (text === "operator") return this.operatorDeclaratorAt(index);
+      if (text === "requires") {
+        index = this.pastRequiresClause(index);
+        continue;
+      }
       if (
         CompilationWords.NOT_DECLARING.has(text) ||
-        TYPE_OPERATORS.has(text)
+        TYPE_OPERATORS.has(text) ||
+        CONDITIONAL_SPECIFIERS.has(text)
       ) {
         typeSeen ||= TYPE_OPERATORS.has(text);
         index = this.pastOperand(index);
@@ -858,6 +870,41 @@ class CompilationDeclarators {
       !NAMING_NOTHING.has(word) &&
       !CompilationWords.TYPE_ONLY.has(word)
     );
+  }
+
+  /**
+   * Where the declaration goes on past the requires-clause whose `requires`
+   * is at `index`, which declares nothing: past each primary expression of
+   * its constraint, which `&&` and `||` join, as in
+   * `requires Small<T> && (sizeof(T) > 1)`
+   */
+  private pastRequiresClause(index: number): number {
+    let end = this.pastConstraintPrimary(index + 1);
+    for (;;) {
+      if (this.tokens.text(end) === "&&") {
+        end = this.pastConstraintPrimary(end + 1);
+      } else if (this.tokens.spellsOr(end)) {
+        end = this.pastConstraintPrimary(end + 2);
+      } else {
+        return end;
+      }
+    }
+  }
+
+  /**
+   * Where the primary expression of a constraint from `start` ends: past
+   * its parentheses; past a requires-expression's parameters and body; or
+   * past a name with the scopes it is named in and its template's
+   * arguments, as `std::integral<T>` has them
+   */
+  private pastConstraintPrimary(start: number): number {
+    const text = this.tokens.text(start);
+    if (text === "(") return this.tokens.closing(start) + 1;
+    if (text === "requires") {
+      const body = this.pastOperand(start);
+      return this.tokens.closing(body) + 1;
+    }
+    return this.tokens.pastName(this.pastScopesNamed(start));
   }
 
   /** Where the token after the word at `index` is, past the parenthesized operand it has if any */

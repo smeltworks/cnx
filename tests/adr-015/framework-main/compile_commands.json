@@ -433,5 +433,30 @@
     "directory": ".",
     "command": "c++ -I core -c core/chanting.cpp",
     "file": "core/chanting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/beekeeping.cpp",
+    "file": "core/beekeeping.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/orchard.cpp",
+    "file": "core/orchard.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/glassblowing.cpp",
+    "file": "core/glassblowing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/ringing.cpp",
+    "file": "core/ringing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/falconry.cpp",
+    "file": "core/falconry.cpp"
   }
 ]

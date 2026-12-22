@@ -67,6 +67,21 @@ describe("CompilationDeclarators.declaratorsOf", () => {
       ["setup()"],
     ],
     ["a pointer to a function", "void (*setup)(int pin);", ["setup()"]],
+    [
+      "a function template after a requires-clause in parentheses",
+      "template <class T> requires (sizeof(T) > 1) void setup(T pin);",
+      ["setup()"],
+    ],
+    [
+      "a function template after a requires-clause a concept's name gives",
+      "template <class T> requires Small<T> void setup(T pin);",
+      ["setup()"],
+    ],
+    [
+      "a function template after a requires-clause whose concept's arguments a comma parts",
+      "template <class T> requires Same<T, int> void setup(T pin);",
+      ["setup()"],
+    ],
     ["a pointer to an array", "int (*setup)[4];", ["setup"]],
     [
       "a pointer to a member of a class the global scope's `::` qualifies, in parentheses",
@@ -127,6 +142,9 @@ describe("CompilationDeclarators.declaratorsOf", () => {
   it("reads a constructor its class names", () => {
     expect(declared("Board(int pin);", "Board")).toEqual(["Board()"]);
     expect(declared("explicit Board(int pin);", "Board")).toEqual(["Board()"]);
+    expect(
+      declared("explicit(sizeof(int) > 2) Board(int pin);", "Board"),
+    ).toEqual(["Board()"]);
     expect(declared("Board [[deprecated]] (int pin);", "Board")).toEqual([
       "Board()",
     ]);
@@ -145,6 +163,19 @@ describe("CompilationDeclarators.declaratorsOf", () => {
   ])("finds no declarator in %s", (_what, code) => {
     expect(declared(code)).toEqual([]);
   });
+
+  it.each([
+    ["", "Inner(T pin) -> Inner<T>;"],
+    [
+      " after a requires-clause a qualified concept's name gives",
+      "template <class T> requires std::integral<T> Inner(T pin) -> Inner<T>;",
+    ],
+  ])(
+    "finds none in a member class template's deduction guide%s",
+    (_what, code) => {
+      expect(declared(code, "Outer")).toEqual([]);
+    },
+  );
 
   it("stops at the first item that proves no declarator", () => {
     expect(declared("int a, (b), c;")).toEqual(["a"]);
@@ -227,12 +258,92 @@ describe("CompilationDeclarators.functionDefinedBy", () => {
       "void (Board::run [[gnu::cold]])(int pin) { }",
       ["run", 1],
     ],
+    [
+      "one after a requires-clause in parentheses",
+      "template <class T> requires (sizeof(T) > 1) void Board::run(T pin) { }",
+      ["run", 2],
+    ],
+    [
+      "one after a requires-clause whose parentheses call another class's member",
+      "template <class T> requires (Traits::check(1)) void Board::run(T pin) { }",
+      ["run", 2],
+    ],
+    [
+      "one after a requires-clause a concept's name gives",
+      "template <class T> requires Small<T> void Board::run(T pin) { }",
+      ["run", 0],
+    ],
+    [
+      "one after a requires-clause a qualified concept's name gives",
+      "template <class T> requires std::integral<T> void Board::run(T pin) { }",
+      ["run", 0],
+    ],
+    [
+      "one whose type a name gives, after a requires-clause a qualified concept's name gives",
+      "template <class T> requires std::integral<T> T Board::run(T pin) { }",
+      ["run", 0],
+    ],
+    [
+      "one after a requires-clause a class template's static member gives",
+      "template <class T> requires Traits<T>::value void Board::run(T pin) { }",
+      ["run", 0],
+    ],
+    [
+      "one after a requires-clause whose concept's arguments a comma parts",
+      "template <class T> requires Same<T, int> void Board::run(T pin) { }",
+      ["run", 0],
+    ],
+    [
+      "one after constraints `&&` and `||` join",
+      "template <class T> requires Small<T> && (sizeof(T) > 1) || (Traits::check(1)) void Board::run(T pin) { }",
+      ["run", 4],
+    ],
+    [
+      "one after constraints `and` and `or` join",
+      "template <class T> requires (sizeof(T) > 1) and Small<T> or Large<T> void Board::run(T pin) { }",
+      ["run", 2],
+    ],
+    [
+      "one after a requires-expression's constraint",
+      "template <class T> requires requires (T t) { t.check(); } void Board::run(T pin) { }",
+      ["run", 2],
+    ],
+    [
+      "one after a requires-expression's constraint with no parameters",
+      "template <class T> requires requires { T::check(); } void Board::run(T pin) { }",
+      ["run", 1],
+    ],
   ])("reads %s", (_what, code, expected) => {
     expect(defined(code)).toEqual(expected);
   });
 
-  it("reads a constructor's in its own class", () => {
-    expect(defined("Board(int pin) { }", "Board")).toEqual(["Board", 0]);
+  it.each([
+    ["", "Board(int pin) { }", ["Board", 0]],
+    [
+      " after a conditional explicit",
+      "explicit(sizeof(int) > 2) Board(int pin) { }",
+      ["Board", 2],
+    ],
+    [
+      " after a conditional explicit whose condition calls another class's member",
+      "explicit(Gate::open(1)) Board(int pin) { }",
+      ["Board", 2],
+    ],
+  ])("reads a constructor's in its own class%s", (_what, code, expected) => {
+    expect(defined(code, "Board")).toEqual(expected);
+  });
+
+  it.each([
+    [
+      "a requires-expression's constraint, whose body gives no type",
+      "template <class T> requires requires (T t) { t.check(); } Board(int pin) { }",
+    ],
+    [
+      "a requires-clause a qualified concept's name gives, which gives no type",
+      "template <class T> requires std::integral<T> Board(int pin) { }",
+    ],
+  ])("finds none for a name no type comes before, past %s", (_what, code) => {
+    expect(defined(code)).toBeNull();
   });
 
   it.each([

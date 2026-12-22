@@ -50,6 +50,21 @@ describe("FrameworkClasses: what a class's scope keeps apart", () => {
       "struct Board { void [setup] ( ) ; template < class T > requires ( sizeof ( T ) > 1 ) void config ( T ) { [setup] ( ) ; } } ;",
     ],
     [
+      "a member function template whose type a name gives, after a requires-clause a qualified concept's name gives",
+      "struct Board { template <class T> requires std::integral<T> T setup(T); };",
+      "struct Board { template < class T > requires std :: integral < T > T [setup] ( T ) ; } ;",
+    ],
+    [
+      "a member function template after a requires-clause whose concept's arguments a comma parts",
+      "struct Board { template <class T> requires Same<T, int> void setup(T); };",
+      "struct Board { template < class T > requires Same < T , int > void [setup] ( T ) ; } ;",
+    ],
+    [
+      "a member function template after a requires-clause in parentheses",
+      "struct Board { template <class T> requires (sizeof(T) > 1) void setup(T); };",
+      "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void [setup] ( T ) ; } ;",
+    ],
+    [
       "a data member a nested class's body comes before",
       "struct Board { struct Pins { int count; } setup; };",
       "struct Board { struct Pins { int count ; } [setup] ; } ;",
@@ -342,6 +357,11 @@ describe("FrameworkClasses: what a member function's definition outside its clas
       "its name",
       "struct Board { void setup(); }; void Board::setup() { }",
       "struct Board { void [setup] ( ) ; } ; void Board :: [setup] ( ) { }",
+    ],
+    [
+      "a call of a member in a member function template's definition after a requires-clause in parentheses",
+      "struct Board { template <class T> requires (sizeof(T) > 1) void run(T); void setup(); }; template <class T> requires (sizeof(T) > 1) void Board::run(T) { setup(); }",
+      "struct Board { template < class T > requires ( sizeof ( T ) > 1 ) void run ( T ) ; void [setup] ( ) ; } ; template < class T > requires ( sizeof ( T ) > 1 ) void Board :: run ( T ) { [setup] ( ) ; }",
     ],
     [
       "its parameter, a member's call, and a local",
@@ -668,6 +688,16 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
     [
       "a member function's call of a friend, which is no member",
       "struct Board { friend void setup(); void run() { setup(); } };",
+    ],
+    [
+      "a call in a member function template's definition whose requires-clause calls another class's member",
+      "struct Traits { static constexpr bool check(int) { return true; } void setup(); }; struct Board { template <class T> requires (Traits::check(1)) void run(T); }; template <class T> requires (Traits::check(1)) void Board::run(T) { setup(); }",
+      "struct Traits { static constexpr bool check ( int ) { return true ; } void [setup] ( ) ; } ; struct Board { template < class T > requires ( Traits :: check ( 1 ) ) void run ( T ) ; } ; template < class T > requires ( Traits :: check ( 1 ) ) void Board :: run ( T ) { setup ( ) ; }",
+    ],
+    [
+      "a member function's call of a function a conditional explicit's condition calls",
+      "struct Gate { static constexpr bool setup(int) { return true; } }; struct Board { explicit(Gate::setup(1)) Board(int) { } void run() { setup(); } };",
+      "struct Gate { static constexpr bool [setup] ( int ) { return true ; } } ; struct Board { explicit ( Gate :: [setup] ( 1 ) ) Board ( int ) { } void run ( ) { setup ( ) ; } } ;",
     ],
     [
       "a friend's body",

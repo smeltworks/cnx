@@ -12,6 +12,7 @@
 - `tests/adr-015/framework-main/class-body-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/comparison-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/conditional-explicit-qualified-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-array-alias-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-later-array-declarator-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-member-pointer-array-alias-overload-error.test.cnx`: E0381
@@ -44,6 +45,8 @@
 - `tests/adr-015/framework-main/qualified-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-in-class-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/requires-clause-member-template-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/requires-clause-qualified-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/setup-one-path-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-grouped-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-member-error.test.cnx`: E0381

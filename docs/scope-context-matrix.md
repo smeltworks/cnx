@@ -572,6 +572,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-tag-defines.test.cnx`
 - `adr-015/framework-main/comparison-before-member-defines.test.cnx`
 - `adr-015/framework-main/condition-defines.test.cnx`
+- `adr-015/framework-main/conditional-explicit-qualified-call-defines.test.cnx`
 - `adr-015/framework-main/const-callback-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-later-declarator-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-namespace-alias-redeclaration-defines.test.cnx`
@@ -586,6 +587,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/qualified-global-defines.test.cnx`
 - `adr-015/framework-main/requires-clause-before-member-defines.test.cnx`
 - `adr-015/framework-main/requires-clause-in-class-defines.test.cnx`
+- `adr-015/framework-main/requires-clause-member-template-defines.test.cnx`
 - `adr-015/framework-main/setup-defines.test.cnx`
 - `adr-015/framework-main/specialization-before-member-defines.test.cnx`
 - `adr-015/framework-main/task-defines.test.cnx`

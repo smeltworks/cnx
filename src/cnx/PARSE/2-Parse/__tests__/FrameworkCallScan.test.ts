@@ -707,6 +707,10 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     ],
     ["a member function a class declares", "struct Board { void setup(); };"],
     [
+      "a member function template after a requires-clause in parentheses",
+      "struct Board { template <class T> requires (sizeof(T) > 1) void setup(T); };",
+    ],
+    [
       "a member function and its parameter, named alike after an access specifier",
       "class Module { public: virtual bool setup(Request &setup) = 0; };",
     ],
