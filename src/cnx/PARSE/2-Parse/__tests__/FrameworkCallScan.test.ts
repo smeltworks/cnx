@@ -1050,6 +1050,198 @@ describe("FrameworkCallScan: what C keeps apart from a function", () => {
   });
 });
 
+describe("FrameworkCallScan: the words only C++ keeps, which C leaves to names", () => {
+  /** What the scan reads, in C, of each way a file may use `word` as a name */
+  function readAsName(word: string): Record<string, unknown> {
+    return {
+      "the type a declaration in a body gives a function": read(
+        `typedef struct Task ${word}; void run(void) { extern ${word} *setup(); loop(); }`,
+        true,
+      ),
+      "the type of a function the file defines": read(
+        `typedef int ${word}; static ${word} setup(void) { return 0; } void run(void) { setup(); loop(); }`,
+        true,
+      ),
+      "the type a declaration at file scope gives a function": read(
+        `typedef int ${word}; ${word} setup(void); void run(void) { setup(); loop(); }`,
+        true,
+      ),
+      "the type of a local": read(
+        `typedef int ${word}; void run(void) { ${word} *setup = 0; loop(); }`,
+        true,
+      ),
+      "the type of an object whose name is in parentheses": read(
+        `typedef void (*${word})(void); ${word} (setup); void run(void) { setup(); loop(); }`,
+        true,
+      ),
+      "the type of a cast": read(
+        `typedef int ${word}; void run(void) { x = (${word}) setup(); loop(); }`,
+        true,
+      ),
+      "a structure's tag": read(
+        `struct ${word} { int a; }; void run(void) { struct ${word} *p = 0; setup(); loop(); }`,
+        true,
+      ),
+      "a structure's member": read(
+        `struct Pin { int ${word}; }; void run(struct Pin *pin) { pin->${word} = 1; setup(); loop(); }`,
+        true,
+      ),
+      "a function called with a call's value": read(
+        `int ${word}(int); void run(void) { ${word}(setup()); loop(); }`,
+        true,
+      ),
+      "a variable compared": read(
+        `int ${word}; void run(void) { if (${word} > 1) setup(); loop(); }`,
+        true,
+      ),
+      "a variable before `<`": read(
+        `int ${word}, y; void run(void) { if (${word} < y) setup(); loop(); }`,
+        true,
+      ),
+      "a variable before `<<`": read(
+        `int ${word}, y; void run(void) { x = ${word} << setup(); loop(); }`,
+        true,
+      ),
+      "a variable before `||`": read(
+        `int ${word}; void run(void) { if (${word} || setup()) loop(); }`,
+        true,
+      ),
+      "a variable a declaration lists before others, before calls a comma orders":
+        read(`int ${word}, y; void run(void) { setup(), loop(); }`, true),
+      "a local a declaration lists before another": read(
+        `typedef void (*Callback)(void); void run(void) { Callback ${word}, setup = 0; setup(); loop(); }`,
+        true,
+      ),
+      "the type of a local a declaration lists second": read(
+        `typedef void (*${word})(void); void run(void) { ${word} first, setup = 0; setup(); loop(); }`,
+        true,
+      ),
+      "a function whose argument multiplies by a call's value": read(
+        `int ${word}(int); int x; void run(void) { ${word}(x * setup()); loop(); }`,
+        true,
+      ),
+    };
+  }
+
+  it("reads each way C may use a name a typedef gives", () => {
+    expect(readAsName("Task")).toEqual({
+      "the type a declaration in a body gives a function": {
+        calls: ["run: loop(0)"],
+        unfollowed: ["setup"],
+      },
+      "the type of a function the file defines": {
+        calls: ["run: loop(0)"],
+        unfollowed: [],
+      },
+      "the type a declaration at file scope gives a function": {
+        calls: ["run: setup(0) loop(0)"],
+        unfollowed: [],
+      },
+      "the type of a local": { calls: ["run: loop(0)"], unfollowed: ["setup"] },
+      "the type of an object whose name is in parentheses": {
+        calls: ["run: loop(0)"],
+        unfollowed: [],
+      },
+      "the type of a cast": {
+        calls: ["run: setup(0) loop(0)"],
+        unfollowed: [],
+      },
+      "a structure's tag": { calls: ["run: setup(0) loop(0)"], unfollowed: [] },
+      "a structure's member": {
+        calls: ["run: setup(0) loop(0)"],
+        unfollowed: [],
+      },
+      "a function called with a call's value": {
+        calls: ["run: setup(0) loop(0)"],
+        unfollowed: [],
+      },
+      "a variable compared": {
+        calls: ["run: (setup(0) | -) loop(0)"],
+        unfollowed: [],
+      },
+      "a variable before `<`": {
+        calls: ["run: (setup(0) | -) loop(0)"],
+        unfollowed: [],
+      },
+      "a variable before `<<`": {
+        calls: ["run: setup(0) loop(0)"],
+        unfollowed: [],
+      },
+      "a variable before `||`": {
+        calls: ["run: (setup(0) | -) (loop(0) | -)"],
+        unfollowed: [],
+      },
+      "a variable a declaration lists before others, before calls a comma orders":
+        { calls: ["run: setup(0) loop(0)"], unfollowed: [] },
+      "a local a declaration lists before another": {
+        calls: ["run: loop(0)"],
+        unfollowed: [],
+      },
+      "the type of a local a declaration lists second": {
+        calls: ["run: loop(0)"],
+        unfollowed: [],
+      },
+      "a function whose argument multiplies by a call's value": {
+        calls: ["run: setup(0) loop(0)"],
+        unfollowed: [],
+      },
+    });
+  });
+
+  it.each([
+    "and",
+    "and_eq",
+    "bitand",
+    "bitor",
+    "catch",
+    "class",
+    "co_await",
+    "co_return",
+    "co_yield",
+    "compl",
+    "concept",
+    "const_cast",
+    "consteval",
+    "constinit",
+    "decltype",
+    "delete",
+    "dynamic_cast",
+    "explicit",
+    "export",
+    "friend",
+    "mutable",
+    "namespace",
+    "new",
+    "noexcept",
+    "not",
+    "not_eq",
+    "operator",
+    "or",
+    "or_eq",
+    "private",
+    "protected",
+    "public",
+    "reinterpret_cast",
+    "requires",
+    "static_cast",
+    "template",
+    "this",
+    "throw",
+    "try",
+    "typeid",
+    "typename",
+    "using",
+    "virtual",
+    "xor",
+    "xor_eq",
+  ])(
+    "reads `%s`, which only C++ keeps, the ways C may use a name, as it reads any name",
+    (word) => {
+      expect(readAsName(word)).toEqual(readAsName("Task"));
+    },
+  );
+});
+
 describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
   const calling = inRun("setup();");
 

@@ -259,8 +259,8 @@ class FrameworkBody {
   // Tokens
   // ==========================================================================
 
-  private is(text: string): boolean {
-    return this.tokens.text(this.at) === text;
+  private is(word: string): boolean {
+    return this.tokens.word(this.at) === word;
   }
 
   private expect(text: string): boolean {
@@ -287,11 +287,11 @@ class FrameworkBody {
   /** False for a body with a construct no flow shows */
   private readable(open: number): boolean {
     for (let index = open + 1; index < this.close; index++) {
-      const text = this.tokens.text(index);
-      if (NOT_READ_THROUGH.has(text)) return false;
+      const word = this.tokens.word(index);
+      if (NOT_READ_THROUGH.has(word)) return false;
       // A `goto` in assembly; gotoStatement refuses a computed one
       if (
-        CompilationWords.ASSEMBLY.has(text) &&
+        CompilationWords.ASSEMBLY.has(word) &&
         this.assemblyJumps(index + 1)
       ) {
         return false;
@@ -769,18 +769,18 @@ class FrameworkBody {
   }
 
   private termHere(): TFrameworkFlow {
-    const text = this.tokens.text(this.at);
-    const reader = this.terms.get(text);
+    const word = this.tokens.word(this.at);
+    const reader = this.terms.get(word);
     if (reader !== undefined) return reader();
-    if (text === "(") {
+    if (word === "(") {
       const isCall =
         this.tokens.isName(this.at - 1) ||
         OPERAND_ENDS.has(this.tokens.text(this.at - 1));
       return this.postfix(isCall ? this.arguments() : this.parenthesized());
     }
-    if (text === "{") return this.postfix(this.braced());
-    if (text === "[") return this.bracketStart();
-    if (text === "." || text === "->") return this.member();
+    if (word === "{") return this.postfix(this.braced());
+    if (word === "[") return this.bracketStart();
+    if (word === "." || word === "->") return this.member();
     if (this.tokens.isName(this.at)) return this.postfix(this.named());
     this.at += this.operatorWidth(this.at);
     return NOTHING;

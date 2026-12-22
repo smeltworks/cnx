@@ -297,6 +297,15 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return this.tokens[index]?.text ?? "";
   }
 
+  /**
+   * The word at `index` as its file's language keeps it: its text, but none
+   * for a word only C++ keeps, as `new` is, in C, which leaves it to names
+   */
+  word(index: number): string {
+    const text = this.text(index);
+    return this.inC && CompilationWords.CPP_ONLY_WORDS.has(text) ? "" : text;
+  }
+
   /** True for the string at `index` that names a linkage, as `"C"` does after `extern` */
   namesLinkage(index: number): boolean {
     return (
@@ -731,7 +740,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
 
   /** True for a word at `index` that an operand follows, such as `return`: a name after it is in an expression */
   beginsOperand(index: number): boolean {
-    return CompilationWords.BEFORE_AN_OPERAND.has(this.text(index));
+    return CompilationWords.BEFORE_AN_OPERAND.has(this.word(index));
   }
 
   /**
@@ -906,13 +915,13 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    */
   private holdsOperands(open: number): boolean {
     const before = open - 1;
-    const text = this.text(before);
-    if (CONDITION_WORDS.has(text)) return !this.endsStatementWithin(open);
+    const word = this.word(before);
+    if (CONDITION_WORDS.has(word)) return !this.endsStatementWithin(open);
     if (this.opensOperatorParameters(open)) return false;
     if (this.isName(before)) {
-      return !PARAMETER_WORDS.has(text) && !this.mayBeDeclared(before);
+      return !PARAMETER_WORDS.has(word) && !this.mayBeDeclared(before);
     }
-    return !BEFORE_A_PARAMETER_LIST.has(text);
+    return !BEFORE_A_PARAMETER_LIST.has(word);
   }
 
   /** True for the parentheses at `open` that end a statement within them, as an init-statement's `;` does */
@@ -941,7 +950,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   private readOperatorParameterLists(): ReadonlySet<number> {
     const lists = new Set<number>();
     for (let index = 0; index < this.tokens.length; index++) {
-      if (this.text(index) === "operator") {
+      if (this.word(index) === "operator") {
         lists.add(this.operatorParametersAt(index));
       }
     }

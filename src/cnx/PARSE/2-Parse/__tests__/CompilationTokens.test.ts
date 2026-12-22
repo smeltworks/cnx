@@ -659,6 +659,28 @@ describe("CompilationTokens: reading by place", () => {
   );
 
   it.each([
+    ["a word only C++ keeps, in C++", "x = new Task;", false, "new", "new"],
+    [
+      "a word only C++ keeps, in C, which leaves it to names",
+      "new *setup();",
+      true,
+      "new",
+      "",
+    ],
+    ["a word C keeps, in C", "return x;", true, "return", "return"],
+    ["a punctuator, in C", "x = y;", true, "=", "="],
+    ["a name, in C", "x = y;", true, "y", "y"],
+  ])("reads the word that %s is", (_what, content, inC, text, word) => {
+    const tokens = CompilationTokens.of(
+      content,
+      inC ? "main.c" : "main.cpp",
+      inC,
+    );
+
+    expect(tokens.word(placeOf(tokens, text))).toBe(word);
+  });
+
+  it.each([
     ["its symbol, one token", "x = &Flag::operator&& == y;", "=", 1],
     [
       "the shortest symbol its tokens spell, which leaves a `||` whole",

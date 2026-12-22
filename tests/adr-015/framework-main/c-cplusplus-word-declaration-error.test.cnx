@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/chandlery.c, a C file, names a type `new`, which only C++ keeps as a
+// word, and its entry declares mould() by it, as `extern new *mould();`,
+// without calling it, before it calls snuff(). In C that line declares
+// mould() and calls nothing, so mould() defines nothing for snuff().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 tapers;
+
+void mould() {
+    tapers <- 0;
+}
+
+void snuff() {
+    tapers +<- 1; // ERROR E0381
+}

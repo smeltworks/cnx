@@ -237,7 +237,7 @@ class CompilationDeclarators {
    * give a type; but no word only an operand follows, as `sizeof`
    */
   private maySpellType(index: number): boolean {
-    const word = this.tokens.text(index);
+    const word = this.tokens.word(index);
     if (BEFORE_AN_OPERAND_ONLY.has(word)) return false;
     return (
       !this.canNameDeclarator(index) ||
@@ -839,7 +839,7 @@ class CompilationDeclarators {
         continue;
       }
       if (text === "=") initialized = true;
-      else if (text === "," && this.tokens.text(index - 1) !== "operator") {
+      else if (text === "," && this.tokens.word(index - 1) !== "operator") {
         yield [from, index];
         from = index + 1;
         initialized = false;
@@ -887,37 +887,37 @@ class CompilationDeclarators {
     let typeSeen = typed;
     let index = start;
     while (index < end) {
-      const text = this.tokens.text(index);
-      if (text === "(") {
+      const word = this.tokens.word(index);
+      if (word === "(") {
         return this.groupedDeclarator(index, end, readsUnmarkedGroups);
       }
       if (!this.tokens.isName(index)) {
-        if (text === "." && this.tokens.text(index + 1) === ".") {
+        if (word === "." && this.tokens.text(index + 1) === ".") {
           index = this.tokens.pastEllipsis(index);
           continue;
         }
-        if (!BEFORE_A_DECLARATOR.has(text)) return null;
-        typeSeen ||= text === "{"; // a class's or an enumeration's body
+        if (!BEFORE_A_DECLARATOR.has(word)) return null;
+        typeSeen ||= word === "{"; // a class's or an enumeration's body
         index = this.pastGroupOrToken(index);
         continue;
       }
-      if (text === "operator") {
+      if (word === "operator") {
         return {
           name: index,
           parameters: this.tokens.operatorParametersAt(index),
         };
       }
-      if (CompilationWords.STATIC_ASSERTIONS.has(text)) return null;
-      if (text === "requires") {
+      if (CompilationWords.STATIC_ASSERTIONS.has(word)) return null;
+      if (word === "requires") {
         index = this.pastRequiresClause(index);
         continue;
       }
       if (
-        CompilationWords.NOT_DECLARING.has(text) ||
-        CompilationWords.TYPE_OPERATORS.has(text) ||
-        CONDITIONAL_SPECIFIERS.has(text)
+        CompilationWords.NOT_DECLARING.has(word) ||
+        CompilationWords.TYPE_OPERATORS.has(word) ||
+        CONDITIONAL_SPECIFIERS.has(word)
       ) {
-        typeSeen ||= CompilationWords.TYPE_OPERATORS.has(text);
+        typeSeen ||= CompilationWords.TYPE_OPERATORS.has(word);
         index = this.tokens.pastOperand(index);
         continue;
       }
@@ -932,7 +932,7 @@ class CompilationDeclarators {
       if (declares && this.isDeclaratorName(index, end)) {
         return { name: index, parameters: this.parameterListAfter(index) };
       }
-      typeSeen ||= !NAMING_NOTHING.has(text);
+      typeSeen ||= !NAMING_NOTHING.has(word);
       index = this.tokens.pastName(index);
     }
     return null;
@@ -993,7 +993,7 @@ class CompilationDeclarators {
 
   /** True for a name at `index` that no keyword spells: no specifier's, qualifier's, or type's */
   private canNameDeclarator(index: number): boolean {
-    const word = this.tokens.text(index);
+    const word = this.tokens.word(index);
     return (
       this.tokens.isName(index) &&
       !NAMING_NOTHING.has(word) &&

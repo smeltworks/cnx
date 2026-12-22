@@ -638,5 +638,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/fencing.cpp",
     "file": "core/fencing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/chandlery.c",
+    "file": "core/chandlery.c"
   }
 ]

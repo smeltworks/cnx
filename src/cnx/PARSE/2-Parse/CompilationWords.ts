@@ -146,6 +146,37 @@ class CompilationWords {
   ]);
 
   /** Marks that end a declaration or a statement, or open or close a block: no declaration goes on past one */
+  /**
+   * Words C++ keeps as its own and C does not, of those a check here reads:
+   * C leaves each to names, as `typedef struct Batch new;` names a type
+   * `new`, so no check for the keyword C++ spells so reads a C file's name
+   */
+  static readonly CPP_ONLY_WORDS: ReadonlySet<string> = new Set([
+    "catch",
+    "class",
+    "co_await",
+    "co_return",
+    "co_yield",
+    "consteval",
+    "constinit",
+    "decltype",
+    "delete",
+    "explicit",
+    "friend",
+    "mutable",
+    "new",
+    "noexcept",
+    "operator",
+    "requires",
+    "template",
+    "throw",
+    "try",
+    "typeid",
+    "typename",
+    "using",
+    "virtual",
+  ]);
+
   static readonly DECLARATION_BOUNDS: ReadonlySet<string> = new Set([
     ";",
     "{",

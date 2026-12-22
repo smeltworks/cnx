@@ -187,7 +187,7 @@ class FrameworkCallScan {
   /** True when `tokens` overload `&&`, `||` or `,`, which then order nothing */
   private static overloadsSequencing(tokens: CompilationTokens): boolean {
     for (let index = 0; index < tokens.length; index++) {
-      if (tokens.text(index) !== "operator") continue;
+      if (tokens.word(index) !== "operator") continue;
       const named = index + 1;
       const text = tokens.text(named);
       if (text === "&&" || text === "," || tokens.spellsOr(named)) return true;
@@ -533,7 +533,7 @@ class FrameworkCallScan {
     words: ReadonlySet<string>,
   ): boolean {
     for (let index = start; index < end; index++) {
-      if (words.has(this.tokens.text(index))) return true;
+      if (words.has(this.tokens.word(index))) return true;
     }
     return false;
   }
