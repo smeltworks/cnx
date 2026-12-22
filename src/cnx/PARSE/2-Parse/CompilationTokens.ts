@@ -243,12 +243,12 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    */
   private templateArgumentsClosing(open: number): number {
     let depth = 0;
-    for (let index = open; index < this.tokens.length; index++) {
+    let index = open;
+    while (index < this.tokens.length && !this.closesBracket(index)) {
       const text = this.text(index);
-      if (this.opensBracket(index)) index = this.closing(index);
-      else if (this.closesBracket(index)) break;
-      else if (text === "<") depth++;
+      if (text === "<") depth++;
       else if (text === ">" && --depth === 0) return index;
+      index = this.opensBracket(index) ? this.closing(index) + 1 : index + 1;
     }
     return this.tokens.length - 1;
   }
@@ -319,12 +319,12 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    */
   private templateArgumentsOpening(close: number): number {
     let depth = 0;
-    for (let index = close; index >= 0; index--) {
+    let index = close;
+    while (index >= 0 && !this.opensBracket(index)) {
       const text = this.text(index);
-      if (this.closesBracket(index)) index = this.opening(index);
-      else if (this.opensBracket(index)) break;
-      else if (text === ">") depth++;
+      if (text === ">") depth++;
       else if (text === "<" && --depth === 0) return index;
+      index = this.closesBracket(index) ? this.opening(index) - 1 : index - 1;
     }
     return 0;
   }
