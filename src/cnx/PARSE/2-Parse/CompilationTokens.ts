@@ -829,12 +829,9 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     return !BEFORE_A_DECLARATOR_MARK.has(text);
   }
 
-  /** True for the name at `index` that is in an expression: a word a value follows, as `return` is, or a value */
+  /** True for the name at `index` that is in an expression: a word an operand follows, as `return` and `else` are, or a value */
   private isInExpression(index: number): boolean {
-    return (
-      CompilationWords.BEFORE_A_VALUE.has(this.text(index)) ||
-      this.namesValue(index)
-    );
+    return this.beginsOperand(index) || this.namesValue(index);
   }
 
   /**

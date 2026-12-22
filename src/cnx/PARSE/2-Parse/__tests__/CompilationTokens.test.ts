@@ -745,6 +745,10 @@ describe("CompilationTokens: reading by place", () => {
     ["a dereferenced value", "return * ready && setup ( )"],
     ["a literal", "= 1 && setup ( )"],
     ["a parenthesized value", "= ( gain ) * setup ( )"],
+    [
+      "a parenthesized value `else` starts a statement with",
+      "} else ( gain ) * setup ( )",
+    ],
     ["a call in an expression", "return scale ( gain ) * setup ( )"],
     ["a value in a condition", "if ( ready && setup ( ) )"],
     [
@@ -780,6 +784,9 @@ describe("CompilationTokens: reading by place", () => {
     ["a word an operand follows", "return * setup ( )"],
     ["a word an operand follows and another mark", "return * * setup ( )"],
     ["`sizeof`", "sizeof * setup ( )"],
+    ["`else`, after which a statement starts", "} else * setup ( )"],
+    ["`do`, after which a statement starts", "do * setup ( )"],
+    ["`__extension__`, before an expression", "__extension__ * setup ( )"],
   ])(
     "reads a name after a mark an operand starts with, after %s, as no declaration's: %s",
     (_what, content) => {

@@ -623,5 +623,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/stoking.cpp",
     "file": "core/stoking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/winnowing.cpp",
+    "file": "core/winnowing.cpp"
   }
 ]
