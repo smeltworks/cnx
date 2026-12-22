@@ -1,0 +1,20 @@
+// test-transpile-only
+// test-adr: 015
+// core/rooftop.cpp calls veer() and then whirl() again and again. Vane's
+// constructor is explicit on a condition, `explicit(true)`, and calls its
+// parameter veer, not the program's veer(): no call in the file but the
+// entry's reaches the program's veer(), so whirl() runs after veer() defines
+// what whirl() reads (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 bearings;
+
+void veer() {
+    bearings <- 0;
+}
+
+void whirl() {
+    bearings +<- 1;
+}

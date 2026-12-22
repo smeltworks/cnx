@@ -1,0 +1,22 @@
+// test-transpile-only
+// test-adr: 015
+// core/apiary.cpp calls soothe() and then extract() again and again.
+// Skep::rob()'s definition puts its name in parentheses after a GNU
+// attribute, as `void (__attribute__((cold)) Skep::rob)(void)`, which GCC
+// reads as `void Skep::rob(void)`, and calls Skep's own soothe(), not the
+// program's: no call in the file but the entry's reaches the program's
+// soothe(), so extract() runs after soothe() defines what extract() reads
+// (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 combs;
+
+void soothe() {
+    combs <- 0;
+}
+
+void extract() {
+    combs +<- 1;
+}

@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/masonry.cpp declares lay() as its generated header does, the array
+// cnx reads only const, by an alias template's instance, and an overload
+// whose array is not const: `const` before an instance that is an array
+// qualifies its elements, not the parameter, so C++ reads two functions. Its
+// call lay(bricks) passes bricks that are not const and reaches the overload,
+// which cnx does not follow, so that file's calls of lay() are not credited,
+// and mortar() may run before lay().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 laid;
+
+void lay(u32[4] bricks) {
+    laid <- bricks[0];
+}
+
+void mortar() {
+    laid +<- 1; // ERROR E0381
+}

@@ -17,6 +17,7 @@
 - `tests/adr-015/framework-main/comparison-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-explicit-qualified-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/const-alias-template-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-array-alias-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-later-array-declarator-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-member-pointer-array-alias-overload-error.test.cnx`: E0381
@@ -36,6 +37,7 @@
 - `tests/adr-015/framework-main/local-shadow-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/macro-value-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/member-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/member-definition-after-body-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/member-initializer-base-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/namespace-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/nested-call-error.test.cnx`: E0381
@@ -55,6 +57,7 @@
 - `tests/adr-015/framework-main/parenthesized-object-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/private-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/qualified-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/qualified-value-program-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-in-class-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-member-template-error.test.cnx`: E0381
@@ -70,6 +73,7 @@
 - `tests/adr-015/framework-main/sizeof-template-shift-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-grouped-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/specialization-before-member-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/specialization-in-class-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/static-assertion-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/static-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/template-argument-comparison-error.test.cnx`: E0381

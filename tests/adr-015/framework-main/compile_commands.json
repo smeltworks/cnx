@@ -673,5 +673,70 @@
     "directory": ".",
     "command": "c++ -I core -c core/creamery.cpp",
     "file": "core/creamery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/lookout.cpp",
+    "file": "core/lookout.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/apiary.cpp",
+    "file": "core/apiary.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/wheelwright.cpp",
+    "file": "core/wheelwright.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/conservatory.cpp",
+    "file": "core/conservatory.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/bindery.c",
+    "file": "core/bindery.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/glassworks.cpp",
+    "file": "core/glassworks.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/masonry.cpp",
+    "file": "core/masonry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/rooftop.cpp",
+    "file": "core/rooftop.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/canal.cpp",
+    "file": "core/canal.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/farriery.cpp",
+    "file": "core/farriery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/arboretum.cpp",
+    "file": "core/arboretum.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/quarry.cpp",
+    "file": "core/quarry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/aqueduct.cpp",
+    "file": "core/aqueduct.cpp"
   }
 ]

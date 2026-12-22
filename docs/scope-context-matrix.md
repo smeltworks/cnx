@@ -565,6 +565,7 @@ Linked fixtures with no derivable context:
 - `adr-015/cpp-union-member-defines.test.cnx`
 - `adr-015/framework-main-own-output/own-output-defines.test.cnx`
 - `adr-015/framework-main/argument-defines.test.cnx`
+- `adr-015/framework-main/attributed-member-name-defines.test.cnx`
 - `adr-015/framework-main/c-comma-call-defines.test.cnx`
 - `adr-015/framework-main/c-cplusplus-word-variable-condition-defines.test.cnx`
 - `adr-015/framework-main/c-grouped-function-declaration-defines.test.cnx`
@@ -572,13 +573,16 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-member-defines.test.cnx`
 - `adr-015/framework-main/c-prototype-defines.test.cnx`
 - `adr-015/framework-main/c-sizeof-comparison-before-greater-defines.test.cnx`
+- `adr-015/framework-main/c-sizeof-comparison-before-group-defines.test.cnx`
 - `adr-015/framework-main/c-sizeof-comparison-defines.test.cnx`
 - `adr-015/framework-main/c-static-defines.test.cnx`
 - `adr-015/framework-main/c-tag-defines.test.cnx`
 - `adr-015/framework-main/comma-call-defines.test.cnx`
 - `adr-015/framework-main/comparison-before-member-defines.test.cnx`
 - `adr-015/framework-main/condition-defines.test.cnx`
+- `adr-015/framework-main/conditional-explicit-parameter-defines.test.cnx`
 - `adr-015/framework-main/conditional-explicit-qualified-call-defines.test.cnx`
+- `adr-015/framework-main/const-alias-template-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-callback-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-later-declarator-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-namespace-alias-redeclaration-defines.test.cnx`
@@ -590,6 +594,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/grouped-member-definition-defines.test.cnx`
 - `adr-015/framework-main/jump-defines.test.cnx`
 - `adr-015/framework-main/later-declarator-initializer-defines.test.cnx`
+- `adr-015/framework-main/member-definition-after-body-defines.test.cnx`
 - `adr-015/framework-main/member-names-defines.test.cnx`
 - `adr-015/framework-main/operator-address-comparison-defines.test.cnx`
 - `adr-015/framework-main/operator-call-operand-defines.test.cnx`
@@ -598,8 +603,10 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/parameters-define.test.cnx`
 - `adr-015/framework-main/parenthesized-function-declaration-defines.test.cnx`
 - `adr-015/framework-main/parenthesized-member-declaration-defines.test.cnx`
+- `adr-015/framework-main/parenthesized-member-name-defines.test.cnx`
 - `adr-015/framework-main/parenthesized-typedef-base-defines.test.cnx`
 - `adr-015/framework-main/qualified-global-defines.test.cnx`
+- `adr-015/framework-main/qualified-value-member-call-defines.test.cnx`
 - `adr-015/framework-main/requires-clause-before-member-defines.test.cnx`
 - `adr-015/framework-main/requires-clause-in-class-defines.test.cnx`
 - `adr-015/framework-main/requires-clause-member-template-defines.test.cnx`
@@ -607,9 +614,11 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/sizeof-call-defines.test.cnx`
 - `adr-015/framework-main/sizeof-comparison-after-greater-defines.test.cnx`
 - `adr-015/framework-main/sizeof-comparison-defines.test.cnx`
+- `adr-015/framework-main/sizeof-operator-template-call-defines.test.cnx`
 - `adr-015/framework-main/sizeof-subscript-defines.test.cnx`
 - `adr-015/framework-main/sizeof-template-defines.test.cnx`
 - `adr-015/framework-main/specialization-before-member-defines.test.cnx`
+- `adr-015/framework-main/specialization-in-class-defines.test.cnx`
 - `adr-015/framework-main/static-assertion-member-defines.test.cnx`
 - `adr-015/framework-main/task-defines.test.cnx`
 - `adr-015/framework-main/template-argument-comparison-defines.test.cnx`

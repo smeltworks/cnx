@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'laid'
+       help: 'masonryEntry' in core/masonry.cpp calls 'lay', which defines 'laid', but that call is not credited: core/masonry.cpp uses the name 'lay' in a way cnx does not follow

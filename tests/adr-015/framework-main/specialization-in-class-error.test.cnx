@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 015
+// core/farriery.cpp calls nail() and then trot() again and again. In
+// Farrier's body, an explicit specialization of a member function template,
+// `template <> void rasp<int>(int) {}`, as C++17 allows in a class (CWG 727),
+// comes before Farrier's shoe(). Farrier declares no member by the name nail,
+// so Farrier::shoe()'s call of nail() is the program's: a call in a member
+// function cnx does not follow, so the file's calls of nail() are not
+// credited, and trot() may run before nail() defines what trot() reads
+// (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 horseshoes;
+
+void nail() {
+    horseshoes <- 0;
+}
+
+void trot() {
+    horseshoes +<- 1; // ERROR E0381
+}
