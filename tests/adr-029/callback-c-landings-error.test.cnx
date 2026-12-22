@@ -2,8 +2,9 @@
 // test-adr: 029
 // ADR-029 and ADR-040: a value of a function type is held to a C
 // function-pointer type, and a C function pointer to an ISR, by C type
-// identity, whatever spells the value: a cnx callback-typed variable, or a
-// variable a C header declares.
+// identity, whatever spells the value: a cnx callback-typed variable, a
+// variable a C header declares, or a function's name. The C type may be a
+// typedef's, or written inline, as `apply_code`'s parameter is.
 #include "callback-c-landings.h"
 
 void onCode(u32 code) {}
@@ -16,9 +17,11 @@ void test() {
     onCode code <- onCode;
     code_handler_t fromCode <- code;
     ISR fromTick <- g_tick_handler;
+    apply_code(onCode);
 
     // ASSERTIONS
     onByte byte <- onByte;
     code_handler_t fromByte <- byte;
     ISR fromCodeHandler <- g_code_handler;
+    apply_code(onByte);
 }

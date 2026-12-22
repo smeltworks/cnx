@@ -1,0 +1,2 @@
+19:15 error[E0879]: Function 'onByte' signature does not match callback type 'void (*)(uint32_t code)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

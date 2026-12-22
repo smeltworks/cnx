@@ -280,6 +280,17 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   result's. A cnx function that a C typedef's initializer or argument names takes the
   typedef's parameter shape in 2.2 (#895), which 2.1 cannot read, so only its result is
   compared: #2549 holds that, and its comment of this date adds the initializer form.
+- **2026-12-21: a parameter of a function-pointer type written inline.** 1.2 read a
+  parameter's declarator with `getText()`, which joins its words, so the list of
+  `void (*h)(uint32_t code)` was `(uint32_tcode)`, a type no header declares, and a
+  function of another type passed for it was C's to reject. Both lowerings now read
+  the declarator with its words apart, as they read a function's own list; the header
+  cache's version moves to 53. `(* const k)(int)` stays a pointer to a function: one
+  reading of a declarator's parentheses, a `*`, its qualifiers and a name, serves a
+  pointer to a function and a pointer to an array. Fixtures:
+  `tests/adr-029/callback-c-landings-error.test.cnx` (C header, both modes),
+  `tests/adr-029/callback-cpp-landings-error.test.cnx` (C++ header), and the accepting
+  `tests/adr-029/callback-c-landings.test.cnx`.
 
 ## Measured
 

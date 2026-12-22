@@ -748,7 +748,8 @@ class CppHeaderLowering {
   /**
    * A parameter's declarator after its pointers (`data[4]`, `(*make)(void)`),
    * or an abstract one's (`[2][8]`, `(*)(int)`): what ParameterDeclarator
-   * reads, as it reads the C lowering's direct declarator.
+   * reads, as it reads the C lowering's direct declarator, its words kept
+   * apart (#1498: `(*h)(uint32_t code)`, not one word for `uint32_t code`).
    */
   private static directText(
     declarator: DeclaratorContext | null,
@@ -756,11 +757,13 @@ class CppHeaderLowering {
   ): string {
     if (declarator !== null) {
       const pointer = declarator.pointerDeclarator();
-      return (pointer?.noPointerDeclarator() ?? declarator).getText();
+      return SpacedText.of(pointer?.noPointerDeclarator() ?? declarator);
     }
     const pointer = abstractDeclarator?.pointerAbstractDeclarator();
-    if (pointer) return pointer.noPointerAbstractDeclarator()?.getText() ?? "";
-    return abstractDeclarator?.getText() ?? "";
+    const direct = pointer
+      ? pointer.noPointerAbstractDeclarator()
+      : abstractDeclarator;
+    return direct ? SpacedText.of(direct) : "";
   }
 
   /**

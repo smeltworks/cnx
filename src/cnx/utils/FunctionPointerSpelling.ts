@@ -1,5 +1,6 @@
 import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import ParenthesizedPointer from "./ParenthesizedPointer";
 
 /** A C declarator of a pointer to a function, `R (*name)(P)`, in its parts */
 interface IDeclaratorParts {
@@ -77,14 +78,17 @@ class FunctionPointerSpelling {
 
   /**
    * Whether a parameter's declarator, the text after its type and its
-   * pointers, declares a pointer to a function, `(*make)(void)` or
-   * `(*)(int)` with no name, and the parameter list of the function it
-   * points to, as written (#1498): `(void)`. Null for `(*rows)[4]`, which
-   * points to an array, and `f(void)`, a function
+   * pointers, declares a pointer to a function, `(*make)(void)`,
+   * `(* const make)(void)` or `(*)(int)` with no name, and the parameter list
+   * of the function it points to, as written (#1498): `(void)`. Null for
+   * `(*rows)[4]`, which points to an array, `(**pp)(int)`, a pointer to a
+   * pointer, and `f(void)`, a function
    */
   static declaratorParameters(declarator: string): string | null {
     const parts = FunctionPointerSpelling.partsOf(declarator);
-    return parts !== null && parts.result === "" && /^\w*$/.test(parts.name)
+    return parts !== null &&
+      parts.result === "" &&
+      ParenthesizedPointer.isOne(`*${parts.name}`)
       ? parts.parameters
       : null;
   }

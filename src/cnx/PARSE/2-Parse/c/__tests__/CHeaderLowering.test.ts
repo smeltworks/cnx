@@ -448,6 +448,23 @@ describe("CHeaderLowering", () => {
       ]);
     });
 
+    it("keeps the list a pointer to a function points to, its words apart (#1498)", () => {
+      const lowered = declarations(
+        `void apply(void (*h)(uint32_t code), void (* const k)(const char *t), int (*)(unsigned int), int (**pp)(int));`,
+      )[0];
+      expect(
+        lowered.kind === "declaration" &&
+          lowered.declarators?.[0]?.parameters?.map(
+            (p) => p.functionParameters,
+          ),
+      ).toEqual([
+        "(uint32_t code)",
+        "(const char*t)",
+        "(unsigned int)",
+        undefined,
+      ]);
+    });
+
     it("reads a pointer to an array as the array parameter it is (#1498 review)", () => {
       const lowered = declarations(
         `void rows(int (*const r)[2][8], int (**pp)[4], int (*p[2])[4]);`,

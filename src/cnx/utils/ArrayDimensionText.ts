@@ -43,17 +43,8 @@
  */
 
 import LiteralUtils from "./LiteralUtils";
+import ParenthesizedPointer from "./ParenthesizedPointer";
 import UNRESOLVED_DIMENSION from "../types/UNRESOLVED_DIMENSION";
-
-/** The qualifiers a pointer's `*` may carry: `* const` */
-const POINTER_QUALIFIERS: ReadonlySet<string> = new Set([
-  "const",
-  "volatile",
-  "restrict",
-  "__restrict",
-]);
-
-const IDENTIFIER = /^[A-Za-z_]\w*$/;
 
 class ArrayDimensionText {
   /**
@@ -123,28 +114,15 @@ class ArrayDimensionText {
   /**
    * The sizes of the rows a declarator of one pointer to an array points to:
    * `[4]` of `(*rows)[4]`, `[2, 8]` of `(* const)[2][8]` -- the `*`, its
-   * qualifiers, and the name if it has one, in the parentheses. Such a
-   * parameter is the parameter `rows[][4]` (C11 6.7.6.3p7). Null for any
-   * other declarator. Read word by word: a pattern for it splits one run of
-   * spaces between its quantifiers in many ways (SonarCloud S8786).
+   * qualifiers, and the name if it has one, in the parentheses
+   * (`ParenthesizedPointer`). Such a parameter is the parameter `rows[][4]`
+   * (C11 6.7.6.3p7). Null for any other declarator.
    */
   static ofPointerToArray(declarator: string): (number | string)[] | null {
     const text = declarator.trim();
     const close = text.indexOf(")");
     if (!text.startsWith("(") || close < 0) return null;
-    const words = text
-      .slice(1, close)
-      .replaceAll("*", " * ")
-      .split(/\s+/)
-      .filter(Boolean);
-    const name = words.length > 1 ? words[words.length - 1] : undefined;
-    if (
-      words[0] !== "*" ||
-      !words.slice(1, -1).every((word) => POINTER_QUALIFIERS.has(word)) ||
-      (name !== undefined && !IDENTIFIER.test(name))
-    ) {
-      return null;
-    }
+    if (!ParenthesizedPointer.isOne(text.slice(1, close))) return null;
     // `[2] [8]` splits on `]` to `[2`, ` [8` and a trailing empty part
     const rows = text.slice(close + 1).trim();
     return rows.endsWith("]") &&

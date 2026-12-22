@@ -1,0 +1,16 @@
+// test-adr: 029
+// ADR-029 and ADR-040: what callback-c-landings-error accepts, compiled. A
+// cnx callback-typed value lands in a C function-pointer typedef, a C
+// function pointer in an ISR, and a function's name in a C function's
+// parameter of a function-pointer type written inline.
+#include "callback-c-landings.h"
+
+void onCode(u32 code) {}
+
+void test() {
+    onCode code <- onCode;
+    code_handler_t fromCode <- code;
+    ISR fromTick <- g_tick_handler;
+    apply_code(onCode);
+    apply_code(fromCode);
+}

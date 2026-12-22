@@ -91,6 +91,12 @@ describe("FunctionPointerSpelling.declaratorParameters", () => {
       "(*on_read2)(int, char*)",
       "(int, char*)",
     ],
+    // #1498: as 1.2 spells it, its words apart
+    ["a list with names", "(*h)(uint32_t code)", "(uint32_t code)"],
+    ["a qualified pointer", "(*const make)(void)", "(void)"],
+    ["an unnamed qualified pointer", "(*const)(int)", "(int)"],
+    ["a word that is no qualifier", "(*int make)(void)", null],
+    ["a nested declarator", "(*(*make)(int))(char)", null],
     ["a pointer to an array", "(*rows)[4]", null],
     ["a function", "f(void)", null],
     ["a pointer to a function pointer", "(**make)(void)", null],

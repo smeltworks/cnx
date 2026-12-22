@@ -170,7 +170,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // of the function it points to, as written (`(void)` of `(*make)(void)`); an
 // entry written before holds none, so a function given to it is not compared
 // with its type (#1498).
-const CACHE_VERSION = 52;
+// 53: that list and every parameter declarator keep their words apart, so
+// `(*h)(uint32_t code)` holds `(uint32_t code)`; an entry written before holds
+// the two words joined into one, a type no header declares (#1498).
+const CACHE_VERSION = 53;
 
 const TRANSPILER_VERSION = packageJson.version;
 

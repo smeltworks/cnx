@@ -15,6 +15,7 @@ import UnreadBitWidth from "../../utils/UnreadBitWidth";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import type IMacroReader from "./types/IMacroReader";
 import LiteralUtils from "../../utils/LiteralUtils";
+import C_IDENTIFIER from "../../utils/constants/C_IDENTIFIER";
 import TARGET_DESCRIPTION_FIELDS from "../2-Parse/TARGET_DESCRIPTION_FIELDS";
 import type THeaderMacro from "../../types/THeaderMacro";
 import type TMemberMacro from "../../types/TMemberMacro";
@@ -339,7 +340,7 @@ class HeaderMacros {
     if (HeaderMacros.mayExpandTo(name, body, bodies, functionLike)) {
       return { effect: "unknown" };
     }
-    return /^[A-Za-z_]\w*$/.test(body) && !bodies.has(body)
+    return C_IDENTIFIER.test(body) && !bodies.has(body)
       ? { effect: "renames", name: body }
       : { effect: "reshapes" };
   }

@@ -11,6 +11,8 @@
 import ArrayDimensionText from "./ArrayDimensionText";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
+import C_IDENTIFIER from "./constants/C_IDENTIFIER";
+import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
 /**
  * Parsed parameter info from a typedef.
  */
@@ -52,20 +54,8 @@ const TRAILING_TYPE_KEYWORDS = new Set([
   "unsigned",
 ]);
 
-/** The qualifiers a C type's words may hold */
-const QUALIFIERS = new Set([
-  "const",
-  "volatile",
-  "restrict",
-  "__restrict",
-  "__restrict__",
-]);
-
 /** The keywords before a tag: `struct Dev` names the type `Dev` */
 const TAG_KEYWORDS = new Set(["struct", "union", "enum"]);
-
-/** An identifier, which a parameter's name is */
-const IDENTIFIER = /^[A-Za-z_]\w*$/;
 
 /**
  * Drop a trailing space-separated parameter name, as /\s+\w+$/ did -- except
@@ -375,12 +365,14 @@ class TypedefParamParser {
       }
     }
     levels[levels.length - 1] = levels[levels.length - 1].filter(
-      (token) => !QUALIFIERS.has(token),
+      (token) => !C_TYPE_QUALIFIERS.has(token),
     );
     return levels
       .map((level, index) => {
-        const qualifiers = level.filter((token) => QUALIFIERS.has(token));
-        const words = level.filter((token) => !QUALIFIERS.has(token));
+        const qualifiers = level.filter((token) =>
+          C_TYPE_QUALIFIERS.has(token),
+        );
+        const words = level.filter((token) => !C_TYPE_QUALIFIERS.has(token));
         const spelled = [
           ...qualifiers.sort((a, b) => a.localeCompare(b)),
           ...words,
@@ -399,15 +391,16 @@ class TypedefParamParser {
     const last = tokens.at(-1) ?? "";
     const before = tokens.slice(0, -1);
     if (
-      !IDENTIFIER.test(last) ||
-      QUALIFIERS.has(last) ||
+      !C_IDENTIFIER.test(last) ||
+      C_TYPE_QUALIFIERS.has(last) ||
       TRAILING_TYPE_KEYWORDS.has(last) ||
       TAG_KEYWORDS.has(before.at(-1) ?? "")
     ) {
       return tokens;
     }
     const typed = before.some(
-      (token) => token !== "*" && token !== "&" && !QUALIFIERS.has(token),
+      (token) =>
+        token !== "*" && token !== "&" && !C_TYPE_QUALIFIERS.has(token),
     );
     return typed ? before : tokens;
   }
