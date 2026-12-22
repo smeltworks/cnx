@@ -115,7 +115,7 @@ int main(void) {
     if (taken != 0x0A) {
         return 4U;
     }
-    const uint8_t own = asByte(&(Control){c});
+    const uint8_t own = asByte(&c);
     if (own != 0x06) {
         return 5U;
     }
