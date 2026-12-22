@@ -481,7 +481,10 @@ class FrameworkClasses {
     marked: boolean,
   ): readonly string[] {
     const path = this.namespaceReopened(around, name) ?? [...around, name];
-    this.inlineByPath.set(path.join("::"), marked || this.isInline(path));
+    this.inlineByPath.set(
+      FrameworkClasses.keyOf(path),
+      marked || this.isInline(path),
+    );
     return path;
   }
 
@@ -497,7 +500,7 @@ class FrameworkClasses {
     name: string,
   ): readonly string[] | undefined {
     return [...this.inlineByPath.keys()]
-      .map((key) => key.split("::"))
+      .map((key) => FrameworkClasses.pathOf(key))
       .find(
         (path) =>
           path.at(-1) === name &&
@@ -522,7 +525,17 @@ class FrameworkClasses {
 
   /** True for the namespace at `path` that the compilation defines inline */
   private isInline(path: readonly string[]): boolean {
-    return this.inlineByPath.get(path.join("::")) === true;
+    return this.inlineByPath.get(FrameworkClasses.keyOf(path)) === true;
+  }
+
+  /** The key `inlineByPath` holds the namespace at `path` by: its names, joined as C++ joins them */
+  private static keyOf(path: readonly string[]): string {
+    return path.join("::");
+  }
+
+  /** The path to the namespace `inlineByPath` holds by `key` */
+  private static pathOf(key: string): readonly string[] {
+    return key.split("::");
   }
 
   /**
