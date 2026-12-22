@@ -88,6 +88,7 @@ describe("TypeGenerationHelper", () => {
       checkNeedsStructKeyword: () => false,
       isCrossFileDeclaration: () => false,
       declarationOf: () => undefined,
+      callbackTypedefOf: () => null,
     };
 
     it.each([
@@ -186,6 +187,45 @@ describe("TypeGenerationHelper", () => {
       );
 
       expect(asked).toEqual([]);
+    });
+
+    describe("a function-as-type (ADR-029)", () => {
+      const typedefs = new Map([["Motor__onTick", "Motor__onTick_fp"]]);
+      const callbackDeps = {
+        ...defaultDeps,
+        callbackTypedefOf: (cName: string) => typedefs.get(cName) ?? null,
+      };
+
+      it("is written as its _fp typedef, its scope's included", () => {
+        expect(
+          TypeGenerationHelper.generate(
+            plan({
+              named: named("bare", "onTick", "Motor__onTick"),
+              isCallback: true,
+            }),
+            callbackDeps,
+          ),
+        ).toBe("Motor__onTick_fp");
+      });
+
+      it("keeps its C name when the file has no typedef for it", () => {
+        expect(
+          TypeGenerationHelper.generate(
+            plan({ named: named("bare", "onIdle"), isCallback: true }),
+            callbackDeps,
+          ),
+        ).toBe("onIdle");
+      });
+
+      // A struct named like a function's typedef key is still the struct
+      it("is never looked up for a type that is no callback", () => {
+        expect(
+          TypeGenerationHelper.generate(
+            plan({ named: named("bare", "Motor__onTick") }),
+            callbackDeps,
+          ),
+        ).toBe("Motor__onTick");
+      });
     });
 
     it("prefers a string over a named branch, as the old ladder did", () => {

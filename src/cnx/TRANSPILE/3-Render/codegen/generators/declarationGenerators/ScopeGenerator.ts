@@ -145,18 +145,9 @@ function renderRegularVariable(
   plan: Extract<TPlannedScopeVariable, { kind: "regular" }>,
   orchestrator: IOrchestrator,
 ): string {
-  // ADR-016: All scope variables are emitted at file scope (static-like persistence)
+  // ADR-016: All scope variables are emitted at file scope (static-like persistence).
+  // A callback-typed member is its `_fp` typedef, as every type is written (#1200)
   let type = plan.renderType();
-  // Issue #1200: a callback-typed scope member renders as its function-pointer
-  // typedef. Without this the raw function name was emitted as the type, which
-  // collides with the function of the same name.
-  // #1984: whether it is one is the planned type's, from 1.4
-  const callbackTypedef = plan.isCallback
-    ? orchestrator.getCallbackTypedefName(type)
-    : null;
-  if (callbackTypedef !== null) {
-    type = callbackTypedef;
-  }
 
   // Issue #948/#958: a scope member of an opaque type is declared as a pointer.
   // #1610: `plan.isPointer` is the declaration's `DeclaredPointer` answer

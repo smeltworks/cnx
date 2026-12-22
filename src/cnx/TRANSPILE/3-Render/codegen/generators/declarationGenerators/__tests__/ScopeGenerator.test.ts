@@ -66,15 +66,11 @@ function createMockInput(withSymbols = false): IGeneratorInput {
   });
 }
 
-function createMockOrchestrator(options?: {
-  callbackTypedef?: string | null;
-  queued?: string;
-}): IOrchestrator {
+function createMockOrchestrator(options?: { queued?: string }): IOrchestrator {
   return strictStub<IOrchestrator>({
     state,
     flushPendingTempDeclarations: vi.fn(() => options?.queued ?? ""),
     setCurrentScope: vi.fn(),
-    getCallbackTypedefName: vi.fn(() => options?.callbackTypedef ?? null),
     enterFunctionContext: vi.fn(),
     movedParameterComments: vi.fn(() => ""),
     exitFunctionContext: vi.fn(),
@@ -90,7 +86,6 @@ function regular(
     kind: "regular",
     fullName: "Driver__counter",
     isPrivate: false,
-    isCallback: false,
     isConst: false,
     isArray: false,
     isPointer: false,
@@ -355,40 +350,25 @@ describe("ScopeGenerator", () => {
       expect(result.code).not.toContain("[");
     });
 
-    // Issue #1200: without this the raw function name was emitted as the type,
-    // colliding with the function of the same name.
-    it("renders a callback-typed member as its _fp typedef", () => {
+    // Issue #1200: a callback-typed member is its `_fp` typedef, which 2.2
+    // writes as it writes every type (TypeGenerationHelper); the generator
+    // writes the planned C type as it is
+    it("writes a callback-typed member's planned _fp typedef as it is", () => {
       const result = generateScope(
         scope({
           members: [
             member({
-              variable: regular({
-                renderType: () => "onTick",
-                isCallback: true,
-              }),
+              variable: regular({ renderType: () => "onTick_fp" }),
             }),
           ],
         }),
         createMockInput(),
         STATE,
-        createMockOrchestrator({ callbackTypedef: "onTick_fp" }),
+        createMockOrchestrator(),
       );
 
       expect(declarationsOf(result.code)).toContain(
         "onTick_fp Driver__counter = 0;",
-      );
-    });
-
-    it("leaves a non-callback type untouched", () => {
-      const result = generateScope(
-        scope({ members: [member()] }),
-        createMockInput(),
-        STATE,
-        createMockOrchestrator({ callbackTypedef: null }),
-      );
-
-      expect(declarationsOf(result.code)).toContain(
-        "uint32_t Driver__counter = 0;",
       );
     });
 

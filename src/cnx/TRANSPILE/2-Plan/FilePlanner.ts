@@ -276,6 +276,7 @@ class FilePlanner {
         this.state.symbolTable.checkNeedsStructKeyword(name),
       isCrossFileDeclaration: (name) => this.state.isCrossFileDeclaration(name),
       declarationOf: (name) => this.state.declarationOf(name),
+      callbackTypedefOf: (cName) => this.queries.getCallbackTypedefName(cName),
     };
   }
 
@@ -2635,11 +2636,7 @@ class FilePlanner {
         return planned === undefined ? null : this.cTypeOf(planned);
       }
       if (forInits.has(declaration)) {
-        if (planned === undefined) return null;
-        const declared = this.cTypeOf(planned);
-        // #1984: whether it is one is the planned type's, from 1.4
-        if (!planned.isCallback) return declared;
-        return this.queries.getCallbackTypedefName(declared) ?? declared;
+        return planned === undefined ? null : this.cTypeOf(planned);
       }
       return (
         TypeNameLadder.resolveWrittenName(
