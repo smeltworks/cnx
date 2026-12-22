@@ -836,12 +836,17 @@ class CompilationTokens implements Iterable<ICompilationToken> {
 
   /**
    * True for the `)` at `close` that closes an operand: a parenthesized
-   * expression or a cast's type, as `(gain)` is, or a call or the like in an
-   * expression, as `scale(gain)` is in `return scale(gain) * name(`; not a
-   * type's, as `decltype(gain)` is before `* name(`
+   * expression or a cast's type, as `(gain)` is, a call or the like in an
+   * expression, as `scale(gain)` is in `return scale(gain) * name(`, or an
+   * operator function's parameters, as in `board.operator()() * name(`,
+   * where a mark operates on the call or is a ref-qualifier, which no
+   * declarator follows either; not a type's, as `decltype(gain)` is before
+   * `* name(`
    */
   private closesOperand(close: number): boolean {
-    const before = this.opening(close) - 1;
+    const open = this.opening(close);
+    if (this.opensOperatorParameters(open)) return true;
+    const before = open - 1;
     if (this.isName(before)) return this.isInExpression(before);
     return !BEFORE_A_PARAMETER_LIST.has(this.text(before));
   }

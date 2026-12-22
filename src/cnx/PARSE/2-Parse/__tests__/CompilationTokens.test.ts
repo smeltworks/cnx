@@ -750,6 +750,22 @@ describe("CompilationTokens: reading by place", () => {
       "} else ( gain ) * setup ( )",
     ],
     ["a call in an expression", "return scale ( gain ) * setup ( )"],
+    [
+      "an explicit call of the call operator",
+      "= board . operator ( ) ( ) * setup ( )",
+    ],
+    [
+      "an explicit call of the subscript operator",
+      "= board . operator [ ] ( 1 ) * setup ( )",
+    ],
+    [
+      "an explicit call of an operator a `>` spells",
+      "= board . operator > ( 1 ) * setup ( )",
+    ],
+    [
+      "an explicit call of a conversion function",
+      "= board . operator int ( ) * setup ( )",
+    ],
     ["a value in a condition", "if ( ready && setup ( ) )"],
     [
       "a value in a condition a lambda's statement follows",
