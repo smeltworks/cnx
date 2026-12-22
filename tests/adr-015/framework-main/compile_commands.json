@@ -333,5 +333,15 @@
     "directory": ".",
     "command": "c++ -I core -c core/berthing.cpp",
     "file": "core/berthing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/soldering.cpp",
+    "file": "core/soldering.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tinning.cpp",
+    "file": "core/tinning.cpp"
   }
 ]

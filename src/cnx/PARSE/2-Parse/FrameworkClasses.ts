@@ -22,6 +22,9 @@ const NO_NAMES: readonly ICompilationDeclarator[] = [];
 /** The names of the namespaces that hide a declaration at file scope from a use there: none */
 const NO_NAMESPACES: readonly string[] = [];
 
+/** The name a namespace's path gives an unnamed namespace, which no identifier spells */
+const UNNAMED_NAMESPACE = "(unnamed)";
+
 /** A linkage block, as `extern "C" { ... }` is: its declarations are the scope's around it */
 const LINKAGE_BLOCK: IFrameworkNamespace = {
   names: NO_NAMESPACES,
@@ -91,6 +94,16 @@ class FrameworkClasses {
 
   /** True where a namespace's alias names a namespace, which a using-directive may then bring by the alias's name */
   private namespaceAliased = false;
+
+  /** For the brace each namespace's body opens at, where the word `namespace` of its head is */
+  private readonly namespaceHeadsByBody = new Map<number, number>();
+
+  /**
+   * Whether each namespace the compilation defines is inline, by its path
+   * from file scope, as `vendor::v1`: one defined inline is inline wherever
+   * its definition is reopened
+   */
+  private readonly inlineByPath = new Map<string, boolean>();
 
   /**
    * For each lookup, and each name asked about, whether the compilation
@@ -162,7 +175,7 @@ class FrameworkClasses {
     for (let index = 0; index < this.tokens.length; index++) {
       const text = this.tokens.text(index);
       if (text === "{") {
-        const opened = this.namespaceOpenedAt(index);
+        const opened = this.namespaceOpenedAt(index, braces);
         braces.push(opened);
         if (opened === null) bracesOutsideNamespaces++;
       } else if (text === "}") {
@@ -243,7 +256,7 @@ class FrameworkClasses {
   /** The namespaces the using-directive at `keyword` brings, those that qualify one included, as `outer` in `using namespace outer::vendor;` */
   private namespacesBroughtBy(keyword: number): void {
     if (this.tokens.text(keyword + 1) !== "namespace") return;
-    for (const name of this.namesJoinedFrom(keyword + 2)) {
+    for (const name of this.namespaceNamesAt(keyword + 1)) {
       this.namespacesUsed.add(this.tokens.text(name));
     }
   }
@@ -355,10 +368,16 @@ class FrameworkClasses {
   ): readonly string[] | null {
     // A class whose body closed before `index` is no longer open, and no declaration is in a class's head
     if (open.some((found) => index < found.close)) return null;
-    const around = braces.filter((brace) => brace !== null);
-    return around.some((enclosing) => enclosing.hides)
-      ? around.flatMap((enclosing) => enclosing.names)
-      : NO_NAMESPACES;
+    const hidden = braces.some((brace) => brace?.hides === true);
+    return hidden ? FrameworkClasses.pathThrough(braces) : NO_NAMESPACES;
+  }
+
+  /** The path from file scope to the scope `braces` open: the names each namespace among them gives it */
+  private static pathThrough(
+    braces: readonly (IFrameworkNamespace | null)[],
+  ): readonly string[] {
+    const namespaces = braces.filter((brace) => brace !== null);
+    return namespaces.flatMap((namespace) => namespace.names);
   }
 
   /** Where the declaration from `start` ends: its `;` outside any bracket */
@@ -373,58 +392,166 @@ class FrameworkClasses {
   }
 
   /**
-   * The namespace whose body the brace at `open` opens, or the linkage
-   * block it opens, in which what is declared is at namespace scope; null
-   * for a brace of another kind
+   * The namespace whose body the brace at `open` opens, among `braces`, the
+   * namespaces and the linkage blocks open there, or the linkage block it
+   * opens, in which what is declared is at namespace scope; null for a
+   * brace of another kind
    */
-  private namespaceOpenedAt(open: number): IFrameworkNamespace | null {
+  private namespaceOpenedAt(
+    open: number,
+    braces: readonly (IFrameworkNamespace | null)[],
+  ): IFrameworkNamespace | null {
     const linkage =
       this.tokens.text(open - 2) === "extern" &&
       this.tokens.text(open - 1).startsWith('"');
     if (linkage) return LINKAGE_BLOCK;
-    let index = open - 1;
-    while (this.tokens.isName(index) || this.tokens.text(index) === "::") {
-      if (this.tokens.text(index) === "namespace") {
-        return this.namespaceHeadAt(index);
-      }
-      index--;
-    }
-    return null;
-  }
-
-  /**
-   * The names a namespace's head at `keyword` spells, its enclosing
-   * namespaces' included, and whether it hides the declarations in its
-   * body from a use at file scope: a namespace hides them but where
-   * `inline` comes before `namespace`, as in `inline namespace v1`. The
-   * first name of a head such as `namespace vendor::inline v1` is never an
-   * inline namespace's, and an unnamed namespace has no name to hide them by.
-   */
-  private namespaceHeadAt(keyword: number): IFrameworkNamespace {
-    const names = [...this.namesJoinedFrom(keyword + 1)].map((index) =>
-      this.tokens.text(index),
+    const keyword = this.namespaceHeadsByBody.get(open);
+    if (keyword === undefined) return null;
+    return this.namespaceDefinedAt(
+      keyword,
+      FrameworkClasses.pathThrough(braces),
     );
-    return { names, hides: this.tokens.text(keyword - 1) !== "inline" };
   }
 
   /**
-   * The names a namespace's head at `keyword` gives, its enclosing
-   * namespaces' included; and whether it is a namespace's alias, whose name
-   * a using-directive may then bring any namespace by
+   * The namespace the definition whose head is at `keyword` opens in the
+   * scope at the path `around`: the names from that scope to it, and
+   * whether it hides the declarations in its body from a use there, as it
+   * does but where each namespace its head names is inline
+   */
+  private namespaceDefinedAt(
+    keyword: number,
+    around: readonly string[],
+  ): IFrameworkNamespace {
+    const named = [...this.namespaceNamesAt(keyword)];
+    if (named.length === 0) {
+      return this.unnamedNamespaceDefinedAt(keyword, around);
+    }
+    let path = around;
+    let hides = false;
+    for (const name of named) {
+      const marked = this.marksInline(keyword, name);
+      path = this.namespaceDefinedIn(path, this.tokens.text(name), marked);
+      hides ||= !this.isInline(path);
+    }
+    return { names: path.slice(around.length), hides };
+  }
+
+  /**
+   * The unnamed namespace the definition whose head at `keyword` gives no
+   * name opens in the scope at the path `around`, which hides nothing: a
+   * using-directive brings its declarations to that scope
+   */
+  private unnamedNamespaceDefinedAt(
+    keyword: number,
+    around: readonly string[],
+  ): IFrameworkNamespace {
+    const marked = this.tokens.text(keyword - 1) === "inline";
+    const path = this.namespaceDefinedIn(around, UNNAMED_NAMESPACE, marked);
+    return { names: path.slice(around.length), hides: false };
+  }
+
+  /**
+   * True for the name at `name` in the namespace's head at `keyword` that
+   * the word `inline` marks: before `namespace` for the head's first name,
+   * as in `inline namespace v1`, and before a nested name itself, as in
+   * `namespace vendor::inline v1`
+   */
+  private marksInline(keyword: number, name: number): boolean {
+    const first = name === this.tokens.pastAttributes(keyword + 1);
+    return this.tokens.text((first ? keyword : name) - 1) === "inline";
+  }
+
+  /**
+   * The path to the namespace by the name `name` that a definition in the
+   * scope at the path `around` opens: the one it reopens, or else a new
+   * one; inline where `marked`, or where it already was
+   */
+  private namespaceDefinedIn(
+    around: readonly string[],
+    name: string,
+    marked: boolean,
+  ): readonly string[] {
+    const path = this.namespaceReopened(around, name) ?? [...around, name];
+    this.inlineByPath.set(path.join("::"), marked || this.isInline(path));
+    return path;
+  }
+
+  /**
+   * The path to the namespace by the name `name` that a definition in the
+   * scope at the path `around` reopens: one the compilation has defined in
+   * that scope, or in an inline namespace it holds, where C++ looks the
+   * name up too, as `v1::abi` is for `namespace abi` at file scope after
+   * `inline namespace v1 { namespace abi {} }`; undefined for none
+   */
+  private namespaceReopened(
+    around: readonly string[],
+    name: string,
+  ): readonly string[] | undefined {
+    return [...this.inlineByPath.keys()]
+      .map((key) => key.split("::"))
+      .find(
+        (path) =>
+          path.at(-1) === name &&
+          this.holdsThroughInline(around, path.slice(0, -1)),
+      );
+  }
+
+  /**
+   * True where the scope at the path `around` is the namespace at the path
+   * `inner`, or holds it through inline namespaces alone
+   */
+  private holdsThroughInline(
+    around: readonly string[],
+    inner: readonly string[],
+  ): boolean {
+    if (around.some((name, place) => inner[place] !== name)) return false;
+    for (let depth = around.length + 1; depth <= inner.length; depth++) {
+      if (!this.isInline(inner.slice(0, depth))) return false;
+    }
+    return true;
+  }
+
+  /** True for the namespace at `path` that the compilation defines inline */
+  private isInline(path: readonly string[]): boolean {
+    return this.inlineByPath.get(path.join("::")) === true;
+  }
+
+  /**
+   * What the namespace's head at `keyword` gives: the names it spells, each
+   * a namespace's; whether it is a namespace's alias, whose name a
+   * using-directive may then bring any namespace by; and where it opens a
+   * body, the brace the body opens at
    */
   private namespaceAt(keyword: number): void {
-    for (const name of this.namespaceHeadAt(keyword).names) {
-      this.namespaces.add(name);
+    let end = this.tokens.pastAttributes(keyword + 1);
+    for (const name of this.namespaceNamesAt(keyword)) {
+      this.namespaces.add(this.tokens.text(name));
+      end = this.tokens.pastAttributes(name + 1);
     }
-    if (this.tokens.text(keyword + 2) === "=") this.namespaceAliased = true;
+    const after = this.tokens.text(end);
+    if (after === "=") this.namespaceAliased = true;
+    if (after === "{") this.namespaceHeadsByBody.set(end, keyword);
   }
 
-  /** Where each name is among the names and the `::` from `start`, as `outer` and `vendor` are in `outer::vendor` */
-  private *namesJoinedFrom(start: number): Generator<number, void, undefined> {
-    let index = start;
-    while (this.tokens.isName(index) || this.tokens.text(index) === "::") {
-      if (this.tokens.isName(index)) yield index;
-      index++;
+  /**
+   * Where each name the namespace's head at `keyword` spells is, past the
+   * attributes the head may have around them, the word `inline` before a
+   * nested name, as `vendor` and `v1` are in `namespace vendor::inline v1`,
+   * and the global scope's `::` a using-directive's name may start with, as
+   * `vendor` is in `using namespace ::vendor;`
+   */
+  private *namespaceNamesAt(
+    keyword: number,
+  ): Generator<number, void, undefined> {
+    let index = this.tokens.pastAttributes(keyword + 1);
+    if (this.tokens.text(index) === "::") index++;
+    while (this.tokens.isName(index)) {
+      yield index;
+      const after = this.tokens.pastAttributes(index + 1);
+      if (this.tokens.text(after) !== "::") return;
+      index = after + 1;
+      if (this.tokens.text(index) === "inline") index++;
     }
   }
 
