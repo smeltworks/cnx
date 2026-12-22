@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import FunctionPointerSpelling from "../FunctionPointerSpelling";
+import ESourceLanguage from "../types/ESourceLanguage";
+import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 
 describe("FunctionPointerSpelling.of", () => {
   it.each([
@@ -45,6 +47,38 @@ describe("FunctionPointerSpelling.ofFunctionType", () => {
     ["a list that never opens", "int)"],
   ])("reads none in %s", (_shape, type) => {
     expect(FunctionPointerSpelling.ofFunctionType(type)).toBeNull();
+  });
+});
+
+// #2786: a C function's type, its parameter list as its header writes it
+describe("FunctionPointerSpelling.ofCFunction", () => {
+  const cFunction = (type: string, parameterList: string | null) =>
+    ({
+      name: "f",
+      kind: "function",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "c.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type,
+      parameterList,
+    }) as const;
+
+  it.each([
+    ["int32_t", "int32_t values[2], ...", "(int32_t values[2], ...)"],
+    ["void", "void", "(void)"],
+    ["uint16_t", "", "()"],
+  ])("reads a %s function of (%s)", (type, list, parameters) => {
+    expect(FunctionPointerSpelling.ofCFunction(cFunction(type, list))).toEqual({
+      result: type,
+      parameters,
+    });
+  });
+
+  it("reads none of a function whose declarator nests (#2294)", () => {
+    expect(
+      FunctionPointerSpelling.ofCFunction(cFunction("uint32_t", null)),
+    ).toBeNull();
   });
 });
 

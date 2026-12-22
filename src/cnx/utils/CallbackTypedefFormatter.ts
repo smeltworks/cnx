@@ -15,6 +15,7 @@
 import type ICallbackTypedefParameter from "../types/ICallbackTypedefParameter";
 import FunctionTypeParameter from "./FunctionTypeParameter";
 import ReturnBuffer from "./ReturnBuffer";
+import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 
 class CallbackTypedefFormatter {
   /**
@@ -45,13 +46,35 @@ class CallbackTypedefFormatter {
     isCppMode: boolean,
     returnBuffer: string | null,
   ): string {
+    const spelled = CallbackTypedefFormatter.spelling(
+      returnType,
+      parameters,
+      isCppMode,
+      returnBuffer,
+    );
+    return `typedef ${spelled.result} (*${typedefName})${spelled.parameters};`;
+  }
+
+  /**
+   * The function type a callback typedef points to, `R (P)`, as `format`
+   * writes it: what 2.1 compares another function's type with (#2786)
+   */
+  static spelling(
+    returnType: string,
+    parameters: readonly ICallbackTypedefParameter[],
+    isCppMode: boolean,
+    returnBuffer: string | null,
+  ): IFunctionPointerSpelling {
     // #1209: shaped as the function's own prototype, which fills a buffer
     const signature = ReturnBuffer.signature(
       returnType,
       CallbackTypedefFormatter.formatParameterList(parameters, isCppMode),
       returnBuffer,
     );
-    return `typedef ${signature.returnType} (*${typedefName})(${signature.params});`;
+    return {
+      result: signature.returnType,
+      parameters: `(${signature.params})`,
+    };
   }
 
   private static formatParameter(

@@ -1,3 +1,4 @@
+import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 
 /** A C declarator of a pointer to a function, `R (*name)(P)`, in its parts */
@@ -54,6 +55,19 @@ class FunctionPointerSpelling {
       }
     }
     return null;
+  }
+
+  /**
+   * #2786: a C function's type, `R (P)`, as its header writes it, its
+   * parameter list as written; null where its declarator nests and its own
+   * list is not read
+   */
+  static ofCFunction(
+    symbol: ICFunctionSymbol,
+  ): IFunctionPointerSpelling | null {
+    return symbol.parameterList === null
+      ? null
+      : { result: symbol.type, parameters: `(${symbol.parameterList})` };
   }
 
   /**

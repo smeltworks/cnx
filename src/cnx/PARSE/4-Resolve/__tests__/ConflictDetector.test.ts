@@ -81,6 +81,7 @@ describe("ConflictDetector", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         type: "void",
+        parameterList: "void",
         parameters: [],
       });
 
@@ -130,6 +131,7 @@ describe("ConflictDetector", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         type: "int",
+        parameterList: "void",
         parameters: [],
       });
 
@@ -524,6 +526,7 @@ describe("ConflictDetector", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         type: "ssize_t",
+        parameterList: "int fd, void *buf, size_t count",
         parameters: [
           { name: "fd", type: "int", isConst: false, isArray: false },
           { name: "buf", type: "void*", isConst: false, isArray: false },
@@ -564,6 +567,7 @@ describe("ConflictDetector", () => {
         sourceLanguage: ESourceLanguage.C,
         visibility: "public",
         type: "ssize_t",
+        parameterList: "void",
         parameters: [],
       });
 

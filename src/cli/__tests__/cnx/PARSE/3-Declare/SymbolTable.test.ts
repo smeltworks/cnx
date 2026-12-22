@@ -192,6 +192,7 @@ describe("SymbolTable", () => {
         parameters: [
           { name: "x", type: "int", isConst: false, isArray: false },
         ],
+        parameterList: "int x",
       };
 
       symbolTable.addCSymbol(symbol);
@@ -1526,6 +1527,7 @@ describe("SymbolTable", () => {
         visibility: "public",
         type: "void",
         parameters: [],
+        parameterList: "void",
       } as TCSymbol);
       table.addCppSymbol({
         kind: "function",

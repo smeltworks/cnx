@@ -1,5 +1,7 @@
+import type ICallbackTypeInfo from "../types/ICallbackTypeInfo";
 import type ICallbackTypedefParameter from "../types/ICallbackTypedefParameter";
 import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
+import CallbackTypedefFormatter from "./CallbackTypedefFormatter";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import type IByValueFacts from "./types/IByValueFacts";
@@ -7,7 +9,9 @@ import cTypeName from "./cTypeName";
 import invariant from "./invariant";
 import ParameterByValue from "./ParameterByValue";
 import type ICallbackShapeFacts from "./types/ICallbackShapeFacts";
+import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 import ParameterConst from "./ParameterConst";
+import ReturnBuffer from "./ReturnBuffer";
 import TypeCheckUtils from "./TypeCheckUtils";
 import SymbolTypeResolver from "./TypeResolver";
 import SettledCallback from "./SettledCallback";
@@ -29,6 +33,50 @@ class CallbackParameterShape {
    */
   static typedefName(functionName: string): string {
     return `${functionName}_fp`;
+  }
+
+  /**
+   * Everything a function's `_fp` typedef says, for the function `cName` is
+   * the C name of. The symbol carries the resolved return type and
+   * parameters, so nothing here re-resolves a name.
+   */
+  static typeInfo(
+    cName: string,
+    symbol: IFunctionSymbol,
+    facts: ICallbackShapeFacts,
+  ): ICallbackTypeInfo {
+    return {
+      functionName: cName,
+      returnType: CallbackParameterShape.returnType(symbol, facts),
+      parameters: CallbackParameterShape.parameters(cName, symbol, facts),
+      typedefName: CallbackParameterShape.typedefName(cName),
+      returnBuffer: ReturnBuffer.parameterFor(
+        symbol.returnType,
+        facts.symbolTable,
+      ),
+    };
+  }
+
+  /**
+   * #2786: the function type a function's `_fp` typedef points to, `R (P)`,
+   * as 2.2 writes the typedef: what 2.1 compares another function's type with
+   */
+  static functionType(
+    symbol: IFunctionSymbol,
+    facts: ICallbackShapeFacts,
+    isCppMode: boolean,
+  ): IFunctionPointerSpelling {
+    const info = CallbackParameterShape.typeInfo(
+      symbol.fullyQualifiedCName,
+      symbol,
+      facts,
+    );
+    return CallbackTypedefFormatter.spelling(
+      info.returnType,
+      info.parameters,
+      isCppMode,
+      info.returnBuffer,
+    );
   }
 
   /** The function a `typedefName` names the type of, or null for any other name */

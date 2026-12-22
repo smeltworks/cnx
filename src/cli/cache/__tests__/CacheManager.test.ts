@@ -46,6 +46,7 @@ describe("CacheManager", () => {
       name: "testFunc",
       kind: "function",
       type: "void",
+      parameterList: "void",
       sourceFile: "/test/file.h",
       span: TestSourceSpan.at(10),
       sourceLanguage: ESourceLanguage.C,
@@ -372,6 +373,7 @@ describe("CacheManager", () => {
       expect(cached!.symbols[0]).toMatchObject({
         name: "testFunc",
         kind: "function",
+        parameterList: "void",
         sourceFile: testFile,
         span: TestSourceSpan.at(10),
         sourceLanguage: ESourceLanguage.C,
@@ -435,6 +437,7 @@ describe("CacheManager", () => {
           { name: "a", type: "int", isConst: false, isArray: false },
           { name: "b", type: "float", isConst: true, isArray: false },
         ],
+        parameterList: "int a, const float b",
       });
 
       cacheManager.setHeaderDeclarations(
@@ -453,6 +456,8 @@ describe("CacheManager", () => {
         // #1214 and #1225 both hid here: isDeclaration was serialized by
         // nobody and restored from nothing.
         isDeclaration: true,
+        // #2786: the list its type is read from
+        parameterList: "int a, const float b",
       });
       expect(restoredFunction.parameters).toHaveLength(2);
       // #1214: a parameter's isConst was dropped by the old adapter, so warm
@@ -479,6 +484,7 @@ describe("CacheManager", () => {
         {
           ...base,
           kind: "function",
+          parameterList: "void",
           name: "func1",
           type: "void",
         },
@@ -933,6 +939,7 @@ describe("CacheManager", () => {
         {
           ...base,
           kind: "function",
+          parameterList: "void",
           name: "func",
           type: "void",
         },
@@ -1129,6 +1136,7 @@ describe("CacheManager", () => {
         JsonCodec.encode({
           name: "cnxFunc",
           kind: "function",
+          parameterList: "void",
           sourceFile: "/test/file.cnx",
           span: TestSourceSpan.at(1),
           sourceLanguage: ESourceLanguage.Cnx,
@@ -1155,6 +1163,7 @@ describe("CacheManager", () => {
       symbolTable.addCSymbol({
         name: "myFunction",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: testFile,
         span: TestSourceSpan.at(5),
@@ -1174,6 +1183,7 @@ describe("CacheManager", () => {
       expect(readSymbols(cached!.symbols)[0]).toMatchObject({
         name: "myFunction",
         kind: "function",
+        parameterList: "void",
         sourceFile: testFile,
         span: TestSourceSpan.at(5),
         sourceLanguage: ESourceLanguage.C,
@@ -1193,6 +1203,7 @@ describe("CacheManager", () => {
       symbolTable.addCSymbol({
         name: "cFunction",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: headerFile,
         span: TestSourceSpan.at(1),
@@ -1555,6 +1566,7 @@ describe("CacheManager", () => {
       symbolTable.addCSymbol({
         name: "processData",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: testFile,
         span: TestSourceSpan.at(1),
@@ -1702,6 +1714,7 @@ describe("CacheManager", () => {
       symbolTable.addCSymbol({
         name: "orphanFunc",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: nonExistent,
         span: TestSourceSpan.at(1),
@@ -1804,6 +1817,7 @@ describe("CacheManager", () => {
       symbolTable.addCSymbol({
         name: "func1",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: testFile,
         span: TestSourceSpan.at(1),
@@ -1813,6 +1827,7 @@ describe("CacheManager", () => {
       symbolTable.addCSymbol({
         name: "func2",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: testFile,
         span: TestSourceSpan.at(5),
@@ -1822,6 +1837,7 @@ describe("CacheManager", () => {
       symbolTable.addCSymbol({
         name: "func3",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: testFile,
         span: TestSourceSpan.at(10),
@@ -1908,6 +1924,7 @@ describe("CacheManager", () => {
       const symbol: TCSymbol = {
         name: "testFunc",
         kind: "function",
+        parameterList: "void",
         type: "void",
         sourceFile: "/project/test.h",
         span: TestSourceSpan.at(1),
@@ -1975,6 +1992,7 @@ describe("CacheManager", () => {
         {
           name: "func",
           kind: "function",
+          parameterList: "void",
           type: "void",
           sourceFile: "/project/nonexistent.h",
           span: TestSourceSpan.at(1),

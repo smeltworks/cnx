@@ -1,0 +1,20 @@
+// test-error
+// A callback type that returns a string<16> is void (*)(char cnx_return[17])
+// in C, and c_name is const char *(*)(void): E0879. c_fill_name, of the
+// callback type's own C type, is the control that stays silent.
+#include "namer.h"
+
+string<16> defaultName() {
+    return "cnx";
+}
+
+struct Labeler {
+    defaultName name;
+}
+
+Labeler run() {
+    mut Labeler labeler <- { name: defaultName };
+    labeler.name <- c_fill_name;
+    labeler.name <- c_name;
+    return labeler;
+}

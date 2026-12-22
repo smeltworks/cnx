@@ -20,6 +20,7 @@ import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import type ICType from "./types/ICType";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import type IFunctionTypePart from "./types/IFunctionTypePart";
 import type TTypeMatch from "./types/TTypeMatch";
 
 /** The words C's integer type spellings are made of, in any order */
@@ -83,19 +84,23 @@ class CTypeIdentity {
   }
 
   /**
-   * #2774: whether two C function types are one, as C tells them apart (C11
-   * 6.7.6.3p15): the same result, and as many parameters, each of the same
-   * type, a parameter's name and its own qualifiers taking no part. A
-   * parameter whose declarator cnx reads no type from, an array or a pointer
-   * to a function, is "unknown" unless it is spelled alike; so is C's
+   * #2774, #2786: whether two C function types are one, as C tells them
+   * apart (C11 6.7.6.3p15): the same result, and as many parameters, each of
+   * the same type, a parameter's name and its own qualifiers taking no part,
+   * and an array parameter the pointer C adjusts it to (6.7.6.3p7). A
+   * parameter whose declarator cnx reads no type from, a pointer to a
+   * function, is "unknown" unless it is spelled alike; so is C's
    * unprototyped `f()` against any other list.
+   *
+   * The one comparison of two function types: a cnx callback type's, as its
+   * `_fp` typedef spells it, a C function's and a C typedef's alike.
    */
   static sameFunctionType(
     one: IFunctionPointerSpelling,
     other: IFunctionPointerSpelling,
     context: ICTypeContext,
   ): TTypeMatch {
-    const result = CTypeIdentity.sameSpelled(
+    const result = CTypeIdentity.samePart(
       TypedefParamParser.resultType(one.result),
       TypedefParamParser.resultType(other.result),
       context,
@@ -114,7 +119,9 @@ class CTypeIdentity {
   ): TTypeMatch {
     const ones = TypedefParamParser.parameterTypes(one);
     const others = TypedefParamParser.parameterTypes(other);
-    if (ones.join(",") === others.join(",")) return "match";
+    const keys = (parts: readonly IFunctionTypePart[]) =>
+      parts.map((part) => part.key).join(",");
+    if (keys(ones) === keys(others)) return "match";
     // C's `f()` declares no prototype, where C++'s declares no parameter
     const unprototyped =
       TypedefParamParser.isUnprototyped(one) ||
@@ -122,28 +129,65 @@ class CTypeIdentity {
     if (unprototyped && !context.program.cppMode()) return "unknown";
     if (ones.length !== others.length) return "mismatch";
     return CTypeIdentity.combined(
-      ones.map((type, index) =>
-        CTypeIdentity.sameSpelled(type, others[index], context),
+      ones.map((part, index) =>
+        CTypeIdentity.samePart(part, others[index], context),
       ),
     );
   }
 
   /**
-   * Two types `TypedefParamParser` spells, unnamed and without their own
-   * qualifiers. An ellipsis is a match only for an ellipsis.
+   * Two results, or two parameters, as `TypedefParamParser` reads them. An
+   * ellipsis is a match only for an ellipsis.
    */
-  private static sameSpelled(
-    one: string,
-    other: string,
+  private static samePart(
+    one: IFunctionTypePart,
+    other: IFunctionTypePart,
     context: ICTypeContext,
   ): TTypeMatch {
-    if (one === other) return "match";
-    if (one === "..." || other === "...") return "mismatch";
-    if (/[[(]/.test(one) || /[[(]/.test(other)) return "unknown";
+    if (one.key === other.key) return "match";
+    if (one.key === "..." || other.key === "...") return "mismatch";
+    if (one.type === null || other.type === null) return "unknown";
+    const resolves = (type: string) =>
+      CTypeIdentity.resolve(
+        CTypeIdentity.parse(type, false, false),
+        context,
+      ) !== null;
+    // An array typedef's own size is not among an array's sizes
+    // (`const mac_t m[2]` is `const uint8_t (*)[6]`), so they cannot be
+    // counted until each element resolves
+    if (
+      (one.isArray || other.isArray) &&
+      !(resolves(one.type) && resolves(other.type))
+    ) {
+      return "unknown";
+    }
+    const rows = CTypeIdentity.sameRows(one.rows, other.rows);
+    if (rows !== "match") return rows;
     return CTypeIdentity.same(
-      CTypeIdentity.parse(one, false, false),
-      CTypeIdentity.parse(other, false, false),
+      CTypeIdentity.parse(one.type, false, false),
+      CTypeIdentity.parse(other.type, false, false),
       context,
+    );
+  }
+
+  /**
+   * An array's sizes after its first, which its adjusted type keeps: two
+   * numbers that differ are two types, and two other unalike sizes (a macro,
+   * an expression) unknown
+   */
+  private static sameRows(
+    one: ReadonlyArray<number | string>,
+    other: ReadonlyArray<number | string>,
+  ): TTypeMatch {
+    if (one.length !== other.length) return "mismatch";
+    return CTypeIdentity.combined(
+      one.map((size, index) => {
+        const otherSize = other[index];
+        if (String(size).trim() === String(otherSize).trim()) return "match";
+        return typeof size === "number" && typeof otherSize === "number"
+          ? "mismatch"
+          : "unknown";
+      }),
     );
   }
 

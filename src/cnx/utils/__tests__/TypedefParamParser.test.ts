@@ -298,16 +298,40 @@ describe("TypedefParamParser", () => {
       ["an empty list", "int", "()", "int()"],
       ["a result's own const", "const int", "()", "int()"],
       [
-        "an array",
+        "an array, as the pointer it is adjusted to",
         "void",
         "(const char rows[2][16])",
-        "void(const char rows[2][16])",
+        "void(const char*[16])",
+      ],
+      [
+        "an array of one size, as a pointer",
+        "uint8_t",
+        "(int32_t values[2])",
+        "uint8_t(int32_t*)",
+      ],
+      [
+        "a pointer to an array, as that array's parameter",
+        "void",
+        "(const char (* const rows)[16])",
+        "void(const char*[16])",
+      ],
+      [
+        "an array of pointers",
+        "void",
+        "(char *const names[2])",
+        "void(char*const*)",
       ],
       [
         "a pointer to a function",
         "void",
         "(uint8_t (* inner)(int32_t))",
         "void(uint8_t (*inner)(int32_t))",
+      ],
+      [
+        "a reference's referred type, which keeps its const",
+        "void",
+        "(const Reading & r, Reading &)",
+        "void(const Reading&,Reading&)",
       ],
       ["no parameter list", "int", "int", "int()"],
     ])("reads %s", (_shape, result, parameters, identity) => {
@@ -326,7 +350,51 @@ describe("TypedefParamParser", () => {
       ["int", []],
       ["(int, ...)", ["int", "..."]],
     ])("reads %s as %j", (parameters, types) => {
-      expect(TypedefParamParser.parameterTypes(parameters)).toEqual(types);
+      expect(
+        TypedefParamParser.parameterTypes(parameters).map((part) => part.key),
+      ).toEqual(types);
+    });
+
+    // #2786: C reads an array parameter as a pointer to its element
+    // (C11 6.7.6.3p7), the sizes after its first kept
+    it.each([
+      [
+        "an array",
+        "(const uint8_t grid[4][0x8])",
+        { key: "const uint8_t*[8]", type: "const uint8_t*", rows: [8] },
+      ],
+      [
+        "an unnamed array",
+        "(uint8_t [2])",
+        { key: "uint8_t*", type: "uint8_t*", rows: [] },
+      ],
+      [
+        "an array sized by a name",
+        "(uint8_t rows[2][ROW])",
+        { key: "uint8_t*[ROW]", type: "uint8_t*", rows: ["ROW"] },
+      ],
+      [
+        "a pointer to an array",
+        "(int32_t (*rows)[4])",
+        { key: "int32_t*[4]", type: "int32_t*", rows: [4] },
+      ],
+    ])("reads %s as a pointer", (_shape, parameters, part) => {
+      expect(TypedefParamParser.parameterTypes(parameters)).toEqual([
+        { ...part, isArray: true },
+      ]);
+    });
+
+    it.each([
+      ["a pointer to a function", "(void (*done)(int))", "void (*done)(int)"],
+      [
+        "an array of pointers to functions",
+        "(void (*all[2])(int))",
+        "void (*all[2])(int)",
+      ],
+    ])("reads no type from %s", (_shape, parameters, key) => {
+      expect(TypedefParamParser.parameterTypes(parameters)).toEqual([
+        { key, type: null, rows: [], isArray: false },
+      ]);
     });
   });
 
@@ -336,8 +404,18 @@ describe("TypedefParamParser", () => {
       ["const int", "int"],
       ["struct Dev *", "Dev*"],
       ["unsigned long", "unsigned long"],
+      ["const Reading &", "const Reading&"],
     ])("reads %s as %s", (result, type) => {
-      expect(TypedefParamParser.resultType(result)).toBe(type);
+      expect(TypedefParamParser.resultType(result)).toEqual({
+        key: type,
+        type,
+        rows: [],
+        isArray: false,
+      });
+    });
+
+    it("reads no type from a result that is a pointer to a function", () => {
+      expect(TypedefParamParser.resultType("int (*)(void)").type).toBeNull();
     });
   });
 

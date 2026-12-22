@@ -468,6 +468,7 @@ void run(u8 index) {
         span: TestSourceSpan.at(1),
         visibility: "public",
         type: "void",
+        parameterList: "void",
       });
 
       const errors = runAnalyzers(

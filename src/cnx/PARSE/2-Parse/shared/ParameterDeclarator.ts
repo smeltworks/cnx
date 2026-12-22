@@ -8,16 +8,6 @@ import DeclaratorTypes from "./DeclaratorTypes";
  * reading for the C and the C++ lowering (#2745): the C++ one had none, so an
  * array parameter in a `.hpp` was no array.
  */
-/** The qualifiers a pointer's `*` may carry: `* const` */
-const POINTER_QUALIFIERS: ReadonlySet<string> = new Set([
-  "const",
-  "volatile",
-  "restrict",
-  "__restrict",
-]);
-
-const IDENTIFIER = /^[A-Za-z_]\w*$/;
-
 class ParameterDeclarator {
   /** `data[4]`, or `[2][8]` with no name: an array, which decays to a pointer */
   static isArray(directText: string): boolean {
@@ -44,7 +34,7 @@ class ParameterDeclarator {
   } {
     const qualifiers = isVolatile ? { isVolatile: true as const } : {};
     if (directText.includes("(")) {
-      const rows = ParameterDeclarator.rowsOfPointerToArray(directText);
+      const rows = ArrayDimensionText.ofPointerToArray(directText);
       return {
         ...qualifiers,
         isNestedDeclarator: true,
@@ -54,9 +44,7 @@ class ParameterDeclarator {
         }),
         // `(*rows)[4]` is the parameter `rows[][4]` (C11 6.7.6.3p7): the
         // sizes of its rows, after one nothing writes (#1498 review)
-        ...(rows !== null && {
-          arrayDimensions: ["", ...ArrayDimensionText.parseC(rows)],
-        }),
+        ...(rows !== null && { arrayDimensions: ["", ...rows] }),
       };
     }
     const open = directText.indexOf("[");
@@ -71,41 +59,6 @@ class ParameterDeclarator {
         constPointerElement: true as const,
       }),
     };
-  }
-
-  /**
-   * `(*rows)[4]`, `(*)[2][8]`: the sizes after a declarator of one pointer,
-   * to an array -- the `*`, its qualifiers, and the parameter's name if it
-   * has one, in the parentheses. Null for any other nested declarator. Read
-   * word by word: a pattern for it splits one run of spaces between its
-   * quantifiers in many ways (SonarCloud S8786).
-   */
-  private static rowsOfPointerToArray(directText: string): string | null {
-    const text = directText.trim();
-    const close = text.indexOf(")");
-    if (!text.startsWith("(") || close < 0) return null;
-    const words = text
-      .slice(1, close)
-      .replaceAll("*", " * ")
-      .split(/\s+/)
-      .filter(Boolean);
-    const name = words.length > 1 ? words[words.length - 1] : undefined;
-    if (
-      words[0] !== "*" ||
-      !words.slice(1, -1).every((word) => POINTER_QUALIFIERS.has(word)) ||
-      (name !== undefined && !IDENTIFIER.test(name))
-    ) {
-      return null;
-    }
-    // `[2] [8]` splits on `]` to `[2`, ` [8` and a trailing empty part
-    const rows = text.slice(close + 1).trim();
-    return rows.endsWith("]") &&
-      rows
-        .split("]")
-        .slice(0, -1)
-        .every((size) => size.trim().startsWith("["))
-      ? rows
-      : null;
   }
 }
 

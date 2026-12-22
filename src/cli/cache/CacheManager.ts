@@ -163,7 +163,10 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // function pointer typedef's does (`uint8_t (int32_t values[2])`); an entry
 // written before holds each parameter rebuilt from its lowered facts, which
 // read an array parameter as its element (`uint8_t (int32_t)`) (#2776).
-const CACHE_VERSION = 50;
+// 51: a C function holds its parameter list as written, which its type is
+// read from as a function typedef's is; an entry written before holds none
+// (#2786).
+const CACHE_VERSION = 51;
 
 const TRANSPILER_VERSION = packageJson.version;
 

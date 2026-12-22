@@ -47,13 +47,18 @@ function headers(): SymbolTable {
     });
   const typedef = (name: string, type: string) =>
     table.addCSymbol({ ...common, name, kind: "type", type });
-  const fn = (name: string, parameters: ICParameterInfo[]) =>
+  const fn = (
+    name: string,
+    parameterList: string,
+    parameters: ICParameterInfo[],
+  ) =>
     table.addCSymbol({
       ...common,
       name,
       kind: "function",
       type: "uint32_t",
       parameters,
+      parameterList,
     });
   variable("g_name", "char*");
   variable("g_label", "const char*");
@@ -86,16 +91,18 @@ function headers(): SymbolTable {
     undefined,
     HEADER,
   );
-  fn("ptr_len", [parameter("text_ptr")]);
-  fn("const_len", [parameter("char*", { isConst: true })]);
-  fn("fill", [parameter("char", { isArray: true })]);
-  fn("any", [parameter("void*")]);
-  fn("call_len", [parameter("char*", { isFunctionPointer: true })]);
-  fn("const_call_len", [
+  fn("ptr_len", "text_ptr p", [parameter("text_ptr")]);
+  fn("const_len", "const char* p", [parameter("char*", { isConst: true })]);
+  fn("fill", "char p[]", [parameter("char", { isArray: true })]);
+  fn("any", "void* p", [parameter("void*")]);
+  fn("call_len", "char* (*p)(void)", [
+    parameter("char*", { isFunctionPointer: true }),
+  ]);
+  fn("const_call_len", "const char* (*p)(void)", [
     parameter("char*", { isConst: true, isFunctionPointer: true }),
   ]);
-  fn("on_writable", [parameter("writable_fn")]);
-  fn("on_const", [parameter("const_fn")]);
+  fn("on_writable", "writable_fn p", [parameter("writable_fn")]);
+  fn("on_const", "const_fn p", [parameter("const_fn")]);
   return table;
 }
 

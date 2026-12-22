@@ -3,7 +3,7 @@
 // writes. Handler's array parameter is the int32_t* C reads it as, so a
 // Handler** points to a Callback; read as its element, int32_t, it was a
 // false E0895. ShortResult returns an int16_t, so its E0895 is the control
-// that the call is judged. take_slot(handler) still takes no `&`: #2786.
+// that the call is judged.
 #include "array-slots.h"
 
 void run() {

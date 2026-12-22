@@ -9,10 +9,11 @@ import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type ICParameterInfo from "../../types/symbols/c/ICParameterInfo";
 
-/** A C function `name` taking the one parameter `parameter` */
+/** A C function `name` taking the one parameter `parameter`, as written */
 const cFunction = (
   table: SymbolTable,
   name: string,
+  parameterList: string,
   parameter: ICParameterInfo,
 ): void => {
   table.addCSymbol({
@@ -24,6 +25,7 @@ const cFunction = (
     visibility: "public",
     type: "uint32_t",
     parameters: [parameter],
+    parameterList,
   });
 };
 
@@ -39,7 +41,7 @@ const namesIn = (table: SymbolTable) => ({
 describe("CallParameter.destination", () => {
   it("reads a C array parameter's sizes and the values its elements hold", () => {
     const table = new SymbolTable();
-    cFunction(table, "names", {
+    cFunction(table, "names", "const char *const n[2]", {
       name: "n",
       type: "char*",
       isConst: true,
@@ -47,7 +49,7 @@ describe("CallParameter.destination", () => {
       arrayDimensions: [2],
       constPointerElement: true,
     });
-    cFunction(table, "bytes", {
+    cFunction(table, "bytes", "const uint8_t b[]", {
       name: "b",
       type: "uint8_t",
       isConst: true,
@@ -55,21 +57,21 @@ describe("CallParameter.destination", () => {
       arrayDimensions: [""],
     });
     // `uint8_t (**rows)[4]`, a declarator 1.2 reads no size of
-    cFunction(table, "rows", {
+    cFunction(table, "rows", "uint8_t (**r)[4]", {
       name: "r",
       type: "uint8_t*",
       isConst: false,
       isArray: true,
       isNestedDeclarator: true,
     });
-    cFunction(table, "count", {
+    cFunction(table, "count", "uint32_t c", {
       name: "c",
       type: "uint32_t",
       isConst: false,
       isArray: false,
     });
     // `const char label[16]`: C reads text through a `char` array
-    cFunction(table, "label", {
+    cFunction(table, "label", "const char l[16]", {
       name: "l",
       type: "char",
       isConst: true,
@@ -215,20 +217,20 @@ describe("CallParameter.charsRead", () => {
 describe("CallParameter on a C name declared more than once", () => {
   const pick = (): SymbolTable => {
     const table = new SymbolTable();
-    cFunction(table, "pick", {
+    cFunction(table, "pick", "Widget *widget", {
       name: "widget",
       type: "Widget*",
       isConst: false,
       isArray: false,
     });
-    cFunction(table, "pick", {
+    cFunction(table, "pick", "Dev *dev", {
       name: "dev",
       type: "Dev*",
       isConst: false,
       isArray: false,
     });
     // The first declaration again, named apart: a redeclaration
-    cFunction(table, "pick", {
+    cFunction(table, "pick", "Widget *other", {
       name: "other",
       type: "Widget*",
       isConst: false,
@@ -256,7 +258,7 @@ describe("CallParameter on a C name declared more than once", () => {
   it("reads a redeclaration as the declaration it repeats", () => {
     const table = new SymbolTable();
     for (const name of ["a", "b"]) {
-      cFunction(table, "once", {
+      cFunction(table, "once", `Dev *${name}`, {
         name,
         type: "Dev*",
         isConst: false,

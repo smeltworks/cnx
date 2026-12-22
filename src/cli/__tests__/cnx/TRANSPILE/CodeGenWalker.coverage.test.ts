@@ -1556,6 +1556,7 @@ describe("CodeGenWalker Coverage Tests", () => {
           span: TestSourceSpan.at(1),
           sourceLanguage: ESourceLanguage.C,
           visibility: "public",
+          parameterList: "void",
           isDeclaration: true,
         });
       }

@@ -6,9 +6,8 @@ import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Value
 import TranspileState from "../../../../../cnx/TRANSPILE/TranspileState";
 import testAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/__tests__/testAnalysisContext";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
-import type ICParameterInfo from "../../../../../cnx/types/symbols/c/ICParameterInfo";
-import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
-import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -274,26 +273,48 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
   };
   const X86_64 = { uint32_t: "unsigned int", uint8_t: "unsigned char" };
 
-  const declare = (
-    symbolTable: SymbolTable,
-    name: string,
-    type: string,
-    parameters: ICParameterInfo[] = [],
-    isVariadic = false,
-  ): void => {
-    symbolTable.addCSymbol({
-      name,
-      kind: "function",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type,
-      parameters: parameters.length > 0 ? parameters : undefined,
-      isVariadic: isVariadic || undefined,
-      isDeclaration: true,
-    });
-  };
+  /**
+   * `clock.h`, read as 1.2 and 1.3 read a header: a function's type is its
+   * parameter list as written (#2786)
+   */
+  const CLOCK_H = [
+    "unsigned long millis(void);",
+    "uint64_t wideClock(void);",
+    "long unsigned int spelled(void);",
+    "unsigned int clock32(void);",
+    "uint32_t stdintClock(void);",
+    "void onByteVariadic(uint8_t b, ...);",
+    "void onByte(uint8_t b);",
+    "void onBytePtr(uint8_t *b);",
+    "typedef unsigned long tick_t;",
+    "tick_t typedefClock(void);",
+    "typedef uint8_t *U8Ref;",
+    "typedef uint32_t (*clock_fn)(void);",
+    "void onByteRef(U8Ref b);",
+    "void onClockFn(clock_fn t);",
+    "void onClockPtr(uint32_t (*t)(void));",
+    "void onClockValue(uint32_t t);",
+    "void onGrid44(const uint8_t g[4][4]);",
+    "void onGrid48(const uint8_t g[4][8]);",
+    "void onGridMacro(const uint8_t g[4][WIDTH]);",
+    "void onGridFlat(const uint8_t g[16]);",
+    "size_t sizeClock(void);",
+    "time_t timeClock(void);",
+    "void onVolatileByte(volatile uint8_t *b);",
+    "typedef const uint8_t CByte;",
+    "void onCBytes(CByte *b);",
+    "void onMutBytes(uint8_t *b);",
+    "unsigned char unsignedByte(void);",
+    "char plainChar(void);",
+    "signed char signedChar(void);",
+    "unsigned short unsignedShort(void);",
+    "_Bool cBool(void);",
+    "void legacySink();",
+    "uint16_t legacyCount();",
+    "typedef uint8_t mac_t[6];",
+    "void onMacs(const mac_t m[4]);",
+    "uint32_t (*clockSource(void))(void);",
+  ];
 
   const run = (
     value: string,
@@ -302,144 +323,15 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
     headerTypedefs: Record<string, string> = {},
   ): string[] => {
     const symbolTable = new SymbolTable();
-    declare(symbolTable, "millis", "unsigned long");
-    declare(symbolTable, "wideClock", "uint64_t");
-    declare(symbolTable, "spelled", "long unsigned int");
-    declare(symbolTable, "clock32", "unsigned int");
-    declare(symbolTable, "stdintClock", "uint32_t");
-    declare(symbolTable, "variadicClock", "uint32_t", [], true);
-    declare(symbolTable, "onByte", "void", [
-      { name: "b", type: "uint8_t", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onBytePtr", "void", [
-      { name: "b", type: "uint8_t *", isConst: false, isArray: false },
-    ]);
-    symbolTable.addCSymbol({
-      name: "tick_t",
-      kind: "type",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "unsigned long",
-    });
-    declare(symbolTable, "typedefClock", "tick_t");
-    const typedef = (name: string, type: string): void => {
-      symbolTable.addCSymbol({
-        name,
-        kind: "type",
-        sourceLanguage: ESourceLanguage.C,
-        sourceFile: "clock.h",
-        span: TestSourceSpan.at(1),
-        visibility: "public",
-        type,
-      });
-    };
-    for (const [name, type] of Object.entries(headerTypedefs)) {
-      typedef(name, type);
-    }
-    typedef("U8Ref", "uint8_t*");
-    typedef("clock_fn", "uint32_t (*)(void)");
-    declare(symbolTable, "onByteRef", "void", [
-      { name: "b", type: "U8Ref", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onClockFn", "void", [
-      { name: "t", type: "clock_fn", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onClockPtr", "void", [
-      {
-        name: "t",
-        type: "uint32_t",
-        isConst: false,
-        isArray: false,
-        isNestedDeclarator: true,
-      },
-    ]);
-    declare(symbolTable, "onClockValue", "void", [
-      { name: "t", type: "uint32_t", isConst: false, isArray: false },
-    ]);
-    const grid = (name: string, dimensions: string[]): void => {
-      declare(symbolTable, name, "void", [
-        {
-          name: "g",
-          type: "uint8_t",
-          isConst: true,
-          isArray: true,
-          arrayDimensions: dimensions,
-        },
-      ]);
-    };
-    declare(symbolTable, "sizeClock", "size_t");
-    declare(symbolTable, "timeClock", "time_t");
-    declare(symbolTable, "onVolatileByte", "void", [
-      {
-        name: "b",
-        type: "uint8_t*",
-        isConst: false,
-        isArray: false,
-        isVolatile: true,
-      },
-    ]);
-    symbolTable.addCSymbol({
-      name: "CByte",
-      kind: "type",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "uint8_t",
-      isConst: true,
-    });
-    declare(symbolTable, "onCBytes", "void", [
-      { name: "b", type: "CByte*", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onMutBytes", "void", [
-      { name: "b", type: "uint8_t*", isConst: false, isArray: false },
-    ]);
-    grid("onGrid44", ["4", "4"]);
-    grid("onGrid48", ["4", "8"]);
-    grid("onGridMacro", ["4", "WIDTH"]);
-    grid("onGridFlat", ["16"]);
-    declare(symbolTable, "unsignedByte", "unsigned char");
-    declare(symbolTable, "plainChar", "char");
-    declare(symbolTable, "signedChar", "signed char");
-    declare(symbolTable, "unsignedShort", "unsigned short");
-    declare(symbolTable, "cBool", "_Bool");
-    for (const [name, type] of [
-      ["legacySink", "void"],
-      ["legacyCount", "uint16_t"],
-    ]) {
-      symbolTable.addCSymbol({
-        name,
-        kind: "function",
-        sourceLanguage: ESourceLanguage.C,
-        sourceFile: "clock.h",
-        span: TestSourceSpan.at(1),
-        visibility: "public",
-        type,
-        isUnprototyped: true,
-        isDeclaration: true,
-      });
-    }
-    symbolTable.addCSymbol({
-      name: "mac_t",
-      kind: "type",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "uint8_t",
-      arrayDimensions: ["6"],
-    });
-    declare(symbolTable, "onMacs", "void", [
-      {
-        name: "m",
-        type: "mac_t",
-        isConst: true,
-        isArray: true,
-        arrayDimensions: ["4"],
-      },
-    ]);
+    const typedefs = Object.entries(headerTypedefs).map(
+      ([name, type]) => `typedef ${type} ${name};`,
+    );
+    const tree = HeaderParser.parseC(
+      [...typedefs, ...CLOCK_H].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "clock.h", symbolTable).symbols,
+    );
     const { syntax, context } = testAnalysisContextFor(
       [
         "u32 tickSource() { return 0; }",
@@ -480,9 +372,9 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
     ]);
   });
 
-  it("rejects a variadic function, though it takes no named parameter", () => {
-    expect(run("tick: variadicClock", ARM, false)).toEqual([
-      "E0879 Function 'variadicClock' signature does not match callback type 'tickSource'",
+  it("rejects a variadic function, though its named parameters match", () => {
+    expect(run("sink: onByteVariadic", ARM, false)).toEqual([
+      "E0879 Function 'onByteVariadic' signature does not match callback type 'byteSink'",
     ]);
   });
 
@@ -607,5 +499,9 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
 
   it("leaves an array typedef's element open: its own dimensions are not counted", () => {
     expect(run("grid: onMacs", ARM, false)).toEqual([]);
+  });
+
+  it("leaves a function that returns a function pointer open: its own list is not read (#2294)", () => {
+    expect(run("tick: clockSource", ARM, false)).toEqual([]);
   });
 });

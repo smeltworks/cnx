@@ -14,6 +14,14 @@ interface ICFunctionSymbol extends ICBaseSymbol {
   /** Function parameters */
   readonly parameters?: ReadonlyArray<ICParameterInfo>;
 
+  /**
+   * #2786: its parameter list as written, `int32_t values[2], ...`, "" for
+   * C's `f()`; its type is read from it as a function typedef's is
+   * (`CTypeIdentity.sameFunctionType`). Null where its declarator nests, a
+   * function that returns a pointer to a function, whose own list is not read
+   */
+  readonly parameterList: string | null;
+
   /** Its parameter list ends in `...` */
   readonly isVariadic?: boolean;
 

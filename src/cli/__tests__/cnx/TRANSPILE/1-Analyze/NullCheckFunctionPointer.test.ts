@@ -73,6 +73,7 @@ function headers(): SymbolTable {
       kind: "function",
       type: "void",
       parameters: [{ name: "p", type, isConst, isArray: false }],
+      parameterList: `${isConst ? "const " : ""}${type} p`,
     });
   takes("unset", "getter_t *");
   takes("use_cb", "getter_t");

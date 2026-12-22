@@ -41,6 +41,7 @@ const at = (body: string[]): string[] => {
           ...(isArray ? { arrayDimensions: [""] } : {}),
         },
       ],
+      parameterList: `${isConst ? "const " : ""}${type} p${isArray ? "[]" : ""}`,
     });
   }
   const source = ["void t() {", ...body.map((line) => `    ${line}`), "}"].join(
@@ -133,6 +134,7 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
       parameters: [
         { name: "w", type: "widget_t *", isConst: false, isArray: false },
       ],
+      parameterList: "widget_t * w",
     });
     const { syntax, context } = testAnalysisContextFor(
       "void t(mut _widget_t w) {\n    global.poke(w);\n}",
@@ -181,6 +183,7 @@ describe("CPointerArgumentAnalyzer on a pointer to a pointer (#2745)", () => {
             ...(name === "fill" && { isVolatile: true }),
           },
         ],
+        parameterList: `${name === "fill" ? "volatile " : ""}${isConst ? "const " : ""}${type} p`,
       });
     }
     const source = [
@@ -255,6 +258,10 @@ describe("CPointerArgumentAnalyzer on a variadic C callee (#2117)", () => {
           isConst: true,
           isArray: false,
         })),
+        parameterList: [
+          ...parameters.map((p) => `const char *${p}`),
+          "...",
+        ].join(", "),
         isVariadic: true,
       });
     }

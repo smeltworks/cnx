@@ -26,7 +26,6 @@ import COMPOUND_TO_BINARY from "./types/COMPOUND_TO_BINARY";
 import NarrowingCastHelper from "./NarrowingCastHelper";
 import TYPE_MAP from "./types/TYPE_MAP";
 import CallbackParameterShape from "../../utils/CallbackParameterShape";
-import type ICallbackShapeFacts from "../../utils/types/ICallbackShapeFacts";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
 import ResolvedTarget from "../../utils/ResolvedTarget";
 import SafeDivisionTypes from "./SafeDivisionTypes";
@@ -5394,32 +5393,20 @@ class FilePlanner {
   }
 
   /**
-   * Build an `ICallbackTypeInfo` from a resolved function symbol.
-   *
-   * The symbol carries the resolved return type and parameters, so nothing here
-   * re-resolves a name. What it means is `CallbackParameterShape`'s, which 2.1's
-   * C-header check reads too (#1619).
+   * Build an `ICallbackTypeInfo` from a resolved function symbol. What it
+   * means is `CallbackParameterShape`'s, which 2.1 compares another
+   * function's type with too (#1619, #2786).
    */
   private callbackInfoFromSymbol(
     cName: string,
     symbol: IFunctionSymbol,
     symbols: ICodeGenSymbols,
   ): ICallbackTypeInfo {
-    const facts: ICallbackShapeFacts = {
+    return CallbackParameterShape.typeInfo(cName, symbol, {
       program: this.state.program,
       symbols,
       symbolTable: this.state.symbolTable,
-    };
-    return {
-      functionName: cName,
-      returnType: CallbackParameterShape.returnType(symbol, facts),
-      parameters: CallbackParameterShape.parameters(cName, symbol, facts),
-      typedefName: CallbackParameterShape.typedefName(cName),
-      returnBuffer: ReturnBuffer.parameterFor(
-        symbol.returnType,
-        this.state.symbolTable,
-      ),
-    };
+    });
   }
 
   /**
