@@ -166,7 +166,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 51: a C function holds its parameter list as written, which its type is
 // read from as a function typedef's is; an entry written before holds none
 // (#2786).
-const CACHE_VERSION = 51;
+// 52: a header parameter that points to a function holds the parameter list
+// of the function it points to, as written (`(void)` of `(*make)(void)`); an
+// entry written before holds none, so a function given to it is not compared
+// with its type (#1498).
+const CACHE_VERSION = 52;
 
 const TRANSPILER_VERSION = packageJson.version;
 

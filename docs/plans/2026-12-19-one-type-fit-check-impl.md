@@ -257,6 +257,29 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
   - E0978's help writes no argument list: it said `drv.read()` for `float
 (*read)(int32_t channel)`. A function value's arity is not one fact, since a C++
     overload set has several, so the help reads `drv.read(...)`.
+- **2026-12-21: Step 3c, E0879 and E0880 into a function type.** `ValidTypeAssignment`
+  decides both for every place a value lands: an initializer, an assignment, a field, an
+  argument, a return, an array element and a cast's operand. A function into a function
+  type converts unless the two function types differ (E0879: a cnx callback type's
+  signature as declared, or a C function type by C type identity), or the value is of a
+  callback type a struct's field has, which is its own type, and the place is another
+  cnx callback type (E0880, ADR-029 §2). An `ISR` and a C function-pointer type have no
+  nominal identity. `CallbackAssignmentAnalyzer` keeps E0940 and ADR-071's E0879 for a
+  function wired to a C typedef; its slot walk, `checkCStringReturns` and
+  `CLandingType.returnOf` are deleted. The slot walk saw a function's name in four
+  places only, so these were accepted at exit 0 and are errors now, each beside a
+  control: a value of a callback type into another callback type, a return, an array
+  element, a C function into a C function-pointer typedef (#2781), a cnx function
+  assigned to a C variable of a function-pointer type (#2544), and a C function pointer
+  into an `ISR` (`tests/adr-029/callback-landings-error.test.cnx`,
+  `tests/adr-029/callback-c-landings-error.test.cnx`,
+  `tests/bugs/issue-2781-c-function-into-c-typedef/`,
+  `tests/bugs/issue-2544-function-into-c-typedef-variable/`). A header's
+  function-pointer parameter records its function's parameter list, so the header
+  cache's version moves to 52, and a typedef's leading `const` is its function's
+  result's. A cnx function that a C typedef's initializer or argument names takes the
+  typedef's parameter shape in 2.2 (#895), which 2.1 cannot read, so only its result is
+  compared: #2549 holds that, and its comment of this date adds the initializer form.
 
 ## Measured
 

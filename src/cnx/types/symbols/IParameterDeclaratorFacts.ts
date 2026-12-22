@@ -22,6 +22,11 @@ interface IParameterDeclaratorFacts {
    * (`(*make)(void)`), and `type` is what that function returns
    */
   readonly isFunctionPointer?: boolean;
+  /**
+   * #1498: the parameter list of the function it points to, as written,
+   * `(void)` of `(*make)(void)`; its function type is `type` with it
+   */
+  readonly functionParameters?: string;
 
   /** #1619: the pointee is `volatile`, which `type` does not spell */
   readonly isVolatile?: boolean;

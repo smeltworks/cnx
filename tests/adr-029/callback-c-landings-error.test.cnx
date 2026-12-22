@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 029
+// ADR-029 and ADR-040: a value of a function type is held to a C
+// function-pointer type, and a C function pointer to an ISR, by C type
+// identity, whatever spells the value: a cnx callback-typed variable, or a
+// variable a C header declares.
+#include "callback-c-landings.h"
+
+void onCode(u32 code) {}
+
+// Differs from `code_handler_t` in its parameter's type
+void onByte(u8 code) {}
+
+void test() {
+    // CONTROLS: accepted.
+    onCode code <- onCode;
+    code_handler_t fromCode <- code;
+    ISR fromTick <- g_tick_handler;
+
+    // ASSERTIONS
+    onByte byte <- onByte;
+    code_handler_t fromByte <- byte;
+    ISR fromCodeHandler <- g_code_handler;
+}

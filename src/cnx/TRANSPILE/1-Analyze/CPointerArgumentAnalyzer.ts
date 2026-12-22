@@ -211,6 +211,7 @@ class CPointerArgumentCheck {
                 facts: inputs.facts,
                 placeText: pointer,
                 verb: "pass",
+                site: null,
               },
               this.context,
             ),

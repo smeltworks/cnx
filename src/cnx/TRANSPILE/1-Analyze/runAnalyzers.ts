@@ -620,12 +620,9 @@ function runAnalyzers(
       run: () => new ConstAssignmentAnalyzer(context).analyze(parsed.program),
     },
     {
-      label: "callback typing (ADR-029, E0879/E0880)",
+      label: "callback rules (ADR-071 E0879, ADR-072 E0940)",
       run: () =>
-        new CallbackAssignmentAnalyzer(context).analyze(
-          parsed.program,
-          positions(),
-        ),
+        new CallbackAssignmentAnalyzer(context).analyze(parsed.program),
     },
     {
       // #1498: the one type-assignment check's verdicts on a whole array's

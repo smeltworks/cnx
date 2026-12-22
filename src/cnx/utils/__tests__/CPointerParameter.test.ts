@@ -390,6 +390,36 @@ describe("CPointerParameter function pointers (#1498 review)", () => {
     },
   );
 
+  // #1498: the function type a place of a pointer to a function takes. 1.3
+  // keeps a typedef's leading `const` apart from its type, and it is the
+  // result's: `typedef const char* (*ConstMakerPointer)(void)`
+  it.each([
+    ["written inline", "uint8_t (*)(int32_t)", "uint8_t", "(int32_t)"],
+    ["a typedef of one", "HandlerPointer", "uint8_t", "(int32_t)"],
+    ["a pointer to a function type", "Handler*", "uint8_t", "(int32_t)"],
+    ["a const typedef of one", "ConstMakerPointer", "const char*", "(void)"],
+    ["a pointer to one", "HandlerPointer*", null, null],
+    ["no pointer", "uint32_t", null, null],
+  ])(
+    "reads the function a pointer to a function points to, %s: %s",
+    (_case, type, result, parameters) => {
+      const symbols = functions();
+      symbols.addCSymbol({
+        name: "ConstMakerPointer",
+        kind: "type",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "c.h",
+        span: TestSourceSpan.at(1),
+        visibility: "public",
+        type: "char* (*)(void)",
+        isConst: true,
+      });
+      expect(CPointerParameter.functionPointedTo(type, symbols)).toEqual(
+        result === null ? null : { result, parameters },
+      );
+    },
+  );
+
   // #2774: a parameter's qualifiers are part of a function's type, its name
   // is not, and no `*` a function type holds is a pointer of its own
   it.each([

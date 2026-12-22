@@ -529,6 +529,107 @@ describe("ValidTypeAssignment.judgeWithoutPlaceType", () => {
   });
 });
 
+// ADR-029, ADR-040: a function into a place of a function type is decided
+// by whether its type is the one the place takes, as 2.1 compared them
+// (`signature`), and by the nominal rule
+describe("ValidTypeAssignment.judge, a function into a function type", () => {
+  it.each([
+    [
+      "a function of another signature",
+      typed(T.other),
+      T.helper,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a function of the place's signature",
+      typed(T.other),
+      T.helper,
+      facts({}, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a function whose type is not read is C's to compare",
+      typed(T.other),
+      T.helper,
+      facts({}, {}, "unknown"),
+      CONVERTS,
+    ],
+    [
+      "a callback type a struct's field has, into another callback type",
+      typed(T.other),
+      T.helper,
+      facts({ nominalCallback: true }, {}, "match"),
+      none("nominalCallback"),
+    ],
+    [
+      "a signature that differs is reported before the nominal rule",
+      typed(T.other),
+      T.helper,
+      facts({ nominalCallback: true }, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a nominal callback into its own type",
+      typed(T.helper),
+      T.helper,
+      facts({ nominalCallback: true }, {}, "match"),
+      SAME,
+    ],
+    [
+      "a nominal callback into an ISR, which takes any void() function",
+      typed(T.other),
+      T.isr,
+      facts({ nominalCallback: true }, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a function into an ISR of another signature",
+      typed(T.helper),
+      T.isr,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a nominal callback into a header function pointer of its type",
+      typed(T.other),
+      T.opFn,
+      facts({ nominalCallback: true }, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a function into a header function pointer of another type",
+      typed(T.helper),
+      T.opFn,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a header function into a callback of another signature",
+      typed(T.sensorRead),
+      T.helper,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a header function into a header function pointer of its type",
+      typed(T.sensorRead),
+      T.opFn,
+      facts({}, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a header function into a header function pointer of another type",
+      typed(T.sensorRead),
+      T.opFn,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+  ] as const)("%s", (_name, value, place, given, expected) => {
+    expect(ValidTypeAssignment.judge(value, place, given)).toEqual(expected);
+  });
+});
+
 describe("ValidTypeAssignment.judge", () => {
   const rows: TRow[] = [
     // Question 1: the same type
@@ -557,18 +658,6 @@ describe("ValidTypeAssignment.judge", () => {
       typed(T.u32),
       T.opFn,
       none("valueIntoFunction"),
-    ],
-    [
-      "function into a header function pointer",
-      typed(T.helper),
-      T.opFn,
-      ELSEWHERE,
-    ],
-    [
-      "header function into a header function pointer",
-      typed(T.sensorRead),
-      T.opFn,
-      ELSEWHERE,
     ],
     ["header function pointer into its own type", typed(T.opFn), T.opFn, SAME],
     [
@@ -640,20 +729,11 @@ describe("ValidTypeAssignment.judge", () => {
       T.opFn,
       none("valueIntoFunction"),
     ],
-    ["function into an ISR", typed(T.helper), T.isr, ELSEWHERE],
     ["number into an ISR", typed(T.u32), T.isr, none("valueIntoFunction")],
     ["array into u32", typed(T.u8x4), T.u32, none("arrayIntoNumber")],
     ["array into a bitmap", typed(T.u8x4), T.flags, none("arrayIntoNumber")],
     // A whole array is no single value, a bool's place included (#1498 review)
     ["array into bool", typed(T.u8x4), T.bool, none("arrayIntoNumber")],
-    // Pairs other rules still decide (Step 3 drains these)
-    ["another function's type (E0880)", typed(T.helper), T.other, ELSEWHERE],
-    [
-      "header function into a callback (E0879)",
-      typed(T.sensorRead),
-      T.helper,
-      ELSEWHERE,
-    ],
     // ADR-024: a lone value keeps its essential type category
     ["bool into f32", typed(T.bool), T.f32, cast("category")],
     ["enum into f32", typed(T.color), T.f32, cast("category")],

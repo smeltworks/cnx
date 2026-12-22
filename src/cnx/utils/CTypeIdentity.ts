@@ -100,15 +100,26 @@ class CTypeIdentity {
     other: IFunctionPointerSpelling,
     context: ICTypeContext,
   ): TTypeMatch {
-    const result = CTypeIdentity.samePart(
+    return CTypeIdentity.combined([
+      CTypeIdentity.sameResult(one, other, context),
+      CTypeIdentity.sameParameters(one.parameters, other.parameters, context),
+    ]);
+  }
+
+  /**
+   * #1498: whether two function types return one type, by
+   * `sameFunctionType`'s rule, their parameters left aside
+   */
+  static sameResult(
+    one: IFunctionPointerSpelling,
+    other: IFunctionPointerSpelling,
+    context: ICTypeContext,
+  ): TTypeMatch {
+    return CTypeIdentity.samePart(
       TypedefParamParser.resultType(one.result),
       TypedefParamParser.resultType(other.result),
       context,
     );
-    return CTypeIdentity.combined([
-      result,
-      CTypeIdentity.sameParameters(one.parameters, other.parameters, context),
-    ]);
   }
 
   /** Two parameter lists, `(int32_t, const char*)`, by `sameFunctionType`'s rule */

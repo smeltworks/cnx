@@ -194,10 +194,25 @@ describe("ValidTypeCast.judge", () => {
       none("valueIntoFunction"),
     ],
     [
-      "a function cast to a callback type is E0879's and E0880's",
+      "a function cast to a callback type of its signature",
       typed(T.other),
       T.helper,
-      ELSEWHERE,
+      facts({}, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a function cast to a callback type of another signature",
+      typed(T.other),
+      T.helper,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a nominal callback cast to another callback type",
+      typed(T.other),
+      T.helper,
+      facts({ nominalCallback: true }, {}, "match"),
+      none("nominalCallback"),
     ],
   ];
   it.each(rows.map(withFacts))("%s", (_name, value, into, given, expected) => {

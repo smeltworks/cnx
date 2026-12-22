@@ -82,17 +82,34 @@ describe("FunctionPointerSpelling.ofCFunction", () => {
   });
 });
 
-describe("FunctionPointerSpelling.isDeclarator", () => {
+describe("FunctionPointerSpelling.declaratorParameters", () => {
   it.each([
-    ["a named declarator", "(*make)(void)", true],
-    ["an unnamed one", "(*)(int)", true],
-    ["a name with a digit and an underscore", "(*on_read2)(int, char*)", true],
-    ["a pointer to an array", "(*rows)[4]", false],
-    ["a function", "f(void)", false],
-    ["a pointer to a function pointer", "(**make)(void)", false],
-    ["a type before it", "int (*make)(void)", false],
-    ["an array", "data[4]", false],
+    ["a named declarator", "(*make)(void)", "(void)"],
+    ["an unnamed one", "(*)(int)", "(int)"],
+    [
+      "a name with a digit and an underscore",
+      "(*on_read2)(int, char*)",
+      "(int, char*)",
+    ],
+    ["a pointer to an array", "(*rows)[4]", null],
+    ["a function", "f(void)", null],
+    ["a pointer to a function pointer", "(**make)(void)", null],
+    ["a type before it", "int (*make)(void)", null],
+    ["an array", "data[4]", null],
   ])("reads %s", (_shape, declarator, expected) => {
-    expect(FunctionPointerSpelling.isDeclarator(declarator)).toBe(expected);
+    expect(FunctionPointerSpelling.declaratorParameters(declarator)).toBe(
+      expected,
+    );
+  });
+});
+
+describe("FunctionPointerSpelling.pointerTo", () => {
+  it("spells a pointer to a function of a type", () => {
+    expect(
+      FunctionPointerSpelling.pointerTo({
+        result: "char*",
+        parameters: "(void)",
+      }),
+    ).toBe("char* (*)(void)");
   });
 });

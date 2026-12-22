@@ -4,6 +4,7 @@ import IntegerConversion from "../../../utils/IntegerConversion";
 import NumberPlace from "../../../utils/NumberPlace";
 import BitmapBacking from "../../../utils/BitmapBacking";
 import invariant from "../../../utils/invariant";
+import CallbackConversion from "./CallbackConversion";
 import ConversionText from "./ConversionText";
 import EnumConversion from "./EnumConversion";
 import NumberPointerConversion from "./NumberPointerConversion";
@@ -322,6 +323,10 @@ class TypeAssignmentErrors {
           copy: "Copy an array of the same element type; an array's elements are not converted (ADR-035).",
         },
       ),
+    otherSignature: (report, context) =>
+      CallbackConversion.otherSignature(report, context),
+    nominalCallback: (report, context) =>
+      CallbackConversion.nominalCallback(report, context),
     numberIntoPointer: (report, context) => {
       const pointer = TypeAssignmentErrors.required(report.facts.place.pointer);
       return NumberPointerConversion.numberAtPointer(

@@ -35,7 +35,7 @@ class ValidTypeCast {
     }
     const decided =
       ValidTypeAssignment.pointerOrStructPair(value, facts) ??
-      ValidTypeAssignment.judgeByValueKind(value, into);
+      ValidTypeAssignment.judgeByValueKind(value, into, facts);
     if (decided !== null) return decided;
     if (value.kind === "typed") return ValidTypeCast.judgeTyped(value, into);
     // A literal: a string is no number, and no cast makes a string

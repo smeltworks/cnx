@@ -35,6 +35,7 @@ import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeAssignmentError from "./types/ITypeAssignmentError";
 import type TArrayPlace from "../../types/TArrayPlace";
 import type TTypeAssignmentVerb from "./types/TTypeAssignmentVerb";
+import type ITypeAssignmentReport from "./types/ITypeAssignmentReport";
 
 /** A cast, `(T)e` */
 type TCast = Extract<TExpression, { kind: "cast" }>;
@@ -105,7 +106,11 @@ class TypeAssignmentAnalyzer {
         place,
         inputs.facts,
       );
-      this.reportConversion(leaf, inputs, conversion, place, placeText, verb);
+      this.reportConversion(leaf, inputs, conversion, place, {
+        placeText,
+        verb,
+        site: at.site,
+      });
     }
   }
 
@@ -137,14 +142,11 @@ class TypeAssignmentAnalyzer {
         return true;
       }
       rejected =
-        this.reportConversion(
-          leaf,
-          inputs,
-          conversion,
-          place,
-          node.type.text,
-          "cast",
-        ) || rejected;
+        this.reportConversion(leaf, inputs, conversion, place, {
+          placeText: node.type.text,
+          verb: "cast",
+          site: null,
+        }) || rejected;
     }
     return rejected;
   }
@@ -274,11 +276,10 @@ class TypeAssignmentAnalyzer {
     inputs: { value: TTypeAssignmentValue; facts: ITypeAssignmentPair },
     conversion: TTypeAssignmentVerdict,
     place: IOperandType,
-    placeText: string,
-    verb: TTypeAssignmentVerb,
+    landing: Pick<ITypeAssignmentReport, "placeText" | "verb" | "site">,
   ): boolean {
     if (conversion.kind === "untypedValue") this.untyped.push(leaf);
-    const report = {
+    const report: ITypeAssignmentReport = {
       leaf,
       value: inputs.value,
       place,
@@ -287,8 +288,9 @@ class TypeAssignmentAnalyzer {
         ? { comparedShape: conversion.shape }
         : {}),
       facts: inputs.facts,
-      placeText,
-      verb,
+      placeText: landing.placeText,
+      verb: landing.verb,
+      site: landing.site,
     };
     if (conversion.kind === "noConversion") {
       const reason = conversion.reason;

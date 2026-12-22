@@ -401,6 +401,14 @@ class ForeignTypeFacts {
    * types a field this file's headers declare
    */
   static readField(field: IHeaderFieldReading): IOperandType | null {
+    // #1498: a function-pointer field holds a function, as `operandType`
+    // types every other header function pointer; its type is its own
+    if (field.call !== null) {
+      return ForeignTypeFacts.cFunctionPointerValue(
+        field.info.type,
+        field.info.arrayDimensions ?? [],
+      );
+    }
     return ForeignTypeFacts.withReading(
       ForeignTypeFacts.fieldValue(field.info, field.type),
       field.type,

@@ -74,7 +74,7 @@ class ValidTypeAssignment {
     const decided =
       ValidTypeAssignment.judgeByFacts(value, facts) ??
       ValidTypeAssignment.intoWholeArray(value, place, facts.place) ??
-      ValidTypeAssignment.judgeByValueKind(value, place);
+      ValidTypeAssignment.judgeByValueKind(value, place, facts);
     if (decided !== null) return decided;
     // What is left is a typed value, a constant, or a literal, which its own
     // rule judges
@@ -247,12 +247,13 @@ class ValidTypeAssignment {
    * C++ template's instance -- is C's to judge too, but for a whole array's
    * shape (`intoWholeArray`); the typer reads every function type, so it is
    * never one. ADR-029: a place of a function type
-   * takes a function and nothing else, and a function is a value of its own
-   * callback type and no other
+   * takes a function and nothing else (`functionIntoFunction`), and a
+   * function is a value of its own callback type and no other
    */
   static judgeByValueKind(
     value: TTypeAssignmentValue,
     place: IOperandType,
+    facts: ITypeAssignmentPair,
   ): TTypeAssignmentVerdict | null {
     if (value.kind === "cnxUntyped")
       return TypeAssignmentVerdicts.UNTYPED_VALUE;
@@ -265,16 +266,38 @@ class ValidTypeAssignment {
     const isFunction =
       value.kind === "typed" && FunctionOperand.isFunction(value.type);
     if (FunctionOperand.isFunction(place)) {
-      // Which function it takes, a cnx one or a C header's (ADR-029), is
-      // E0879's and E0880's
       return isFunction
-        ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
+        ? ValidTypeAssignment.functionIntoFunction(value.type, place, facts)
         : TypeAssignmentVerdicts.noConversion("valueIntoFunction");
     }
     if (isFunction) {
       return TypeAssignmentVerdicts.noConversion("functionIntoValue");
     }
     return null;
+  }
+
+  /**
+   * A function into a place of another function type. Its type must be the
+   * function type the place takes (E0879): a cnx callback type's signature
+   * as declared, a C function type by C type identity (ADR-029). A value of
+   * a callback type a struct's field has is of that type only, and stands
+   * in for no other cnx callback type (E0880, ADR-029 §2); an `ISR` takes
+   * any function of its signature (ADR-040), as a C function pointer does.
+   * A pair whose function types are not read is C's to compare
+   */
+  private static functionIntoFunction(
+    value: IOperandType,
+    place: IOperandType,
+    facts: ITypeAssignmentPair,
+  ): TTypeAssignmentVerdict {
+    if (facts.signature === "mismatch") {
+      return TypeAssignmentVerdicts.noConversion("otherSignature");
+    }
+    return place.callbackTypeName !== null &&
+      value.callbackTypeName !== place.callbackTypeName &&
+      facts.value.nominalCallback
+      ? TypeAssignmentVerdicts.noConversion("nominalCallback")
+      : TypeAssignmentVerdicts.CONVERTS;
   }
 
   /** Question 1: the value's type is the place's type */

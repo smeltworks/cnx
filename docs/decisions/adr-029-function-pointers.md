@@ -338,21 +338,26 @@ Following MISRA C Rule 11.1:
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                   | Asserted by                                                                                                                                                                                                                                                                 |
-| ----- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0879 | A function's declared signature differs from the callback type of the slot it is placed in      | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx` |
-| E0880 | A function that is itself used as a struct field's type is placed in a slot of a different type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`                                                                                                                                                                     |
+| Code  | Reported when                                                                                                              | Asserted by                                                                                                                                                                                                                                                                                                                                                                       |
+| ----- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0879 | A value's function type differs from the function type of the place it lands in                                            | `tests/adr-029/callback-signature-error.test.cnx`, `tests/adr-029/callback-signature-*-error.test.cnx`, `tests/adr-029/callback-imported-*-error.test.cnx`, `tests/adr-029/callback-scope-type-imported-error.test.cnx`, `tests/adr-029/callback-c-header-*-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`, `tests/adr-029/callback-c-landings-error.test.cnx` |
+| E0880 | A function that is itself used as a struct field's type, or a value of its type, lands in a place of another callback type | `tests/adr-029/callback-error-nominal.test.cnx`, `tests/adr-029/callback-uncovered-arms-error.test.cnx`, `tests/adr-029/callback-landings-error.test.cnx`                                                                                                                                                                                                                         |
 
-A function name reaches a callback-typed slot in exactly four ways, and all
-four are decided on the same terms: an assignment target, a declaration's
-initializer, a struct initializer's field, and a call argument -- the last
-being the case the "User Implementation" example above marks `COMPILE ERROR`.
+A value of a function type is held to the function type of the place it
+lands in, wherever a value lands: a declaration's initializer, an
+assignment, a struct initializer's field, a call argument -- the case the
+"User Implementation" example above marks `COMPILE ERROR` -- a return value,
+and an array element. The value is a function's name, a value of a callback
+type, a C function, or a C function pointer. The place's function type is a
+callback type, `ISR` ([ADR-040](adr-040-isr-declaration.md)), or a C
+function-pointer type, whether a typedef spells it or it is written inline.
 Each is reported at the value's own position, and every offense in a file is
 reported rather than only the first.
 
 A function a C header declares is held to the same rule (#1619). Its C
 signature is compared with the callback type's `_fp` typedef, type by type, by
-C type identity under the compiler that read the run's headers: two C types
+C type identity under the compiler that read the run's headers, and so is any
+value in a place of a C function-pointer type: two C types
 match when that compiler would take them as the same type, not when they merely
 have one width. The compiler's own predefined macros (`__UINT32_TYPE__` and its
 siblings) say which C type each `uN`/`iN` is. So `unsigned long millis(void)`

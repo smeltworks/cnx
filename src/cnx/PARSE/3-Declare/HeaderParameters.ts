@@ -20,6 +20,9 @@ class HeaderParameters {
       ...(p.arrayDimensions && { arrayDimensions: p.arrayDimensions }),
       ...(p.isNestedDeclarator && { isNestedDeclarator: true }),
       ...(p.isFunctionPointer && { isFunctionPointer: true }),
+      ...(p.functionParameters !== undefined && {
+        functionParameters: p.functionParameters,
+      }),
       ...(p.isVolatile && { isVolatile: true }),
       ...(p.constPointerElement && { constPointerElement: true }),
       ...(p.isReference === true && { isReference: true }),

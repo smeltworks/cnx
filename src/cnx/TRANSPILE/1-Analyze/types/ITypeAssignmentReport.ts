@@ -2,6 +2,7 @@ import type ITypeAssignmentPair from "../../../types/ITypeAssignmentPair";
 import type IOperandType from "../../../types/IOperandType";
 import type TTypeAssignmentValue from "../../../types/TTypeAssignmentValue";
 import type TExpression from "../../../types/syntax/TExpression";
+import type TValueSite from "../../../types/TValueSite";
 import type TTypeAssignmentVerb from "./TTypeAssignmentVerb";
 
 /** One value landing in one place, as a type-assignment error words it (#1498) */
@@ -19,6 +20,11 @@ interface ITypeAssignmentReport {
   /** The place's type as its position or its cast writes it */
   readonly placeText: string;
   readonly verb: TTypeAssignmentVerb;
+  /**
+   * The syntax the value lands at, which an error may name the place by;
+   * null for a cast's operand and for a value judged without one
+   */
+  readonly site: TValueSite | null;
 }
 
 export default ITypeAssignmentReport;

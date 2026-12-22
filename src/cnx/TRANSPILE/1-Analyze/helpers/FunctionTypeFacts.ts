@@ -1,0 +1,255 @@
+import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
+import type ICFunctionSymbol from "../../../types/symbols/c/ICFunctionSymbol";
+import type IFunctionTypeFacts from "../../../types/IFunctionTypeFacts";
+import type IOperandType from "../../../types/IOperandType";
+import type TExpression from "../../../types/syntax/TExpression";
+import CallbackParameterShape from "../../../utils/CallbackParameterShape";
+import CPointerParameter from "../../../utils/CPointerParameter";
+import CTypeIdentity from "../../../utils/CTypeIdentity";
+import FunctionOperand from "../../../utils/FunctionOperand";
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+import OperandTyper from "../../../utils/OperandTyper";
+import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
+import invariant from "../../../utils/invariant";
+import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
+import type TTypeMatch from "../../../utils/types/TTypeMatch";
+import type IAnalysisContext from "../types/IAnalysisContext";
+import CallbackSignature from "./CallbackSignature";
+import FunctionReference from "./FunctionReference";
+import IsrCallbackType from "./IsrCallbackType";
+
+/**
+ * The function types E0879 compares (ADR-029, ADR-040, #1498): a function's,
+ * and the function type of the place it lands in. `ValidTypeAssignment`
+ * decides a pair from their comparison, made here, since it reads the run's
+ * headers.
+ *
+ * A cnx callback type is compared as it is declared: its return type and each
+ * parameter's type, `mut` and array shape (`CallbackSignature`), which tell
+ * apart what C does not (`string<8>`, `string<16>`), and the function type its
+ * `_fp` typedef points to, as 2.2 writes it
+ * (`CallbackParameterShape.functionType`). A C function's type is its
+ * header's, and a C function pointer's is the function type it points to,
+ * its typedefs followed.
+ *
+ * Two C function types are compared by C type identity under the run's own
+ * header compiler (#1619, `CTypeIdentity.sameFunctionType`). `unsigned long
+ * millis(void)` matches `u32 tickSource()` where the compiler makes
+ * `uint32_t` an `unsigned long` (arm-none-eabi-gcc, avr-gcc), and does not
+ * where it makes it an `unsigned int` (x86-64 gcc): two C types of one width
+ * are still two types (C11 6.2.7), and a call through a pointer of the other
+ * is undefined (C11 6.3.2.3p8).
+ *
+ * A header parameter cnx reads no type from -- a pointer to a function, a
+ * function-pointer or array typedef, an inner array size that is not a
+ * literal, a typedef the run never saw declared (a system header's `time_t`),
+ * C's unprototyped `f()` -- is "unknown", never a mismatch.
+ */
+class FunctionTypeFacts {
+  /** The function type a place of type `place` takes; null for a place of no function type */
+  static ofPlace(
+    place: IOperandType,
+    context: IAnalysisContext,
+  ): IFunctionTypeFacts | null {
+    return FunctionOperand.isFunction(place)
+      ? FunctionTypeFacts.ofType(place, context)
+      : null;
+  }
+
+  /** The function type of `leaf`, typed `typed`; null for a value that is no function */
+  static ofValue(
+    leaf: TExpression,
+    typed: IOperandType | null,
+    context: IAnalysisContext,
+  ): IFunctionTypeFacts | null {
+    if (typed === null || !FunctionOperand.isFunction(typed)) return null;
+    // A C function's type is its header's; a value of a C function-pointer
+    // type is typed by the pointer's own type
+    const cFunction = FunctionTypeFacts.foreignFunction(leaf, context);
+    if (cFunction !== null) {
+      return {
+        callbackType: null,
+        cType: FunctionPointerSpelling.ofCFunction(cFunction),
+        shapedByCTypedef: false,
+      };
+    }
+    const own = FunctionTypeFacts.ofType(typed, context);
+    const named = FunctionReference.ofValue(
+      leaf,
+      OperandTyper.scopePathAt(leaf.span, context),
+      context,
+    );
+    return named !== null &&
+      context.program
+        .callbackCompatibleFunctions()
+        .has(FunctionReference.cNameOf(named))
+      ? { ...own, shapedByCTypedef: true }
+      : own;
+  }
+
+  /**
+   * E0879's question: whether a function's type is the function type its
+   * place takes. A definite mismatch anywhere wins; otherwise any part whose
+   * type is not read is unknown
+   */
+  static compare(
+    value: IFunctionTypeFacts,
+    place: IFunctionTypeFacts,
+    context: IAnalysisContext,
+  ): TTypeMatch {
+    if (
+      value.callbackType !== null &&
+      place.callbackType !== null &&
+      !CallbackSignature.matches(place.callbackType, value.callbackType)
+    ) {
+      return "mismatch";
+    }
+    if (value.cType === null || place.cType === null) return "unknown";
+    if (place.callbackType === null && value.shapedByCTypedef) {
+      // 2.2 writes its parameters in its C typedef's shape, which 2.1 does
+      // not read (#2549), and its result as declared (ADR-046: a `cstring`
+      // returns `const char*`)
+      return CTypeIdentity.sameResult(place.cType, value.cType, context) ===
+        "mismatch"
+        ? "mismatch"
+        : "unknown";
+    }
+    return CTypeIdentity.sameFunctionType(place.cType, value.cType, context);
+  }
+
+  /**
+   * ADR-029 §2: whether a value is of a callback type a struct's field has,
+   * in any file of the program; false for a value of any other type
+   */
+  static isNominal(
+    typed: IOperandType | null,
+    context: IAnalysisContext,
+  ): boolean {
+    return (
+      typed !== null &&
+      typed.callbackTypeName !== null &&
+      FunctionOperand.isFunction(typed) &&
+      context.program.nominalCallbackTypes().has(typed.callbackTypeName)
+    );
+  }
+
+  /**
+   * A function type as a type says it: a cnx callback type's, ADR-040's
+   * `ISR`, or the function type a C function-pointer type points to
+   */
+  private static ofType(
+    type: IOperandType,
+    context: IAnalysisContext,
+  ): IFunctionTypeFacts {
+    const callback = FunctionTypeFacts.callbackTypeOf(type, context);
+    if (callback !== null) {
+      return {
+        callbackType: callback,
+        cType: FunctionTypeFacts.functionType(callback, context),
+        shapedByCTypedef: false,
+      };
+    }
+    // A C function-pointer type is named by its C spelling
+    // (`ForeignTypeFacts.cFunctionPointerValue`)
+    invariant(type.typeName !== null, "a C function-pointer type is named");
+    return {
+      callbackType: null,
+      cType: CPointerParameter.functionPointedTo(
+        type.typeName,
+        context.symbolTable,
+      ),
+      shapedByCTypedef: false,
+    };
+  }
+
+  /** The cnx callback type a type is, `ISR` included; null for a C one */
+  private static callbackTypeOf(
+    type: IOperandType,
+    context: IAnalysisContext,
+  ): IFunctionSymbol | null {
+    if (type.callbackTypeName !== null) {
+      // 1.4 settled the callback type as the function defining it (#1984)
+      const definer = context.program.symbolByCName(type.callbackTypeName);
+      invariant(
+        definer?.kind === "function",
+        `1.4 settled callback type '${type.callbackTypeName}' as the function defining it`,
+      );
+      return definer;
+    }
+    return type.typeName === ISR_TYPE_NAME
+      ? IsrCallbackType.of(context.sourceFile)
+      : null;
+  }
+
+  /**
+   * The C function a value names: a bare name, or `global.name`, that binds
+   * to nothing of cnx's own and that a C header declares.
+   */
+  private static foreignFunction(
+    value: TExpression,
+    context: IAnalysisContext,
+  ): ICFunctionSymbol | null {
+    const named = FunctionTypeFacts.namedValue(value);
+    if (named === null) return null;
+    const binding = context.program.bindValue(
+      context.sourceFile,
+      named.root,
+      named.name,
+      value.span,
+    );
+    if (binding?.kind !== "foreign") return null;
+    const symbol = context.symbolTable
+      .getCOverloads(named.name)
+      .find((candidate) => candidate.kind === "function");
+    return symbol?.kind === "function" ? symbol : null;
+  }
+
+  /**
+   * Whether `value` names a function, a cnx one or a C one, rather than
+   * being a value of a function type: an E0879 says which it holds
+   */
+  static namesFunction(value: TExpression, context: IAnalysisContext): boolean {
+    return (
+      FunctionTypeFacts.foreignFunction(value, context) !== null ||
+      FunctionReference.ofValue(
+        value,
+        OperandTyper.scopePathAt(value.span, context),
+        context,
+      ) !== null
+    );
+  }
+
+  /** The function type a cnx callback type's `_fp` typedef points to */
+  private static functionType(
+    symbol: IFunctionSymbol,
+    context: IAnalysisContext,
+  ): IFunctionPointerSpelling {
+    return CallbackParameterShape.functionType(
+      symbol,
+      {
+        program: context.program,
+        symbols: context.symbols,
+        symbolTable: context.symbolTable,
+      },
+      context.program.cppMode(),
+    );
+  }
+
+  private static namedValue(
+    value: TExpression,
+  ): { root: "global" | null; name: string } | null {
+    if (value.kind === "identifier") return { root: null, name: value.name };
+    if (
+      value.kind === "postfix" &&
+      value.primary.kind === "root" &&
+      value.primary.root === "global" &&
+      value.ops.length === 1 &&
+      value.ops[0].kind === "member"
+    ) {
+      return { root: "global", name: value.ops[0].name };
+    }
+    return null;
+  }
+}
+
+export default FunctionTypeFacts;

@@ -1540,6 +1540,7 @@ scope Gauge {
         "lexicalFrameAt",
         "mayBeHeaderName",
         "memberOf",
+        "nominalCallbackTypes",
         "opaqueTypes",
         "overflowBoundsAt",
         "passByValueParams",

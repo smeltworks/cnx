@@ -239,8 +239,21 @@ class CPointerParameter {
     type: string,
     symbols: TTypedefLookup | null,
   ): boolean {
+    return CPointerParameter.functionPointedTo(type, symbols) !== null;
+  }
+
+  /**
+   * The function type a pointer to a function points to, its typedefs
+   * followed: `uint8_t (int32_t, const char*)` for a `Callback`, for a
+   * `Handler*` of a function type `Handler`, and for `uint8_t (*)(int32_t,
+   * const char*)`. Null for any other type
+   */
+  static functionPointedTo(
+    type: string,
+    symbols: TTypedefLookup | null,
+  ): IFunctionPointerSpelling | null {
     const walked = CPointerParameter.walk(type, symbols);
-    return walked.depth === 1 && walked.innermost.function !== null;
+    return walked.depth === 1 ? walked.innermost.function : null;
   }
 
   /**
@@ -315,14 +328,19 @@ class CPointerParameter {
       ? FunctionPointerSpelling.ofFunctionType(spelling.text)
       : null;
     if (functionType !== null) {
-      return { pointers: 0, under: spelling.text, function: functionType };
+      return {
+        pointers: 0,
+        under: spelling.text,
+        function: CPointerParameter.withTypedefConst(functionType, spelling),
+      };
     }
     const pointer = FunctionPointerSpelling.of(spelling.text);
     if (pointer !== null) {
+      const function_ = CPointerParameter.withTypedefConst(pointer, spelling);
       return {
         pointers: 1,
-        under: `${pointer.result} ${pointer.parameters}`,
-        function: pointer,
+        under: `${function_.result} ${function_.parameters}`,
+        function: function_,
       };
     }
     return {
@@ -330,6 +348,20 @@ class CPointerParameter {
       under: CPointerParameter.withoutPointers(spelling.text),
       function: null,
     };
+  }
+
+  /**
+   * A function type a typedef names, with the `const` 1.3 keeps apart from
+   * the typedef's type: it is the result's, `typedef const char*
+   * (*label_fn)(void)` returns a `const char*` (#1498)
+   */
+  private static withTypedefConst(
+    type: IFunctionPointerSpelling,
+    spelling: ITypeSpelling,
+  ): IFunctionPointerSpelling {
+    return spelling.namingTypedefConst
+      ? { ...type, result: `const ${type.result}` }
+      : type;
   }
 
   /** A type as written, which no typedef was followed to reach */

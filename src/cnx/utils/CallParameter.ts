@@ -16,6 +16,7 @@ import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type TExpression from "../types/syntax/TExpression";
+import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 
 /**
  * The parameter a call passes an argument to, as its callee declares it:
@@ -182,6 +183,43 @@ class CallParameter {
       cppMode,
     );
     return p !== undefined && CallParameter.isFunctionPointer(p);
+  }
+
+  /**
+   * #1498: the function type a parameter that `takesFunction` points to, as
+   * its header declares it: `int32_t (int32_t)` of `int32_t
+   * (*transform)(int32_t)`. Null where no one declaration is reached
+   */
+  static functionPointedToAt(
+    funcName: string,
+    index: number,
+    symbolTable: IResolvedSymbols,
+    argumentCount: number,
+    cppMode: boolean,
+  ): IFunctionPointerSpelling | null {
+    const p = CallParameter.parameterAt(
+      funcName,
+      index,
+      symbolTable,
+      argumentCount,
+      cppMode,
+    );
+    if (
+      p === undefined ||
+      typeof p.type !== "string" ||
+      !("functionParameters" in p) ||
+      p.functionParameters === undefined
+    ) {
+      return null;
+    }
+    // 1.3 keeps a leading `const` apart: the result's, `const char*`
+    return {
+      result: CPointerParameter.spelledWithConst({
+        type: p.type,
+        isConst: p.isConst,
+      }),
+      parameters: p.functionParameters,
+    };
   }
 
   /** Parameter `index` of the one declaration a call reaches, if one */

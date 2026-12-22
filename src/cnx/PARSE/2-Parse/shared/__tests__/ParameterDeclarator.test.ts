@@ -28,6 +28,22 @@ describe("ParameterDeclarator on a nested declarator", () => {
     expect(ParameterDeclarator.extras(false, "(*make)(void)", [])).toEqual({
       isNestedDeclarator: true,
       isFunctionPointer: true,
+      functionParameters: "(void)",
     });
+  });
+
+  // #1498: the function it points to keeps its parameter list as written,
+  // so a function passed for it is held to that function's type
+  it("keeps the parameter list of the function it points to", () => {
+    expect(
+      ParameterDeclarator.extras(
+        false,
+        "(*on)(int32_t code, const char *t)",
+        [],
+      ).functionParameters,
+    ).toBe("(int32_t code, const char *t)");
+    expect(
+      ParameterDeclarator.extras(false, "(*rows)[4]", []).functionParameters,
+    ).toBeUndefined();
   });
 });

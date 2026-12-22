@@ -26,6 +26,10 @@ type TTypeAssignmentVerdict =
    *   `string<N>` goes; E0914: `stringIntoNumber`.
    * - E0866: `arrayShape`, a whole array of another shape where an array
    *   goes; `arrayElement`, one of the same shape and another element type.
+   * - E0879: `otherSignature`, a function whose type is not the function
+   *   type its place takes (ADR-029, ADR-040).
+   * - E0880: `nominalCallback`, a value of a callback type a struct's field
+   *   has, where another callback type goes (ADR-029 §2).
    */
   | {
       readonly kind: "noConversion";
@@ -44,7 +48,9 @@ type TTypeAssignmentVerdict =
         | "valueIntoString"
         | "stringIntoNumber"
         | "arrayShape"
-        | "arrayElement";
+        | "arrayElement"
+        | "otherSignature"
+        | "nominalCallback";
       /**
        * `arrayShape`: the sizes the value was compared at, where they are
        * not its own. An array of `string<N>` reaches C's rows of `char` as

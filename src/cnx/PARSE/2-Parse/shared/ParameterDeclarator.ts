@@ -30,17 +30,22 @@ class ParameterDeclarator {
     constPointerElement?: true;
     isNestedDeclarator?: true;
     isFunctionPointer?: true;
+    functionParameters?: string;
     isVolatile?: true;
   } {
     const qualifiers = isVolatile ? { isVolatile: true as const } : {};
     if (directText.includes("(")) {
       const rows = ArrayDimensionText.ofPointerToArray(directText);
+      const functionParameters =
+        FunctionPointerSpelling.declaratorParameters(directText);
       return {
         ...qualifiers,
         isNestedDeclarator: true,
-        // `(*make)(void)`: a pointer to a function returning `type` (#2348 review)
-        ...(FunctionPointerSpelling.isDeclarator(directText) && {
+        // `(*make)(void)`: a pointer to a function returning `type` (#2348
+        // review), of that parameter list (#1498)
+        ...(functionParameters !== null && {
           isFunctionPointer: true as const,
+          functionParameters,
         }),
         // `(*rows)[4]` is the parameter `rows[][4]` (C11 6.7.6.3p7): the
         // sizes of its rows, after one nothing writes (#1498 review)

@@ -70,15 +70,23 @@ class FunctionPointerSpelling {
       : { result: symbol.type, parameters: `(${symbol.parameterList})` };
   }
 
+  /** The C type of a pointer to a function of this type, `R (*)(P)` */
+  static pointerTo(type: IFunctionPointerSpelling): string {
+    return `${type.result} (*)${type.parameters}`;
+  }
+
   /**
    * Whether a parameter's declarator, the text after its type and its
-   * pointers, declares a pointer to a function: `(*make)(void)`, or
-   * `(*)(int)` with no name. `(*rows)[4]` points to an array, and `f(void)`
-   * is a function
+   * pointers, declares a pointer to a function, `(*make)(void)` or
+   * `(*)(int)` with no name, and the parameter list of the function it
+   * points to, as written (#1498): `(void)`. Null for `(*rows)[4]`, which
+   * points to an array, and `f(void)`, a function
    */
-  static isDeclarator(declarator: string): boolean {
+  static declaratorParameters(declarator: string): string | null {
     const parts = FunctionPointerSpelling.partsOf(declarator);
-    return parts !== null && parts.result === "" && /^\w*$/.test(parts.name);
+    return parts !== null && parts.result === "" && /^\w*$/.test(parts.name)
+      ? parts.parameters
+      : null;
   }
 
   /**

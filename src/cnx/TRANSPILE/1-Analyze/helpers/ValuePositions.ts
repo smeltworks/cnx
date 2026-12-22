@@ -14,6 +14,7 @@ import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
 import FunctionReference from "./FunctionReference";
 import CallParameter from "../../../utils/CallParameter";
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import StructInitializerType from "./StructInitializerType";
 import ConstantExpression from "./ConstantExpression";
 import TypeText from "../../../utils/TypeText";
@@ -467,15 +468,25 @@ class ValuePositionWalk {
     const argumentCount = call.arguments.length;
     const table = this.context.symbolTable;
     // #1498: a pointer to a function takes a function, as a header's
-    // function-pointer variable does; named as E0969 names it
+    // function-pointer variable does; named as E0969 names it, and typed as
+    // its declaration writes it, which E0879 compares a function with
     const cppMode = this.context.program.cppMode();
     if (
       CallParameter.takesFunction(name, index, table, argumentCount, cppMode)
     ) {
+      const pointedTo = CallParameter.functionPointedToAt(
+        name,
+        index,
+        table,
+        argumentCount,
+        cppMode,
+      );
       return {
         position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
         destination: ForeignTypeFacts.cFunctionPointerValue(
-          CallParameter.FUNCTION_POINTER_TEXT,
+          pointedTo === null
+            ? CallParameter.FUNCTION_POINTER_TEXT
+            : FunctionPointerSpelling.pointerTo(pointedTo),
         ),
         callee: null,
       };
