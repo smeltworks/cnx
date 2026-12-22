@@ -1,0 +1,29 @@
+// test-cpp-only
+// test-execution
+// test-link: replace-definitions.cpp
+// Issue #2780: replace.h overloads replace. Of its overloads, only
+// replace(Callback*) takes one argument, so `handler` goes by its address,
+// and replace's write through it is the caller's: `handler` then
+// calls c_replacement, which returns 7. The two-argument overload is
+// reached too.
+#include "replace.h"
+
+i32 main() {
+    i32 sum <- replace(1, 2);
+    if (sum != 3) {
+        return 1;
+    }
+    mut Callback handler <- c_report;
+    i32 replaced <- replace(handler);
+    if (replaced != 0) {
+        return 2;
+    }
+    mut i32 reported <- 0;
+    if (handler != C_NULL) {
+        reported <- handler(1);
+    }
+    if (reported != 7) {
+        return 3;
+    }
+    return 0;
+}
