@@ -573,5 +573,20 @@
     "directory": ".",
     "command": "cc -I core -c core/malting.c",
     "file": "core/malting.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/throwing.cpp",
+    "file": "core/throwing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/pressing.c",
+    "file": "core/pressing.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/wedging.cpp",
+    "file": "core/wedging.cpp"
   }
 ]

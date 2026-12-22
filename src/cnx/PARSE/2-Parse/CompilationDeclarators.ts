@@ -72,17 +72,11 @@ const DECLARATOR_MARKS = new Set([...CompilationWords.POINTER_MARKS, "^"]);
 
 /**
  * Marks a declaration may have before a declarator's name: those of a
- * pointer and the like, a qualifier's `::`, a destructor's `~`, the dots of
- * a pack's `...`, an attribute's brackets, a type's body
+ * pointer and the like, a qualifier's `::`, a destructor's `~`, an
+ * attribute's brackets, a type's body. A pack's `...` may come there as
+ * well; a `.` alone, which a member's name follows, may not.
  */
-const BEFORE_A_DECLARATOR = new Set([
-  ...DECLARATOR_MARKS,
-  "::",
-  "~",
-  ".",
-  "[",
-  "{",
-]);
+const BEFORE_A_DECLARATOR = new Set([...DECLARATOR_MARKS, "::", "~", "[", "{"]);
 
 /**
  * What may follow a declarator's name: a function's parameters, an array's
@@ -191,6 +185,16 @@ class CompilationDeclarators {
   ): ICompilationDeclarator | null {
     const [[from, to]] = this.itemsOf(start, end);
     return this.declaratorOf(from, to, false, ownClass, true);
+  }
+
+  /**
+   * The commas at the top level of the declaration from `start` to `end`,
+   * which separate its declarators; none where it proves no first
+   * declarator, as an expression, whose commas separate operands, does
+   */
+  declaratorCommasOf(start: number, end: number): number[] {
+    if (this.firstDeclaratorOf(start, end, null) === null) return [];
+    return [...this.itemsOf(start, end)].slice(0, -1).map(([, comma]) => comma);
   }
 
   /**
@@ -869,6 +873,10 @@ class CompilationDeclarators {
         return this.groupedDeclarator(index, readsUnmarkedGroups);
       }
       if (!this.tokens.isName(index)) {
+        if (text === "." && this.tokens.text(index + 1) === ".") {
+          index = this.tokens.pastEllipsis(index);
+          continue;
+        }
         if (!BEFORE_A_DECLARATOR.has(text)) return null;
         typeSeen ||= text === "{"; // a class's or an enumeration's body
         index = this.pastGroupOrToken(index);

@@ -485,6 +485,7 @@ describe("CompilationDeclarators.firstDeclaratorOf", () => {
     ["a function's name in parentheses", "void (setup)(void);", ["setup", 1]],
     ["one past a type's operand", "__typeof__(other) *setup;", ["setup", -1]],
     ["the first of several", "Hook (setup), (other);", ["setup", -1]],
+    ["one past a pack's dots", "Args... setup;", ["setup", -1]],
   ])("reads %s", (_what, code, expected) => {
     expect(declaratorRead(code, "firstDeclaratorOf")).toEqual(expected);
   });
@@ -492,8 +493,62 @@ describe("CompilationDeclarators.firstDeclaratorOf", () => {
   it.each([
     ["a static assertion", '_Static_assert(1, "pins");'],
     ["a tag's declaration", "struct Board;"],
+    [
+      "an assignment to a member, whose `.` no declarator follows",
+      "board.ready = 1;",
+    ],
   ])("finds none in %s", (_what, code) => {
     expect(declaratorRead(code, "firstDeclaratorOf")).toBeNull();
+  });
+});
+
+describe("CompilationDeclarators.declaratorCommasOf", () => {
+  /** The name after each comma `declaratorCommasOf` finds in `code`, one declaration to its last token */
+  function namesAfterCommas(code: string): string[] {
+    const { tokens, declarators } = reading(code);
+    return declarators
+      .declaratorCommasOf(0, tokens.length - 1)
+      .map((comma) => tokens.text(comma + 1));
+  }
+
+  it.each([
+    [
+      "several declarators",
+      "Lamp lamp, setup(level), other;",
+      ["setup", "other"],
+    ],
+    [
+      "a type whose template arguments hold a comma",
+      "Pins<1, 2> pins, setup(level);",
+      ["setup"],
+    ],
+    [
+      "an initializer whose parentheses hold a comma",
+      "Lamp lamp = pick(1, 2), setup(level);",
+      ["setup"],
+    ],
+    ["several functions", "void idle(), setup();", ["setup"]],
+    [
+      "a pack's declarator past its dots",
+      "Args... args, setup(level);",
+      ["setup"],
+    ],
+  ])(
+    "reads the commas between the declarators of a declaration with %s",
+    (_what, code, expected) => {
+      expect(namesAfterCommas(code)).toEqual(expected);
+    },
+  );
+
+  it.each([
+    ["an expression", "ready = 1, setup(level);"],
+    [
+      "an expression whose first operand is a member",
+      "board.ready = 1, setup(level);",
+    ],
+    ["a declaration with one declarator", "Lamp setup(level);"],
+  ])("finds none in %s", (_what, code) => {
+    expect(namesAfterCommas(code)).toEqual([]);
   });
 });
 

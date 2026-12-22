@@ -421,6 +421,34 @@ describe("CompilationTokens: reading by place", () => {
   });
 
   it.each([
+    ["its `;`", "a b ; c", 0, 4, undefined, 2],
+    ["the bracket that closes its group", "( a b ) c", 1, 5, undefined, 3],
+    [
+      "its `;`, past a group opened since",
+      "a ( b ; c ) d ; e",
+      0,
+      9,
+      undefined,
+      7,
+    ],
+    ["`end`", "a b c ; d", 0, 2, undefined, 2],
+    ["the first `>` it is asked for", "a b > c ;", 0, 5, ">", 2],
+    [
+      "the first `>` it is asked for, past a group opened since",
+      "a ( > ) > ;",
+      0,
+      6,
+      ">",
+      4,
+    ],
+  ])(
+    "reads where the part of a statement from a token ends: at %s, in %s",
+    (_what, content, from, end, stop, expected) => {
+      expect(tokensOf(content).endOfPart(from, end, stop)).toBe(expected);
+    },
+  );
+
+  it.each([
     ["after a type's name", "Board setup ( )", true],
     ["after a word an operand follows", "return setup ( )", false],
     ["after a pointer's mark", "Board * setup ( )", true],

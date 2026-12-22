@@ -8,6 +8,7 @@
 - `tests/adr-015/framework-main/attributed-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-member-name-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-grouped-pointer-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/c-later-declarator-function-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-static-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-value-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/class-body-call-error.test.cnx`: E0381
@@ -27,6 +28,7 @@
 - `tests/adr-015/framework-main/grouped-member-definition-program-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/header-static-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/jump-past-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/later-declarator-object-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/local-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/local-shadow-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/macro-value-error.test.cnx`: E0381

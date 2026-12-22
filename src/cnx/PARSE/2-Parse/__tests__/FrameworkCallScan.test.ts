@@ -1220,6 +1220,24 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       ["run: loop(0)"],
     ],
     [
+      "a later declarator's local, past the comma before it",
+      "void run(void) { Hook hook = idle, setup = other; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a later declarator's pointer, past the comma before its mark",
+      "void run(void) { Hook hook = idle, *setup = &other; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a later declarator's pointer to a function, past the comma before its parentheses",
+      "void run(void) { Hook hook = idle, (*setup)(void) = other; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
       "a local that points to a pointer, a type's keyword before both",
       "void run(void) { char **setup = names; setup[0]; loop(); }",
       false,
@@ -1279,6 +1297,21 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       "return ::setup();",
       ["run: setup(0) end"],
     ],
+    [
+      "a later declarator's initializer",
+      "int pins = 0, count = setup(); loop();",
+      ["run: setup(0) loop(0)"],
+    ],
+    [
+      "an expression's, past a comma after a member's assignment, which declares nothing",
+      "board.ready = 1, setup(); loop();",
+      ["run: setup(0) loop(0)"],
+    ],
+    [
+      "a condition's, past a comma, as a condition declares one declarator at most",
+      "if (pins * count, setup()) loop();",
+      ["run: setup(0) (loop(0) | -)"],
+    ],
   ])("reads a call of %s", (_what, body, calls) => {
     expect(read(inRun(body))).toEqual({ calls, unfollowed: [] });
   });
@@ -1300,12 +1333,62 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       "a name in a trailing return type",
       "auto run(void) -> decltype(setup()) { setup(); loop(); }",
     ],
+    [
+      "a later declarator a parenthesis follows, which may declare an object or a function",
+      inRun("Lamp lamp, setup(level); setup(); loop();"),
+    ],
+    [
+      "a later declarator past a type whose template arguments hold a comma",
+      inRun("Pins<1, 2> pins, setup(level); loop();"),
+    ],
+    [
+      "a function a declaration of several declares past the first",
+      inRun("void idle(), setup(); loop();"),
+    ],
   ])("unfollows %s", (_what, code) => {
     expect(read(code)).toEqual({
       calls: ["run: loop(0)"],
       unfollowed: ["setup"],
     });
   });
+
+  it("unfollows a function a declaration of several declares past the first, in C", () => {
+    expect(read(inRun("void idle(void), setup(void); loop();"), true)).toEqual({
+      calls: ["run: loop(0)"],
+      unfollowed: ["setup"],
+    });
+  });
+
+  it.each([
+    [
+      "a for's header",
+      "for (Lamp lamp, setup(level); ;) loop();",
+      "run: while ever [loop(0); -]",
+    ],
+    [
+      "a range for's header",
+      "for (Lamp lamp, setup(level); Pin pin : pins) loop();",
+      "run: while - [loop(0); -]",
+    ],
+    [
+      "an if's header",
+      "if (Lamp lamp, setup(level); lamp) loop();",
+      "run: (loop(0) | -)",
+    ],
+    [
+      "a switch's header",
+      "switch (Lamp lamp, setup(level); lamp.mode) { default: loop(); }",
+      "run: switch [case loop(0)]",
+    ],
+  ])(
+    "unfollows a later declarator a parenthesis follows in %s",
+    (_what, body, calls) => {
+      expect(read(inRun(body))).toEqual({
+        calls: [calls],
+        unfollowed: ["setup"],
+      });
+    },
+  );
 
   it("unfollows a name in a declaration the text ends before its end", () => {
     expect(read("int mode = setup()")).toEqual({

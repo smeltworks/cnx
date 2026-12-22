@@ -307,16 +307,26 @@ class CompilationTokens implements Iterable<ICompilationToken> {
     ) {
       return false;
     }
-    let index = open + 1;
+    const greater = this.endOfPart(open + 1, end, ">");
+    return greater < end && this.text(greater) === ">";
+  }
+
+  /**
+   * Where the part of a statement from `from` ends, before `end`: at its
+   * `;`, or at the bracket that closes the group it is in, past each group
+   * opened since; or sooner, at the first `stop` outside those groups
+   */
+  endOfPart(from: number, end: number, stop?: string): number {
+    let index = from;
     while (
       index < end &&
       !this.closesBracket(index) &&
-      this.text(index) !== ";"
+      this.text(index) !== ";" &&
+      this.text(index) !== stop
     ) {
-      if (this.text(index) === ">") return true;
       index = this.pastGroupOrToken(index);
     }
-    return false;
+    return index;
   }
 
   /**

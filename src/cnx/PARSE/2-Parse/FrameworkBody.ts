@@ -1,3 +1,4 @@
+import CompilationDeclarators from "./CompilationDeclarators";
 import CompilationNameUses from "./CompilationNameUses";
 import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
@@ -155,6 +156,11 @@ class FrameworkBody {
   private readonly ownNames = new Set<number>();
   private readonly callsOfOwnNames: IFrameworkCall[] = [];
 
+  private readonly declarators: CompilationDeclarators;
+
+  /** The commas between the declarators of each declaration read so far */
+  private readonly declaratorCommas = new Set<number>();
+
   private readonly statements: ReadonlyMap<string, () => TFrameworkFlow>;
   private readonly terms: ReadonlyMap<string, () => TFrameworkFlow>;
 
@@ -169,6 +175,7 @@ class FrameworkBody {
     this.at = open + 1;
     this.scopes = [new Set(parameters)];
     this.usedOtherwise = new CompilationNameUses(tokens);
+    this.declarators = new CompilationDeclarators(tokens);
     // A statement's condition and substatements declare names of its own
     this.statements = new Map([
       ["{", () => this.compound()],
@@ -391,13 +398,32 @@ class FrameworkBody {
   /** A statement that is an expression or a declaration; a local declared once runs its initializer once */
   private expressionStatement(): TFrameworkFlow {
     const start = this.at;
-    const flow = this.expression();
+    const flow = this.expressionOrDeclaration();
     if (!this.expect(";")) return NOTHING;
     for (let index = start; index < this.at; index++) {
       if (ONCE_WORDS.has(this.tokens.text(index)))
         return FrameworkFlows.maybe(flow);
     }
     return flow;
+  }
+
+  /**
+   * An expression where a declaration may stand instead: a statement, or
+   * the first part of a `for`'s, an `if`'s or a `switch`'s header. Where a
+   * `;` ends a declaration there, each declarator after the first is read
+   * as the first is, past the comma before it, as in
+   * `Lamp lamp, setup(level);`, which declares `setup` and calls nothing. A
+   * condition, which no `;` ends, declares one declarator at most, so each
+   * comma in it separates operands.
+   */
+  private expressionOrDeclaration(): TFrameworkFlow {
+    const end = this.tokens.endOfPart(this.at, this.close);
+    if (this.tokens.text(end) === ";") {
+      for (const comma of this.declarators.declaratorCommasOf(this.at, end)) {
+        this.declaratorCommas.add(comma);
+      }
+    }
+    return this.expression();
   }
 
   private ifStatement(): TFrameworkFlow {
@@ -429,7 +455,7 @@ class FrameworkBody {
     }
     const close = this.tokens.closing(this.at);
     this.at++;
-    const parts = [this.expression()];
+    const parts = [this.expressionOrDeclaration()];
     if (this.is(";")) {
       this.at++;
       parts.push(this.expression());
@@ -502,7 +528,7 @@ class FrameworkBody {
   /** `for (init; test; step)` from its parenthesis */
   private counted(close: number): TFrameworkFlow {
     this.at++;
-    const init = this.is(";") ? NOTHING : this.expression();
+    const init = this.is(";") ? NOTHING : this.expressionOrDeclaration();
     this.expect(";");
     const test = this.is(";") ? null : this.expression();
     this.expect(";");
@@ -523,7 +549,7 @@ class FrameworkBody {
     this.at++;
     let init: TFrameworkFlow = NOTHING;
     if (semicolon !== undefined) {
-      init = this.expression();
+      init = this.expressionOrDeclaration();
       this.expect(";");
     }
     // The name before the colon is the one the declaration declares, from
@@ -801,7 +827,7 @@ class FrameworkBody {
       this.callsOfOwnNames.push(call);
       return evaluated;
     }
-    if (!this.is("(") || this.tokens.mayBeDeclared(index)) {
+    if (!this.is("(") || this.mayBeDeclared(index)) {
       this.usedOtherwise.add(index);
       return this.is("(") ? this.arguments() : NOTHING;
     }
@@ -829,18 +855,40 @@ class FrameworkBody {
    * what may follow a local's declarator past its attributes: after a type,
    * as two names in a row prove, or after a pointer's or a reference's mark
    * that follows a type's keyword, the mark and the name in parentheses or
-   * not, as in `char *name` and `void (*name)(void)`. A function's
-   * declaration, as `void name [[deprecated]] ();` is, declares no local.
+   * not, as in `char *name` and `void (*name)(void)`. A comma between a
+   * declaration's declarators proves the declarator after it as a type
+   * does. A function's declaration, as `void name [[deprecated]] ();` is,
+   * declares no local.
    */
   private declaresLocal(index: number): boolean {
     const after = this.tokens.text(this.tokens.pastAttributes(index + 1));
     const mark = index - 1;
     if (after === ")" && this.tokens.text(mark - 1) === "(") {
-      return this.marksPointer(mark) && this.endsKeywordType(mark - 2);
+      return this.marksPointer(mark) && this.mayPrecedeDeclaratorMark(mark - 2);
     }
     if (!LOCAL_DECLARATOR_ENDS.has(after)) return false;
+    if (this.declaratorCommas.has(mark)) return true;
     if (this.tokens.isName(mark)) return !this.tokens.beginsOperand(mark);
-    return this.marksPointer(mark) && this.endsKeywordType(mark - 1);
+    return this.marksPointer(mark) && this.mayPrecedeDeclaratorMark(mark - 1);
+  }
+
+  /**
+   * True where a declarator's mark may follow `index`: past a type a
+   * keyword names, as in `char *name`, or past a comma between a
+   * declaration's declarators, as in `Lamp lamp, *name`
+   */
+  private mayPrecedeDeclaratorMark(index: number): boolean {
+    return this.endsKeywordType(index) || this.declaratorCommas.has(index);
+  }
+
+  /**
+   * True for the name at `index` that may be declared there: past a comma
+   * between a declaration's declarators, or where the tokens tell it may be
+   */
+  private mayBeDeclared(index: number): boolean {
+    return (
+      this.declaratorCommas.has(index - 1) || this.tokens.mayBeDeclared(index)
+    );
   }
 
   private marksPointer(index: number): boolean {
