@@ -41,6 +41,13 @@ const NOWHERE: IValuePosition = {
 
 const NO_TYPE: IValuePosition = { ...NOWHERE, supplied: true };
 
+/** A C or C++ function's parameter that types nothing its argument is given */
+const UNTYPED_FOREIGN_PARAMETER: {
+  position: IValuePosition;
+  destination: null;
+  callee: null;
+} = { position: NO_TYPE, destination: null, callee: null };
+
 type TPostfix = Extract<TExpression, { kind: "postfix" }>;
 type TStructInitializer = Extract<TExpression, { kind: "structInitializer" }>;
 
@@ -423,13 +430,9 @@ class ValuePositionWalk {
     return {
       position: {
         ...NO_TYPE,
-        ...ValuePositions.projected(
+        ...ValuePositions.projectedFromSettled(
           TypeResolver.getTypeName(param.type),
           declared,
-          () => ({
-            isArray: param.isArray,
-            dimensions,
-          }),
         ),
       },
       // ADR-044 (#2602): a bounded parameter is a bounded place, and its
@@ -464,7 +467,7 @@ class ValuePositionWalk {
     const call = chain.ops[callAt];
     const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
     if (name == null || call?.kind !== "call") {
-      return { position: NO_TYPE, destination: null, callee: null };
+      return UNTYPED_FOREIGN_PARAMETER;
     }
     const argumentCount = call.arguments.length;
     const table = this.context.symbolTable;
@@ -499,25 +502,18 @@ class ValuePositionWalk {
       argumentCount,
       cppMode,
     );
-    const destination =
-      param === undefined
-        ? null
-        : ForeignTypeFacts.operandType(
-            param.baseType,
-            this.context.symbolTable,
-            OperandTyper.target(this.context),
-            param.dimensions,
-          );
-    if (param === undefined || destination === null) {
-      return { position: NO_TYPE, destination: null, callee: null };
-    }
+    if (param === undefined) return UNTYPED_FOREIGN_PARAMETER;
+    const destination = ForeignTypeFacts.operandType(
+      param.baseType,
+      this.context.symbolTable,
+      OperandTyper.target(this.context),
+      param.dimensions,
+    );
+    if (destination === null) return UNTYPED_FOREIGN_PARAMETER;
     return {
       position: {
         ...NO_TYPE,
-        ...ValuePositions.projected(param.baseType, destination, () => ({
-          isArray: param.dimensions.length > 0,
-          dimensions: param.dimensions,
-        })),
+        ...ValuePositions.projectedFromSettled(param.baseType, destination),
       },
       destination,
       callee: null,
@@ -617,12 +613,7 @@ class ValuePositionWalk {
       return { position: NO_TYPE, destination: null };
     }
     return {
-      position: {
-        ...NO_TYPE,
-        typeText,
-        isArray: field.dimensions.length > 0,
-        dimensions: field.dimensions,
-      },
+      position: { ...NO_TYPE, typeText, ...ValuePositions.settledShape(field) },
       destination: field,
     };
   }
@@ -773,29 +764,58 @@ class ValuePositions {
   /**
    * #1754 review: a position's type facts, projected from the one type its
    * site's builder looked up, so the position and the site's destination
-   * cannot disagree. Where 2.1 settles a type, that type says whether a whole
-   * array is taken and with which sizes -- a C header's array typedef's
-   * (`typedef uint8_t Buf[4]`) too, whose spelling shows none. The spelling
-   * stays as written wherever it writes each of those sizes, since a
-   * diagnostic names a type as its author wrote it; where a typedef hides
-   * them it is the settled element's (`u8`). Where 2.1 settles none -- a
-   * string or callback type as written, a struct it cannot see -- the
-   * written spelling and the sizes the syntax states are all there is.
+   * cannot disagree. Where 2.1 settles a type, `projectedFromSettled` reads
+   * them from it. Where 2.1 settles none -- a string or callback type as
+   * written, a struct it cannot see -- the written spelling and the sizes the
+   * syntax states are all there is.
+   *
+   * A site whose destination's type cannot be null has no unsettled case, so
+   * its `unsettled` is `never` and handing it one does not compile: that site
+   * calls `projectedFromSettled`. Two such fallbacks could never run, and
+   * read as if they did (#2814).
    */
-  static projected(
+  static projected<TDestination extends IOperandType | null>(
     written: string | null,
-    destination: IOperandType | null,
-    unsettled: () => Pick<IValuePosition, "isArray" | "dimensions">,
+    destination: TDestination,
+    unsettled: null extends TDestination
+      ? () => Pick<IValuePosition, "isArray" | "dimensions">
+      : never,
   ): Pick<IValuePosition, "typeText" | "isArray" | "dimensions"> {
     if (destination === null) return { typeText: written, ...unsettled() };
-    const dimensions = destination.dimensions;
+    return ValuePositions.projectedFromSettled(written, destination);
+  }
+
+  /**
+   * A position's type facts where 2.1 has settled its type. The spelling
+   * stays as written wherever it writes each of the type's sizes, since a
+   * diagnostic names a type as its author wrote it; where a typedef hides
+   * them it is the settled element's (`u8`).
+   */
+  static projectedFromSettled(
+    written: string | null,
+    destination: IOperandType,
+  ): Pick<IValuePosition, "typeText" | "isArray" | "dimensions"> {
+    const shape = ValuePositions.settledShape(destination);
     const spelled =
       written !== null &&
-      TypeText.dimensionCount(written) === dimensions.length;
+      TypeText.dimensionCount(written) === shape.dimensions.length;
     return {
       typeText: spelled ? written : (destination.typeName ?? written),
-      isArray: dimensions.length > 0,
-      dimensions,
+      ...shape,
+    };
+  }
+
+  /**
+   * Whether a settled type takes a whole array, and with which sizes: its
+   * own dimensions say both -- a C header's array typedef's (`typedef uint8_t
+   * Buf[4]`) too, whose spelling shows none.
+   */
+  static settledShape(
+    destination: IOperandType,
+  ): Pick<IValuePosition, "isArray" | "dimensions"> {
+    return {
+      isArray: destination.dimensions.length > 0,
+      dimensions: destination.dimensions,
     };
   }
 
