@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/drumming.cpp defines an explicit specialization, `rehearse<int>`, whose
+// declarator cnx does not read, and then Band::play() with its declarator in
+// parentheses, as `void (Band::play(void))`. Its call of tap() is Band's own,
+// which defines nothing for drum(), the program's function it calls next, in a
+// member function cnx does not follow: drum() may run before anything defines
+// what it reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 tempo;
+
+void tap() {
+    tempo <- 0;
+}
+
+void drum() {
+    tempo +<- 1; // ERROR E0381
+}

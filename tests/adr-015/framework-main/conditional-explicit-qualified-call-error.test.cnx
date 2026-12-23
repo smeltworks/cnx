@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/ringing.cpp calls clang() and then knell() again and again. Belfry's
+// constructor is explicit on a condition that calls a member of Rope by the
+// name clang, `explicit(Rope::clang(1))`. Belfry declares no member by that
+// name, so Belfry::chorus()'s call of clang() is the program's: a call in a
+// member function cnx does not follow, so the file's calls of clang() are not
+// credited, and knell() may run before clang() defines what knell() reads
+// (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 changes;
+
+void clang() {
+    changes <- 0;
+}
+
+void knell() {
+    changes +<- 1; // ERROR E0381
+}

@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/espalier.c, a C file, calls bend() and then coax() again and again.
+// Another, core/trellis.c, hands bend() to whenBent as a value in a
+// function's body, so bend() is an entry point, and none of core/trellis.c's
+// calls of it would be credited. core/espalier.c's calls are its own, so
+// coax() runs after bend() defines what coax() reads, and bend() reads
+// nothing (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 staves;
+
+void bend() {
+    staves <- 0;
+}
+
+void coax() {
+    staves +<- 1;
+}

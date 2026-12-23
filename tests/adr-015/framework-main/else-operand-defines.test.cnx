@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/winnowing.cpp multiplies by thresh() after `else`, as
+// `else (gust) * thresh();` does: a statement after `else` starts with an
+// operand, so the `*` multiplies, and thresh() is a call, not a declarator
+// of another thresh(). The file then calls thresh() and winnow(), so what
+// thresh() defines is defined in winnow().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 winnowed;
+
+u32 thresh() {
+    winnowed <- 0;
+    return 1;
+}
+
+void winnow() {
+    winnowed +<- 1;
+}

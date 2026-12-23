@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/chanting.cpp calls chant() and then intone() again and again.
+// Cantor::lead()'s definition, whose return type's template arguments hold a
+// comparison in parentheses, `Tiers<(2 > 1)>`, calls chant() too, and Cantor
+// declares no member by that name: that call is the program's, in a member
+// function cnx does not follow, so the file's calls of chant() are not
+// credited, and intone() may run before chant() defines what intone() reads
+// (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 psalms;
+
+void chant() {
+    psalms <- 0;
+}
+
+void intone() {
+    psalms +<- 1; // ERROR E0381
+}

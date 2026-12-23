@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/slaking.cpp declares slake() as its generated header does, the
+// parameter cnx reads only const, and again without the const, which C++
+// reads as one function's declarations: the uint32_t a use at file scope
+// finds is <stdint.h>'s, not the array the namespace foundry names alike.
+// Its call slake(1) is the program's, so cool() runs after slake() defines
+// what cool() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 slaked;
+
+void slake(u32 heat) {
+    slaked <- heat;
+}
+
+void cool() {
+    slaked +<- 1;
+}

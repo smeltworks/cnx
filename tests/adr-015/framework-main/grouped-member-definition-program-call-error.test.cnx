@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/guarding.cpp calls salute() and then present() again and again.
+// Guard::mount()'s definition groups its declarator in parentheses, as `void
+// (Guard::mount(void))`, and calls salute() too, and Guard declares no member
+// by that name: that call is the program's, in a member function cnx does not
+// follow, so the file's calls of salute() are not credited, and present() may
+// run before salute() defines what present() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 salutes;
+
+void salute() {
+    salutes <- 0;
+}
+
+void present() {
+    salutes +<- 1; // ERROR E0381
+}

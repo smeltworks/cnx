@@ -193,5 +193,710 @@
     "directory": ".",
     "command": "c++ -I core -c core/clock.cpp",
     "file": "core/clock.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/usb.cpp",
+    "file": "core/usb.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/ports.c",
+    "file": "core/ports.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/scoped.cpp",
+    "file": "core/scoped.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/furnace.cpp",
+    "file": "core/furnace.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/hearth.cpp",
+    "file": "core/hearth.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/oven.c",
+    "file": "core/oven.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/lantern.cpp",
+    "file": "core/lantern.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/candle.cpp",
+    "file": "core/candle.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bellows.cpp",
+    "file": "core/bellows.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/kettle.cpp",
+    "file": "core/kettle.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/forge.cpp",
+    "file": "core/forge.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/anvil.cpp",
+    "file": "core/anvil.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/chisel.cpp",
+    "file": "core/chisel.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/loom.cpp",
+    "file": "core/loom.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/spindle.cpp",
+    "file": "core/spindle.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/kiln.cpp",
+    "file": "core/kiln.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/smelter.cpp",
+    "file": "core/smelter.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/brazier.cpp",
+    "file": "core/brazier.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tempering.cpp",
+    "file": "core/tempering.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/belfry.cpp",
+    "file": "core/belfry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/riveting.cpp",
+    "file": "core/riveting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/winding.cpp",
+    "file": "core/winding.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/gauging.cpp",
+    "file": "core/gauging.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/slaking.cpp",
+    "file": "core/slaking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/dredging.cpp",
+    "file": "core/dredging.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/brining.cpp",
+    "file": "core/brining.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/coupling.cpp",
+    "file": "core/coupling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/berthing.cpp",
+    "file": "core/berthing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/soldering.cpp",
+    "file": "core/soldering.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tinning.cpp",
+    "file": "core/tinning.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/pedaling.cpp",
+    "file": "core/pedaling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/parading.cpp",
+    "file": "core/parading.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/marching.cpp",
+    "file": "core/marching.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/caulking.cpp",
+    "file": "core/caulking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/mustering.cpp",
+    "file": "core/mustering.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/rowing.cpp",
+    "file": "core/rowing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/sculling.cpp",
+    "file": "core/sculling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/drumming.cpp",
+    "file": "core/drumming.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/juggling.cpp",
+    "file": "core/juggling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bowing.cpp",
+    "file": "core/bowing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/miming.cpp",
+    "file": "core/miming.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/roasting.cpp",
+    "file": "core/roasting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/carving.cpp",
+    "file": "core/carving.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/tailoring.cpp",
+    "file": "core/tailoring.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/knitting.cpp",
+    "file": "core/knitting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/guarding.cpp",
+    "file": "core/guarding.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/humming.cpp",
+    "file": "core/humming.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/chanting.cpp",
+    "file": "core/chanting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/beekeeping.cpp",
+    "file": "core/beekeeping.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/orchard.cpp",
+    "file": "core/orchard.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/glassblowing.cpp",
+    "file": "core/glassblowing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/ringing.cpp",
+    "file": "core/ringing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/falconry.cpp",
+    "file": "core/falconry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/thatching.cpp",
+    "file": "core/thatching.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/gilding.cpp",
+    "file": "core/gilding.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/quilting.cpp",
+    "file": "core/quilting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/tanning.cpp",
+    "file": "core/tanning.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/cooperage.cpp",
+    "file": "core/cooperage.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/engraving.cpp",
+    "file": "core/engraving.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/dyeing.cpp",
+    "file": "core/dyeing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/felting.cpp",
+    "file": "core/felting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/weaving.c",
+    "file": "core/weaving.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/spinning.c",
+    "file": "core/spinning.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/measuring.c",
+    "file": "core/measuring.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/sifting.c",
+    "file": "core/sifting.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/weighing.cpp",
+    "file": "core/weighing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/decanting.cpp",
+    "file": "core/decanting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/steeping.c",
+    "file": "core/steeping.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/grinding.c",
+    "file": "core/grinding.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/grafting.cpp",
+    "file": "core/grafting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/hedging.cpp",
+    "file": "core/hedging.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/mulching.c",
+    "file": "core/mulching.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/stacking.cpp",
+    "file": "core/stacking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/milling.cpp",
+    "file": "core/milling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/fermenting.cpp",
+    "file": "core/fermenting.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/malting.c",
+    "file": "core/malting.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/throwing.cpp",
+    "file": "core/throwing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/pressing.c",
+    "file": "core/pressing.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/wedging.cpp",
+    "file": "core/wedging.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/polishing.cpp",
+    "file": "core/polishing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/baling.cpp",
+    "file": "core/baling.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/darning.cpp",
+    "file": "core/darning.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/hemming.c",
+    "file": "core/hemming.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/shearing.c",
+    "file": "core/shearing.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/scouring.cpp",
+    "file": "core/scouring.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/stoking.cpp",
+    "file": "core/stoking.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/winnowing.cpp",
+    "file": "core/winnowing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/surveying.cpp",
+    "file": "core/surveying.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/fencing.cpp",
+    "file": "core/fencing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/chandlery.c",
+    "file": "core/chandlery.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bloomery.cpp",
+    "file": "core/bloomery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/archery.cpp",
+    "file": "core/archery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/dairy.c",
+    "file": "core/dairy.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/cellar.cpp",
+    "file": "core/cellar.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/bakehouse.cpp",
+    "file": "core/bakehouse.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/creamery.cpp",
+    "file": "core/creamery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/lookout.cpp",
+    "file": "core/lookout.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/apiary.cpp",
+    "file": "core/apiary.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/wheelwright.cpp",
+    "file": "core/wheelwright.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/conservatory.cpp",
+    "file": "core/conservatory.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/bindery.c",
+    "file": "core/bindery.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/glassworks.cpp",
+    "file": "core/glassworks.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/masonry.cpp",
+    "file": "core/masonry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/rooftop.cpp",
+    "file": "core/rooftop.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/canal.cpp",
+    "file": "core/canal.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/farriery.cpp",
+    "file": "core/farriery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/arboretum.cpp",
+    "file": "core/arboretum.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/quarry.cpp",
+    "file": "core/quarry.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/aqueduct.cpp",
+    "file": "core/aqueduct.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/aviary.cpp",
+    "file": "core/aviary.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/marina.cpp",
+    "file": "core/marina.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/pasture.cpp",
+    "file": "core/pasture.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tannery.cpp",
+    "file": "core/tannery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/larder.cpp",
+    "file": "core/larder.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/reservoir.cpp",
+    "file": "core/reservoir.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/arsenal.c",
+    "file": "core/arsenal.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/ropewalk.cpp",
+    "file": "core/ropewalk.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/almanac.cpp",
+    "file": "core/almanac.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/threshing.cpp",
+    "file": "core/threshing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/apothecary.c",
+    "file": "core/apothecary.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tanners.cpp",
+    "file": "core/tanners.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/smithy.cpp",
+    "file": "core/smithy.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/dovecote.cpp",
+    "file": "core/dovecote.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/chimney.c",
+    "file": "core/chimney.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/gallery.c",
+    "file": "core/gallery.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/lighthouse.c",
+    "file": "core/lighthouse.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/brewery.c",
+    "file": "core/brewery.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/granary.c",
+    "file": "core/granary.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/scriptorium.cpp",
+    "file": "core/scriptorium.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/saltern.cpp",
+    "file": "core/saltern.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c2x -I core -c core/seedbed.c",
+    "file": "core/seedbed.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/vineyard.c",
+    "file": "core/vineyard.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/espalier.c",
+    "file": "core/espalier.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/trellis.c",
+    "file": "core/trellis.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/soundings.c",
+    "file": "core/soundings.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/scullery.cpp",
+    "file": "core/scullery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/hatchery.cpp",
+    "file": "core/hatchery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/joinery.c",
+    "file": "core/joinery.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/shipyard.c",
+    "file": "core/shipyard.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/observatory.cpp",
+    "file": "core/observatory.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/vat.c",
+    "file": "core/vat.c"
   }
 ]

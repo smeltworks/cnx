@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/parading.cpp defines Squad::parade() with its declarator in
+// parentheses, as `void (Squad::parade(void))`, which C++ reads as
+// `void Squad::parade(void)`. Its call of muster() is Squad's own, which
+// defines nothing for drill(), the program's function it calls next, in a
+// member function cnx does not follow: drill() may run before anything
+// defines what it reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 ranks;
+
+void muster() {
+    ranks <- 0;
+}
+
+void drill() {
+    ranks +<- 1; // ERROR E0381
+}

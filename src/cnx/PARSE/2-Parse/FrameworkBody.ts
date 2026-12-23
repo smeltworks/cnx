@@ -1,10 +1,17 @@
+import CompilationDeclarators from "./CompilationDeclarators";
+import CompilationNameUses from "./CompilationNameUses";
+import type CompilationTokens from "./CompilationTokens";
+import CompilationWords from "./CompilationWords";
 import FrameworkFlows from "./FrameworkFlows";
-import type ICompilationToken from "./types/ICompilationToken";
+import type ICompilationDeclarator from "./types/ICompilationDeclarator";
+import type IFrameworkBodyReading from "./types/IFrameworkBodyReading";
 import type IFrameworkCall from "./types/IFrameworkCall";
 import type IFrameworkSwitch from "./types/IFrameworkSwitch";
 import type TFrameworkFlow from "./types/TFrameworkFlow";
 
 const NOTHING = FrameworkFlows.NOTHING;
+
+/** What a body that is not read tells: nothing */
 
 /**
  * How deep statements and operands may nest in a body that is read. Each
@@ -44,16 +51,23 @@ const NOT_READ_THROUGH = new Set([
   "swapcontext",
 ]);
 
-/** Words of inline assembly, which may jump (`asm goto`) */
-const ASSEMBLY_WORDS = new Set(["asm", "__asm__", "__asm"]);
-
-/** Words whose operand is evaluated only for a variable length array's type */
-const MAYBE_EVALUATED = new Set([
+/**
+ * Words whose operand, an expression or a type in parentheses, is evaluated
+ * only for a variable length array's type
+ */
+const SIZE_OPERATORS = new Set([
   "sizeof",
   "alignof",
   "_Alignof",
   "__alignof__",
   "__alignof",
+]);
+
+/**
+ * Words that give the type of their operand in parentheses, evaluated only
+ * for a variable length array's type; a declarator may follow them
+ */
+const TYPE_OPERATORS = new Set([
   "typeof",
   "__typeof__",
   "__typeof",
@@ -61,26 +75,27 @@ const MAYBE_EVALUATED = new Set([
   "__typeof_unqual__",
 ]);
 
+/**
+ * After the term of a size operator's operand with no parentheses, what
+ * goes on with the operand: a qualifier's `::`, braces
+ */
+const OPERAND_GOES_ON = new Set(["::", "{"]);
+
 /** Words whose parenthesized operand is never evaluated */
 const NOT_EVALUATED = new Set([
   "decltype",
   "noexcept",
   "offsetof",
   "__builtin_offsetof",
-  "static_assert",
-  "_Static_assert",
-  "alignas",
-  "_Alignas",
+  ...CompilationWords.STATIC_ASSERTIONS,
+  ...CompilationWords.ALIGNMENTS,
 ]);
-
-/** Words whose parenthesized operand says how to compile, and may name a function to run (`cleanup`) */
-const ATTRIBUTE_WORDS = new Set(["__attribute__", "__attribute", "__declspec"]);
-
-/** Words that start a type's definition where a body may give one */
-const TYPE_WORDS = new Set(["struct", "class", "union", "enum"]);
 
 /** Between such a word and a type's body: its name, a template's, its bases */
 const TYPE_HEAD = new Set(["::", ":", ",", "<", ">"]);
+
+/** The words after `enum` that make the enumeration scoped, before its name */
+const SCOPED_ENUMERATION_KEYS = new Set(["class", "struct"]);
 
 /** Words a declaration of a local initialized once has */
 const ONCE_WORDS = new Set([
@@ -90,23 +105,8 @@ const ONCE_WORDS = new Set([
   "__thread",
 ]);
 
-/** Words after which a name is in an expression, not a declaration */
-const EXPRESSION_WORDS = new Set([
-  "return",
-  "else",
-  "do",
-  "throw",
-  "case",
-  "sizeof",
-  "new",
-  "delete",
-]);
-
-/**
- * Before a name, what may make it a declaration or another function's name:
- * a type's `*`, `&`, `&&` or `>`, a qualifier, a destructor
- */
-const NOT_A_CALL_AFTER = new Set(["::", "~", ">", "*", "&", "&&", "]"]);
+/** What may follow the name a local's declarator declares */
+const LOCAL_DECLARATOR_ENDS = new Set(["=", ";", ",", "[", "{"]);
 
 /** What ends an operand of the operators that order nothing */
 const STOPS = new Set([";", ")", "]", "}", ",", ":", "?", "&&"]);
@@ -138,7 +138,8 @@ const COMPARISONS = ["==", "!=", "<=", ">="];
  *
  * Operators that sequence nothing run their operands unordered, whatever
  * standard the file is compiled to, and so do `&&`, `||` and `,` in a file
- * that overloads one of them.
+ * that overloads one of them. The right operand of `&&` and `||` there
+ * still only may run: the operator may be the built-in one, which skips it.
  */
 class FrameworkBody {
   private at: number;
@@ -149,27 +150,49 @@ class FrameworkBody {
   /** For each switch being read, whether it has a `default` */
   private readonly defaults: boolean[] = [];
 
+  /**
+   * For each block being read, outermost first, the names of the program's
+   * functions it declares: a use of one there means the declaration. The
+   * function's own block holds its parameters.
+   */
+  private readonly scopes: Set<string>[];
+
+  private readonly usedOtherwise: CompilationNameUses;
+  private readonly ownNames = new Set<number>();
+  private readonly callsOfOwnNames: IFrameworkCall[] = [];
+
+  private readonly declarators: CompilationDeclarators;
+
+  /** The first declarator of each declaration read so far, by where its name is */
+  private readonly firstDeclarators = new Map<number, ICompilationDeclarator>();
+
+  /** The commas between the declarators of each declaration read so far */
+  private readonly declaratorCommas = new Set<number>();
+
   private readonly statements: ReadonlyMap<string, () => TFrameworkFlow>;
   private readonly terms: ReadonlyMap<string, () => TFrameworkFlow>;
 
   private constructor(
-    private readonly tokens: readonly ICompilationToken[],
+    private readonly tokens: CompilationTokens,
     open: number,
     private readonly close: number,
-    private readonly closing: (open: number) => number,
     private readonly isCandidateAt: (index: number) => boolean,
-    private readonly shadowed: Set<string>,
+    parameters: ReadonlySet<string>,
     private readonly overloadsSequencing: boolean,
   ) {
     this.at = open + 1;
+    this.scopes = [new Set(parameters)];
+    this.usedOtherwise = new CompilationNameUses(tokens);
+    this.declarators = new CompilationDeclarators(tokens);
+    // A statement's condition and substatements declare names of its own
     this.statements = new Map([
       ["{", () => this.compound()],
       [";", () => this.empty()],
-      ["if", () => this.ifStatement()],
-      ["while", () => this.whileStatement()],
+      ["if", () => this.inBlock(() => this.ifStatement())],
+      ["while", () => this.inBlock(() => this.whileStatement())],
       ["do", () => this.doStatement()],
-      ["for", () => this.forStatement()],
-      ["switch", () => this.switchStatement()],
+      ["for", () => this.inBlock(() => this.forStatement())],
+      ["switch", () => this.inBlock(() => this.switchStatement())],
       ["case", () => this.caseLabel()],
       ["default", () => this.defaultLabel()],
       ["break", () => this.mark("break")],
@@ -178,52 +201,73 @@ class FrameworkBody {
       ["goto", () => this.gotoStatement()],
     ]);
     const terms = new Map<string, () => TFrameworkFlow>();
-    for (const word of MAYBE_EVALUATED) terms.set(word, () => this.maybeRun());
+    for (const word of SIZE_OPERATORS) {
+      terms.set(word, () => this.sizeOperand());
+    }
+    for (const word of TYPE_OPERATORS) {
+      terms.set(word, () => this.typeOperand());
+    }
     for (const word of NOT_EVALUATED) terms.set(word, () => this.notRun());
-    for (const word of ATTRIBUTE_WORDS) terms.set(word, () => this.attribute());
-    for (const word of ASSEMBLY_WORDS) terms.set(word, () => this.assembly());
-    for (const word of TYPE_WORDS) terms.set(word, () => this.typeBody());
+    for (const word of CompilationWords.ATTRIBUTES) {
+      terms.set(word, () => this.attribute());
+    }
+    for (const word of CompilationWords.ASSEMBLY) {
+      terms.set(word, () => this.assembly());
+    }
+    for (const word of CompilationWords.TYPE_KEYS) {
+      terms.set(word, () => this.typeBody());
+    }
     this.terms = terms;
   }
 
   /**
-   * The ways through the body from `open` to `close`, its braces, or null
-   * when it is not read. A name of the program's functions it uses other
-   * than in a call it makes is added to `shadowed`.
+   * What the body from `open` to `close`, its braces, does: the ways through
+   * it, and the names of the program's functions it uses. `parameters` are
+   * the names of the program's functions the function's parameters have.
    */
   static read(
-    tokens: readonly ICompilationToken[],
+    tokens: CompilationTokens,
     open: number,
     close: number,
-    closing: (open: number) => number,
     isCandidateAt: (index: number) => boolean,
-    shadowed: Set<string>,
+    parameters: ReadonlySet<string>,
     overloadsSequencing: boolean,
-  ): TFrameworkFlow | null {
+  ): IFrameworkBodyReading {
     const body = new FrameworkBody(
       tokens,
       open,
       close,
-      closing,
       isCandidateAt,
-      shadowed,
+      parameters,
       overloadsSequencing,
     );
-    if (!body.readable(open)) return null;
+    if (!body.readable(open)) return FrameworkBody.notRead(tokens);
     const flow = body.block(close);
-    return body.refused ? null : flow;
+    if (body.refused) return FrameworkBody.notRead(tokens);
+    return {
+      flow,
+      usedOtherwise: body.usedOtherwise,
+      ownNames: body.ownNames,
+      callsOfOwnNames: body.callsOfOwnNames,
+    };
+  }
+
+  /** What a body that is not read tells: nothing but that it is not */
+  private static notRead(tokens: CompilationTokens): IFrameworkBodyReading {
+    return {
+      flow: null,
+      usedOtherwise: new CompilationNameUses(tokens),
+      ownNames: new Set(),
+      callsOfOwnNames: [],
+    };
   }
 
   // ==========================================================================
   // Tokens
   // ==========================================================================
 
-  private text(index: number): string {
-    return this.tokens[index]?.text ?? "";
-  }
-
-  private is(text: string): boolean {
-    return this.text(this.at) === text;
+  private is(word: string): boolean {
+    return this.tokens.word(this.at) === word;
   }
 
   private expect(text: string): boolean {
@@ -250,11 +294,13 @@ class FrameworkBody {
   /** False for a body with a construct no flow shows */
   private readable(open: number): boolean {
     for (let index = open + 1; index < this.close; index++) {
-      const text = this.text(index);
-      if (NOT_READ_THROUGH.has(text)) return false;
-      // A computed `goto`, or one in assembly
-      if (text === "goto" && this.text(index + 1) === "*") return false;
-      if (ASSEMBLY_WORDS.has(text) && this.assemblyJumps(index + 1)) {
+      const word = this.tokens.word(index);
+      if (NOT_READ_THROUGH.has(word)) return false;
+      // A `goto` in assembly; gotoStatement refuses a computed one
+      if (
+        CompilationWords.ASSEMBLY.has(word) &&
+        this.assemblyJumps(index + 1)
+      ) {
         return false;
       }
     }
@@ -263,8 +309,8 @@ class FrameworkBody {
 
   private assemblyJumps(index: number): boolean {
     let at = index;
-    while (this.tokens[at]?.name) {
-      if (this.text(at) === "goto") return true;
+    while (this.tokens.isName(at)) {
+      if (this.tokens.text(at) === "goto") return true;
       at++;
     }
     return false;
@@ -275,39 +321,34 @@ class FrameworkBody {
     const spelled = this.spelled(index, ASSIGNMENTS);
     if (spelled > 0) return spelled;
     if (this.spelled(index, COMPARISONS) > 0) return 0;
-    return this.text(index) === "=" ? 1 : 0;
+    return this.tokens.text(index) === "=" ? 1 : 0;
   }
 
-  /** How many tokens the operator at `index` spells */
+  /**
+   * How many tokens the operator at `index` spells: a comparison's `=` is
+   * part of it, and no assignment's. No term starts at an assignment or at
+   * `||`, since each ends the operands before it.
+   */
   private operatorWidth(index: number): number {
-    return Math.max(
-      1,
-      this.spelled(index, ASSIGNMENTS),
-      this.spelled(index, COMPARISONS),
-      this.isOr(index) ? 2 : 0,
-    );
+    return Math.max(1, this.spelled(index, COMPARISONS));
   }
 
   /** The length of the one of `operators` the tokens from `index` spell, or 0 */
   private spelled(index: number, operators: readonly string[]): number {
     for (const operator of operators) {
       const fits = [...operator].every(
-        (character, offset) => this.text(index + offset) === character,
+        (character, offset) => this.tokens.text(index + offset) === character,
       );
       if (fits) return operator.length;
     }
     return 0;
   }
 
-  private isOr(index: number): boolean {
-    return this.text(index) === "|" && this.text(index + 1) === "|";
-  }
-
   private stops(): boolean {
     if (this.refused || this.at >= this.close) return true;
     return (
-      STOPS.has(this.text(this.at)) ||
-      this.isOr(this.at) ||
+      STOPS.has(this.tokens.text(this.at)) ||
+      this.tokens.spellsOr(this.at) ||
       this.assignmentWidth(this.at) > 0
     );
   }
@@ -339,10 +380,10 @@ class FrameworkBody {
   }
 
   private statementHere(): TFrameworkFlow {
-    const reader = this.statements.get(this.text(this.at));
+    const reader = this.statements.get(this.tokens.text(this.at));
     if (reader !== undefined) return reader();
-    if (this.tokens[this.at].name && this.text(this.at + 1) === ":") {
-      const label = this.text(this.at);
+    if (this.tokens.isName(this.at) && this.tokens.text(this.at + 1) === ":") {
+      const label = this.tokens.text(this.at);
       this.at += 2;
       return { kind: "label", label };
     }
@@ -350,9 +391,9 @@ class FrameworkBody {
   }
 
   private compound(): TFrameworkFlow {
-    const close = this.closing(this.at);
+    const close = this.tokens.closing(this.at);
     this.at++;
-    const flow = this.block(close);
+    const flow = this.inBlock(() => this.block(close));
     if (!this.refused) this.at = close + 1;
     return flow;
   }
@@ -365,12 +406,37 @@ class FrameworkBody {
   /** A statement that is an expression or a declaration; a local declared once runs its initializer once */
   private expressionStatement(): TFrameworkFlow {
     const start = this.at;
-    const flow = this.expression();
+    const flow = this.expressionOrDeclaration();
     if (!this.expect(";")) return NOTHING;
     for (let index = start; index < this.at; index++) {
-      if (ONCE_WORDS.has(this.text(index))) return FrameworkFlows.maybe(flow);
+      if (ONCE_WORDS.has(this.tokens.text(index)))
+        return FrameworkFlows.maybe(flow);
     }
     return flow;
+  }
+
+  /**
+   * An expression where a declaration may stand instead: a statement, or
+   * the first part of a `for`'s, an `if`'s or a `switch`'s header. Where a
+   * `;` ends a declaration there, its first declarator is the one the
+   * declaration proves, whatever comes before its name, as in
+   * `decltype(&idle) setup(&idle);`; and each declarator after the first is
+   * read as the first is, past the comma before it, as in
+   * `Lamp lamp, setup(level);`, which declares `setup` and calls nothing. A
+   * condition, which no `;` ends, declares one declarator at most, so each
+   * comma in it separates operands.
+   */
+  private expressionOrDeclaration(): TFrameworkFlow {
+    const end = this.tokens.endOfPart(this.at, this.close);
+    const declaration =
+      this.tokens.text(end) === ";"
+        ? this.declarators.declarationOf(this.at, end)
+        : null;
+    if (declaration !== null) {
+      this.firstDeclarators.set(declaration.first.name, declaration.first);
+      for (const comma of declaration.commas) this.declaratorCommas.add(comma);
+    }
+    return this.expression();
   }
 
   private ifStatement(): TFrameworkFlow {
@@ -382,11 +448,11 @@ class FrameworkBody {
       return NOTHING;
     }
     const condition = this.condition();
-    const chosen = this.statement();
+    const chosen = this.substatement();
     let other: TFrameworkFlow = NOTHING;
     if (this.is("else")) {
       this.at++;
-      other = this.statement();
+      other = this.substatement();
     }
     return FrameworkFlows.sequence([
       condition,
@@ -400,9 +466,9 @@ class FrameworkBody {
       this.refuse();
       return NOTHING;
     }
-    const close = this.closing(this.at);
+    const close = this.tokens.closing(this.at);
     this.at++;
-    const parts = [this.expression()];
+    const parts = [this.expressionOrDeclaration()];
     if (this.is(";")) {
       this.at++;
       parts.push(this.expression());
@@ -417,15 +483,18 @@ class FrameworkBody {
 
   /** True for a parenthesized `1` or `true` at `open`, which never ends a loop */
   private alwaysTrue(open: number): boolean {
-    const only = this.text(open + 1);
-    return this.closing(open) === open + 2 && (only === "1" || only === "true");
+    const only = this.tokens.text(open + 1);
+    return (
+      this.tokens.closing(open) === open + 2 &&
+      (only === "1" || only === "true")
+    );
   }
 
   private whileStatement(): TFrameworkFlow {
     this.at++;
     const endless = this.alwaysTrue(this.at);
     const test = this.condition();
-    const body = this.statement();
+    const body = this.substatement();
     return {
       kind: "loop",
       test: endless ? null : test,
@@ -437,7 +506,7 @@ class FrameworkBody {
 
   private doStatement(): TFrameworkFlow {
     this.at++;
-    const body = this.statement();
+    const body = this.substatement();
     if (!this.expect("while")) return NOTHING;
     const endless = this.alwaysTrue(this.at);
     const test = this.condition();
@@ -458,7 +527,7 @@ class FrameworkBody {
       return NOTHING;
     }
     const open = this.at;
-    const close = this.closing(open);
+    const close = this.tokens.closing(open);
     const semicolons = this.topLevel(open, close, ";");
     if (semicolons.length === 2) return this.counted(close);
     const colon = this.topLevel(semicolons[0] ?? open, close, ":")[0];
@@ -472,7 +541,7 @@ class FrameworkBody {
   /** `for (init; test; step)` from its parenthesis */
   private counted(close: number): TFrameworkFlow {
     this.at++;
-    const init = this.is(";") ? NOTHING : this.expression();
+    const init = this.is(";") ? NOTHING : this.expressionOrDeclaration();
     this.expect(";");
     const test = this.is(";") ? null : this.expression();
     this.expect(";");
@@ -493,15 +562,19 @@ class FrameworkBody {
     this.at++;
     let init: TFrameworkFlow = NOTHING;
     if (semicolon !== undefined) {
-      init = this.expression();
+      init = this.expressionOrDeclaration();
       this.expect(";");
     }
-    if (this.mentionsCandidate(this.at, colon)) {
+    // The name before the colon is the one the declaration declares, from
+    // after the range, which is read once before the loop
+    const declarator = colon - 1;
+    if (this.mentionsCandidate(this.at, declarator)) {
       this.refuse();
       return NOTHING;
     }
     this.at = colon + 1;
     const range = this.expression();
+    if (this.isCandidateAt(declarator)) this.declares(declarator);
     const body = this.loopBody(close);
     return FrameworkFlows.sequence([
       init,
@@ -517,7 +590,7 @@ class FrameworkBody {
       return NOTHING;
     }
     this.at = close + 1;
-    return this.statement();
+    return this.substatement();
   }
 
   /** Each `text` from `start` to `close` outside any group */
@@ -525,12 +598,11 @@ class FrameworkBody {
     const found: number[] = [];
     let index = start + 1;
     while (index < close) {
-      const at = this.text(index);
-      if (at === "(" || at === "[" || at === "{") {
-        index = this.closing(index) + 1;
+      if (this.tokens.opensBracket(index)) {
+        index = this.tokens.closing(index) + 1;
         continue;
       }
-      if (at === text) found.push(index);
+      if (this.tokens.text(index) === text) found.push(index);
       index++;
     }
     return found;
@@ -540,7 +612,7 @@ class FrameworkBody {
     this.at++;
     const condition = this.condition();
     this.defaults.push(false);
-    const body = this.statement();
+    const body = this.substatement();
     const matched: IFrameworkSwitch = {
       kind: "switch",
       body,
@@ -558,9 +630,9 @@ class FrameworkBody {
     this.at++;
     let questions = 0;
     while (this.at < this.close) {
-      const text = this.text(this.at);
-      if (text === "(" || text === "[" || text === "{") {
-        this.at = this.closing(this.at);
+      const text = this.tokens.text(this.at);
+      if (this.tokens.opensBracket(this.at)) {
+        this.at = this.tokens.closing(this.at);
       } else if (text === "?") {
         questions++;
       } else if (text === ":" && questions-- === 0) {
@@ -573,7 +645,7 @@ class FrameworkBody {
   }
 
   private defaultLabel(): TFrameworkFlow {
-    if (this.defaults.length === 0 || this.text(this.at + 1) !== ":") {
+    if (this.defaults.length === 0 || this.tokens.text(this.at + 1) !== ":") {
       this.refuse();
       return NOTHING;
     }
@@ -595,13 +667,14 @@ class FrameworkBody {
     return FrameworkFlows.sequence([value, { kind: "end" }]);
   }
 
+  /** `goto label;`; a computed goto's `*` names no label, and is refused, as a jump no flow shows */
   private gotoStatement(): TFrameworkFlow {
     this.at++;
-    if (!this.tokens[this.at]?.name) {
+    if (!this.tokens.isName(this.at)) {
       this.refuse();
       return NOTHING;
     }
-    const label = this.text(this.at);
+    const label = this.tokens.text(this.at);
     this.at++;
     this.expect(";");
     return { kind: "goto", label };
@@ -668,7 +741,7 @@ class FrameworkBody {
 
   private logicalOr(): TFrameworkFlow {
     let flow = this.logicalAnd();
-    while (this.isOr(this.at) && !this.refused) {
+    while (this.tokens.spellsOr(this.at) && !this.refused) {
       this.at += 2;
       flow = this.shortCircuit(flow, this.logicalAnd());
     }
@@ -684,14 +757,15 @@ class FrameworkBody {
     return flow;
   }
 
-  /** `right` runs after `left`, if at all; an overloaded operator runs both, in any order */
+  /**
+   * `right` runs after `left`, if at all: a built-in `&&` or `||` may skip
+   * it, and an overload, which runs both, may run them in any order
+   */
   private shortCircuit(
     left: TFrameworkFlow,
     right: TFrameworkFlow,
   ): TFrameworkFlow {
-    return this.overloadsSequencing
-      ? FrameworkFlows.unordered([left, right])
-      : FrameworkFlows.sequence([left, FrameworkFlows.maybe(right)]);
+    return this.sequenced([left, FrameworkFlows.maybe(right)]);
   }
 
   /** Operands of operators that sequence nothing */
@@ -707,19 +781,19 @@ class FrameworkBody {
   }
 
   private termHere(): TFrameworkFlow {
-    const text = this.text(this.at);
-    const reader = this.terms.get(text);
+    const word = this.tokens.word(this.at);
+    const reader = this.terms.get(word);
     if (reader !== undefined) return reader();
-    if (text === "(") {
+    if (word === "(") {
       const isCall =
-        this.tokens[this.at - 1].name ||
-        OPERAND_ENDS.has(this.text(this.at - 1));
+        this.tokens.isName(this.at - 1) ||
+        OPERAND_ENDS.has(this.tokens.text(this.at - 1));
       return this.postfix(isCall ? this.arguments() : this.parenthesized());
     }
-    if (text === "{") return this.postfix(this.braced());
-    if (text === "[") return this.bracketStart();
-    if (text === "." || text === "->") return this.member();
-    if (this.tokens[this.at].name) return this.postfix(this.named());
+    if (word === "{") return this.postfix(this.braced());
+    if (word === "[") return this.bracketStart();
+    if (word === "." || word === "->") return this.member();
+    if (this.tokens.isName(this.at)) return this.postfix(this.named());
     this.at += this.operatorWidth(this.at);
     return NOTHING;
   }
@@ -730,7 +804,7 @@ class FrameworkBody {
     while (!this.refused) {
       if (this.is("(")) {
         flow = FrameworkFlows.unordered([flow, this.arguments()]);
-      } else if (this.is("[") && this.text(this.at + 1) !== "[") {
+      } else if (this.is("[") && this.tokens.text(this.at + 1) !== "[") {
         flow = FrameworkFlows.unordered([flow, this.enclosed()]);
       } else if (this.is(".") || this.is("->")) {
         this.member();
@@ -741,61 +815,179 @@ class FrameworkBody {
     return flow;
   }
 
-  /** `.name` or `->name`: a member, whatever its name */
+  /** `.name`, `->name` or `.template name`: a member, whatever its name */
   private member(): TFrameworkFlow {
     this.at++;
-    if (this.tokens[this.at]?.name) this.at++;
+    if (this.is("template")) this.at++;
+    if (this.tokens.isName(this.at)) this.at = this.pastWholeName(this.at);
     return NOTHING;
   }
 
-  /** A name: a call of one of the program's functions, another use of one, or anything else */
+  /**
+   * Where the token after the whole name at `index` is. In C++, a name
+   * the word `operator` starts goes on with the operator's symbol, up to
+   * the arguments of the call of the operator function it names, as in
+   * `obj.operator<=(level)`, where `<=` compares nothing. Where no call
+   * directly follows the whole name, as in `sort(&Board::operator<)` and
+   * `&Flag::operator&& == other`, the name ends as `pastOperatorName` reads
+   * it, and no `||`, `&&` or `?` after it is hidden.
+   */
+  private pastWholeName(index: number): number {
+    if (this.tokens.text(index) !== "operator") return index + 1;
+    const call = this.tokens.operatorParametersAt(index);
+    return call >= 0 ? call : this.tokens.pastOperatorName(index);
+  }
+
+  /**
+   * A name: a call of one of the program's functions, another use of one,
+   * a use of one of the body's own names, or anything else
+   */
   private named(): TFrameworkFlow {
     const index = this.at;
-    this.at++;
+    this.at = this.pastWholeName(index);
     if (!this.isCandidateAt(index)) {
       return this.is("(") ? this.arguments() : NOTHING;
     }
-    const name = this.text(index);
-    if (!this.is("(") || this.declaring(index)) {
-      this.shadowed.add(name);
+    if (this.declaresLocal(index)) this.declares(index);
+    if (this.isOwn(index)) {
+      this.ownNames.add(index);
+      if (!this.is("(")) return NOTHING;
+      const { evaluated, call } = this.callOf(index);
+      this.callsOfOwnNames.push(call);
+      return evaluated;
+    }
+    if (!this.is("(") || this.mayBeDeclared(index)) {
+      this.usedOtherwise.add(index);
       return this.is("(") ? this.arguments() : NOTHING;
     }
+    const { evaluated, call } = this.callOf(index);
+    return FrameworkFlows.sequence([evaluated, call]);
+  }
+
+  /** The arguments at the cursor, read, and the call the name at `index` makes with them */
+  private callOf(index: number): {
+    evaluated: TFrameworkFlow;
+    call: IFrameworkCall;
+  } {
     const open = this.at;
     const evaluated = this.arguments();
     const call: IFrameworkCall = {
       kind: "call",
-      callee: name,
+      callee: this.tokens.text(index),
       arguments: this.argumentCount(open),
     };
-    return FrameworkFlows.sequence([evaluated, call]);
+    return { evaluated, call };
   }
 
-  /** True when the name at `index` may be declared, or be another function's name */
-  private declaring(index: number): boolean {
-    const before = this.tokens[index - 1];
-    return before.name
-      ? !EXPRESSION_WORDS.has(before.text)
-      : NOT_A_CALL_AFTER.has(before.text);
+  /**
+   * True for a name a declaration in the body proves it declares as a
+   * local. A declaration's first declarator is one, as `setup` is in
+   * `decltype(&idle) setup = &idle;` and in `struct Hook {...} setup;`,
+   * unless a parameter list follows its name: `Hook setup(level);` may
+   * declare a function as well as initialize an object. Elsewhere, a name
+   * before what may follow a local's declarator past its attributes is one:
+   * after a type, as two names in a row prove, or after a pointer's or a
+   * reference's mark that follows a type's keyword, the mark and the name in
+   * parentheses or not, as in `char *name` and `void (*name)(void)`. A comma
+   * between a declaration's declarators proves the declarator after it as a
+   * type does. A function's declaration, as `void name [[deprecated]] ();`
+   * is, declares no local.
+   */
+  private declaresLocal(index: number): boolean {
+    const first = this.firstDeclarators.get(index);
+    if (first !== undefined) return !this.declarators.namesFunction(first);
+    const after = this.tokens.text(this.tokens.pastAttributes(index + 1));
+    const mark = index - 1;
+    if (after === ")" && this.tokens.text(mark - 1) === "(") {
+      return this.marksPointer(mark) && this.mayPrecedeDeclaratorMark(mark - 2);
+    }
+    if (!LOCAL_DECLARATOR_ENDS.has(after)) return false;
+    if (this.declaratorCommas.has(mark)) return true;
+    if (this.tokens.isName(mark)) return !this.tokens.beginsOperand(mark);
+    return this.marksPointer(mark) && this.mayPrecedeDeclaratorMark(mark - 1);
+  }
+
+  /**
+   * True where a declarator's mark may follow `index`: past a type a
+   * keyword names, as in `char *name`, or past a comma between a
+   * declaration's declarators, as in `Lamp lamp, *name`
+   */
+  private mayPrecedeDeclaratorMark(index: number): boolean {
+    return this.endsKeywordType(index) || this.declaratorCommas.has(index);
+  }
+
+  /**
+   * True for the name at `index` that may be declared there: a
+   * declaration's first declarator, one past a comma between a
+   * declaration's declarators, or one where the tokens tell it may be
+   */
+  private mayBeDeclared(index: number): boolean {
+    return (
+      this.firstDeclarators.has(index) ||
+      this.declaratorCommas.has(index - 1) ||
+      this.tokens.mayBeDeclared(index)
+    );
+  }
+
+  private marksPointer(index: number): boolean {
+    return CompilationWords.POINTER_MARKS.has(this.tokens.text(index));
+  }
+
+  /** True for a type that ends at `index` and that a keyword names, as `char *const` does */
+  private endsKeywordType(index: number): boolean {
+    for (
+      let at = index;
+      CompilationWords.TYPE_ONLY.has(this.tokens.text(at));
+      at--
+    ) {
+      if (this.tokens.isName(at)) return true;
+    }
+    return false;
+  }
+
+  /** The innermost block being read declares the name at `index` */
+  private declares(index: number): void {
+    this.scopes[this.scopes.length - 1].add(this.tokens.text(index));
+    this.ownNames.add(index);
+  }
+
+  /** True for an unqualified name a block being read declares */
+  private isOwn(index: number): boolean {
+    if (this.tokens.isQualified(index)) return false;
+    const name = this.tokens.text(index);
+    return this.scopes.some((scope) => scope.has(name));
+  }
+
+  /** What `read` reads in a block of its own, whose declarations end with it */
+  private inBlock(read: () => TFrameworkFlow): TFrameworkFlow {
+    this.scopes.push(new Set());
+    const flow = read();
+    this.scopes.pop();
+    return flow;
+  }
+
+  /** A statement's substatement, in a block of its own */
+  private substatement(): TFrameworkFlow {
+    return this.inBlock(() => this.statement());
   }
 
   /** How many arguments the parentheses at `open` pass */
   private argumentCount(open: number): number {
-    const close = this.closing(open);
+    const close = this.tokens.closing(open);
     if (close === open + 1) return 0;
     let count = 1;
-    let depth = 0;
-    for (let index = open + 1; index < close; index++) {
-      const text = this.text(index);
-      if (text === "(" || text === "[" || text === "{") depth++;
-      else if (text === ")" || text === "]" || text === "}") depth--;
-      else if (text === "," && depth === 0) count++;
+    let index = open + 1;
+    while (index < close) {
+      if (this.tokens.opensBracket(index)) index = this.tokens.closing(index);
+      else if (this.tokens.text(index) === ",") count++;
+      index++;
     }
     return count;
   }
 
   /** The list in the bracket at the cursor, each item an assignment, read in any order */
   private list(): TFrameworkFlow {
-    const close = this.closing(this.at);
+    const close = this.tokens.closing(this.at);
     this.at++;
     const items: TFrameworkFlow[] = [];
     while (this.at < close && !this.refused) {
@@ -820,7 +1012,7 @@ class FrameworkBody {
 
   /** A parenthesized expression; GNU's `({ ... })` runs statements no flow shows */
   private parenthesized(): TFrameworkFlow {
-    if (this.text(this.at + 1) === "{") {
+    if (this.tokens.text(this.at + 1) === "{") {
       this.refuse();
       return NOTHING;
     }
@@ -829,7 +1021,7 @@ class FrameworkBody {
 
   /** The expression between the bracket at the cursor and what closes it */
   private enclosed(): TFrameworkFlow {
-    const close = this.closing(this.at);
+    const close = this.tokens.closing(this.at);
     this.at++;
     const flow = this.expression();
     if (this.at !== close) {
@@ -846,9 +1038,9 @@ class FrameworkBody {
    * called
    */
   private bracketStart(): TFrameworkFlow {
-    const close = this.closing(this.at);
-    const after = this.text(close + 1);
-    const attribute = this.text(this.at + 1) === "[";
+    const close = this.tokens.closing(this.at);
+    const after = this.tokens.text(close + 1);
+    const attribute = this.tokens.text(this.at + 1) === "[";
     const designator = after === "=" || after === "." || after === "[";
     if (!(attribute || designator) || this.mentionsCandidate(this.at, close)) {
       this.refuse();
@@ -858,24 +1050,67 @@ class FrameworkBody {
     return NOTHING;
   }
 
-  /** `sizeof x` and the like: the operand runs only for a variable length array's type */
-  private maybeRun(): TFrameworkFlow {
-    this.at++;
-    if (this.is("(")) return FrameworkFlows.maybe(this.parenthesized());
-    while (!this.stops() && !this.tokens[this.at].name && !this.isGroup()) {
-      this.at++;
-    }
-    return this.stops() ? NOTHING : FrameworkFlows.maybe(this.term());
+  /**
+   * `sizeof x`, `sizeof...(pack)` and the like: the operand runs only for a
+   * variable length array's type. One in parentheses goes on as an operand
+   * does, with a call, a subscript or a member, as `(fp)(x)` and
+   * `(table)[i]` do; braces after it make a compound literal, which is not
+   * read
+   */
+  private sizeOperand(): TFrameworkFlow {
+    this.at = this.tokens.pastEllipsis(this.at + 1);
+    if (!this.is("(")) return this.unparenthesizedOperand();
+    const operand = this.postfix(this.parenthesized());
+    if (this.is("{")) this.refuse();
+    return FrameworkFlows.maybe(operand);
   }
 
-  private isGroup(): boolean {
-    return this.is("(") || this.is("[") || this.is("{");
+  /**
+   * A size operator's operand with no parentheses: its term, after the
+   * operators before it. Where the operand goes on past its term, as
+   * `new T(x)`, `f<int>(x)`, `Vendor::make(x)` and `T{x}` do, it is refused
+   */
+  private unparenthesizedOperand(): TFrameworkFlow {
+    while (
+      !this.stops() &&
+      !this.tokens.isName(this.at) &&
+      !this.tokens.opensBracket(this.at)
+    ) {
+      this.at++;
+    }
+    if (this.stops()) return NOTHING;
+    const operand = this.term();
+    if (this.operandGoesOn()) this.refuse();
+    return FrameworkFlows.maybe(operand);
+  }
+
+  /**
+   * Whether a size operator's operand goes on past the term just read: a
+   * name or OPERAND_GOES_ON follows it, or a `<` that may open a template's
+   * arguments, as in `sizeof f<int>(x)`, which this reader cannot tell from
+   * a comparison. Any other `<` compares or shifts, as in `sizeof x < n`,
+   * `sizeof x <= n` and `sizeof x << 2`
+   */
+  private operandGoesOn(): boolean {
+    if (this.is("<")) {
+      return this.tokens.mayOpenTemplateArguments(this.at, this.close);
+    }
+    return (
+      this.tokens.isName(this.at) ||
+      OPERAND_GOES_ON.has(this.tokens.text(this.at))
+    );
+  }
+
+  /** `typeof (x)` and the like, a type: the operand runs only for a variable length array's type */
+  private typeOperand(): TFrameworkFlow {
+    this.at++;
+    return FrameworkFlows.maybe(this.parenthesized());
   }
 
   /** `decltype(x)` and the like: the operand never runs, and names nothing that does */
   private notRun(): TFrameworkFlow {
     this.at++;
-    if (this.is("(")) this.at = this.closing(this.at) + 1;
+    if (this.is("(")) this.at = this.tokens.closing(this.at) + 1;
     return NOTHING;
   }
 
@@ -888,14 +1123,14 @@ class FrameworkBody {
   /** Inline assembly, which calls nothing a flow can show */
   private assembly(): TFrameworkFlow {
     this.at++;
-    while (this.tokens[this.at]?.name) this.at++;
+    while (this.tokens.isName(this.at)) this.at++;
     return this.passOver();
   }
 
   /** The parentheses at the cursor, which run nothing a flow shows: none may name one of the program's functions */
   private passOver(): TFrameworkFlow {
     if (!this.is("(")) return NOTHING;
-    const close = this.closing(this.at);
+    const close = this.tokens.closing(this.at);
     if (this.mentionsCandidate(this.at, close)) {
       this.refuse();
       return NOTHING;
@@ -906,21 +1141,40 @@ class FrameworkBody {
 
   /** `struct`, `class`, `union` or `enum`, and the body of the type it defines */
   private typeBody(): TFrameworkFlow {
-    let index = this.at + 1;
-    while (this.tokens[index]?.name || TYPE_HEAD.has(this.text(index))) {
+    const key = this.at;
+    let index = key + 1;
+    while (
+      this.tokens.isName(index) ||
+      TYPE_HEAD.has(this.tokens.text(index))
+    ) {
       index++;
     }
-    if (this.text(index) !== "{") {
+    if (this.tokens.text(index) !== "{") {
       this.at++;
       return NOTHING;
     }
-    const close = this.closing(index);
+    const close = this.tokens.closing(index);
     if (this.mentionsCandidate(index, close)) {
       this.refuse();
       return NOTHING;
     }
+    this.declaresTypeNamed(key);
     this.at = close + 1;
     return NOTHING;
+  }
+
+  /**
+   * The block declares the name of the type the key at `key` defines with a
+   * body, past the `class` or `struct` that makes an enumeration scoped, as
+   * `struct setup { int unused; };` does in C++: past it, `setup();` makes a
+   * temporary of the type and calls nothing. In C, a tag names nothing a
+   * call reaches, and the scan keeps it apart, so it is no candidate.
+   */
+  private declaresTypeNamed(key: number): void {
+    const name = SCOPED_ENUMERATION_KEYS.has(this.tokens.text(key + 1))
+      ? key + 2
+      : key + 1;
+    if (this.isCandidateAt(name)) this.declares(name);
   }
 }
 

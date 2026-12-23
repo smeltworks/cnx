@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'blossoms'
+       help: 'orchardEntry' in core/orchard.cpp calls 'spray', which defines 'blossoms', but that call is not credited: core/orchard.cpp uses the name 'spray' in a way cnx does not follow

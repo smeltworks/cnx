@@ -58,20 +58,41 @@ class FrameworkFlows {
     );
   }
 
-  /** `flow` without its calls of `names`, which call no function of the program's */
-  static without(
+  /**
+   * `flow` without each call `uncredited` says calls none of the program's
+   * functions, and what it says of each: the one step that takes such a
+   * call out, wherever its reason is known
+   */
+  static split<TUncredited>(
     flow: TFrameworkFlow,
-    names: ReadonlySet<string>,
+    uncredited: (call: IFrameworkCall) => TUncredited | null,
+  ): {
+    readonly credited: TFrameworkFlow;
+    readonly uncredited: readonly TUncredited[];
+  } {
+    const taken: TUncredited[] = [];
+    const credited = FrameworkFlows.keeping(flow, (call) => {
+      const why = uncredited(call);
+      if (why !== null) taken.push(why);
+      return why === null;
+    });
+    return { credited, uncredited: taken };
+  }
+
+  /** `flow` with only the calls `keeps` accepts */
+  private static keeping(
+    flow: TFrameworkFlow,
+    keeps: (call: IFrameworkCall) => boolean,
   ): TFrameworkFlow {
     switch (flow.kind) {
       case "call":
-        return names.has(flow.callee) ? FrameworkFlows.NOTHING : flow;
+        return keeps(flow) ? flow : FrameworkFlows.NOTHING;
       case "sequence":
       case "unordered":
       case "choice":
         return FrameworkFlows.group(
           flow.kind,
-          flow.parts.map((part) => FrameworkFlows.without(part, names)),
+          flow.parts.map((part) => FrameworkFlows.keeping(part, keeps)),
         );
       case "loop":
         return {
@@ -79,12 +100,12 @@ class FrameworkFlows {
           test:
             flow.test === null
               ? null
-              : FrameworkFlows.without(flow.test, names),
-          body: FrameworkFlows.without(flow.body, names),
-          step: FrameworkFlows.without(flow.step, names),
+              : FrameworkFlows.keeping(flow.test, keeps),
+          body: FrameworkFlows.keeping(flow.body, keeps),
+          step: FrameworkFlows.keeping(flow.step, keeps),
         };
       case "switch":
-        return { ...flow, body: FrameworkFlows.without(flow.body, names) };
+        return { ...flow, body: FrameworkFlows.keeping(flow.body, keeps) };
       default:
         return flow;
     }

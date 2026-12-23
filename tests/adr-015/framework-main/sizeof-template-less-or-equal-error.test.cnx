@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/milling.cpp names grist() only in sizeof's operand, as
+// `sizeof hopper<1 <= 2>((grist(), 0))`: a template's arguments that compare
+// for less or equal go on with an operand with no parentheses, which never
+// runs, so the file defines nothing for sack() before sack() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 grists;
+
+void grist() {
+    grists <- 0;
+}
+
+void sack() {
+    grists +<- 1; // ERROR E0381
+}

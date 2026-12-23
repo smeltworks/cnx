@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/chimney.c, a C file, calls billow() and then scour() again and again,
+// and in relight() calls billow(1), through a declaration with no prototype.
+// The program's billow() has no parameter, so that call reaches another
+// function by the name, which cnx does not follow: none of the file's calls
+// of billow() is credited, and scour() may run before billow() defines what
+// scour() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 soot;
+
+void billow() {
+    soot <- 0;
+}
+
+void scour() {
+    soot +<- 1; // ERROR E0381
+}

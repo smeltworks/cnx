@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/arboretum.cpp calls irrigate() and then shade() again and again.
+// Arboretum::survey()'s definition comes right after a function's definition
+// whose body ends with a statement. Arboretum declares no member by the name
+// irrigate, so Arboretum::survey()'s call of irrigate() is the program's: a
+// call in a member function cnx does not follow, so the file's calls of
+// irrigate() are not credited, and shade() may run before irrigate() defines
+// what shade() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 roots;
+
+void irrigate() {
+    roots <- 0;
+}
+
+void shade() {
+    roots +<- 1; // ERROR E0381
+}

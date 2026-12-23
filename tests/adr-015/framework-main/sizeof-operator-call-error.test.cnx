@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/polishing.cpp names rub() only in sizeof's operand, as
+// `sizeof rag.operator<=((rub(), 0))`: an explicit call of an operator
+// function, whose name goes on past the word `operator` to its arguments,
+// in an operand with no parentheses, which never runs, so the file defines
+// nothing for gleam() before gleam() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 lusters;
+
+void rub() {
+    lusters <- 0;
+}
+
+void gleam() {
+    lusters +<- 1; // ERROR E0381
+}

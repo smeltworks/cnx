@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/measuring.c, a C file, names scoop() only in sizeof's operand, as
+// `sizeof (jars)[(scoop(), 0)]`: the subscript goes on with the operand in
+// parentheses, which never runs, so the file defines nothing for brim()
+// before brim() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 spoons;
+
+void scoop() {
+    spoons <- 0;
+}
+
+void brim() {
+    spoons +<- 1; // ERROR E0381
+}

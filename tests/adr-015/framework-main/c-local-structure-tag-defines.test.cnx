@@ -1,0 +1,19 @@
+// test-transpile-only
+// test-adr: 015
+// core/apothecary.c, a C file, defines a structure whose tag is distill in
+// its entry, then calls distill() and dispense() again and again. C keeps a
+// tag apart from functions, so the call is the program's, and dispense()
+// runs after distill() defines what dispense() reads (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 phials;
+
+void distill() {
+    phials <- 0;
+}
+
+void dispense() {
+    phials +<- 1;
+}

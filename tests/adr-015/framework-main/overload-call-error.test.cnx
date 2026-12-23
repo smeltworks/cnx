@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/smelter.cpp declares assay() and an overload of it, and calls
+// assay("copper"), which the overload takes, and then smelt(). A call of a
+// name the file declares an overload by may reach the overload, which cnx
+// does not follow, so that file's calls of assay() are not credited, and
+// smelt() may run before assay().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 purity;
+
+void assay(u32 grade) {
+    purity <- grade;
+}
+
+void smelt() {
+    purity +<- 1; // ERROR E0381
+}

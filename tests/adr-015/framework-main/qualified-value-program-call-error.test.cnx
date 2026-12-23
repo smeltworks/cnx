@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/aqueduct.cpp calls surge() and then ebb() again and again. Culvert's
+// member function calls surge() after `&&`, past a value a namespace's name
+// qualifies, `Spillway::swollen`. Culvert declares no member by the name
+// surge, so its call is the program's: a call in a member function cnx does
+// not follow, so the file's calls of surge() are not credited, and ebb() may
+// run before surge() defines what ebb() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 troughs;
+
+bool surge() {
+    troughs <- 0;
+    return true;
+}
+
+void ebb() {
+    troughs +<- 1; // ERROR E0381
+}

@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'salutes'
+       help: 'guardingEntry' in core/guarding.cpp calls 'salute', which defines 'salutes', but that call is not credited: core/guarding.cpp uses the name 'salute' in a way cnx does not follow

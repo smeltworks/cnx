@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/dovecote.cpp defines an enumeration by the name nestle in its entry,
+// then calls nestle() and brood() again and again. In C++ the enumeration's
+// name hides the program's function in the block, so `nestle();` makes a
+// value of the enumeration and calls nothing: the call is not credited, and
+// brood() may run before nestle() defines what brood() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 squabs;
+
+void nestle() {
+    squabs <- 0;
+}
+
+void brood() {
+    squabs +<- 1; // ERROR E0381
+}

@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 015
+// core/glassblowing.cpp calls gather() and then blow() again and again. Lehr
+// defines Lehr::marver() outside the class after a requires-clause whose
+// parentheses call a member of Crucible, `requires (Crucible::hot(1))`, and
+// Crucible has a member gather() of its own. Lehr declares no member by that
+// name, so Lehr::marver()'s call of gather() is the program's: a call in a
+// member function cnx does not follow, so the file's calls of gather() are not
+// credited, and blow() may run before gather() defines what blow() reads
+// (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 gob;
+
+void gather() {
+    gob <- 0;
+}
+
+void blow() {
+    gob +<- 1; // ERROR E0381
+}

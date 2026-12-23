@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/tanning.cpp calls Vat::agitate(), then lime(), and then scrape() again
+// and again. Vat declares the program's scrape() its friend, its name in
+// parentheses, as `friend void (scrape)(void);`, which makes no member, and
+// agitate() calls it: that call is the program's scrape(), which cnx does not
+// follow in a member function, and it runs before lime() defines what scrape()
+// reads.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 hides;
+
+void lime() {
+    hides <- 0;
+}
+
+void scrape() {
+    hides +<- 1; // ERROR E0381
+}

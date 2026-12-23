@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'pedaled'
+       help: 'pedalingEntry' in core/pedaling.cpp calls 'pedal', which defines 'pedaled', but that call is not credited: core/pedaling.cpp uses the name 'pedal' in a way cnx does not follow

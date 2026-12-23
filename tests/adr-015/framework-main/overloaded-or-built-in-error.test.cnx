@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/stoking.cpp overloads `||` for its own type, and calls bank() only
+// as the right operand of a `||` whose operands are bool: the built-in
+// operator, which may skip it. A file that overloads `||` may call the
+// overload, which runs both operands in any order, but a right operand
+// there still only may run, so the file defines nothing for flare() before
+// flare() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 embers;
+
+void bank() {
+    embers <- 0;
+}
+
+void flare() {
+    embers +<- 1; // ERROR E0381
+}

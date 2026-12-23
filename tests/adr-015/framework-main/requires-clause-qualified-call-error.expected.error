@@ -1,0 +1,2 @@
+20:4 error[E0381]: use of uninitialized variable 'gob'
+       help: 'glassblowingEntry' in core/glassblowing.cpp calls 'gather', which defines 'gob', but that call is not credited: core/glassblowing.cpp uses the name 'gather' in a way cnx does not follow

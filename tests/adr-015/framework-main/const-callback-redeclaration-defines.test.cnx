@@ -1,0 +1,23 @@
+// test-transpile-only
+// test-adr: 015
+// core/winding.cpp declares spring() by its callback's typedef, as its
+// generated header does, and again with that typedef const, which C++
+// reads as one function's declarations: the const is the pointer's own.
+// Its call spring(&pawl) is the program's, so unwind() runs after spring()
+// defines what unwind() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 wound;
+
+void click(u32 turns) {}
+
+void spring(click ratchet) {
+    wound <- 1;
+    ratchet(wound);
+}
+
+void unwind() {
+    wound +<- 1;
+}

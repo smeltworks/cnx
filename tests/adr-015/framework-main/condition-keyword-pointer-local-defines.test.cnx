@@ -1,0 +1,23 @@
+// test-transpile-only
+// test-adr: 015
+// core/hatchery.cpp calls incubate(), and then, again and again, a local by
+// the name incubate that each of two conditions declares, and turnEggs().
+// One condition declares a pointer to warmth() past `void` and a pointer's
+// mark in parentheses, and the other past `auto` and a pointer's mark. No
+// `;` ends a condition, so each local is read past a type's keyword and its
+// mark, and its name is its condition's alone: the first call is the
+// program's, and turnEggs() runs after incubate() defines what turnEggs()
+// reads (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 clutches;
+
+void incubate() {
+    clutches <- 0;
+}
+
+void turnEggs() {
+    clutches +<- 1;
+}

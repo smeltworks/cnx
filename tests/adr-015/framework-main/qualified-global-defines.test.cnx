@@ -1,0 +1,18 @@
+// test-transpile-only
+// test-adr: 015
+// core/scoped.cpp calls ::rise() and then ::rest() again and again. The `::`
+// names the function at file scope, which is the program's, so each call is
+// credited, and rest() runs after rise() defines what rest() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 height;
+
+void rise() {
+    height <- 0;
+}
+
+void rest() {
+    height +<- 1;
+}

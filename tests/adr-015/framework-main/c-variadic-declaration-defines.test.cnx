@@ -1,0 +1,20 @@
+// test-transpile-only
+// test-adr: 015
+// core/seedbed.c, a C23 file, calls harrow() and then plough() again and
+// again, through a declaration of harrow(...), a variadic function. C has no
+// overloads, so the name means nothing but the program's harrow(), and the
+// call is credited: harrow() defines what plough() reads before plough()
+// runs. A C++ file's variadic declaration is another function's (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 furrows;
+
+void harrow() {
+    furrows <- 0;
+}
+
+void plough() {
+    furrows +<- 1;
+}

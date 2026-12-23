@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'pelts'
+       help: 'tannersEntry' in core/tanners.cpp calls 'flense', which defines 'pelts', but that call is not credited: the call reaches a parameter or local named 'flense' in core/tanners.cpp

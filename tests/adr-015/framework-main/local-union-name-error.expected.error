@@ -1,0 +1,2 @@
+17:4 error[E0381]: use of uninitialized variable 'billets'
+       help: 'smithyEntry' in core/smithy.cpp calls 'swage', which defines 'billets', but that call is not credited: the call reaches a parameter or local named 'swage' in core/smithy.cpp

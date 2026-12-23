@@ -1,0 +1,2 @@
+20:4 error[E0381]: use of uninitialized variable 'horseshoes'
+       help: 'farrieryEntry' in core/farriery.cpp calls 'nail', which defines 'horseshoes', but that call is not credited: core/farriery.cpp uses the name 'nail' in a way cnx does not follow

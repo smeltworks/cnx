@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/cellar.cpp calls mash() and then loops while `sweet && sieve()`
+// holds, where `sweet` is a variable: no declaration gives `sweet` a type,
+// so no declaration starts with it, that `&&` is an operator, and the
+// condition calls sieve() after mash(). What mash() defines is defined in
+// sieve().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 pomace;
+
+void mash() {
+    pomace <- 0;
+}
+
+bool sieve() {
+    pomace +<- 1;
+    return true;
+}

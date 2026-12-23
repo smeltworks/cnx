@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/lantern.cpp calls ignite() and then flicker(), but a member function
+// of its class Lantern, which has a member ignite() of its own, calls ignite()
+// after a using-declaration names the function at file scope in its body.
+// That call is the program's ignite(), which cnx does not follow there, so
+// that file's calls of ignite() are not credited, and flicker() may run
+// before ignite().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 oil;
+
+void ignite() {
+    oil <- 0;
+}
+
+void flicker() {
+    oil +<- 1; // ERROR E0381
+}

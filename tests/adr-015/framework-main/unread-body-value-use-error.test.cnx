@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/scullery.cpp calls lather() and then sluice() again and again, but
+// scrubPots() hands lather() to a pointer inside a try block, which cnx does
+// not read. A body cnx does not read may use a name in any way, as this one
+// uses lather as a value: none of the file's calls of lather() is credited,
+// and sluice() may run before lather() defines what sluice() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 suds;
+
+void lather() {
+    suds <- 0;
+}
+
+void sluice() {
+    suds +<- 1; // ERROR E0381
+}

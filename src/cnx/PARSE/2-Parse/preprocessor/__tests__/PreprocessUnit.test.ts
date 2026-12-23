@@ -21,10 +21,10 @@ import type TUnitReading from "../../types/TUnitReading";
 
 const available = testPreprocessor().isAvailable();
 
-/** What a file's run printed, as `readUnit` hands it on */
+/** What a file's run printed, as `readUnit` hands it on: carried as the name of an unfollowed use */
 const printed = (content: string): IFrameworkCalls => ({
   callers: [],
-  unfollowed: [content],
+  unfollowed: [{ name: content, file: "printed" }],
   defined: [],
 });
 
@@ -61,7 +61,7 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
       printed,
     );
 
-    expect(callsOf(read)?.unfollowed[0]).toContain("int here;");
+    expect(callsOf(read)?.unfollowed[0].name).toContain("int here;");
   });
 
   it("stands nothing in for a header found nowhere, and names it (ADR-010)", async () => {
@@ -180,7 +180,7 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
     const first = await run(args);
     rewrite(join(dir, "main.s"), "nop\n.align 4\n");
 
-    expect(first.read?.unfollowed).toEqual([""]);
+    expect(first.read?.unfollowed).toEqual([{ name: "", file: "printed" }]);
     expect((await run(args, [], printed, "main.s")).started).toBe(true);
   });
 
@@ -238,7 +238,7 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
 
     expect(failed.read).toBeNull();
     expect(next.started).toBe(true);
-    expect(next.read?.unfollowed[0]).toContain("int found;");
+    expect(next.read?.unfollowed[0].name).toContain("int found;");
   });
 });
 

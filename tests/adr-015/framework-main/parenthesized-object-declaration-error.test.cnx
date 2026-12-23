@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/gilding.cpp declares an object burnish at file scope, its name in
+// parentheses, which the value sheets initializes, as `Leaf
+// (burnish)(sheets);`, so its burnish() calls that object, not this program's
+// burnish(): it defines nothing for buff().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 gold;
+
+void burnish() {
+    gold <- 0;
+}
+
+void buff() {
+    gold +<- 1; // ERROR E0381
+}

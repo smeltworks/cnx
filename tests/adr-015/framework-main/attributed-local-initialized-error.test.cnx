@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/pasture.cpp calls fence() and then roam() again and again, past
+// `Gate __attribute__((unused)) fence(1);`, which declares a local by the
+// name fence that the call reaches. cnx reads the declarator past the
+// attribute after its type, and a parenthesis after a declarator may declare
+// a function as well, so cnx does not follow the declaration: the body's
+// calls of fence() are not credited, and roam() may run before fence()
+// defines what roam() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 herds;
+
+void fence() {
+    herds <- 0;
+}
+
+void roam() {
+    herds +<- 1; // ERROR E0381
+}

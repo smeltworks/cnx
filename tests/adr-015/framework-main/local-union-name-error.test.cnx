@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/smithy.cpp defines a union by the name swage in its entry, then calls
+// swage() and hammer() again and again. In C++ the union's name hides the
+// program's function in the block, so `swage();` makes a value of the union
+// and calls nothing: the call is not credited, and hammer() may run before
+// swage() defines what hammer() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 billets;
+
+void swage() {
+    billets <- 0;
+}
+
+void hammer() {
+    billets +<- 1; // ERROR E0381
+}

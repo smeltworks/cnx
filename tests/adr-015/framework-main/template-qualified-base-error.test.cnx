@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/kiln.cpp calls glaze() and then crackle(), but a member function of
+// its class template Kiln calls glaze() too. Kiln's base is Rack<T>::Shelf, a
+// class its template's arguments give, which C++ looks no unqualified name
+// up in, though the class Shelf in Rack's template has a member glaze().
+// That call is the program's glaze(), which cnx does not follow there, so
+// that file's calls of glaze() are not credited, and crackle() may run
+// before glaze().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 clay;
+
+void glaze() {
+    clay <- 0;
+}
+
+void crackle() {
+    clay +<- 1; // ERROR E0381
+}

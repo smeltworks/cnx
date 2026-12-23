@@ -1,1 +1,2 @@
 14:4 error[E0381]: use of uninitialized variable 'heat'
+       help: 'heatEntry' in core/static.cpp calls 'warm', which defines 'heat', but that call is not credited: core/static.cpp uses the name 'warm' in a way cnx does not follow

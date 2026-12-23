@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/miming.cpp calls pose() and then freeze() again and again. An explicit
+// specialization whose declarator cnx does not read, `gesture<int>`, comes
+// before Mime::perform()'s definition, which calls pose() too, and Mime
+// declares no member by that name: that call is the program's, in a member
+// function cnx does not follow, so the file's calls of pose() are not
+// credited, and freeze() may run before pose() defines what freeze() reads
+// (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 stillness;
+
+void pose() {
+    stillness <- 0;
+}
+
+void freeze() {
+    stillness +<- 1; // ERROR E0381
+}

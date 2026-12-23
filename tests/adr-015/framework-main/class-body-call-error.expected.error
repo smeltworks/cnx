@@ -1,0 +1,2 @@
+15:4 error[E0381]: use of uninitialized variable 'heat'
+       help: 'furnaceEntry' in core/furnace.cpp calls 'blaze', which defines 'heat', but that call is not credited: core/furnace.cpp uses the name 'blaze' in a way cnx does not follow

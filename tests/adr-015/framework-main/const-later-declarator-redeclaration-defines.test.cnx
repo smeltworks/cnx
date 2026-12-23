@@ -1,0 +1,19 @@
+// test-transpile-only
+// test-adr: 015
+// core/gauging.cpp declares gauge() by depth_t, the later of two names one
+// typedef gives an unsigned int, and again with depth_t const, which C++
+// reads as one function's declarations. Its call gauge(1) is the
+// program's, so fathom() runs after gauge() defines what fathom() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 measured;
+
+void gauge(u32 depth) {
+    measured <- depth;
+}
+
+void fathom() {
+    measured +<- 1;
+}

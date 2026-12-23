@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/spindle.cpp calls twist() and then unravel(), but a member function
+// of its class template Spindle calls twist() too. Spindle's base is
+// Wheel::Inner, a type its parameter qualifies, which C++ looks no
+// unqualified name up in, though a class Inner at file scope has a member
+// twist(). That call is the program's twist(), which cnx does not follow
+// there, so that file's calls of twist() are not credited, and unravel() may
+// run before twist().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 yarn;
+
+void twist() {
+    yarn <- 0;
+}
+
+void unravel() {
+    yarn +<- 1; // ERROR E0381
+}
