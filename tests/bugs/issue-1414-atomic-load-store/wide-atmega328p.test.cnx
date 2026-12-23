@@ -1,0 +1,41 @@
+// test-no-warnings
+// test-adr: 049
+// #1414: on an 8-bit AVR every atomic value wider than a byte is read and
+// stored with interrupts masked (ADR-049 Q4): u16, u32, f32 and a 16-bit
+// bitmap, whose field is read from the value read once. The u8 value is the
+// control: the word holds it, so it stays a plain volatile access.
+#pragma target atmega328p
+
+bitmap16 Status {
+    Ready,
+    Fault,
+    Mode[4],
+    Count[10],
+}
+
+atomic u16 ticks <- 0;
+atomic u32 uptime <- 0;
+atomic f32 level <- 0.0;
+atomic Status status <- 0;
+atomic u8 small <- 0;
+mut u32 sink <- 0;
+mut u8 byteSink <- 0;
+
+void reads() {
+    sink <- ticks;
+    sink <- uptime + 1;
+    if (level > 0.5) {
+        sink <- 1;
+    }
+    if (status.Ready = true) {
+        sink <- status.Mode;
+    }
+    byteSink <- small;
+}
+
+void stores() {
+    ticks <- 1000;
+    uptime <- sink;
+    level <- 1.25;
+    small <- 3;
+}

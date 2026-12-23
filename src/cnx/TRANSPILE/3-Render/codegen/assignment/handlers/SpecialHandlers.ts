@@ -3,6 +3,7 @@
  *
  * Handles special compound assignment operations:
  * - ATOMIC_RMW: atomic counter +<- 1
+ * - ATOMIC_STORE: ticks <- 0, an atomic value wider than the word (#1414)
  * - OVERFLOW_HELPER: clamp u8 saturated +<- 200, wrap i32 q /<- d, and
  *   any compound into a bounded place, wrap(0, 9) u8 digit -<- 1 (#2602)
  * - BITMAP_COMPOUND: control +<- 1 on a whole bitmap (ADR-034)
@@ -55,6 +56,27 @@ function handleAtomicRMW(ctx: IAssignmentContext): string {
       : null,
     result,
   );
+}
+
+/**
+ * ADR-049 Q4 (#1414): a plain store of an atomic value wider than the
+ * target's word, in the form 2.2 planned: the stored value replaces the
+ * value read, as a bit write's computed value does (#2200)
+ */
+function handleAtomicStore(ctx: IAssignmentContext): string {
+  const atomic = ctx.atomic;
+  invariant(
+    atomic?.whole === true,
+    "ATOMIC_STORE is classified only for a store 2.2 planned whole",
+  );
+  return ctx.state
+    .requireGenerator()
+    .generateAtomicStore(
+      ctx.renderTarget(),
+      ctx.generatedValue,
+      atomic,
+      (_read, value) => value,
+    );
 }
 
 /**
@@ -222,6 +244,7 @@ function handleBitmapCompound(ctx: IAssignmentContext): string {
  */
 const specialHandlers: ReadonlyArray<[AssignmentKind, TAssignmentHandler]> = [
   [AssignmentKind.ATOMIC_RMW, handleAtomicRMW],
+  [AssignmentKind.ATOMIC_STORE, handleAtomicStore],
   [AssignmentKind.OVERFLOW_HELPER, handleOverflowHelper],
   [AssignmentKind.BITMAP_COMPOUND, handleBitmapCompound],
 ];

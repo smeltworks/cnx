@@ -31,6 +31,12 @@ class AssignmentClassifier {
       return AssignmentKind.WHOLE_ARRAY;
     }
 
+    // === Priority 0: An atomic value stored whole, wider than the word ===
+    // ADR-049 Q4 (#1414): 2.2 planned the store atomic, whatever spells it
+    if (!ctx.isCompound && ctx.atomic?.whole === true) {
+      return AssignmentKind.ATOMIC_STORE;
+    }
+
     // === Priority 0: Atomic/overflow compound assignments ===
     // #1411/#1887: asked before any shape, because a field or an element
     // saturates like a variable does; the shape kinds below write `+=`.

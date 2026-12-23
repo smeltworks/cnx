@@ -66,6 +66,48 @@ class AtomicOwner {
   }
 
   /**
+   * ADR-049 Q4 (#1414): the atomic value a plain `<-` stores whole -- a
+   * store that writes no bit, bit range or bitmap field of it -- or null.
+   * Only a scalar is accessed whole: an atomic array, struct or string is
+   * not one (#1888, #2267).
+   */
+  static ofStore(
+    site: IAssignmentSyntax,
+    written: IOperandType | null,
+    context: ITypingContext,
+    bitmapField: IBitmapFieldTarget | null,
+  ): IAtomicAccess | null {
+    if (site.compound !== null) return null;
+    const step = OperandTyper.chainOf(site.target, context).steps.at(-1);
+    if (BitmapFieldStep.writesBits(step, bitmapField)) return null;
+    return AtomicOwner.ofValue(written, context.symbols.bitmapBackingType);
+  }
+
+  /**
+   * ADR-049 Q2/Q4 (#1414): the atomic value `t` is, when it is a whole
+   * scalar value declared `atomic` -- what a load reads and a plain store
+   * writes -- or null
+   */
+  static ofValue(
+    t: IOperandType | null,
+    bitmapBackingType: ReadonlyMap<string, string>,
+  ): IAtomicAccess | null {
+    if (t === null || !AtomicOwner.isDeclaredAtomic(t)) return null;
+    if (t.dimensions.length > 0 || !AtomicOwner.isScalar(t)) return null;
+    return AtomicOwner.accessOf(t, bitmapBackingType);
+  }
+
+  /** A number or a whole bitmap: the values a word holds or does not */
+  private static isScalar(t: IOperandType): boolean {
+    return (
+      t.bitmapTypeName !== null ||
+      t.category === "signed" ||
+      t.category === "unsigned" ||
+      t.category === "floating"
+    );
+  }
+
+  /**
    * What an atomic value of type `t` is accessed as: a bitmap as its backing
    * integer, an enum as its C type, a cnx type as itself, a C header type
    * by its declared C type -- `size_t` stays `size_t` even where the typer

@@ -3,6 +3,7 @@ import type IFilePlan from "../../2-Plan/types/IFilePlan";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TTypeSyntax from "../../../types/syntax/TTypeSyntax";
+import type TAtomicReadSite from "../../2-Plan/types/TAtomicReadSite";
 
 /**
  * #1991: one render of one file -- the plan 2.3 renders from, and what of it
@@ -36,6 +37,7 @@ interface IRenderLedger {
   readonly boundedPartialWrites: Set<IAssignmentSyntax>;
   readonly bitmapFieldWrites: Set<IAssignmentSyntax>;
   readonly atomicForms: Set<IAssignmentSyntax>;
+  readonly atomicLoads: Set<TAtomicReadSite>;
 }
 
 export default IRenderLedger;

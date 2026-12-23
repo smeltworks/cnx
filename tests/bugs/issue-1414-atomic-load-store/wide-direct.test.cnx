@@ -1,0 +1,25 @@
+// test-no-warnings
+// test-adr: 049
+// #1414: an atomic u64 declared in an included file is read and stored
+// atomically here, in a function and in a scope method, as it is in the file
+// that declares it.
+#include "wide-shared.cnx"
+
+mut u64 sink <- 0;
+
+void readShared() {
+    sink <- sharedTicks;
+    sharedTicks <- 5;
+    sink <- Timer.elapsed;
+    Timer.elapsed <- 7;
+}
+
+scope Reader {
+    public u64 read() {
+        return sharedTicks;
+    }
+
+    public void write() {
+        sharedTicks <- 6;
+    }
+}

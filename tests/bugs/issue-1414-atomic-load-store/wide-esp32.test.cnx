@@ -1,0 +1,31 @@
+// test-transpile-only
+// test-adr: 049
+// #1414: esp32 cannot mask interrupts (both cores run), so a u64 and an
+// f64, wider than its 32-bit word, are read through the GNU __atomic_load
+// builtin and stored by a compare-exchange loop, which the compiler makes
+// libatomic calls. Transpile-only: no compiler in the target matrix builds
+// for esp32. The u32 value is the control, a plain volatile access.
+#pragma target esp32
+
+atomic u64 wide <- 0;
+atomic f64 real <- 0.0;
+atomic u32 natural <- 0;
+mut u64 sink <- 0;
+mut u32 narrowSink <- 0;
+
+void reads() {
+    sink <- wide + 1;
+    while (wide < 10) {
+        sink +<- 1;
+    }
+    if (real > 1.5) {
+        sink <- 2;
+    }
+    narrowSink <- natural;
+}
+
+void stores() {
+    wide <- 42;
+    real <- 2.5;
+    natural <- 9;
+}

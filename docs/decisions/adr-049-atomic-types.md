@@ -224,6 +224,15 @@ _(Clarified 2026-10-18, #2200: a bit, a bit range or a bitmap field written to a
 
 A retry loop evaluates the value once, before the loop (#1807). On esp32, a type wider than `word_size` makes GCC call libatomic's `__atomic_*_N`, which the output's requirements list.
 
+A load and a plain store are atomic operations too (Q2, Q3). Where the target's `word_size` holds the value, each is one plain `volatile` access. A value wider than the word (Q4: `u64`, `i64` and `f64` on Cortex-M; anything wider than `u8` on AVR) is read and stored in its platform's form:
+
+| Platform                                        | Load of a wider type        | Plain store of a wider type          |
+| ----------------------------------------------- | --------------------------- | ------------------------------------ |
+| Cortex-M, AVR (`interrupt_mask`)                | Read with interrupts masked | Written with interrupts masked       |
+| esp32 (`interrupt_mask: false`, `word_size` 32) | GNU `__atomic_load`         | GNU `__atomic` compare-exchange loop |
+
+A load stays a value wherever it is written: a loop's condition reads the variable again on every iteration, and a bit or a bitmap field is taken from the value read once. On esp32 both call libatomic's `__atomic_*_N`, which the output's requirements list.
+
 **Related question:** How does cnx know the target platform? (See ADR-009 Q6)
 
 ### Q7: Atomic Variables in Scopes

@@ -12,6 +12,8 @@ import type IPlannedLinksAtWidth from "./3-Render/codegen/types/IPlannedLinksAtW
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
 import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
+import atomicGenerators from "./3-Render/codegen/generators/statements/AtomicGenerator";
+import type TAtomicReadSite from "./2-Plan/types/TAtomicReadSite";
 import type IPlannedSafeDivision from "../types/IPlannedSafeDivision";
 import type IPlannedSafeDivisionCall from "./2-Plan/types/IPlannedSafeDivisionCall";
 import type IPlannedArgument from "./2-Plan/types/IPlannedArgument";
@@ -951,6 +953,7 @@ class CodeGenWalker {
           : undefined,
       renderPrimary: () => this.renderPrimary(primary),
       ops: plannedOps,
+      loadAfter: (index, text) => this.loadedAtomic(ops[index], text),
       // #1668 (C7): the chain's bound base, from the same typed chain
       base: DeclaredTypeInfo.ofChain(
         chain,
@@ -1813,6 +1816,23 @@ class CodeGenWalker {
     );
   }
 
+  /**
+   * ADR-049 (#1414): `text`, the value a chain names at `site`, read through
+   * the atomic load helper 2.2 planned there; `text` where it planned none
+   */
+  private loadedAtomic(
+    site: TAtomicReadSite | undefined,
+    text: string,
+  ): string {
+    if (site === undefined) return text;
+    const load = CodeGenWalker.decidedAt(
+      this.filePlan.atomicLoads,
+      site,
+      this.rendering.atomicLoads,
+    );
+    return load === null ? text : `${load.helper}(&${text})`;
+  }
+
   private renderPrimary(expr: TExpression): string {
     return this.againstPlannedType(expr, () => this.writePrimary(expr));
   }
@@ -1834,9 +1854,12 @@ class CodeGenWalker {
           ? this._resolveThisKeyword()
           : "__GLOBAL_PREFIX__";
       case "identifier":
-        return this._resolveIdentifierExpression(
-          expr.name,
-          FilePlanner.positionOf(expr),
+        return this.loadedAtomic(
+          expr,
+          this._resolveIdentifierExpression(
+            expr.name,
+            FilePlanner.positionOf(expr),
+          ),
         );
       case "literal":
         return this._generateLiteralExpression(
@@ -1911,6 +1934,7 @@ class CodeGenWalker {
       boundedPartialWrites: new Set(),
       bitmapFieldWrites: new Set(),
       atomicForms: new Set(),
+      atomicLoads: new Set(),
     };
     this.planner.useParameters(plan.setup.parameters);
     // #1928: the banner and the file result read the planned blocks'
@@ -2178,6 +2202,11 @@ class CodeGenWalker {
       this.rendering.atomicForms,
       "atomic write",
     );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.atomicLoads.keys(),
+      this.rendering.atomicLoads,
+      "atomic load",
+    );
 
     const emissionPlan = plan.emission;
 
@@ -2358,6 +2387,11 @@ class CodeGenWalker {
     const irq = plan.irqWrappers;
     if (irq !== null) {
       output.push(...InterruptMask.wrappers());
+    }
+
+    // ADR-049 (#1414): a masked load calls the wrappers above it
+    for (const load of plan.atomicLoads) {
+      output.push(...atomicGenerators.generateAtomicLoadHelper(load));
     }
 
     if (plan.isrTypedef) {
