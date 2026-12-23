@@ -9,6 +9,8 @@ typedef struct Dev Dev;
 typedef struct Widget Widget;
 
 uint8_t c_report(int32_t code, const char *text);
+/* #2776 review: a header's pointer variable is judged as a handle is */
+extern Dev *shared_dev;
 Dev *dev_open(void);
 void take_slot(SameCallback *slot);
 void take_dev(Dev *dev);

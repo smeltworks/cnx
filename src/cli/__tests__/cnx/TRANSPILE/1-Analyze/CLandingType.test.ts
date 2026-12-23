@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import CPointerArgumentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CPointerArgumentAnalyzer";
 import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import HeldCPointer from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
@@ -122,7 +123,11 @@ function errors(source: string): string[] {
   });
   const positions = ValuePositions.of(syntax, context);
   return [
-    ...new CPointerArgumentAnalyzer(context).analyze(syntax, positions),
+    ...new CPointerArgumentAnalyzer(context).analyze(
+      syntax,
+      positions,
+      HeldCPointer.ofArguments(positions.sites, context),
+    ),
     ...new TypeAssignmentAnalyzer(context).analyze(syntax, positions),
   ]
     .filter((error) => error.code === "E0900" || error.code === "E0879")

@@ -7,6 +7,23 @@ import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import HeldCPointer from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
+import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
+import type IBaseAnalysisError from "../../../../../cnx/TRANSPILE/1-Analyze/types/IBaseAnalysisError";
+import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
+
+/** The analyzer's errors, given each argument's held C pointer as 2.1 decides it */
+function analyzed(
+  syntax: IProgramSyntax,
+  context: IAnalysisContext,
+): IBaseAnalysisError[] {
+  const positions = ValuePositions.of(syntax, context);
+  return new CPointerArgumentAnalyzer(context).analyze(
+    syntax,
+    positions,
+    HeldCPointer.ofArguments(positions.sites, context),
+  );
+}
 
 /**
  * #1991: the check walks 1.2's syntax. A call by name to a C function with a
@@ -51,9 +68,9 @@ const at = (body: string[]): string[] => {
     symbolTable,
     cppMode: false,
   });
-  return new CPointerArgumentAnalyzer(context)
-    .analyze(syntax, ValuePositions.of(syntax, context))
-    .map((e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`);
+  return analyzed(syntax, context).map(
+    (e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`,
+  );
 };
 
 describe("CPointerArgumentAnalyzer on 1.2's syntax (#1991)", () => {
@@ -140,11 +157,7 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
       "void t(mut _widget_t w) {\n    global.poke(w);\n}",
       { symbolTable, cppMode: false },
     );
-    expect(
-      new CPointerArgumentAnalyzer(context)
-        .analyze(syntax, ValuePositions.of(syntax, context))
-        .map((e) => e.code),
-    ).toEqual(["E0896"]);
+    expect(analyzed(syntax, context).map((e) => e.code)).toEqual(["E0896"]);
   });
 
   it("checks `global.f(a)` as it checks `f(a)`", () => {
@@ -195,8 +208,7 @@ describe("CPointerArgumentAnalyzer on a pointer to a pointer (#2745)", () => {
       symbolTable,
       cppMode: false,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
+    return analyzed(syntax, context)
       .filter((e) => e.code !== "E0896")
       .map(
         (e) =>
@@ -274,8 +286,7 @@ describe("CPointerArgumentAnalyzer on a variadic C callee (#2117)", () => {
       symbolTable,
       cppMode: false,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
+    return analyzed(syntax, context)
       .filter((e) => e.code !== "E0896")
       .map((e) => `${e.code}@${e.span.line}:${e.span.column}`);
   };
@@ -343,9 +354,9 @@ describe("CPointerArgumentAnalyzer on a pointer to a C function type", () => {
       symbolTable,
       cppMode: false,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
-      .map((e) => `${e.code}@${e.span.line}:${e.span.column}`);
+    return analyzed(syntax, context).map(
+      (e) => `${e.code}@${e.span.line}:${e.span.column}`,
+    );
   };
 
   it("takes a read-only function pointer of the same type", () => {
@@ -404,8 +415,7 @@ describe("CPointerArgumentAnalyzer on a call two or more overloads can take (#27
       symbolTable,
       cppMode: true,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
+    return analyzed(syntax, context)
       .filter((e) => e.code !== "E0896")
       .map(
         (e) =>
@@ -478,9 +488,9 @@ describe("CPointerArgumentAnalyzer on a slot whose function type has an array pa
       symbolTable,
       cppMode,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
-      .map((e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`);
+    return analyzed(syntax, context).map(
+      (e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`,
+    );
   };
 
   // Read as `uint8_t (int32_t)`, its array parameter as its element, the

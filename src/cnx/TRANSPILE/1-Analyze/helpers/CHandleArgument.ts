@@ -60,7 +60,7 @@ class CHandleArgument {
   }
 
   /** `cTypeOf`, for an argument the typer has typed as `typed` */
-  private static cTypeOfTyped(
+  static cTypeOfTyped(
     arg: TExpression,
     typed: IOperandType | null,
     context: IAnalysisContext,

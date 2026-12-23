@@ -84,6 +84,9 @@ import type IFileAnalysis from "./types/IFileAnalysis";
 import type IValuePositions from "../../types/IValuePositions";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IWholeBitmapOperations from "../../types/IWholeBitmapOperations";
+import type IHeldCPointer from "../../types/IHeldCPointer";
+import type TExpression from "../../types/syntax/TExpression";
+import HeldCPointer from "./helpers/HeldCPointer";
 import LengthPropertyAnalyzer from "./LengthPropertyAnalyzer";
 import TypeNameValueAnalyzer from "./TypeNameValueAnalyzer";
 import MemberAccessAnalyzer from "./MemberAccessAnalyzer";
@@ -219,6 +222,14 @@ function runAnalyzers(
   const wholeBitmapOperations = (): IWholeBitmapOperations => {
     decided ??= WholeBitmapOperations.of(parsed.program, positions(), context);
     return decided;
+  };
+
+  // #2776 review: the pointer C holds each argument as, decided once from
+  // the positions, for E0895 and for 2.2's `&`
+  let held: ReadonlyMap<TExpression, IHeldCPointer | null> | null = null;
+  const heldCPointers = (): ReadonlyMap<TExpression, IHeldCPointer | null> => {
+    held ??= HeldCPointer.ofArguments(positions().sites, context);
+    return held;
   };
 
   // ADR-034 (#2583): its judgment of each value written to a whole bitmap
@@ -657,6 +668,7 @@ function runAnalyzers(
         new CPointerArgumentAnalyzer(context).analyze(
           parsed.program,
           positions(),
+          heldCPointers(),
         ),
     },
     {
@@ -723,6 +735,7 @@ function runAnalyzers(
           wholeBitmapOperations: wholeBitmapOperations(),
           clampedBitmapWrites: enumTypeSafety.clampedWrites(),
           sameTypeValues: typeAssignments.sameTypeValues(),
+          heldCPointers: heldCPointers(),
         },
   };
 }

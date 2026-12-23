@@ -2,7 +2,10 @@
 // Issue #2777: a Dev handle for a Widget** parameter. Neither `d` (a Dev*)
 // nor its address (a Dev**) is a Widget**, so C rejects both. take_dev and
 // take_dev_slot are the negative controls, one for each arm: the handle as it
-// is, and its address.
+// is, and its address. A header's Dev pointer variable is judged the same way,
+// with the same two controls (#2776 review): 2.2 took its address for
+// take_dev_slot while E0895 never judged it, so take_widget(shared_dev) went
+// to C at exit 0.
 #include "c-slots.h"
 
 void run() {
@@ -10,4 +13,7 @@ void run() {
     take_dev(d);
     take_dev_slot(d);
     take_widget(d);
+    take_dev(shared_dev);
+    take_dev_slot(shared_dev);
+    take_widget(shared_dev);
 }

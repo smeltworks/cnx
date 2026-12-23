@@ -53,6 +53,8 @@ import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import type TValueSite from "../../types/TValueSite";
 import SourceOrder from "../../utils/SourceOrder";
 import type IValuePositions from "../../types/IValuePositions";
+import type IHeldCPointer from "../../types/IHeldCPointer";
+import HeldCPointer from "./helpers/HeldCPointer";
 import ScanfFormat from "../../utils/ScanfFormat";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import type IOperandType from "../../types/IOperandType";
@@ -73,7 +75,11 @@ class CPointerArgumentCheck {
   /** The C strings `checkCStringLandings` reported, which no other rule judges again */
   private readonly landed = new Set<TExpression>();
 
-  public constructor(private readonly context: IAnalysisContext) {}
+  public constructor(
+    private readonly context: IAnalysisContext,
+    /** Each argument's C pointer, as 2.1 decided it once (`HeldCPointer`) */
+    private readonly held: ReadonlyMap<TExpression, IHeldCPointer | null>,
+  ) {}
 
   public errors(): IBaseAnalysisError[] {
     return this.found;
@@ -124,7 +130,7 @@ class CPointerArgumentCheck {
       // (#2774, #2777): one answer at any spelling of the parameter, asked of
       // every overload the call can reach (#2783)
       const judged = this.judgedPointerParameters(reached, index);
-      const held = judged === null ? null : this.heldPointer(arg);
+      const held = judged === null ? null : HeldCPointer.of(this.held, arg);
       if (
         judged !== null &&
         held !== null &&
@@ -899,37 +905,6 @@ class CPointerArgumentCheck {
   }
 
   /**
-   * A value C holds as a pointer, and how many pointers deep, as 2.2 reads
-   * it to take `&` (`CArgumentAddress`): one its C type spells -- a
-   * `cstring`, a typedef of a pointer, a callback -- a handle, or a variable
-   * C holds through a pointer though cnx spells its type without one. Null
-   * for any other value, a literal and a whole array among them.
-   */
-  private heldPointer(arg: TExpression): IHeldPointerValue | null {
-    const typed = OperandTyper.typeOf(arg, this.context);
-    const cType = CHandleArgument.cTypeOf(arg, this.context);
-    if (
-      typed === null ||
-      cType === null ||
-      typed.form.kind === "literal" ||
-      typed.dimensions.length > 0
-    ) {
-      return null;
-    }
-    const heldDepth =
-      NumberPointerConversion.handleOf(typed) !== null ||
-      NumberPointerConversion.declaredPointer(typed, this.context) !== null
-        ? 1
-        : 0;
-    const depth = CPointerParameter.valueDepth(
-      cType,
-      heldDepth,
-      this.context.symbolTable,
-    );
-    return depth > 0 ? { cType, depth } : null;
-  }
-
-  /**
    * The pointer parameter each overload the call can reach declares for
    * argument `index`, when every one declares one this rule judges. Null
    * when any does not -- a pointer to a function, a reference, an array, a
@@ -955,14 +930,15 @@ class CPointerArgumentCheck {
    * none of whose overloads takes it as it is or by its address -- a `Dev`
    * handle for a `Widget **`, a callback for a pointer to a pointer to
    * another function type, a `Gadget` handle for `pick(Widget*)` and
-   * `pick(Dev*)` -- by the answer 2.2 takes `&` from
-   * (`CPointerParameter.argumentMatch`). Where the run cannot say, the pair
-   * is C's.
+   * `pick(Dev*)`. It judges the pointer 2.1 decided the value is held as
+   * (`HeldCPointer`), which 2.2 takes `&` from as well: `argumentMatch`
+   * finds no "mismatch" wherever `CPointerParameter.takesAddressOf` takes
+   * the address. Where the run cannot say, the pair is C's.
    */
   private rejectsPointer(
     arg: TExpression,
     parameters: readonly ICCalleeSignature["parameters"][number][],
-    held: IHeldPointerValue,
+    held: IHeldCPointer,
     index: number,
     name: string,
   ): boolean {
@@ -1006,20 +982,15 @@ class CPointerArgumentCheck {
   }
 }
 
-/** A value C holds as a pointer: its C type, and how many pointers deep */
-interface IHeldPointerValue {
-  readonly cType: string;
-  readonly depth: number;
-}
-
 class CPointerArgumentAnalyzer {
   constructor(private readonly context: IAnalysisContext) {}
 
   public analyze(
     program: IProgramSyntax,
     positions: IValuePositions,
+    held: ReadonlyMap<TExpression, IHeldCPointer | null>,
   ): IBaseAnalysisError[] {
-    const check = new CPointerArgumentCheck(this.context);
+    const check = new CPointerArgumentCheck(this.context, held);
     check.checkCStringLandings(positions);
     for (const expr of ExpressionNodes.ofProgram(program)) {
       check.checkExpression(expr);

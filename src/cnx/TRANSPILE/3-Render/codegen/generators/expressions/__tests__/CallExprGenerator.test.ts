@@ -4,6 +4,8 @@ import type ICArgumentFacts from "../../../../../2-Plan/types/ICArgumentFacts";
 import type ICallArgumentFacts from "../../../../../2-Plan/types/ICallArgumentFacts";
 import ForeignTypeFacts from "../../../../../../utils/ForeignTypeFacts";
 import CNX_TO_C_TYPE_MAP from "../../../../../../utils/constants/TypeMappings";
+import CPointerParameter from "../../../../../../utils/CPointerParameter";
+import type IHeldCPointer from "../../../../../../types/IHeldCPointer";
 import type TParameterInfo from "../../../../../../types/TParameterInfo";
 import TestSymbolTable from "../../../../../__tests__/TestSymbolTable";
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -117,6 +119,8 @@ function cArgumentFacts(
     orchestrator.getExpressionType(expression) ??
     declared?.baseType ??
     (foreign?.kind === "variable" && !foreign.isArray ? foreign.type : null);
+  const isArray =
+    orchestrator.isArrayExpression(expression) || declared?.isArray === true;
   return {
     param,
     filledByFormat: false,
@@ -125,16 +129,34 @@ function cArgumentFacts(
     argType,
     // `CPointerParameter.valueType`: no stub here spells a header's `size_t`
     argCType: argType === null ? null : (CNX_TO_C_TYPE_MAP[argType] ?? argType),
-    declared,
     // `OperandTyper.decaysToPointer`: a declared array decays by itself
-    isArray:
-      orchestrator.isArrayExpression(expression) || declared?.isArray === true,
-    isHandleArrayElement:
-      (array?.isArray ?? false) && (array?.isPointer ?? false),
-    isHandleField: false,
-    isFunctionTypeParameter:
-      orchestrator.getParameter(expression)?.isCFunctionType === true,
+    isArray,
+    // 2.1's decision (`HeldCPointer`), read off the case's stubs: a variable
+    // C holds through a pointer, an element of an array of handles, or a
+    // parameter of a C function type is one pointer deep
+    held: isArray
+      ? null
+      : heldCPointer(
+          argType === null ? null : (CNX_TO_C_TYPE_MAP[argType] ?? argType),
+          (declared?.isPointer ?? false) ||
+            ((array?.isArray ?? false) && (array?.isPointer ?? false)) ||
+            orchestrator.getParameter(expression)?.isCFunctionType === true,
+        ),
   };
+}
+
+/** A value of C type `cType` as 2.1 holds it, with no typedef to follow */
+function heldCPointer(
+  cType: string | null,
+  heldThroughPointer: boolean,
+): IHeldCPointer | null {
+  if (cType === null) return null;
+  const depth = CPointerParameter.valueDepth(
+    cType,
+    heldThroughPointer ? 1 : 0,
+    null,
+  );
+  return depth > 0 ? { cType, depth } : null;
 }
 
 function planArgument(

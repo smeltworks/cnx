@@ -1,0 +1,15 @@
+// test-error
+// #2776 review: a parameter of a C function type, which C holds as a pointer
+// to the function, for the slot of a pointer to another function type.
+// Neither `handler` (a Handler*) nor its address (a Handler**) is an Other**,
+// so C rejects both. forwardHandler is the negative control: its address is
+// the Handler** slot's argument.
+#include "function-slots.h"
+
+void forwardHandler(mut Handler handler) {
+    take_handler_slot(handler);
+}
+
+void forwardOther(mut Handler handler) {
+    take_other_slot(handler);
+}

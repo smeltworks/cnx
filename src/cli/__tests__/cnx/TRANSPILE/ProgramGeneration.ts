@@ -21,6 +21,7 @@ import EnumTypeSafetyAnalyzer from "../../../../cnx/TRANSPILE/1-Analyze/EnumType
 import TypeAssignmentAnalyzer from "../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import FileTyping from "../../../../cnx/TRANSPILE/1-Analyze/helpers/FileTyping";
 import WholeBitmapOperations from "../../../../cnx/TRANSPILE/1-Analyze/helpers/WholeBitmapOperations";
+import HeldCPointer from "../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 import noIncludes from "../../../../cnx/PARSE/1-Discover/__testUtils__/noIncludes";
 import Diagnostics from "../../../../cnx/TRANSPILE/1-Analyze/Diagnostics";
@@ -156,6 +157,7 @@ class ProgramGeneration {
         wholeBitmapOperations,
         clampedBitmapWrites: enumTypeSafety.clampedWrites(),
         sameTypeValues: typeAssignments.sameTypeValues(),
+        heldCPointers: HeldCPointer.ofArguments(valuePositions.sites, context),
       },
     };
     return generator.plan(

@@ -35,11 +35,8 @@ function facts(
     promotedHandle: false,
     argType,
     argCType,
-    declared: undefined,
     isArray: false,
-    isHandleArrayElement: false,
-    isHandleField: false,
-    isFunctionTypeParameter: false,
+    held: null,
     ...overrides,
   };
 }
@@ -153,7 +150,10 @@ describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () 
   ])("passes %s of %s for a %s %s", (_kind, argType, paramType, form) => {
     expect(
       CArgumentAddress.formOf(
-        facts(argType, argType, paramType, { isFunctionTypeParameter: true }),
+        // 2.1 holds a parameter of a C function type one pointer deep
+        facts(argType, argType, paramType, {
+          held: { cType: argType, depth: 1 },
+        }),
         queries,
         TestCTypeContext.of(symbols),
       ),
@@ -167,7 +167,7 @@ describe("CArgumentAddress.formOf a value already a pointer (Devin, #2746)", () 
   ])("passes a handle for a %s %s", (paramType, form) => {
     expect(
       CArgumentAddress.formOf(
-        facts("Dev", "Dev", paramType, { isHandleField: true }),
+        facts("Dev", "Dev", paramType, { held: { cType: "Dev", depth: 1 } }),
         queries,
         TestCTypeContext.of(symbols),
       ),
@@ -184,10 +184,13 @@ describe("CArgumentAddress.formOf for a typedef of a pointer (#2541)", () => {
     getCppSymbol: () => undefined,
   } as unknown as ICTypeContext["symbolTable"];
 
+  // 2.1 holds a `PointRef` one pointer deep, as its typedef spells it
+  const pointRef = { held: { cType: "PointRef", depth: 1 } };
+
   it("passes such a value as itself where its pointer is the parameter", () => {
     expect(
       CArgumentAddress.formOf(
-        facts("PointRef", "PointRef", "CPoint*"),
+        facts("PointRef", "PointRef", "CPoint*", pointRef),
         queries,
         TestCTypeContext.of(symbols),
       ),
@@ -198,13 +201,13 @@ describe("CArgumentAddress.formOf for a typedef of a pointer (#2541)", () => {
     // `void point_away(PointRef* out)`, which 1.4 reads as `CPoint**`
     expect(
       CArgumentAddress.formOf(
-        facts("PointRef", "PointRef", "CPoint**"),
+        facts("PointRef", "PointRef", "CPoint**", pointRef),
         queries,
         TestCTypeContext.of(symbols),
       ),
     ).toBe("address-of");
-    // NEGATIVE CONTROL: with no typedef to follow it is no pointer, and no
-    // `CPoint**` takes its address
+    // NEGATIVE CONTROL: with no typedef to follow, 2.1 holds it as no
+    // pointer, and no `CPoint**` takes its address
     expect(
       CArgumentAddress.formOf(
         facts("PointRef", "PointRef", "CPoint**"),

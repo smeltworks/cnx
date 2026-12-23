@@ -94,6 +94,7 @@ import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
+import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
 import ExpressionShape from "../../utils/ExpressionShape";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
@@ -2084,7 +2085,7 @@ class FilePlanner {
       typing.sameTypeValues.has(ExpressionShape.unparenthesized(argument)) &&
       !bitmapClamps.has(argument);
     const argumentPlans = this.planArguments(
-      valuePositions,
+      typing,
       stringCopies.arguments,
       structInitializers,
       wholeArrayArguments,
@@ -2328,6 +2329,7 @@ class FilePlanner {
     expression: TExpression,
     param: IArgumentPassing["param"],
     site: Extract<TValueSite, { kind: "argument" }>,
+    typing: IFileTyping,
   ): TCArgumentForm {
     const object = ExpressionShape.unparenthesized(expression);
     const id = ExpressionShape.simpleIdentifier(object);
@@ -2351,11 +2353,8 @@ class FilePlanner {
           typed?.typeName == null
             ? null
             : CPointerParameter.valueType(typed, typed.typeName),
-        declared,
         isArray: OperandTyper.decaysToPointer(typed),
-        isHandleArrayElement: this.isHandleArrayElement(object),
-        isHandleField: this.isHandleField(object),
-        isFunctionTypeParameter: parameter?.isCFunctionType === true,
+        held: HeldCPointer.of(typing.heldCPointers, object),
       },
       this.queries,
       this.state.typingContext(),
@@ -2383,53 +2382,12 @@ class FilePlanner {
   }
 
   /**
-   * ADR-030 / #996: whether an argument is one element of an array held
-   * through pointers -- `handles[i]` of a `Dev[4] handles`, however the array
-   * is named: bare, `this.`, `global.`, or `Scope.` from outside the scope.
-   * The array's own declaration says so (`isPointer` on an array of handles,
-   * from `DeclaredPointer`), for a parameter, a file-scope, local or scope
-   * variable, and one declared in an included file alike.
-   */
-  private isHandleArrayElement(expr: TExpression): boolean {
-    const typing = this.state.typingContext();
-    if (ExpressionShape.postfixView(expr) === null) return false;
-    const chain = OperandTyper.chainOf(expr, typing);
-    const subscript = chain.steps[DeclaredTypeInfo.nameSteps(chain)];
-    if (subscript?.subscript !== "array_element") return false;
-    const array = DeclaredTypeInfo.ofChain(
-      chain,
-      typing.symbols,
-      this.state.symbolTable,
-      this.state.targetDescription,
-    ).typeInfo;
-    return (array?.isArray ?? false) && (array?.isPointer ?? false);
-  }
-
-  /**
-   * ADR-030 / #1744: whether an argument reads a struct field that holds a
-   * handle -- `m.d` of a `Dev d` field, or `m.devs[i]` of a `Dev[2] devs`
-   * one. The field's own stamp says so (`structFieldHandles`), for a struct
-   * declared here or in an included file alike.
-   */
-  private isHandleField(expr: TExpression): boolean {
-    const typing = this.state.typingContext();
-    if (ExpressionShape.postfixView(expr) === null) return false;
-    const steps = OperandTyper.chainOf(expr, typing).steps;
-    const last = steps.at(-1);
-    const field = last?.subscript === "array_element" ? steps.at(-2) : last;
-    const member = field?.member ?? null;
-    const struct = field?.before?.typeName ?? null;
-    if (member === null || struct === null) return false;
-    return typing.symbols.structFieldHandles.get(struct)?.has(member) ?? false;
-  }
-
-  /**
    * How each call argument is passed and written (#1991), and the C type its
    * form writes: a by-reference argument's temporary, cast or compound
    * literal, or a C++ enum class value's cast to its integer parameter (#304)
    */
   private planArguments(
-    valuePositions: IValuePositions,
+    typing: IFileTyping,
     stringArguments: ReadonlyMap<TExpression, number>,
     structInitializers: ReadonlyMap<
       TExpressionOf<"structInitializer">,
@@ -2440,8 +2398,8 @@ class FilePlanner {
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
     const planned = new Map<TExpression, IPlannedArgument>();
-    for (const [expression, site] of FilePlanner.argumentSites(
-      valuePositions,
+    for (const [expression, site] of ValuePositions.arguments(
+      typing.valuePositions.sites,
     )) {
       const passing = this.argumentPassing(site);
       const base = passing.param?.baseType;
@@ -2470,7 +2428,7 @@ class FilePlanner {
       if (passing.mode === "c") {
         cForm =
           built === undefined
-            ? this.cArgumentForm(expression, passing.param, site)
+            ? this.cArgumentForm(expression, passing.param, site, typing)
             : "as-written";
       }
       planned.set(expression, { passing, form, cForm, enumCast });
@@ -2479,21 +2437,6 @@ class FilePlanner {
     }
     return planned;
   }
-  /** Each argument where it is written, with the call site it binds at */
-  private static *argumentSites(
-    valuePositions: IValuePositions,
-  ): Generator<[TExpression, Extract<TValueSite, { kind: "argument" }>]> {
-    for (const [expression, at] of valuePositions.sites) {
-      const site = at.site;
-      if (site.kind !== "argument") continue;
-      const call = site.call.ops[site.op];
-      invariant(call?.kind === "call", "an argument site names a call");
-      if (call.arguments[site.argument] === expression) {
-        yield [expression, site];
-      }
-    }
-  }
-
   /**
    * A by-reference argument's form. A list or a string for an array
    * parameter is its temporary however the parameter is passed: C has no
@@ -3690,8 +3633,8 @@ class FilePlanner {
       forms.set(value, form);
       built.set(value, capacity);
     }
-    for (const [expression, site] of FilePlanner.argumentSites(
-      valuePositions,
+    for (const [expression, site] of ValuePositions.arguments(
+      valuePositions.sites,
     )) {
       if (built.has(expression)) continue;
       const passing = this.argumentPassing(site);

@@ -63,23 +63,14 @@ class CArgumentAddress {
     // parameter would take the address of (#1978)
     if (argType === null) return false;
     if (param.isArray || facts.isArray) return false;
-    // As C spells it, which 2.1 compares too: a `cstring` is `const char*`
-    const cType = facts.argCType ?? argType;
-    const valueDepth = CPointerParameter.valueDepth(
-      cType,
-      CArgumentAddress.heldDepth(
-        facts.declared?.isPointer ?? false,
-        facts.isHandleArrayElement ||
-          facts.isHandleField ||
-          facts.isFunctionTypeParameter,
-      ),
-      context.symbolTable,
-    );
-    if (valueDepth > 0) {
+    // A value C holds as a pointer, as 2.1 decided it once: E0895 judged
+    // the same pointer, so the address is taken only where the types are one
+    const held = facts.held;
+    if (held !== null) {
       return CPointerParameter.takesAddressOf(
         param.baseType,
-        cType,
-        valueDepth,
+        held.cType,
+        held.depth,
         context,
       );
     }
@@ -121,22 +112,6 @@ class CArgumentAddress {
       return argCType === CPointerParameter.pointee(paramType);
     }
     return CPointerParameter.takesAddressOf(paramType, argType, 0, context);
-  }
-
-  /**
-   * How many pointers deep an argument's holder makes its VALUE where its C
-   * type does not say so (`CPointerParameter.valueDepth` adds what the type
-   * says). Issue #895 Bug B: a variable inferred as a pointer is one; so is
-   * an opaque handle (ADR-030), held in a scope variable (#948), as an
-   * element of an array of handles (#996) or in a struct field (#1744), and
-   * a parameter of a C function type, which C holds as a pointer to the
-   * function. Anything else is 0.
-   */
-  private static heldDepth(
-    declaredPointer: boolean,
-    isHeldPointer: boolean,
-  ): number {
-    return declaredPointer || isHeldPointer ? 1 : 0;
   }
 }
 
