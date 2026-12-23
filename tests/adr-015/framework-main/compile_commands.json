@@ -826,8 +826,8 @@
   },
   {
     "directory": ".",
-    "command": "cc -std=c17 -I core -c core/malthouse.c",
-    "file": "core/malthouse.c"
+    "command": "cc -std=c17 -I core -c core/brewery.c",
+    "file": "core/brewery.c"
   },
   {
     "directory": ".",

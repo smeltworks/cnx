@@ -1,9 +1,9 @@
 // test-error
 // test-adr: 015
 // core/granary.c, a C file, calls moisten() and then germinate() again and
-// again. Another, core/malthouse.c, calls germinate(1) through a declaration
+// again. Another, core/brewery.c, calls germinate(1) through a declaration
 // with no prototype, which reaches another function by the name, so cnx does
-// not follow germinate() there: core/malthouse.c may call it at any time,
+// not follow germinate() there: core/brewery.c may call it at any time,
 // and germinate() is an entry point, which may read barley before moisten()
 // defines it, though core/granary.c's calls are credited (#2769).
 // The database describes a host build, so the fixture is pinned to the host.
