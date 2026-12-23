@@ -878,5 +878,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/hatchery.cpp",
     "file": "core/hatchery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/joinery.c",
+    "file": "core/joinery.c"
   }
 ]

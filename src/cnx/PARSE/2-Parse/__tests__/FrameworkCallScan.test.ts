@@ -706,6 +706,8 @@ describe("FrameworkCallScan: the ways through a body", () => {
 describe("FrameworkCallScan: what it unfollows", () => {
   it.each([
     ["a value", inRun("hook(setup);")],
+    ["a value `return` gives", "Hook run(void) { return setup; }"],
+    ["a value `throw` gives", inRun("throw setup;")],
     ["a call qualified by a namespace", inRun("Vendor::setup();")],
     ["a call a template's class qualifies", inRun("Box<int>::setup();")],
     ["a namespace's function", "namespace Vendor { void setup(void); }"],

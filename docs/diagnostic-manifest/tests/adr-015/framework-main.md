@@ -76,6 +76,7 @@
 - `tests/adr-015/framework-main/requires-clause-in-class-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-member-template-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/requires-clause-qualified-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/return-value-use-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/setup-one-path-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/sizeof-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/sizeof-comparison-error.test.cnx`: E0381
