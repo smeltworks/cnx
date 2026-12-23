@@ -1268,6 +1268,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2543-function-pointer-variable/variable-rejected.test.cnx`
 - `bugs/issue-2544-function-into-c-typedef-variable/assigned.test.cnx`
 - `bugs/issue-2781-c-function-into-c-typedef/c-function.test.cnx`
+- `bugs/issue-2781-c-function-into-c-typedef/cpp-overloads.test.cnx`
 
 ## ADR-029 E0359
 
