@@ -1,0 +1,8 @@
+15:12 error[E0879]: Function 'c_int' signature does not match callback type 'argv_handler_t'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+16:12 error[E0879]: Function 'c_other' signature does not match callback type 'argv_handler_t'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+17:12 error[E0879]: Function 'c_both' signature does not match callback type 'argv_handler_t'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+23:25 error[E0879]: Function 'c_other' signature does not match callback type 'onNames'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

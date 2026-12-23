@@ -17,7 +17,9 @@ import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import TypedefParamParser from "./TypedefParamParser";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
+import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
 import type ICType from "./types/ICType";
+import type ICTypeLevel from "./types/ICTypeLevel";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
@@ -33,14 +35,20 @@ const INTEGER_WORDS = new Set([
   "long",
 ]);
 
+/** GCC's spellings of `restrict`, which `C_TYPE_QUALIFIERS` names beside it */
+const RESTRICT_WORDS = new Set(["restrict", "__restrict", "__restrict__"]);
+
 /** Base type names C itself spells, beyond the integer words */
 const BUILTIN_BASES = new Set(["void", "float", "double", "long double"]);
 
 class CTypeIdentity {
   /**
    * A C type as a header or the `_fp` typedef spells it: `const Reading*`,
-   * `const Reading&`, or a parameter's `Reading*` with its pointee's `const`
-   * and its array-ness given apart
+   * `const Reading&`, or a parameter's `Reading*` with its base's `const`
+   * and its array-ness given apart. Each `*` and `&` opens a level, whose
+   * qualifiers are the words after it (#2776 review): `char * const *` is a
+   * pointer to a const pointer to `char`, and `const char **` a pointer to a
+   * pointer to a const `char`.
    */
   static parse(
     text: string,
@@ -48,22 +56,55 @@ class CTypeIdentity {
     isArray: boolean,
     isVolatile = false,
   ): ICType {
-    const stars = (text.match(/\*/g) ?? []).length + (isArray ? 1 : 0);
-    const indirection = "*".repeat(stars) + (text.includes("&") ? "&" : "");
-    const words = text.replaceAll(/[*&]/g, " ").split(/\s+/).filter(Boolean);
-    const qualified = words.includes("const") || isConst;
-    const volatileQualified = words.includes("volatile") || isVolatile;
-    const base = words
-      .filter((word) => word !== "const" && word !== "volatile")
+    const levels: string[][] = [[]];
+    let indirection = "";
+    const tokens = text
+      .replaceAll("*", " * ")
+      .replaceAll("&", " & ")
+      .split(/\s+/)
+      .filter(Boolean);
+    for (const token of tokens) {
+      if (token === "*" || token === "&") {
+        indirection += token;
+        levels.push([]);
+      } else {
+        levels[levels.length - 1].push(token);
+      }
+    }
+    // An array is the pointer C adjusts it to, one level more
+    if (isArray) {
+      indirection += "*";
+      levels.push([]);
+    }
+    // A word after a `*` that is no qualifier names no type cnx reads, and
+    // stays in the base, which the run then cannot name
+    const base = levels
+      .flat()
+      .filter((word) => !C_TYPE_QUALIFIERS.has(word))
       .join(" ");
-    const pointed = indirection !== "";
     return {
       base,
       indirection,
-      pointeeConst: pointed && qualified,
-      pointeeVolatile: pointed && volatileQualified,
-      baseConst: !pointed && qualified,
-      baseVolatile: !pointed && volatileQualified,
+      levels: levels.map((words, index) =>
+        CTypeIdentity.level(
+          words,
+          index === 0 && isConst,
+          index === 0 && isVolatile,
+        ),
+      ),
+    };
+  }
+
+  /** One level's qualifiers, from its words and any given apart */
+  private static level(
+    words: readonly string[],
+    isConst: boolean,
+    isVolatile: boolean,
+  ): ICTypeLevel {
+    return {
+      isConst: isConst || words.includes("const"),
+      isVolatile: isVolatile || words.includes("volatile"),
+      isRestrict: words.some((word) => RESTRICT_WORDS.has(word)),
     };
   }
 
@@ -202,18 +243,30 @@ class CTypeIdentity {
     );
   }
 
+  /**
+   * Two types are one where their bases are and each level but the last
+   * holds the same qualifiers: the last is the object's own, which C drops
+   * from a parameter's type (C11 6.7.6.3p15)
+   */
   private static equal(a: ICType, b: ICType, context: ICTypeContext) {
     if (a.indirection !== b.indirection) return false;
-    if (
-      a.indirection !== "" &&
-      (a.pointeeConst !== b.pointeeConst ||
-        a.pointeeVolatile !== b.pointeeVolatile)
-    ) {
-      return false;
+    const inner = a.levels.length - 1;
+    for (let index = 0; index < inner; index++) {
+      if (!CTypeIdentity.sameLevel(a.levels[index], b.levels[index])) {
+        return false;
+      }
     }
     return (
       CTypeIdentity.identity(a.base, context) ===
       CTypeIdentity.identity(b.base, context)
+    );
+  }
+
+  private static sameLevel(a: ICTypeLevel, b: ICTypeLevel): boolean {
+    return (
+      a.isConst === b.isConst &&
+      a.isVolatile === b.isVolatile &&
+      a.isRestrict === b.isRestrict
     );
   }
 
@@ -258,35 +311,28 @@ class CTypeIdentity {
     }
   }
 
-  /** `use` spelled with a typedef whose own type is `inner` */
+  /**
+   * `use` spelled with a typedef whose own type is `inner`: the typedef's
+   * levels, then the use's, the qualifiers written on the typedef's name
+   * joining its last level. `const SampleRef` is `Sample * const`, the const
+   * the pointer's, and `CByte *` (`typedef const uint8_t CByte`) is
+   * `const uint8_t *`
+   */
   private static through(use: ICType, inner: ICType): ICType {
-    const viaUse = use.indirection !== "";
-    const innerPointer = inner.indirection !== "";
-    // `const SampleRef` is `Sample * const`: the const is the pointer's
-    const pointee = (
-      useQualified: boolean,
-      innerPointee: boolean,
-      innerBase: boolean,
-    ): boolean => {
-      if (innerPointer) return viaUse ? useQualified : innerPointee;
-      return viaUse && (useQualified || innerBase);
-    };
+    const named = inner.levels[inner.levels.length - 1];
+    const written = use.levels[0];
     return {
       base: inner.base,
       indirection: inner.indirection + use.indirection,
-      pointeeConst: pointee(
-        use.pointeeConst,
-        inner.pointeeConst,
-        inner.baseConst,
-      ),
-      pointeeVolatile: pointee(
-        use.pointeeVolatile,
-        inner.pointeeVolatile,
-        inner.baseVolatile,
-      ),
-      baseConst: !viaUse && !innerPointer && (use.baseConst || inner.baseConst),
-      baseVolatile:
-        !viaUse && !innerPointer && (use.baseVolatile || inner.baseVolatile),
+      levels: [
+        ...inner.levels.slice(0, -1),
+        {
+          isConst: named.isConst || written.isConst,
+          isVolatile: named.isVolatile || written.isVolatile,
+          isRestrict: named.isRestrict || written.isRestrict,
+        },
+        ...use.levels.slice(1),
+      ],
     };
   }
 

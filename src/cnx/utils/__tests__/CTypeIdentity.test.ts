@@ -88,33 +88,60 @@ const context = (cppMode: boolean): ICTypeContext => {
 
 const parsed = (text: string) => CTypeIdentity.parse(text, false, false);
 
+/** A level's qualifiers, as `parse` reads them */
+const level = (isConst = false, isVolatile = false, isRestrict = false) => ({
+  isConst,
+  isVolatile,
+  isRestrict,
+});
+
 describe("CTypeIdentity.parse", () => {
   it("reads a pointer's pointee qualifiers apart from its base", () => {
     expect(CTypeIdentity.parse("const Reading*", false, false)).toEqual({
       base: "Reading",
       indirection: "*",
-      pointeeConst: true,
-      pointeeVolatile: false,
-      baseConst: false,
-      baseVolatile: false,
+      levels: [level(true), level()],
     });
   });
 
   it("reads a value's own qualifiers, given apart or spelled", () => {
-    expect(CTypeIdentity.parse("uint8_t", true, false, true)).toMatchObject({
+    expect(CTypeIdentity.parse("uint8_t", true, false, true)).toEqual({
+      base: "uint8_t",
       indirection: "",
-      baseConst: true,
-      baseVolatile: true,
-      pointeeConst: false,
+      levels: [level(true, true)],
     });
   });
 
   it("reads an array as one pointer more, and a reference by its &", () => {
-    expect(CTypeIdentity.parse("Reading", false, true).indirection).toBe("*");
-    expect(CTypeIdentity.parse("const Reading&", false, false)).toMatchObject({
-      indirection: "&",
-      pointeeConst: true,
+    expect(CTypeIdentity.parse("Reading", false, true)).toEqual({
+      base: "Reading",
+      indirection: "*",
+      levels: [level(), level()],
     });
+    expect(CTypeIdentity.parse("const Reading&", false, false)).toEqual({
+      base: "Reading",
+      indirection: "&",
+      levels: [level(true), level()],
+    });
+  });
+
+  // #2776 review: one `const` flag for the whole type made these one type
+  it("reads each pointer level's qualifiers where they are written", () => {
+    expect(parsed("char * const *").levels).toEqual([
+      level(),
+      level(true),
+      level(),
+    ]);
+    expect(parsed("const char **").levels).toEqual([
+      level(true),
+      level(),
+      level(),
+    ]);
+    expect(parsed("volatile uint8_t * restrict * const").levels).toEqual([
+      level(false, true),
+      level(false, false, true),
+      level(true),
+    ]);
   });
 });
 
@@ -132,6 +159,30 @@ describe("CTypeIdentity.same", () => {
     ["a typedef of a pointer", "SampleRef", "Sample*", "match"],
     ["a typedef of a const type", "CByte*", "const uint8_t*", "match"],
     ["a pointee's const", "Sample*", "const Sample*", "mismatch"],
+    // #2776 review: each pointer level's qualifiers are the type's own,
+    // where the outermost level's are the object's
+    ["const on another level", "char*const*", "const char**", "mismatch"],
+    ["const on one level more", "const char*const*", "char*const*", "mismatch"],
+    [
+      "const on the outermost level",
+      "char*const*const",
+      "char*const*",
+      "match",
+    ],
+    ["restrict on an inner level", "char*restrict*", "char**", "mismatch"],
+    ["restrict on the outermost level", "char*restrict", "char*", "match"],
+    [
+      "a typedef's const on its pointer",
+      "const SampleRef*",
+      "Sample*const*",
+      "match",
+    ],
+    [
+      "a typedef's const, not its pointee's",
+      "const SampleRef*",
+      "const Sample**",
+      "mismatch",
+    ],
     ["a struct and its tag", "struct Sample", "Sample", "match"],
     ["bool and _Bool", "bool", "_Bool", "match"],
     ["a name no header declares", "time_t", "int64_t", "unknown"],
