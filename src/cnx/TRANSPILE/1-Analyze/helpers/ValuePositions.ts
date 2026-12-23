@@ -514,10 +514,7 @@ class ValuePositionWalk {
     return {
       position: {
         ...NO_TYPE,
-        ...ValuePositions.projected(param.baseType, destination, () => ({
-          isArray: param.dimensions.length > 0,
-          dimensions: param.dimensions,
-        })),
+        ...ValuePositions.projectedFromSettled(param.baseType, destination),
       },
       destination,
       callee: null,
@@ -773,14 +770,10 @@ class ValuePositions {
   /**
    * #1754 review: a position's type facts, projected from the one type its
    * site's builder looked up, so the position and the site's destination
-   * cannot disagree. Where 2.1 settles a type, that type says whether a whole
-   * array is taken and with which sizes -- a C header's array typedef's
-   * (`typedef uint8_t Buf[4]`) too, whose spelling shows none. The spelling
-   * stays as written wherever it writes each of those sizes, since a
-   * diagnostic names a type as its author wrote it; where a typedef hides
-   * them it is the settled element's (`u8`). Where 2.1 settles none -- a
-   * string or callback type as written, a struct it cannot see -- the
-   * written spelling and the sizes the syntax states are all there is.
+   * cannot disagree. Where 2.1 settles a type, `projectedFromSettled` reads
+   * them from it. Where 2.1 settles none -- a string or callback type as
+   * written, a struct it cannot see -- the written spelling and the sizes the
+   * syntax states are all there is.
    */
   static projected(
     written: string | null,
@@ -788,6 +781,21 @@ class ValuePositions {
     unsettled: () => Pick<IValuePosition, "isArray" | "dimensions">,
   ): Pick<IValuePosition, "typeText" | "isArray" | "dimensions"> {
     if (destination === null) return { typeText: written, ...unsettled() };
+    return ValuePositions.projectedFromSettled(written, destination);
+  }
+
+  /**
+   * A position's type facts where 2.1 has settled its type. That type says
+   * whether a whole array is taken and with which sizes -- a C header's array
+   * typedef's (`typedef uint8_t Buf[4]`) too, whose spelling shows none. The
+   * spelling stays as written wherever it writes each of those sizes, since
+   * a diagnostic names a type as its author wrote it; where a typedef hides
+   * them it is the settled element's (`u8`).
+   */
+  static projectedFromSettled(
+    written: string | null,
+    destination: IOperandType,
+  ): Pick<IValuePosition, "typeText" | "isArray" | "dimensions"> {
     const dimensions = destination.dimensions;
     const spelled =
       written !== null &&

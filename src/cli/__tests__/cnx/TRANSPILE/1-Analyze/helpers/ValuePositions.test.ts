@@ -213,31 +213,43 @@ const neverAsked = (): never => {
 // site settled, so the two cannot disagree. The spelling is the author's
 // wherever it writes each settled size, and the element's where a C array
 // typedef hides them.
-describe("ValuePositions.projected", () => {
+describe("ValuePositions.projectedFromSettled", () => {
   it("keeps the written spelling where it writes each settled size", () => {
     expect(
-      ValuePositions.projected("Byte", testOperandType("u8", []), neverAsked),
+      ValuePositions.projectedFromSettled("Byte", testOperandType("u8", [])),
     ).toEqual({ typeText: "Byte", isArray: false, dimensions: [] });
     expect(
-      ValuePositions.projected(
+      ValuePositions.projectedFromSettled(
         "Byte[2][2]",
         testOperandType("u8", [2, 2]),
-        neverAsked,
       ),
     ).toEqual({ typeText: "Byte[2][2]", isArray: true, dimensions: [2, 2] });
   });
 
   it("spells the settled element where a C array typedef hides its sizes", () => {
     expect(
-      ValuePositions.projected("Buf", testOperandType("u8", [4]), neverAsked),
+      ValuePositions.projectedFromSettled("Buf", testOperandType("u8", [4])),
     ).toEqual({ typeText: "u8", isArray: true, dimensions: [4] });
     expect(
-      ValuePositions.projected(
+      ValuePositions.projectedFromSettled(
         "Buf[2]",
         testOperandType("u8", [2, 4]),
-        neverAsked,
       ),
     ).toEqual({ typeText: "u8", isArray: true, dimensions: [2, 4] });
+  });
+
+  it("spells the settled element where nothing is written", () => {
+    expect(
+      ValuePositions.projectedFromSettled(null, testOperandType("u8", [4])),
+    ).toEqual({ typeText: "u8", isArray: true, dimensions: [4] });
+  });
+});
+
+describe("ValuePositions.projected", () => {
+  it("reads a settled type's facts from that type, never from the syntax", () => {
+    expect(
+      ValuePositions.projected("Buf", testOperandType("u8", [4]), neverAsked),
+    ).toEqual({ typeText: "u8", isArray: true, dimensions: [4] });
   });
 
   it("keeps the written facts where 2.1 settles no type", () => {
