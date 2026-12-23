@@ -74,6 +74,7 @@ import ProgramAccesses from "../../utils/ProgramAccesses";
 import StatementNodes from "../../utils/StatementNodes";
 import EnumValueResolver from "./EnumValueResolver";
 import FlowTarget from "./helpers/FlowTarget";
+import ArgumentWrite from "./helpers/ArgumentWrite";
 import type IUnknownBitmapValue from "./types/IUnknownBitmapValue";
 import BitmapConstants from "./helpers/BitmapConstants";
 import KnownBits from "./helpers/KnownBits";
@@ -257,6 +258,15 @@ class EnumTypeSafetyCheck {
       return;
     }
     if (site.kind !== "argument" && site.kind !== "field") return;
+    // A `mut` parameter writes the caller's own object (ADR-071): nothing is
+    // copied into a bitmap, so nothing is written whole to one or clamped
+    if (
+      site.kind === "argument" &&
+      site.callee !== null &&
+      ArgumentWrite.byFunction(site.callee, site.argument)
+    ) {
+      return;
+    }
     this.checkFlow(
       FlowTarget.ofPosition(
         ValuePositions.at(this.positions.positions, value),
@@ -508,9 +518,9 @@ class EnumTypeSafetyCheck {
   /**
    * A value known only at run time written to a whole bitmap is clamped into
    * each enum-typed field's enum, to its nearest member (ADR-034), at the
-   * value it is placed as: a ternary is clamped whole. An argument is one
-   * too: C copies it into the bitmap its parameter points at, and C++ binds
-   * the copy (#2622).
+   * value it is placed as: a ternary is clamped whole. An argument for a
+   * read-only parameter is one too: C copies it into the bitmap its
+   * parameter points at, and C++ binds the copy (#2622).
    */
   private checkRunTimeWrite(bitmap: string, placed: TExpression): void {
     this.clamped.set(placed, bitmap);

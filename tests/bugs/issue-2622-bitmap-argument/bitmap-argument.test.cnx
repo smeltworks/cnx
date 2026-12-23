@@ -13,6 +13,8 @@
 // the clamp is shown on a call's result.
 // #2622's own reproduction, `viaArg(3)`, segfaulted; it is here with a
 // constant expression, a constant and a header macro.
+// A `mut` bitmap parameter takes the caller's own object, which is never
+// copied, so never clamped (#2776 review).
 // NEGATIVE CONTROL: an object of the bitmap's own type is passed as it is.
 
 #include "bitmap-argument-remote.cnx"
@@ -56,6 +58,10 @@ u16 takeWord(Word value) {
 
 u8 takeControl(Control value) {
     return value;
+}
+
+void setCount(mut Control value) {
+    value.COUNT <- 5;
 }
 
 u8 small(u8 value) {
@@ -219,6 +225,15 @@ u32 main() {
     u32 fromMacro <- viaArg(ARGUMENT_SEVEN);
     if (fromMacro != 3) {
         return 29;
+    }
+
+    // A `mut` parameter writes the caller's own object (ADR-071), which
+    // nothing copies or clamps: 2.1 clamped it as a copy, and 2.3 had no
+    // copy to write the clamp into (#2776 review). COUNT, bits 2 to 7, is 5.
+    mut u8 controlByte <- 0x01;
+    setCount(controlByte);
+    if (controlByte != 0x15) {
+        return 30;
     }
     return 0;
 }

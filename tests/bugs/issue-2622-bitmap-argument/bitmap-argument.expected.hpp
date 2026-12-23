@@ -50,6 +50,7 @@ extern const uint8_t SEVEN;
 uint32_t viaArg(const Plain& s);
 uint16_t takeWord(const Word& value);
 uint8_t takeControl(const Control& value);
+void setCount(Control& value);
 uint8_t small(const uint8_t value);
 uint16_t Panel__wordOf(const uint8_t raw);
 uint8_t Panel__nearOf(const uint8_t raw);

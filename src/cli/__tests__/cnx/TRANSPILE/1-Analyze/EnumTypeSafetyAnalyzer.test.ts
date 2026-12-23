@@ -468,6 +468,16 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
     ).toEqual([["identifier", 8, "Small"]]);
   });
 
+  // A `mut` parameter writes the caller's own object (ADR-071): nothing is
+  // copied into its bitmap, so nothing is clamped (#2776 review)
+  it("records no argument for a mut parameter, which takes the caller's own object", () => {
+    expect(
+      clamped(
+        "void set(mut Small s) {\n    s.U <- 1;\n}\nu8 take(Small s) {\n    return s.U;\n}\nu8 t(mut u8 raw) {\n    set(raw);\n    return take(raw);\n}",
+      ),
+    ).toEqual([["identifier", 12, "Small"]]);
+  });
+
   // A compound result is clamped as a run-time value written whole is, for
   // every arithmetic and bitwise operator a whole bitmap takes (owner ruling
   // on #2583, 7557866933); a compound on one field is not a whole write

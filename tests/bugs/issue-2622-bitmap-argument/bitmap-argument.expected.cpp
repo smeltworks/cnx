@@ -22,6 +22,8 @@
 // the clamp is shown on a call's result.
 // #2622's own reproduction, `viaArg(3)`, segfaulted; it is here with a
 // constant expression, a constant and a header macro.
+// A `mut` bitmap parameter takes the caller's own object, which is never
+// copied, so never clamped (#2776 review).
 // NEGATIVE CONTROL: an object of the bitmap's own type is passed as it is.
 #include "bitmap-argument-remote.hpp"
 #include "bitmap-argument-values.h"
@@ -105,6 +107,10 @@ uint16_t takeWord(const Word& value) {
 
 uint8_t takeControl(const Control& value) {
     return value;
+}
+
+void setCount(Control& value) {
+    value = (uint8_t)((value & ~(0x3FU << 2)) | (5U << 2));
 }
 
 uint8_t small(const uint8_t value) {
@@ -251,6 +257,11 @@ int main(void) {
     const uint32_t fromMacro = viaArg(ARGUMENT_SEVEN);
     if (fromMacro != 3) {
         return 29U;
+    }
+    uint8_t controlByte = 0x01U;
+    setCount(controlByte);
+    if (controlByte != 0x15) {
+        return 30U;
     }
     return 0U;
 }
