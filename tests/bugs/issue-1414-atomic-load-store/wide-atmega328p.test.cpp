@@ -11,8 +11,9 @@
 // test-adr: 049
 // #1414: on an 8-bit AVR every atomic value wider than a byte is read and
 // stored with interrupts masked (ADR-049 Q4): u16, u32, f32 and a 16-bit
-// bitmap, whose field is read from the value read once. The u8 value is the
-// control: the word holds it, so it stays a plain volatile access.
+// bitmap, whose field is read from the value read once, in every position a
+// value is read in, a scope member's included. The u8 value is the control:
+// the word holds it, so it stays a plain volatile access.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -99,6 +100,11 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 volatile uint16_t ticks = 0U;
 
 volatile uint32_t uptime = 0U;
@@ -113,6 +119,36 @@ uint32_t sink = 0U;
 
 uint8_t byteSink = 0U;
 
+/* Scope: Clock */
+static volatile uint32_t Clock__ticks = 0U;
+
+uint32_t Clock__now(void) {
+    return cnx_atomic_load_uint32_t(&Clock__ticks);
+}
+
+void Clock__reset(void) {
+    /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        Clock__ticks = 0U;
+        __cnx_set_PRIMASK(__primask);
+    }
+}
+
+void Clock__tick(void) {
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        Clock__ticks = cnx_clamp_add_u32(Clock__ticks, 1U);
+        __cnx_set_PRIMASK(__primask);
+    }
+}
+
+uint32_t passThrough(const uint32_t value) {
+    return value;
+}
+
 void reads(void) {
     sink = cnx_atomic_load_uint16_t(&ticks);
     sink = cnx_clamp_add_u32(cnx_atomic_load_uint32_t(&uptime), 1U);
@@ -123,6 +159,28 @@ void reads(void) {
         sink = ((cnx_atomic_load_uint16_t(&status) >> 2) & 0xFU);
     }
     byteSink = small;
+}
+
+void positions(const bool flag) {
+    sink = cnx_clamp_add_u32(cnx_atomic_load_uint32_t(&uptime), 1U);
+    sink = passThrough(cnx_atomic_load_uint32_t(&uptime));
+    sink = (flag == true) ? cnx_atomic_load_uint32_t(&uptime) : 0U;
+    if (cnx_atomic_load_uint32_t(&uptime) > 5) {
+        sink = 1U;
+    }
+    while (cnx_atomic_load_uint32_t(&uptime) < 10) {
+        sink = cnx_clamp_add_u32(sink, 1U);
+    }
+    uint8_t count = 0U;
+    for (const uint32_t start = cnx_atomic_load_uint32_t(&uptime); count < 3; count = cnx_clamp_add_u8(count, 1U)) {
+        sink = start;
+    }
+    if (((cnx_atomic_load_uint32_t(&uptime) >> 20U) & 0x1U) == true) {
+        sink = 2U;
+    }
+    sink = ((cnx_atomic_load_uint32_t(&uptime) >> 8U) & 0xFU);
+    sink = cnx_atomic_load_uint32_t(&uptime);
+    sink = Clock__now();
 }
 
 void stores(void) {
@@ -148,4 +206,12 @@ void stores(void) {
         __cnx_set_PRIMASK(__primask);
     }
     small = 3U;
+    /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        uptime = 7U;
+        __cnx_set_PRIMASK(__primask);
+    }
+    Clock__reset();
 }

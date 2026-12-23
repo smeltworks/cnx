@@ -7,6 +7,7 @@
  */
 
 #include <stdint.h>
+#include <stdbool.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,7 +32,12 @@ extern uint32_t sink;
 extern uint8_t byteSink;
 
 /* Function prototypes */
+uint32_t Clock__now(void);
+void Clock__reset(void);
+void Clock__tick(void);
+uint32_t passThrough(const uint32_t value);
 void reads(void);
+void positions(const bool flag);
 void stores(void);
 
 #ifdef __cplusplus

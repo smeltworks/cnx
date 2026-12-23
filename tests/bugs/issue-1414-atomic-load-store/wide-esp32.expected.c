@@ -15,10 +15,11 @@
 // #1414: esp32 cannot mask interrupts (both cores run), so a u64 and an
 // f64, wider than its 32-bit word, are read through the GNU __atomic_load
 // builtin and stored by a compare-exchange loop, which the compiler makes
-// libatomic calls. Transpile-only: no compiler in the target matrix builds
+// libatomic calls, in every position a value is read in. Transpile-only: no compiler in the target matrix builds
 // for esp32. The u32 value is the control, a plain volatile access.
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with the GNU __atomic_load builtin, a compiler extension (MISRA C:2012 Rule 1.2), for a target with no interrupt mask; the compiler calls libatomic's __atomic_load_N for it. */
 static inline double cnx_atomic_load_double(const volatile double *p) {
@@ -47,6 +48,11 @@ static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
     return (uint64_t)(a + (uint64_t)b);
 }
 
+static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
+    if (b > (uint32_t)(UINT8_MAX - a)) return UINT8_MAX;
+    return (uint8_t)(a + (uint8_t)b);
+}
+
 volatile uint64_t wide = 0ULL;
 
 volatile double real = 0.0;
@@ -57,6 +63,43 @@ uint64_t sink = 0ULL;
 
 uint32_t narrowSink = 0U;
 
+/* Scope: Clock */
+static volatile uint64_t Clock__ticks = 0ULL;
+
+uint64_t Clock__now(void) {
+    return cnx_atomic_load_uint64_t(&Clock__ticks);
+}
+
+void Clock__reset(void) {
+    {
+        /* ADR-049 / Issue #1414: atomic store of a value wider than the target's word, as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The type is wider than the target's word, so the compiler calls libatomic's __atomic_*_N for it. The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
+        uint64_t __operand = 0ULL;
+        uint64_t __old;
+        uint64_t __new;
+        __atomic_load(&Clock__ticks, &__old, __ATOMIC_RELAXED);
+        do {
+            __new = __operand;
+        } while (!__atomic_compare_exchange(&Clock__ticks, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+    }
+}
+
+void Clock__tick(void) {
+    {
+        /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The type is wider than the target's word, so the compiler calls libatomic's __atomic_*_N for it. The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
+        uint64_t __operand = 1ULL;
+        uint64_t __old;
+        uint64_t __new;
+        __atomic_load(&Clock__ticks, &__old, __ATOMIC_RELAXED);
+        do {
+            __new = cnx_clamp_add_u64(__old, __operand);
+        } while (!__atomic_compare_exchange(&Clock__ticks, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+    }
+}
+
+uint64_t passThrough(const uint64_t value) {
+    return value;
+}
+
 void reads(void) {
     sink = cnx_clamp_add_u64(cnx_atomic_load_uint64_t(&wide), 1ULL);
     while (cnx_atomic_load_uint64_t(&wide) < 10) {
@@ -66,6 +109,28 @@ void reads(void) {
         sink = 2ULL;
     }
     narrowSink = natural;
+}
+
+void positions(const bool flag) {
+    sink = cnx_clamp_add_u64(cnx_atomic_load_uint64_t(&wide), 1ULL);
+    sink = passThrough(cnx_atomic_load_uint64_t(&wide));
+    sink = (flag == true) ? cnx_atomic_load_uint64_t(&wide) : 0ULL;
+    if (cnx_atomic_load_uint64_t(&wide) > 5) {
+        sink = 1ULL;
+    }
+    while (cnx_atomic_load_uint64_t(&wide) < 10) {
+        sink = cnx_clamp_add_u64(sink, 1ULL);
+    }
+    uint8_t count = 0U;
+    for (const uint64_t start = cnx_atomic_load_uint64_t(&wide); count < 3; count = cnx_clamp_add_u8(count, 1U)) {
+        sink = start;
+    }
+    if (((cnx_atomic_load_uint64_t(&wide) >> 40U) & 0x1U) == true) {
+        sink = 2ULL;
+    }
+    sink = ((cnx_atomic_load_uint64_t(&wide) >> 30U) & 0xFU);
+    sink = cnx_atomic_load_uint64_t(&wide);
+    sink = Clock__now();
 }
 
 void stores(void) {
@@ -90,4 +155,15 @@ void stores(void) {
         } while (!__atomic_compare_exchange(&real, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
     natural = 9U;
+    {
+        /* ADR-049 / Issue #1414: atomic store of a value wider than the target's word, as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The type is wider than the target's word, so the compiler calls libatomic's __atomic_*_N for it. The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
+        uint64_t __operand = sink;
+        uint64_t __old;
+        uint64_t __new;
+        __atomic_load(&wide, &__old, __ATOMIC_RELAXED);
+        do {
+            __new = __operand;
+        } while (!__atomic_compare_exchange(&wide, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+    }
+    Clock__reset();
 }
