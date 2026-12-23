@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/soundings.c, a C file, calls plumb() and then chartDepths() again and
+// again, but the bound of chartMarks()'s parameter calls plumb() too, in the
+// function's head, which cnx does not follow as it follows a body: none of
+// the file's calls of plumb() is credited, and chartDepths() may run before
+// plumb() defines what chartDepths() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 fathoms;
+
+u32 plumb() {
+    fathoms <- 0;
+    return 3;
+}
+
+void chartDepths() {
+    fathoms +<- 1; // ERROR E0381
+}

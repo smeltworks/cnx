@@ -65,13 +65,11 @@ interface IDeclarationDepth {
  * value, a declaration of something else, a use inside a namespace, a class
  * or an initializer, a call from a body a `goto` runs through -- is
  * unfollowed, and so is any use in the compilation of a name it defines or
- * declares at file scope as anything but a plain function.
+ * declares at file scope as anything but a plain function. None of the
+ * compilation's calls of an unfollowed name is read, wherever the use is.
  */
 class FrameworkCallScan {
   private readonly callers: IFrameworkCaller[] = [];
-
-  /** Names the compilation may mean another function by: none of its calls of one is read */
-  private readonly unitUnfollowed: CompilationNameUses;
 
   /**
    * In C, names the compilation gives something of its own: a call of one
@@ -80,7 +78,11 @@ class FrameworkCallScan {
    */
   private readonly unitOwn: CompilationNameUses;
 
-  /** Names a function's head or body uses other than in a call it reads: none of its calls of one is read */
+  /**
+   * Names the compilation uses in a way cnx does not follow, at file scope
+   * or in a function's head or body, so that it may mean another function
+   * by one: none of its calls of one is read
+   */
   private readonly unfollowed: CompilationNameUses;
 
   /** The program's function names the compilation defines a function by */
@@ -118,7 +120,6 @@ class FrameworkCallScan {
     private readonly tokens: CompilationTokens,
     private readonly isCandidate: (name: string) => boolean,
   ) {
-    this.unitUnfollowed = new CompilationNameUses(tokens);
     this.unitOwn = new CompilationNameUses(tokens);
     this.unfollowed = new CompilationNameUses(tokens);
     this.declarators = new CompilationDeclarators(tokens);
@@ -154,7 +155,7 @@ class FrameworkCallScan {
     const callers = scan.callers
       .map((caller) => {
         const split = FrameworkFlows.split(caller.body, (call) =>
-          scan.uncreditedInUnit(call),
+          scan.uncredited(call),
         );
         return {
           ...caller,
@@ -164,22 +165,22 @@ class FrameworkCallScan {
       })
       // A caller none of whose calls is credited calls nothing a walk follows
       .filter((caller) => FrameworkFlows.calls(caller.body).length > 0);
-    const unfollowed = new CompilationNameUses(tokens);
-    unfollowed.addAll(scan.unfollowed);
-    unfollowed.addAll(scan.unitUnfollowed);
     return {
       callers,
-      unfollowed: unfollowed.uses(),
+      unfollowed: scan.unfollowed.uses(),
       defined: [...scan.defined].sort((a, b) => a.localeCompare(b)),
     };
   }
 
-  /** Why `call` calls none of the program's functions, from what the whole compilation declares and uses */
-  private uncreditedInUnit(
-    call: IFrameworkCall,
-  ): IFrameworkUncreditedCall | null {
+  /**
+   * Why `call` calls none of the program's functions, from what the whole
+   * compilation declares and uses: a use of its name anywhere in the
+   * compilation that cnx does not follow, or a declaration of something of
+   * its own by it
+   */
+  private uncredited(call: IFrameworkCall): IFrameworkUncreditedCall | null {
     return (
-      this.unitUnfollowed.uncredited(call, "unfollowed") ??
+      this.unfollowed.uncredited(call, "unfollowed") ??
       this.unitOwn.uncredited(call, "own")
     );
   }
@@ -296,7 +297,7 @@ class FrameworkCallScan {
         this.isCandidateAt(index)
       ) {
         const used = at.initializer >= 0 || at.bounds > 0;
-        (used ? this.unitUnfollowed : this.unitOwn).add(index);
+        (used ? this.unfollowed : this.unitOwn).add(index);
       }
       index++;
     }
@@ -420,7 +421,7 @@ class FrameworkCallScan {
     const declarator =
       named !== null && this.declaresFunction(named) ? named : null;
     if (declarator !== null && this.declaresOverload(declarator)) {
-      this.unitUnfollowed.add(declarator.name);
+      this.unfollowed.add(declarator.name);
     }
     const parameters = new Set(
       declarator === null
@@ -429,7 +430,7 @@ class FrameworkCallScan {
     );
     for (let index = start; index < end; index++) {
       if (index === declarator?.name || parameters.has(index)) continue;
-      if (this.isCandidateAt(index)) this.unitUnfollowed.add(index);
+      if (this.isCandidateAt(index)) this.unfollowed.add(index);
     }
   }
 
@@ -598,7 +599,7 @@ class FrameworkCallScan {
 
   /** What nothing reads: every name it uses that may mean one of the program's functions is unfollowed */
   private unread(start: number, end: number): void {
-    this.unitUnfollowed.addAll(this.candidatesIn(start, end));
+    this.unfollowed.addAll(this.candidatesIn(start, end));
   }
 
   /** Each use from `start` to `end` of a name that may mean one of the program's functions */
@@ -627,19 +628,19 @@ class FrameworkCallScan {
     // program's. In C that is its own function, or a second definition the
     // build cannot link; in C++ it may be an overload, which a call reaches
     if (this.isCandidate(name)) {
-      (this.tokens.inC ? this.unitOwn : this.unitUnfollowed).add(nameIndex);
+      (this.tokens.inC ? this.unitOwn : this.unfollowed).add(nameIndex);
       this.defined.add(name);
     }
     const parameters = new Set(
       this.declarators.parametersOf(declarator.parameters),
     );
-    const usedOtherwise = new CompilationNameUses(this.tokens);
     for (let index = start; index < open; index++) {
       if (index === nameIndex || parameters.has(index)) continue;
-      if (!this.isCandidateAt(index)) continue;
       // A name in the return type is no call, and in C only a type
-      if (index > nameIndex) usedOtherwise.add(index);
-      else if (!this.tokens.inC) this.unitUnfollowed.add(index);
+      const inReturnTypeOfC = index < nameIndex && this.tokens.inC;
+      if (this.isCandidateAt(index) && !inReturnTypeOfC) {
+        this.unfollowed.add(index);
+      }
     }
     const reading = FrameworkBody.read(
       this.tokens,
@@ -650,32 +651,24 @@ class FrameworkCallScan {
       this.overloadsSequencing,
     );
     // A body that is not read may call any name it uses, anywhere in it
-    usedOtherwise.addAll(
-      reading.flow === null
-        ? this.candidatesIn(open + 1, close)
-        : reading.usedOtherwise,
-    );
-    this.unfollowed.addAll(usedOtherwise);
-    if (reading.flow === null) return;
+    if (reading.flow === null) {
+      this.unread(open + 1, close);
+      return;
+    }
+    this.unfollowed.addAll(reading.usedOtherwise);
     const file = this.tokens.fileOf(nameIndex);
-    const split = FrameworkFlows.split(reading.flow, (call) =>
-      usedOtherwise.uncredited(call, "unfollowed"),
-    );
     this.callers.push({
       file,
       name,
-      body: split.credited,
-      uncredited: [
-        ...split.uncredited,
-        ...reading.callsOfOwnNames.map(
-          (call): IFrameworkUncreditedCall => ({
-            callee: call.callee,
-            arguments: call.arguments,
-            why: "local",
-            file,
-          }),
-        ),
-      ],
+      body: reading.flow,
+      uncredited: reading.callsOfOwnNames.map(
+        (call): IFrameworkUncreditedCall => ({
+          callee: call.callee,
+          arguments: call.arguments,
+          why: "local",
+          file,
+        }),
+      ),
     });
   }
 }

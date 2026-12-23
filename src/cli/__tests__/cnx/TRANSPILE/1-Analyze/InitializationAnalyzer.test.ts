@@ -452,6 +452,17 @@ describe("InitializationAnalyzer", () => {
       ]);
     });
 
+    it("credits none of the file's calls of a name one of its function bodies uses as a value", () => {
+      expect(
+        ofMain(
+          "void setup(void); void (*hook)(void); void arm(void) { hook = setup; } int main(void) { setup(); for (;;) loop(); }",
+          true,
+        ),
+      ).toEqual([
+        "'main' in core/main.c calls 'setup', which defines 'count', but that call is not credited: core/main.c uses the name 'setup' in a way cnx does not follow",
+      ]);
+    });
+
     it("credits another file's calls of a name one file's call passes another number of arguments to", () => {
       expect(
         helpsOf(

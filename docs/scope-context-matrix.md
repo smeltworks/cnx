@@ -566,6 +566,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main-own-output/own-output-defines.test.cnx`
 - `adr-015/framework-main/argument-defines.test.cnx`
 - `adr-015/framework-main/attributed-member-name-defines.test.cnx`
+- `adr-015/framework-main/body-value-use-other-file-defines.test.cnx`
 - `adr-015/framework-main/c-comma-call-defines.test.cnx`
 - `adr-015/framework-main/c-cplusplus-word-variable-condition-defines.test.cnx`
 - `adr-015/framework-main/c-grouped-function-declaration-defines.test.cnx`

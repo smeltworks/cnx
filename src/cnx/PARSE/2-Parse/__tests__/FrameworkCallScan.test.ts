@@ -763,15 +763,38 @@ describe("FrameworkCallScan: what it unfollows", () => {
     ).toEqual({ calls: ["run: loop(0)"], unfollowed: ["setup"] });
   });
 
-  it("drops no other function's calls of a name a head uses after its declarator", () => {
+  it.each([
+    [
+      "a head uses after its declarator",
+      "auto run() -> decltype(setup()) { loop(); }",
+      false,
+    ],
+    [
+      "a head in C uses after its declarator, in a parameter's bound",
+      "int setup(void); void run(int pins[setup()]) { loop(); }",
+      true,
+    ],
+    [
+      "a body uses as a value",
+      "void (*hook)(void); void run(void) { hook = setup; loop(); }",
+      false,
+    ],
+  ])(
+    "drops every function's calls of a name %s, as of any name the compilation unfollows",
+    (_what, code, inC) => {
+      expect(read(`${code} void go(void) { setup(); loop(); }`, inC)).toEqual({
+        calls: ["run: loop(0)", "go: loop(0)"],
+        unfollowed: ["setup"],
+      });
+    },
+  );
+
+  it("drops every function's calls of a name a body that is not read uses, which may use it as a value", () => {
     expect(
       read(
-        "auto run() -> decltype(setup()) { loop(); } void go(void) { setup(); loop(); }",
+        "void run(void) { try { hook = setup; } catch (...) {} } void go(void) { setup(); loop(); }",
       ),
-    ).toEqual({
-      calls: ["run: loop(0)", "go: setup(0) loop(0)"],
-      unfollowed: ["setup"],
-    });
+    ).toEqual({ calls: ["go: loop(0)"], unfollowed: ["setup"] });
   });
 
   it("unfollows no overload of a name no program function has", () => {

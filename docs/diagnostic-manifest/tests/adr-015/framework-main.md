@@ -9,10 +9,12 @@
 - `tests/adr-015/framework-main/attributed-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-local-initialized-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-member-name-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/body-value-use-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-cplusplus-word-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-grouped-declarator-function-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-grouped-pointer-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-later-declarator-function-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/c-parameter-bound-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-static-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-unprototyped-call-arity-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-unprototyped-call-arity-other-file-error.test.cnx`: E0381
@@ -99,6 +101,7 @@
 - `tests/adr-015/framework-main/typeof-local-initialized-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unfollowed-elsewhere-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unparsed-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/unread-body-value-use-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unsequenced-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/using-in-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/variadic-declaration-error.test.cnx`: E0381

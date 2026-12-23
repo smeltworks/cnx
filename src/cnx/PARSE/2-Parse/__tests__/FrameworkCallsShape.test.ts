@@ -33,7 +33,7 @@ const UNCREDITED = FrameworkCallScan.of(
     [
       '# 1 "run.c"',
       "void run(void (*setup)(void)) { setup(); loop(); }",
-      "void other(void) { hook(loop); loop(); setup(); }",
+      "void other(void) { hook(setup); setup(); loop(); }",
     ].join("\n"),
     "run.c",
     true,
@@ -55,7 +55,7 @@ describe("FrameworkCallsShape.holdsCalls", () => {
     expect(UNCREDITED.unfollowed).toHaveLength(1);
     expect(UNCREDITED.callers.map((caller) => caller.uncredited)).toEqual([
       [{ callee: "setup", arguments: 0, why: "local", file: "run.c" }],
-      [{ callee: "loop", arguments: 0, why: "unfollowed", file: "run.c" }],
+      [{ callee: "setup", arguments: 0, why: "unfollowed", file: "run.c" }],
     ]);
     expect(
       FrameworkCallsShape.holdsCalls(JSON.parse(JSON.stringify(UNCREDITED))),

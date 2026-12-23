@@ -848,5 +848,30 @@
     "directory": ".",
     "command": "cc -std=c2x -I core -c core/seedbed.c",
     "file": "core/seedbed.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/vineyard.c",
+    "file": "core/vineyard.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/espalier.c",
+    "file": "core/espalier.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/trellis.c",
+    "file": "core/trellis.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/soundings.c",
+    "file": "core/soundings.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/scullery.cpp",
+    "file": "core/scullery.cpp"
   }
 ]
