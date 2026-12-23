@@ -1,0 +1,2 @@
+17:4 error[E0381]: use of uninitialized variable 'squabs'
+       help: 'dovecoteEntry' in core/dovecote.cpp calls 'nestle', which defines 'squabs', but that call is not credited: the call reaches a parameter or local named 'nestle' in core/dovecote.cpp

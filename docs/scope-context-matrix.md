@@ -571,6 +571,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-grouped-function-declaration-defines.test.cnx`
 - `adr-015/framework-main/c-header-names-defines.test.cnx`
 - `adr-015/framework-main/c-hidden-type-and-operators-defines.test.cnx`
+- `adr-015/framework-main/c-local-structure-tag-defines.test.cnx`
 - `adr-015/framework-main/c-member-defines.test.cnx`
 - `adr-015/framework-main/c-prototype-defines.test.cnx`
 - `adr-015/framework-main/c-sizeof-comparison-before-greater-defines.test.cnx`

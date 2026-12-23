@@ -786,8 +786,9 @@ describe("FrameworkClasses: what it leaves to the reader", () => {
       "struct Outer { struct Inner { void [setup] ( ) ; } ; void run ( ) { setup ( ) ; } } ;",
     ],
     [
-      "a call of a local class's name in another member function",
+      "a call of a local class's name in another member function, though the body that declares the class keeps its name apart",
       "struct Outer { void a() { struct setup { }; } void b() { setup(); } };",
+      "struct Outer { void a ( ) { struct [setup] { } ; } void b ( ) { setup ( ) ; } } ;",
     ],
     [
       "a default argument that calls no member",

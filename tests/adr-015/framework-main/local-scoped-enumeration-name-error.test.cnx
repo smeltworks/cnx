@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/threshing.cpp defines a scoped enumeration by the name flail in its
+// entry, then calls flail() and garner() again and again. In C++ the
+// enumeration's name hides the program's function in the block, so
+// `flail();` makes a value of the enumeration and calls nothing: the call is
+// not credited, and garner() may run before flail() defines what garner()
+// reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 sheaves;
+
+void flail() {
+    sheaves <- 0;
+}
+
+void garner() {
+    sheaves +<- 1; // ERROR E0381
+}

@@ -38,7 +38,12 @@
 - `tests/adr-015/framework-main/jump-past-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/later-declarator-object-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/local-declaration-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/local-enumeration-name-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/local-scoped-enumeration-name-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/local-scoped-enumeration-struct-name-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/local-shadow-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/local-structure-name-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/local-union-name-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/macro-value-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/member-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/member-definition-after-body-error.test.cnx`: E0381

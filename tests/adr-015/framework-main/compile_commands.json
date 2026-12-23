@@ -778,5 +778,35 @@
     "directory": ".",
     "command": "c++ -I core -c core/ropewalk.cpp",
     "file": "core/ropewalk.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/almanac.cpp",
+    "file": "core/almanac.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/threshing.cpp",
+    "file": "core/threshing.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/apothecary.c",
+    "file": "core/apothecary.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tanners.cpp",
+    "file": "core/tanners.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/smithy.cpp",
+    "file": "core/smithy.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/dovecote.cpp",
+    "file": "core/dovecote.cpp"
   }
 ]

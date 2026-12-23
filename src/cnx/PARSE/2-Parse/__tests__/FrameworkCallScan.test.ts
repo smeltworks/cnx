@@ -1630,6 +1630,48 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       false,
       ["run: loop(0)"],
     ],
+    [
+      "a local structure's name, in C++",
+      "void run(void) { struct setup { int unused; }; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local class's name",
+      "void run(void) { class setup { int unused; }; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local union's name, in C++",
+      "void run(void) { union setup { int whole; char part; }; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local enumeration's name, in C++",
+      "void run(void) { enum setup { first }; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local scoped enumeration's name, past its `class`",
+      "void run(void) { enum class setup { first }; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local scoped enumeration's name, past its `struct`",
+      "void run(void) { enum struct setup { first }; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "nothing for a local structure's tag in C, which names no function, so the call after it runs",
+      "void run(void) { struct setup { int unused; }; setup(); loop(); }",
+      true,
+      ["run: setup(0) loop(0)"],
+    ],
   ])("neither reads nor unfollows %s", (_what, code, inC, calls) => {
     expect(read(code, inC)).toEqual({ calls, unfollowed: [] });
   });

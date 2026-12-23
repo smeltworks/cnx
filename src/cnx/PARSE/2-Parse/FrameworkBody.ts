@@ -94,6 +94,9 @@ const NOT_EVALUATED = new Set([
 /** Between such a word and a type's body: its name, a template's, its bases */
 const TYPE_HEAD = new Set(["::", ":", ",", "<", ">"]);
 
+/** The words after `enum` that make the enumeration scoped, before its name */
+const SCOPED_ENUMERATION_KEYS = new Set(["class", "struct"]);
+
 /** Words a declaration of a local initialized once has */
 const ONCE_WORDS = new Set([
   "static",
@@ -1138,7 +1141,8 @@ class FrameworkBody {
 
   /** `struct`, `class`, `union` or `enum`, and the body of the type it defines */
   private typeBody(): TFrameworkFlow {
-    let index = this.at + 1;
+    const key = this.at;
+    let index = key + 1;
     while (
       this.tokens.isName(index) ||
       TYPE_HEAD.has(this.tokens.text(index))
@@ -1154,8 +1158,23 @@ class FrameworkBody {
       this.refuse();
       return NOTHING;
     }
+    this.declaresTypeNamed(key);
     this.at = close + 1;
     return NOTHING;
+  }
+
+  /**
+   * The block declares the name of the type the key at `key` defines with a
+   * body, past the `class` or `struct` that makes an enumeration scoped, as
+   * `struct setup { int unused; };` does in C++: past it, `setup();` makes a
+   * temporary of the type and calls nothing. In C, a tag names nothing a
+   * call reaches, and the scan keeps it apart, so it is no candidate.
+   */
+  private declaresTypeNamed(key: number): void {
+    const name = SCOPED_ENUMERATION_KEYS.has(this.tokens.text(key + 1))
+      ? key + 2
+      : key + 1;
+    if (this.isCandidateAt(name)) this.declares(name);
   }
 }
 
