@@ -275,6 +275,7 @@ const NO_VALUE_FACT: IValueFacts = {
   isString: false,
   enumValue: { kind: "unresolved" },
   nominalCallback: false,
+  function: [],
 };
 const NO_PLACE_FACT: IPlaceFacts = {
   struct: null,

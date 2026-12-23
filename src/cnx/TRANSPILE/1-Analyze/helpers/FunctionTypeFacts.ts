@@ -5,7 +5,10 @@ import type IOperandType from "../../../types/IOperandType";
 import type TExpression from "../../../types/syntax/TExpression";
 import CallbackParameterShape from "../../../utils/CallbackParameterShape";
 import CPointerParameter from "../../../utils/CPointerParameter";
+import CStringArgument from "../../../utils/CStringArgument";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
+import TypeResolver from "../../../utils/TypeResolver";
+import TypedefParamParser from "../../../utils/TypedefParamParser";
 import FunctionOperand from "../../../utils/FunctionOperand";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import OperandTyper from "../../../utils/OperandTyper";
@@ -58,35 +61,13 @@ class FunctionTypeFacts {
   }
 
   /**
-   * E0879's question of a value, `leaf`, typed `typed`: whether its function
-   * type is the one `place` takes; null for a value that is no function. A
-   * name a C++ run's overloads share is each of them, and the place's type
-   * picks among them ([over.over]): it matches where one does, and is a
-   * mismatch only where every one is (#2776 review)
-   */
-  static matchOf(
-    leaf: TExpression,
-    typed: IOperandType | null,
-    place: IFunctionTypeFacts,
-    context: IAnalysisContext,
-  ): TTypeMatch | null {
-    const types = FunctionTypeFacts.ofValue(leaf, typed, context);
-    if (types.length === 0) return null;
-    const found = types.map((own) =>
-      FunctionTypeFacts.compare(own, place, context),
-    );
-    if (found.includes("match")) return "match";
-    return found.every((match) => match === "mismatch")
-      ? "mismatch"
-      : "unknown";
-  }
-
-  /**
    * The function types `leaf`, typed `typed`, can be: one for a cnx function
    * or a value of a function type, one per overload for a C function, none
-   * for a value that is no function
+   * for a value that is no function. `TypeAssignmentInputs.valueFacts` asks
+   * it once and stores it on the pair (#1498), so the verdict beside it and
+   * E0879's message both read it instead of deriving it again
    */
-  private static ofValue(
+  static typesOf(
     leaf: TExpression,
     typed: IOperandType | null,
     context: IAnalysisContext,
@@ -103,6 +84,28 @@ class FunctionTypeFacts {
       }));
     }
     return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
+  }
+
+  /**
+   * E0879's question of those types: whether one of them is the one `place`
+   * takes; null for a value that is no function. A name a C++ run's overloads
+   * share is each of them, and the place's type picks among them
+   * ([over.over]): it matches where one does, and is a mismatch only where
+   * every one is (#2776 review)
+   */
+  static matchOf(
+    types: ReadonlyArray<IFunctionTypeFacts>,
+    place: IFunctionTypeFacts,
+    context: IAnalysisContext,
+  ): TTypeMatch | null {
+    if (types.length === 0) return null;
+    const found = types.map((own) =>
+      FunctionTypeFacts.compare(own, place, context),
+    );
+    if (found.includes("match")) return "match";
+    return found.every((match) => match === "mismatch")
+      ? "mismatch"
+      : "unknown";
   }
 
   /** The function type of a value of cnx's: a cnx function, or a value of a function type */
@@ -144,8 +147,20 @@ class FunctionTypeFacts {
     }
     if (value.cType === null || place.cType === null) return "unknown";
     if (place.callbackType === null && value.shapedByCTypedef) {
-      // 2.2 writes its parameters in its C typedef's shape, which 2.1 does
-      // not read (#2549), and its result as declared (ADR-046: a `cstring`
+      // #1609: that premise has one exception -- a `cstring` parameter's C
+      // type is its own, `const char*` whatever the typedef says (ADR-046),
+      // so such a parameter IS compared, and any position where the typedef
+      // does not take it as `const char*` is a mismatch.
+      if (
+        FunctionTypeFacts.cstringParameterIntoWritable(
+          value,
+          place,
+          context,
+        ) !== null
+      )
+        return "mismatch";
+      // 2.2 writes its other parameters in its C typedef's shape, which 2.1
+      // does not read (#2549), and its result as declared (ADR-046: a `cstring`
       // returns `const char*`)
       return CTypeIdentity.sameResult(place.cType, value.cType, context) ===
         "mismatch"
@@ -153,6 +168,42 @@ class FunctionTypeFacts {
         : "unknown";
     }
     return CTypeIdentity.sameFunctionType(place.cType, value.cType, context);
+  }
+
+  /**
+   * #1609 (ADR-046, the exception to the note above): the position where a
+   * cnx function written in a C typedef's shape takes a `cstring` and the
+   * typedef does not take it as `const char*` -- the pair E0879 names; null
+   * when every such position accepts it. A cstring's C type is its own,
+   * `mut` or not (#2311): 2.2 emits `const char*` there however the typedef
+   * spells the parameter, so a writable `char *`, a `char**`, an `int *`,
+   * an array, or a value parameter reaches the compiler with the emitted
+   * body behind it and the transpiler exiting 0 (#1609: a segfault at
+   * runtime, and two g++ errors in C++ mode).
+   */
+  static cstringParameterIntoWritable(
+    value: IFunctionTypeFacts,
+    place: IFunctionTypeFacts,
+    context: IAnalysisContext,
+  ): { name: string; written: string } | null {
+    const definer = value.callbackType;
+    if (definer === null || place.cType === null) return null;
+    // The typedef's parameters as C tells function types apart (#2774): a
+    // name dropped, a parameter's own qualifiers dropped, an array the
+    // pointer C adjusts it to, typedefs left for CStringArgument to follow.
+    const written = TypedefParamParser.parameterTypes(place.cType.parameters);
+    for (let at = 0; at < definer.parameters.length; at++) {
+      const parameter = definer.parameters[at];
+      if (TypeResolver.getTypeName(parameter.type) !== "cstring") continue;
+      const spelled = written[at];
+      if (
+        spelled !== undefined &&
+        !CStringArgument.constCharPointer(spelled.type ?? spelled.key, context)
+      ) {
+        return { name: parameter.name, written: spelled.type ?? spelled.key };
+      }
+    }
+    return null;
   }
 
   /**

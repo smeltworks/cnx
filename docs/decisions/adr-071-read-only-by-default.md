@@ -227,12 +227,18 @@ two identical declarations always have one pointer type.
 
 Parameters, decided by the declaration alone:
 
-| Parameter    | Read-only (default)     | `mut`             |
-| ------------ | ----------------------- | ----------------- |
-| scalar       | `uint32_t v` (by value) | `uint32_t* v`     |
-| struct (C)   | `const Point* p`        | `Point* p`        |
-| struct (C++) | `const Point& p`        | `Point& p`        |
-| array        | `const uint8_t data[4]` | `uint8_t data[4]` |
+| Parameter    | Read-only (default)        | `mut`             |
+| ------------ | -------------------------- | ----------------- |
+| scalar       | `uint32_t v` (by value)    | `uint32_t* v`     |
+| struct (C)   | `const Point* p`           | `Point* p`        |
+| struct (C++) | `const Point& p`           | `Point& p`        |
+| array        | `const uint8_t data[4]`    | `uint8_t data[4]` |
+| cstring      | `const char* s` (by value) | `const char* s`   |
+
+A `cstring` parameter is that shape either way, by value (ADR-046): the pointer
+is the value, so `mut` at a `cstring` parameter rebinds only the callee's copy,
+and such a function may be given only where the C calls that parameter as
+`const char*` (#1609).
 
 Every other read-only binding is generated with C's `const` too (Decision 7): for a global it is
 what a C file including the header sees, and MISRA C:2012 Rule 8.13 asks for it on pointed-to
@@ -271,10 +277,10 @@ rewrites 890 files (re-measured after #1755, with the harness's `--include tests
 committed corpus, 1369 files come out identical and the 112 `// test-error` fixtures are left for review, as above. The
 other 13 differ for reasons the analysis does not decide:
 
-- 2 `tests/null-check/` fixtures store `strstr`'s result from a read-only string; their `mut`
-  waits on what `mut cstring` means. The other 10 that hand a string or `FILE` to `fgets`/`fclose`
-  now get their `mut` from the analysis, because `<stdio.h>` is read with the target's compiler
-  (#1755).
+- 2 `tests/null-check/` fixtures store `strstr`'s result from a read-only string; their `mut` is
+  ADR-046's -- a `cstring` is `const char*`, and `mut` rebinds the pointer (#2311). The other 10
+  that hand a string or `FILE` to `fgets`/`fclose` now get their `mut` from the analysis, because
+  `<stdio.h>` is read with the target's compiler (#1755).
 - 5 keep a test's intent: `tests/adr-057/cross-file-*` write a member so it is emitted,
   `issue-1175-constant-dimensions/var-lib.cnx` and `issue-1760-bit-writer` need a runtime value
   rather than a constant, and `initialization/global-zero-init` tests writable zero-initialized

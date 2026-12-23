@@ -223,6 +223,14 @@ no arithmetic, bitwise or shift operator takes one, nor a prefix `-` or `~`,
 nor a compound assignment (owner ruling, #2348). Each is E0925. Until then
 `c_pos + 1` was accepted at exit 0 and emitted as C pointer arithmetic.
 
+Bracket indexing is not one of them either (#1609): `c_pos[0]` was read as
+ADR-007's bit index of a scalar, so it was lowered to a bit extraction of the
+pointer -- accepted at exit 0, and C's `&` on a `const char*` did not compile.
+A `cstring` is the pointer, not its characters, and ADR-006 forbids the
+arithmetic that would reach one, so a subscript on one is E0925 as well.
+Indexing an array of C strings down to an element is still ADR-036's, and
+indexing a `string<N>`'s characters is still ADR-045's.
+
 A C string is compared with `NULL`, compared and ordered by content (ADR-045),
 passed whole to a C function, and reassigned from a call:
 
@@ -232,6 +240,7 @@ if (c_pos != C_NULL) {
     i32 order <- strcmp(c_pos, "lo");   // OK: passed whole
     u32 next <- (u32)(c_pos + 1);       // ERROR E0925: '+' is not valid on a C string
     c_pos +<- 1;                        // ERROR E0925
+    mut u8 lead <- (u8)c_pos[0];        // ERROR E0925: no subscript on a C string either
 }
 c_pos <- strstr(haystack, "he");        // OK: reassigned from a call
 ```
@@ -244,7 +253,12 @@ A `cstring` is emitted as `const char*`, `mut` or not (#2311). Its characters
 are C's: a string literal, or what `strstr` returns for a read-only string.
 `mut` lets the pointer be reassigned; it never lets cnx write the characters,
 because no cnx form writes through a `cstring`. A read-only `cstring` adds no
-second `const`. Nor can a `cstring` land where C may write its characters.
+second `const`. At a parameter position it is the same shape passed by value,
+`mut` or not: the pointer is the value (#1609), so `mut` there lets the callee
+rebind its own copy and changes nothing at the call site. Emitting a pointer
+to it (`const char**`) made every call pass the string's address instead --
+gcc took that with a compatibility warning and the program segfaulted. Nor
+can a `cstring` land where C may write its characters.
 Where it lands is decided once, from the C type of the place, not from how
 the write is spelled (#2348 review): a declaration, an element of an
 initializer, a field, an element, a parameter, an assignment's target of any
@@ -253,8 +267,15 @@ typedef of one, `typedef char* text_ptr` -- is E0900, and so is a C argument
 the callee may write through otherwise (`void*`, `...`). A function returning
 `cstring` given where C calls one returning `char*` -- through a
 function-pointer typedef or one written inline, as a field, a parameter or a
-variable -- is E0879. Each is read through the headers of the file that puts
-the value there.
+variable -- is E0879. The same holds in the parameter direction (#1609): a
+cnx function with a `cstring` parameter given where a C function pointer
+calls that parameter as anything but `const char*` -- a writable `char *`,
+a `char**`, another pointee, or a non-pointer -- is E0879, whether the
+function is named as an argument to a C function taking that pointer type
+or assigned to a variable of it. A typedef of `const char*` is accepted,
+spelled directly or through a typedef of one: the C type is followed, not
+the spelling. Each is read through the headers of the file that puts the
+value there.
 
 ```cnx
 mut cstring label <- "a";                   // const char* label = "a";

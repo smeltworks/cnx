@@ -164,12 +164,16 @@ class TypeAssignmentInputs {
     context: IAnalysisContext,
   ): { value: TTypeAssignmentValue; facts: ITypeAssignmentPair } {
     const value = TypeAssignmentInputs.value(leaf, context);
+    // The value's facts first: the function types it can be are derived here
+    // once, and the verdict beside them reads that answer rather than
+    // deriving it a second time (#1498)
+    const valueFacts = TypeAssignmentInputs.valueFacts(leaf, value, context);
     return {
       value,
       facts: {
-        value: TypeAssignmentInputs.valueFacts(leaf, value, context),
+        value: valueFacts,
         place,
-        signature: TypeAssignmentInputs.signature(leaf, value, place, context),
+        signature: TypeAssignmentInputs.signature(valueFacts, place, context),
       },
     };
   }
@@ -179,25 +183,19 @@ class TypeAssignmentInputs {
    * (`FunctionTypeFacts`); null where the value or the place is no function
    */
   private static signature(
-    leaf: TExpression,
-    value: TTypeAssignmentValue,
+    value: IValueFacts,
     place: IPlaceFacts,
     context: IAnalysisContext,
   ): TTypeMatch | null {
     if (place.function === null) return null;
-    return FunctionTypeFacts.matchOf(
-      leaf,
-      value.kind === "typed" ? value.type : null,
-      place.function,
-      context,
-    );
+    return FunctionTypeFacts.matchOf(value.function, place.function, context);
   }
 
   /**
    * What 2.1 knows of a value besides its type: the struct it is, the C
-   * pointer it holds, the number it is, and whether it is a string, each
-   * as the rule that owns it answers (`StructConversion`,
-   * `NumberPointerConversion`)
+   * pointer it holds, the number it is, whether it is a string, and the
+   * function types it can be, each as the rule that owns it answers
+   * (`StructConversion`, `NumberPointerConversion`, `FunctionTypeFacts`)
    */
   static valueFacts(
     leaf: TExpression,
@@ -214,6 +212,7 @@ class TypeAssignmentInputs {
       isString: OperandTyper.isStringValue(leaf, context),
       enumValue: TypeAssignmentInputs.enumValue(leaf, typed, context),
       nominalCallback: FunctionTypeFacts.isNominal(typed, context),
+      function: FunctionTypeFacts.typesOf(leaf, typed, context),
     };
   }
 

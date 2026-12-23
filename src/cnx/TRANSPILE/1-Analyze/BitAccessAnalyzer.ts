@@ -28,6 +28,19 @@
  * one rule here that is about WHERE the access is written rather than what it
  * is written on.
  *
+ * ## E0925: a C string takes no subscript
+ *
+ * #1609. `text[0]` on a `cstring` was read as ADR-007's bit index of a scalar,
+ * so 2.1 exited 0 and emitted `((text) & 0x1U)` — C's `&` on a `const char*`
+ * fails to compile, and with the parameter fix in the same card it emitted
+ * `(*text)` in C++ mode. ADR-046 gives no way to read a C string's characters:
+ * the pointer is the value, and ADR-006 forbids the arithmetic that would
+ * reach one. This is E0925's own rule — an operand its operator does not take
+ * — emitted here because the subscript is lowered to a bit index here
+ * (`OperatorOperandAnalyzer` holds the same code for the other operators).
+ * Copying the string into a `string<N>` first gives an indexable value, under
+ * ADR-045.
+ *
  * ## E0890: a read-modify-write evaluates its target twice
  *
  * A bit, bit-range or bitmap-field write keeps the other bits, so it reads the
@@ -49,6 +62,7 @@ import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TExpression from "../../types/syntax/TExpression";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import type IChainStep from "../../types/IChainStep";
+import type IOperandType from "../../types/IOperandType";
 import SubscriptDepth from "../../utils/SubscriptDepth";
 import type IOverIndexedRun from "../../utils/types/IOverIndexedRun";
 import DeclarationParts from "../../utils/DeclarationParts";
@@ -153,7 +167,36 @@ class BitAccessCheck {
     inFunction: boolean,
   ): void {
     if (!inFunction) this.checkFloatRangeScope(at, steps);
+    this.checkCstringSubscript(at, steps);
     this.checkDepth(at, steps);
+  }
+
+  /**
+   * E0925 (ADR-046, #1609): a subscript written on a `cstring` whole. The step
+   * that indexes it is measured against its own rule, not E0856's depth or
+   * E0920's width, because the value is not one a subscript applies to at all.
+   */
+  private checkCstringSubscript(
+    chain: TExpressionOf<"postfix">,
+    steps: readonly IChainStep[],
+  ): void {
+    const first = chain.ops.length - steps.length;
+    steps.forEach((step, at) => {
+      const op = chain.ops[first + at];
+      if (op?.kind !== "subscript") return;
+      if (!BitAccessCheck.isCstringScalar(step.before)) return;
+      this.found.push({
+        code: "E0925",
+        span: chain.span,
+        declaredAt: BindingSite.ofChain(chain, this.context),
+        message: `Subscript '${ExpressionShape.writtenThrough(
+          chain,
+          first + at + 1,
+        )}' is not valid on a C string: it is the pointer, not its characters`,
+        helpText:
+          "ADR-046, ADR-006: a cstring is const char*, and cnx has no pointer arithmetic. Copy it into a string<N>, which ADR-045 indexes, and take a substring of that.",
+      });
+    });
   }
 
   /**
@@ -194,6 +237,8 @@ class BitAccessCheck {
       const op = ops[at];
       if (op?.kind !== "subscript") return;
       if (step.subscript !== "bit_range") return;
+      // A subscript on a C string is E0925's, not a width question (#1609)
+      if (BitAccessCheck.isCstringScalar(step.before)) return;
       const width = step.before?.bitWidth ?? null;
       if (width === null) return;
       const start = ConstantExpression.valueAt(op.start, this.context);
@@ -230,6 +275,20 @@ class BitAccessCheck {
         helpText: BitAccessCheck.depthHelp(chain, run),
       });
     }
+  }
+
+  /**
+   * The value a subscript is written on is a `cstring` whole (ADR-046, #1609):
+   * its own rule, read at every step that indexes it, so E0925 reports it and
+   * neither E0920's width nor E0856's depth measures a subscript that ADR-046
+   * says cannot exist
+   */
+  private static isCstringScalar(indexed: IOperandType | null): boolean {
+    return (
+      indexed !== null &&
+      indexed.typeName === "cstring" &&
+      indexed.dimensions.length === 0
+    );
   }
 
   /** A bit-field is described by its declared width, not the type carrying its bits */

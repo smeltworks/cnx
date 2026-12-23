@@ -44,6 +44,20 @@ class CallbackConversion {
         ...CallbackConversion.about(report, context),
       };
     }
+    const position = CallbackConversion.cstringParameterIntoWritable(
+      report,
+      context,
+    );
+    if (position !== null) {
+      return {
+        code: "E0879",
+        span: report.leaf.span,
+        message: `Function '${report.written}' takes parameter '${position.name}' as a cstring, which is const char*, and the place it is given to calls it as taking '${position.written}'`,
+        helpText:
+          "A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.",
+        ...CallbackConversion.about(report, context),
+      };
+    }
     const placeType = CallbackConversion.placeType(report);
     // A value of a function type is named by its type, as a function is by
     // its own signature
@@ -63,15 +77,15 @@ class CallbackConversion {
   /**
    * ADR-046 (#2348 review): the `char*` C may write through that a place
    * calls a function returning a `cstring` as returning, which E0879 names;
-   * null for any other pair
+   * null for any other pair. Read off the pair's function facts (#1498) --
+   * the ones `FunctionTypeFacts.matchOf` just judged -- not resolved again
+   * from the value's type.
    */
   private static cstringIntoWritable(
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
   ): string | null {
-    const callback = CallbackConversion.functionValue(report).callbackTypeName;
-    const definer =
-      callback === null ? undefined : context.program.symbolByCName(callback);
+    const definer = report.facts.value.function[0]?.callbackType;
     const returns =
       definer?.kind === "function"
         ? TypeResolver.getTypeName(definer.returnType)
@@ -82,6 +96,29 @@ class CallbackConversion {
       CStringArgument.isWritableCharPointer(called, context)
       ? called
       : null;
+  }
+
+  /**
+   * #1609 (ADR-046, the parameter direction of the rule above): the cstring
+   * parameter's name and the C type the place's typedef takes there
+   * instead -- `char *`, `char**`, `int *`, an array, a value parameter --
+   * which E0879 names; null when every cstring position accepts it. The
+   * predicate is the verdict's own (`FunctionTypeFacts`), so the message
+   * cannot drift from the decision
+   */
+  private static cstringParameterIntoWritable(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): { name: string; written: string } | null {
+    const place = report.facts.place.function;
+    if (place === null) return null;
+    return (
+      report.facts.value.function
+        .map((own) =>
+          FunctionTypeFacts.cstringParameterIntoWritable(own, place, context),
+        )
+        .find((position) => position !== null) ?? null
+    );
   }
 
   static nominalCallback(

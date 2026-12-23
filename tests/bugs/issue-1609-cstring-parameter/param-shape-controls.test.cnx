@@ -1,0 +1,29 @@
+// #1609's negative controls: the rule that keeps a parameter by value is
+// about a primitive whose mapped C type is already a pointer, so every other
+// parameter shape is untouched -- a read-only scalar stays by value, a
+// `mut` scalar still goes through a pointer the callee writes, a `string<8>`
+// stays a character array, and a `u32` local still bit-indexes (ADR-007,
+// ADR-071, ADR-045). Asserted by the snapshots beside this file.
+mut u32 total <- 0;
+
+void keep(u32 value, mut u32 counter, string<8> name) {
+    counter <- value;
+}
+
+void gather(cstring label, u32 count) {
+    total <- count;
+}
+
+u32 pick() {
+    u32 local <- 5;
+    return local[0];
+}
+
+i32 main() {
+    mut u32 held <- 0;
+    string<8> text <- "ready";
+    cstring word <- "ready";
+    keep(3, held, text);
+    gather(word, pick());
+    return 0;
+}

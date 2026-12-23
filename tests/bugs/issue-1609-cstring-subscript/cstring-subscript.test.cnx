@@ -1,0 +1,23 @@
+// test-error
+// #1609 / ADR-046: a subscript on a `cstring` is not ADR-007's bit index. It
+// was lowered to one (`((text) & 0x1U)`), so 2.1 exited 0 and the C did not
+// compile -- a `&` on a `const char*` -- and with the parameter fix beside it
+// the C++ form was a dereference of that pointer. ADR-046 gives no way to
+// read a C string's characters: the pointer is the value, and ADR-006 forbids
+// the arithmetic that would reach one. Only the two `text` lines are reported.
+// The neighbours must stay silent of E0925: a `u32` bit index still lowers,
+// a `string<8>` character is ADR-045's, and indexing an array of C strings
+// down to one element is ADR-036's.
+i32 main() {
+    cstring text <- "ready";
+    string<8> name <- "ready";
+    cstring[2] words <- ["a", "bb"];
+    mut u32 local <- 5;
+    u8 at <- 1;
+    cstring pick <- words[at];
+    local <- local[0];
+    local <- (u32)name[0];
+    local <- (u32)text[1];
+    local <- text[0, 2];
+    return 0;
+}

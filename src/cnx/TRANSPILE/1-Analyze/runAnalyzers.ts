@@ -676,7 +676,8 @@ function runAnalyzers(
       run: () => new SizeofAnalyzer().analyze(parsed.program),
     },
     {
-      label: "bit indexing depth and scope (ADR-007/036, E0856/E0888)",
+      label:
+        "bit indexing depth, scope and C strings (ADR-007/036/046, E0856/E0888/E0925)",
       run: () => new BitAccessAnalyzer(context).analyze(parsed.program),
     },
     {

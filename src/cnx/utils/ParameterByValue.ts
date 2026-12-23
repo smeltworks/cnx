@@ -102,10 +102,18 @@ class ParameterByValue {
 
     // ADR-006: a struct, primitive, enum or string goes through a pointer.
     // Issue #551: anything else -- an external typedef or enum -- is a value.
+    // #1609 (ADR-046, #2311): except a primitive whose mapped C type is
+    // ALREADY a pointer. A `cstring` is `const char*`: the pointer is the
+    // value, so it goes by value like an opaque handle -- `mut` or not --
+    // and the `*` this rule adds for a primitive would be one too many
+    // (a `const char**` parameter reads a string's bytes as a pointer:
+    // segfault in C, an unbindable `const char*&` in C++). #1600 was the
+    // same class for `string<N>`; #1722's opaque handle is the other.
     return !(
       isKnownStruct ||
       ParameterByValue.isStringType(typeName) ||
-      ParameterByValue.isKnownPrimitiveType(typeName) ||
+      (ParameterByValue.isKnownPrimitiveType(typeName) &&
+        !ParameterByValue.isPointerValuedPrimitive(typeName)) ||
       (program?.knownEnums().has(typeName) ?? false)
     );
   }
@@ -113,6 +121,24 @@ class ParameterByValue {
   /** Check if a type is a known primitive type */
   static isKnownPrimitiveType(typeName: string): boolean {
     return !!CNX_TO_C_TYPE_MAP[typeName];
+  }
+
+  /**
+   * Whether the primitive's mapped C type is itself a pointer (#1609).
+   * Derived from `CNX_TO_C_TYPE_MAP`, the one place that spells a primitive's
+   * C type, so a type added to the map as a pointer cannot re-derive its
+   * own passing here. `cstring` is the only entry today; `ISR` spells a
+   * name, not a declarator, and is unchanged.
+   */
+  static isPointerValuedPrimitive(typeName: string): boolean {
+    return (CNX_TO_C_TYPE_MAP[typeName] ?? "").trim().endsWith("*");
+  }
+
+  /** The same fact, read off a settled parameter (#1609: 2.2's typedef branch) */
+  static isPointerValuedParameter(parameter: IParameterInfo): boolean {
+    return ParameterByValue.isPointerValuedPrimitive(
+      SymbolTypeResolver.getTypeName(parameter.type),
+    );
   }
 
   /**

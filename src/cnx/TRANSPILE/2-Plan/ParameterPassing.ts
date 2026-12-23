@@ -35,6 +35,12 @@ class ParameterPassing {
       paramIndex
     ];
     const isOpaqueHandle = param.isOpaqueHandle === true;
+    // #1609 (ADR-046): a primitive whose mapped C type is already a pointer
+    // (`cstring` is `const char*`) holds the typedef parameter's pointer in
+    // its own value: it takes no reference beside it, `mut` or not. A typedef
+    // asking one pointer deeper is not emitted as a deeper pointer here;
+    // 2.1's E0879 rejects that wiring (FunctionTypeFacts).
+    const isPointerValued = ParameterByValue.isPointerValuedParameter(param);
     // ADR-072: a register argument is the instance's layout, through a pointer
     if (param.isRegister === true) {
       return ParameterPassing.passing(false, false, false, false, true);
@@ -52,7 +58,8 @@ class ParameterPassing {
       : null;
     if (typedef && (typedef.isParamPointer || param.isConst)) {
       return ParameterPassing.passing(
-        !typedef.isParamPointer,
+        // #1609: a pointer-valued primitive's own pointer is the typedef's
+        isPointerValued || !typedef.isParamPointer,
         typedef.isParamPointer,
         typedef.isParamConst,
         isOpaqueHandle,
