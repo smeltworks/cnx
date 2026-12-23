@@ -6,9 +6,7 @@ import type IOperandType from "../../../../types/IOperandType";
 
 /** A value's position, projected from the type its site settled */
 function at(written: string, settled: IOperandType, inList: boolean) {
-  const projected = ValuePositions.projected(written, settled, () => {
-    throw new Error("the position read the syntax although a type was settled");
-  });
+  const projected = ValuePositions.projectedFromSettled(written, settled);
   return { ...projected, listDepth: inList ? 1 : 0 };
 }
 

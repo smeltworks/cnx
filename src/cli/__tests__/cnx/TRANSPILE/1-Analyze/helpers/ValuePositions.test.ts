@@ -12,6 +12,7 @@ import SymbolTable from "../../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../../cnx/types/__testUtils__/testSourceSpan";
 import testOperandType from "../../../../../../cnx/types/__testUtils__/testOperandType";
+import type IOperandType from "../../../../../../cnx/types/IOperandType";
 
 /** Each distinct site the walk recorded: its kind, and its destination's type */
 const destinations = (
@@ -245,10 +246,32 @@ describe("ValuePositions.projectedFromSettled", () => {
   });
 });
 
+describe("ValuePositions.settledShape", () => {
+  it("takes a whole array, with its sizes, where the settled type has them", () => {
+    expect(ValuePositions.settledShape(testOperandType("u8", [2, 4]))).toEqual({
+      isArray: true,
+      dimensions: [2, 4],
+    });
+  });
+
+  it("takes no whole array where the settled type has no sizes", () => {
+    expect(ValuePositions.settledShape(testOperandType("u8", []))).toEqual({
+      isArray: false,
+      dimensions: [],
+    });
+  });
+});
+
 describe("ValuePositions.projected", () => {
+  // A caller that does not know whether its type is settled: one whose type
+  // is settled calls `projectedFromSettled`, and a fallback does not compile
   it("reads a settled type's facts from that type, never from the syntax", () => {
     expect(
-      ValuePositions.projected("Buf", testOperandType("u8", [4]), neverAsked),
+      ValuePositions.projected<IOperandType | null>(
+        "Buf",
+        testOperandType("u8", [4]),
+        neverAsked,
+      ),
     ).toEqual({ typeText: "u8", isArray: true, dimensions: [4] });
   });
 
