@@ -808,5 +808,30 @@
     "directory": ".",
     "command": "c++ -I core -c core/dovecote.cpp",
     "file": "core/dovecote.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/chimney.c",
+    "file": "core/chimney.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/gallery.c",
+    "file": "core/gallery.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/lighthouse.c",
+    "file": "core/lighthouse.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c17 -I core -c core/malthouse.c",
+    "file": "core/malthouse.c"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/granary.c",
+    "file": "core/granary.c"
   }
 ]

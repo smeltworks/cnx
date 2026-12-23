@@ -13,6 +13,8 @@
 - `tests/adr-015/framework-main/c-grouped-pointer-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-later-declarator-function-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-static-callee-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/c-unprototyped-call-arity-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/c-unprototyped-call-arity-other-file-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-value-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/class-body-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/class-body-local-initialized-error.test.cnx`: E0381

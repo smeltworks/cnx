@@ -55,6 +55,7 @@ import type IUncreditedCall from "./types/IUncreditedCall";
 import type TEntryReason from "./types/TEntryReason";
 import FrameworkFlows from "../../PARSE/2-Parse/FrameworkFlows";
 import type IFrameworkCall from "../../PARSE/2-Parse/types/IFrameworkCall";
+import type IFrameworkCaller from "../../PARSE/2-Parse/types/IFrameworkCaller";
 import type IFrameworkCalls from "../../PARSE/2-Parse/types/IFrameworkCalls";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type TStatement from "../../types/syntax/TStatement";
@@ -430,45 +431,112 @@ class DefinitionFacts implements IDefinitionFacts {
    * Each call a framework's function makes of one of the program's
    * functions, by its C name. A call of a function the linker keeps inside
    * its own file, or with as many arguments as it has no parameters, calls
-   * another function by that name, and the name was not read.
+   * another function by that name, and the name was not read: as for any
+   * use of a name that was not read, none of the file's calls of it is
+   * credited, and the function is an entry point.
    */
   private indexFramework(): void {
     for (const use of this.framework.unfollowed) {
       this.unfollow(use.name, use.file);
     }
+    const reachingAnother = this.callsReachingAnother();
+    for (const [call, { file }] of reachingAnother) {
+      this.unfollow(call.callee, file);
+    }
+    const namesReachingAnother = DefinitionFacts.namesByFile(reachingAnother);
     for (const caller of this.framework.callers) {
-      const callees = new Map<IFrameworkCall, IFunctionSymbol>();
-      const uncredited: IUncreditedCall[] = [];
-      for (const call of caller.uncredited) {
-        const callee = this.functions.get(call.callee)?.symbol;
-        if (callee !== undefined) uncredited.push({ ...call, callee });
-      }
-      for (const call of FrameworkFlows.calls(caller.body)) {
-        const callee = this.functions.get(call.callee)?.symbol;
-        if (callee === undefined) continue;
+      this.indexCaller(
+        caller,
+        reachingAnother,
+        namesReachingAnother.get(caller.file) ?? new Set(),
+      );
+    }
+  }
+
+  /**
+   * Each call a framework's function makes by the name of one of the
+   * program's functions that reaches another function by it, and why, as
+   * `reachesAnother` tells
+   */
+  private callsReachingAnother(): Map<IFrameworkCall, IUncreditedCall> {
+    const reaching = new Map<IFrameworkCall, IUncreditedCall>();
+    for (const caller of this.framework.callers) {
+      for (const [call, callee] of this.callsOfProgram(caller)) {
         const why = DefinitionFacts.reachesAnother(call, callee);
-        if (why !== null) {
-          this.unfollow(call.callee, caller.file);
-          uncredited.push({
-            callee,
-            why,
-            file: caller.file,
-            arguments: call.arguments,
-          });
-          continue;
-        }
+        if (why === null) continue;
+        reaching.set(call, {
+          callee,
+          why,
+          file: caller.file,
+          arguments: call.arguments,
+        });
+      }
+    }
+    return reaching;
+  }
+
+  /** The name each call in `calls` calls by, by the file the call is in */
+  private static namesByFile(
+    calls: ReadonlyMap<IFrameworkCall, IUncreditedCall>,
+  ): Map<string, Set<string>> {
+    const byFile = new Map<string, Set<string>>();
+    for (const [call, { file }] of calls) {
+      const names = byFile.get(file) ?? new Set<string>();
+      byFile.set(file, names.add(call.callee));
+    }
+    return byFile;
+  }
+
+  /**
+   * The calls `caller` makes of the program's functions, each credited but
+   * one in `reachingAnother` and one by a name in `namesReachingAnother`,
+   * which the file calls another function by
+   */
+  private indexCaller(
+    caller: IFrameworkCaller,
+    reachingAnother: ReadonlyMap<IFrameworkCall, IUncreditedCall>,
+    namesReachingAnother: ReadonlySet<string>,
+  ): void {
+    const callees = new Map<IFrameworkCall, IFunctionSymbol>();
+    const uncredited: IUncreditedCall[] = [];
+    for (const call of caller.uncredited) {
+      const callee = this.functions.get(call.callee)?.symbol;
+      if (callee !== undefined) uncredited.push({ ...call, callee });
+    }
+    for (const [call, callee] of this.callsOfProgram(caller)) {
+      const reaching = reachingAnother.get(call);
+      if (reaching !== undefined) {
+        uncredited.push(reaching);
+      } else if (namesReachingAnother.has(call.callee)) {
+        uncredited.push({
+          callee,
+          why: "unfollowed",
+          file: caller.file,
+          arguments: call.arguments,
+        });
+      } else {
         this.start(BEFORE_MAIN, call.callee);
         callees.set(call, callee);
       }
-      if (callees.size > 0) {
-        this.callers.push({
-          name: caller.name,
-          file: caller.file,
-          flow: caller.body,
-          callees,
-          uncredited,
-        });
-      }
+    }
+    if (callees.size > 0) {
+      this.callers.push({
+        name: caller.name,
+        file: caller.file,
+        flow: caller.body,
+        callees,
+        uncredited,
+      });
+    }
+  }
+
+  /** Each call `caller` makes of one of the program's functions, with that function */
+  private *callsOfProgram(
+    caller: IFrameworkCaller,
+  ): Generator<[IFrameworkCall, IFunctionSymbol], void, undefined> {
+    for (const call of FrameworkFlows.calls(caller.body)) {
+      const callee = this.functions.get(call.callee)?.symbol;
+      if (callee !== undefined) yield [call, callee];
     }
   }
 

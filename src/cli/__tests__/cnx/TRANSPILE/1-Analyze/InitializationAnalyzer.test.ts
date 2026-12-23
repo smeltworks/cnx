@@ -82,10 +82,31 @@ function frameworkOf(
   names: readonly string[],
   inC = false,
 ): IFrameworkCalls {
-  return FrameworkCallScan.of(
-    CompilationTokens.of(text, inC ? "core/main.c" : "core/main.cpp", inC),
-    (name) => names.some((named) => name.endsWith(named)),
+  return frameworkOfFiles(
+    { [inC ? "core/main.c" : "core/main.cpp"]: text },
+    names,
   );
+}
+
+/**
+ * The calls each of `files`, by its path, makes of `names`, as one build
+ * reads them: a path that ends in `.c` is read as C
+ */
+function frameworkOfFiles(
+  files: Readonly<Record<string, string>>,
+  names: readonly string[],
+): IFrameworkCalls {
+  const readings = Object.entries(files).map(([file, text]) =>
+    FrameworkCallScan.of(
+      CompilationTokens.of(text, file, file.endsWith(".c")),
+      (name) => names.some((named) => name.endsWith(named)),
+    ),
+  );
+  return {
+    callers: readings.flatMap((reading) => reading.callers),
+    unfollowed: readings.flatMap((reading) => reading.unfollowed),
+    defined: readings.flatMap((reading) => reading.defined),
+  };
 }
 
 describe("InitializationAnalyzer", () => {
@@ -417,6 +438,49 @@ describe("InitializationAnalyzer", () => {
         notCredited(
           "the call passes 1 argument, and 'setup' takes 0 arguments",
         ),
+      ]);
+    });
+
+    it("credits none of the file's calls of a name another of its calls passes another number of arguments to", () => {
+      expect(
+        ofMain(
+          "void setup(); void prime(void) { setup(1); } int main(void) { setup(); for (;;) loop(); }",
+          true,
+        ),
+      ).toEqual([
+        "'main' in core/main.c calls 'setup', which defines 'count', but that call is not credited: core/main.c uses the name 'setup' in a way cnx does not follow",
+      ]);
+    });
+
+    it("credits another file's calls of a name one file's call passes another number of arguments to", () => {
+      expect(
+        helpsOf(
+          frameworkOfFiles(
+            {
+              "core/prime.c": "void setup(); void prime(void) { setup(1); }",
+              "core/main.c":
+                "void setup(); int main(void) { setup(); for (;;) loop(); }",
+            },
+            ["setup", "loop"],
+          ),
+        ),
+      ).toEqual([]);
+    });
+
+    it("makes a function an entry point where one file's call of it passes another number of arguments, though another file's call of it is credited", () => {
+      expect(
+        helpsOf(
+          frameworkOfFiles(
+            {
+              "core/prime.c": "void loop(); void prime(void) { loop(1); }",
+              "core/main.c":
+                "void setup(void); void loop(void); int main(void) { setup(); for (;;) loop(); }",
+            },
+            ["setup", "loop"],
+          ),
+        ),
+      ).toEqual([
+        "'loop' starts with only what initializers define: core/prime.c uses its name in a way cnx does not follow",
       ]);
     });
 
