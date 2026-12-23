@@ -365,9 +365,9 @@ class CPointerArgumentCheck {
    * name[16]`: 16 bytes), is stored in that many bytes, or gcc rejects the
    * call (-Wstringop-overread, -Wstringop-overflow; #1498 review). A
    * string's storage is its capacity and its terminator, a built one's what
-   * it is built at. One cnx cannot count, a `cstring`'s, is reported too, as
-   * a part of unknown length is (E0947): gcc rejects a `cstring` holding a
-   * shorter literal.
+   * it is built at. Storage cnx cannot count, a `cstring`'s or an unsized
+   * `string`'s, is C's to judge, as on v0.5.0: gcc is silent on it too
+   * (owner ruling on the #2776 review).
    */
   private rejectsShortStorage(
     arg: TExpression,
@@ -383,16 +383,12 @@ class CPointerArgumentCheck {
     const bytes = StringValueForm.storageBytes(arg, this.context, (length) =>
       ConstantExpression.valueAt(length, this.context),
     );
-    if (bytes === null || (bytes !== "unseen" && bytes >= size)) return false;
-    const stored =
-      bytes === "unseen"
-        ? "is stored in bytes cnx cannot count"
-        : `is stored in ${bytes} bytes`;
+    if (bytes === null || bytes >= size) return false;
     this.found.push({
       code: "E0866",
       span: arg.span,
       declaredAt: BindingSite.ofCName(callee.name, this.context, "function"),
-      message: `'${arg.written}' ${stored}, and parameter ${index + 1} of '${callee.name}' is a char[${size}], all of which C may access`,
+      message: `'${arg.written}' is stored in ${bytes} bytes, and parameter ${index + 1} of '${callee.name}' is a char[${size}], all of which C may access`,
       helpText: `Pass a string<${size - 1}> or a longer one, or a char array of ${size} or more: a char array parameter's size is the bytes C may access through it.`,
     });
     return true;

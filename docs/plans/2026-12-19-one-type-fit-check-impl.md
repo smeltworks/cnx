@@ -221,13 +221,14 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     does too, with E0866. Before, both v0.5.0 and this branch emitted the call at exit 0
     (`string<7>` for `const char name[16]`). A string is stored in its capacity and its
     terminator, a concatenation in what it is built at, and a `char` array, cnx's or a
-    header's, in its size. A `cstring`'s storage cnx cannot count, so it is E0866 too, as
-    a part of unknown length is E0947: gcc rejected a `cstring` holding a shorter
-    literal. A `char` array of a size cnx does not fold is C's to judge, as its shape is
-    against an array parameter. Two defects that predate this card were filed by the
-    owner's ruling of 2026-12-21: a `string<N>` parameter bound to a smaller argument
-    reaches such a parameter with fewer bytes than `N + 1` (#2771), and a `cstring`
-    cannot be copied into a `string<N>`, though ADR-046 says to (#2772).
+    header's, in its size. Storage cnx cannot count, a `cstring`'s or an unsized
+    `string`'s, is C's to judge, as on v0.5.0 (the owner's ruling on the #2776 review):
+    gcc is silent on a `const char*` it cannot see into. A `char` array of a size cnx
+    does not fold is C's to judge too, as its shape is against an array parameter. Two
+    defects that predate this card were filed by the owner's ruling of 2026-12-21: a
+    `string<N>` parameter bound to a smaller argument reaches such a parameter with
+    fewer bytes than `N + 1` (#2771), and a `cstring` cannot be copied into a
+    `string<N>`, though ADR-046 says to (#2772).
   - A list, or a `u8` array's string, passed for a C function's array parameter reaches
     it as a temporary of the parameter's shape, as one passed for a cnx function's does
     (#2205: it was a bare braced list, which neither C nor C++ accepts, at exit 0). Where

@@ -81,21 +81,20 @@ class StringValueForm {
   /**
    * The bytes a value passed as C's `char*` is stored in, its terminator's
    * among them: a literal's length, a `string<N>`'s `N` or the capacity it
-   * is built at (`builtCapacity`), and one; a `char` array's size.
-   * `"unseen"` for a string whose storage cnx cannot see -- a C string, an
-   * unsized `string`, a part of unknown length -- and null for a value that
-   * is no string, or a `char` array of a size cnx does not fold, which is
-   * C's to judge as an array parameter's is.
+   * is built at (`builtCapacity`), and one; a `char` array's size. Null
+   * where cnx cannot count them, which is C's to judge: a C string, an
+   * unsized `string`, a part of unknown length, a value that is no string,
+   * and a `char` array of a size cnx does not fold.
    */
   static storageBytes(
     value: TExpression,
     ctx: ITypingContext,
     lengthOf: (length: TExpression) => number | null,
-  ): number | "unseen" | null {
+  ): number | null {
     const form = StringValueForm.of(value, ctx);
     if (StringValueForm.builds(form)) {
       const built = StringValueForm.builtCapacity(form, ctx, lengthOf);
-      return built === null ? "unseen" : built + 1;
+      return built === null ? null : built + 1;
     }
     if (form.kind === "literal") {
       return StringUtils.literalLength(form.literal.written) + 1;
@@ -103,10 +102,7 @@ class StringValueForm {
     const typed = OperandTyper.typeOf(form.value, ctx);
     if (typed === null) return null;
     if (typed.dimensions.length === 0) {
-      if (typed.stringCapacity !== null) return typed.stringCapacity + 1;
-      return typed.typeName === "cstring" || typed.typeName === "string"
-        ? "unseen"
-        : null;
+      return typed.stringCapacity === null ? null : typed.stringCapacity + 1;
     }
     const size =
       typed.typeName === "char" && typed.dimensions.length === 1

@@ -3,12 +3,12 @@
 // access as many bytes through it as its size: gcc rejects a call that
 // passes fewer (-Wstringop-overread, -Wstringop-overflow), and so does cnx
 // (#1498 review). A string is stored in its capacity and its terminator, a
-// concatenation in what it is built at, and a `char` array in its size. A
-// `cstring`'s storage cnx cannot count, so it is copied into a `string<N>`
-// first, as a part of unknown length is (E0947).
+// concatenation in what it is built at, and a `char` array in its size.
+// Storage cnx cannot count, a `cstring`'s or an unsized `string`'s, is C's
+// to judge, as on v0.5.0: gcc is silent on it too (#2776 review).
 #include "c-arrays.h"
 
-void run(string<15> label, string<31> wide, string<7> brief, cstring single) {
+void run(string<15> label, string<31> wide, string<7> brief, cstring single, string open) {
     char[16] fits <- "ab";
     char[8] chars <- "ab";
     // NEGATIVE CONTROL -- as many bytes as the parameter's
@@ -19,6 +19,9 @@ void run(string<15> label, string<31> wide, string<7> brief, cstring single) {
     global.label_of(label + "!");
     // NEGATIVE CONTROL -- a parameter of no size
     global.text_of("ab");
+    // NEGATIVE CONTROL -- storage cnx cannot count, C's to judge
+    global.label_of(single);
+    global.label_of(open);
     // ASSERTION -- a string of fewer bytes
     global.label_of(brief);
     // ASSERTION -- a literal of fewer bytes
@@ -30,8 +33,6 @@ void run(string<15> label, string<31> wide, string<7> brief, cstring single) {
     // ASSERTION -- a C char array of fewer bytes, and a C struct's
     global.label_of(global.g_label);
     global.label_of(global.g_labelled.name);
-    // ASSERTION -- a C string, whose storage cnx cannot count
-    global.label_of(single);
 }
 
 void write(mut string<3> tiny, mut string<7> name) {

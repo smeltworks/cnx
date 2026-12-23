@@ -21,12 +21,9 @@ function header(source: string): SymbolTable {
 }
 
 /** The bytes `value` is stored in, written as `probe`'s initializer */
-function storageOf(
-  value: string,
-  symbolTable?: SymbolTable,
-): number | "unseen" | null {
+function storageOf(value: string, symbolTable?: SymbolTable): number | null {
   const source = [
-    "void t(string<7> s, cstring c, u32 n, string<3>[2] pair) {",
+    "void t(string<7> s, cstring c, string open, u32 n, string<3>[2] pair) {",
     "    char[8] chars;",
     `    u32 probe <- ${value};`,
     "}",
@@ -67,11 +64,13 @@ describe("StringValueForm.storageBytes", () => {
     expect(storageOf(value)).toBe(bytes);
   });
 
+  // Null is C's to judge (#2776 review): gcc is silent on a C string
   it.each([
     ["a C string", "c"],
+    ["an unsized string", "open"],
     ["a concatenation with a part of unknown length", 'c + "!"'],
   ])("cannot count %s", (_case, value) => {
-    expect(storageOf(value)).toBe("unseen");
+    expect(storageOf(value)).toBeNull();
   });
 
   it("counts a header's char array, and leaves one a macro sizes to C", () => {
