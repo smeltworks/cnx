@@ -1602,6 +1602,12 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       ["run: while - [-; -] loop(0)"],
     ],
     [
+      "a local a condition declares past a type's keyword and two pointer marks, which no `;` ends",
+      "void run(void) { if (char **setup = next()) setup[0]; loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
       "a local a brace initializes",
       "void run(void) { Hook setup{hook}; setup(); loop(); }",
       false,
@@ -1807,6 +1813,10 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
     [
       "a local whose type a name gives, which may be a multiplication",
       inRun("Hook *setup = hook; setup(); loop();"),
+    ],
+    [
+      "a local a condition declares past a name's type and two pointer marks, which may be a multiplication",
+      inRun("if (Hook **setup = hooks) setup(); loop();"),
     ],
     [
       "a local a name's reference refers to, which may be a bitwise and",
