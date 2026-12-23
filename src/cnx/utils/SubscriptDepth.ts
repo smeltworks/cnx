@@ -11,8 +11,16 @@ import FunctionOperand from "./FunctionOperand";
  * this, on the one typer's chain.
  *
  * A value the typer gives no type -- a C pointer (#2358) -- and a base the
- * limit does not cover -- a struct, an enum or a string (#2357, #2264) -- are
- * not measured.
+ * limit does not cover -- a struct, an enum or a string (#2357, #2264) --
+ * are not measured. Not measured is not unguarded: a subscript on a struct
+ * whole is rejected as E0925 in pass 2.1 (`BitAccessAnalyzer`), because ADR-
+ * 014 gives a struct only named fields, and a bitmap's bracket index is E0883
+ * under ADR-034. An enum whole stays accepted, and that is deliberate rather
+ * than an oversight -- whether an enum may be bit-indexed at all is an open
+ * question the corpus already depends on answering "yes" (ADR-034's enum-
+ * typed bitmap fields index bits out of the field's clamped value, #2583),
+ * and #2612 tracks the ruling for an enum variable. Deciding it here, in the
+ * pass that measures depth, would answer a question it was never asked.
  */
 class SubscriptDepth {
   /** How many subscripts the run starting at `step` may take, or null */

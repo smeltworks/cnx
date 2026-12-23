@@ -1,0 +1,38 @@
+// test-error
+// #1609 box 4: `local[0]` on a struct whole was read as ADR-007's bit index
+// of a scalar -- the subscript rule's default branch never asked whether the
+// base is a value one has bits of -- so 2.1 exited 0 and 2.3 emitted `((local)
+// & 0x1U)`, which is not C for a struct. E0925 holds the same fact for the
+// other operators (its allow-list is by essential type, #1191), so the
+// subscript gets that code and ADR-014's answer: a struct is addressed by
+// named fields. An element of an array of structs is the same whole, and so
+// is a struct a file includes (its fields come from that file's reading,
+// #2531).
+// NEGATIVE CONTROLS: a field access, an array element of a struct then its
+// field, and a `u8`'s own bit index all stay silent.
+#include "shape-holder.cnx"
+
+struct Point {
+    u8 x;
+}
+
+mut Shared imported;
+
+i32 main() {
+    Point local <- { x: 1 };
+    mut Point[2] box;
+    u8 flag <- 3;
+    mut u8 v <- 0;
+    box[0].x <- 1;
+    imported.lean <- 1;
+    v <- local[0];
+    v <- box[0][0];
+    v <- imported[0];
+    v <- local.x;
+    v <- box[0].x;
+    v <- flag[2];
+    if (v != 0) {
+        return 1;
+    }
+    return 0;
+}

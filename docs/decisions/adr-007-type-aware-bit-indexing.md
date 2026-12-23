@@ -105,6 +105,18 @@ The range works on everything except one bit (owner ruling, 2026-09-27, #1757). 
 a 1-bit bitmap field, a `char` and what a one-bit subscript yields take no subscript of any
 length (E0856, below).
 
+**A struct whole takes no subscript at all.** The subscript an integer gets past its array's
+own is a bit index, and a bit index shifts and masks -- a struct is not a value that has bits
+to work on, and a struct is addressed by named fields. A C string and an opaque handle take no
+subscript either, for their own reason: each is a pointer, and reaching what a pointer points
+at is the arithmetic cnx forbids. All three are rejected as an operand its operator does not
+take, and named as what they are, so the fix each is pointed at: a field, a `string<N>` copy,
+the C function that takes the handle whole.
+
+Whether an **enum** may be bit-indexed is open. The language accepts it today, and an
+enum-typed bitmap field's bits are read out of that field's clamped value; nothing here changes
+that answer.
+
 **A compound operator** (`+<-` and the others) takes an array subscript of length 1, which is
 one element (ADR-036). On a bit subscript of any length, on an array subscript longer than 1 and
 on a string, it is E0857. A whole array is [ADR-035](adr-035-array-initializers.md)'s case.
