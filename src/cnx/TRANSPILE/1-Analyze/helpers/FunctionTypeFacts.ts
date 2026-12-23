@@ -15,6 +15,7 @@ import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointer
 import type TTypeMatch from "../../../utils/types/TTypeMatch";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import CallbackSignature from "./CallbackSignature";
+import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
 import IsrCallbackType from "./IsrCallbackType";
 
@@ -56,23 +57,60 @@ class FunctionTypeFacts {
       : null;
   }
 
-  /** The function type of `leaf`, typed `typed`; null for a value that is no function */
-  static ofValue(
+  /**
+   * E0879's question of a value, `leaf`, typed `typed`: whether its function
+   * type is the one `place` takes; null for a value that is no function. A
+   * name a C++ run's overloads share is each of them, and the place's type
+   * picks among them ([over.over]): it matches where one does, and is a
+   * mismatch only where every one is (#2776 review)
+   */
+  static matchOf(
+    leaf: TExpression,
+    typed: IOperandType | null,
+    place: IFunctionTypeFacts,
+    context: IAnalysisContext,
+  ): TTypeMatch | null {
+    const types = FunctionTypeFacts.ofValue(leaf, typed, context);
+    if (types.length === 0) return null;
+    const found = types.map((own) =>
+      FunctionTypeFacts.compare(own, place, context),
+    );
+    if (found.includes("match")) return "match";
+    return found.every((match) => match === "mismatch")
+      ? "mismatch"
+      : "unknown";
+  }
+
+  /**
+   * The function types `leaf`, typed `typed`, can be: one for a cnx function
+   * or a value of a function type, one per overload for a C function, none
+   * for a value that is no function
+   */
+  private static ofValue(
     leaf: TExpression,
     typed: IOperandType | null,
     context: IAnalysisContext,
-  ): IFunctionTypeFacts | null {
-    if (typed === null || !FunctionOperand.isFunction(typed)) return null;
+  ): IFunctionTypeFacts[] {
+    if (typed === null || !FunctionOperand.isFunction(typed)) return [];
     // A C function's type is its header's; a value of a C function-pointer
     // type is typed by the pointer's own type
-    const cFunction = FunctionTypeFacts.foreignFunction(leaf, context);
-    if (cFunction !== null) {
-      return {
+    const cFunctions = FunctionTypeFacts.foreignFunctions(leaf, context);
+    if (cFunctions.length > 0) {
+      return cFunctions.map((cFunction) => ({
         callbackType: null,
         cType: FunctionPointerSpelling.ofCFunction(cFunction),
         shapedByCTypedef: false,
-      };
+      }));
     }
+    return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
+  }
+
+  /** The function type of a value of cnx's: a cnx function, or a value of a function type */
+  private static ofCnxValue(
+    leaf: TExpression,
+    typed: IOperandType,
+    context: IAnalysisContext,
+  ): IFunctionTypeFacts {
     const own = FunctionTypeFacts.ofType(typed, context);
     const named = FunctionReference.ofValue(
       leaf,
@@ -92,7 +130,7 @@ class FunctionTypeFacts {
    * place takes. A definite mismatch anywhere wins; otherwise any part whose
    * type is not read is unknown
    */
-  static compare(
+  private static compare(
     value: IFunctionTypeFacts,
     place: IFunctionTypeFacts,
     context: IAnalysisContext,
@@ -182,26 +220,25 @@ class FunctionTypeFacts {
   }
 
   /**
-   * The C function a value names: a bare name, or `global.name`, that binds
-   * to nothing of cnx's own and that a C header declares.
+   * The C functions a value names: a bare name, or `global.name`, that binds
+   * to nothing of cnx's own and that a C header declares, read as a call
+   * reads them (`CCallee.cFunctionsOf`); none for any other value
    */
-  private static foreignFunction(
+  private static foreignFunctions(
     value: TExpression,
     context: IAnalysisContext,
-  ): ICFunctionSymbol | null {
+  ): ICFunctionSymbol[] {
     const named = FunctionTypeFacts.namedValue(value);
-    if (named === null) return null;
+    if (named === null) return [];
     const binding = context.program.bindValue(
       context.sourceFile,
       named.root,
       named.name,
       value.span,
     );
-    if (binding?.kind !== "foreign") return null;
-    const symbol = context.symbolTable
-      .getCOverloads(named.name)
-      .find((candidate) => candidate.kind === "function");
-    return symbol?.kind === "function" ? symbol : null;
+    return binding?.kind === "foreign"
+      ? CCallee.cFunctionsOf(named.name, context)
+      : [];
   }
 
   /**
@@ -210,7 +247,7 @@ class FunctionTypeFacts {
    */
   static namesFunction(value: TExpression, context: IAnalysisContext): boolean {
     return (
-      FunctionTypeFacts.foreignFunction(value, context) !== null ||
+      FunctionTypeFacts.foreignFunctions(value, context).length > 0 ||
       FunctionReference.ofValue(
         value,
         OperandTyper.scopePathAt(value.span, context),

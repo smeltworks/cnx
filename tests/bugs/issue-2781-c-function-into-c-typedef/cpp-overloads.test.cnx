@@ -1,0 +1,16 @@
+// test-cpp-only
+// test-adr: 029
+// A C function's overloads, in a header C++ compiles: the place's type picks
+// the one it takes ([over.over]), so a name is accepted where one of its
+// overloads is the place's own type. The first declared, `picked(char*)`, is
+// not, and it alone was compared before (#2776 review).
+#include "take-overloads.h"
+
+void passed() {
+    take_callback(picked);
+}
+
+void declared() {
+    Callback handler <- picked;
+    take_callback(handler);
+}

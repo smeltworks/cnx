@@ -185,14 +185,12 @@ class TypeAssignmentInputs {
     context: IAnalysisContext,
   ): TTypeMatch | null {
     if (place.function === null) return null;
-    const own = FunctionTypeFacts.ofValue(
+    return FunctionTypeFacts.matchOf(
       leaf,
       value.kind === "typed" ? value.type : null,
+      place.function,
       context,
     );
-    return own === null
-      ? null
-      : FunctionTypeFacts.compare(own, place.function, context);
   }
 
   /**

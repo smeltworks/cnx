@@ -219,7 +219,7 @@ class CallbackConversion {
 
   /**
    * The function the two errors judge: a value is judged against a function
-   * type only once it is typed as a function (`FunctionTypeFacts.ofValue`)
+   * type only once it is typed as a function (`FunctionTypeFacts.matchOf`)
    */
   private static functionValue(report: ITypeAssignmentReport): IOperandType {
     invariant(
