@@ -496,24 +496,100 @@ describe("CompilationDeclarators.firstDeclaratorOf", () => {
   });
 });
 
-describe("CompilationDeclarators.declaratorCommasOf", () => {
+describe("CompilationDeclarators.declarationOf", () => {
   /**
-   * The name after each comma `declaratorCommasOf` finds in `statement`,
-   * read to its last token, after `types`, the declarations that give its
-   * names their types; read as C where `inC`
+   * `statement`, read to its last token after `types`, the declarations
+   * that give its names their types, as C where `inC`: its tokens, and what
+   * `declarationOf` proves of its declarators
    */
+  function declarationIn(
+    types: string,
+    statement: string,
+    inC = false,
+  ): {
+    tokens: CompilationTokens;
+    declaration: ReturnType<CompilationDeclarators["declarationOf"]>;
+  } {
+    const file = inC ? "unit.c" : "unit.cpp";
+    const tokens = CompilationTokens.of(`${types} ${statement}`, file, inC);
+    const start = CompilationTokens.of(types, file, inC).length;
+    const declaration = new CompilationDeclarators(tokens).declarationOf(
+      start,
+      tokens.length - 1,
+    );
+    return { tokens, declaration };
+  }
+
+  /** The name after each comma between the declarators of `statement`, as `declarationIn` reads it */
   function namesAfterCommas(
     types: string,
     statement: string,
     inC = false,
   ): string[] {
-    const file = inC ? "unit.c" : "unit.cpp";
-    const tokens = CompilationTokens.of(`${types} ${statement}`, file, inC);
-    const start = CompilationTokens.of(types, file, inC).length;
-    return new CompilationDeclarators(tokens)
-      .declaratorCommasOf(start, tokens.length - 1)
-      .map((comma) => tokens.text(comma + 1));
+    const { tokens, declaration } = declarationIn(types, statement, inC);
+    return (declaration?.commas ?? []).map((comma) => tokens.text(comma + 1));
   }
+
+  /** The name of the first declarator of `statement`, as `declarationIn` reads it; null for none */
+  function firstDeclared(types: string, statement: string): string | null {
+    const { tokens, declaration } = declarationIn(types, statement);
+    return declaration === null ? null : tokens.text(declaration.first.name);
+  }
+
+  it.each([
+    [
+      "past the type `decltype` gives, which a parenthesis ends",
+      "void idle(void);",
+      "decltype(&idle) setup(&idle);",
+    ],
+    [
+      "past the type `__typeof__` gives, which a parenthesis ends",
+      "void idle(void);",
+      "__typeof__(&idle) setup(&idle);",
+    ],
+    [
+      "past the body of a class it defines",
+      "",
+      "struct Hook { Hook(int) {} void operator()() const {} } setup(1);",
+    ],
+    [
+      "past a GNU attribute after its type",
+      "struct Hook;",
+      "Hook __attribute__((unused)) setup(1);",
+    ],
+    ["right past its type", "struct Hook;", "Hook setup(1);"],
+    ["in parentheses past its type", "struct Hook;", "Hook(setup);"],
+  ])("proves the first declarator %s", (_what, types, statement) => {
+    expect(firstDeclared(types, statement)).toBe("setup");
+  });
+
+  it("proves the first declarator of several, before the first comma", () => {
+    expect(firstDeclared("struct Lamp;", "Lamp lamp, setup(level);")).toBe(
+      "lamp",
+    );
+  });
+
+  it.each([
+    ["`&`", "ready & setup();"],
+    ["`&&`", "ready && setup();"],
+  ])(
+    "proves no declaration past %s in C, which has no references, so that it operates",
+    (_mark, statement) => {
+      expect(
+        declarationIn("typedef int ready;", statement, true).declaration,
+      ).toBeNull();
+    },
+  );
+
+  it("proves a reference's declarator past `&` in C++", () => {
+    expect(firstDeclared("struct Hook;", "Hook &setup = hook;")).toBe("setup");
+  });
+
+  it("reads no comma in a declaration with one declarator", () => {
+    const { declaration } = declarationIn("struct Lamp;", "Lamp setup(level);");
+
+    expect(declaration?.commas).toEqual([]);
+  });
 
   it.each([
     [
@@ -609,7 +685,6 @@ describe("CompilationDeclarators.declaratorCommasOf", () => {
       "",
       "board.ready = 1, setup(level);",
     ],
-    ["a declaration with one declarator", "struct Lamp;", "Lamp setup(level);"],
     [
       "an expression whose first operand parentheses group, which no type comes before",
       "",
@@ -645,8 +720,13 @@ describe("CompilationDeclarators.declaratorCommasOf", () => {
       "",
       "sizeof(pin), setup();",
     ],
-  ])("finds none in %s", (_what, types, statement) => {
-    expect(namesAfterCommas(types, statement)).toEqual([]);
+    [
+      "an expression whose first operand a cast to void starts",
+      "",
+      "(void) setup();",
+    ],
+  ])("proves no declaration in %s", (_what, types, statement) => {
+    expect(declarationIn(types, statement).declaration).toBeNull();
   });
 });
 

@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/tannery.cpp calls drench(5) and then seep() again and again, past
+// `decltype(&soften) drench(&soften);`, which declares a local by the name
+// drench, a pointer to soften(), that the call reaches. The declarator's one
+// argument is as many as the program's drench() has parameters, but a
+// declaration is no call: cnx does not follow it, so the body's calls of
+// drench() are not credited, and seep() may run before drench() defines
+// what seep() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 tubs;
+
+void drench(u32 gallons) {
+    tubs <- gallons;
+}
+
+void seep() {
+    tubs +<- 1; // ERROR E0381
+}

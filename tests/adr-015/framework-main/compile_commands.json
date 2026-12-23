@@ -738,5 +738,45 @@
     "directory": ".",
     "command": "c++ -I core -c core/aqueduct.cpp",
     "file": "core/aqueduct.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/aviary.cpp",
+    "file": "core/aviary.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/marina.cpp",
+    "file": "core/marina.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/pasture.cpp",
+    "file": "core/pasture.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/tannery.cpp",
+    "file": "core/tannery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/larder.cpp",
+    "file": "core/larder.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/reservoir.cpp",
+    "file": "core/reservoir.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/arsenal.c",
+    "file": "core/arsenal.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/ropewalk.cpp",
+    "file": "core/ropewalk.cpp"
   }
 ]

@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'berths'
+       help: 'marinaEntry' in core/marina.cpp calls 'cruise', which defines 'berths', but that call is not credited: core/marina.cpp uses the name 'cruise' in a way cnx does not follow

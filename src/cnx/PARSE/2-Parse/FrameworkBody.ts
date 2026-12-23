@@ -3,6 +3,7 @@ import CompilationNameUses from "./CompilationNameUses";
 import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
 import FrameworkFlows from "./FrameworkFlows";
+import type ICompilationDeclarator from "./types/ICompilationDeclarator";
 import type IFrameworkBodyReading from "./types/IFrameworkBodyReading";
 import type IFrameworkCall from "./types/IFrameworkCall";
 import type IFrameworkSwitch from "./types/IFrameworkSwitch";
@@ -158,6 +159,9 @@ class FrameworkBody {
   private readonly callsOfOwnNames: IFrameworkCall[] = [];
 
   private readonly declarators: CompilationDeclarators;
+
+  /** The first declarator of each declaration read so far, by where its name is */
+  private readonly firstDeclarators = new Map<number, ICompilationDeclarator>();
 
   /** The commas between the declarators of each declaration read so far */
   private readonly declaratorCommas = new Set<number>();
@@ -411,18 +415,23 @@ class FrameworkBody {
   /**
    * An expression where a declaration may stand instead: a statement, or
    * the first part of a `for`'s, an `if`'s or a `switch`'s header. Where a
-   * `;` ends a declaration there, each declarator after the first is read
-   * as the first is, past the comma before it, as in
+   * `;` ends a declaration there, its first declarator is the one the
+   * declaration proves, whatever comes before its name, as in
+   * `decltype(&idle) setup(&idle);`; and each declarator after the first is
+   * read as the first is, past the comma before it, as in
    * `Lamp lamp, setup(level);`, which declares `setup` and calls nothing. A
    * condition, which no `;` ends, declares one declarator at most, so each
    * comma in it separates operands.
    */
   private expressionOrDeclaration(): TFrameworkFlow {
     const end = this.tokens.endOfPart(this.at, this.close);
-    if (this.tokens.text(end) === ";") {
-      for (const comma of this.declarators.declaratorCommasOf(this.at, end)) {
-        this.declaratorCommas.add(comma);
-      }
+    const declaration =
+      this.tokens.text(end) === ";"
+        ? this.declarators.declarationOf(this.at, end)
+        : null;
+    if (declaration !== null) {
+      this.firstDeclarators.set(declaration.first.name, declaration.first);
+      for (const comma of declaration.commas) this.declaratorCommas.add(comma);
     }
     return this.expression();
   }
@@ -868,16 +877,22 @@ class FrameworkBody {
   }
 
   /**
-   * True for a name a declaration in the body proves it declares, before
-   * what may follow a local's declarator past its attributes: after a type,
-   * as two names in a row prove, or after a pointer's or a reference's mark
-   * that follows a type's keyword, the mark and the name in parentheses or
-   * not, as in `char *name` and `void (*name)(void)`. A comma between a
-   * declaration's declarators proves the declarator after it as a type
-   * does. A function's declaration, as `void name [[deprecated]] ();` is,
-   * declares no local.
+   * True for a name a declaration in the body proves it declares as a
+   * local. A declaration's first declarator is one, as `setup` is in
+   * `decltype(&idle) setup = &idle;` and in `struct Hook {...} setup;`,
+   * unless a parameter list follows its name: `Hook setup(level);` may
+   * declare a function as well as initialize an object. Elsewhere, a name
+   * before what may follow a local's declarator past its attributes is one:
+   * after a type, as two names in a row prove, or after a pointer's or a
+   * reference's mark that follows a type's keyword, the mark and the name in
+   * parentheses or not, as in `char *name` and `void (*name)(void)`. A comma
+   * between a declaration's declarators proves the declarator after it as a
+   * type does. A function's declaration, as `void name [[deprecated]] ();`
+   * is, declares no local.
    */
   private declaresLocal(index: number): boolean {
+    const first = this.firstDeclarators.get(index);
+    if (first !== undefined) return !this.declarators.namesFunction(first);
     const after = this.tokens.text(this.tokens.pastAttributes(index + 1));
     const mark = index - 1;
     if (after === ")" && this.tokens.text(mark - 1) === "(") {
@@ -899,12 +914,15 @@ class FrameworkBody {
   }
 
   /**
-   * True for the name at `index` that may be declared there: past a comma
-   * between a declaration's declarators, or where the tokens tell it may be
+   * True for the name at `index` that may be declared there: a
+   * declaration's first declarator, one past a comma between a
+   * declaration's declarators, or one where the tokens tell it may be
    */
   private mayBeDeclared(index: number): boolean {
     return (
-      this.declaratorCommas.has(index - 1) || this.tokens.mayBeDeclared(index)
+      this.firstDeclarators.has(index) ||
+      this.declaratorCommas.has(index - 1) ||
+      this.tokens.mayBeDeclared(index)
     );
   }
 

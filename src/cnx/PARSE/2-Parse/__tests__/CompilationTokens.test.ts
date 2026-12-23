@@ -1123,6 +1123,20 @@ describe("CompilationTokens: reading by place", () => {
   );
 
   it.each([
+    ["`&` in C", "ready & setup", "&", true, true],
+    ["`&&` in C", "ready && setup", "&&", true, true],
+    ["`&` in C++, which has references", "ready & setup", "&", false, false],
+    ["`*` in C, a pointer's mark", "ready * setup", "*", true, false],
+  ])(
+    "tells whether %s is a reference's mark C has none of",
+    (_what, content, mark, inC, expected) => {
+      const tokens = CompilationTokens.of(content, "main.c", inC);
+
+      expect(tokens.isReferenceMarkInC(placeOf(tokens, mark))).toBe(expected);
+    },
+  );
+
+  it.each([
     ["a keyword of a type", "unsigned", false, true],
     ["a qualifier", "const", false, true],
     ["a type operator", "decltype", false, true],

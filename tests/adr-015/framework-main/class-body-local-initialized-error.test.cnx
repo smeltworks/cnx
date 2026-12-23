@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/marina.cpp calls cruise() and then navigate() again and again, past a
+// declaration that defines a class and declares a local of it by the name
+// cruise, which a parenthesis initializes, and the call reaches. cnx reads
+// the declarator past the class's body, and a parenthesis after a declarator
+// may declare a function as well, so cnx does not follow the declaration:
+// the body's calls of cruise() are not credited, and navigate() may run
+// before cruise() defines what navigate() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 berths;
+
+void cruise() {
+    berths <- 0;
+}
+
+void navigate() {
+    berths +<- 1; // ERROR E0381
+}

@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 015
+// core/aviary.cpp calls perch() and then preen() again and again, past
+// `decltype(&roost) perch(&roost);`, which declares a local by the name
+// perch, a pointer to roost(), that the call reaches. A parenthesis after a
+// declarator may declare a function as well, as in `Hook setup(Level);`, and
+// cnx reads the declarator past the parenthesis that ends its type: cnx does
+// not follow such a declaration, so the body's calls of perch() are not
+// credited, and preen() may run before perch() defines what preen() reads
+// (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 plumes;
+
+void perch() {
+    plumes <- 0;
+}
+
+void preen() {
+    plumes +<- 1; // ERROR E0381
+}

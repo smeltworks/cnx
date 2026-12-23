@@ -1170,7 +1170,7 @@ describe("FrameworkCallScan: the words only C++ keeps, which C leaves to names",
         calls: ["run: setup(0) loop(0)"],
         unfollowed: [],
       },
-      "the type of a local": { calls: ["run: loop(0)"], unfollowed: ["setup"] },
+      "the type of a local": { calls: ["run: loop(0)"], unfollowed: [] },
       "the type of an object whose name is in parentheses": {
         calls: ["run: loop(0)"],
         unfollowed: [],
@@ -1606,6 +1606,30 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       false,
       ["run: loop(0)"],
     ],
+    [
+      "a local whose type `decltype` gives, past the parenthesis that ends it",
+      "void idle(void); void run(void) { decltype(&idle) setup = &idle; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local whose type `__typeof__` gives, past the parenthesis that ends it",
+      "void idle(void); void run(void) { __typeof__(&idle) setup = &idle; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local past the body of the class its declaration defines",
+      "void run(void) { struct Pump { void operator()() const {} } setup; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local past an attribute after its type",
+      "struct Hook; void run(void) { Hook __attribute__((unused)) setup = hook; setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
   ])("neither reads nor unfollows %s", (_what, code, inC, calls) => {
     expect(read(code, inC)).toEqual({ calls, unfollowed: [] });
   });
@@ -1649,6 +1673,11 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
     [
       "a condition's, past a comma, as a condition declares one declarator at most",
       "if (pins * count, setup()) loop();",
+      ["run: setup(0) (loop(0) | -)"],
+    ],
+    [
+      "a condition's, past a comma after a type's cast, which no `;` ends, so it declares nothing",
+      "typedef int Pins; if (Pins(count), setup()) loop();",
       ["run: setup(0) (loop(0) | -)"],
     ],
     [
@@ -1719,6 +1748,24 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
     [
       "a function a declaration of several declares past the first",
       inRun("void idle(), setup(); loop();"),
+    ],
+    [
+      "a first declarator a parenthesis follows past the type `decltype` gives, which may declare an object or a function",
+      `void idle(void); ${inRun("decltype(&idle) setup(&idle); setup(); loop();")}`,
+    ],
+    [
+      "a first declarator a parenthesis follows past the type `__typeof__` gives",
+      `void idle(void); ${inRun("__typeof__(&idle) setup(&idle); setup(); loop();")}`,
+    ],
+    [
+      "a first declarator a parenthesis follows past the body of the class its declaration defines",
+      inRun(
+        "struct Hook { Hook(int) {} void operator()() const {} } setup(1); setup(); loop();",
+      ),
+    ],
+    [
+      "a first declarator a parenthesis follows past an attribute after its type",
+      `struct Hook; ${inRun("Hook __attribute__((unused)) setup(1); setup(); loop();")}`,
     ],
   ])("unfollows %s", (_what, code) => {
     expect(read(code)).toEqual({

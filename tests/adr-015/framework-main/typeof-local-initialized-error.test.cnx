@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 015
+// core/ropewalk.cpp calls braid() and then spool() again and again, past
+// `__typeof__(&splice) braid(&splice);`, which declares a local by the name
+// braid, a pointer to splice(), that the call reaches. A parenthesis after a
+// declarator may declare a function as well, as in `Hook setup(Level);`, and
+// cnx reads the declarator past the parenthesis that ends its type: cnx does
+// not follow such a declaration, so the body's calls of braid() are not
+// credited, and spool() may run before braid() defines what spool() reads
+// (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 strands;
+
+void braid() {
+    strands <- 0;
+}
+
+void spool() {
+    strands +<- 1; // ERROR E0381
+}

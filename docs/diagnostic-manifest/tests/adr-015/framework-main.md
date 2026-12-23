@@ -6,6 +6,7 @@
 - `tests/adr-015/framework-main/and-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/arity-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-declaration-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/attributed-local-initialized-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/attributed-member-name-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-cplusplus-word-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-grouped-declarator-function-error.test.cnx`: E0381
@@ -14,6 +15,7 @@
 - `tests/adr-015/framework-main/c-static-callee-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/c-value-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/class-body-call-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/class-body-local-initialized-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/comparison-before-member-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-explicit-qualified-call-error.test.cnx`: E0381
@@ -23,6 +25,8 @@
 - `tests/adr-015/framework-main/const-member-pointer-array-alias-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-reopened-inline-namespace-alias-overload-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-used-namespace-alias-overload-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/decltype-local-initialized-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/decltype-local-same-arity-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/deep-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/deep-first-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/default-argument-error.test.cnx`: E0381
@@ -84,6 +88,7 @@
 - `tests/adr-015/framework-main/try-block-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/typedef-base-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/typedef-qualified-member-definition-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/typeof-local-initialized-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unfollowed-elsewhere-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unparsed-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unsequenced-error.test.cnx`: E0381

@@ -988,6 +988,15 @@ class CompilationTokens implements Iterable<ICompilationToken> {
   }
 
   /**
+   * True for the `&` or `&&` at `index` in C, which has no references, so
+   * that it operates there, and marks no declarator: as in
+   * `ready & setup();`, which calls `setup`
+   */
+  isReferenceMarkInC(index: number): boolean {
+    return this.inC && CompilationWords.REFERENCE_MARKS.has(this.text(index));
+  }
+
+  /**
    * True for the pointer's or reference's mark at `mark` that an operation
    * makes: one after an operand, as `&&` in `return ready && name(`, or one
    * an operand starts with, as `*` in `return *name(`; and each `&` and
@@ -995,9 +1004,7 @@ class CompilationTokens implements Iterable<ICompilationToken> {
    * `&` in `Board &name(`, makes none.
    */
   private operatesAt(mark: number): boolean {
-    if (this.inC && CompilationWords.REFERENCE_MARKS.has(this.text(mark))) {
-      return true;
-    }
+    if (this.isReferenceMarkInC(mark)) return true;
     const before = mark - 1;
     const text = this.text(before);
     if (CompilationWords.POINTER_MARKS.has(text)) {

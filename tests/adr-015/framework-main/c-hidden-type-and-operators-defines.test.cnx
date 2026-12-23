@@ -1,0 +1,23 @@
+// test-transpile-only
+// test-adr: 015
+// core/arsenal.c, a C file, declares a local musket that hides a type of its
+// name, and then calls chamber() in `musket & chamber();` and volley() in
+// `musket && volley()`, as a loop's condition: in C++ the first would declare
+// a reference, and each `&` and `&&` would mark a declarator. C has no
+// references, so each is an operator's, and chamber() defines what volley()
+// reads before volley() runs (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 powder;
+
+bool chamber() {
+    powder <- 0;
+    return true;
+}
+
+bool volley() {
+    powder +<- 1;
+    return true;
+}

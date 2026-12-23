@@ -570,6 +570,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-cplusplus-word-variable-condition-defines.test.cnx`
 - `adr-015/framework-main/c-grouped-function-declaration-defines.test.cnx`
 - `adr-015/framework-main/c-header-names-defines.test.cnx`
+- `adr-015/framework-main/c-hidden-type-and-operators-defines.test.cnx`
 - `adr-015/framework-main/c-member-defines.test.cnx`
 - `adr-015/framework-main/c-prototype-defines.test.cnx`
 - `adr-015/framework-main/c-sizeof-comparison-before-greater-defines.test.cnx`
@@ -579,6 +580,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-tag-defines.test.cnx`
 - `adr-015/framework-main/comma-call-defines.test.cnx`
 - `adr-015/framework-main/comparison-before-member-defines.test.cnx`
+- `adr-015/framework-main/condition-cast-comma-defines.test.cnx`
 - `adr-015/framework-main/condition-defines.test.cnx`
 - `adr-015/framework-main/conditional-explicit-parameter-defines.test.cnx`
 - `adr-015/framework-main/conditional-explicit-qualified-call-defines.test.cnx`
@@ -588,6 +590,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/const-namespace-alias-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-reopened-namespace-alias-redeclaration-defines.test.cnx`
+- `adr-015/framework-main/decltype-local-in-block-defines.test.cnx`
 - `adr-015/framework-main/else-operand-defines.test.cnx`
 - `adr-015/framework-main/extended-character-variable-condition-defines.test.cnx`
 - `adr-015/framework-main/generated-file-defines.test.cnx`

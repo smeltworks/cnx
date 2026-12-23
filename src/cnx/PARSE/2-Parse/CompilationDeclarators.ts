@@ -1,5 +1,6 @@
 import type CompilationTokens from "./CompilationTokens";
 import CompilationWords from "./CompilationWords";
+import type ICompilationDeclaration from "./types/ICompilationDeclaration";
 import type ICompilationDeclarator from "./types/ICompilationDeclarator";
 import type ICompilationParameter from "./types/ICompilationParameter";
 import type ICompilationTypeDeclarator from "./types/ICompilationTypeDeclarator";
@@ -18,12 +19,12 @@ const CONDITIONAL_SPECIFIERS = new Set(["explicit"]);
 const DECLARATOR_MARKS = new Set([...CompilationWords.POINTER_MARKS, "^"]);
 
 /**
- * Marks a declaration may have before a declarator's name: those of a
- * pointer and the like, a qualifier's `::`, a destructor's `~`, an
+ * Marks a declaration may have before a declarator's name besides those of
+ * a pointer and the like: a qualifier's `::`, a destructor's `~`, an
  * attribute's brackets, a type's body. A pack's `...` may come there as
  * well; a `.` alone, which a member's name follows, may not.
  */
-const BEFORE_A_DECLARATOR = new Set([...DECLARATOR_MARKS, "::", "~", "[", "{"]);
+const BEFORE_A_DECLARATOR = new Set(["::", "~", "[", "{"]);
 
 /**
  * What may follow a declarator's name: a function's parameters, an array's
@@ -135,18 +136,19 @@ class CompilationDeclarators {
   }
 
   /**
-   * The commas at the top level of the declaration from `start` to `end`,
-   * which separate its declarators; none where it proves no first
-   * declarator, as an expression, whose commas separate operands, does
+   * What the declaration from `start` to `end`, in a function's body,
+   * proves of its declarators: its first, and the commas at its top level,
+   * which separate them; null where it proves no first declarator, as an
+   * expression, whose commas separate operands, does
    */
-  declaratorCommasOf(start: number, end: number): number[] {
-    if (
-      !this.mayStartWithType(start) ||
-      this.firstDeclaratorOf(start, end, null) === null
-    ) {
-      return [];
-    }
-    return [...this.itemsOf(start, end)].slice(0, -1).map(([, comma]) => comma);
+  declarationOf(start: number, end: number): ICompilationDeclaration | null {
+    if (!this.mayStartWithType(start)) return null;
+    const first = this.firstDeclaratorOf(start, end, null);
+    if (first === null) return null;
+    const commas = [...this.itemsOf(start, end)]
+      .slice(0, -1)
+      .map(([, comma]) => comma);
+    return { first, commas };
   }
 
   /**
@@ -485,12 +487,24 @@ class CompilationDeclarators {
   private pastPointerMark(index: number): number {
     const text = this.tokens.text(index);
     if (
-      DECLARATOR_MARKS.has(text) ||
+      this.marksDeclarator(index) ||
       CompilationWords.POINTER_QUALIFIERS.has(text)
     ) {
       return index + 1;
     }
     return this.pastScopesNamed(index);
+  }
+
+  /**
+   * True for the mark at `index` that a declarator may have before its
+   * name: a pointer's, a block's, or a reference's, though no `&` or `&&`
+   * in C, which has no references
+   */
+  private marksDeclarator(index: number): boolean {
+    return (
+      DECLARATOR_MARKS.has(this.tokens.text(index)) &&
+      !this.tokens.isReferenceMarkInC(index)
+    );
   }
 
   /**
@@ -547,7 +561,7 @@ class CompilationDeclarators {
   private startsDeclarator(index: number): boolean {
     const text = this.tokens.text(index);
     if (text === "[") return this.tokens.text(index + 1) !== "[";
-    return text === "(" || DECLARATOR_MARKS.has(text);
+    return text === "(" || this.marksDeclarator(index);
   }
 
   /**
@@ -836,7 +850,9 @@ class CompilationDeclarators {
           index = this.tokens.pastEllipsis(index);
           continue;
         }
-        if (!BEFORE_A_DECLARATOR.has(word)) return null;
+        if (!this.marksDeclarator(index) && !BEFORE_A_DECLARATOR.has(word)) {
+          return null;
+        }
         typeSeen ||= word === "{"; // a class's or an enumeration's body
         index = this.pastGroupOrToken(index);
         continue;
@@ -973,8 +989,7 @@ class CompilationDeclarators {
    * in, as in `(*name)` and `(Class::*name)`
    */
   private groupsDeclarator(open: number): boolean {
-    const mark = this.pastScopesNamed(open + 1);
-    return DECLARATOR_MARKS.has(this.tokens.text(mark));
+    return this.marksDeclarator(this.pastScopesNamed(open + 1));
   }
 
   /**
