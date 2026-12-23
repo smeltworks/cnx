@@ -1588,6 +1588,18 @@ describe("FrameworkCallScan: what a function's scope keeps apart", () => {
       ["run: loop(0)"],
     ],
     [
+      "a local a condition declares past a type's keyword and a pointer's mark, which no `;` ends",
+      "void run(void) { if (auto *setup = next()) setup(); loop(); }",
+      false,
+      ["run: loop(0)"],
+    ],
+    [
+      "a local a condition declares past a type's keyword and a pointer's mark in parentheses, which no `;` ends",
+      "void run(void) { while (void (*setup)(void) = next()) setup(); loop(); }",
+      false,
+      ["run: while - [-; -] loop(0)"],
+    ],
+    [
       "a local a brace initializes",
       "void run(void) { Hook setup{hook}; setup(); loop(); }",
       false,

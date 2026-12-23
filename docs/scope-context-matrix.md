@@ -586,6 +586,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/comparison-before-member-defines.test.cnx`
 - `adr-015/framework-main/condition-cast-comma-defines.test.cnx`
 - `adr-015/framework-main/condition-defines.test.cnx`
+- `adr-015/framework-main/condition-keyword-pointer-local-defines.test.cnx`
 - `adr-015/framework-main/conditional-explicit-parameter-defines.test.cnx`
 - `adr-015/framework-main/conditional-explicit-qualified-call-defines.test.cnx`
 - `adr-015/framework-main/const-alias-template-redeclaration-defines.test.cnx`

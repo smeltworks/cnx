@@ -873,5 +873,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/scullery.cpp",
     "file": "core/scullery.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/hatchery.cpp",
+    "file": "core/hatchery.cpp"
   }
 ]
