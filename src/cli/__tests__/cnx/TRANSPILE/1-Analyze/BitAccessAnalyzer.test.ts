@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import BitAccessAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/BitAccessAnalyzer";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 
 /**
  * #1322. ADR-007's bit access: E0856 (deeper than the base's shape allows) and
@@ -373,5 +376,173 @@ describe("BitAccessAnalyzer -- E0856 help and bitmap fields (#1114 review)", () 
         "0 for the array dimensions plus one optional bit index (ADR-036/ADR-007). Indexing further indexes a value that is not an array. Did you mean the bit range 's.Mode[start, width]'?",
       ],
     ]);
+  });
+});
+
+// #1609 / ADR-046, ADR-030, ADR-014: E0925 -- a subscript written on a whole it
+// has nothing to work on: a `cstring`, an opaque handle, a struct. One rule,
+// three wordings, so `unsubscriptableWords`' alternation gets one test per arm
+// and one control per arm: what stays legal of that arm must be asserted, or an
+// analyzer that flagged every subscript would pass it. 2.3 used to lower each
+// to `((x) & 0x1U)`, which is not C for a pointer or a struct at all.
+describe("BitAccessAnalyzer (E0925, a subscript on a pointer whole)", () => {
+  /** `port-api.h` as 1.2 and 1.3 read it: the opaque handle ADR-030 is a
+   * typedef of a struct no header defines, and the typer says so from the
+   * table, not from a test's say-so */
+  const withPorts = (
+    body: string[],
+  ): {
+    code: string;
+    message: string;
+    helpText?: string;
+    span: { line: number; column: number };
+  }[] => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(
+      [
+        "typedef struct Port Port;",
+        "Port *port_open(void);",
+        "void port_close(Port *port);",
+      ].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "port-api.h", symbolTable).symbols,
+    );
+    const { syntax, context } = testAnalysisContextFor(body.join("\n"), {
+      symbolTable,
+      cppMode: false,
+    });
+    return new BitAccessAnalyzer(context)
+      .analyze(syntax)
+      .filter((e) => e.code === "E0925")
+      .map((e) => ({
+        code: e.code,
+        message: e.message,
+        helpText: e.helpText,
+        span: e.span,
+      }));
+  };
+
+  const e0925 = (source: string) =>
+    errors(source)
+      .filter((e) => e.code === "E0925")
+      .map((e) => [e.span.line, e.span.column, e.message, e.helpText]);
+
+  it("rejects a subscript on a cstring, both spellings, about its own rule", () => {
+    const found = e0925(
+      [
+        "void f() {",
+        '    cstring text <- "ready";',
+        "    mut u32 v <- 0;",
+        "    v <- (u32)text[1];",
+        "    v <- text[0, 2];",
+        "}",
+      ].join("\n"),
+    );
+    expect(found).toEqual([
+      [
+        4,
+        14,
+        "Subscript 'text[1]' is not valid on a C string: it is the pointer, not its characters",
+        "ADR-046, ADR-006: a cstring is const char*, and cnx has no pointer arithmetic. Copy it into a string<N>, which ADR-045 indexes, and take a substring of that.",
+      ],
+      [
+        5,
+        9,
+        "Subscript 'text[0, 2]' is not valid on a C string: it is the pointer, not its characters",
+        "ADR-046, ADR-006: a cstring is const char*, and cnx has no pointer arithmetic. Copy it into a string<N>, which ADR-045 indexes, and take a substring of that.",
+      ],
+    ]);
+    // The control for this arm: an array of C strings keeps ADR-036's
+    // element subscript, and a `u32`'s own bit index keeps lowering.
+    expect(
+      e0925(
+        [
+          'cstring[2] words <- ["a", "bb"];',
+          "void f() {",
+          "    cstring pick <- words[0];",
+          "    mut u32 n <- 5;",
+          "    n <- n[0];",
+          "    u8[4] arr <- [0*];",
+          "    bool b <- arr[0][1];",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("rejects a subscript on an opaque handle (ADR-030)", () => {
+    const found = withPorts([
+      "void f() {",
+      "    mut Port local <- port_open();",
+      "    mut u8 bit <- 0;",
+      "    bit <- local[0];",
+      "}",
+    ]);
+    expect(found.map((e) => [e.span.line, e.span.column, e.message])).toEqual([
+      [
+        4,
+        11,
+        "Subscript 'local[0]' is not valid on the opaque handle 'Port': it is a pointer",
+      ],
+    ]);
+    expect(found[0].helpText).toContain(
+      "an opaque handle is a pointer, and cnx has no pointer arithmetic",
+    );
+    // The control for this arm: the handle whole passed to the C functions
+    // that take it, and two handles compared, stay legal (ADR-030).
+    expect(
+      withPorts([
+        "void f() {",
+        "    mut Port local <- port_open();",
+        "    mut Port other <- port_open();",
+        "    port_close(local);",
+        "    port_close(other);",
+        "    bool same <- local = other;",
+        "    if (same = true) {",
+        "        port_close(other);",
+        "    }",
+        "}",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("rejects a subscript on a struct whole, and on an array element's whole", () => {
+    const found = e0925(
+      [
+        "struct Point { u8 x; }",
+        "Point[2] box;",
+        "void f() {",
+        "    Point local <- { x: 1 };",
+        "    mut u8 v <- 0;",
+        "    v <- local[0];",
+        "    v <- box[0][0];",
+        "}",
+      ].join("\n"),
+    );
+    expect(found.map(([, , message]) => message)).toEqual([
+      "Subscript 'local[0]' is not valid on the struct 'Point': its members are named, not indexed",
+      "Subscript 'box[0][0]' is not valid on the struct 'Point': its members are named, not indexed",
+    ]);
+    expect(found[0][3]).toContain(
+      "a struct is read and written through its named fields",
+    );
+    // The control for this arm: an element of an array of structs then its
+    // field (ADR-036/ADR-014), and a `u8`'s own bit index, stay silent.
+    expect(
+      e0925(
+        [
+          "struct Point { u8 x; }",
+          "Point[2] box;",
+          "void f() {",
+          "    Point local <- { x: 1 };",
+          "    mut u8 v <- 0;",
+          "    v <- box[0].x;",
+          "    v <- local.x;",
+          "    v <- v[2];",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
   });
 });

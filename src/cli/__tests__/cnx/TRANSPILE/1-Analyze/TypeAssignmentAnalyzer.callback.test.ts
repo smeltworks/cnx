@@ -662,3 +662,99 @@ describe("TypeAssignmentAnalyzer, a pointer to a function of an unread type", ()
     ).toEqual([]);
   });
 });
+
+/**
+ * #1609 (ADR-046): the exception `FunctionTypeFacts.compare`'s note allows.
+ * A cnx function written in its C typedef's shape keeps that shape for every
+ * parameter EXCEPT a `cstring`'s, whose C type is its own (`const char*`,
+ * `mut` or not, #2311). So that position IS compared, and every typedef that
+ * takes it as anything else -- a writable `char*`, a `char**`, an `int*`, an
+ * array, a value -- is E0879 naming the parameter and the C type the typedef
+ * takes there. The controls spell `const char*` directly and through a
+ * typedef of one: what is compared is the C type, not the spelling.
+ */
+describe("TypeAssignmentAnalyzer, a cstring parameter wired to a C function-pointer typedef (#1609)", () => {
+  const LOG_H = [
+    "typedef void (*bad_ptr_t)(char *);",
+    "typedef void (*bad_ptr2_t)(char **);",
+    "typedef void (*bad_int_t)(int *);",
+    "typedef void (*bad_arr_t)(char[4]);",
+    "typedef void (*bad_val_t)(char);",
+    "typedef void (*good_ptr_t)(const char *);",
+    "typedef const char* frozen_t;",
+    "typedef void (*frozen_cb_t)(frozen_t);",
+    "void register_bad(bad_ptr_t handler);",
+    "void register_good(good_cb_t handler);",
+  ].join("\n");
+
+  const wired = (
+    body: string,
+  ): { code: string; message: string; helpText?: string }[] => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(LOG_H).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "log-api.h", symbolTable).symbols,
+    );
+    const { syntax, context } = testAnalysisContextFor(
+      ["void onLog(cstring msg) { }", "void t() {", body, "}"].join("\n"),
+      { symbolTable, cppMode: false },
+    );
+    return new TypeAssignmentAnalyzer(context)
+      .analyze(syntax, ValuePositions.of(syntax, context))
+      .map((e) => ({ code: e.code, message: e.message, helpText: e.helpText }));
+  };
+
+  it("names the parameter and the C type the typedef takes there, per shape", () => {
+    // One typedef per shape E0879 says it will not take: each is the control
+    // for the others -- a comparison that gave up on the shape would go silent
+    // beside the one it happens to still judge.
+    for (const [slot, spelled] of [
+      ["bad_ptr_t", "char*"],
+      ["bad_ptr2_t", "char**"],
+      ["bad_int_t", "int*"],
+      ["bad_arr_t", "char*"],
+      ["bad_val_t", "char"],
+    ] as const) {
+      expect(
+        wired(`    ${slot} slot <- onLog;`).map(
+          (e) => `${e.code} ${e.message}`,
+        ),
+      ).toEqual([
+        "E0879 Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, " +
+          `and the place it is given to calls it as taking '${spelled}'`,
+      ]);
+    }
+  });
+
+  it("holds the help to the door it is about", () => {
+    const [found] = wired("    bad_ptr_t slot <- onLog;");
+    expect(found.code).toBe("E0879");
+    expect(found.helpText).toBe(
+      "A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.",
+    );
+  });
+
+  it("reports it at the argument door as well, once per place", () => {
+    // The same function, in a typedef's shape, handed to a C function that
+    // takes that pointer type: both doors report, and the two `bad` lines
+    // are what the fixture's pair is (#1609), while the `good` ones stay
+    // silent of E0879.
+    expect(
+      wired(
+        [
+          "    bad_ptr_t slot <- onLog;",
+          "    register_bad(onLog);",
+          "    good_ptr_t ok <- onLog;",
+          "    register_good(onLog);",
+          "    frozen_cb_t frozen <- onLog;",
+        ].join("\n"),
+      ).map((e) => e.code),
+    ).toEqual(["E0879", "E0879"]);
+  });
+
+  it("takes const char* however the typedef spells it", () => {
+    expect(wired("    good_ptr_t slot <- onLog;")).toEqual([]);
+    // A typedef of `const char*` is the same C type: followed, not spelled
+    expect(wired("    frozen_cb_t slot <- onLog;")).toEqual([]);
+  });
+});

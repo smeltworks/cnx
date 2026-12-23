@@ -159,4 +159,37 @@ describe("CStringArgument", () => {
       expect(CStringArgument.isWritableCharPointer(type, table)).toBe(false);
     }
   });
+
+  // #1609 (ADR-046): the accept side of that read -- the only spelling a place
+  // may take where a cnx `cstring` goes, typedefs followed on both sides of
+  // the `*`. Verdicts asserted, never silence: a writable `char*`, one pointer
+  // short or long of it, or an array of a C's `char`s is not a `const char*`.
+  it("takes a const char pointer, and only one", () => {
+    const table = symbols();
+    for (const type of [
+      "const char*",
+      "const char *",
+      "text_t",
+      "alias_t",
+      "letter*",
+    ]) {
+      expect(CStringArgument.constCharPointer(type, table)).toBe(true);
+    }
+    for (const type of [
+      "char*",
+      "chars_t",
+      // a const POINTER to characters that are not const (#2541): the
+      // constness lands on the pointer, not what it points at
+      "fixed_t",
+      "char**",
+      "uint8_t*",
+      "bytes_t",
+      "char",
+      "void*",
+    ]) {
+      expect(CStringArgument.constCharPointer(type, table)).toBe(false);
+    }
+    // a typedef the run never declared: not a `const char*`, not unknown
+    expect(CStringArgument.constCharPointer("text_t", symbols([]))).toBe(false);
+  });
 });
