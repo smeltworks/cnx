@@ -6,6 +6,7 @@
 #include "cstring-callback-param.test.hpp"
 
 // test-execution
+// test-no-warnings
 // #1609: a cnx function whose parameter is a `cstring`, given where a C typedef
 // takes `const char*`, keeps the parameter's own shape -- 2.2 writes a
 // callback-compatible function's parameters in the typedef's shape (#2549),

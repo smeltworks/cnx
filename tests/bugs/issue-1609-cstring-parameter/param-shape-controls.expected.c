@@ -8,20 +8,43 @@
 #include <stdint.h>
 #include <string.h>
 
-// #1609's negative controls: the rule that keeps a parameter by value is
-// about a primitive whose mapped C type is already a pointer, so every other
-// parameter shape is untouched -- a read-only scalar stays by value, a
-// `mut` scalar still goes through a pointer the callee writes, a `string<8>`
-// stays a character array, and a `u32` local still bit-indexes (ADR-007,
-// ADR-071, ADR-045). Asserted by the snapshots beside this file.
+// ADR-044: Overflow helper functions
+#include <limits.h>
+
+/* ADR-044 / Issue #94: the second parameter is the WIDER type, not the value type.
+   Narrowing it first would let an out-of-range operand truncate INTO range and defeat
+   the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
+   uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
+
+// test-execution
+// test-no-warnings
+// #1609's negative controls: the rule that keeps a parameter by value takes
+// a primitive whose mapped C type is already a pointer, so every other
+// parameter shape is untouched -- a read-only scalar stays by value with
+// C's `const`, a `mut` scalar still goes through a pointer the callee
+// writes, a `string<8>` stays the character array #1600 settled, and a
+// `u32` local still bit-indexes (ADR-007, ADR-071, ADR-045). Asserted
+// by the snapshots beside this file; the marker holds every unit this
+// fixture generates to `-O3 -Wall -Wextra -Werror`.
 uint32_t total = 0U;
 
 void keep(const uint32_t value, uint32_t* counter, const char* name) {
     (*counter) = value;
+    total = (*counter);
+    if (strcmp(name, "ready") == 0) {
+        total = cnx_clamp_add_u32(total, 1U);
+    }
 }
 
-void gather(const char* label, const uint32_t count) {
-    total = count;
+void gather(const char* label) {
+    if (strcmp(label, "ready") == 0) {
+        total = cnx_clamp_add_u32(total, 2U);
+    }
 }
 
 uint32_t pick(void) {
@@ -34,6 +57,10 @@ int main(void) {
     const char text[9] = "ready";
     const char* word = "ready";
     keep(3U, &held, text);
-    gather(word, pick());
+    gather(word);
+    total = cnx_clamp_add_u32(total, pick());
+    if (total != 7) {
+        return 1;
+    }
     return 0;
 }

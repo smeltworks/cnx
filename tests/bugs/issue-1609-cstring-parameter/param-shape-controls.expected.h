@@ -17,7 +17,7 @@ extern uint32_t total;
 
 /* Function prototypes */
 void keep(const uint32_t value, uint32_t* counter, const char* name);
-void gather(const char* label, const uint32_t count);
+void gather(const char* label);
 uint32_t pick(void);
 
 #ifdef __cplusplus

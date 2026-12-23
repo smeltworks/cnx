@@ -9,6 +9,7 @@
 #include <string.h>
 
 // test-execution
+// test-no-warnings
 // #1609: a `cstring` parameter is `const char*` passed by value, `mut` or not
 // (ADR-046, #2311): the pointer is the value, so a rebind in the callee
 // replaces only the callee's copy. It was emitted `const char**` and the
