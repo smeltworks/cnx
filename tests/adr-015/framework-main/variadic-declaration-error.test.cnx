@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/scriptorium.cpp, a C++ file, calls rubricate() and then transcribe()
+// again and again, but it declares rubricate(...), a variadic function, which
+// no function cnx writes is: in C++ the call reaches another function by the
+// name, which cnx does not follow. None of the file's calls of rubricate()
+// is credited, and transcribe() may run before rubricate() defines what
+// transcribe() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 folios;
+
+void rubricate() {
+    folios <- 0;
+}
+
+void transcribe() {
+    folios +<- 1; // ERROR E0381
+}

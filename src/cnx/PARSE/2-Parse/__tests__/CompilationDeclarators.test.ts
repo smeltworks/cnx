@@ -781,6 +781,51 @@ describe("CompilationDeclarators.parametersOf", () => {
   });
 });
 
+describe("CompilationDeclarators.listsVariadicOrTemplateParameters", () => {
+  /** Whether the first parameter list in `code` is a variadic function's or a template's */
+  function variadicOrTemplate(code: string): boolean {
+    const { tokens, declarators } = reading(code);
+    return declarators.listsVariadicOrTemplateParameters(placeOf(tokens, "("));
+  }
+
+  it.each([
+    [
+      "a variadic function's with no parameter before its `...`",
+      "void f(...);",
+    ],
+    ["a variadic function's", "void f(int count, ...);"],
+    [
+      "a variadic function's with no comma before its `...`",
+      "void f(int count...);",
+    ],
+    ["a template's whose parameter's type is `auto`", "void f(auto value);"],
+    ["a template's whose pack's type is `auto`", "void f(auto... values);"],
+    [
+      "a template's whose parameter is a reference to `auto`",
+      "void f(const auto &value);",
+    ],
+    [
+      "a template's whose parameter's type a concept constrains",
+      "void f(std::integral auto value);",
+    ],
+  ])("tells %s", (_what, code) => {
+    expect(variadicOrTemplate(code)).toBe(true);
+  });
+
+  it.each([
+    ["no parameter", "void f();"],
+    ["`void`", "void f(void);"],
+    ["parameters of named types", "void f(int count, char *name);"],
+    ["a pointer to a function", "void f(void (*hook)(int));"],
+    [
+      "a pointer to a variadic function, whose own list the `...` ends",
+      "void f(void (*log)(const char *format, ...), int level);",
+    ],
+  ])("tells no variadic function's or template's list in %s", (_what, code) => {
+    expect(variadicOrTemplate(code)).toBe(false);
+  });
+});
+
 describe("CompilationDeclarators.parameterTypesOf", () => {
   /**
    * The types the first parameter list in `code` declares, where only

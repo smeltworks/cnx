@@ -1394,6 +1394,10 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
       "declarations of one function, one with the top-level `const` of a type at file scope a namespace names an array",
       "typedef unsigned int Count; namespace vendor { using Count = unsigned int[4]; } void setup(Count pin); void setup(const Count pin);",
     ],
+    [
+      "a declaration whose parameter points to a variadic function, whose `...` ends that function's list and not the declaration's",
+      "void setup(void (*log)(const char *format, ...));",
+    ],
   ])("neither reads nor unfollows %s", (_what, code) => {
     expect(read(`${code} ${calling}`)).toEqual({
       calls: ["run: setup(0)"],
@@ -1428,6 +1432,14 @@ describe("FrameworkCallScan: what C++ keeps apart from a function", () => {
     [
       "an overload's declaration, which a call may reach in place of the program's function",
       'extern "C" { void setup(void); } void setup(const char *name);',
+    ],
+    [
+      "a variadic function's declaration, which no function cnx writes is, so a call reaches another function by the name",
+      "void setup(...);",
+    ],
+    [
+      "a template's declaration, which a parameter's `auto` makes it, and no function cnx writes is",
+      "void setup(auto... values);",
     ],
     [
       "an overload's declaration whose parameter's pointee is `const`",

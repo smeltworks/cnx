@@ -436,14 +436,18 @@ class FrameworkCallScan {
   /**
    * True when the plain function's `declarator` may declare an overload of
    * a function by its name, which a call of the name may reach in place of
-   * the program's: an earlier declaration of the name spells its
-   * parameters' types otherwise
+   * the program's: its parameters are a variadic function's or a
+   * template's, which no function cnx writes has, or an earlier declaration
+   * of the name spells its parameters' types otherwise
    */
   private declaresOverload({
     name,
     parameters,
   }: ICompilationDeclarator): boolean {
     if (!this.isCandidateAt(name)) return false;
+    if (this.declarators.listsVariadicOrTemplateParameters(parameters)) {
+      return true;
+    }
     const functionName = this.tokens.text(name);
     const types = this.declarators.parameterTypesOf(
       parameters,

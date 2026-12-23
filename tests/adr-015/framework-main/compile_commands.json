@@ -833,5 +833,20 @@
     "directory": ".",
     "command": "cc -I core -c core/granary.c",
     "file": "core/granary.c"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -I core -c core/scriptorium.cpp",
+    "file": "core/scriptorium.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "c++ -std=c++20 -I core -c core/saltern.cpp",
+    "file": "core/saltern.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -std=c2x -I core -c core/seedbed.c",
+    "file": "core/seedbed.c"
   }
 ]

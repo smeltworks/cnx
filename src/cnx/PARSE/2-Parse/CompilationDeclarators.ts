@@ -217,6 +217,21 @@ class CompilationDeclarators {
   }
 
   /**
+   * True for the parameter list at `open` that no function cnx writes has:
+   * a variadic function's, which a `...` ends, as `(int count, ...)` does,
+   * or a template's, which a parameter whose type is `auto` makes it, as in
+   * `(auto value)` and `(auto... values)`
+   */
+  listsVariadicOrTemplateParameters(open: number): boolean {
+    const close = this.tokens.closing(open);
+    if (this.tokens.text(close - 1) === ".") return true;
+    for (let index = open + 1; index < close; index++) {
+      if (this.tokens.text(index) === "auto") return true;
+    }
+    return false;
+  }
+
+  /**
    * The types the parameter list at `open` declares, spelled as its tokens
    * spell them, without what C++ leaves out of a function's type: each
    * parameter's name and default argument, the names in a parameter list its

@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'crystals'
+       help: 'salternEntry' in core/saltern.cpp calls 'evaporate', which defines 'crystals', but that call is not credited: core/saltern.cpp uses the name 'evaporate' in a way cnx does not follow

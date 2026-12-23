@@ -2,6 +2,7 @@
      Source: every .expected.error under tests/.
      Regenerate: npm run diagnostics:manifest -->
 
+- `tests/adr-015/framework-main/abbreviated-template-declaration-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/alias-base-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/and-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/arity-error.test.cnx`: E0381
@@ -100,3 +101,4 @@
 - `tests/adr-015/framework-main/unparsed-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/unsequenced-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/using-in-member-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/variadic-declaration-error.test.cnx`: E0381

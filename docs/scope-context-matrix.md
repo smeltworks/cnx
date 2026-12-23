@@ -580,6 +580,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/c-static-defines.test.cnx`
 - `adr-015/framework-main/c-tag-defines.test.cnx`
 - `adr-015/framework-main/c-unprototyped-call-arity-other-file-defines.test.cnx`
+- `adr-015/framework-main/c-variadic-declaration-defines.test.cnx`
 - `adr-015/framework-main/comma-call-defines.test.cnx`
 - `adr-015/framework-main/comparison-before-member-defines.test.cnx`
 - `adr-015/framework-main/condition-cast-comma-defines.test.cnx`
