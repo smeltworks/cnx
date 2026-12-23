@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/bakehouse.cpp declares proof() in its entry by a type whose name
+// starts with a character outside the basic set, an E with an acute accent,
+// which GCC's preprocessor spells `\U000000c9`, as a function that returns a
+// pointer to that type, without calling it, before it calls score(). That
+// line declares proof() and calls nothing, so proof() defines nothing for
+// score().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 crumb;
+
+void proof() {
+    crumb <- 0;
+}
+
+void score() {
+    crumb +<- 1; // ERROR E0381
+}

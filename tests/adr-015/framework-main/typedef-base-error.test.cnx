@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/chisel.cpp calls carve() and then polish(), but a member function of
+// its class Chisel calls carve() too. Chisel's base is Blade, a typedef of a
+// class with no member by the name, though a class Blade in a namespace has
+// one. That call is the program's carve(), which cnx does not follow there,
+// so that file's calls of carve() are not credited, and polish() may run
+// before carve().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 grain;
+
+void carve() {
+    grain <- 0;
+}
+
+void polish() {
+    grain +<- 1; // ERROR E0381
+}

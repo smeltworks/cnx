@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/joinery.c, a C file, calls veneer() and then lacquer() again and
+// again, but firstCoat() returns veneer as a value, which cnx does not
+// follow. A name after `return` is an operand, never a local's
+// declaration, so none of the file's calls of veneer() is credited, and
+// lacquer() may run before veneer() defines what lacquer() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 sheens;
+
+void veneer() {
+    sheens <- 0;
+}
+
+void lacquer() {
+    sheens +<- 1; // ERROR E0381
+}

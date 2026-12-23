@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'tubs'
+       help: 'tanneryEntry' in core/tannery.cpp calls 'drench', which defines 'tubs', but that call is not credited: core/tannery.cpp uses the name 'drench' in a way cnx does not follow

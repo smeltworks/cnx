@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/saltern.cpp, a C++20 file, calls evaporate() and then shovel() again
+// and again, but it declares evaporate(auto... pans), whose parameter's type
+// `auto` makes it a template, which no function cnx writes is: the call
+// reaches another function by the name, which cnx does not follow. None of
+// the file's calls of evaporate() is credited, and shovel() may run before
+// evaporate() defines what shovel() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 crystals;
+
+void evaporate() {
+    crystals <- 0;
+}
+
+void shovel() {
+    crystals +<- 1; // ERROR E0381
+}

@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/anvil.cpp calls anneal() and then buckle(), but a member function of
+// its class Anvil calls anneal() too. Anvil's base is Base, an alias of a
+// class with no member by the name, though a class Base in a namespace has
+// one. That call is the program's anneal(), which cnx does not follow there,
+// so that file's calls of anneal() are not credited, and buckle() may run
+// before anneal().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 strain;
+
+void anneal() {
+    strain <- 0;
+}
+
+void buckle() {
+    strain +<- 1; // ERROR E0381
+}

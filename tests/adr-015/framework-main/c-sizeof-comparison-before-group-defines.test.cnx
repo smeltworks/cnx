@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/bindery.c, a C file, calls collate(), this program's, then compares
+// `sizeof folio`, an operand with no parentheses, with a `<` that a `>`
+// follows, and a macro's value in parentheses after the `>`, as
+// `signatures > MINIMUM_SIGNATURES` expands to `signatures > (1)`. C has no
+// templates, so the `<` only compares, and gild() runs after collate()
+// defines what gild() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 quires;
+
+void collate() {
+    quires <- 0;
+}
+
+void gild() {
+    quires +<- 1;
+}

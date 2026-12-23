@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/pedaling.cpp declares pedal() by Cranks, the array an alias names of
+// pointers to member functions of Gear<1>, a template's instance, and again
+// with Cranks const, which qualifies its elements, not the parameter, so C++
+// reads two functions. Its call pedal(cranks) passes cranks that are not
+// const and reaches the overload, which cnx does not follow, so that file's
+// calls of pedal() are not credited, and coast() may run before pedal().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 pedaled;
+
+void pedal(u32[4] cranks) {
+    pedaled <- cranks[0];
+}
+
+void coast() {
+    pedaled +<- 1; // ERROR E0381
+}

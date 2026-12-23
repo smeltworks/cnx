@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/shearing.c names clip() only as a declarator after another one, in
+// `Tool (shear)(void), clip(void);`: a typedef names `Tool` a type, so the
+// statement declares both functions again and calls neither, and the file
+// defines nothing for comb() before comb() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 clippings;
+
+void clip() {
+    clippings <- 0;
+}
+
+void comb() {
+    clippings +<- 1; // ERROR E0381
+}

@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'fastened'
+       help: 'rivetingEntry' in core/riveting.cpp calls 'fasten', which defines 'fastened', but that call is not credited: core/riveting.cpp uses the name 'fasten' in a way cnx does not follow

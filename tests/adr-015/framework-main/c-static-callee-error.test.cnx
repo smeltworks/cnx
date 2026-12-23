@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 015
+// core/oven.c, a C file, defines its own static bake() and calls it before
+// chill(). Its bake() is not this program's, so this bake() defines nothing
+// for chill(), and the help says the file declares one of its own.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 crust;
+
+void bake() {
+    crust <- 0;
+}
+
+void chill() {
+    crust +<- 1; // ERROR E0381
+}

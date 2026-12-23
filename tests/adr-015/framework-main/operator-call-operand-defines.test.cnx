@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/surveying.cpp multiplies an explicit call of an operator function by
+// sight(), as `theodolite.operator()() * sight()` does: the call is an
+// operand, so the `*` multiplies, and sight() is a call, not a declarator
+// of another sight(). The file then calls stake(), so what sight() defines
+// is defined in stake().
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 surveyed;
+
+u32 sight() {
+    surveyed <- 0;
+    return 1;
+}
+
+void stake() {
+    surveyed +<- 1;
+}

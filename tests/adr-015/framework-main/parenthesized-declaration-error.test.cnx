@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/bellows.cpp calls fan() and then roar(), but a member function of
+// its class Bellows, which has a member fan() of its own, declares the
+// function fan() in its body, its name in parentheses, and then calls it.
+// That call is the program's fan(), which cnx does not follow there, so
+// that file's calls of fan() are not credited, and roar() may run before
+// fan().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 draft;
+
+void fan() {
+    draft <- 0;
+}
+
+void roar() {
+    draft +<- 1; // ERROR E0381
+}

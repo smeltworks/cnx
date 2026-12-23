@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 015
+// core/observatory.cpp calls collimate() and then transit() again and
+// again, but starlight() multiplies a lens by the function collimate
+// dereferences, with the lens's own operators, in a condition that reads
+// as a declaration: `lens * *collimate = 1`. Only a keyword before the
+// marks would prove a type there, and `lens` is a name, so collimate is a
+// value, which cnx does not follow. None of the file's calls of
+// collimate() is credited, and transit() may run before collimate()
+// defines what transit() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 exposures;
+
+void collimate() {
+    exposures <- 0;
+}
+
+void transit() {
+    exposures +<- 1; // ERROR E0381
+}

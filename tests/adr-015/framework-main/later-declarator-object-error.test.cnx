@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/throwing.cpp names center() only as a declarator after another one,
+// in `Vessel vessel(1), center(vessel);`, which declares a local that copies
+// `vessel` and calls nothing; so the file defines nothing for trim() before
+// trim() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 vessels;
+
+void center(u32 weight) {
+    vessels <- weight;
+}
+
+void trim() {
+    vessels +<- 1; // ERROR E0381
+}

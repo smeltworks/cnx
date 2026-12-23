@@ -1,0 +1,2 @@
+17:4 error[E0381]: use of uninitialized variable 'tosses'
+       help: 'twirl' starts with only what initializers define: core/juggling.cpp uses its name in a way cnx does not follow

@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/conservatory.cpp calls mist() and then transplant() again and again.
+// Conservatory::nurture()'s definition comes right after a function's
+// definition whose body ends with a statement, and calls Conservatory's own
+// mist(), not the program's: no call in the file but the entry's reaches the
+// program's mist(), so transplant() runs after mist() defines what
+// transplant() reads (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 fronds;
+
+void mist() {
+    fronds <- 0;
+}
+
+void transplant() {
+    fronds +<- 1;
+}

@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/coupling.cpp calls couple() and then haul(), but the constructor of
+// its class Wagon calls haul() too, after its member initializer names
+// Axle::Hub, the base it initializes, a class the class Axle nests. Axle has
+// a member haul() of its own, but Axle is no base of Wagon's, so that call is
+// the program's haul(), which runs when the static wagon is built: cnx does
+// not follow it, so haul() is still an entry point, and what couple()
+// defines is not defined for it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 load;
+
+void couple() {
+    load <- 0;
+}
+
+void haul() {
+    load +<- 1; // ERROR E0381
+}

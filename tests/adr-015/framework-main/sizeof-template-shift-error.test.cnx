@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/stacking.cpp names pile() only in sizeof's operand, as
+// `sizeof crate<1 << 2>((pile(), 0))`: a template's arguments that shift go
+// on with an operand with no parentheses, which never runs, so the file
+// defines nothing for carry() before carry() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 piles;
+
+void pile() {
+    piles <- 0;
+}
+
+void carry() {
+    piles +<- 1; // ERROR E0381
+}

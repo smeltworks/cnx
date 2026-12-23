@@ -1,0 +1,19 @@
+// test-transpile-only
+// test-adr: 015
+// core/malting.c, a C file, calls malt(), this program's, then compares
+// `sizeof floors`, an operand with no parentheses, with a `<` that a `>`
+// follows. C has no templates, so the `<` only compares, and rake() runs
+// after malt() defines what rake() reads.
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 shoots;
+
+void malt() {
+    shoots <- 0;
+}
+
+void rake() {
+    shoots +<- 1;
+}

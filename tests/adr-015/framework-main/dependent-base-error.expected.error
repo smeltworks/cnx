@@ -1,0 +1,2 @@
+19:4 error[E0381]: use of uninitialized variable 'yarn'
+       help: 'spindleEntry' in core/spindle.cpp calls 'twist', which defines 'yarn', but that call is not credited: core/spindle.cpp uses the name 'twist' in a way cnx does not follow

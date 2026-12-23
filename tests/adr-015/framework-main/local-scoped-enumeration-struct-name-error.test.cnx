@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/tanners.cpp defines a scoped enumeration by the name flense in its
+// entry, spelled `enum struct`, then calls flense() and tanSkins() again and
+// again. In C++ the enumeration's name hides the program's function in the
+// block, so `flense();` makes a value of the enumeration and calls nothing:
+// the call is not credited, and tanSkins() may run before flense() defines
+// what tanSkins() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 pelts;
+
+void flense() {
+    pelts <- 0;
+}
+
+void tanSkins() {
+    pelts +<- 1; // ERROR E0381
+}

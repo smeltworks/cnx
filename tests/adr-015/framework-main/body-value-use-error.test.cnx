@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/vineyard.c, a C file, calls lash() and then sway() again and again,
+// but in trellisHook() it hands lash() to whenLashed as a value, which cnx
+// does not follow: none of the file's calls of lash() is credited, though
+// the value is in another function's body, and sway() may run before
+// lash() defines what sway() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 canes;
+
+void lash() {
+    canes <- 0;
+}
+
+void sway() {
+    canes +<- 1; // ERROR E0381
+}

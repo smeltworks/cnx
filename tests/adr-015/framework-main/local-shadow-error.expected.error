@@ -1,1 +1,2 @@
 14:4 error[E0381]: use of uninitialized variable 'pressed'
+       help: 'shadowEntry' in core/shadow.cpp calls 'press', which defines 'pressed', but that call is not credited: the call reaches a parameter or local named 'press' in core/shadow.cpp

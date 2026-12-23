@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/fermenting.cpp names ferment() only in sizeof's operand, as
+// `sizeof cask<casks < racks>((ferment(), 0))`: a template's arguments that
+// compare go on with an operand with no parentheses, which never runs, so the
+// file defines nothing for bottle() before bottle() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 batches;
+
+void ferment() {
+    batches <- 0;
+}
+
+void bottle() {
+    batches +<- 1; // ERROR E0381
+}

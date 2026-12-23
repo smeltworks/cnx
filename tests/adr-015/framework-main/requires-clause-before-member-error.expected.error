@@ -1,0 +1,2 @@
+18:4 error[E0381]: use of uninitialized variable 'shavings'
+       help: 'carvingEntry' in core/carving.cpp calls 'rough', which defines 'shavings', but that call is not credited: core/carving.cpp uses the name 'rough' in a way cnx does not follow

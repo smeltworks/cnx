@@ -1,1 +1,2 @@
 16:8 error[E0381]: use of uninitialized variable 'dust'
+       help: 'broomEntry' in core/broom.cpp calls 'ready', which defines 'dust', but that call is not credited: 'ready' is private to its file, so the call reaches another function by its name

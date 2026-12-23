@@ -1,0 +1,21 @@
+// test-transpile-only
+// test-adr: 015
+// core/lookout.cpp calls hail() and then beckon() again and again.
+// Lookout::scan()'s definition puts its name in parentheses, as
+// `void (Lookout::scan)(void)`, which C++ reads as `void Lookout::scan(void)`,
+// and calls Lookout's own hail(), not the program's: no call in the file but
+// the entry's reaches the program's hail(), so beckon() runs after hail()
+// defines what beckon() reads (#2769).
+// The database describes a host build, and the harness compiles a fixture
+// without it, so the fixture is pinned to the host and checked by its
+// transpile.
+#pragma target host
+mut u32 sightings;
+
+void hail() {
+    sightings <- 0;
+}
+
+void beckon() {
+    sightings +<- 1;
+}

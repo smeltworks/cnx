@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/kettle.cpp calls boil() and then steam(), but a data member of its
+// class Kettle is initialized by a call whose template's arguments name
+// boil(), which cnx does not follow. That file's calls of boil() are not
+// credited, so steam() may run before boil().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 water;
+
+void boil() {
+    water <- 0;
+}
+
+void steam() {
+    water +<- 1; // ERROR E0381
+}

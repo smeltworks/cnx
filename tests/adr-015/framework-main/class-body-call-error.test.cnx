@@ -1,0 +1,16 @@
+// test-error
+// test-adr: 015
+// core/furnace.cpp calls blaze() and then smoke(), but a member function of
+// its class Furnace calls blaze() too, which cnx does not follow. That file's
+// calls of blaze() are not credited, so smoke() may run before blaze().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 heat;
+
+void blaze() {
+    heat <- 0;
+}
+
+void smoke() {
+    heat +<- 1; // ERROR E0381
+}

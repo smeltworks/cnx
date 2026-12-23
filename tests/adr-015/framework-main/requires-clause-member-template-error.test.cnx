@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 015
+// core/orchard.cpp calls spray() and then pluck() again and again. Grove
+// defines Grove::prune() outside the class after a requires-clause whose
+// parentheses call another class's member, `requires (Season::ripe(1))`, and
+// its call of spray() is the program's, as Grove declares no member by that
+// name: a call in a member function cnx does not follow, so the file's calls
+// of spray() are not credited, and pluck() may run before spray() defines what
+// pluck() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 blossoms;
+
+void spray() {
+    blossoms <- 0;
+}
+
+void pluck() {
+    blossoms +<- 1; // ERROR E0381
+}

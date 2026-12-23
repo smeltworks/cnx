@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/pressing.c, a C file, names crush() only as a declarator after
+// another one, in `void wash(), crush();`, which declares both functions
+// again and calls neither; so the file defines nothing for wring() before
+// wring() reads it.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 ciders;
+
+void crush() {
+    ciders <- 0;
+}
+
+void wring() {
+    ciders +<- 1; // ERROR E0381
+}

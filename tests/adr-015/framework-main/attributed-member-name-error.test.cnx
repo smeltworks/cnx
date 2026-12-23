@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/caulking.cpp defines Hull::caulk() with its name in parentheses after
+// a GNU attribute, as `void (__attribute__((cold)) Hull::caulk)(void)`,
+// which GCC reads as `void Hull::caulk(void)`. Its call of tar() is Hull's
+// own, which defines nothing for seal(), the program's function it calls
+// next, in a member function cnx does not follow: seal() may run before
+// anything defines what it reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 seams;
+
+void tar() {
+    seams <- 0;
+}
+
+void seal() {
+    seams +<- 1; // ERROR E0381
+}

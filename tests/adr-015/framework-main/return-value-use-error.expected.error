@@ -1,0 +1,2 @@
+17:4 error[E0381]: use of uninitialized variable 'sheens'
+       help: 'joineryEntry' in core/joinery.c calls 'veneer', which defines 'sheens', but that call is not credited: core/joinery.c uses the name 'veneer' in a way cnx does not follow

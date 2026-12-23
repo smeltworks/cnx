@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/bloomery.cpp compares an allocation function's address, as
+// `tapper == &Ladle::operator new && (blast(), true)` does: the name ends
+// at its word `new`, so `&&` makes an operation, and its right operand,
+// which calls blast(), runs only where the comparison holds. The file then
+// calls skim(), which reads what only blast() defines.
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 slag;
+
+void blast() {
+    slag <- 0;
+}
+
+void skim() {
+    slag +<- 1; // ERROR E0381
+}

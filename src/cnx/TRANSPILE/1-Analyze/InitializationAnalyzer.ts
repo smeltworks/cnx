@@ -60,6 +60,7 @@ import type IDefinitionFacts from "./types/IDefinitionFacts";
 import type IDefinitionNeed from "./types/IDefinitionNeed";
 import type IFunctionUse from "./types/IFunctionUse";
 import type IFrameworkBody from "./types/IFrameworkBody";
+import type IUncreditedCall from "./types/IUncreditedCall";
 import FrameworkFlowWalk from "./helpers/FrameworkFlowWalk";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type IDefinitionExit from "./types/IDefinitionExit";
@@ -635,6 +636,9 @@ class InitializationAnalyzer {
   /** Why the entry point being checked starts with only initializers, for its reads' help; null otherwise */
   private startReason: string | null = null;
 
+  /** The framework's function whose ways the walk follows, where its calls that are not credited can say why a read is undefined */
+  private walkedBody: IFrameworkBody | null = null;
+
   /** The state at each way out of the function being walked */
   private exits: TState[] = [];
 
@@ -683,6 +687,7 @@ class InitializationAnalyzer {
               definedElsewhere: this.facts.definedElsewhere(
                 symbol.fullyQualifiedCName,
               ),
+              unfollowedIn: this.facts.unfollowedIn(symbol),
             }),
           ),
         );
@@ -788,6 +793,7 @@ class InitializationAnalyzer {
     this.writeLog.length = 0;
     this.mutParameters.clear();
     this.startReason = null;
+    this.walkedBody = null;
   }
 
   // ========================================================================
@@ -1759,9 +1765,10 @@ class InitializationAnalyzer {
    * Why an entry point starts with only what initializers define, as a help
    * says it. ADR-010: a database could have shown what the build's own files
    * call, so where the run found none the help says so, and where it found
-   * one, that no file it lists calls the function, or which file it lists
-   * defines the function itself, so that the framework's calls of it are
-   * not the program's.
+   * one, that no file it lists calls the function, which file uses its name
+   * in a way cnx does not follow, or which file it lists defines the
+   * function itself, so that the framework's calls of it are not the
+   * program's.
    */
   private static startOf(
     name: string,
@@ -1769,26 +1776,41 @@ class InitializationAnalyzer {
     build: {
       readonly database: string | null;
       readonly definedElsewhere: IFrameworkDefinition | null;
+      readonly unfollowedIn: string | null;
     },
   ): string | null {
     if (reason === "main") return null;
     const database = build.database;
-    const why = {
-      notStarted:
-        database === null
-          ? "nothing else in the program calls it or hands it over"
-          : "nothing else in the program calls it or hands it over, and no file the compile database lists calls it",
-      notReached:
-        "only functions that nothing else in the program starts call it or hand it over",
-      unfollowed:
-        "a file the build compiles uses its name in a way cnx does not follow",
-    }[reason];
-    const start = `'${name}' starts with only what initializers define: ${why}`;
+    const start = `'${name}' starts with only what initializers define: ${InitializationAnalyzer.entryWhy(reason, build)}`;
     if (database === null) return `${start}. ${CompileDatabaseHelp.NONE_FOUND}`;
     const elsewhere = build.definedElsewhere;
     if (elsewhere === null) return start;
     const file = DatabaseEntryError.fileOf(database, elsewhere.file);
     return `${start}. ${file}, at ${basename(database)}:${elsewhere.line}, defines '${elsewhere.name}' too, so the framework's calls of it are not credited; if it is an old copy of this program's output, remove it or rebuild it`;
+  }
+
+  /** Why an entry point that `main` is not is one, as `startOf` says it */
+  private static entryWhy(
+    reason: Exclude<TEntryReason, "main">,
+    build: {
+      readonly database: string | null;
+      readonly unfollowedIn: string | null;
+    },
+  ): string {
+    switch (reason) {
+      case "notStarted":
+        return build.database === null
+          ? "nothing else in the program calls it or hands it over"
+          : "nothing else in the program calls it or hands it over, and no file the compile database lists calls it";
+      case "notReached":
+        return "only functions that nothing else in the program starts call it or hand it over";
+      case "unfollowed":
+        invariant(
+          build.unfollowedIn !== null,
+          "the run has the file that uses an unfollowed name",
+        );
+        return `${build.unfollowedIn} uses its name in a way cnx does not follow`;
+    }
   }
 
   /**
@@ -1801,6 +1823,7 @@ class InitializationAnalyzer {
    */
   private unmetAlong(body: IFrameworkBody): IInitializationError[] {
     this.begin("declared");
+    this.walkedBody = body;
     const start = this.cloneState();
     const walked = FrameworkFlowWalk.run(body.flow, start, {
       call: (call, state) => this.frameworkCall(body.callees.get(call), state),
@@ -2006,7 +2029,7 @@ class InitializationAnalyzer {
         bounded && onePart,
         through,
         state.declaration.name,
-        this.startReason,
+        this.reasonFor(key, undefinedParts, described.name),
       ),
       cause: {
         read: `${read.sourceFile}|${read.span.line}:${read.span.column}|${variable}`,
@@ -2166,6 +2189,87 @@ class InitializationAnalyzer {
     return part === "" || read.written === name
       ? `use of bounded '${name}' before it is written`
       : `use of '${read.written}' reads bounded '${name}' before it is written`;
+  }
+
+  /**
+   * Why a read is checked where it is, as a help says it: the start's
+   * reason, and each call the walked framework function makes that is not
+   * credited, where its callee defines every part `parts` of `key` the read
+   * finds undefined, named `name`
+   */
+  private reasonFor(
+    key: TInitKey,
+    parts: readonly string[],
+    name: string,
+  ): string | null {
+    const reasons = [
+      this.startReason,
+      ...this.uncreditedDefining(key, parts, name),
+    ].filter((reason) => reason !== null);
+    return reasons.length === 0 ? null : reasons.join(". ");
+  }
+
+  /** Each uncredited call of the walked framework function whose callee defines `parts` of `key`, as a help says it, once */
+  private uncreditedDefining(
+    key: TInitKey,
+    parts: readonly string[],
+    name: string,
+  ): string[] {
+    const body = this.walkedBody;
+    if (body === null) return [];
+    const said = new Set<string>();
+    for (const call of body.uncredited) {
+      if (!this.defines(call.callee, key, parts)) continue;
+      said.add(
+        `'${body.name}' in ${body.file} calls '${call.callee.name}', which defines '${name}', but that call is not credited: ${InitializationAnalyzer.uncreditedBecause(call)}`,
+      );
+    }
+    return [...said];
+  }
+
+  /** Whether every way out of `callee` leaves each of `parts` of `key` defined, as the last of its exits to reach the part says */
+  private defines(
+    callee: IFunctionSymbol,
+    key: TInitKey,
+    parts: readonly string[],
+  ): boolean {
+    const facts = this.facts.of(callee);
+    invariant(facts !== null, `the run has the body of '${callee.name}'`);
+    return parts.every((part) => {
+      let defined = false;
+      for (const exit of facts.exits) {
+        if (
+          exit.place.kind === "variable" &&
+          exit.place.cName === key &&
+          VariableParts.covers(exit.path, part)
+        ) {
+          defined = exit.defined;
+        }
+      }
+      return defined;
+    });
+  }
+
+  /** Why a framework's call by `call.callee`'s name does not count as a call of it, as a help says it */
+  private static uncreditedBecause(call: IUncreditedCall): string {
+    const name = call.callee.name;
+    switch (call.why) {
+      case "unfollowed":
+        return `${call.file} uses the name '${name}' in a way cnx does not follow`;
+      case "own":
+        return `${call.file} declares a '${name}' of its own, which the call reaches`;
+      case "local":
+        return `the call reaches a parameter or local named '${name}' in ${call.file}`;
+      case "private":
+        return `'${name}' is private to its file, so the call reaches another function by its name`;
+      case "arity":
+        return `the call passes ${InitializationAnalyzer.argumentCount(call.arguments)}, and '${name}' takes ${InitializationAnalyzer.argumentCount(call.callee.parameters.length)}`;
+    }
+  }
+
+  /** `count` arguments, in words */
+  private static argumentCount(count: number): string {
+    return count === 1 ? "1 argument" : `${count} arguments`;
   }
 
   private static helpOf(

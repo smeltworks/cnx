@@ -184,7 +184,10 @@ describe("FrameworkCalls.read", () => {
   it("lists each file that defines one of the program's functions itself, at its entry's line (ADR-010)", async () => {
     const host = services({
       "main.cpp": preprocessed("main", "int main() { setup(); loop(); }"),
-      "old.cpp": preprocessed("old", "void loop() { }\nvoid helper() { }"),
+      "old.cpp": preprocessed(
+        "old",
+        "void loop() { }\nvoid helper() { }\nvoid setup() { }",
+      ),
     });
 
     const reading = await FrameworkCalls.read(
@@ -195,12 +198,27 @@ describe("FrameworkCalls.read", () => {
 
     expect(reading).toMatchObject({
       kind: "read",
-      calls: { defined: ["loop"] },
-      definitions: [{ name: "loop", file: "/work/old.cpp", line: 7 }],
+      calls: { defined: ["loop", "setup"] },
+      definitions: [
+        { name: "loop", file: "/work/old.cpp", line: 7 },
+        { name: "setup", file: "/work/old.cpp", line: 7 },
+      ],
     });
   });
 
-  it("merges what every file unfollows, each name once, in order", async () => {
+  it("finds nothing in a file that names none of the program's functions", async () => {
+    const host = services({
+      "quiet.cpp": preprocessed("quiet", "void a(void) { other(); }"),
+    });
+
+    const calls = FrameworkCallsTest.callsOf(
+      await FrameworkCalls.read([source("quiet")], NAMES, host.services),
+    );
+
+    expect(calls).toEqual({ callers: [], unfollowed: [], defined: [] });
+  });
+
+  it("merges what every file unfollows, each name once, in order, with the first file in the database's order that does", async () => {
     const host = services({
       "one.cpp": preprocessed("one", "void x(void) { hook(setup, loop); }"),
       "two.cpp": preprocessed("two", "void y(void) { hook(loop); }"),
@@ -214,7 +232,10 @@ describe("FrameworkCalls.read", () => {
       ),
     );
 
-    expect(calls.unfollowed).toEqual(["loop", "setup"]);
+    expect(calls.unfollowed).toEqual([
+      { name: "loop", file: "one.cpp" },
+      { name: "setup", file: "one.cpp" },
+    ]);
   });
 
   it("unfollows each name an assembler's file uses, since the compiler prints nothing for it", async () => {
@@ -230,7 +251,10 @@ describe("FrameworkCalls.read", () => {
 
     expect(calls).toEqual({
       callers: [],
-      unfollowed: ["setup", "Vendor_loop"],
+      unfollowed: [
+        { name: "setup", file: "/work/start.cpp" },
+        { name: "Vendor_loop", file: "/work/start.cpp" },
+      ],
       defined: [],
     });
   });

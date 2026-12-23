@@ -1,0 +1,17 @@
+// test-error
+// test-adr: 015
+// core/weaving.c, a C file, keeps a pointer to a function named warp, its name
+// in parentheses, as `static Shuttle (warp) = heddle;`: C has no initializer
+// in parentheses, so they group the name, and the file's warp() calls that
+// pointer, not this program's warp(): it defines nothing for weft().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 threads;
+
+void warp() {
+    threads <- 0;
+}
+
+void weft() {
+    threads +<- 1; // ERROR E0381
+}

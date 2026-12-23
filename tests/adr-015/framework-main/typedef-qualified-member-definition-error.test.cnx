@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 015
+// core/juggling.cpp defines Juggler::juggle() by a typedef's name, as `void
+// (Act::juggle(void))`, where Act names Juggler. Its call of toss() is
+// Juggler's own, which defines nothing for twirl(), the program's function it
+// calls next, in a member function cnx does not follow: twirl() may run before
+// anything defines what it reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 tosses;
+
+void toss() {
+    tosses <- 0;
+}
+
+void twirl() {
+    tosses +<- 1; // ERROR E0381
+}

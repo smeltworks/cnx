@@ -1,0 +1,19 @@
+// test-error
+// test-adr: 015
+// core/almanac.cpp defines a structure by the name forecast in its entry,
+// then calls forecast() and tabulate() again and again. In C++ the
+// structure's name hides the program's function in the block, so
+// `forecast();` makes a temporary of the structure and calls nothing: the
+// call is not credited, and tabulate() may run before forecast() defines
+// what tabulate() reads (#2769).
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 readings;
+
+void forecast() {
+    readings <- 0;
+}
+
+void tabulate() {
+    readings +<- 1; // ERROR E0381
+}

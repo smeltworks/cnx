@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 015
+// core/soldering.cpp declares solder() by pins_t, the array the namespace
+// abi names. abi is inline, though the definition that names pins_t reopens
+// it without the word, so a use at file scope finds pins_t. It declares
+// solder() again with pins_t const, which qualifies its elements, not the
+// parameter, so C++ reads two functions. The class the namespace shop names
+// alike is no type a use at file scope finds. Its call solder(pins) passes
+// pins that are not const and reaches the overload, which cnx does not
+// follow, so that file's calls of solder() are not credited, and probe() may
+// run before solder().
+// The database describes a host build, so the fixture is pinned to the host.
+#pragma target host
+mut u32 soldered;
+
+void solder(u32[4] pins) {
+    soldered <- pins[0];
+}
+
+void probe() {
+    soldered +<- 1; // ERROR E0381
+}

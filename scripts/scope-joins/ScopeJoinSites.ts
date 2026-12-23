@@ -177,6 +177,12 @@ class ScopeJoinSites {
       why: "3-Declare, the first layer holding the headers' symbols, spelling a written C++ `Ns.T` once as `Ns::T` and storing it as IFileSymbols.qualifiedTypeNames for later layers to read (#2116)",
     },
     {
+      file: "src/cnx/PARSE/2-Parse/FrameworkClasses.ts",
+      element: '.join("::")',
+      kind: "encoder",
+      why: "2-Parse's reading of a framework's C++ file naming each namespace it defines once by its `A::B` path, the key `inlineByPath` records whether that namespace is inline under; only `FrameworkClasses.keyOf` spells it, and no C name is made from it (#2769)",
+    },
+    {
       file: "src/cnx/PARSE/3-Declare/cpp/collectors/ClassCollector.ts",
       element: "qualify(ctx.className, name)",
       kind: "encoder",
