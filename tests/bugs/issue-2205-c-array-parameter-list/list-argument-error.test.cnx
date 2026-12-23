@@ -1,0 +1,31 @@
+// test-error
+// #2205: a list passed for a C function's array parameter is a temporary, so
+// what C writes through it is lost (ADR-071 Decision 2), as for a cnx `mut`
+// array parameter (E0915). A string literal C takes as itself is a C string,
+// whose characters C may not write (ADR-046, E0900): C++ rejects one for a
+// `char*`, and the transpiler exited 0. A `char` array is the `char*` C
+// passes (ADR-045).
+#include "c-writers.h"
+
+void run() {
+    // NEGATIVE CONTROL -- C strings, for elements C does not write
+    u32 total <- c_total_length(["ab", "cde"]);
+    // NEGATIVE CONTROL -- a literal, for a pointer to const
+    c_peek("ab");
+    // NEGATIVE CONTROL -- a literal, for the `const char*` a `const char` array is
+    c_text("ab");
+    // ASSERTION -- elements C writes, which the temporary loses
+    c_fill([1, 2, 3, 4]);
+    // ASSERTION -- pointers C may replace, which the temporary loses
+    c_set_names(["ab", "cde"]);
+    // ASSERTION -- literals, for pointers C may write through
+    c_stuff(["ab", "cde"]);
+    // ASSERTION -- a literal, for a `char*`
+    c_poke("ab");
+    // ASSERTION -- a literal, for the `char*` a `char` array is
+    c_name("ab");
+    // ASSERTION -- a literal, for a field C may write through
+    Rec r <- { name: "ab" };
+    // ASSERTION -- a literal, for a global C may write through
+    global.g_name <- "ab";
+}

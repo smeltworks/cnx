@@ -1,0 +1,40 @@
+// test-adr: 034
+#pragma target cortex-m7
+// #2622: a register member passed to a read-only bitmap parameter. The
+// hardware writes the member, so its value is clamped into each enum-typed
+// field's enum (ADR-034) and C passes the address of a copy of the clamped
+// value, never the member's own address: that would hand a `volatile`
+// member to a pointer that is not `volatile`. Before, C passed
+// `&UNIT__CTRL`, and `&UNIT__RAW` for a `u8` member, and gcc rejected both.
+// NEGATIVE CONTROL: a local of the bitmap's own type is passed at its
+// address.
+
+enum Mode {
+    OFF,
+    ON,
+    AUTO
+}
+
+bitmap8 Control {
+    Mode MODE[2],
+    COUNT[6]
+}
+
+register Periph {
+    0x00 rw Control CTRL,
+    0x04 rw u8 RAW,
+}
+
+Periph UNIT(0x40000000);
+
+u8 takeControl(Control value) {
+    return value;
+}
+
+u8 readAll() {
+    u8 fromControl <- takeControl(UNIT.CTRL);
+    u8 fromRaw <- takeControl(UNIT.RAW);
+    Control local <- UNIT.CTRL;
+    u8 fromLocal <- takeControl(local);
+    return fromControl + fromRaw + fromLocal;
+}

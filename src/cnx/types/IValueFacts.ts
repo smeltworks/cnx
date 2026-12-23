@@ -27,6 +27,11 @@ interface IValueFacts {
    * value of no enum (`other`)
    */
   readonly enumValue: TEnumValueKind;
+  /**
+   * ADR-029 §2: it is a value of a callback type a struct's field has, so it
+   * stands in for no other callback type (E0880). False for any other value
+   */
+  readonly nominalCallback: boolean;
 }
 
 export default IValueFacts;

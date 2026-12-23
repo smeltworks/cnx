@@ -4,6 +4,7 @@ import IntegerConversion from "../../../utils/IntegerConversion";
 import NumberPlace from "../../../utils/NumberPlace";
 import BitmapBacking from "../../../utils/BitmapBacking";
 import invariant from "../../../utils/invariant";
+import CallbackConversion from "./CallbackConversion";
 import ConversionText from "./ConversionText";
 import EnumConversion from "./EnumConversion";
 import NumberPointerConversion from "./NumberPointerConversion";
@@ -269,7 +270,7 @@ class TypeAssignmentErrors {
         why: "a place of a function type takes only a function (ADR-029)",
         help: "Name a function with the signature the place takes",
       }),
-    arrayIntoNumber: (report, context) =>
+    arrayIntoValue: (report, context) =>
       TypeAssignmentErrors.unconvertible(report, context, {
         what: `array '${report.written}'`,
         why: "a whole array converts to no single value (ADR-024)",
@@ -294,7 +295,9 @@ class TypeAssignmentErrors {
         sizes.map((size) => `[${size}]`).join("");
       return TypeAssignmentErrors.arrayCopy(
         report,
-        shape(TypeAssignmentErrors.typed(report).dimensions),
+        shape(
+          report.comparedShape ?? TypeAssignmentErrors.typed(report).dimensions,
+        ),
         shape(TypeAssignmentErrors.required(report.place).dimensions),
         "shape ",
         {
@@ -320,6 +323,10 @@ class TypeAssignmentErrors {
           copy: "Copy an array of the same element type; an array's elements are not converted (ADR-035).",
         },
       ),
+    otherSignature: (report, context) =>
+      CallbackConversion.otherSignature(report, context),
+    nominalCallback: (report, context) =>
+      CallbackConversion.nominalCallback(report, context),
     numberIntoPointer: (report, context) => {
       const pointer = TypeAssignmentErrors.required(report.facts.place.pointer);
       return NumberPointerConversion.numberAtPointer(

@@ -1,0 +1,22 @@
+// Helper (not a test): callback types declared in an included file, for
+// callback-return-type.test.cnx to return
+u32 remoteSource() {
+    return 6;
+}
+
+u32 remoteOther() {
+    return 8;
+}
+
+// A function of an included file returns a callback type: its header declares
+// the type's typedef ahead of the prototype the includer compiles
+remoteOther remotePick() {
+    return remoteOther;
+}
+
+// Called through here, not from the includer: a local of `remoteOther` there
+// would declare the typedef the included header already declares (#2798)
+u32 callRemotePick() {
+    remoteOther chosen <- remotePick();
+    return chosen();
+}

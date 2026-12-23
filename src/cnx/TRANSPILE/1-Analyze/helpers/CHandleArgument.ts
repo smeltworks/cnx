@@ -1,5 +1,5 @@
 import CPointerParameter from "../../../utils/CPointerParameter";
-import type IResolvedSymbols from "../../../types/IResolvedSymbols";
+import type ICTypeContext from "../../../utils/types/ICTypeContext";
 import CCallee from "./CCallee";
 import HeaderVariable from "./HeaderVariable";
 import OperandTyper from "../../../utils/OperandTyper";
@@ -26,7 +26,7 @@ class CHandleArgument {
     index: number,
     cType: string,
     heldDepth: number,
-    symbols: IResolvedSymbols,
+    context: ICTypeContext,
   ): boolean {
     return CCallee.reachable(callee).some((signature) => {
       const parameter = signature.parameters[index];
@@ -35,8 +35,8 @@ class CHandleArgument {
         CPointerParameter.takesAddressOf(
           parameter.type,
           cType,
-          CPointerParameter.valueDepth(cType, heldDepth, symbols),
-          symbols,
+          CPointerParameter.valueDepth(cType, heldDepth, context.symbolTable),
+          context,
         ) &&
         CPointerParameter.storesThroughLast(parameter)
       );
@@ -60,7 +60,7 @@ class CHandleArgument {
   }
 
   /** `cTypeOf`, for an argument the typer has typed as `typed` */
-  private static cTypeOfTyped(
+  static cTypeOfTyped(
     arg: TExpression,
     typed: IOperandType | null,
     context: IAnalysisContext,
@@ -104,9 +104,9 @@ class CHandleArgument {
     callee: ICCallee,
     index: number,
     cType: string,
-    symbols: IResolvedSymbols,
+    context: ICTypeContext,
   ): boolean {
-    return CHandleArgument.storedThrough(callee, index, cType, 1, symbols);
+    return CHandleArgument.storedThrough(callee, index, cType, 1, context);
   }
 
   /**
@@ -119,7 +119,7 @@ class CHandleArgument {
     callee: ICCallee,
     index: number,
     cType: string,
-    context: Pick<IAnalysisContext, "symbolTable">,
+    context: IAnalysisContext,
   ): boolean {
     if (
       CPointerParameter.depthOf(cType, context.symbolTable) === 0 &&
@@ -127,12 +127,7 @@ class CHandleArgument {
     ) {
       return false;
     }
-    return !CHandleArgument.storesThroughAddress(
-      callee,
-      index,
-      cType,
-      context.symbolTable,
-    );
+    return !CHandleArgument.storesThroughAddress(callee, index, cType, context);
   }
 }
 

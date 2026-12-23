@@ -1,0 +1,16 @@
+19:20 warning[E0896]: cnx cannot see how 'label_of' uses parameter 1, so passing 'label + "!"' to it is not memory safe
+       help: Consider converting 'label_of' to cnx.
+26:20 error[E0866]: 'brief' is stored in 8 bytes, and parameter 1 of 'label_of' is a char[16], all of which C may access
+       help: Pass a string<15> or a longer one, or a char array of 16 or more: a char array parameter's size is the bytes C may access through it.
+28:20 error[E0866]: '"ab"' is stored in 3 bytes, and parameter 1 of 'label_of' is a char[16], all of which C may access
+       help: Pass a string<15> or a longer one, or a char array of 16 or more: a char array parameter's size is the bytes C may access through it.
+30:20 error[E0866]: 'brief + "!"' is stored in 9 bytes, and parameter 1 of 'label_of' is a char[16], all of which C may access
+       help: Pass a string<15> or a longer one, or a char array of 16 or more: a char array parameter's size is the bytes C may access through it.
+32:20 error[E0866]: 'chars' is stored in 8 bytes, and parameter 1 of 'label_of' is a char[16], all of which C may access
+       help: Pass a string<15> or a longer one, or a char array of 16 or more: a char array parameter's size is the bytes C may access through it.
+34:20 error[E0866]: 'global.g_label' is stored in 8 bytes, and parameter 1 of 'label_of' is a char[16], all of which C may access
+       help: Pass a string<15> or a longer one, or a char array of 16 or more: a char array parameter's size is the bytes C may access through it.
+35:20 error[E0866]: 'global.g_labelled.name' is stored in 8 bytes, and parameter 1 of 'label_of' is a char[16], all of which C may access
+       help: Pass a string<15> or a longer one, or a char array of 16 or more: a char array parameter's size is the bytes C may access through it.
+42:21 error[E0866]: 'tiny' is stored in 4 bytes, and parameter 1 of 'fill_name' is a char[8], all of which C may access
+       help: Pass a string<7> or a longer one, or a char array of 8 or more: a char array parameter's size is the bytes C may access through it.

@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import testAnalysisContextFor from "./testAnalysisContextFor";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import type THeaderMacro from "../../../../../cnx/types/THeaderMacro";
 
 /**
@@ -564,6 +567,32 @@ describe("TypeAssignmentAnalyzer", () => {
       ).toEqual(["An array of E is copied into a return type of F"]);
     });
 
+    // ADR-045: an array of string<N> reaches C's rows of `char` as rows of
+    // N + 1, and says so (#1498 review: `string<15>[2]` passed for `const
+    // char names[2][16]`, which C accepts, was E0866)
+    it("compares strings with C's rows of char as the rows they are stored in", () => {
+      const table = new SymbolTable();
+      const tree = HeaderParser.parseC(
+        "void names_of(const char names[2][16]);",
+      ).syntax;
+      table.addCSymbols(CResolver.resolve(tree!, "rows.h", table).symbols);
+      const passed = (capacity: number) => {
+        const { syntax, context } = testAnalysisContextFor(
+          inMain(
+            `    string<${capacity}>[2] names <- ["ab", "cd"];\n    global.names_of(names);`,
+          ),
+          { cppMode: false, symbolTable: table },
+        );
+        const analyzer = new TypeAssignmentAnalyzer(context);
+        analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+        return analyzer.wholeArrayErrors().map((e) => e.message);
+      };
+      expect(passed(15)).toEqual([]);
+      expect(passed(7)).toEqual([
+        "An array of shape [2][8] is passed for a parameter of shape [2][16]",
+      ]);
+    });
+
     it("judges each arm of a ternary of arrays", () => {
       expect(
         arrays(
@@ -684,6 +713,51 @@ describe("TypeAssignmentAnalyzer", () => {
             ),
         ),
       ).toEqual([]);
+    });
+  });
+
+  // #2622: 2.2 reads which values the check judged of their place's own type
+  // and never compares two types itself
+  describe("records each value of its place's own type, as it lands", () => {
+    // An unsuffixed literal has no type of its own (ADR-024), and a cast's
+    // result is judged where it lands, its operand against the cast
+    it("records a leaf inside parentheses, each arm and a cast's result", () => {
+      const source = [
+        "bitmap8 Flags {",
+        "  LOW[4],",
+        "  HIGH[4]",
+        "}",
+        "u8 take(Flags value) {",
+        "  return value;",
+        "}",
+        "void f(u8 narrow) {",
+        "  Flags own <- 0;",
+        "  u8 a <- take(own);",
+        "  u8 b <- take((own));",
+        "  u8 c <- take(narrow);",
+        "  Flags d <- (narrow > 1) ? own : narrow;",
+        "  u8 e <- (u8)own;",
+        "}",
+      ];
+      const { syntax, context } = testAnalysisContextFor(source.join("\n"), {
+        cppMode: false,
+        macros: {},
+      });
+      const analyzer = new TypeAssignmentAnalyzer(context);
+      analyzer.analyze(syntax, ValuePositions.of(syntax, context));
+      const recorded = [...analyzer.sameTypeValues()].map((value) => {
+        const span = value.span;
+        return `${span.line}:${source[span.line - 1].slice(span.column, span.endColumn)}`;
+      });
+      expect(recorded.sort()).toEqual([
+        "10:own",
+        "10:take(own)",
+        "11:own",
+        "11:take((own))",
+        "12:take(narrow)",
+        "13:own",
+        "14:(u8)own",
+      ]);
     });
   });
 });

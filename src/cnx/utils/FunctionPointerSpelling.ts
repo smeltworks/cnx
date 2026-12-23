@@ -1,4 +1,6 @@
+import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import ParenthesizedPointer from "./ParenthesizedPointer";
 
 /** A C declarator of a pointer to a function, `R (*name)(P)`, in its parts */
 interface IDeclaratorParts {
@@ -35,14 +37,60 @@ class FunctionPointerSpelling {
   }
 
   /**
-   * Whether a parameter's declarator, the text after its type and its
-   * pointers, declares a pointer to a function: `(*make)(void)`, or
-   * `(*)(int)` with no name. `(*rows)[4]` points to an array, and `f(void)`
-   * is a function
+   * The result and the parameter list of a function type, `R (P)`, as a
+   * function typedef records it (#2774). Whether a typedef names a function
+   * type is its symbol's `isFunctionType`, decided from its declarator: text
+   * alone cannot tell `_Atomic(int)` from one. Null for text that does not
+   * end in a parameter list after a result.
    */
-  static isDeclarator(declarator: string): boolean {
+  static ofFunctionType(type: string): IFunctionPointerSpelling | null {
+    const text = type.trim();
+    if (!text.endsWith(")")) return null;
+    let depth = 0;
+    for (let index = text.length - 1; index >= 0; index--) {
+      if (text[index] === ")") depth++;
+      if (text[index] === "(") depth--;
+      if (depth === 0) {
+        const result = text.slice(0, index).trim();
+        return result === "" ? null : { result, parameters: text.slice(index) };
+      }
+    }
+    return null;
+  }
+
+  /**
+   * #2786: a C function's type, `R (P)`, as its header writes it, its
+   * parameter list as written; null where its declarator nests and its own
+   * list is not read
+   */
+  static ofCFunction(
+    symbol: ICFunctionSymbol,
+  ): IFunctionPointerSpelling | null {
+    return symbol.parameterList === null
+      ? null
+      : { result: symbol.type, parameters: `(${symbol.parameterList})` };
+  }
+
+  /** The C type of a pointer to a function of this type, `R (*)(P)` */
+  static pointerTo(type: IFunctionPointerSpelling): string {
+    return `${type.result} (*)${type.parameters}`;
+  }
+
+  /**
+   * Whether a parameter's declarator, the text after its type and its
+   * pointers, declares a pointer to a function, `(*make)(void)`,
+   * `(* const make)(void)` or `(*)(int)` with no name, and the parameter list
+   * of the function it points to, as written (#1498): `(void)`. Null for
+   * `(*rows)[4]`, which points to an array, `(**pp)(int)`, a pointer to a
+   * pointer, and `f(void)`, a function
+   */
+  static declaratorParameters(declarator: string): string | null {
     const parts = FunctionPointerSpelling.partsOf(declarator);
-    return parts !== null && parts.result === "" && /^\w*$/.test(parts.name);
+    return parts !== null &&
+      parts.result === "" &&
+      ParenthesizedPointer.isOne(`*${parts.name}`)
+      ? parts.parameters
+      : null;
   }
 
   /**

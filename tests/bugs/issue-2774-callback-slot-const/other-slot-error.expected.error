@@ -1,0 +1,4 @@
+11:15 error[E0895]: 'handler' is Callback, and parameter 1 of 'take_other' points to Other*
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'handler' nor its address is the parameter's Other**.
+12:19 error[E0895]: 'handler' is Callback, and parameter 1 of 'take_different' points to Different*
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'handler' nor its address is the parameter's Different**.

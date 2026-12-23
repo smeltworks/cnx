@@ -1,0 +1,2 @@
+12:15 error[E0895]: 'handler' is Callback, and parameter 1 of 'take_short' points to ShortResult*
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'handler' nor its address is the parameter's ShortResult**.

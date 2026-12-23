@@ -9,6 +9,7 @@ import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICCallee from "../types/ICCallee";
 import type ICCalleeSignature from "../types/ICCalleeSignature";
+import type ICFunctionSymbol from "../../../types/symbols/c/ICFunctionSymbol";
 
 type TPostfix = Extract<TExpression, { kind: "postfix" }>;
 
@@ -157,26 +158,37 @@ class CCallee {
     return names;
   }
 
+  /**
+   * The C functions a header's declarations of `name` are: in a C run its
+   * one prototype, and in a C++ run an overload per parameter list (#2780).
+   * A call reaches one of them, and a function named as a value is each of
+   * them that its place's type can pick (#2776 review).
+   */
+  static cFunctionsOf(
+    name: string,
+    context: IAnalysisContext,
+  ): ICFunctionSymbol[] {
+    return CallReach.cOverloads(
+      context.symbolTable
+        .getCOverloads(name)
+        .filter((symbol) => symbol.kind === "function"),
+      context.program.cppMode(),
+    );
+  }
+
   private static signaturesOf(
     name: string,
     context: IAnalysisContext,
   ): ICCalleeSignature[] {
     // A C function that takes none records no parameters, `f(void)` and
-    // `f()` alike; it is a callee still, of no arguments. A declaration that
-    // records some is the prototype, so it is preferred.
-    const declared = context.symbolTable
-      .getCOverloads(name)
-      .filter((symbol) => symbol.kind === "function");
-    const c =
-      declared.find((symbol) => symbol.parameters !== undefined) ?? declared[0];
-    if (c !== undefined) {
-      return [
-        {
-          parameters: c.parameters ?? [],
-          isVariadic: c.isVariadic === true,
-          returnType: c.type ?? null,
-        },
-      ];
+    // `f()` alike; it is a callee still, of no arguments
+    const c = CCallee.cFunctionsOf(name, context);
+    if (c.length > 0) {
+      return c.map((symbol) => ({
+        parameters: symbol.parameters ?? [],
+        isVariadic: symbol.isVariadic === true,
+        returnType: symbol.type ?? null,
+      }));
     }
     // A C++ method declared `()` takes no arguments, and records none
     return context.symbolTable.getCppOverloads(name).flatMap((symbol) =>

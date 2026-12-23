@@ -6,6 +6,7 @@ import OperandTyper from "../../../utils/OperandTyper";
 import NumberPointerConversion from "./NumberPointerConversion";
 import EnumValueResolver from "../EnumValueResolver";
 import StructConversion from "./StructConversion";
+import FunctionTypeFacts from "./FunctionTypeFacts";
 import type ITypeAssignmentPlaceShape from "../../../types/ITypeAssignmentPlaceShape";
 import type IValueFacts from "../../../types/IValueFacts";
 import type ITypeAssignmentPair from "../../../types/ITypeAssignmentPair";
@@ -16,6 +17,7 @@ import type TTypeAssignmentValue from "../../../types/TTypeAssignmentValue";
 import type TEnumValueKind from "../../../types/TEnumValueKind";
 import type TExpression from "../../../types/syntax/TExpression";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import type TTypeMatch from "../../../utils/types/TTypeMatch";
 
 const UNRESOLVED: TEnumValueKind = { kind: "unresolved" };
 
@@ -167,8 +169,28 @@ class TypeAssignmentInputs {
       facts: {
         value: TypeAssignmentInputs.valueFacts(leaf, value, context),
         place,
+        signature: TypeAssignmentInputs.signature(leaf, value, place, context),
       },
     };
+  }
+
+  /**
+   * ADR-029: whether a function's type is the function type its place takes
+   * (`FunctionTypeFacts`); null where the value or the place is no function
+   */
+  private static signature(
+    leaf: TExpression,
+    value: TTypeAssignmentValue,
+    place: IPlaceFacts,
+    context: IAnalysisContext,
+  ): TTypeMatch | null {
+    if (place.function === null) return null;
+    return FunctionTypeFacts.matchOf(
+      leaf,
+      value.kind === "typed" ? value.type : null,
+      place.function,
+      context,
+    );
   }
 
   /**
@@ -191,6 +213,7 @@ class TypeAssignmentInputs {
       numberName: NumberPointerConversion.numberName(leaf, typed, context),
       isString: OperandTyper.isStringValue(leaf, context),
       enumValue: TypeAssignmentInputs.enumValue(leaf, typed, context),
+      nominalCallback: FunctionTypeFacts.isNominal(typed, context),
     };
   }
 
@@ -227,6 +250,7 @@ class TypeAssignmentInputs {
         place.dimensions.length > 0 && !shape.writesPartOfTarget
           ? shape.arrayPlace
           : null,
+      function: FunctionTypeFacts.ofPlace(place, context),
     };
   }
 
@@ -289,6 +313,7 @@ class TypeAssignmentInputs {
       takesWholeString: false,
       enumType: null,
       wholeArray: null,
+      function: null,
     };
   }
 }

@@ -1,0 +1,5 @@
+// Helper (not a test): a callback type declared in an included file, for
+// callback-cast-type.test.cnx to cast to
+u32 remoteFn() {
+    return 11;
+}

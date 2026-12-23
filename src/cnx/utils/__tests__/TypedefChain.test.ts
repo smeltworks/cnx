@@ -5,7 +5,10 @@ import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../types/ESourceLanguage";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 
-/** `typedef char* names_t[4]`, a typedef of a const pointer, and a cycle */
+/**
+ * `typedef char* names_t[4]`, a typedef of a const pointer, one of a function
+ * type and a cycle
+ */
 function typedefs(): SymbolTable {
   const table = new SymbolTable();
   const add = (name: string, type: string, facts: object = {}): void =>
@@ -22,6 +25,7 @@ function typedefs(): SymbolTable {
   add("names_t", "char*", { arrayDimensions: [4] });
   add("fixed_t", "char*", { isConstPointer: true });
   add("text_t", "fixed_t", { isConst: true });
+  add("handler_t", "uint8_t (int32_t, const char*)", { isFunctionType: true });
   add("loop_a", "loop_b");
   add("loop_b", "loop_a");
   return table;
@@ -35,12 +39,14 @@ describe("TypedefChain", () => {
         isConst: true,
         isConstPointer: false,
         arrayDimensions: [],
+        isFunctionType: false,
       },
       {
         type: "char*",
         isConst: false,
         isConstPointer: true,
         arrayDimensions: [],
+        isFunctionType: false,
       },
     ]);
     expect(TypedefChain.of("names_t", typedefs())).toEqual([
@@ -49,6 +55,20 @@ describe("TypedefChain", () => {
         isConst: false,
         isConstPointer: false,
         arrayDimensions: [4],
+        isFunctionType: false,
+      },
+    ]);
+  });
+
+  // #2774: a function type's link says so, as its symbol does
+  it("says which typedef names a function type", () => {
+    expect(TypedefChain.of("handler_t", typedefs())).toEqual([
+      {
+        type: "uint8_t (int32_t, const char*)",
+        isConst: false,
+        isConstPointer: false,
+        arrayDimensions: [],
+        isFunctionType: true,
       },
     ]);
   });

@@ -104,6 +104,7 @@ import OverflowBounds from "../../utils/OverflowBounds";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type IMemberMacros from "../../types/IMemberMacros";
 import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
+import SettledCallback from "../../utils/SettledCallback";
 
 /** Scalars ADR-006 never listed as primitives, passed by value all the same */
 const BY_VALUE_SCALARS: ReadonlySet<string> = new Set([
@@ -254,6 +255,7 @@ class Program {
     );
     const symbolsByCName = Program.indexByCName(symbolsByFile);
     const symbolsByIdentity = Program.indexByIdentity(symbolsByFile);
+    const nominalCallbackTypes = Program.nominalCallbackTypes(symbolsByFile);
     const bound: IBindingFacts = {
       framesByFile,
       symbolsByCName,
@@ -404,6 +406,7 @@ class Program {
       callbackCompatibleFunctions: (): ReadonlyMap<string, ICTypedefSymbol> =>
         callbackCompatibleFunctions,
       callbackFunctions: (): ReadonlySet<string> => callbackFunctions,
+      nominalCallbackTypes: (): ReadonlySet<string> => nominalCallbackTypes,
       lexicalFrameAt: (sourceFile: string, at: TPosition): ILexicalFrame => {
         const root = framesByFile.get(sourceFile);
         invariant(root, `${sourceFile} is a file of this program`);
@@ -2307,6 +2310,26 @@ class Program {
       }
     }
     return index;
+  }
+
+  /**
+   * ADR-029 §2: the callback types some struct's field has, an array field's
+   * element included, by C name, from every file's settled structs
+   */
+  private static nominalCallbackTypes(
+    symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
+  ): ReadonlySet<string> {
+    const types = new Set<string>();
+    for (const symbols of symbolsByFile.values()) {
+      for (const symbol of symbols) {
+        if (symbol.kind !== "struct") continue;
+        for (const field of symbol.fields.values()) {
+          const callback = SettledCallback.nameOf(field.type);
+          if (callback !== null) types.add(callback);
+        }
+      }
+    }
+    return types;
   }
 
   private static indexByCName(

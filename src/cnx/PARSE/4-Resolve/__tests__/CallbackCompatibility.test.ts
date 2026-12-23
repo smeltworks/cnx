@@ -63,6 +63,7 @@ function addWidgetCallbackSymbols(symbolTable: SymbolTable): void {
       { name: "w", type: "widget_t*", isConst: false, isArray: false },
       { name: "cb", type: "flush_cb_t", isConst: false, isArray: false },
     ],
+    parameterList: "widget_t *w, flush_cb_t cb",
   });
   addCTypedef(
     symbolTable,

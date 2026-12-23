@@ -376,6 +376,7 @@ class CppHeaderLowering {
       hasPointer: false,
       pointerLevels: [],
       functionPointerParams: null,
+      functionParams: null,
       parameters: [],
       arrayDimensions: [],
       bitWidth: LiteralUtils.cIntegerLiteral(width) ?? width,
@@ -460,6 +461,8 @@ class CppHeaderLowering {
         kind: "declaration",
         span,
         fieldType: anonymous?.name ?? CppHeaderLowering.baseType(declSpecSeq),
+        isConst: CppHeaderLowering.hasQualifier(declSpecSeq, "const"),
+        isVolatile: CppHeaderLowering.hasQualifier(declSpecSeq, "volatile"),
         isStatic: CppHeaderLowering.isStatic(declSpecSeq),
         declarators,
         ...(anonymous !== null && { anonymous }),
@@ -521,17 +524,22 @@ class CppHeaderLowering {
     };
   }
 
-  /** Each data member a member of a class with no name declares */
+  /**
+   * Each data member a member of a class with no name declares, its type
+   * qualified as a C struct's member's is
+   */
   private static anonymousMembers(
     member: TCppMemberSyntax,
   ): IAnonymousMemberSpelling[] {
     if (member.kind !== "declaration") return [];
+    const type = DeclaratorTypes.qualified(
+      member.fieldType,
+      member.isConst,
+      member.isVolatile,
+    );
     return member.declarators.length === 0
-      ? [{ type: member.fieldType, declarator: null }]
-      : member.declarators.map((declarator) => ({
-          type: member.fieldType,
-          declarator,
-        }));
+      ? [{ type, declarator: null }]
+      : member.declarators.map((declarator) => ({ type, declarator }));
   }
 
   private static enumSpecifier(enumSpec: EnumSpecifierContext): ICppEnumSyntax {
@@ -553,6 +561,13 @@ class CppHeaderLowering {
     const pointer = declarator.pointerDeclarator();
     const noPointer = CppHeaderLowering.noPointer(declarator);
     const paramsAndQuals = noPointer?.parametersAndQualifiers() ?? null;
+    // The list as written, a function's or the one a pointer points to
+    const parameterList =
+      paramsAndQuals === null
+        ? null
+        : SpacedText.of(paramsAndQuals).slice(1, -1);
+    const isFunctionPointer =
+      parameterList !== null && CppHeaderLowering.isFunctionPointer(declarator);
     return {
       name: noPointer ? CppHeaderLowering.noPointerName(noPointer) : null,
       isFunction: paramsAndQuals !== null,
@@ -560,10 +575,8 @@ class CppHeaderLowering {
       pointerLevels: pointer
         ? CppHeaderLowering.pointerLevels(pointer.pointerOperator())
         : [],
-      functionPointerParams:
-        paramsAndQuals && CppHeaderLowering.isFunctionPointer(declarator)
-          ? SpacedText.of(paramsAndQuals).slice(1, -1)
-          : null,
+      functionPointerParams: isFunctionPointer ? parameterList : null,
+      functionParams: isFunctionPointer ? null : parameterList,
       parameters: CppHeaderLowering.parameters(paramsAndQuals),
       isVariadic:
         (paramsAndQuals?.parameterDeclarationClause()?.Ellipsis() ?? null) !==
@@ -735,7 +748,8 @@ class CppHeaderLowering {
   /**
    * A parameter's declarator after its pointers (`data[4]`, `(*make)(void)`),
    * or an abstract one's (`[2][8]`, `(*)(int)`): what ParameterDeclarator
-   * reads, as it reads the C lowering's direct declarator.
+   * reads, as it reads the C lowering's direct declarator, its words kept
+   * apart (#1498: `(*h)(uint32_t code)`, not one word for `uint32_t code`).
    */
   private static directText(
     declarator: DeclaratorContext | null,
@@ -743,11 +757,13 @@ class CppHeaderLowering {
   ): string {
     if (declarator !== null) {
       const pointer = declarator.pointerDeclarator();
-      return (pointer?.noPointerDeclarator() ?? declarator).getText();
+      return SpacedText.of(pointer?.noPointerDeclarator() ?? declarator);
     }
     const pointer = abstractDeclarator?.pointerAbstractDeclarator();
-    if (pointer) return pointer.noPointerAbstractDeclarator()?.getText() ?? "";
-    return abstractDeclarator?.getText() ?? "";
+    const direct = pointer
+      ? pointer.noPointerAbstractDeclarator()
+      : abstractDeclarator;
+    return direct ? SpacedText.of(direct) : "";
   }
 
   /**

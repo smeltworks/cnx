@@ -949,6 +949,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1268-qualified-zero-const/float-cast-enum.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-imported.test.cnx`
 - `bugs/issue-1498-category-conversion/literal-category-rejected.test.cnx`
+- `bugs/issue-1498-function-value-into-number/array-into-struct-control.test.cnx`
 - `bugs/issue-1618-conversion-positions/c-source-positions-rejected.test.cnx`
 - `bugs/issue-1668-c-integers/subscript-cpp.test.cnx`
 - `bugs/issue-1668-c-integers/subscript.test.cnx`
@@ -1182,9 +1183,9 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | warn      | warn   | warn       | warn        | warn       |
+| global variable    | ok        | warn   | warn       | warn        | warn       |
 | top-level function | ok        | warn   | ok         | warn        | warn       |
-| scope member       | warn      | warn   | warn       | warn        | warn       |
+| scope member       | ok        | warn   | warn       | warn        | warn       |
 | scope method       | warn      | warn   | warn       | warn        | warn       |
 | for header         | warn      | warn   | warn       | warn        | warn       |
 
@@ -1296,6 +1297,7 @@ Linked fixtures with no derivable context:
 
 - `adr-029/callback-assign.test.cnx`
 - `adr-029/callback-basic.test.cnx`
+- `adr-029/callback-c-landings.test.cnx`
 - `adr-029/callback-multi-param.test.cnx`
 - `adr-029/callback-param-types.test.cnx`
 - `adr-029/callback-return-types.test.cnx`
@@ -1321,6 +1323,9 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2157-array-parameter-list/chained-call.test.cnx`
 - `bugs/issue-2543-function-pointer-variable/variable-call.test.cnx`
 - `bugs/issue-2543-function-pointer-variable/variable-rejected.test.cnx`
+- `bugs/issue-2544-function-into-c-typedef-variable/assigned.test.cnx`
+- `bugs/issue-2781-c-function-into-c-typedef/c-function.test.cnx`
+- `bugs/issue-2781-c-function-into-c-typedef/cpp-overloads.test.cnx`
 
 ## ADR-029 E0359
 
@@ -1469,7 +1474,6 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
-- `adr-034/enum-typed-fields/enum-field-argument.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-arithmetic.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-exclusive.test.cnx`
 - `adr-034/enum-typed-fields/enum-field-atomic-compound-masked.test.cnx`
@@ -1791,6 +1795,16 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
+
+## ADR-034 argument-written-whole
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | ok        | warn   | warn       | warn        | warn       |
 
 ## ADR-034 enum-field-constant
 

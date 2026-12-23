@@ -188,12 +188,11 @@ describe("E0969: a handle where a number goes", () => {
 });
 
 describe("E0969: a number for a C pointer parameter", () => {
-  it("names the parameter's pointer, through a typedef or an array", async () => {
+  it("names the parameter's pointer, through a typedef too", async () => {
     const found = await e0969([
       "void f(u32 wide) {",
       "    show_bytes(wide + 1);",
       "    task_delete(0);",
-      "    with_array(DEV_NONE);",
       "}",
     ]);
     expect(found).toEqual([
@@ -203,10 +202,23 @@ describe("E0969: a number for a C pointer parameter", () => {
       expect.stringContaining(
         "'0' is C's null pointer, passed for parameter 1 of 'task_delete' (TaskHandle)",
       ),
-      expect.stringContaining(
-        "'DEV_NONE' is C's null pointer, passed for parameter 1 of 'with_array' (const uint8_t[])",
-      ),
     ]);
+  });
+
+  // ADR-035: an array parameter takes a whole array, and a C macro is none
+  // (#1498 review: it was E0969, as if the parameter were a pointer)
+  it("leaves a number for an array parameter to E0866", async () => {
+    const found = await errorsOf("E0866", [
+      "void f() {",
+      "    with_array(DEV_NONE);",
+      "}",
+    ]);
+    expect(found.map((e) => e.message)).toEqual([
+      "error[E0866]: An array must be given a list, not 'DEV_NONE'",
+    ]);
+    expect(
+      await e0969(["void f() {", "    with_array(DEV_NONE);", "}"]),
+    ).toEqual([]);
   });
 
   // #1498: a pointer to a function takes a function, which the one type-assignment

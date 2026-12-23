@@ -136,6 +136,7 @@ describe("DeferredTypes.settle", () => {
       fieldCount: null,
       namesStruct: false,
       noValue,
+      pointer: false,
       call: null,
       fields: null,
       membersListed: false,

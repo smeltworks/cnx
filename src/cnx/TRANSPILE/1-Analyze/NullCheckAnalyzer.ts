@@ -1127,7 +1127,6 @@ class NullCheckWalk {
   ): boolean {
     const callee = chainCall.cCallee;
     if (callee === null) return false;
-    const symbols = this.context.symbolTable;
     const pointerName = CCallee.functionPointerTypeName(arg, this.context);
     if (pointerName !== null) {
       return CHandleArgument.storedThrough(
@@ -1135,7 +1134,7 @@ class NullCheckWalk {
         index,
         pointerName,
         0,
-        symbols,
+        this.context,
       );
     }
     const cType = CHandleArgument.cTypeOf(arg, this.context);
@@ -1143,7 +1142,12 @@ class NullCheckWalk {
       cType !== null,
       "a place the NULL check tracks has a C type for its address to be passed as",
     );
-    return CHandleArgument.storesThroughAddress(callee, index, cType, symbols);
+    return CHandleArgument.storesThroughAddress(
+      callee,
+      index,
+      cType,
+      this.context,
+    );
   }
 
   /** `place` may hold something else now, so no check on it holds */

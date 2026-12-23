@@ -1739,27 +1739,6 @@ class CodeGenWalker {
   }
 
   /**
-   * ADR-029: the C type that a DECLARATION of this type emits.
-   *
-   * A function-as-type is declared by its `_fp` typedef; everything else is
-   * itself. This is the single owner of that consequence, because #1484 showed
-   * what happens when each declaration site decides it independently: a
-   * parameter and a scope member mapped, a local variable did not, and a `for`
-   * init declaration -- a separate grammar rule, `forVarDecl`, that
-   * `VariableDeclarationContext` never matches -- did not either. Fixing one
-   * site made it disagree with the declaration beside it in the same source.
-   *
-   * A fifth declaration site should call this rather than repeat the pairing.
-   */
-
-  private renderDeclaredType(type: TTypeSyntax): string {
-    const declared = this.renderType(type);
-    // #1984: whether it is one is the planned type's, from 1.4
-    if (!this.plannedType(type).isCallback) return declared;
-    return this.host.getCallbackTypedefName(declared) ?? declared;
-  }
-
-  /**
    * Issues #1200, #1201: does this callback type need its `_fp` typedef emitted?
    *
    * True when the type is referenced by any field or parameter, not only by a
@@ -2712,7 +2691,6 @@ class CodeGenWalker {
       kind: "regular",
       fullName,
       isPrivate,
-      isCallback: this.plannedType(decl.type).isCallback,
       isConst,
       isArray,
       isPointer: this.host.state.isDeclaredPointer(decl),
@@ -2922,18 +2900,11 @@ class CodeGenWalker {
       name: struct.name,
       fields: struct.fields.map((field) => {
         const arrayType = field.type.kind === "array" ? field.type : null;
-        // #1984: whether it is a callback is the planned type's, from 1.4.
-        // A callback field is written through its typedef, which is how 2.3
-        // renders that type.
-        const isCallback = this.plannedType(field.type).isCallback;
-        if (isCallback) this.rendering.types.add(field.type);
         return {
           name: field.name,
-          typeName: this.typeNameOf(field.type),
-          isCallback,
           hasNameDimensions: field.dimensions.length > 0,
           hasTypeDimensions: arrayType !== null,
-          renderCType: () => this.renderType(field.type),
+          cType: this.renderType(field.type),
           renderTypeDimensions: () =>
             ArrayDimensionUtils.renderArrayTypeDimensions(
               arrayType
@@ -4236,7 +4207,7 @@ class CodeGenWalker {
    * Issue #895 Bug B: Infer pointer type from C function return type.
    */
   private _inferVariableType(decl: IVariableDeclarationSyntax): string {
-    const type = this.renderDeclaredType(decl.type);
+    const type = this.renderType(decl.type);
     return DeclaredPointer.spell(type, this.host.state.isDeclaredPointer(decl));
   }
 
@@ -4750,7 +4721,7 @@ class CodeGenWalker {
     const modifiers = VariableModifierBuilder.buildSimple(decl.modifiers);
     // #1484: a `for` init declares a variable like any other, including one
     // typed by an ADR-029 function-as-type.
-    const typeName = this.renderDeclaredType(decl.type);
+    const typeName = this.renderType(decl.type);
     const initializer = decl.initializer;
     return {
       const: modifiers.const,

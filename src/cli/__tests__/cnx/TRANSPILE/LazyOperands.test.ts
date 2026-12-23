@@ -27,6 +27,7 @@ function plan(body: readonly string[]) {
       "  return 0;",
       "}",
     ].join("\n"),
+    false,
   );
 }
 
@@ -78,6 +79,7 @@ describe("2.2 plans the operands built only when they run (#2332)", () => {
         "  return 0;",
         "}",
       ].join("\n"),
+      false,
     );
 
     expect([...planned.lazyTernaries.values()]).toEqual([

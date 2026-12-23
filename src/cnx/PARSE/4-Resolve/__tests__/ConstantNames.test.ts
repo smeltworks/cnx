@@ -301,6 +301,7 @@ Motor.Config after;`;
         name: "get_count",
         type: "uint32_t",
         parameters: [],
+        parameterList: "void",
         sourceFile: "header.h",
         span: { line: 1, column: 0, endLine: 1, endColumn: 0 },
         sourceLanguage: ESourceLanguage.C,

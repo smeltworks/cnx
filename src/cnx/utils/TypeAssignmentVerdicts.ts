@@ -26,8 +26,13 @@ class TypeAssignmentVerdicts {
     kind: "untypedValue",
   };
 
-  static noConversion(reason: TNoConversionReason): TTypeAssignmentVerdict {
-    return { kind: "noConversion", reason };
+  static noConversion(
+    reason: TNoConversionReason,
+    shape: ReadonlyArray<number | string> | null = null,
+  ): TTypeAssignmentVerdict {
+    return shape === null
+      ? { kind: "noConversion", reason }
+      : { kind: "noConversion", reason, shape };
   }
 
   static needsCast(reason: TNeedsCastReason): TTypeAssignmentVerdict {

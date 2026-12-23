@@ -1,0 +1,406 @@
+/**
+ * #1619, #2774: whether two C types are one type, by C type identity under
+ * the run's own header compiler. A header typedef is followed to the type it
+ * names, and a `<stdint.h>`-family name is the type the compiler's macros
+ * give it: `uint32_t` is an `unsigned long` under arm-none-eabi-gcc and an
+ * `unsigned int` under x86-64 gcc, and two C types of one width are still two
+ * types (C11 6.2.7).
+ *
+ * A type the run cannot read in full -- a typedef of a function pointer or of
+ * an array, a name no lowered header declares (a system header's `time_t`) --
+ * is "unknown", never a mismatch. E0879 judges a callback's signature with
+ * it, and a pointer argument's innermost type is compared with it
+ * (`CPointerParameter.innermostMatch`).
+ */
+import CallbackParameterShape from "./CallbackParameterShape";
+import DeclaredTypeFacts from "./DeclaredTypeFacts";
+import ForeignTypeFacts from "./ForeignTypeFacts";
+import TypedefParamParser from "./TypedefParamParser";
+import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
+import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
+import type ICType from "./types/ICType";
+import type ICTypeLevel from "./types/ICTypeLevel";
+import type ICTypeContext from "./types/ICTypeContext";
+import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import type IFunctionTypePart from "./types/IFunctionTypePart";
+import type TTypeMatch from "./types/TTypeMatch";
+
+/** The words C's integer type spellings are made of, in any order */
+const INTEGER_WORDS = new Set([
+  "signed",
+  "unsigned",
+  "char",
+  "short",
+  "int",
+  "long",
+]);
+
+/** GCC's spellings of `restrict`, which `C_TYPE_QUALIFIERS` names beside it */
+const RESTRICT_WORDS = new Set(["restrict", "__restrict", "__restrict__"]);
+
+/** Base type names C itself spells, beyond the integer words */
+const BUILTIN_BASES = new Set(["void", "float", "double", "long double"]);
+
+class CTypeIdentity {
+  /**
+   * A C type as a header or the `_fp` typedef spells it: `const Reading*`,
+   * `const Reading&`, or a parameter's `Reading*` with its base's `const`
+   * and its array-ness given apart. Each `*` and `&` opens a level, whose
+   * qualifiers are the words after it (#2776 review): `char * const *` is a
+   * pointer to a const pointer to `char`, and `const char **` a pointer to a
+   * pointer to a const `char`.
+   */
+  static parse(
+    text: string,
+    isConst: boolean,
+    isArray: boolean,
+    isVolatile = false,
+  ): ICType {
+    const levels: string[][] = [[]];
+    let indirection = "";
+    const tokens = text
+      .replaceAll("*", " * ")
+      .replaceAll("&", " & ")
+      .split(/\s+/)
+      .filter(Boolean);
+    for (const token of tokens) {
+      if (token === "*" || token === "&") {
+        indirection += token;
+        levels.push([]);
+      } else {
+        levels[levels.length - 1].push(token);
+      }
+    }
+    // An array is the pointer C adjusts it to, one level more
+    if (isArray) {
+      indirection += "*";
+      levels.push([]);
+    }
+    // A word after a `*` that is no qualifier names no type cnx reads, and
+    // stays in the base, which the run then cannot name
+    const base = levels
+      .flat()
+      .filter((word) => !C_TYPE_QUALIFIERS.has(word))
+      .join(" ");
+    return {
+      base,
+      indirection,
+      levels: levels.map((words, index) =>
+        CTypeIdentity.level(
+          words,
+          index === 0 && isConst,
+          index === 0 && isVolatile,
+        ),
+      ),
+    };
+  }
+
+  /** One level's qualifiers, from its words and any given apart */
+  private static level(
+    words: readonly string[],
+    isConst: boolean,
+    isVolatile: boolean,
+  ): ICTypeLevel {
+    return {
+      isConst: isConst || words.includes("const"),
+      isVolatile: isVolatile || words.includes("volatile"),
+      isRestrict: words.some((word) => RESTRICT_WORDS.has(word)),
+    };
+  }
+
+  static same(a: ICType, b: ICType, context: ICTypeContext): TTypeMatch {
+    if (CTypeIdentity.equal(a, b, context)) return "match";
+    const resolvedA = CTypeIdentity.resolve(a, context);
+    const resolvedB = CTypeIdentity.resolve(b, context);
+    if (resolvedA === null || resolvedB === null) return "unknown";
+    return CTypeIdentity.equal(resolvedA, resolvedB, context)
+      ? "match"
+      : "mismatch";
+  }
+
+  /** A definite mismatch anywhere wins; otherwise any unknown part is unknown */
+  static combined(verdicts: readonly TTypeMatch[]): TTypeMatch {
+    if (verdicts.includes("mismatch")) return "mismatch";
+    return verdicts.includes("unknown") ? "unknown" : "match";
+  }
+
+  /**
+   * #2774, #2786: whether two C function types are one, as C tells them
+   * apart (C11 6.7.6.3p15): the same result, and as many parameters, each of
+   * the same type, a parameter's name and its own qualifiers taking no part,
+   * and an array parameter the pointer C adjusts it to (6.7.6.3p7). A
+   * parameter whose declarator cnx reads no type from, a pointer to a
+   * function, is "unknown" unless it is spelled alike; so is C's
+   * unprototyped `f()` against any other list.
+   *
+   * The one comparison of two function types: a cnx callback type's, as its
+   * `_fp` typedef spells it, a C function's and a C typedef's alike.
+   */
+  static sameFunctionType(
+    one: IFunctionPointerSpelling,
+    other: IFunctionPointerSpelling,
+    context: ICTypeContext,
+  ): TTypeMatch {
+    return CTypeIdentity.combined([
+      CTypeIdentity.sameResult(one, other, context),
+      CTypeIdentity.sameParameters(one.parameters, other.parameters, context),
+    ]);
+  }
+
+  /**
+   * #1498: whether two function types return one type, by
+   * `sameFunctionType`'s rule, their parameters left aside
+   */
+  static sameResult(
+    one: IFunctionPointerSpelling,
+    other: IFunctionPointerSpelling,
+    context: ICTypeContext,
+  ): TTypeMatch {
+    return CTypeIdentity.samePart(
+      TypedefParamParser.resultType(one.result),
+      TypedefParamParser.resultType(other.result),
+      context,
+    );
+  }
+
+  /** Two parameter lists, `(int32_t, const char*)`, by `sameFunctionType`'s rule */
+  private static sameParameters(
+    one: string,
+    other: string,
+    context: ICTypeContext,
+  ): TTypeMatch {
+    const ones = TypedefParamParser.parameterTypes(one);
+    const others = TypedefParamParser.parameterTypes(other);
+    const keys = (parts: readonly IFunctionTypePart[]) =>
+      parts.map((part) => part.key).join(",");
+    if (keys(ones) === keys(others)) return "match";
+    // C's `f()` declares no prototype, where C++'s declares no parameter
+    const unprototyped =
+      TypedefParamParser.isUnprototyped(one) ||
+      TypedefParamParser.isUnprototyped(other);
+    if (unprototyped && !context.program.cppMode()) return "unknown";
+    if (ones.length !== others.length) return "mismatch";
+    return CTypeIdentity.combined(
+      ones.map((part, index) =>
+        CTypeIdentity.samePart(part, others[index], context),
+      ),
+    );
+  }
+
+  /**
+   * Two results, or two parameters, as `TypedefParamParser` reads them. An
+   * ellipsis is a match only for an ellipsis.
+   */
+  private static samePart(
+    one: IFunctionTypePart,
+    other: IFunctionTypePart,
+    context: ICTypeContext,
+  ): TTypeMatch {
+    if (one.key === other.key) return "match";
+    if (one.key === "..." || other.key === "...") return "mismatch";
+    if (one.type === null || other.type === null) return "unknown";
+    const resolves = (type: string) =>
+      CTypeIdentity.resolve(
+        CTypeIdentity.parse(type, false, false),
+        context,
+      ) !== null;
+    // An array typedef's own size is not among an array's sizes
+    // (`const mac_t m[2]` is `const uint8_t (*)[6]`), so they cannot be
+    // counted until each element resolves
+    if (
+      (one.isArray || other.isArray) &&
+      !(resolves(one.type) && resolves(other.type))
+    ) {
+      return "unknown";
+    }
+    const rows = CTypeIdentity.sameRows(one.rows, other.rows);
+    if (rows !== "match") return rows;
+    return CTypeIdentity.same(
+      CTypeIdentity.parse(one.type, false, false),
+      CTypeIdentity.parse(other.type, false, false),
+      context,
+    );
+  }
+
+  /**
+   * An array's sizes after its first, which its adjusted type keeps: two
+   * numbers that differ are two types, and two other unalike sizes (a macro,
+   * an expression) unknown
+   */
+  private static sameRows(
+    one: ReadonlyArray<number | string>,
+    other: ReadonlyArray<number | string>,
+  ): TTypeMatch {
+    if (one.length !== other.length) return "mismatch";
+    return CTypeIdentity.combined(
+      one.map((size, index) => {
+        const otherSize = other[index];
+        if (String(size).trim() === String(otherSize).trim()) return "match";
+        return typeof size === "number" && typeof otherSize === "number"
+          ? "mismatch"
+          : "unknown";
+      }),
+    );
+  }
+
+  /**
+   * Two types are one where their bases are and each level but the last
+   * holds the same qualifiers: the last is the object's own, which C drops
+   * from a parameter's type (C11 6.7.6.3p15)
+   */
+  private static equal(a: ICType, b: ICType, context: ICTypeContext) {
+    if (a.indirection !== b.indirection) return false;
+    const inner = a.levels.length - 1;
+    for (let index = 0; index < inner; index++) {
+      if (!CTypeIdentity.sameLevel(a.levels[index], b.levels[index])) {
+        return false;
+      }
+    }
+    return (
+      CTypeIdentity.identity(a.base, context) ===
+      CTypeIdentity.identity(b.base, context)
+    );
+  }
+
+  private static sameLevel(a: ICTypeLevel, b: ICTypeLevel): boolean {
+    return (
+      a.isConst === b.isConst &&
+      a.isVolatile === b.isVolatile &&
+      a.isRestrict === b.isRestrict
+    );
+  }
+
+  /**
+   * A header typedef followed until its base names none, its own `*`s and
+   * qualifiers counted: `SampleRef` (`typedef Sample *SampleRef`) is
+   * `Sample*`, and `CByte *` (`typedef const uint8_t CByte`) is
+   * `const uint8_t*`. Null for a typedef of a function pointer or an array,
+   * and for a base the run cannot name, whose shape it does not know.
+   *
+   * It stops at a `<stdint.h>`-family name the compiler's macros define:
+   * `identity` takes that name's type from them, and a header's own typedef
+   * of it can spell another. avr-libc declares
+   * `typedef unsigned int uint64_t __attribute__((__mode__(__DI__)))`, an
+   * `unsigned int` only in the words a reader without the attribute sees.
+   */
+  static resolve(type: ICType, context: ICTypeContext): ICType | null {
+    const seen = new Set<string>();
+    let current = type;
+    for (;;) {
+      const name = CTypeIdentity.untagged(current.base);
+      if (seen.has(name)) return current;
+      seen.add(name);
+      if (context.program.headerIntegerType(name) !== null) return current;
+      // A C typedef, or a C++ `typedef` or `using` alias (#2777): the one
+      // lookup a typedef chain is walked with
+      const typedef = ForeignTypeFacts.foreignSymbol(context.symbolTable, name);
+      if (typedef?.kind !== "type") {
+        return CTypeIdentity.isKnownBase(name, context) ? current : null;
+      }
+      if (
+        typedef.type === undefined ||
+        typedef.type.includes("(") ||
+        typedef.arrayDimensions?.length
+      ) {
+        return null;
+      }
+      current = CTypeIdentity.through(
+        current,
+        CTypeIdentity.parse(typedef.type, typedef.isConst === true, false),
+      );
+    }
+  }
+
+  /**
+   * `use` spelled with a typedef whose own type is `inner`: the typedef's
+   * levels, then the use's, the qualifiers written on the typedef's name
+   * joining its last level. `const SampleRef` is `Sample * const`, the const
+   * the pointer's, and `CByte *` (`typedef const uint8_t CByte`) is
+   * `const uint8_t *`
+   */
+  private static through(use: ICType, inner: ICType): ICType {
+    const named = inner.levels[inner.levels.length - 1];
+    const written = use.levels[0];
+    return {
+      base: inner.base,
+      indirection: inner.indirection + use.indirection,
+      levels: [
+        ...inner.levels.slice(0, -1),
+        {
+          isConst: named.isConst || written.isConst,
+          isVolatile: named.isVolatile || written.isVolatile,
+          isRestrict: named.isRestrict || written.isRestrict,
+        },
+        ...use.levels.slice(1),
+      ],
+    };
+  }
+
+  /**
+   * A base the run can name: C's own spellings, a `<stdint.h>`-family name
+   * the compiler's macros define or cnx's own primitives spell, a C or C++
+   * symbol a lowered header declares, or a cnx type. Anything else came from a header the run did not lower.
+   */
+  private static isKnownBase(name: string, context: ICTypeContext) {
+    if (name.split(/\s+/).every((word) => INTEGER_WORDS.has(word))) {
+      return true;
+    }
+    if (BUILTIN_BASES.has(name) || name === "bool" || name === "_Bool") {
+      return true;
+    }
+    if (Object.values(CNX_TO_C_TYPE_MAP).includes(name)) return true;
+    if (context.program.headerIntegerType(name) !== null) return true;
+    if (
+      ForeignTypeFacts.foreignSymbol(context.symbolTable, name) !== undefined
+    ) {
+      return true;
+    }
+    if (
+      DeclaredTypeFacts.isStruct(context.symbols, context.symbolTable, name)
+    ) {
+      return true;
+    }
+    if (context.program.knownEnums().has(name)) return true;
+    const functionName = CallbackParameterShape.functionOfTypedef(name);
+    return (
+      functionName !== null &&
+      context.program.symbolByCName(functionName)?.kind === "function"
+    );
+  }
+
+  /**
+   * The type a base type name denotes: a `<stdint.h>`/`<stddef.h>` integer
+   * name as the compiler's predefined macros define it, and C's integer
+   * spellings in one word order (`long unsigned int` is `unsigned long`).
+   */
+  private static identity(text: string, context: ICTypeContext): string {
+    const untagged = CTypeIdentity.untagged(text);
+    const name = context.program.headerIntegerType(untagged) ?? untagged;
+    const words = name.split(/\s+/);
+    if (words.every((word) => INTEGER_WORDS.has(word))) {
+      return CTypeIdentity.integer(words);
+    }
+    if (name === "bool" || name === "_Bool") return "_Bool";
+    return name;
+  }
+
+  private static untagged(text: string): string {
+    return text.replace(/^(?:struct|enum|union)\s+/, "").trim();
+  }
+
+  private static integer(words: readonly string[]): string {
+    const unsigned = words.includes("unsigned");
+    if (words.includes("char")) {
+      if (unsigned) return "unsigned char";
+      return words.includes("signed") ? "signed char" : "char";
+    }
+    const longs = words.filter((word) => word === "long").length;
+    let size = "int";
+    if (words.includes("short")) size = "short";
+    else if (longs === 2) size = "long long";
+    else if (longs === 1) size = "long";
+    return unsigned ? `unsigned ${size}` : size;
+  }
+}
+
+export default CTypeIdentity;

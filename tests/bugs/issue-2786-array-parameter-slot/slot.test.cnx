@@ -1,0 +1,32 @@
+// test-execution
+// test-link: slots.c
+// Issue #2786: a function type's array parameter is the pointer C reads it
+// as. A Handler** points to a Callback, an ArrayCallback is a Callback, and a
+// Grid** points to a RowsCallback, whose parameter is a pointer to rows of
+// three. Each callback goes by its address, so the callee's write through it
+// is the caller's: each then calls the function its callee stored.
+#include "slots.h"
+
+i32 main() {
+    mut Callback handler <- c_first;
+    take_slot(handler);
+    u8 fromHandler <- c_call(handler);
+    if (fromHandler != 7) {
+        return 1;
+    }
+
+    mut Callback other <- c_first;
+    take_array_slot(other);
+    u8 fromOther <- c_call(other);
+    if (fromOther != 8) {
+        return 2;
+    }
+
+    mut RowsCallback rows <- c_first_row;
+    take_grid(rows);
+    u8 fromRows <- c_call_rows(rows);
+    if (fromRows != 9) {
+        return 3;
+    }
+    return 0;
+}

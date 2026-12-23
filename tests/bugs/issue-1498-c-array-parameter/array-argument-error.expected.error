@@ -1,0 +1,28 @@
+45:17 error[E0866]: An array must be given a list, not 'one'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+47:17 error[E0866]: An array must be given a list, not '0'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+49:17 error[E0866]: An array of u32 is passed for a parameter of u8
+       help: Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).
+51:17 error[E0866]: An array of shape [4] is passed for a parameter of shape [8]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+53:17 error[E0866]: An array of shape [16] is passed for a parameter of shape [8]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+55:17 error[E0866]: An array of shape [2][8] is passed for a parameter of shape [8]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+57:20 error[E0866]: An array must be given a list, not 'one'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+59:41 error[E0866]: An array must be given a list, not 'single'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+61:23 error[E0866]: An array of shape [1] is passed for a parameter of shape [2]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+63:22 error[E0866]: An array of u32 is passed for a parameter of int*
+       help: Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).
+65:19 error[E0866]: An array of shape [2][8] is passed for a parameter of shape [][4]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+67:19 error[E0866]: An array must be given a list, not 'one'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+70:20 error[E0866]: An array must be given a list, not 'label'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+72:20 error[E0866]: An array of shape [2][8] is passed for a parameter of shape [2][16]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).

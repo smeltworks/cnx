@@ -457,20 +457,25 @@ describe("EnumTypeSafetyAnalyzer -- the run-time writes 2.2 clamps (#2583)", () 
     ).toEqual([]);
   });
 
-  // An integer argument to a bitmap parameter is passed where C expects a
-  // pointer, which #2622 decides, so it is recorded apart: 2.2 clamps it in
-  // C++ only, where the parameter is a `const` reference
-  it("records a call argument apart from the other values", () => {
-    const source =
-      "u8 take(Small s) {\n    return s.U;\n}\nu8 t(u8 raw) {\n    return take(raw);\n}";
-    expect(clamped(source)).toEqual([]);
+  // An argument is a value written whole to its parameter's bitmap: C
+  // copies it into the bitmap the parameter points at, and C++ binds the
+  // copy (#2622)
+  it("records a call argument as a value written whole", () => {
     expect(
-      [...analyzed(source).arguments].map(([value, bitmap]) => [
-        value.kind,
-        value.span.line,
-        bitmap,
-      ]),
+      clamped(
+        "u8 take(Small s) {\n    return s.U;\n}\nu8 t(u8 raw) {\n    return take(raw);\n}",
+      ),
     ).toEqual([["identifier", 8, "Small"]]);
+  });
+
+  // A `mut` parameter writes the caller's own object (ADR-071): nothing is
+  // copied into its bitmap, so nothing is clamped (#2776 review)
+  it("records no argument for a mut parameter, which takes the caller's own object", () => {
+    expect(
+      clamped(
+        "void set(mut Small s) {\n    s.U <- 1;\n}\nu8 take(Small s) {\n    return s.U;\n}\nu8 t(mut u8 raw) {\n    set(raw);\n    return take(raw);\n}",
+      ),
+    ).toEqual([["identifier", 12, "Small"]]);
   });
 
   // A compound result is clamped as a run-time value written whole is, for

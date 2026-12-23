@@ -21,6 +21,7 @@ import TestSourceSpan from "../../../../../types/__testUtils__/testSourceSpan";
 import TestEnumMembers from "../../../../../types/__testUtils__/testEnumMembers";
 import TestMembers from "../../../../../types/__testUtils__/testMembers";
 import type IProgram from "../../../../../types/IProgram";
+import type TType from "../../../../../types/TType";
 
 let state = new TranspileState();
 
@@ -363,6 +364,119 @@ describe("HeaderSymbolAdapter", () => {
         true,
         undefined,
       ]);
+    });
+  });
+
+  // ========================================================================
+  // ADR-029: a callback type is written as its `_fp` typedef
+  // ========================================================================
+
+  describe("callback types", () => {
+    /** The plan 2.2 makes for a callback type: here only its typedef's name */
+    function planCallbackType(name: string): void {
+      state.callbackTypes.set(name, {
+        functionName: name,
+        returnType: "uint32_t",
+        parameters: [],
+        typedefName: `${name}_fp`,
+        returnBuffer: null,
+      });
+    }
+
+    function returning(returnType: TType): IFunctionSymbol {
+      return {
+        ...TestSymbolUtils.base({
+          kind: "function",
+          name: "pick",
+          scopePath: "",
+          sourceFile: "main.cnx",
+          span: TestSourceSpan.at(1),
+          sourceLanguage: ESourceLanguage.Cnx,
+          visibility: "public",
+        }),
+        parameters: [],
+        returnType,
+        returnOverflowBehavior: "clamp",
+        returnOverflowBounds: null,
+        visibility: "public",
+      };
+    }
+
+    it("spells a planned callback type by its typedef, and nothing else", () => {
+      planCallbackType("tickSource");
+
+      expect(
+        HeaderSymbolAdapter.callbackTypedefOf(
+          TTypeUtils.createCallback("tickSource"),
+          state,
+        ),
+      ).toBe("tickSource_fp");
+      expect(
+        HeaderSymbolAdapter.callbackTypedefOf(
+          TTypeUtils.createPrimitive("u32"),
+          state,
+        ),
+      ).toBeUndefined();
+      // A name is a callback type only if 1.4 settled it as one
+      expect(
+        HeaderSymbolAdapter.callbackTypedefOf(
+          TTypeUtils.createStruct("tickSource"),
+          state,
+        ),
+      ).toBeUndefined();
+    });
+
+    it("returns a callback type as its _fp typedef, as the .c does (#1945)", () => {
+      planCallbackType("tickSource");
+
+      const result = HeaderSymbolAdapter.fromTSymbol(
+        returning(TTypeUtils.createCallback("tickSource")),
+        state,
+      );
+
+      expect(result.type).toBe("tickSource_fp");
+      expect(result.signature).toBe("tickSource_fp pick()");
+    });
+
+    it("names a returned callback array's element by its _fp typedef", () => {
+      planCallbackType("tickSource");
+
+      const result = HeaderSymbolAdapter.fromTSymbol(
+        returning(
+          TTypeUtils.createArray(TTypeUtils.createCallback("tickSource"), [2]),
+        ),
+        state,
+      );
+
+      // The element type, not a struct of the function's name to forward
+      // declare; the buffer parameter itself is #2799
+      expect(result.type).toBe("tickSource_fp");
+    });
+
+    it("declares a callback-typed variable with its _fp typedef (#1562)", () => {
+      planCallbackType("tickSource");
+      const tSymbol: IVariableSymbol = {
+        ...TestSymbolUtils.base({
+          kind: "variable",
+          name: "current",
+          scopePath: "",
+          sourceFile: "test.cnx",
+          span: TestSourceSpan.at(1),
+          sourceLanguage: ESourceLanguage.Cnx,
+          visibility: "public",
+        }),
+        type: TTypeUtils.createCallback("tickSource"),
+        isConst: false,
+        isAtomic: false,
+        isVolatile: false,
+        overflowBehavior: "clamp",
+        overflowBounds: null,
+        isArray: false,
+      };
+
+      expect(HeaderSymbolAdapter.fromTSymbol(tSymbol, state).type).toBe(
+        "tickSource_fp",
+      );
     });
   });
 

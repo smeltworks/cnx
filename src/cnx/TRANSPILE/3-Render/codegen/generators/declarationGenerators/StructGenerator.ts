@@ -32,29 +32,17 @@ import type IPlannedStruct from "../../types/IPlannedStruct";
 import type IPlannedStructField from "../../types/IPlannedStructField";
 
 /**
- * Generate a callback field declaration for a struct.
+ * Generate a field declaration for a struct. A callback field's C type is its
+ * `_fp` typedef (ADR-029), as 2.2 writes every type.
  */
-function generateCallbackField(
-  field: IPlannedStructField,
-  callbackInfo: { typedefName: string },
-): string {
-  if (field.hasNameDimensions) {
-    return `    ${callbackInfo.typedefName} ${field.name}${field.renderNameDimensions()};`;
-  }
-  return `    ${callbackInfo.typedefName} ${field.name};`;
-}
-
-/**
- * Generate a regular (non-callback) field declaration for a struct.
- */
-function generateRegularField(
+function generateField(
   field: IPlannedStructField,
   structName: string,
   input: IGeneratorInput,
 ): string {
   // #1744: a field of an opaque C type holds the handle, as the `.h` says
   const type = DeclaredPointer.spell(
-    field.renderCType(),
+    field.cType,
     input.symbols?.structFieldHandles.get(structName)?.has(field.name) ?? false,
   );
 
@@ -120,16 +108,7 @@ const generateStruct: TGeneratorFn<IPlannedStruct> = (
   lines.push(`typedef struct ${name} {`);
 
   for (const field of planned.fields) {
-    const typeName = field.typeName;
-
-    // ADR-029: Check if this is a callback type field
-    if (field.isCallback) {
-      const callbackInfo = input.callbackTypes.get(typeName)!;
-      lines.push(generateCallbackField(field, callbackInfo));
-    } else {
-      // Regular field handling
-      lines.push(generateRegularField(field, name, input));
-    }
+    lines.push(generateField(field, name, input));
   }
 
   lines.push(`} ${name};`, "");

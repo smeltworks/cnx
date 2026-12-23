@@ -1416,8 +1416,11 @@ describe("CodeGenWalker Coverage Tests", () => {
         expect(typedefOf("aPoke")).toBe(
           "typedef void (*aPoke_fp)(const Dev*, const uint32_t);",
         );
+        // #2205: a read-only array of handles, `Dev* const ds[2]`, as its
+        // prototype writes it. It said `const Dev* ds[2]`, another type than
+        // its own function's (#2776 review)
         expect(typedefOf("pokeBoth")).toBe(
-          "typedef void (*pokeBoth_fp)(const Dev* ds[2]);",
+          "typedef void (*pokeBoth_fp)(Dev* const ds[2]);",
         );
       },
     );
@@ -1556,6 +1559,7 @@ describe("CodeGenWalker Coverage Tests", () => {
           span: TestSourceSpan.at(1),
           sourceLanguage: ESourceLanguage.C,
           visibility: "public",
+          parameterList: "void",
           isDeclaration: true,
         });
       }

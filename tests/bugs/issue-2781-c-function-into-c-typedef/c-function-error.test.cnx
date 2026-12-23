@@ -1,0 +1,18 @@
+// test-error
+// test-adr: 029
+// #2781: a C function is held to a C function-pointer typedef by C type
+// identity, passed to a parameter of it or initializing a variable of it.
+// `right` is the typedef's own type and is accepted beside each.
+#include "take.h"
+
+void passed() {
+    take_callback(right);
+    take_callback(wrong);
+}
+
+void declared() {
+    Callback accepted <- right;
+    take_callback(accepted);
+    Callback handler <- wrong;
+    take_callback(handler);
+}

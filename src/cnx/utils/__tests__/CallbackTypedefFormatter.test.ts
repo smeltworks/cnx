@@ -99,6 +99,24 @@ describe("CallbackTypedefFormatter", () => {
       );
     });
 
+    // #2205: a read-only array of pointers is const after each `*`, as its
+    // prototype writes it -- a `const` before it would be `const const char*`
+    it("makes each pointer element of a read-only array const after its `*`", () => {
+      const params = [
+        {
+          type: "const char*",
+          isStruct: false,
+          isArray: true,
+          isConst: true,
+          name: "names",
+          arrayDims: "[2]",
+        },
+      ];
+      expect(CallbackTypedefFormatter.formatParameterList(params, false)).toBe(
+        "const char* const names[2]",
+      );
+    });
+
     it("keeps const on an array parameter", () => {
       const params = [
         {
@@ -130,6 +148,13 @@ describe("CallbackTypedefFormatter", () => {
         true,
         { isArray: true, name: "ds", arrayDims: "[2]" },
         "Dev* ds[2]",
+      ],
+      // #2205: the prototype's `Dev* const ds[2]`, not `const Dev*`
+      [
+        "as a read-only array",
+        false,
+        { isArray: true, isConst: true, name: "ds", arrayDims: "[2]" },
+        "Dev* const ds[2]",
       ],
     ])("spells an opaque handle %s", (_label, isCppMode, extra, expected) => {
       const params = [

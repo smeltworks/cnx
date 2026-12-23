@@ -4,9 +4,9 @@
  * assignment's target of any shape, or a return -- one element of it. A
  * `cstring` is `const char*` (ADR-046), so whether it may land there is a
  * question about that type, not about how the write is spelled: E0900 for a
- * `char*` C may write through, E0879 for a function returning one.
+ * `char*` C may write through. A function returning one is the one
+ * type-assignment check's, against the function type of its place (#1498).
  */
-import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import type IValuePositions from "../../../types/IValuePositions";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
@@ -15,7 +15,6 @@ import OperandTyper from "../../../utils/OperandTyper";
 import TypeText from "../../../utils/TypeText";
 import CStringArgument from "../../../utils/CStringArgument";
 import CPointerParameter from "../../../utils/CPointerParameter";
-import TypedefParamParser from "../../../utils/TypedefParamParser";
 import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
 import StructInitializerType from "./StructInitializerType";
@@ -70,28 +69,9 @@ class CLandingType {
   }
 
   /**
-   * What a function landing at `value`'s place must return: a function
-   * pointer's return, through a typedef of one or written inline; null where
-   * the place is not a function pointer C declares
-   */
-  static returnOf(
-    value: TExpression,
-    positions: IValuePositions,
-    context: IAnalysisContext,
-  ): string | null {
-    return CLandingType.preferred(
-      CLandingType.placesOf(value, positions, context)
-        .map((place) => CLandingType.returnOfPlace(place, context))
-        .filter((returned) => returned !== null),
-      (returned) => returned,
-      context,
-    );
-  }
-
-  /**
    * Of the types a value may land in -- one per C++ overload the call can
-   * reach -- the one C++ calls with a `cstring` or a function returning one:
-   * a type that is not a writable `char*`, where there is one (#2348 review)
+   * reach -- the one C++ calls with a `cstring`: a type that is not a
+   * writable `char*`, where there is one (#2348 review)
    */
   private static preferred<TType>(
     types: readonly TType[],
@@ -105,20 +85,6 @@ class CLandingType {
       types[0] ??
       null
     );
-  }
-
-  /** A function-pointer place's return; null for any other place */
-  private static returnOfPlace(
-    place: IPlace,
-    context: IAnalysisContext,
-  ): string | null {
-    if (place.returnsType) return place.read;
-    const functionType =
-      ForeignTypeFacts.functionPointerSpelling(
-        place.type,
-        context.symbolTable,
-      ) ?? place.type;
-    return TypedefParamParser.parse(functionType)?.returnType ?? null;
   }
 
   /** The C callee and argument index `value` is passed as, when it is one */
@@ -246,7 +212,7 @@ class CLandingType {
   ): IPlace {
     // `const char*` lowers to `char*` with `isConst`, which the type then
     // spells; read, a typedef of a pointer is the pointer it names (#2541)
-    const written = `${parameter.isConst ? "const " : ""}${parameter.type}`;
+    const written = CPointerParameter.spelledWithConst(parameter);
     const read = CPointerParameter.spelledAsRead(parameter);
     if (parameter.isFunctionPointer === true) {
       return { type: written, read, returnsType: true };

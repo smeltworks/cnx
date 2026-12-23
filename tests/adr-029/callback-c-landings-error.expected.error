@@ -1,0 +1,8 @@
+26:31 error[E0879]: Value 'byte' of type 'onByte' does not match callback type 'code_handler_t'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+27:27 error[E0879]: Value 'g_code_handler' of type 'code_handler_t' does not match callback type 'ISR'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+28:15 error[E0879]: Function 'onByte' signature does not match callback type 'void (*)(uint32_t code)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+29:16 error[E0879]: Function 'onByte' signature does not match callback type 'void (*)(uint32_t code)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

@@ -373,6 +373,8 @@ describe("ForeignTypeFacts.reading (#2531)", () => {
     ["HandlerPointer", "uint8_t (*)(int)"],
     // A spelling that ends in `)` and names no function type
     ["IntLike", "__typeof__(1)"],
+    // What a macro names: `#define VENDOR_INT unsigned short`
+    ["VendorCount", "VENDOR_INT"],
   ]) {
     table.addCSymbol({ ...C_HEADER, kind: "type", name, type });
   }
@@ -459,6 +461,31 @@ describe("ForeignTypeFacts.reading (#2531)", () => {
 
   it("records a header struct's field count", () => {
     expect(ForeignTypeFacts.reading("Pair", table, null).fieldCount).toBe(2);
+  });
+
+  // #1498 review: a C pointer is told apart from a type cnx reads nothing of
+  it.each([
+    ["Handle", true],
+    ["HandlerPointer", true],
+    ["Depth", false],
+    ["IntLike", false],
+    ["VendorCount", false],
+  ])("records whether %s names a C pointer", (name, pointer) => {
+    expect(ForeignTypeFacts.reading(name, table, null).pointer).toBe(pointer);
+  });
+
+  it.each([
+    ["a pointer typedef", "Handle", true],
+    ["a pointer", "uint8_t *", true],
+    ["a pointer to an anonymous struct", "struct { uint8_t a; } *", true],
+    ["what a macro names", "VendorCount", undefined],
+    ["a type cnx reads nothing of", "IntLike", undefined],
+    ["a number", "Depth", undefined],
+  ])("marks whether an array of %s holds C pointers", (_shape, name, held) => {
+    const typed = ForeignTypeFacts.operandType(name, table, null, [4]);
+
+    expect(typed?.dimensions).toEqual([4]);
+    expect(typed?.cPointer).toBe(held);
   });
 });
 

@@ -151,7 +151,29 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 47: an array parameter records that its element is a pointer that is itself
 // const (`char *const names[2]`), which its type does not spell; an entry
 // written before reads it as an element the callee writes (#1498 review).
-const CACHE_VERSION = 47;
+// 48: an array parameter's sizes are read as C reads them (`[8]` is 8), as a
+// variable's are, so an argument is judged against its shape; an entry
+// written before holds each size as text (#1498 review).
+// 49: a function typedef's type keeps each parameter's `const` and
+// `volatile` (`uint8_t (int32_t, const char*)`), part of the function's type;
+// an entry written before holds `uint8_t (int32_t, char*)` (#2774). A C++
+// data member's type keeps its leading `const` and `volatile`, as a C struct
+// field's does; an entry written before holds `char*` for `const char*` (#2778).
+// 50: a function typedef's type holds its parameter list as written, as a
+// function pointer typedef's does (`uint8_t (int32_t values[2])`); an entry
+// written before holds each parameter rebuilt from its lowered facts, which
+// read an array parameter as its element (`uint8_t (int32_t)`) (#2776).
+// 51: a C function holds its parameter list as written, which its type is
+// read from as a function typedef's is; an entry written before holds none
+// (#2786).
+// 52: a header parameter that points to a function holds the parameter list
+// of the function it points to, as written (`(void)` of `(*make)(void)`); an
+// entry written before holds none, so a function given to it is not compared
+// with its type (#1498).
+// 53: that list and every parameter declarator keep their words apart, so
+// `(*h)(uint32_t code)` holds `(uint32_t code)`; an entry written before holds
+// the two words joined into one, a type no header declares (#1498).
+const CACHE_VERSION = 53;
 
 const TRANSPILER_VERSION = packageJson.version;
 

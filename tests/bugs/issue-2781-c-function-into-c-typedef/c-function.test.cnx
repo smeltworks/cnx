@@ -1,0 +1,13 @@
+// test-adr: 029
+// #2781: a C function of a C function-pointer typedef's own type is accepted
+// for it, passed and declared, and the C and the C++ compile.
+#include "take.h"
+
+void passed() {
+    take_callback(right);
+}
+
+void declared() {
+    Callback handler <- right;
+    take_callback(handler);
+}

@@ -35,6 +35,7 @@ import type IAnalysisContext from "./types/IAnalysisContext";
 import type ITypeAssignmentError from "./types/ITypeAssignmentError";
 import type TArrayPlace from "../../types/TArrayPlace";
 import type TTypeAssignmentVerb from "./types/TTypeAssignmentVerb";
+import type ITypeAssignmentReport from "./types/ITypeAssignmentReport";
 
 /** A cast, `(T)e` */
 type TCast = Extract<TExpression, { kind: "cast" }>;
@@ -48,6 +49,8 @@ class TypeAssignmentAnalyzer {
    */
   private readonly arrayErrors: ITypeAssignmentError[] = [];
   private readonly untyped: TExpression[] = [];
+  /** Each leaf judged of its place's own type, which 2.2 reads (#2622) */
+  private readonly sameType = new Set<TExpression>();
   /** Where 2.1 placed each value, read only to word a compound as written */
   private sites: ReadonlyMap<TExpression, IValueSite> = new Map();
 
@@ -105,7 +108,12 @@ class TypeAssignmentAnalyzer {
         place,
         inputs.facts,
       );
-      this.reportConversion(leaf, inputs, conversion, place, placeText, verb);
+      if (conversion.kind === "same") this.sameType.add(leaf);
+      this.reportConversion(leaf, inputs, conversion, place, {
+        placeText,
+        verb,
+        site: at.site,
+      });
     }
   }
 
@@ -137,14 +145,11 @@ class TypeAssignmentAnalyzer {
         return true;
       }
       rejected =
-        this.reportConversion(
-          leaf,
-          inputs,
-          conversion,
-          place,
-          node.type.text,
-          "cast",
-        ) || rejected;
+        this.reportConversion(leaf, inputs, conversion, place, {
+          placeText: node.type.text,
+          verb: "cast",
+          site: null,
+        }) || rejected;
     }
     return rejected;
   }
@@ -172,6 +177,14 @@ class TypeAssignmentAnalyzer {
       first === undefined,
       `2.1 types every cnx value that lands in a place (#1498): '${first?.written}'`,
     );
+  }
+
+  /**
+   * Each value whose type is its place's own (#1498), as it lands: 2.2
+   * passes such an object at its address where a pointer takes one (#2622)
+   */
+  public sameTypeValues(): ReadonlySet<TExpression> {
+    return this.sameType;
   }
 
   /** E0866's errors, which the whole-array step reports */
@@ -274,18 +287,21 @@ class TypeAssignmentAnalyzer {
     inputs: { value: TTypeAssignmentValue; facts: ITypeAssignmentPair },
     conversion: TTypeAssignmentVerdict,
     place: IOperandType,
-    placeText: string,
-    verb: TTypeAssignmentVerb,
+    landing: Pick<ITypeAssignmentReport, "placeText" | "verb" | "site">,
   ): boolean {
     if (conversion.kind === "untypedValue") this.untyped.push(leaf);
-    const report = {
+    const report: ITypeAssignmentReport = {
       leaf,
       value: inputs.value,
       place,
       written: CompoundValue.writtenText(leaf, this.sites),
+      ...(conversion.kind === "noConversion" && conversion.shape !== undefined
+        ? { comparedShape: conversion.shape }
+        : {}),
       facts: inputs.facts,
-      placeText,
-      verb,
+      placeText: landing.placeText,
+      verb: landing.verb,
+      site: landing.site,
     };
     if (conversion.kind === "noConversion") {
       const reason = conversion.reason;

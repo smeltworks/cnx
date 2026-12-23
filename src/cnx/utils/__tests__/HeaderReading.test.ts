@@ -19,6 +19,7 @@ const readingOf = (
   fieldCount: null,
   namesStruct: false,
   noValue: null,
+  pointer: false,
   call: null,
   fields: null,
   membersListed: false,

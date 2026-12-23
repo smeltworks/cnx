@@ -1,8 +1,11 @@
 // test-error
 // test-adr: 024
 // E0969 (ADR-024, ADR-046): a number for a C pointer parameter -- one
-// spelled with a `*`, through a typedef, or an array. A pointer to a
-// function takes a function, so a number for one is E0978 (#1498).
+// spelled with a `*`, or through a typedef. A pointer to a function takes a
+// function, so a number for one is E0978, and an array parameter takes a
+// whole array, so a number for one is E0866 (ADR-035, #1498). A `char` array
+// parameter takes none (ADR-045): it is the `const char*` C adjusts it to,
+// so a number for one is E0969 (#2776 review).
 // cnx passes an object by its address; it makes no pointer from a number.
 // An operator's result of another type than the pointer's is a number; one
 // of that type, `narrow + 1` for a `const uint8_t*`, is E0970: cnx would
@@ -18,13 +21,16 @@ void call(u8 narrow, u32 wide) {
     show_bytes(wide + 1);
     i64 parsed <- parse("12", 0);
     task_delete(0);
-    with_array(0);
-    // Controls: an object passed by its address, a handle from C
+    show_label(0);
+    show_label(5);
+    // Controls: an object passed by its address, a handle from C, a string
+    // of as many bytes as a `char` array parameter's
     u8 byte <- narrow;
     show_bytes(byte);
     TaskHandle task <- task_current();
     task_delete(task);
     show("ok");
+    show_label("abcdefg");
 }
 
 scope Port {

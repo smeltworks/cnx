@@ -2,6 +2,7 @@
      Source: every .expected.error under tests/.
      Regenerate: npm run diagnostics:manifest -->
 
+- `tests/bugs/issue-1498-function-value-into-number/array-into-struct-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/array-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/built-in-name-header-rejected.test.cnx`: E0979, E0980
 - `tests/bugs/issue-1498-function-value-into-number/c-function-pointer-parameter-rejected.test.cnx`: E0978
@@ -16,4 +17,5 @@
 - `tests/bugs/issue-1498-function-value-into-number/positions-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/safe-division-result-rejected.test.cnx`: E0945
 - `tests/bugs/issue-1498-function-value-into-number/string-character-rejected.test.cnx`: E0914, E0945
+- `tests/bugs/issue-1498-function-value-into-number/string-into-callback-rejected.test.cnx`: E0978
 - `tests/bugs/issue-1498-function-value-into-number/string-into-number-one-report-rejected.test.cnx`: E0914, E0945, E0978

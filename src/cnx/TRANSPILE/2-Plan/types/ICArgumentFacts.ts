@@ -1,5 +1,5 @@
 import type IArgumentPassing from "./IArgumentPassing";
-import type TTypeInfo from "../../../types/TTypeInfo";
+import type IHeldCPointer from "../../../types/IHeldCPointer";
 
 /** What 2.2 knows of one argument to a C or C++ function (#1991) */
 interface ICArgumentFacts {
@@ -17,16 +17,14 @@ interface ICArgumentFacts {
    * when it has no one type.
    */
   readonly argCType: string | null;
-  /** The declared type of the variable it names, when it names one */
-  readonly declared: TTypeInfo | undefined;
   /** A whole array, which C decays to a pointer to its first element */
   readonly isArray: boolean;
-  /** ADR-030: one element of an array of handles, already a pointer */
-  readonly isHandleArrayElement: boolean;
-  /** ADR-030 / #1744: a struct field holding a handle, or one element of an array of them */
-  readonly isHandleField: boolean;
-  /** A parameter of a C function type, which C holds as a pointer to the function (1.4's stamp) */
-  readonly isFunctionTypeParameter: boolean;
+  /**
+   * The pointer C holds it as, as 2.1 decided it once (#2776 review): a
+   * handle, a variable C holds through a pointer, a value of a C function
+   * type, or one its C type spells as a pointer. Null for any other value.
+   */
+  readonly held: IHeldCPointer | null;
 }
 
 export default ICArgumentFacts;

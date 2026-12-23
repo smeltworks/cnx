@@ -176,6 +176,7 @@ describe("CallExprUtils", () => {
         "myFunc",
         null,
         1,
+        false,
       );
 
       expect(result.param).toEqual(sig.parameters[0]);
@@ -195,6 +196,7 @@ describe("CallExprUtils", () => {
         "myFunc",
         null,
         2,
+        false,
       );
 
       expect(result.param).toBeUndefined();
@@ -207,6 +209,7 @@ describe("CallExprUtils", () => {
         "myFunc",
         null,
         1,
+        false,
       );
 
       expect(result.param).toBeUndefined();
@@ -230,6 +233,7 @@ describe("CallExprUtils", () => {
         "crossFunc",
         symbolTable as any,
         1,
+        false,
       );
 
       expect(result.param).toEqual({
@@ -257,6 +261,7 @@ describe("CallExprUtils", () => {
         "crossFunc",
         symbolTable as any,
         1,
+        false,
       );
 
       expect(result.param).toBeUndefined();
@@ -280,6 +285,7 @@ describe("CallExprUtils", () => {
         "crossFunc",
         symbolTable as any,
         2,
+        false,
       );
 
       expect(result.param).toBeUndefined();
@@ -317,6 +323,7 @@ describe("CallExprUtils", () => {
         "Rv::put",
         symbolTable as any,
         1,
+        false,
       );
       const two = CallExprUtils.resolveTargetParam(
         undefined,
@@ -324,6 +331,7 @@ describe("CallExprUtils", () => {
         "Rv::put",
         symbolTable as any,
         2,
+        false,
       );
 
       expect(one.param?.baseType).toBe("int32_t*");
@@ -354,6 +362,7 @@ describe("CallExprUtils", () => {
         "myFunc",
         symbolTable as any,
         1,
+        false,
       );
 
       expect(result.param).toEqual(sig.parameters[0]);

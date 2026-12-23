@@ -1,0 +1,13 @@
+// test-cpp-only
+// test-error
+// Issue #2774: no overload of choose takes the callback, as it is or by its
+// address. A pointer to a pointer to Other is one const apart from a pointer
+// to it, and one to Different is further apart. settle is the negative
+// control: settle(Callback) takes the callback as it is.
+#include "choose.h"
+
+void run() {
+    mut Callback handler <- c_report;
+    i32 settled <- settle(handler);
+    i32 chosen <- choose(handler);
+}

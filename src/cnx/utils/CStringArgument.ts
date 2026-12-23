@@ -6,13 +6,16 @@ import type ICTypeNames from "./types/ICTypeNames";
 interface ICStringParameter {
   readonly type: string;
   readonly isArray?: boolean;
+  /** An array's sizes, leading first: one, `text[]`, is a `char*` */
+  readonly arrayDimensions?: ReadonlyArray<number | string>;
 }
 
 /**
  * #2348 review: a concatenation or a substring handed to a C function is built
  * into a temporary when the parameter it is written for points to `char`:
  * `char*`, `const char*`, a typedef of one (`text_t`), or a `char` array
- * parameter, which C passes as a pointer. 2.1 judges the built argument
+ * parameter, which C passes as a pointer -- of one dimension: C passes
+ * `char names[2][16]` as a pointer to its rows (#1498 review). 2.1 judges the built argument
  * (E0915, E0947, E0948) and 2.2 plans its temporary from this one answer. A
  * pointer the callee returns may point into it when it can point at
  * characters: to a `char` of any sign, or to `void`.
@@ -25,6 +28,7 @@ class CStringArgument {
     if (parameter === undefined) return false;
     if (parameter.isArray === true) {
       return (
+        parameter.arrayDimensions?.length === 1 &&
         CStringArgument.baseOf(
           TypedefChain.unqualified(parameter.type),
           false,

@@ -17,6 +17,11 @@ interface ITypedefLink {
   readonly isConstPointer: boolean;
   /** `typedef char *names_t[4]` is an array of four `char*` */
   readonly arrayDimensions: ReadonlyArray<number | string>;
+  /**
+   * Whether the typedef names a function type, `typedef uint8_t
+   * Handler(int32_t)`, which 1.2 decides from its declarator
+   */
+  readonly isFunctionType: boolean;
 }
 
 /**
@@ -46,6 +51,8 @@ class TypedefChain {
           "isConstPointer" in symbol && symbol.isConstPointer === true,
         arrayDimensions:
           "arrayDimensions" in symbol ? (symbol.arrayDimensions ?? []) : [],
+        isFunctionType:
+          "isFunctionType" in symbol && symbol.isFunctionType === true,
       });
       name = TypedefChain.unqualified(symbol.type);
     }

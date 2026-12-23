@@ -355,6 +355,7 @@ describe("ValuePositions -- a C function's parameter that points to a function (
         },
         { name: "value", type: "int32_t", isConst: false, isArray: false },
       ],
+      parameterList: "int32_t (*transform)(int32_t), int32_t value",
     });
     const { syntax, context } = testAnalysisContextFor(
       ["void t(i32 count) {", "    i32 r <- apply(count, 3);", "}"].join("\n"),

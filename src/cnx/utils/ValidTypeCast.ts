@@ -35,7 +35,7 @@ class ValidTypeCast {
     }
     const decided =
       ValidTypeAssignment.pointerOrStructPair(value, facts) ??
-      ValidTypeAssignment.judgeByValueKind(value, into);
+      ValidTypeAssignment.judgeByValueKind(value, into, facts);
     if (decided !== null) return decided;
     if (value.kind === "typed") return ValidTypeCast.judgeTyped(value, into);
     // A literal: a string is no number, and no cast makes a string
@@ -61,9 +61,8 @@ class ValidTypeCast {
     if (into.stringCapacity !== null) {
       return TypeAssignmentVerdicts.noConversion("castToString");
     }
-    if (valueType.dimensions.length > 0) {
-      return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
-    }
+    const wholeArray = ValidTypeAssignment.fromWholeArray(valueType);
+    if (wholeArray !== null) return wholeArray;
     if (valueType.stringCapacity !== null) {
       return TypeAssignmentVerdicts.noConversion("castStringToNumber");
     }

@@ -120,6 +120,21 @@ describe("ValidTypeAssignment.judge, a struct or a C pointer", () => {
       facts({}, { struct: "Point" }),
       ELSEWHERE,
     ],
+    // ADR-024: a whole array is no single value, and a struct holds one
+    [
+      "a whole array where a struct goes",
+      typed(T.u8x4),
+      T.point,
+      facts({}, { struct: "Point" }),
+      none("arrayIntoValue"),
+    ],
+    [
+      "an array of a struct where that struct goes",
+      typed({ ...T.point, dimensions: [2] }),
+      T.point,
+      facts({}, { struct: "Point" }),
+      none("arrayIntoValue"),
+    ],
     [
       "a struct literal is typed by its place",
       { kind: "untypedLiteral", literal: "struct" },
@@ -287,6 +302,17 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
     bitWidth: null,
     form: { kind: "foreign", indeterminate: false },
   } as const;
+  /** A pointer typedef's element, which the walk of its type ends at */
+  const POINTERS = { ...T.csiBytes, cPointer: true } as const;
+  /** A header's array of C pointers: `int *slots[4]` */
+  const HEADER_POINTERS = {
+    ...T.u8x4,
+    typeName: null,
+    ...NAMELESS,
+    cPointer: true,
+  } as const;
+  /** A header's array of a type a macro names: `vendor_count_t counts[4]` */
+  const HEADER_UNKNOWN = { ...T.u8x4, typeName: null, ...NAMELESS } as const;
   const copied = facts({}, { wholeArray: "declaration" });
   const passed = facts({}, { wholeArray: "parameter" });
   it.each([
@@ -305,6 +331,38 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
       none("arrayShape"),
     ],
     ["of another rank", typed(u8x(4)), u8x(2, 2), passed, none("arrayShape")],
+    // ADR-045: a string<N> is stored as char[N + 1], so an array of them
+    // reaches C's rows of char as those rows (#1498 review: `string<15>[2]`
+    // for `const char names[2][16]`, which C accepts, was E0866)
+    [
+      "of string<8>, into C's rows of nine chars",
+      typed({ ...T.string8, dimensions: [2] }),
+      { ...T.char, dimensions: [2, 9] },
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of string<8>, into C's rows of sixteen chars",
+      typed({ ...T.string8, dimensions: [2] }),
+      { ...T.char, dimensions: [2, 16] },
+      passed,
+      { kind: "noConversion", reason: "arrayShape", shape: [2, 9] },
+    ],
+    [
+      "of string<8>, into C's chars of its own rank",
+      typed({ ...T.string8, dimensions: [2] }),
+      { ...T.char, dimensions: [2] },
+      passed,
+      none("arrayElement"),
+    ],
+    // Nothing terminates C's rows, so they are no strings
+    [
+      "of C's rows of nine chars, into string<8>s",
+      typed({ ...T.char, dimensions: [2, 9] }),
+      { ...T.string8, dimensions: [2] },
+      passed,
+      none("arrayShape"),
+    ],
     // A callee reads its parameter, so a size that does not fold may agree
     // (#2194); a copy writes, so its sizes are the same (#1209)
     ["of an unfolded size, passed", typed(u8x("N")), T.u8x4, passed, CONVERTS],
@@ -344,69 +402,93 @@ describe("ValidTypeAssignment.judge, a whole array", () => {
     // shape judged before its element
     [
       "of an unread header type and another size, copied",
-      typed({ ...T.csiBytes, dimensions: [4] }),
-      { ...T.csiBytes, dimensions: [2] },
+      typed({ ...POINTERS, dimensions: [4] }),
+      { ...POINTERS, dimensions: [2] },
       copied,
       none("arrayShape"),
     ],
     [
-      "of an unread header type, into an array of numbers",
-      typed({ ...T.csiBytes, dimensions: [4] }),
+      "of a type cnx reads nothing of and another size, passed",
+      typed({ ...HEADER_UNKNOWN, dimensions: [2] }),
+      T.u8x4,
+      passed,
+      none("arrayShape"),
+    ],
+    // A C pointer cnx reads no target of is C's to compare with another
+    // element C holds as a pointer, and no number (#1498 review: both
+    // reached C, which rejected them)
+    [
+      "of a pointer typedef, into an array of numbers",
+      typed({ ...POINTERS, dimensions: [4] }),
       T.u8x4,
       passed,
       none("arrayElement"),
     ],
-    // An unread element is a C pointer or a C++ template's instance: C's to
-    // compare with another such element or one C holds as a pointer, and
-    // no number (#1498 review: both reached C, which rejected them)
     [
-      "of numbers, into an array of an unread header type",
+      "of numbers, into an array of a pointer typedef",
       typed(T.u8x4),
-      { ...T.csiBytes, dimensions: [4] },
+      { ...POINTERS, dimensions: [4] },
       copied,
       none("arrayElement"),
     ],
     [
-      "of a header's element no reading names, into numbers",
-      typed({ ...T.u8x4, typeName: null, ...NAMELESS }),
+      "of a header's C pointers, into numbers",
+      typed(HEADER_POINTERS),
       T.u8x4,
       passed,
       none("arrayElement"),
     ],
     [
-      "of a header's element no reading names, into an unread header type",
-      typed({ ...T.u8x4, typeName: null, ...NAMELESS }),
-      { ...T.csiBytes, dimensions: [4] },
+      "of a header's C pointers, into an array of a pointer typedef",
+      typed(HEADER_POINTERS),
+      { ...POINTERS, dimensions: [4] },
       passed,
       CONVERTS,
     ],
     [
-      "of an unread header type, into an array of handles",
-      typed({ ...T.csiBytes, dimensions: [2] }),
+      "of a pointer typedef, into an array of handles",
+      typed({ ...POINTERS, dimensions: [2] }),
       { ...T.point, handleTypeName: "Point", dimensions: [2] },
       passed,
       CONVERTS,
     ],
     [
-      "of an unread header type, into an array of callbacks",
-      typed({ ...T.csiBytes, dimensions: [2] }),
+      "of a pointer typedef, into an array of callbacks",
+      typed({ ...POINTERS, dimensions: [2] }),
       T.helperArray,
       passed,
       CONVERTS,
     ],
     [
-      "of C strings, into an array of an unread header type",
+      "of C strings, into an array of a pointer typedef",
       typed({ ...T.point, typeName: "cstring", dimensions: [2] }),
-      { ...T.csiBytes, dimensions: [2] },
+      { ...POINTERS, dimensions: [2] },
       passed,
       CONVERTS,
     ],
     [
-      "of structs, into an array of an unread header type",
+      "of structs, into an array of a pointer typedef",
       typed({ ...T.point, dimensions: [2] }),
-      { ...T.csiBytes, dimensions: [2] },
+      { ...POINTERS, dimensions: [2] },
       passed,
       none("arrayElement"),
+    ],
+    // An element of a type cnx reads nothing of -- one a macro names, a C++
+    // template's instance -- is C's against any element (#1498 review: a
+    // typedef of a macro's `unsigned short` was taken for no `u16`)
+    [
+      "of a type cnx reads nothing of, into numbers",
+      typed(HEADER_UNKNOWN),
+      T.u8x4,
+      passed,
+      CONVERTS,
+    ],
+    [
+      "of numbers, into an unread header type that is no pointer",
+      typed(T.u8x4),
+      { ...T.csiBytes, dimensions: [4] },
+      copied,
+      CONVERTS,
     ],
     // Two C function-pointer types are one when C says so: an alias is
     [
@@ -462,6 +544,107 @@ describe("ValidTypeAssignment.judgeWithoutPlaceType", () => {
   });
 });
 
+// ADR-029, ADR-040: a function into a place of a function type is decided
+// by whether its type is the one the place takes, as 2.1 compared them
+// (`signature`), and by the nominal rule
+describe("ValidTypeAssignment.judge, a function into a function type", () => {
+  it.each([
+    [
+      "a function of another signature",
+      typed(T.other),
+      T.helper,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a function of the place's signature",
+      typed(T.other),
+      T.helper,
+      facts({}, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a function whose type is not read is C's to compare",
+      typed(T.other),
+      T.helper,
+      facts({}, {}, "unknown"),
+      CONVERTS,
+    ],
+    [
+      "a callback type a struct's field has, into another callback type",
+      typed(T.other),
+      T.helper,
+      facts({ nominalCallback: true }, {}, "match"),
+      none("nominalCallback"),
+    ],
+    [
+      "a signature that differs is reported before the nominal rule",
+      typed(T.other),
+      T.helper,
+      facts({ nominalCallback: true }, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a nominal callback into its own type",
+      typed(T.helper),
+      T.helper,
+      facts({ nominalCallback: true }, {}, "match"),
+      SAME,
+    ],
+    [
+      "a nominal callback into an ISR, which takes any void() function",
+      typed(T.other),
+      T.isr,
+      facts({ nominalCallback: true }, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a function into an ISR of another signature",
+      typed(T.helper),
+      T.isr,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a nominal callback into a header function pointer of its type",
+      typed(T.other),
+      T.opFn,
+      facts({ nominalCallback: true }, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a function into a header function pointer of another type",
+      typed(T.helper),
+      T.opFn,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a header function into a callback of another signature",
+      typed(T.sensorRead),
+      T.helper,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+    [
+      "a header function into a header function pointer of its type",
+      typed(T.sensorRead),
+      T.opFn,
+      facts({}, {}, "match"),
+      CONVERTS,
+    ],
+    [
+      "a header function into a header function pointer of another type",
+      typed(T.sensorRead),
+      T.opFn,
+      facts({}, {}, "mismatch"),
+      none("otherSignature"),
+    ],
+  ] as const)("%s", (_name, value, place, given, expected) => {
+    expect(ValidTypeAssignment.judge(value, place, given)).toEqual(expected);
+  });
+});
+
 describe("ValidTypeAssignment.judge", () => {
   const rows: TRow[] = [
     // Question 1: the same type
@@ -491,24 +674,12 @@ describe("ValidTypeAssignment.judge", () => {
       T.opFn,
       none("valueIntoFunction"),
     ],
-    [
-      "function into a header function pointer",
-      typed(T.helper),
-      T.opFn,
-      ELSEWHERE,
-    ],
-    [
-      "header function into a header function pointer",
-      typed(T.sensorRead),
-      T.opFn,
-      ELSEWHERE,
-    ],
     ["header function pointer into its own type", typed(T.opFn), T.opFn, SAME],
     [
       "array of header function pointers into u32",
       typed(T.opFnArray),
       T.u32,
-      none("arrayIntoNumber"),
+      none("arrayIntoValue"),
     ],
     ["function into bool", typed(T.helper), T.bool, none("functionIntoValue")],
     ["function into f32", typed(T.helper), T.f32, none("functionIntoValue")],
@@ -573,20 +744,11 @@ describe("ValidTypeAssignment.judge", () => {
       T.opFn,
       none("valueIntoFunction"),
     ],
-    ["function into an ISR", typed(T.helper), T.isr, ELSEWHERE],
     ["number into an ISR", typed(T.u32), T.isr, none("valueIntoFunction")],
-    ["array into u32", typed(T.u8x4), T.u32, none("arrayIntoNumber")],
-    ["array into a bitmap", typed(T.u8x4), T.flags, none("arrayIntoNumber")],
+    ["array into u32", typed(T.u8x4), T.u32, none("arrayIntoValue")],
+    ["array into a bitmap", typed(T.u8x4), T.flags, none("arrayIntoValue")],
     // A whole array is no single value, a bool's place included (#1498 review)
-    ["array into bool", typed(T.u8x4), T.bool, none("arrayIntoNumber")],
-    // Pairs other rules still decide (Step 3 drains these)
-    ["another function's type (E0880)", typed(T.helper), T.other, ELSEWHERE],
-    [
-      "header function into a callback (E0879)",
-      typed(T.sensorRead),
-      T.helper,
-      ELSEWHERE,
-    ],
+    ["array into bool", typed(T.u8x4), T.bool, none("arrayIntoValue")],
     // ADR-024: a lone value keeps its essential type category
     ["bool into f32", typed(T.bool), T.f32, cast("category")],
     ["enum into f32", typed(T.color), T.f32, cast("category")],
@@ -754,6 +916,13 @@ describe("ValidTypeAssignment.judge", () => {
       { kind: "untypedLiteral", literal: "string" },
       T.u32,
       ELSEWHERE,
+    ],
+    // ADR-029: a function's place takes a function, and a string is none
+    [
+      "string literal into a callback",
+      { kind: "untypedLiteral", literal: "string" },
+      T.helper,
+      none("valueIntoFunction"),
     ],
     // Values with no type: each a case decided, none skipped
     ["a header value cnx cannot read", { kind: "leftToC" }, T.u32, CONVERTS],

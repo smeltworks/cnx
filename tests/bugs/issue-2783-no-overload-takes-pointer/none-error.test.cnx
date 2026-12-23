@@ -1,0 +1,13 @@
+// test-cpp-only
+// test-error
+// Issue #2783: the call can reach both overloads of pick, and neither takes
+// a Gadget handle, as it is or by its address. The Dev handle is the
+// negative control: pick(Dev*) takes it as it is.
+#include "devices.hpp"
+
+void run() {
+    mut Dev d <- dev_open();
+    mut Gadget g <- gadget_open();
+    i32 taken <- pick(d);
+    i32 refused <- pick(g);
+}

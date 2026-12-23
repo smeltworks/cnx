@@ -1,0 +1,36 @@
+// test-execution
+// test-no-warnings
+// test-adr: 030
+// test-link: dev_impl.c
+// A read-only array of handles holds the handles read-only: `Dev* const
+// arr[2]`. v0.5.0 wrote `const Dev* arr[2]`, pointers to read-only devices,
+// which a `mut` array does not convert to: C passes `Dev**` where `const
+// Dev**` is asked for, so gcc rejected `pokesOf(ds)` below. Reading through a
+// handle stays the parameter's to do (`dev_peek` takes a `const Dev*`), and a
+// write through one is E0900's to refuse.
+//
+// Control: the same array passed to a `mut` parameter, which was right before.
+#include "dev.h"
+
+i32 pokesOf(Dev[2] arr) {
+    i32 first <- dev_peek(arr[0]);
+    i32 second <- dev_peek(arr[1]);
+    return first + second;
+}
+
+void pokeBoth(mut Dev[2] arr) {
+    dev_poke(arr[0]);
+    dev_poke(arr[1]);
+}
+
+i32 main() {
+    mut Dev[2] ds;
+    ds[0] <- dev_create();
+    ds[1] <- dev_create();
+    pokeBoth(ds);
+    i32 both <- pokesOf(ds);
+    if (both != 2) {
+        return 1;
+    }
+    return 0;
+}

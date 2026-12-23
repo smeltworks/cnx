@@ -1,5 +1,6 @@
 import type TArrayPlace from "./TArrayPlace";
 import type ICPointerPlace from "./ICPointerPlace";
+import type IFunctionTypeFacts from "./IFunctionTypeFacts";
 
 /**
  * What 2.1 knows of a place besides its type, which a type does not say
@@ -27,6 +28,11 @@ interface IPlaceFacts {
    * a window into one, a slice or a bit range written (ADR-007)
    */
   readonly wholeArray: TArrayPlace | null;
+  /**
+   * The function type it takes (ADR-029, ADR-040), which E0879 compares a
+   * function with; null for a place of no function type
+   */
+  readonly function: IFunctionTypeFacts | null;
 }
 
 export default IPlaceFacts;

@@ -1,0 +1,233 @@
+import BindingSite from "../../../utils/BindingSite";
+import CStringArgument from "../../../utils/CStringArgument";
+import OperandTyper from "../../../utils/OperandTyper";
+import TypeResolver from "../../../utils/TypeResolver";
+import invariant from "../../../utils/invariant";
+import type IOperandType from "../../../types/IOperandType";
+import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
+import type TExpression from "../../../types/syntax/TExpression";
+import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
+import type IAnalysisContext from "../types/IAnalysisContext";
+import type IBaseAnalysisError from "../types/IBaseAnalysisError";
+import type ITypeAssignmentReport from "../types/ITypeAssignmentReport";
+import FunctionReference from "./FunctionReference";
+import FunctionTypeFacts from "./FunctionTypeFacts";
+
+/**
+ * ADR-029's two errors about a function in a place of a function type, which
+ * `ValidTypeAssignment` decides for every place a value lands (#1498): an
+ * initializer, an assignment, a return, an argument, a field, an element and
+ * a cast's operand.
+ *
+ * - E0879: the function's type is not the function type the place takes: a
+ *   cnx callback type's signature as declared, or a C function type by C type
+ *   identity (`FunctionTypeFacts`). ADR-040's `ISR` takes a `void()`.
+ * - E0880: a value of a callback type a struct's field has, which is its own
+ *   type, where another cnx callback type goes (ADR-029 §2).
+ *
+ * Each error is about the declaration of the place's function type: the cnx
+ * callback type's, or a C typedef's; the built-in `ISR` has none.
+ */
+class CallbackConversion {
+  static otherSignature(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    const writable = CallbackConversion.cstringIntoWritable(report, context);
+    if (writable !== null) {
+      return {
+        code: "E0879",
+        span: report.leaf.span,
+        message: `Function '${report.written}' returns a cstring, which is const char*, and the place it is given to calls it as returning '${writable}'`,
+        helpText:
+          "A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's return const char*.",
+        ...CallbackConversion.about(report, context),
+      };
+    }
+    const placeType = CallbackConversion.placeType(report);
+    // A value of a function type is named by its type, as a function is by
+    // its own signature
+    const what = FunctionTypeFacts.namesFunction(report.leaf, context)
+      ? `Function '${report.written}' signature does not match`
+      : `Value '${report.written}' of type '${CallbackConversion.valueType(report, context)}' does not match`;
+    return {
+      code: "E0879",
+      span: report.leaf.span,
+      message: `${what} callback type '${placeType}'`,
+      helpText:
+        "A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).",
+      ...CallbackConversion.about(report, context),
+    };
+  }
+
+  /**
+   * ADR-046 (#2348 review): the `char*` C may write through that a place
+   * calls a function returning a `cstring` as returning, which E0879 names;
+   * null for any other pair
+   */
+  private static cstringIntoWritable(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): string | null {
+    const callback = CallbackConversion.functionValue(report).callbackTypeName;
+    const definer =
+      callback === null ? undefined : context.program.symbolByCName(callback);
+    const returns =
+      definer?.kind === "function"
+        ? TypeResolver.getTypeName(definer.returnType)
+        : null;
+    const called = report.facts.place.function?.cType?.result ?? null;
+    return returns === "cstring" &&
+      called !== null &&
+      CStringArgument.isWritableCharPointer(called, context)
+      ? called
+      : null;
+  }
+
+  static nominalCallback(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): IBaseAnalysisError {
+    return {
+      code: "E0880",
+      span: report.leaf.span,
+      message: `${CallbackConversion.lands(report)} ${CallbackConversion.slot(report, context)} (expected ${report.placeText} type, got ${CallbackConversion.valueType(report, context)} type - nominal typing)`,
+      helpText:
+        "A function used as a struct field's type is its own callback type; only a function that is not itself a type may stand in for another (ADR-029).",
+      ...CallbackConversion.about(report, context),
+    };
+  }
+
+  /**
+   * The function type the place takes, as its author writes it: a cnx
+   * callback type's name, `ISR`, or a C type
+   */
+  private static placeType(report: ITypeAssignmentReport): string {
+    const place = report.facts.place.function;
+    return place?.callbackType === null
+      ? (report.place?.typeName ?? report.placeText)
+      : report.placeText;
+  }
+
+  /**
+   * The declaration an error about the place is about: its cnx callback
+   * type's, or a C typedef's it is of; its own position for `ISR`, and for
+   * a C type no typedef names
+   */
+  private static about(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): Pick<IBaseAnalysisError, "declaredAt" | "aboutItsPosition"> {
+    const callbackType = report.facts.place.function?.callbackType ?? null;
+    if (callbackType?.name === ISR_TYPE_NAME) return { aboutItsPosition: true };
+    const declaredAt =
+      callbackType === null
+        ? BindingSite.ofCName(report.place?.typeName ?? null, context)
+        : BindingSite.ofSymbol(callbackType);
+    return declaredAt === undefined
+      ? { aboutItsPosition: true }
+      : { declaredAt };
+  }
+
+  /** How E0880 says the value lands: `Cannot assign 'f' to` */
+  private static lands(report: ITypeAssignmentReport): string {
+    const value = `'${report.written}'`;
+    switch (report.verb) {
+      case "pass":
+        return `Cannot pass ${value} as`;
+      case "return":
+        return `Cannot return ${value} from`;
+      default:
+        return `Cannot ${report.verb} ${value} to`;
+    }
+  }
+
+  /** The place E0880 names: the variable, field or parameter it lands in */
+  private static slot(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): string {
+    const site = report.site;
+    switch (site?.kind) {
+      case "declaration":
+        return `callback variable '${site.declaration.name}'`;
+      case "assignment":
+        return CallbackConversion.describeTarget(site.assignment.target);
+      case "field":
+        return `callback field '${site.field}'`;
+      case "return":
+        return `function '${site.function.name}'`;
+      case "argument": {
+        const call = FunctionReference.callsIn(
+          site.call,
+          OperandTyper.scopePathAt(site.call.span, context),
+          context,
+        ).find((chainCall) => chainCall.callAt === site.op);
+        const parameter = call?.callee?.parameters[site.argument];
+        if (call !== undefined && parameter !== undefined) {
+          return `parameter '${parameter.name}' of function '${call.calledAs}'`;
+        }
+        return `callback type '${report.placeText}'`;
+      }
+      default:
+        return `callback type '${report.placeText}'`;
+    }
+  }
+
+  /** `this.` and `global.` name where the target is, not a field of it */
+  private static describeTarget(target: TExpression): string {
+    let ops: readonly TPostfixOpSyntax[] = [];
+    if (target.kind === "postfix") {
+      ops = target.primary.kind === "root" ? target.ops.slice(1) : target.ops;
+    }
+    const last = ops.at(-1);
+    if (last === undefined) {
+      return `callback variable '${target.written}'`;
+    }
+    if (last.kind === "member") {
+      return `callback field '${last.name}'`;
+    }
+    return `callback '${target.written}'`;
+  }
+
+  /**
+   * The value's function type as its author writes it: a cnx callback type's
+   * name, or the C type of a C function pointer
+   */
+  private static valueType(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): string {
+    const type = CallbackConversion.functionValue(report);
+    const name = type.callbackTypeName;
+    if (name !== null) {
+      const callbackType = context.program.symbolByCName(name);
+      invariant(
+        callbackType !== undefined,
+        "a callback type is a function the run declares",
+      );
+      return callbackType.cnxScopedName;
+    }
+    // A value of a function type that no cnx callback type names is a C
+    // function pointer, typed by its C type's name (`clock_fn`, `ISR`)
+    invariant(
+      type.typeName !== null,
+      "a C function-pointer value is typed by its C type's name",
+    );
+    return type.typeName;
+  }
+
+  /**
+   * The function the two errors judge: a value is judged against a function
+   * type only once it is typed as a function (`FunctionTypeFacts.matchOf`)
+   */
+  private static functionValue(report: ITypeAssignmentReport): IOperandType {
+    invariant(
+      report.value.kind === "typed",
+      "a value judged against a function type is typed",
+    );
+    return report.value.type;
+  }
+}
+
+export default CallbackConversion;

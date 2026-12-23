@@ -1,0 +1,2 @@
+12:24 error[E0895]: 'g' is Gadget, and no overload of 'pick' this call can reach takes it as argument 1
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'g' nor its address is any of the parameters the overloads take there: Widget*, Dev*.

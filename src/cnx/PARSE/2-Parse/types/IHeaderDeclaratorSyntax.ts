@@ -17,6 +17,13 @@ interface IHeaderDeclaratorSyntax {
   readonly pointerLevels: ReadonlyArray<readonly string[]>;
   /** A function pointer's parameter list as written, else null */
   readonly functionPointerParams: string | null;
+  /**
+   * A function's own parameter list as written, else null: `int32_t
+   * values[2]` for `typedef uint8_t Handler(int32_t values[2])`. A function
+   * type is spelled from it, as a function pointer's is from
+   * `functionPointerParams`.
+   */
+  readonly functionParams: string | null;
   readonly parameters: readonly IExtractedParameter[];
   /** Its parameter list ends in `...` */
   readonly isVariadic: boolean;

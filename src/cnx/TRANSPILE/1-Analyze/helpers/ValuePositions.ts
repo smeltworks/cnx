@@ -14,6 +14,7 @@ import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
 import FunctionReference from "./FunctionReference";
 import CallParameter from "../../../utils/CallParameter";
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import StructInitializerType from "./StructInitializerType";
 import ConstantExpression from "./ConstantExpression";
 import TypeText from "../../../utils/TypeText";
@@ -24,6 +25,7 @@ import type IValuePosition from "../../../types/IValuePosition";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type TValueWindow from "../../../types/TValueWindow";
+import type TValueSite from "../../../types/TValueSite";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
@@ -467,17 +469,36 @@ class ValuePositionWalk {
     const argumentCount = call.arguments.length;
     const table = this.context.symbolTable;
     // #1498: a pointer to a function takes a function, as a header's
-    // function-pointer variable does; named as E0969 names it
-    if (CallParameter.takesFunction(name, index, table, argumentCount)) {
+    // function-pointer variable does; named as E0969 names it, and typed as
+    // its declaration writes it, which E0879 compares a function with
+    const cppMode = this.context.program.cppMode();
+    if (
+      CallParameter.takesFunction(name, index, table, argumentCount, cppMode)
+    ) {
+      const pointedTo = CallParameter.functionPointedToAt(
+        name,
+        index,
+        table,
+        argumentCount,
+        cppMode,
+      );
       return {
         position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
         destination: ForeignTypeFacts.cFunctionPointerValue(
-          CallParameter.FUNCTION_POINTER_TEXT,
+          pointedTo === null
+            ? CallParameter.FUNCTION_POINTER_TEXT
+            : FunctionPointerSpelling.pointerTo(pointedTo),
         ),
         callee: null,
       };
     }
-    const param = CallParameter.destination(name, index, table, argumentCount);
+    const param = CallParameter.destination(
+      name,
+      index,
+      this.context,
+      argumentCount,
+      cppMode,
+    );
     const destination =
       param === undefined
         ? null
@@ -485,6 +506,7 @@ class ValuePositionWalk {
             param.baseType,
             this.context.symbolTable,
             OperandTyper.target(this.context),
+            param.dimensions,
           );
     if (param === undefined || destination === null) {
       return { position: NO_TYPE, destination: null, callee: null };
@@ -493,8 +515,8 @@ class ValuePositionWalk {
       position: {
         ...NO_TYPE,
         ...ValuePositions.projected(param.baseType, destination, () => ({
-          isArray: false,
-          dimensions: [],
+          isArray: param.dimensions.length > 0,
+          dimensions: param.dimensions,
         })),
       },
       destination,
@@ -699,6 +721,27 @@ class ValuePositions {
       "an assignment's value stands at its assignment",
     );
     return at.site.window;
+  }
+
+  /**
+   * Each argument as it is written, with the call site it binds at: a
+   * conditional's arms land at their argument's site too, and are not
+   * arguments themselves. 2.1 decides each one's held C pointer from it and
+   * 2.2 plans each one from it, so both read the same arguments (#2776
+   * review).
+   */
+  static *arguments(
+    sites: ReadonlyMap<TExpression, IValueSite>,
+  ): Generator<[TExpression, Extract<TValueSite, { kind: "argument" }>]> {
+    for (const [expression, at] of sites) {
+      const site = at.site;
+      if (site.kind !== "argument") continue;
+      const call = site.call.ops[site.op];
+      invariant(call?.kind === "call", "an argument site names a call");
+      if (call.arguments[site.argument] === expression) {
+        yield [expression, site];
+      }
+    }
   }
 
   /** `value`'s site; every value the walk reached has one */

@@ -1,0 +1,19 @@
+// test-error
+// test-cpp-only
+// test-adr: 029
+// A C function's overloads, in a header C++ compiles: a name is E0879 only
+// where none of its overloads is the place's type, passed or declared.
+// NEGATIVE CONTROL -- `picked`, whose second overload is, is accepted.
+#include "take-overloads.h"
+
+void passed() {
+    take_callback(picked);
+    take_callback(none);
+}
+
+void declared() {
+    Callback accepted <- picked;
+    take_callback(accepted);
+    Callback handler <- none;
+    take_callback(handler);
+}

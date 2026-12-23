@@ -71,6 +71,7 @@ class CallArgumentPassing {
       signatureName,
       input.symbolTable,
       argumentCount,
+      orchestrator.isCppMode(),
     );
     if (!orchestrator.isCnxFunction(signatureName)) {
       return { param: resolved.param, mode: "c", pointer: false };

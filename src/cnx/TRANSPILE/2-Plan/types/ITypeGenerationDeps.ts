@@ -16,6 +16,11 @@ interface ITypeGenerationDeps {
    */
   isCrossFileDeclaration: (typeName: string) => boolean;
   declarationOf: (typeName: string) => ISourceSite | undefined;
+  /**
+   * ADR-029: the `_fp` typedef of the function-as-type a C name spells, or
+   * null when the file has none for it
+   */
+  callbackTypedefOf: (cName: string) => string | null;
 }
 
 export default ITypeGenerationDeps;

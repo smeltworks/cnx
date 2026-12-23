@@ -67,7 +67,7 @@ class CArgumentWrite {
               parameter.type,
               cType,
               CPointerParameter.valueDepth(cType, 1, symbols),
-              symbols,
+              context,
             ));
         return byAddress
           ? !CPointerParameter.pointsToConst(parameter)

@@ -1,0 +1,29 @@
+// test-execution
+// test-link: namer.c
+// A callback type that returns a string<16> fills a buffer its caller
+// supplies, so its C type is void (*)(char cnx_return[17]). A C function of
+// that type is the callback type's own: placing c_fill_name is accepted, and
+// calling the field fills the buffer.
+#include "namer.h"
+
+string<16> defaultName() {
+    return "cnx";
+}
+
+struct Labeler {
+    defaultName name;
+}
+
+i32 main() {
+    mut Labeler labeler <- { name: defaultName };
+    string<16> before <- labeler.name();
+    if (before != "cnx") {
+        return 1;
+    }
+    labeler.name <- c_fill_name;
+    string<16> after <- labeler.name();
+    if (after != "c") {
+        return 2;
+    }
+    return 0;
+}

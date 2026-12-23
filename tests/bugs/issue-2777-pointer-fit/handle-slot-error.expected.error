@@ -1,0 +1,8 @@
+13:13 warning[E0896]: cnx cannot see how 'take_dev' uses parameter 1, so passing 'd' to it is not memory safe
+       help: Consider converting 'take_dev' to cnx.
+16:13 warning[E0896]: cnx cannot see how 'take_dev' uses parameter 1, so passing 'shared_dev' to it is not memory safe
+       help: Consider converting 'take_dev' to cnx.
+15:16 error[E0895]: 'd' is Dev, and parameter 1 of 'take_widget' points to Widget*
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'd' nor its address is the parameter's Widget**.
+18:16 error[E0895]: 'shared_dev' is Dev*, and parameter 1 of 'take_widget' points to Widget*
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'shared_dev' nor its address is the parameter's Widget**.

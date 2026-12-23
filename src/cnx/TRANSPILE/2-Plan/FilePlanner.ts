@@ -26,7 +26,6 @@ import COMPOUND_TO_BINARY from "./types/COMPOUND_TO_BINARY";
 import NarrowingCastHelper from "./NarrowingCastHelper";
 import TYPE_MAP from "./types/TYPE_MAP";
 import CallbackParameterShape from "../../utils/CallbackParameterShape";
-import type ICallbackShapeFacts from "../../utils/types/ICallbackShapeFacts";
 import type ICodeGenSymbols from "../../types/ICodeGenSymbols";
 import ResolvedTarget from "../../utils/ResolvedTarget";
 import SafeDivisionTypes from "./SafeDivisionTypes";
@@ -95,7 +94,9 @@ import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
+import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
 import ExpressionShape from "../../utils/ExpressionShape";
+import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
@@ -205,6 +206,9 @@ interface FunctionSignature {
   }>;
 }
 
+/** ADR-034's matrix rule for a value written whole to a bitmap parameter */
+const ARGUMENT_WRITTEN_WHOLE = "argument-written-whole";
+
 const NO_EXPECTED_TYPE: IPlannedExpectedType = {
   type: null,
   suppressBareEnumResolution: false,
@@ -277,6 +281,7 @@ class FilePlanner {
         this.state.symbolTable.checkNeedsStructKeyword(name),
       isCrossFileDeclaration: (name) => this.state.isCrossFileDeclaration(name),
       declarationOf: (name) => this.state.declarationOf(name),
+      callbackTypedefOf: (cName) => this.queries.getCallbackTypedefName(cName),
     };
   }
 
@@ -1953,15 +1958,8 @@ class FilePlanner {
       requirements.require("limits");
     }
     const complementCasts = this.planComplementCasts(program, unwritten);
-    // C passes a bitmap parameter by pointer, which #2622 decides; a C++
-    // `const` reference binds the clamped value
     const bitmapClamps = this.planBitmapClamps(
-      this.state.cppMode
-        ? new Map([
-            ...clampedBitmapWrites.values,
-            ...clampedBitmapWrites.arguments,
-          ])
-        : clampedBitmapWrites.values,
+      clampedBitmapWrites.values,
       requirements,
     );
     const compoundBitmapClamps = this.planBitmapClamps(
@@ -2081,11 +2079,17 @@ class FilePlanner {
       valuePositions.sites,
       requirements,
     );
+    // #2622: an argument 2.1 judged of its parameter's own type (#1498) and
+    // did not clamp (ADR-034)
+    const isOwnTypedArgument = (argument: TExpression): boolean =>
+      typing.sameTypeValues.has(ExpressionShape.unparenthesized(argument)) &&
+      !bitmapClamps.has(argument);
     const argumentPlans = this.planArguments(
-      valuePositions,
+      typing,
       stringCopies.arguments,
       structInitializers,
       wholeArrayArguments,
+      isOwnTypedArgument,
       decidedCTypes,
     );
     const wholeBitmap = this.planWholeBitmapOperations(
@@ -2325,6 +2329,7 @@ class FilePlanner {
     expression: TExpression,
     param: IArgumentPassing["param"],
     site: Extract<TValueSite, { kind: "argument" }>,
+    typing: IFileTyping,
   ): TCArgumentForm {
     const object = ExpressionShape.unparenthesized(expression);
     const id = ExpressionShape.simpleIdentifier(object);
@@ -2348,14 +2353,11 @@ class FilePlanner {
           typed?.typeName == null
             ? null
             : CPointerParameter.valueType(typed, typed.typeName),
-        declared,
         isArray: OperandTyper.decaysToPointer(typed),
-        isHandleArrayElement: this.isHandleArrayElement(object),
-        isHandleField: this.isHandleField(object),
-        isFunctionTypeParameter: parameter?.isCFunctionType === true,
+        held: HeldCPointer.of(typing.heldCPointers, object),
       },
       this.queries,
-      this.state.symbolTable,
+      this.state.typingContext(),
     );
   }
 
@@ -2380,64 +2382,24 @@ class FilePlanner {
   }
 
   /**
-   * ADR-030 / #996: whether an argument is one element of an array held
-   * through pointers -- `handles[i]` of a `Dev[4] handles`, however the array
-   * is named: bare, `this.`, `global.`, or `Scope.` from outside the scope.
-   * The array's own declaration says so (`isPointer` on an array of handles,
-   * from `DeclaredPointer`), for a parameter, a file-scope, local or scope
-   * variable, and one declared in an included file alike.
-   */
-  private isHandleArrayElement(expr: TExpression): boolean {
-    const typing = this.state.typingContext();
-    if (ExpressionShape.postfixView(expr) === null) return false;
-    const chain = OperandTyper.chainOf(expr, typing);
-    const subscript = chain.steps[DeclaredTypeInfo.nameSteps(chain)];
-    if (subscript?.subscript !== "array_element") return false;
-    const array = DeclaredTypeInfo.ofChain(
-      chain,
-      typing.symbols,
-      this.state.symbolTable,
-      this.state.targetDescription,
-    ).typeInfo;
-    return (array?.isArray ?? false) && (array?.isPointer ?? false);
-  }
-
-  /**
-   * ADR-030 / #1744: whether an argument reads a struct field that holds a
-   * handle -- `m.d` of a `Dev d` field, or `m.devs[i]` of a `Dev[2] devs`
-   * one. The field's own stamp says so (`structFieldHandles`), for a struct
-   * declared here or in an included file alike.
-   */
-  private isHandleField(expr: TExpression): boolean {
-    const typing = this.state.typingContext();
-    if (ExpressionShape.postfixView(expr) === null) return false;
-    const steps = OperandTyper.chainOf(expr, typing).steps;
-    const last = steps.at(-1);
-    const field = last?.subscript === "array_element" ? steps.at(-2) : last;
-    const member = field?.member ?? null;
-    const struct = field?.before?.typeName ?? null;
-    if (member === null || struct === null) return false;
-    return typing.symbols.structFieldHandles.get(struct)?.has(member) ?? false;
-  }
-
-  /**
    * How each call argument is passed and written (#1991), and the C type its
    * form writes: a by-reference argument's temporary, cast or compound
    * literal, or a C++ enum class value's cast to its integer parameter (#304)
    */
   private planArguments(
-    valuePositions: IValuePositions,
+    typing: IFileTyping,
     stringArguments: ReadonlyMap<TExpression, number>,
     structInitializers: ReadonlyMap<
       TExpressionOf<"structInitializer">,
       TStructInitializerForm
     >,
     wholeArrayArguments: ReadonlyMap<TExpression, IPlannedWholeArrayWrite>,
+    isOwnTypedArgument: (argument: TExpression) => boolean,
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
     const planned = new Map<TExpression, IPlannedArgument>();
-    for (const [expression, site] of FilePlanner.argumentSites(
-      valuePositions,
+    for (const [expression, site] of ValuePositions.arguments(
+      typing.valuePositions.sites,
     )) {
       const passing = this.argumentPassing(site);
       const base = passing.param?.baseType;
@@ -2449,6 +2411,7 @@ class FilePlanner {
               passing,
               wholeArrayArguments.get(expression),
               structInitializers,
+              isOwnTypedArgument(expression),
             )
           : { kind: "string-built", capacity: built };
       const enumCast =
@@ -2465,7 +2428,7 @@ class FilePlanner {
       if (passing.mode === "c") {
         cForm =
           built === undefined
-            ? this.cArgumentForm(expression, passing.param, site)
+            ? this.cArgumentForm(expression, passing.param, site, typing)
             : "as-written";
       }
       planned.set(expression, { passing, form, cForm, enumCast });
@@ -2474,21 +2437,6 @@ class FilePlanner {
     }
     return planned;
   }
-  /** Each argument where it is written, with the call site it binds at */
-  private static *argumentSites(
-    valuePositions: IValuePositions,
-  ): Generator<[TExpression, Extract<TValueSite, { kind: "argument" }>]> {
-    for (const [expression, at] of valuePositions.sites) {
-      const site = at.site;
-      if (site.kind !== "argument") continue;
-      const call = site.call.ops[site.op];
-      invariant(call?.kind === "call", "an argument site names a call");
-      if (call.arguments[site.argument] === expression) {
-        yield [expression, site];
-      }
-    }
-  }
-
   /**
    * A by-reference argument's form. A list or a string for an array
    * parameter is its temporary however the parameter is passed: C has no
@@ -2503,13 +2451,57 @@ class FilePlanner {
       TExpressionOf<"structInitializer">,
       TStructInitializerForm
     >,
+    isOwnTypedObject: boolean,
   ): TArgumentForm | null {
     if (array !== undefined) return { kind: "array-temp", array };
     if (passing.mode !== "reference") return null;
     if (this.isArrayValue(expression, passing)) {
       return { kind: "array" };
     }
-    return this.referenceForm(expression, passing, structInitializers);
+    return this.bitmapArgumentForm(
+      expression,
+      this.referenceForm(expression, passing, structInitializers),
+      passing,
+      isOwnTypedObject,
+    );
+  }
+
+  /**
+   * #2622: C takes a read-only bitmap parameter through a pointer to the
+   * bitmap. An object of the bitmap's own type that 2.1 left unclamped is
+   * passed at its address. Any other value -- a literal, an operator's or a
+   * call's result, a conditional, a bit range, a field, an object of another
+   * type, or a value 2.1 clamped -- is written whole into a compound literal
+   * of the bitmap (ADR-034), the copy a C++ `const` reference binds.
+   */
+  private bitmapArgumentForm(
+    expression: TExpression,
+    form: TArgumentForm,
+    passing: IArgumentPassing,
+    isOwnTypedObject: boolean,
+  ): TArgumentForm {
+    const param = passing.param;
+    if (
+      this.state.cppMode ||
+      !passing.pointer ||
+      param?.isConst !== true ||
+      !DeclaredTypeFacts.isBitmap(this.state.symbols, param.baseType)
+    ) {
+      return form;
+    }
+    const isObject = form.kind === "identifier" || form.kind === "lvalue";
+    if (isObject && isOwnTypedObject) return form;
+    // ADR-034: a value written whole to the bitmap, wherever it is declared
+    AdrProvenance.record(
+      "034",
+      expression.span,
+      ARGUMENT_WRITTEN_WHOLE,
+      this.state.declarationOf(param.baseType),
+    );
+    return {
+      kind: "rvalue",
+      compoundLiteral: CallExprUtils.mapTypeToCType(param.baseType),
+    };
   }
 
   /**
@@ -2636,11 +2628,7 @@ class FilePlanner {
         return planned === undefined ? null : this.cTypeOf(planned);
       }
       if (forInits.has(declaration)) {
-        if (planned === undefined) return null;
-        const declared = this.cTypeOf(planned);
-        // #1984: whether it is one is the planned type's, from 1.4
-        if (!planned.isCallback) return declared;
-        return this.queries.getCallbackTypedefName(declared) ?? declared;
+        return planned === undefined ? null : this.cTypeOf(planned);
       }
       return (
         TypeNameLadder.resolveWrittenName(
@@ -3645,8 +3633,8 @@ class FilePlanner {
       forms.set(value, form);
       built.set(value, capacity);
     }
-    for (const [expression, site] of FilePlanner.argumentSites(
-      valuePositions,
+    for (const [expression, site] of ValuePositions.arguments(
+      valuePositions.sites,
     )) {
       if (built.has(expression)) continue;
       const passing = this.argumentPassing(site);
@@ -3655,7 +3643,11 @@ class FilePlanner {
         !CStringArgument.isBuiltFor(
           passing.param === undefined
             ? undefined
-            : { type: passing.param.baseType, isArray: passing.param.isArray },
+            : {
+                type: passing.param.baseType,
+                isArray: passing.param.isArray,
+                arrayDimensions: passing.param.arrayDimensions,
+              },
           this.state.typingContext(),
         )
       ) {
@@ -5025,12 +5017,7 @@ class FilePlanner {
     );
     catalog.addFunction(
       fullName,
-      this.extractFunctionSignature(
-        catalog,
-        fullName,
-        funcDecl.parameters,
-        typeScopePath,
-      ),
+      this.extractFunctionSignature(catalog, fullName, funcDecl, typeScopePath),
     );
     // #1484: locals in the body name callback types too.
     this._collectLocalCallbackTypeReferences(
@@ -5082,12 +5069,7 @@ class FilePlanner {
   ): void {
     catalog.addFunction(
       funcDecl.name,
-      this.extractFunctionSignature(
-        catalog,
-        funcDecl.name,
-        funcDecl.parameters,
-        "",
-      ),
+      this.extractFunctionSignature(catalog, funcDecl.name, funcDecl, ""),
     );
     // #1484: locals in the body name callback types too.
     this._collectLocalCallbackTypeReferences(catalog, funcDecl.body, "");
@@ -5223,7 +5205,7 @@ class FilePlanner {
   private extractFunctionSignature(
     catalog: FunctionCatalog,
     name: string,
-    params: readonly IParameterSyntax[] | null,
+    funcDecl: IFunctionDeclarationSyntax,
     scopePath: string,
   ): FunctionSignature {
     const parameters: Array<{
@@ -5233,6 +5215,11 @@ class FilePlanner {
       isArray: boolean;
     }> = [];
 
+    // #1945: a return type naming a callback type needs that type's typedef
+    // in the header beside the prototype, exactly as a parameter does.
+    this.noteCallbackReference(catalog, funcDecl.returnType, scopePath, true);
+
+    const params = funcDecl.parameters;
     if (params) {
       for (const param of params) {
         const paramName = param.name;
@@ -5366,8 +5353,8 @@ class FilePlanner {
 
     // Registered dependencies-first: every reader that walks `callbackTypes`
     // emits in its order, and C needs `tickSource_fp` declared before a
-    // typedef whose parameter names it. A cycle cannot be written in C at
-    // all; `seen` also stops the walk from looping on one.
+    // typedef whose parameter or return type (#1945) names it. A cycle cannot
+    // be written in C at all; `seen` also stops the walk from looping on one.
     const seen = new Set<string>();
     const register = (cName: string): void => {
       const symbol = functions.get(cName);
@@ -5378,6 +5365,7 @@ class FilePlanner {
       for (const param of symbol.parameters) {
         register(SymbolTypeResolver.getTypeName(param.type));
       }
+      register(SymbolTypeResolver.getTypeName(symbol.returnType));
       callbackTypes.set(
         cName,
         this.callbackInfoFromSymbol(cName, symbol, symbols),
@@ -5390,32 +5378,20 @@ class FilePlanner {
   }
 
   /**
-   * Build an `ICallbackTypeInfo` from a resolved function symbol.
-   *
-   * The symbol carries the resolved return type and parameters, so nothing here
-   * re-resolves a name. What it means is `CallbackParameterShape`'s, which 2.1's
-   * C-header check reads too (#1619).
+   * Build an `ICallbackTypeInfo` from a resolved function symbol. What it
+   * means is `CallbackParameterShape`'s, which 2.1 compares another
+   * function's type with too (#1619, #2786).
    */
   private callbackInfoFromSymbol(
     cName: string,
     symbol: IFunctionSymbol,
     symbols: ICodeGenSymbols,
   ): ICallbackTypeInfo {
-    const facts: ICallbackShapeFacts = {
+    return CallbackParameterShape.typeInfo(cName, symbol, {
       program: this.state.program,
       symbols,
       symbolTable: this.state.symbolTable,
-    };
-    return {
-      functionName: cName,
-      returnType: CallbackParameterShape.returnType(symbol, facts),
-      parameters: CallbackParameterShape.parameters(cName, symbol, facts),
-      typedefName: CallbackParameterShape.typedefName(cName),
-      returnBuffer: ReturnBuffer.parameterFor(
-        symbol.returnType,
-        this.state.symbolTable,
-      ),
-    };
+    });
   }
 
   /**

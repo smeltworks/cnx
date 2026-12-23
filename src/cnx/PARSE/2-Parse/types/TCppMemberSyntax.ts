@@ -10,6 +10,12 @@ type TCppMemberSyntax =
       readonly kind: "declaration";
       readonly span: ISourceSpan;
       readonly fieldType: string;
+      /**
+       * A leading `const` or `volatile`, which `fieldType` does not spell: a
+       * data member keeps it in its type, as a C struct's field does
+       */
+      readonly isConst: boolean;
+      readonly isVolatile: boolean;
       /** `static`: the class's one value, not a field of each instance */
       readonly isStatic: boolean;
       readonly declarators: readonly IHeaderDeclaratorSyntax[];

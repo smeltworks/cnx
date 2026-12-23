@@ -1,0 +1,4 @@
+11:18 error[E0879]: Function 'none' signature does not match callback type 'Callback'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+17:24 error[E0879]: Function 'none' signature does not match callback type 'Callback'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

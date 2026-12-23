@@ -14,7 +14,7 @@ type TTypeAssignmentVerdict =
    *
    * - E0978: `functionIntoValue`, a function where a value of another type
    *   goes; `valueIntoFunction`, a value that is no function where a
-   *   function goes; `arrayIntoNumber`, a whole array where one value goes;
+   *   function goes; `arrayIntoValue`, a whole array where one value goes;
    *   `castStringToNumber`; `castToString`.
    * - E0969: `numberIntoPointer`, a number where C holds a pointer;
    *   `pointerIntoNumber`, a C pointer where a number goes.
@@ -26,13 +26,17 @@ type TTypeAssignmentVerdict =
    *   `string<N>` goes; E0914: `stringIntoNumber`.
    * - E0866: `arrayShape`, a whole array of another shape where an array
    *   goes; `arrayElement`, one of the same shape and another element type.
+   * - E0879: `otherSignature`, a function whose type is not the function
+   *   type its place takes (ADR-029, ADR-040).
+   * - E0880: `nominalCallback`, a value of a callback type a struct's field
+   *   has, where another callback type goes (ADR-029 §2).
    */
   | {
       readonly kind: "noConversion";
       readonly reason:
         | "functionIntoValue"
         | "valueIntoFunction"
-        | "arrayIntoNumber"
+        | "arrayIntoValue"
         | "castStringToNumber"
         | "castToString"
         | "numberIntoPointer"
@@ -44,7 +48,15 @@ type TTypeAssignmentVerdict =
         | "valueIntoString"
         | "stringIntoNumber"
         | "arrayShape"
-        | "arrayElement";
+        | "arrayElement"
+        | "otherSignature"
+        | "nominalCallback";
+      /**
+       * `arrayShape`: the sizes the value was compared at, where they are
+       * not its own. An array of `string<N>` reaches C's rows of `char` as
+       * `char[N + 1]` rows (ADR-045)
+       */
+      readonly shape?: ReadonlyArray<number | string>;
     }
   /**
    * A conversion that exists, but only written as a cast (ADR-024): a lone

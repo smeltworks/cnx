@@ -1,0 +1,12 @@
+// test-cpp-only
+// test-error
+// Issue #2777: a Gadget handle for the Widget* parameter of a function a C++
+// header declares. Neither `g` nor its address is a Widget*. take_gadget is
+// the negative control: it takes the handle as it is.
+#include "cpp-slots.hpp"
+
+void run() {
+    mut Gadget g <- gadget_open();
+    i32 taken <- take_gadget(g);
+    i32 refused <- take_widget(g);
+}

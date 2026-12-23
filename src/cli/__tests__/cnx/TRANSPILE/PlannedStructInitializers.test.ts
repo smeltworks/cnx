@@ -9,7 +9,7 @@ import type TStructInitializerForm from "../../../../cnx/TRANSPILE/2-Plan/types/
 
 /** 2.2's form for each struct initializer in a whole file, keyed by its first field's value */
 function plannedForms(source: string): Map<string, TStructInitializerForm> {
-  const plan = ProgramGeneration.planSource(source);
+  const plan = ProgramGeneration.planSource(source, false);
   const forms = new Map<string, TStructInitializerForm>();
   for (const [initializer, form] of plan.structInitializers) {
     const first = initializer.fields[0].value;
@@ -60,7 +60,7 @@ describe("2.2 plans how each struct initializer is written", () => {
 describe("2.2 plans a struct literal argument from its initializer's form", () => {
   /** 2.2's argument form for each struct literal argument, keyed by its first field's value */
   function argumentForms(source: string): Map<string, string | undefined> {
-    const plan = ProgramGeneration.planSource(source);
+    const plan = ProgramGeneration.planSource(source, false);
     const forms = new Map<string, string | undefined>();
     for (const [expression, argument] of plan.arguments) {
       if (expression.kind !== "structInitializer") continue;

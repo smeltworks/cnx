@@ -74,7 +74,7 @@ class ValidTypeAssignment {
     const decided =
       ValidTypeAssignment.judgeByFacts(value, facts) ??
       ValidTypeAssignment.intoWholeArray(value, place, facts.place) ??
-      ValidTypeAssignment.judgeByValueKind(value, place);
+      ValidTypeAssignment.judgeByValueKind(value, place, facts);
     if (decided !== null) return decided;
     // What is left is a typed value, a constant, or a literal, which its own
     // rule judges
@@ -239,20 +239,21 @@ class ValidTypeAssignment {
 
   /**
    * The rules a store and a cast share, by the value's kind; null for a
-   * literal, which each judges by its own rule, and for a typed value that
-   * is no function in no function's place.
+   * struct literal, a list and C's null, which each judges by its own rule,
+   * and for a value that is no function in no function's place.
    *
    * A cnx value with no type is a defect wherever it lands, and a header's
    * value is C's. A header's type cnx does not read -- a pointer typedef, a
    * C++ template's instance -- is C's to judge too, but for a whole array's
    * shape (`intoWholeArray`); the typer reads every function type, so it is
    * never one. ADR-029: a place of a function type
-   * takes a function and nothing else, and a function is a value of its own
-   * callback type and no other
+   * takes a function and nothing else (`functionIntoFunction`), and a
+   * function is a value of its own callback type and no other
    */
   static judgeByValueKind(
     value: TTypeAssignmentValue,
     place: IOperandType,
+    facts: ITypeAssignmentPair,
   ): TTypeAssignmentVerdict | null {
     if (value.kind === "cnxUntyped")
       return TypeAssignmentVerdicts.UNTYPED_VALUE;
@@ -261,20 +262,47 @@ class ValidTypeAssignment {
       return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
     if (place.unreadHeaderType === true) return TypeAssignmentVerdicts.CONVERTS;
-    if (value.kind === "untypedLiteral") return null;
+    // A struct or list literal is typed by its place, and C's null is no
+    // value of cnx's: each is its own rule's. A string literal is a string,
+    // which a function's place takes no more than any other value
+    if (value.kind === "untypedLiteral" && value.literal !== "string") {
+      return null;
+    }
     const isFunction =
       value.kind === "typed" && FunctionOperand.isFunction(value.type);
     if (FunctionOperand.isFunction(place)) {
-      // Which function it takes, a cnx one or a C header's (ADR-029), is
-      // E0879's and E0880's
       return isFunction
-        ? TypeAssignmentVerdicts.DECIDED_ELSEWHERE
+        ? ValidTypeAssignment.functionIntoFunction(value.type, place, facts)
         : TypeAssignmentVerdicts.noConversion("valueIntoFunction");
     }
     if (isFunction) {
       return TypeAssignmentVerdicts.noConversion("functionIntoValue");
     }
     return null;
+  }
+
+  /**
+   * A function into a place of another function type. Its type must be the
+   * function type the place takes (E0879): a cnx callback type's signature
+   * as declared, a C function type by C type identity (ADR-029). A value of
+   * a callback type a struct's field has is of that type only, and stands
+   * in for no other cnx callback type (E0880, ADR-029 §2); an `ISR` takes
+   * any function of its signature (ADR-040), as a C function pointer does.
+   * A pair whose function types are not read is C's to compare
+   */
+  private static functionIntoFunction(
+    value: IOperandType,
+    place: IOperandType,
+    facts: ITypeAssignmentPair,
+  ): TTypeAssignmentVerdict {
+    if (facts.signature === "mismatch") {
+      return TypeAssignmentVerdicts.noConversion("otherSignature");
+    }
+    return place.callbackTypeName !== null &&
+      value.callbackTypeName !== place.callbackTypeName &&
+      facts.value.nominalCallback
+      ? TypeAssignmentVerdicts.noConversion("nominalCallback")
+      : TypeAssignmentVerdicts.CONVERTS;
   }
 
   /** Question 1: the value's type is the place's type */
@@ -330,9 +358,29 @@ class ValidTypeAssignment {
     if (placeFacts.wholeArray !== null) {
       return TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
     }
-    return NumberPlace.holdsOne(place)
+    const holdsOneNumber = NumberPlace.holdsOne(place);
+    // A struct holds one value as a number's place does (ADR-024)
+    if (holdsOneNumber || placeFacts.struct !== null) {
+      const wholeArray = ValidTypeAssignment.fromWholeArray(typed.type);
+      if (wholeArray !== null) return wholeArray;
+    }
+    return holdsOneNumber
       ? ValidTypeAssignment.judgeIntoNumberPlace(typed, place)
       : TypeAssignmentVerdicts.DECIDED_ELSEWHERE;
+  }
+
+  /**
+   * ADR-024: a whole array converts to no single value, so it has no
+   * conversion where one value goes -- a number's place, a struct's, or the
+   * type a cast names. Null for a value that is no whole array. A store and a
+   * cast both ask it (#1498 review: a bool's place included)
+   */
+  static fromWholeArray(
+    valueType: IOperandType,
+  ): TTypeAssignmentVerdict | null {
+    return valueType.dimensions.length > 0
+      ? TypeAssignmentVerdicts.noConversion("arrayIntoValue")
+      : null;
   }
 
   /**
@@ -371,15 +419,17 @@ class ValidTypeAssignment {
     place: IOperandType,
     arrayPlace: TArrayPlace,
   ): TTypeAssignmentVerdict {
+    const rows = ValidTypeAssignment.charRowsOf(value, place);
     if (
       !ValidTypeAssignment.sameShape(
-        value.dimensions,
+        rows ?? value.dimensions,
         place.dimensions,
         arrayPlace === "parameter",
       )
     ) {
-      return TypeAssignmentVerdicts.noConversion("arrayShape");
+      return TypeAssignmentVerdicts.noConversion("arrayShape", rows);
     }
+    if (rows !== null) return TypeAssignmentVerdicts.CONVERTS;
     const valueElement = { ...value, dimensions: [] };
     const placeElement = { ...place, dimensions: [] };
     if (ValidTypeAssignment.areCElements(valueElement, placeElement)) {
@@ -391,23 +441,52 @@ class ValidTypeAssignment {
   }
 
   /**
+   * ADR-045: a `string<N>` is stored as `char[N + 1]`, so an array of them
+   * reaches C's rows of `char` as those rows: the sizes it is compared at.
+   * `char` is C's type, never cnx's, so only C reads such rows (#1498
+   * review: `string<15>[2]` passed for `const char names[2][16]`, which C
+   * accepts, was E0866). Rows of `char` are no strings, since nothing
+   * terminates them, so they are not read the other way. Null for any
+   * other pair.
+   */
+  private static charRowsOf(
+    value: IOperandType,
+    place: IOperandType,
+  ): ReadonlyArray<number | string> | null {
+    if (
+      place.typeName !== "char" ||
+      value.stringCapacity === null ||
+      place.dimensions.length !== value.dimensions.length + 1
+    ) {
+      return null;
+    }
+    return [...value.dimensions, value.stringCapacity + 1];
+  }
+
+  /**
    * Whether C decides that two arrays' elements are one type, as it decides
-   * it for one value of them. An element of a header's type cnx does not
-   * read (#2497) is a C pointer or a C++ template's instance: C compares it
-   * with another such element, or with one C holds as a pointer. Any other
-   * element is none of them, which cnx can say (#1498 review: `int
+   * it for one value of them. An element of a header's type cnx reads
+   * nothing of -- one a macro names, a C++ template's instance -- is C's
+   * against any element (#1498 review: a typedef of a macro's `unsigned
+   * short` was taken for no `u16`). A C pointer cnx reads no target of
+   * (#2497) is C's to compare with another element C holds as a pointer;
+   * any other element is none, which cnx can say (#1498 review: `int
    * *slots[2]` passed for a `u32[2]`, and four `u8` copied into four
    * `CsiBytes` pointers, reached C, which rejected both). Two functions, one
    * a C function pointer, are the header compiler's to tell apart too (#1498
    * review: an alias of a C callback typedef was another type).
    */
   private static areCElements(value: IOperandType, place: IOperandType) {
-    const valueUnread = ValidTypeAssignment.isUnreadElement(value);
-    const placeUnread = ValidTypeAssignment.isUnreadElement(place);
-    if (valueUnread || placeUnread) {
+    if (
+      ValidTypeAssignment.isUnknownElement(value) ||
+      ValidTypeAssignment.isUnknownElement(place)
+    ) {
+      return true;
+    }
+    if (value.cPointer === true || place.cPointer === true) {
       return (
-        (valueUnread || ValidTypeAssignment.isHeldAsPointer(value)) &&
-        (placeUnread || ValidTypeAssignment.isHeldAsPointer(place))
+        ValidTypeAssignment.isHeldAsPointer(value) &&
+        ValidTypeAssignment.isHeldAsPointer(place)
       );
     }
     return (
@@ -418,12 +497,13 @@ class ValidTypeAssignment {
   }
 
   /**
-   * An element C holds as a pointer, which may be the pointer an unread
-   * header type names: an ADR-030 handle, a function, a `cstring`. A
-   * number, a bool, an enum, a string or a struct is held as itself.
+   * An element C holds as a pointer: a C pointer cnx reads no target of,
+   * an ADR-030 handle, a function, a `cstring`. A number, a bool, an enum,
+   * a string or a struct is held as itself.
    */
   private static isHeldAsPointer(element: IOperandType): boolean {
     return (
+      element.cPointer === true ||
       element.handleTypeName !== null ||
       FunctionOperand.isFunction(element) ||
       element.typeName === "cstring"
@@ -431,11 +511,14 @@ class ValidTypeAssignment {
   }
 
   /**
-   * An element of a header's type cnx does not read: one the typer marks,
-   * and one it names nothing at all, a header array's pointer element
+   * An element of a header's type cnx reads nothing of: one the typer marks
+   * as unread, or one it names nothing at all, and that is no C pointer
    */
-  private static isUnreadElement(element: IOperandType): boolean {
-    return element.unreadHeaderType === true || element.typeName === null;
+  private static isUnknownElement(element: IOperandType): boolean {
+    return (
+      (element.unreadHeaderType === true || element.typeName === null) &&
+      element.cPointer !== true
+    );
   }
 
   /**
@@ -464,11 +547,6 @@ class ValidTypeAssignment {
     place: IOperandType,
   ): TTypeAssignmentVerdict {
     const valueType = typed.type;
-    // A whole array is no single value, a bool's place included: its
-    // elements' category is no category of the array's (#1498 review)
-    if (valueType.dimensions.length > 0) {
-      return TypeAssignmentVerdicts.noConversion("arrayIntoNumber");
-    }
     if (ValidTypeAssignment.kindOf(place) === "boolean") {
       return ValidTypeAssignment.intoBool(valueType, place);
     }

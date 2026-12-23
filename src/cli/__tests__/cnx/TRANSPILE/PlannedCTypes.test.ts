@@ -6,7 +6,9 @@ import { describe, it, expect } from "vitest";
 import ProgramGeneration from "./ProgramGeneration";
 
 function plannedCTypes(lines: readonly string[]): string[] {
-  return [...ProgramGeneration.planSource(lines.join("\n")).cTypes].sort();
+  return [
+    ...ProgramGeneration.planSource(lines.join("\n"), false).cTypes,
+  ].sort();
 }
 
 describe("2.2 plans the C types a file uses", () => {
@@ -63,6 +65,7 @@ describe("2.2 plans the C types a file uses", () => {
       ["u16 v;", "i16 w;", "void f() {", "  v <- ~v;", "  w <- ~w;", "}"].join(
         "\n",
       ),
+      false,
     );
     expect([...plan.complementCasts.values()]).toEqual(["uint16_t"]);
   });

@@ -1,77 +1,37 @@
 import { describe, expect, it } from "vitest";
 
-import CnxSourceParser from "../../../../../cnx/PARSE/2-Parse/CnxSourceParser";
-import CallbackAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CallbackAssignmentAnalyzer";
+import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
-import TranspileState from "../../../../../cnx/TRANSPILE/TranspileState";
-import testAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/__tests__/testAnalysisContext";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
-import type ICParameterInfo from "../../../../../cnx/types/symbols/c/ICParameterInfo";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import testAnalysisContextFor from "./testAnalysisContextFor";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
-import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
- * #1322. ADR-029's callback typing: E0879 (a function whose declared signature
- * does not match the slot's callback type) and E0880 (a function that is
- * itself a callback type standing in for another -- nominal typing).
+ * ADR-029's callback typing, which the one type-assignment check decides for
+ * every place a value lands (#1498): E0879, a function whose declared
+ * signature does not match the function type of its place, and E0880, a
+ * function that is itself a callback type standing in for another (nominal
+ * typing). ADR-040's `ISR` takes a `void()` function by its signature alone.
  *
- * Both rules resolve a name to a function symbol through `Program`, so every
- * case but the first runs against a real, declared and resolved one (#1668,
+ * Every case runs against a real, declared and resolved program (#1668,
  * `testAnalysisContextFor`); `tests/adr-029/` asserts the rules end to end.
- * The walk cases assert "does not throw" over the four slots a function name
- * can land in and the shapes that are not slots.
- *
- * The first case keeps an EMPTY program on purpose. It used to assert that
- * with nothing declared neither rule can report; since the analyzer asks
- * Program where each node sits (#1668), an empty program is refused loudly
- * instead, which is the better answer to a caller error than silence.
- *
- * #1322 review: the `with a program behind it` block below asserts the two
- * rules actually fire, with a control beside each.
+ * The walk cases assert "does not throw" over the places a function name can
+ * land in and the shapes that are none.
  */
 const build = (source: string) => {
   const { syntax, context } = testAnalysisContextFor(source, {
     cppMode: false,
   });
-  return new CallbackAssignmentAnalyzer(context).analyze(
+  return new TypeAssignmentAnalyzer(context).analyze(
     syntax,
     ValuePositions.of(syntax, context),
   );
 };
 
-// Only the empty-program case below: it asserts what an EMPTY program does,
-// which a real declared program cannot stand in for. The walk is built from
-// the same context, as every caller builds it: it types each value's
-// destination, so it is what asks the program first (#2722).
-const findings = (source: string) => {
-  const syntax = CnxSourceParser.parse(source).program;
-  const context = testAnalysisContext(new TranspileState());
-  return new CallbackAssignmentAnalyzer(context).analyze(
-    syntax,
-    ValuePositions.of(syntax, context),
-  );
-};
-
-describe("CallbackAssignmentAnalyzer", () => {
-  // Same as `FunctionReference`: the context always carries a program, so
-  // "absent" is unrepresentable. What this checks is an empty one: a program
-  // that does not hold the file is a caller error (#1668), refused rather than
-  // answered "nothing is declared", which is how this case used to pass.
-  it("refuses a program that does not hold the file", () => {
-    expect(() =>
-      findings(
-        [
-          "struct P { u32 x; }",
-          "void onDown(P p) { }",
-          "void onUp(P p) { }",
-          "struct H { onDown down; }",
-          "void t() { H h; h.down <- onUp; }",
-        ].join("\n"),
-      ),
-    ).toThrow("is a file of this program");
-  });
-
+describe("TypeAssignmentAnalyzer, a function into a function type", () => {
   it("walks every slot and every construct without throwing", () => {
     // ADR-029's four slots plus the shapes that are NOT slots. The analyzer
     // walks each one; a crash here is the failure this catches, and it has
@@ -265,7 +225,7 @@ describe("CallbackAssignmentAnalyzer", () => {
  * type identity under the header compiler, which names the C type of each
  * `<stdint.h>` name (`__UINT32_TYPE__`).
  */
-describe("CallbackAssignmentAnalyzer with a function a C header declares", () => {
+describe("TypeAssignmentAnalyzer, a function a C header declares into a callback type", () => {
   const ARM = {
     uint32_t: "long unsigned int",
     uint16_t: "short unsigned int",
@@ -274,26 +234,48 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
   };
   const X86_64 = { uint32_t: "unsigned int", uint8_t: "unsigned char" };
 
-  const declare = (
-    symbolTable: SymbolTable,
-    name: string,
-    type: string,
-    parameters: ICParameterInfo[] = [],
-    isVariadic = false,
-  ): void => {
-    symbolTable.addCSymbol({
-      name,
-      kind: "function",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type,
-      parameters: parameters.length > 0 ? parameters : undefined,
-      isVariadic: isVariadic || undefined,
-      isDeclaration: true,
-    });
-  };
+  /**
+   * `clock.h`, read as 1.2 and 1.3 read a header: a function's type is its
+   * parameter list as written (#2786)
+   */
+  const CLOCK_H = [
+    "unsigned long millis(void);",
+    "uint64_t wideClock(void);",
+    "long unsigned int spelled(void);",
+    "unsigned int clock32(void);",
+    "uint32_t stdintClock(void);",
+    "void onByteVariadic(uint8_t b, ...);",
+    "void onByte(uint8_t b);",
+    "void onBytePtr(uint8_t *b);",
+    "typedef unsigned long tick_t;",
+    "tick_t typedefClock(void);",
+    "typedef uint8_t *U8Ref;",
+    "typedef uint32_t (*clock_fn)(void);",
+    "void onByteRef(U8Ref b);",
+    "void onClockFn(clock_fn t);",
+    "void onClockPtr(uint32_t (*t)(void));",
+    "void onClockValue(uint32_t t);",
+    "void onGrid44(const uint8_t g[4][4]);",
+    "void onGrid48(const uint8_t g[4][8]);",
+    "void onGridMacro(const uint8_t g[4][WIDTH]);",
+    "void onGridFlat(const uint8_t g[16]);",
+    "size_t sizeClock(void);",
+    "time_t timeClock(void);",
+    "void onVolatileByte(volatile uint8_t *b);",
+    "typedef const uint8_t CByte;",
+    "void onCBytes(CByte *b);",
+    "void onMutBytes(uint8_t *b);",
+    "unsigned char unsignedByte(void);",
+    "char plainChar(void);",
+    "signed char signedChar(void);",
+    "unsigned short unsignedShort(void);",
+    "_Bool cBool(void);",
+    "void legacySink();",
+    "uint16_t legacyCount();",
+    "typedef uint8_t mac_t[6];",
+    "void onMacs(const mac_t m[4]);",
+    "uint32_t (*clockSource(void))(void);",
+  ];
 
   const run = (
     value: string,
@@ -302,144 +284,15 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
     headerTypedefs: Record<string, string> = {},
   ): string[] => {
     const symbolTable = new SymbolTable();
-    declare(symbolTable, "millis", "unsigned long");
-    declare(symbolTable, "wideClock", "uint64_t");
-    declare(symbolTable, "spelled", "long unsigned int");
-    declare(symbolTable, "clock32", "unsigned int");
-    declare(symbolTable, "stdintClock", "uint32_t");
-    declare(symbolTable, "variadicClock", "uint32_t", [], true);
-    declare(symbolTable, "onByte", "void", [
-      { name: "b", type: "uint8_t", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onBytePtr", "void", [
-      { name: "b", type: "uint8_t *", isConst: false, isArray: false },
-    ]);
-    symbolTable.addCSymbol({
-      name: "tick_t",
-      kind: "type",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "unsigned long",
-    });
-    declare(symbolTable, "typedefClock", "tick_t");
-    const typedef = (name: string, type: string): void => {
-      symbolTable.addCSymbol({
-        name,
-        kind: "type",
-        sourceLanguage: ESourceLanguage.C,
-        sourceFile: "clock.h",
-        span: TestSourceSpan.at(1),
-        visibility: "public",
-        type,
-      });
-    };
-    for (const [name, type] of Object.entries(headerTypedefs)) {
-      typedef(name, type);
-    }
-    typedef("U8Ref", "uint8_t*");
-    typedef("clock_fn", "uint32_t (*)(void)");
-    declare(symbolTable, "onByteRef", "void", [
-      { name: "b", type: "U8Ref", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onClockFn", "void", [
-      { name: "t", type: "clock_fn", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onClockPtr", "void", [
-      {
-        name: "t",
-        type: "uint32_t",
-        isConst: false,
-        isArray: false,
-        isNestedDeclarator: true,
-      },
-    ]);
-    declare(symbolTable, "onClockValue", "void", [
-      { name: "t", type: "uint32_t", isConst: false, isArray: false },
-    ]);
-    const grid = (name: string, dimensions: string[]): void => {
-      declare(symbolTable, name, "void", [
-        {
-          name: "g",
-          type: "uint8_t",
-          isConst: true,
-          isArray: true,
-          arrayDimensions: dimensions,
-        },
-      ]);
-    };
-    declare(symbolTable, "sizeClock", "size_t");
-    declare(symbolTable, "timeClock", "time_t");
-    declare(symbolTable, "onVolatileByte", "void", [
-      {
-        name: "b",
-        type: "uint8_t*",
-        isConst: false,
-        isArray: false,
-        isVolatile: true,
-      },
-    ]);
-    symbolTable.addCSymbol({
-      name: "CByte",
-      kind: "type",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "uint8_t",
-      isConst: true,
-    });
-    declare(symbolTable, "onCBytes", "void", [
-      { name: "b", type: "CByte*", isConst: false, isArray: false },
-    ]);
-    declare(symbolTable, "onMutBytes", "void", [
-      { name: "b", type: "uint8_t*", isConst: false, isArray: false },
-    ]);
-    grid("onGrid44", ["4", "4"]);
-    grid("onGrid48", ["4", "8"]);
-    grid("onGridMacro", ["4", "WIDTH"]);
-    grid("onGridFlat", ["16"]);
-    declare(symbolTable, "unsignedByte", "unsigned char");
-    declare(symbolTable, "plainChar", "char");
-    declare(symbolTable, "signedChar", "signed char");
-    declare(symbolTable, "unsignedShort", "unsigned short");
-    declare(symbolTable, "cBool", "_Bool");
-    for (const [name, type] of [
-      ["legacySink", "void"],
-      ["legacyCount", "uint16_t"],
-    ]) {
-      symbolTable.addCSymbol({
-        name,
-        kind: "function",
-        sourceLanguage: ESourceLanguage.C,
-        sourceFile: "clock.h",
-        span: TestSourceSpan.at(1),
-        visibility: "public",
-        type,
-        isUnprototyped: true,
-        isDeclaration: true,
-      });
-    }
-    symbolTable.addCSymbol({
-      name: "mac_t",
-      kind: "type",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "clock.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "uint8_t",
-      arrayDimensions: ["6"],
-    });
-    declare(symbolTable, "onMacs", "void", [
-      {
-        name: "m",
-        type: "mac_t",
-        isConst: true,
-        isArray: true,
-        arrayDimensions: ["4"],
-      },
-    ]);
+    const typedefs = Object.entries(headerTypedefs).map(
+      ([name, type]) => `typedef ${type} ${name};`,
+    );
+    const tree = HeaderParser.parseC(
+      [...typedefs, ...CLOCK_H].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "clock.h", symbolTable).symbols,
+    );
     const { syntax, context } = testAnalysisContextFor(
       [
         "u32 tickSource() { return 0; }",
@@ -456,7 +309,7 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
       ].join("\n"),
       { symbolTable, integerTypes, cppMode },
     );
-    return new CallbackAssignmentAnalyzer(context)
+    return new TypeAssignmentAnalyzer(context)
       .analyze(syntax, ValuePositions.of(syntax, context))
       .map((e) => `${e.code} ${e.message}`);
   };
@@ -480,9 +333,9 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
     ]);
   });
 
-  it("rejects a variadic function, though it takes no named parameter", () => {
-    expect(run("tick: variadicClock", ARM, false)).toEqual([
-      "E0879 Function 'variadicClock' signature does not match callback type 'tickSource'",
+  it("rejects a variadic function, though its named parameters match", () => {
+    expect(run("sink: onByteVariadic", ARM, false)).toEqual([
+      "E0879 Function 'onByteVariadic' signature does not match callback type 'byteSink'",
     ]);
   });
 
@@ -607,5 +460,205 @@ describe("CallbackAssignmentAnalyzer with a function a C header declares", () =>
 
   it("leaves an array typedef's element open: its own dimensions are not counted", () => {
     expect(run("grid: onMacs", ARM, false)).toEqual([]);
+  });
+
+  it("leaves a function that returns a function pointer open: its own list is not read (#2294)", () => {
+    expect(run("tick: clockSource", ARM, false)).toEqual([]);
+  });
+});
+
+// ADR-040: any `void()` function is an ISR, a function that is a struct
+// field's type among them; ADR-029's nominal rule is for a callback type a
+// function names (#1498 review: E0880 rejected it)
+describe("TypeAssignmentAnalyzer, a function into an ISR (ADR-040)", () => {
+  const HANDLERS =
+    "void tick() {\n}\nstruct Timer {\n    tick onTick;\n}\nu32 count() {\n    return 1;\n}\n";
+
+  it("takes a void() function a struct's field has as its type", () => {
+    expect(
+      build(
+        `${HANDLERS}void main() {\n    ISR handler <- tick;\n    handler();\n}\n`,
+      ),
+    ).toEqual([]);
+  });
+
+  it("still holds a function to the ISR's signature", () => {
+    const errors = build(
+      `${HANDLERS}void main() {\n    ISR handler <- count;\n    handler();\n}\n`,
+    );
+    expect(errors.map((e) => `${e.code} ${e.message}`)).toEqual([
+      "E0879 Function 'count' signature does not match callback type 'ISR'",
+    ]);
+  });
+
+  it("names a value of the ISR type by that type, as any C function pointer by its own", () => {
+    const errors = build(
+      `${HANDLERS}void main() {\n    ISR handler <- tick;\n    count fromHandler <- handler;\n}\n`,
+    );
+    expect(errors.map((e) => `${e.code} ${e.message}`)).toEqual([
+      "E0879 Value 'handler' of type 'ISR' does not match callback type 'count'",
+    ]);
+  });
+});
+
+describe("TypeAssignmentAnalyzer, what E0880 says of each place", () => {
+  // One message per place a value lands, in source order: a return, a
+  // declaration, a field assigned and built, an argument, a list's element,
+  // an element assigned, a type an array field has, a field's value, a
+  // variable assigned and a cast's operand. A number is no function at all.
+  it("names the place as its author wrote it", () => {
+    const found = build(
+      [
+        "struct P { u32 x; }",
+        "void onDown(P p) {}",
+        "void other(P p) {}",
+        "void listed(P p) {}",
+        "struct G { other cb; listed[2] many; }",
+        "struct H { onDown down; }",
+        "void takesDown(onDown cb) {}",
+        "onDown give() {",
+        "    return other;",
+        "}",
+        "void t() {",
+        "    onDown declared <- other;",
+        "    mut H h;",
+        "    h.down <- other;",
+        "    H built <- { down: other };",
+        "    takesDown(other);",
+        "    onDown[2] list <- [onDown, other];",
+        "    mut onDown[2] slots <- [onDown, onDown];",
+        "    slots[0] <- other;",
+        "    onDown fromListed <- listed;",
+        "    G g <- { cb: other, many: [listed, listed] };",
+        "    onDown fromField <- g.cb;",
+        "    mut onDown bare <- onDown;",
+        "    bare <- other;",
+        "    onDown viaCast <- (onDown)other;",
+        "    onDown fromNumber <- 5;",
+        "}",
+      ].join("\n"),
+    );
+    const nominal = "(expected onDown type, got other type - nominal typing)";
+    // A cast's operand is judged in a step of its own; read them as written
+    const inSourceOrder = [...found].sort(
+      (one, other) =>
+        one.span.line - other.span.line || one.span.column - other.span.column,
+    );
+    expect(inSourceOrder.map((e) => `${e.code} ${e.message}`)).toEqual([
+      `E0880 Cannot return 'other' from function 'give' ${nominal}`,
+      `E0880 Cannot assign 'other' to callback variable 'declared' ${nominal}`,
+      `E0880 Cannot assign 'other' to callback field 'down' ${nominal}`,
+      `E0880 Cannot assign 'other' to callback field 'down' ${nominal}`,
+      `E0880 Cannot pass 'other' as parameter 'cb' of function 'takesDown' ${nominal}`,
+      `E0880 Cannot assign 'other' to callback variable 'list' ${nominal}`,
+      `E0880 Cannot assign 'other' to callback 'slots[0]' ${nominal}`,
+      "E0880 Cannot assign 'listed' to callback variable 'fromListed' (expected onDown type, got listed type - nominal typing)",
+      `E0880 Cannot assign 'g.cb' to callback variable 'fromField' ${nominal}`,
+      `E0880 Cannot assign 'other' to callback variable 'bare' ${nominal}`,
+      `E0880 Cannot cast 'other' to callback type 'onDown' ${nominal}`,
+      "E0978 Cannot assign '5' to onDown: a place of a function type takes only a function (ADR-029)",
+    ]);
+  });
+});
+
+/**
+ * A place of a C function-pointer type, and a value of one, as a C header
+ * declares them: held to its function type by C type identity
+ */
+describe("TypeAssignmentAnalyzer, a C function-pointer type", () => {
+  const OPS_H = [
+    "typedef uint32_t (*op_fn)(uint32_t);",
+    "typedef uint32_t (*clock_fn)(void);",
+    "extern op_fn g_typed;",
+    "extern uint32_t (*g_inline)(uint32_t);",
+    "extern clock_fn g_clock;",
+  ].join("\n");
+
+  const withOps = (body: string) => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(OPS_H).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "ops.h", symbolTable).symbols,
+    );
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "u32 none() { return 7; }",
+        "u32 thrice(u32 v) { return v * 3; }",
+        "u8 byteSource() { return 0; }",
+        "void t() {",
+        body,
+        "}",
+      ].join("\n"),
+      { symbolTable, cppMode: false },
+    );
+    return new TypeAssignmentAnalyzer(context).analyze(
+      syntax,
+      ValuePositions.of(syntax, context),
+    );
+  };
+
+  it("holds a function to a typedef's type, about the typedef", () => {
+    expect(withOps("    g_typed <- thrice;")).toEqual([]);
+    const found = withOps("    g_typed <- none;");
+    expect(found.map((e) => e.message)).toEqual([
+      "Function 'none' signature does not match callback type 'op_fn'",
+    ]);
+    expect(found[0].declaredAt?.sourcePath).toBe("ops.h");
+  });
+
+  it("holds a function to a type written inline, about its own position", () => {
+    expect(withOps("    g_inline <- thrice;")).toEqual([]);
+    const found = withOps("    g_inline <- none;");
+    expect(found.map((e) => e.message)).toEqual([
+      "Function 'none' signature does not match callback type 'uint32_t (*)(uint32_t)'",
+    ]);
+    expect(found[0].aboutItsPosition).toBe(true);
+  });
+
+  it("names a value of a C function-pointer type by that type", () => {
+    expect(withOps("    none fine <- g_clock;")).toEqual([]);
+    expect(
+      withOps("    byteSource b <- g_clock;").map((e) => e.message),
+    ).toEqual([
+      "Value 'g_clock' of type 'clock_fn' does not match callback type 'byteSource'",
+    ]);
+  });
+});
+
+// A parameter 1.3 read as a pointer to a function, whose function's list the
+// header reader did not record: C's to judge, as any C type cnx cannot read
+// in a signature is (ADR-029)
+describe("TypeAssignmentAnalyzer, a pointer to a function of an unread type", () => {
+  it("leaves the function passed for it to C", () => {
+    const symbolTable = new SymbolTable();
+    symbolTable.addCSymbol({
+      name: "with_unread",
+      kind: "function",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "unread.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "void",
+      parameterList: "VENDOR_RESULT (*make)(VENDOR_ARGS)",
+      parameters: [
+        {
+          name: "make",
+          type: "VENDOR_RESULT",
+          isConst: false,
+          isArray: false,
+          isFunctionPointer: true,
+        },
+      ],
+    });
+    const { syntax, context } = testAnalysisContextFor(
+      "u32 none() { return 7; }\nvoid t() {\n    with_unread(none);\n}",
+      { symbolTable, cppMode: false },
+    );
+    expect(
+      new TypeAssignmentAnalyzer(context).analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      ),
+    ).toEqual([]);
   });
 });

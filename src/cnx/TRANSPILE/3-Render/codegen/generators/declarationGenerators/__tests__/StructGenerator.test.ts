@@ -39,28 +39,31 @@ interface IStructFieldDef {
   arrayDims?: string[];
   /** Dimensions written on the TYPE, e.g. "[16]" for `u8[16] data`. */
   typeDims?: string;
-  /** 2.2 decided this field is a callback (ADR-029). */
-  callback?: boolean;
+  /** A callback field's C type, its `_fp` typedef as 2.2 writes it (ADR-029). */
+  callbackTypedef?: string;
 }
 
 /** A planned field. */
 function field(def: IStructFieldDef): IPlannedStructField {
   return {
     name: def.name,
-    typeName: def.type,
-    isCallback: def.callback ?? false,
     hasNameDimensions: (def.arrayDims?.length ?? 0) > 0,
     hasTypeDimensions: def.typeDims !== undefined,
-    renderCType: () => C_TYPES[def.type] ?? def.type,
+    cType: def.callbackTypedef ?? C_TYPES[def.type] ?? def.type,
     renderTypeDimensions: () => def.typeDims ?? "",
     renderNameDimensions: () =>
       (def.arrayDims ?? []).map((dim) => `[${dim}]`).join(""),
   };
 }
 
+/** Each planned struct's field definitions, for the mock orchestrator's brace */
+const definitions = new WeakMap<IPlannedStruct, IStructFieldDef[]>();
+
 /** A planned struct. */
 function planned(name: string, fields: IStructFieldDef[]): IPlannedStruct {
-  return { name, fields: fields.map(field) };
+  const struct = { name, fields: fields.map(field) };
+  definitions.set(struct, fields);
+  return struct;
 }
 
 /**
@@ -68,13 +71,11 @@ function planned(name: string, fields: IStructFieldDef[]): IPlannedStruct {
  */
 function createMockInput(
   options: {
-    callbackTypes?: Map<string, { typedefName: string }>;
     structFieldDimensions?: Map<string, Map<string, readonly number[]>>;
     knownEnums?: Set<string>;
   } = {},
 ): IGeneratorInput {
   return {
-    callbackTypes: options.callbackTypes ?? new Map(),
     symbols: createMockSymbols({
       structFieldDimensions: options.structFieldDimensions ?? new Map(),
       knownEnums: options.knownEnums ?? new Set(),
@@ -94,11 +95,13 @@ function createMockState(): IGeneratorState {
  * struct with a callback field a designated brace naming those fields.
  */
 function createMockOrchestrator(struct: IPlannedStruct): IOrchestrator {
-  const callbackFields = struct.fields.filter((f) => f.isCallback);
+  const callbackFields = (definitions.get(struct) ?? []).filter(
+    (f) => f.callbackTypedef !== undefined,
+  );
   const brace =
     callbackFields.length === 0
       ? null
-      : `{ ${callbackFields.map((f) => `.${f.name} = ${f.typeName}`).join(", ")} }`;
+      : `{ ${callbackFields.map((f) => `.${f.name} = ${f.type}`).join(", ")} }`;
   return {
     renderStructDefault: () => brace,
   } as unknown as IOrchestrator;
@@ -251,13 +254,10 @@ describe("StructGenerator", () => {
         {
           name: "onEvent",
           type: "EventCallback",
-          callback: true,
+          callbackTypedef: "EventCallback_t",
         },
       ]);
-      const callbackTypes = new Map([
-        ["EventCallback", { typedefName: "EventCallback_t" }],
-      ]);
-      const input = createMockInput({ callbackTypes });
+      const input = createMockInput();
 
       const result = generate(struct, input);
 
@@ -269,13 +269,10 @@ describe("StructGenerator", () => {
         {
           name: "callback",
           type: "MyCallback",
-          callback: true,
+          callbackTypedef: "MyCallback_t",
         },
       ]);
-      const callbackTypes = new Map([
-        ["MyCallback", { typedefName: "MyCallback_t" }],
-      ]);
-      const input = createMockInput({ callbackTypes });
+      const input = createMockInput();
 
       const result = generate(struct, input);
 
@@ -294,19 +291,15 @@ describe("StructGenerator", () => {
         {
           name: "onStart",
           type: "StartCallback",
-          callback: true,
+          callbackTypedef: "StartCallback_t",
         },
         {
           name: "onStop",
           type: "StopCallback",
-          callback: true,
+          callbackTypedef: "StopCallback_t",
         },
       ]);
-      const callbackTypes = new Map([
-        ["StartCallback", { typedefName: "StartCallback_t" }],
-        ["StopCallback", { typedefName: "StopCallback_t" }],
-      ]);
-      const input = createMockInput({ callbackTypes });
+      const input = createMockInput();
 
       const result = generate(struct, input);
 
@@ -320,18 +313,32 @@ describe("StructGenerator", () => {
         {
           name: "callbacks",
           type: "Handler",
-          callback: true,
+          callbackTypedef: "Handler_t",
           arrayDims: ["4"],
         },
       ]);
-      const callbackTypes = new Map([
-        ["Handler", { typedefName: "Handler_t" }],
-      ]);
-      const input = createMockInput({ callbackTypes });
+      const input = createMockInput();
 
       const result = generate(struct, input);
 
       expect(result.code).toContain("Handler_t callbacks[4];");
+    });
+
+    // A callback field is written as every field is, so the dimensions on its
+    // type are written too: `helperFn[2] handlers` is `helperFn_fp handlers[2]`
+    it("generates the type's dimensions of a callback array field", () => {
+      const struct = planned("Handlers", [
+        {
+          name: "handlers",
+          type: "Handler",
+          callbackTypedef: "Handler_t",
+          typeDims: "[2]",
+        },
+      ]);
+
+      const result = generate(struct, createMockInput());
+
+      expect(result.code).toContain("Handler_t handlers[2];");
     });
   });
 

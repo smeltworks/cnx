@@ -1,0 +1,21 @@
+// test-error
+// test-adr: 029
+// #2544: a cnx function assigned to a C variable of a function-pointer type,
+// spelled by a typedef or inline, is held to that type. `thrice` is of it and
+// is accepted beside each.
+#include "ops.h"
+
+u32 none() {
+    return 7;
+}
+
+u32 thrice(u32 v) {
+    return v * 3;
+}
+
+void wire() {
+    g_typed <- thrice;
+    g_typed <- none;
+    g_op <- thrice;
+    g_op <- none;
+}

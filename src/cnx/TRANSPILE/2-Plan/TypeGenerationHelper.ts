@@ -164,12 +164,33 @@ class TypeGenerationHelper {
   /**
    * The C type a planned type renders as.
    *
+   * ADR-029: a function-as-type is written as its `_fp` typedef. Every type
+   * the `.c` writes through 2.2 reads this answer: a declaration, a struct
+   * field, a scope member, a cast, a return type. While each declaration site
+   * decided it, a local and a `for` init declaration emitted the function's
+   * name (#1484), and a cast still did (#1498). A parameter is written by
+   * `ParameterSignatureBuilder`, which the `.h` shares (#1639), and the `.h`
+   * spells its other declarations from 1.4's symbols. Whether a type is one
+   * is 1.4's, carried by the plan (#1984).
+   */
+  static generate(plan: IPlannedType, deps: ITypeGenerationDeps): string {
+    const cType = TypeGenerationHelper.writtenCType(plan, deps);
+    if (!plan.isCallback) return cType;
+    return deps.callbackTypedefOf(cType) ?? cType;
+  }
+
+  /**
+   * The C type a planned type's alternative names.
+   *
    * `plan.text` is the fallback for every alternative the plan does not name
    * -- a C++ `templateType` passes through unchanged. `void` needed its own
    * branch only because the old code spelled the fallback twice: `void`'s
    * source text IS `"void"`, so returning the text covers it.
    */
-  static generate(plan: IPlannedType, deps: ITypeGenerationDeps): string {
+  private static writtenCType(
+    plan: IPlannedType,
+    deps: ITypeGenerationDeps,
+  ): string {
     if (plan.isString) {
       return TypeGenerationHelper.generateStringType();
     }

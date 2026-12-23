@@ -1,14 +1,15 @@
 /**
  * Unit tests for CallbackAssignmentAnalyzer's register-parameter rule
  * (E0940, ADR-072): a register parameter takes an instance of its register
- * type, or a parameter of that type passed on. And ADR-040's `ISR`, which
- * takes a `void()` function by its signature alone.
+ * type, or a parameter of that type passed on. ADR-040's `ISR`, which takes
+ * a `void()` function by its signature alone, is the one type-assignment
+ * check's (#1498), tested with it.
  */
 import { describe, it, expect } from "vitest";
 import TranspileState from "../../TranspileState";
+import CnxSourceParser from "../../../PARSE/2-Parse/CnxSourceParser";
 import type ITargetDescription from "../../../types/ITargetDescription";
 import CallbackAssignmentAnalyzer from "../CallbackAssignmentAnalyzer";
-import ValuePositions from "../helpers/ValuePositions";
 import settleSource from "./settleSource";
 import testAnalysisContext from "./testAnalysisContext";
 import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
@@ -41,10 +42,8 @@ function analyzeProgram(source: string) {
       { name: "cortex-m7" },
     ),
   );
-  const context = testAnalysisContext(state);
-  return new CallbackAssignmentAnalyzer(context).analyze(
+  return new CallbackAssignmentAnalyzer(testAnalysisContext(state)).analyze(
     program,
-    ValuePositions.of(program, context),
   );
 }
 
@@ -67,27 +66,17 @@ describe("CallbackAssignmentAnalyzer register parameters (E0940, ADR-072)", () =
   });
 });
 
-// ADR-040: any `void()` function is an ISR, a function that is a struct
-// field's type among them; ADR-029's nominal rule is for a callback type a
-// function names (#1498 review: E0880 rejected it)
-describe("CallbackAssignmentAnalyzer ISR slots (ADR-040)", () => {
-  const HANDLERS =
-    "void tick() {\n}\nstruct Timer {\n    tick onTick;\n}\nu32 count() {\n    return 1;\n}\n";
-
-  it("takes a void() function a struct's field has as its type", () => {
-    expect(
-      analyzeProgram(
-        `${HANDLERS}void main() {\n    ISR handler <- tick;\n    handler();\n}\n`,
-      ),
-    ).toEqual([]);
-  });
-
-  it("still holds a function to the ISR's signature", () => {
-    const errors = analyzeProgram(
-      `${HANDLERS}void main() {\n    ISR handler <- count;\n    handler();\n}\n`,
-    );
-    expect(errors.map((e) => `${e.code} ${e.message}`)).toEqual([
-      "E0879 Function 'count' signature does not match callback type 'ISR'",
-    ]);
+describe("CallbackAssignmentAnalyzer with an empty program", () => {
+  // The context always carries a program, so "absent" is unrepresentable.
+  // What this checks is an empty one: a program that does not hold the file
+  // is a caller error (#1668), refused rather than answered "nothing is
+  // declared".
+  it("refuses a program that does not hold the file", () => {
+    const program = CnxSourceParser.parse("void t() { u32 a <- 1; }").program;
+    expect(() =>
+      new CallbackAssignmentAnalyzer(
+        testAnalysisContext(new TranspileState()),
+      ).analyze(program),
+    ).toThrow("is a file of this program");
   });
 });

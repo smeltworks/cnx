@@ -1,0 +1,97 @@
+// test-execution
+// test-adr: 029
+// Tests: a cast to a callback type is written as its _fp typedef, as every
+// other place a callback type is written. Before #1498 a cast emitted the
+// function's own name, `(helperFn)helperFn`, a cast to a function type that
+// gcc and g++ reject.
+// Validates: the cast at a local, an argument, a struct field, an array
+// element, an assignment, a file-scope variable and a scope member, for a
+// callback type of this file, with a parameter, of a scope, and of an included
+// file. Each operand is a function's name: cppcheck reports a cast of a
+// callback variable as MISRA 11.1, which is #2793.
+#include "callback-cast-type-remote.cnx"
+
+u32 helperFn() {
+    return 7;
+}
+
+u32 doubled(u32 input) {
+    return input * 2;
+}
+
+scope Motor {
+    u32 tick() {
+        return 3;
+    }
+}
+
+struct Holder {
+    helperFn run;
+}
+
+u32 callThrough(helperFn given) {
+    return given();
+}
+
+helperFn atFileScope <- (helperFn)helperFn;
+
+scope Panel {
+    helperFn action <- (helperFn)helperFn;
+
+    u32 fire() {
+        return action();
+    }
+}
+
+i32 main() {
+    helperFn casted <- (helperFn)helperFn;
+    u32 fromLocal <- casted();
+    if (fromLocal != 7) {
+        return 1;
+    }
+    u32 fromArgument <- callThrough((helperFn)helperFn);
+    if (fromArgument != 7) {
+        return 2;
+    }
+    Holder holder <- { run: (helperFn)helperFn };
+    u32 fromField <- holder.run();
+    if (fromField != 7) {
+        return 3;
+    }
+    helperFn[2] both <- [(helperFn)helperFn, helperFn];
+    helperFn first <- both[0];
+    u32 fromElement <- first();
+    if (fromElement != 7) {
+        return 4;
+    }
+    mut helperFn assigned <- helperFn;
+    assigned <- (helperFn)helperFn;
+    u32 fromAssignment <- assigned();
+    if (fromAssignment != 7) {
+        return 5;
+    }
+    doubled twice <- (doubled)doubled;
+    u32 fromParameter <- twice(21);
+    if (fromParameter != 42) {
+        return 6;
+    }
+    Motor.tick scoped <- (Motor.tick)Motor.tick;
+    u32 fromScope <- scoped();
+    if (fromScope != 3) {
+        return 7;
+    }
+    remoteFn remote <- (remoteFn)remoteFn;
+    u32 fromInclude <- remote();
+    if (fromInclude != 11) {
+        return 8;
+    }
+    u32 fromFileScope <- atFileScope();
+    if (fromFileScope != 7) {
+        return 9;
+    }
+    u32 fired <- Panel.fire();
+    if (fired != 7) {
+        return 10;
+    }
+    return 0;
+}

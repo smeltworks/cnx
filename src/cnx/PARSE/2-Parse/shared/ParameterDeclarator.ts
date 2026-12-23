@@ -1,3 +1,4 @@
+import ArrayDimensionText from "../../../utils/ArrayDimensionText";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import DeclaratorTypes from "./DeclaratorTypes";
 
@@ -25,34 +26,39 @@ class ParameterDeclarator {
     directText: string,
     pointerLevels: ReadonlyArray<readonly string[]>,
   ): {
-    arrayDimensions?: string[];
+    arrayDimensions?: (number | string)[];
     constPointerElement?: true;
     isNestedDeclarator?: true;
     isFunctionPointer?: true;
+    functionParameters?: string;
     isVolatile?: true;
   } {
     const qualifiers = isVolatile ? { isVolatile: true as const } : {};
     if (directText.includes("(")) {
+      const rows = ArrayDimensionText.ofPointerToArray(directText);
+      const functionParameters =
+        FunctionPointerSpelling.declaratorParameters(directText);
       return {
         ...qualifiers,
         isNestedDeclarator: true,
-        // `(*make)(void)`: a pointer to a function returning `type` (#2348 review)
-        ...(FunctionPointerSpelling.isDeclarator(directText) && {
+        // `(*make)(void)`: a pointer to a function returning `type` (#2348
+        // review), of that parameter list (#1498)
+        ...(functionParameters !== null && {
           isFunctionPointer: true as const,
+          functionParameters,
         }),
+        // `(*rows)[4]` is the parameter `rows[][4]` (C11 6.7.6.3p7): the
+        // sizes of its rows, after one nothing writes (#1498 review)
+        ...(rows !== null && { arrayDimensions: ["", ...rows] }),
       };
     }
     const open = directText.indexOf("[");
     if (open < 0) return qualifiers;
-    // `[4][8]` splits on `]` to `[4`, `[8`, and a trailing empty part
-    const dimensions = directText
-      .slice(open)
-      .split("]")
-      .filter((part) => part.startsWith("["))
-      .map((part) => part.slice(1));
     return {
       ...qualifiers,
-      arrayDimensions: dimensions,
+      // Each size read as C reads it, as a header variable's is: `[0x10]`
+      // is 16, so an argument's shape is judged against it (#1498 review)
+      arrayDimensions: ArrayDimensionText.parseC(directText.slice(open)),
       // `char *const names[2]`: the callee writes no element (#1498 review)
       ...(DeclaratorTypes.isConstPointer({ pointerLevels }) && {
         constPointerElement: true as const,

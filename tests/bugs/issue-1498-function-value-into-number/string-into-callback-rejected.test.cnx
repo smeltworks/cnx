@@ -1,0 +1,38 @@
+// test-error
+// test-adr: 029
+// #1498: a place of a function type takes only a function (ADR-029), and a
+// string literal is a string. It is rejected in a callback slot at every
+// position a value lands in, in every scope, and in an ISR. The controls stay silent: a
+// function of the slot's own type (callback-control.test.cnx compiles it),
+// and a string literal where a string goes.
+u32 handler() {
+    return 1;
+}
+
+struct Slot {
+    handler run;
+}
+
+void call(handler h) {}
+
+handler atFileScope <- "go";
+
+scope Panel {
+    handler action <- "go";
+}
+
+void slots() {
+    handler fromLiteral <- "go";
+    mut handler written <- handler;
+    written <- "go";
+    call("go");
+    Slot slot <- { run: "go" };
+    handler[1] list <- ["go"];
+    bool first <- true;
+    handler chosen <- (first = true) ? "go" : handler;
+    ISR interrupt <- "go";
+
+    handler good <- handler;
+    call(good);
+    string<8> text <- "go";
+}

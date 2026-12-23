@@ -217,7 +217,7 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
         type: "byte_t",
         isConst: false,
         isArray: true,
-        arrayDimensions: ["4"],
+        arrayDimensions: [4],
       },
     ]);
     expect(
@@ -228,7 +228,7 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
         type: "byte_t",
         isConst: true,
         isArray: true,
-        arrayDimensions: ["2", "8"],
+        arrayDimensions: [2, 8],
       },
     ]);
     // #1498 review: an element that is itself a const pointer
@@ -238,7 +238,7 @@ describe("CppHeaderLowering parameter types (#2095, #2745)", () => {
         type: "char*",
         isConst: false,
         isArray: true,
-        arrayDimensions: ["2"],
+        arrayDimensions: [2],
         constPointerElement: true,
       },
     ]);
@@ -253,6 +253,9 @@ describe("CppHeaderLowering parameters as C lowers them (#2745)", () => {
     "void f(int (*make)(void));",
     "void f(int (*rows)[4]);",
     "void f(int (*)(char));",
+    // #1498: a pointed-to function's list, its words apart
+    "void f(void (*h)(unsigned int code));",
+    "void f(void (* const k)(const char *t));",
     "void f(unsigned char data[4]);",
     "void f(const unsigned char[2][8]);",
     "void f(char *const names[2]);",

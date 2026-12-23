@@ -54,6 +54,8 @@ type TTypedefHop =
   | { readonly element: TForeignElement }
   /** A type no value has, where the walk ends: `void`, or a function type */
   | { readonly noValue: "void" | "function" }
+  /** A C pointer or a C++ reference, where the walk ends: cnx reads no target */
+  | { readonly pointer: true }
   | {
       readonly aliases: string;
       readonly dimensions: ReadonlyArray<number | string>;
@@ -291,6 +293,7 @@ class ForeignTypeFacts {
       fieldCount: ForeignTypeFacts.fieldCount(name, lookup),
       namesStruct: ForeignTypeFacts.namesStruct(element, lookup),
       noValue: walked?.noValue ?? null,
+      pointer: walked?.pointer ?? false,
       call: ForeignTypeFacts.callReading(name, [], lookup, target, visiting),
       fields,
       membersListed:
@@ -398,6 +401,14 @@ class ForeignTypeFacts {
    * types a field this file's headers declare
    */
   static readField(field: IHeaderFieldReading): IOperandType | null {
+    // #1498: a function-pointer field holds a function, as `operandType`
+    // types every other header function pointer; its type is its own
+    if (field.call !== null) {
+      return ForeignTypeFacts.cFunctionPointerValue(
+        field.info.type,
+        field.info.arrayDimensions ?? [],
+      );
+    }
     return ForeignTypeFacts.withReading(
       ForeignTypeFacts.fieldValue(field.info, field.type),
       field.type,
@@ -445,7 +456,7 @@ class ForeignTypeFacts {
   private static operandOf(
     walked: Pick<
       IHeaderTypeReading,
-      "element" | "dimensions" | "volatile" | "spelling"
+      "element" | "dimensions" | "volatile" | "spelling" | "pointer"
     > | null,
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType | null {
@@ -478,6 +489,7 @@ class ForeignTypeFacts {
       bitWidthUnread: false,
       form: { kind: "foreign", indeterminate: false },
       binding: null,
+      ...(walked?.pointer === true && { cPointer: true }),
     };
   }
 
@@ -562,7 +574,7 @@ class ForeignTypeFacts {
     info: IStructFieldInfo,
     walked: Pick<
       IHeaderTypeReading,
-      "element" | "dimensions" | "volatile" | "spelling" | "named"
+      "element" | "dimensions" | "volatile" | "spelling" | "named" | "pointer"
     > | null,
   ): IOperandType | null {
     if (!info.type) return null;
@@ -879,6 +891,8 @@ class ForeignTypeFacts {
     named: string | null;
     /** Where the walk ended on a type no value has */
     noValue: "void" | "function" | null;
+    /** Whether the walk ended at a pointer or a reference (#1498 review) */
+    pointer: boolean;
   } | null {
     const anonymous = ForeignTypeFacts.anonymousStruct(cType, lookup);
     if (anonymous !== undefined) return anonymous;
@@ -906,33 +920,12 @@ class ForeignTypeFacts {
               spelling: null,
               named: null,
               noValue: null,
+              pointer: false,
             }
           : null;
       }
-      if ("noValue" in step) {
-        return {
-          element: null,
-          dimensions,
-          volatile,
-          spelling: null,
-          named: null,
-          noValue: step.noValue,
-        };
-      }
-      if ("element" in step) {
-        const spelling =
-          ForeignTypeFacts.hasWidth(step.element) &&
-          !ForeignTypeFacts.fixesWidth(type)
-            ? type
-            : null;
-        return {
-          element: step.element,
-          dimensions,
-          volatile,
-          spelling,
-          named: type,
-          noValue: null,
-        };
+      if (!("aliases" in step)) {
+        return ForeignTypeFacts.endOfWalk(step, type, dimensions, volatile);
       }
       dimensions.push(...step.dimensions);
       typedefName = type;
@@ -950,6 +943,44 @@ class ForeignTypeFacts {
    * such struct, so the walk reads it as any other; null where it points to
    * one, or to one whose members were not recorded.
    */
+  /**
+   * Where a typedef walk ends, at a hop it does not follow: the element
+   * `type` names, a type no value has, or a pointer, whose target cnx does
+   * not read
+   */
+  private static endOfWalk(
+    step: Exclude<TTypedefHop, { readonly aliases: string }>,
+    type: string,
+    dimensions: Array<number | string>,
+    volatile: boolean,
+  ): NonNullable<ReturnType<typeof ForeignTypeFacts.elementOf>> {
+    if (!("element" in step)) {
+      return {
+        element: null,
+        dimensions,
+        volatile,
+        spelling: null,
+        named: null,
+        noValue: "noValue" in step ? step.noValue : null,
+        pointer: "pointer" in step,
+      };
+    }
+    const spelling =
+      ForeignTypeFacts.hasWidth(step.element) &&
+      !ForeignTypeFacts.fixesWidth(type)
+        ? type
+        : null;
+    return {
+      element: step.element,
+      dimensions,
+      volatile,
+      spelling,
+      named: type,
+      noValue: null,
+      pointer: false,
+    };
+  }
+
   private static anonymousStruct(
     cType: string,
     lookup: IForeignSymbolLookup,
@@ -957,15 +988,27 @@ class ForeignTypeFacts {
     const spelled = AnonymousStructName.of(cType);
     if (spelled === null) return undefined;
     const outside = spelled.outside;
-    if (outside.includes("*") || outside.includes("&")) return null;
+    const volatile = ForeignTypeFacts.isVolatile(outside);
+    if (outside.includes("*") || outside.includes("&")) {
+      return {
+        element: null,
+        dimensions: [],
+        volatile,
+        spelling: null,
+        named: null,
+        noValue: null,
+        pointer: true,
+      };
+    }
     if (!ForeignTypeFacts.isStruct(lookup, spelled.name)) return null;
     return {
       element: ForeignTypeFacts.structElement(spelled.name, lookup),
       dimensions: [],
-      volatile: ForeignTypeFacts.isVolatile(outside),
+      volatile,
       spelling: null,
       named: spelled.name,
       noValue: null,
+      pointer: false,
     };
   }
 
@@ -983,7 +1026,7 @@ class ForeignTypeFacts {
     lookup: IForeignSymbolLookup,
     target: ITargetDescription | null,
   ): TTypedefHop | null {
-    if (type.includes("*") || type.includes("&")) return null;
+    if (type.includes("*") || type.includes("&")) return { pointer: true };
     if (type === "void") return { noValue: "void" };
     const known = ForeignTypeFacts.knownSpelling(type, target);
     if (known !== undefined) return { element: known };

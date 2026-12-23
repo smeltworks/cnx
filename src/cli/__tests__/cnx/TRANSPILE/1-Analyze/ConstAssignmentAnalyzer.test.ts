@@ -287,6 +287,7 @@ describe("ConstAssignmentAnalyzer, a C callee's pointer (#2103)", () => {
         visibility: "public",
         type: "void",
         parameters: [{ name: "p", type, isConst, isArray }],
+        parameterList: `${isConst ? "const " : ""}${type} p${isArray ? "[]" : ""}`,
       });
     }
     const { syntax, context } = testAnalysisContextFor(source, {
@@ -388,6 +389,7 @@ describe("ConstAssignmentAnalyzer (E0915, ADR-006 #1203)", () => {
       kind: "function",
       type: "void",
       parameters: [],
+      parameterList: "void",
     });
     return symbolTable;
   };

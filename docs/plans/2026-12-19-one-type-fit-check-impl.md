@@ -180,20 +180,192 @@ Each line here is a dated fact with its evidence. #1498 is the live record.
     pointers before a header's type is read any other way. Read as a type cnx does not
     read, its element went into a `u32` with no diagnostic, and a whole-array copy of
     one failed code generation on `main` ("a whole array's element type is named").
-  - An element of a header's type cnx does not read is C's to compare only with an
-    element C also holds as a pointer: another such element, a handle, a function or a
-    `cstring`. Against a number, a bool, an enum, a string or a struct, cnx reports it
-    (E0866). Once the crash was fixed, `int *slots[2]` passed for a `u32[2]` was left to
-    C, which rejected it.
+  - An array's element that C holds as a pointer cnx reads no target of, a header's
+    `int *` or a pointer typedef's, is C's to compare only with another element C holds
+    as a pointer: such a pointer, a handle, a function or a `cstring`. Against a number,
+    a bool, an enum, a string or a struct, cnx reports it (E0866). Once the crash was
+    fixed, `int *slots[2]` passed for a `u32[2]` was left to C, which rejected it. The
+    walk of a header's type records that it stopped at a `*`, so an element of a type
+    cnx reads nothing of, one a macro names (`typedef VENDOR_INT vendor_count_t`) or a
+    C++ template's instance, is not taken for a pointer: it is C's against any element,
+    once its shape is cnx's. Taken for one, `vendor_count_t counts[2]` passed for a
+    `u16[2]` was E0866, and C accepts it.
   - C reads an array parameter as a pointer to its element, so the leading `const` of
     `const char *names[2]` is what each element points to. The callee writes the
     elements: its call defines a `mut cstring[2]`, where E0381 called it a read, and a
     read-only one is E0900, where it was accepted. An element that is itself a const
     pointer, `char *const names[2]`, is recorded with the parameter, since its type does
     not spell it, so the header cache's version moves to 47.
+  - A C function's array parameter takes a whole array of its shape, as a cnx function's
+    does (ADR-035: whether a parameter is an array is read from its function, which an
+    include can declare). It was never a place an argument lands in, so a `u8`, a
+    `u32[8]`, a `u8[4]`, a `u8[16]` and a `u8[2][8]` passed for `uint8_t data[8]` all
+    compiled, and gcc rejected four of them under `-Werror`. Its sizes are folded where
+    1.2 reads the declarator, as a header variable's are (`[0x10]` is 16), so the header
+    cache's version moves to 48. A number passed for one is E0866, as `f(0)` is for a cnx
+    `u8[4]` parameter; it was E0969, which ADR-024 decides for a pointer parameter. A
+    `char` array parameter is the `char*` C passes it as (C11 6.7.6.3p7), which takes a
+    string as ADR-045 says, so it is no whole-array place: taken for one, a string passed
+    for `const char text[]` was E0866, and #2348's fixture went red. `T (*rows)[4]` is
+    C's spelling of the parameter `T rows[][4]`, so 1.2 reads its sizes as `[][4]`: read
+    as one unsized dimension, a `u8[2][4]` passed for it was E0866. Only a `char` array
+    of one dimension is that `char*`: `char names[2][16]` is a pointer to rows, so it
+    takes a whole array of its shape, and a string passed for it is E0866. A
+    `string<N>` is stored as `char[N + 1]` (ADR-045), so an array of them is compared
+    with C's rows of `char` as those rows: `string<15>[2]` passed for
+    `const char names[2][16]` is accepted, as it was on v0.5.0, and a `string<7>[2]`
+    is E0866 at `[2][8]`, which the message says. `char` is never cnx's type, and
+    nothing terminates a row, so rows are not read as strings the other way.
+  - C may access as many bytes through a `char` array parameter as its size, and gcc
+    rejects a call passing fewer (`-Wstringop-overread`, `-Wstringop-overflow`), so cnx
+    does too, with E0866. Before, both v0.5.0 and this branch emitted the call at exit 0
+    (`string<7>` for `const char name[16]`). A string is stored in its capacity and its
+    terminator, a concatenation in what it is built at, and a `char` array, cnx's or a
+    header's, in its size. Storage cnx cannot count, a `cstring`'s or an unsized
+    `string`'s, is C's to judge, as on v0.5.0 (the owner's ruling on the #2776 review):
+    gcc is silent on a `const char*` it cannot see into. A `char` array of a size cnx
+    does not fold is C's to judge too, as its shape is against an array parameter. Two
+    defects that predate this card were filed by the owner's ruling of 2026-12-21: a
+    `string<N>` parameter bound to a smaller argument reaches such a parameter with
+    fewer bytes than `N + 1` (#2771), and a `cstring` cannot be copied into a
+    `string<N>`, though ADR-046 says to (#2772).
+  - A list, or a `u8` array's string, passed for a C function's array parameter reaches
+    it as a temporary of the parameter's shape, as one passed for a cnx function's does
+    (#2205: it was a bare braced list, which neither C nor C++ accepts, at exit 0). Where
+    C may write the elements, as for `uint8_t buf[4]` or `const char *names[2]`, the
+    write would be lost: E0915, as for a cnx `mut` array parameter. The temporary holds
+    its elements read-only, and a pointer element is const itself: a list passed for
+    `const char *const names[2]` is `(const char* const[2]){"ab", "cde"}`. A `const`
+    written before the element's type made a `cstring` element `const const char*`, and
+    left a C pointer element writable, so C++ bound no reference to it. Such a list was
+    E0970 before, which took the array for a pointer to its element. A read-only array
+    parameter of a cnx function is written with that same element, one decision for
+    both: `cstring[2] names` is `const char* const names[2]`, where it was
+    `const char* names[2]`, which the list's temporary did not convert to (v0.5.0
+    wrote the temporary `const const char*[2]`, and gcc rejected that instead). A
+    read-only array of ADR-030 handles is `Dev* const arr[2]`, where v0.5.0 wrote
+    `const Dev* arr[2]`: C converts a `mut` array (`Dev**`) to the first and not to
+    the second, so gcc rejected passing one. A write through a handle stays E0900's.
+    A list of handles still makes a temporary of the incomplete `Dev` on v0.5.0 and
+    here; that defect predates this work, so it has its own card.
+  - A string literal that C takes as itself is a C string, whose characters are C's
+    (ADR-046), so it cannot land where C may write them, as a `cstring` cannot: E0900 for
+    `poke("ab")` with `char *s`, for an element of a list passed for
+    `char *const names[2]`, and for a `char*` field or global. C++ rejects a literal
+    there, and the transpiler exited 0. A literal that fills an array is copied into it,
+    so one passed for `const uint8_t text[6]` stays accepted, and so is a concatenation's
+    part, copied into the string it builds: `chars_upper(buffer + "!")` is E0915 alone.
   - E0978's help writes no argument list: it said `drv.read()` for `float
 (*read)(int32_t channel)`. A function value's arity is not one fact, since a C++
     overload set has several, so the help reads `drv.read(...)`.
+- **2026-12-21: Step 3c, E0879 and E0880 into a function type.** `ValidTypeAssignment`
+  decides both for every place a value lands: an initializer, an assignment, a field, an
+  argument, a return, an array element and a cast's operand. A function into a function
+  type converts unless the two function types differ (E0879: a cnx callback type's
+  signature as declared, or a C function type by C type identity), or the value is of a
+  callback type a struct's field has, which is its own type, and the place is another
+  cnx callback type (E0880, ADR-029 §2). An `ISR` and a C function-pointer type have no
+  nominal identity. `CallbackAssignmentAnalyzer` keeps E0940 and ADR-071's E0879 for a
+  function wired to a C typedef; its slot walk, `checkCStringReturns` and
+  `CLandingType.returnOf` are deleted. The slot walk saw a function's name in four
+  places only, so these were accepted at exit 0 and are errors now, each beside a
+  control: a value of a callback type into another callback type, a return, an array
+  element, a C function into a C function-pointer typedef (#2781), a cnx function
+  assigned to a C variable of a function-pointer type (#2544), and a C function pointer
+  into an `ISR` (`tests/adr-029/callback-landings-error.test.cnx`,
+  `tests/adr-029/callback-c-landings-error.test.cnx`,
+  `tests/bugs/issue-2781-c-function-into-c-typedef/`,
+  `tests/bugs/issue-2544-function-into-c-typedef-variable/`). A header's
+  function-pointer parameter records its function's parameter list, so the header
+  cache's version moves to 52, and a typedef's leading `const` is its function's
+  result's. A cnx function that a C typedef's initializer or argument names takes the
+  typedef's parameter shape in 2.2 (#895), which 2.1 cannot read, so only its result is
+  compared: #2549 holds that, and its comment of this date adds the initializer form.
+- **2026-12-21: a parameter of a function-pointer type written inline.** 1.2 read a
+  parameter's declarator with `getText()`, which joins its words, so the list of
+  `void (*h)(uint32_t code)` was `(uint32_tcode)`, a type no header declares, and a
+  function of another type passed for it was C's to reject. Both lowerings now read
+  the declarator with its words apart, as they read a function's own list; the header
+  cache's version moves to 53. `(* const k)(int)` stays a pointer to a function: one
+  reading of a declarator's parentheses, a `*`, its qualifiers and a name, serves a
+  pointer to a function and a pointer to an array. Fixtures:
+  `tests/adr-029/callback-c-landings-error.test.cnx` (C header, both modes),
+  `tests/adr-029/callback-cpp-landings-error.test.cnx` (C++ header), and the accepting
+  `tests/adr-029/callback-c-landings.test.cnx`.
+- **2026-12-22: a whole array into a struct, and a string literal into a function type,
+  `471108e69`.** The measurement on `cd9e8323f` found 157 cases where cnx exits 0 and
+  the compiler rejects the C. 108 of them were two answers of `ValidTypeAssignment` that
+  E0978's entry in `docs/error-codes.md` rules out: a whole array where a struct goes
+  (88), and a string literal where a function goes (20). Both are E0978 now, at every
+  position, in C and C++. One rule, `fromWholeArray`, answers for a number's place, a
+  struct's place and a cast. Fixtures, in
+  `tests/bugs/issue-1498-function-value-into-number/`: `array-into-struct-rejected` beside
+  `array-into-struct-control`, and `string-into-callback-rejected` beside
+  `callback-control`. Each of three mutations reddens its own fixture and unit rows, and
+  nothing else.
+- **2026-12-22: Step 4, a callback type as a cast's type, `b1a8f743f`.** 2.2 writes a
+  function-as-type as its `_fp` typedef wherever the `.c` writes a type: a declaration,
+  a struct field, a scope member, a cast and a return type. The four per-site copies
+  are deleted. A cast was `(helperFn)helperFn`, which gcc and g++ reject. Fixture:
+  `tests/adr-029/callback-cast-type`, in C and C++. cppcheck reports a cast of a
+  callback variable as MISRA 11.1, filed as #2793.
+  - The `.h` still declared a function returning a callback type as returning
+    `helperFn`, so such a function compiled on neither version. ADR-029 did not say
+    whether a function may return a callback type. That was #1945, the owner's
+    decision: allowed on 2026-12-22, and fixed by `6ef20e98a` below.
+- **2026-12-22: Step 4, a value passed whole to a read-only bitmap parameter,
+  `11334def6` (#2622).** C takes such a parameter through a pointer. An object of the
+  bitmap's own type that 2.1 left unclamped goes at its address. Every other value is
+  written whole into a compound literal, `&(Word){value}`. 2.2 reads two facts from
+  2.1, the values the one check judged of their place's own type
+  (`IFileTyping.sameTypeValues`) and the clamped whole-bitmap writes, which now hold
+  arguments in both modes. It compares no types. ADR-034 gains an
+  `argument-written-whole` matrix table. Fixtures: `tests/bugs/issue-2622-bitmap-argument/`,
+  and `tests/adr-034/enum-typed-fields/enum-field-argument` in both modes. The clamp
+  guard cannot redden while a register member is typed without its width (#2796).
+  Filed while there: #2794, an object of another type passed to a `mut` parameter, and
+  #2795, a C++ internal error on a variable passed to a bitmap parameter whose bitmap
+  has an enum-typed field.
+- **2026-12-22: the by-design row "an integer → a whole bitmap, at any width or sign"
+  says more than ADR-034.** ADR-034's Usage says a wider or signed operand written
+  whole keeps its low bits. Its Enum-Typed Fields rule 2 says a negative constant
+  written whole is E0868, as `u8 x <- -1` is, and cnx accepts `-5`. #2669 expects E0868
+  for a constant wider than the bitmap, and #2643 expects E0869 for a wider or signed
+  typed value, which contradicts the Usage text. Which text stands is the owner's
+  decision, commented on #2643. In C++, each such value in a brace initializer (a
+  struct literal's bitmap field or a list's bitmap element) narrows, and g++ rejects
+  it. The measurement's `300`, `-5` and the two `-3` rows at those positions are this.
+  It reproduces on v0.5.0 and is filed as #2797, which follows #2643's decision.
+
+- **2026-12-22: Step 4, a callback type as a return type, `6ef20e98a` (#1945).** The
+  owner ruled that a function may return a callback type, and ADR-029 says so. 2.2 notes
+  a function's return type where it notes its parameters, so the header declares the
+  type's `_fp` typedef ahead of the prototype, and the `.c` reads it from there. The
+  header writes the return type with the typedef, through the one helper its variables
+  and parameters now read too. A callback typedef whose function returns a callback type
+  writes that return as the returned type's typedef and is declared after it. Fixture:
+  `tests/adr-029/callback-return-type`, in C and C++, calls every returned function.
+  Six mutations each redden the fixture, their own unit test or both, and no other test. Filed while
+  there: #2798, an included callback type's typedef that the includer declares a second
+  time, and #2799, a returned array of a callback type.
+- **2026-12-22: Step 5, the measurement.** On `11334def6`: 17864 cases, INTERNAL 0, NO
+  OUTPUT 0, HOLE 20, down from 157 on `cd9e8323f`. Against `cd9e8323f`, 110 holes
+  became E0978 and 27 became accepted and compiled, and no other verdict changed. The
+  110 are the 108 that `471108e69` counted and its two `return "go"` rows, which it
+  counted as #1945's and which E0978 now rejects first.
+  - 12 of the 20 were a callback type returned: six values, in C and C++. That is
+    #1945. All 1320 `return` cases, measured again on `6ef20e98a`, differ from
+    `11334def6` in exactly those 12 rows, each now accepted and compiled.
+  - The other 8 are C++ only: a value written into a bitmap in a brace initializer
+    narrows, at a struct literal's field and at a list's element, for `i8` and `i32`
+    variables holding `-3` and for the literals `300` and `-5`. That is #2797, which
+    follows the owner's decision on #2643 (the by-design row above).
+  - 44 same-type controls are not accepted and compiled, 56 on `cd9e8323f`. The 12
+    fewer are the six cast rows `b1a8f743f` fixed and the six same-type `return` rows
+    above. None is new. They are a cast of a struct or a string to its own type (E0971,
+    E0978), a file-scope or scope initializer that is not a constant (E0863, E0909,
+    E0431, and E0866 for an array), and an array variable as a struct literal's field
+    or a list's element (E0866).
 
 ## Measured
 
@@ -322,9 +494,9 @@ checked against the ADR text cited in it.
 
 - **A callback type as a return type or a cast type** emits `helperFn` instead of
   `helperFn_fp`, even for a same-type value. gcc: `unknown type name`; g++: `does not
-name a type`.
+name a type`. Fixed: the cast by `b1a8f743f`, the return type by `6ef20e98a` (#1945).
 - **A value passed whole to a bitmap parameter** goes to a pointer parameter as an
-  integer. gcc: `makes pointer from integer`.
+  integer. gcc: `makes pointer from integer`. Fixed by `11334def6` (#2622).
 
 - **2026-12-20: struct, pointer, C argument, enum and string moved, `4e6820125`,
   `867b1dab4`, `6d7ec40ae` and the string commit.** `ValidTypeAssignment` decides E0971, E0969 (a

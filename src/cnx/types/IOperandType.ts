@@ -140,6 +140,15 @@ interface IOperandType {
    */
   readonly unreadHeaderType?: true;
   /**
+   * #1498 review: an array's element is a C pointer, or a C++ reference,
+   * whose target cnx does not read -- a header's `int *slots[2]`, an array
+   * of a pointer typedef (`typedef int *IntPtr`) -- as the walk of a
+   * header's type found it. A single one is typed by no walk. Absent
+   * otherwise, an element of a type cnx does not read at all included (one
+   * a macro names, a C++ template's instance), which C judges
+   */
+  readonly cPointer?: true;
+  /**
    * #1498: a function as C holds it, other than a cnx callback (which is
    * `callbackTypeName`): a C or C++ header's function named without a call
    * after it, a value of a C function-pointer type -- a header's variable

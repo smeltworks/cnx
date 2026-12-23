@@ -1,0 +1,88 @@
+// test-execution
+// #2205: a list passed for a C function's array parameter reaches it as an
+// array of the parameter's shape, as one passed for a cnx function's does
+// (ADR-035, #2157). It was emitted as a bare braced list, which neither C
+// nor C++ accepts, at exit 0. Each C call has a cnx control beside it. A
+// read-only `cstring[2]` parameter is `const char* const names[2]`, as the
+// list passed for it is, and a `char` array is the `char*` C passes, which
+// takes a string as it is (ADR-045).
+#include "c-readers.h"
+
+u8 third(u8[4] buf) {
+    return buf[2];
+}
+
+u8 corner(u8[2][2] grid) {
+    return grid[1][1];
+}
+
+u8 initial(u8[6] text) {
+    return text[0];
+}
+
+u32 names_found(cstring[2] names) {
+    mut u32 found <- 0;
+    if (names[0] = "ab") {
+        found +<- 1;
+    }
+    if (names[1] = "cde") {
+        found +<- 2;
+    }
+    return found;
+}
+
+u32 label_length(string<7> name) {
+    return name.value_char_count;
+}
+
+u32 main() {
+    u8 fromC <- c_third([1, 2, 3, 4]);
+    if (fromC != 3) {
+        return 1;
+    }
+    u8 fromCnx <- third([1, 2, 3, 4]);
+    if (fromCnx != 3) {
+        return 2;
+    }
+    u8 filled <- c_third([7*]);
+    if (filled != 7) {
+        return 3;
+    }
+    u8 cornerC <- c_corner([[1, 2], [3, 4]]);
+    if (cornerC != 4) {
+        return 4;
+    }
+    u8 cornerCnx <- corner([[1, 2], [3, 4]]);
+    if (cornerCnx != 4) {
+        return 5;
+    }
+    // A u8 array's string, passed for an array parameter
+    u8 textC <- c_initial("Hello");
+    if (textC != 72) {
+        return 6;
+    }
+    u8 textCnx <- initial("Hello");
+    if (textCnx != 72) {
+        return 7;
+    }
+    // C strings, for an array of C strings C does not write
+    u32 total <- c_total_length(["ab", "cde"]);
+    if (total != 5) {
+        return 8;
+    }
+    u32 foundCnx <- names_found(["ab", "cde"]);
+    if (foundCnx != 3) {
+        return 9;
+    }
+    // A string, for the `char*` a `char` array is
+    string<7> label <- "Hello";
+    u32 labelC <- c_label_length(label);
+    if (labelC != 5) {
+        return 10;
+    }
+    u32 labelCnx <- label_length(label);
+    if (labelCnx != 5) {
+        return 11;
+    }
+    return 0;
+}

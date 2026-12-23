@@ -15,6 +15,8 @@
 import type ICallbackTypedefParameter from "../types/ICallbackTypedefParameter";
 import FunctionTypeParameter from "./FunctionTypeParameter";
 import ReturnBuffer from "./ReturnBuffer";
+import ConstQualifier from "./ConstQualifier";
+import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 
 class CallbackTypedefFormatter {
   /**
@@ -45,13 +47,35 @@ class CallbackTypedefFormatter {
     isCppMode: boolean,
     returnBuffer: string | null,
   ): string {
+    const spelled = CallbackTypedefFormatter.spelling(
+      returnType,
+      parameters,
+      isCppMode,
+      returnBuffer,
+    );
+    return `typedef ${spelled.result} (*${typedefName})${spelled.parameters};`;
+  }
+
+  /**
+   * The function type a callback typedef points to, `R (P)`, as `format`
+   * writes it: what 2.1 compares another function's type with (#2786)
+   */
+  static spelling(
+    returnType: string,
+    parameters: readonly ICallbackTypedefParameter[],
+    isCppMode: boolean,
+    returnBuffer: string | null,
+  ): IFunctionPointerSpelling {
     // #1209: shaped as the function's own prototype, which fills a buffer
     const signature = ReturnBuffer.signature(
       returnType,
       CallbackTypedefFormatter.formatParameterList(parameters, isCppMode),
       returnBuffer,
     );
-    return `typedef ${signature.returnType} (*${typedefName})(${signature.params});`;
+    return {
+      result: signature.returnType,
+      parameters: `(${signature.params})`,
+    };
   }
 
   private static formatParameter(
@@ -66,7 +90,16 @@ class CallbackTypedefFormatter {
     const handleSuffix = parameter.isOpaqueHandle ? "*" : "";
 
     if (parameter.isArray) {
-      return `${constModifier}${parameter.type}${handleSuffix} ${parameter.name ?? ""}${parameter.arrayDims ?? ""}`;
+      // #2205: a read-only array's element is written as its prototype writes
+      // it, by `ConstQualifier.readOnlyElement`: a pointer element (a
+      // `cstring`, a handle) is const after its `*`. Prefixing `const` here
+      // made the typedef `const const char*` and `const Dev*`, another type
+      // than its own function's.
+      const element = `${parameter.type}${handleSuffix}`;
+      const written = parameter.isConst
+        ? ConstQualifier.readOnlyElement(element)
+        : element;
+      return `${written} ${parameter.name ?? ""}${parameter.arrayDims ?? ""}`;
     }
 
     if (parameter.isOpaqueHandle) {

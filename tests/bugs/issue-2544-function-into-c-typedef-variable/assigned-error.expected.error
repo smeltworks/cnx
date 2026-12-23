@@ -1,0 +1,4 @@
+18:15 error[E0879]: Function 'none' signature does not match callback type 'op_fn'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+20:12 error[E0879]: Function 'none' signature does not match callback type 'uint32_t (*)(uint32_t)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

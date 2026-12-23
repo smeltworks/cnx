@@ -7,6 +7,23 @@ import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import HeldCPointer from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
+import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
+import type IBaseAnalysisError from "../../../../../cnx/TRANSPILE/1-Analyze/types/IBaseAnalysisError";
+import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
+
+/** The analyzer's errors, given each argument's held C pointer as 2.1 decides it */
+function analyzed(
+  syntax: IProgramSyntax,
+  context: IAnalysisContext,
+): IBaseAnalysisError[] {
+  const positions = ValuePositions.of(syntax, context);
+  return new CPointerArgumentAnalyzer(context).analyze(
+    syntax,
+    positions,
+    HeldCPointer.ofArguments(positions.sites, context),
+  );
+}
 
 /**
  * #1991: the check walks 1.2's syntax. A call by name to a C function with a
@@ -21,6 +38,7 @@ const at = (body: string[]): string[] => {
     ["any", "void *", false, false],
     ["fill", "uint8_t", false, true],
     ["scan", "uint8_t", true, true],
+    ["poke", "char *", false, false],
   ] as const) {
     symbolTable.addCSymbol({
       name,
@@ -30,7 +48,17 @@ const at = (body: string[]): string[] => {
       span: TestSourceSpan.at(1),
       visibility: "public",
       type: "uint8_t",
-      parameters: [{ name: "p", type, isConst, isArray }],
+      // `uint8_t p[]`, as 1.3 records it: `[]` is a size of ""
+      parameters: [
+        {
+          name: "p",
+          type,
+          isConst,
+          isArray,
+          ...(isArray ? { arrayDimensions: [""] } : {}),
+        },
+      ],
+      parameterList: `${isConst ? "const " : ""}${type} p${isArray ? "[]" : ""}`,
     });
   }
   const source = ["void t() {", ...body.map((line) => `    ${line}`), "}"].join(
@@ -40,9 +68,9 @@ const at = (body: string[]): string[] => {
     symbolTable,
     cppMode: false,
   });
-  return new CPointerArgumentAnalyzer(context)
-    .analyze(syntax, ValuePositions.of(syntax, context))
-    .map((e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`);
+  return analyzed(syntax, context).map(
+    (e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`,
+  );
 };
 
 describe("CPointerArgumentAnalyzer on 1.2's syntax (#1991)", () => {
@@ -87,6 +115,27 @@ describe("CPointerArgumentAnalyzer on 1.2's syntax (#1991)", () => {
   });
 });
 
+// #2205 (ADR-035): a value no variable holds reaches an array parameter as a
+// temporary of its shape, so C's write to it is lost
+describe("CPointerArgumentAnalyzer on an array parameter given a value (#2205)", () => {
+  it("rejects one for an array C may write, and passes one for a const array", () => {
+    expect(
+      at(["fill([1, 2]);", 'fill("ab");', "scan([1, 2]);", 'scan("ab");']),
+    ).toEqual([
+      "E0915@2:9 cannot pass '[1, 2]' to parameter 1 of 'fill', which 'fill' may write through: it is not a variable, so the write would be lost",
+      `E0915@3:9 cannot pass '"ab"' to parameter 1 of 'fill', which 'fill' may write through: it is not a variable, so the write would be lost`,
+    ]);
+  });
+
+  // ADR-046: a literal's characters are C's where C takes the literal itself,
+  // and a literal that fills an array is copied into it
+  it("rejects a string literal C takes as a char* it may write through", () => {
+    expect(at(['poke("ab");'])).toEqual([
+      `E0900@2:9 '"ab"' is a C string, whose characters cnx does not write, and argument 1 of 'poke' is a 'char *' C may write through`,
+    ]);
+  });
+});
+
 describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
   it("takes a typedef and the struct tag it aliases as one type (#958)", () => {
     const symbolTable = new SymbolTable();
@@ -102,16 +151,13 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
       parameters: [
         { name: "w", type: "widget_t *", isConst: false, isArray: false },
       ],
+      parameterList: "widget_t * w",
     });
     const { syntax, context } = testAnalysisContextFor(
       "void t(mut _widget_t w) {\n    global.poke(w);\n}",
       { symbolTable, cppMode: false },
     );
-    expect(
-      new CPointerArgumentAnalyzer(context)
-        .analyze(syntax, ValuePositions.of(syntax, context))
-        .map((e) => e.code),
-    ).toEqual(["E0896"]);
+    expect(analyzed(syntax, context).map((e) => e.code)).toEqual(["E0896"]);
   });
 
   it("checks `global.f(a)` as it checks `f(a)`", () => {
@@ -150,6 +196,7 @@ describe("CPointerArgumentAnalyzer on a pointer to a pointer (#2745)", () => {
             ...(name === "fill" && { isVolatile: true }),
           },
         ],
+        parameterList: `${name === "fill" ? "volatile " : ""}${isConst ? "const " : ""}${type} p`,
       });
     }
     const source = [
@@ -161,8 +208,7 @@ describe("CPointerArgumentAnalyzer on a pointer to a pointer (#2745)", () => {
       symbolTable,
       cppMode: false,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
+    return analyzed(syntax, context)
       .filter((e) => e.code !== "E0896")
       .map(
         (e) =>
@@ -224,6 +270,10 @@ describe("CPointerArgumentAnalyzer on a variadic C callee (#2117)", () => {
           isConst: true,
           isArray: false,
         })),
+        parameterList: [
+          ...parameters.map((p) => `const char *${p}`),
+          "...",
+        ].join(", "),
         isVariadic: true,
       });
     }
@@ -236,8 +286,7 @@ describe("CPointerArgumentAnalyzer on a variadic C callee (#2117)", () => {
       symbolTable,
       cppMode: false,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
+    return analyzed(syntax, context)
       .filter((e) => e.code !== "E0896")
       .map((e) => `${e.code}@${e.span.line}:${e.span.column}`);
   };
@@ -305,9 +354,9 @@ describe("CPointerArgumentAnalyzer on a pointer to a C function type", () => {
       symbolTable,
       cppMode: false,
     });
-    return new CPointerArgumentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
-      .map((e) => `${e.code}@${e.span.line}:${e.span.column}`);
+    return analyzed(syntax, context).map(
+      (e) => `${e.code}@${e.span.line}:${e.span.column}`,
+    );
   };
 
   it("takes a read-only function pointer of the same type", () => {
@@ -325,4 +374,147 @@ describe("CPointerArgumentAnalyzer on a pointer to a C function type", () => {
       "E0896@4:9",
     ]);
   });
+});
+
+describe("CPointerArgumentAnalyzer on a call two or more overloads can take (#2783)", () => {
+  /** The diagnostics for `body` in a C++ run, given `mut Gadget g` and `mut Dev d` */
+  const overloaded = (body: string[]): string[] => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(
+      [
+        "typedef int int32_t;",
+        "typedef struct Dev Dev;",
+        "typedef struct Widget Widget;",
+        "typedef struct Gadget Gadget;",
+        "Dev *dev_open(void);",
+        "Gadget *gadget_open(void);",
+        "int32_t pick(Widget *widget);",
+        "int32_t pick(Dev *dev);",
+        "int32_t stash(Widget *widget);",
+        "int32_t stash(Gadget **slot);",
+        "int32_t mix(Widget *widget);",
+        "int32_t mix(int32_t value);",
+        "int32_t count(int32_t total, Widget *widget);",
+        "int32_t count(int32_t total, ...);",
+        "int32_t place(Widget *widget);",
+        "int32_t place(Widget *widget, ...);",
+        "int32_t place(Dev *dev);",
+      ].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "devices.h", symbolTable).symbols,
+    );
+    const source = [
+      "void t() {",
+      "    mut Gadget g <- gadget_open();",
+      "    mut Dev d <- dev_open();",
+      ...body.map((line) => `    ${line}`),
+      "}",
+    ].join("\n");
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode: true,
+    });
+    return analyzed(syntax, context)
+      .filter((e) => e.code !== "E0896")
+      .map(
+        (e) =>
+          `${e.code}@${e.span.line}:${e.span.column} ${e.message} | ${e.helpText}`,
+      );
+  };
+
+  it("rejects a handle no overload takes, as it is or by its address", () => {
+    expect(overloaded(["i32 chosen <- pick(g);"])).toEqual([
+      "E0895@4:23 'g' is Gadget, and no overload of 'pick' this call can reach takes it as argument 1 | A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'g' nor its address is any of the parameters the overloads take there: Widget*, Dev*.",
+    ]);
+  });
+
+  // NEGATIVE CONTROLS: an overload that takes the handle, as it is or by its
+  // address, is the one C++ picks
+  it("accepts a handle one overload takes as it is", () => {
+    expect(overloaded(["i32 chosen <- pick(d);"])).toEqual([]);
+  });
+
+  it("accepts a handle one overload takes by its address", () => {
+    expect(overloaded(["i32 stashed <- stash(g);"])).toEqual([]);
+  });
+
+  it("rules nothing out where an overload's parameter is not a pointer it judges", () => {
+    expect(overloaded(["i32 mixed <- mix(g);"])).toEqual([]);
+  });
+
+  it("rules nothing out where an overload takes the argument through `...`", () => {
+    expect(overloaded(["i32 counted <- count(1, g);"])).toEqual([]);
+  });
+
+  it("names each type the overloads take once", () => {
+    expect(overloaded(["i32 placed <- place(g);"])).toEqual([
+      "E0895@4:24 'g' is Gadget, and no overload of 'place' this call can reach takes it as argument 1 | A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'g' nor its address is any of the parameters the overloads take there: Widget*, Dev*.",
+    ]);
+  });
+});
+
+describe("CPointerArgumentAnalyzer on a slot whose function type has an array parameter (#2776)", () => {
+  /**
+   * The diagnostics for `body`, given `mut Callback handler`. `Handler`'s
+   * parameter is an array, which C reads as `int32_t *`, so `Handler *` is
+   * `Callback`'s type; `Other` returns another type.
+   */
+  const slots = (body: string[], cppMode: boolean): string[] => {
+    const symbolTable = new SymbolTable();
+    const tree = HeaderParser.parseC(
+      [
+        "typedef int int32_t;",
+        "typedef short int16_t;",
+        "typedef unsigned char uint8_t;",
+        "typedef uint8_t (*Callback)(int32_t *values);",
+        "typedef uint8_t Handler(int32_t values[2]);",
+        "typedef int16_t Other(int32_t values[2]);",
+        "uint8_t c_sum(int32_t *values);",
+        "void take_slot(Handler **slot);",
+        "void take_other(Other **slot);",
+      ].join("\n"),
+    ).syntax;
+    symbolTable.addCSymbols(
+      CResolver.resolve(tree!, "slots.h", symbolTable).symbols,
+    );
+    const source = [
+      "void t() {",
+      "    mut Callback handler <- c_sum;",
+      ...body.map((line) => `    ${line}`),
+      "}",
+    ].join("\n");
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode,
+    });
+    return analyzed(syntax, context).map(
+      (e) => `${e.code}@${e.span.line}:${e.span.column} ${e.message}`,
+    );
+  };
+
+  // Read as `uint8_t (int32_t)`, its array parameter as its element, the
+  // slot was a pointer to another function type: a false E0895
+  it.each([
+    ["C", false],
+    ["C++", true],
+  ])(
+    "rules nothing out for the function type %s reads the array as",
+    (_mode, cppMode) => {
+      expect(slots(["take_slot(handler);"], cppMode)).toEqual([]);
+    },
+  );
+
+  // NEGATIVE CONTROL: the call is judged; a result of another type differs
+  it.each([
+    ["C", false],
+    ["C++", true],
+  ])(
+    "rejects a slot for a function type of another result in %s",
+    (_mode, cppMode) => {
+      expect(slots(["take_other(handler);"], cppMode)).toEqual([
+        "E0895@3:15 'handler' is Callback, and parameter 1 of 'take_other' points to Other*",
+      ]);
+    },
+  );
 });

@@ -15,11 +15,11 @@ Dev *dev_open(void);
 void dev_close(Dev *d);
 void dev_show(const Dev *d);
 void show(const char *s);
+void show_label(const char label[8]);
 void show_bytes(const uint8_t *b);
 uint8_t *bytes_get(void);
 long parse(const char *s, char **end);
 TaskHandle task_current(void);
 void task_delete(TaskHandle t);
-void with_array(const uint8_t v[4]);
 void on_done(void (*cb)(void));
 #endif

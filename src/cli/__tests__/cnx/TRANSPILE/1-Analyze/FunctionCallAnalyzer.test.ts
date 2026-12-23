@@ -396,6 +396,7 @@ describe("FunctionCallAnalyzer", () => {
         span: TestSourceSpan.at(1),
         visibility: "public",
         type: "void",
+        parameterList: "void",
       });
 
       const { syntax, analyzer } = analyzerFor(code, symbolTable);
@@ -842,6 +843,7 @@ describe("FunctionCallAnalyzer", () => {
         span: TestSourceSpan.at(1),
         visibility: "public",
         type: "void",
+        parameterList: "void",
       });
 
       const { analyzer } = analyzerFor("", symbolTable);
@@ -1051,6 +1053,7 @@ describe("FunctionCallAnalyzer", () => {
         visibility: "public",
         type: "void",
         parameters: [],
+        parameterList: "void",
       });
 
       const { syntax, analyzer } = analyzerFor(code, symbolTable);
@@ -1195,6 +1198,7 @@ describe("FunctionCallAnalyzer", () => {
         visibility: "public",
         type: "int",
         parameters: [],
+        parameterList: "void",
       });
 
       const { syntax, analyzer } = analyzerFor(code, symbolTable);

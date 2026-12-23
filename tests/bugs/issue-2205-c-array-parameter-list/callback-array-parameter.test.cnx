@@ -1,0 +1,41 @@
+// test-execution
+// A read-only array parameter's element is written one way, in a cnx
+// function's prototype and in its _fp typedef, so the function has the type
+// of its own callback type. #2205 made a pointer element `T* const` in the
+// prototype while the typedef kept `const T*`: `const const char*` for a
+// cstring element and `const Dev*` for a handle, which gcc 14 and g++ reject
+// where the function initializes a field or a local of its own type.
+#include "c-handles.h"
+
+u32 namesFound(cstring[2] names) {
+    mut u32 found <- 0;
+    if (names[0] = "ab") {
+        found +<- 1;
+    }
+    if (names[1] = "cde") {
+        found +<- 2;
+    }
+    return found;
+}
+
+void onDevices(Dev[2] devices) {}
+
+struct Registry {
+    namesFound names;
+    onDevices devices;
+}
+
+u32 main() {
+    Registry registry <- { names: namesFound, devices: onDevices };
+    namesFound local <- namesFound;
+    cstring[2] given <- ["ab", "cde"];
+    u32 viaField <- registry.names(given);
+    if (viaField != 3) {
+        return 1;
+    }
+    u32 viaLocal <- local(given);
+    if (viaLocal != 3) {
+        return 2;
+    }
+    return 0;
+}

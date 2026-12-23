@@ -4,7 +4,7 @@ import type IPlanQueries from "./types/IPlanQueries";
 import type TCArgumentForm from "./types/TCArgumentForm";
 import CPointerParameter from "../../utils/CPointerParameter";
 import ParameterByValue from "../../utils/ParameterByValue";
-import type IResolvedSymbols from "../../types/IResolvedSymbols";
+import type ICTypeContext from "../../utils/types/ICTypeContext";
 
 type TTypeQueries = Pick<
   IPlanQueries,
@@ -21,7 +21,7 @@ class CArgumentAddress {
   static formOf(
     facts: ICArgumentFacts,
     queries: TTypeQueries,
-    symbols: IResolvedSymbols | null,
+    context: ICTypeContext,
   ): TCArgumentForm {
     const param = facts.param;
     if (param === undefined) {
@@ -34,7 +34,7 @@ class CArgumentAddress {
     // Issue #937: a callback-promoted parameter is already the pointer the
     // callback's typedef takes, so it is passed as its own name
     if (facts.promotedHandle) return "promoted-handle";
-    return CArgumentAddress.needsAddressOf(param, facts, queries, symbols)
+    return CArgumentAddress.needsAddressOf(param, facts, queries, context)
       ? "address-of"
       : "as-written";
   }
@@ -56,31 +56,22 @@ class CArgumentAddress {
     param: NonNullable<IArgumentPassing["param"]>,
     facts: ICArgumentFacts,
     queries: TTypeQueries,
-    symbols: IResolvedSymbols | null,
+    context: ICTypeContext,
   ): boolean {
     const argType = facts.argType;
     // Only an object has an address: 2.1's E0970 rejects any other value a
     // parameter would take the address of (#1978)
     if (argType === null) return false;
     if (param.isArray || facts.isArray) return false;
-    // As C spells it, which 2.1 compares too: a `cstring` is `const char*`
-    const cType = facts.argCType ?? argType;
-    const valueDepth = CPointerParameter.valueDepth(
-      cType,
-      CArgumentAddress.heldDepth(
-        facts.declared?.isPointer ?? false,
-        facts.isHandleArrayElement ||
-          facts.isHandleField ||
-          facts.isFunctionTypeParameter,
-      ),
-      symbols,
-    );
-    if (valueDepth > 0) {
+    // A value C holds as a pointer, as 2.1 decided it once: E0895 judged
+    // the same pointer, so the address is taken only where the types are one
+    const held = facts.held;
+    if (held !== null) {
       return CPointerParameter.takesAddressOf(
         param.baseType,
-        cType,
-        valueDepth,
-        symbols,
+        held.cType,
+        held.depth,
+        context,
       );
     }
     return (
@@ -90,7 +81,7 @@ class CArgumentAddress {
         argType,
         facts.argCType,
         queries,
-        symbols,
+        context,
       )
     );
   }
@@ -111,7 +102,7 @@ class CArgumentAddress {
     argType: string,
     argCType: string | null,
     queries: TTypeQueries,
-    symbols: IResolvedSymbols | null,
+    context: ICTypeContext,
   ): boolean {
     if (
       queries.isIntegerType(argType) ||
@@ -120,23 +111,7 @@ class CArgumentAddress {
     ) {
       return argCType === CPointerParameter.pointee(paramType);
     }
-    return CPointerParameter.takesAddressOf(paramType, argType, 0, symbols);
-  }
-
-  /**
-   * How many pointers deep an argument's holder makes its VALUE where its C
-   * type does not say so (`CPointerParameter.valueDepth` adds what the type
-   * says). Issue #895 Bug B: a variable inferred as a pointer is one; so is
-   * an opaque handle (ADR-030), held in a scope variable (#948), as an
-   * element of an array of handles (#996) or in a struct field (#1744), and
-   * a parameter of a C function type, which C holds as a pointer to the
-   * function. Anything else is 0.
-   */
-  private static heldDepth(
-    declaredPointer: boolean,
-    isHeldPointer: boolean,
-  ): number {
-    return declaredPointer || isHeldPointer ? 1 : 0;
+    return CPointerParameter.takesAddressOf(paramType, argType, 0, context);
   }
 }
 

@@ -44,6 +44,7 @@ import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMember
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
+import type { ParseTree } from "antlr4ng";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
 import ParameterDeclarator from "../shared/ParameterDeclarator";
 
@@ -234,16 +235,17 @@ class CHeaderLowering {
         directDeclarator.declarator() === null);
     const isFunctionPointer =
       hasParams && CHeaderLowering.listAppliesToPointer(directDeclarator);
+    // The list as written, a function's or the one a pointer points to
+    const parameterList = hasParams
+      ? CHeaderLowering.parameterListText(directDeclarator.parameterTypeList())
+      : null;
     return {
       name: CHeaderLowering.declaratorName(declarator),
       isFunction: hasParams,
       hasPointer: declarator.pointer() !== null,
       pointerLevels: CHeaderLowering.pointerLevels(declarator.pointer()),
-      functionPointerParams: isFunctionPointer
-        ? CHeaderLowering.parameterListText(
-            directDeclarator.parameterTypeList(),
-          )
-        : null,
+      functionPointerParams: isFunctionPointer ? parameterList : null,
+      functionParams: isFunctionPointer ? null : parameterList,
       parameters: CHeaderLowering.parameters(declarator),
       // `parameterList ',' '...'`: the ellipsis has no accessor of its own
       isVariadic:
@@ -259,6 +261,16 @@ class CHeaderLowering {
 
   /** The generated accessor claims non-null; a recovery tree breaks that */
   /** `char const* text`, not getText()'s `charconst*text` */
+  /**
+   * A parameter's declarator after its type and its pointers, its words kept
+   * apart: `(*h)(uint32_t code)`. `getText()` would join them, so the list
+   * a pointer to a function points to read `uint32_t code` as one word, a
+   * type no header declares (#1498).
+   */
+  private static declaratorText(declarator: ParseTree | null): string {
+    return declarator === null ? "" : SpacedText.of(declarator);
+  }
+
   private static parameterListText(
     list: ReturnType<DirectDeclaratorContext["parameterTypeList"]>,
   ): string {
@@ -351,8 +363,9 @@ class CHeaderLowering {
       return CHeaderLowering.unnamedParameter(parameterDeclaration);
     }
     const declarator = parameterDeclaration.declarator();
-    const directText =
-      CHeaderLowering.directDeclaratorOf(declarator)?.getText() ?? "";
+    const directText = CHeaderLowering.declaratorText(
+      CHeaderLowering.directDeclaratorOf(declarator),
+    );
     const levels = CHeaderLowering.pointerLevels(declarator?.pointer() ?? null);
     return {
       ...ParameterExtractorUtils.buildParameterInfo(
@@ -390,7 +403,9 @@ class CHeaderLowering {
     ) {
       return null;
     }
-    const directText = abstract?.directAbstractDeclarator()?.getText() ?? "";
+    const directText = CHeaderLowering.declaratorText(
+      abstract?.directAbstractDeclarator() ?? null,
+    );
     const levels = CHeaderLowering.pointerLevels(abstract?.pointer() ?? null);
     const shape = CHeaderLowering.parameterShape(
       specifiers,

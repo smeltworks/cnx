@@ -1,0 +1,16 @@
+// test-cpp-only
+// test-execution
+// test-link: devices.cpp
+// Issue #2780: devices.h overloads pick, so a C++ run reaches pick(Dev*) for
+// a Dev handle. Read as one C function, pick took a Widget* only, and
+// `pick(d)` was a false E0895.
+#include "devices.h"
+
+i32 main() {
+    mut Dev d <- dev_open();
+    i32 chosen <- pick(d);
+    if (chosen != 2) {
+        return 1;
+    }
+    return 0;
+}

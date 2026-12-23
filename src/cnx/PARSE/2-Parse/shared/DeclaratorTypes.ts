@@ -136,10 +136,14 @@ class DeclaratorTypes {
     dimensions: ReadonlyArray<number | string>;
     isFunctionType: boolean;
   } {
-    const isFunctionType =
-      declarator.isFunction && declarator.functionPointerParams === null;
+    const functionParams = declarator.functionParams;
+    const isFunctionType = functionParams !== null;
+    // `R (P)`, its list as written, as a function pointer's is
+    // (`declaredType`). A list rebuilt from the lowered parameters lost
+    // what they do not record: `uint8_t (int32_t values[2])`, whose
+    // parameter C reads as `int32_t*`, was `uint8_t (int32_t)` (#2776)
     const type = isFunctionType
-      ? DeclaratorTypes.functionType(spelled, declarator)
+      ? `${DeclaratorTypes.pointerType(spelled, declarator)} (${functionParams})`
       : DeclaratorTypes.typedefType(spelled, declarator);
     return {
       type,
@@ -148,17 +152,16 @@ class DeclaratorTypes {
     };
   }
 
-  /** `base (params)`: the function type a function declarator spells */
-  private static functionType(
-    baseType: string,
-    declarator: IHeaderDeclaratorSyntax,
+  /**
+   * A type with the leading qualifiers its declaration writes before it and
+   * the lowering keeps apart: `const char*` for a `char*` that is `const`
+   */
+  static qualified(
+    type: string,
+    isConst: boolean,
+    isVolatile: boolean,
   ): string {
-    const parameters = declarator.parameters.map((parameter) => parameter.type);
-    if (declarator.isVariadic) parameters.push("...");
-    // C's `f()` declares no prototype; C++'s is `f(void)`
-    const unprototyped = declarator.isUnprototyped === true ? "" : "void";
-    const list = parameters.length > 0 ? parameters.join(", ") : unprototyped;
-    return `${DeclaratorTypes.pointerType(baseType, declarator)} (${list})`;
+    return `${isConst ? "const " : ""}${isVolatile ? "volatile " : ""}${type}`;
   }
 }
 

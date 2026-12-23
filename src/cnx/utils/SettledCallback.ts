@@ -10,9 +10,16 @@ import TTypeUtils from "./TTypeUtils";
 class SettledCallback {
   /** A settled type is a callback, or an array of one */
   static isType(type: TType): boolean {
-    return TTypeUtils.isCallback(
-      type.kind === "array" ? type.elementType : type,
-    );
+    return SettledCallback.nameOf(type) !== null;
+  }
+
+  /**
+   * The callback type a settled type is, or is an array of: the C name of
+   * the function defining it. Null for any other type.
+   */
+  static nameOf(type: TType): string | null {
+    const element = type.kind === "array" ? type.elementType : type;
+    return TTypeUtils.isCallback(element) ? element.name : null;
   }
 
   /** A struct field whose settled type is a callback, or an array of one */

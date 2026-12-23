@@ -285,6 +285,14 @@ interface IProgram {
   callbackFunctions(): ReadonlySet<string>;
 
   /**
+   * ADR-029 §2: the callback types a struct's field has, by C name, from
+   * every file of the program. Such a type is nominal: a value of it stands
+   * in for no other callback type (E0880). Nominal identity is a property of
+   * the program, not of a file, so one answer serves every file.
+   */
+  nominalCallbackTypes(): ReadonlySet<string>;
+
+  /**
    * #1668 / #1664: the innermost lexical frame of `sourceFile` containing
    * `at`, or its file frame. Settled and frozen with the program.
    */

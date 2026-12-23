@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 029
+// Each pointer level's qualifiers are part of a C type, where the outermost
+// level's are the parameter's own (C11 6.7.6.3p15): `char * const *`,
+// `const char **` and `const char * const *` are three types. One `const`
+// for the whole type made them one (#2776 review). A cnx callback type's
+// read-only `cstring[2]` parameter is a `const char * const *`.
+// NEGATIVE CONTROL -- `c_inner_only`, whose extra `const` is its
+// parameter's own, and `c_both` for `onNames`, are accepted.
+#include "argv.h"
+
+void onNames(cstring[2] names) {}
+
+void passed() {
+    install(c_int);
+    install(c_other);
+    install(c_both);
+    install(c_inner_only);
+}
+
+void declared() {
+    onNames fromBoth <- c_both;
+    onNames fromOther <- c_other;
+}

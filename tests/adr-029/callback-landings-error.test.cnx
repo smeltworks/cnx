@@ -1,0 +1,54 @@
+// test-error
+// test-adr: 029
+// ADR-029: a value of a function type is held to the place it lands in
+// wherever any value lands, not only where a function's name is assigned,
+// initialized, stored in a field or passed. Here: a value of a callback type,
+// an array element, a return value, and a value of the ISR type (ADR-040),
+// named by that type as a C function pointer is by its own.
+
+void onAlarm(u32 code) {}
+
+// A struct field's type is its own callback type (nominal typing)
+void onFault(u32 code) {}
+
+struct Handlers {
+    onFault fault;
+}
+
+// NEGATIVE CONTROL: matches `onAlarm` and is no type of its own
+void logAlarm(u32 code) {}
+
+// Differs from `onAlarm` in its parameter's type
+void onByte(u8 code) {}
+
+// An ISR's signature, void()
+void onTick() {}
+
+onAlarm chooseLogged() {
+    return logAlarm;
+}
+
+onAlarm chooseByte() {
+    return onByte;
+}
+
+onAlarm chooseFault() {
+    return onFault;
+}
+
+void test() {
+    // CONTROLS: accepted.
+    onAlarm logged <- logAlarm;
+    onAlarm sameType <- logged;
+    onAlarm[2] both <- [logAlarm, onAlarm];
+    ISR tick <- onTick;
+    onTick fromTick <- tick;
+
+    // ASSERTIONS
+    onByte byte <- onByte;
+    onAlarm fromByte <- byte;
+    onFault fault <- onFault;
+    onAlarm fromFault <- fault;
+    onAlarm[2] mixed <- [logAlarm, onByte];
+    onAlarm fromIsr <- tick;
+}

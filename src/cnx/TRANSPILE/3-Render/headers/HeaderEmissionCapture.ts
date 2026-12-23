@@ -227,17 +227,17 @@ class HeaderEmissionCapture {
         const settled = SymbolGuards.isFunction(symbol)
           ? symbol.parameters[index]
           : undefined;
-        const callbackType =
-          settled !== undefined && SettledCallback.isType(settled.type)
-            ? state.callbackTypes.get(param.type ?? "")
-            : undefined;
-        if (callbackType) {
+        const typedefName =
+          settled === undefined
+            ? undefined
+            : HeaderSymbolAdapter.callbackTypedefOf(settled.type, state);
+        if (typedefName !== undefined) {
           return {
             ...param,
             passing,
-            type: callbackType.typedefName,
+            type: typedefName,
             isCallback: true,
-            callbackTypedefName: callbackType.typedefName,
+            callbackTypedefName: typedefName,
             isStruct: false,
           };
         }

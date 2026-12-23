@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import CPointerArgumentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CPointerArgumentAnalyzer";
-import CallbackAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CallbackAssignmentAnalyzer";
+import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import HeldCPointer from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
@@ -11,7 +12,9 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
 /**
  * #2348 review: where a cstring, which is const char* (ADR-046), may land is
  * decided from the C type of the place (`CLandingType`): E0900 for a char*
- * C may write through, E0879 for a function returning one.
+ * C may write through. A function returning one is E0879 where its place's
+ * function returns a char*, which the one type-assignment check decides
+ * (#1498).
  */
 const HEADER = "places.h";
 
@@ -47,13 +50,18 @@ function headers(): SymbolTable {
     });
   const typedef = (name: string, type: string) =>
     table.addCSymbol({ ...common, name, kind: "type", type });
-  const fn = (name: string, parameters: ICParameterInfo[]) =>
+  const fn = (
+    name: string,
+    parameterList: string,
+    parameters: ICParameterInfo[],
+  ) =>
     table.addCSymbol({
       ...common,
       name,
       kind: "function",
       type: "uint32_t",
       parameters,
+      parameterList,
     });
   variable("g_name", "char*");
   variable("g_label", "const char*");
@@ -86,16 +94,25 @@ function headers(): SymbolTable {
     undefined,
     HEADER,
   );
-  fn("ptr_len", [parameter("text_ptr")]);
-  fn("const_len", [parameter("char*", { isConst: true })]);
-  fn("fill", [parameter("char", { isArray: true })]);
-  fn("any", [parameter("void*")]);
-  fn("call_len", [parameter("char*", { isFunctionPointer: true })]);
-  fn("const_call_len", [
-    parameter("char*", { isConst: true, isFunctionPointer: true }),
+  fn("ptr_len", "text_ptr p", [parameter("text_ptr")]);
+  fn("const_len", "const char* p", [parameter("char*", { isConst: true })]);
+  fn("fill", "char p[]", [parameter("char", { isArray: true })]);
+  fn("any", "void* p", [parameter("void*")]);
+  fn("call_len", "char* (*p)(void)", [
+    parameter("char*", {
+      isFunctionPointer: true,
+      functionParameters: "(void)",
+    }),
   ]);
-  fn("on_writable", [parameter("writable_fn")]);
-  fn("on_const", [parameter("const_fn")]);
+  fn("const_call_len", "const char* (*p)(void)", [
+    parameter("char*", {
+      isConst: true,
+      isFunctionPointer: true,
+      functionParameters: "(void)",
+    }),
+  ]);
+  fn("on_writable", "writable_fn p", [parameter("writable_fn")]);
+  fn("on_const", "const_fn p", [parameter("const_fn")]);
   return table;
 }
 
@@ -106,8 +123,12 @@ function errors(source: string): string[] {
   });
   const positions = ValuePositions.of(syntax, context);
   return [
-    ...new CPointerArgumentAnalyzer(context).analyze(syntax, positions),
-    ...new CallbackAssignmentAnalyzer(context).analyze(syntax, positions),
+    ...new CPointerArgumentAnalyzer(context).analyze(
+      syntax,
+      positions,
+      HeldCPointer.ofArguments(positions.sites, context),
+    ),
+    ...new TypeAssignmentAnalyzer(context).analyze(syntax, positions),
   ]
     .filter((error) => error.code === "E0900" || error.code === "E0879")
     .map((error) => `${error.code}@${error.span.line}:${error.span.column}`);

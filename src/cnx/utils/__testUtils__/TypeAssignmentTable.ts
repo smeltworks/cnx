@@ -8,6 +8,7 @@ import type TTypeAssignmentValue from "../../types/TTypeAssignmentValue";
 import type TTypeAssignmentVerdict from "../../types/TTypeAssignmentVerdict";
 import type IValueFacts from "../../types/IValueFacts";
 import type IPlaceFacts from "../../types/IPlaceFacts";
+import type TTypeMatch from "../types/TTypeMatch";
 import type ITypeAssignmentPair from "../../types/ITypeAssignmentPair";
 
 /** A `u32` variable, with `over` changed */
@@ -273,6 +274,7 @@ const NO_VALUE_FACT: IValueFacts = {
   numberName: null,
   isString: false,
   enumValue: { kind: "unresolved" },
+  nominalCallback: false,
 };
 const NO_PLACE_FACT: IPlaceFacts = {
   struct: null,
@@ -281,15 +283,18 @@ const NO_PLACE_FACT: IPlaceFacts = {
   takesWholeString: false,
   enumType: null,
   wholeArray: null,
+  function: null,
 };
 
 /** What 2.1 knows of each side besides its type, with what a row changes */
 const facts = (
   value: Partial<IValueFacts> = {},
   place: Partial<IPlaceFacts> = {},
+  signature: TTypeMatch | null = null,
 ): ITypeAssignmentPair => ({
   value: { ...NO_VALUE_FACT, ...value },
   place: { ...NO_PLACE_FACT, ...place },
+  signature,
 });
 const DEV = { text: "Dev handle", declared: "Dev" };
 const DEV_PLACE = {

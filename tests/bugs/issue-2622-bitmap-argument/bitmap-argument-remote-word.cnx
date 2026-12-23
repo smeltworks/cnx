@@ -1,0 +1,12 @@
+// #2622: a bitmap two includes away from the call that copies an argument
+// into it. Its function is declared beside it: a header naming a bitmap
+// from an included file forward-declares it as a struct (#2242).
+
+bitmap16 RemoteWord {
+    LOW[8],
+    HIGH[8]
+}
+
+u16 remoteTake(RemoteWord value) {
+    return value;
+}
