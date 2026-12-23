@@ -22,6 +22,7 @@
 - `tests/adr-015/framework-main/class-body-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/class-body-local-initialized-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/comparison-before-member-error.test.cnx`: E0381
+- `tests/adr-015/framework-main/condition-multiplication-operand-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/conditional-explicit-qualified-call-error.test.cnx`: E0381
 - `tests/adr-015/framework-main/const-alias-template-overload-error.test.cnx`: E0381
