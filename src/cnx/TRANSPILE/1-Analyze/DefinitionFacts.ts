@@ -57,6 +57,7 @@ import FrameworkFlows from "../../PARSE/2-Parse/FrameworkFlows";
 import type IFrameworkCall from "../../PARSE/2-Parse/types/IFrameworkCall";
 import type IFrameworkCaller from "../../PARSE/2-Parse/types/IFrameworkCaller";
 import type IFrameworkCalls from "../../PARSE/2-Parse/types/IFrameworkCalls";
+import type TFrameworkFlow from "../../PARSE/2-Parse/types/TFrameworkFlow";
 import type ISyntaxNode from "../../types/syntax/ISyntaxNode";
 import type TStatement from "../../types/syntax/TStatement";
 import StatementChildren from "../../utils/StatementChildren";
@@ -443,12 +444,13 @@ class DefinitionFacts implements IDefinitionFacts {
     for (const [call, { file }] of reachingAnother) {
       this.unfollow(call.callee, file);
     }
-    const namesReachingAnother = DefinitionFacts.namesByFile(reachingAnother);
+    const calleesReachingAnother =
+      DefinitionFacts.calleesByFile(reachingAnother);
     for (const caller of this.framework.callers) {
       this.indexCaller(
         caller,
         reachingAnother,
-        namesReachingAnother.get(caller.file) ?? new Set(),
+        calleesReachingAnother.get(caller.file) ?? new Map(),
       );
     }
   }
@@ -461,7 +463,7 @@ class DefinitionFacts implements IDefinitionFacts {
   private callsReachingAnother(): Map<IFrameworkCall, IUncreditedCall> {
     const reaching = new Map<IFrameworkCall, IUncreditedCall>();
     for (const caller of this.framework.callers) {
-      for (const [call, callee] of this.callsOfProgram(caller)) {
+      for (const [call, callee] of this.callsOfProgram(caller.body)) {
         const why = DefinitionFacts.reachesAnother(call, callee);
         if (why === null) continue;
         reaching.set(call, {
@@ -475,66 +477,80 @@ class DefinitionFacts implements IDefinitionFacts {
     return reaching;
   }
 
-  /** The name each call in `calls` calls by, by the file the call is in */
-  private static namesByFile(
+  /** The program's function each of `calls` names, by the call's file and then by its name */
+  private static calleesByFile(
     calls: ReadonlyMap<IFrameworkCall, IUncreditedCall>,
-  ): Map<string, Set<string>> {
-    const byFile = new Map<string, Set<string>>();
-    for (const [call, { file }] of calls) {
-      const names = byFile.get(file) ?? new Set<string>();
-      byFile.set(file, names.add(call.callee));
+  ): Map<string, Map<string, IFunctionSymbol>> {
+    const byFile = new Map<string, Map<string, IFunctionSymbol>>();
+    for (const [call, { file, callee }] of calls) {
+      const callees = byFile.get(file) ?? new Map<string, IFunctionSymbol>();
+      byFile.set(file, callees.set(call.callee, callee));
     }
     return byFile;
   }
 
   /**
-   * The calls `caller` makes of the program's functions, each credited but
-   * one in `reachingAnother` and one by a name in `namesReachingAnother`,
-   * which the file calls another function by
+   * Records `caller` with each call of the program's functions it is
+   * credited with. The scan's split takes out the rest: a call that
+   * reaches another function, from `reachingAnother`, and any other call
+   * by a name in `calleesReachingAnother`, which the caller's file uses to
+   * call another function, so that cnx does not follow it
    */
   private indexCaller(
     caller: IFrameworkCaller,
     reachingAnother: ReadonlyMap<IFrameworkCall, IUncreditedCall>,
-    namesReachingAnother: ReadonlySet<string>,
+    calleesReachingAnother: ReadonlyMap<string, IFunctionSymbol>,
   ): void {
-    const callees = new Map<IFrameworkCall, IFunctionSymbol>();
-    const uncredited: IUncreditedCall[] = [];
-    for (const call of caller.uncredited) {
-      const callee = this.functions.get(call.callee)?.symbol;
-      if (callee !== undefined) uncredited.push({ ...call, callee });
-    }
-    for (const [call, callee] of this.callsOfProgram(caller)) {
-      const reaching = reachingAnother.get(call);
-      if (reaching !== undefined) {
-        uncredited.push(reaching);
-      } else if (namesReachingAnother.has(call.callee)) {
-        uncredited.push({
-          callee,
-          why: "unfollowed",
-          file: caller.file,
-          arguments: call.arguments,
-        });
-      } else {
-        this.start(BEFORE_MAIN, call.callee);
-        callees.set(call, callee);
-      }
-    }
-    if (callees.size > 0) {
-      this.callers.push({
-        name: caller.name,
-        file: caller.file,
-        flow: caller.body,
-        callees,
-        uncredited,
-      });
-    }
+    const split = FrameworkFlows.split(
+      caller.body,
+      (call): IUncreditedCall | null =>
+        reachingAnother.get(call) ??
+        DefinitionFacts.unfollowedCall(
+          call,
+          caller.file,
+          calleesReachingAnother,
+        ),
+    );
+    const callees = new Map(this.callsOfProgram(split.credited));
+    if (callees.size === 0) return;
+    for (const call of callees.keys()) this.start(BEFORE_MAIN, call.callee);
+    this.callers.push({
+      name: caller.name,
+      file: caller.file,
+      flow: split.credited,
+      callees,
+      uncredited: [...this.ofProgram(caller.uncredited), ...split.uncredited],
+    });
   }
 
-  /** Each call `caller` makes of one of the program's functions, with that function */
+  /**
+   * `call` in `file`, not credited, when its name is one in
+   * `calleesReachingAnother`, which the file uses to call another
+   * function; null for a call by any other name
+   */
+  private static unfollowedCall(
+    call: IFrameworkCall,
+    file: string,
+    calleesReachingAnother: ReadonlyMap<string, IFunctionSymbol>,
+  ): IUncreditedCall | null {
+    const callee = calleesReachingAnother.get(call.callee);
+    if (callee === undefined) return null;
+    return { callee, why: "unfollowed", file, arguments: call.arguments };
+  }
+
+  /** Each of `calls` that names one of the program's functions, with that function */
+  private ofProgram(calls: IFrameworkCaller["uncredited"]): IUncreditedCall[] {
+    return calls.flatMap((call) => {
+      const callee = this.functions.get(call.callee)?.symbol;
+      return callee === undefined ? [] : [{ ...call, callee }];
+    });
+  }
+
+  /** Each call `flow` makes of one of the program's functions, with that function */
   private *callsOfProgram(
-    caller: IFrameworkCaller,
+    flow: TFrameworkFlow,
   ): Generator<[IFrameworkCall, IFunctionSymbol], void, undefined> {
-    for (const call of FrameworkFlows.calls(caller.body)) {
+    for (const call of FrameworkFlows.calls(flow)) {
       const callee = this.functions.get(call.callee)?.symbol;
       if (callee !== undefined) yield [call, callee];
     }

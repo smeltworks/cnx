@@ -1,6 +1,5 @@
 import type IFrameworkCall from "./types/IFrameworkCall";
 import type IFrameworkGroup from "./types/IFrameworkGroup";
-import type IFrameworkUncreditedCall from "./types/IFrameworkUncreditedCall";
 import type TFrameworkFlow from "./types/TFrameworkFlow";
 
 /** ADR-015: building and reading the ways through a C or C++ function */
@@ -61,16 +60,17 @@ class FrameworkFlows {
 
   /**
    * `flow` without each call `uncredited` says calls none of the program's
-   * functions, and what it says of each
+   * functions, and what it says of each: the one step that takes such a
+   * call out, wherever its reason is known
    */
-  static split(
+  static split<TUncredited>(
     flow: TFrameworkFlow,
-    uncredited: (call: IFrameworkCall) => IFrameworkUncreditedCall | null,
+    uncredited: (call: IFrameworkCall) => TUncredited | null,
   ): {
     readonly credited: TFrameworkFlow;
-    readonly uncredited: readonly IFrameworkUncreditedCall[];
+    readonly uncredited: readonly TUncredited[];
   } {
-    const taken: IFrameworkUncreditedCall[] = [];
+    const taken: TUncredited[] = [];
     const credited = FrameworkFlows.keeping(flow, (call) => {
       const why = uncredited(call);
       if (why !== null) taken.push(why);

@@ -387,14 +387,16 @@ describe("InitializationAnalyzer", () => {
         count +<- 1;
       }
     `;
-    const helpsOf = (framework: IFrameworkCalls, cnx = code) =>
+    const errorsOf = (framework: IFrameworkCalls, cnx = code) =>
       analyzeAlone(
         contextFor(cnx),
         ProgramLowering.program(parse(cnx), null),
         "/proj/compile_commands.json",
         [],
         framework,
-      ).map((error) => error.helpText);
+      );
+    const helpsOf = (framework: IFrameworkCalls, cnx = code) =>
+      errorsOf(framework, cnx).map((error) => error.helpText);
     const ofMain = (text: string, inC = false) =>
       helpsOf(frameworkOf(text, ["setup", "loop"], inC));
     const notCredited = (why: string) =>
@@ -460,6 +462,25 @@ describe("InitializationAnalyzer", () => {
         ),
       ).toEqual([
         "'main' in core/main.c calls 'setup', which defines 'count', but that call is not credited: core/main.c uses the name 'setup' in a way cnx does not follow",
+      ]);
+    });
+
+    it("takes no call by a longer name that ends with the function's for a call of it", () => {
+      // The scan keeps every call whose name ends with one of the program's
+      // functions' names, and board_setup() is the framework's own: loop()
+      // reads what nothing defined, and no call of setup() is there to explain
+      const errors = errorsOf(
+        frameworkOf(
+          "void board_setup(void); int main(void) { board_setup(); for (;;) loop(); }",
+          ["setup", "loop"],
+          true,
+        ),
+      );
+
+      expect(
+        errors.map((error) => [error.code, error.message, error.helpText]),
+      ).toEqual([
+        ["E0381", "use of uninitialized variable 'count'", undefined],
       ]);
     });
 
