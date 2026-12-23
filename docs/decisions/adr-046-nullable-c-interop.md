@@ -257,7 +257,8 @@ second `const`. At a parameter position it is the same shape passed by value,
 `mut` or not: the pointer is the value (#1609), so `mut` there lets the callee
 rebind its own copy and changes nothing at the call site. Emitting a pointer
 to it (`const char**`) made every call pass the string's address instead --
-gcc took that with a compatibility warning and the program segfaulted. Nor
+gcc took that with a compatibility warning, and the program read the string's
+bytes as a pointer. Nor
 can a `cstring` land where C may write its characters.
 Where it lands is decided once, from the C type of the place, not from how
 the write is spelled (#2348 review): a declaration, an element of an

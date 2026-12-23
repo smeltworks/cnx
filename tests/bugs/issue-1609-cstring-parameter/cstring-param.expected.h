@@ -12,6 +12,7 @@ extern "C" {
 
 /* External variables */
 extern const char* lastSeen;
+extern const char* louder;
 
 /* Function prototypes */
 void note(const char* label);

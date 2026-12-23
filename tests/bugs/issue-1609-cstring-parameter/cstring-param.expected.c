@@ -16,8 +16,13 @@
 // call passed the string's address instead -- gcc accepted that with only a
 // compatibility warning and the program segfaulted, and C++ emitted
 // `const char*&`. The variable call, the `mut` variable call and the literal
-// call are all the value, and only the callee's own copy is rebound.
+// call are all the value, and only the callee's own copy is rebound. The
+// rebind names another C string rather than a literal: MISRA C:2012 forbids
+// assigning a string literal to a pointer, and this fixture's generated C is
+// held to that (validate:c sweeps every generated file).
 const char* lastSeen = "init";
+
+const char* louder = "louder";
 
 void note(const char* label) {
     lastSeen = label;
@@ -25,7 +30,7 @@ void note(const char* label) {
 
 void shout(const char* name) {
     lastSeen = name;
-    name = "louder";
+    name = louder;
     lastSeen = name;
 }
 

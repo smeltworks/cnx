@@ -106,8 +106,9 @@ class ParameterByValue {
     // ALREADY a pointer. A `cstring` is `const char*`: the pointer is the
     // value, so it goes by value like an opaque handle -- `mut` or not --
     // and the `*` this rule adds for a primitive would be one too many
-    // (a `const char**` parameter reads a string's bytes as a pointer:
-    // segfault in C, an unbindable `const char*&` in C++). #1600 was the
+    // (a `const char**` parameter reads a string's bytes as a pointer, and
+    // in C++ a `const char*&` takes an argument no call can bind). #1600
+    // was the
     // same class for `string<N>`; #1722's opaque handle is the other.
     return !(
       isKnownStruct ||
