@@ -94,7 +94,12 @@ const MISRA_GUARDS: ReadonlyMap<string, readonly TMisraGuard[]> = new Map<
   ["17.5", [issue(2320)]],
   ["17.6", [cppcheck]],
   ["17.7", [cppcheck, diagnostic("E0708")]],
-  ["17.8", [cppcheck]],
+  // Rule 17.8 has no guard: its violations pass `validate:c`, because it is in
+  // MisraBaseline.BASELINE on #2817 -- a rebound `mut` opaque handle or
+  // `cstring` parameter is passed by value, so its rebind is an assignment to
+  // the parameter (ADR-030, ADR-046). A cppcheck guard for a baselined rule
+  // would claim a regression fails when it does not, so the doc's row is Partial
+  // and names no guard. Restore the entry when #2817 takes the rule back out.
   ["18.1", [issue(2321)]],
   ["18.2", [issue(2322)]],
   ["18.3", [issue(2323)]],

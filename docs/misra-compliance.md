@@ -47,7 +47,7 @@ assessment claimed N/A.
 | Rules 1-5        | 3        | 3         | 6       | 0       | 0   | 10           | 1         |
 | Rules 6-10       | 4        | 13        | 9       | 0       | 0   | 7            | 0         |
 | Rules 11-15      | 2        | 12        | 7       | 0       | 1   | 8            | 1         |
-| Rules 16-22      | 6        | 26        | 6       | 0       | 1   | 17           | 1         |
+| Rules 16-22      | 6        | 25        | 7       | 0       | 1   | 17           | 1         |
 
 Counted from the guideline tables below by `npm run docs:toolchain` (157 guidelines).
 
@@ -141,7 +141,6 @@ fails when such a row has no guard or names one that does not exist
 | 17.5      | none yet: #2320                                                                                      |
 | 17.6      | `validate:c` (cppcheck 17.6)                                                                         |
 | 17.7      | `validate:c` (cppcheck 17.7); E0708 fixture                                                          |
-| 17.8      | `validate:c` (cppcheck 17.8)                                                                         |
 | 18.1      | none yet: #2321                                                                                      |
 | 18.2      | none yet: #2322                                                                                      |
 | 18.3      | none yet: #2323                                                                                      |
@@ -466,16 +465,16 @@ E0929 (ADR-045: a string compares or orders only with a string, and a string com
 
 ## Rule 17 - Functions
 
-| Rule | Description                         | Status        | Reference                                                                                                                       |
-| ---- | ----------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 17.1 | No stdarg.h                         | **By Design** | No variadic functions                                                                                                           |
-| 17.2 | No recursion                        | Partial       | E0423 (ADR-030); a call through the function's own callback type is not detected: #2131                                         |
-| 17.3 | Function declared before use        | **By Design** | Module system                                                                                                                   |
-| 17.4 | All exit paths return value         | Partial       | Some detection                                                                                                                  |
-| 17.5 | Array parameter size                | **By Design** | Arrays have size info                                                                                                           |
-| 17.6 | No `static` in array parameter `[]` | **By Design** | `[static N]` is never emitted                                                                                                   |
-| 17.7 | Return value used or explicit void  | **Enforced**  | E0708 for author-written discards (ADR-070); string lowering calls `cnx_string_copy`, a `void` helper, so it discards no result |
-| 17.8 | Parameter not modified              | **By Design** | ADR-006: pass-by-value                                                                                                          |
+| Rule | Description                         | Status        | Reference                                                                                                                                                                                                            |
+| ---- | ----------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 17.1 | No stdarg.h                         | **By Design** | No variadic functions                                                                                                                                                                                                |
+| 17.2 | No recursion                        | Partial       | E0423 (ADR-030); a call through the function's own callback type is not detected: #2131                                                                                                                              |
+| 17.3 | Function declared before use        | **By Design** | Module system                                                                                                                                                                                                        |
+| 17.4 | All exit paths return value         | Partial       | Some detection                                                                                                                                                                                                       |
+| 17.5 | Array parameter size                | **By Design** | Arrays have size info                                                                                                                                                                                                |
+| 17.6 | No `static` in array parameter `[]` | **By Design** | `[static N]` is never emitted                                                                                                                                                                                        |
+| 17.7 | Return value used or explicit void  | **Enforced**  | E0708 for author-written discards (ADR-070); string lowering calls `cnx_string_copy`, a `void` helper, so it discards no result                                                                                      |
+| 17.8 | Parameter not modified              | Partial       | #2817: a rebound `mut` opaque handle or `cstring` parameter is passed by value, so its rebind is an assignment to the parameter (ADR-030, ADR-046); every other cnx parameter write goes through a pointer (ADR-006) |
 
 ---
 
