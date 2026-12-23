@@ -15,6 +15,7 @@
 import type ICallbackTypedefParameter from "../types/ICallbackTypedefParameter";
 import FunctionTypeParameter from "./FunctionTypeParameter";
 import ReturnBuffer from "./ReturnBuffer";
+import ConstQualifier from "./ConstQualifier";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 
 class CallbackTypedefFormatter {
@@ -89,7 +90,16 @@ class CallbackTypedefFormatter {
     const handleSuffix = parameter.isOpaqueHandle ? "*" : "";
 
     if (parameter.isArray) {
-      return `${constModifier}${parameter.type}${handleSuffix} ${parameter.name ?? ""}${parameter.arrayDims ?? ""}`;
+      // #2205: a read-only array's element is written as its prototype writes
+      // it, by `ConstQualifier.readOnlyElement`: a pointer element (a
+      // `cstring`, a handle) is const after its `*`. Prefixing `const` here
+      // made the typedef `const const char*` and `const Dev*`, another type
+      // than its own function's.
+      const element = `${parameter.type}${handleSuffix}`;
+      const written = parameter.isConst
+        ? ConstQualifier.readOnlyElement(element)
+        : element;
+      return `${written} ${parameter.name ?? ""}${parameter.arrayDims ?? ""}`;
     }
 
     if (parameter.isOpaqueHandle) {
