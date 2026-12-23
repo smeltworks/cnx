@@ -53,9 +53,25 @@ function contextFor(
 }
 
 /**
- * ADR-015: `syntax` analyzed as the run's one file, so the calls it makes
- * reach only its own functions
+ * ADR-015: what the run knows of the functions of `syntax`, its one file,
+ * so that the calls it makes reach only its own functions
  */
+function factsAlone(
+  context: IAnalysisContext,
+  syntax: IProgramSyntax,
+  database: string | null = null,
+  definitions: readonly IFrameworkDefinition[] = [],
+  framework: IFrameworkCalls = FrameworkCalls.NONE,
+) {
+  return DefinitionFacts.of(
+    [{ sourceFile: context.sourceFile, program: syntax }],
+    () => context,
+    framework,
+    { database, definitions },
+  );
+}
+
+/** ADR-015: `syntax` analyzed as the run's one file, as `factsAlone` takes it */
 function analyzeAlone(
   context: IAnalysisContext,
   syntax: IProgramSyntax,
@@ -63,12 +79,7 @@ function analyzeAlone(
   definitions: readonly IFrameworkDefinition[] = [],
   framework: IFrameworkCalls = FrameworkCalls.NONE,
 ) {
-  const facts = DefinitionFacts.of(
-    [{ sourceFile: context.sourceFile, program: syntax }],
-    () => context,
-    framework,
-    { database, definitions },
-  );
+  const facts = factsAlone(context, syntax, database, definitions, framework);
   return new InitializationAnalyzer(context, facts).analyze(syntax);
 }
 
@@ -399,6 +410,18 @@ describe("InitializationAnalyzer", () => {
       errorsOf(framework, cnx).map((error) => error.helpText);
     const ofMain = (text: string, inC = false) =>
       helpsOf(frameworkOf(text, ["setup", "loop"], inC));
+    /** What the run knows of `code`'s functions, with `framework`'s calls of them */
+    const factsOf = (framework: IFrameworkCalls) => {
+      const context = contextFor(code);
+      const facts = factsAlone(
+        context,
+        ProgramLowering.program(parse(code), null),
+        "/proj/compile_commands.json",
+        [],
+        framework,
+      );
+      return { context, facts };
+    };
     const notCredited = (why: string) =>
       `'main' in core/main.cpp calls 'setup', which defines 'count', but that call is not credited: ${why}`;
 
@@ -658,6 +681,29 @@ describe("InitializationAnalyzer", () => {
       ]);
     });
 
+    it("walks only the calls it credits, so calls that reach another function add no way through the body", () => {
+      // Each call of whisk() passes two arguments, and the program's takes
+      // one, so none is credited. Walked, their unordered arguments, nested
+      // thirteen deep, would take more ways than cnx follows, and loop()
+      // would be checked as if setup() had not run
+      const whisked = `${code}
+        void whisk(u32 first) {
+        }
+      `;
+      const nested = `${"whisk(whisk(0, 0), ".repeat(13)}whisk(0, 0)${")".repeat(13)}`;
+
+      expect(
+        helpsOf(
+          frameworkOf(
+            `int whisk(int, int); int main(void) { setup(); ${nested}; for (;;) loop(); }`,
+            ["setup", "loop", "whisk"],
+            true,
+          ),
+          whisked,
+        ),
+      ).toEqual([]);
+    });
+
     it("names no call of a name that is none of the program's functions", () => {
       expect(
         ofMain(
@@ -705,27 +751,32 @@ describe("InitializationAnalyzer", () => {
       ],
       ["null where no file does", "setup", null],
     ])("unfollowedIn gives %s", (_, name, file) => {
-      const context = contextFor(code);
-      const facts = DefinitionFacts.of(
-        [
-          {
-            sourceFile: context.sourceFile,
-            program: ProgramLowering.program(parse(code), null),
-          },
+      const { context, facts } = factsOf({
+        callers: [],
+        unfollowed: [
+          { name: "loop", file: "core/hook.cpp" },
+          { name: "loop", file: "core/tail.cpp" },
         ],
-        () => context,
-        {
-          callers: [],
-          unfollowed: [
-            { name: "loop", file: "core/hook.cpp" },
-            { name: "loop", file: "core/tail.cpp" },
-          ],
-          defined: [],
-        },
-        { database: "/proj/compile_commands.json", definitions: [] },
-      );
+        defined: [],
+      });
       const callee = context.program.symbolByCName(name) as IFunctionSymbol;
       expect(facts.unfollowedIn(callee)).toBe(file);
+    });
+
+    it("keeps only the framework functions it credits with a call of the program's functions", () => {
+      // prime() passes setup() an argument it does not take, so none of the
+      // file's calls of setup() is credited, and prime() makes no other
+      const { facts } = factsOf(
+        frameworkOf(
+          "void setup(); void loop(void); void prime(void) { setup(1); } int main(void) { setup(); for (;;) loop(); }",
+          ["setup", "loop"],
+          true,
+        ),
+      );
+
+      expect(facts.frameworkCallers().map((caller) => caller.name)).toEqual([
+        "main",
+      ]);
     });
   });
 
@@ -2987,16 +3038,9 @@ void main() {
   u32 c <- twice();
 }`;
       const context = contextFor(code);
-      const facts = DefinitionFacts.of(
-        [
-          {
-            sourceFile: context.sourceFile,
-            program: ProgramLowering.program(parse(code), null),
-          },
-        ],
-        () => context,
-        FrameworkCalls.NONE,
-        { database: null, definitions: [] },
+      const facts = factsAlone(
+        context,
+        ProgramLowering.program(parse(code), null),
       );
       const twice = context.program.symbolByCName("twice") as IFunctionSymbol;
       const definitions = facts.of(twice);

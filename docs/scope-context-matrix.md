@@ -596,6 +596,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/const-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/const-reopened-namespace-alias-redeclaration-defines.test.cnx`
 - `adr-015/framework-main/decltype-local-in-block-defines.test.cnx`
+- `adr-015/framework-main/deep-uncredited-defines.test.cnx`
 - `adr-015/framework-main/else-operand-defines.test.cnx`
 - `adr-015/framework-main/extended-character-variable-condition-defines.test.cnx`
 - `adr-015/framework-main/generated-file-defines.test.cnx`

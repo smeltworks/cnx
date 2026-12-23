@@ -893,5 +893,10 @@
     "directory": ".",
     "command": "c++ -I core -c core/observatory.cpp",
     "file": "core/observatory.cpp"
+  },
+  {
+    "directory": ".",
+    "command": "cc -I core -c core/vat.c",
+    "file": "core/vat.c"
   }
 ]
