@@ -174,8 +174,9 @@ class CPointerArgumentCheck {
    * `0` as its null pointer. The caller passes only an argument that is no
    * object. A pointer to a function takes a function, which the one
    * type-assignment check judges, a number among the rest (E0978, #1498). An
-   * array parameter takes a whole array, so a number for one is E0866, which
-   * ADR-035's step reports before this one (#1498 review).
+   * array parameter that takes a whole array is never asked: a number for
+   * one is E0866, which ADR-035's step reports (#1498 review). One that takes
+   * none, a `char` array, is the pointer C adjusts it to.
    */
   private rejectsNumber(
     arg: TExpression,
@@ -303,8 +304,11 @@ class CPointerArgumentCheck {
     if ("isFunctionPointer" in parameter && parameter.isFunctionPointer) {
       return null;
     }
-    return CPointerParameter.isPointer(parameter.type, context.symbolTable)
-      ? CPointerParameter.spelledWithConst(parameter)
+    // An array parameter cnx takes no whole array for is the pointer C
+    // adjusts it to: `const char label[8]` is `const char*` (#2776 review)
+    const passed = CallParameter.asPassed(parameter);
+    return CPointerParameter.isPointer(passed.type, context.symbolTable)
+      ? CPointerParameter.spelledWithConst(passed)
       : null;
   }
 

@@ -294,8 +294,13 @@ class CallParameter {
       : { arrayDimensions: p.arrayDimensions };
   }
 
-  /** A parameter as C passes it: a `char` array is a pointer to `char` */
-  private static asPassed<
+  /**
+   * A parameter as C passes it: an array is a pointer to its element. Where
+   * cnx takes no whole array for one (`takesWholeArray`), this is the
+   * parameter a value lands in, for `destination` and for E0969's pointer
+   * check alike (#2776 review)
+   */
+  static asPassed<
     TParameter extends IParameterInfo | ICParameterInfo | ICppParameterInfo,
   >(p: TParameter): TParameter {
     const type = p.type;
