@@ -210,6 +210,7 @@ import CTypeIncludes from "./2-Plan/CTypeIncludes";
 import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
 import Evaluated from "../utils/Evaluated";
 import invariant from "../utils/invariant";
+import type IPlannedAtomicLoad from "../types/IPlannedAtomicLoad";
 import StringUtils from "../utils/StringUtils";
 
 /** Why a C++ array member's string literal is written as its characters */
@@ -387,6 +388,31 @@ class CodeGenWalker {
     );
     this.host.applyEffects(result.effects);
     return result.code;
+  }
+
+  /**
+   * ADR-049 (#1414): the atomic load helpers 2.2 placed after the enum
+   * `cName`, which they read -- after it even where the header owns its
+   * definition, since the helper is the `.c`'s own
+   */
+  private atomicLoadHelpersAfter(cName: string): string {
+    const lines = this.loadsFollowing(cName).flatMap((load) =>
+      atomicGenerators.generateAtomicLoadHelper(load),
+    );
+    return lines.length === 0 ? "" : `\n${lines.join("\n")}`;
+  }
+
+  /**
+   * The atomic load helpers 2.2 placed after the type `cName`, which the
+   * caller writes after it -- a top-level enum's declaration, or a scope's
+   * type definitions -- recorded as placed
+   */
+  private loadsFollowing(cName: string): IPlannedAtomicLoad[] {
+    const loads = this.host.state
+      .emissionPlan()
+      .atomicLoads.filter((load) => load.follows === cName);
+    for (const load of loads) this.rendering.atomicLoadHelpers.add(load.helper);
+    return loads;
   }
 
   /**
@@ -1935,6 +1961,7 @@ class CodeGenWalker {
       bitmapFieldWrites: new Set(),
       atomicForms: new Set(),
       atomicLoads: new Set(),
+      atomicLoadHelpers: new Set(),
     };
     this.planner.useParameters(plan.setup.parameters);
     // #1928: the banner and the file result read the planned blocks'
@@ -2209,6 +2236,15 @@ class CodeGenWalker {
     );
 
     const emissionPlan = plan.emission;
+    const unplaced = emissionPlan.atomicLoads.find(
+      (load) =>
+        load.follows !== null &&
+        !this.rendering.atomicLoadHelpers.has(load.helper),
+    );
+    invariant(
+      unplaced === undefined,
+      `2.3 wrote each atomic load helper after the type it follows (missed ${unplaced?.helper})`,
+    );
 
     // 2.3 Render: format the plan. These two decide nothing.
     this.addAutoIncludes(output, emissionPlan);
@@ -2389,8 +2425,10 @@ class CodeGenWalker {
       output.push(...InterruptMask.wrappers());
     }
 
-    // ADR-049 (#1414): a masked load calls the wrappers above it
+    // ADR-049 (#1414): a masked load calls the wrappers above it. One for a
+    // type this file declares follows that type's declaration instead
     for (const load of plan.atomicLoads) {
+      if (load.follows !== null) continue;
       output.push(...atomicGenerators.generateAtomicLoadHelper(load));
     }
 
@@ -2465,14 +2503,16 @@ class CodeGenWalker {
           structGenerator,
           this.planStruct(declaration),
         );
-      case "enum":
-        return this.invokeSuppressibleDeclaration(
-          enumGenerator,
-          this.declaredCName(
-            this.host.state.currentScopePath,
-            declaration.name,
-          ),
+      case "enum": {
+        const cName = this.declaredCName(
+          this.host.state.currentScopePath,
+          declaration.name,
         );
+        return (
+          this.invokeSuppressibleDeclaration(enumGenerator, cName) +
+          this.atomicLoadHelpersAfter(cName)
+        );
+      }
       case "bitmap":
         return this.invokeSuppressibleDeclaration(
           bitmapGenerator,
@@ -2569,7 +2609,9 @@ class CodeGenWalker {
           declaration.name,
           declaringScopePath,
         );
-        return cName === null ? [] : [{ kind, cName }];
+        return cName === null
+          ? []
+          : [{ kind, cName, loadHelpers: this.loadsFollowing(cName) }];
       }),
     );
   }

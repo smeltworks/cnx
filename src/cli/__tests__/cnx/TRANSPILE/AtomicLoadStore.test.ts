@@ -114,3 +114,28 @@ describe("#1414: an access the word holds stays a plain volatile access", () => 
     expect(code).not.toContain("__atomic_");
   });
 });
+
+describe("#1414: an atomic enum is as wide as the target's compiler makes it", () => {
+  /** A program reading an atomic enum, which a C int holds (ADR-072 ruling 14) */
+  function enumProgram(target: string): string {
+    return [
+      `#pragma target ${target}`,
+      "enum Gear { PARK, DRIVE }",
+      "atomic Gear gear <- Gear.PARK;",
+      "mut u8 copy <- 0;",
+      "void access() { if (gear = Gear.DRIVE) { copy <- 1; } }",
+      "",
+    ].join("\n");
+  }
+
+  it("atmega328p: a 16-bit int enum is read through the masked helper", async () => {
+    const body = accessBody(await generate(enumProgram("atmega328p")));
+    expect(body).toContain("cnx_atomic_load_Gear(&gear) == Gear__DRIVE");
+  });
+
+  it("teensy41: a 32-bit int enum stays a plain read", async () => {
+    const code = await generate(enumProgram("teensy41"));
+    expect(accessBody(code)).toContain("if (gear == Gear__DRIVE)");
+    expect(code).not.toContain("__cnx_disable_irq();");
+  });
+});

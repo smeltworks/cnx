@@ -7,6 +7,8 @@
 
 #include "wide-cortex-m7.test.hpp"
 
+#include "wide-c-api.h"
+
 // test-no-warnings
 // test-adr: 049
 // #1414: ADR-049 Q4 makes every access to an atomic value wider than the
@@ -14,8 +16,11 @@
 // read-modify-write. A 64-bit value on a 32-bit Cortex-M was read and
 // written as a bare volatile access, which an interrupt can tear. Each read
 // below is in a different position, and each must read through the masked
-// load; each store must be masked. The u32 values are the controls: the
-// word holds them, so they stay a plain volatile access.
+// load; each store must be masked. The u32 values and the enum, a 32-bit C
+// int here, are the controls: the word holds them, so they stay a plain
+// volatile access. An argument the
+// callee is handed the address of is the variable itself, not a value read
+// from it, so it is passed as `&wide`.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -115,6 +120,8 @@ volatile double real = 0.0;
 
 volatile uint32_t natural = 0U;
 
+volatile Mode mode = Mode__OFF;
+
 uint64_t sink = 0ULL;
 
 uint32_t narrowSink = 0U;
@@ -178,6 +185,10 @@ void reads(const bool flag) {
         sink = 4ULL;
     }
     narrowSink = natural;
+    watchTicks(&wide);
+    if (mode == Mode__ON) {
+        narrowSink = 1U;
+    }
 }
 
 void stores(void) {
@@ -210,5 +221,6 @@ void stores(void) {
         __cnx_set_PRIMASK(__primask);
     }
     natural = 9U;
+    mode = Mode__ON;
     Clock__reset();
 }

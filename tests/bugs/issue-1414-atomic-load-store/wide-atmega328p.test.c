@@ -7,13 +7,18 @@
 
 #include "wide-atmega328p.test.h"
 
+#include "wide-avr-phase.h"
+
 // test-no-warnings
 // test-adr: 049
 // #1414: on an 8-bit AVR every atomic value wider than a byte is read and
 // stored with interrupts masked (ADR-049 Q4): u16, u32, f32 and a 16-bit
 // bitmap, whose field is read from the value read once, in every position a
-// value is read in, a scope member's included. The u8 value is the control:
-// the word holds it, so it stays a plain volatile access.
+// value is read in, a scope member's included. A C enum is a 16-bit int
+// here, so an atomic enum is masked too: one this file declares, one a scope
+// declares privately (whose helper must follow its definition in the .c),
+// and one an included file declares. The u8 value is the control: the word
+// holds it, so it stays a plain volatile access.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -54,6 +59,30 @@ static inline void __cnx_disable_irq(void) { cli(); }
 /* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
 static inline float cnx_atomic_load_float(const volatile float *p) {
     float v;
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        v = *p;
+        __cnx_set_PRIMASK(__primask);
+    }
+    return v;
+}
+
+/* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
+static inline Gear cnx_atomic_load_Gear(const volatile Gear *p) {
+    Gear v;
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        v = *p;
+        __cnx_set_PRIMASK(__primask);
+    }
+    return v;
+}
+
+/* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
+static inline Phase cnx_atomic_load_Phase(const volatile Phase *p) {
+    Phase v;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -113,6 +142,8 @@ volatile float level = 0.0;
 
 volatile Status status = 0;
 
+volatile Gear gear = Gear__PARK;
+
 volatile uint8_t small = 0U;
 
 uint32_t sink = 0U;
@@ -120,7 +151,39 @@ uint32_t sink = 0U;
 uint8_t byteSink = 0U;
 
 /* Scope: Clock */
+
+typedef enum {
+    Clock__State__STOPPED = 0,
+    Clock__State__RUNNING = 1
+} Clock__State;
+/* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
+static inline Clock__State cnx_atomic_load_Clock__State(const volatile Clock__State *p) {
+    Clock__State v;
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        v = *p;
+        __cnx_set_PRIMASK(__primask);
+    }
+    return v;
+}
+
 static volatile uint32_t Clock__ticks = 0U;
+static volatile Clock__State Clock__state = Clock__State__STOPPED;
+
+bool Clock__running(void) {
+    return cnx_atomic_load_Clock__State(&Clock__state) == Clock__State__RUNNING;
+}
+
+void Clock__start(void) {
+    /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        Clock__state = Clock__State__RUNNING;
+        __cnx_set_PRIMASK(__primask);
+    }
+}
 
 uint32_t Clock__now(void) {
     return cnx_atomic_load_uint32_t(&Clock__ticks);
@@ -159,6 +222,12 @@ void reads(void) {
         sink = ((cnx_atomic_load_uint16_t(&status) >> 2) & 0xFU);
     }
     byteSink = small;
+    if (cnx_atomic_load_Gear(&gear) == Gear__DRIVE) {
+        sink = 2U;
+    }
+    if (cnx_atomic_load_Phase(&phase) == Phase__SENDING) {
+        sink = 3U;
+    }
 }
 
 void positions(const bool flag) {
@@ -206,6 +275,21 @@ void stores(void) {
         __cnx_set_PRIMASK(__primask);
     }
     small = 3U;
+    /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        gear = Gear__REVERSE;
+        __cnx_set_PRIMASK(__primask);
+    }
+    /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        phase = Phase__SAMPLING;
+        __cnx_set_PRIMASK(__primask);
+    }
+    Clock__start();
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();

@@ -13,11 +13,18 @@
 extern "C" {
 #endif
 
+/* Enumerations */
+typedef enum {
+    Mode__OFF = 0,
+    Mode__ON = 1
+} Mode;
+
 /* External variables */
 extern volatile uint64_t wide;
 extern volatile int64_t signedWide;
 extern volatile double real;
 extern volatile uint32_t natural;
+extern volatile Mode mode;
 extern uint64_t sink;
 extern uint32_t narrowSink;
 

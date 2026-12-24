@@ -2135,6 +2135,8 @@ class FilePlanner {
     const atomicLoads = this.planAtomicLoads(
       program,
       unwritten,
+      argumentPlans,
+      headerDeclares,
       decidedCTypes,
       requirements,
     );
@@ -4693,32 +4695,43 @@ class FilePlanner {
           ),
         );
         forms.set(site, atomic);
-        if (atomic === null) continue;
-        if (atomic.form !== "interrupt-mask") {
-          // A retry loop holds the written value in `__operand` (#1807)
-          cTypes.add(atomic.operandCType);
-          cTypes.add(atomic.cType);
-        }
-        if (atomic.form === "ldrex-strex") {
-          requirements.require("cmsis");
-          requirements.noteLdrexStrexLoop();
-        } else if (
-          atomic.form === "compare-exchange" ||
-          atomic.form === "compare-exchange-libatomic"
-        ) {
-          requirements.noteCompareExchangeLoop(
-            atomic.form === "compare-exchange-libatomic",
-          );
-          if (atomic.whole) {
-            requirements.noteWideAtomicStore(site.target.span.line);
-          }
-        } else {
-          requirements.require("irq_wrappers");
-          cTypes.add(PRIMASK_C_TYPE);
+        if (atomic !== null) {
+          FilePlanner.requireAtomicForm(atomic, site, cTypes, requirements);
         }
       }
     }
     return forms;
+  }
+
+  /** What the atomic write `atomic` at `site` needs emitted for its form */
+  private static requireAtomicForm(
+    atomic: IPlannedAtomic,
+    site: IAssignmentSyntax,
+    cTypes: Set<string>,
+    requirements: PlannedRequirements,
+  ): void {
+    if (atomic.form !== "interrupt-mask") {
+      // A retry loop holds the written value in `__operand` (#1807)
+      cTypes.add(atomic.operandCType);
+      cTypes.add(atomic.cType);
+    }
+    if (atomic.form === "ldrex-strex") {
+      requirements.require("cmsis");
+      requirements.noteLdrexStrexLoop();
+    } else if (
+      atomic.form === "compare-exchange" ||
+      atomic.form === "compare-exchange-libatomic"
+    ) {
+      requirements.noteCompareExchangeLoop(
+        atomic.form === "compare-exchange-libatomic",
+      );
+      if (atomic.whole) {
+        requirements.noteWideAtomicStore(site.target.span.line);
+      }
+    } else {
+      requirements.require("irq_wrappers");
+      cTypes.add(PRIMASK_C_TYPE);
+    }
   }
 
   /**
@@ -4732,6 +4745,8 @@ class FilePlanner {
   private planAtomicLoads(
     program: IProgramSyntax,
     unwritten: IUnwrittenSyntax,
+    argumentPlans: ReadonlyMap<TExpression, IPlannedArgument>,
+    headerDeclares: ReadonlySet<string>,
     cTypes: Set<string>,
     requirements: PlannedRequirements,
   ): ReadonlyMap<TAtomicReadSite, IPlannedAtomicLoad> {
@@ -4740,33 +4755,29 @@ class FilePlanner {
     const places = FilePlanner.assignmentSites(program).map(
       (write) => write.target,
     );
-    // A chain's own name is read with the chain, and a target's not at all
-    const skipped = new Set<TExpression>([
-      ...places,
-      ...[...places, ...expressions].flatMap((expression) =>
-        expression.kind === "postfix"
-          ? [ExpressionShape.headOf(expression).primary]
-          : [],
+    const objectArguments = [...argumentPlans]
+      .filter(([, planned]) => ArgumentForm.passesItsObject(planned))
+      .map(([argument]) => argument);
+    const skipped = FilePlanner.unreadExpressions(
+      [...places, ...objectArguments],
+      expressions,
+    );
+    // A helper reads its C type, so one for a type the .c itself defines --
+    // not its header, nor one it includes -- comes after that definition
+    const definedHere = new Set(
+      [...typing.program.typesDeclaredIn(typing.sourceFile)].filter(
+        (cName) => !headerDeclares.has(cName),
       ),
-    ]);
+    );
     const loads = new Map<TAtomicReadSite, IPlannedAtomicLoad>();
     for (const expression of expressions) {
       if (skipped.has(expression)) continue;
       for (const read of FilePlanner.valuesRead(expression, typing)) {
-        const access = AtomicOwner.ofValue(
-          read.value,
-          typing.symbols.bitmapBackingType,
-        );
-        const form = access === null ? null : this.wideAtomicForm(access);
-        if (access === null || form === null) continue;
-        const load = {
-          helper: ReservedCnxName.atomicLoadHelper(access.cType),
-          cType: access.cType,
-          masked: form === "interrupt-mask",
-        };
+        const load = this.atomicLoadOf(read.value, typing, definedHere);
+        if (load === null) continue;
         loads.set(read.site, load);
         requirements.atomicLoad(load, read.site.span.line);
-        cTypes.add(access.cType);
+        cTypes.add(load.cType);
         // The saved mask's type (#1927)
         if (load.masked) cTypes.add(PRIMASK_C_TYPE);
         AdrProvenance.record(
@@ -4778,6 +4789,46 @@ class FilePlanner {
       }
     }
     return loads;
+  }
+
+  /**
+   * The expressions that read no atomic value of their own: a place -- an
+   * assignment's target, or an argument whose object the callee is handed --
+   * and the name a chain starts with, which the chain reads
+   */
+  private static unreadExpressions(
+    places: readonly TExpression[],
+    expressions: readonly TExpression[],
+  ): Set<TExpression> {
+    return new Set<TExpression>([
+      ...places,
+      ...[...places, ...expressions].flatMap((expression) =>
+        expression.kind === "postfix"
+          ? [ExpressionShape.headOf(expression).primary]
+          : [],
+      ),
+    ]);
+  }
+
+  /**
+   * How `value` is read, when it is an atomic value wider than the target's
+   * word (ADR-049 Q4), or null: its helper, which follows the definition of a
+   * type in `definedHere`, the types the .c itself defines
+   */
+  private atomicLoadOf(
+    value: IOperandType | null,
+    typing: ITypingContext,
+    definedHere: ReadonlySet<string>,
+  ): IPlannedAtomicLoad | null {
+    const access = AtomicOwner.ofValue(value, typing);
+    const form = access === null ? null : this.wideAtomicForm(access);
+    if (access === null || form === null) return null;
+    return {
+      helper: ReservedCnxName.atomicLoadHelper(access.cType),
+      cType: access.cType,
+      masked: form === "interrupt-mask",
+      follows: definedHere.has(access.cType) ? access.cType : null,
+    };
   }
 
   /**

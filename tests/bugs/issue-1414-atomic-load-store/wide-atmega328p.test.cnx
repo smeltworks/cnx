@@ -3,9 +3,14 @@
 // #1414: on an 8-bit AVR every atomic value wider than a byte is read and
 // stored with interrupts masked (ADR-049 Q4): u16, u32, f32 and a 16-bit
 // bitmap, whose field is read from the value read once, in every position a
-// value is read in, a scope member's included. The u8 value is the control:
-// the word holds it, so it stays a plain volatile access.
+// value is read in, a scope member's included. A C enum is a 16-bit int
+// here, so an atomic enum is masked too: one this file declares, one a scope
+// declares privately (whose helper must follow its definition in the .c),
+// and one an included file declares. The u8 value is the control: the word
+// holds it, so it stays a plain volatile access.
 #pragma target atmega328p
+
+#include "wide-avr-phase.cnx"
 
 bitmap16 Status {
     Ready,
@@ -18,12 +23,34 @@ atomic u16 ticks <- 0;
 atomic u32 uptime <- 0;
 atomic f32 level <- 0.0;
 atomic Status status <- 0;
+
+enum Gear {
+    PARK,
+    DRIVE,
+    REVERSE
+}
+
+atomic Gear gear <- Gear.PARK;
 atomic u8 small <- 0;
 mut u32 sink <- 0;
 mut u8 byteSink <- 0;
 
 scope Clock {
+    enum State {
+        STOPPED,
+        RUNNING
+    }
+
     atomic u32 ticks <- 0;
+    atomic State state <- State.STOPPED;
+
+    public bool running() {
+        return this.state = State.RUNNING;
+    }
+
+    public void start() {
+        this.state <- State.RUNNING;
+    }
 
     public u32 now() {
         return this.ticks;
@@ -52,6 +79,12 @@ void reads() {
         sink <- status.Mode;
     }
     byteSink <- small;
+    if (gear = Gear.DRIVE) {
+        sink <- 2;
+    }
+    if (phase = Phase.SENDING) {
+        sink <- 3;
+    }
 }
 
 void positions(bool flag) {
@@ -81,6 +114,9 @@ void stores() {
     uptime <- sink;
     level <- 1.25;
     small <- 3;
+    gear <- Gear.REVERSE;
+    phase <- Phase.SAMPLING;
+    Clock.start();
     global.uptime <- 7;
     Clock.reset();
 }

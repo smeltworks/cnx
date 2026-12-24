@@ -445,6 +445,7 @@ describe("AtomicGenerator: wide loads and stores (#1414)", () => {
       helper: "cnx_atomic_load_uint64_t",
       cType: "uint64_t",
       masked: true,
+      follows: null,
     });
     const code = lines.join("\n");
     expect(code).toContain(
@@ -465,6 +466,7 @@ describe("AtomicGenerator: wide loads and stores (#1414)", () => {
         helper: "cnx_atomic_load_double",
         cType: "double",
         masked: false,
+        follows: null,
       })
       .join("\n");
     expect(code).toContain("__atomic_load(p, &v, __ATOMIC_SEQ_CST);");

@@ -8,10 +8,18 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include "wide-avr-phase.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* Enumerations */
+typedef enum {
+    Gear__PARK = 0,
+    Gear__DRIVE = 1,
+    Gear__REVERSE = 2
+} Gear;
 
 /* Bitmaps */
 /* Bitmap: Status
@@ -27,11 +35,14 @@ extern volatile uint16_t ticks;
 extern volatile uint32_t uptime;
 extern volatile float level;
 extern volatile Status status;
+extern volatile Gear gear;
 extern volatile uint8_t small;
 extern uint32_t sink;
 extern uint8_t byteSink;
 
 /* Function prototypes */
+bool Clock__running(void);
+void Clock__start(void);
 uint32_t Clock__now(void);
 void Clock__reset(void);
 void Clock__tick(void);

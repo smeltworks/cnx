@@ -5,14 +5,26 @@
 // read-modify-write. A 64-bit value on a 32-bit Cortex-M was read and
 // written as a bare volatile access, which an interrupt can tear. Each read
 // below is in a different position, and each must read through the masked
-// load; each store must be masked. The u32 values are the controls: the
-// word holds them, so they stay a plain volatile access.
+// load; each store must be masked. The u32 values and the enum, a 32-bit C
+// int here, are the controls: the word holds them, so they stay a plain
+// volatile access. An argument the
+// callee is handed the address of is the variable itself, not a value read
+// from it, so it is passed as `&wide`.
 #pragma target cortex-m7
+
+#include "wide-c-api.h"
 
 atomic u64 wide <- 0;
 atomic i64 signedWide <- 0;
 atomic f64 real <- 0.0;
 atomic u32 natural <- 0;
+
+enum Mode {
+    OFF,
+    ON
+}
+
+atomic Mode mode <- Mode.OFF;
 mut u64 sink <- 0;
 mut u32 narrowSink <- 0;
 
@@ -65,6 +77,10 @@ void reads(bool flag) {
         sink <- 4;
     }
     narrowSink <- natural;
+    watchTicks(wide);
+    if (mode = Mode.ON) {
+        narrowSink <- 1;
+    }
 }
 
 void stores() {
@@ -73,5 +89,6 @@ void stores() {
     real <- 2.5;
     global.wide <- sink;
     natural <- 9;
+    mode <- Mode.ON;
     Clock.reset();
 }

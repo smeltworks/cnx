@@ -36,20 +36,20 @@ class AtomicOwner {
       return AtomicOwner.ofBits(
         OperandTyper.chainOf(site.target, context).steps.at(-1),
         bitmapField,
-        context.symbols.bitmapBackingType,
+        context,
       );
     }
     if (written === null || !AtomicOwner.isDeclaredAtomic(written)) {
       return null;
     }
-    return AtomicOwner.accessOf(written, context.symbols.bitmapBackingType);
+    return AtomicOwner.accessOf(written, context);
   }
 
   /** The atomic value whose bits `step` -- or the bitmap field 2.2 planned it to write -- writes, or null */
   static ofBits(
     step: IChainStep | undefined,
     bitmapField: IBitmapFieldTarget | null,
-    bitmapBackingType: ReadonlyMap<string, string>,
+    context: ITypingContext,
   ): IAtomicAccess | null {
     // #2251: a bit of a bitmap field is a bit of the bitmap
     const owner = step?.fieldBits
@@ -62,7 +62,7 @@ class AtomicOwner {
     ) {
       return null;
     }
-    return AtomicOwner.accessOf(owner, bitmapBackingType);
+    return AtomicOwner.accessOf(owner, context);
   }
 
   /**
@@ -80,7 +80,7 @@ class AtomicOwner {
     if (site.compound !== null) return null;
     const step = OperandTyper.chainOf(site.target, context).steps.at(-1);
     if (BitmapFieldStep.writesBits(step, bitmapField)) return null;
-    return AtomicOwner.ofValue(written, context.symbols.bitmapBackingType);
+    return AtomicOwner.ofValue(written, context);
   }
 
   /**
@@ -90,17 +90,18 @@ class AtomicOwner {
    */
   static ofValue(
     t: IOperandType | null,
-    bitmapBackingType: ReadonlyMap<string, string>,
+    context: ITypingContext,
   ): IAtomicAccess | null {
     if (t === null || !AtomicOwner.isDeclaredAtomic(t)) return null;
     if (t.dimensions.length > 0 || !AtomicOwner.isScalar(t)) return null;
-    return AtomicOwner.accessOf(t, bitmapBackingType);
+    return AtomicOwner.accessOf(t, context);
   }
 
-  /** A number or a whole bitmap: the values a word holds or does not */
+  /** A number, an enum or a whole bitmap: the values a word holds or does not */
   private static isScalar(t: IOperandType): boolean {
     return (
       t.bitmapTypeName !== null ||
+      t.category === "enum" ||
       t.category === "signed" ||
       t.category === "unsigned" ||
       t.category === "floating"
@@ -115,11 +116,14 @@ class AtomicOwner {
    */
   private static accessOf(
     t: IOperandType,
-    bitmapBackingType: ReadonlyMap<string, string>,
+    context: ITypingContext,
   ): IAtomicAccess {
     const bitmap = t.bitmapTypeName;
     if (bitmap !== null) {
-      const backing = BitmapBacking.integerOf(bitmap, bitmapBackingType);
+      const backing = BitmapBacking.integerOf(
+        bitmap,
+        context.symbols.bitmapBackingType,
+      );
       return {
         typeName: backing.typeName,
         cType: backing.cType,
@@ -127,7 +131,12 @@ class AtomicOwner {
       };
     }
     if (t.enumTypeName !== null) {
-      return { typeName: null, cType: t.enumTypeName, bits: null };
+      // Q4: an enum is accessed as the integer the target's compiler makes it
+      return {
+        typeName: null,
+        cType: t.enumTypeName,
+        bits: context.program.enumBits(t.enumTypeName),
+      };
     }
     const named =
       t.typeName === null ? undefined : CNX_TO_C_TYPE_MAP[t.typeName];

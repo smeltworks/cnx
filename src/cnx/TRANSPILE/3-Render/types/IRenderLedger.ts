@@ -38,6 +38,8 @@ interface IRenderLedger {
   readonly bitmapFieldWrites: Set<IAssignmentSyntax>;
   readonly atomicForms: Set<IAssignmentSyntax>;
   readonly atomicLoads: Set<TAtomicReadSite>;
+  /** The atomic load helpers written after the enum each follows (#1414) */
+  readonly atomicLoadHelpers: Set<string>;
 }
 
 export default IRenderLedger;

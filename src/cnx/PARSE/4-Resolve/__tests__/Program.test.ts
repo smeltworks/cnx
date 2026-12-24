@@ -1522,6 +1522,7 @@ scope Gauge {
         "constantValueOf",
         "cppMode",
         "declarationOf",
+        "enumBits",
         "enumMemberValues",
         "exportsOf",
         "externalStructFields",
