@@ -15,7 +15,6 @@ import {
 import IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
 import IPreprocessOptions from "./types/IPreprocessOptions";
-import ToolchainDetector from "./ToolchainDetector";
 import ExecFailure from "../../../utils/ExecFailure";
 import type IPreprocessCacheEntry from "./types/IPreprocessCacheEntry";
 import type IStandIn from "./types/IStandIn";
@@ -127,7 +126,8 @@ class Preprocessor implements IHeaderPreprocessor {
 
   private readonly toolchain: IToolchain | null;
 
-  private readonly defaultIncludePaths: string[] = [];
+  /** The directories the toolchain searches by default, which the host asked it for */
+  private readonly defaultIncludePaths: readonly string[];
 
   private readonly fs: IFileSystem;
 
@@ -152,6 +152,8 @@ class Preprocessor implements IHeaderPreprocessor {
     toolchain: IToolchain | null,
     settings: {
       readonly headerFreeDirectory: string;
+      /** The directories `toolchain` searches by default; none without one */
+      readonly defaultIncludePaths: readonly string[];
       readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
       readonly unitCache?: PreprocessCache<IUnitCacheEntry> | null;
       /** How an include a header makes that is found nowhere is read empty */
@@ -167,12 +169,7 @@ class Preprocessor implements IHeaderPreprocessor {
     this.unitCache = settings.unitCache ?? null;
     this.writer = settings.writer;
     this.found = settings.found ?? [];
-
-    if (this.toolchain) {
-      this.defaultIncludePaths = ToolchainDetector.getDefaultIncludePaths(
-        this.toolchain,
-      );
-    }
+    this.defaultIncludePaths = settings.defaultIncludePaths;
   }
 
   /**

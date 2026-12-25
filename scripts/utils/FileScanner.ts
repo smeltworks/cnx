@@ -15,15 +15,20 @@ function findFiles(dir: string, suffix: string): string[] {
   const files: string[] = [];
 
   function walk(currentDir: string): void {
-    const entries = readdirSync(currentDir);
+    const entries = readdirSync(currentDir, { withFileTypes: true });
 
     for (const entry of entries) {
-      const fullPath = join(currentDir, entry);
-      const stat = statSync(fullPath);
+      const fullPath = join(currentDir, entry.name);
+      // Only a link is asked what it leads to. A stat per file fails on one
+      // deleted since the directory was read, and the transpiler's cache
+      // (`.cnx/`) sits in the tree and drops entries while other checks scan.
+      const isDirectory = entry.isSymbolicLink()
+        ? statSync(fullPath).isDirectory()
+        : entry.isDirectory();
 
-      if (stat.isDirectory()) {
+      if (isDirectory) {
         walk(fullPath);
-      } else if (entry.endsWith(suffix)) {
+      } else if (entry.name.endsWith(suffix)) {
         files.push(fullPath);
       }
     }

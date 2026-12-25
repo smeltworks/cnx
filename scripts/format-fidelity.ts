@@ -39,6 +39,7 @@ import chalk from "chalk";
 import * as prettier from "prettier";
 
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
+import ToolchainProbes from "../src/cli/ToolchainProbes";
 import Transpiler from "../src/cli/Transpiler";
 
 import FileScanner from "./utils/FileScanner";
@@ -133,6 +134,7 @@ async function format(source: string, filepath: string): Promise<string> {
 async function transpile(
   source: string,
   sourcePath: string,
+  probes: ToolchainProbes,
 ): Promise<ITranspileOutcome> {
   const transpiler = new Transpiler(
     {
@@ -142,6 +144,7 @@ async function transpile(
       target: TestUtils.harnessTarget(source),
     },
     NodeFileSystem.instance,
+    probes,
   );
   const result = await transpiler.transpile({
     kind: "source",
@@ -188,7 +191,10 @@ function diffOutcomes(
  * cannot parse it either -- deriving the exemption rather than listing it, so a
  * newly-unformattable fixture cannot hide behind a stale allowlist.
  */
-async function checkFixture(file: string): Promise<IFixtureVerdict> {
+async function checkFixture(
+  file: string,
+  probes: ToolchainProbes,
+): Promise<IFixtureVerdict> {
   const failures: string[] = [];
   const source = readFileSync(file, "utf-8");
 
@@ -196,7 +202,7 @@ async function checkFixture(file: string): Promise<IFixtureVerdict> {
   try {
     formatted = await format(source, file);
   } catch (error) {
-    const before = await transpile(source, file);
+    const before = await transpile(source, file, probes);
     if (before.success) {
       failures.push(
         `formatter rejected a source the transpiler accepts: ${(error as Error).message}`,
@@ -233,8 +239,8 @@ async function checkFixture(file: string): Promise<IFixtureVerdict> {
     );
   }
 
-  const before = await transpile(source, file);
-  const after = await transpile(formatted, file);
+  const before = await transpile(source, file, probes);
+  const after = await transpile(formatted, file, probes);
   const difference = diffOutcomes(before, after);
   if (difference !== null) failures.push(difference);
 
@@ -270,9 +276,10 @@ async function main(): Promise<void> {
   // a legitimately-exempted helper file as a stale entry.
   const rejected = parseRejects(searchDir);
   const failed: IFixtureVerdict[] = [];
+  const probes = new ToolchainProbes(NodeFileSystem.instance);
   let checked = 0;
   for (const file of files) {
-    const verdict = await checkFixture(file).catch((error: Error) => ({
+    const verdict = await checkFixture(file, probes).catch((error: Error) => ({
       file,
       failures: [`checker threw: ${error.message.split("\n")[0]}`],
     }));

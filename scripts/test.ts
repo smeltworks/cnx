@@ -25,6 +25,7 @@
  *   npm test -- --quiet                   # Minimal output (errors + summary only)
  *   npm test -- --jobs 4                  # Run with 4 parallel workers
  *   npm test -- --jobs 1                  # Run sequentially (no parallelism)
+ *   CNX_JOBS=4 npm test                   # The same limit, for every check (--jobs wins)
  *   npm test -- --transpile-only          # Transpile + snapshot comparison only (no compile/execute)
  *   npm test -- tests/enum                # Run specific directory
  *   npm test -- tests/enum/my.test.cnx    # Run single test file
@@ -34,7 +35,6 @@ import { existsSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, fork, ChildProcess } from "node:child_process";
-import { availableParallelism } from "node:os";
 import ITools from "./types/ITools";
 import ITestOptions from "./types/ITestOptions";
 import ITestResult from "./types/ITestResult";
@@ -47,6 +47,7 @@ import TargetMatrix from "./TargetMatrix";
 import type ITargetCell from "./types/ITargetCell";
 import FixtureScheduler from "./utils/FixtureScheduler";
 import FileScanner from "./utils/FileScanner";
+import JobLimit from "./utils/JobLimit";
 import TestOutcome from "./utils/TestOutcome";
 import chalk from "chalk";
 
@@ -647,9 +648,7 @@ async function main(): Promise<void> {
   };
 
   // Parse --jobs argument
-  // availableParallelism, not cpus().length: a runner pinned to some cores
-  // sees only those, so it does not start a worker per core of the machine.
-  let numJobs = availableParallelism();
+  let numJobs: number | null = null;
   const jobsIndex = args.findIndex((arg) => arg === "--jobs" || arg === "-j");
   if (jobsIndex !== -1 && args[jobsIndex + 1]) {
     const parsed = Number.parseInt(args[jobsIndex + 1], 10);
@@ -657,6 +656,7 @@ async function main(): Promise<void> {
       numJobs = parsed;
     }
   }
+  numJobs ??= JobLimit.of(process.env.CNX_JOBS);
 
   // #1508 follow-up: every path argument, not just the first.
   //

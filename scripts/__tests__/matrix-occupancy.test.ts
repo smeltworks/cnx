@@ -9,10 +9,11 @@
 
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 
 import FixtureOccupancy from "../matrix/FixtureOccupancy";
 import MatrixCell from "../matrix/MatrixCell";
+import StubCompilers from "../../src/cli/__tests__/StubCompilers";
 
 let dir: string;
 
@@ -31,6 +32,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });
 
@@ -38,6 +40,21 @@ describe("FixtureOccupancy.build", () => {
   it("ignores a fixture with no test-adr marker", async () => {
     const fixture = write("plain.test.cnx", "u8 x <- 1;\n");
     expect((await FixtureOccupancy.build([fixture], dir)).size).toBe(0);
+  });
+
+  it("asks the compiler about itself once, however many fixtures it reads", async () => {
+    // Two processes a fixture otherwise, over every marked fixture of the corpus
+    const stubs = new StubCompilers(dir);
+    mkdirSync(join(dir, "bin"));
+    stubs.aroundGcc(join(dir, "bin", "gcc"), "gcc 13");
+    vi.stubEnv("PATH", [join(dir, "bin"), process.env.PATH].join(delimiter));
+    const fixtures = ["one", "two", "three"].map((name) =>
+      write(`${name}.test.cnx`, "// test-adr: 057\nu8 x <- 1;\n"),
+    );
+
+    await FixtureOccupancy.build(fixtures, dir);
+
+    expect(stubs.asked()).toEqual(["--version", "-E -Wp,-v -"]);
   });
 
   it("places an error fixture in the cell its diagnostic resolves to", async () => {
@@ -280,9 +297,7 @@ describe("FixtureOccupancy.build", () => {
 
     const occupancy = await occupancyFor("024 E0810", [fixture]);
     expect([...occupancy!.cells.keys()]).toEqual([]);
-    // the run preprocesses `<math.h>` for its macros, which a CI runner takes
-    // longer than the 5s default to do
-  }, 60_000);
+  });
 
   it("counts a C header that declares the construct as an include hop", async () => {
     // #1523: `lib_value` is declared in `lib.h`, so the fixture uses it from

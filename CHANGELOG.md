@@ -66,6 +66,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   E0975 (`its compiler does not finish in 60 seconds`) in one run, E0381 for a variable that has a
   value in the next, and no error in a third. A compiler is stopped now when it prints nothing for
   60 seconds in which cnx was listening, and what it printed is always read whole.
+- **`cnx serve` finds a compiler that is installed or upgraded while it runs** (#2824). The server
+  looked for its C compiler once, so a missing one stayed E0516, and an old version stayed in use,
+  until the server was restarted. It now looks again on each request, and asks a compiler about
+  itself only when the compiler's file has changed.
 
 ## [0.5.0] - 2026-12-18
 
