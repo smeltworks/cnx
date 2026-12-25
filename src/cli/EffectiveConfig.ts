@@ -10,8 +10,9 @@ import IFileConfig from "./types/IFileConfig";
 import IParsedArgs from "./types/IParsedArgs";
 
 /**
- * What a `cnx` run is told. `Cli` asks it for the run it starts, and
- * `scripts/ProgramTarget.ts` for the run the test runner would start.
+ * What a `cnx` run is told. `Cli` asks it for the run it starts,
+ * `ServeCommand` for the runs of an editor, and `scripts/ProgramTarget.ts` for
+ * the run the test runner would start.
  */
 class EffectiveConfig {
   /**
