@@ -571,9 +571,10 @@ async function main(): Promise<void> {
     ? [testPath]
     : FileScanner.findTestFiles(testPath);
 
+  // A run that tested nothing is not a pass
   if (cnxFiles.length === 0) {
-    console.log(chalk.yellow("No .test.cnx test files found"));
-    process.exit(0);
+    console.error(chalk.red(`Error: No .test.cnx fixture in ${testPath}`));
+    process.exit(1);
   }
 
   const account = new RunAccount(cnxFiles, (cnxFile, result) => {

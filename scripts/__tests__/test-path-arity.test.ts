@@ -55,3 +55,20 @@ describe("test harness path arity (#1508 follow-up)", () => {
     expect(run.output).not.toContain("expected at most one test path");
   });
 });
+
+/**
+ * A run that tested nothing is not a pass. A folder without fixtures used to
+ * end with status 0, so a mistyped folder read like one that is fine.
+ */
+describe("a test path with no fixture in it", () => {
+  it.each([
+    { path: "docs/decisions", extra: [] },
+    { path: "docs/decisions", extra: ["--quiet"] },
+    { path: "docs/decisions", extra: ["--update"] },
+    { path: "docs/no-such-folder", extra: [] },
+  ])("fails a run on $path with $extra, and is named", ({ path, extra }) => {
+    const run = runHarness([path, ...extra]);
+    expect(run.status).toBe(1);
+    expect(run.output).toMatch(new RegExp(`^Error: .*${path}`, "m"));
+  });
+});
