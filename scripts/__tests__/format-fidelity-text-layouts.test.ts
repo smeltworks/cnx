@@ -53,19 +53,25 @@ describe("TextLayouts.write", () => {
     }
   });
 
-  it("leaves a blank behind a directive and a // comment in one layout", () => {
-    // It is part of them for the lexer, and a formatter has to take it off
-    expect(write("#endif\na; // b\nc;", TextLayouts.TALL)).toMatch(
-      /#endif \n[^]*\/\/ b \n/,
-    );
+  it("ends the line of a comment that is behind a directive", () => {
+    // Code on that line would be the value of the define
+    for (const layout of TextLayouts.ALL) {
+      const gaps = gapsOf("#define A /* b */\nc;", layout);
+      expect(gaps[1], layout.name).not.toContain("\n");
+      expect(gaps[2].split("\n").length, layout.name).toBe(2);
+    }
   });
 
-  it("puts at most one blank behind a define without a value", () => {
-    // cnx reads two as its value, and rejects it (E0502)
-    for (const layout of TextLayouts.ALL) {
-      const written = write("#define A\n\n#define B\n#define C", layout);
-      expect(written, layout.name).not.toMatch(/#define \w[ \t]{2}/);
-    }
+  it("leaves one blank, or several, behind what ends its line", () => {
+    // They are part of a `//` comment for the lexer, and of a define's value. A
+    // formatter has to take off all of them
+    const blanksBehind = (layout: ITextLayout): number[] => {
+      const gaps = gapsOf("#endif\na; // b\nc;", layout);
+      return [gaps[1], gaps[4]].map((gap) => gap.indexOf("\n"));
+    };
+
+    expect(blanksBehind(TextLayouts.TALL)).toEqual([1, 1]);
+    expect(blanksBehind(TextLayouts.WIDE)).toEqual([4, 4]);
   });
 
   it("writes no kind of gap alike in two layouts", () => {

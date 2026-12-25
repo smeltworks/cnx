@@ -70,19 +70,16 @@ class CommentPlaces {
   }
 
   /**
-   * The text with a sample before one token. Behind a token whose line takes no
-   * comment, the sample starts on the next line.
+   * The text with a sample before one token. A comment on the line of a directive
+   * ends that line: code behind it would be the value of a `#define`.
    */
   private static insert(sample: string, { tokens, at }: IPlace): string {
-    const isBeside = !sample.startsWith("\n");
-    const isLineFull = !SourceTokens.takesComment(tokens[at - 1]);
+    const before = SourceTokens.write(tokens.slice(0, at)) + sample;
+    const [last, end] = SourceTokens.read(before).slice(-2);
+    const isLineOpen = last.endsLine && !end.gap.includes("\n");
     const [next, ...rest] = tokens.slice(at);
-    return (
-      SourceTokens.write(tokens.slice(0, at)) +
-      (isBeside && isLineFull ? "\n" : "") +
-      sample +
-      SourceTokens.write([{ ...next, gap: "" }, ...rest])
-    );
+    const gap = isLineOpen ? "\n" : "";
+    return before + SourceTokens.write([{ ...next, gap }, ...rest]);
   }
 
   private static fail(what: string): never {

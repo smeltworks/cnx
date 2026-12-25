@@ -390,10 +390,9 @@ rule indices generated from `grammar/Cnx.g4` — so adding a grammar rule withou
 for it fails CI rather than going unnoticed. `npm run format:fidelity` checks that the
 formatter keeps every token and every comment, and that a program gets the same layout
 whatever blanks it was typed with. It checks every `.cnx` file git tracks, and short programs
-written from the grammar, which have a comment in every place the grammar allows one, except
-on the line of a `#define`. After a change to the plugin, build the plugin
-(`npm run plugin:build`) and run this check before `npm run prettier:fix`: it compares with
-the committed files.
+written from the grammar, which have a comment in every place the grammar allows one. After a
+change to the plugin, build the plugin (`npm run plugin:build`) and run this check before
+`npm run prettier:fix`: it compares with the committed files.
 
 ### Commands
 

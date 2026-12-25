@@ -5,8 +5,6 @@
 import { describe, expect, it } from "vitest";
 
 import SourceTokens from "../format-fidelity/SourceTokens";
-import type ISourceToken from "../types/ISourceToken";
-import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 
 const textsOf = (source: string): string[] =>
   SourceTokens.read(source).map((token) => token.text);
@@ -38,9 +36,10 @@ describe("SourceTokens.read", () => {
   });
 
   it("counts blanks behind a directive or a line comment as layout", () => {
-    const source = "#ifdef FAST \n#endif\t\nu8 a; // why  \nu8 b;";
+    // The lexer reads those behind a define's value into the define
+    const source = "#define SIZE 5 \n#endif\t\nu8 a; // why  \nu8 b;";
 
-    expect(textsOf(source)).not.toContain("#ifdef FAST ");
+    expect(textsOf(source)).toContain("#define SIZE 5");
     expect(gapsOf(source)).toEqual([
       "",
       " \n",
@@ -84,6 +83,18 @@ describe("SourceTokens.read", () => {
     expect(
       tokens.filter((token) => token.endsLine).map((token) => token.text),
     ).toEqual(["#endif", "// b", "/// c"]);
+  });
+
+  it("says that a comment on a directive's line ends that line", () => {
+    // `#define FAST /* a */ b` has the value `b`, and so it has with the comment
+    // on two lines
+    const tokens = SourceTokens.read(
+      "#define FAST /* a */ /* b\n b */\n/* c */ u8 d;",
+    );
+
+    expect(
+      tokens.filter((token) => token.endsLine).map((token) => token.text),
+    ).toEqual(["#define FAST", "/* a */", "/* b\n b */"]);
   });
 });
 
@@ -202,29 +213,5 @@ describe("SourceTokens.canTouch", () => {
     expect(canTouch("a", ";")).toBe(true);
     expect(canTouch(";", "/* a */")).toBe(true);
     expect(canTouch("(", "5")).toBe(true);
-  });
-});
-
-describe("SourceTokens.takesComment", () => {
-  it("is false for a define, however it is written, and for nothing else", () => {
-    const types = [...CnxParser.symbolicNames.keys()].slice(1);
-    const token = (type: number): ISourceToken => ({
-      ...SourceTokens.read("a")[0],
-      type,
-    });
-    const without = types.filter(
-      (type) => !SourceTokens.takesComment(token(type)),
-    );
-
-    expect(types.length).toBeGreaterThan(100);
-    expect(without.map((type) => CnxParser.symbolicNames[type])).toEqual([
-      "DEFINE_FUNCTION",
-      "DEFINE_WITH_VALUE",
-      "DEFINE_FLAG",
-    ]);
-  });
-
-  it("is true where there is no token yet", () => {
-    expect(SourceTokens.takesComment(undefined)).toBe(true);
   });
 });

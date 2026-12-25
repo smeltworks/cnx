@@ -59,8 +59,7 @@ describe("CommentPlaces.write, of cnx", () => {
     for (const [sample, found] of tried) expect(found, sample).toEqual(kinds);
   });
 
-  it("puts one on the line of every token but a define", () => {
-    // SourceTokens.takesComment says why there is none
+  it("puts one on the line of every token", () => {
     const beside = texts.filter((text) => {
       const tokens = SourceTokens.read(text);
       const at = tokens.findIndex((token) => token.isComment);
@@ -70,9 +69,7 @@ describe("CommentPlaces.write, of cnx", () => {
     const isLeft = (kind: string): boolean =>
       kind.endsWith(" > any") && !tried.has(kind);
 
-    expect([...kinds].filter(isLeft)).toEqual([
-      expect.stringMatching(/^defineDirective \d+ > any$/),
-    ]);
+    expect([...kinds].filter(isLeft)).toEqual([]);
   });
 });
 
@@ -143,15 +140,16 @@ describe("CommentPlaces.write", () => {
     );
   });
 
-  it("puts a comment below a define, and not on its line", () => {
-    // cnx reads `#define FAST // why` as a define with a value (E0502)
-    const texts = CommentPlaces.write(
-      ["#define FAST"],
-      kindsOf("#define FAST"),
-    );
+  it("ends the line behind a comment on the line of a directive", () => {
+    // On that line `u8 a;` would be the value of the define (E0502)
+    const program = "#define FAST\nu8 a;";
+    const texts = CommentPlaces.write([program], kindsOf(program));
 
-    expect(texts).toContain("#define FAST\n /*c1*/ ///c2\n");
-    expect(texts.filter((text) => /^#define FAST./.test(text))).toEqual([]);
+    expect(texts.filter((text) => /^#define FAST ./.test(text))).toEqual([
+      "#define FAST /*c1*/ ///c2\nu8 a;",
+      "#define FAST /* c1 \t\n   c1 */ \nu8 a;",
+      "#define FAST //c1\n/* c2 */ u8 a;",
+    ]);
   });
 
   it("throws when a kind of gap is in no program", () => {

@@ -13,16 +13,15 @@ import SourceTokens from "./SourceTokens";
  * a comment stands on the line of the token before it.
  *
  * Behind a directive the line ends in every layout. For the lexer, blanks in
- * front of that break belong to the directive, or to a `//` comment, and a
- * formatter has to take them off. `TALL` has one there, and never more than one:
- * `SourceTokens.takesComment` says why.
+ * front of that break belong to a `//` comment, or to the value of a define, and
+ * a formatter has to take them off. `TALL` has one there, and `WIDE` has several.
  */
 class TextLayouts {
   static readonly WIDE: ITextLayout = {
     name: "wide blanks in every gap",
     edge: " \n ",
     blankLine: "\n\t\n",
-    lineBreak: "\n ",
+    lineBreak: "  \t \n ",
     sameLine: "  \t ",
     free: "  \t ",
   };

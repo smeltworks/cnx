@@ -6,8 +6,7 @@
  *   CANONICAL    However a text is laid out, one and the same text comes out.
  *                Formatted again, it stays as it is.
  *   COMMENTS     Every token and every comment comes out as it went in, in the
- *                same order, wherever the grammar lets a comment stand, but for
- *                one place that is known to be wrong, the line of a `#define`.
+ *                same order, wherever the grammar lets a comment stand.
  *   ACCEPTANCE   The formatter takes what the parser takes, and refuses a file
  *                that the parser rejects, with the parser's error.
  *   EXEMPTIONS   Prettier leaves out the files the parser rejects, and nothing
@@ -19,10 +18,12 @@
  *   has to be the file, so one that is not formatted fails here too.
  * - Short programs, written from the automaton the parser itself runs on. They
  *   hold every gap the grammar has between two parts of a rule, and the gaps on
- *   both sides of every token a rule reads: once as they are, and once for each
- *   sample of what can stand in that gap, a comment or a blank line. No comment is
- *   tried on the line of a `#define`: `SourceTokens.takesComment` says what goes
- *   wrong there, and why it is left.
+ *   both sides of every place where a rule reads a token: once as they are, and
+ *   once for each sample of what can stand in that gap, a comment or a blank line.
+ *   Where a rule reads one of several tokens, as `+` or `-`, each of them is in a
+ *   program, and the samples stand beside the shortest. A directive is one token.
+ *   That includes the value or the parameters of a `#define`, which cnx rejects
+ *   later, and a comment behind those is a part of the token.
  *
  * Two things in a layout are the author's to choose, and every layout of this
  * check keeps them: a blank line, and whether a comment is on the line of the
