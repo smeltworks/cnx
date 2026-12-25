@@ -266,23 +266,66 @@ describe("ArgParser", () => {
         expect(consoleLogSpy).toHaveBeenCalled();
       });
 
-      // yargs reads "-Ifoo" as the short flags I, f, o and o, and the last one
-      // is an option of ours that lacks its value
-      // cspell:ignore Ifoo
+      /** Runs `cnx <args>`, which ends with `exit`: each line of its errors */
+      function errorsOf(args: string[], exit: number): string[] {
+        vi.stubEnv("LC_ALL", "en_US");
+        expect(() => ArgParser.parse(argv(...args))).toThrow(
+          `process.exit(${exit})`,
+        );
+        return consoleErrorSpy.mock.calls.map((call: unknown[]) =>
+          String(call[0]),
+        );
+      }
+
+      const GCC_FLAG_HINT = [
+        "Error: Unknown flag '-I...'",
+        "  Did you mean: --include <dir>",
+        "",
+        "Example:",
+        "  cnx src/main.cnx --include path/to/headers",
+      ];
+      const TARGET_LACKS_ITS_VALUE = "Not enough arguments following: target";
+
+      // yargs reads the letters of a plain name as short options. The h of
+      // "headers" asks for the help and the v of "vendor" for the version, and
+      // the last o of "foo" is ours and lacks its value.
       it.each([
-        ["-I path", ["-I", "path"]],
-        ["-Iinclude", ["-Iinclude"]],
-        ["-Ifoo", ["-Ifoo"]],
-      ])("shows helpful message for %s (GCC-style)", (_typed, flag) => {
-        expect(() => ArgParser.parse(argv("input.cnx", ...flag))).toThrow(
-          "process.exit(1)",
+        "-I",
+        "-I include",
+        ...["include", "/usr/include", "headers", "vendor", "foo"].map(
+          (directory) => `-I${directory}`,
+        ),
+      ])("names only the option for gcc's %s", (typed) => {
+        expect(errorsOf(["input.cnx", ...typed.split(" ")], 1)).toEqual(
+          GCC_FLAG_HINT,
         );
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          "Error: Unknown flag '-I...'",
+        expect(consoleLogSpy).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ["in front of it", ["-Iinclude", "--target"]],
+        ["where its value belongs", ["--target", "-Iinclude", "host"]],
+        ["that has no directory", ["--target", "-I"]],
+      ])("names an option that lacks its value too, with -I %s", (_, args) => {
+        expect(errorsOf(["input.cnx", ...args], 1).slice(0, 7)).toEqual([
+          ...GCC_FLAG_HINT,
+          "",
+          TARGET_LACKS_ITS_VALUE,
+        ]);
+      });
+
+      it("takes what follows -- for a file, whatever it begins with", () => {
+        expect(
+          errorsOf(["input.cnx", "--target", "--", "-Iinclude.cnx"], 1)[0],
+        ).toBe(TARGET_LACKS_ITS_VALUE);
+        expect(ArgParser.parse(argv("--", "-Iinclude.cnx")).inputFiles).toEqual(
+          ["-Iinclude.cnx"],
         );
-        expect(consoleErrorSpy).toHaveBeenCalledWith(
-          "  Did you mean: --include <dir>",
-        );
+      });
+
+      it("prints the help that is asked for beside a -I flag", () => {
+        expect(errorsOf(["input.cnx", "-Iinclude", "--help"], 0)).toEqual([]);
+        expect(consoleLogSpy).toHaveBeenCalledOnce();
       });
 
       /** Each option whose help says it takes a value, as a user types it */

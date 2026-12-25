@@ -82,9 +82,32 @@ function writeEpilogueWithHelp(parser: Argv): void {
 }
 
 /**
- * Configure yargs with all options
+ * `args` with `--include=<dir>` in the place of each -I flag, which is gcc's,
+ * so that yargs finds only what else is wrong. It would read the letters of a
+ * directory such as `headers` as options, and print the help for the h. The
+ * options end at `--`: what follows is a file, whatever its name begins with.
  */
-function configureYargs(args: string[], argv: string[]) {
+function withIncludeForGccFlag(args: readonly string[]): string[] {
+  const end = args.includes("--") ? args.indexOf("--") : args.length;
+  return args.map((arg, index) =>
+    index < end && arg.startsWith("-I") ? "--include=<dir>" : arg,
+  );
+}
+
+/** What to type for gcc's -I flag, which cnx refuses */
+function reportGccFlag(): void {
+  console.error("Error: Unknown flag '-I...'");
+  console.error("  Did you mean: --include <dir>");
+  console.error("");
+  console.error("Example:");
+  console.error("  cnx src/main.cnx --include path/to/headers");
+}
+
+/**
+ * Configure yargs with all options, to parse `args`. An error it finds is
+ * reported after the -I flag, if the user typed one (`hasGccFlag`).
+ */
+function configureYargs(args: string[], hasGccFlag: boolean) {
   const parser = yargs(args);
   writeEpilogueWithHelp(parser);
   return (
@@ -212,15 +235,9 @@ A safer C for embedded systems development.`,
 
       // Fail handler for unknown options, and for options without their value
       .fail((msg) => {
-        // Check for -I flag (common GCC mistake)
-        const hasIFlag = argv.some((arg) => arg.startsWith("-I"));
-        if (hasIFlag) {
-          console.error("Error: Unknown flag '-I...'");
-          console.error("  Did you mean: --include <dir>");
+        if (hasGccFlag) {
+          reportGccFlag();
           console.error("");
-          console.error("Example:");
-          console.error("  cnx src --include path/to/headers");
-          process.exit(1);
         }
         console.error(msg);
         console.error("");
@@ -244,11 +261,17 @@ class ArgParser {
 
     // Show help and exit 0 when no arguments provided
     if (args.length === 0) {
-      configureYargs([], argv).showHelp("log"); // Output to stdout, not stderr
+      configureYargs([], false).showHelp("log"); // Output to stdout, not stderr
       process.exit(0);
     }
 
-    const parsed = configureYargs(args, argv).parseSync() as IYargsResult;
+    const read = withIncludeForGccFlag(args);
+    const hasGccFlag = read.some((arg, index) => arg !== args[index]);
+    const parsed = configureYargs(read, hasGccFlag).parseSync() as IYargsResult;
+    if (hasGccFlag) {
+      reportGccFlag();
+      process.exit(1);
+    }
 
     // Parse -D defines into a record
     const defines: Record<string, string | boolean> = {};
