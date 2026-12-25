@@ -27,6 +27,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `volatile const`, and a scope member wrote `volatile const` in the `.c` too. Every declaration
   now writes `volatile const`: locals, globals, scope members, `for` variables, strings, register
   members and the header's `extern`. The two orders declare the same type, so no program changes.
+- **`cnx serve` finds a compiler that is installed or upgraded while it runs**. The server looked for
+  its C compiler once, so a missing one stayed E0516, and an old version stayed in use, until the
+  server was restarted. It now looks again on each request, and asks a compiler about itself only
+  when the compiler's file has changed.
 
 ## [0.5.0] - 2026-12-18
 
