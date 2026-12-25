@@ -302,11 +302,19 @@ npm run typecheck
 npm run validate:c
 ```
 
-`validate:c` reads each file for the target its program names, and it asks that
-target's compiler what to tell the tools. A file that a tool cannot analyze
-fails the check. The exception is a `// test-transpile-only` fixture, because
-nobody claims that its files compile. When clang-tidy finds an error in one, or
-its target has no compiler, a `SKIP` line names the file and says why.
+`validate:c` has cppcheck, clang-tidy and MISRA read each file for the target
+its program names, and it asks that target's compiler what to tell them.
+flawfinder reads the text alone.
+
+A file that a tool says it cannot analyze fails the check. The exception is a
+`// test-transpile-only` fixture, because nobody claims that its files compile.
+When clang-tidy finds an error in one, or its target has no compiler, a `SKIP`
+line names the file and says why. clang-tidy's warnings are not reported
+(#1126).
+
+Every tool also gets files with a known fault on every run, and it fails the
+check when it says nothing about one. A tool that is not installed is named in
+the last line. Add `-- --require-all`, as the gate does, to fail for it.
 
 `validate:c` runs its tools side by side. `CNX_JOBS=2 npm run validate:c` keeps
 it to two programs at a time. Unset, it uses every core. It skips the MISRA
@@ -588,7 +596,7 @@ The GitHub Actions workflow (`.github/workflows/pr-checks.yml`) automatically ru
 4. ✅ **CLI Tests** - `npm run test:cli`
 5. ✅ **Grammar Coverage** - `npm run coverage:grammar:check`
 6. ✅ **Static Analysis** - formatting (`prettier:check`), linting (`oxlint:check`), types (`typecheck`)
-7. ✅ **C Static Analysis** - `npm run validate:c` (cppcheck, clang-tidy, MISRA and flawfinder, each file for its own target)
+7. ✅ **C Static Analysis** - `npm run validate:c` (cppcheck, clang-tidy and MISRA, each file for its own target, and flawfinder)
 8. ✅ **Bugs Regression** + **Verify Clean** - regression fixtures and no-uncommitted-output guard
 9. ✅ **SonarCloud** - quality gate (coverage, duplication, complexity). A pull request from a **fork** gets no `SONAR_TOKEN`, so this job skips there and `.github/workflows/sonar.yml` scans it after the checks complete (`workflow_run`, #1680); the result arrives as the App's **"SonarCloud Code Analysis"** check
 

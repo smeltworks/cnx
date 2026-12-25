@@ -62,6 +62,23 @@ file via `scripts/batch-validate.ts`. cppcheck emits all MISRA findings at
 `style` severity, so the runner passes `--enable=style` — omitting it makes the
 check a silent no-op (issue #1057).
 
+cppcheck reads each file as C99 and for the target it was generated for. That
+target's own compiler says which macros to define for its architecture, and a
+Cortex file gets ARM's CMSIS-Core header. The sizes and widths are the host's
+for every target (#1714).
+
+No generated C file is left out in silence:
+
+- a file whose target has no compiler is not analyzed. It fails the check, or is
+  printed as a `SKIP` when its fixture is `// test-transpile-only`;
+- a file that cppcheck stops at, for a syntax error or an unknown macro, fails
+  the check. So does one that it finds no code in. It reads past some broken
+  code without a word, such as a missing header or `#endif`. clang-tidy fails
+  such a file;
+- every run starts with a file that has two known violations. If cppcheck or its
+  addon misses one, the check fails, and no other file is analyzed or
+  remembered.
+
 The failure decision lives in `scripts/misra-baseline.ts`:
 
 - **Generated-only**: cppcheck also flags transitively-included third-party libs
@@ -73,14 +90,15 @@ The failure decision lives in `scripts/misra-baseline.ts`:
   on any **new** rule class. When a rule's issue is fixed, remove its entry from
   `BASELINE` to start enforcing it.
 
-### Files that are skipped
+### Files that are not analyzed again
 
 A file whose last analysis was clean is not analyzed again while nothing that
 analysis depends on has changed:
 
 - the file, and every header it can reach through any `#include`. A header that
   appears earlier in the search counts as a change too;
-- the cppcheck arguments, with the host's data-model macros;
+- the cppcheck arguments, with the host's data-model macros and the macros of
+  the file's target;
 - the installed cppcheck: its version, addons and library configuration, and
   the Python that runs the addons;
 - the code that runs cppcheck, judges its findings with `BASELINE`, and
@@ -89,7 +107,7 @@ analysis depends on has changed:
 The run prints how many files it analyzes and how many are unchanged. A file
 that fails is never remembered, so every run reports it. A file whose text does
 not say which headers it reads, such as one that includes a macro, is always
-analyzed. The addon and dump checks at the start always run.
+analyzed. The file with the known violations is too.
 
 The clean results are in `.cnx/validate-c/misra-clean.json`. A missing or
 damaged one only means more analysis. `npm run validate:c -- --full` analyzes
