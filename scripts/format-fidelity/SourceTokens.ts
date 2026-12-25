@@ -114,8 +114,9 @@ class SourceTokens {
 
   /** Whether two tokens are still read as those two with nothing between them. */
   static canTouch(left: ISourceToken, right: ISourceToken): boolean {
-    const [first, second] = SourceTokens.read(left.text + right.text);
-    return first.text === left.text && second.text === right.text;
+    // Where the first one ends as before, the second one starts as before
+    const [first] = SourceTokens.read(left.text + right.text);
+    return first.text === left.text;
   }
 
   private static withoutBlanksBehind(text: string): string {

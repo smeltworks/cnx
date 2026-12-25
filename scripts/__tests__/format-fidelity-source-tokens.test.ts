@@ -88,13 +88,15 @@ describe("SourceTokens.read", () => {
   it("says that a comment on a directive's line ends that line", () => {
     // `#define FAST /* a */ b` has the value `b`, and so it has with the comment
     // on two lines
-    const tokens = SourceTokens.read(
-      "#define FAST /* a */ /* b\n b */\n/* c */ u8 d;",
-    );
+    const endsLine = (source: string): string[] =>
+      SourceTokens.read(source)
+        .filter((token) => token.endsLine)
+        .map((token) => token.text);
 
-    expect(
-      tokens.filter((token) => token.endsLine).map((token) => token.text),
-    ).toEqual(["#define FAST", "/* a */", "/* b\n b */"]);
+    expect(endsLine("#define FAST /* a */ /* b\n b */\n/* c */ u8 d;")).toEqual(
+      ["#define FAST", "/* a */", "/* b\n b */"],
+    );
+    expect(endsLine("#endif u8 d;")).toEqual(["#endif"]);
   });
 });
 
