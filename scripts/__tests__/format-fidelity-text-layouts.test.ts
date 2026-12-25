@@ -9,13 +9,6 @@ import SourceTokens from "../format-fidelity/SourceTokens";
 import TextLayouts from "../format-fidelity/TextLayouts";
 import type ITextLayout from "../types/ITextLayout";
 
-const ALL = [
-  TextLayouts.WIDE,
-  TextLayouts.TALL,
-  TextLayouts.TIGHT,
-  TextLayouts.SPACED,
-];
-
 const write = (text: string, layout: ITextLayout): string =>
   SourceTokens.write(TextLayouts.write(SourceTokens.read(text), layout));
 
@@ -24,7 +17,9 @@ const gapsOf = (text: string, layout: ITextLayout): string[] =>
 
 describe("TextLayouts.write", () => {
   it("writes blanks, a line break, nothing or a blank line between two tokens", () => {
-    const between = ALL.map((layout) => gapsOf("a + b;", layout)[1]);
+    const between = TextLayouts.ALL.map(
+      (layout) => gapsOf("a + b;", layout)[1],
+    );
 
     expect(between).toEqual(["  \t ", "\n   ", "", "\n\n\n"]);
   });
@@ -36,14 +31,14 @@ describe("TextLayouts.write", () => {
   });
 
   it("keeps a blank line, however it is written", () => {
-    for (const layout of ALL) {
+    for (const layout of TextLayouts.ALL) {
       const gap = gapsOf("a;\n\nb;", layout)[2];
       expect(gap.split("\n").length, layout.name).toBeGreaterThan(2);
     }
   });
 
   it("keeps a comment on the line it is on", () => {
-    for (const layout of ALL) {
+    for (const layout of TextLayouts.ALL) {
       const gaps = gapsOf("a; /* b */\n// c\n", layout);
       expect(gaps[2], layout.name).not.toContain("\n");
       expect(gaps[3].split("\n").length, layout.name).toBe(2);
@@ -51,7 +46,7 @@ describe("TextLayouts.write", () => {
   });
 
   it("ends the line of a directive and of a // comment", () => {
-    for (const layout of ALL) {
+    for (const layout of TextLayouts.ALL) {
       const gaps = gapsOf("#endif\na; // b\nc;", layout);
       expect(gaps[1].split("\n").length, layout.name).toBe(2);
       expect(gaps[4].split("\n").length, layout.name).toBe(2);
@@ -60,7 +55,7 @@ describe("TextLayouts.write", () => {
 
   it("puts at most one blank behind a define without a value", () => {
     // cnx reads two as its value, and rejects it (E0502)
-    for (const layout of ALL) {
+    for (const layout of TextLayouts.ALL) {
       const written = write("#define A\n\n#define B\n#define C", layout);
       expect(written, layout.name).not.toMatch(/#define \w[ \t]{2}/);
     }
@@ -68,11 +63,11 @@ describe("TextLayouts.write", () => {
 
   it("writes no kind of gap alike in two layouts", () => {
     // Two layouts that agree about a gap are one test of it and not two
+    const layouts = TextLayouts.ADDING_NO_BLANK_LINE;
     const kinds = ["edge", "blankLine", "lineBreak", "sameLine"] as const;
     for (const kind of kinds) {
-      const three = [TextLayouts.WIDE, TextLayouts.TALL, TextLayouts.TIGHT];
-      const written = new Set(three.map((layout) => layout[kind]));
-      expect(written.size, kind).toBe(three.length);
+      const written = new Set(layouts.map((layout) => layout[kind]));
+      expect(written.size, kind).toBe(layouts.length);
     }
   });
 
