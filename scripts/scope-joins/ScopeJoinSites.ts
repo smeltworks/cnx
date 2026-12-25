@@ -27,6 +27,7 @@
  */
 
 import type ICheckOutcome from "../types/ICheckOutcome";
+import SourceText from "../utils/SourceText";
 
 /** One distinct site expression in one file, and how many times it occurs there. */
 interface ISite {
@@ -458,21 +459,6 @@ class ScopeJoinSites {
   }
 
   /**
-   * `source` with comments removed.
-   *
-   * The scan is a text search, and the text it looks for appears in JSDoc
-   * constantly -- these builders are what the prose is ABOUT. Counting a
-   * sentence produces a row for a file with no such site, and the only way to
-   * green that is to record the phantom permanently.
-   *
-   * String literals are the other theoretical vector; no builder is spelled
-   * inside one today, so they are deliberately not handled.
-   */
-  private static withoutComments(source: string): string {
-    return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
-  }
-
-  /**
    * Each `<builder>(...)` call in `source`, as `<method>(<argument>)`.
    *
    * Scans for the matching delimiter rather than matching a regex: these calls
@@ -524,7 +510,12 @@ class ScopeJoinSites {
    * @public test seam: scope-join-sites.test.ts pins the scanner through it
    */
   static elements(rawSource: string): readonly string[] {
-    const source = ScopeJoinSites.withoutComments(rawSource);
+    // The scan is a text search, and the text it looks for appears in JSDoc
+    // constantly -- these builders are what the prose is ABOUT. Counting a
+    // sentence produces a row for a file with no such site, and the only way to
+    // green that is to record the phantom permanently. String literals are the
+    // other theoretical vector; no builder is spelled inside one today.
+    const source = SourceText.withoutComments(rawSource);
     // A backtick would end the element's code span in the document's table.
     return ScopeJoinSites.found(source).map((element) =>
       element.replace(/`/g, "'"),
