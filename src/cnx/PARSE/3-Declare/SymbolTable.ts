@@ -826,7 +826,7 @@ class SymbolTable implements IResolvedSymbols {
    * #2541: the data pointer a parameter's type names through a typedef, as
    * this table reads the typedef: `bytes_t` is `uint8_t*`, `bytes_t*` is
    * `uint8_t**`, and in `const bytes_t* p` the pointer `p` points to is
-   * const. `cchar_t *` (`typedef const char cchar_t`) is `const char *`
+   * const. `letter_t *` (`typedef const char letter_t`) is `const char *`
    * (#1609). Null where the declarator says what the parameter is (an array,
    * a reference, a pointer to a function), where the type spells its own
    * pointers or names none, and for a callback typedef (ADR-029).
