@@ -57,19 +57,20 @@ type TPath = AstPath<TCstNode>;
 type TPrintFn = (path: TPath, printArguments?: IPrintArguments) => Doc;
 
 /** Modifiers that may precede a type in a declaration, in grammar order. */
-const DECLARATION_MODIFIERS: readonly number[] = [
+const DECLARATION_MODIFIERS: ReadonlySet<number> = new Set([
   CnxParser.RULE_atomicModifier,
   CnxParser.RULE_volatileModifier,
   CnxParser.RULE_constModifier,
   CnxParser.RULE_mutModifier,
   CnxParser.RULE_overflowModifier,
-];
+]);
 
-/**
- * Rules whose text is exactly their tokens run together.
- *
- * Membership counts as "handled" for the rule-coverage gate.
- */
+/** Array dimensions behind a declared name: `name[4][4]`. */
+const NAME_DIMENSIONS: ReadonlySet<number> = new Set([
+  CnxParser.RULE_arrayDimension,
+]);
+
+/** Rules with nothing between their children. */
 const CONCATENATED_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_includeDirective,
   CnxParser.RULE_defineDirective,
@@ -93,23 +94,22 @@ const CONCATENATED_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_globalType,
   CnxParser.RULE_qualifiedType,
   CnxParser.RULE_stringType,
-  // Also just their children run together: `sizeof(T)`, `a.b[i]`, `(expr)`,
-  // `[N]`. Each had its own function with an identical body; the duplication
-  // was copies of one decision. A cast is not one: `(clamp T)x` spaces its
-  // modifier (ADR-044).
+  // `u8[4]`, `a.b[i]`, `(expr)`, `-x`, `f();`. A cast is not one of them:
+  // `(clamp T)x` spaces its modifier (ADR-044).
+  CnxParser.RULE_arrayType,
+  CnxParser.RULE_arrayTypeDimension,
+  CnxParser.RULE_arrayDimension,
   CnxParser.RULE_assignmentTarget,
   CnxParser.RULE_primaryExpression,
+  CnxParser.RULE_postfixExpression,
+  CnxParser.RULE_unaryExpression,
   CnxParser.RULE_sizeofExpression,
-  CnxParser.RULE_arrayDimension,
-  CnxParser.RULE_arrayTypeDimension,
+  CnxParser.RULE_expressionStatement,
 ]);
 
 /**
  * Rules that are a bare choice between alternatives: the layout belongs to
  * whichever alternative was taken, so they delegate to their only child.
- *
- * This is what collapses the precedence cascade -- `expression` down to
- * `primaryExpression` is 16 levels deep for a single literal.
  */
 const DELEGATING_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_preprocessorDirective,
@@ -122,12 +122,11 @@ const DELEGATING_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_templateArgument,
   CnxParser.RULE_type,
   CnxParser.RULE_bitmapFieldType,
-  CnxParser.RULE_arrayType,
-  CnxParser.RULE_postfixExpression,
 ]);
 
-/** Left-associative binary chains, all of the shape `operand (OP operand)*`. */
-const BINARY_CHAIN_RULES: ReadonlySet<number> = new Set([
+/** Rules with a space between all their children. */
+const SPACED_RULES: ReadonlySet<number> = new Set([
+  // Left-associative binary chains, all of the shape `operand (OP operand)*`
   CnxParser.RULE_orExpression,
   CnxParser.RULE_andExpression,
   CnxParser.RULE_equalityExpression,
@@ -138,6 +137,18 @@ const BINARY_CHAIN_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_shiftExpression,
   CnxParser.RULE_additiveExpression,
   CnxParser.RULE_multiplicativeExpression,
+  // Members: `private u32 x;`, `0x04 rw u32 DATA`, `rw u32 DATA`, `RED <- 1`
+  CnxParser.RULE_scopeMember,
+  CnxParser.RULE_registerMember,
+  CnxParser.RULE_registerGroupMember,
+  CnxParser.RULE_enumMember,
+  // Statements: `critical { }`, `forever { }`, `case A || B { }`, and what
+  // stands between the semicolons of a `for`, `i <- 0`
+  CnxParser.RULE_criticalStatement,
+  CnxParser.RULE_foreverStatement,
+  CnxParser.RULE_switchCase,
+  CnxParser.RULE_forAssignment,
+  CnxParser.RULE_forUpdate,
 ]);
 
 /** Comma-separated lists that share one layout: `item (',' item)*`. */
@@ -321,35 +332,26 @@ function printBlock(cursor: ChildCursor): Doc {
 
 /** Every remaining child with nothing between them. */
 function printConcatenated(cursor: ChildCursor): Doc {
-  return cursor.takeRest().map((taken) => taken.doc);
+  return cursor.takeRest();
 }
 
 /** Every remaining child with a space between them. */
 function printSpaced(cursor: ChildCursor): Doc {
-  return join(
-    " ",
-    cursor.takeRest().map((taken) => taken.doc),
-  );
+  return join(" ", cursor.takeRest());
 }
 
-/** `keyword body`, e.g. `critical { ... }` and `forever { ... }`. */
-function printKeywordBlock(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  return [keyword, " ", cursor.take()];
+/** `modifiers type name dimensions`, which every declaration of a name has. */
+function printDeclaredName(cursor: ChildCursor): Doc[] {
+  const modifiers = cursor.takeWhileRule(DECLARATION_MODIFIERS);
+  const type = cursor.take();
+  const name = cursor.take();
+  const dimensions = cursor.takeWhileRule(NAME_DIMENSIONS);
+  return [join(" ", [...modifiers, type, name]), ...dimensions];
 }
 
-/** Trailing array dimensions on a declarator: `name[4][4]`. */
-function printDimensions(cursor: ChildCursor, dimensionRule: number): Doc[] {
-  return cursor.takeWhileRule(dimensionRule).map((taken) => taken.doc);
-}
-
-/** `type name dims? ('<-' value)?` — shared by variable and for-loop decls. */
-function printDeclarator(cursor: ChildCursor): Doc[] {
-  const parts: Doc[] = [cursor.take(), " ", cursor.take()];
-  parts.push(...printDimensions(cursor, CnxParser.RULE_arrayDimension));
-  const arrow = cursor.takeIfText("<-");
-  if (arrow !== null) parts.push(" ", arrow, " ", cursor.take());
-  return parts;
+/** `keyword (condition)`, which an `if`, a `while` and a `switch` have. */
+function printCondition(cursor: ChildCursor): Doc[] {
+  return [cursor.take(), " ", cursor.take(), cursor.take(), cursor.take()];
 }
 
 // ============================================================================
@@ -386,35 +388,26 @@ function printBitmapMember(cursor: ChildCursor): Doc {
   return type === null ? rest : [type, " ", rest];
 }
 
-function printStructMember(cursor: ChildCursor): Doc {
-  const parts: Doc[] = [];
-  const modifiers = cursor.takeWhileAnyRule([CnxParser.RULE_overflowModifier]);
-  for (const modifier of modifiers) parts.push(modifier.doc, " ");
-  const type = cursor.take();
-  const name = cursor.take();
-  const dimensions = printDimensions(cursor, CnxParser.RULE_arrayDimension);
-  return [...parts, type, " ", name, ...dimensions, cursor.take()];
+/**
+ * A variable, a parameter, a field or a loop's variable: `mut u8 name <- 1;`.
+ *
+ * What is behind the name runs into it, unless it is a value: the semicolon, or
+ * the parentheses of a C++ constructor, `Type name(constArg, ...);` (#375), and
+ * of a register instance, `GpioPort GPIO1(0x401B8000);` (ADR-072).
+ */
+function printDeclaration(cursor: ChildCursor): Doc {
+  const parts = printDeclaredName(cursor);
+  const arrow = cursor.takeIfText("<-");
+  if (arrow !== null) parts.push(" ", arrow, " ", cursor.take());
+  return [...parts, printConcatenated(cursor)];
 }
 
 function printFunctionDeclaration(cursor: ChildCursor): Doc {
-  const modifier = cursor.takeIfRule(CnxParser.RULE_overflowModifier);
-  const type = cursor.take();
-  const name = cursor.take();
+  const declared = printDeclaredName(cursor);
   const open = cursor.take();
   const parameters = cursor.takeIfRule(CnxParser.RULE_parameterList);
   const close = cursor.take();
-  const body = cursor.take();
-  return [
-    ...(modifier === null ? [] : [modifier, " "]),
-    type,
-    " ",
-    name,
-    open,
-    parameters ?? "",
-    close,
-    " ",
-    body,
-  ];
+  return [...declared, open, parameters ?? "", close, " ", cursor.take()];
 }
 
 /** `(T)x`, or `(clamp T)x` with ADR-044's modifier spaced from the type */
@@ -433,19 +426,6 @@ function printCastExpression(cursor: ChildCursor): Doc {
   ];
 }
 
-function printParameter(cursor: ChildCursor): Doc {
-  const parts: Doc[] = [];
-  const constModifier = cursor.takeIfRule(CnxParser.RULE_constModifier);
-  if (constModifier !== null) parts.push(constModifier, " ");
-  const mutModifier = cursor.takeIfRule(CnxParser.RULE_mutModifier);
-  if (mutModifier !== null) parts.push(mutModifier, " ");
-  const overflowModifier = cursor.takeIfRule(CnxParser.RULE_overflowModifier);
-  if (overflowModifier !== null) parts.push(overflowModifier, " ");
-  parts.push(cursor.take(), " ", cursor.take());
-  parts.push(...printDimensions(cursor, CnxParser.RULE_arrayDimension));
-  return parts;
-}
-
 /** ADR-044's bounds, `(low, high)`, which the modifier's keyword runs into */
 function printOverflowBounds(cursor: ChildCursor): Doc {
   const open = cursor.take();
@@ -456,41 +436,15 @@ function printOverflowBounds(cursor: ChildCursor): Doc {
   return [open, low, comma, " ", high, close];
 }
 
-function printVariableDeclaration(cursor: ChildCursor): Doc {
-  const modifiers = cursor.takeWhileAnyRule(DECLARATION_MODIFIERS);
-  const parts: Doc[] = [];
-  for (const modifier of modifiers) parts.push(modifier.doc, " ");
-
-  const type = cursor.take();
-  const name = cursor.take();
-  parts.push(type, " ", name);
-
-  // Issue #375: `Type name(constArg, ...)` C++ constructor form, and ADR-072's
-  // register instance `GpioPort GPIO1(0x401B8000);` -- both `( x ) ;`.
-  const open = cursor.takeIfText("(");
-  if (open !== null) {
-    parts.push(open, cursor.take(), cursor.take(), cursor.take());
-    return parts;
-  }
-
-  parts.push(...printDimensions(cursor, CnxParser.RULE_arrayDimension));
-  const arrow = cursor.takeIfText("<-");
-  if (arrow !== null) parts.push(" ", arrow, " ", cursor.take());
-  parts.push(cursor.take());
-  return parts;
-}
-
 // ============================================================================
 // Statements
 // ============================================================================
 
-function printAssignmentLike(cursor: ChildCursor): Doc {
+function printAssignmentStatement(cursor: ChildCursor): Doc {
   const target = cursor.take();
   const operator = cursor.take();
   const value = cursor.take();
-  const parts: Doc[] = [target, " ", operator, " ", value];
-  if (!cursor.done()) parts.push(cursor.take());
-  return parts;
+  return [target, " ", operator, " ", value, cursor.take()];
 }
 
 function printPostfixOperation(cursor: ChildCursor): Doc {
@@ -508,57 +462,16 @@ function printPostfixOperation(cursor: ChildCursor): Doc {
   return parts;
 }
 
-function printExpressionStatement(cursor: ChildCursor): Doc {
-  return [cursor.take(), cursor.take()];
-}
-
-function printIfStatement(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const open = cursor.take();
-  const condition = cursor.take();
-  const close = cursor.take();
-  const parts: Doc[] = [
-    keyword,
-    " ",
-    open,
-    condition,
-    close,
-    " ",
-    cursor.take(),
-  ];
-  const elseKeyword = cursor.takeIfText("else");
-  if (elseKeyword !== null) parts.push(" ", elseKeyword, " ", cursor.take());
-  return parts;
-}
-
-function printWhileStatement(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const open = cursor.take();
-  const condition = cursor.take();
-  const close = cursor.take();
-  return [keyword, " ", open, condition, close, " ", cursor.take()];
+/** `if (condition) statement else statement`, or `while (condition) ...` */
+function printConditional(cursor: ChildCursor): Doc {
+  return [...printCondition(cursor), " ", printSpaced(cursor)];
 }
 
 function printDoWhileStatement(cursor: ChildCursor): Doc {
-  const doKeyword = cursor.take();
+  const keyword = cursor.take();
   const body = cursor.take();
-  const whileKeyword = cursor.take();
-  const open = cursor.take();
-  const condition = cursor.take();
-  const close = cursor.take();
-  const semicolon = cursor.take();
-  return [
-    doKeyword,
-    " ",
-    body,
-    " ",
-    whileKeyword,
-    " ",
-    open,
-    condition,
-    close,
-    semicolon,
-  ];
+  const condition = printCondition(cursor);
+  return [keyword, " ", body, " ", ...condition, cursor.take()];
 }
 
 function printForStatement(cursor: ChildCursor): Doc {
@@ -587,14 +500,6 @@ function printForStatement(cursor: ChildCursor): Doc {
   ];
 }
 
-function printForVarDecl(cursor: ChildCursor): Doc {
-  const modifiers = cursor.takeWhileAnyRule(DECLARATION_MODIFIERS);
-  const parts: Doc[] = [];
-  for (const modifier of modifiers) parts.push(modifier.doc, " ");
-  parts.push(...printDeclarator(cursor));
-  return parts;
-}
-
 function printReturnStatement(cursor: ChildCursor): Doc {
   const keyword = cursor.take();
   const value = cursor.takeIfRule(CnxParser.RULE_expression);
@@ -605,22 +510,7 @@ function printReturnStatement(cursor: ChildCursor): Doc {
 }
 
 function printSwitchStatement(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const open = cursor.take();
-  const subject = cursor.take();
-  const close = cursor.take();
-  return [keyword, " ", open, subject, close, " ", printBlock(cursor)];
-}
-
-function printSwitchCase(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const parts: Doc[] = [keyword, " "];
-  parts.push(cursor.take());
-  while (cursor.peekText() === "||") {
-    parts.push(" ", cursor.take(), " ", cursor.take());
-  }
-  parts.push(" ", cursor.take());
-  return parts;
+  return [...printCondition(cursor), " ", printBlock(cursor)];
 }
 
 function printDefaultCase(cursor: ChildCursor): Doc {
@@ -643,29 +533,7 @@ function printTernaryExpression(cursor: ChildCursor): Doc {
   if (open === null) return cursor.take();
   const condition = cursor.take();
   const close = cursor.take();
-  const question = cursor.take();
-  const whenTrue = cursor.take();
-  const colon = cursor.take();
-  const whenFalse = cursor.take();
-  return [
-    open,
-    condition,
-    close,
-    " ",
-    question,
-    " ",
-    whenTrue,
-    " ",
-    colon,
-    " ",
-    whenFalse,
-  ];
-}
-
-function printUnaryExpression(cursor: ChildCursor): Doc {
-  const first = cursor.take();
-  if (cursor.done()) return first;
-  return [first, cursor.take()];
+  return [open, condition, close, " ", printSpaced(cursor)];
 }
 
 /** `{ a: 1 }` or `[1, 2]`, on one line when it fits. */
@@ -737,42 +605,31 @@ const RULE_LAYOUTS: ReadonlyMap<number, (cursor: ChildCursor) => Doc> = new Map(
   [
     [CnxParser.RULE_program, printProgram],
     [CnxParser.RULE_scopeDeclaration, printNamedBlock],
-    [CnxParser.RULE_scopeMember, printSpaced],
     [CnxParser.RULE_registerDeclaration, printNamedBlock],
-    [CnxParser.RULE_registerMember, printSpaced],
     [CnxParser.RULE_bitmapMember, printBitmapMember],
     [CnxParser.RULE_registerGroup, printRegisterGroup],
-    [CnxParser.RULE_registerGroupMember, printSpaced],
     [CnxParser.RULE_structDeclaration, printNamedBlock],
-    [CnxParser.RULE_structMember, printStructMember],
+    [CnxParser.RULE_structMember, printDeclaration],
     [CnxParser.RULE_enumDeclaration, printNamedBlock],
-    [CnxParser.RULE_enumMember, printSpaced],
     [CnxParser.RULE_bitmapDeclaration, printNamedBlock],
     [CnxParser.RULE_functionDeclaration, printFunctionDeclaration],
     [CnxParser.RULE_castExpression, printCastExpression],
-    [CnxParser.RULE_parameter, printParameter],
+    [CnxParser.RULE_parameter, printDeclaration],
     [CnxParser.RULE_overflowBounds, printOverflowBounds],
-    [CnxParser.RULE_variableDeclaration, printVariableDeclaration],
+    [CnxParser.RULE_variableDeclaration, printDeclaration],
     [CnxParser.RULE_block, printBlock],
-    [CnxParser.RULE_criticalStatement, printKeywordBlock],
-    [CnxParser.RULE_foreverStatement, printKeywordBlock],
-    [CnxParser.RULE_assignmentStatement, printAssignmentLike],
-    [CnxParser.RULE_forAssignment, printAssignmentLike],
-    [CnxParser.RULE_forUpdate, printAssignmentLike],
+    [CnxParser.RULE_assignmentStatement, printAssignmentStatement],
     [CnxParser.RULE_postfixTargetOp, printPostfixOperation],
     [CnxParser.RULE_postfixOp, printPostfixOperation],
-    [CnxParser.RULE_expressionStatement, printExpressionStatement],
-    [CnxParser.RULE_ifStatement, printIfStatement],
-    [CnxParser.RULE_whileStatement, printWhileStatement],
+    [CnxParser.RULE_ifStatement, printConditional],
+    [CnxParser.RULE_whileStatement, printConditional],
     [CnxParser.RULE_doWhileStatement, printDoWhileStatement],
     [CnxParser.RULE_forStatement, printForStatement],
-    [CnxParser.RULE_forVarDecl, printForVarDecl],
+    [CnxParser.RULE_forVarDecl, printDeclaration],
     [CnxParser.RULE_returnStatement, printReturnStatement],
     [CnxParser.RULE_switchStatement, printSwitchStatement],
-    [CnxParser.RULE_switchCase, printSwitchCase],
     [CnxParser.RULE_defaultCase, printDefaultCase],
     [CnxParser.RULE_ternaryExpression, printTernaryExpression],
-    [CnxParser.RULE_unaryExpression, printUnaryExpression],
     [CnxParser.RULE_structInitializer, printStructInitializer],
     [CnxParser.RULE_fieldInitializerList, printFieldInitializerList],
     [CnxParser.RULE_fieldInitializer, printFieldInitializer],
@@ -788,7 +645,7 @@ function printRule(
 ): Doc {
   if (CONCATENATED_RULES.has(ruleIndex)) return printConcatenated(cursor);
   if (DELEGATING_RULES.has(ruleIndex)) return printConcatenated(cursor);
-  if (BINARY_CHAIN_RULES.has(ruleIndex)) return printSpaced(cursor);
+  if (SPACED_RULES.has(ruleIndex)) return printSpaced(cursor);
   if (COMMA_LIST_RULES.has(ruleIndex)) return printCommaList(cursor);
 
   const layout = RULE_LAYOUTS.get(ruleIndex);
@@ -856,7 +713,7 @@ class CnxPrinter {
     return new Set<number>([
       ...CONCATENATED_RULES,
       ...DELEGATING_RULES,
-      ...BINARY_CHAIN_RULES,
+      ...SPACED_RULES,
       ...COMMA_LIST_RULES,
       ...RULE_LAYOUTS.keys(),
     ]);

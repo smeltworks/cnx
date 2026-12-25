@@ -112,28 +112,21 @@ class ChildCursor {
       : null;
   }
 
-  /** Consume consecutive children matching `ruleIndex`. */
-  takeWhileRule(ruleIndex: number): ITakenChild[] {
-    const taken: ITakenChild[] = [];
-    while (this.peekRule() === ruleIndex) taken.push(this.takeChild());
-    return taken;
-  }
-
   /** Consume consecutive children matching any of `ruleIndexes`. */
-  takeWhileAnyRule(ruleIndexes: readonly number[]): ITakenChild[] {
-    const taken: ITakenChild[] = [];
-    while (this.remaining() > 0) {
-      const rule = this.peekRule();
-      if (rule === null || !ruleIndexes.includes(rule)) break;
-      taken.push(this.takeChild());
+  takeWhileRule(ruleIndexes: ReadonlySet<number>): Doc[] {
+    const taken: Doc[] = [];
+    let rule = this.peekRule();
+    while (rule !== null && ruleIndexes.has(rule)) {
+      taken.push(this.take());
+      rule = this.peekRule();
     }
     return taken;
   }
 
   /** Consume everything that is left. */
-  takeRest(): ITakenChild[] {
-    const taken: ITakenChild[] = [];
-    while (this.remaining() > 0) taken.push(this.takeChild());
+  takeRest(): Doc[] {
+    const taken: Doc[] = [];
+    while (!this.done()) taken.push(this.take());
     return taken;
   }
 }
