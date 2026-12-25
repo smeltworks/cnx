@@ -8,6 +8,7 @@ import TestUtils from "../test-utils";
 import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type ITargetCompiler from "../types/ITargetCompiler";
+import SourceText from "../utils/SourceText";
 import CheckReport from "./CheckReport";
 
 /** What a program's own source says about the files generated from it. */
@@ -23,8 +24,9 @@ interface IProgramFacts {
  */
 class GeneratedFiles {
   /**
-   * Describe the files whose target has a compiler, and report the others: no
-   * tool can be told what such a file is for.
+   * Describe the files that have code and whose target has a compiler, and
+   * report the others: no tool can say anything of a file without code, or be
+   * told what the file is for without a compiler.
    *
    * @param paths - the `.c` and `.cpp` files the test runner generated, each
    *   beside the `.cnx` it comes from
@@ -38,6 +40,13 @@ class GeneratedFiles {
     const files: IGeneratedFile[] = [];
     const reports: ICheckReport[] = [];
     for (const path of paths) {
+      if (!GeneratedFiles.hasCode(path)) {
+        const message = "there is no code in it";
+        reports.push(
+          CheckReport.failed([{ tool: "content", file: path, message }]),
+        );
+        continue;
+      }
       // A program's `.c` and `.cpp` have the same target
       const entry = path.replace(/\.(?:c|cpp)$/, ".cnx");
       const program =
@@ -53,6 +62,17 @@ class GeneratedFiles {
       }
     }
     return { files, report: CheckReport.join(reports) };
+  }
+
+  /**
+   * Whether there is any code in a file. The tools have nothing to say about
+   * one without, and an empty file has to fail and not pass (#1811). Code that
+   * the preprocessor drops counts, so a file all in `#if 0` is not noticed here.
+   * The MISRA analysis fails such a file, if it is C.
+   */
+  private static hasCode(path: string): boolean {
+    const text = readFileSync(path, "utf-8");
+    return /\w/.test(SourceText.withoutComments(text));
   }
 
   private static programAt(
