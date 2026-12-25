@@ -2032,7 +2032,9 @@ Linked fixtures with no derivable context:
 Linked fixtures with no derivable context:
 
 - `adr-037/conditional-compilation.test.cnx`
+- `adr-037/define-comment-error.test.cnx`
 - `adr-037/define-every-rejected-form-error.test.cnx`
+- `adr-037/flag-define-comment.test.cnx`
 - `adr-037/flag-define-valid.test.cnx`
 - `adr-037/function-macro-error.test.cnx`
 - `adr-037/nested-ifdef.test.cnx`
@@ -2077,6 +2079,20 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
+
+## ADR-043
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+Linked fixtures with no derivable context:
+
+- `adr-037/define-nested-comment-error.test.cnx`
 
 ## ADR-044
 
