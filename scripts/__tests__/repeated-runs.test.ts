@@ -89,6 +89,7 @@ describe("the comparison of two rounds", () => {
   /** What changes on a server that answers its nth run with `answer(n)` */
   const changedOn = async (
     answer: (run: number) => object,
+    programs: readonly ISampledProgram[] = PROGRAMS,
     mode?: (run: number) => boolean | undefined,
   ): Promise<string[]> => {
     let run = 0;
@@ -99,7 +100,7 @@ describe("the comparison of two rounds", () => {
       },
       isCppMode: () => mode?.(run),
     };
-    return (await RepeatedRuns.of(PROGRAMS, () => server)).changed;
+    return (await RepeatedRuns.of(programs, () => server)).changed;
   };
 
   it("runs every program, then every one again in reverse, on one server for each config", async () => {
@@ -132,6 +133,35 @@ describe("the comparison of two rounds", () => {
     expect(changed).toHaveLength(3);
   });
 
+  // JSON has `{}` for either, whatever it holds
+  it.each([
+    ["the keys of a Map", (run: number) => new Map([[run, 0]])],
+    ["the values of a Map", (run: number) => new Map([[0, run]])],
+    ["a Set", (run: number) => new Set([run])],
+  ])("sees a change in %s", async (_place, holding) => {
+    const changed = await changedOn((run) => ({ includes: holding(run) }));
+    expect(changed).toHaveLength(3);
+  });
+
+  it("sees a change in a run that fails both times", async () => {
+    const changed = await changedOn((run) => ({
+      success: false,
+      symbolsCollected: run,
+    }));
+    expect(changed).toHaveLength(3);
+  });
+
+  it("sees a change in every program of the sample", async () => {
+    const programs = CorpusSample.programs();
+    const changed = await changedOn(
+      (run) => ({ symbolsCollected: run }),
+      programs,
+    );
+    expect(changed.map((line) => line.split(": ")[0])).toEqual(
+      programs.map(({ path }) => path),
+    );
+  });
+
   it("sees a change in what a run prints", async () => {
     const changed = await changedOn((run) => {
       console.warn(run);
@@ -152,6 +182,7 @@ describe("the comparison of two rounds", () => {
   it("names the program, what it answered and what that became", async () => {
     const changed = await changedOn(
       () => ({}),
+      PROGRAMS,
       (run) => (run > 3 ? false : undefined),
     );
     expect(changed[0]).toBe('a: "mode": "(undefined)", became "mode": false,');
