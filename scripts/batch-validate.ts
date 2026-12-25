@@ -8,9 +8,10 @@
  * costs and ensuring local + CI behavior are identical.
  *
  * Usage:
- *   npm run validate:c                  # Run all available checks
- *   npm run validate:c -- --full        # Analyze every file again
- *   npm run validate:c -- --tool misra  # Run one tool
+ *   npm run validate:c                   # Run all available checks
+ *   npm run validate:c -- --require-all  # Fail when one is not available
+ *   npm run validate:c -- --full         # Analyze every file again
+ *   npm run validate:c -- --tool misra   # Run one tool
  *
  * The tools run side by side, at most `CNX_JOBS` programs at once in total
  * (`JobLimit`). Failures are printed in a fixed order, whatever finished first.
@@ -32,7 +33,9 @@
  */
 
 import { join } from "node:path";
+import { parseArgs } from "node:util";
 
+import CaughtError from "../src/cnx/utils/CaughtError";
 import type TAnalysisTool from "./types/TAnalysisTool";
 import JobLimit from "./utils/JobLimit";
 import ProcessPool from "./utils/ProcessPool";
@@ -63,30 +66,39 @@ const PROGRAMS: ReadonlyMap<TAnalysisTool, string> = new Map([
 ]);
 const ALL_TOOLS = [...PROGRAMS.keys()];
 
-/** The check that `--tool` names, or undefined when it asks for all of them. */
-function parseTool(): TAnalysisTool | undefined {
-  const args = process.argv.slice(2);
-  let name = "all";
-
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--tool" && args[i + 1]) {
-      name = args[i + 1].toLowerCase();
-    }
+/** What the command line asks for. An option it does not know stops the run. */
+function parseOptions() {
+  try {
+    return parseArgs({
+      options: {
+        full: { type: "boolean", default: false },
+        "require-all": { type: "boolean", default: false },
+        tool: { type: "string", default: "all" },
+      },
+    }).values;
+  } catch (error: unknown) {
+    console.error(`Error: ${CaughtError.messageOf(error)}`);
+    process.exit(1);
   }
+}
 
-  const tool = ALL_TOOLS.find((known) => known === name);
-  if (tool === undefined && name !== "all") {
+/** The checks that `--tool` asks for. */
+function toolsNamed(name: string): readonly TAnalysisTool[] {
+  if (name === "all") return ALL_TOOLS;
+  const tools = ALL_TOOLS.filter((known) => known === name);
+  if (tools.length === 0) {
     console.error(`Invalid tool: ${name}`);
     console.error(`Valid options: ${ALL_TOOLS.join(", ")}, all`);
     process.exit(1);
   }
-  return tool;
+  return tools;
 }
 
-const selectedTool = parseTool();
+const options = parseOptions();
+const askedTools = toolsNamed(options.tool.toLowerCase());
 
 /** CI checks everything on its own, so it takes no result from another run */
-const fullRun = process.argv.includes("--full") || Boolean(process.env.CI);
+const fullRun = options.full || Boolean(process.env.CI);
 
 // ============================================================================
 // Tool detection
@@ -98,25 +110,25 @@ const versions = new Map(
     ToolRun.versionOf(program),
   ]),
 );
+const isMissing = (tool: TAnalysisTool) =>
+  versions.get(PROGRAMS.get(tool)!) === null;
 
-const missingTools = [...PROGRAMS]
-  .filter(([, program]) => versions.get(program) === null)
-  .map(([tool]) => tool);
+const missingTools = askedTools.filter(isMissing);
+const tools = askedTools.filter((tool) => !isMissing(tool));
 
-// CI asks for each check by name. On a runner without its tool, a check that
-// was only skipped would be reported as passed (#1811).
-if (selectedTool !== undefined && missingTools.includes(selectedTool)) {
-  console.error(
-    `Error: ${PROGRAMS.get(selectedTool)} is not installed, so --tool ${selectedTool} cannot run`,
-  );
+// CI asks for each check by name, and the gate requires them all. Both see only
+// whether a run passed, and one that left a check out would pass (#1811)
+if (
+  missingTools.length > 0 &&
+  (options["require-all"] || askedTools.length === 1)
+) {
+  for (const tool of missingTools) {
+    console.error(
+      `Error: ${PROGRAMS.get(tool)} is not installed, so the ${tool} check cannot run`,
+    );
+  }
   process.exit(1);
 }
-
-/** The checks of this run. A run of them all leaves out the missing ones. */
-const tools =
-  selectedTool === undefined
-    ? ALL_TOOLS.filter((tool) => !missingTools.includes(tool))
-    : [selectedTool];
 
 if (tools.length === 0) {
   console.log(
@@ -144,7 +156,7 @@ if (!(await ValidateC.run(pool, CORPUS, { tools, full: fullRun }))) {
   process.exit(1);
 }
 console.log(
-  selectedTool === undefined && missingTools.length > 0
+  missingTools.length > 0
     ? `The checks that ran passed. Not installed, so not run: ${missingTools.join(", ")}`
     : "All static analysis checks passed",
 );
