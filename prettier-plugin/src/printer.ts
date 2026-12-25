@@ -23,7 +23,7 @@
  *   item of an initializer or a comment is kept, several of them as one. Behind
  *   an opening bracket only a comment keeps it, a closing one never does
  * - A comment stays on the line of the token before it, or on its own line, as
- *   the author had it
+ *   the author had it, and a line comment ends its line
  */
 
 import { ParserRuleContext, TerminalNode } from "antlr4ng";
@@ -44,6 +44,7 @@ const {
   line,
   lineSuffix,
   breakParent,
+  trim,
 } = doc.builders;
 
 /** What a layout tells the child it prints. */
@@ -201,23 +202,21 @@ function leadingLines(node: TCstNode): ILine[] {
   }));
 }
 
-/** A token's text and the comments that trail it, on the line where it ends. */
+/**
+ * A token's text and the comments that trail it, on the line where it ends.
+ *
+ * Whatever comes next starts a new line below a line comment, so all that a
+ * layout can have put in between is a space, and `trim` takes it out again.
+ * `lineSuffix` leaves the comment out of the width that decides whether a list
+ * fits its line.
+ */
 function printTokenBody(node: TCstNode): Doc[] {
   // The lexer reads the blanks behind a directive into its text. Printed, each
   // run would add one more in front of the directive's comment.
   const parts: Doc[] = [Cst.textOf(node).trimEnd()];
   for (const comment of Cst.surroundingsOf(node).trailing) {
-    if (comment.block) {
-      // A block comment ends where it ends, so it can stay inline.
-      parts.push(" ", comment.value);
-      continue;
-    }
-    // A line comment runs to end of line. `lineSuffix` defers it to whatever
-    // newline the enclosing layout already emits, so the comment terminates
-    // the line without the printer having to add a second one -- emitting a
-    // hardline here as well produced a blank line after every commented
-    // bitmap field, and another on each subsequent run.
-    parts.push(lineSuffix([" ", comment.value]), breakParent);
+    if (comment.block) parts.push(" ", comment.value);
+    else parts.push(lineSuffix([trim, " ", comment.value]), breakParent);
   }
   return parts;
 }
@@ -227,14 +226,20 @@ function printTokenBody(node: TCstNode): Doc[] {
  *
  * The parser calls a comment trailing exactly when it shares a line with the
  * token before it, so a leading comment has to start a line, or the next run
- * reads it as trailing something else and moves it. In the middle of a statement
+ * reads it as trailing something else and moves it. A line comment ends its
+ * line, so the token behind one starts a line too. In the middle of a statement
  * nobody else breaks the line; an item of a list gets its line from the layout.
  */
 function printToken(node: TerminalNode, startsLine: boolean): Doc[] {
-  const { blankLineAbove } = Cst.surroundingsOf(node);
+  const { leading, blankLineAbove } = Cst.surroundingsOf(node);
   const lines: ILine[] = [
     ...leadingLines(node),
-    { doc: printTokenBody(node), blankLineAbove, startsWithComment: false },
+    {
+      doc: printTokenBody(node),
+      // In the middle of a statement only a comment has blank lines around it
+      blankLineAbove: blankLineAbove && leading.length > 0,
+      startsWithComment: false,
+    },
   ];
   if (startsLine || !Cst.needsLine(node)) return joinLines(lines, hardline);
 
@@ -657,16 +662,6 @@ function printTernaryExpression(cursor: ChildCursor): Doc {
   ];
 }
 
-function printBinaryChain(cursor: ChildCursor, node: TCstNode): Doc {
-  const broken = Cst.containsTrailingLineComment(node);
-  const separator: Doc = broken ? indent(hardline) : " ";
-  const parts: Doc[] = [cursor.take()];
-  while (!cursor.done()) {
-    parts.push(" ", cursor.take(), separator, cursor.take());
-  }
-  return parts;
-}
-
 function printUnaryExpression(cursor: ChildCursor): Doc {
   const first = cursor.take();
   if (cursor.done()) return first;
@@ -703,15 +698,9 @@ function printArrayInitializer(cursor: ChildCursor): Doc {
   return printInitializer(cursor, softline);
 }
 
-function printCommaList(cursor: ChildCursor, node: TCstNode): Doc {
-  // A line comment inside the list must end a line, or the next item's comment
-  // is deferred to the same newline and merges into it.
-  const broken = Cst.containsTrailingLineComment(node);
-  const separator: Doc = broken ? indent(hardline) : " ";
+function printCommaList(cursor: ChildCursor): Doc {
   const parts: Doc[] = [cursor.take()];
-  while (!cursor.done()) {
-    parts.push(cursor.take(), separator, cursor.take());
-  }
+  while (!cursor.done()) parts.push(cursor.take(), " ", cursor.take());
   return parts;
 }
 
@@ -799,8 +788,8 @@ function printRule(
 ): Doc {
   if (CONCATENATED_RULES.has(ruleIndex)) return printConcatenated(cursor);
   if (DELEGATING_RULES.has(ruleIndex)) return printConcatenated(cursor);
-  if (BINARY_CHAIN_RULES.has(ruleIndex)) return printBinaryChain(cursor, node);
-  if (COMMA_LIST_RULES.has(ruleIndex)) return printCommaList(cursor, node);
+  if (BINARY_CHAIN_RULES.has(ruleIndex)) return printSpaced(cursor);
+  if (COMMA_LIST_RULES.has(ruleIndex)) return printCommaList(cursor);
 
   const layout = RULE_LAYOUTS.get(ruleIndex);
   if (layout !== undefined) return layout(cursor);

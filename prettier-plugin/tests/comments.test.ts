@@ -88,6 +88,126 @@ describe("Comments", () => {
       ));
   });
 
+  describe("that run to the end of their line end it", () => {
+    it.each([
+      [
+        "between the parameters and the body",
+        "u32 scale(u32 raw) // counts\n{ // to millivolts\n    return raw;\n}\n",
+      ],
+      [
+        "between a name and an empty body",
+        "scope Motor // one\n{ // two\n} // three\n",
+      ],
+      ["behind an arrow", "u32 x <- // why\n    5; // what\n"],
+      [
+        "in front of a block comment",
+        "u32 x <- // default\n    10 /* ms */; // what\n",
+      ],
+      ["behind the last operand", "u32 x <- a + b // why\n; // what\n"],
+      [
+        "behind the operands of a condition",
+        inFunction(
+          "if (a = 1 // one",
+          "    && b = 2 // two",
+          "    || c = 3 // three",
+          ") { // four",
+          "    x <- 1;",
+          "}",
+        ),
+      ],
+      [
+        "behind the last argument",
+        inFunction("helper(1, // one", "    2 // two", "); // three"),
+      ],
+      [
+        "around an else",
+        inFunction(
+          "if (a = 1) { // nothing to do",
+          "} // one",
+          "else // two",
+          "if (a = 2) { // three",
+          "    x <- 1;",
+          "} else { // four",
+          "}",
+        ),
+      ],
+      [
+        "in the header of a loop",
+        inFunction(
+          "do {",
+          "    x <- 1;",
+          "} // one",
+          "while (x < 1); // two",
+          "for (u32 i <- 0; // three",
+          "    i < 1; // four",
+          "    i +<- 1 // five",
+          ") {} // six",
+        ),
+      ],
+      [
+        "above comments that have a line of their own",
+        inFunction(
+          "helper(1, // one",
+          "    // two",
+          "    2 + // three",
+          "    /* four */",
+          "    // five",
+          "    3);",
+        ),
+      ],
+      [
+        "behind the opening bracket of an initializer",
+        "u8[2] a <- [ // both\n    1,\n    2\n];\n",
+      ],
+      [
+        "between the closing brackets of templates",
+        "Container<Pair<A, B> // one\n    > x; // two\n",
+      ],
+    ])("%s", (_where, code) => CnxFormatter.expectLayout(code, code));
+
+    it("while a block comment leaves the line open", () =>
+      CnxFormatter.expectLayout(
+        "scope Motor /* one */\n{ /* two */\n    u32 x /* three */\n    ;\n}\n",
+        "scope Motor /* one */ { /* two */\n    u32 x /* three */;\n}\n",
+      ));
+
+    it("and no line breaks without one", () =>
+      CnxFormatter.expectLayout(
+        "u32 x <-\n    a +\n    b\n;\nscope Motor\n{\n}\n",
+        "u32 x <- a + b;\nscope Motor {}\n",
+      ));
+
+    // Each of these is longer than its line is wide
+    const long =
+      "// a comment that alone passes the eightieth column of its line";
+    it.each([
+      ["behind a sum", `u32 DATA <- BASE + 4; ${long}\n`],
+      [
+        "behind the last member of an enum (#2118)",
+        `enum EBase {\n    ONE,\n    TWO <- ONE + 1 ${long}\n}\n`,
+      ],
+      ["behind an initializer", `u8[4] a <- [0, 25, 50, 75]; ${long}\n`],
+      [
+        "behind the rows of a table",
+        `u8[2][2] a <- [\n    [1, 2], ${long}\n    [3, 4] ${long}\n];\n`,
+      ],
+      [
+        "between an arrow and an initializer",
+        `Point p <- ${long}\n    { x: 1, y: 2 };\n`,
+      ],
+      [
+        "between an initializer and the semicolon",
+        `Point p <- { x: 1, y: 2 } ${long}\n;\n`,
+      ],
+      [
+        "between two initializers",
+        inFunction(`draw({ x: 1, y: 2 }, ${long}`, "    { x: 3, y: 4 });"),
+      ],
+    ])("without splitting what fits a line %s", (_where, code) =>
+      CnxFormatter.expectLayout(code, code),
+    );
+  });
+
   describe("stay one space behind a directive", () => {
     it.each([
       // These four tokens hold the blanks behind the directive

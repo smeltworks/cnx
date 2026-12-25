@@ -16,6 +16,8 @@ interface ITokenSurroundings {
   trailing: IComment[];
   /** A blank line stood directly above the token, below its leading comments. */
   blankLineAbove: boolean;
+  /** A line comment trails the token before, so this one has to start a line. */
+  followsLineComment: boolean;
 }
 
 export default ITokenSurroundings;

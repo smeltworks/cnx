@@ -84,30 +84,11 @@ class Cst {
 
   /**
    * True when comments put this node on a new line, wherever the layout has it:
-   * they lead it from lines of their own.
+   * they lead it from lines of their own, or one ends the line before it.
    */
   static needsLine(node: TCstNode): boolean {
-    return Cst.surroundingsOf(node).leading.length > 0;
-  }
-
-  /**
-   * True when any token inside this node carries a trailing line comment.
-   *
-   * A line comment is emitted with `lineSuffix`, which defers it to the next
-   * newline the layout produces. In a layout that never breaks, two of them
-   * reach the same newline and the second ends up nested inside the first --
-   * one comment silently swallowing another. Layouts consult this to decide
-   * whether they must break, which depends on the comments alone and not on
-   * the line widths, so it cannot drift the way a width-driven group would.
-   */
-  static containsTrailingLineComment(node: TCstNode): boolean {
-    if (Cst.isTerminal(node)) {
-      const { trailing } = Cst.surroundingsOf(node);
-      return trailing.some((comment) => !comment.block);
-    }
-    return Cst.childrenOf(node).some((child) =>
-      Cst.containsTrailingLineComment(child),
-    );
+    const { leading, followsLineComment } = Cst.surroundingsOf(node);
+    return leading.length > 0 || followsLineComment;
   }
 }
 

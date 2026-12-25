@@ -85,6 +85,7 @@ function recordSurroundings(tokens: Token[]): void {
       leading,
       trailing: [],
       blankLineAbove,
+      followsLineComment: previous?.trailing.at(-1)?.block === false,
     };
     Cst.surround(token, surroundings);
     previous = surroundings;
