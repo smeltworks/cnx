@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import TypedefChain from "../TypedefChain";
+import CppResolver from "../../PARSE/3-Declare/cpp";
+import HeaderParser from "../../PARSE/2-Parse/HeaderParser";
 import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../types/ESourceLanguage";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
@@ -103,4 +105,32 @@ describe("TypedefChain.namesVoid", () => {
       expect(TypedefChain.namesVoid(type, typedefs())).toBe(false);
     },
   );
+
+  // The C++ parser loses the `typedef` before an `__attribute__`, and what is
+  // left declares a variable
+  describe("through a typedef recorded as a variable", () => {
+    const namesVoid = (header: string): boolean => {
+      const { syntax } = HeaderParser.parseCpp(header);
+      if (syntax === null) throw new Error("the header did not parse");
+      const table = new SymbolTable();
+      table.addCppSymbols(CppResolver.resolve(syntax, "api.hpp").symbols);
+      return TypedefChain.namesVoid("result_t", table);
+    };
+
+    it.each([
+      "typedef __attribute__((unused)) void result_t;",
+      "typedef __attribute__((unused)) void lost_t; typedef lost_t result_t;",
+      "typedef void kept_t; typedef __attribute__((unused)) kept_t result_t;",
+    ])("%s is void", (header) => {
+      expect(namesVoid(header)).toBe(true);
+    });
+
+    it.each([
+      "typedef __attribute__((unused)) void *result_t;",
+      "typedef __attribute__((unused)) int result_t;",
+      "extern result_t result_t;",
+    ])("%s is not", (header) => {
+      expect(namesVoid(header)).toBe(false);
+    });
+  });
 });
