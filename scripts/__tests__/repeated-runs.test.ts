@@ -146,19 +146,13 @@ describe("the comparison of two rounds", () => {
   });
 });
 
-const programs = CorpusSample.programs();
-
 describe("the sample", () => {
-  it("covers every code a fixture asserts, and every folder with output", () => {
-    expect(CorpusSample.uncovered(programs)).toEqual([]);
-  });
-
   it("is refused when it is empty, or has nothing for a code or a folder", () => {
-    const partial = programs.filter(
+    const partial = CorpusSample.programs().filter(
       ({ path, codes }) =>
         !codes?.includes("E0424") && !path.startsWith("tests/basics/"),
     );
-    const missing = expect.arrayContaining(["E0424", "tests/basics"]);
+    const missing = expect.arrayContaining(["E0424", "tests/basics/"]);
     expect(CorpusSample.uncovered(partial)).toEqual(missing);
     expect(CorpusSample.uncovered([])).toEqual(missing);
   });
@@ -168,11 +162,19 @@ describe("a program transpiled again on the server's transpiler", () => {
   let runs: Awaited<ReturnType<typeof RepeatedRuns.of>>;
 
   beforeAll(async () => {
-    runs = await RepeatedRuns.of(programs, ServeCommand.transpilerFor);
+    runs = await RepeatedRuns.of(
+      CorpusSample.programs(),
+      ServeCommand.transpilerFor,
+    );
   }, LIMIT_MS);
 
   it("answers what it answered the first time", () => {
     expect(runs.changed).toEqual([]);
+  });
+
+  it("is one of a sample with every code and every folder of the corpus", () => {
+    const programs = runs.first.map((answer) => answer.program);
+    expect(CorpusSample.uncovered(programs)).toEqual([]);
   });
 
   it("has the diagnostics or the output each program was picked for", () => {
@@ -188,16 +190,13 @@ describe("a program transpiled again on the server's transpiler", () => {
     expect(missing).toEqual([]);
   });
 
-  it("has a run of each kind that can leave something behind", () => {
-    const uncodedWarnings = runs.first
+  it("is one of a sample that warns, and that first settles no mode", () => {
+    // When either fails, `CorpusSample` has to name another program for it
+    const uncoded = runs.first
       .flatMap(({ result }) => result.warnings)
       .filter((warning) => DiagnosticManifest.parseCodes(warning).length === 0);
-    expect(runs.first.some(({ result }) => result.success)).toBe(true);
-    expect(runs.first.some(({ result }) => !result.success)).toBe(true);
-    expect(uncodedWarnings).not.toEqual([]);
-    // The first run settles neither C nor C++. In the second round it follows
-    // one that did, so a mode kept from there (#1428) would be a difference.
+    expect(uncoded).not.toEqual([]);
     expect(runs.first[0].mode).toBeUndefined();
-    expect(runs.first[1].mode).toBeDefined();
+    expect(runs.first.some(({ mode }) => mode !== undefined)).toBe(true);
   });
 });

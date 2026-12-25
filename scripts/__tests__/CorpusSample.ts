@@ -1,8 +1,7 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
-import ErrorCodeRegistry from "../diagnostics/ErrorCodeRegistry";
 import TestUtils from "../test-utils";
 import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
@@ -15,9 +14,16 @@ import type ISampledProgram from "./ISampledProgram";
  * - fixtures that together assert every diagnostic code, and a syntax error,
  *   which has none;
  * - the largest fixture that transpiles of each folder directly under `tests/`;
- * - one whose run warns, named below.
+ * - two that no search of the corpus finds, named below.
  */
 class CorpusSample {
+  /**
+   * Its compile database gives no command, and its run stops there, before it
+   * settles whether it is C or C++.
+   */
+  private static readonly SETTLES_NO_MODE =
+    "tests/include/compile-database-no-command/no-command-error.test.cnx";
+
   /**
    * Its includes form a cycle, and its run warns of that. A warning with no
    * code is asserted nowhere, so no search of the corpus finds one.
@@ -36,54 +42,55 @@ class CorpusSample {
   private static readonly READS_A_HEADER = /\.h(?:pp)?[>"]/;
 
   /**
-   * The codes that a fixture asserts, and the folders with a fixture that
-   * transpiles, that `programs` has nothing for. Read from the manifest, not
-   * from what `programs()` read, so a mistake there is not repeated here.
-   */
-  static uncovered(programs: readonly ISampledProgram[]): string[] {
-    const manifest = DiagnosticManifest.collect(SourceModule.rootDir);
-    const asserted = manifest.flatMap(({ codes }) =>
-      DiagnosticManifest.named(codes),
-    );
-    const rejected = new Set(manifest.map(({ fixture }) => fixture));
-    const folders = CorpusSample.fixturePaths()
-      .map((path) => SourceModule.relativePath(path))
-      .filter((path) => !rejected.has(path))
-      .map((path) => CorpusSample.folderOf(path));
-    const covered = new Set(
-      programs.flatMap(
-        ({ path, codes }) => codes ?? [CorpusSample.folderOf(path)],
-      ),
-    );
-    return [...new Set([...asserted, ...folders])]
-      .filter((name) => !covered.has(name))
-      .sort((a, b) => a.localeCompare(b));
-  }
-
-  /**
-   * The rejected programs come first, and among them the ones the earliest pass
-   * rejects. A program that stops early reads what runs before it left behind
-   * and writes little of it anew, so it runs before every program that gets
-   * further, and when the caller reverses the order, after all of them.
+   * The rejected programs run before the ones that transpile, and so after them
+   * when the order is reversed. A program that stops early writes nothing where
+   * the later passes would, so it can show what a longer run left there. The
+   * first one stops before it settles a mode, and shows a mode that was kept.
    */
   static programs(): ISampledProgram[] {
-    const fixtures = CorpusSample.fixturePaths()
-      .map((path) => CorpusSample.read(path))
-      .sort((a, b) => CorpusSample.byCost(a, b));
+    const fixtures = CorpusSample.fixtures();
+    const named = (name: string): ISampledProgram[] =>
+      fixtures.filter(({ path }) => path === name);
+    const first = named(CorpusSample.SETTLES_NO_MODE);
     return [
-      ...CorpusSample.byPass(CorpusSample.covering(fixtures)),
+      ...first,
+      ...CorpusSample.covering(fixtures, first),
       ...CorpusSample.largestOfEachFolder(fixtures),
-      ...fixtures.filter(({ path }) => path === CorpusSample.WARNS),
+      ...named(CorpusSample.WARNS),
     ];
   }
 
-  private static fixturePaths(): string[] {
-    return FileScanner.findTestFiles(join(SourceModule.rootDir, "tests"));
+  /**
+   * The codes and the folders that the corpus has and `programs` has not. The
+   * codes are read from the manifest and the folders from the snapshots of
+   * generated code, not as `programs()` reads them, so a mistake there is not
+   * repeated here.
+   */
+  static uncovered(programs: readonly ISampledProgram[]): string[] {
+    const codes = DiagnosticManifest.collect(SourceModule.rootDir).flatMap(
+      (entry) => DiagnosticManifest.named(entry.codes),
+    );
+    const folder = (path: string): string =>
+      /^tests\/(?:[^/]+\/)?/.exec(path)?.[0] ?? path;
+    const folders = readdirSync(join(SourceModule.rootDir, "tests"), {
+      recursive: true,
+      encoding: "utf-8",
+    })
+      .filter((path) => /\.expected\.c(?:pp)?$/.test(path))
+      .map((path) => folder(`tests/${path}`));
+    const covered = new Set(
+      programs.flatMap((program) => program.codes ?? [folder(program.path)]),
+    );
+    return [...new Set([...codes, ...folders])].filter(
+      (name) => !covered.has(name),
+    );
   }
 
-  /** The folder directly under `tests/` that holds a path, or `tests` itself */
-  private static folderOf(path: string): string {
-    return path.split("/").slice(0, -1).slice(0, 2).join("/");
+  /** Every fixture, in the order in which the sample prefers them */
+  private static fixtures(): ISampledProgram[] {
+    return FileScanner.findTestFiles(join(SourceModule.rootDir, "tests"))
+      .map((path) => CorpusSample.read(path))
+      .sort((a, b) => CorpusSample.byCost(a, b));
   }
 
   private static read(full: string): ISampledProgram {
@@ -125,40 +132,26 @@ class CorpusSample {
     );
   }
 
-  /** The fixture that asserts most of the codes still missing, until none is */
+  /** The fixture with most of the codes `chosen` lacks, until it lacks none */
   private static covering(
     fixtures: readonly ISampledProgram[],
+    chosen: readonly ISampledProgram[],
   ): ISampledProgram[] {
-    const missing = new Set(fixtures.flatMap(({ codes }) => codes ?? []));
-    const adds = ({ codes }: ISampledProgram): number =>
-      codes?.filter((code) => missing.has(code)).length ?? 0;
-    const chosen: ISampledProgram[] = [];
+    const names = (program: ISampledProgram): readonly string[] =>
+      program.codes ?? [];
+    const missing = new Set(fixtures.flatMap(names));
+    const adds = (program: ISampledProgram): number =>
+      names(program).filter((name) => missing.has(name)).length;
+    const added: ISampledProgram[] = [];
+    chosen.flatMap(names).forEach((name) => missing.delete(name));
     while (missing.size > 0) {
       const next = fixtures.reduce((best, fixture) =>
         adds(fixture) > adds(best) ? fixture : best,
       );
-      next.codes?.forEach((code) => missing.delete(code));
-      chosen.push(next);
+      names(next).forEach((name) => missing.delete(name));
+      added.push(next);
     }
-    return chosen;
-  }
-
-  /**
-   * By the module the registry names for a code, which sorts as the passes run.
-   * A syntax error and a MISRA rule have no row, and go before 2.1's.
-   */
-  private static byPass(
-    programs: readonly ISampledProgram[],
-  ): ISampledProgram[] {
-    const registry = join(SourceModule.rootDir, "docs", "error-codes.md");
-    const modules = new Map(
-      ErrorCodeRegistry.rows(readFileSync(registry, "utf-8")).map(
-        ({ code, source }) => [code, source],
-      ),
-    );
-    const moduleOf = ({ codes }: ISampledProgram): string =>
-      modules.get(codes?.[0] ?? "") ?? "`TRANSPILE";
-    return [...programs].sort((a, b) => moduleOf(a).localeCompare(moduleOf(b)));
+    return added;
   }
 
   private static largestOfEachFolder(
@@ -167,7 +160,7 @@ class CorpusSample {
     const largest = new Map<string, ISampledProgram>();
     for (const fixture of fixtures) {
       if (fixture.codes !== null) continue;
-      const folder = CorpusSample.folderOf(fixture.path);
+      const folder = fixture.path.split("/").slice(1, -1)[0] ?? "";
       const best = largest.get(folder);
       if (best === undefined || fixture.source.length > best.source.length) {
         largest.set(folder, fixture);
