@@ -21,8 +21,9 @@
  *   `Array`: the binding cannot be reassigned, and what it holds can still be
  *   written.
  * - Either a `static readonly` or a module-scope `const` bound to a container
- *   that is made empty, `[]` and `{}` among them. A lookup table is made with
- *   what it holds, so one that starts with nothing is there to be written.
+ *   that is made empty, as `[]`, `{}`, `new Map()` and `new Map([])` are. A lookup
+ *   table is made with what it holds, so one that starts with nothing is there to
+ *   be written.
  *
  * A container of a type that the compiler refuses to write through, such as
  * `ReadonlyMap` or `readonly string[]`, is not state, and neither is a scalar.
@@ -32,6 +33,7 @@
  * - A container made with its entries that something writes to later, when it is
  *   a module-scope `const` (`const FLOAT_TYPES = new Set([...])`) or a literal.
  *   The core is full of lookup tables like these, and many could be written.
+ * - A container that is made in another way, by `Object.create(null)` for one.
  * - State inside an instance or a closure that a module keeps. A regular
  *   expression with the flag `g` is one: its `lastIndex` outlives a `test`.
  * - What the host keeps between runs, above all in the fields of `Transpiler`.
@@ -160,10 +162,16 @@ function bindsContainer(
   if (Node.isObjectLiteralExpression(value)) {
     return value.getProperties().length === 0;
   }
+  if (!Node.isNewExpression(value)) return false;
+  const kind = value.getExpression().getText();
+  const given = value
+    .getArguments()
+    .map((argument) => argument.getText())
+    .join(", ");
+  // `new Array([])` holds that list
+  const isEmpty = given === "" || (given === "[]" && kind !== "Array");
   return (
-    Node.isNewExpression(value) &&
-    /^(?:Weak)?(?:Map|Set)$|^Array$/.test(value.getExpression().getText()) &&
-    (how === "anyhow" || value.getArguments().length === 0)
+    /^(?:Weak)?(?:Map|Set)$|^Array$/.test(kind) && (how === "anyhow" || isEmpty)
   );
 }
 
@@ -298,6 +306,7 @@ describe("the core holds no mutable state (#1452 box 4)", () => {
       "const held: WeakMap<object, string> = new WeakMap();",
     ],
     ["an empty Array", "const held = new Array<string>();"],
+    ["a Set given an empty list", "const held = new Set<string>([]);"],
     ["an empty array", "const held: string[] = [];"],
     ["an empty object", "const held: Record<string, string> = {};"],
     [
@@ -356,6 +365,7 @@ describe("the core holds no mutable state (#1452 box 4)", () => {
       "type TNone = ReadonlyMap<string, string>; const NONE: TNone = new Map();",
     ],
     ["a lookup table", 'const FLOAT_TYPES = new Set(["f32"]);'],
+    ["an Array that holds an empty list", "const ROWS = new Array([]);"],
     [
       "a local",
       "function run(): void { let count = 0; const seen = new Set(); }",
