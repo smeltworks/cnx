@@ -3,7 +3,7 @@
  * Parses command-line arguments using yargs
  */
 
-import yargs from "yargs";
+import yargs, { type Argv } from "yargs";
 import { hideBin } from "yargs/helpers";
 import ConfigPrinter from "./ConfigPrinter";
 import TargetResolver from "./TargetResolver";
@@ -36,12 +36,59 @@ interface IYargsResult {
   serve: boolean;
 }
 
+/** Where yargs prints the help: a console level, or a function to call */
+type THelpPrinter = string | ((help: string) => void);
+
+/** The parser's `showHelp`, whose declared overloads take one form each */
+type TShowHelp = (print?: THelpPrinter) => Argv;
+
+/** The last part of the help: examples, the targets, and the config file */
+function helpEpilogue(): string {
+  return `Examples:
+  cnx src/main.cnx                          # Entry point (follows includes)
+  cnx main.cnx -o build/main.c              # Explicit output path
+
+Target platforms: ${TargetResolver.names(NodeFileSystem.instance).join(", ")}
+
+Config files (JSON; the first non-empty one in the project root is read):
+  ${CONFIG_FILE_NAMES.join(", ")}
+The project root is the nearest directory, from the entry file up, holding
+any of ${PROJECT_MARKERS.join(", ")}. No config above it is read.
+
+Config options:
+  cppRequired    Output .cpp (true) or .c (false); unset: detected (boolean)
+  noCache        Disable symbol caching (boolean)
+  include        Additional include directories (string[])
+  output         Output directory for generated files (string)
+  headerOut      Separate directory for header files (string)
+  target         The program's target, when its source names none (string)
+  debugMode      Generate panic-on-overflow helpers (boolean)
+  compileCommands  The build's compile_commands.json, from the project root,
+                 when it is not at the root (string)`;
+}
+
+/**
+ * Writes the epilogue when the help is printed, and not on every launch: it
+ * lists the targets, so writing it parses the target catalog. yargs takes the
+ * text only as a finished string, but prints the help only through the
+ * parser's `showHelp`, for `--help` too, so the text is added there.
+ */
+function writeEpilogueWithHelp(parser: Argv): void {
+  const showHelp = parser.showHelp.bind(parser) as TShowHelp;
+  parser.showHelp = (print?: THelpPrinter) => {
+    parser.epilogue(helpEpilogue());
+    return showHelp(print);
+  };
+}
+
 /**
  * Configure yargs with all options
  */
 function configureYargs(args: string[], argv: string[]) {
+  const parser = yargs(args);
+  writeEpilogueWithHelp(parser);
   return (
-    yargs(args)
+    parser
       .scriptName("cnx")
       .usage(
         `Usage:
@@ -151,31 +198,6 @@ A safer C for embedded systems development.`,
         default: false,
       })
 
-      // Config file documentation (shown in help)
-      .epilogue(
-        `Examples:
-  cnx src/main.cnx                          # Entry point (follows includes)
-  cnx main.cnx -o build/main.c              # Explicit output path
-
-Target platforms: ${TargetResolver.names(NodeFileSystem.instance).join(", ")}
-
-Config files (JSON; the first non-empty one in the project root is read):
-  ${CONFIG_FILE_NAMES.join(", ")}
-The project root is the nearest directory, from the entry file up, holding
-any of ${PROJECT_MARKERS.join(", ")}. No config above it is read.
-
-Config options:
-  cppRequired    Output .cpp (true) or .c (false); unset: detected (boolean)
-  noCache        Disable symbol caching (boolean)
-  include        Additional include directories (string[])
-  output         Output directory for generated files (string)
-  headerOut      Separate directory for header files (string)
-  target         The program's target, when its source names none (string)
-  debugMode      Generate panic-on-overflow helpers (boolean)
-  compileCommands  The build's compile_commands.json, from the project root,
-                 when it is not at the root (string)`,
-      )
-
       // Version from package.json
       .version("version", "Show version", `cnx v${ConfigPrinter.getVersion()}`)
       .alias("version", "v")
@@ -188,7 +210,7 @@ Config options:
       .strictOptions()
 
       // Fail handler for unknown options
-      .fail((msg, err, yargsInstance) => {
+      .fail((msg, err) => {
         if (err) throw err;
         // Check for -I flag (common GCC mistake)
         const hasIFlag = argv.some((arg) => arg.startsWith("-I"));
@@ -202,7 +224,7 @@ Config options:
         }
         console.error(msg);
         console.error("");
-        yargsInstance.showHelp();
+        parser.showHelp();
         process.exit(1);
       })
   );
