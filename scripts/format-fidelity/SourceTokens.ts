@@ -87,6 +87,18 @@ class SourceTokens {
     return token.gap.split("\n").length - 1;
   }
 
+  /**
+   * For every comment, whether it is on the line where the code before it ends.
+   * Behind a comment that starts a line none is, as that line has no code yet.
+   */
+  static besideCode(tokens: readonly ISourceToken[]): boolean[] {
+    let isBeside = false;
+    return tokens.map(({ isComment, gap }) => {
+      isBeside = isComment ? isBeside && !gap.includes("\n") : true;
+      return isBeside;
+    });
+  }
+
   /** What a message calls a token. */
   static name(token: ISourceToken | undefined, withKind = false): string {
     if (token === undefined || token.type === Token.EOF) {

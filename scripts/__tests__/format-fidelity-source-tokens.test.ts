@@ -158,6 +158,31 @@ describe("SourceTokens.difference", () => {
   });
 });
 
+describe("SourceTokens.besideCode", () => {
+  const besideCode = (text: string): string[] => {
+    const tokens = SourceTokens.read(text);
+    const isBeside = SourceTokens.besideCode(tokens);
+    return tokens
+      .filter((token, index) => token.isComment && isBeside[index])
+      .map((token) => token.text);
+  };
+
+  it("finds the comments on the line where the code before them ends", () => {
+    const text = "// a\nb; /* c */ // d\n// e\nf /* g\n g */ /* h */ ;";
+
+    expect(besideCode(text)).toEqual([
+      "/* c */",
+      "// d",
+      "/* g\n g */",
+      "/* h */",
+    ]);
+  });
+
+  it("does not count a comment behind one that starts a line", () => {
+    expect(besideCode("a;\n/* b */ /* c */ d;")).toEqual([]);
+  });
+});
+
 describe("SourceTokens.canTouch", () => {
   const canTouch = (left: string, right: string): boolean =>
     SourceTokens.canTouch(

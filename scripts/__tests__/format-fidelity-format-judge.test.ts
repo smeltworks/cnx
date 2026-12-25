@@ -51,6 +51,7 @@ const PROGRAM = "u8 a <- b + c; // d\n// e\n\n// f\n";
 const FAULTS: readonly {
   fault: string;
   format: TFormatter;
+  program?: string;
   what: string;
 }[] = [
   {
@@ -113,6 +114,31 @@ const FAULTS: readonly {
       "line 5: more than one blank line is left before `// f`",
   },
   {
+    fault: "a comment that leaves the line of its code",
+    format: tidyBut("", " // d", "\n// d"),
+    what:
+      "with wide blanks in every gap: the program is kept, its layout is not: " +
+      "line 2: `// d` is no longer on the line of the code before it",
+  },
+  {
+    // The second comment goes with the first, and neither goes to another token
+    fault: "a comment that goes up to the line of other code",
+    format: tidyBut("", "a\n/* b */", "a /* b */"),
+    program: "a\n/* b */ // c\n;",
+    what:
+      "with wide blanks in every gap: the program is kept, its layout is not: " +
+      "line 3: `/* b */` is now on the line of the code before it",
+  },
+  {
+    // It writes the same from every layout, and from that something else
+    fault: "an output that another run changes",
+    format: (text) =>
+      text === tidy(text) ? text.replace(" b", "  b") : tidy(text),
+    what:
+      "with its own output: the program is kept, its layout is not: " +
+      'line 1: the blanks before `b` are "  "; after the first run they are " "',
+  },
+  {
     fault: "a text cnx cannot read",
     format: tidyBut("", "+", "$"),
     what: 'with wide blanks in every gap: the program is changed: cnx cannot read "$"',
@@ -127,20 +153,8 @@ const FAULTS: readonly {
 ];
 
 describe("FormatJudge.program", () => {
-  it.each(FAULTS)("names $fault", async ({ format, what }) => {
-    expect((await problemOf(format))?.what).toBe(what);
-  });
-
-  it("names an output that another run would change", async () => {
-    // One more blank before `// d` on each run. The other layouts show that as
-    // well as formatting twice would, so nothing is formatted twice.
-    const problem = await problemOf((text) => {
-      const before = text.slice(0, text.indexOf("// d"));
-      const blanks = before.slice(before.trimEnd().length);
-      return tidy(text).replace(" // d", `${blanks} // d`);
-    });
-
-    expect(problem?.what).toContain("the program is kept, its layout is not");
+  it.each(FAULTS)("names $fault", async ({ format, program, what }) => {
+    expect((await problemOf(format, program))?.what).toBe(what);
   });
 
   it("has nothing to say about a formatter without a fault (control)", async () => {
@@ -157,6 +171,13 @@ describe("FormatJudge.program", () => {
 
     expect(await problemOf(keeping("\n"))).toBeNull();
     expect(await problemOf(keeping(""))).toBeNull();
+  });
+
+  it("lets a formatter write two comments below each other (control)", async () => {
+    // Neither is on the line of the code before it, and neither goes there
+    const splitting = tidyBut("", "/* b */ // c", "/* b */\n// c");
+
+    expect(await problemOf(splitting, "a\n/* b */ // c\n;")).toBeNull();
   });
 
   it("adds a blank line only when it is asked to", async () => {

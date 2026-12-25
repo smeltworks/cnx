@@ -28,6 +28,8 @@ class FormatJudge {
     name: "its own blanks",
   };
 
+  private static readonly AS_WRITTEN: TLayoutName = { name: "its own output" };
+
   constructor(private readonly format: (text: string) => Promise<string>) {}
 
   /** A committed file: it is formatted, so it is what has to come out again. */
@@ -57,7 +59,10 @@ class FormatJudge {
     return { ...own.problem, what };
   }
 
-  /** A program nobody has formatted: the layouts have to come out alike. */
+  /**
+   * A program nobody has formatted: the layouts have to come out alike, and
+   * what comes out has to stay as it is when it is formatted again.
+   */
   async program(
     text: string,
     layouts: readonly ITextLayout[],
@@ -70,7 +75,18 @@ class FormatJudge {
       if (judged.problem !== null) return judged.problem;
       expected ??= { text: judged.output, where: `with ${layout.name}` };
     }
-    return null;
+    return expected && this.secondRun(expected.text);
+  }
+
+  private async secondRun(output: string): Promise<IFormatProblem | null> {
+    const written = SourceTokens.read(output);
+    const { problem } = await this.judge(
+      written,
+      FormatJudge.AS_WRITTEN,
+      written,
+      { text: output, where: "after the first run" },
+    );
+    return problem;
   }
 
   /**
@@ -116,6 +132,7 @@ class FormatJudge {
     }
     const moved =
       FormatJudge.blankLineFault(given, written) ??
+      FormatJudge.sideFault(given, written) ??
       FormatJudge.gapFault(given, written, expected, layout);
     if (moved === null) return null;
     const what = `the program is kept, its layout is not: ${moved}`;
@@ -138,6 +155,21 @@ class FormatJudge {
       }
     }
     return null;
+  }
+
+  /** A comment that left the line of its code, or came to one, or null. */
+  private static sideFault(
+    given: readonly ISourceToken[],
+    written: readonly ISourceToken[],
+  ): string | null {
+    const wasBeside = SourceTokens.besideCode(given);
+    const isBeside = SourceTokens.besideCode(written);
+    const at = wasBeside.findIndex((was, index) => was !== isBeside[index]);
+    if (at === -1) return null;
+    return (
+      `line ${given[at].line}: ${SourceTokens.name(given[at])} is ` +
+      `${isBeside[at] ? "now" : "no longer"} on the line of the code before it`
+    );
   }
 
   /** The first blanks that are not as expected, or null. */
