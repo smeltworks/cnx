@@ -17,6 +17,14 @@ class HarnessRun {
   );
 
   /**
+   * How long a test that runs fixtures may take, in milliseconds. A few seconds
+   * alone become minutes on a slow or busy machine. The run is synchronous, so
+   * no limit of vitest could stop one that hangs: a short limit only fails a
+   * run that has already ended well.
+   */
+  static readonly TIME_LIMIT = 300_000;
+
+  /**
    * @param args - The harness's own arguments. A test path may be absolute, so
    *   a test can run fixtures it wrote into a folder of its own.
    * @param environment - Variables to set beside the inherited ones; a name

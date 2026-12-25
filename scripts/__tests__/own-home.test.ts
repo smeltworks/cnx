@@ -46,27 +46,35 @@ describe("a developer's home folder", () => {
     rmSync(fixtures, { recursive: true, force: true });
   });
 
-  it("does not take the place of a header that a fixture includes", () => {
-    library("stdint.h", '#error "the stdint.h of a library"\n');
+  it(
+    "does not take the place of a header that a fixture includes",
+    () => {
+      library("stdint.h", '#error "the stdint.h of a library"\n');
 
-    const result = run(
-      "// test-c-only\n#include <stdint.h>\n\nu32 main() {\n    return 0;\n}\n",
-    );
+      const result = run(
+        "// test-c-only\n#include <stdint.h>\n\nu32 main() {\n    return 0;\n}\n",
+      );
 
-    expect(result.output).toContain("Passed:  1");
-    expect(result.status).toBe(0);
-  }, 300_000);
+      expect(result.output).toContain("Passed:  1");
+      expect(result.status).toBe(0);
+    },
+    HarnessRun.TIME_LIMIT,
+  );
 
-  it("does not lend a fixture a header", () => {
-    library("sensors.h", "typedef struct { int id; } Sensor;\n");
+  it(
+    "does not lend a fixture a header",
+    () => {
+      library("sensors.h", "typedef struct { int id; } Sensor;\n");
 
-    const result = run(
-      "// test-c-only\n#include <sensors.h>\n\nu32 main() {\n    Sensor sensor <- {id: 0};\n    return sensor.id;\n}\n",
-    );
+      const result = run(
+        "// test-c-only\n#include <sensors.h>\n\nu32 main() {\n    Sensor sensor <- {id: 0};\n    return sensor.id;\n}\n",
+      );
 
-    expect(result.output).toContain("Included header not found: <sensors.h>");
-    expect(result.status).toBe(1);
-  }, 300_000);
+      expect(result.output).toContain("Included header not found: <sensors.h>");
+      expect(result.status).toBe(1);
+    },
+    HarnessRun.TIME_LIMIT,
+  );
 
   it("stays that of a compile, for ccache has its cache and settings there", () => {
     const unit = join(fixtures, "unit.c");

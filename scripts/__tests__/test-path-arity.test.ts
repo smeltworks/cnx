@@ -36,24 +36,32 @@ describe("test harness path arity (#1508 follow-up)", () => {
 
   // Negative controls. Each is a case that must stay SILENT -- without them a
   // rule that rejected every invocation would pass the assertion above.
-  it("accepts one path", () => {
-    const run = runHarness([ONE]);
-    expect(run.status).toBe(0);
-  });
+  it(
+    "accepts one path",
+    () => {
+      const run = runHarness([ONE]);
+      expect(run.status).toBe(0);
+    },
+    HarnessRun.TIME_LIMIT,
+  );
 
   // The no-path invocation -- what CI runs -- is deliberately NOT asserted
   // here: it walks the whole corpus and would put minutes into `npm run unit`
   // to re-prove what the `Integration Tests` job proves on every push. Named
   // rather than quietly omitted, so the gap is a decision and not an oversight.
 
-  it("does not count the number after --jobs as a second path", () => {
-    // The sharpest control: `4` is a non-flag argument sitting right beside a
-    // real path, so an arity check that forgot the --jobs exclusion would
-    // reject this valid invocation and only this one.
-    const run = runHarness(["--jobs", "4", ONE]);
-    expect(run.status).toBe(0);
-    expect(run.output).not.toContain("expected at most one test path");
-  });
+  it(
+    "does not count the number after --jobs as a second path",
+    () => {
+      // The sharpest control: `4` is a non-flag argument sitting right beside a
+      // real path, so an arity check that forgot the --jobs exclusion would
+      // reject this valid invocation and only this one.
+      const run = runHarness(["--jobs", "4", ONE]);
+      expect(run.status).toBe(0);
+      expect(run.output).not.toContain("expected at most one test path");
+    },
+    HarnessRun.TIME_LIMIT,
+  );
 });
 
 /**
