@@ -11,11 +11,8 @@ import ConfigLoader from "./ConfigLoader";
 import ConfigPrinter from "./ConfigPrinter";
 import PlatformIOCommand from "./PlatformIOCommand";
 import CleanCommand from "./CleanCommand";
-import PathNormalizer from "./PathNormalizer";
+import EffectiveConfig from "./EffectiveConfig";
 import ICliResult from "./types/ICliResult";
-import ICliConfig from "./types/ICliConfig";
-import IParsedArgs from "./types/IParsedArgs";
-import IFileConfig from "./types/IFileConfig";
 
 /**
  * Main CLI orchestrator
@@ -58,7 +55,7 @@ class Cli {
     const fileConfig = ConfigLoader.load(configDir);
 
     // Merge CLI args with file config
-    const config = this.mergeConfig(args, fileConfig);
+    const config = EffectiveConfig.of(args, fileConfig);
 
     // Handle --config: show effective configuration
     if (args.showConfig) {
@@ -106,36 +103,6 @@ class Cli {
     }
 
     return { shouldRun: true, exitCode: 0, config };
-  }
-
-  /**
-   * Merge CLI arguments with file configuration
-   * CLI flags take precedence over config file values
-   */
-  private static mergeConfig(
-    args: IParsedArgs,
-    fileConfig: IFileConfig,
-  ): ICliConfig {
-    const rawConfig: ICliConfig = {
-      input: args.inputFiles[0] ?? "",
-      outputPath: args.outputPath || fileConfig.output || "",
-      // Merge include dirs: config includes come first, CLI includes override/append
-      includeDirs: [...(fileConfig.include ?? []), ...args.includeDirs],
-      defines: args.defines,
-      verbose: args.verbose,
-      // #1844: `--cpp`/`--no-cpp` wins; otherwise the config's, unset when
-      // neither says, so 1.1 detects the mode rather than reading a false.
-      cppRequired: args.cppRequired ?? fileConfig.cppRequired,
-      noCache: args.noCache || fileConfig.noCache === true,
-      parseOnly: args.parseOnly,
-      headerOutDir: args.headerOutDir ?? fileConfig.headerOut,
-      target: args.target ?? fileConfig.target,
-      compileCommands: ConfigLoader.configuredDatabase(fileConfig),
-      pioEnv: args.pioEnv,
-      debugMode: args.debugMode || fileConfig.debugMode,
-    };
-
-    return PathNormalizer.normalizeConfig(rawConfig);
   }
 }
 

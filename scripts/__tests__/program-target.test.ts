@@ -13,11 +13,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Cli from "../../src/cli/Cli";
 import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
 import Transpiler from "../../src/cli/Transpiler";
+import Discover from "../../src/cnx/PARSE/1-Discover/Discover";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetDescriptions from "../../src/cnx/PARSE/2-Parse/TargetDescriptions";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
+import SourceModule from "../utils/SourceModule";
 
 const HOST = TargetMatrix.HOST;
 const CATALOG = TargetCatalogFile.targets(NodeFileSystem.instance);
@@ -172,6 +174,21 @@ describe("ProgramTarget", () => {
       expect(await reported(entry, option)).toEqual({ name, source });
     },
   );
+
+  // No file there names a target today. One that did would be missed in silence.
+  it("looks in the folder that the test runner gives every run", () => {
+    const discovery = vi.spyOn(Discover, "run");
+    const entry = write({
+      "main.test.cnx": "#include <helper-types.cnx>\nvoid main() { }",
+    });
+    ProgramTarget.of(entry, HOST, CATALOG);
+    const { graph } = discovery.mock.results[0].value;
+    expect(graph.cnxFiles).toContainEqual(
+      expect.objectContaining({
+        path: join(SourceModule.rootDir, "tests/include/helper-types.cnx"),
+      }),
+    );
+  });
 
   it("gives a program the compiler of its target", () => {
     const entry = write({ "main.test.cnx": "#pragma target cortex-m4" });

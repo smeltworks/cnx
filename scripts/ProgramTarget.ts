@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import ConfigLoader from "../src/cli/ConfigLoader";
-import PathNormalizer from "../src/cli/PathNormalizer";
+import EffectiveConfig from "../src/cli/EffectiveConfig";
 import Discover from "../src/cnx/PARSE/1-Discover/Discover";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import RunAnchor from "../src/cnx/PARSE/1-Discover/RunAnchor";
@@ -82,19 +82,11 @@ class ProgramTarget {
     option: string | undefined,
   ): TTargetNames | string {
     const directory = dirname(entry);
-    const config = ConfigLoader.load(directory);
-    const settings = {
-      input: entry,
-      includeDirs: PathNormalizer.normalizeIncludePaths([
-        ...(config.include ?? []),
-        INCLUDE_DIR,
-      ]),
-      defines: {},
-      outDir: directory,
-      debugMode: false,
-      target: option ?? config.target,
-      compileCommands: ConfigLoader.configuredDatabase(config),
-    };
+    const config = EffectiveConfig.of(
+      { inputFiles: [entry], includeDirs: [INCLUDE_DIR], target: option },
+      ConfigLoader.load(directory),
+    );
+    const settings = { ...config, outDir: directory, debugMode: false };
     const { graph, errors } = Discover.run(
       { kind: "files" },
       RunAnchor.at(entry, null, settings, NodeFileSystem.instance),
