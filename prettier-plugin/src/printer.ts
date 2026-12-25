@@ -209,7 +209,12 @@ function printLeadingCommentLines(node: TCstNode): Doc[] {
 function printTerminalBody(node: TCstNode): Doc[] {
   // EOF carries no text, but may still trail the file's last comments.
   const text = Cst.isEndOfFile(node) ? "" : Cst.textOf(node);
-  return [text, ...printTrailingComments(Cst.surroundingsOf(node).trailing)];
+  // The lexer reads the blanks behind a directive into its text. Printed, each
+  // run would add one more in front of the directive's comment.
+  return [
+    text.trimEnd(),
+    ...printTrailingComments(Cst.surroundingsOf(node).trailing),
+  ];
 }
 
 /**
