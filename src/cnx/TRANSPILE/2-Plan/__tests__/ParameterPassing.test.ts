@@ -10,17 +10,20 @@ import ParameterPassing from "../ParameterPassing";
 import TTypeUtils from "../../../utils/TTypeUtils";
 import type IProgram from "../../../types/IProgram";
 import type IParameterPassing from "../../../types/IParameterPassing";
+import type TType from "../../../types/TType";
 import type IParameterInfo from "../../../types/symbols/IParameterInfo";
 
 /** How `onNote`, whose one parameter is `parameter`, takes it when wired to `typedef` */
 function passed(
   parameter: Pick<IParameterInfo, "type" | "isConst" | "isArray">,
   typedef: string | undefined,
+  returnType: TType = TTypeUtils.createPrimitive("void"),
 ): IParameterPassing {
   const program = {
     symbolByCName: () => ({
       kind: "function",
       name: "onNote",
+      returnType,
       parameters: [{ name: "msg", ...parameter }],
     }),
     passByValueParams: () => new Map<string, ReadonlySet<string>>(),
@@ -81,5 +84,31 @@ describe("ParameterPassing: a C string wired to a C callback typedef (#1609)", (
       cppPointer: true,
       argument: "reference",
     });
+  });
+});
+
+describe("ParameterPassing: the C parameter a typedef describes (#1609)", () => {
+  const count = {
+    type: TTypeUtils.createPrimitive("u32"),
+    isConst: true,
+    isArray: false,
+  };
+
+  it("is the one after the buffer a string is returned through", () => {
+    // ADR-045: `string<8> onNote(u32 msg)` is `void onNote(char out[9], ...)`
+    const filled = "void (*)(char *out, uint32_t count)";
+    const label = TTypeUtils.createString(8);
+    expect(passed(count, filled, label)).toEqual(BY_VALUE);
+    // Control: with no buffer, the first parameter is `out`, a pointer
+    expect(passed(count, filled).typedefPointer).toBe(true);
+  });
+
+  it("leaves a pointer to a function to the declaration: it is a value", () => {
+    const source = { ...count, type: TTypeUtils.createCallback("tick") };
+    for (const isConst of [true, false]) {
+      expect(
+        passed({ ...source, isConst }, "void (*)(uint32_t (*source)(void))"),
+      ).toEqual(BY_VALUE);
+    }
   });
 });

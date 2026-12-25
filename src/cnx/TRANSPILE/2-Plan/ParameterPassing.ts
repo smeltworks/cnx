@@ -1,6 +1,8 @@
 import TypedefParamParser from "../../utils/TypedefParamParser";
 import ParameterByValue from "../../utils/ParameterByValue";
+import ReturnBuffer from "../../utils/ReturnBuffer";
 import type ICallbackTypeInfo from "../../types/ICallbackTypeInfo";
+import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type TranspileState from "../TranspileState";
 import type IParameterPassing from "../../types/IParameterPassing";
 
@@ -31,9 +33,8 @@ class ParameterPassing {
     facts: TParameterPassingFacts,
     isDirectCall = true,
   ): IParameterPassing {
-    const param = ParameterByValue.settledParameters(functionName, facts)[
-      paramIndex
-    ];
+    const declared = ParameterByValue.settledFunction(functionName, facts);
+    const param = declared.parameters[paramIndex];
     const isOpaqueHandle = param.isOpaqueHandle === true;
     // ADR-072: a register argument is the instance's layout, through a pointer
     if (param.isRegister === true) {
@@ -50,6 +51,7 @@ class ParameterPassing {
       isDirectCall && !ParameterByValue.isPointerValuedParameter(param)
         ? ParameterPassing.callbackTypedefParamInfo(
             functionName,
+            declared,
             paramIndex,
             facts,
           )
@@ -89,10 +91,12 @@ class ParameterPassing {
 
   /**
    * Issue #895: the callback typedef's answer for parameter `paramIndex` of
-   * `functionName`, or null when no typedef describes it.
+   * `functionName`, `declared` by the source, or null when no typedef
+   * describes it.
    */
   private static callbackTypedefParamInfo(
     functionName: string,
+    declared: IFunctionSymbol,
     paramIndex: number,
     state: Pick<TranspileState, "callbackTypedefTypeFor">,
   ): { isParamPointer: boolean; isParamConst: boolean } | null {
@@ -102,14 +106,9 @@ class ParameterPassing {
     const typedefType = state.callbackTypedefTypeFor(functionName);
     if (!typedefType) return null;
 
-    const isParamPointer = TypedefParamParser.isParamPointer(
-      typedefType,
-      paramIndex,
-    );
-    const isParamConst = TypedefParamParser.isParamConst(
-      typedefType,
-      paramIndex,
-    );
+    const at = ReturnBuffer.cParameterIndex(declared.returnType, paramIndex);
+    const isParamPointer = TypedefParamParser.isParamPointer(typedefType, at);
+    const isParamConst = TypedefParamParser.isParamConst(typedefType, at);
 
     if (isParamPointer === null) return null;
 

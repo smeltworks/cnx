@@ -1,5 +1,6 @@
 import type IProgram from "../types/IProgram";
 import type IByValueFacts from "./types/IByValueFacts";
+import type IFunctionSymbol from "../types/symbols/IFunctionSymbol";
 import type IParameterInfo from "../types/symbols/IParameterInfo";
 import SymbolGuards from "../types/symbols/SymbolGuards";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
@@ -14,14 +15,14 @@ import SettledCallback from "./SettledCallback";
  */
 class ParameterByValue {
   /**
-   * The parameters of `functionName` as 1.4 settled them. A cnx function 2.1
-   * checks or 2.2 plans always has a settled symbol under its C name, so a
-   * missing one is a defect, not a "no".
+   * The function `functionName` as 1.4 settled it. A cnx function 2.1 checks
+   * or 2.2 plans always has a settled symbol under its C name, so a missing
+   * one is a defect, not a "no".
    */
-  static settledParameters(
+  static settledFunction(
     functionName: string | null,
     state: { readonly program: IProgram | null },
-  ): ReadonlyArray<IParameterInfo> {
+  ): IFunctionSymbol {
     const symbol =
       functionName === null
         ? undefined
@@ -30,7 +31,15 @@ class ParameterByValue {
       symbol !== undefined && SymbolGuards.isFunction(symbol),
       `a cnx function has a settled symbol under its C name (missing ${functionName})`,
     );
-    return symbol.parameters;
+    return symbol;
+  }
+
+  /** The parameters of `functionName` as 1.4 settled them */
+  static settledParameters(
+    functionName: string | null,
+    state: { readonly program: IProgram | null },
+  ): ReadonlyArray<IParameterInfo> {
+    return ParameterByValue.settledFunction(functionName, state).parameters;
   }
 
   /**

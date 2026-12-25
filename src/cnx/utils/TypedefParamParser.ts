@@ -21,7 +21,9 @@ interface ITypedefParam {
   type: string;
   /** Whether this is a pointer type */
   isPointer: boolean;
-  /** Whether this has const qualifier */
+  /** Whether that pointer is one to a function: `uint32_t (*source)(void)` */
+  isFunctionPointer: boolean;
+  /** Whether this, or what a pointer points to, has a const qualifier */
   isConst: boolean;
   /** Base type without pointer/const (e.g., "widget_t", "rect_t", "uint8_t") */
   baseType: string;
@@ -193,15 +195,18 @@ class TypedefParamParser {
 
     // Check for pointer
     const isPointer = trimmed.includes("*");
+    const declarator = trimmed.indexOf("(");
+    const isFunctionPointer =
+      declarator >= 0 &&
+      FunctionPointerSpelling.declaratorParameters(
+        trimmed.slice(declarator),
+      ) !== null;
 
     // The recorders keep a parameter's words apart (`const rect_t*`), so
-    // `constraint_t` is not const (#2063). A pointer's is the pointee's, before
-    // its first `*`: `uint8_t* const buf` is a const pointer to writable bytes
-    // (#2348 review).
-    const pointee = isPointer
-      ? trimmed.slice(0, trimmed.indexOf("*"))
-      : trimmed;
-    const isConst = /\bconst\b/.test(pointee);
+    // `constraint_t` is not const (#2063)
+    const isConst = /\bconst\b/.test(
+      isPointer ? TypedefParamParser.pointedTo(trimmed) : trimmed,
+    );
 
     // Extract base type (remove const, *, and param name if present)
     let baseType = trimmed
@@ -224,9 +229,21 @@ class TypedefParamParser {
     return {
       type: trimmed,
       isPointer,
+      isFunctionPointer,
       isConst,
       baseType,
     };
+  }
+
+  /**
+   * What a pointer parameter points to, with the qualifiers that are its own:
+   * the level before the last `*`, an array read as the pointer C adjusts it
+   * to. `uint8_t* const buf` points to writable bytes (#2348 review), and
+   * `Dev* const* devs` and `Dev* const devs[2]` to pointers that are const.
+   */
+  private static pointedTo(parameter: string): string {
+    const type = TypedefParamParser.parameterPart(parameter).type ?? parameter;
+    return type.split("*").at(-2) ?? "";
   }
 
   /**
@@ -431,15 +448,16 @@ class TypedefParamParser {
    * @param typedefType - The typedef type string
    * @param paramIndex - The parameter index (0-based)
    * @returns true for a pointer, false for a value, null when the typedef is
-   *   silent -- tri-state, because "the typedef does not say" is not "no"
+   *   silent -- tri-state, because "the typedef does not say" is not "no". It
+   *   is silent for a pointer to a function: that pointer is the value, however
+   *   the parameter spells it, and it points to no object to be const (#1609)
    */
   static isParamPointer(
     typedefType: string,
     paramIndex: number,
   ): boolean | null {
-    return (
-      TypedefParamParser.getParamAt(typedefType, paramIndex)?.isPointer ?? null
-    );
+    const param = TypedefParamParser.getParamAt(typedefType, paramIndex);
+    return param === null || param.isFunctionPointer ? null : param.isPointer;
   }
 
   /**

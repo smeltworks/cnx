@@ -19,6 +19,8 @@ import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
 import type TExpression from "../../types/syntax/TExpression";
 import OperandTyper from "../../utils/OperandTyper";
+import ParameterByValue from "../../utils/ParameterByValue";
+import ReturnBuffer from "../../utils/ReturnBuffer";
 import BindingSite from "../../utils/BindingSite";
 import RegisterArguments from "./helpers/RegisterArguments";
 import type IRegisterArgument from "./types/IRegisterArgument";
@@ -100,12 +102,17 @@ class CallbackAssignmentCheck {
     const parameters = frame.declarations.filter(
       (declaration) => declaration.kind === "parameter",
     );
+    const declared = ParameterByValue.settledFunction(
+      frame.functionCName,
+      this.context,
+    );
     parameters.forEach((parameter, index) => {
-      if (TypedefParamParser.isParamPointer(typedef.type, index) !== true) {
+      const at = ReturnBuffer.cParameterIndex(declared.returnType, index);
+      if (TypedefParamParser.isParamPointer(typedef.type, at) !== true) {
         return;
       }
       const typedefConst =
-        TypedefParamParser.isParamConst(typedef.type, index) === true;
+        TypedefParamParser.isParamConst(typedef.type, at) === true;
       if (parameter.isConst === typedefConst) return;
       this.found.push({
         code: "E0879",

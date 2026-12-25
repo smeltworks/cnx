@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import CPointerArgumentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CPointerArgumentAnalyzer";
 import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
-import CppResolver from "../../../../../cnx/PARSE/3-Declare/cpp/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
+import headerTable from "./headerTable";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import HeldCPointer from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
@@ -24,26 +24,6 @@ function analyzed(
     positions,
     HeldCPointer.ofArguments(positions.sites, context),
   );
-}
-
-/** The symbols of one C or C++ header, read as a run reads it */
-function headerTable(language: "c" | "cpp", header: string): SymbolTable {
-  const symbolTable = new SymbolTable();
-  if (language === "c") {
-    symbolTable.addCSymbols(
-      CResolver.resolve(HeaderParser.parseC(header).syntax!, "h.h", symbolTable)
-        .symbols,
-    );
-  } else {
-    symbolTable.addCppSymbols(
-      CppResolver.resolve(
-        HeaderParser.parseCpp(header).syntax!,
-        "h.hpp",
-        symbolTable,
-      ).symbols,
-    );
-  }
-  return symbolTable;
 }
 
 /**

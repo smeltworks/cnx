@@ -1,0 +1,85 @@
+// test-execution
+// test-no-warnings
+// #1609: a function wired to a C callback type is checked against that type
+// and written in its shape (#895), parameter by parameter. Each of these was
+// read at the wrong place, so a function that matched was an E0879:
+// - `string<8>` and `u32[2]` are returned through a buffer that comes first
+//   (ADR-045), so `where` and `first` are C's second parameter;
+// - `Dev* const* ports` is const at the array's own pointers, which is what a
+//   read-only `Dev[2]` is; the const was looked for before the first `*`;
+// - `uint32_t (*source)(void)` points to a function, which is a value and has
+//   no const to match.
+#include "wired-position.h"
+
+mut i32 seenX <- 0;
+mut u32 seenPort <- 0;
+mut u32 seenTime <- 0;
+
+u32 tick() {
+    return 1;
+}
+
+string<8> onLabel(Point where) {
+    seenX <- where.x;
+    return "label";
+}
+
+u32[2] onPair(u32 first) {
+    u32[2] pair <- [first, first + 1];
+    return pair;
+}
+
+void onPorts(Dev[2] ports) {
+    seenPort <- port_number(ports[1]);
+}
+
+void onSwap(mut Dev[2] ports) {
+    ports[0] <- ports[1];
+}
+
+void onClock(tick source) {
+    seenTime <- source();
+}
+
+void onClockChange(mut tick source) {
+    seenTime <- source();
+    source <- tick;
+    seenTime +<- source();
+}
+
+i32 main() {
+    u32 labelled <- hear_label(onLabel);
+    if (labelled != 1) {
+        return 1;
+    }
+    if (seenX != 3) {
+        return 2;
+    }
+
+    u32 second <- hear_pair(onPair);
+    if (second != 6) {
+        return 3;
+    }
+
+    hear_ports(onPorts);
+    if (seenPort != 20) {
+        return 4;
+    }
+
+    u32 swapped <- hear_swap(onSwap);
+    if (swapped != 20) {
+        return 5;
+    }
+
+    hear_clock(onClock);
+    if (seenTime != 7) {
+        return 6;
+    }
+
+    hear_clock(onClockChange);
+    if (seenTime != 8) {
+        return 7;
+    }
+
+    return 0;
+}

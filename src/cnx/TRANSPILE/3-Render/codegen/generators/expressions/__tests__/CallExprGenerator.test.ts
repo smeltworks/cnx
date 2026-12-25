@@ -312,6 +312,7 @@ function stubProgram(
         : {
             kind: "function",
             name,
+            returnType: { kind: "primitive", primitive: "void" },
             parameters: stubParameters(name, signatures(), symbolTable()),
           },
     passByValueParams: () => ({

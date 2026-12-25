@@ -226,6 +226,24 @@ describe("TypedefParamParser", () => {
     it("should return null for invalid typedef", () => {
       expect(TypedefParamParser.isParamPointer("invalid", 0)).toBeNull();
     });
+
+    // #1609: the pointer is the value, and points to no object to be const
+    it.each([
+      "uint32_t (*source)(void)",
+      "uint32_t (*)(void)",
+      "char *(* const make)(int count)",
+    ])("says nothing of a pointer to a function, %s", (parameter) => {
+      expect(
+        TypedefParamParser.isParamPointer(`void (*)(${parameter})`, 0),
+      ).toBeNull();
+    });
+
+    it("keeps a pointer whose declarator has other parentheses", () => {
+      const typedef =
+        "void (*)(const Point *p __attribute__((unused)), int32_t (*rows)[4])";
+      expect(TypedefParamParser.isParamPointer(typedef, 0)).toBe(true);
+      expect(TypedefParamParser.isParamPointer(typedef, 1)).toBe(true);
+    });
   });
 
   describe("isParamConst", () => {
@@ -241,6 +259,25 @@ describe("TypedefParamParser", () => {
 
       expect(TypedefParamParser.isParamConst(typedef, 0)).toBe(false);
       expect(TypedefParamParser.isParamConst(typedef, 1)).toBe(false);
+    });
+
+    // #1609: the const of what the pointer points to, the level before its
+    // last `*`, where an array is the pointer C adjusts it to
+    it.each([
+      ["Dev *const *ports", true],
+      ["Dev *const ports[2]", true],
+      ["Dev **ports", false],
+      ["Dev *ports[2]", false],
+      ["const char **names", false],
+      ["const char *names[2]", false],
+      ["const char *const *names", true],
+      ["uint8_t *const buffer", false],
+      ["const uint8_t (*rows)[4]", true],
+      ["const Point *p __attribute__((unused))", true],
+    ])("reads %s as pointing to const: %s", (parameter, isConst) => {
+      expect(TypedefParamParser.isParamConst(`void (*)(${parameter})`, 0)).toBe(
+        isConst,
+      );
     });
 
     it("should handle mixed const params", () => {
