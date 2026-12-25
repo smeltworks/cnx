@@ -3,9 +3,11 @@ import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type ITypeAsRead from "../types/symbols/ITypeAsRead";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
+import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
 import type IOperandType from "../types/IOperandType";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import CTypeIdentity from "./CTypeIdentity";
+import ForeignTypeFacts from "./ForeignTypeFacts";
 import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
 import type ICTypeContext from "./types/ICTypeContext";
@@ -111,6 +113,30 @@ class CPointerParameter {
    */
   static valueType(typed: IOperandType, typeName: string): string {
     return typed.cType ?? CNX_TO_C_TYPE_MAP[typeName] ?? typeName;
+  }
+
+  /**
+   * Whether a pointer to `pointee` points to an object C types `cType`
+   * (`valueType`): one type, whichever of its names each is given by. The
+   * header's name is read as the value's type was, its typedefs followed
+   * (#1609): a `_widget_t` is a `widget_t` (#958), a `uint8_t` a `byte_t`. A
+   * number the target sizes keeps its own name there, so a `uint64_t` is no
+   * `size_t` (#1978). 2.1's E0895 and E0970 and 2.2's `&` read this one answer.
+   */
+  static pointsToA(
+    cType: string,
+    pointee: string,
+    symbols: IForeignSymbolLookup,
+  ): boolean {
+    if (cType === pointee) return true;
+    const read = ForeignTypeFacts.operandType(pointee, symbols, null);
+    const typeName = read?.typeName ?? read?.cType ?? null;
+    return (
+      read !== null &&
+      typeName !== null &&
+      read.dimensions.length === 0 &&
+      CPointerParameter.valueType(read, typeName) === cType
+    );
   }
 
   /**

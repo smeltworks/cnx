@@ -256,6 +256,24 @@ describe("CPointerParameter (#1977)", () => {
   );
 });
 
+// #1609: one type by any of its names. `size_t` and the headers' own integer
+// types stay apart from the cnx number of their width (#1978)
+describe("CPointerParameter.pointsToA (#1609)", () => {
+  it.each([
+    ["the type itself", "uint32_t", "uint32_t", true],
+    ["a typedef of the type", "uint32_t", "count_t", true],
+    ["a typedef of another type", "uint8_t", "count_t", false],
+    ["a number the target sizes", "uint64_t", "size_t", false],
+    ["a type of the same width", "uint64_t", "unsigned long", false],
+    ["a typedef of a pointer", "uint32_t", "TaskHandle", false],
+    ["a name no header declares", "uint32_t", "mystery_t", false],
+  ])("says whether %s is pointed to", (_what, cType, pointee, pointsTo) => {
+    expect(CPointerParameter.pointsToA(cType, pointee, typedefs())).toBe(
+      pointsTo,
+    );
+  });
+});
+
 describe("CPointerParameter typedef chain (#2602)", () => {
   it("follows each typedef, and says which one was const", () => {
     expect(CPointerParameter.spellings("Alias", typedefs())).toEqual([

@@ -1,0 +1,16 @@
+// test-error
+// #1609 control: following a typedef does not make two types one. A `valve_t`
+// has a `sensor_t`'s members and is another struct, and `ticks_t` is as wide as
+// a `u64` on some targets only (#1978). `read_probe(sensor)` is accepted.
+#include "other-type-error.h"
+
+void run() {
+    sensor_t sensor <- { level: 1 };
+    valve_t valve <- { level: 2 };
+    u64 ticks <- 3;
+    ticks_t counted <- 4;
+    read_probe(sensor);
+    read_ticks(counted);
+    read_probe(valve);
+    read_ticks(ticks);
+}

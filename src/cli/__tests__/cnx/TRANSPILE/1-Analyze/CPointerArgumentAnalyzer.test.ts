@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import CPointerArgumentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CPointerArgumentAnalyzer";
 import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import CppResolver from "../../../../../cnx/PARSE/3-Declare/cpp/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
@@ -23,6 +24,26 @@ function analyzed(
     positions,
     HeldCPointer.ofArguments(positions.sites, context),
   );
+}
+
+/** The symbols of one C or C++ header, read as a run reads it */
+function headerTable(language: "c" | "cpp", header: string): SymbolTable {
+  const symbolTable = new SymbolTable();
+  if (language === "c") {
+    symbolTable.addCSymbols(
+      CResolver.resolve(HeaderParser.parseC(header).syntax!, "h.h", symbolTable)
+        .symbols,
+    );
+  } else {
+    symbolTable.addCppSymbols(
+      CppResolver.resolve(
+        HeaderParser.parseCpp(header).syntax!,
+        "h.hpp",
+        symbolTable,
+      ).symbols,
+    );
+  }
+  return symbolTable;
 }
 
 /**
@@ -138,26 +159,63 @@ describe("CPointerArgumentAnalyzer on an array parameter given a value (#2205)",
 
 describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
   it("takes a typedef and the struct tag it aliases as one type (#958)", () => {
-    const symbolTable = new SymbolTable();
-    symbolTable.registerStructTagAlias("_widget_t", "widget_t");
-    symbolTable.addCSymbol({
-      name: "poke",
-      kind: "function",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "c.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "void",
-      parameters: [
-        { name: "w", type: "widget_t *", isConst: false, isArray: false },
-      ],
-      parameterList: "widget_t * w",
-    });
+    const symbolTable = headerTable(
+      "c",
+      "typedef struct _widget_t { int v; } widget_t; void poke(widget_t *w);",
+    );
     const { syntax, context } = testAnalysisContextFor(
       "void t(mut _widget_t w) {\n    global.poke(w);\n}",
       { symbolTable, cppMode: false },
     );
     expect(analyzed(syntax, context).map((e) => e.code)).toEqual(["E0896"]);
+  });
+
+  // #1609: a type goes by its tag and by every typedef of it, in a C header and
+  // a C++ one. Only a C typedef of a struct's own tag was known, so a `byte_t`
+  // value was no `byte_t`. E0896 is the call accepted, with its warning.
+  it.each([
+    ["a struct by its tag", "typedef struct s { int x; } Dev;", "Dev", "E0896"],
+    [
+      "a struct by a typedef of its typedef",
+      "typedef struct { int x; } First; typedef First Dev;",
+      "First",
+      "E0896",
+    ],
+    [
+      "an enum by a typedef of its typedef",
+      "typedef enum { A } First; typedef First Dev;",
+      "First",
+      "E0896",
+    ],
+    ["a number by its typedef", "typedef uint8_t Dev;", "Dev", "E0896"],
+    ["a number by its own name", "typedef uint8_t Dev;", "uint8_t", "E0896"],
+    [
+      "another struct of the same shape",
+      "typedef struct { int x; } First; typedef struct { int x; } Dev;",
+      "First",
+      "E0895",
+    ],
+    [
+      "a number of a type the target sizes (#1978)",
+      "typedef unsigned long Dev;",
+      "uint64_t",
+      "E0895",
+    ],
+  ])("judges %s", (_what, types, valueType, code) => {
+    const header = `${types} extern ${valueType} value; void take(const Dev *p);`;
+    for (const language of ["c", "cpp"] as const) {
+      const { syntax, context } = testAnalysisContextFor(
+        "void t() {\n    take(value);\n}",
+        {
+          symbolTable: headerTable(language, header),
+          cppMode: language === "cpp",
+        },
+      );
+      expect(
+        analyzed(syntax, context).map((e) => e.code),
+        language,
+      ).toEqual([code]);
+    }
   });
 
   it("checks `global.f(a)` as it checks `f(a)`", () => {

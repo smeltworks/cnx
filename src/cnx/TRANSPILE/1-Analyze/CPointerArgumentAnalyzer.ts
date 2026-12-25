@@ -283,7 +283,7 @@ class CPointerArgumentCheck {
       return false;
     }
     const cType = CPointerParameter.valueType(typed, typeName);
-    if (this.structIdentity(cType) === this.structIdentity(pointee)) {
+    if (CPointerParameter.pointsToA(cType, pointee, this.context.symbolTable)) {
       return true;
     }
     return pointee === "void" && this.isStruct(typeName);
@@ -802,7 +802,7 @@ class CPointerArgumentCheck {
     const argType = this.objectTypeOf(arg);
     if (
       argType === null ||
-      this.structIdentity(argType) === this.structIdentity(pointee) ||
+      CPointerParameter.pointsToA(argType, pointee, this.context.symbolTable) ||
       this.isPointerTo(argType, pointee)
     ) {
       return false;
@@ -970,11 +970,6 @@ class CPointerArgumentCheck {
       severity: "error",
     });
     return true;
-  }
-
-  /** `widget_t` and the `_widget_t` it aliases are one type (#958) */
-  private structIdentity(cType: string): string {
-    return this.context.symbolTable.getStructTagForTypedef(cType) ?? cType;
   }
 }
 
