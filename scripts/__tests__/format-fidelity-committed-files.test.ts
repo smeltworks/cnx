@@ -58,6 +58,9 @@ const FILES: Readonly<Record<string, string>> = {
   "lossy.cnx": "u8 a ; lossy b ;\n",
   "own-settings/.prettierrc": "{}",
   "own-settings/readable.cnx": "u8 a ;\n",
+  "own-style/.prettierrc": CONFIGURATION,
+  "own-style/plugin.mjs": PLUGIN.replace('.join(" ")', '.join("  ")'),
+  "own-style/formatted.cnx": "u8  a  ;\n",
   "not-cnx.txt": "u8   a ;\n",
 };
 
@@ -96,6 +99,7 @@ describe("CommittedFiles", () => {
   it.each([
     { file: "tests/deep/formatted.cnx", reason: "it is formatted" },
     { file: "wrong-listed.cnx", reason: "nothing reads it, and it is listed" },
+    { file: "own-style/formatted.cnx", reason: "its own plugin writes it so" },
   ])("has nothing to say about $file: $reason (control)", async ({ file }) => {
     expect(await problem(file)).toBeNull();
   });
