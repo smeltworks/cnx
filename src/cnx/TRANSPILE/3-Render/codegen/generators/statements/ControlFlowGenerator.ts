@@ -37,6 +37,7 @@
 import ReturnBuffer from "../../../../../utils/ReturnBuffer";
 import invariant from "../../../../../utils/invariant";
 import ComplianceAnnotations from "../../../../2-Plan/ComplianceAnnotations";
+import VariableModifierBuilder from "../../helpers/VariableModifierBuilder";
 import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
 import IGeneratorInput from "../IGeneratorInput";
@@ -222,7 +223,12 @@ const generateForVarDecl = (
   // block-level declaration uses. Without it a struct literal here was
   // rejected as "Cannot infer struct type". One with none holds ADR-015's
   // zero (#2334).
-  const result = `${plan.const}${plan.volatile}${plan.typeName} ${name} = ${plan.renderInitializer()}`;
+  const qualifiers = VariableModifierBuilder.toPrefix({
+    extern: "",
+    volatile: plan.volatile,
+    const: plan.const,
+  });
+  const result = `${qualifiers}${plan.typeName} ${name} = ${plan.renderInitializer()}`;
 
   return { code: result, effects };
 };

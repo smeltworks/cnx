@@ -514,7 +514,7 @@ describe("StringDeclHelper", () => {
       // The header derives the qualifier from the SYMBOL, so a definition
       // without it is `conflicting types` at the first translation unit that
       // includes its own header.
-      expect(code).toBe('const volatile char flag[2] = "v";');
+      expect(code).toBe('volatile const char flag[2] = "v";');
     });
 
     it("refuses a `mut` unsized string rather than emitting one", () => {
@@ -711,7 +711,7 @@ describe("StringDeclHelper", () => {
         state,
       );
 
-      expect(code).toContain("extern const volatile char data[2][9]");
+      expect(code).toContain("extern volatile const char data[2][9]");
     });
   });
 });

@@ -22,6 +22,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   private scope member was reported at the first token of its declaration (`mut` or `atomic`),
   while the same error on a local or a parameter is reported at the name. It is now reported at
   the name for all three.
+- **A `volatile` read-only declaration writes its qualifiers in one order** (#2820). Its
+  definition in the `.c` or `.cpp` wrote `const volatile` and its declaration in the `.h` wrote
+  `volatile const`, and a scope member wrote `volatile const` in the `.c` too. Every declaration
+  now writes `volatile const`: locals, globals, scope members, `for` variables, strings, register
+  members and the header's `extern`. The two orders declare the same type, so no program changes.
 
 ## [0.5.0] - 2026-12-18
 

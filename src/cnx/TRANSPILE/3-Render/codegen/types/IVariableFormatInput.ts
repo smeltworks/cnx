@@ -7,7 +7,7 @@
  *
  * Unlike parameters (which have complex pass-by-value/reference semantics),
  * variable declarations focus on:
- * - Modifier ordering (extern, const, volatile)
+ * - Modifiers, in the order `VariableModifierBuilder.toPrefix` decides
  * - Type formatting (including string<N> → char[N+1])
  * - Array dimension placement
  */

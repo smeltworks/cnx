@@ -127,7 +127,7 @@ describe("VariableModifierBuilder", () => {
 
       const result = VariableModifierBuilder.toPrefix(modifiers);
 
-      expect(result).toBe("extern const volatile ");
+      expect(result).toBe("extern volatile const ");
     });
 
     it("returns empty string for empty modifiers", () => {

@@ -16,9 +16,9 @@
  * ## Not to be confused with `IVariableFormatInput`'s `IVariableModifiers`
  *
  * That one holds the modifiers as BOOLEANS -- `isConst`, `isVolatile`,
- * `isExtern` -- for the formatter that decides their order. This one holds
- * the decided text. Both spellings are needed and the distinction is
- * which side of the ordering decision you are on; naming this one
+ * `isExtern` -- for the header's formatter. This one holds the rendered
+ * text. Both are written in one order, `VariableModifierBuilder.toPrefix`'s,
+ * which the formatter renders its booleans through; naming this one
  * `IVariableModifiers` too, as the deleted declaration effectively did, put two
  * different shapes under one name in one directory.
  */

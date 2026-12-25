@@ -86,13 +86,18 @@ class VariableModifierBuilder {
   }
 
   /**
-   * Build the combined modifier prefix string.
+   * The qualifiers a declaration is written with, in the one order every
+   * declaration is: `extern`, then `volatile`, then `const`. A statement, a
+   * scope member, a `for` header's variable, a string, a register member and
+   * the header's `extern` all ask this, so a `.c` and its `.h` cannot spell
+   * one variable two ways (they did: `const volatile` against
+   * `extern volatile const`).
    *
-   * @param modifiers - The modifier object
-   * @returns Combined string like "extern const volatile "
+   * @param modifiers - The rendered modifiers
+   * @returns Combined string like "extern volatile const "
    */
   static toPrefix(modifiers: IRenderedModifiers): string {
-    return `${modifiers.extern}${modifiers.const}${modifiers.volatile}`;
+    return `${modifiers.extern}${modifiers.volatile}${modifiers.const}`;
   }
 }
 

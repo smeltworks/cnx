@@ -4032,7 +4032,7 @@ describe("CodeGenWalker", () => {
         expect(code).toContain(`volatile uint32_t ${name} = 0;`);
       }
       expect(code).not.toContain("volatile volatile");
-      expect(code).not.toContain("const volatile");
+      expect(code).not.toContain("volatile const");
     });
   });
 

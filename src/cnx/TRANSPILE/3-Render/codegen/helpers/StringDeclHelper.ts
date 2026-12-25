@@ -100,7 +100,7 @@ class StringDeclHelper {
     const shape = `${plan.dimensions}[${plan.elementCapacity + 1}]`;
     // #1209: one copied into is written after it is declared
     if (plan.copy) {
-      const declared = `${modifiers.extern}${modifiers.volatile}char ${name}${shape} = ${plan.copy.zero};`;
+      const declared = `${VariableModifierBuilder.toPrefix({ ...modifiers, const: "" })}char ${name}${shape} = ${plan.copy.zero};`;
       if (plan.copy.renderInto) {
         return [declared, `${plan.copy.renderInto(name)};`].join("\n");
       }
@@ -115,7 +115,7 @@ class StringDeclHelper {
         ),
       ].join("\n");
     }
-    const decl = `${modifiers.extern}${modifiers.const}${modifiers.volatile}char ${name}${shape}`;
+    const decl = `${VariableModifierBuilder.toPrefix(modifiers)}char ${name}${shape}`;
 
     // No initializer - zero-initialize
     if (!plan.renderInit) {
@@ -169,12 +169,17 @@ class StringDeclHelper {
     // as belongs on EVERY bounded arm. It was dropped on the no-initializer arm
     // first and on the with-initializer arms second, each time producing a
     // definition that conflicted with its own header while the transpiler
-    // exited 0.
-    const qualifiers = modifiers.volatile;
+    // exited 0. A string copied or built into is written after it is
+    // declared, so those arms are never C `const` (#1030).
+    const qualifiers = VariableModifierBuilder.toPrefix({
+      extern: "",
+      volatile: modifiers.volatile,
+      const: "",
+    });
 
     // Simple bounded string without initializer
     if (!init) {
-      return `${modifiers.extern}${modifiers.const}${qualifiers}char ${name}[${capacity + 1}] = "";`;
+      return `${VariableModifierBuilder.toPrefix(modifiers)}char ${name}[${capacity + 1}] = "";`;
     }
 
     // #1257: 2.2 planned the initializer's form, by an assignment's rule
@@ -204,7 +209,7 @@ class StringDeclHelper {
         );
       case "literal":
         StringDeclHelper._validateLiteral(init.text, capacity);
-        return `${modifiers.extern}${modifiers.const}${qualifiers}char ${name}[${capacity + 1}] = ${init.render()};`;
+        return `${VariableModifierBuilder.toPrefix(modifiers)}char ${name}[${capacity + 1}] = ${init.render()};`;
     }
   }
 
