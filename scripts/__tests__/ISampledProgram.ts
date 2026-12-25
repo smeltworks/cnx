@@ -9,7 +9,7 @@ interface ISampledProgram {
   readonly config: IFileConfig;
   /** What a server reports for it, or null when it transpiles. */
   readonly codes: readonly string[] | null;
-  /** What the transpiler adds to its code: helpers and notes. */
+  /** Which of `CorpusSample`'s forms its code has and its source has not. */
   readonly forms: readonly string[];
 }
 

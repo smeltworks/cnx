@@ -16,7 +16,7 @@ type TNames = (program: ISampledProgram) => readonly string[];
  * - fixtures that together assert every diagnostic code, and a syntax error,
  *   which has none;
  * - the largest fixture that transpiles of each folder directly under `tests/`;
- * - fixtures with the helpers and notes that the code of those does not have;
+ * - fixtures with the forms (`FORMS` below) that the code of those does not have;
  * - two that no search of the corpus finds, named below.
  */
 class CorpusSample {
@@ -44,12 +44,15 @@ class CorpusSample {
   /**
    * What generated code is told apart by: the name of a helper function, the
    * first word of any other reserved name, as a program's own name can follow it,
-   * and the citation a note opens with. A run that leaves one out because an
-   * earlier run wrote it shows that only in a program that has it.
+   * the signature of `main`, the name of an integer type, and the citation a note
+   * opens with. A run that leaves one out because an earlier run wrote it shows
+   * that only in a program that has it.
    */
   private static readonly FORMS = [
     /\bcnx_\w+(?=\()/g,
     /\bcnx_[a-z]+/g,
+    /\bint main\([^)]*\)/g,
+    /\bu?int\w*_t\b/g,
     /\/[*/] (?:ADR-|MISRA |C11 )[^\n]*?(?=: )/g,
   ];
 
