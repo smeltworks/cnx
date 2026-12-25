@@ -28,6 +28,13 @@ describe("Comments", () => {
         "u8[2] pair <- [1 /* one */, 2 /* two */]; /* three */\n",
       ));
 
+    it("and leave it there behind its opening bracket too", async () => {
+      const formatted = await CnxFormatter.format(
+        "u8[2] pair <- [ /* both */ 1, 2];\n",
+      );
+      expect(formatted.trimEnd()).not.toContain("\n");
+    });
+
     it("and leave the body empty that holds nothing else (#2118)", () =>
       CnxFormatter.expectLayout(
         "void f(u8 mode) { /* NO-OP */ }\nvoid g() {}\n",
@@ -44,6 +51,10 @@ describe("Comments", () => {
       [
         "in an array initializer (#2118)",
         "u8[2] a <- [\n    // first\n    1,\n    /* second */\n    2,\n    // more\n];\n",
+      ],
+      [
+        "at the end of an initializer that fits a line without them",
+        "u8[2] a <- [\n    1,\n    2\n    // more\n];\n",
       ],
       [
         "between the rows of a table, each of which keeps to its line",
@@ -79,6 +90,8 @@ describe("Comments", () => {
         "in the body of a declaration",
         "enum EColor {\n    // warm\n    RED,\n    // cold\n    BLUE\n    // more\n}\n",
       ],
+      ["below the last declaration", "u32 x;\n\n// more\n/* and more */\n"],
+      ["in a file that has no code", "// nothing\n/* at all */\n"],
     ])("%s", (_where, code) => CnxFormatter.expectLayout(code, code));
 
     it("and give one to the code behind them", () =>
@@ -100,6 +113,7 @@ describe("Comments", () => {
       ],
       ["behind an arrow", "u32 x <- // why\n    5; // what\n"],
       ["when it documents", "u32 x <- /// why\n    5; /// what\n"],
+      ["behind a block comment", "u32 x <- 1 /* one */ // two\n    + 2;\n"],
       [
         "in front of a block comment",
         "u32 x <- // default\n    10 /* ms */; // what\n",
