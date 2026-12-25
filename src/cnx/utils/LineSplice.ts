@@ -29,6 +29,18 @@ class LineSplice {
     if (text.startsWith("\r\n", end)) end++;
     return text[end] === "\n" ? end + 1 - index : 0;
   }
+
+  /** `text` with each line C joins to the next joined to it */
+  static joined(text: string): string {
+    let joined = "";
+    let index = 0;
+    while (index < text.length) {
+      const length = LineSplice.lengthAt(text, index);
+      if (length === 0) joined += text[index];
+      index += Math.max(length, 1);
+    }
+    return joined;
+  }
 }
 
 export default LineSplice;

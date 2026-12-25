@@ -62,4 +62,11 @@ describe("LineSplice", () => {
   )("finds no splice at %s", (_name, text) => {
     expect(LineSplice.lengthAt(text, 0)).toBe(0);
   });
+
+  it("joins a text's lines, and keeps every other backslash", () => {
+    expect(LineSplice.joined("a\\\nb\\ \r\nc\nd\\n e\\ f\\")).toBe(
+      "abc\nd\\n e\\ f\\",
+    );
+    expect(LineSplice.joined("")).toBe("");
+  });
 });
