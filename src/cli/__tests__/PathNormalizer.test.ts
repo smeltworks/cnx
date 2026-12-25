@@ -170,7 +170,7 @@ describe("PathNormalizer", () => {
           p === "/home/testuser/a" || p === "/home/testuser/b",
         readdir: () => [],
         isFile: () => false,
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
       const result = PathNormalizer.normalizeIncludePaths(
         ["~/a", "~/b"],
@@ -250,7 +250,7 @@ describe("PathNormalizer", () => {
           return path;
         },
         isFile: () => false,
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
 
       const result = PathNormalizer.expandRecursive("/root/**", mockFs);
@@ -273,7 +273,7 @@ describe("PathNormalizer", () => {
         },
         // No realpath method
         isFile: () => false,
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
 
       const result = PathNormalizer.expandRecursive("/root/**", mockFs);
@@ -306,7 +306,7 @@ describe("PathNormalizer", () => {
         isDirectory: () => true,
         readdir: () => [],
         isFile: () => false,
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
 
       const config: ICliConfig = {

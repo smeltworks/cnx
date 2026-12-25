@@ -18,10 +18,11 @@ import type IProbeAnswer from "./types/IProbeAnswer";
  *   environment. The compiler is handed all of it, and a wrapper may read any
  *   variable, so a list of the ones gcc documents would be a guess;
  * - the compiler: each file run for its path, links followed, and when that
- *   was modified, read each time. Under a ccache link that is ccache and the
- *   compiler it runs (`CompilerIdentity.filesRun`). An upgrade, or a link
- *   moved to another version, asks again, so a long-lived host needs no
- *   restart.
+ *   was modified and changed, read each time. An installer may give a file the
+ *   modification time of the one it replaces, but not its change time. Under a
+ *   ccache link that is ccache and the compiler it runs
+ *   (`CompilerIdentity.filesRun`). An upgrade, or a link moved to another
+ *   version, asks again, so a long-lived host needs no restart.
  *
  * A compiler that did not answer is not remembered, so one that is installed
  * or repaired later is asked. What this cannot see is a compiler replaced
@@ -76,7 +77,7 @@ class ToolchainProbes {
     try {
       return JSON.stringify(
         CompilerIdentity.filesRun(compiler, process.env, this.fs).map(
-          (file) => [file, this.fs.stat(file).mtimeMs],
+          (file) => [file, this.fs.stat(file)],
         ),
       );
     } catch {

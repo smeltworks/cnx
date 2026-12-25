@@ -26,7 +26,7 @@ describe("CppEntryPointScanner", () => {
       isDirectory: () => false,
       isFile: (path: string) => files.has(path),
       readdir: () => [],
-      stat: () => ({ mtimeMs: Date.now() }),
+      stat: () => ({ mtimeMs: Date.now(), ctimeMs: Date.now() }),
     });
   });
 
