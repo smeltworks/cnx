@@ -6,7 +6,9 @@
  *
  * One control per site: each question is one place that starts a process, and
  * turning that place into a shell command line reddens its `describe`. Finding
- * a compiler by its name starts none, and its `describe` holds that too.
+ * a compiler by its name has a `describe` too, which holds that no shell reads
+ * the name. That it starts no process at all is held by
+ * `ToolchainDetector.test.ts` and `ToolchainDetector.crossCompiler.test.ts`.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execSync } from "node:child_process";
