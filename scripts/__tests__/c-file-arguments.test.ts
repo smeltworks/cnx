@@ -45,22 +45,32 @@ describe("CFileArguments", () => {
       "part-gcc",
       `echo "$@" >> "${dir}/calls"\ncat "${dir}/predefined"`,
     );
+    StandIns.program(dir, "gcc", `cat "${dir}/predefined"`);
     writeFileSync(join(dir, "predefined"), PREDEFINED, "utf-8");
     vi.stubEnv("PATH", `${dir}:${process.env.PATH}`);
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
   });
 
   it("takes the host's sizes, widths and memory orders, and nothing else", () => {
-    StandIns.program(dir, "gcc", `cat "${dir}/predefined"`);
     expect(CFileArguments.hostDataModel()).toEqual([
       "-D__SIZEOF_INT__=4",
       "-D__INT_WIDTH__=32",
       "-D__ATOMIC_RELAXED=0",
     ]);
+  });
+
+  // It is in the arguments of every file, and the host's compiler is found in
+  // the target catalog, which is parsed for each question
+  it("finds the host's data model once", () => {
+    const first = CFileArguments.hostDataModel();
+    const asked = vi.spyOn(TargetMatrix, "hostToolchain");
+    expect(CFileArguments.hostDataModel()).toEqual(first);
+    expect(asked).not.toHaveBeenCalled();
   });
 
   it("takes the macros a compiler names after its architecture, and no data model", () => {

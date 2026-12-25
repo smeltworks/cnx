@@ -22,6 +22,8 @@ const DATA_MODEL_MACRO = /^(?:__SIZEOF_\w+__|__\w+_WIDTH__|__ATOMIC_\w+)$/;
 const ARCHITECTURE_MACRO = /^__(?:ARM|arm|THUMB|thumb|AVR)/;
 
 class CFileArguments {
+  private static dataModel: readonly string[] | undefined;
+
   /**
    * #1713: a header can pick its types from the compiler's data-model macros
    * (`#if __SIZEOF_POINTER__ == 8`), and the transpiler reads it with the
@@ -33,12 +35,16 @@ class CFileArguments {
    *
    * #1147: the memory orders an `__atomic` builtin takes (`__ATOMIC_RELAXED`)
    * are predefined by the compiler too, so they come from the same place.
+   *
+   * It is worked out once, because the arguments of every file have it, and
+   * `hostToolchain` parses the whole target catalog on each call.
    */
-  static hostDataModel(): string[] {
-    return CFileArguments.defines(
+  static hostDataModel(): readonly string[] {
+    CFileArguments.dataModel ??= CFileArguments.defines(
       TargetMatrix.hostToolchain(),
       (name, value) => DATA_MODEL_MACRO.test(name) && /^\d+$/.test(value),
     );
+    return CFileArguments.dataModel;
   }
 
   /**
