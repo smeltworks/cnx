@@ -163,9 +163,9 @@ describe("the sample", () => {
   const names = [
     "E0424",
     "tests/basics/",
-    "cnx_wrap_neg_i8",
+    "cnx_clamp_bounds_u8",
     "cnx_len",
-    "// ADR-058",
+    "// ADR-044",
     "/* MISRA C:2012 Rule 14.3",
     "/* C11 6.5.15p4, C++ [expr.cond]",
   ];
