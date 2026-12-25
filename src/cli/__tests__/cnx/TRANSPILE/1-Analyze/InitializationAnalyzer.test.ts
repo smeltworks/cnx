@@ -3422,6 +3422,32 @@ u32 main(u32 i) {
     const COMPARATORS = ["covers", "overlaps", "relativeTo"] as const;
 
     /**
+     * What goes through a list: a method, or the iterator that a `for...of`, a
+     * spread or a `new Set` asks for. A loop over its indexes calls neither,
+     * so none of these counts sees one
+     */
+    const SCANS = [
+      Symbol.iterator,
+      "concat",
+      "entries",
+      "every",
+      "filter",
+      "find",
+      "findIndex",
+      "flatMap",
+      "forEach",
+      "includes",
+      "indexOf",
+      "join",
+      "lastIndexOf",
+      "map",
+      "reduce",
+      "slice",
+      "some",
+      "sort",
+    ] as const;
+
+    /**
      * How many calls the analysis of `code`, which finds no error, makes of
      * the functions `names` names on `owner`, as `CallCount` counts them
      */
@@ -3464,43 +3490,69 @@ u32 main(u32 i) {
       );
     });
 
-    it("writes a slice of a 65536-element array and joins two paths through it, without a scan of its parts per part", () => {
-      const code = `u8 main(u8 pick) {
-  mut u8[65536] buffer;
-  buffer[0, 65536] <- 0;
+    /**
+     * How often the analysis of `code` goes through a list of the parts of an
+     * array of `elements`: a list of at least half as many, for a write that
+     * splits parts off one by one makes the list longer as it goes
+     */
+    const scansOfLists = (code: string, elements: number) =>
+      callsFor(
+        code,
+        Array.prototype,
+        SCANS,
+        (list) => list.length >= elements / 2,
+      );
+
+    /**
+     * How often the analysis of `code` goes through the parts of an array for
+     * those a write covers. A call's exits are joined too, so its row counts
+     * only these: a scan the join makes is for the rows of a slice to find
+     */
+    const scansForWrites = (code: string) =>
+      callsFor(code, VariableParts, ["covered"]);
+
+    it.each([
+      [
+        "writes a slice of an array and joins two paths through it",
+        scansOfLists,
+        (elements: number) => `u8 main(u8 pick) {
+  mut u8[${elements}] buffer;
+  buffer[0, ${elements}] <- 0;
   if (pick = 1) {
     buffer[0] <- 1;
   } else {
     buffer[1] <- 2;
   }
   return buffer[7];
-}`;
-      const context = contextFor(code);
-      const syntax = ProgramLowering.program(parse(code), null);
-      // The scans this replaced, a split per element and a join's, are
-      // built-ins no spy counts: each took over ten seconds here, where the
-      // set lookups take well under one
-      const started = performance.now();
-      expect(analyzeAlone(context, syntax)).toEqual([]);
-      expect(performance.now() - started).toBeLessThan(3000);
-    });
-
-    it("applies a call that defines each element of a 65536-element array at once, not with a scan of its parts per element", () => {
-      const code = `mut u8[65536] buffer;
+}`,
+      ],
+      [
+        "writes a slice of an array whose length it does not know",
+        scansOfLists,
+        (elements: number) => `void fill(mut u8[] buffer) {
+  buffer[0, ${elements}] <- 0;
+}`,
+      ],
+      [
+        "applies a call that defines each element of an array",
+        scansForWrites,
+        (elements: number) => `mut u8[${elements}] buffer;
 void fill() {
-  buffer[0, 65536] <- 0;
+  buffer[0, ${elements}] <- 0;
 }
 u8 main() {
   fill();
   return buffer[7];
-}`;
-      const context = contextFor(code);
-      const syntax = ProgramLowering.program(parse(code), null);
-      // An exit per element, each split and covered over every part, took
-      // minutes here
-      const started = performance.now();
-      expect(analyzeAlone(context, syntax)).toEqual([]);
-      expect(performance.now() - started).toBeLessThan(3000);
-    });
+}`,
+      ],
+    ])(
+      "%s with no more scans of its parts for twice the elements",
+      (_what, scansIn, code) => {
+        // Each of these once made a scan or more for each element
+        expect(scansIn(code(256), 256)).toBeLessThanOrEqual(
+          scansIn(code(128), 128),
+        );
+      },
+    );
   });
 });
