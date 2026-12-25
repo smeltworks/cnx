@@ -2,7 +2,8 @@
 /**
  * Build the cnx transpiler into a single JS bundle using esbuild.
  *
- * Output: dist/index.js (ESM, Node 18+, with sourcemaps)
+ * Output: dist/index.js (ESM, for the oldest Node that package.json's `engines`
+ * accepts, with sourcemaps)
  *
  * This eliminates the tsx/npx overhead (~300-500ms per invocation) from:
  *   - Integration tests (952 tests × `npx tsx src/cli/index.ts`)

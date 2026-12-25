@@ -6,7 +6,9 @@
 import { readFileSync } from "node:fs";
 
 import { build } from "esbuild";
+import semver from "semver";
 
+import packageJson from "../package.json" with { type: "json" };
 import BundledCatalog from "../src/cnx/PARSE/2-Parse/BundledCatalog";
 import TargetCatalogParser from "../src/cnx/PARSE/2-Parse/TargetCatalogParser";
 
@@ -18,11 +20,12 @@ class CliBundle {
       catalog,
       TargetCatalogParser.parse(catalog),
     );
+    const oldestNode = semver.minVersion(packageJson.engines.node);
     return build({
       entryPoints: ["src/cli/index.ts"],
       bundle: true,
       platform: "node",
-      target: "node18",
+      target: `node${oldestNode?.version}`,
       format: "esm",
       outfile: "dist/index.js",
       sourcemap: true,

@@ -15,9 +15,14 @@ import {
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { build } from "esbuild";
+import semver from "semver";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
+import packageJson from "../../package.json" with { type: "json" };
 import CliBundle from "../CliBundle";
+
+vi.mock("esbuild", { spy: true });
 
 const rootDir = join(__dirname, "..", "..");
 const SHIPPED = readFileSync(join(rootDir, "targets", "targets.cnx"), "utf-8");
@@ -34,7 +39,7 @@ ATNDeserializer.prototype.deserialize = function (...tables) {
 process.on("exit", () => writeSync(2, "tables built: " + built));
 `;
 
-describe("the CLI's bundle and the target catalog", () => {
+describe("the CLI's bundle", () => {
   let installation: string;
 
   beforeAll(async () => {
@@ -75,6 +80,14 @@ describe("the CLI's bundle and the target catalog", () => {
     expect(run.status).toBe(0);
     return { printed: run.stdout, tables: run.stderr };
   }
+
+  it("is written for the oldest Node that package.json promises", () => {
+    const oldest = semver.minVersion(packageJson.engines.node);
+
+    expect(build).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ target: `node${oldest?.version}` }),
+    );
+  });
 
   it("parses nothing for the shipped catalog, and prints what parsing gives", () => {
     const bundled = help(SHIPPED);
