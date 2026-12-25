@@ -1,5 +1,6 @@
 import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import CTokenSource from "./CTokenSource";
 import ParenthesizedPointer from "./ParenthesizedPointer";
 
 /** A C declarator of a pointer to a function, `R (*name)(P)`, in its parts */
@@ -50,10 +51,11 @@ class FunctionPointerSpelling {
   static ofFunctionType(type: string): IFunctionPointerSpelling | null {
     const text = type.trim();
     if (!text.endsWith(")")) return null;
+    const code = CTokenSource.blankLiterals(text);
     let depth = 0;
-    for (let index = text.length - 1; index >= 0; index--) {
-      if (text[index] === ")") depth++;
-      if (text[index] === "(") depth--;
+    for (let index = code.length - 1; index >= 0; index--) {
+      if (code[index] === ")") depth++;
+      if (code[index] === "(") depth--;
       if (depth === 0) {
         const result = text.slice(0, index).trim();
         return result === "" ? null : { result, parameters: text.slice(index) };
@@ -177,12 +179,13 @@ class FunctionPointerSpelling {
     return null;
   }
 
-  /** Where the bracket at `open` closes, or -1 */
-  private static closing(text: string, open: number): number {
+  /** Where the bracket at `open` of a C text closes, or -1 */
+  static closing(text: string, open: number): number {
+    const code = CTokenSource.blankLiterals(text);
     let depth = 0;
-    for (let index = open; index < text.length; index++) {
-      if (OPENING.includes(text[index])) depth++;
-      if (CLOSING.includes(text[index])) depth--;
+    for (let index = open; index < code.length; index++) {
+      if (OPENING.includes(code[index])) depth++;
+      if (CLOSING.includes(code[index])) depth--;
       if (depth === 0) return index;
     }
     return -1;

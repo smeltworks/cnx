@@ -9,6 +9,7 @@
  */
 
 import ArrayDimensionText from "./ArrayDimensionText";
+import CTokenSource from "./CTokenSource";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
 import C_IDENTIFIER from "./constants/C_IDENTIFIER";
@@ -133,25 +134,9 @@ class TypedefParamParser {
    * @returns Content between outer parens, or null if no match
    */
   private static extractParenContent(str: string): string | null {
-    if (!str.startsWith("(")) {
-      return null;
-    }
-
-    let depth = 0;
-    for (let i = 0; i < str.length; i++) {
-      if (str[i] === "(") {
-        depth++;
-      } else if (str[i] === ")") {
-        depth--;
-        if (depth === 0) {
-          // Found matching close paren - return content between
-          return str.substring(1, i);
-        }
-      }
-    }
-
-    // No matching close paren found
-    return null;
+    if (!str.startsWith("(")) return null;
+    const close = FunctionPointerSpelling.closing(str, 0);
+    return close < 0 ? null : str.slice(1, close);
   }
 
   /**
@@ -160,15 +145,16 @@ class TypedefParamParser {
    * between a C++ template's arguments, `std::pair<int, int>`
    */
   static split(list: string): string[] {
+    const code = CTokenSource.blankLiterals(list);
     const params: string[] = [];
     const open: string[] = [];
     let from = 0;
-    for (let index = 0; index < list.length; index++) {
-      if (list[index] === "," && open.length === 0) {
+    for (let index = 0; index < code.length; index++) {
+      if (code[index] === "," && open.length === 0) {
         params.push(list.slice(from, index).trim());
         from = index + 1;
       } else {
-        TypedefParamParser.follow(list[index], open);
+        TypedefParamParser.follow(code[index], open);
       }
     }
     const last = list.slice(from).trim();

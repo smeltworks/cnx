@@ -26,6 +26,14 @@ describe("FunctionPointerSpelling.of", () => {
       "char* (*(*)(int b))(long)",
       "(int a)",
     ],
+    // A bracket in a literal is none of the type's
+    ["int (*)(int a['('], int b)", "int", "(int a['('], int b)"],
+    ["int (*(*)(int a[')']))(long)", "int (*)(long)", "(int a[')'])"],
+    [
+      'struct { int a["]"[0]]; } (*)(int)',
+      'struct { int a["]"[0]]; }',
+      "(int)",
+    ],
   ])("reads %s", (type, result, parameters) => {
     expect(FunctionPointerSpelling.of(type)).toEqual({ result, parameters });
   });
@@ -55,6 +63,7 @@ describe("FunctionPointerSpelling.ofFunctionType", () => {
     ["uint8_t (int32_t, const char*)", "uint8_t", "(int32_t, const char*)"],
     ["char* (void)", "char*", "(void)"],
     ["void (uint8_t (*)(int32_t), int)", "void", "(uint8_t (*)(int32_t), int)"],
+    ["void (int a['('], int b)", "void", "(int a['('], int b)"],
   ])("reads %s", (type, result, parameters) => {
     expect(FunctionPointerSpelling.ofFunctionType(type)).toEqual({
       result,

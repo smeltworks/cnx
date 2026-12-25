@@ -30,6 +30,7 @@ describe("CTokenSource", () => {
     ["a number with an exponent's sign", "1e+5"],
     ["a hexadecimal floating number", "0x1p-3"],
     ["a number whose suffix reads as a name", "1e+X"],
+    ["a number with C++14's digit separators", "1'000'000"],
   ])("matches %s whole, with no name in it", (_kind, code) => {
     expect(scan(code, LITERALS_AND_NAMES)).toEqual({
       tokens: [code],
@@ -48,4 +49,21 @@ describe("CTokenSource", () => {
     expect(scan("x", [word, CTokenSource.NAME]).names).toEqual([]);
     expect(scan("x", [CTokenSource.NAME, word]).names).toEqual(["x"]);
   });
+});
+
+describe("CTokenSource.blankLiterals", () => {
+  it.each([
+    ["int a['('], int b", "int a[   ], int b"],
+    [String.raw`a['\''], b["\"]"]`, "a[    ], b[     ]"],
+    ["a[L'('], b[u8')']", "a[L   ], b[u8   ]"],
+  ])("blanks the literals of %s", (code, blanked) => {
+    expect(CTokenSource.blankLiterals(code)).toBe(blanked);
+  });
+
+  it.each(["int a[2], int b", "a[1'000], b[2'000]", "it's"])(
+    "leaves %s as it is",
+    (code) => {
+      expect(CTokenSource.blankLiterals(code)).toBe(code);
+    },
+  );
 });

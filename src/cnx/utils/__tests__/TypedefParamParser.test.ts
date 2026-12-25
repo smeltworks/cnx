@@ -444,16 +444,21 @@ describe("TypedefParamParser.split", () => {
       "Grid<Row<int, 4>, (4 > 2)> g, int n",
       ["Grid<Row<int, 4>, (4 > 2)> g", "int n"],
     ],
+    // A bracket in a literal opens and closes nothing
+    ["int a['('], int n", ["int a['(']", "int n"]],
+    ['int a[sizeof "]"], int n', ['int a[sizeof "]"]', "int n"]],
+    ["int a[1'000], int b[2'000]", ["int a[1'000]", "int b[2'000]"]],
     ["int", ["int"]],
     ["", []],
   ])("(%s)", (list, parameters) => {
     expect(TypedefParamParser.split(list)).toEqual(parameters);
   });
 
-  it("counts a function pointer's parameters by it", () => {
-    expect(
-      TypedefParamParser.parse("void (*)(std::pair<int, int> p, int n)")?.params
-        .length,
-    ).toBe(2);
+  it.each([
+    "void (*)(std::pair<int, int> p, int n)",
+    "void (*)(int a['('], int n)",
+    "void (*)(int a[')'], int n)",
+  ])("counts a function pointer's parameters by it: %s", (type) => {
+    expect(TypedefParamParser.parse(type)?.params.length).toBe(2);
   });
 });
