@@ -68,11 +68,11 @@ describe("ClangArguments", () => {
         language,
         standard,
         `--target=${file.compiler.row.toolchain_triple}`,
-        "-mpart",
+        "-mcpu=part",
         "-fshort-enums",
         "-nostdlibinc",
         "-idirafter",
-        `/first/-mpart_-x_${language}_-E_-Wp,-v_-`,
+        `/first/-mcpu=part_-x_${language}_-E_-Wp,-v_-`,
         "-idirafter",
         "/second",
       ]);
@@ -107,6 +107,6 @@ describe("ClangArguments", () => {
   it("stops when the compiler does not say where its headers are", () => {
     expect(() =>
       ClangArguments.of(StandIns.file("/a.test.c", "broken")),
-    ).toThrow("broken-gcc -mbroken does not say where its headers are");
+    ).toThrow("broken-gcc -mcpu=broken does not say where its headers are");
   });
 });

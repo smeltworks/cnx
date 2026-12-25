@@ -74,13 +74,13 @@ describe("CFileArguments", () => {
   });
 
   it("asks the compiler once for each part", () => {
-    const part = { ...PART, archFlags: ["-mpart=b"] };
+    const part = { ...PART, archFlags: ["-mcpu=b"] };
     const first = CFileArguments.architecture(part);
     expect(CFileArguments.architecture({ ...part })).toEqual(first);
-    CFileArguments.architecture({ ...part, archFlags: ["-mpart=c"] });
+    CFileArguments.architecture({ ...part, archFlags: ["-mcpu=c"] });
     expect(readFileSync(join(dir, "calls"), "utf-8").split("\n")).toEqual([
-      expect.stringMatching(/^-mpart=b /),
-      expect.stringMatching(/^-mpart=c /),
+      expect.stringMatching(/^-mcpu=b /),
+      expect.stringMatching(/^-mcpu=c /),
       "",
     ]);
   });

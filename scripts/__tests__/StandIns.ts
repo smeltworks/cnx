@@ -19,7 +19,11 @@ const ROW = TargetCatalogFile.targets(NodeFileSystem.instance).get(
 class StandIns {
   /** A compiler that is named after its part, and is not the real one. */
   static toolchain(part: string, cmsisCore = false): IGccToolchain {
-    return { driverPrefix: `${part}-`, archFlags: [`-m${part}`], cmsisCore };
+    return {
+      driverPrefix: `${part}-`,
+      archFlags: [`-mcpu=${part}`],
+      cmsisCore,
+    };
   }
 
   /** A generated file for a part, whose compiler `toolchain` names. */

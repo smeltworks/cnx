@@ -101,7 +101,7 @@ describe("GeneratedFiles", () => {
     ["skips a transpile-only", "// test-transpile-only\n", "skipped"],
   ] as const)("%s file whose target has no compiler", (_what, marker, list) => {
     const paths = program(
-      "uncompiled",
+      "no-compiler",
       `${marker}#pragma target esp32c5\nvoid main() { }`,
       { c: "int x;\n" },
     );
