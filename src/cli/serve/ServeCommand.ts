@@ -276,7 +276,7 @@ class ServeCommand {
     ServeCommand._startTranspiler(EffectiveConfig.of({}, config));
 
     ServeCommand.log(
-      `initialized (cppRequired=${config.cppRequired ?? "unset"}, includeDirs=${(config.include ?? []).length})`,
+      `initialized (cppRequired=${config.cppRequired ?? "unset"}, includeDirs=${ServeCommand.includeDirs.length})`,
     );
 
     return {
