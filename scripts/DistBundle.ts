@@ -23,6 +23,7 @@ import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import type IDistBundleState from "./types/IDistBundleState";
 import type TDistBundleAction from "./types/TDistBundleAction";
+import ProcessEnd from "./utils/ProcessEnd";
 
 /**
  * What decides the bundle's output but is not one of its sources, so the
@@ -163,24 +164,9 @@ class DistBundle {
     });
     if (result.status !== 0 || !existsSync(DistBundle.entryPath(projectRoot))) {
       throw new Error(
-        `npm run build failed (${DistBundle.failureCause(result)}), so the harness has no transpiler to run:\n${result.stdout ?? ""}${result.stderr ?? ""}`,
+        `npm run build failed (${ProcessEnd.describe(result)}), so the harness has no transpiler to run:\n${result.stdout ?? ""}${result.stderr ?? ""}`,
       );
     }
-  }
-
-  /** Why the build process failed: it could not start, a signal, or its exit code. */
-  private static failureCause(result: {
-    error?: Error;
-    signal: NodeJS.Signals | null;
-    status: number | null;
-  }): string {
-    if (result.error) {
-      return `could not start: ${result.error.message}`;
-    }
-    if (result.signal) {
-      return `killed by ${result.signal}`;
-    }
-    return `exit ${result.status}`;
   }
 }
 

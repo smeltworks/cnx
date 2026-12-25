@@ -1,8 +1,9 @@
-import { execFile, type ExecFileException } from "node:child_process";
+import { execFile } from "node:child_process";
 
 import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import IProcessRunner from "../types/IProcessRunner";
+import ProcessEnd from "./ProcessEnd";
 
 /**
  * Runs external programs side by side, never more than `limit` at once.
@@ -62,7 +63,13 @@ class ProcessPool implements IProcessRunner {
             }
             const failure = ExecFailure.of(error);
             resolve({
-              message: ProcessPool.howItEnded(error, stopped, timeout),
+              message: ProcessEnd.describe({
+                // It did not start, or it printed more than Node keeps
+                error: typeof error?.code === "string" ? error : undefined,
+                timeLimit: stopped ? timeout : undefined,
+                signal: failure.signal,
+                status: failure.status,
+              }),
               stdout,
               stderr,
               status: stopped ? undefined : failure.status,
@@ -75,19 +82,6 @@ class ProcessPool implements IProcessRunner {
         resolve(ExecFailure.of(error));
       }
     });
-  }
-
-  /** In one line: Node's own message repeats the command with every file. */
-  private static howItEnded(
-    error: ExecFileException | null,
-    stopped: boolean,
-    timeout: number,
-  ): string {
-    // It did not start, or it printed more than Node keeps
-    if (typeof error?.code === "string") return error.message;
-    if (stopped) return `stopped at its time limit of ${timeout / 1000} s`;
-    if (error?.signal) return `stopped by ${error.signal}`;
-    return `ended with exit status ${error?.code}`;
   }
 
   private takePlace(): Promise<void> {
