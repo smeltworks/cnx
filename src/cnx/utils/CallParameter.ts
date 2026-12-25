@@ -115,8 +115,8 @@ class CallParameter {
   }
 
   /**
-   * Whether an integer literal given for argument `index` of a call that
-   * reaches a C++ overload set is written plain, the `int` it is: one overload
+   * Whether an integer literal that fits an `int`, given for argument `index`
+   * of a call that reaches a C++ overload set, is written plain: one overload
    * takes an `int` there, and none the `unsigned int` that the suffix for
    * another's parameter makes it. `begin(5U)` fits neither `begin(uint8_t)`
    * nor `begin(int)` exactly, so C++ rejects it as ambiguous.

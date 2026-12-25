@@ -2285,7 +2285,7 @@ class FilePlanner {
       : base;
   }
 
-  /** An integer literal a C++ overload set takes as the `int` it is */
+  /** A literal that is an `int`, which a C++ overload set takes as it is */
   private takesPlainLiteral(
     argument: TExpression,
     site: Extract<TValueSite, { kind: "argument" }>,
@@ -2297,6 +2297,7 @@ class FilePlanner {
     return (
       type !== null &&
       ValidTypeAssignment.isIntegerLiteral(type) &&
+      PlanTyping.holdsPlainInts(argument, typing) &&
       callee !== null &&
       CallParameter.takesPlainLiteral(
         callee,
