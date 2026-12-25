@@ -275,6 +275,8 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     "uint16_t legacyCount();",
     "typedef uint8_t mac_t[6];",
     "void onMacs(const mac_t m[4]);",
+    "typedef uint8_t quad_t[4];",
+    "void onQuads(const quad_t m[4]);",
     "uint32_t (*clockSource(void))(void);",
   ];
 
@@ -459,8 +461,12 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     ]);
   });
 
-  it("leaves an array typedef's element open: its own dimensions are not counted", () => {
-    expect(run("grid: onMacs", ARM, false)).toEqual([]);
+  // `const mac_t m[4]` is `const uint8_t (*)[6]` where the slot's is `(*)[4]`
+  it("counts an array typedef's own dimensions, after the parameter's", () => {
+    expect(run("grid: onMacs", ARM, false)).toEqual([
+      "E0879 Function 'onMacs' signature does not match callback type 'gridSink'",
+    ]);
+    expect(run("grid: onQuads", ARM, false)).toEqual([]);
   });
 
   it("leaves a function that returns a function pointer open: its own list is not read (#2294)", () => {
@@ -713,6 +719,10 @@ describe("TypeAssignmentAnalyzer, a cstring parameter wired to a C function-poin
     ["mut cstring[2]", "const char **texts"],
     ["mut cstring[2]", "const char *texts[2]"],
     ["mut cstring[2]", "text_t *texts"],
+    // A typedef of an array is the pointer C adjusts the parameter to
+    ["cstring", "const line_t text"],
+    ["mut cstring[2]", "names_t texts"],
+    ["cstring[2]", "const names_t texts"],
   ])("takes a %s where C passes %s", (declared, taken) => {
     expect(messages(reads(declared), taken)).toEqual([]);
   });
@@ -733,6 +743,8 @@ describe("TypeAssignmentAnalyzer, a cstring parameter wired to a C function-poin
     ["cstring[2]", readOnlyArray, "const char **texts", "const char**"],
     ["mut cstring[2]", mutArray, "text_t text", "text_t"],
     ["mut cstring[2]", mutArray, "const char *const *t", "const char* const*"],
+    ["cstring", cString, "line_t text", "line_t"],
+    ["cstring[2]", readOnlyArray, "names_t texts", "names_t"],
   ])("reports a %s, %j, where C passes %s", (declared, own, taken, spelled) => {
     expect(messages(reads(declared), taken)).toEqual([
       `E0879 Function 'onLog' takes parameter 'msg' as ${own[0]}, which is ${own[1]}, ` +
@@ -740,14 +752,8 @@ describe("TypeAssignmentAnalyzer, a cstring parameter wired to a C function-poin
     ]);
   });
 
-  // Unknown, and no mismatch: a typedef of an array (#2294), and a type no
-  // header of the run declares
-  it.each([
-    ["mut cstring[2]", "names_t texts"],
-    ["cstring", "line_t text"],
-    ["cstring", "vendor_text_t text"],
-  ])("leaves a %s where C passes %s to C", (declared, taken) => {
-    expect(messages(reads(declared), taken)).toEqual([]);
+  it("leaves a type no header of the run declares to C", () => {
+    expect(messages(reads("cstring"), "vendor_text_t text")).toEqual([]);
   });
 
   // ADR-045: the buffer a string or an array is returned through comes first
