@@ -1,10 +1,10 @@
 /**
- * The pre-push hook takes no more of the machine than the gate does: both get
- * their limits from scripts/check-limits.sh.
+ * The pre-push hook takes no more of the machine than the gate does, since both
+ * get their limits from scripts/check-limits.sh, and it says what blocked a push.
  *
  * Runs the real hook as husky does, `sh -e`, which is dash on Debian, Ubuntu
- * and the CI runners. The commands it calls are stubs that record the limits
- * they were started with, so no check runs.
+ * and the CI runners. The commands it calls are stubs that record how they were
+ * started, so no check runs.
  */
 
 import { spawnSync } from "node:child_process";
@@ -87,6 +87,36 @@ describe("the pre-push hook", () => {
     // More than any default, so that the default cannot pass for it.
     push("4321");
     expect(limitsSeen()).toEqual(["priority 19, jobs 4321"]);
+  });
+
+  it("stops at the first check that fails, and says what blocked the push", () => {
+    stubCommand(
+      "npm",
+      `#!/bin/sh\necho "npm $*" >>"${record}"\n[ "$*" != "run cspell:check" ] || { echo "a misspelling"; exit 1; }\n`,
+    );
+    const run = push();
+    expect(run.status).toBe(1);
+    expect(run.output).toContain("❌ Spelling check failed");
+    expect(run.output).toContain("a misspelling");
+    expect(run.output).toContain("❌ Push blocked: Spelling check failed");
+    expect(readFileSync(record, "utf-8").trim().split("\n")).toEqual([
+      "npm run prettier:check",
+      "npm run cspell:check",
+    ]);
+  });
+
+  it("blocks the push when a check left files changed", () => {
+    stubCommand("git", "#!/bin/sh\necho ' M generated.c'\n");
+    const run = push();
+    expect(run.status).toBe(1);
+    expect(run.output).toContain(" M generated.c");
+    expect(run.output).toContain("❌ Push blocked: Uncommitted changes");
+  });
+
+  it("lets the push through when every check passes (control)", () => {
+    const run = push();
+    expect(run.output).toContain("All quality checks passed");
+    expect(run.status).toBe(0);
   });
 
   it("stops before any check when it cannot read CNX_JOBS", () => {
