@@ -8,6 +8,15 @@ import CheckReport from "./CheckReport";
 import ClangArguments from "./ClangArguments";
 import ToolRun from "./ToolRun";
 
+/** What clang-tidy does is written here, and not left to its surroundings. */
+const OPTIONS = [
+  // It would look for a `.clang-tidy` file in every folder above the file
+  "--config={}",
+  // The checks that versions up to 21 run by default. From 22 on none is on,
+  // and clang-tidy stops.
+  "--checks=clang-diagnostic-*,clang-analyzer-*",
+];
+
 /** Runs clang-tidy on one generated file: it has no batch mode. */
 class ClangTidy {
   /**
@@ -24,6 +33,7 @@ class ClangTidy {
   ): Promise<ICheckReport> {
     const end = await ToolRun.run(runner, "clang-tidy", [
       file.path,
+      ...OPTIONS,
       "--",
       ...ClangArguments.of(file),
       "-I",

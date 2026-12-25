@@ -1,14 +1,20 @@
 /**
  * Unit tests for ClangTidy: what it is run with, and which of its ends fail
- * the check. A stand-in plays clang-tidy, so they need none.
+ * the check. A stand-in plays clang-tidy, except where the question is what the
+ * real one makes of an option.
  */
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
+import ProcessPool from "../utils/ProcessPool";
 import ClangArguments from "../validate-c/ClangArguments";
 import ClangTidy from "../validate-c/ClangTidy";
+import ToolRun from "../validate-c/ToolRun";
 import StandIns from "./StandIns";
 
 const FILE = "/corpus/a/a.test.c";
@@ -68,6 +74,8 @@ describe("ClangTidy", () => {
       [
         "clang-tidy",
         FILE,
+        "--config={}",
+        "--checks=clang-diagnostic-*,clang-analyzer-*",
         "--",
         ...ClangArguments.of(file),
         "-I",
@@ -77,6 +85,28 @@ describe("ClangTidy", () => {
       ],
     ]);
   });
+
+  // The control's files are in another folder, so it would not see the setting
+  it.skipIf(ToolRun.versionOf("clang-tidy") === null)(
+    "reads no `.clang-tidy` file above a generated file",
+    async () => {
+      const dir = mkdtempSync(join(tmpdir(), "cnx-clang-tidy-"));
+      try {
+        writeFileSync(join(dir, ".clang-tidy"), "ExtraArgs: [-ferror-limit=1]");
+        const path = join(dir, "a.test.c");
+        writeFileSync(path, "word one;\nword other;\n");
+        const file = { ...HOST_FILE, path };
+        const report = await ClangTidy.run(new ProcessPool(1), file, dir);
+        expect(report.failures).toHaveLength(1);
+        expect(report.failures[0]!.message.split("\n")).toEqual([
+          expect.stringContaining("a.test.c:1:1: error: unknown type"),
+          expect.stringContaining("a.test.c:2:1: error: unknown type"),
+        ]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    },
+  );
 
   // #1811: the errors are on stdout, and stderr has only their number
   it("fails a file it reports errors in, with the errors", async () => {
