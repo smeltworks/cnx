@@ -19,7 +19,7 @@ type TAttributes = ReadonlyMap<string, string>;
 const ELEMENT = /^\s*<(token|var) (.*?)\/?>\s*$/;
 const ATTRIBUTE = /([\w-]+)="([^"]*)"/g;
 /** One file of `<rawtokens>`, which lists all that cppcheck opened. */
-const FILE_READ = /^\s*<file index="\d+" name="([^"]*)"\/>\s*$/gm;
+const FILE_READ = /<file index="\d+" name="([^"]*)"\/>/g;
 const INTEGER_ZERO = /^0[uUlL]*$/;
 
 class MisraDump {
