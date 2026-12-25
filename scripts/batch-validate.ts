@@ -64,7 +64,14 @@ const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));
 // CLI argument parsing
 // ============================================================================
 
-const VALID_TOOLS = ["cppcheck", "clang-tidy", "misra", "flawfinder", "all"];
+/** Each check, and the program it needs. MISRA is an addon of cppcheck. */
+const PROGRAMS: ReadonlyMap<string, string> = new Map([
+  ["cppcheck", "cppcheck"],
+  ["clang-tidy", "clang-tidy"],
+  ["misra", "cppcheck"],
+  ["flawfinder", "flawfinder"],
+]);
+const VALID_TOOLS = [...PROGRAMS.keys(), "all"];
 
 function parseTool(): string {
   const args = process.argv.slice(2);
@@ -93,9 +100,25 @@ const fullRun = process.argv.includes("--full") || Boolean(process.env.CI);
 // Tool detection
 // ============================================================================
 
-const hasCppcheck = ToolRun.isInstalled("cppcheck");
-const hasClangTidy = ToolRun.isInstalled("clang-tidy");
-const hasFlawfinder = ToolRun.isInstalled("flawfinder");
+const missingTools = [...PROGRAMS]
+  .filter(([, program]) => !ToolRun.isInstalled(program))
+  .map(([tool]) => tool);
+
+// CI asks for each check by name. On a runner without its tool, a check that
+// was only skipped would be reported as passed (#1811).
+if (missingTools.includes(selectedTool)) {
+  console.error(
+    `Error: ${PROGRAMS.get(selectedTool)} is not installed, so --tool ${selectedTool} cannot run`,
+  );
+  process.exit(1);
+}
+
+/** The checks of this run. A run of them all leaves out the missing ones. */
+const tools = [...PROGRAMS.keys()].filter(
+  (tool) =>
+    (selectedTool === "all" || selectedTool === tool) &&
+    !missingTools.includes(tool),
+);
 
 // ============================================================================
 // File discovery
@@ -144,10 +167,6 @@ function printProblem(outcome: "FAIL" | "SKIP", problem: IToolFailure): void {
 async function runCppcheck(
   files: readonly IGeneratedFile[],
 ): Promise<ICheckReport> {
-  if (!hasCppcheck) {
-    console.log("⊘ cppcheck not available, skipping");
-    return CheckReport.CLEAN;
-  }
   console.log(`Running cppcheck on ${files.length} files...`);
   return CppcheckBatches.run(pool, files);
 }
@@ -156,10 +175,6 @@ async function runCppcheck(
 async function runClangTidy(
   files: readonly IGeneratedFile[],
 ): Promise<ICheckReport> {
-  if (!hasClangTidy) {
-    console.log("⊘ clang-tidy not available, skipping");
-    return CheckReport.CLEAN;
-  }
   console.log(`Running clang-tidy on ${files.length} files...`);
   const reports = await Promise.all([
     ClangTidyControl.run(pool, files, INCLUDE_DIR),
@@ -179,11 +194,6 @@ const MISRA_EXCLUDED_FILES = [
 async function runMisra(
   files: readonly IGeneratedFile[],
 ): Promise<ICheckReport> {
-  if (!hasCppcheck) {
-    console.log("⊘ cppcheck not available (needed for MISRA addon), skipping");
-    return CheckReport.CLEAN;
-  }
-
   // MISRA is C-only; skip files that need C++ compilation
   // Also exclude files testing valid MISRA exceptions
   const toolchains = new Map(
@@ -254,11 +264,6 @@ function checkAddonHasGuardedRules(): IToolFailure[] {
 
 // --- flawfinder (batch mode) ---
 async function runFlawfinder(): Promise<ICheckReport> {
-  if (!hasFlawfinder) {
-    console.log("⊘ flawfinder not available, skipping");
-    return CheckReport.CLEAN;
-  }
-
   console.log(`Running flawfinder on ${allFiles.length} files...`);
 
   const failures = await ToolRun.failures(pool, {
@@ -280,10 +285,6 @@ async function runFlawfinder(): Promise<ICheckReport> {
 // Main
 // ============================================================================
 
-function shouldRun(toolName: string): boolean {
-  return selectedTool === "all" || selectedTool === toolName;
-}
-
 /**
  * cppcheck and clang-tidy learn what a file's target is from the compiler for
  * it. Without that compiler they would read the file as something it is not, so
@@ -296,49 +297,29 @@ function requireCrossToolchains(): void {
   process.exit(1);
 }
 
-const availableTools: string[] = [];
-if (hasCppcheck) availableTools.push("cppcheck", "misra");
-if (hasClangTidy) availableTools.push("clang-tidy");
-if (hasFlawfinder) availableTools.push("flawfinder");
-
-if (availableTools.length === 0) {
+if (tools.length === 0) {
   console.log(
     "No static analysis tools available — install cppcheck, clang-tidy, or flawfinder",
   );
   process.exit(0);
 }
 
-// Check if the selected tool is available
-if (selectedTool !== "all" && !availableTools.includes(selectedTool)) {
-  // MISRA requires cppcheck
-  if (selectedTool === "misra" && !hasCppcheck) {
-    console.log("⊘ cppcheck not available (needed for MISRA addon), skipping");
-    process.exit(0);
-  }
-  console.log(`⊘ ${selectedTool} not available, skipping`);
-  process.exit(0);
-}
-
-if (selectedTool === "all") {
-  console.log(`Tools: ${availableTools.join(", ")}`);
-} else {
-  console.log(`Tool: ${selectedTool}`);
-}
+console.log(`Tools: ${tools.join(", ")}`);
 console.log();
 
 // All start now and share the pool. What they report is printed in this order,
 // whichever tool finishes first.
 const checks: Promise<ICheckReport>[] = [];
 // flawfinder reads the text alone, so it is not told what a file is for
-if (selectedTool !== "flawfinder") {
-  if (hasCppcheck || hasClangTidy) requireCrossToolchains();
+if (tools.some((tool) => tool !== "flawfinder")) {
+  requireCrossToolchains();
   const { files, report } = GeneratedFiles.read(allFiles);
   checks.push(Promise.resolve(report));
-  if (shouldRun("cppcheck")) checks.push(runCppcheck(files));
-  if (shouldRun("clang-tidy")) checks.push(runClangTidy(files));
-  if (shouldRun("misra")) checks.push(runMisra(files));
+  if (tools.includes("cppcheck")) checks.push(runCppcheck(files));
+  if (tools.includes("clang-tidy")) checks.push(runClangTidy(files));
+  if (tools.includes("misra")) checks.push(runMisra(files));
 }
-if (shouldRun("flawfinder")) checks.push(runFlawfinder());
+if (tools.includes("flawfinder")) checks.push(runFlawfinder());
 
 let failures = 0;
 let skipped = 0;
@@ -359,6 +340,9 @@ if (skipped > 0) {
 if (failures > 0) {
   console.error(`${failures} validation failure(s)`);
   process.exit(1);
-} else {
-  console.log("All static analysis checks passed");
 }
+console.log(
+  selectedTool === "all" && missingTools.length > 0
+    ? `The checks that ran passed. Not installed, so not run: ${missingTools.join(", ")}`
+    : "All static analysis checks passed",
+);
