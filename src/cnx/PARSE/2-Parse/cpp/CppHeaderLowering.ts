@@ -660,13 +660,22 @@ class CppHeaderLowering {
     };
   }
 
+  /**
+   * A declarator behind its pointer operators. C++ has no function that returns
+   * a function, so a list behind a list is no part of it: `(same)` in `uint32_t
+   * (*hook)(uint32_t code)(same)` is what the pointer starts with.
+   */
   private static noPointer(
     declarator: DeclaratorContext,
   ): NoPointerDeclaratorContext | null {
-    return (
+    const written =
       declarator.pointerDeclarator()?.noPointerDeclarator() ??
-      declarator.noPointerDeclarator()
-    );
+      declarator.noPointerDeclarator();
+    const inner = written?.noPointerDeclarator() ?? null;
+    return written?.parametersAndQualifiers() != null &&
+      inner?.parametersAndQualifiers() != null
+      ? inner
+      : written;
   }
 
   private static declaratorName(declarator: DeclaratorContext): string | null {

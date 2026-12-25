@@ -52,8 +52,13 @@ int main(void) {
     if (member != 24) {
         return 4U;
     }
-    if (hooks[0U] != nullptr) {
+    started = triple;
+    const uint32_t begun = started(9U);
+    if (begun != 27) {
         return 5U;
+    }
+    if (hooks[0U] != nullptr) {
+        return 6U;
     }
     return 0U;
 }

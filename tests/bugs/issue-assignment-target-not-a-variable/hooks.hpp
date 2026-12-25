@@ -7,6 +7,10 @@
 static uint32_t (*hook)(uint32_t code);
 static uint32_t (*hooks[2])(uint32_t code);
 
+// What it starts with, in parentheses, is no list of parameters
+static inline uint32_t echo(uint32_t code) { return code; }
+static uint32_t (*started)(uint32_t code)(echo);
+
 namespace radio {
 static uint32_t (*hook)(uint32_t code);
 }

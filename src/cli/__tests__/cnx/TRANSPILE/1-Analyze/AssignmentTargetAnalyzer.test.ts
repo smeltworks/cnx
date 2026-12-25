@@ -49,6 +49,7 @@ namespace device {
 }
 extern void (*hook)(void);
 extern void (*hooks[2])(void);
+static void (*started)(void)(on_start);
 class Port {
 public:
   void begin(int baud);
@@ -218,6 +219,7 @@ u32 main() {
     "hook <- next;",
     "hooks[1] <- next;",
     "device.hook <- next;",
+    "started <- next;",
   ])("is silent on a C++ header's variable: `%s`", (statement) => {
     expect(saysOf(statement, { ...CPP, symbolTable: cppHeader() })).toEqual([]);
   });

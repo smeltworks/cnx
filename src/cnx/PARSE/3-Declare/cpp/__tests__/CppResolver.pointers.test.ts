@@ -79,6 +79,17 @@ describe("CppResolver pointer and const spellings", () => {
     expect(hook?.isPointer).toBe(isPointer);
   });
 
+  // C++ has no function that returns a function, so a list behind a list is
+  // what the pointer starts with
+  it("reads a pointer's initializer in parentheses as none of its lists", () => {
+    const hook = functionNamed(
+      `uint32_t (*hook)(uint32_t code, int step)(start);`,
+      "hook",
+    );
+    expect(hook?.isPointer).toBe(true);
+    expect(hook?.parameters?.map(({ name }) => name)).toEqual(["code", "step"]);
+  });
+
   it("types a named pointer parameter as a pointer", () => {
     const f = functionNamed(`struct Dev; void f(Dev* d);`, "f");
     expect(f?.parameters?.[0]).toMatchObject({ name: "d", type: "Dev*" });

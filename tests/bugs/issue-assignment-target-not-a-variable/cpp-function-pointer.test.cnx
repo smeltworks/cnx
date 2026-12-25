@@ -35,9 +35,15 @@ u32 main() {
         return 4;
     }
 
+    started <- triple;
+    u32 begun <- started(9);
+    if (begun != 27) {
+        return 5;
+    }
+
     // A static pointer is null until it is written, and stays an element's own
     if (hooks[0] != C_NULL) {
-        return 5;
+        return 6;
     }
     return 0;
 }
