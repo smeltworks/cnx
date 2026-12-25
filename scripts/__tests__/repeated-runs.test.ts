@@ -46,10 +46,6 @@ import RepeatedRuns from "./RepeatedRuns";
 const LIMIT_MS = 7_200_000;
 vi.setConfig({ testTimeout: LIMIT_MS, hookTimeout: LIMIT_MS });
 
-/** Each line of a comparison opens with the path of its program */
-const pathsIn = (lines: readonly string[]): string[] =>
-  lines.map((line) => line.split(": ")[0]);
-
 describe("the comparison of two rounds", () => {
   /** `Record` asks for every field, so one that a file gains joins the cases */
   const FILE: Record<keyof IFileResult, unknown> = {
@@ -78,15 +74,19 @@ describe("the comparison of two rounds", () => {
     includesForeignHeader: new Set(),
   };
 
-  const program = (name: string, config: IFileConfig): ISampledProgram => ({
+  const program = (
+    name: string,
+    config: IFileConfig,
+    codes: string[] | null = null,
+  ): ISampledProgram => ({
     path: name,
     source: name,
     config,
-    codes: null,
+    codes,
     forms: [],
   });
   const PROGRAMS = [
-    program("a", {}),
+    program("a", {}, ["E0424"]),
     program("b", {}),
     program("c", { target: "host" }),
   ];
@@ -94,7 +94,6 @@ describe("the comparison of two rounds", () => {
   /** What changes on a server that answers its nth run with `answer(n)` */
   const changedOn = async (
     answer: (run: number) => object,
-    programs: readonly ISampledProgram[] = PROGRAMS,
     mode?: (run: number) => boolean | undefined,
   ): Promise<string[]> => {
     let run = 0;
@@ -105,7 +104,7 @@ describe("the comparison of two rounds", () => {
       },
       isCppMode: () => mode?.(run),
     };
-    return (await RepeatedRuns.of(programs, () => server)).changed;
+    return (await RepeatedRuns.of(PROGRAMS, () => server)).changed;
   };
 
   it("runs every program, then every one again in reverse, on one server for each config", async () => {
@@ -148,21 +147,15 @@ describe("the comparison of two rounds", () => {
     expect(changed).toHaveLength(3);
   });
 
-  it("sees a change in a run that fails both times", async () => {
+  it("sees a change in a run that is rejected both times", async () => {
+    const errors = [{ line: 1, column: 0, message: "", severity: "error" }];
     const changed = await changedOn((run) => ({
       success: false,
+      files: [{ ...FILE, success: false, errors }],
+      errors,
       symbolsCollected: run,
     }));
     expect(changed).toHaveLength(3);
-  });
-
-  it("sees a change in every program of the sample", async () => {
-    const programs = CorpusSample.programs();
-    const changed = await changedOn(
-      (run) => ({ symbolsCollected: run }),
-      programs,
-    );
-    expect(pathsIn(changed)).toEqual(programs.map(({ path }) => path));
   });
 
   it("sees a change in what a run prints", async () => {
@@ -185,7 +178,6 @@ describe("the comparison of two rounds", () => {
   it("names the program, what it answered and what that became", async () => {
     const changed = await changedOn(
       () => ({}),
-      PROGRAMS,
       (run) => (run > 3 ? false : undefined),
     );
     expect(changed[0]).toBe('a: "mode": "(undefined)", became "mode": false,');
@@ -261,6 +253,10 @@ const unlikeSnapshots = ({ program, result, mode }: TAnswer): string[] => {
   return [`${program.path}: "${line.actual}", not "${line.expected}"`];
 };
 
+/** Each line of a comparison opens with the path of its program */
+const pathsIn = (lines: readonly string[]): string[] =>
+  lines.map((line) => line.split(": ")[0]);
+
 describe("a program transpiled again on the server's transpiler", () => {
   let runs: Awaited<ReturnType<typeof RepeatedRuns.of>>;
 
@@ -273,6 +269,20 @@ describe("a program transpiled again on the server's transpiler", () => {
 
   it("answers what it answered the first time", () => {
     expect(runs.changed).toEqual([]);
+  });
+
+  it("would be named if its second answer were another", async () => {
+    const programs = runs.first.map((answer) => answer.program);
+    const asked = [...runs.first, ...[...runs.first].reverse()];
+    let run = -1;
+    const { changed } = await RepeatedRuns.of(programs, () => ({
+      transpile: async () => {
+        run += 1;
+        return { ...asked[run].result, filesProcessed: run };
+      },
+      isCppMode: () => asked[run].mode,
+    }));
+    expect(pathsIn(changed)).toEqual(programs.map(({ path }) => path));
   });
 
   it("is one of a sample with every code, every form and each folder directly under tests/", () => {
