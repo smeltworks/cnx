@@ -12,8 +12,8 @@ import type GrammarPrograms from "./GrammarPrograms";
 import TextLayouts from "./TextLayouts";
 
 /**
- * The three kinds of text the formatter is tried on, each at the width and in
- * the layouts that show what the others do not.
+ * Puts the parts of the check together: which texts the formatter gets, at which
+ * width, and in which layouts. Each part shows what the others do not.
  */
 class FidelityCheck {
   constructor(

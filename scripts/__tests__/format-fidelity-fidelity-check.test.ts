@@ -1,8 +1,8 @@
 /**
- * What the formatter check puts together: which texts it tries, at which width
- * and in which layouts. Each fault below shows in one of the three kinds of text
- * only, so a kind that is no longer tried, or no longer tried in the way that
- * shows it, lets its fault through.
+ * How the formatter check is put together: which texts it tries, at which width
+ * and in which layouts. Each fault below shows in one of its three parts only,
+ * so a part that is taken out, or that no longer tries its texts in the way that
+ * shows the fault, lets it through.
  */
 import { afterEach, describe, expect, it } from "vitest";
 
