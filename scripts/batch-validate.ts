@@ -63,6 +63,14 @@ const HOST_DATA_MODEL_ARGS = CFileArguments.hostDataModel();
 /** Shared by every tool, so that `CNX_JOBS` limits all of them together */
 const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));
 
+/**
+ * The time limit of one cppcheck batch. A batch that is stopped fails the
+ * check, so only a cppcheck that hangs may reach it. The longest batch, 1,700
+ * files, takes about a minute alone on a fast core. Slower machines need
+ * several times that, and run it beside the other tools at a low priority.
+ */
+const CPPCHECK_BATCH_LIMIT_MS = 30 * 60 * 1000;
+
 /** Runs one cppcheck batch per set of per-file arguments. */
 async function runCppcheckBatches(
   tool: string,
@@ -90,7 +98,7 @@ async function runCppcheckBatches(
             file: `${batch.length} ${label}`,
             command: "cppcheck",
             args: [...args, ...extra, ...batch],
-            timeout: 300000,
+            timeout: CPPCHECK_BATCH_LIMIT_MS,
           },
           (end) => end.stderr || end.stdout || end.message,
         ),
