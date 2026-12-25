@@ -183,7 +183,7 @@ class HeaderMacros {
    * `#define` the headers' own `texts` hold, in any branch, and each still in
    * force at the end of a file's includes (`replacements`), a system header's
    * among them. Which of them holds where a header names the macro is not
-   * read: one may be `#undef`ined by the end, or defined for C++ alone.
+   * read: an `#undef` may have ended one, or C++ alone may define it.
    */
   static everyReplacement(
     texts: Iterable<string>,

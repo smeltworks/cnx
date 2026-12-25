@@ -51,6 +51,21 @@ function saysOf(source: string, options: TOptions): string[] {
 const saysOfCall = (call: string, options: TOptions): string[] =>
   saysOf(`u32 main() { u32 value <- ${call}; }`, options);
 
+/** What E0982 says of `source` in a program that answers `facts` instead */
+function saysWhere(
+  source: string,
+  options: TOptions,
+  facts: Partial<
+    ReturnType<typeof testAnalysisContextFor>["context"]["program"]
+  >,
+): string[] {
+  const { syntax, context } = testAnalysisContextFor(source, options);
+  const program = { ...context.program, ...facts };
+  return new ArgumentCountAnalyzer({ ...context, program })
+    .analyze(syntax)
+    .map((error) => error.message);
+}
+
 describe("ArgumentCountAnalyzer", () => {
   it.each([
     ["none(5)", "'none' takes 0 arguments, not 1"],
@@ -165,6 +180,18 @@ describe("ArgumentCountAnalyzer", () => {
     ])("is counted where it cannot help: %s", (call, message) => {
       expect(saysOfCall(call, macros)).toEqual([`E0982 ${message}`]);
     });
+
+    it("may be any name nothing declares, where some macros were not read", () => {
+      const unread = (isUnread: boolean): string[] =>
+        saysWhere(
+          `${DECLARED}\nvoid main(u32 declared) { two(UNSEEN); two(declared); }`,
+          C,
+          { headerMacrosUnread: () => isUnread },
+        );
+      const tooFew = "'two' takes 2 arguments, not 1";
+      expect(unread(true)).toEqual([tooFew]);
+      expect(unread(false)).toEqual([tooFew, tooFew]);
+    });
   });
 });
 
@@ -270,27 +297,16 @@ describe("ArgumentCountAnalyzer, a C header's function", () => {
     expect(says("c_two(1)", { symbolTable })).toEqual([]);
   });
 
-  /** What E0982 says of `call` in a program that answers `facts` instead */
-  const saysWhere = (
-    call: string,
-    facts: Partial<
-      ReturnType<typeof testAnalysisContextFor>["context"]["program"]
-    >,
-  ): string[] => {
-    const { syntax, context } = testAnalysisContextFor(
-      `void main() { ${call}; }`,
+  /** The same, of a wrong count in a program that answers `facts` instead */
+  const saysOfTwo = (facts: Parameters<typeof saysWhere>[2]): string[] =>
+    saysWhere(
+      "void main() { c_two(1); }",
       { ...C, ...headers({ "api.h": API }) },
+      facts,
     );
-    const program = { ...context.program, ...facts };
-    return new ArgumentCountAnalyzer({ ...context, program })
-      .analyze(syntax)
-      .map((error) => error.message);
-  };
 
   it("is silent where some of the file's macros were not read", () => {
-    expect(saysWhere("c_two(1)", { headerMacrosUnread: () => true })).toEqual(
-      [],
-    );
+    expect(saysOfTwo({ headerMacrosUnread: () => true })).toEqual([]);
   });
 
   it("judges only what the file's own headers declare", () => {
@@ -298,8 +314,8 @@ describe("ArgumentCountAnalyzer, a C header's function", () => {
       seesForeignSymbol: (_file: string, symbol: { sourceFile: string }) =>
         symbol.sourceFile === path,
     });
-    expect(saysWhere("c_two(1)", seen("other.h"))).toEqual([]);
-    expect(saysWhere("c_two(1)", seen("api.h"))).toEqual([
+    expect(saysOfTwo(seen("other.h"))).toEqual([]);
+    expect(saysOfTwo(seen("api.h"))).toEqual([
       "'c_two' takes 2 arguments, not 1",
     ]);
   });

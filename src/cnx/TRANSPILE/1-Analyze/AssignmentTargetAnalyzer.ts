@@ -3,8 +3,9 @@
  *
  * Neither is a variable, and C rejects the write ("lvalue required as left
  * operand of assignment"). A name a header macro replaces is left to C, which
- * may expand it to a variable, as `errno` is. A type or a scope named as a
- * target is named where no value is, read or written: E0897's.
+ * may expand it to a variable, as `errno` is. A struct's, bitmap's or
+ * register's type is E0897's, named where a value goes, read or written; an
+ * enum's type and a scope are no rule's yet.
  */
 
 import ExpressionShape from "../../utils/ExpressionShape";
