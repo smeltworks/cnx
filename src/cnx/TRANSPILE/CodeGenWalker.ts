@@ -2679,9 +2679,8 @@ class CodeGenWalker {
     if (this.filePlan.inlinedConsts.has(decl)) {
       return { kind: "skipped" };
     }
-    // Issue #998: the one modifier builder, which validates the atomic/volatile
-    // mutual exclusion. Scope variables are file scope, and the initializer does
-    // not affect volatile/atomic handling.
+    // Issue #998: the one modifier builder. Scope variables are file scope,
+    // and the initializer does not affect volatile/atomic handling.
     const modifiers = VariableModifierBuilder.build(
       decl.modifiers,
       false,
@@ -2698,7 +2697,6 @@ class CodeGenWalker {
       declaredAt: this.host.state.declarationOf(
         this.host.state.ownTypeInfo(decl)?.baseType ?? fullName,
       ),
-      atomic: modifiers.atomic,
       volatile: modifiers.volatile,
       renderType: () => this.renderType(decl.type),
       renderArrayTypeDimensions: () =>
@@ -4725,7 +4723,6 @@ class CodeGenWalker {
     const initializer = decl.initializer;
     return {
       const: modifiers.const,
-      atomic: modifiers.atomic,
       volatile: modifiers.volatile,
       typeName,
       emittedName: this.host.state.ownEmittedName(decl),

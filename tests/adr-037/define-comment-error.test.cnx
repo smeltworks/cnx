@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 037
+// A comment is a blank to C, so it neither is a value nor hides one. The flag
+// between the rejected forms is the control: only its comment follows it.
+
+#define SIZE 256 // a value
+#define WIDTH /* bytes */ 4
+#define DEPTH /* over
+                 two lines */ 8
+
+#define FAST // 256
+#define SQUARE(x) ((x) * (x)) // a macro
+#define SUM (4 + 4) // a value: the parenthesis does not touch the name
+
+void setup() {}

@@ -124,7 +124,7 @@ interface IOperandType {
    * apart from `overflow`. Null for a bare modifier and for none.
    */
   readonly overflowBounds: IOverflowBounds | null;
-  /** Evaluating it calls a function, or reads a volatile or atomic declaration */
+  /** Evaluating it calls a function, or reads a volatile declaration, an atomic one included (ADR-049) */
   readonly hasSideEffect: boolean;
   /**
    * Reading or writing it is a `volatile` access: a declaration's, a

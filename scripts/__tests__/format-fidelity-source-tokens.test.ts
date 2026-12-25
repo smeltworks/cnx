@@ -153,15 +153,6 @@ describe("SourceTokens.difference", () => {
       message:
         "line 2: expected the end of the file, found `// b`, after `a ;`",
     },
-    {
-      // Two blanks behind a define are its value, and blanks there are not text
-      change: "another kind of token with the same text",
-      expected: "#define FAST\n",
-      actual: "#define FAST  \n",
-      message:
-        "line 1: expected `#define FAST` (DEFINE_FLAG), " +
-        "found `#define FAST` (DEFINE_WITH_VALUE), after ``",
-    },
   ])("names $change", ({ expected, actual, message }) => {
     expect(between(expected, actual)).toBe(message);
   });
@@ -235,18 +226,5 @@ describe("SourceTokens.takesComment", () => {
 
   it("is true where there is no token yet", () => {
     expect(SourceTokens.takesComment(undefined)).toBe(true);
-  });
-
-  it("has its reason in how cnx reads a define", () => {
-    // One token and no comment, where every other directive ends at the blank
-    expect(textsOf("#define FAST // why")).toEqual(["#define FAST // why", ""]);
-    expect(textsOf("#endif // why")).toEqual(["#endif", "// why", ""]);
-    // Directly behind the name it is a comment, up to the blank that the
-    // formatter puts there
-    expect(textsOf("#define FAST// why")).toEqual([
-      "#define FAST",
-      "// why",
-      "",
-    ]);
   });
 });

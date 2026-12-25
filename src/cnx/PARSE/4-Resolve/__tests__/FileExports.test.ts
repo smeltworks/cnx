@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import FileExports from "../FileExports";
 import TestSymbolUtils from "../../3-Declare/cnx/__tests__/testSymbolUtils";
+import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IScopeSymbol from "../../../types/symbols/IScopeSymbol";
 import type IVariableSymbol from "../../../types/symbols/IVariableSymbol";
@@ -29,6 +30,7 @@ const variable = (
   visibility: TVisibility = "public",
 ): IVariableSymbol => ({
   ...TestSymbolUtils.base({ kind: "variable", name, visibility }),
+  nameSpan: TestSourceSpan.at(1),
   type: { kind: "primitive", primitive: "u8" },
   isConst: true,
   isVolatile: false,

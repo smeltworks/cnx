@@ -9,6 +9,7 @@ import { join } from "node:path";
 import InterruptMask from "../../src/cnx/TRANSPILE/3-Render/codegen/helpers/InterruptMask";
 import IRQ_WRAPPER_GUARDS from "../../src/cnx/utils/constants/IRQ_WRAPPER_GUARDS";
 import SourceModule from "../utils/SourceModule";
+import ToolProcess from "../utils/ToolProcess";
 
 const CMSIS_DIR = join(SourceModule.rootDir, "vendor/cmsis-core");
 const GNU_ATOMIC_BUILTINS = join(
@@ -43,7 +44,7 @@ class CFileArguments {
     const macros = execFileSync("gcc", ["-dM", "-E", "-x", "c", "/dev/null"], {
       encoding: "utf-8",
       stdio: "pipe",
-      timeout: 5000,
+      timeout: ToolProcess.TIME_LIMIT,
     });
     return [
       ...macros.matchAll(

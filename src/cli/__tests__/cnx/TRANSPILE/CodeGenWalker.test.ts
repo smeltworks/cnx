@@ -2666,7 +2666,7 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("volatile uint32_t sharedData");
+      expect(code).toContain("volatile const uint32_t sharedData");
     });
   });
 
@@ -4006,9 +4006,12 @@ describe("CodeGenWalker", () => {
   });
 
   describe("Atomic and volatile modifiers", () => {
-    it("should reject both atomic and volatile on same variable", () => {
+    it("renders `atomic volatile` and `atomic mut` as `atomic` alone (ADR-049)", () => {
       const source = `
-        atomic volatile u32 badVar;
+        atomic u32 plain;
+        atomic volatile u32 withVolatile;
+        atomic mut u32 withMut;
+        atomic volatile mut u32 withBoth;
       `;
       const { tree, program } = CnxSourceParser.parse(source);
       // #1445 box 3: the walk and the render-side services are two objects now.
@@ -4019,13 +4022,17 @@ describe("CodeGenWalker", () => {
       const tSymbols = declareAndResolve(tree);
       const symbols = TSymbolInfoAdapter.convert(tSymbols);
 
-      expect(() =>
-        generateWithProgram(generator, tree, program, {
-          cppMode: false,
-          symbolInfo: symbols,
-          sourcePath: "test.cnx",
-        }),
-      ).toThrow("E0889 rejects this in pass 2.1");
+      const code = generateWithProgram(generator, tree, program, {
+        cppMode: false,
+        symbolInfo: symbols,
+        sourcePath: "test.cnx",
+      });
+
+      for (const name of ["plain", "withVolatile", "withMut", "withBoth"]) {
+        expect(code).toContain(`volatile uint32_t ${name} = 0;`);
+      }
+      expect(code).not.toContain("volatile volatile");
+      expect(code).not.toContain("volatile const");
     });
   });
 
@@ -4790,7 +4797,7 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("volatile uint32_t hwReg");
+      expect(code).toContain("volatile const uint32_t hwReg");
     });
   });
 

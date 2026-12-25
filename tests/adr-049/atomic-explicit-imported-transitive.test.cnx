@@ -1,0 +1,15 @@
+// test-adr: 049
+// ADR-049: an atomic declared two includes away with its implied `mut` or
+// `volatile` written out is as atomic as a bare one there. Each
+// read-modify-write below takes the same atomic form; leafPlain, declared
+// `atomic` alone, is the control.
+#pragma target stm32f4
+
+#include "atomic-explicit-hop.cnx"
+
+void main() {
+    leafPlain +<- 1;
+    leafMut +<- 1;
+    leafVolatile +<- 1;
+    hopBoth +<- 1;
+}
