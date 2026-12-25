@@ -7,7 +7,7 @@ interface ISourceToken {
   readonly gap: string;
   readonly line: number;
   readonly isComment: boolean;
-  /** A directive or `//` comment: nothing may follow it on its line. */
+  /** A directive or `//` comment: formatted, code behind it starts a line. */
   readonly endsLine: boolean;
 }
 

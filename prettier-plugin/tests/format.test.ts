@@ -31,7 +31,8 @@ describe("cnx Prettier Plugin", () => {
     });
 
     // cnx rejects some of these words, or some of them together, but not before
-    // they are parsed. So no committed file holds them, and the look is kept here
+    // they are parsed. No committed file has `const mut`, `const wrap` or
+    // `volatile const`, and their look is kept here
     it.each([
       [
         "variable",
@@ -439,9 +440,15 @@ u32 x <- 5;`;
   describe("Forms without a fixture", () => {
     it.each([
       [
-        "a directive that ends the file",
+        "a directive other than #include that ends the file",
         "\n#pragma target host\n\n",
         "#pragma target host\n",
+      ],
+      // No text of `npm run format:fidelity` has code there either
+      [
+        "code on the line of a directive",
+        "#ifdef FAST #endif u8 a;",
+        "#ifdef FAST\n#endif\nu8 a;\n",
       ],
       ["a scope without members", "scope Motor{\n}", "scope Motor {}\n"],
       ["a struct without members", "struct Marker{\n}", "struct Marker {}\n"],
