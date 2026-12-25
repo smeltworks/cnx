@@ -4,14 +4,10 @@ import * as prettier from "prettier";
 
 const pluginPath = path.resolve(__dirname, "../dist/index.js");
 
-/** The built plugin, as Prettier loads it for a `.cnx` file. */
+/** The built plugin, as Prettier loads it for a `.cnx` file, with no settings. */
 class CnxFormatter {
   static format(code: string): Promise<string> {
-    return prettier.format(code, {
-      parser: "cnx",
-      plugins: [pluginPath],
-      tabWidth: 4,
-    });
+    return prettier.format(code, { parser: "cnx", plugins: [pluginPath] });
   }
 
   /**
