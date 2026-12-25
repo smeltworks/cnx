@@ -1,5 +1,6 @@
 import type ICheckOutcome from "../types/ICheckOutcome";
 import type IFidelityPart from "../types/IFidelityPart";
+import type IFidelityProblem from "../types/IFidelityProblem";
 import type IFormatProblem from "../types/IFormatProblem";
 
 /** What the check tried and found, and how it says so. */
@@ -19,9 +20,9 @@ class FidelityReport {
   static async part(
     name: string,
     texts: readonly string[],
-    problemOf: (text: string) => Promise<string | null>,
+    problemOf: (text: string) => Promise<IFidelityProblem | null>,
   ): Promise<IFidelityPart> {
-    const problems: string[] = [];
+    const problems: IFidelityProblem[] = [];
     for (const text of texts) {
       const problem = await problemOf(text);
       if (problem !== null) problems.push(problem);
@@ -49,12 +50,13 @@ class FidelityReport {
   }
 
   /** A problem with a text no file has, so that the text can go into a test. */
-  static withTexts(problem: IFormatProblem): string {
-    return [
+  static withTexts(problem: IFormatProblem): IFidelityProblem {
+    const message = [
       problem.what,
       `  given:   ${JSON.stringify(problem.text)}`,
       `  written: ${JSON.stringify(problem.output)}`,
     ].join("\n");
+    return { message, isLayoutOnly: problem.isLayoutOnly };
   }
 
   private static errorsOf(part: IFidelityPart): string[] {
@@ -63,10 +65,15 @@ class FidelityReport {
     }
     const count = part.problems.length;
     if (count === 0) return [];
-    const hidden = count - FidelityReport.SHOWN;
+    // Layouts that are wrong must not hide what `prettier --write` would save.
+    const worse = part.problems.filter((each) => !each.isLayoutOnly);
+    const layouts = part.problems.filter((each) => each.isLayoutOnly);
+    const shown = [...worse, ...layouts].slice(0, FidelityReport.SHOWN);
+    const hidden = count - shown.length;
     return [
-      `${count} of ${part.tried} ${part.name} fail:`,
-      ...part.problems.slice(0, FidelityReport.SHOWN),
+      `${count} of ${part.tried} ${part.name} fail, ` +
+        `${worse.length} of them in more than their layout:`,
+      ...shown.map((each) => each.message),
       ...(hidden > 0 ? [`... and ${hidden} more`] : []),
       "",
     ];

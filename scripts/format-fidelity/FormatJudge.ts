@@ -4,7 +4,7 @@ import type ITextLayout from "../types/ITextLayout";
 import SourceTokens from "./SourceTokens";
 import TextLayouts from "./TextLayouts";
 
-type TFault = Pick<IFormatProblem, "what" | "isProgramKept">;
+type TFault = Pick<IFormatProblem, "what" | "isLayoutOnly">;
 
 /** The text that has to come out, and what says so. */
 type TExpected = { readonly text: string; readonly where: string };
@@ -23,7 +23,7 @@ class FormatJudge {
   async file(text: string): Promise<IFormatProblem | null> {
     const committed = { text, where: "in the file" };
     const problem = await this.judge(text, [TextLayouts.TALL], committed);
-    if (!problem?.isProgramKept) return problem;
+    if (!problem?.isLayoutOnly) return problem;
     if ((await this.format(text)) === text) return problem;
     const what = "the file is not formatted: `npm run prettier:fix` formats it";
     return { ...problem, what };
@@ -57,7 +57,7 @@ class FormatJudge {
         fault = FormatJudge.fault(given, output, expected, layout);
       } catch (error) {
         const [reason] = (error as Error).message.split("\n");
-        fault = { what: `formatting fails: ${reason}`, isProgramKept: false };
+        fault = { what: `formatting fails: ${reason}`, isLayoutOnly: false };
       }
       if (fault !== null) {
         const what = `with ${layout.name}: ${fault.what}`;
@@ -82,14 +82,14 @@ class FormatJudge {
     const changed = SourceTokens.difference(given, written);
     if (changed !== null) {
       const what = `the program is changed: ${changed}`;
-      return { what, isProgramKept: false };
+      return { what, isLayoutOnly: false };
     }
     const moved =
       FormatJudge.blankLineFault(given, written) ??
       FormatJudge.gapFault(given, written, expected, layout);
     if (moved === null) return null;
     const what = `the program is kept, its layout is not: ${moved}`;
-    return { what, isProgramKept: true };
+    return { what, isLayoutOnly: true };
   }
 
   /** A blank line nobody wrote, or more than one of the author's, or null. */

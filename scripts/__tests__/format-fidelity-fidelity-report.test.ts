@@ -5,17 +5,27 @@
 import { describe, expect, it } from "vitest";
 
 import FidelityReport from "../format-fidelity/FidelityReport";
+import type IFidelityProblem from "../types/IFidelityProblem";
+
+const wrong = (message: string, isLayoutOnly = true): IFidelityProblem => ({
+  message,
+  isLayoutOnly,
+});
 
 describe("FidelityReport.part", () => {
   it("asks about each text, and keeps what is wrong with any", async () => {
     const asked: string[] = [];
     const part = await FidelityReport.part("texts", ["a", "b", "c"], (text) => {
       asked.push(text);
-      return Promise.resolve(text === "b" ? "b is wrong" : null);
+      return Promise.resolve(text === "b" ? wrong("b is wrong") : null);
     });
 
     expect(asked).toEqual(["a", "b", "c"]);
-    expect(part).toEqual({ name: "texts", tried: 3, problems: ["b is wrong"] });
+    expect(part).toEqual({
+      name: "texts",
+      tried: 3,
+      problems: [wrong("b is wrong")],
+    });
   });
 });
 
@@ -33,32 +43,50 @@ describe("FidelityReport.outcome", () => {
   });
 
   it("shows the first problems of each part, and counts the others", () => {
-    const problems = Array.from({ length: 12 }, (_, index) => `wrong ${index}`);
-    const programs = { name: "programs", tried: 20, problems };
+    const problems = Array.from({ length: 12 }, (_, index) =>
+      wrong(`wrong ${index}`),
+    );
     const { ok, errors } = FidelityReport.outcome([
-      programs,
-      { ...files, problems: ["a.cnx: wrong"] },
+      { name: "programs", tried: 20, problems },
+      { ...files, problems: [wrong("a.cnx: wrong")] },
     ]);
-    const text = errors.join("\n");
 
     expect(ok).toBe(false);
-    expect(text).toContain("12 of 20 programs fail:");
-    expect(text).toContain("wrong 0");
-    expect(text).toContain("wrong 4");
-    expect(text).not.toContain("wrong 5");
-    expect(text).toContain("... and 7 more");
-    expect(text).toContain("1 of 3000 files fail:");
-    expect(text).toContain("a.cnx: wrong");
+    expect(errors.slice(0, 10)).toEqual([
+      "12 of 20 programs fail, 0 of them in more than their layout:",
+      "wrong 0",
+      "wrong 1",
+      "wrong 2",
+      "wrong 3",
+      "wrong 4",
+      "... and 7 more",
+      "",
+      "1 of 3000 files fail, 0 of them in more than their layout:",
+      "a.cnx: wrong",
+    ]);
+  });
+
+  it("shows first what is more than a layout, however many layouts are wrong", () => {
+    // `prettier --write` repairs a layout, and it would save the damage as well
+    const layouts = Array.from({ length: 12 }, () => wrong("only laid out"));
+    const problems = [...layouts, wrong("a comment is lost", false)];
+    const { errors } = FidelityReport.outcome([{ ...files, problems }]);
+
+    expect(errors.slice(0, 3)).toEqual([
+      "13 of 3000 files fail, 1 of them in more than their layout:",
+      "a comment is lost",
+      "only laid out",
+    ]);
   });
 
   it("says nothing about a part where nothing is wrong", () => {
     const text = FidelityReport.outcome([
-      { name: "programs", tried: 20, problems: ["wrong"] },
+      { name: "programs", tried: 20, problems: [wrong("wrong")] },
       files,
     ]).errors.join("\n");
 
     expect(text).not.toContain("files");
-    expect(text).not.toContain("more");
+    expect(text).not.toContain("... and");
   });
 
   it("is red when a part tried nothing, which no part can do", () => {
@@ -74,17 +102,18 @@ describe("FidelityReport.outcome", () => {
 describe("FidelityReport.withTexts", () => {
   it("shows a program so that it can go into a test as it is", () => {
     const text = " \n #endif\n\tu8 a ;";
-    const shown = FidelityReport.withTexts({
+    const problem = FidelityReport.withTexts({
       what: "with wide blanks in every gap: a blank line is added before `u8`",
-      isProgramKept: true,
+      isLayoutOnly: true,
       text,
       output: "#endif\n\nu8 a;\n",
     });
 
-    expect(shown.split("\n")).toEqual([
+    expect(problem.isLayoutOnly).toBe(true);
+    expect(problem.message.split("\n")).toEqual([
       "with wide blanks in every gap: a blank line is added before `u8`",
       `  given:   ${JSON.stringify(text)}`,
-      '  written: "#endif\\n\\nu8 a;\\n"',
+      `  written: ${JSON.stringify("#endif\n\nu8 a;\n")}`,
     ]);
   });
 });

@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import CommittedFiles from "../format-fidelity/CommittedFiles";
+import type IFidelityProblem from "../types/IFidelityProblem";
 import TrackedFiles from "../utils/TrackedFiles";
 
 const PLUGIN = String.raw`
@@ -68,7 +69,7 @@ describe("CommittedFiles", () => {
       encoding: "utf8",
       env: TrackedFiles.gitEnvironment(),
     });
-  const problem = (file: string): Promise<string | null> =>
+  const problem = (file: string): Promise<IFidelityProblem | null> =>
     new CommittedFiles(rootDir).problem(file);
 
   beforeAll(() => {
@@ -102,22 +103,26 @@ describe("CommittedFiles", () => {
   it.each([
     {
       file: "left-out/readable.cnx",
+      isLayoutOnly: false,
       what:
         "cnx reads this file, but .prettierignore or .gitignore leaves it out, " +
         "so nothing formats it. Take it out of there.",
     },
     {
       file: "wrong-written.cnx",
+      isLayoutOnly: false,
       what:
         "cnx cannot read this file, but the formatter writes it all the same, " +
         "so `prettier --write` would save a guess over somebody's mistake.",
     },
     {
       file: "new-folder/unformatted.cnx",
+      isLayoutOnly: true,
       what: "the file is not formatted: `npm run prettier:fix` formats it",
     },
     {
       file: "odd.cnx",
+      isLayoutOnly: true,
       what:
         "with a line break in every gap: the program is kept, its layout is " +
         'not: line 1: the blanks before `odd` are "   "; ' +
@@ -125,16 +130,21 @@ describe("CommittedFiles", () => {
     },
     {
       file: "lossy.cnx",
+      isLayoutOnly: false,
       what:
         "with a line break in every gap: the program is changed: line 1: " +
         "expected `lossy`, found `b`, after `u8 a ;`",
     },
-  ])("says what is wrong with $file", async ({ file, what }) => {
-    expect(await problem(file)).toBe(what);
+  ])("says what is wrong with $file", async ({ file, isLayoutOnly, what }) => {
+    const message = `${file}: ${what}`;
+
+    expect(await problem(file)).toEqual({ message, isLayoutOnly });
   });
 
   it("notices a file whose settings no longer name the plugin", async () => {
-    expect(await problem("own-settings/readable.cnx")).toContain(
+    const found = await problem("own-settings/readable.cnx");
+
+    expect(found?.message).toContain(
       "formatting fails: No parser could be inferred for file",
     );
   });
@@ -142,10 +152,13 @@ describe("CommittedFiles", () => {
   it.each(["wrong-unlisted.cnx", "wrong-character.cnx"])(
     "notices that cnx cannot read %s and nobody listed it",
     async (file) => {
-      const what = await problem(file);
+      const found = await problem(file);
 
-      expect(what).toMatch(/^cnx cannot read this file \(line 1: ./);
-      expect(what).toContain(
+      expect(found?.isLayoutOnly).toBe(false);
+      expect(found?.message).toContain(
+        `${file}: cnx cannot read this file (line 1: `,
+      );
+      expect(found?.message).toContain(
         "If it is wrong on purpose, list it in .prettierignore, with the reason.",
       );
     },

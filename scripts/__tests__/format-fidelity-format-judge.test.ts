@@ -168,7 +168,7 @@ describe("FormatJudge.program", () => {
 
   it("shows the text it was given and what became of it", async () => {
     expect(await problemOf(tidyBut("", "+", "-"), "a + b;")).toMatchObject({
-      isProgramKept: false,
+      isLayoutOnly: false,
       text: " \n a  \t +  \t b  \t ; \n ",
       output: "a - b ;\n",
     });
@@ -188,7 +188,7 @@ describe("FormatJudge.file", () => {
     );
 
     expect(problem).toMatchObject({
-      isProgramKept: true,
+      isLayoutOnly: true,
       what:
         "with a line break in every gap: the program is kept, its layout is " +
         `not: line 1: the blanks before \`c\` are ${JSON.stringify("\n")}; ` +
@@ -200,7 +200,7 @@ describe("FormatJudge.file", () => {
     const problem = await judgeOf(tidyBut("", "// e", "// g")).file(committed);
 
     expect(problem).toMatchObject({
-      isProgramKept: false,
+      isLayoutOnly: false,
       what:
         "with a line break in every gap: the program is changed: line 2: " +
         "expected `// e`, found `// g`, after `b + c ; // d`",
