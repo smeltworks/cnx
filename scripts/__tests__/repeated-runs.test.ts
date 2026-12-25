@@ -20,7 +20,7 @@
 
 import { join } from "node:path";
 
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import ServeCommand from "../../src/cli/serve/ServeCommand";
 import type IFileConfig from "../../src/cli/types/IFileConfig";
@@ -34,11 +34,13 @@ import type ISampledProgram from "./ISampledProgram";
 import RepeatedRuns from "./RepeatedRuns";
 
 /**
- * vitest's budget is for one transpile, and this is about 490. They took 93 to
- * 116 s on a laptop with twice as much to do as it has cores, so this leaves
- * room for a machine five times slower, and for coverage.
+ * vitest's budget is for one transpile, and this is two of every program. With
+ * coverage, on a laptop with three times as much to do as it has cores, that
+ * took 11 minutes. Two hours leave room for one five times slower, and still
+ * end a run that hangs.
  */
-const LIMIT_MS = 900_000;
+const LIMIT_MS = 7_200_000;
+vi.setConfig({ testTimeout: LIMIT_MS, hookTimeout: LIMIT_MS });
 
 describe("the comparison of two rounds", () => {
   /** `Record` asks for every field, so one that a file gains joins the cases */
@@ -81,7 +83,7 @@ describe("the comparison of two rounds", () => {
     program("c", { target: "host" }),
   ];
 
-  /** Runs them on a server whose answer to its nth run `answer` makes from n */
+  /** What changes on a server that answers its nth run with `answer(n)` */
   const changedOn = async (
     answer: (run: number) => object,
     mode?: (run: number) => boolean | undefined,
@@ -188,7 +190,7 @@ describe("a program transpiled again on the server's transpiler", () => {
       CorpusSample.programs(),
       ServeCommand.transpilerFor,
     );
-  }, LIMIT_MS);
+  });
 
   it("answers what it answered the first time", () => {
     expect(runs.changed).toEqual([]);
