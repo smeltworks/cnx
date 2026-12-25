@@ -87,13 +87,23 @@ class CorpusSample {
   }
 
   private static read(full: string): ISampledProgram {
+    const source = readFileSync(full, "utf-8");
     const asserted = TestUtils.expectedErrorPath(full);
+    const codes = existsSync(asserted)
+      ? CorpusSample.ownCodes(readFileSync(asserted, "utf-8"))
+      : null;
     return {
       path: SourceModule.relativePath(full),
-      source: readFileSync(full, "utf-8"),
-      codes: existsSync(asserted)
-        ? CorpusSample.ownCodes(readFileSync(asserted, "utf-8"))
-        : null,
+      source,
+      config: {
+        include: [join(SourceModule.rootDir, "tests", "include")],
+        target: TestUtils.harnessTarget(source),
+        // E0507 is reported only to a project that asks for C
+        cppRequired: codes?.includes("E0507") ? false : undefined,
+        // Nothing may be written into the repository
+        noCache: true,
+      },
+      codes,
     };
   }
 
