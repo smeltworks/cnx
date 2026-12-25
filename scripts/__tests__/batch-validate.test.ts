@@ -1,6 +1,6 @@
 /**
- * `validate:c` as a program, on a machine that has not every tool: a check that
- * did not run is never reported as passed (#1811).
+ * `validate:c` as a program: its exit status is the answer that CI and the gate
+ * read, and a check that did not run is never reported as passed (#1811).
  */
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -55,6 +55,25 @@ describe("batch-validate.ts", () => {
     expect(run.stdout.trimEnd().split("\n").at(-1)).toBe(
       "The checks that ran passed. Not installed, so not run: cppcheck, clang-tidy, misra",
     );
+  });
+
+  // The tool of a check can be there while the targets' compilers are not
+  it("fails when it cannot start", () => {
+    StandIns.program(dir, "cppcheck", "exit 0");
+    const run = validate("--tool", "cppcheck");
+    expect(run.stderr).toContain(
+      "Error: the target matrix cannot compile for every target",
+    );
+    expect(run.status).toBe(1);
+  });
+
+  it("fails for a finding, and prints it", () => {
+    StandIns.program(dir, "flawfinder", 'echo "a finding"; exit 1');
+    const run = validate("--tool", "flawfinder");
+    expect(run.stderr).toMatch(
+      /^FAIL \[flawfinder\] \d+ files\n {2}a finding\n/,
+    );
+    expect(run.status).toBe(1);
   });
 
   it("says that everything passed when it did", () => {

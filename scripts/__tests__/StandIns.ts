@@ -64,7 +64,9 @@ class StandIns {
   }
 
   /** A runner that records each command line, and ends each run as told. */
-  static runner(endOf: (args: readonly string[]) => IExecFailure | null): {
+  static runner(
+    endOf: (args: readonly string[], command: string) => IExecFailure | null,
+  ): {
     readonly runner: IProcessRunner;
     readonly calls: (readonly string[])[];
   } {
@@ -74,7 +76,7 @@ class StandIns {
       runner: {
         run: async (command, args) => {
           calls.push([command, ...args]);
-          return endOf(args);
+          return endOf(args, command);
         },
       },
     };

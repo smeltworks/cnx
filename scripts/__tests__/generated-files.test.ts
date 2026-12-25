@@ -69,6 +69,19 @@ describe("GeneratedFiles", () => {
     ]);
   });
 
+  // The test runner names no target for such a fixture, so its project does
+  it("takes the target of the project for a fixture that is run without one", () => {
+    const board = "[env:teensy41]\nplatform = teensy\nboard = teensy41\n";
+    writeFileSync(join(dir, "platformio.ini"), board, "utf-8");
+    const paths = ["// test-no-target\n", ""].flatMap((marker, index) =>
+      program(`number-${index}`, `${marker}void main() { }`, { c: "int x;\n" }),
+    );
+    const names = GeneratedFiles.read(paths).files.map((file) =>
+      TargetMatrix.cellName(file.compiler.row),
+    );
+    expect(names).toEqual(["cortex-m7", TargetMatrix.HOST]);
+  });
+
   it("notes that a fixture is transpile-only", () => {
     const paths = program("marked", "// test-transpile-only\nvoid main() { }", {
       c: "int x;\n",
