@@ -6,9 +6,9 @@
  * `unsigned int` under x86-64 gcc, and two C types of one width are still two
  * types (C11 6.2.7).
  *
- * A type the run cannot read in full -- a typedef of a function pointer or of
- * an array, a name no lowered header declares (a system header's `time_t`) --
- * is "unknown", never a mismatch. E0879 judges a callback's signature with
+ * A type the run cannot read in full -- a typedef of a function pointer, one
+ * of an array where C adjusts no parameter, a name no lowered header declares
+ * (a system header's `time_t`) -- is "unknown", never a mismatch. E0879 judges a callback's signature with
  * it, and a pointer argument's innermost type is compared with it
  * (`CPointerParameter.innermostMatch`).
  */
@@ -22,6 +22,7 @@ import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
 import type ICType from "./types/ICType";
 import type ICTypeLevel from "./types/ICTypeLevel";
+import type ICTypeRows from "./types/ICTypeRows";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
@@ -179,15 +180,15 @@ class CTypeIdentity {
   ): TTypeMatch {
     const ones = TypedefParamParser.parameterTypes(one);
     const others = TypedefParamParser.parameterTypes(other);
-    const keys = (parts: readonly IFunctionTypePart[]) =>
-      parts.map((part) => part.key).join(",");
-    if (keys(ones) === keys(others)) return "match";
-    // C's `f()` declares no prototype, where C++'s declares no parameter
-    const unprototyped =
-      TypedefParamParser.isUnprototyped(one) ||
-      TypedefParamParser.isUnprototyped(other);
-    if (unprototyped && !context.program.cppMode()) return "unknown";
-    if (ones.length !== others.length) return "mismatch";
+    if (ones.length !== others.length) {
+      // C's `f()` declares no prototype, where C++'s declares no parameter
+      const isUnprototyped =
+        TypedefParamParser.isUnprototyped(one) ||
+        TypedefParamParser.isUnprototyped(other);
+      return isUnprototyped && !context.program.cppMode()
+        ? "unknown"
+        : "mismatch";
+    }
     return CTypeIdentity.combined(
       ones.map((part, index) =>
         CTypeIdentity.samePart(part, others[index], context),
@@ -206,27 +207,40 @@ class CTypeIdentity {
     other: IFunctionTypePart,
     context: ICTypeContext,
   ): TTypeMatch {
-    if (one.key === other.key) return "match";
+    // A `const` on an array typedef's name is its elements', not the parameter's
+    const isSpelledAlike = one.key === other.key;
+    if (isSpelledAlike && one.isConst === other.isConst) return "match";
     if (one.key === "..." || other.key === "...") return "mismatch";
-    if (one.type === null || other.type === null) return "unknown";
-    // An array typedef's own size is not among an array's sizes
-    // (`const mac_t m[2]` is `const uint8_t (*)[6]`), so they cannot be
-    // counted until each element resolves
-    if (
-      (one.isArray || other.isArray) &&
-      !(
-        CTypeIdentity.isRead(one.type, context) &&
-        CTypeIdentity.isRead(other.type, context)
-      )
-    ) {
-      return "unknown";
+    const read = CTypeIdentity.adjusted(one, context);
+    const otherRead = CTypeIdentity.adjusted(other, context);
+    if (read === null || otherRead === null) {
+      return isSpelledAlike ? "match" : "unknown";
     }
-    const rows = CTypeIdentity.sameRows(one.rows, other.rows);
-    if (rows !== "match") return rows;
-    return CTypeIdentity.same(
-      CTypeIdentity.parse(one.type, false, false),
-      CTypeIdentity.parse(other.type, false, false),
+    return CTypeIdentity.combined([
+      CTypeIdentity.sameRows(read.rows, otherRead.rows),
+      CTypeIdentity.equal(read.type, otherRead.type, context)
+        ? "match"
+        : "mismatch",
+    ]);
+  }
+
+  /**
+   * A part as C adjusts it (C11 6.7.6.3p7), its typedefs followed: `mac_t`
+   * (`typedef uint8_t mac_t[6]`) is a `uint8_t*`, and `mac_t m[2]` a pointer
+   * to rows of 6. Null for one the run cannot read in full.
+   */
+  private static adjusted(
+    part: IFunctionTypePart,
+    context: ICTypeContext,
+  ): ICTypeRows | null {
+    if (part.type === null) return null;
+    return CTypeIdentity.follow(
+      {
+        type: CTypeIdentity.parse(part.type, part.isConst, false),
+        rows: part.rows,
+      },
       context,
+      true,
     );
   }
 
@@ -292,10 +306,23 @@ class CTypeIdentity {
    * `unsigned int` only in the words a reader without the attribute sees.
    */
   static resolve(type: ICType, context: ICTypeContext): ICType | null {
+    const read = CTypeIdentity.follow({ type, rows: [] }, context, false);
+    return read?.type ?? null;
+  }
+
+  /**
+   * `resolve`, with the sizes of the arrays the type points to, which only a
+   * parameter's has: an array typedef's join them (`rowsThrough`)
+   */
+  private static follow(
+    use: ICTypeRows,
+    context: ICTypeContext,
+    isParameter: boolean,
+  ): ICTypeRows | null {
     const seen = new Set<string>();
-    let current = type;
+    let current = use;
     for (;;) {
-      const name = CTypeIdentity.untagged(current.base);
+      const name = CTypeIdentity.untagged(current.type.base);
       if (seen.has(name)) return current;
       seen.add(name);
       if (context.program.headerIntegerType(name) !== null) return current;
@@ -305,19 +332,47 @@ class CTypeIdentity {
       if (typedef === null) {
         return CTypeIdentity.isKnownBase(name, context) ? current : null;
       }
-      if (
-        AnonymousStructName.outsideOf(typedef.type).includes("(") ||
-        typedef.arrayDimensions.length > 0
-      ) {
+      if (AnonymousStructName.outsideOf(typedef.type).includes("(")) {
         return null;
       }
-      // An unnamed enum has no name but its typedef's
-      if (typedef.type.includes("{")) return current;
-      current = CTypeIdentity.through(
-        current,
-        CTypeIdentity.declaredBy(typedef),
-      );
+      const isArray = typedef.arrayDimensions.length > 0;
+      // An unnamed enum or struct has no name but its typedef's
+      if (typedef.type.includes("{")) return isArray ? null : current;
+      if (isArray && !isParameter) return null;
+      const rows = CTypeIdentity.rowsThrough(current, typedef);
+      if (rows === null) return null;
+      current = { type: CTypeIdentity.followed(current.type, typedef), rows };
     }
+  }
+
+  /**
+   * The sizes a parameter's type keeps once a typedef in it is followed: an
+   * array typedef's own after the first where the parameter is that array,
+   * and all of them, inside the ones it has, where it points to one. Null
+   * under two pointers, where `ICTypeRows` holds none.
+   */
+  private static rowsThrough(
+    use: ICTypeRows,
+    typedef: ITypedefLink,
+  ): ICTypeRows["rows"] | null {
+    const sizes = typedef.arrayDimensions;
+    if (sizes.length === 0) return use.rows;
+    if (use.type.indirection === "") return sizes.slice(1);
+    return use.type.indirection === "*" ? [...use.rows, ...sizes] : null;
+  }
+
+  /**
+   * `current` with the typedef its base names followed: one of an array, where
+   * nothing points to it, as the pointer C adjusts a parameter of it to
+   */
+  private static followed(current: ICType, typedef: ITypedefLink): ICType {
+    const next = CTypeIdentity.through(
+      current,
+      CTypeIdentity.declaredBy(typedef),
+    );
+    return typedef.arrayDimensions.length > 0 && current.indirection === ""
+      ? CTypeIdentity.pointerTo(next)
+      : next;
   }
 
   /** Whether the run can read what a C type spells, its typedefs followed */
@@ -354,13 +409,7 @@ class CTypeIdentity {
       ) {
         break;
       }
-      const isAdjusted =
-        typedef.arrayDimensions.length > 0 && current.indirection === "";
-      current = CTypeIdentity.through(
-        current,
-        CTypeIdentity.declaredBy(typedef),
-      );
-      if (isAdjusted) current = CTypeIdentity.pointerTo(current);
+      current = CTypeIdentity.followed(current, typedef);
     }
     return current;
   }

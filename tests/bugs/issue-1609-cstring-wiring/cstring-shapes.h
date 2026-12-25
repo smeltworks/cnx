@@ -25,6 +25,11 @@ typedef void (*volatile_cb_t)(const volatile char *text);
 typedef void (*rows_cb_t)(const char (*rows)[8]);
 typedef void (*done_cb_t)(void (*done)(void));
 typedef void (*report_cb_t)(char *out, char *text);
+/* An array typedef is the pointer C reads the parameter as (C11 6.7.6.3p7) */
+typedef const char lines_t[2][16];
+typedef void (*buffer_cb_t)(line_t line);
+typedef void (*lines_cb_t)(lines_t lines);
+typedef void (*held_cb_t)(const names_t names);
 
 typedef struct units {
   names_t names;
@@ -64,11 +69,18 @@ static inline uint32_t hear_names(names_cb_t handler) {
   return (names[0] == names[1]) ? 1u : 0u;
 }
 
+static inline void hear_held(held_cb_t handler) {
+  const names_t names = {"first", "held"};
+  handler(names);
+}
+
 void hear_fixed(fixed_cb_t handler);
 void hear_writes(writes_cb_t handler);
 void hear_volatile(volatile_cb_t handler);
 void hear_rows(rows_cb_t handler);
 void hear_done(done_cb_t handler);
 void hear_report(report_cb_t handler);
+void hear_buffer(buffer_cb_t handler);
+void hear_lines(lines_cb_t handler);
 
 #endif /* CSTRING_SHAPES_H */

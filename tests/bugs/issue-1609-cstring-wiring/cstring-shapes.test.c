@@ -60,6 +60,9 @@ void onTexts(const char* const texts[2]) {
     if (strcmp(texts[1U], "second") == 0) {
         heard = 3U;
     }
+    if (strcmp(texts[1U], "held") == 0) {
+        heard = 4U;
+    }
 }
 
 void onSlots(const char* slots[2]) {
@@ -89,6 +92,10 @@ int main(void) {
     const uint32_t renamed = hear_names(onSlots);
     if (renamed != 1) {
         return 6;
+    }
+    hear_held(onTexts);
+    if (heard != 4) {
+        return 9;
     }
     hear_text(relabel);
     if (strcmp(heardText, "replaced") != 0) {

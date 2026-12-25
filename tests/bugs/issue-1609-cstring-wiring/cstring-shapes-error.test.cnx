@@ -31,6 +31,13 @@ i32 main() {
     hear_fixed(onSlots);
     hear_writes(relabel);
 
+    // An array typedef: `char*`, `const char (*)[16]`, `const char**` and
+    // `const char* const*`
+    hear_buffer(onText);
+    hear_lines(onText);
+    u32 named <- hear_names(onTexts);
+    hear_held(onSlots);
+
     // Controls: each is the callback's own type
     hear_text(onText);
     hear_text(relabel);
@@ -38,5 +45,8 @@ i32 main() {
     hear_texts(onTexts);
     hear_fixed(onTexts);
     u32 moved <- hear_slots(onSlots);
+    hear_line(onText);
+    hear_held(onTexts);
+    u32 renamed <- hear_names(onSlots);
     return 0;
 }

@@ -360,6 +360,7 @@ describe("TypedefParamParser", () => {
       ["const char *const texts[2]", "const char* const*"],
       ["const char (*rows)[8]", "const char (*)[8]"],
       ["uint8_t cube[2][3][4]", "uint8_t (*)[3][4]"],
+      ["const names_t names", "const names_t"],
       ["void (*done)(void)", "void (*)(void)"],
       ["char *(*const make)(int count)", "char* (*)(int count)"],
     ])("spells %s as %s", (parameter, spelled) => {

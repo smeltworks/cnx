@@ -268,7 +268,8 @@ class TypedefParamParser {
 
   /**
    * A part as C writes a type with no name, for a message: `void (*)(void)`,
-   * and an array's rows under the pointer C adjusts it to, `const char (*)[8]`
+   * and an array's rows under the pointer C adjusts it to, `const char (*)[8]`.
+   * A `const` stays, since one on an array typedef's name is its elements'.
    */
   static spelled(part: IFunctionTypePart): string {
     if (part.isFunctionPointer) {
@@ -278,7 +279,7 @@ class TypedefParamParser {
     }
     const type = (part.type ?? part.key).replaceAll("*const", "* const");
     return part.rows.length === 0
-      ? type
+      ? `${part.isConst ? "const " : ""}${type}`
       : `${type.slice(0, -1)} (*)${TypedefParamParser.sizes(part.rows)}`;
   }
 

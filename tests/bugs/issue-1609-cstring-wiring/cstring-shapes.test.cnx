@@ -31,6 +31,9 @@ void onTexts(cstring[2] texts) {
     if (texts[1] = "second") {
         heard <- 3;
     }
+    if (texts[1] = "held") {
+        heard <- 4;
+    }
 }
 
 void onSlots(mut cstring[2] slots) {
@@ -65,6 +68,12 @@ i32 main() {
     u32 renamed <- hear_names(onSlots);
     if (renamed != 1) {
         return 6;
+    }
+
+    // `const names_t`, whose `const` is its elements', is `const char* const*`
+    hear_held(onTexts);
+    if (heard != 4) {
+        return 9;
     }
 
     hear_text(relabel);
