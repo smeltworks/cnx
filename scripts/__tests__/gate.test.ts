@@ -24,11 +24,15 @@ import GateRoster from "../gate-roster/GateRoster";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
 const STUBS: Record<string, string> = {
-  // The harness: says which caches it found, and leaves its own.
-  npm: `[ "$1" = test ] || exit 0
-    found="$(find .cnx tests -type d -name cache | sort | sed 's/^/ /' | tr -d '\\n')"
-    echo "found:$found" >>harness-runs
-    mkdir -p .cnx/cache tests/project/.cnx/cache`,
+  // The checks that transpile say which caches they found, and fill them.
+  npm: `case "$*" in
+      "run build" | test*)
+        found="$(find .cnx tests -type d -name cache | sort | sed 's/^/ /' | tr -d '\\n')"
+        echo "npm $*:$found" >>caches-found ;;
+    esac
+    case "$*" in
+      "run format:fidelity" | test*) mkdir -p .cnx/cache tests/project/.cnx/cache ;;
+    esac`,
   // CNX_JOBS is read for real. The other call is the CLI smoke check's.
   node: `[ "$1" = --import ] && exec "${process.execPath}" "$@"
     touch examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h`,
@@ -90,11 +94,12 @@ describe("scripts/gate.sh", () => {
     expect(gate.status).toBe(0);
   });
 
-  it("runs the suite with no cache, then again with the one that left", () => {
-    const runs = readFileSync(join(dir, "harness-runs"), "utf-8");
-    expect(runs.trimEnd().split("\n")).toEqual([
-      "found:",
-      "found: .cnx/cache tests/project/.cnx/cache",
+  it("starts without a cache, drops it again before the suite, and re-runs warm", () => {
+    const found = readFileSync(join(dir, "caches-found"), "utf-8");
+    expect(found.trimEnd().split("\n")).toEqual([
+      "npm run build:",
+      "npm test:",
+      "npm test -- --transpile-only: .cnx/cache tests/project/.cnx/cache",
     ]);
   });
 
