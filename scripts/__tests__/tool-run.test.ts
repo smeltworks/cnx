@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import IProcessRunner from "../types/IProcessRunner";
 import ToolRun from "../validate-c/ToolRun";
 
 const COMMAND = {
@@ -15,7 +16,6 @@ const COMMAND = {
   file: "a.test.c",
   command: "a-tool",
   args: ["a.test.c"],
-  timeout: 1000,
 };
 
 function end(how: Partial<IExecFailure>): IExecFailure {
@@ -68,6 +68,22 @@ describe("ToolRun", () => {
     );
     expect(others).toEqual([]);
     expect(failure!.message).toBe("how it ended\nwhat it printed");
+  });
+
+  it("gives a tool half an hour, so that only one that hangs is stopped", async () => {
+    const calls: unknown[][] = [];
+    const runner: IProcessRunner = {
+      run: async (...call) => {
+        calls.push(call);
+        return null;
+      },
+    };
+    await ToolRun.failures(runner, COMMAND, () => null);
+    await ToolRun.run(runner, "other", ["b"]);
+    expect(calls).toEqual([
+      ["a-tool", ["a.test.c"], 30 * 60 * 1000],
+      ["other", ["b"], 30 * 60 * 1000],
+    ]);
   });
 
   it("shows stdout when a tool that did not finish left stderr empty", () => {

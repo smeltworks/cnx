@@ -6,6 +6,14 @@ import IProcessRunner from "../types/IProcessRunner";
 import IToolCommand from "../types/IToolCommand";
 import IToolFailure from "../types/IToolFailure";
 
+/**
+ * How long any tool may run. A tool that is stopped fails the check, so only
+ * one that hangs may reach this. The longest run, cppcheck over 1,700 files,
+ * takes about a minute alone on a fast core. Slower machines need several
+ * times that, and run it beside other tools at a low priority.
+ */
+const TIME_LIMIT_MS = 30 * 60 * 1000;
+
 /** One run of an analysis tool, and what it fails the check with. */
 class ToolRun {
   /**
@@ -20,6 +28,15 @@ class ToolRun {
     } catch (error: unknown) {
       return CaughtError.systemCodeOf(error) !== "ENOENT";
     }
+  }
+
+  /** Run a tool to its end: how it failed, or null when it exited 0. */
+  static run(
+    runner: IProcessRunner,
+    command: string,
+    args: readonly string[],
+  ): Promise<IExecFailure | null> {
+    return runner.run(command, args, TIME_LIMIT_MS);
   }
 
   /**
@@ -46,7 +63,7 @@ class ToolRun {
     run: IToolCommand,
     findings: (end: IExecFailure) => string | null,
   ): Promise<IToolFailure[]> {
-    const end = await runner.run(run.command, run.args, run.timeout);
+    const end = await ToolRun.run(runner, run.command, run.args);
     if (end === null) return [];
     const message = ToolRun.unfinished(end) ?? findings(end);
     return message === null

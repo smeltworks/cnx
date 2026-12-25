@@ -18,6 +18,7 @@ import IMisraRunOptions from "../types/IMisraRunOptions";
 import IProcessRunner from "../types/IProcessRunner";
 import MisraBaseline from "../misra-baseline";
 import MisraRun from "../validate-c/MisraRun";
+import ToolRun from "../validate-c/ToolRun";
 
 const VIOLATION = "misra-c2012-17.7";
 const BASELINED = [...MisraBaseline.BASELINE.keys()][0]!;
@@ -99,6 +100,14 @@ describe("MisraRun", () => {
     expect(console.log).toHaveBeenLastCalledWith(
       "  MISRA: 0 to analyze, 2 unchanged since a clean result",
     );
+  });
+
+  it("gives cppcheck the time every tool gets", async () => {
+    const start = vi.spyOn(runner, "run");
+    const everyTool = vi.spyOn(ToolRun, "run");
+    await run();
+    expect(everyTool).toHaveBeenCalledTimes(files.length);
+    expect(start).toHaveBeenCalledTimes(files.length);
   });
 
   it("analyzes only the file that changed", async () => {

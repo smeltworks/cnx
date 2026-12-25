@@ -12,8 +12,6 @@ import IToolFailure from "../types/IToolFailure";
 import IProcessRunner from "../types/IProcessRunner";
 import ToolRun from "./ToolRun";
 
-const TIMEOUT_MS = 60000;
-
 class MisraAnalysis {
   /** Analyze one file, with the arguments `MisraBaseline.buildArgs` gave. */
   static async run(
@@ -35,7 +33,7 @@ class MisraAnalysis {
     file: string,
     args: readonly string[],
   ): Promise<IAddonReading> {
-    const end = await runner.run("cppcheck", args, TIMEOUT_MS);
+    const end = await ToolRun.run(runner, "cppcheck", args);
     // `--dump` keeps the dump the addon read; it is read once and removed,
     // so the tree stays clean (#1285)
     const dumpFile = `${file}.dump`;

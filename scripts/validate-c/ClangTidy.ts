@@ -5,8 +5,6 @@ import IProcessRunner from "../types/IProcessRunner";
 import IToolFailure from "../types/IToolFailure";
 import ToolRun from "./ToolRun";
 
-const TIMEOUT_MS = 30000;
-
 /** Runs clang-tidy on one generated file: it has no batch mode. */
 class ClangTidy {
   /**
@@ -28,7 +26,6 @@ class ClangTidy {
         file,
         command: "clang-tidy",
         args: [file, "--", standard, "-I", includeDir, "-I", dirname(file)],
-        timeout: TIMEOUT_MS,
       },
       ClangTidy.errors,
     );

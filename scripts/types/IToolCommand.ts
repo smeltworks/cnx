@@ -7,8 +7,6 @@ interface IToolCommand {
   /** The program to run. */
   readonly command: string;
   readonly args: readonly string[];
-  /** Milliseconds it may run before it is stopped. */
-  readonly timeout: number;
 }
 
 export default IToolCommand;
