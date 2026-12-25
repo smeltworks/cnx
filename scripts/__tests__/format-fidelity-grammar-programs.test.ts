@@ -20,7 +20,6 @@ import { describe, expect, it } from "vitest";
 import GrammarPrograms from "../format-fidelity/GrammarPrograms";
 import ParsedGaps from "../format-fidelity/ParsedGaps";
 import SourceTokens from "../format-fidelity/SourceTokens";
-import TokenSamples from "../format-fidelity/TokenSamples";
 import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 
 const NAME = 1;
@@ -113,12 +112,7 @@ describe("GrammarPrograms, of a small grammar", () => {
 });
 
 describe("GrammarPrograms, of cnx", () => {
-  const programs = new GrammarPrograms(
-    CnxParser._ATN,
-    CnxParser.ruleNames,
-    CnxParser.RULE_program,
-    TokenSamples.textOf,
-  );
+  const programs = GrammarPrograms.ofCnx();
   const kinds = programs.gapKinds();
   const texts = programs.all();
 

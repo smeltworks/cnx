@@ -7,6 +7,9 @@ import {
   type Transition,
 } from "antlr4ng";
 
+import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
+import TokenSamples from "./TokenSamples";
+
 /** A place in a rule that reads a token or calls another rule. */
 interface IStep {
   readonly state: ATNState;
@@ -43,6 +46,16 @@ class GrammarPrograms {
     }
     let isShorter = true;
     while (isShorter) isShorter = this.shorten();
+  }
+
+  /** The programs of cnx, from the automaton its parser runs on. */
+  static ofCnx(): GrammarPrograms {
+    return new GrammarPrograms(
+      CnxParser._ATN,
+      CnxParser.ruleNames,
+      CnxParser.RULE_program,
+      TokenSamples.textOf,
+    );
   }
 
   /**

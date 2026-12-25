@@ -6,8 +6,6 @@ import { describe, expect, it } from "vitest";
 
 import GrammarPrograms from "../format-fidelity/GrammarPrograms";
 import ParsedGaps from "../format-fidelity/ParsedGaps";
-import TokenSamples from "../format-fidelity/TokenSamples";
-import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 
 const kindAt = (text: string, at: number): string[] =>
   ParsedGaps.read(text)
@@ -41,12 +39,7 @@ describe("ParsedGaps.read", () => {
   });
 
   it("names them as the automaton does", () => {
-    const kinds = new GrammarPrograms(
-      CnxParser._ATN,
-      CnxParser.ruleNames,
-      CnxParser.RULE_program,
-      TokenSamples.textOf,
-    ).gapKinds();
+    const kinds = GrammarPrograms.ofCnx().gapKinds();
     const text =
       "#endif\nscope A { u8 b(u8 c) { if (c > 1) { return c; } return 0; } }";
     const read = ParsedGaps.read(text).map((gap) => gap.kind);

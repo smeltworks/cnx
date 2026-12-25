@@ -8,8 +8,6 @@ import CommentPlaces from "../format-fidelity/CommentPlaces";
 import GrammarPrograms from "../format-fidelity/GrammarPrograms";
 import ParsedGaps from "../format-fidelity/ParsedGaps";
 import SourceTokens from "../format-fidelity/SourceTokens";
-import TokenSamples from "../format-fidelity/TokenSamples";
-import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 
 const kindsOf = (...programs: string[]): Set<string> =>
   new Set(programs.flatMap(ParsedGaps.read).map((gap) => gap.kind));
@@ -20,12 +18,7 @@ const commentsOf = (text: string): string[] =>
     .map((token) => token.text);
 
 describe("CommentPlaces.write, of cnx", () => {
-  const grammar = new GrammarPrograms(
-    CnxParser._ATN,
-    CnxParser.ruleNames,
-    CnxParser.RULE_program,
-    TokenSamples.textOf,
-  );
+  const grammar = GrammarPrograms.ofCnx();
 
   it("puts each shape of comment in every kind of gap", () => {
     const programs = grammar.all();

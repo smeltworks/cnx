@@ -53,7 +53,6 @@ import { fileURLToPath } from "node:url";
 
 import type { Options } from "prettier";
 
-import { CnxParser } from "../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 import CommentPlaces from "./format-fidelity/CommentPlaces";
 import CommittedFiles from "./format-fidelity/CommittedFiles";
 import ConfiguredFormatter from "./format-fidelity/ConfiguredFormatter";
@@ -61,7 +60,6 @@ import FidelityReport from "./format-fidelity/FidelityReport";
 import FormatJudge from "./format-fidelity/FormatJudge";
 import GrammarPrograms from "./format-fidelity/GrammarPrograms";
 import TextLayouts from "./format-fidelity/TextLayouts";
-import TokenSamples from "./format-fidelity/TokenSamples";
 import type IFidelityProblem from "./types/IFidelityProblem";
 import type ITextLayout from "./types/ITextLayout";
 import CheckOutcome from "./utils/CheckOutcome";
@@ -82,12 +80,7 @@ function programProblem(
 }
 
 async function main(): Promise<number> {
-  const grammar = new GrammarPrograms(
-    CnxParser._ATN,
-    CnxParser.ruleNames,
-    CnxParser.RULE_program,
-    TokenSamples.textOf,
-  );
+  const grammar = GrammarPrograms.ofCnx();
   const programs = grammar.all();
   const commented = CommentPlaces.write(programs, grammar.gapKinds());
   const files = new CommittedFiles(rootDir);
