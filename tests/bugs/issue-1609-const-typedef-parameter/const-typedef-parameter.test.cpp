@@ -21,6 +21,11 @@ void hear(const char* text) {
     say(text);
 }
 
+// `line_ref_t` is `const char (*)[4]`, and `first` writes no element of it
+uint32_t lead(const line_ref_t line) {
+    return first(line);
+}
+
 int main(void) {
     say("B");
     caption("-C");
@@ -45,6 +50,18 @@ int main(void) {
     const uint32_t added = sum(data, 3U);
     if (added != 6) {
         return 5;
+    }
+    const uint32_t packed = sum_packet(data);
+    if (packed != 6) {
+        return 6;
+    }
+    const uint32_t three = sum_three(data);
+    if (three != 6) {
+        return 7;
+    }
+    const uint32_t letter = lead(get_line());
+    if (letter != 70) {
+        return 8;
     }
     return 0;
 }

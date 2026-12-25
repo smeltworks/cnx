@@ -6,12 +6,16 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+#include "const-typedef-parameter.h"
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
 void hear(const char* text);
+uint32_t lead(const line_ref_t line);
 
 #ifdef __cplusplus
 }

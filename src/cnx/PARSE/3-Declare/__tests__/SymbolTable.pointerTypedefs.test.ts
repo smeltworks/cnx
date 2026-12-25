@@ -29,6 +29,10 @@ typedef const char* const fixed_name_t;
 typedef const char const_char_t;
 typedef const_char_t const_char_again_t;
 typedef char plain_char_t;
+typedef const char line_t[8];
+typedef const char* row_t[2];
+typedef const char* const fixed_row_t[2];
+typedef const row_t fixed_again_t;
 `;
 
 const FUNCTIONS = `
@@ -52,6 +56,10 @@ void takes_fixed_slot_out(fixed_t* p);
 void takes_const_char(const_char_t* p);
 void takes_const_char_again(const_char_again_t* p);
 void takes_plain_char(plain_char_t* p);
+void takes_line(line_t* p);
+void takes_row(row_t* p);
+void takes_fixed_row(fixed_row_t* p);
+void takes_fixed_again(fixed_again_t* p);
 `;
 
 /** What each function's parameter is read as, once 1.4 has settled it */
@@ -83,6 +91,12 @@ const SETTLED: ReadonlyArray<readonly [string, ITypeAsRead | undefined]> = [
   ["takes_const_char", { type: "const_char_t*", isConst: true }],
   ["takes_const_char_again", { type: "const_char_again_t*", isConst: true }],
   ["takes_plain_char", undefined],
+  // A pointer to an array points to its elements: the leading `const` of an
+  // array of pointers is what each of those points to, not the element's own
+  ["takes_line", { type: "line_t*", isConst: true }],
+  ["takes_row", undefined],
+  ["takes_fixed_row", { type: "fixed_row_t*", isConst: true }],
+  ["takes_fixed_again", { type: "fixed_again_t*", isConst: true }],
   ["takes_array", undefined],
   ["takes_maker", undefined],
 ];
@@ -246,7 +260,26 @@ typedef const char *names_t[2];
 typedef const char *const fixed_names_t[2];
 typedef uint8_t *bytes_t;
 typedef bytes_t pair_t[2];
+typedef const uint8_t const_byte_t;
+typedef const_byte_t const_byte_again_t;
+typedef const_byte_again_t packet_t[4];
+typedef const char *text_t;
+typedef text_t texts_t[2];
+typedef const char *const fixed_text_t;
+typedef fixed_text_t fixed_texts_t[2];
 `;
+
+/** Whether each array's elements are const by their own typedef */
+const ELEMENT_TYPEDEFS: ReadonlyArray<readonly [string, boolean]> = [
+  ["packet_t p", true],
+  ["const_byte_t p[4]", true],
+  ["fixed_texts_t p", true],
+  ["fixed_text_t p[2]", true],
+  // CONTROLS: what a pointer element points to is const, and it is not
+  ["texts_t p", false],
+  ["text_t p[2]", false],
+  ["pair_t p", false],
+];
 
 describe("a parameter typed by an array typedef", () => {
   /** What the table holds of the parameter each declaration is written with */
@@ -288,6 +321,26 @@ describe("a parameter typed by an array typedef", () => {
       // Control: none of them is recorded as no array at all
       expect(spelled.map((parameter) => parameter?.isArray)).toEqual(
         ARRAY_PARAMETERS.map(() => true),
+      );
+    });
+
+    it(`has elements as const as their typedef in a ${language} header`, () => {
+      const settled = settledParameters(
+        build,
+        ELEMENT_TYPEDEFS.map(([parameter]) => parameter),
+      );
+      expect(
+        settled.map((parameter, index) => [
+          ELEMENT_TYPEDEFS[index][0],
+          parameter?.isArray,
+          parameter?.isConst,
+        ]),
+      ).toEqual(
+        ELEMENT_TYPEDEFS.map(([parameter, isConst]) => [
+          parameter,
+          true,
+          isConst,
+        ]),
       );
     });
 

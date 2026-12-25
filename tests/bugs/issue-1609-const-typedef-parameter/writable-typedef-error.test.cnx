@@ -1,7 +1,13 @@
 // test-error
 // #1609: `plain_char_t` is `char`, so `put` may write through its parameter,
-// and a C string's characters are not cnx's to give for that (ADR-046).
+// and a C string's characters are not cnx's to give for that (ADR-046). Nor is
+// `row_t`, an array of `const char *`, an array of const: `replace_first` may
+// store another pointer in it.
 #include "writable-typedef.h"
+
+void change(row_ref_t row) {
+    replace_first(row);
+}
 
 void main() {
     put("fixed");
