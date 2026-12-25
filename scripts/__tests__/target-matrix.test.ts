@@ -3,7 +3,7 @@
  * silent beside the one that must fire.
  */
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -106,6 +106,21 @@ describe("TargetMatrix.compilerFor", () => {
     expect(TargetMatrix.compilerFor(settled("esp32c5"), catalog)).toBe(
       "target 'esp32c5' names no toolchain",
     );
+  });
+});
+
+describe("TargetMatrix.cmsisArguments", () => {
+  it("configures the vendored header for a Cortex target", () => {
+    const toolchain = TargetMatrix.toolchainFor("cortex-m7") as IGccToolchain;
+    const [flag, folder, ...rest] = TargetMatrix.cmsisArguments(toolchain);
+    expect(flag).toBe("-I");
+    expect(existsSync(join(folder!, "cmsis_gcc.h"))).toBe(true);
+    expect(rest).toEqual(["-D__PROGRAM_START"]);
+  });
+
+  it("gives a target without CMSIS nothing", () => {
+    const toolchain = TargetMatrix.toolchainFor("atmega328p") as IGccToolchain;
+    expect(TargetMatrix.cmsisArguments(toolchain)).toEqual([]);
   });
 });
 

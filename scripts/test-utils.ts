@@ -752,19 +752,6 @@ class TestUtils {
   ): IValidationResult {
     try {
       const compilerConfig = TestUtils.getCompilerConfig(mode, tuFile);
-      // The vendored CMSIS-Core header, configured as every C++ Cortex build
-      // must: CMSIS's own startup helper (`__cmsis_start`) is not valid C++
-      // under GCC 13, in CMSIS 5.9.0 and 6.1.0 alike, and `__PROGRAM_START` is
-      // CMSIS's documented hook for a project that supplies its own startup.
-      // It removes only that helper; every intrinsic generated code calls stays.
-      // What a user is told about it is #1763.
-      const cmsis = toolchain.cmsisCore
-        ? [
-            "-I",
-            TargetMatrix.cmsisIncludeDir(PROJECT_ROOT),
-            "-D__PROGRAM_START",
-          ]
-        : [];
       execFileSync(
         toolchain.driverPrefix + compilerConfig.compiler,
         [
@@ -780,7 +767,7 @@ class TestUtils {
             toolchain,
           ),
           "-Werror",
-          ...cmsis,
+          ...TargetMatrix.cmsisArguments(toolchain),
           ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
           tuFile,
         ],

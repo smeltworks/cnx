@@ -39,6 +39,9 @@ import type IValidationResult from "./types/IValidationResult";
 import type TTestMode from "./types/TTestMode";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import InterruptMask from "../src/cnx/TRANSPILE/3-Render/codegen/helpers/InterruptMask";
+import SourceModule from "./utils/SourceModule";
+
+const CMSIS_CORE_DIR = join(SourceModule.rootDir, "vendor/cmsis-core");
 
 class TargetMatrix {
   /** The build machine: the one target a fixture is executed on */
@@ -154,9 +157,18 @@ class TargetMatrix {
     return toolchain;
   }
 
-  /** The directory holding the vendored `cmsis_gcc.h` */
-  static cmsisIncludeDir(rootDir: string): string {
-    return join(rootDir, "vendor", "cmsis-core");
+  /**
+   * The arguments that give a Cortex target the vendored CMSIS-Core header,
+   * configured as every C++ Cortex build must: CMSIS's own startup helper
+   * (`__cmsis_start`) is not valid C++ under GCC 13, in CMSIS 5.9.0 and 6.1.0
+   * alike, and `__PROGRAM_START` is CMSIS's documented hook for a project that
+   * supplies its own startup. It removes only that helper; every intrinsic
+   * generated code calls stays. What a user is told about it is #1763.
+   */
+  static cmsisArguments(toolchain: IGccToolchain): string[] {
+    return toolchain.cmsisCore
+      ? ["-I", CMSIS_CORE_DIR, "-D__PROGRAM_START"]
+      : [];
   }
 
   /**
