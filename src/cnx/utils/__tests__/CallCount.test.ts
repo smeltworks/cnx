@@ -32,6 +32,15 @@ describe("CallCount", () => {
     ).toEqual({ result: [false, true], calls: 1 });
   });
 
+  it("counts no call it makes itself to put its counting in place", () => {
+    expect(
+      CallCount.during(() => "nothing called", Array.prototype, [
+        Symbol.iterator,
+        "includes",
+      ]),
+    ).toEqual({ result: "nothing called", calls: 0 });
+  });
+
   it("leaves the functions as they were, though what runs throws", () => {
     const before = Object.getOwnPropertyDescriptor(Array.prototype, "includes");
     expect(() =>

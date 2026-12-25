@@ -27,6 +27,8 @@ class CallCount {
         return called.apply(this, args);
       } as Owner[keyof Owner];
     }
+    // The loop above calls what it has put in place, where that is a list's iterator
+    calls = 0;
     try {
       const result = run();
       return { result, calls };
