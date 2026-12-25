@@ -1025,10 +1025,10 @@ class FilePlanner {
     for (const [value, site] of valuePositions.sites) {
       if (site.site.kind !== "declaration" || site.outer !== null) continue;
       if (narrowedArrays.has(value)) continue;
-      // A volatile or atomic declaration is not a buffer parameter's type,
-      // so it is filled through a temporary and copied into
-      const { modifiers } = site.site.declaration;
-      if (modifiers.volatile || modifiers.atomic) continue;
+      // A volatile declaration -- an atomic one is volatile too (ADR-049) --
+      // is not a buffer parameter's type, so it is filled through a temporary
+      // and copied into
+      if (site.site.declaration.modifiers.volatile) continue;
       const last = ExpressionShape.postfixView(value)?.ops.at(-1);
       const returnType = last === undefined ? undefined : bufferCalls.get(last);
       if (last === undefined || returnType === undefined) continue;
@@ -3962,12 +3962,11 @@ class FilePlanner {
   }
 
   /**
-   * A target declared `volatile` or `atomic` (which C writes `volatile`); a
-   * call in its subscript is a side effect, not a qualifier
+   * A target declared `volatile`, as an `atomic` one is too (ADR-049); a call
+   * in its subscript is a side effect, not a qualifier
    */
   private static isVolatileTarget(binding: TValueBinding | null): boolean {
-    const declaration = BoundDeclaration.of(binding);
-    return declaration?.isVolatile === true || declaration?.isAtomic === true;
+    return BoundDeclaration.of(binding)?.isVolatile === true;
   }
 
   /**

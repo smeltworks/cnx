@@ -18,7 +18,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint32_t",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         },
@@ -36,7 +35,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint32_t",
         modifiers: {
           isConst: true,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         },
@@ -54,7 +52,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "const char*",
         modifiers: {
           isConst: true,
-          isAtomic: false,
           isVolatile: false,
           isExtern: true,
         },
@@ -72,7 +69,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint32_t",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: true,
         },
@@ -90,7 +86,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint32_t",
         modifiers: {
           isConst: true,
-          isAtomic: false,
           isVolatile: false,
           isExtern: true,
         },
@@ -102,24 +97,6 @@ describe("VariableDeclarationFormatter", () => {
       );
     });
 
-    it("formats atomic variable (maps to volatile)", () => {
-      const input: IVariableFormatInput = {
-        name: "sharedCounter",
-        cnxType: "u32",
-        mappedType: "uint32_t",
-        modifiers: {
-          isConst: false,
-          isAtomic: true,
-          isVolatile: false,
-          isExtern: false,
-        },
-      };
-
-      expect(VariableDeclarationFormatter.format(input)).toBe(
-        "volatile uint32_t sharedCounter",
-      );
-    });
-
     it("formats volatile variable", () => {
       const input: IVariableFormatInput = {
         name: "hwRegister",
@@ -127,7 +104,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint32_t",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: true,
           isExtern: false,
         },
@@ -145,7 +121,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint32_t",
         modifiers: {
           isConst: true,
-          isAtomic: false,
           isVolatile: true,
           isExtern: true,
         },
@@ -164,7 +139,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint8_t",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         },
@@ -183,7 +157,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint8_t",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         },
@@ -202,7 +175,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "char[33]", // string<32> maps to char[33]
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         },
@@ -221,7 +193,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "char[33]",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         },
@@ -241,7 +212,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "char[65]",
         modifiers: {
           isConst: true,
-          isAtomic: false,
           isVolatile: false,
           isExtern: true,
         },
@@ -260,7 +230,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "Point",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         },
@@ -276,7 +245,6 @@ describe("VariableDeclarationFormatter", () => {
         mappedType: "uint8_t",
         modifiers: {
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: true,
         },
@@ -294,7 +262,6 @@ describe("VariableDeclarationFormatter", () => {
       expect(
         VariableDeclarationFormatter.buildModifierPrefix({
           isConst: false,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         }),
@@ -305,7 +272,6 @@ describe("VariableDeclarationFormatter", () => {
       expect(
         VariableDeclarationFormatter.buildModifierPrefix({
           isConst: true,
-          isAtomic: false,
           isVolatile: false,
           isExtern: false,
         }),
@@ -317,8 +283,7 @@ describe("VariableDeclarationFormatter", () => {
       expect(
         VariableDeclarationFormatter.buildModifierPrefix({
           isConst: true,
-          isAtomic: true,
-          isVolatile: false,
+          isVolatile: true,
           isExtern: true,
         }),
       ).toBe("extern volatile const ");

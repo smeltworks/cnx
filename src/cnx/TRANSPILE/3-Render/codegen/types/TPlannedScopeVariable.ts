@@ -43,8 +43,7 @@ type TPlannedScopeVariable =
       readonly declarationLine: number | undefined;
       /** #1402: where the member's type -- an opaque one for ADR-030 -- is declared */
       readonly declaredAt: ISourceSite | undefined;
-      /** Rendered `atomic`/`volatile` prefixes; at most one is non-empty. */
-      readonly atomic: string;
+      /** `"volatile "` for an `atomic` or `volatile` member, or `""` (ADR-049) */
       readonly volatile: string;
       readonly renderType: () => string;
       readonly renderArrayTypeDimensions: () => string;
