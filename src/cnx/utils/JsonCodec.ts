@@ -1,4 +1,4 @@
-import TJsonValue from "../../cnx/utils/types/TJsonValue";
+import TJsonValue from "./types/TJsonValue";
 
 /**
  * Tag marking an encoded `Map`. Chosen to be something no symbol field is
@@ -12,7 +12,8 @@ const SET_TAG = "__cnxSet";
 /**
  * JsonCodec
  *
- * Lossless JSON encoding for values stored in the symbol cache.
+ * Lossless JSON encoding for plain data that holds a `Map` or a `Set`, such as
+ * the symbols the cache stores.
  *
  * The cache used to convert each symbol field-by-field into a flat
  * `ISerializedSymbol` — the legacy model ADR-055 Phase 7 removed everywhere

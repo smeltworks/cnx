@@ -15,13 +15,13 @@
  * the shape still admits cycles.
  */
 import { describe, it, expect, beforeEach } from "vitest";
-import ScopeUtils from "../../../../cnx/utils/ScopeUtils";
-import SymbolRegistry from "../../../../cnx/PARSE/3-Declare/SymbolRegistry";
-import FunctionUtils from "../../../../cnx/PARSE/3-Declare/__tests__/FunctionUtils";
-import TTypeUtils from "../../../../cnx/utils/TTypeUtils";
-import JsonCodec from "../../../cache/JsonCodec";
-import type TJsonValue from "../../../../cnx/utils/types/TJsonValue";
-import TestSourceSpan from "../../../../cnx/types/__testUtils__/testSourceSpan";
+import ScopeUtils from "../ScopeUtils";
+import SymbolRegistry from "../../PARSE/3-Declare/SymbolRegistry";
+import FunctionUtils from "../../PARSE/3-Declare/__tests__/FunctionUtils";
+import TTypeUtils from "../TTypeUtils";
+import JsonCodec from "../JsonCodec";
+import type TJsonValue from "../types/TJsonValue";
+import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 
 /** A scope member, so a scope under test is a graph rather than a leaf. */
 function makeInit(): ReturnType<typeof FunctionUtils.create> {
