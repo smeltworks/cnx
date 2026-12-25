@@ -23,7 +23,6 @@
  * not user input.
  */
 
-import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -43,11 +42,13 @@ import IToolFailure from "./types/IToolFailure";
 import JobLimit from "./utils/JobLimit";
 import ProcessPool from "./utils/ProcessPool";
 import CFileArguments from "./validate-c/CFileArguments";
+import ClangTidy from "./validate-c/ClangTidy";
 import CppDetection from "./validate-c/CppDetection";
 import CppcheckInstall from "./validate-c/CppcheckInstall";
 import MisraAnalysis from "./validate-c/MisraAnalysis";
 import MisraKey from "./validate-c/MisraKey";
 import MisraRun from "./validate-c/MisraRun";
+import ToolRun from "./validate-c/ToolRun";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -79,17 +80,21 @@ async function runCppcheckBatches(
     [CFileArguments.ARM_ARCH, arm],
   ];
   const failures = await Promise.all(
-    batches.map(async ([extra, batch]): Promise<IToolFailure[]> => {
-      if (batch.length === 0) return [];
-      const failure = await pool.run(
-        "cppcheck",
-        [...args, ...extra, ...batch],
-        300000,
-      );
-      if (failure === null) return [];
-      const message = failure.stderr || failure.stdout || failure.message;
-      return [{ tool, file: `${batch.length} ${label}`, message }];
-    }),
+    batches
+      .filter(([, batch]) => batch.length > 0)
+      .map(([extra, batch]) =>
+        ToolRun.failures(
+          pool,
+          {
+            tool,
+            file: `${batch.length} ${label}`,
+            command: "cppcheck",
+            args: [...args, ...extra, ...batch],
+            timeout: 300000,
+          },
+          (end) => end.stderr || end.stdout || end.message,
+        ),
+      ),
   );
   return failures.flat();
 }
@@ -127,22 +132,9 @@ const fullRun = process.argv.includes("--full") || Boolean(process.env.CI);
 // Tool detection
 // ============================================================================
 
-function toolAvailable(cmd: string): boolean {
-  try {
-    execFileSync(cmd, ["--version"], {
-      encoding: "utf-8",
-      stdio: "pipe",
-      timeout: 5000,
-    });
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const hasCppcheck = toolAvailable("cppcheck");
-const hasClangTidy = toolAvailable("clang-tidy");
-const hasFlawfinder = toolAvailable("flawfinder");
+const hasCppcheck = ToolRun.isInstalled("cppcheck");
+const hasClangTidy = ToolRun.isInstalled("clang-tidy");
+const hasFlawfinder = ToolRun.isInstalled("flawfinder");
 
 // ============================================================================
 // File discovery
@@ -254,9 +246,7 @@ async function runCppcheck(): Promise<IToolFailure[]> {
   return (await Promise.all(batches)).flat();
 }
 
-// --- clang-tidy (per-file, no batch mode) ---
-// Enhancement over original: adds -I flags for include resolution, reducing
-// false positives from missing headers (original validateClangTidy lacked these).
+// --- clang-tidy (per-file) ---
 async function runClangTidy(): Promise<IToolFailure[]> {
   if (!hasClangTidy) {
     console.log("⊘ clang-tidy not available, skipping");
@@ -268,30 +258,11 @@ async function runClangTidy(): Promise<IToolFailure[]> {
 
   const cppSources = new Set([...cppDetected, ...cppFiles]);
   const failures = await Promise.all(
-    allFiles.map((file) => runClangTidyOn(file, cppSources.has(file))),
+    allFiles.map((file) =>
+      ClangTidy.run(pool, file, INCLUDE_DIR, cppSources.has(file)),
+    ),
   );
   return failures.flat();
-}
-
-async function runClangTidyOn(
-  file: string,
-  useCpp: boolean,
-): Promise<IToolFailure[]> {
-  const stdFlag = useCpp ? "-std=c++14" : "-std=c99";
-  const failure = await pool.run(
-    "clang-tidy",
-    [file, "--", stdFlag, "-I", INCLUDE_DIR, "-I", dirname(file)],
-    30000,
-  );
-  if (failure === null) return [];
-  const output = failure.stderr || failure.stdout || failure.message;
-  const message = output
-    .split("\n")
-    .filter((line) => line.includes("error:"))
-    .slice(0, 5)
-    .join("\n");
-  // clang-tidy returns non-zero even for warnings; only fail on errors
-  return message === "" ? [] : [{ tool: "clang-tidy", file, message }];
 }
 
 // --- MISRA (per-file, C only) ---
@@ -412,19 +383,28 @@ async function runFlawfinder(): Promise<IToolFailure[]> {
   const allFiles = [...cFiles, ...cppFiles];
   console.log(`Running flawfinder on ${allFiles.length} files...`);
 
-  const failure = await pool.run(
-    "flawfinder",
-    ["--minlevel=3", "--error-level=3", "--dataonly", "--quiet", ...allFiles],
-    120000,
+  return ToolRun.failures(
+    pool,
+    {
+      tool: "flawfinder",
+      file: `${allFiles.length} files`,
+      command: "flawfinder",
+      args: [
+        "--minlevel=3",
+        "--error-level=3",
+        "--dataonly",
+        "--quiet",
+        ...allFiles,
+      ],
+      timeout: 120000,
+    },
+    (end) =>
+      (end.stdout || end.stderr || end.message)
+        .split("\n")
+        .filter((line) => line.includes("CWE") || line.trim().length > 0)
+        .slice(0, 10)
+        .join("\n"),
   );
-  if (failure === null) return [];
-  const output = failure.stdout || failure.stderr || failure.message;
-  const message = output
-    .split("\n")
-    .filter((line) => line.includes("CWE") || line.trim().length > 0)
-    .slice(0, 10)
-    .join("\n");
-  return [{ tool: "flawfinder", file: `${allFiles.length} files`, message }];
 }
 
 // ============================================================================

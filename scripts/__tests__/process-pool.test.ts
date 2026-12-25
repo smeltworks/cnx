@@ -83,24 +83,47 @@ describe("ProcessPool", () => {
       ["-e", program],
       TIMEOUT,
     );
-    expect(failure).toMatchObject({
+    expect(failure).toEqual({
+      message: "ended with exit status 3",
       status: 3,
+      signal: undefined,
       stdout: "found\n",
       stderr: "noise\n",
     });
   });
 
-  it("gives a stopped or missing program no exit status", async () => {
-    const pool = new ProcessPool(1);
-    const stopped = await pool.run(
-      NODE,
-      ["-e", "setInterval(() => {}, 9)"],
-      50,
-    );
-    expect(stopped).toMatchObject({ status: undefined, signal: "SIGTERM" });
-    const missing = await pool.run("cnx-no-such-program", [], TIMEOUT);
-    expect(missing).toMatchObject({ status: undefined });
-  });
+  it.each([
+    ["is stopped by it", "setInterval(() => {}, 9)"],
+    [
+      "then exits 0",
+      'process.on("SIGTERM", () => process.exit(0)); setInterval(() => {}, 9)',
+    ],
+    [
+      "then exits 1",
+      'process.on("SIGTERM", () => process.exit(1)); setInterval(() => {}, 9)',
+    ],
+  ])(
+    "gives no exit status to a program that reaches its limit and %s",
+    async (_what, program) => {
+      const failure = await new ProcessPool(1).run(NODE, ["-e", program], 1000);
+      expect(failure).toMatchObject({
+        message: "stopped at its time limit of 1 s",
+        status: undefined,
+      });
+    },
+  );
+
+  it.each([
+    ["is not there", "cnx-no-such-program", [], "ENOENT"],
+    ["gets arguments the system does not take", NODE, ["a\0b"], "null bytes"],
+  ])(
+    "gives no exit status to a program that %s",
+    async (_what, command, args, message) => {
+      const failure = await new ProcessPool(1).run(command, args, TIMEOUT);
+      expect(failure).toMatchObject({ status: undefined });
+      expect(failure!.message).toContain(message);
+    },
+  );
 
   it("goes on after a failure", async () => {
     const pool = new ProcessPool(1);

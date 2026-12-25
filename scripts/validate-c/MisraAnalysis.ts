@@ -14,6 +14,7 @@ import IAddonReading from "../types/IAddonReading";
 import IMisraResult from "../types/IMisraResult";
 import IToolFailure from "../types/IToolFailure";
 import IProcessRunner from "../types/IProcessRunner";
+import ToolRun from "./ToolRun";
 
 const TIMEOUT_MS = 60000;
 
@@ -38,7 +39,7 @@ class MisraAnalysis {
     file: string,
     args: readonly string[],
   ): Promise<IAddonReading> {
-    const failed = await runner.run("cppcheck", args, TIMEOUT_MS);
+    const end = await runner.run("cppcheck", args, TIMEOUT_MS);
     // `--dump` keeps the dump the addon read; it is read once and removed,
     // so the tree stays clean (#1285)
     const dumpFile = `${file}.dump`;
@@ -46,18 +47,13 @@ class MisraAnalysis {
     rmSync(dumpFile, { force: true });
 
     // Exit 0 is no findings at all
-    if (failed === null) return { failure: null, output: "", dump };
-    // Exit 1 is the expected "findings present" signal; any other status
-    // means cppcheck itself failed to run, which must not pass silently.
-    if (failed.status !== 1) {
-      const message = failed.stderr || failed.stdout || failed.message;
-      return {
-        failure: MisraAnalysis.failure(file, message),
-        output: "",
-        dump,
-      };
+    if (end === null) return { failure: null, output: "", dump };
+    const unfinished = ToolRun.unfinished(end);
+    if (unfinished !== null) {
+      const failure = MisraAnalysis.failure(file, unfinished);
+      return { failure, output: "", dump };
     }
-    const output = `${failed.stdout || ""}\n${failed.stderr || ""}`;
+    const output = `${end.stdout || ""}\n${end.stderr || ""}`;
     return { failure: null, output, dump };
   }
 

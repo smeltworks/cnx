@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, type ExecFileException } from "node:child_process";
 
 import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
@@ -25,7 +25,8 @@ class ProcessPool implements IProcessRunner {
    *
    * @param timeout - milliseconds it may run, counted from its start and not
    *   from this call, so that time spent waiting for a place is free
-   * @returns how it failed, or null when it exited 0
+   * @returns how it failed, or null when it exited 0. `message` says how it
+   *   ended, and there is a `status` only when it ended by itself.
    */
   async run(
     command: string,
@@ -45,24 +46,48 @@ class ProcessPool implements IProcessRunner {
     args: readonly string[],
     timeout: number,
   ): Promise<IExecFailure | null> {
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve) => {
       try {
-        execFile(
+        const child = execFile(
           command,
           [...args],
           { encoding: "utf-8", timeout },
           (error, stdout, stderr) => {
-            resolve(
-              error === null
-                ? null
-                : ExecFailure.of(Object.assign(error, { stdout, stderr })),
-            );
+            // A program that was stopped may still exit with a status of its
+            // own. That says nothing: its work and its output were cut off.
+            const stopped = child.killed || error?.killed === true;
+            if (error === null && !stopped) {
+              resolve(null);
+              return;
+            }
+            const failure = ExecFailure.of(error);
+            resolve({
+              message: ProcessPool.howItEnded(error, stopped, timeout),
+              stdout,
+              stderr,
+              status: stopped ? undefined : failure.status,
+              signal: failure.signal,
+            });
           },
         );
       } catch (error: unknown) {
-        reject(error);
+        // Arguments the system does not take, such as too many, throw at once
+        resolve(ExecFailure.of(error));
       }
     });
+  }
+
+  /** In one line: Node's own message repeats the command with every file. */
+  private static howItEnded(
+    error: ExecFileException | null,
+    stopped: boolean,
+    timeout: number,
+  ): string {
+    // It did not start, or it printed more than Node keeps
+    if (typeof error?.code === "string") return error.message;
+    if (stopped) return `stopped at its time limit of ${timeout / 1000} s`;
+    if (error?.signal) return `stopped by ${error.signal}`;
+    return `ended with exit status ${error?.code}`;
   }
 
   private takePlace(): Promise<void> {
