@@ -47,10 +47,9 @@ job_limit() {
 }
 
 gate_begin() {
-  # Children inherit both. Neither tool is everywhere, and a gate at normal
-  # priority is still a gate.
+  # Children inherit it, and disk priority follows from it. renice is not
+  # everywhere, and a gate at normal priority is still a gate.
   renice -n 19 -p $$ >/dev/null 2>&1 || true
-  ionice -c 3 -p $$ >/dev/null 2>&1 || true
 
   LOG_DIR="$(mktemp -d)" || exit 1
   trap gate_cleanup EXIT

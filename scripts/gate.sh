@@ -9,8 +9,8 @@
 # Runs everything and summarizes rather than stopping at the first failure:
 # when you are chasing green you want the whole list, not one line of it.
 #
-# It runs at the lowest CPU and disk priority and starts at most CNX_JOBS jobs
-# at once, so the machine stays usable. CNX_JOBS defaults to half the cores;
+# It runs at the lowest priority and starts at most CNX_JOBS jobs at once, so
+# the machine stays usable. CNX_JOBS defaults to half the cores;
 # `CNX_JOBS=4 npm run test:gate` sets it. The harness, vitest and validate:c
 # read the same setting for their own workers. scripts/gate-runner.sh is the
 # runner; this file is the list.
