@@ -127,6 +127,7 @@ describe("TypedefChain.namesVoid", () => {
 
     it.each([
       "typedef __attribute__((unused)) void *result_t;",
+      "typedef __attribute__((unused)) void (*result_t)(int);",
       "typedef __attribute__((unused)) int result_t;",
       "extern result_t result_t;",
     ])("%s is not", (header) => {

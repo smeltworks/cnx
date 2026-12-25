@@ -38,6 +38,7 @@ describe("ReturnValueUseAnalyzer, on a C++ header's function", () => {
     "typedef int result_t; result_t act();",
     "typedef __attribute__((unused)) int result_t; result_t act();",
     "typedef __attribute__((unused)) void *result_t; result_t act();",
+    "typedef __attribute__((unused)) void (*result_t)(int); result_t act();",
   ])("discards a value: %s", (header) => {
     expect(discardedOf(header)).toEqual([
       "E0708 Return value of non-void function 'act' is discarded",

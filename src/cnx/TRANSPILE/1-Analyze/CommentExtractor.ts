@@ -1,5 +1,4 @@
 import type ISourceSpan from "../../types/ISourceSpan";
-import ECommentType from "../../types/ECommentType";
 import LineSplice from "../../utils/LineSplice";
 import CommentScanner from "../../PARSE/2-Parse/CommentScanner";
 import IComment from "../../types/IComment";
@@ -102,12 +101,10 @@ class CommentExtractor {
   /**
    * MISRA C:2012 Rule 3.2: No line-splice in line comments
    * C reads the line after one as part of the comment. `raw` is asked, since
-   * a doc comment's `content` has lost what follows the backslash.
+   * a doc comment's `content` has lost what follows the backslash. A block
+   * comment's ends in its closing marker, never in a backslash.
    */
   private validateMisra32(comment: IComment): void {
-    // Only applies to line comments (// and ///)
-    if (comment.type === ECommentType.Block) return;
-
     if (LineSplice.ends(comment.raw)) {
       this.errors.push({
         rule: "3.2",
