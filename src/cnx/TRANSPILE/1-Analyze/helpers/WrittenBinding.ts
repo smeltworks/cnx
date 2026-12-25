@@ -7,7 +7,6 @@
  */
 
 import ExpressionShape from "../../../utils/ExpressionShape";
-import BoundDeclaration from "./BoundDeclaration";
 import type TChainRoot from "../../../types/TChainRoot";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
@@ -40,15 +39,6 @@ class WrittenBinding {
       expr.span,
       context,
     );
-  }
-
-  /**
-   * Whether `expr` is written with the name of a value, a local or a
-   * variable, which hides a function, a scope and a header's name (ADR-057)
-   */
-  static reachesValue(expr: TExpression, context: ITypingContext): boolean {
-    const binding = WrittenBinding.ofExpression(expr, context)?.binding ?? null;
-    return BoundDeclaration.of(binding) !== null;
   }
 
   /**

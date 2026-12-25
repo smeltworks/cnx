@@ -1,2 +1,0 @@
-14:13 error[E0900]: cannot pass read-only 'frozen' to `mut` parameter 'out' of function 'take'
-       help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).

@@ -46,9 +46,9 @@ function header(source: string): SymbolTable {
   return table;
 }
 
-/** Each call of each bare call statement in `source`, as `callsIn` answers */
-function callsOfStatements(source: string) {
-  const { syntax, context } = testAnalysisContextFor(source, {
+/** Each call of each bare call statement in `main`, as `callsIn` answers */
+function callsOfStatements() {
+  const { syntax, context } = testAnalysisContextFor(SOURCE, {
     cppMode: false,
     symbolTable: header("#include <stdint.h>\nvoid c_fill(uint32_t* p);"),
   });
@@ -65,7 +65,7 @@ function callsOfStatements(source: string) {
           context,
         ).map((call) => ({
           callAt: call.callAt,
-          callee: call.callee?.fullyQualifiedCName ?? null,
+          callee: call.callee?.name ?? null,
           calledAs: call.calledAs,
           cCallee: call.cCallee?.name ?? null,
         })),
@@ -76,7 +76,7 @@ function callsOfStatements(source: string) {
 }
 
 describe("FunctionReference.callsIn (#2473)", () => {
-  const [named, throughValue, chained, cCall] = callsOfStatements(SOURCE);
+  const [named, throughValue, chained, cCall] = callsOfStatements();
 
   it("names a named call by the function it names", () => {
     expect(named).toEqual([
@@ -101,40 +101,5 @@ describe("FunctionReference.callsIn (#2473)", () => {
     expect(cCall).toEqual([
       { callAt: 0, callee: null, calledAs: "c_fill", cCallee: "c_fill" },
     ]);
-  });
-});
-
-// #1609 (ADR-057): the name a call is written with means the nearest thing of
-// that name, whatever kind it is
-describe("FunctionReference.callsIn where a name hides a function", () => {
-  const calls = callsOfStatements(`
-    void store(mut u32 out) { out <- 1; }
-    void seven(mut u32 out) { out <- 7; }
-    scope Sensor {
-      void c_fill(mut u32 out) { out <- 5; }
-      public void run() {
-        mut u32 v <- 0;
-        c_fill(v);
-        global.c_fill(v);
-        this.c_fill(v);
-      }
-    }
-    void hidden(store seven, store c_fill) {
-      mut u32 v <- 0;
-      seven(v);
-      c_fill(v);
-      global.seven(v);
-    }
-  `);
-
-  it.each([
-    ["a scope's own function, not C's", 0, "Sensor__c_fill", null],
-    ["C's, past the scope's", 1, null, "c_fill"],
-    ["the scope's, by `this.`", 2, "Sensor__c_fill", null],
-    ["a parameter, not the function of its name", 3, "store", null],
-    ["a parameter, not C's function of its name", 4, "store", null],
-    ["the function, past the parameter", 5, "seven", null],
-  ])("calls %s", (_what, statement, callee, cCallee) => {
-    expect(calls[statement]).toMatchObject([{ callee, cCallee }]);
   });
 });

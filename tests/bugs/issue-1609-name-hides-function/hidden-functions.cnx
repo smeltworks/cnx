@@ -1,4 +1,0 @@
-// A function of another file that a name of the including file hides
-u32 imported() {
-    return 8;
-}
