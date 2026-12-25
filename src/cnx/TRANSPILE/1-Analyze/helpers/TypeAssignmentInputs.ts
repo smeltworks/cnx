@@ -75,19 +75,35 @@ class TypeAssignmentInputs {
   }
 
   /**
-   * Whether C types `leaf`, which cnx reads no type of: a header's value, or
-   * a value reached through a header's type cnx does not read -- an element
-   * of a pointer typedef (#2497), `data[i]` on a `CsiBytes data`
+   * Whether C types `leaf`, which cnx reads no type of: what it is, or what
+   * its `-`, `~` or shift works on, is a value C types
    */
   private static readsHeaderValue(
     leaf: TExpression,
     context: IAnalysisContext,
   ): boolean {
-    if (OperandTyper.rootOfTarget(leaf, context)?.kind === "foreign") {
+    return OperandTyper.valueLeafExpressions(leaf).some((operand) =>
+      TypeAssignmentInputs.isTypedByC(operand, context),
+    );
+  }
+
+  /**
+   * Whether a value is a header's, or is reached through a header's type cnx
+   * does not read or through a subscript C reads: `data[i]` on a `CsiBytes
+   * data` (#2497), and what a pointer an array or a header's struct holds
+   * points to (#2498)
+   */
+  private static isTypedByC(
+    operand: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    if (OperandTyper.rootOfTarget(operand, context)?.kind === "foreign") {
       return true;
     }
-    return OperandTyper.chainOf(leaf, context).steps.some(
-      (step) => step.before?.unreadHeaderType === true,
+    return OperandTyper.chainOf(operand, context).steps.some(
+      (step) =>
+        step.before?.unreadHeaderType === true ||
+        (step.subscript !== null && OperandTyper.takesCSubscript(step.before)),
     );
   }
 

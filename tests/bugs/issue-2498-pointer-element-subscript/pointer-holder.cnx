@@ -1,0 +1,10 @@
+#include "pointer-elements.h"
+
+struct Holder {
+    CsiBytes[2] parts;
+}
+
+// A header struct's pointer field, read from a parameter
+char second(Frame frame) {
+    return frame.name[1];
+}

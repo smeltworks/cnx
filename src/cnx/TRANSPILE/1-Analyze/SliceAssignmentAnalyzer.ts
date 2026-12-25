@@ -44,6 +44,7 @@ import TYPE_WIDTH from "../../types/TYPE_WIDTH";
 import OperandTyper from "../../utils/OperandTyper";
 import CharacterWrite from "../../utils/CharacterWrite";
 import AssignmentTarget from "../../utils/AssignmentTarget";
+import ExpressionShape from "../../utils/ExpressionShape";
 import type ICharacterSpan from "../../types/ICharacterSpan";
 import LiteralUtils from "../../utils/LiteralUtils";
 import ISliceAssignmentError from "./types/ISliceAssignmentError";
@@ -78,16 +79,21 @@ class SliceAssignmentListener {
     }
     const target = site.target;
     if (target.kind !== "postfix") return;
+    const step = OperandTyper.chainOf(target, this.context).steps.at(-1);
+    const op = target.ops.at(-1);
+    if (step?.subscript !== "array_slice" || op?.kind !== "subscript") return;
+    // What C or C++ indexes, a C pointer for one, has no size cnx can check
+    if (step.before === null || OperandTyper.takesCSubscript(step.before)) {
+      this.reportUnknownSize(
+        ExpressionShape.writtenThrough(target, target.ops.length - 1),
+        op.start,
+        BindingSite.ofChain(target, this.context),
+      );
+      return;
+    }
     // `this.buf[...]` and `global.buf[...]` name the buffer after the root
     const rooted = target.primary.kind === "root";
-    const ops = rooted ? target.ops.slice(1) : target.ops;
-    if (ops.length !== 1) return;
-    const op = ops[0];
-    if (op.kind !== "subscript") return;
-    const kind = OperandTyper.chainOf(target, this.context).steps.at(
-      -1,
-    )?.subscript;
-    if (kind !== "array_slice") return;
+    if (target.ops.length !== (rooted ? 2 : 1)) return;
     const subscripts = [op.start, op.length] as const;
     const head = rooted ? target.ops[0] : undefined;
     let name: string | undefined;
@@ -289,18 +295,26 @@ class SliceAssignmentListener {
       // A dimension this pass cannot fold -- a C macro, or a size that did not
       // settle, which UNRESOLVED_DIMENSION records as 0 (#1175). Reporting a
       // bounds error would mean guessing at the bound.
-      this.found.push({
-        code: "E0858",
-        span: at.span,
-        declaredAt,
-        message: `Cannot determine the size of '${name}' at compile time`,
-        helpText:
-          "A sliced buffer needs a dimension that folds at compile time, so the span can be checked.",
-      });
+      this.reportUnknownSize(name, at, declaredAt);
       return null;
     }
 
     return { elementBytes: bits / 8, capacity };
+  }
+
+  private reportUnknownSize(
+    name: string,
+    at: TExpression,
+    declaredAt: ISourceSite | undefined,
+  ): void {
+    this.found.push({
+      code: "E0858",
+      span: at.span,
+      declaredAt,
+      message: `Cannot determine the size of '${name}' at compile time`,
+      helpText:
+        "A sliced buffer needs a dimension that folds at compile time, so the span can be checked.",
+    });
   }
 
   /**

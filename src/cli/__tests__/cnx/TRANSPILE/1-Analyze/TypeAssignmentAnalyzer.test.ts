@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import TypeAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/TypeAssignmentAnalyzer";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import headerTable from "./headerTable";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
@@ -360,6 +361,42 @@ describe("TypeAssignmentAnalyzer", () => {
       );
       expect(found).toHaveLength(1);
       expect(found[0].span.line).toBe(3);
+    });
+  });
+
+  // #2498: what a C pointer points to has C's type, and so has an operation on
+  // it. Each of these was an internal error or a bit of the pointer.
+  describe("a value C types (#2498)", () => {
+    const header = [
+      "typedef const uint8_t *bytes_t;",
+      "typedef struct { const char *name; const uint8_t *raw; } Frame;",
+      "extern const uint8_t *line;",
+      "extern const uint8_t *lines[2];",
+    ].join("\n");
+    const leftToC = (value: string) => {
+      const { syntax, context } = testAnalysisContextFor(
+        `void f(Frame held, bytes_t[2] mine) {\n    u8 x <- ${value};\n}`,
+        { symbolTable: headerTable("c", header), cppMode: false },
+      );
+      const analyzer = new TypeAssignmentAnalyzer(context);
+      const found = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
+      analyzer.assertEveryValueTyped();
+      return found;
+    };
+
+    it.each([
+      "line[0]",
+      "lines[1][0]",
+      "mine[1][0]",
+      "held.raw[1]",
+      "~line[0]",
+      "line[0] >> 2",
+      "~(mine[1][0] >> 2)",
+    ])("converts %s as C does", (value) => {
+      expect(leftToC(value)).toEqual([]);
     });
   });
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import SliceAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/SliceAssignmentAnalyzer";
+import headerTable from "./headerTable";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 
 /**
@@ -52,6 +53,39 @@ describe("SliceAssignmentAnalyzer", () => {
       const [found] = errors(body);
       expect(found.code).toBe("E0858");
       expect(found.message).toContain(says);
+    });
+
+    // #2498: each of these reached codegen, an internal error or C that shifts
+    // a pointer. What a C pointer points to has no size cnx can check
+    it.each([
+      "line",
+      "outs[1]",
+      "frame.raw",
+      "frame.slots[1]",
+      "held",
+      "s.held",
+    ])("rejects %s, a C pointer", (sliced) => {
+      const header = [
+        "typedef uint8_t *bytes_t;",
+        "typedef struct { uint8_t *raw; uint8_t *slots[2]; uint8_t own[8]; } Frame;",
+        "extern uint8_t *line;",
+        "extern uint8_t *outs[2];",
+        "extern Frame frame;",
+      ].join("\n");
+      const found = (target: string) => {
+        const { syntax, context } = testAnalysisContextFor(
+          `struct S { bytes_t held; }\nvoid f(mut bytes_t held, mut S s) {\n    ${target}[0, 4] <- 1;\n}`,
+          { symbolTable: headerTable("c", header), cppMode: false },
+        );
+        return new SliceAssignmentAnalyzer(context)
+          .analyze(syntax)
+          .map((error) => `${error.code} ${error.message}`);
+      };
+      expect(found(sliced)).toEqual([
+        `E0858 Cannot determine the size of '${sliced}' at compile time`,
+      ]);
+      // Control: the struct's array field has a size
+      expect(found("frame.own")).toEqual([]);
     });
 
     it("names the working form when the buffer is multi-dimensional", () => {

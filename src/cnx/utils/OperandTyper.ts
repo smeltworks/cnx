@@ -2562,32 +2562,40 @@ class OperandTyper {
   }
 
   /**
-   * What the classifier is told about a subscripted value.
-   *
-   * ADR-024's "a subscript into a scalar is a bit index" is about integers
-   * whose bits cnx can see, so a C or C++ header's scalar integer is one
-   * (S25). A header's value that is NOT an integer -- a struct, a C++ type
-   * with its own `operator[]` -- is left to C and C++: shown as unknown, so
-   * its subscript stays the element access it always was. So is a cnx value
-   * whose type is a header's the typer cannot read, such as a C pointer
-   * typedef (#2497: `p[i]` was `((p >> i) & 0x1U)`, a bit of a pointer).
+   * What the classifier is told about a subscripted value: null for one whose
+   * subscript C or C++ reads (`takesCSubscript`), an element access
    */
   private static subscriptedShape(
     t: IOperandType | null,
   ): { isArray: boolean; isString: boolean } | null {
-    if (t === null) return null;
-    const isArray = t.dimensions.length > 0;
-    // A header scalar with bits -- an integer, or a float (#1760 review: a
-    // `double`'s subscript was read as an element) -- is bit-indexed as a
-    // cnx one is (ADR-007); anything else there is untyped
-    if (
-      (t.form.kind === "foreign" || t.unreadHeaderType) &&
-      !isArray &&
-      !OperandTyper.hasWritableBits(t)
-    ) {
-      return null;
-    }
-    return { isArray, isString: OperandTyper.isString(t) };
+    if (t === null || OperandTyper.takesCSubscript(t)) return null;
+    return {
+      isArray: t.dimensions.length > 0,
+      isString: OperandTyper.isString(t),
+    };
+  }
+
+  /**
+   * Whether C or C++ says what a subscript of `t` reads, and not cnx: a value
+   * that is no array and has no bits cnx can see, and is a header's own (a C++
+   * type with its own `operator[]`), or of a header's type cnx does not read
+   * (#2497), or a C pointer an array holds (#2498: `rows[1][i]` was a bit of
+   * the pointer).
+   *
+   * ADR-024's "a subscript into a scalar is a bit index" is about values whose
+   * bits cnx can see, so a header's integer (S25) or float (#1760 review) is
+   * bit-indexed as a cnx one is (ADR-007). An array's element that is none of
+   * these may be an integer a macro names (`typedef VENDOR_INT count_t`), so
+   * its subscript stays a bit index.
+   */
+  static takesCSubscript(t: IOperandType | null): boolean {
+    if (t === null || t.dimensions.length > 0) return false;
+    if (OperandTyper.hasWritableBits(t)) return false;
+    return (
+      t.form.kind === "foreign" ||
+      t.unreadHeaderType === true ||
+      t.cPointer === true
+    );
   }
 
   private static subscriptOf(

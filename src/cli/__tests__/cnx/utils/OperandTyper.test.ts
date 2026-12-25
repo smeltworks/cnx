@@ -1195,6 +1195,37 @@ extern Frame frame;`,
       ).toBe("bit_range");
     });
 
+    // #2498: such an element has no bits cnx sees, so the subscript after it
+    // reads what it points to
+    describe("on an element of an array of C pointers (#2498)", () => {
+      const arrays = header(`#include <stdint.h>
+typedef VENDOR_INT vendor_count_t;
+typedef const uint8_t *bytes_t;
+typedef const uint8_t *pair_t[2];
+extern const uint8_t *lines[2];
+extern bytes_t rows[2];
+extern pair_t pair;
+extern uint32_t words[2];
+extern vendor_count_t counts[2];`);
+
+      it.each([
+        ["a header's array", "u8 r <- lines[1][3];", "array_element"],
+        ["an array of a typedef", "u8 r <- rows[1][3];", "array_element"],
+        ["a typedef of an array", "u8 r <- pair[1][3];", "array_element"],
+        [
+          "a cnx array",
+          "bytes_t[2] mine;\nu8 r <- mine[1][3];",
+          "array_element",
+        ],
+        // Controls: an integer's bits stay bits, one a macro names included
+        ["header integers", "bool r <- words[1][3];", "bit_range"],
+        ["integers a macro names", "bool r <- counts[1][3];", "bit_range"],
+        ["cnx integers", "u32[2] own;\nbool r <- own[1][3];", "bit_range"],
+      ])("%s", (_why, body, expected) => {
+        expect(subscriptOf(body, arrays)).toBe(expected);
+      });
+    });
+
     // #2497: a cnx declaration of a header type the typer cannot read, such
     // as a pointer typedef, is subscripted as the header's own value of that
     // type is: an element, as `ptr[1]` above is.
