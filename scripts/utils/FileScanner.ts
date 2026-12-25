@@ -15,15 +15,17 @@ function findFiles(dir: string, suffix: string): string[] {
   const files: string[] = [];
 
   function walk(currentDir: string): void {
-    const entries = readdirSync(currentDir);
+    for (const entry of readdirSync(currentDir, { withFileTypes: true })) {
+      const fullPath = join(currentDir, entry.name);
+      // Only a link has to be looked up. `validate:c` writes files here and
+      // removes them again, and looking up one that is gone would stop the scan
+      const isDirectory = entry.isSymbolicLink()
+        ? statSync(fullPath).isDirectory()
+        : entry.isDirectory();
 
-    for (const entry of entries) {
-      const fullPath = join(currentDir, entry);
-      const stat = statSync(fullPath);
-
-      if (stat.isDirectory()) {
+      if (isDirectory) {
         walk(fullPath);
-      } else if (entry.endsWith(suffix)) {
+      } else if (entry.name.endsWith(suffix)) {
         files.push(fullPath);
       }
     }
