@@ -72,6 +72,7 @@ function rootHolding(
       isStructParam: paramInfo.isStruct ?? false,
       forcePointerSemantics: paramInfo.forcePointerSemantics ?? false,
       isPointerLocal: false,
+      isHeaderPointer: false,
       registerLayout: paramInfo.isRegister
         ? (paramInfo.baseType ?? null)
         : null,
@@ -81,6 +82,7 @@ function rootHolding(
     isStructParam: false,
     forcePointerSemantics: false,
     registerLayout: null,
+    isHeaderPointer: rootTypeInfo?.isHeaderPointer === true,
     isPointerLocal:
       rootTypeInfo?.isPointer === true &&
       facts.isKnownStruct(rootTypeInfo.baseType) &&
@@ -190,9 +192,10 @@ function wholeParamValue(
 /**
  * A held root as the object a chain's first subscript is written on. A C++
  * class's own `operator[]` takes the object: `p[1]` on the pointer that holds
- * it would step the pointer. No other root held through a pointer has a
+ * it would step the pointer. No other root cnx holds through a pointer has a
  * subscript -- a struct and a handle are E0925, a bitmap is E0883 -- and an
- * array parameter is not wrapped.
+ * array parameter is not wrapped. Stepping the pointer is what the subscript
+ * of a header's own pointer means.
  */
 function subscriptedRoot(
   name: string,
@@ -200,7 +203,7 @@ function subscriptedRoot(
   holding: IRootHolding,
   cppMode: boolean,
 ): string {
-  return holding.isPointerLocal
+  return holding.isPointerLocal && !holding.isHeaderPointer
     ? `(*${name})`
     : wholeParamValue(name, paramInfo, cppMode);
 }

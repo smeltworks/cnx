@@ -84,22 +84,39 @@ describe("memberAccessChain.subscriptedRoot", () => {
   const promoted = { ...classParameter, forcePointerSemantics: true };
   const array = { ...promoted, isArray: true };
 
+  const byValue = { isPointerLocal: false, isHeaderPointer: false };
+  const throughPointer = { isPointerLocal: true, isHeaderPointer: false };
+  const headerPointer = { isPointerLocal: true, isHeaderPointer: true };
+
   it.each<
-    [string, Parameters<typeof wholeParamValue>[1], boolean, boolean, string]
+    [
+      string,
+      Parameters<typeof wholeParamValue>[1],
+      typeof byValue,
+      boolean,
+      string,
+    ]
   >([
-    ["a C++ reference", classParameter, false, true, "address"],
-    ["a callback's pointer in C++", promoted, false, true, "(*address)"],
-    ["an array parameter", array, false, true, "address"],
-    ["a local held through a pointer", undefined, true, true, "(*address)"],
-    ["a local held by value", undefined, false, true, "address"],
-    ["a scalar parameter", undefined, false, false, "address"],
+    ["a C++ reference", classParameter, byValue, true, "address"],
+    ["a callback's pointer in C++", promoted, byValue, true, "(*address)"],
+    ["an array parameter", array, byValue, true, "address"],
+    [
+      "a local held through a pointer",
+      undefined,
+      throughPointer,
+      true,
+      "(*address)",
+    ],
+    ["a header's own pointer", undefined, headerPointer, true, "address"],
+    ["a local held by value", undefined, byValue, true, "address"],
+    ["a scalar parameter", undefined, byValue, false, "address"],
   ])(
     "writes the subscript on %s",
-    (_label, parameter, isPointerLocal, cppMode, expected) => {
+    (_label, parameter, held, cppMode, expected) => {
       const holding = {
         isStructParam: parameter?.isStruct ?? false,
         forcePointerSemantics: parameter?.forcePointerSemantics ?? false,
-        isPointerLocal,
+        ...held,
         registerLayout: null,
       };
       expect(
@@ -139,6 +156,7 @@ describe("memberAccessChain.rootHolding", () => {
       isStructParam: true,
       forcePointerSemantics: true,
       isPointerLocal: false,
+      isHeaderPointer: false,
       registerLayout: null,
     });
   });
@@ -148,6 +166,19 @@ describe("memberAccessChain.rootHolding", () => {
       memberAccessChain.rootHolding(undefined, local("widget_t", true), facts)
         .isPointerLocal,
     ).toBe(true);
+  });
+
+  it("knows a header's own pointer from one cnx holds a value through", () => {
+    const header = { ...local("widget_t", true), isHeaderPointer: true };
+    const holding = memberAccessChain.rootHolding(undefined, header, facts);
+    expect([holding.isPointerLocal, holding.isHeaderPointer]).toEqual([
+      true,
+      true,
+    ]);
+    expect(
+      memberAccessChain.rootHolding(undefined, local("widget_t", true), facts)
+        .isHeaderPointer,
+    ).toBe(false);
   });
 
   it.each([
@@ -162,6 +193,7 @@ describe("memberAccessChain.rootHolding", () => {
       isStructParam: false,
       forcePointerSemantics: false,
       isPointerLocal: false,
+      isHeaderPointer: false,
       registerLayout: null,
     });
   });

@@ -15,6 +15,7 @@ const NOT_HELD: IRootHolding = {
   isStructParam: false,
   forcePointerSemantics: false,
   isPointerLocal: false,
+  isHeaderPointer: false,
   registerLayout: null,
 };
 const STRUCT_PARAM: IRootHolding = { ...NOT_HELD, isStructParam: true };

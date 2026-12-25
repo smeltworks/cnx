@@ -138,12 +138,14 @@ class ForeignTypeFacts {
     const type = ForeignTypeFacts.variableType(symbolTable, name, target);
     const symbol = ForeignTypeFacts.foreignSymbol(symbolTable, name);
     if (type === null || symbol?.kind !== "variable") return undefined;
+    const isPointer = symbol.type.endsWith("*");
     return {
       baseType: type,
       bitWidth: TYPE_WIDTH[type] ?? 0,
       isArray: symbol.isArray || false,
       isConst: symbol.isConst || false,
-      isPointer: symbol.type.endsWith("*"),
+      isPointer,
+      isHeaderPointer: isPointer,
     };
   }
 

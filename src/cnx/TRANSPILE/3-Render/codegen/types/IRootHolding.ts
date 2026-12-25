@@ -10,6 +10,11 @@ interface IRootHolding {
    * its type info, so it is not wrapped the way a parameter is.
    */
   readonly isPointerLocal: boolean;
+  /**
+   * That pointer is a header's variable's own type, not how cnx holds a value:
+   * a subscript steps it, as C's does
+   */
+  readonly isHeaderPointer: boolean;
   /** ADR-072: the register type a register parameter points to, else null */
   readonly registerLayout: string | null;
 }
