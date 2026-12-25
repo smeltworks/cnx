@@ -43,7 +43,6 @@ import JobLimit from "./utils/JobLimit";
 import ProcessPool from "./utils/ProcessPool";
 import CFileArguments from "./validate-c/CFileArguments";
 import ClangTidy from "./validate-c/ClangTidy";
-import CppDetection from "./validate-c/CppDetection";
 import CppcheckInstall from "./validate-c/CppcheckInstall";
 import MisraAnalysis from "./validate-c/MisraAnalysis";
 import MisraKey from "./validate-c/MisraKey";
@@ -162,11 +161,6 @@ if (cFiles.length === 0 && cppFiles.length === 0) {
   process.exit(1);
 }
 
-/** The `.c` files that need C++ mode, decided once for every tool */
-const cppDetected = new Set(
-  cFiles.filter((file) => CppDetection.requiresCpp(file)),
-);
-
 // ============================================================================
 // Validation runners
 // ============================================================================
@@ -208,26 +202,20 @@ async function runCppcheck(): Promise<IToolFailure[]> {
     ...HOST_DATA_MODEL_ARGS,
   ];
 
-  // Batch C files (excluding those that need C++ mode)
-  // Also exclude error test files (*-error.test.c) which intentionally contain
+  // Batch C files
+  // Exclude error test files (*-error.test.c) which intentionally contain
   // invalid code to test transpiler error detection (e.g., shift beyond width)
-  const pureCFiles = cFiles.filter(
-    (f) => !cppDetected.has(f) && !f.endsWith("-error.test.c"),
-  );
+  const validCFiles = cFiles.filter((f) => !f.endsWith("-error.test.c"));
 
-  if (pureCFiles.length > 0) {
-    console.log(`Running cppcheck on ${pureCFiles.length} C files...`);
+  if (validCFiles.length > 0) {
+    console.log(`Running cppcheck on ${validCFiles.length} C files...`);
     batches.push(
-      runCppcheckBatches("cppcheck", "C files", baseArgs, pureCFiles),
+      runCppcheckBatches("cppcheck", "C files", baseArgs, validCFiles),
     );
   }
 
-  // C files needing C++ mode + actual C++ files
-  const allCppFiles = [...cppDetected, ...cppFiles];
-  if (allCppFiles.length > 0) {
-    console.log(
-      `Running cppcheck (C++ mode) on ${allCppFiles.length} files...`,
-    );
+  if (cppFiles.length > 0) {
+    console.log(`Running cppcheck (C++ mode) on ${cppFiles.length} files...`);
     // C++ mode gets an additional ODR suppression: manually-written C/C++ test headers
     // (TestConfig.h, comprehensive-cpp.hpp, etc.) define common struct names that
     // create false positive ODR violations with transpiler-generated .test.hpp files.
@@ -239,7 +227,7 @@ async function runCppcheck(): Promise<IToolFailure[]> {
       "--std=c++14",
     ];
     batches.push(
-      runCppcheckBatches("cppcheck-cpp", "C++ files", cppArgs, allCppFiles),
+      runCppcheckBatches("cppcheck-cpp", "C++ files", cppArgs, cppFiles),
     );
   }
   return (await Promise.all(batches)).flat();
@@ -252,15 +240,14 @@ async function runClangTidy(): Promise<IToolFailure[]> {
     return [];
   }
 
-  const allFiles = [...cFiles, ...cppFiles];
-  console.log(`Running clang-tidy on ${allFiles.length} files...`);
-
-  const cppSources = new Set([...cppDetected, ...cppFiles]);
-  const failures = await Promise.all(
-    allFiles.map((file) =>
-      ClangTidy.run(pool, file, INCLUDE_DIR, cppSources.has(file)),
-    ),
+  console.log(
+    `Running clang-tidy on ${cFiles.length + cppFiles.length} files...`,
   );
+
+  const failures = await Promise.all([
+    ...cFiles.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR, false)),
+    ...cppFiles.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR, true)),
+  ]);
   return failures.flat();
 }
 
@@ -278,13 +265,12 @@ async function runMisra(): Promise<IToolFailure[]> {
     return [];
   }
 
-  // MISRA is C-only; skip files that need C++ compilation
-  // Also exclude files testing valid MISRA exceptions
+  // MISRA is C-only
+  // Exclude files testing valid MISRA exceptions
   // Also exclude error test files (*-error.test.c) which intentionally contain
   // invalid code to test transpiler error detection (e.g., shift beyond width)
   const misraFiles = cFiles.filter(
     (f) =>
-      !cppDetected.has(f) &&
       !f.endsWith("-error.test.c") &&
       !MISRA_EXCLUDED_FILES.some((exc) => f.endsWith(exc)),
   );
