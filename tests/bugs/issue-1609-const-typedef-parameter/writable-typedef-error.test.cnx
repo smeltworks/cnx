@@ -1,0 +1,8 @@
+// test-error
+// #1609: `plain_char_t` is `char`, so `put` may write through its parameter,
+// and a C string's characters are not cnx's to give for that (ADR-046).
+#include "writable-typedef.h"
+
+void main() {
+    put("fixed");
+}

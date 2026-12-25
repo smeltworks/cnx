@@ -26,6 +26,9 @@ typedef const char* const* names_t;
 typedef const char* const_text_t;
 typedef const const_text_t fixed_text_t;
 typedef const char* const fixed_name_t;
+typedef const char const_char_t;
+typedef const_char_t const_char_again_t;
+typedef char plain_char_t;
 `;
 
 const FUNCTIONS = `
@@ -46,6 +49,9 @@ void takes_fixed_text_out(fixed_text_t* p);
 void takes_fixed_name_out(fixed_name_t* p);
 void takes_fixed_pointer_out(fixed_pointer_t* p);
 void takes_fixed_slot_out(fixed_t* p);
+void takes_const_char(const_char_t* p);
+void takes_const_char_again(const_char_again_t* p);
+void takes_plain_char(plain_char_t* p);
 `;
 
 /** What each function's parameter is read as, once 1.4 has settled it */
@@ -72,6 +78,11 @@ const SETTLED: ReadonlyArray<readonly [string, ITypeAsRead | undefined]> = [
   // A parameter that spells its pointer, an array of them, and a pointer to
   // a function are each read as they are written
   ["takes_spelled", undefined],
+  // #1609: a typedef that is const makes what the parameter points to const,
+  // and one that is not leaves the parameter as it is written
+  ["takes_const_char", { type: "const_char_t*", isConst: true }],
+  ["takes_const_char_again", { type: "const_char_again_t*", isConst: true }],
+  ["takes_plain_char", undefined],
   ["takes_array", undefined],
   ["takes_maker", undefined],
 ];

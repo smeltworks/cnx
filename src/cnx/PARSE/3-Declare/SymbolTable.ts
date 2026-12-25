@@ -759,6 +759,11 @@ class SymbolTable implements IResolvedSymbols {
     return null;
   }
 
+  /** Whether a typedef of no pointer says its object is const */
+  private isConstTypedef(name: string): boolean {
+    return TypedefChain.of(name, this).some((typedef) => typedef.isConst);
+  }
+
   /** Whether a type spells a pointer itself: `T *` or `R (*)(...)` */
   private static spellsPointer(type: string): boolean {
     return type.endsWith("*") || FunctionPointerSpelling.of(type) !== null;
@@ -821,7 +826,8 @@ class SymbolTable implements IResolvedSymbols {
    * #2541: the data pointer a parameter's type names through a typedef, as
    * this table reads the typedef: `bytes_t` is `uint8_t*`, `bytes_t*` is
    * `uint8_t**`, and in `const bytes_t* p` the pointer `p` points to is
-   * const. Null where the declarator says what the parameter is (an array,
+   * const. `cchar_t *` (`typedef const char cchar_t`) is `const char *`
+   * (#1609). Null where the declarator says what the parameter is (an array,
    * a reference, a pointer to a function), where the type spells its own
    * pointers or names none, and for a callback typedef (ADR-029).
    */
@@ -839,13 +845,14 @@ class SymbolTable implements IResolvedSymbols {
     const type = parameter.type.trimEnd();
     const star = type.indexOf("*");
     const pointers = star < 0 ? "" : type.slice(star);
-    const pointer = this.pointerTypedef(star < 0 ? type : type.slice(0, star));
-    if (
-      pointer === null ||
-      AnonymousStructName.outsideOf(pointer.type).includes("(")
-    ) {
-      return null;
+    const named = star < 0 ? type : type.slice(0, star);
+    const pointer = this.pointerTypedef(named);
+    if (pointer === null) {
+      return star >= 0 && this.isConstTypedef(named)
+        ? { type, isConst: true }
+        : null;
     }
+    if (AnonymousStructName.outsideOf(pointer.type).includes("(")) return null;
     if (pointers === "")
       return { type: pointer.type, isConst: pointer.isConst };
     // `const bytes_t* p` and `fixed_name_t* p`: what `p` points to is a
