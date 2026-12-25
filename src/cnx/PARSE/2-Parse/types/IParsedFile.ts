@@ -52,8 +52,8 @@ interface IParsedFile extends ISourceSyntax {
   /**
    * Computed on FIRST READ and memoized, not on parse: most callers of
    * `parse` -- the prettier plugin, `format-fidelity`, `grammar-coverage`,
-   * `FixtureOccupancy` -- take the tree or the errors and never ask. The
-   * transpile run reads it once, in `SourceSyntax.of` (#1991).
+   * `FixtureOccupancy` -- take the tree, the tokens or the errors and never
+   * ask. The transpile run reads it once, in `SourceSyntax.of` (#1991).
    */
   readonly comments: ISourceSyntax["comments"];
 }
