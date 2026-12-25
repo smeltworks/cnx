@@ -227,16 +227,17 @@ class StatementLowering {
   ): IVariableDeclarationSyntax {
     const identifier = ctx.IDENTIFIER();
     const atomic = ctx.atomicModifier() !== null;
-    const writtenMut = ctx.mutModifier() !== null;
     return {
       modifiers: {
         atomic,
-        volatile: ctx.volatileModifier() !== null,
+        // ADR-049: `atomic` implies `volatile` and `mut`, so either written
+        // beside it is the explicit spelling and adds nothing: `atomic
+        // volatile mut u32` lowers to exactly what `atomic u32` does
+        volatile: ctx.volatileModifier() !== null && !atomic,
         const:
           ctx instanceof Parser.VariableDeclarationContext &&
           ctx.constModifier() !== null,
-        mut: writtenMut || atomic,
-        atomicMut: writtenMut && atomic,
+        mut: ctx.mutModifier() !== null || atomic,
         overflow: SyntaxLowering.overflow(ctx.overflowModifier()),
         overflowBounds: SyntaxLowering.overflowBounds(ctx.overflowModifier()),
       },

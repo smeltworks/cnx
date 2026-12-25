@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`atomic mut` and `atomic volatile` are allowed** (ADR-049, ADR-064, ADR-071, #2820). `atomic`
+  implies `volatile` and `mut`, and either may now be written beside it as the explicit spelling,
+  as `clamp` may be written where it is the default: `atomic mut u32`, `atomic volatile u32` and
+  `atomic volatile mut u32` each declare exactly what `atomic u32` does and generate the same C.
+  E0889 and E0919, which rejected them, are retired. An `atomic` local or private scope member that
+  nothing writes is still E0899, whose help now asks for a `mut` written beside it to go too.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

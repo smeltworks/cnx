@@ -672,8 +672,8 @@ setPin(GPIO7, 3);               // a Uart instance here is E0940
 // 15. ATOMIC & CRITICAL SECTIONS
 // =============================================================================
 
-// Atomic variables - ISR-safe. `atomic` already makes a binding writable,
-// so it takes no `mut` (`atomic mut` is E0919).
+// Atomic variables - ISR-safe. `atomic` already makes a binding writable
+// (and volatile), so it needs no `mut`; `atomic mut` is allowed and the same.
 atomic u32 counter <- 0;
 
 void increment() {

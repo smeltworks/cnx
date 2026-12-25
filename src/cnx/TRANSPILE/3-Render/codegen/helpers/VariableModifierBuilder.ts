@@ -7,7 +7,7 @@
  *
  * Handles:
  * - const, atomic, volatile, extern modifiers
- * - Validation that atomic and volatile are not both specified
+ * - An invariant that atomic and volatile do not both arrive (1.2 lowers `atomic volatile` to `atomic`)
  */
 
 import type TranspileState from "../../../TranspileState";
@@ -34,7 +34,7 @@ class VariableModifierBuilder {
    * @param isPointer - Whether the object is declared as a pointer (`DeclaredPointer`),
    *   whose `const` qualifies what it points to, not the object
    * @returns Modifier strings ready for use in generated code
-   * @throws Error if both atomic and volatile are specified
+   * @throws if both atomic and volatile arrive, which 1.2's lowering rules out
    */
   static build(
     modifiers: TModifierFlags,
@@ -63,13 +63,12 @@ class VariableModifierBuilder {
       hasConst && !isPointer && !inFunctionBody && mode.cppMode;
     const externMod = needsExtern ? "extern " : "";
 
-    // #1322: ADR-049's `atomic` + `volatile` rule is E0889 in pass 2.1. It is
-    // purely syntactic -- two modifier tokens on one declaration -- so it did
-    // not belong in the builder that also decides linkage, and its position no
-    // longer has to be spelled into the message.
+    // ADR-049: `atomic` implies `volatile`, so 1.2 lowers a `volatile`
+    // written beside it away. Both arriving would print `volatile` twice,
+    // which C++ rejects.
     invariant(
       !(modifiers.atomic && modifiers.volatile),
-      "a declaration carries `atomic` or `volatile`, not both -- E0889 rejects this in pass 2.1, before this runs",
+      "a declaration carries `atomic` or `volatile`, not both -- 1.2 lowers `atomic volatile` to `atomic`, before this runs",
     );
 
     return {

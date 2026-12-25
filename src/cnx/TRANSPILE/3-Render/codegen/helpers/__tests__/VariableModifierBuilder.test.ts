@@ -110,7 +110,7 @@ describe("VariableModifierBuilder", () => {
       expect(result.extern).toBe("");
     });
 
-    it("throws error when both atomic and volatile are specified", () => {
+    it("throws when both atomic and volatile arrive, which 1.2 rules out", () => {
       const ctx = {
         mut: true,
         atomic: true,
@@ -118,19 +118,9 @@ describe("VariableModifierBuilder", () => {
       };
 
       expect(() => VariableModifierBuilder.build(ctx, true, C_RUN)).toThrow(
-        "E0889 rejects this in pass 2.1",
+        "1.2 lowers `atomic volatile` to `atomic`, before this runs",
       );
     });
-
-    // #1322: "includes line number in error when both modifiers specified" is
-    // deleted, not re-pointed. It asserted that the message carried a POSITION
-    // in its text -- which is exactly what the relocation removes. E0889 has a
-    // real line and column, and the assertion that survives here says only
-    // that the rule ran.
-
-    // #1322: "handles missing start in error case" went with it -- it asserted
-    // the `?? 0` fallback for a context with no position, which existed only
-    // because the message had to name a line. Nothing falls back now.
   });
 
   describe("buildSimple", () => {
