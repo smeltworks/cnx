@@ -23,19 +23,10 @@
  * not user input.
  */
 
-import {
-  existsSync,
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import MisraBaseline from "./misra-baseline";
-import MisraDump from "./misra-dump";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
 import MisraGuards from "./misra-guards/MisraGuards";
 import TargetMatrix from "./TargetMatrix";
@@ -51,7 +42,7 @@ import ClangTidyControl from "./validate-c/ClangTidyControl";
 import CppcheckBatches from "./validate-c/CppcheckBatches";
 import CppcheckInstall from "./validate-c/CppcheckInstall";
 import GeneratedFiles from "./validate-c/GeneratedFiles";
-import MisraAnalysis from "./validate-c/MisraAnalysis";
+import MisraControl from "./validate-c/MisraControl";
 import MisraKey from "./validate-c/MisraKey";
 import MisraRun from "./validate-c/MisraRun";
 import ToolRun from "./validate-c/ToolRun";
@@ -208,7 +199,9 @@ async function runMisra(
   // makes them, whatever it skips
   const failures = await Promise.all([
     checkAddonHasGuardedRules(),
-    checkDumpParserReadsThisCppcheck(),
+    MisraControl.run(pool, (file) =>
+      misraArgs(file, TargetMatrix.hostToolchain()),
+    ),
     MisraRun.run(pool, {
       files: [...toolchains.keys()],
       argsFor: (file) => misraArgs(file, toolchains.get(file)!),
@@ -256,39 +249,6 @@ function checkAddonHasGuardedRules(): IToolFailure[] {
       file: addon,
       message: `MISRA_GUARDS names cppcheck as the guard for Rule ${rule}, and this addon has no check for it`,
     }));
-}
-
-/**
- * #1610: the Rule 11.9 dump guard reads attributes of cppcheck's `--dump`
- * (`isPointer`, `isArray`, the `{ 0 }` tokens). A cppcheck that names or
- * splits them differently would make `MisraDump.findings` silently find
- * nothing, so this cppcheck's dump of a known violation must yield exactly it.
- */
-async function checkDumpParserReadsThisCppcheck(): Promise<IToolFailure[]> {
-  const dir = mkdtempSync(join(tmpdir(), "cnx-misra-dump-"));
-  try {
-    const probe = join(dir, "probe.c");
-    writeFileSync(probe, "static int *p = {0};\n", "utf-8");
-    const reading = await MisraAnalysis.read(
-      pool,
-      probe,
-      misraArgs(probe, TargetMatrix.hostToolchain()),
-    );
-    if (reading.failure !== null) return [reading.failure];
-    const found = MisraDump.findings(reading.dump).filter((violation) =>
-      MisraDump.RULES.includes(violation.ruleId),
-    );
-    if (found.length === 1) return [];
-    return [
-      {
-        tool: "MISRA",
-        file: "dump probe",
-        message: `MisraDump found ${found.length} Rule 11.9 violations in this cppcheck's dump of \`static int *p = {0};\`, not 1, so it cannot be relied on to find any`,
-      },
-    ];
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 }
 
 // --- flawfinder (batch mode) ---
