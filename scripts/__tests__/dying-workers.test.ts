@@ -11,7 +11,6 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { pathToFileURL } from "node:url";
 
 import HarnessRun from "./HarnessRun";
 
@@ -77,7 +76,7 @@ function runWith(count: number, preload: string): IRun {
     writeFileSync(module, preload.replaceAll("FOLDER", folder));
     const { status, output } = HarnessRun.of(
       [folder, "--transpile-only", "--update", "--jobs", "2"],
-      { NODE_OPTIONS: `--import ${pathToFileURL(module).href}` },
+      HarnessRun.preloading(module),
     );
     const named = (label: string): string[] =>
       output

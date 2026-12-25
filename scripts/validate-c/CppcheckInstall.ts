@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import ToolProcess from "../utils/ToolProcess";
 import ContentHash from "./ContentHash";
 
 /** Where a distribution's cppcheck package installs its addons */
@@ -64,8 +65,8 @@ class CppcheckInstall {
       ].filter((file) => existsSync(file));
       return ContentHash.of(
         JSON.stringify([
-          CppcheckInstall.versionOf("cppcheck"),
-          CppcheckInstall.versionOf("python3"),
+          ToolProcess.outputOf("cppcheck", ["--version"]),
+          ToolProcess.outputOf("python3", ["--version"]),
           files.map((file) => [file, ContentHash.of(readFileSync(file))]),
         ]),
       );
@@ -86,14 +87,6 @@ class CppcheckInstall {
     } catch {
       return null;
     }
-  }
-
-  private static versionOf(name: string): string {
-    return execFileSync(name, ["--version"], {
-      encoding: "utf-8",
-      stdio: "pipe",
-      timeout: 5000,
-    });
   }
 
   /** Every file below `dir`, in a fixed order, but for Python's own cache. */

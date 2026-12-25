@@ -1,0 +1,105 @@
+/**
+ * Unit tests for ToolProcess: one time limit for every tool that a script
+ * starts, and how a tool that did not end by itself is reported.
+ *
+ * The programs are real ones. The limit is recorded on its way to Node and
+ * replaced by a short one, so that a test need not wait for half an hour.
+ */
+
+import ToolProcess from "../utils/ToolProcess";
+
+const limits = vi.hoisted((): unknown[] => []);
+
+vi.mock("node:child_process", async (importOriginal) => {
+  const real = await importOriginal<typeof import("node:child_process")>();
+  return {
+    ...real,
+    spawnSync: (
+      command: string,
+      args: string[],
+      options: { timeout?: number },
+    ) => {
+      limits.push(options.timeout);
+      return real.spawnSync(command, args, { ...options, timeout: 1500 });
+    },
+  };
+});
+
+const shell = (script: string) => ToolProcess.run("sh", ["-c", script]);
+
+describe("ToolProcess", () => {
+  beforeEach(() => {
+    limits.length = 0;
+  });
+
+  it("gives the status of a tool that ended by itself, and what it printed", () => {
+    expect(shell("echo out; echo err >&2; exit 3")).toMatchObject({
+      status: 3,
+      signal: null,
+      stdout: "out\n",
+      stderr: "err\n",
+      end: "ended with exit status 3",
+    });
+  });
+
+  it("gives every tool half an hour, so that only one that hangs is stopped", () => {
+    shell("exit 0");
+    ToolProcess.outputOf("sh", ["-c", "exit 0"]);
+    expect(limits).toEqual([30 * 60 * 1000, 30 * 60 * 1000]);
+  });
+
+  it("says of a tool that reached the limit that it was the limit", () => {
+    expect(shell("echo half; exec sleep 60")).toMatchObject({
+      status: null,
+      stdout: "half\n",
+      end: "stopped at its time limit of 1800 s",
+    });
+  });
+
+  it("has no status for a tool that was stopped, whatever it exits with", () => {
+    const run = shell("trap 'exit 0' TERM; while :; do sleep 0.1; done");
+    expect(run.status).toBeNull();
+    expect(run.end).toBe("stopped at its time limit of 1800 s");
+  });
+
+  it("names the signal that ended a tool", () => {
+    expect(shell("kill -KILL $$")).toMatchObject({
+      status: null,
+      signal: "SIGKILL",
+      end: "stopped by SIGKILL",
+    });
+  });
+
+  it("says why a tool did not start", () => {
+    const run = ToolProcess.run("cnx-no-such-tool", []);
+    expect(run.status).toBeNull();
+    expect(run.end).toMatch(/cnx-no-such-tool.*ENOENT/);
+    expect(run.isMissing).toBe(true);
+  });
+
+  it("is not missing when it fails to do its work", () => {
+    expect(shell("exit 127").isMissing).toBe(false);
+  });
+
+  it("passes on the folder and the environment it is given", () => {
+    const run = ToolProcess.run("sh", ["-c", 'pwd; echo "$ONLY"'], {
+      cwd: "/",
+      env: { PATH: process.env.PATH, ONLY: "this" },
+    });
+    expect(run.stdout).toBe("/\nthis\n");
+  });
+
+  describe("outputOf", () => {
+    it("gives what a tool printed", () => {
+      expect(ToolProcess.outputOf("echo", ["1.2.3"])).toBe("1.2.3\n");
+    });
+
+    it("throws for a tool that failed, with its command and what it said", () => {
+      expect(() =>
+        ToolProcess.outputOf("sh", ["-c", "echo broken >&2; exit 2"]),
+      ).toThrow(
+        "sh -c echo broken >&2; exit 2: ended with exit status 2\nbroken",
+      );
+    });
+  });
+});

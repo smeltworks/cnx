@@ -10,7 +10,6 @@
 
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
 import { join, dirname, basename, relative } from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -24,7 +23,6 @@ import detectCppSyntax from "../src/cnx/PARSE/2-Parse/detectCppSyntax";
 import TestMarkers from "./TestMarkers";
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import CaughtError from "../src/cnx/utils/CaughtError";
-import ExecFailure from "../src/cnx/utils/ExecFailure";
 import TargetResolver from "../src/cli/TargetResolver";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
 import TargetMatrix from "./TargetMatrix";
@@ -34,6 +32,9 @@ import type ITargetXfail from "./types/ITargetXfail";
 import type ITranspileCell from "./types/ITranspileCell";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
+import CompilerReport from "./utils/CompilerReport";
+import FixtureProgram from "./utils/FixtureProgram";
+import ToolProcess from "./utils/ToolProcess";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -153,16 +154,18 @@ function transpileViaCli(
   const cleanEnv = { ...process.env };
   delete cleanEnv.VITEST;
 
-  const result = spawnSync(
+  const result = ToolProcess.run(
     process.execPath,
     [TestUtils.ensureTranspilerBundle(), ...cliArgs],
-    {
-      cwd: cell?.root ?? PROJECT_ROOT,
-      encoding: "utf-8",
-      timeout: 30000,
-      env: cleanEnv,
-    },
+    { cwd: cell?.root ?? PROJECT_ROOT, env: cleanEnv },
   );
+  // A launch that did not end by itself says nothing about the fixture, so no
+  // caller may judge what it left: `--update` would write it as a snapshot
+  if (result.status === null) {
+    throw new Error(
+      `the transpiler did not finish: ${result.end}\n${result.stderr}`.trimEnd(),
+    );
+  }
 
   // Parse errors from stderr
   // CLI format: "Error: /path/file.cnx:line:column message" followed by optional indented continuation lines
@@ -259,11 +262,9 @@ function transpileViaCli(
   // Issue #1314: the CLI names every file it wrote. Ask it, rather than probing
   // the filesystem for a name we guessed -- a leftover file from an older
   // transpiler answers an existence check just as convincingly as a fresh one.
-  const generatedImplPaths = TestUtils.parseGeneratedImplPaths(
-    result.stdout || "",
-  );
+  const generatedImplPaths = TestUtils.parseGeneratedImplPaths(result.stdout);
   const generatedHeaderPaths = TestUtils.parseGeneratedHeaderPaths(
-    result.stdout || "",
+    result.stdout,
   );
 
   if (result.status === 0) {
@@ -295,11 +296,11 @@ function transpileViaCli(
     code,
     headerCode,
     errors,
-    stderr: result.stderr || "",
+    stderr: result.stderr,
     generatedImplPaths,
     generatedHeaderPaths,
     headerPath: actualHeaderPath,
-    target: TestUtils.parseTarget(result.stdout || ""),
+    target: TestUtils.parseTarget(result.stdout),
   };
 }
 
@@ -749,62 +750,41 @@ class TestUtils {
     toolchain: IGccToolchain,
     strict: boolean,
   ): IValidationResult {
-    try {
-      const compilerConfig = TestUtils.getCompilerConfig(mode, tuFile);
-      // The vendored CMSIS-Core header, configured as every C++ Cortex build
-      // must: CMSIS's own startup helper (`__cmsis_start`) is not valid C++
-      // under GCC 13, in CMSIS 5.9.0 and 6.1.0 alike, and `__PROGRAM_START` is
-      // CMSIS's documented hook for a project that supplies its own startup.
-      // It removes only that helper; every intrinsic generated code calls stays.
-      // What a user is told about it is #1763.
-      const cmsis = toolchain.cmsisCore
-        ? [
-            "-I",
-            TargetMatrix.cmsisIncludeDir(PROJECT_ROOT),
-            "-D__PROGRAM_START",
-          ]
-        : [];
-      execFileSync(
-        toolchain.driverPrefix + compilerConfig.compiler,
-        [
-          ...toolchain.archFlags,
-          "-c",
-          "-o",
-          "/dev/null",
-          ...(strict ? ["-O3"] : []),
-          compilerConfig.stdFlag,
-          ...(strict ? ["-Wall", "-Wextra"] : []),
-          ...TestUtils.nullPointerConstantFlags(
-            compilerConfig.compiler,
-            toolchain,
-          ),
-          "-Werror",
-          ...cmsis,
-          ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
-          tuFile,
-        ],
-        { encoding: "utf-8", timeout: 30000, stdio: "pipe" },
-      );
-      return { valid: true };
-    } catch (error: unknown) {
-      const failure = ExecFailure.of(error);
-      const output = failure.stderr || failure.stdout || failure.message;
-      const warnings = output
-        .split("\n")
-        .filter(
-          (line) =>
-            line.includes("warning:") ||
-            line.includes("error:") ||
-            line.includes("sorry, unimplemented:"),
-        )
-        .map((line) => line.replace(tuFile + ":", ""))
-        .slice(0, 5)
-        .join("\n");
-      return {
-        valid: false,
-        message: `${basename(tuFile)}: ${warnings || output.split("\n")[0]}`,
-      };
-    }
+    const compilerConfig = TestUtils.getCompilerConfig(mode, tuFile);
+    // The vendored CMSIS-Core header, configured as every C++ Cortex build
+    // must: CMSIS's own startup helper (`__cmsis_start`) is not valid C++
+    // under GCC 13, in CMSIS 5.9.0 and 6.1.0 alike, and `__PROGRAM_START` is
+    // CMSIS's documented hook for a project that supplies its own startup.
+    // It removes only that helper; every intrinsic generated code calls stays.
+    // What a user is told about it is #1763.
+    const cmsis = toolchain.cmsisCore
+      ? ["-I", TargetMatrix.cmsisIncludeDir(PROJECT_ROOT), "-D__PROGRAM_START"]
+      : [];
+    const run = ToolProcess.run(
+      toolchain.driverPrefix + compilerConfig.compiler,
+      [
+        ...toolchain.archFlags,
+        "-c",
+        "-o",
+        "/dev/null",
+        ...(strict ? ["-O3"] : []),
+        compilerConfig.stdFlag,
+        ...(strict ? ["-Wall", "-Wextra"] : []),
+        ...TestUtils.nullPointerConstantFlags(
+          compilerConfig.compiler,
+          toolchain,
+        ),
+        "-Werror",
+        ...cmsis,
+        ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
+        tuFile,
+      ],
+    );
+    if (run.status === 0) return { valid: true };
+    const report = CompilerReport.of(run)
+      .map((line) => line.replace(tuFile + ":", ""))
+      .join("\n");
+    return { valid: false, message: `${basename(tuFile)}: ${report}` };
   }
 
   /**
@@ -959,37 +939,22 @@ class TestUtils {
       ...helperImplFiles,
       ...TestUtils.findLinkedSourceFiles(cnxFile, source),
     ];
-    try {
-      execFileSync(
-        compilerConfig.compiler,
-        [
-          compilerConfig.stdFlag,
-          ...TestUtils.fixtureCompileFlags(dirname(entryImpl), rootDir),
-          "-o",
-          execPath,
-          ...sourceFiles,
-        ],
-        { encoding: "utf-8", timeout: 30000, stdio: "pipe" },
-      );
-    } catch (compileError: unknown) {
-      const failure = ExecFailure.of(compileError);
-      return `${mode.toUpperCase()} compile for execution failed: ${failure.stderr || failure.message}`;
+    const link = ToolProcess.run(compilerConfig.compiler, [
+      compilerConfig.stdFlag,
+      ...TestUtils.fixtureCompileFlags(dirname(entryImpl), rootDir),
+      "-o",
+      execPath,
+      ...sourceFiles,
+    ]);
+    if (link.status !== 0) {
+      return `${mode.toUpperCase()} compile for execution failed: ${link.end}\n${link.stderr}`.trimEnd();
     }
     try {
-      result.stdout = execFileSync(execPath, [], {
-        encoding: "utf-8",
-        timeout: 5000,
-        stdio: "pipe",
-      });
-      return null;
-    } catch (execError: unknown) {
-      const failure = ExecFailure.of(execError);
-      result.stdout = failure.stdout;
-      // A crash has no exit code; reporting it as 1 made a trap read as a
-      // fixture's first failed check
-      return failure.signal === undefined
-        ? `${mode.toUpperCase()} execution failed with exit code ${failure.status || 1}`
-        : `${mode.toUpperCase()} execution was killed by ${failure.signal}`;
+      const run = FixtureProgram.run(execPath);
+      result.stdout = run.stdout;
+      return run.failure === null
+        ? null
+        : `${mode.toUpperCase()} execution failed: ${run.failure}`;
     } finally {
       try {
         if (existsSync(execPath)) unlinkSync(execPath);

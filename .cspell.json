@@ -774,6 +774,7 @@
     "Wzero",
     "Xchg",
     "Xclang",
+    "XCPU",
     "xfail",
     "xfails",
     "Xpreprocessor",

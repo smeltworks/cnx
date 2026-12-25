@@ -1,18 +1,8 @@
-import { execFileSync } from "node:child_process";
-
-import CaughtError from "../../src/cnx/utils/CaughtError";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import IProcessRunner from "../types/IProcessRunner";
 import IToolCommand from "../types/IToolCommand";
 import IToolFailure from "../types/IToolFailure";
-
-/**
- * How long any tool may run. A tool that is stopped fails the check, so only
- * one that hangs may reach this. The longest run, cppcheck over 1,700 files,
- * takes about a minute alone on a fast core. Slower machines need several
- * times that, and run it beside other tools at a low priority.
- */
-const TIME_LIMIT_MS = 30 * 60 * 1000;
+import ToolProcess from "../utils/ToolProcess";
 
 /** One run of an analysis tool, and what it fails the check with. */
 class ToolRun {
@@ -22,12 +12,7 @@ class ToolRun {
    * there, so that its runs fail and say why.
    */
   static isInstalled(command: string): boolean {
-    try {
-      execFileSync(command, ["--version"], { stdio: "pipe", timeout: 5000 });
-      return true;
-    } catch (error: unknown) {
-      return CaughtError.systemCodeOf(error) !== "ENOENT";
-    }
+    return !ToolProcess.run(command, ["--version"]).isMissing;
   }
 
   /** Run a tool to its end: how it failed, or null when it exited 0. */
@@ -36,7 +21,7 @@ class ToolRun {
     command: string,
     args: readonly string[],
   ): Promise<IExecFailure | null> {
-    return runner.run(command, args, TIME_LIMIT_MS);
+    return runner.run(command, args, ToolProcess.TIME_LIMIT);
   }
 
   /**

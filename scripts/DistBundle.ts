@@ -19,11 +19,10 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import type IDistBundleState from "./types/IDistBundleState";
 import type TDistBundleAction from "./types/TDistBundleAction";
-import ProcessEnd from "./utils/ProcessEnd";
+import ToolProcess from "./utils/ToolProcess";
 
 /**
  * What decides the bundle's output but is not one of its sources, so the
@@ -157,14 +156,13 @@ class DistBundle {
 
   private static build(projectRoot: string): void {
     // `shell` on Windows, where npm is a `.cmd` shim, as scripts/build.ts does.
-    const result = spawnSync("npm", ["run", "build"], {
+    const result = ToolProcess.run("npm", ["run", "build"], {
       cwd: projectRoot,
-      encoding: "utf-8",
       shell: process.platform === "win32",
     });
     if (result.status !== 0 || !existsSync(DistBundle.entryPath(projectRoot))) {
       throw new Error(
-        `npm run build failed (${ProcessEnd.describe(result)}), so the harness has no transpiler to run:\n${result.stdout ?? ""}${result.stderr ?? ""}`,
+        `npm run build failed (${result.end}), so the harness has no transpiler to run:\n${result.stdout}${result.stderr}`,
       );
     }
   }

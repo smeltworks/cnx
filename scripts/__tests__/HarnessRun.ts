@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** How one run of the harness ended, and all it printed. */
 interface IHarnessRun {
@@ -52,6 +52,15 @@ class HarnessRun {
       },
     );
     return { status: run.status, output: `${run.stdout}${run.stderr}` };
+  }
+
+  /**
+   * The variable that makes Node load `module` before the code of every
+   * process of a run: the harness, its workers and each launch of the CLI. So
+   * a test can make one of them fail in a way the harness knows nothing about.
+   */
+  static preloading(module: string): NodeJS.ProcessEnv {
+    return { NODE_OPTIONS: `--import ${pathToFileURL(module).href}` };
   }
 }
 

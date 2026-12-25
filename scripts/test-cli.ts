@@ -12,7 +12,6 @@
  *   npm run test:cli
  */
 
-import { execFileSync } from "node:child_process";
 import {
   existsSync,
   unlinkSync,
@@ -28,15 +27,16 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import chalk from "chalk";
 
-import ExecFailure from "../src/cnx/utils/ExecFailure";
+import CaughtError from "../src/cnx/utils/CaughtError";
+import type IToolOptions from "./types/IToolOptions";
 import FormerName from "./utils/FormerName";
+import ToolProcess from "./utils/ToolProcess";
 import packageJson from "../package.json" with { type: "json" };
 
-/** One CLI run, as runCliInDir reports it. */
+/** One program that ran to its end, as runToEnd reports it. */
 interface ICliResult {
   success: boolean;
   output: string;
-  /** Empty on success: a successful run's stderr is not captured. */
   stderr: string;
   exitCode: number;
 }
@@ -80,6 +80,29 @@ let passed = 0;
 let failed = 0;
 
 /**
+ * Run a program to its end. One that did not end by itself has no exit code,
+ * so it throws: no test may take it for the error that it expects.
+ */
+function runToEnd(
+  command: string,
+  args: string[],
+  options: IToolOptions,
+): ICliResult {
+  const run = ToolProcess.run(command, args, options);
+  if (run.status === null) {
+    throw new Error(
+      `${[command, ...args].join(" ")}: ${run.end}\n${run.stderr}`,
+    );
+  }
+  return {
+    success: run.status === 0,
+    output: run.stdout,
+    stderr: run.stderr,
+    exitCode: run.status,
+  };
+}
+
+/**
  * Run a CLI command in a specific directory and return result
  */
 function runCliInDir(
@@ -87,26 +110,13 @@ function runCliInDir(
   args: string[] = [],
   expectError = false,
 ): ICliResult {
-  try {
-    const output = execFileSync("node", [cliPath, ...args], {
-      encoding: "utf-8",
-      cwd,
-      timeout: 10000,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    return { success: true, output, stderr: "", exitCode: 0 };
-  } catch (error: unknown) {
-    if (expectError) {
-      const failure = ExecFailure.of(error);
-      return {
-        success: false,
-        output: failure.stdout || "",
-        stderr: failure.stderr || "",
-        exitCode: failure.status || 1,
-      };
-    }
-    throw error;
+  const result = runToEnd("node", [cliPath, ...args], { cwd });
+  if (!result.success && !expectError) {
+    throw new Error(
+      `cnx ${args.join(" ")} exited ${result.exitCode}:\n${result.stderr}`,
+    );
   }
+  return result;
 }
 
 /**
@@ -126,7 +136,7 @@ function test(name: string, fn: () => void): void {
     passed++;
   } catch (error: unknown) {
     console.log(`${chalk.red("FAIL")}    ${name}`);
-    console.log(`        ${chalk.dim(ExecFailure.of(error).message)}`);
+    console.log(`        ${chalk.dim(CaughtError.messageOf(error))}`);
     failed++;
   }
 }
@@ -667,30 +677,11 @@ function onPath(name: string): string {
 
 /** Run `tempDir`'s cnx_build.py for teensy41 with only `pathDirs` on PATH. */
 function runHook(tempDir: string, pathDirs: string[]): ICliResult {
-  const python = onPath("python3");
-  try {
-    const output = execFileSync(
-      python,
-      ["-c", PLATFORMIO_STUB, "cnx_build.py", "teensy41"],
-      {
-        encoding: "utf-8",
-        cwd: tempDir,
-        env: { PATH: pathDirs.join(delimiter) },
-        timeout: 30000,
-        stdio: ["pipe", "pipe", "pipe"],
-      },
-    );
-    return { success: true, output, stderr: "", exitCode: 0 };
-  } catch (error: unknown) {
-    const failure = ExecFailure.of(error);
-    // No status: killed (the timeout), so no exit code a test could expect
-    return {
-      success: false,
-      output: failure.stdout || "",
-      stderr: failure.stderr || failure.message,
-      exitCode: failure.status ?? -1,
-    };
-  }
+  return runToEnd(
+    onPath("python3"),
+    ["-c", PLATFORMIO_STUB, "cnx_build.py", "teensy41"],
+    { cwd: tempDir, env: { PATH: pathDirs.join(delimiter) } },
+  );
 }
 
 /** A project with the hook installed and `src/main.cnx` holding `source`. */
@@ -1430,19 +1421,11 @@ function runIncludePathCase(
     };
   }
 
-  let gccExitCode = 0;
-  let gccOutput = "";
-  try {
-    execFileSync(
-      "gcc",
-      ["-c", "build/main.c", "-I", "include", "-o", "/dev/null"],
-      { cwd: projectRoot, encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
-    );
-  } catch (error: unknown) {
-    const failure = ExecFailure.of(error);
-    gccExitCode = failure.status ?? 1;
-    gccOutput = failure.stderr || failure.stdout || "";
-  }
+  const gcc = runToEnd(
+    "gcc",
+    ["-c", "build/main.c", "-I", "include", "-o", "/dev/null"],
+    { cwd: projectRoot },
+  );
 
   // Where the header actually landed, relative to --header-out.
   const headerRoot = join(projectRoot, "include");
@@ -1460,8 +1443,8 @@ function runIncludePathCase(
       readFileSync(join(projectRoot, "include", "main.h"), "utf-8"),
     ),
     headerWrittenAt,
-    gccExitCode,
-    gccOutput,
+    gccExitCode: gcc.exitCode,
+    gccOutput: gcc.stderr,
   };
 }
 

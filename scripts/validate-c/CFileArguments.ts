@@ -2,13 +2,13 @@
  * The cppcheck arguments one generated C file needs beyond the shared ones.
  */
 
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import InterruptMask from "../../src/cnx/TRANSPILE/3-Render/codegen/helpers/InterruptMask";
 import IRQ_WRAPPER_GUARDS from "../../src/cnx/utils/constants/IRQ_WRAPPER_GUARDS";
 import SourceModule from "../utils/SourceModule";
+import ToolProcess from "../utils/ToolProcess";
 
 const CMSIS_DIR = join(SourceModule.rootDir, "vendor/cmsis-core");
 const GNU_ATOMIC_BUILTINS = join(
@@ -40,11 +40,13 @@ class CFileArguments {
    * are predefined by the compiler too, so they come from the same place.
    */
   static hostDataModel(): string[] {
-    const macros = execFileSync("gcc", ["-dM", "-E", "-x", "c", "/dev/null"], {
-      encoding: "utf-8",
-      stdio: "pipe",
-      timeout: 5000,
-    });
+    const macros = ToolProcess.outputOf("gcc", [
+      "-dM",
+      "-E",
+      "-x",
+      "c",
+      "/dev/null",
+    ]);
     return [
       ...macros.matchAll(
         /^#define (__SIZEOF_\w+__|__\w+_WIDTH__|__ATOMIC_\w+) (\d+)$/gm,
