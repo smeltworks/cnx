@@ -36,8 +36,8 @@ class ClangTidy {
 
   /**
    * The `error:` lines on stderr, or null when there are none. stdout is read
-   * only when stderr is empty. clang-tidy 18 prints the errors it finds in a
-   * file on stdout, and their number on stderr, so those are not reported.
+   * only when stderr is empty. clang-tidy prints the errors it finds in a file
+   * on stdout, and their number on stderr, so those are not reported: #1811.
    */
   private static errors(end: IExecFailure): string | null {
     const output = end.stderr || end.stdout || end.message;
