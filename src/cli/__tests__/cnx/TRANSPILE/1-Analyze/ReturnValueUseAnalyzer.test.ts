@@ -27,7 +27,7 @@ describe("ReturnValueUseAnalyzer, on a C++ header's function", () => {
     "void act();",
     "typedef void result_t; result_t act();",
     "using result_t = void; result_t act();",
-    // The C++ parser loses the `typedef` before an attribute
+    // Such a typedef was recorded as a variable
     "typedef __attribute__((unused)) void result_t; result_t act();",
   ])("discards nothing: %s", (header) => {
     expect(discardedOf(header)).toEqual([]);

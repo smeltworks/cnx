@@ -106,9 +106,8 @@ describe("TypedefChain.namesVoid", () => {
     },
   );
 
-  // The C++ parser loses the `typedef` before an `__attribute__`, and what is
-  // left declares a variable
-  describe("through a typedef recorded as a variable", () => {
+  // Such a typedef was recorded as a variable
+  describe("through a C++ typedef with an attribute", () => {
     const namesVoid = (header: string): boolean => {
       const { syntax } = HeaderParser.parseCpp(header);
       if (syntax === null) throw new Error("the header did not parse");

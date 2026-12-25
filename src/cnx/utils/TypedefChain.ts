@@ -61,28 +61,11 @@ class TypedefChain {
 
   /**
    * Whether a type is `void`, itself or through its typedefs, as a vendor
-   * header's `typedef void VOID;` spells it. No variable is `void`, so a C++
-   * one the walk meets is a typedef: the parser loses the `typedef` before an
-   * `__attribute__`.
+   * header's `typedef void VOID;` spells it
    */
   static namesVoid(type: string, symbols: TTypedefLookup | null): boolean {
-    const seen = new Set<string>();
-    let name: string | undefined = type;
-    while (name !== undefined) {
-      const end = TypedefChain.endOf(name, symbols);
-      if (end === "void") return true;
-      if (seen.has(end)) return false;
-      seen.add(end);
-      const lost = symbols?.getCppSymbol(end);
-      name = lost?.kind === "variable" ? lost.type : undefined;
-    }
-    return false;
-  }
-
-  /** The type `type`'s typedefs lead to, without `const` or `volatile` */
-  private static endOf(type: string, symbols: TTypedefLookup | null): string {
     const last = TypedefChain.of(type, symbols).at(-1);
-    return TypedefChain.unqualified(last?.type ?? type);
+    return TypedefChain.unqualified(last?.type ?? type) === "void";
   }
 
   /** A type's spelling without `const` or `volatile` */
