@@ -113,6 +113,11 @@ const FAULTS: readonly {
       "line 5: more than one blank line is left before `// f`",
   },
   {
+    fault: "a text cnx cannot read",
+    format: tidyBut("", "+", "$"),
+    what: 'with wide blanks in every gap: the program is changed: cnx cannot read "$"',
+  },
+  {
     fault: "an error",
     format: () => {
       throw new Error("no rule for it\n  at line 1");
@@ -172,6 +177,15 @@ describe("FormatJudge.program", () => {
       text: " \n a  \t +  \t b  \t ; \n ",
       output: "a - b ;\n",
     });
+  });
+
+  it("tells a formatter that writes nothing from one that fails", async () => {
+    const failing = (): never => {
+      throw new Error("no rule for it");
+    };
+
+    expect((await problemOf(() => ""))?.output).toBe("");
+    expect((await problemOf(failing))?.output).toBeNull();
   });
 });
 

@@ -50,14 +50,18 @@ class FormatJudge {
       // A message counts the lines of the text its reader has: the file, or
       // else the text that is shown with it.
       const given = committed === null ? laidOut : tokens;
-      let output = "";
+      let output: string | null = null;
       let fault: TFault | null;
       try {
         output = await this.format(source);
         fault = FormatJudge.fault(given, output, expected, layout);
+        expected ??= { text: output, where: `with ${layout.name}` };
       } catch (error) {
+        // The formatter threw, or it wrote what cnx cannot read.
+        const failed =
+          output === null ? "formatting fails" : "the program is changed";
         const [reason] = (error as Error).message.split("\n");
-        fault = { what: `formatting fails: ${reason}`, isLayoutOnly: false };
+        fault = { what: `${failed}: ${reason}`, isLayoutOnly: false };
       }
       if (fault !== null) {
         const what = `with ${layout.name}: ${fault.what}`;
@@ -66,7 +70,6 @@ class FormatJudge {
       if (layout === TextLayouts.TALL) {
         FormatJudge.requireMoved(tokens, laidOut);
       }
-      expected ??= { text: output, where: `with ${layout.name}` };
     }
     return null;
   }

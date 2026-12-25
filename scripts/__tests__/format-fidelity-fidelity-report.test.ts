@@ -128,4 +128,17 @@ describe("FidelityReport.withTexts", () => {
       `  written: ${JSON.stringify("#endif\n\nu8 a;\n")}`,
     ]);
   });
+
+  it("shows what was written only when something was", () => {
+    const writtenOf = (output: string | null): boolean =>
+      FidelityReport.withTexts({
+        what: "wrong",
+        isLayoutOnly: false,
+        text: "",
+        output,
+      }).message.includes("written:");
+
+    expect(writtenOf("")).toBe(true);
+    expect(writtenOf(null)).toBe(false);
+  });
 });

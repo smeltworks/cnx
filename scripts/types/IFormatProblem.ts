@@ -6,8 +6,8 @@ interface IFormatProblem {
   readonly isLayoutOnly: boolean;
   /** The text in that layout, as the formatter got it. */
   readonly text: string;
-  /** What the formatter made of it, or nothing when it threw. */
-  readonly output: string;
+  /** What the formatter made of it, or null when it threw. */
+  readonly output: string | null;
 }
 
 export default IFormatProblem;

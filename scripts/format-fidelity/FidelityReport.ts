@@ -52,12 +52,11 @@ class FidelityReport {
 
   /** A problem with a text no file has, so that the text can go into a test. */
   static withTexts(problem: IFormatProblem): IFidelityProblem {
-    const message = [
-      problem.what,
-      `  given:   ${JSON.stringify(problem.text)}`,
-      `  written: ${JSON.stringify(problem.output)}`,
-    ].join("\n");
-    return { message, isLayoutOnly: problem.isLayoutOnly };
+    const lines = [problem.what, `  given:   ${JSON.stringify(problem.text)}`];
+    if (problem.output !== null) {
+      lines.push(`  written: ${JSON.stringify(problem.output)}`);
+    }
+    return { message: lines.join("\n"), isLayoutOnly: problem.isLayoutOnly };
   }
 
   private static errorsOf(part: IFidelityPart): string[] {
