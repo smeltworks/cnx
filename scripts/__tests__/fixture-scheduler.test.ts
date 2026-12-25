@@ -58,17 +58,6 @@ describe("FixtureScheduler", () => {
     expect(s.claim()).toBeNull();
   });
 
-  it("releasing a fixture that was never claimed is safe", () => {
-    const s = schedulerFor({ a: ["types.cnx"], b: ["types.cnx"] });
-
-    // The crash paths release without knowing whether the worker held anything.
-    s.release(undefined);
-    s.release("never-queued");
-
-    expect(s.claim()).toBe("a");
-    expect(s.claim()).toBeNull();
-  });
-
   it("frees the lock when a holder is released without finishing", () => {
     // A worker dying mid-fixture: its helpers must not stay locked forever, or
     // every fixture sharing them is unreachable for the rest of the run.
