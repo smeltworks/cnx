@@ -27,7 +27,9 @@
  * Not asked here, because another check has the answer:
  *
  * - Is a committed file formatted, and does it stay so when it is formatted
- *   again? `npm run prettier:check` formats it as it is, and that is both.
+ *   again? `npm run prettier:check` formats it as it is, and that is both. A
+ *   generated program is not formatted again either: what a second run would
+ *   change depends on the blanks, and the layouts show that.
  * - Is it the layout cnx wants? The tests in prettier-plugin/tests say what one
  *   looks like. Here it has to be the same every time, and a committed file has
  *   to keep its own. A line that breaks elsewhere in every layout passes, if no
