@@ -70,18 +70,21 @@ function cppHeader(): SymbolTable {
   return table;
 }
 
+type TOptions = Parameters<typeof testAnalysisContextFor>[1];
+
+/** A C run, and a C++ one */
+const C: TOptions = { cppMode: false };
+const CPP: TOptions = { cppMode: true };
+
 /** What E0981 says of `statement`, written in `main` */
-function saysOf(
-  statement: string,
-  options: Partial<Parameters<typeof testAnalysisContextFor>[1]> = {},
-): string[] {
+function saysOf(statement: string, options: TOptions): string[] {
   const { syntax, context } = testAnalysisContextFor(
     `${DECLARED}
 u32 main() {
     ${statement}
     return 0;
 }`,
-    { cppMode: false, ...options },
+    options,
   );
   return new AssignmentTargetAnalyzer(context)
     .analyze(syntax)
@@ -114,7 +117,7 @@ describe("AssignmentTargetAnalyzer (E0981)", () => {
       "'Panel.Mode.ON' names an enum member, not a variable",
     ],
   ])("rejects `%s`", (statement, message) => {
-    expect(saysOf(statement)).toEqual([`E0981 ${message}`]);
+    expect(saysOf(statement, C)).toEqual([`E0981 ${message}`]);
   });
 
   it.each([
@@ -125,7 +128,7 @@ describe("AssignmentTargetAnalyzer (E0981)", () => {
     "Panel.count <- 1;",
     "nothing <- 1;",
   ])("is silent on a variable, or a name nothing declares: `%s`", (body) => {
-    expect(saysOf(body)).toEqual([]);
+    expect(saysOf(body, C)).toEqual([]);
   });
 
   it("offers the advice its kind of name needs, at the target", () => {
@@ -164,7 +167,7 @@ u32 main() {
       "'LEVEL_LOW' names an enum member, not a variable",
     ],
   ])("rejects a C header's constant: `%s`", (statement, message) => {
-    expect(saysOf(statement, { symbolTable: cHeader() })).toEqual([
+    expect(saysOf(statement, { ...C, symbolTable: cHeader() })).toEqual([
       `E0981 ${message}`,
     ]);
   });
@@ -172,13 +175,14 @@ u32 main() {
   it.each(["event_count <- 1;", "settings.rate <- 9600;"])(
     "is silent on a C header's variable, an enum's tag of its name aside: `%s`",
     (statement) => {
-      expect(saysOf(statement, { symbolTable: cHeader() })).toEqual([]);
+      expect(saysOf(statement, { ...C, symbolTable: cHeader() })).toEqual([]);
     },
   );
 
   it("leaves a name an object-like macro replaces to C", () => {
     expect(
       saysOf("on_event <- 1; LEVEL_LOW <- 1; GREEN <- 1;", {
+        ...C,
         symbolTable: cHeader(),
         macros: {
           on_event: { kind: "unreadable" },
@@ -196,9 +200,9 @@ u32 main() {
     ["Port.poll <- next;", "'Port.poll' names a function"],
     ["port.begin <- next;", "'port.begin' names a function"],
   ])("rejects a C++ header's constant: `%s`", (statement, named) => {
-    expect(
-      saysOf(statement, { symbolTable: cppHeader(), cppMode: true }),
-    ).toEqual([`E0981 ${named}, not a variable`]);
+    expect(saysOf(statement, { ...CPP, symbolTable: cppHeader() })).toEqual([
+      `E0981 ${named}, not a variable`,
+    ]);
   });
 
   it.each([
@@ -208,8 +212,6 @@ u32 main() {
     "device.Speed <- 1;",
     "device.unknown <- 1;",
   ])("is silent on a C++ header's variable: `%s`", (statement) => {
-    expect(
-      saysOf(statement, { symbolTable: cppHeader(), cppMode: true }),
-    ).toEqual([]);
+    expect(saysOf(statement, { ...CPP, symbolTable: cppHeader() })).toEqual([]);
   });
 });
