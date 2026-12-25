@@ -6,7 +6,7 @@ import type ISourceSyntax from "../../types/ISourceSyntax";
  * plain-data artifact out, and the tree released here -- it never leaves 1.2.
  *
  * `CnxSourceParser.parse` stays for the tools that read the tree itself
- * (the prettier plugin, `format-fidelity`, `grammar-coverage`).
+ * (the prettier plugin, `grammar-coverage`).
  */
 class SourceSyntax {
   /**

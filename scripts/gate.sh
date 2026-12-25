@@ -52,7 +52,7 @@ drop_transpiler_cache() {
 }
 export -f drop_transpiler_cache # for the check below that runs in a shell of its own
 
-# For every check, since format:fidelity and coverage:matrix:check transpile too.
+# For every check, since coverage:matrix:check transpiles too.
 drop_transpiler_cache || exit 1
 
 echo -e "${BLUE}=== cnx full gate (every CI check that runs locally) ===${NC}"

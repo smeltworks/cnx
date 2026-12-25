@@ -8,8 +8,7 @@ import type ISourceSyntax from "../../../types/ISourceSyntax";
  *
  * The tree and its token stream stay in 1.2 (#1991): the run takes
  * `ISourceSyntax` from `SourceSyntax.of`, and only tools that read the tree
- * itself (the prettier plugin, `format-fidelity`, `grammar-coverage`) hold
- * this.
+ * itself (the prettier plugin, `grammar-coverage`) hold this.
  *
  * ## What rides along, and why it is not "derived"
  *

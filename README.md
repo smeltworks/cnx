@@ -387,10 +387,12 @@ npm run build              # Transpiler and Prettier plugin
 `.prettierrc` loads it for `*.cnx`, so `npm run prettier:fix` formats cnx sources
 alongside everything else. The plugin prints ANTLR's parse tree directly, dispatching on the
 rule indices generated from `grammar/Cnx.g4` — so adding a grammar rule without a layout
-for it fails CI rather than going unnoticed. `npm run format:fidelity` checks the formatter
-against every fixture in `tests/`: the transpiler must produce byte-identical output from
-the formatted source, every comment must survive verbatim, and formatting must be
-idempotent.
+for it fails CI rather than going unnoticed. `npm run format:fidelity` checks that the
+formatter keeps every token and every comment, and that a program gets the same layout
+whatever blanks it was typed with. It checks every `.cnx` file git tracks, and short programs
+written from the grammar, which have a comment in every place the grammar allows one. After a
+change to the plugin, run it before `npm run prettier:fix`: it compares with the committed
+files.
 
 ### Commands
 
@@ -409,7 +411,7 @@ npm run oxlint:check   # Check for lint errors
 # cnx formatter
 npm run plugin:install    # Install the Prettier plugin's dependencies
 npm run plugin:test       # Prettier plugin unit tests
-npm run format:fidelity   # Formatting preserves meaning across every fixture
+npm run format:fidelity   # Formatting keeps every program, whatever its layout was
 
 # Coverage tracking
 npm run coverage:check           # Feature coverage report

@@ -31,7 +31,7 @@ const STUBS: Record<string, string> = {
         echo "npm $*:$found" >>caches-found ;;
     esac
     case "$*" in
-      "run format:fidelity" | test*) mkdir -p .cnx/cache tests/project/.cnx/cache ;;
+      "run coverage:matrix:check" | test*) mkdir -p .cnx/cache tests/project/.cnx/cache ;;
     esac`,
   // CNX_JOBS is read for real. The other call is the CLI smoke check's.
   node: `[ "$1" = --import ] && exec "${process.execPath}" "$@"

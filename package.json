@@ -101,7 +101,7 @@
     "analyze:all": "npm run analyze:duplication && npm run analyze:prune && npm run analyze:madge",
     "docs:throw-citations": "tsx scripts/throw-citations.ts --write",
     "docs:throw-citations:check": "tsx scripts/throw-citations.ts",
-    "format:fidelity": "tsx scripts/format-fidelity.ts tests && tsx scripts/format-fidelity.ts examples && tsx scripts/format-fidelity.ts tests-gtest",
+    "format:fidelity": "tsx scripts/format-fidelity.ts",
     "plugin:install": "npm --prefix prettier-plugin ci",
     "plugin:test": "npm --prefix prettier-plugin test",
     "test:hooks": "bash .claude/hooks/__tests__/start-issue-assign-reminder.test.sh",

@@ -290,8 +290,8 @@ the plain data survives a JSON round trip.
 `IProgramSyntax` -- includes, directives, declarations, function bodies, and the comments
 above each item -- and `ISourceSyntax.program` carries it. The run takes that artifact from
 `SourceSyntax.of`, which drops the tree before returning; `IParsedFile` (1.2's
-`types/`) adds the tree back only for the tools that read it -- the prettier plugin,
-`format-fidelity`, `grammar-coverage`. Headers are lowered the same way: `HeaderParser`
+`types/`) adds the tree back only for the tools that read it -- the prettier plugin and
+`grammar-coverage`. Headers are lowered the same way: `HeaderParser`
 returns `ICHeaderSyntax` or `ICppHeaderSyntax`, never a tree (#1991).
 
 A helper that both sides call is written once, over the plain data: `ConstExprLowering`

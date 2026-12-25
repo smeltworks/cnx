@@ -332,8 +332,8 @@ class TestUtils {
    * ADR-049: every program names a target. A fixture that pins none runs for
    * the build machine; `// test-no-target` opts out, for fixtures about where
    * the target comes from. A pin still decides -- source outranks the option.
-   * One function, so the harness, the format-fidelity gate, the matrix's
-   * provenance run and the C++ snapshot generator cannot disagree.
+   * One function, so the harness and the matrix's provenance run cannot
+   * disagree.
    */
   static harnessTarget(source: string): string | undefined {
     return TestMarkers.has("test-no-target", source)
