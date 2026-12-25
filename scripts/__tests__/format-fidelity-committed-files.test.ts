@@ -122,7 +122,10 @@ describe("CommittedFiles", () => {
     {
       file: "new-folder/unformatted.cnx",
       isLayoutOnly: true,
-      what: "the file is not formatted: `npm run prettier:fix` formats it",
+      what:
+        "with its own blanks: the program is kept, its layout is not: line 1: " +
+        'the blanks before `a` are " "; in the file they are "   ". ' +
+        "If the formatter is right, run `npm run prettier:fix`.",
     },
     {
       file: "odd.cnx",

@@ -225,9 +225,29 @@ describe("FormatJudge.file", () => {
     // Its second line is indented as the other layout indents every line
     const problem = await judgeOf(tidy).file("a\n   + b ;\n");
 
-    expect(problem?.what).toBe(
-      "the file is not formatted: `npm run prettier:fix` formats it",
-    );
+    expect(problem).toMatchObject({
+      isLayoutOnly: true,
+      what:
+        "with its own blanks: the program is kept, its layout is not: line 2: " +
+        `the blanks before \`+\` are " "; in the file they are ${JSON.stringify("\n   ")}. ` +
+        "If the formatter is right, run `npm run prettier:fix`.",
+    });
+  });
+
+  it("says when formatting the file as it is would change the program", async () => {
+    const problem = await judgeOf((text) =>
+      text === committed
+        ? tidy(text).replace("// e", "// g")
+        : tidy(text).replace(" c", "  c"),
+    ).file(committed);
+
+    // Nobody is told to run `prettier:fix`, which would save that
+    expect(problem).toMatchObject({
+      isLayoutOnly: false,
+      what:
+        "with its own blanks: the program is changed: line 2: " +
+        "expected `// e`, found `// g`, after `b + c ; // d`",
+    });
   });
 
   it("throws when nothing is wrong and a gap was not moved", async () => {

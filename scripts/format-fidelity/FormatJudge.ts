@@ -9,6 +9,13 @@ type TFault = Pick<IFormatProblem, "what" | "isLayoutOnly">;
 /** The text that has to come out, and what says so. */
 type TExpected = { readonly text: string; readonly where: string };
 
+/** What came out, when nothing is wrong with it, or else the problem. */
+type TJudged =
+  | { readonly problem: null; readonly output: string }
+  | { readonly problem: IFormatProblem };
+
+type TLayoutName = Pick<ITextLayout, "name">;
+
 /**
  * Decides whether a formatter keeps a text's program and gives it one layout.
  *
@@ -17,68 +24,88 @@ type TExpected = { readonly text: string; readonly where: string };
  * depends on blanks that mean nothing.
  */
 class FormatJudge {
+  private static readonly AS_COMMITTED: TLayoutName = {
+    name: "its own blanks",
+  };
+
   constructor(private readonly format: (text: string) => Promise<string>) {}
 
   /** A committed file: it is formatted, so it is what has to come out again. */
   async file(text: string): Promise<IFormatProblem | null> {
+    const tokens = SourceTokens.read(text);
     const committed = { text, where: "in the file" };
-    const problem = await this.judge(text, [TextLayouts.TALL], committed);
+    const tall = TextLayouts.write(tokens, TextLayouts.TALL);
+    const { problem } = await this.judge(
+      tall,
+      TextLayouts.TALL,
+      tokens,
+      committed,
+    );
+    if (problem === null) FormatJudge.requireMoved(tokens, tall);
     if (!problem?.isLayoutOnly) return problem;
-    if ((await this.format(text)) === text) return problem;
-    const what = "the file is not formatted: `npm run prettier:fix` formats it";
-    return { ...problem, what };
+    // Either the layout depends on the blanks, or the file is not formatted.
+    const own = await this.judge(
+      tokens,
+      FormatJudge.AS_COMMITTED,
+      tokens,
+      committed,
+    );
+    if (!own.problem?.isLayoutOnly) return own.problem ?? problem;
+    const what =
+      `${own.problem.what}. If the formatter is right, ` +
+      "run `npm run prettier:fix`.";
+    return { ...own.problem, what };
   }
 
   /** A program nobody has formatted: the layouts have to come out alike. */
-  program(
+  async program(
     text: string,
     layouts: readonly ITextLayout[],
-  ): Promise<IFormatProblem | null> {
-    return this.judge(text, layouts, null);
-  }
-
-  private async judge(
-    text: string,
-    layouts: readonly ITextLayout[],
-    committed: TExpected | null,
   ): Promise<IFormatProblem | null> {
     const tokens = SourceTokens.read(text);
-    let expected = committed;
+    let expected: TExpected | null = null;
     for (const layout of layouts) {
       const laidOut = TextLayouts.write(tokens, layout);
-      const source = SourceTokens.write(laidOut);
-      // A message counts the lines of the text its reader has: the file, or
-      // else the text that is shown with it.
-      const given = committed === null ? laidOut : tokens;
-      let output: string | null = null;
-      let fault: TFault | null;
-      try {
-        output = await this.format(source);
-        fault = FormatJudge.fault(given, output, expected, layout);
-        expected ??= { text: output, where: `with ${layout.name}` };
-      } catch (error) {
-        // The formatter threw, or it wrote what cnx cannot read.
-        const failed =
-          output === null ? "formatting fails" : "the program is changed";
-        const [reason] = (error as Error).message.split("\n");
-        fault = { what: `${failed}: ${reason}`, isLayoutOnly: false };
-      }
-      if (fault !== null) {
-        const what = `with ${layout.name}: ${fault.what}`;
-        return { ...fault, what, text: source, output };
-      }
-      if (layout === TextLayouts.TALL) {
-        FormatJudge.requireMoved(tokens, laidOut);
-      }
+      const judged = await this.judge(laidOut, layout, laidOut, expected);
+      if (judged.problem !== null) return judged.problem;
+      expected ??= { text: judged.output, where: `with ${layout.name}` };
     }
     return null;
+  }
+
+  /**
+   * Formats a text. A message counts the lines of `given`, the text its reader
+   * has: the file, or else the text that is shown with the message.
+   */
+  private async judge(
+    text: readonly ISourceToken[],
+    layout: TLayoutName,
+    given: readonly ISourceToken[],
+    expected: TExpected | null,
+  ): Promise<TJudged> {
+    const source = SourceTokens.write(text);
+    let output: string | null = null;
+    let fault: TFault | null;
+    try {
+      output = await this.format(source);
+      fault = FormatJudge.fault(given, output, expected, layout);
+      if (fault === null) return { problem: null, output };
+    } catch (error) {
+      // The formatter threw, or it wrote what cnx cannot read.
+      const failed =
+        output === null ? "formatting fails" : "the program is changed";
+      const [reason] = (error as Error).message.split("\n");
+      fault = { what: `${failed}: ${reason}`, isLayoutOnly: false };
+    }
+    const what = `with ${layout.name}: ${fault.what}`;
+    return { problem: { ...fault, what, text: source, output } };
   }
 
   private static fault(
     given: readonly ISourceToken[],
     output: string,
     expected: TExpected | null,
-    layout: ITextLayout,
+    layout: TLayoutName,
   ): TFault | null {
     if (output === expected?.text) return null;
     const written = SourceTokens.read(output);
@@ -118,7 +145,7 @@ class FormatJudge {
     given: readonly ISourceToken[],
     written: readonly ISourceToken[],
     expected: TExpected | null,
-    layout: ITextLayout,
+    layout: TLayoutName,
   ): string | null {
     if (expected === null) return null;
     const wanted = SourceTokens.read(expected.text);
