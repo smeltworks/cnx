@@ -7,13 +7,16 @@ import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
 import type ISampledProgram from "./ISampledProgram";
 
+type TNames = (program: ISampledProgram) => readonly string[];
+
 /**
  * The programs `repeated-runs.test.ts` transpiles. They are worked out from the
- * fixtures each time, so a new code or a new folder joins without an edit here:
+ * fixtures each time, so a new code, folder or form joins without an edit here:
  *
  * - fixtures that together assert every diagnostic code, and a syntax error,
  *   which has none;
  * - the largest fixture that transpiles of each folder directly under `tests/`;
+ * - fixtures with the helpers and notes that the code of those does not have;
  * - two that no search of the corpus finds, named below.
  */
 class CorpusSample {
@@ -38,6 +41,14 @@ class CorpusSample {
    */
   private static readonly ANOTHER_FILE = /\.(?:cnx|config\.json)$/;
 
+  /**
+   * A helper, by the first word of the name reserved for it, or a note, by what
+   * it cites. A run that leaves one out because an earlier run wrote it shows
+   * that only in a program that has it.
+   */
+  private static readonly FORM =
+    /\bcnx_[a-z]+|\/[*/] (?:ADR-|MISRA |C11 )[^\n]*?(?=: )/g;
+
   /** Near enough to put the fixtures that cost most to transpile last */
   private static readonly READS_A_HEADER = /\.h(?:pp)?[>"]/;
 
@@ -51,17 +62,21 @@ class CorpusSample {
     const fixtures = CorpusSample.fixtures();
     const named = (name: string): ISampledProgram[] =>
       fixtures.filter(({ path }) => path === name);
+    const codes: TNames = (program) => program.codes ?? [];
+    const forms: TNames = (program) => program.forms;
     const first = named(CorpusSample.SETTLES_NO_MODE);
+    const largest = CorpusSample.largestOfEachFolder(fixtures);
     return [
       ...first,
-      ...CorpusSample.covering(fixtures, first),
-      ...CorpusSample.largestOfEachFolder(fixtures),
+      ...CorpusSample.covering(fixtures, codes, first),
+      ...largest,
+      ...CorpusSample.covering(fixtures, forms, largest),
       ...named(CorpusSample.WARNS),
     ];
   }
 
   /**
-   * The codes and the folders that the corpus has and `programs` has not. The
+   * The codes, folders and forms that the corpus has and `programs` has not. The
    * codes are read from the manifest and the folders from the snapshots of
    * generated code, not as `programs()` reads them, so a mistake there is not
    * repeated here.
@@ -78,12 +93,34 @@ class CorpusSample {
     })
       .filter((path) => /\.expected\.c(?:pp)?$/.test(path))
       .map((path) => folder(`tests/${path}`));
+    const forms = CorpusSample.fixtures().flatMap((fixture) => fixture.forms);
     const covered = new Set(
-      programs.flatMap((program) => program.codes ?? [folder(program.path)]),
+      programs.flatMap((program) => [
+        ...(program.codes ?? [folder(program.path)]),
+        ...program.forms,
+      ]),
     );
-    return [...new Set([...codes, ...folders])].filter(
+    return [...new Set([...codes, ...folders, ...forms])].filter(
       (name) => !covered.has(name),
     );
+  }
+
+  /**
+   * The code and the header `npm test` compares a fixture's with in a mode, each
+   * empty when there is none
+   */
+  private static expectedOutput(
+    path: string,
+    mode: "c" | "cpp",
+  ): [string, string] {
+    const full = join(SourceModule.rootDir, path);
+    const snapshots = TestUtils.getExpectedPaths(
+      full.replace(/\.test\.cnx$/, ""),
+      mode,
+    );
+    const read = (snapshot: string): string =>
+      existsSync(snapshot) ? readFileSync(snapshot, "utf-8") : "";
+    return [read(snapshots.expectedImpl), read(snapshots.expectedHeader)];
   }
 
   /** Every fixture, in the order in which the sample prefers them */
@@ -94,13 +131,14 @@ class CorpusSample {
   }
 
   private static read(full: string): ISampledProgram {
+    const path = SourceModule.relativePath(full);
     const source = readFileSync(full, "utf-8");
     const asserted = TestUtils.expectedErrorPath(full);
     const codes = existsSync(asserted)
       ? CorpusSample.ownCodes(readFileSync(asserted, "utf-8"))
       : null;
     return {
-      path: SourceModule.relativePath(full),
+      path,
       source,
       config: {
         include: [join(SourceModule.rootDir, "tests", "include")],
@@ -111,6 +149,7 @@ class CorpusSample {
         noCache: true,
       },
       codes,
+      forms: codes === null ? CorpusSample.formsOf(path, source) : [],
     };
   }
 
@@ -119,6 +158,16 @@ class CorpusSample {
       ({ file }) => file === null || !CorpusSample.ANOTHER_FILE.test(file),
     );
     return [...new Set(own.flatMap(({ codes }) => codes))];
+  }
+
+  /** From C where a fixture has both, as a server settles most of them */
+  private static formsOf(path: string, source: string): string[] {
+    const [mode] = TestUtils.getTestModes(source);
+    const output = CorpusSample.expectedOutput(path, mode).join("\n");
+    // A program's own comments are in its output as well
+    return [...new Set(output.match(CorpusSample.FORM))].filter(
+      (form) => !source.includes(form),
+    );
   }
 
   /** The path decides last, so every machine picks the same sample */
@@ -132,13 +181,12 @@ class CorpusSample {
     );
   }
 
-  /** The fixture with most of the codes `chosen` lacks, until it lacks none */
+  /** The fixture with most of the names `chosen` lacks, until it lacks none */
   private static covering(
     fixtures: readonly ISampledProgram[],
+    names: TNames,
     chosen: readonly ISampledProgram[],
   ): ISampledProgram[] {
-    const names = (program: ISampledProgram): readonly string[] =>
-      program.codes ?? [];
     const missing = new Set(fixtures.flatMap(names));
     const adds = (program: ISampledProgram): number =>
       names(program).filter((name) => missing.has(name)).length;

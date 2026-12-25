@@ -28,11 +28,6 @@ import RepeatedRuns from "./RepeatedRuns";
  */
 const LIMIT_MS = 900_000;
 
-const codesReported = ({ errors, warnings }: ITranspilerResult): string[] =>
-  [...errors.map(({ message }) => message), ...warnings].flatMap((text) =>
-    DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
-  );
-
 describe("the comparison of two rounds", () => {
   /** `Record` asks for every field, so one that a file gains joins the cases */
   const FILE: Record<keyof IFileResult, unknown> = {
@@ -66,6 +61,7 @@ describe("the comparison of two rounds", () => {
     source: name,
     config,
     codes: null,
+    forms: [],
   });
   const PROGRAMS = [
     program("a", {}),
@@ -147,14 +143,28 @@ describe("the comparison of two rounds", () => {
 });
 
 describe("the sample", () => {
-  it("is refused when it is empty, or has nothing for a code or a folder", () => {
+  const names = [
+    "E0424",
+    "tests/basics/",
+    "cnx_cast",
+    "// ADR-058",
+    "/* MISRA C:2012 Rule 14.3",
+    "/* C11 6.5.15p4, C++ [expr.cond]",
+  ];
+
+  it("is refused when it is empty", () => {
+    expect(CorpusSample.uncovered([])).toEqual(expect.arrayContaining(names));
+  });
+
+  it("is refused when it has nothing for a code, a folder or a form", () => {
     const partial = CorpusSample.programs().filter(
-      ({ path, codes }) =>
-        !codes?.includes("E0424") && !path.startsWith("tests/basics/"),
+      ({ path, codes, forms }) =>
+        !path.startsWith("tests/basics/") &&
+        !names.some((name) => codes?.includes(name) || forms.includes(name)),
     );
-    const missing = expect.arrayContaining(["E0424", "tests/basics/"]);
-    expect(CorpusSample.uncovered(partial)).toEqual(missing);
-    expect(CorpusSample.uncovered([])).toEqual(missing);
+    expect(CorpusSample.uncovered(partial)).toEqual(
+      expect.arrayContaining(names),
+    );
   });
 });
 
@@ -172,20 +182,29 @@ describe("a program transpiled again on the server's transpiler", () => {
     expect(runs.changed).toEqual([]);
   });
 
-  it("is one of a sample with every code and every folder of the corpus", () => {
+  it("is one of a sample with every code, folder and form of the corpus", () => {
     const programs = runs.first.map((answer) => answer.program);
     expect(CorpusSample.uncovered(programs)).toEqual([]);
   });
 
-  it("has the diagnostics or the output each program was picked for", () => {
+  it("has the codes and the forms it was picked for", () => {
     const missing = runs.first.flatMap(({ program, result }) => {
-      if (program.codes === null) {
-        return result.success ? [] : [`${program.path}: no output`];
+      if (program.codes === null && !result.success) {
+        return [`${program.path}: rejected`];
       }
-      const reported = codesReported(result);
-      return program.codes
-        .filter((code) => !reported.includes(code))
-        .map((code) => `${program.path}: no ${code}`);
+      const reported = [
+        ...result.errors.map(({ message }) => message),
+        ...result.warnings,
+      ].flatMap((text) =>
+        DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
+      );
+      const written = result.files
+        .flatMap(({ code, headerCode }) => [code, headerCode])
+        .join("\n");
+      return [
+        ...(program.codes ?? []).filter((code) => !reported.includes(code)),
+        ...program.forms.filter((form) => !written.includes(form)),
+      ].map((name) => `${program.path}: no ${name}`);
     });
     expect(missing).toEqual([]);
   });
