@@ -5,7 +5,6 @@ import { vi } from "vitest";
 import type Transpiler from "../../src/cli/Transpiler";
 import type IFileConfig from "../../src/cli/types/IFileConfig";
 import type ITranspilerResult from "../../src/cli/types/ITranspilerResult";
-import TestUtils from "../test-utils";
 import SourceModule from "../utils/SourceModule";
 import type ISampledProgram from "./ISampledProgram";
 
@@ -15,8 +14,11 @@ interface IAnswer {
   readonly program: ISampledProgram;
   readonly result: ITranspilerResult;
   readonly mode: boolean | undefined;
-  /** All that a caller can read, written down before the next run starts */
-  readonly text: string;
+  /**
+   * All that a caller can read, each value by the path to it, written down
+   * before the next run starts
+   */
+  readonly values: ReadonlyMap<string, string>;
 }
 
 /**
@@ -71,33 +73,55 @@ class RepeatedRuns {
     });
     warn.mockRestore();
     const mode = server.isCppMode();
-    const text = RepeatedRuns.textOf({ ...result, mode, printed });
-    return { program, result, mode, text };
+    const values = new Map(
+      Object.entries({ ...result, mode, printed }).flatMap(([field, value]) =>
+        RepeatedRuns.valuesIn(value, field),
+      ),
+    );
+    return { program, result, mode, values };
   }
 
+  /** The first value that changed, or that only one of the answers has */
   private static change(first: IAnswer, second: IAnswer): string[] {
-    const line = TestUtils.firstDifference(first.text, second.text);
-    if (line === null) return [];
-    const { expected, actual } = line;
+    const changed = [...first.values.keys(), ...second.values.keys()].find(
+      (path) => first.values.get(path) !== second.values.get(path),
+    );
+    if (changed === undefined) return [];
+    const [before, after] = [first, second].map(
+      ({ values }) => values.get(changed) ?? "nothing",
+    );
+    return [`${first.program.path}: ${changed}: ${before} became ${after}`];
+  }
+
+  /**
+   * Each value by the path to it: `files.0.code.4` is the fifth line of the
+   * first file's code. A list and an object have a text of their own as well,
+   * as an empty one is not the same as none. It comes after what they hold,
+   * since a value says more about a change.
+   */
+  private static valuesIn(value: unknown, path: string): [string, string][] {
+    const read = RepeatedRuns.opened(value);
+    if (typeof read !== "object" || read === null) {
+      // JSON has no text for `undefined`
+      return [[path, JSON.stringify(read) ?? "undefined"]];
+    }
+    const own = Array.isArray(read)
+      ? "a list"
+      : `{ ${Object.keys(read).join(", ")} }`;
     return [
-      `${first.program.path}: ${expected.trim()} became ${actual.trim()}`,
+      ...Object.entries(read).flatMap(([key, part]) =>
+        RepeatedRuns.valuesIn(part, `${path}.${key}`),
+      ),
+      [path, own],
     ];
   }
 
-  /** Each value and each line of code on a line of its own, to show a difference */
-  private static textOf(answer: unknown): string {
-    return JSON.stringify(
-      answer,
-      (_key, value: unknown) => {
-        // JSON leaves it out, and the change would be read off the line after it
-        if (value === undefined) return "(undefined)";
-        if (value instanceof Map || value instanceof Set) return [...value];
-        return typeof value === "string" && value.includes("\n")
-          ? value.split("\n")
-          : value;
-      },
-      2,
-    );
+  /** What a Map or a Set holds, and the lines of a text that has several */
+  private static opened(value: unknown): unknown {
+    if (value instanceof Map || value instanceof Set) return [...value];
+    return typeof value === "string" && value.includes("\n")
+      ? value.split("\n")
+      : value;
   }
 }
 

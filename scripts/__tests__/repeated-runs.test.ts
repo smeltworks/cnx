@@ -137,7 +137,7 @@ describe("the comparison of two rounds", () => {
     expect(changed).toHaveLength(3);
   });
 
-  // JSON writes a Map and a Set as `{}`, whatever they hold
+  // `Object.entries` finds nothing in a Map or a Set, whatever it holds
   it.each([
     ["the keys of a Map", (run: number) => new Map([[run, 0]])],
     ["the values of a Map", (run: number) => new Map([[0, run]])],
@@ -175,13 +175,42 @@ describe("the comparison of two rounds", () => {
     expect(changed).toHaveLength(3);
   });
 
-  it("names the program, what it answered and what that became", async () => {
-    const changed = await changedOn(
+  it("names the program, the value that changed and what that became", async () => {
+    const [changed] = await changedOn(
       () => ({}),
       (run) => (run > 3 ? false : undefined),
     );
-    expect(changed[0]).toBe('a: "mode": "(undefined)", became "mode": false,');
-    expect(changed).toHaveLength(3);
+    expect(changed).toBe("a: mode: undefined became false");
+  });
+
+  it("names the line of a file's code", async () => {
+    const [changed] = await changedOn((run) => ({
+      files: [FILE, { ...FILE, code: `void f(void);\nint x${run};` }],
+    }));
+    expect(changed).toBe('a: files.1.code.1: "int x1;" became "int x6;"');
+  });
+
+  it("names what a Map has the second time", async () => {
+    const includes = new Map<string, number>();
+    const [changed] = await changedOn((run) => ({
+      includes: new Map(includes.set(`file${run}`, run)),
+    }));
+    expect(changed).toBe('a: includes.1.0: nothing became "file2"');
+  });
+
+  it.each([
+    ["an empty list", [], "a list"],
+    ["an object", { name: "", source: "" }, "{ name, source }"],
+  ])("tells %s from none", async (_kind, target, text) => {
+    const [changed] = await changedOn((run) => (run > 3 ? { target } : {}));
+    expect(changed).toBe(`a: target: undefined became ${text}`);
+  });
+
+  it("names what a list had the first time", async () => {
+    const [changed] = await changedOn((run) => ({
+      warnings: ["kept", "lost"].slice(0, run > 3 ? 1 : 2),
+    }));
+    expect(changed).toBe('a: warnings.1: "lost" became nothing');
   });
 });
 
