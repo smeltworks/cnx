@@ -196,7 +196,7 @@ describe("a program transpiled again on the server's transpiler", () => {
     expect(runs.changed).toEqual([]);
   });
 
-  it("is one of a sample with every code, folder and form of the corpus", () => {
+  it("is one of a sample with every code, every form and each folder directly under tests/", () => {
     const programs = runs.first.map((answer) => answer.program);
     expect(CorpusSample.uncovered(programs)).toEqual([]);
   });

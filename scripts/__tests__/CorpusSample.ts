@@ -76,10 +76,10 @@ class CorpusSample {
   }
 
   /**
-   * The codes, folders and forms that the corpus has and `programs` has not. The
-   * codes are read from the manifest and the folders from the snapshots of
-   * generated code, not as `programs()` reads them, so a mistake there is not
-   * repeated here.
+   * The codes, forms and folders directly under `tests/` that the corpus has and
+   * `programs` has not. The codes are read from the manifest and the folders from
+   * the snapshots of generated code, not as `programs()` reads them, so a mistake
+   * there is not repeated here.
    */
   static uncovered(programs: readonly ISampledProgram[]): string[] {
     const codes = DiagnosticManifest.collect(SourceModule.rootDir).flatMap(
