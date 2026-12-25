@@ -40,9 +40,9 @@ const FILES: Readonly<Record<string, string>> = {
   ".prettierignore": [
     "# Why these are wrong on purpose",
     "left-out/",
-    "wrong-listed.cnx",
-    "wrong-written.cnx",
-    "wrong-failing.cnx",
+    "wrong/listed.cnx",
+    "wrong/written.cnx",
+    "wrong/failing.cnx",
     "renamed/long-ago.cnx",
     "renamed/*.cnx",
     "wrong-anywhere.cnx",
@@ -52,9 +52,9 @@ const FILES: Readonly<Record<string, string>> = {
   "tests/deep/formatted.cnx": "u8 a ;\n",
   "new-folder/unformatted.cnx": "u8   a ;\n",
   "left-out/readable.cnx": "u8 a ;\n",
-  "wrong-listed.cnx": "u8 refused refused ;\n",
-  "wrong-written.cnx": "u8 8 ;\n",
-  "wrong-failing.cnx": "u8 failing failing ;\n",
+  "wrong/listed.cnx": "u8 refused refused ;\n",
+  "wrong/written.cnx": "u8 8 ;\n",
+  "wrong/failing.cnx": "u8 failing failing ;\n",
   "wrong-unlisted.cnx": "u8 refused refused ;\n",
   "wrong-character.cnx": "u8 ` ;\n",
   "tests/deep/wrong-anywhere.cnx": "u8 refused refused ;\n",
@@ -101,7 +101,7 @@ describe("CommittedFiles", () => {
 
   it.each([
     { file: "tests/deep/formatted.cnx", reason: "it is formatted" },
-    { file: "wrong-listed.cnx", reason: "nothing reads it, and it is listed" },
+    { file: "wrong/listed.cnx", reason: "nothing reads it, and it is listed" },
     {
       file: "tests/deep/wrong-anywhere.cnx",
       reason: "its name is listed without its folder",
@@ -128,7 +128,7 @@ describe("CommittedFiles", () => {
         "so nothing formats it. Take it out of there.",
     },
     {
-      file: "wrong-written.cnx",
+      file: "wrong/written.cnx",
       isLayoutOnly: false,
       what:
         `cnx cannot read this file (line 1: ${errorIn("u8 8 ;")}), but the ` +
@@ -138,7 +138,7 @@ describe("CommittedFiles", () => {
     },
     {
       // It fails by accident, and might write the next file with that mistake
-      file: "wrong-failing.cnx",
+      file: "wrong/failing.cnx",
       isLayoutOnly: false,
       what:
         `cnx cannot read this file (line 1: ${errorIn("u8 failing failing ;")}), ` +
