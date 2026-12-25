@@ -17,16 +17,21 @@ const TIME_LIMIT_MS = 30 * 60 * 1000;
 /** One run of an analysis tool, and what it fails the check with. */
 class ToolRun {
   /**
-   * Whether a tool is there to run. Only a program that is not found is
-   * missing, and its check is skipped. One that is slow to start or broken is
-   * there, so that its runs fail and say why.
+   * What a tool says of its version, or null when it is not there to run.
+   *
+   * Only a program that is not found is missing, and its check is skipped. One
+   * that is slow to start or broken is there, so that its runs fail and say
+   * why. Its version is empty.
    */
-  static isInstalled(command: string): boolean {
+  static versionOf(command: string): string | null {
     try {
-      execFileSync(command, ["--version"], { stdio: "pipe", timeout: 5000 });
-      return true;
+      return execFileSync(command, ["--version"], {
+        encoding: "utf-8",
+        stdio: "pipe",
+        timeout: 5000,
+      }).trim();
     } catch (error: unknown) {
-      return CaughtError.systemCodeOf(error) !== "ENOENT";
+      return CaughtError.systemCodeOf(error) === "ENOENT" ? null : "";
     }
   }
 

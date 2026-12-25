@@ -76,6 +76,19 @@ describe("batch-validate.ts", () => {
     expect(run.status).toBe(1);
   });
 
+  // What a check misses depends on its version, and a log of CI has to show it
+  it("starts with each check and the version of its program", () => {
+    StandIns.program(dir, "flawfinder", "echo flawfinder v2.0.19 for tests");
+    expect(validate("--tool", "flawfinder").stdout).toMatch(
+      /^Tools: flawfinder 2\.0\.19\n/,
+    );
+    StandIns.program(dir, "flawfinder", "exit 0");
+    StandIns.program(dir, "cppcheck", "echo Cppcheck 2.13.0");
+    expect(validate().stdout).toMatch(
+      /^Tools: cppcheck 2\.13\.0, misra \(cppcheck 2\.13\.0\), flawfinder of an unknown version\n/,
+    );
+  });
+
   it("says that everything passed when it did", () => {
     StandIns.program(dir, "flawfinder", "exit 0");
     const run = validate("--tool", "flawfinder");

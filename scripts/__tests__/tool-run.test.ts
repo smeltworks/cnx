@@ -83,7 +83,7 @@ describe("ToolRun", () => {
     ]);
   });
 
-  describe("isInstalled", () => {
+  describe("versionOf", () => {
     let dir: string;
 
     beforeEach(() => {
@@ -96,18 +96,23 @@ describe("ToolRun", () => {
       rmSync(dir, { recursive: true, force: true });
     });
 
-    it("is true for a program that runs", () => {
-      StandIns.program(dir, "a-tool", "exit 0");
-      expect(ToolRun.isInstalled("a-tool")).toBe(true);
+    it("is what a program says of itself", () => {
+      StandIns.program(
+        dir,
+        "a-tool",
+        '[ "$*" = --version ] && echo "A tool 1.2"',
+      );
+      expect(ToolRun.versionOf("a-tool")).toBe("A tool 1.2");
     });
 
-    it("is true for a program that is broken", () => {
+    // It is there, so that its runs fail and say why
+    it("is empty for a program that is broken", () => {
       StandIns.program(dir, "a-tool", "exit 127");
-      expect(ToolRun.isInstalled("a-tool")).toBe(true);
+      expect(ToolRun.versionOf("a-tool")).toBe("");
     });
 
-    it("is false for a program that is not there", () => {
-      expect(ToolRun.isInstalled("a-tool")).toBe(false);
+    it("is null for a program that is not there", () => {
+      expect(ToolRun.versionOf("a-tool")).toBeNull();
     });
   });
 });

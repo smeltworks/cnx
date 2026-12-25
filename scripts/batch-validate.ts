@@ -92,8 +92,15 @@ const fullRun = process.argv.includes("--full") || Boolean(process.env.CI);
 // Tool detection
 // ============================================================================
 
+const versions = new Map(
+  [...new Set(PROGRAMS.values())].map((program) => [
+    program,
+    ToolRun.versionOf(program),
+  ]),
+);
+
 const missingTools = [...PROGRAMS]
-  .filter(([, program]) => !ToolRun.isInstalled(program))
+  .filter(([, program]) => versions.get(program) === null)
   .map(([tool]) => tool);
 
 // CI asks for each check by name. On a runner without its tool, a check that
@@ -118,7 +125,15 @@ if (tools.length === 0) {
   process.exit(0);
 }
 
-console.log(`Tools: ${tools.join(", ")}`);
+/** A check as the first line names it: what it can find depends on its version. */
+function nameWithVersion(tool: TAnalysisTool): string {
+  const program = PROGRAMS.get(tool)!;
+  const number = /\d+(?:\.\d+)+/.exec(versions.get(program) ?? "")?.[0];
+  const version = `${program} ${number ?? "of an unknown version"}`;
+  return tool === program ? version : `${tool} (${version})`;
+}
+
+console.log(`Tools: ${tools.map(nameWithVersion).join(", ")}`);
 console.log();
 
 // ============================================================================
