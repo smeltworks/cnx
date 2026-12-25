@@ -92,20 +92,13 @@ class SliceAssignmentListener {
       return;
     }
     // `this.buf[...]` and `global.buf[...]` name the buffer after the root
-    const rooted = target.primary.kind === "root";
-    if (target.ops.length !== (rooted ? 2 : 1)) return;
-    const subscripts = [op.start, op.length] as const;
-    const head = rooted ? target.ops[0] : undefined;
-    let name: string | undefined;
-    if (head?.kind === "member") name = head.name;
-    else if (target.primary.kind === "identifier") name = target.primary.name;
-    const declared = OperandTyper.chainOf(target, this.context).steps[0]
-      ?.before;
-    if (name === undefined || !declared) return;
-    if (declared.dimensions.length === 0 && declared.stringCapacity === null) {
+    const parts = AssignmentTarget.parts(target);
+    if (parts.identifier === null || parts.ops.length !== 1) return;
+    const buffer = step.before;
+    if (buffer.dimensions.length === 0 && buffer.stringCapacity === null) {
       return;
     }
-    this.check(site, name, declared, subscripts);
+    this.check(site, parts.identifier, buffer, [op.start, op.length]);
   }
 
   private check(

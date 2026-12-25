@@ -459,6 +459,16 @@ class OperatorOperandAnalyzer {
       return operator === "+" ? null : "string";
     }
     if (operand.dimensions.length > 0) return "array";
+    return OperatorOperandAnalyzer.categoryRejection(operator, admits, operand);
+  }
+
+  /** The same for one value that is no `bool`, string or array */
+  private static categoryRejection(
+    operator: string,
+    admits: TCategories,
+    operand: IOperandType,
+  ): TRejection | null {
+    const form = operand.form;
     // One bit or a bit range of a scalar is an unsigned value (ADR-007)
     if (form.kind === "bitRange") return null;
     if (form.kind === "unreadableMacro") return null;

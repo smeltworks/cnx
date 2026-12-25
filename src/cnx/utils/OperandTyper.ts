@@ -519,50 +519,24 @@ class OperandTyper {
         ctx,
         bitField,
       );
-      const member = op.kind === "member" ? op.name : null;
-      const field = bitField
-        ? OperandTyper.fieldBitsOf(steps.at(-1), subscript, ctx)
-        : null;
-      const owner = field === null ? undefined : steps.at(-1);
-      const beforeRegisterMember =
-        owner !== undefined
-          ? owner.beforeRegisterMember
-          : current.k === "value"
-            ? (current.registerMember?.cName ?? null)
-            : null;
+      const fieldStep = bitField ? steps.at(-1) : undefined;
+      const fieldBits = OperandTyper.fieldBitsOf(fieldStep, subscript, ctx);
       const callee =
         op.kind === "call" ? OperandTyper.calleeOf(current, ctx) : null;
       steps.push({
         before,
-        ...(op.kind === "member" &&
-          place !== null &&
-          HeaderPlace.isPointer(place, ctx.symbolTable) && {
-            throughHeaderPointer: true,
-          }),
+        ...OperandTyper.memberFacts(before, op, place, ctx),
         beforeNamesType: current.k === "type" || current.k === "enumType",
         beforeIsBitField: bitField,
-        fieldBits: field,
-        beforeRegisterMember,
-        beforeRegister:
-          owner !== undefined
-            ? owner.beforeRegister
-            : current.k === "value"
-              ? (current.registerMember?.register ?? null)
-              : null,
-        registerMember:
-          next.k === "value" ? (next.registerMember?.cName ?? null) : null,
-        register:
-          next.k === "value" ? (next.registerMember?.register ?? null) : null,
+        fieldBits,
+        ...OperandTyper.registerFacts(
+          current,
+          next,
+          fieldBits === null ? undefined : fieldStep,
+        ),
         subscript,
         after: next.k === "value" ? next.t : null,
         callee,
-        member,
-        property:
-          before !== null &&
-          member !== null &&
-          OperandTyper.readsProperty(before, member, ctx)
-            ? member
-            : null,
       });
       bitField = OperandTyper.isBitField(current, op, ctx);
       current = next;
@@ -591,6 +565,55 @@ class OperandTyper {
         endsOnBitField: bitField,
       },
       last: OperandTyper.chainValue(current, ctx),
+    };
+  }
+
+  /**
+   * The member a step names, whether it is a property of the value it follows
+   * (ADR-058), and whether C reaches it through a header's pointer
+   */
+  private static memberFacts(
+    before: IOperandType | null,
+    op: TPostfixOpSyntax,
+    place: IHeaderPlace | null,
+    ctx: ITypingContext,
+  ): Pick<IChainStep, "member" | "property" | "throughHeaderPointer"> {
+    if (op.kind !== "member") return { member: null, property: null };
+    const isProperty =
+      before !== null && OperandTyper.readsProperty(before, op.name, ctx);
+    const isThroughPointer =
+      place !== null && HeaderPlace.isPointer(place, ctx.symbolTable);
+    return {
+      member: op.name,
+      property: isProperty ? op.name : null,
+      ...(isThroughPointer && { throughHeaderPointer: true }),
+    };
+  }
+
+  /**
+   * The register member (ADR-004) a step starts from and the one it gives, by
+   * its C name and its register's. The bits of a bitmap field start where
+   * `fieldStep`, the step that named the field, did.
+   */
+  private static registerFacts(
+    current: TChainValue,
+    next: TChainValue,
+    fieldStep: Omit<IChainStep, "enumField"> | undefined,
+  ): Pick<
+    IChainStep,
+    "beforeRegisterMember" | "beforeRegister" | "registerMember" | "register"
+  > {
+    const from = current.k === "value" ? current.registerMember : null;
+    const to = next.k === "value" ? next.registerMember : null;
+    const before = fieldStep ?? {
+      beforeRegisterMember: from?.cName ?? null,
+      beforeRegister: from?.register ?? null,
+    };
+    return {
+      beforeRegisterMember: before.beforeRegisterMember,
+      beforeRegister: before.beforeRegister,
+      registerMember: to?.cName ?? null,
+      register: to?.register ?? null,
     };
   }
 
