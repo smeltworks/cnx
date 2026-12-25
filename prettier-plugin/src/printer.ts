@@ -302,11 +302,13 @@ function takeItems(cursor: ChildCursor): ILine[] {
  */
 function printBracketed(cursor: ChildCursor, edge: Doc, separator: Doc): Doc {
   const open = cursor.takeChild();
+  // A line comment behind the bracket ends the line there
+  const shouldBreak = cursor.peekNeedsLine();
   const items = takeItems(cursor);
   const close = cursor.takeChild();
-  const { trailing } = Cst.surroundingsOf(open.node);
   const lines = [...items, ...leadingLines(close.node)];
   if (lines.length === 0) {
+    const { trailing } = Cst.surroundingsOf(open.node);
     return [open.doc, trailing.length > 0 ? " " : "", close.doc];
   }
   const contents = lines.map((current, index) => {
@@ -320,10 +322,7 @@ function printBracketed(cursor: ChildCursor, edge: Doc, separator: Doc): Doc {
   });
   return [
     open.doc,
-    group([indent(contents), edge], {
-      // A line comment behind the bracket ends the line there
-      shouldBreak: trailing.some((comment) => !comment.block),
-    }),
+    group([indent(contents), edge], { shouldBreak }),
     ...printTokenBody(close.node),
   ];
 }

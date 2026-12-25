@@ -67,7 +67,7 @@ class ChildCursor {
     return child === undefined ? null : Cst.ruleIndexOf(child);
   }
 
-  /** True when comments put the next child on a line that no layout starts. */
+  /** True when the comments in front of the next child put it on a new line. */
   peekNeedsLine(): boolean {
     const next = this.children[this.position];
     return next !== undefined && !this.atLineStart() && Cst.needsLine(next);
