@@ -4,6 +4,8 @@ import type ITextLayout from "../types/ITextLayout";
 import SourceTokens from "./SourceTokens";
 import TextLayouts from "./TextLayouts";
 
+type TFault = Pick<IFormatProblem, "what" | "isProgramKept">;
+
 /**
  * Decides whether a formatter keeps a text's program and gives it one layout.
  *
@@ -15,14 +17,15 @@ class FormatJudge {
   constructor(private readonly format: (text: string) => Promise<string>) {}
 
   /** A committed file: it is formatted, so it is what has to come out again. */
-  file(text: string): Promise<IFormatProblem | null> {
-    return this.judge(text, [TextLayouts.TALL], text);
+  async file(text: string): Promise<IFormatProblem | null> {
+    const problem = await this.judge(text, [TextLayouts.TALL], text);
+    if (!problem?.isProgramKept) return problem;
+    if ((await this.format(text)) === text) return problem;
+    const what = "the file is not formatted: `npm run prettier:fix` formats it";
+    return { ...problem, what };
   }
 
-  /**
-   * A program nobody has formatted: its first output is what has to come out of
-   * the other layouts, and of that output itself.
-   */
+  /** A program nobody has formatted: every layout has to come out alike. */
   program(text: string): Promise<IFormatProblem | null> {
     const layouts = [
       TextLayouts.WIDE,
@@ -45,17 +48,19 @@ class FormatJudge {
       const source = SourceTokens.write(laidOut);
       // A message counts the lines of the text its reader has: the file, or
       // else the text that is shown with it.
-      const shown = committed === null ? laidOut : tokens;
+      const given = committed === null ? laidOut : tokens;
       let output = "";
-      let what: string | null;
+      let fault: TFault | null;
       try {
         output = await this.format(source);
-        what = await this.fault(shown, output, expected, layout);
+        fault = FormatJudge.fault(given, output, expected, layout);
       } catch (error) {
-        what = `formatting fails: ${(error as Error).message.split("\n")[0]}`;
+        const [reason] = (error as Error).message.split("\n");
+        fault = { what: `formatting fails: ${reason}`, isProgramKept: false };
       }
-      if (what !== null) {
-        return { layout: layout.name, what, text: source, output };
+      if (fault !== null) {
+        const what = `with ${layout.name}: ${fault.what}`;
+        return { ...fault, what, text: source, output };
       }
       if (layout === TextLayouts.TALL) {
         FormatJudge.requireMoved(tokens, laidOut);
@@ -65,48 +70,32 @@ class FormatJudge {
     return null;
   }
 
-  /** What is wrong with an output, or null. */
-  private async fault(
-    tokens: readonly ISourceToken[],
+  private static fault(
+    given: readonly ISourceToken[],
     output: string,
     expected: string | null,
     layout: ITextLayout,
-  ): Promise<string | null> {
+  ): TFault | null {
     if (output === expected) return null;
     const written = SourceTokens.read(output);
-    const changed = SourceTokens.difference(tokens, written);
-    if (changed !== null) return `the program is changed: ${changed}`;
+    const changed = SourceTokens.difference(given, written);
+    if (changed !== null) {
+      const what = `the program is changed: ${changed}`;
+      return { what, isProgramKept: false };
+    }
     // Of a blank line, the formatter may keep one. Nothing else may differ.
     const comparable = (each: string): string =>
       layout === TextLayouts.SPACED ? each.replaceAll(/\n{2,}/g, "\n") : each;
-    const moved =
-      expected === null
-        ? null
-        : FormatJudge.difference(comparable(output), comparable(expected));
-    if (moved !== null)
-      return `the program is kept, its layout is not: ${moved}`;
-    const drift = FormatJudge.difference(await this.format(output), output);
-    if (drift !== null)
-      return `formatting the output changes it again: ${drift}`;
-    return FormatJudge.blankLineFault(tokens, written);
-  }
-
-  private static blankLineFault(
-    tokens: readonly ISourceToken[],
-    output: readonly ISourceToken[],
-  ): string | null {
-    for (const [index, token] of output.entries()) {
-      const breaks = SourceTokens.lineBreaksBefore(token);
-      const had = SourceTokens.lineBreaksBefore(tokens[index]);
-      const where = `before ${SourceTokens.name(token)}`;
-      if (breaks > 2) return `more than one blank line is left ${where}`;
-      if (breaks === 2 && had < 2) return `a blank line is added ${where}`;
-    }
-    return null;
+    const what =
+      FormatJudge.lineFault(
+        comparable(output),
+        comparable(expected ?? output),
+      ) ?? FormatJudge.blankLineFault(given, written);
+    return what === null ? null : { what, isProgramKept: true };
   }
 
   /** The first line that is not as expected, or null. */
-  private static difference(actual: string, expected: string): string | null {
+  private static lineFault(actual: string, expected: string): string | null {
     if (actual === expected) return null;
     const lines = actual.split("\n");
     const wanted = expected.split("\n");
@@ -114,7 +103,25 @@ class FormatJudge {
     while (lines[at] === wanted[at]) at += 1;
     const show = (line?: string): string =>
       line === undefined ? "missing" : JSON.stringify(line);
-    return `line ${at + 1} is ${show(lines[at])}, expected ${show(wanted[at])}`;
+    return (
+      "the program is kept, its layout is not: " +
+      `line ${at + 1} is ${show(lines[at])}, expected ${show(wanted[at])}`
+    );
+  }
+
+  /** A blank line nobody wrote, or more than one of the author's, or null. */
+  private static blankLineFault(
+    given: readonly ISourceToken[],
+    output: readonly ISourceToken[],
+  ): string | null {
+    for (const [index, token] of output.entries()) {
+      const breaks = SourceTokens.lineBreaksBefore(token);
+      const had = SourceTokens.lineBreaksBefore(given[index]);
+      const where = `before ${SourceTokens.name(token)}`;
+      if (breaks > 2) return `more than one blank line is left ${where}`;
+      if (breaks === 2 && had < 2) return `a blank line is added ${where}`;
+    }
+    return null;
   }
 
   /** A gap that was not moved does not show whether the formatter reads it. */

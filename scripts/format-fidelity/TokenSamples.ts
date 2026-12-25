@@ -9,7 +9,10 @@ import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
  * tokens with more than one text are listed here.
  */
 class TokenSamples {
-  /** The string holds what would start or end a comment, a directive's cannot. */
+  /**
+   * The string has two blanks, and what would start a comment outside it. A
+   * formatter that takes either for its own changes the program.
+   */
   private static readonly TEXTS: Readonly<Record<string, string>> = {
     IDENTIFIER: "name",
     INTEGER_LITERAL: "5",
@@ -20,7 +23,7 @@ class TokenSamples {
     SUFFIXED_HEX: "0xFFu16",
     SUFFIXED_BINARY: "0b1U8",
     SUFFIXED_FLOAT: "3.14f32",
-    STRING_LITERAL: '"a // b \\" /* c"',
+    STRING_LITERAL: '"a  // b \\" /* c"',
     CHAR_LITERAL: "'\"'",
     INCLUDE_DIRECTIVE: "#include <a.h>",
     DEFINE_FLAG: "#define FLAG",

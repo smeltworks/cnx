@@ -47,7 +47,7 @@ describe("FormatJudge.program", () => {
     ).program(PROGRAM);
 
     expect(problem?.what).toBe(
-      "the program is changed: " +
+      "with wide blanks in every gap: the program is changed: " +
         "line 2: expected `+`, found `-`, after `u8 a <- b`",
     );
   });
@@ -72,23 +72,21 @@ describe("FormatJudge.program", () => {
       tidy(text).replace(" a", /\s+a/.exec(text)![0].replace("\n", "")),
     ).program(PROGRAM);
 
-    expect(problem).toMatchObject({
-      layout: "a line break in every gap",
-      what:
-        "the program is kept, its layout is not: " +
+    expect(problem?.what).toBe(
+      "with a line break in every gap: the program is kept, its layout is not: " +
         'line 1 is "u8   a <- b + c ; // d", expected "u8  \\t a <- b + c ; // d"',
-    });
+    );
   });
 
-  it("names an output that another run changes", async () => {
-    const drifting = await judgeOf((text) =>
-      text === tidy(text) ? text.replace(" b", "  b") : tidy(text),
-    ).program(PROGRAM);
+  it("names an output that another run would change", async () => {
+    // One more blank before a comment on each run: a layout that has none, and
+    // one that has more, show it as well as formatting twice would
+    const problem = await judgeOf((text) => {
+      const blanks = /( *)\/\/ d/.exec(text)![1];
+      return tidy(text).replace(" // d", `${blanks} // d`);
+    }).program(PROGRAM);
 
-    expect(drifting?.what).toBe(
-      "formatting the output changes it again: " +
-        'line 1 is "u8 a <-  b + c ; // d", expected "u8 a <- b + c ; // d"',
-    );
+    expect(problem?.what).toContain("the program is kept, its layout is not");
   });
 
   it("names a blank line that nobody wrote", async () => {
@@ -96,7 +94,9 @@ describe("FormatJudge.program", () => {
       tidy(text).replace("// d\n", "// d\n\n").replace("\n\n\n", "\n\n"),
     ).program(PROGRAM);
 
-    expect(problem?.what).toBe("a blank line is added before `// e`");
+    expect(problem?.what).toBe(
+      "with wide blanks in every gap: a blank line is added before `// e`",
+    );
   });
 
   it("names a second blank line in a row", async () => {
@@ -105,7 +105,8 @@ describe("FormatJudge.program", () => {
     ).program("// a\n\n// b\n");
 
     expect(problem?.what).toBe(
-      "more than one blank line is left before `// b`",
+      "with wide blanks in every gap: more than one blank line is left " +
+        "before `// b`",
     );
   });
 
@@ -114,12 +115,10 @@ describe("FormatJudge.program", () => {
       /\n\n\n\+/.test(text) ? tidy(text).replace(" +", "\n+") : tidy(text),
     ).program(PROGRAM);
 
-    expect(problem).toMatchObject({
-      layout: "a blank line in every gap",
-      what:
-        "the program is kept, its layout is not: " +
+    expect(problem?.what).toBe(
+      "with a blank line in every gap: the program is kept, its layout is not: " +
         'line 1 is "u8 a <- b", expected "u8 a <- b + c ; // d"',
-    });
+    );
   });
 
   it("lets a formatter keep a blank line, or drop it (control)", async () => {
@@ -139,7 +138,9 @@ describe("FormatJudge.program", () => {
       throw new Error("no rule for it\n  at line 1");
     }).program(PROGRAM);
 
-    expect(problem?.what).toBe("formatting fails: no rule for it");
+    expect(problem?.what).toBe(
+      "with wide blanks in every gap: formatting fails: no rule for it",
+    );
   });
 
   it("shows the text it was given and what became of it", async () => {
@@ -148,8 +149,8 @@ describe("FormatJudge.program", () => {
     ).program("a + b;");
 
     expect(problem).toEqual({
-      layout: "wide blanks in every gap",
       what: expect.any(String),
+      isProgramKept: false,
       text: " \n a  \t +  \t b  \t ; \n ",
       output: "a - b ;\n",
     });
@@ -157,29 +158,41 @@ describe("FormatJudge.program", () => {
 });
 
 describe("FormatJudge.file", () => {
-  it("has nothing to say when the text comes back as it is committed", async () => {
-    const committed = tidy(PROGRAM);
+  const committed = tidy(PROGRAM);
 
+  it("has nothing to say when the text comes back as it is committed", async () => {
     expect(await judgeOf(tidy).file(committed)).toBeNull();
   });
 
   it("says when only the layout differs, and where", async () => {
-    const problem = await judgeOf(tidy).file("a\n+ b ;\n");
+    const problem = await judgeOf((text) =>
+      /\n\s*c/.test(text) ? tidy(text).replace(" c", "\nc") : tidy(text),
+    ).file(committed);
 
-    expect(problem).toMatchObject({
-      layout: "a line break in every gap",
-      what:
-        "the program is kept, its layout is not: " +
-        'line 1 is "a + b ;", expected "a"',
-    });
+    expect(problem?.what).toBe(
+      "with a line break in every gap: the program is kept, its layout is not: " +
+        'line 1 is "u8 a <- b +", expected "u8 a <- b + c ; // d"',
+    );
   });
 
-  it("says when the program is another one, whatever the layout", async () => {
-    const problem = await judgeOf((text) => tidy(text).replace("+", "-")).file(
-      "a\n+ b ;\n",
-    );
+  it("says when the program is another one, and in which line of the file", async () => {
+    const problem = await judgeOf((text) =>
+      tidy(text).replace("// e", "// f"),
+    ).file(committed);
 
-    expect(problem?.what).toContain("the program is changed: line 2");
+    expect(problem?.what).toBe(
+      "with a line break in every gap: the program is changed: line 2: " +
+        "expected `// e`, found `// f`, after `b + c ; // d`",
+    );
+  });
+
+  it("says when the file is only not formatted, whatever its gaps are", async () => {
+    // Its second line is indented as the other layout indents every line
+    const problem = await judgeOf(tidy).file("a\n   + b ;\n");
+
+    expect(problem?.what).toBe(
+      "the file is not formatted: `npm run prettier:fix` formats it",
+    );
   });
 
   it("throws when nothing is wrong and a gap was not moved", async () => {
@@ -190,12 +203,5 @@ describe("FormatJudge.file", () => {
       "The check itself is broken: a line break in every gap moves nothing " +
         "in line 4, before `a`",
     );
-  });
-
-  it("names a file nobody has formatted, whatever its gaps are", async () => {
-    // Its second line is indented as the other layout indents every line
-    const problem = await judgeOf(tidy).file("a\n   + b ;\n");
-
-    expect(problem?.what).toContain("the program is kept, its layout is not");
   });
 });
