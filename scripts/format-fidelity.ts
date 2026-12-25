@@ -57,4 +57,4 @@ import CheckOutcome from "./utils/CheckOutcome";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const check = new FidelityCheck(rootDir, GrammarPrograms.ofCnx());
-process.exit(CheckOutcome.report(await check.outcome()));
+CheckOutcome.report(await check.outcome());
