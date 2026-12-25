@@ -31,8 +31,12 @@ type TMacroToken =
   | { readonly kind: "operator"; readonly text: string }
   | { readonly kind: "other" };
 
-/** #1881: `#define NAME`, of either kind */
-const ANY_DEFINE = /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)/gm;
+/**
+ * #1881: `#define NAME body` or `#define NAME(a, b) body`: its name, its
+ * parameters where it is function-like, and what replaces it
+ */
+const ANY_DEFINE =
+  /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:\(([^)]*)\))?(.*)$/gm;
 
 /** `#define NAME body`; a function-like macro's `(` follows its name directly */
 const OBJECT_LIKE_DEFINE =
@@ -49,6 +53,21 @@ const BODY_TOKEN = CTokenSource.anyOf(
     CTokenSource.CHARACTER_CONSTANT,
     CTokenSource.PP_NUMBER,
     CTokenSource.NAME,
+  ],
+  "g",
+);
+
+/**
+ * What tells whether an expansion is one argument: beside a literal read
+ * whole, each name in group 1, and in group 2 each bracket, comma and `##`
+ */
+const ARGUMENT_TOKEN = CTokenSource.anyOf(
+  [
+    CTokenSource.STRING_LITERAL,
+    CTokenSource.CHARACTER_CONSTANT,
+    CTokenSource.PP_NUMBER,
+    CTokenSource.NAME,
+    String.raw`([()[\]{},]|##)`,
   ],
   "g",
 );
@@ -154,9 +173,57 @@ class HeaderMacros {
     return null;
   }
 
-  /** #1881: every macro a dump defines, object-like or function-like */
-  static names(dump: string): string[] {
-    return [...dump.matchAll(ANY_DEFINE)].map((match) => match[1]);
+  /**
+   * #1881: every macro a dump defines, object-like or function-like, to the
+   * text that replaces it; null for one that takes `...`, whose text is
+   * whatever each use passes
+   */
+  static replacements(dump: string): ReadonlyMap<string, string | null> {
+    return new Map(
+      [...dump.matchAll(ANY_DEFINE)].map(([, name, parameters, text]) => [
+        name,
+        parameters?.includes("...") ? null : text,
+      ]),
+    );
+  }
+
+  /**
+   * Whether C may read a call's argument that names the macro `name` as more
+   * or fewer than one (E0982): what replaces it, or a macro that text names,
+   * holds a comma outside brackets (`#define PAIR 1, 2`) or a bracket without
+   * its other half, forms a name with `##`, or is nothing. What a
+   * function-like macro's own parameters stand for is the argument's to say.
+   */
+  static splitsArgument(
+    name: string,
+    replacements: ReadonlyMap<string, string | null>,
+  ): boolean {
+    // Names added while the set is walked are walked too, each once
+    const names = new Set([name]);
+    for (const each of names) {
+      const replacement = replacements.get(each);
+      if (replacement === undefined) continue;
+      if (replacement === null) return true;
+      const tokens = [...replacement.matchAll(ARGUMENT_TOKEN)];
+      if (HeaderMacros.isNotOneArgument(tokens)) return true;
+      for (const [, named] of tokens) {
+        if (named !== undefined) names.add(named);
+      }
+    }
+    return false;
+  }
+
+  /** `splitsArgument` for one replacement's own tokens (`ARGUMENT_TOKEN`) */
+  private static isNotOneArgument(tokens: readonly RegExpExecArray[]): boolean {
+    let depth = 0;
+    for (const [, , mark] of tokens) {
+      if (mark === undefined) continue;
+      if (mark === "##" || (mark === "," && depth === 0)) return true;
+      if ("([{".includes(mark)) depth++;
+      if (")]}".includes(mark)) depth--;
+      if (depth < 0) return true;
+    }
+    return tokens.length === 0 || depth !== 0;
   }
 
   /**

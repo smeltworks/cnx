@@ -1,0 +1,17 @@
+u32 twice(u32 value) {
+    return value * 2;
+}
+
+scope Counter {
+    mut u32 count <- 0;
+
+    void advance(mut u32 value, u32 by) {
+        value <- value + by;
+    }
+
+    public u32 next() {
+        advance(count);
+        u32 doubled <- twice();
+        return doubled;
+    }
+}

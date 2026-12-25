@@ -33,6 +33,7 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import type TChainRoot from "../../types/TChainRoot";
 import type TValueBinding from "../../types/TValueBinding";
 import ResolvedTarget from "../../utils/ResolvedTarget";
+import HeaderMacros from "./HeaderMacros";
 import HeaderTypeReadings from "./HeaderTypeReadings";
 import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import HeaderReading from "../../utils/HeaderReading";
@@ -391,6 +392,13 @@ class Program {
       headerMacro: (sourceFile: string, name: string): THeaderMacro | null =>
         foreign.macros.get(sourceFile)?.get(name) ?? null,
       seesHeaderMacro: settled.fileFacts.seesHeaderMacro,
+      macroSplitsArgument: (sourceFile: string, name: string): boolean => {
+        const macros = foreign.visibleMacros.get(sourceFile);
+        return (
+          macros?.has(name) === true &&
+          HeaderMacros.splitsArgument(name, macros)
+        );
+      },
       seesForeignSymbol: settled.fileFacts.seesForeignSymbol,
       hidesHeaderName: settled.fileFacts.hidesHeaderName,
       headerMacrosUnread: (sourceFile: string): boolean =>

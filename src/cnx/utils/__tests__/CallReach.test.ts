@@ -44,3 +44,51 @@ describe("CallReach.cOverloads", () => {
     expect(CallReach.cOverloads([empty, voidList], true)).toEqual([empty]);
   });
 });
+
+// E0982: how many arguments a function takes, and whether a call can pass that
+describe("CallReach.range", () => {
+  const required = { name: "a", type: "int" };
+  const optional = { name: "b", type: "int", hasDefault: true };
+
+  it.each([
+    ["a function of none", [], false, { least: 0, most: 0 }],
+    ["one parameter", [required], false, { least: 1, most: 1 }],
+    [
+      "a default argument, which a call may leave out",
+      [required, optional],
+      false,
+      { least: 1, most: 2 },
+    ],
+    [
+      "a variadic function, which takes any more",
+      [required],
+      true,
+      { least: 1, most: null },
+    ],
+  ])("%s", (_name, parameters, isVariadic, range) => {
+    expect(CallReach.range(parameters, isVariadic)).toEqual(range);
+  });
+
+  it.each([
+    [0, false],
+    [1, true],
+    [2, true],
+    [3, false],
+  ])("a call of %i arguments to `f(a, b = 1)`: %s", (count, takes) => {
+    expect(CallReach.takes([required, optional], false, count)).toBe(takes);
+  });
+});
+
+describe("CallReach.overlap", () => {
+  it.each([
+    [{ least: 1, most: 1 }, { least: 1, most: 1 }, true],
+    [{ least: 1, most: 1 }, { least: 2, most: 2 }, false],
+    [{ least: 1, most: 3 }, { least: 3, most: 5 }, true],
+    [{ least: 2, most: null }, { least: 1, most: 1 }, false],
+    [{ least: 2, most: null }, { least: 5, most: 5 }, true],
+    [{ least: 2, most: null }, { least: 7, most: null }, true],
+  ])("%o and %o: %s", (one, other, overlaps) => {
+    expect(CallReach.overlap(one, other)).toBe(overlaps);
+    expect(CallReach.overlap(other, one)).toBe(overlaps);
+  });
+});

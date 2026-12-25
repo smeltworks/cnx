@@ -196,7 +196,7 @@ class FunctionTypeFacts {
   }
 
   /** The cnx callback type a type is, `ISR` included; null for a C one */
-  private static callbackTypeOf(
+  static callbackTypeOf(
     type: IOperandType,
     context: IAnalysisContext,
   ): IFunctionSymbol | null {

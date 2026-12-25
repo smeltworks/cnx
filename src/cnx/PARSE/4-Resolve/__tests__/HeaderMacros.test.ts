@@ -568,3 +568,92 @@ describe("HeaderMacros.memberMacros (Devin, #2746)", () => {
     });
   });
 });
+
+describe("HeaderMacros.replacements", () => {
+  it("reads every macro, object-like or function-like, to what replaces it", () => {
+    const macros = HeaderMacros.replacements(
+      [
+        "#define GUARD_H",
+        "#define PAIR 1, 2",
+        "#define GROUPED (1, 2)",
+        "#define SCALE(x, by) ((x) * (by))",
+        "#define LOG(format, ...) printf(format, __VA_ARGS__)",
+        "#define NAMED(items...) items",
+        "int value;",
+      ].join("\n"),
+    );
+    expect([...macros].map(([name, text]) => [name, text?.trim()])).toEqual([
+      ["GUARD_H", ""],
+      ["PAIR", "1, 2"],
+      ["GROUPED", "(1, 2)"],
+      ["SCALE", "((x) * (by))"],
+      ["LOG", undefined],
+      ["NAMED", undefined],
+    ]);
+    expect(macros.get("LOG")).toBeNull();
+    expect(macros.get("NAMED")).toBeNull();
+  });
+});
+
+// E0982: what C reads one written argument as
+describe("HeaderMacros.splitsArgument", () => {
+  const macros = HeaderMacros.replacements(
+    [
+      "#define PAIR 1, 2",
+      "#define PAIR_ALIAS PAIR",
+      "#define PAIR_INSIDE (PAIR)",
+      "#define PAIR_WITH(second) 1, (second)",
+      "#define PAIR_THROUGH PAIR_WITH(3)",
+      "#define CLOSES 1) + (2",
+      "#define OPENS (1",
+      "#define PASTED(port) GPIO ## port",
+      "#define ANY(...) __VA_ARGS__",
+      "#define ANY_INSIDE (ANY(1) + 1)",
+      "#define NOTHING",
+      "#define NUMBER 5",
+      "#define CAST ((uint8_t)5)",
+      "#define REGISTER (*(volatile uint32_t *)0x40000000)",
+      "#define LARGER(a, b) ((a) > (b) ? (a) : (b))",
+      "#define CALL read_value(1, 2)",
+      "#define ELEMENT table[1, 2]",
+      "#define LITERAL (point_t){1, 2}",
+      '#define TEXT "one, (two"',
+      "#define COMMA ','",
+      "#define TEXT_OF(x) #x",
+      "#define SELF SELF",
+    ].join("\n"),
+  );
+
+  it.each([
+    "PAIR",
+    "PAIR_ALIAS",
+    "PAIR_WITH",
+    "PAIR_THROUGH",
+    "CLOSES",
+    "OPENS",
+    "PASTED",
+    "ANY",
+    "ANY_INSIDE",
+    "NOTHING",
+    // cnx reads the comma of a macro it names, not the brackets around it
+    "PAIR_INSIDE",
+  ])("%s may be more or fewer than one", (name) => {
+    expect(HeaderMacros.splitsArgument(name, macros)).toBe(true);
+  });
+
+  it.each([
+    "NUMBER",
+    "CAST",
+    "REGISTER",
+    "LARGER",
+    "CALL",
+    "ELEMENT",
+    "LITERAL",
+    "TEXT",
+    "COMMA",
+    "TEXT_OF",
+    "SELF",
+  ])("%s is one", (name) => {
+    expect(HeaderMacros.splitsArgument(name, macros)).toBe(false);
+  });
+});

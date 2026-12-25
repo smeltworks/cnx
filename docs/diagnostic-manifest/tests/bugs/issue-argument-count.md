@@ -1,0 +1,8 @@
+<!-- GENERATED FILE - DO NOT EDIT.
+     Source: every .expected.error under tests/.
+     Regenerate: npm run diagnostics:manifest -->
+
+- `tests/bugs/issue-argument-count/called-in-included-error.test.cnx`: E0982
+- `tests/bugs/issue-argument-count/function-error.test.cnx`: E0982
+- `tests/bugs/issue-argument-count/function-imported-error.test.cnx`: E0982
+- `tests/bugs/issue-argument-count/macro-argument-error.test.cnx`: E0982

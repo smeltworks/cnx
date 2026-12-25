@@ -218,6 +218,12 @@ interface IProgram {
   seesHeaderMacro(sourceFile: string, name: string): boolean;
 
   /**
+   * Whether `name` is a macro `sourceFile` may name through which C may read
+   * one argument of a call as more or fewer: `#define PAIR 1, 2` (E0982)
+   */
+  macroSplitsArgument(sourceFile: string, name: string): boolean;
+
+  /**
    * #1881: whether `sourceFile` sees a symbol: any cnx one, and a C/C++ one
    * only when a header the file includes itself declares it.
    */
