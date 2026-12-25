@@ -10,10 +10,11 @@
  * answer. #1444 moved this module under a pass root, where #1452 box 4 forbids
  * mutable state, and it held a per-port `WeakMap` cache written on first use.
  * The cache is gone rather than moved, since moving it would only put the same
- * state somewhere no guard scans. A read is a parse by the cnx grammar. The
- * first one in a process took about 300 ms of CPU time and the twentieth about
- * 80 (measured 2026-12-24, five processes on a busy laptop). The CLI makes one
- * for the help it prints and no other: a transpile parses the text 1.1 read
+ * state somewhere no guard scans. A read is a parse by the cnx grammar, unless
+ * the CLI's bundle holds the answer (`BundledCatalog`). The first parse in a
+ * process took about 300 ms of CPU time and the twentieth about 80 (measured
+ * 2026-12-24, five processes on a busy laptop). The CLI makes one read for the
+ * help it prints and no other: a transpile parses the text 1.1 read
  * (`CatalogReads.test.ts`).
  */
 import Installation from "../cnx/PARSE/1-Discover/Installation";

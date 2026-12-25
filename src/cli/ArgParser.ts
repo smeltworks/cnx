@@ -69,7 +69,7 @@ Config options:
 
 /**
  * Writes the epilogue when the help is printed, and not on every launch: it
- * lists the targets, so writing it parses the target catalog. yargs takes the
+ * lists the targets, so writing it reads the target catalog. yargs takes the
  * text only as a finished string, but prints the help only through the
  * parser's `showHelp`, for `--help` too, so the text is added there.
  */

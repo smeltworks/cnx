@@ -28,7 +28,12 @@ import type TDistBundleAction from "./types/TDistBundleAction";
  * What decides the bundle's output but is not one of its sources, so the
  * sourcemap does not list it.
  */
-const BUILD_CONFIGURATION = ["scripts/build.ts", "tsconfig.json"];
+const BUILD_CONFIGURATION = [
+  "scripts/build.ts",
+  "scripts/CliBundle.ts",
+  "targets/targets.cnx",
+  "tsconfig.json",
+];
 
 class DistBundle {
   /**
@@ -120,8 +125,8 @@ class DistBundle {
 
   /**
    * The bundle is newer than every file it was built from: the sources its
-   * sourcemap lists, `package.json` among them, and the build's own
-   * configuration. A sourcemap that is missing or unreadable, or a listed
+   * sourcemap lists, `package.json` among them, and BUILD_CONFIGURATION. A
+   * sourcemap that is missing or unreadable, or a listed
    * source that no longer exists, makes it stale.
    */
   private static isFresh(projectRoot: string): boolean {

@@ -1,0 +1,39 @@
+/**
+ * The CLI as one JavaScript file: what the build tells esbuild.
+ *
+ * `scripts/build.ts` publishes it as `dist/index.js`.
+ */
+import { readFileSync } from "node:fs";
+
+import { build } from "esbuild";
+
+import BundledCatalog from "../src/cnx/PARSE/2-Parse/BundledCatalog";
+import TargetCatalogParser from "../src/cnx/PARSE/2-Parse/TargetCatalogParser";
+
+class CliBundle {
+  /** The bundle and its sourcemap, in memory. Run it from the project's root. */
+  static async build() {
+    const catalog = readFileSync("targets/targets.cnx", "utf-8");
+    const bundled = BundledCatalog.toJson(
+      catalog,
+      TargetCatalogParser.parse(catalog),
+    );
+    return build({
+      entryPoints: ["src/cli/index.ts"],
+      bundle: true,
+      platform: "node",
+      target: "node18",
+      format: "esm",
+      outfile: "dist/index.js",
+      sourcemap: true,
+      // Externalize npm packages to avoid CJS→ESM interop issues (cosmiconfig
+      // uses require("fs") internally). Our TypeScript source code is still
+      // compiled and bundled — the main win is eliminating tsx JIT compilation.
+      packages: "external",
+      define: { BUNDLED_CATALOG: JSON.stringify(bundled) },
+      write: false,
+    });
+  }
+}
+
+export default CliBundle;
