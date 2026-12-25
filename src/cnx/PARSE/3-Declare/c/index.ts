@@ -158,9 +158,10 @@ class CResolver {
       { typedefName, isTypedef: ctx.isTypedef, warnings },
     );
     if (structSymbol) ctx.symbols.push(structSymbol);
-    const first = decl.declarators?.[0];
-    if (ctx.isTypedef && first && symbolTable) {
-      StructCollector.markTypedef(struct, first, symbolTable);
+    if (ctx.isTypedef && symbolTable) {
+      for (const declarator of decl.declarators ?? []) {
+        StructCollector.markTypedef(struct, declarator, symbolTable);
+      }
     }
     // Only the constants: C gives an enum inside a struct file scope, and its
     // tag names no value, so it must not shadow a same-named variable

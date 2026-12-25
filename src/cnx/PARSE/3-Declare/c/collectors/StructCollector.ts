@@ -86,7 +86,10 @@ class StructCollector {
     };
   }
 
-  /** Records what a typedef of a struct declares: a pointer to it, or it */
+  /**
+   * Records what one typedef of a struct declares: a pointer to it, or the
+   * struct itself. An array of it or a function returning it is neither.
+   */
   static markTypedef(
     structSpec: ICStructSyntax,
     declarator: IHeaderDeclaratorSyntax,
@@ -102,6 +105,7 @@ class StructCollector {
       symbolTable.markPointerTypedef(typedefName);
       return;
     }
+    if (!DeclaratorTypes.declaresSpecifiedType(declarator)) return;
 
     // Issue #948/#958: a typedef declared against a forward-declared struct
     // -- the one handle mark (ADR-030). Such a type is held through a pointer

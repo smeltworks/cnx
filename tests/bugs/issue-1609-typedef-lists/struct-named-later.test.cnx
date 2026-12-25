@@ -1,0 +1,25 @@
+// test-execution
+// test-no-warnings
+// #1609: `typedef struct reading_s { ... } *reading_ref_t, readings_t[3],
+// reading_t;` names one struct three ways. Only the first name was tied to the
+// struct's tag, and it is a pointer to the struct, so an array of it, an element
+// and a value were each E0895 where C takes a `const reading_t *`.
+#include "typedef-lists.h"
+
+i32 main() {
+    readings_t readings <- [{ value: 1 }, { value: 2 }, { value: 4 }];
+    u32 all <- total_of(readings, 3);
+    if (all != 7) {
+        return 1;
+    }
+    u32 last <- total_of(readings[2], 1);
+    if (last != 4) {
+        return 2;
+    }
+    reading_t one <- { value: 9 };
+    u32 single <- total_of(one, 1);
+    if (single != 9) {
+        return 3;
+    }
+    return 0;
+}

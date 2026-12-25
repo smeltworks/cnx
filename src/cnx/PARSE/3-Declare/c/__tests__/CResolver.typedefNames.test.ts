@@ -105,3 +105,31 @@ describe("CResolver, a typedef of a struct with no tag", () => {
     });
   });
 });
+
+// #1609: `*DevPtr, Dev` names one struct twice. Only the first name was marked,
+// so a handle named second was passed by value, a type C had not defined.
+describe("CResolver, each typedef a declaration lists", () => {
+  it("marks a pointer and a handle wherever each stands", () => {
+    const table = new SymbolTable();
+    resolve("typedef struct dev *DevPtr, Dev, Make(void);", table);
+    expect(table.isPointerTypedef("DevPtr")).toBe(true);
+    expect(table.isOpaqueType("DevPtr")).toBe(false);
+    expect(table.isPointerTypedef("Dev")).toBe(false);
+    expect(table.isOpaqueType("Dev")).toBe(true);
+    // A function returning the struct is no handle to it
+    expect(table.isOpaqueType("Make")).toBe(false);
+  });
+
+  it("ties the tag to each name of the struct itself", () => {
+    const table = new SymbolTable();
+    resolve(
+      "typedef struct tri_s { int x; } Tri[3], *TriRef, Point, Again;",
+      table,
+    );
+    expect(
+      ["Tri", "TriRef", "Point", "Again"].map((name) =>
+        table.getStructTagForTypedef(name),
+      ),
+    ).toEqual([undefined, undefined, "tri_s", "tri_s"]);
+  });
+});

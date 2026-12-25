@@ -166,10 +166,20 @@ class DeclaratorTypes {
       declarators?.find(
         (declarator) =>
           declarator.name !== null &&
-          !declarator.hasPointer &&
-          !declarator.isFunction &&
-          declarator.arrayDimensions.length === 0,
+          DeclaratorTypes.declaresSpecifiedType(declarator),
       ) ?? null
+    );
+  }
+
+  /**
+   * Whether a declarator declares the very type its declaration's specifiers
+   * spell, and not a pointer to it, an array of it or a function returning it
+   */
+  static declaresSpecifiedType(declarator: IHeaderDeclaratorSyntax): boolean {
+    return (
+      !declarator.hasPointer &&
+      !declarator.isFunction &&
+      declarator.arrayDimensions.length === 0
     );
   }
 

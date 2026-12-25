@@ -178,7 +178,8 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // it, or under the typedef that names it (`Dev` of `*DevPtr, Dev`), whose name
 // the declaration's other typedefs then hold. An entry written before holds
 // them as the fields of a struct `Registers`, and types `uart[1]` as a
-// subscript of a struct (#1609).
+// subscript of a struct (#1609). Each typedef a declaration lists has its marks
+// too (a handle, a pointer, the struct's tag), where only the first did.
 const CACHE_VERSION = 54;
 
 const TRANSPILER_VERSION = packageJson.version;

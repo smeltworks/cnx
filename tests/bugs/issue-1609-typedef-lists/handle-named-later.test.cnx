@@ -1,0 +1,18 @@
+// test-no-warnings
+// #1609: an opaque handle that is not the first name in its typedef,
+// `typedef struct device *device_ref_t, device_t;`, was no handle to cnx, so a
+// parameter of it was a `device_t` by value, a type C has not defined.
+#include "typedef-lists.h"
+
+u32 idOf(device_t device) {
+    return device_id(device);
+}
+
+i32 main() {
+    device_t device <- device_open();
+    u32 id <- idOf(device);
+    if (id = 0) {
+        return 1;
+    }
+    return 0;
+}
