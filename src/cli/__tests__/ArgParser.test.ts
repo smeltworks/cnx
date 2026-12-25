@@ -24,6 +24,7 @@ describe("ArgParser", () => {
     exitSpy.mockRestore();
     consoleErrorSpy.mockRestore();
     consoleLogSpy.mockRestore();
+    vi.unstubAllEnvs();
   });
 
   // Helper to create argv array (simulates process.argv)
@@ -265,9 +266,15 @@ describe("ArgParser", () => {
         expect(consoleLogSpy).toHaveBeenCalled();
       });
 
-      it("shows helpful message for -I flag (GCC-style)", () => {
-        // Use "-I path" with a space (yargs parses "-I<dir>" as multiple short flags)
-        expect(() => ArgParser.parse(argv("input.cnx", "-I", "path"))).toThrow(
+      // yargs reads "-Ifoo" as the short flags I, f, o and o, and the last one
+      // is an option of ours that lacks its value
+      // cspell:ignore Ifoo
+      it.each([
+        ["-I path", ["-I", "path"]],
+        ["-Iinclude", ["-Iinclude"]],
+        ["-Ifoo", ["-Ifoo"]],
+      ])("shows helpful message for %s (GCC-style)", (_typed, flag) => {
+        expect(() => ArgParser.parse(argv("input.cnx", ...flag))).toThrow(
           "process.exit(1)",
         );
         expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -275,6 +282,41 @@ describe("ArgParser", () => {
         );
         expect(consoleErrorSpy).toHaveBeenCalledWith(
           "  Did you mean: --include <dir>",
+        );
+      });
+
+      /** Each option whose help says it takes a value, as a user types it */
+      function optionsWithValue(): string[] {
+        expect(() => ArgParser.parse(argv())).toThrow("process.exit(0)");
+        const help = String(consoleLogSpy.mock.calls[0][0]);
+        return [
+          ...help.matchAll(
+            /^ {2,6}(-\w)?(?:, )?(--[\w-]+)? [^[]*\[(?:string|array)\]/gm,
+          ),
+        ].flatMap(([, short, long]) => [short, long].filter(Boolean));
+      }
+
+      it("names each option that lacks its value", () => {
+        vi.stubEnv("LC_ALL", "en_US");
+        const options = optionsWithValue();
+        expect(options).toEqual(
+          expect.arrayContaining(["-o", "--output", "--include", "-D"]),
+        );
+
+        const reported = options.map((option) => {
+          consoleErrorSpy.mockClear();
+          expect(
+            () => ArgParser.parse(argv("input.cnx", option)),
+            option,
+          ).toThrow("process.exit(1)");
+          return consoleErrorSpy.mock.calls[0][0];
+        });
+
+        expect(reported).toEqual(
+          options.map(
+            (option) =>
+              `Not enough arguments following: ${option.replace(/^-+/, "")}`,
+          ),
         );
       });
 

@@ -142,6 +142,7 @@ A safer C for embedded systems development.`,
         type: "string",
         array: true,
         describe: "Define preprocessor macro",
+        requiresArg: true,
         default: [] as string[],
       })
 
@@ -209,9 +210,8 @@ A safer C for embedded systems development.`,
       // Strict mode - reject unknown options (but allow positional args)
       .strictOptions()
 
-      // Fail handler for unknown options
-      .fail((msg, err) => {
-        if (err) throw err;
+      // Fail handler for unknown options, and for options without their value
+      .fail((msg) => {
         // Check for -I flag (common GCC mistake)
         const hasIFlag = argv.some((arg) => arg.startsWith("-I"));
         if (hasIFlag) {
