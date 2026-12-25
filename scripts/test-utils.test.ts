@@ -16,6 +16,8 @@ import ITools from "./types/ITools";
 import ITestResult from "./types/ITestResult";
 import IValidationResult from "./types/IValidationResult";
 import TestMarkers from "./TestMarkers";
+import type TTestMode from "./types/TTestMode";
+import SourceModule from "./utils/SourceModule";
 
 describe("test-utils exports", () => {
   it("should export ITools interface", () => {
@@ -931,6 +933,103 @@ int main(void) {
     );
     expect(result).toEqual({ valid: true });
   });
+});
+
+/**
+ * GCC by itself reads a later standard than the one that generated code is
+ * written to, and its own extensions with it. A compile like that passes code
+ * that a C99 or a C++14 compiler refuses.
+ */
+describe("a run's output is compiled to the standard of its language", () => {
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-standard-"));
+  });
+
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  const compile = (mode: TTestMode, source: string): IValidationResult => {
+    const tuFile = join(tempDir, `unit.test.${mode}`);
+    writeFileSync(tuFile, source);
+    return TestUtils.compileTranslationUnit(
+      tuFile,
+      tempDir,
+      tempDir,
+      mode,
+      TargetMatrix.hostToolchain(),
+      false,
+    );
+  };
+
+  it.each([
+    ["c", { compiler: "gcc", stdFlag: "-std=c99" }],
+    ["cpp", { compiler: "g++", stdFlag: "-std=c++14" }],
+  ] as const)("has one compiler and one standard for %s", (mode, config) => {
+    expect(TestUtils.getCompilerConfig(mode)).toEqual(config);
+  });
+
+  // The compiler's own macros say what it was told to read
+  it.each([
+    ["c", "__STDC_VERSION__ != 199901L"],
+    ["cpp", "__cplusplus != 201402L"],
+  ] as const)(
+    "compiles a .%s file with it, and without extensions",
+    (mode, differs) => {
+      const result = compile(
+        mode,
+        `#if ${differs} || !defined(__STRICT_ANSI__)
+#error "not the standard of the language"
+#endif
+int unit;
+`,
+      );
+      expect(result).toEqual({ valid: true });
+    },
+  );
+
+  // #1610: the flag for it goes to `g++` alone
+  it("refuses C++ that writes a null pointer as 0", () => {
+    const result = compile("cpp", "int *cell = 0;\n");
+    expect(result.valid).toBe(false);
+    expect(result.message).toContain("zero-as-null-pointer-constant");
+  });
+
+  // A program is built once more to run it, and returns what it was built as
+  it("builds the program that it runs with it too", async () => {
+    writeFileSync(
+      join(tempDir, "standard.h"),
+      `#include <stdint.h>
+#if defined(__STRICT_ANSI__) && \\
+    (__STDC_VERSION__ == 199901L || __cplusplus == 201402L)
+static inline uint32_t differs(void) { return 0U; }
+#else
+static inline uint32_t differs(void) { return 1U; }
+#endif
+`,
+    );
+    const cnxFile = join(tempDir, "asks.test.cnx");
+    writeFileSync(
+      cnxFile,
+      `#pragma target host
+// test-execution
+#include "standard.h"
+u32 main() {
+    u32 result <- differs();
+    return result;
+}
+`,
+    );
+    const result = await TestUtils.runTest(
+      cnxFile,
+      true,
+      { gcc: true },
+      SourceModule.rootDir,
+    );
+    expect(result.passed, result.message).toBe(true);
+  }, 60000);
 });
 
 describe("no-warnings check honours the harness mode (#1557)", () => {
