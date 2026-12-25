@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`atomic mut` and `atomic volatile` are allowed** (ADR-049, ADR-064, ADR-071, #2820). `atomic`
+  implies `volatile` and `mut`, and either may now be written beside it as the explicit spelling,
+  as `clamp` may be written where it is the default: `atomic mut u32`, `atomic volatile u32` and
+  `atomic volatile mut u32` each declare exactly what `atomic u32` does and generate the same C.
+  E0889 and E0919, which rejected them, are retired. An `atomic` local or private scope member that
+  nothing writes is still E0899, whose help now asks for a `mut` written beside it to go too.
+
+### Fixed
+
+- **E0899 points at a private scope member's name** (ADR-071, #2820). "Never written" on a
+  private scope member was reported at the first token of its declaration (`mut` or `atomic`),
+  while the same error on a local or a parameter is reported at the name. It is now reported at
+  the name for all three.
+- **A `volatile` read-only declaration writes its qualifiers in one order** (#2820). Its
+  definition in the `.c` or `.cpp` wrote `const volatile` and its declaration in the `.h` wrote
+  `volatile const`, and a scope member wrote `volatile const` in the `.c` too. Every declaration
+  now writes `volatile const`: locals, globals, scope members, `for` variables, strings, register
+  members and the header's `extern`. The two orders declare the same type, so no program changes.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

@@ -55,11 +55,10 @@ describe("StatementLowering", () => {
       kind: "variableDeclaration",
       modifiers: {
         atomic: true,
-        volatile: false,
+        // ADR-049: `atomic` implies `volatile` and `mut`
+        volatile: true,
         const: false,
-        // #2233: `atomic` implies `mut`
         mut: true,
-        atomicMut: false,
         overflow: "clamp",
       },
       name: "buf",
@@ -73,15 +72,30 @@ describe("StatementLowering", () => {
     );
   });
 
-  it("records `mut` beside `atomic` only so it can be rejected (#2233)", () => {
-    expect(only("atomic mut u8 a <- 0;")).toMatchObject({
-      modifiers: { atomic: true, mut: true, atomicMut: true },
+  it("stores the `volatile` and `mut` that `atomic` implies, written or not (ADR-049)", () => {
+    const atomicAlone = { atomic: true, volatile: true, mut: true };
+    expect(only("atomic u8 a <- 0;")).toMatchObject({ modifiers: atomicAlone });
+    expect(only("atomic mut u8 b <- 0;")).toMatchObject({
+      modifiers: atomicAlone,
     });
-    expect(only("mut u8 b <- 0;")).toMatchObject({
-      modifiers: { atomic: false, mut: true, atomicMut: false },
+    expect(only("atomic volatile u8 c <- 0;")).toMatchObject({
+      modifiers: atomicAlone,
     });
-    expect(only("u8 c <- 0;")).toMatchObject({
-      modifiers: { atomic: false, mut: false, atomicMut: false },
+    expect(only("atomic volatile mut u8 d <- 0;")).toMatchObject({
+      modifiers: atomicAlone,
+    });
+    // Controls: without `atomic`, each modifier is what is written
+    expect(only("volatile u8 e <- 0;")).toMatchObject({
+      modifiers: { atomic: false, volatile: true, mut: false },
+    });
+    expect(only("volatile mut u8 f <- 0;")).toMatchObject({
+      modifiers: { atomic: false, volatile: true, mut: true },
+    });
+    expect(only("mut u8 g <- 0;")).toMatchObject({
+      modifiers: { atomic: false, volatile: false, mut: true },
+    });
+    expect(only("u8 h <- 0;")).toMatchObject({
+      modifiers: { atomic: false, volatile: false, mut: false },
     });
   });
 

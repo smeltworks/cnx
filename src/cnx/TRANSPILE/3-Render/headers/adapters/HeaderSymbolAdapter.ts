@@ -162,7 +162,6 @@ class HeaderSymbolAdapter {
       kind: "variable",
       type: typeStr,
       isConst: variable.isConst,
-      isAtomic: variable.isAtomic,
       isVolatile: variable.isVolatile,
       isArray: variable.isArray,
       isPointer:

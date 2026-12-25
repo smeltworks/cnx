@@ -14,9 +14,9 @@
 // read at run time. A `volatile` is read where it is written, whatever its
 // initializer; and a local const's one read keeps its declaration read, so
 // `-Wall -Werror` accepts the file. A file-scope const still folds.
-const volatile uint8_t V = 0U;
+volatile const uint8_t V = 0U;
 
-const volatile bool VB = true;
+volatile const bool VB = true;
 
 const bool ON = true;
 

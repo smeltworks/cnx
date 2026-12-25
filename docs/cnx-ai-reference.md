@@ -116,9 +116,10 @@ is `E0381` ("use of uninitialized variable 'y'"), and so is reading a field of a
 struct declared without an initializer. A name is defined only once its declaration
 closes, so `u32 k <- k + 1;` is `E0427`.
 
-**Modifier order:** `volatile`, then `mut`, then `clamp` or `wrap`; `atomic` takes no
-`mut` (E0919): `atomic clamp u8`, `volatile mut u32`, `mut wrap u32`. `atomic` already
-makes a binding writable (ADR-071). `mut atomic`, `mut volatile`
+**Modifier order:** `atomic`, then `volatile`, then `mut`, then `clamp` or `wrap`:
+`atomic clamp u8`, `volatile mut u32`, `mut wrap u32`. `atomic` implies `volatile` and `mut`
+(ADR-049, ADR-071), so an `atomic` binding is writable as it stands; either may still be
+written beside it (`atomic mut clamp u8`) and changes nothing. `mut atomic`, `mut volatile`
 and `wrap mut` are parse errors. The message names the misplaced token (`extraneous input 'atomic'`,
 `extraneous input 'mut'`) but never says where it goes.
 
@@ -705,7 +706,7 @@ u32 val <- counter; // atomic load
 
 Transpiles to LDREX/STREX loops on Cortex-M3+, interrupt-masked regions on Cortex-M0/M0+ and AVR, and GNU `__atomic` compare-exchange loops on host and esp32. A `critical` block on host or esp32 is E0916.
 
-`volatile` is a separate modifier (ADR-064) that stops the compiler caching a variable (C `volatile` semantics) — for memory-mapped/shared flags that aren't lock-free atomics: `volatile u32 status <- 0;`. It is **distinct from `atomic`** (lock-free ISR-safe ops); combining them (`atomic volatile`) is a compile error.
+`volatile` is a separate modifier (ADR-064) that stops the compiler caching a variable (C `volatile` semantics) — for memory-mapped/shared flags that aren't lock-free atomics: `volatile u32 status <- 0;`. It is **distinct from `atomic`** (lock-free ISR-safe ops), which implies it: `atomic volatile` declares an `atomic`, the same as `atomic` alone.
 
 ## Critical Sections (ADR-050)
 
