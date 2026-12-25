@@ -109,10 +109,7 @@ class CorpusSample {
    * The code and the header `npm test` compares a fixture's with in a mode, each
    * empty when there is none
    */
-  private static expectedOutput(
-    path: string,
-    mode: "c" | "cpp",
-  ): [string, string] {
+  static expectedOutput(path: string, mode: "c" | "cpp"): [string, string] {
     const full = join(SourceModule.rootDir, path);
     const snapshots = TestUtils.getExpectedPaths(
       full.replace(/\.test\.cnx$/, ""),

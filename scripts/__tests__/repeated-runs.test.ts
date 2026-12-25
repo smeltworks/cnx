@@ -10,6 +10,8 @@
  * invisible when the same program comes before it both times.
  */
 
+import { join } from "node:path";
+
 import { beforeAll, describe, expect, it } from "vitest";
 
 import ServeCommand from "../../src/cli/serve/ServeCommand";
@@ -17,6 +19,8 @@ import type IFileConfig from "../../src/cli/types/IFileConfig";
 import type ITranspilerResult from "../../src/cli/types/ITranspilerResult";
 import type IFileResult from "../../src/cnx/types/IFileResult";
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
+import TestUtils from "../test-utils";
+import SourceModule from "../utils/SourceModule";
 import CorpusSample from "./CorpusSample";
 import type ISampledProgram from "./ISampledProgram";
 import RepeatedRuns from "./RepeatedRuns";
@@ -189,9 +193,6 @@ describe("a program transpiled again on the server's transpiler", () => {
 
   it("has the codes and the forms it was picked for", () => {
     const missing = runs.first.flatMap(({ program, result }) => {
-      if (program.codes === null && !result.success) {
-        return [`${program.path}: rejected`];
-      }
       const reported = [
         ...result.errors.map(({ message }) => message),
         ...result.warnings,
@@ -207,6 +208,27 @@ describe("a program transpiled again on the server's transpiler", () => {
       ].map((name) => `${program.path}: no ${name}`);
     });
     expect(missing).toEqual([]);
+  });
+
+  it("has the code and the header of its fixture's snapshots", () => {
+    const together = (texts: string[]): string =>
+      texts.map((text) => TestUtils.normalize(text)).join("\n");
+    const wrong = runs.first.flatMap(({ program, result, mode }) => {
+      if (program.codes !== null) return [];
+      if (!result.success) return [`${program.path}: rejected`];
+      // A fixture for C++ alone has no snapshot of what it is in C
+      const ran = mode ? "cpp" : "c";
+      if (!TestUtils.getTestModes(program.source).includes(ran)) return [];
+      const full = join(SourceModule.rootDir, program.path);
+      const file = result.files.find(({ sourcePath }) => sourcePath === full);
+      const line = TestUtils.firstDifference(
+        together(CorpusSample.expectedOutput(program.path, ran)),
+        together([file?.code ?? "", file?.headerCode ?? ""]),
+      );
+      if (line === null) return [];
+      return [`${program.path}: "${line.actual}", not "${line.expected}"`];
+    });
+    expect(wrong).toEqual([]);
   });
 
   it("is one of a sample that warns, and that first settles no mode", () => {
