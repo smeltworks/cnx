@@ -38,17 +38,23 @@ import MisraBaseline from "./misra-baseline";
 import MisraDump from "./misra-dump";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
 import MisraGuards from "./misra-guards/MisraGuards";
+import TargetMatrix from "./TargetMatrix";
+import ICheckReport from "./types/ICheckReport";
+import IGeneratedFile from "./types/IGeneratedFile";
 import IToolFailure from "./types/IToolFailure";
 import JobLimit from "./utils/JobLimit";
 import ProcessPool from "./utils/ProcessPool";
 import CFileArguments from "./validate-c/CFileArguments";
+import CheckReport from "./validate-c/CheckReport";
 import ClangTidy from "./validate-c/ClangTidy";
-import CppDetection from "./validate-c/CppDetection";
+import CppcheckBatches from "./validate-c/CppcheckBatches";
 import CppcheckInstall from "./validate-c/CppcheckInstall";
+import GeneratedFiles from "./validate-c/GeneratedFiles";
 import MisraAnalysis from "./validate-c/MisraAnalysis";
 import MisraKey from "./validate-c/MisraKey";
 import MisraRun from "./validate-c/MisraRun";
 import ToolRun from "./validate-c/ToolRun";
+import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
@@ -58,45 +64,8 @@ const INCLUDE_DIR = join(ROOT, "tests/include");
 // reads or clears this directory
 const MISRA_CLEAN_RESULTS = join(ROOT, ".cnx/validate-c/misra-clean.json");
 
-const HOST_DATA_MODEL_ARGS = CFileArguments.hostDataModel();
-
 /** Shared by every tool, so that `CNX_JOBS` limits all of them together */
 const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));
-
-/** Runs one cppcheck batch per set of per-file arguments. */
-async function runCppcheckBatches(
-  tool: string,
-  label: string,
-  args: readonly string[],
-  files: readonly string[],
-): Promise<IToolFailure[]> {
-  const host: string[] = [];
-  const arm: string[] = [];
-  for (const file of files) {
-    (CFileArguments.interruptMask(file).length > 0 ? arm : host).push(file);
-  }
-  const batches: [readonly string[], readonly string[]][] = [
-    [[], host],
-    [CFileArguments.ARM_ARCH, arm],
-  ];
-  const failures = await Promise.all(
-    batches
-      .filter(([, batch]) => batch.length > 0)
-      .map(([extra, batch]) =>
-        ToolRun.failures(
-          pool,
-          {
-            tool,
-            file: `${batch.length} ${label}`,
-            command: "cppcheck",
-            args: [...args, ...extra, ...batch],
-          },
-          (end) => end.stderr || end.stdout || end.message,
-        ),
-      ),
-  );
-  return failures.flat();
-}
 
 // ============================================================================
 // CLI argument parsing
@@ -154,114 +123,57 @@ function findFilesRecursively(dir: string, pattern: RegExp): string[] {
 
 const cFiles = findFilesRecursively(TESTS_DIR, /\.test\.c$/);
 const cppFiles = findFilesRecursively(TESTS_DIR, /\.test\.cpp$/);
+const allFiles = [...cFiles, ...cppFiles];
 
 console.log(`Found ${cFiles.length} C files and ${cppFiles.length} C++ files`);
 
-if (cFiles.length === 0 && cppFiles.length === 0) {
+if (allFiles.length === 0) {
   console.log("No test files found — run integration tests first (npm test)");
   process.exit(1);
 }
-
-/** The `.c` files that need C++ mode, decided once for every tool */
-const cppDetected = new Set(
-  cFiles.filter((file) => CppDetection.requiresCpp(file)),
-);
 
 // ============================================================================
 // Validation runners
 // ============================================================================
 
-function printFailure(failure: IToolFailure): void {
-  console.error(`FAIL [${failure.tool}] ${failure.file}`);
-  if (failure.message) {
-    const lines = failure.message.split("\n").slice(0, 5);
+function printProblem(outcome: "FAIL" | "SKIP", problem: IToolFailure): void {
+  const print = outcome === "FAIL" ? console.error : console.log;
+  print(`${outcome} [${problem.tool}] ${problem.file}`);
+  if (problem.message) {
+    const lines = problem.message.split("\n").slice(0, 5);
     for (const line of lines) {
-      console.error(`  ${line}`);
+      print(`  ${line}`);
     }
   }
 }
 
 // --- cppcheck (batch mode) ---
-async function runCppcheck(): Promise<IToolFailure[]> {
+async function runCppcheck(
+  files: readonly IGeneratedFile[],
+): Promise<ICheckReport> {
   if (!hasCppcheck) {
     console.log("⊘ cppcheck not available, skipping");
-    return [];
+    return CheckReport.CLEAN;
   }
-  const batches: Promise<IToolFailure[]>[] = [];
-
-  const baseArgs = [
-    "--error-exitcode=1",
-    "--enable=warning,performance",
-    "--suppress=unusedFunction",
-    "--suppress=missingIncludeSystem",
-    "--suppress=unusedVariable",
-    "--suppress=uninitMemberVar:*fixtures/*",
-    // CppMessage.hpp uses #ifdef __cplusplus with class/struct variants; not a real ODR violation
-    "--suppress=ctuOneDefinitionRuleViolation:*CppMessage.hpp*",
-    // Generated test code patterns that cppcheck flags as redundant but are
-    // intentional (e.g., `bool a = true; if (a) { ... }` in edge-case tests)
-    "--suppress=identicalInnerCondition",
-    "--suppress=identicalConditionAfterEarlyExit",
-    // Float clamp macros use ternary guards that cppcheck can't reason through
-    "--suppress=floatConversionOverflow",
-    "--quiet",
-    ...HOST_DATA_MODEL_ARGS,
-  ];
-
-  // Batch C files (excluding those that need C++ mode)
-  // Also exclude error test files (*-error.test.c) which intentionally contain
-  // invalid code to test transpiler error detection (e.g., shift beyond width)
-  const pureCFiles = cFiles.filter(
-    (f) => !cppDetected.has(f) && !f.endsWith("-error.test.c"),
-  );
-
-  if (pureCFiles.length > 0) {
-    console.log(`Running cppcheck on ${pureCFiles.length} C files...`);
-    batches.push(
-      runCppcheckBatches("cppcheck", "C files", baseArgs, pureCFiles),
-    );
-  }
-
-  // C files needing C++ mode + actual C++ files
-  const allCppFiles = [...cppDetected, ...cppFiles];
-  if (allCppFiles.length > 0) {
-    console.log(
-      `Running cppcheck (C++ mode) on ${allCppFiles.length} files...`,
-    );
-    // C++ mode gets an additional ODR suppression: manually-written C/C++ test headers
-    // (TestConfig.h, comprehensive-cpp.hpp, etc.) define common struct names that
-    // create false positive ODR violations with transpiler-generated .test.hpp files.
-    // C mode (above) still catches real ODR violations between transpiler-generated .c files.
-    const cppArgs = [
-      ...baseArgs,
-      "--suppress=ctuOneDefinitionRuleViolation",
-      "--language=c++",
-      "--std=c++14",
-    ];
-    batches.push(
-      runCppcheckBatches("cppcheck-cpp", "C++ files", cppArgs, allCppFiles),
-    );
-  }
-  return (await Promise.all(batches)).flat();
+  console.log(`Running cppcheck on ${files.length} files...`);
+  return CppcheckBatches.run(pool, files);
 }
 
 // --- clang-tidy (per-file) ---
-async function runClangTidy(): Promise<IToolFailure[]> {
+async function runClangTidy(
+  files: readonly IGeneratedFile[],
+): Promise<ICheckReport> {
   if (!hasClangTidy) {
     console.log("⊘ clang-tidy not available, skipping");
-    return [];
+    return CheckReport.CLEAN;
   }
-
-  const allFiles = [...cFiles, ...cppFiles];
-  console.log(`Running clang-tidy on ${allFiles.length} files...`);
-
-  const cppSources = new Set([...cppDetected, ...cppFiles]);
+  console.log(`Running clang-tidy on ${files.length} files...`);
   const failures = await Promise.all(
-    allFiles.map((file) =>
-      ClangTidy.run(pool, file, INCLUDE_DIR, cppSources.has(file)),
+    files.map((file) =>
+      ClangTidy.run(pool, file.path, INCLUDE_DIR, file.language === "cpp"),
     ),
   );
-  return failures.flat();
+  return CheckReport.failed(failures.flat());
 }
 
 // --- MISRA (per-file, C only) ---
@@ -272,44 +184,47 @@ const MISRA_EXCLUDED_FILES = [
   "uri-exception.test.c",
 ];
 
-async function runMisra(): Promise<IToolFailure[]> {
+async function runMisra(
+  files: readonly IGeneratedFile[],
+): Promise<ICheckReport> {
   if (!hasCppcheck) {
     console.log("⊘ cppcheck not available (needed for MISRA addon), skipping");
-    return [];
+    return CheckReport.CLEAN;
   }
 
   // MISRA is C-only; skip files that need C++ compilation
   // Also exclude files testing valid MISRA exceptions
-  // Also exclude error test files (*-error.test.c) which intentionally contain
-  // invalid code to test transpiler error detection (e.g., shift beyond width)
-  const misraFiles = cFiles.filter(
-    (f) =>
-      !cppDetected.has(f) &&
-      !f.endsWith("-error.test.c") &&
-      !MISRA_EXCLUDED_FILES.some((exc) => f.endsWith(exc)),
+  const toolchains = new Map(
+    files
+      .filter(
+        (file) =>
+          file.language === "c" &&
+          !MISRA_EXCLUDED_FILES.some((name) => file.path.endsWith(name)),
+      )
+      .map((file) => [file.path, file.compiler.toolchain]),
   );
-  console.log(`Running MISRA on ${misraFiles.length} C files...`);
+  console.log(`Running MISRA on ${toolchains.size} C files...`);
   // The self checks are about this cppcheck and not about a file, so every run
   // makes them, whatever it skips
   const failures = await Promise.all([
     checkAddonHasGuardedRules(),
     checkDumpParserReadsThisCppcheck(),
     MisraRun.run(pool, {
-      files: misraFiles,
-      argsFor: misraArgs,
+      files: [...toolchains.keys()],
+      argsFor: (file) => misraArgs(file, toolchains.get(file)!),
       storePath: MISRA_CLEAN_RESULTS,
       sharedKey: MisraKey.shared(),
       full: fullRun,
     }),
   ]);
-  return failures.flat();
+  return CheckReport.failed(failures.flat());
 }
 
 /** Every argument cppcheck gets for the MISRA analysis of one file. */
-function misraArgs(file: string): string[] {
+function misraArgs(file: string, toolchain: IGccToolchain): string[] {
   return MisraBaseline.buildArgs(file, INCLUDE_DIR, [
-    ...HOST_DATA_MODEL_ARGS,
-    ...CFileArguments.forMisra(file),
+    ...CFileArguments.hostDataModel(),
+    ...CFileArguments.forMisra(file, toolchain),
   ]);
 }
 
@@ -354,7 +269,11 @@ async function checkDumpParserReadsThisCppcheck(): Promise<IToolFailure[]> {
   try {
     const probe = join(dir, "probe.c");
     writeFileSync(probe, "static int *p = {0};\n", "utf-8");
-    const reading = await MisraAnalysis.read(pool, probe, misraArgs(probe));
+    const reading = await MisraAnalysis.read(
+      pool,
+      probe,
+      misraArgs(probe, TargetMatrix.hostToolchain()),
+    );
     if (reading.failure !== null) return [reading.failure];
     const found = MisraDump.findings(reading.dump).filter((violation) =>
       MisraDump.RULES.includes(violation.ruleId),
@@ -373,16 +292,15 @@ async function checkDumpParserReadsThisCppcheck(): Promise<IToolFailure[]> {
 }
 
 // --- flawfinder (batch mode) ---
-async function runFlawfinder(): Promise<IToolFailure[]> {
+async function runFlawfinder(): Promise<ICheckReport> {
   if (!hasFlawfinder) {
     console.log("⊘ flawfinder not available, skipping");
-    return [];
+    return CheckReport.CLEAN;
   }
 
-  const allFiles = [...cFiles, ...cppFiles];
   console.log(`Running flawfinder on ${allFiles.length} files...`);
 
-  return ToolRun.failures(
+  const failures = await ToolRun.failures(
     pool,
     {
       tool: "flawfinder",
@@ -403,6 +321,7 @@ async function runFlawfinder(): Promise<IToolFailure[]> {
         .slice(0, 10)
         .join("\n"),
   );
+  return CheckReport.failed(failures);
 }
 
 // ============================================================================
@@ -443,23 +362,35 @@ if (selectedTool === "all") {
 }
 console.log();
 
-// All start now and share the pool. Their failures are printed in this order,
+// All start now and share the pool. What they report is printed in this order,
 // whichever tool finishes first.
-const checks: Promise<IToolFailure[]>[] = [];
-if (shouldRun("cppcheck")) checks.push(runCppcheck());
-if (shouldRun("clang-tidy")) checks.push(runClangTidy());
-if (shouldRun("misra")) checks.push(runMisra());
+const checks: Promise<ICheckReport>[] = [];
+// flawfinder reads the text alone, so it is not told what a file is for
+if (selectedTool !== "flawfinder") {
+  const { files, report } = GeneratedFiles.read(allFiles);
+  checks.push(Promise.resolve(report));
+  if (shouldRun("cppcheck")) checks.push(runCppcheck(files));
+  if (shouldRun("clang-tidy")) checks.push(runClangTidy(files));
+  if (shouldRun("misra")) checks.push(runMisra(files));
+}
 if (shouldRun("flawfinder")) checks.push(runFlawfinder());
 
 let failures = 0;
+let skipped = 0;
 for (const check of checks) {
-  for (const failure of await check) {
-    printFailure(failure);
-    failures++;
-  }
+  const report = await check;
+  for (const skip of report.skipped) printProblem("SKIP", skip);
+  for (const failure of report.failures) printProblem("FAIL", failure);
+  skipped += report.skipped.length;
+  failures += report.failures.length;
 }
 
 console.log();
+if (skipped > 0) {
+  console.log(
+    `${skipped} file(s) could not be analyzed and do not fail the check: their fixtures are test-transpile-only`,
+  );
+}
 if (failures > 0) {
   console.error(`${failures} validation failure(s)`);
   process.exit(1);

@@ -1,0 +1,136 @@
+/**
+ * Unit tests for CFileArguments: what cppcheck is told about a file's target.
+ * A stand-in plays each compiler where the rule is what matters. The real ones
+ * are asked where the question is what they say.
+ */
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import TargetMatrix from "../TargetMatrix";
+import CFileArguments from "../validate-c/CFileArguments";
+import StandIns from "./StandIns";
+
+const PART = StandIns.toolchain("part");
+
+const PREDEFINED = `#define __arm__ 1
+#define __ARM_ARCH 7
+#define __ARM_ARCH_PROFILE 77
+#define __thumb2__ 1
+#define __ARM_SIZEOF_WCHAR_T 4
+#define __SIZEOF_INT__ 4
+#define __INT_WIDTH__ 32
+#define __ATOMIC_RELAXED 0
+#define __GNUC__ 13
+#define __INT8_C(c) c
+#define __AVR_DEVICE_NAME__ a_part
+`;
+
+describe("CFileArguments", () => {
+  let dir: string;
+
+  function file(text: string): string {
+    const path = join(dir, "a.test.c");
+    writeFileSync(path, text, "utf-8");
+    return path;
+  }
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-c-file-arguments-"));
+    StandIns.program(
+      dir,
+      "part-gcc",
+      `echo "$@" >> "${dir}/calls"\ncat "${dir}/predefined"`,
+    );
+    writeFileSync(join(dir, "predefined"), PREDEFINED, "utf-8");
+    vi.stubEnv("PATH", `${dir}:${process.env.PATH}`);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("takes the host's sizes, widths and memory orders, and nothing else", () => {
+    StandIns.program(dir, "gcc", `cat "${dir}/predefined"`);
+    expect(CFileArguments.hostDataModel()).toEqual([
+      "-D__SIZEOF_INT__=4",
+      "-D__INT_WIDTH__=32",
+      "-D__ATOMIC_RELAXED=0",
+    ]);
+  });
+
+  it("takes the macros a compiler names after its architecture, and no data model", () => {
+    expect(CFileArguments.architecture(PART)).toEqual([
+      "-D__arm__=1",
+      "-D__ARM_ARCH=7",
+      "-D__ARM_ARCH_PROFILE=77",
+      "-D__thumb2__=1",
+      "-D__AVR_DEVICE_NAME__=a_part",
+    ]);
+  });
+
+  it("asks the compiler once for each part", () => {
+    const part = { ...PART, archFlags: ["-mpart=b"] };
+    const first = CFileArguments.architecture(part);
+    expect(CFileArguments.architecture({ ...part })).toEqual(first);
+    CFileArguments.architecture({ ...part, archFlags: ["-mpart=c"] });
+    expect(readFileSync(join(dir, "calls"), "utf-8").split("\n")).toEqual([
+      expect.stringMatching(/^-mpart=b /),
+      expect.stringMatching(/^-mpart=c /),
+      "",
+    ]);
+  });
+
+  it("gives the MISRA analysis the file's architecture, and ARM's header where it has one", () => {
+    const architecture = CFileArguments.architecture(PART);
+    const plain = file("int x;\n");
+    expect(CFileArguments.forMisra(plain, PART)).toEqual(architecture);
+    expect(
+      CFileArguments.forMisra(plain, StandIns.toolchain("part", true)),
+    ).toEqual([
+      ...TargetMatrix.cmsisArguments(StandIns.toolchain("part", true)),
+      ...architecture,
+    ]);
+  });
+
+  it("declares the atomic builtins for a file that calls them", () => {
+    const calls = file("__atomic_load_n(&x, __ATOMIC_RELAXED);\n");
+    expect(CFileArguments.forMisra(calls, PART)).toEqual([
+      ...CFileArguments.architecture(PART),
+      expect.stringMatching(/^--include=.*gnu-atomic-builtins\.h$/),
+    ]);
+  });
+
+  describe.each([
+    ["cortex-m7", "7", "__ARM_ARCH_7EM__"],
+    ["cortex-m0", "6", "__ARM_ARCH_6M__"],
+  ])("with the real compiler for %s", (name, version, architecture) => {
+    const toolchain = TargetMatrix.toolchainFor(name) as IGccToolchain;
+    const installed =
+      spawnSync(`${toolchain.driverPrefix}gcc`, ["--version"]).status === 0;
+
+    // #1811: `__arm__` and `__ARM_ARCH` were not defined, so the arm of the
+    // generated code that is for ARM was not the one analyzed
+    it.skipIf(!installed)("defines what that compiler defines", () => {
+      const macros = CFileArguments.architecture(toolchain);
+      expect(macros).toEqual(
+        expect.arrayContaining([
+          "-D__arm__=1",
+          `-D__ARM_ARCH=${version}`,
+          "-D__ARM_ARCH_PROFILE=77",
+          `-D${architecture}=1`,
+        ]),
+      );
+      expect(
+        macros.some((macro) => macro.startsWith("-D__ARM_FEATURE_LDREX=")),
+      ).toBe(
+        TargetMatrix.catalogRows().find((row) => row.name === name)!
+          .ldrex_strex,
+      );
+    });
+  });
+});

@@ -1,0 +1,107 @@
+/**
+ * Unit tests for CppcheckBatches: which files share a run, and what each run
+ * is told about their target. Stand-ins play cppcheck and the compilers.
+ */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import type IGeneratedFile from "../types/IGeneratedFile";
+import CppcheckBatches from "../validate-c/CppcheckBatches";
+import StandIns from "./StandIns";
+
+describe("CppcheckBatches", () => {
+  let dir: string;
+
+  /** What each run was over and told, and what the check reports. */
+  async function run(
+    files: readonly IGeneratedFile[],
+    endOf: (args: readonly string[]) => IExecFailure | null = () => null,
+  ) {
+    const { runner, calls } = StandIns.runner(endOf);
+    const report = await CppcheckBatches.run(runner, files);
+    const runs = calls.map((call) => ({
+      command: call[0],
+      cpp: call.includes("--language=c++"),
+      macros: call.filter((argument) => argument.startsWith("-D")),
+      files: call.filter((argument) => argument.startsWith("/")),
+    }));
+    return { report, runs };
+  }
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-cppcheck-batches-"));
+    StandIns.program(dir, "gcc", 'echo "#define __SIZEOF_INT__ 4"');
+    StandIns.program(dir, "one-gcc", 'echo "#define __ARM_ONE 1"');
+    StandIns.program(dir, "other-gcc", 'echo "#define __AVR_OTHER 2"');
+    vi.stubEnv("PATH", `${dir}:${process.env.PATH}`);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("checks each target's files with its macros, in the language they are in", async () => {
+    const { report, runs } = await run([
+      StandIns.file("/corpus/a.test.c", "one"),
+      StandIns.file("/corpus/b.test.c", "other"),
+      StandIns.file("/corpus/c.test.c", "one"),
+      StandIns.file("/corpus/d.test.c", "one", { language: "cpp" }),
+      StandIns.file("/corpus/a.test.cpp", "one"),
+    ]);
+    expect(runs).toEqual([
+      {
+        command: "cppcheck",
+        cpp: false,
+        macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
+        files: ["/corpus/a.test.c", "/corpus/c.test.c"],
+      },
+      {
+        command: "cppcheck",
+        cpp: false,
+        macros: ["-D__SIZEOF_INT__=4", "-D__AVR_OTHER=2"],
+        files: ["/corpus/b.test.c"],
+      },
+      {
+        command: "cppcheck",
+        cpp: true,
+        macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
+        files: ["/corpus/d.test.c", "/corpus/a.test.cpp"],
+      },
+    ]);
+    expect(report).toEqual({ failures: [], skipped: [] });
+  });
+
+  // Files with this ending were left out, and two valid ones have it
+  it("leaves out no file for its name", async () => {
+    const path = "/corpus/preserve-on-error.test.c";
+    expect((await run([StandIns.file(path, "one")])).runs).toMatchObject([
+      { files: [path] },
+    ]);
+  });
+
+  it("fails with what a batch printed, and names its target", async () => {
+    const files = [
+      StandIns.file("/corpus/a.test.c", "one"),
+      StandIns.file("/corpus/a.test.cpp", "other"),
+    ];
+    const { report } = await run(files, (args) =>
+      args.includes("--language=c++")
+        ? StandIns.end({ status: 1, stderr: "a.test.cpp:1:1: error: bad" })
+        : null,
+    );
+    expect(report).toEqual({
+      failures: [
+        {
+          tool: "cppcheck-cpp",
+          file: "1 C++ files for other",
+          message: "a.test.cpp:1:1: error: bad",
+        },
+      ],
+      skipped: [],
+    });
+  });
+});

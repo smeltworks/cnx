@@ -21,7 +21,7 @@ class InterruptMask {
    * wrappers do not cover (#1147: this arm assumed CMSIS, which no such
    * platform has).
    */
-  static readonly NO_ARM_ERROR =
+  private static readonly NO_ARM_ERROR =
     '#error "cnx: the IRQ wrappers have no arm for this compiler, so a critical section has no lowering (ADR-050)"';
 
   /**
