@@ -25,14 +25,11 @@ class FormatJudge {
     return { ...problem, what };
   }
 
-  /** A program nobody has formatted: every layout has to come out alike. */
-  program(text: string): Promise<IFormatProblem | null> {
-    const layouts = [
-      TextLayouts.WIDE,
-      TextLayouts.TALL,
-      TextLayouts.TIGHT,
-      TextLayouts.SPACED,
-    ];
+  /** A program nobody has formatted: the layouts have to come out alike. */
+  program(
+    text: string,
+    layouts: readonly ITextLayout[],
+  ): Promise<IFormatProblem | null> {
     return this.judge(text, layouts, null);
   }
 

@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 
 import FormatJudge from "../format-fidelity/FormatJudge";
 import SourceTokens from "../format-fidelity/SourceTokens";
+import TextLayouts from "../format-fidelity/TextLayouts";
+import type IFormatProblem from "../types/IFormatProblem";
 
 type TFormatter = (text: string) => string;
 
@@ -31,6 +33,12 @@ const tidy: TFormatter = (text) => {
 
 const judgeOf = (format: TFormatter): FormatJudge =>
   new FormatJudge((text) => Promise.resolve(format(text)));
+
+const problemOf = (
+  format: TFormatter,
+  program = PROGRAM,
+  layouts = TextLayouts.ALL,
+): Promise<IFormatProblem | null> => judgeOf(format).program(program, layouts);
 
 /** `tidy`, with one thing done otherwise in a text that has `sign` in it. */
 const tidyBut =
@@ -110,24 +118,24 @@ const FAULTS: readonly {
 
 describe("FormatJudge.program", () => {
   it.each(FAULTS)("names $fault", async ({ format, what }) => {
-    expect((await judgeOf(format).program(PROGRAM))?.what).toBe(what);
+    expect((await problemOf(format))?.what).toBe(what);
   });
 
   it("names an output that another run would change", async () => {
     // One more blank before `// d` on each run. The other layouts show that as
     // well as formatting twice would, so nothing is formatted twice.
-    const problem = await judgeOf((text) => {
+    const problem = await problemOf((text) => {
       const before = text.slice(0, text.indexOf("// d"));
       const blanks = before.slice(before.trimEnd().length);
       return tidy(text).replace(" // d", `${blanks} // d`);
-    }).program(PROGRAM);
+    });
 
     expect(problem?.what).toContain("the program is kept, its layout is not");
   });
 
   it("has nothing to say about a formatter without a fault (control)", async () => {
     for (const program of [PROGRAM, "", "// a\n\n\n// b", "#endif\n\nu8 a;"]) {
-      expect(await judgeOf(tidy).program(program)).toBeNull();
+      expect(await problemOf(tidy, program)).toBeNull();
     }
   });
 
@@ -137,14 +145,24 @@ describe("FormatJudge.program", () => {
       return (text) => spaced(text).replace(" c", "\nc");
     };
 
-    expect(await judgeOf(keeping("\n")).program(PROGRAM)).toBeNull();
-    expect(await judgeOf(keeping("")).program(PROGRAM)).toBeNull();
+    expect(await problemOf(keeping("\n"))).toBeNull();
+    expect(await problemOf(keeping(""))).toBeNull();
+  });
+
+  it("adds a blank line only when it is asked to", async () => {
+    // A list that is flat has to break when a blank line in it is kept
+    const breaking = tidyBut("\n\n\nc", " + c", "\n+\n\nc");
+
+    expect((await problemOf(breaking))?.what).toContain(
+      "with a blank line in every gap: the program is kept, its layout is not",
+    );
+    expect(
+      await problemOf(breaking, PROGRAM, TextLayouts.ADDING_NO_BLANK_LINE),
+    ).toBeNull();
   });
 
   it("shows the text it was given and what became of it", async () => {
-    expect(
-      await judgeOf(tidyBut("", "+", "-")).program("a + b;"),
-    ).toMatchObject({
+    expect(await problemOf(tidyBut("", "+", "-"), "a + b;")).toMatchObject({
       isProgramKept: false,
       text: " \n a  \t +  \t b  \t ; \n ",
       output: "a - b ;\n",

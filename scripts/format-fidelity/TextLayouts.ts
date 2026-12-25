@@ -8,9 +8,9 @@ import SourceTokens from "./SourceTokens";
  * One text, written with other blanks between the same tokens.
  *
  * The four layouts are the four things a gap can be: blanks, a line break,
- * nothing, or a blank line. Two gaps are the author's to choose and keep what
- * they are in every layout, because the formatter reads them: a blank line, and
- * whether a comment stands on the line of the token before it.
+ * nothing, or a blank line. Two things are the author's to choose, because the
+ * formatter reads them, and every layout keeps them: a blank line, and whether
+ * a comment stands on the line of the token before it.
  *
  * In front of a line break stands at most one blank: `SourceTokens.takesComment`
  * says why.
@@ -48,6 +48,22 @@ class TextLayouts {
     name: "a blank line in every gap",
     free: "\n\n\n",
   };
+
+  /** The layouts that differ only in blanks that mean nothing. */
+  static readonly ADDING_NO_BLANK_LINE: readonly ITextLayout[] = [
+    TextLayouts.WIDE,
+    TextLayouts.TALL,
+    TextLayouts.TIGHT,
+  ];
+
+  /**
+   * Those and `SPACED`. A list breaks when a blank line in it is kept, so this
+   * is for a line width at which every list is broken already.
+   */
+  static readonly ALL: readonly ITextLayout[] = [
+    ...TextLayouts.ADDING_NO_BLANK_LINE,
+    TextLayouts.SPACED,
+  ];
 
   /** The same tokens with the layout's gaps. Throws when they are not the same. */
   static write(
