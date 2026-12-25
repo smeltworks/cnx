@@ -1,0 +1,4 @@
+13:12 error[E0915]: cannot pass 'device.Speed.SLOW' to `mut` parameter 'value' of function 'advance': it is not a variable, so the write would be lost
+       help: A `mut` parameter writes its argument (ADR-006); assign the value to a `mut` variable and pass that.
+14:12 error[E0915]: cannot pass 'device.IDLE' to `mut` parameter 'value' of function 'advance': it is not a variable, so the write would be lost
+       help: A `mut` parameter writes its argument (ADR-006); assign the value to a `mut` variable and pass that.

@@ -1,0 +1,21 @@
+// test-error
+// test-cpp-only
+// A `mut` parameter writes its argument, so a C++ header's constant is no
+// argument for one, as it is no target of an assignment
+
+#include "device-events.hpp"
+
+void advance(mut u32 value) {
+    value <- value + 1;
+}
+
+u32 main() {
+    advance(device.Speed.SLOW);
+    advance(device.IDLE);
+
+    // Stays silent: a namespace's variable, a class's and an object's member
+    advance(device.ticks);
+    advance(Port.polled);
+    advance(port.received);
+    return 0;
+}

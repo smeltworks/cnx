@@ -19,8 +19,9 @@
  *                    a return, a struct-initializer field (even one passed as
  *                    an argument, or declared in a `for` header)
  *   names none       a comparison operand, a subscript, a call argument, an
- *                    assignment's target, a slice or bit range written to,
- *                    and a `for` header's own declaration and assignments
+ *                    assignment's target (E0981's), a slice or bit range
+ *                    written to, and a `for` header's own declaration and
+ *                    assignments
  *
  * The `for` header's own value is the one row that differs from a statement
  * outside it: #1537 waits on ADR-017 saying whether it names an enum. A field

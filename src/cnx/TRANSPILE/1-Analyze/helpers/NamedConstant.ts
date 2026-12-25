@@ -1,0 +1,137 @@
+/**
+ * The function or enum member a written name is, cnx's or a header's. C gives
+ * neither a place to write, so one answer serves an assignment's target
+ * (E0981) and a `mut` parameter's argument (E0915).
+ *
+ * What the name binds to decides, never its spelling: a variable that shares
+ * its name with a function is the variable (ADR-057).
+ */
+
+import BindingSite from "../../../utils/BindingSite";
+import OperandTyper from "../../../utils/OperandTyper";
+import WrittenBinding from "./WrittenBinding";
+import type ITypingContext from "../../../types/ITypingContext";
+import type TCSymbol from "../../../types/symbols/c/TCSymbol";
+import type TCppSymbol from "../../../types/symbols/cpp/TCppSymbol";
+import type TExpression from "../../../types/syntax/TExpression";
+import type INamedConstant from "../types/INamedConstant";
+import type IWrittenBinding from "../types/IWrittenBinding";
+
+type THeaderSymbol = TCSymbol | TCppSymbol;
+
+type TNamedByHeader = Extract<
+  THeaderSymbol,
+  { kind: "function" | "enum_member" | "enum" }
+>;
+
+class NamedConstant {
+  /** Null for a variable, and for a name nothing the file sees declares */
+  static of(expr: TExpression, context: ITypingContext): INamedConstant | null {
+    const target = WrittenBinding.ofExpression(expr, context);
+    if (target === null) return null;
+    if (target.binding?.kind === "function") {
+      return {
+        kind: "function",
+        opsAfter: target.ops.length,
+        declaredAt: BindingSite.of(target.binding, context),
+      };
+    }
+    return (
+      NamedConstant.enumMember(expr, context) ??
+      (target.binding?.kind === "foreign"
+        ? NamedConstant.ofHeader(target, context)
+        : null)
+    );
+  }
+
+  /** A cnx enum's: `Color.RED`, and what a bit of it is written through */
+  private static enumMember(
+    expr: TExpression,
+    context: ITypingContext,
+  ): INamedConstant | null {
+    const { steps } = OperandTyper.chainOf(expr, context);
+    const prefixes = [
+      ...steps.map((step) => step.before),
+      OperandTyper.typeOf(expr, context),
+    ];
+    const at = prefixes.findIndex((type) => type?.form.kind === "enumMember");
+    return at === -1
+      ? null
+      : {
+          kind: "enum member",
+          opsAfter: steps.length - at,
+          declaredAt: BindingSite.ofCName(prefixes[at]!.typeName, context),
+        };
+  }
+
+  /**
+   * One a C or C++ header declares: `on_event`, `hw.reset`, `Port.poll`, an
+   * object's method (`port.begin`), `LEVEL_LOW`, `hw.Speed.FAST`. Null for a
+   * name an object-like macro replaces before C reads a declaration of it.
+   */
+  private static ofHeader(
+    target: IWrittenBinding,
+    context: ITypingContext,
+  ): INamedConstant | null {
+    if (context.program.headerMacro(context.sourceFile, target.name) !== null) {
+      return null;
+    }
+    let named: readonly THeaderSymbol[] = [
+      ...context.symbolTable.getCOverloads(target.name),
+      ...context.symbolTable.getCppMembers(undefined, target.name),
+    ];
+    for (let used = 0; ; used += 1) {
+      const constant = NamedConstant.constantAmong(named);
+      if (constant !== null && constant.kind !== "enum") {
+        return {
+          kind: constant.kind === "function" ? "function" : "enum member",
+          opsAfter: target.ops.length - used,
+          declaredAt: BindingSite.ofSymbol(constant),
+        };
+      }
+      const op = target.ops[used];
+      if (op?.kind !== "member") return null;
+      // An enum holds only its members, which no symbol records for a scoped one
+      if (constant !== null) {
+        return {
+          kind: "enum member",
+          opsAfter: target.ops.length - used - 1,
+          declaredAt: BindingSite.ofSymbol(constant),
+        };
+      }
+      named = NamedConstant.membersOf(named, op.name, context);
+    }
+  }
+
+  /**
+   * The declaration that makes the name a constant, or the enum whose member
+   * may follow it. A variable or function of the name is what C reads: an
+   * enum's tag, as a struct's, is no value of its own.
+   */
+  private static constantAmong(
+    named: readonly THeaderSymbol[],
+  ): TNamedByHeader | null {
+    const ofKind = (kind: TNamedByHeader["kind"]): TNamedByHeader | undefined =>
+      named.find((symbol): symbol is TNamedByHeader => symbol.kind === kind);
+    if (named.some((symbol) => symbol.kind === "variable")) return null;
+    return (
+      ofKind("function") ?? ofKind("enum_member") ?? ofKind("enum") ?? null
+    );
+  }
+
+  /** The C++ members of the name its owners declare; an object's are its type's */
+  private static membersOf(
+    owners: readonly THeaderSymbol[],
+    member: string,
+    context: ITypingContext,
+  ): readonly THeaderSymbol[] {
+    return owners.flatMap((owner) =>
+      context.symbolTable.getCppMembers(
+        owner.kind === "variable" ? owner.type : owner.name,
+        member,
+      ),
+    );
+  }
+}
+
+export default NamedConstant;

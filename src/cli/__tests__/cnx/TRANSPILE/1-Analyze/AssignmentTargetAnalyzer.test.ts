@@ -1,0 +1,215 @@
+/**
+ * E0981 through a real declared and resolved program: a target that names a
+ * function or an enum's member, and the variables that share a name with one.
+ */
+import { describe, it, expect } from "vitest";
+import AssignmentTargetAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/AssignmentTargetAnalyzer";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import CppResolver from "../../../../../cnx/PARSE/3-Declare/cpp/index";
+import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import testAnalysisContextFor from "./testAnalysisContextFor";
+
+const DECLARED = `
+void next() { }
+
+enum Color { RED, GREEN }
+
+enum Widget { Button }
+
+scope Button {
+    public mut u32 presses;
+}
+
+scope Panel {
+    public enum Mode { ON, OFF }
+    public mut u32 count;
+    public void draw() { }
+}
+`;
+
+const C_HEADER = `
+typedef enum { LEVEL_LOW, LEVEL_HIGH } level_t;
+void on_event(void);
+enum event_state { EVENT_IDLE };
+int event_state(void);
+extern unsigned event_count;
+struct settings_t { unsigned rate; };
+enum settings { SETTINGS_OFF };
+extern struct settings_t settings;
+`;
+
+const CPP_HEADER = `
+namespace device {
+  enum class Speed { SLOW, FAST };
+  enum Plain { ONE };
+  void reset();
+  extern unsigned ticks;
+}
+class Port {
+public:
+  void begin(int baud);
+  static void poll();
+  static unsigned polled;
+  unsigned received;
+};
+extern Port port;
+`;
+
+function cHeader(): SymbolTable {
+  const table = new SymbolTable();
+  const syntax = HeaderParser.parseC(C_HEADER).syntax!;
+  table.addCSymbols(CResolver.resolve(syntax, "api.h", table).symbols);
+  return table;
+}
+
+function cppHeader(): SymbolTable {
+  const table = new SymbolTable();
+  const syntax = HeaderParser.parseCpp(CPP_HEADER).syntax!;
+  table.addCppSymbols(CppResolver.resolve(syntax, "api.hpp", table).symbols);
+  return table;
+}
+
+/** What E0981 says of `statement`, written in `main` */
+function saysOf(
+  statement: string,
+  options: Partial<Parameters<typeof testAnalysisContextFor>[1]> = {},
+): string[] {
+  const { syntax, context } = testAnalysisContextFor(
+    `${DECLARED}
+u32 main() {
+    ${statement}
+    return 0;
+}`,
+    { cppMode: false, ...options },
+  );
+  return new AssignmentTargetAnalyzer(context)
+    .analyze(syntax)
+    .map(({ code, message }) => `${code} ${message}`);
+}
+
+describe("AssignmentTargetAnalyzer (E0981)", () => {
+  it.each([
+    ["next <- 1;", "'next' names a function, not a variable"],
+    ["next.count <- 1;", "'next' names a function, not a variable"],
+    ["next +<- 1;", "'next' names a function, not a variable"],
+    ["Panel.draw <- next;", "'Panel.draw' names a function, not a variable"],
+    ["Panel.draw.x <- 1;", "'Panel.draw' names a function, not a variable"],
+    [
+      "for (next <- 0; Panel.count < 1; Panel.count <- 1) { }",
+      "'next' names a function, not a variable",
+    ],
+    [
+      "Color.RED <- Color.GREEN;",
+      "'Color.RED' names an enum member, not a variable",
+    ],
+    [
+      "Color.RED[0] <- true;",
+      "'Color.RED' names an enum member, not a variable",
+    ],
+    ["RED <- Color.GREEN;", "'RED' names an enum member, not a variable"],
+    ["RED[0] <- true;", "'RED' names an enum member, not a variable"],
+    [
+      "Panel.Mode.ON <- Panel.Mode.OFF;",
+      "'Panel.Mode.ON' names an enum member, not a variable",
+    ],
+  ])("rejects `%s`", (statement, message) => {
+    expect(saysOf(statement)).toEqual([`E0981 ${message}`]);
+  });
+
+  it.each([
+    "mut u32 next <- 1; next <- 2; next +<- 1;",
+    "mut u32 RED <- 1; RED <- 2; RED[0] <- true;",
+    "Button.presses <- 1;",
+    "mut next held <- next; held <- next;",
+    "Panel.count <- 1;",
+    "nothing <- 1;",
+  ])("is silent on a variable, or a name nothing declares: `%s`", (body) => {
+    expect(saysOf(body)).toEqual([]);
+  });
+
+  it("offers the advice its kind of name needs, at the target", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      `${DECLARED}
+u32 main() {
+    next <- 1;
+    Color.RED <- Color.GREEN;
+    return 0;
+}`,
+      { cppMode: false },
+    );
+    const found = new AssignmentTargetAnalyzer(context).analyze(syntax);
+    expect(found.map(({ helpText }) => helpText?.slice(0, 40))).toEqual([
+      "A function is called, not assigned. To c",
+      "An enum member is a constant (ADR-017). ",
+    ]);
+    expect(
+      found.map(({ span, declaredAt }) => [span.line, declaredAt?.line]),
+    ).toEqual([
+      [19, 2],
+      [20, 4],
+    ]);
+  });
+
+  it.each([
+    ["on_event <- 1;", "'on_event' names a function, not a variable"],
+    ["on_event.x <- 1;", "'on_event' names a function, not a variable"],
+    ["event_state <- 1;", "'event_state' names a function, not a variable"],
+    [
+      "global.on_event <- 1;",
+      "'global.on_event' names a function, not a variable",
+    ],
+    [
+      "LEVEL_LOW <- LEVEL_HIGH;",
+      "'LEVEL_LOW' names an enum member, not a variable",
+    ],
+  ])("rejects a C header's constant: `%s`", (statement, message) => {
+    expect(saysOf(statement, { symbolTable: cHeader() })).toEqual([
+      `E0981 ${message}`,
+    ]);
+  });
+
+  it.each(["event_count <- 1;", "settings.rate <- 9600;"])(
+    "is silent on a C header's variable, an enum's tag of its name aside: `%s`",
+    (statement) => {
+      expect(saysOf(statement, { symbolTable: cHeader() })).toEqual([]);
+    },
+  );
+
+  it("leaves a name an object-like macro replaces to C", () => {
+    expect(
+      saysOf("on_event <- 1; LEVEL_LOW <- 1; GREEN <- 1;", {
+        symbolTable: cHeader(),
+        macros: {
+          on_event: { kind: "unreadable" },
+          LEVEL_LOW: { kind: "unreadable" },
+          GREEN: { kind: "unreadable" },
+        },
+      }),
+    ).toEqual([]);
+  });
+
+  it.each([
+    ["device.reset <- next;", "'device.reset' names a function"],
+    ["device.Speed.SLOW <- 1;", "'device.Speed.SLOW' names an enum member"],
+    ["device.ONE <- 1;", "'device.ONE' names an enum member"],
+    ["Port.poll <- next;", "'Port.poll' names a function"],
+    ["port.begin <- next;", "'port.begin' names a function"],
+  ])("rejects a C++ header's constant: `%s`", (statement, named) => {
+    expect(
+      saysOf(statement, { symbolTable: cppHeader(), cppMode: true }),
+    ).toEqual([`E0981 ${named}, not a variable`]);
+  });
+
+  it.each([
+    "device.ticks <- 1;",
+    "Port.polled <- 1;",
+    "port.received <- 1;",
+    "device.Speed <- 1;",
+    "device.unknown <- 1;",
+  ])("is silent on a C++ header's variable: `%s`", (statement) => {
+    expect(
+      saysOf(statement, { symbolTable: cppHeader(), cppMode: true }),
+    ).toEqual([]);
+  });
+});

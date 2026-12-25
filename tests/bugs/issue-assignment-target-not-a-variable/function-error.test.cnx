@@ -1,0 +1,57 @@
+// test-error
+// A function is no variable: C has no place to write it. Each of these
+// stopped the transpiler with an internal error, or wrote C that does not
+// compile.
+
+void next() {}
+
+void other() {}
+
+struct Slot {
+    next handler;
+}
+
+scope Panel {
+    void draw() {}
+
+    public void redraw() {}
+
+    public void replace() {
+        draw <- other;
+        this.draw <- other;
+        global.next <- other;
+    }
+
+    // Stays silent: a local that shares its name with a function
+    public u32 count() {
+        mut u32 draw <- 1;
+        draw <- 2;
+        draw +<- 1;
+        return draw;
+    }
+}
+
+u32 main() {
+    next <- 1;
+    next <- other;
+    next +<- 1;
+    next.count <- 1;
+    next[0] <- 1;
+    Panel.redraw <- next;
+    main <- 1;
+    for (next <- 0; Panel.count() < 3; other <- 1) {
+        Panel.replace();
+    }
+
+    // Stays silent: a variable, a field and an element that hold a function
+    mut next held <- next;
+    held <- next;
+    mut Slot slot <- { handler: next };
+    slot.handler <- next;
+    mut next[2] steps <- [next, next];
+    steps[1] <- next;
+    held();
+    slot.handler();
+    steps[0]();
+    return 0;
+}

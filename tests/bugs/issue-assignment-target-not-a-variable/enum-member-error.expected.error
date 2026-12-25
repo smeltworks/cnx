@@ -1,0 +1,20 @@
+27:8 error[E0981]: 'this.Mode.ON' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+28:8 error[E0981]: 'Color.RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+33:4 error[E0981]: 'Color.RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+34:4 error[E0981]: 'Color.RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+35:4 error[E0981]: 'Color.RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+36:4 error[E0981]: 'Color.RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+37:4 error[E0981]: 'Color.RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+38:4 error[E0981]: 'RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+39:4 error[E0981]: 'RED' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
+40:4 error[E0981]: 'Panel.Mode.ON' names an enum member, not a variable
+       help: An enum member is a constant (ADR-017). Assign it to a `mut` variable of its enum.
