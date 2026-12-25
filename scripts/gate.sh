@@ -84,7 +84,13 @@ run_check "Static Analysis"   "gate:roster:check"            npm run gate:roster
 
 one_at_a_time "One at a time"
 run_check "Unit Tests"        "unit"                         npm run unit
-run_check "Integration Tests" "test"                         npm test
+# Without the transpiler's cache, as CI starts. The cache outlives a gate run, and
+# only a new version of its format or of the package discards it, so after a
+# change to a C or C++ collector the fixtures would be tested against symbols the
+# old one wrote. A fixture that is a project of its own keeps its cache under
+# tests/. Only cache/ goes, since other checks may keep results in .cnx/ too.
+run_check "Integration Tests" "test" \
+  bash -c 'rm -rf .cnx/cache && find tests -type d -path "*/.cnx/cache" -prune -exec rm -rf {} + && npm test'
 # Issue #1225: the run above populates .cnx/, so this one reads it. A cold
 # cache is all CI used to see, which is how four cache-fidelity bugs reached
 # main green. --transpile-only skips compile/execute: the divergence is in
