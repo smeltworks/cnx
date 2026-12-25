@@ -701,7 +701,7 @@ f32 PI <- 3.14159;
 
 // #define only for flags (conditional compilation)
 #define ARDUINO
-#define DEBUG
+#define DEBUG // a comment is not a value
 
 // #pragma target is at the top of this file: a directive comes before any
 // declaration

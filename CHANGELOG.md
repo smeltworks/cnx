@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A comment behind a flag `#define` is accepted** (ADR-037). `#define FAST // set for debug
+builds` was E0502, "`#define` with value", and so was a flag with two blanks behind it. To C
+  neither is a value. A comment or a blank may now follow every directive, and the comment is
+  checked against MISRA C:2012 Rules 3.1 and 3.2 like any other. `#define SIZE 256 // why` and
+  `#define SIZE /* why */ 256` have a value and stay E0502.
 - **E0899 points at a private scope member's name** (ADR-071, #2820). "Never written" on a
   private scope member was reported at the first token of its declaration (`mut` or `atomic`),
   while the same error on a local or a parameter is reported at the name. It is now reported at
