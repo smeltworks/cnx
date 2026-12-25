@@ -209,7 +209,7 @@ function joinLines(lines: ILine[], separator: Doc): Doc[] {
 /** The comments above a token, each on its own line. */
 function leadingLines(node: TCstNode): ILine[] {
   return Cst.surroundingsOf(node).leading.map((comment) => ({
-    // `breakParent`: a list with such a line in it cannot keep to one
+    // `breakParent`: a list that holds such a line is broken over several
     doc: [comment.value, breakParent],
     blankLineAbove: comment.blankLineAbove,
     startsWithComment: true,
