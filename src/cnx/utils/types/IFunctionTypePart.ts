@@ -28,6 +28,8 @@ interface IFunctionTypePart {
    * not among them: `const mac_t m[2]` is `const uint8_t (*)[6]`
    */
   readonly isArray: boolean;
+  /** A pointer to a function, `void (*done)(void)`; false for a typedef of one */
+  readonly isFunctionPointer: boolean;
 }
 
 export default IFunctionTypePart;

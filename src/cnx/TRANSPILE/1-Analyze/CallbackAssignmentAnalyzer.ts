@@ -10,7 +10,8 @@
  *   type, which is no value type.
  * - E0879 (ADR-071): a function wired to a C function-pointer typedef, at
  *   each of its parameters whose `mut` the typedef's pointer contradicts,
- *   since 2.2 writes the function in that typedef's shape (#895).
+ *   since 2.2 writes the function in that typedef's shape (#895). A `cstring`
+ *   keeps its own C type there (ADR-046), which the check above compares.
  */
 
 import type ICTypedefSymbol from "../../types/symbols/c/ICTypedefSymbol";
@@ -107,6 +108,9 @@ class CallbackAssignmentCheck {
       this.context,
     );
     parameters.forEach((parameter, index) => {
+      if (ParameterByValue.keepsDeclaredCType(declared.parameters[index])) {
+        return;
+      }
       const at = ReturnBuffer.cParameterIndex(declared.returnType, index);
       if (TypedefParamParser.isParamPointer(typedef.type, at) !== true) {
         return;

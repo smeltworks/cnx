@@ -1,0 +1,16 @@
+23:18 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'const volatile char*'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+24:14 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'const char (*)[8]'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+25:14 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'void (*)(void)'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+26:16 error[E0879]: Function 'onReport' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+27:14 error[E0879]: Function 'onTexts' takes parameter 'texts' as an array of cstring, which is const char* const*, and the place it is given to calls it as taking 'const char*'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.
+28:31 error[E0879]: Function 'onTexts' takes parameter 'texts' as an array of cstring, which is const char* const*, and the place it is given to calls it as taking 'const char**'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.
+29:15 error[E0879]: Function 'onSlots' takes parameter 'slots' as an array of cstring, which is const char**, and the place it is given to calls it as taking 'const char* const*'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char**.
+30:16 error[E0879]: Function 'relabel' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.

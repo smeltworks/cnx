@@ -195,17 +195,15 @@ class TypedefParamParser {
 
     // Check for pointer
     const isPointer = trimmed.includes("*");
-    const declarator = trimmed.indexOf("(");
-    const isFunctionPointer =
-      declarator >= 0 &&
-      FunctionPointerSpelling.declaratorParameters(
-        trimmed.slice(declarator),
-      ) !== null;
+    const part = TypedefParamParser.parameterPart(trimmed);
 
     // The recorders keep a parameter's words apart (`const rect_t*`), so
-    // `constraint_t` is not const (#2063)
+    // `constraint_t` is not const (#2063). A pointer's const is that of what it
+    // points to, the level before its last `*`, an array read as the pointer C
+    // adjusts it to: `uint8_t* const buf` points to writable bytes (#2348
+    // review), `Dev* const* devs` and `Dev* const devs[2]` to const pointers.
     const isConst = /\bconst\b/.test(
-      isPointer ? TypedefParamParser.pointedTo(trimmed) : trimmed,
+      isPointer ? ((part.type ?? trimmed).split("*").at(-2) ?? "") : trimmed,
     );
 
     // Extract base type (remove const, *, and param name if present)
@@ -229,21 +227,10 @@ class TypedefParamParser {
     return {
       type: trimmed,
       isPointer,
-      isFunctionPointer,
+      isFunctionPointer: part.isFunctionPointer,
       isConst,
       baseType,
     };
-  }
-
-  /**
-   * What a pointer parameter points to, with the qualifiers that are its own:
-   * the level before the last `*`, an array read as the pointer C adjusts it
-   * to. `uint8_t* const buf` points to writable bytes (#2348 review), and
-   * `Dev* const* devs` and `Dev* const devs[2]` to pointers that are const.
-   */
-  private static pointedTo(parameter: string): string {
-    const type = TypedefParamParser.parameterPart(parameter).type ?? parameter;
-    return type.split("*").at(-2) ?? "";
   }
 
   /**
@@ -291,6 +278,22 @@ class TypedefParamParser {
     return list?.trim() === "";
   }
 
+  /**
+   * A part as C writes a type with no name, for a message: `void (*)(void)`,
+   * and an array's rows under the pointer C adjusts it to, `const char (*)[8]`
+   */
+  static spelled(part: IFunctionTypePart): string {
+    if (part.isFunctionPointer) {
+      const declarator = part.key.indexOf("(");
+      const parameters = part.key.indexOf(")", declarator) + 1;
+      return `${part.key.slice(0, declarator).trimEnd()} (*)${part.key.slice(parameters)}`;
+    }
+    const type = (part.type ?? part.key).replaceAll("*const", "* const");
+    return part.rows.length === 0
+      ? type
+      : `${type.slice(0, -1)} (*)${TypedefParamParser.sizes(part.rows)}`;
+  }
+
   /** One parameter of a list, as `parameterTypes` reads it */
   private static parameterPart(text: string): IFunctionTypePart {
     const open = text.search(/[[(]/);
@@ -314,7 +317,13 @@ class TypedefParamParser {
   }
 
   private static plainPart(type: string): IFunctionTypePart {
-    return { key: type, type, rows: [], isArray: false };
+    return {
+      key: type,
+      type,
+      rows: [],
+      isArray: false,
+      isFunctionPointer: false,
+    };
   }
 
   /** A pointer to an array's element, the sizes after its first kept */
@@ -327,8 +336,17 @@ class TypedefParamParser {
     );
     // The element's qualifiers are what the pointer points to, so they stay
     const type = TypedefParamParser.levelsKey([...unnamed, "*"]);
-    const sizes = rows.map((size) => `[${String(size).trim()}]`).join("");
-    return { key: `${type}${sizes}`, type, rows, isArray: true };
+    return {
+      key: `${type}${TypedefParamParser.sizes(rows)}`,
+      type,
+      rows,
+      isArray: true,
+      isFunctionPointer: false,
+    };
+  }
+
+  private static sizes(rows: ReadonlyArray<number | string>): string {
+    return rows.map((size) => `[${String(size).trim()}]`).join("");
   }
 
   /** A declarator cnx reads no type from: its text, its spaces in one form */
@@ -341,7 +359,16 @@ class TypedefParamParser {
       .join("*")
       .replaceAll(/\s+/g, " ")
       .trim();
-    return { key, type: null, rows: [], isArray: false };
+    return {
+      key,
+      type: null,
+      rows: [],
+      isArray: false,
+      isFunctionPointer:
+        FunctionPointerSpelling.declaratorParameters(
+          text.slice(text.indexOf("(")),
+        ) !== null,
+    };
   }
 
   /**

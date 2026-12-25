@@ -44,11 +44,11 @@ class ParameterPassing {
     // Issue #895: a C callback typedef the function is wired to decides
     // pointer or value. A `mut` parameter keeps its pointer even where the
     // typedef takes a copy: the copy would lose the write (#2146). Not a
-    // `cstring` (ADR-046, #1609): its value is the pointer, `mut` or not, so
-    // its declaration decides, however the typedef spells `const char*`. A
-    // typedef that takes anything else there is 2.1's E0879 (FunctionTypeFacts).
+    // `cstring` or an array of them (ADR-046, #1609), whose C type is the one
+    // the declaration spells, however the typedef spells it. A typedef that
+    // takes another type there is 2.1's E0879 (FunctionTypeFacts).
     const typedef =
-      isDirectCall && !ParameterByValue.isPointerValuedParameter(param)
+      isDirectCall && !ParameterByValue.keepsDeclaredCType(param)
         ? ParameterPassing.callbackTypedefParamInfo(
             functionName,
             declared,

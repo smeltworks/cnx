@@ -61,21 +61,6 @@ class CStringArgument {
   }
 
   /**
-   * #1609 (ADR-046): the accept side of the same read -- a `const char*`
-   * one pointer deep, typedefs followed, its characters const: the only
-   * spelling a place may take where a cnx `cstring` goes. Where a
-   * function's parameter is a cstring, this is what its C typedef's
-   * parameter at that position must be, and nothing else: a writable
-   * `char *`, a `char**`, an `int *` or a non-pointer C++ binding would
-   * fail the emitted `const char*` at the compiler while the transpiler
-   * exits 0.
-   */
-  static constCharPointer(type: string, names: ICTypeNames): boolean {
-    const pointee = CStringArgument.pointee(type, names);
-    return pointee?.name === "char" && pointee.isConst;
-  }
-
-  /**
    * What a type of one pointer points to, and whether it is const, typedefs
    * followed on both sides of the `*` (`character*` with `typedef char
    * character` points to `char`); null for any other type

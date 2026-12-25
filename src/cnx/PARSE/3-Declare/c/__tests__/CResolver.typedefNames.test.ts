@@ -38,6 +38,28 @@ describe("CResolver typedef names", () => {
     expect(table.isPointerTypedef("NodePtr")).toBe(true);
   });
 
+  // #1609: the brackets of an array of pointers are the typedef's, as an array
+  // of anything is; a function pointer's are its parameters'
+  it("keeps the sizes of a typedef of an array of pointers", () => {
+    expect(
+      declared(
+        [
+          "typedef const char *names_t[2];",
+          "typedef int cells_t[2][3];",
+          "typedef const char *text_t;",
+          "typedef void (*fill_t)(int values[4]);",
+          "typedef void sink_t(int values[4]);",
+        ].join("\n"),
+      ),
+    ).toEqual([
+      "names_t = char*[2]",
+      "cells_t = int[2][3]",
+      "text_t = char*",
+      "fill_t = void (*)(int values[4])",
+      "sink_t = void (int values[4])",
+    ]);
+  });
+
   // C11 6.2.3: a tag and an ordinary identifier are in different name
   // spaces, so a declaration that defines a tag can declare a variable of the
   // same name, as `extern struct tm tm;` does without the definition

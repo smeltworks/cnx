@@ -5,9 +5,9 @@ import type IOperandType from "../../../types/IOperandType";
 import type TExpression from "../../../types/syntax/TExpression";
 import CallbackParameterShape from "../../../utils/CallbackParameterShape";
 import CPointerParameter from "../../../utils/CPointerParameter";
-import CStringArgument from "../../../utils/CStringArgument";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
-import TypeResolver from "../../../utils/TypeResolver";
+import ParameterByValue from "../../../utils/ParameterByValue";
+import ReturnBuffer from "../../../utils/ReturnBuffer";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
 import FunctionOperand from "../../../utils/FunctionOperand";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
@@ -15,8 +15,10 @@ import OperandTyper from "../../../utils/OperandTyper";
 import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
 import invariant from "../../../utils/invariant";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
+import type IFunctionTypePart from "../../../utils/types/IFunctionTypePart";
 import type TTypeMatch from "../../../utils/types/TTypeMatch";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import CallbackSignature from "./CallbackSignature";
 import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
@@ -147,23 +149,13 @@ class FunctionTypeFacts {
     }
     if (value.cType === null || place.cType === null) return "unknown";
     if (place.callbackType === null && value.shapedByCTypedef) {
-      // #1609: that premise has one exception -- a `cstring` parameter's C
-      // type is its own, `const char*` whatever the typedef says (ADR-046),
-      // so such a parameter IS compared, and any position where the typedef
-      // does not take it as `const char*` is a mismatch.
-      if (
-        FunctionTypeFacts.cstringParameterIntoWritable(
-          value,
-          place,
-          context,
-        ) !== null
-      )
-        return "mismatch";
-      // 2.2 writes its other parameters in its C typedef's shape, which 2.1
-      // does not read (#2549), and its result as declared (ADR-046: a `cstring`
-      // returns `const char*`)
+      // 2.2 writes its parameters in its C typedef's shape, which 2.1 does not
+      // read (#2549). Its result and each `cstring` it takes are written as
+      // declared (ADR-046), so those are compared.
       return CTypeIdentity.sameResult(place.cType, value.cType, context) ===
-        "mismatch"
+        "mismatch" ||
+        FunctionTypeFacts.cstringParameterMismatch(value, place, context) !==
+          null
         ? "mismatch"
         : "unknown";
     }
@@ -171,39 +163,63 @@ class FunctionTypeFacts {
   }
 
   /**
-   * #1609 (ADR-046, the exception to the note above): the position where a
-   * cnx function written in a C typedef's shape takes a `cstring` and the
-   * typedef does not take it as `const char*` -- the pair E0879 names; null
-   * when every such position accepts it. A cstring's C type is its own,
-   * `mut` or not (#2311): 2.2 emits `const char*` there however the typedef
-   * spells the parameter, so a writable `char *`, a `char**`, an `int *`,
-   * an array, or a value parameter reaches the compiler with the emitted
-   * body behind it and the transpiler exiting 0 (#1609: a segfault at
-   * runtime, and two g++ errors in C++ mode).
+   * ADR-046, #1609: the first `cstring` a cnx function takes, or array of
+   * them, whose C type is certainly not the one a C function pointer takes
+   * there. It is written as declared whatever C typedef the function is wired
+   * to, so a `char *`, a `char **` or a value there reached the C compiler,
+   * and the program crashed where that only warned.
+   *
+   * Null where the run cannot read the type the pointer takes, and for the
+   * place of a cnx callback type, whose parameters are compared as declared
+   * (`CallbackSignature`).
    */
-  static cstringParameterIntoWritable(
+  static cstringParameterMismatch(
     value: IFunctionTypeFacts,
     place: IFunctionTypeFacts,
     context: IAnalysisContext,
-  ): { name: string; written: string } | null {
+  ): ICStringParameterMismatch | null {
     const definer = value.callbackType;
-    if (definer === null || place.cType === null) return null;
-    // The typedef's parameters as C tells function types apart (#2774): a
-    // name dropped, a parameter's own qualifiers dropped, an array the
-    // pointer C adjusts it to, typedefs left for CStringArgument to follow.
-    const written = TypedefParamParser.parameterTypes(place.cType.parameters);
-    for (let at = 0; at < definer.parameters.length; at++) {
-      const parameter = definer.parameters[at];
-      if (TypeResolver.getTypeName(parameter.type) !== "cstring") continue;
-      const spelled = written[at];
+    if (
+      definer === null ||
+      value.cType === null ||
+      place.cType === null ||
+      place.callbackType !== null
+    ) {
+      return null;
+    }
+    const owns = TypedefParamParser.parameterTypes(value.cType.parameters);
+    const takes = TypedefParamParser.parameterTypes(place.cType.parameters);
+    for (const [index, parameter] of definer.parameters.entries()) {
+      if (!ParameterByValue.keepsDeclaredCType(parameter)) continue;
+      const at = ReturnBuffer.cParameterIndex(definer.returnType, index);
+      const own = owns[at];
+      const taken = takes[at];
+      // A pointer that takes fewer parameters differs in their count (#2549)
+      if (taken === undefined) continue;
       if (
-        spelled !== undefined &&
-        !CStringArgument.constCharPointer(spelled.type ?? spelled.key, context)
+        FunctionTypeFacts.takesFunction(taken, context) ||
+        CTypeIdentity.samePart(own, taken, context) === "mismatch"
       ) {
-        return { name: parameter.name, written: spelled.type ?? spelled.key };
+        return {
+          name: parameter.name,
+          isArray: parameter.isArray,
+          own: TypedefParamParser.spelled(own),
+          taken: TypedefParamParser.spelled(taken),
+        };
       }
     }
     return null;
+  }
+
+  /** Whether a parameter is a pointer to a function, its typedefs followed */
+  private static takesFunction(
+    parameter: IFunctionTypePart,
+    context: IAnalysisContext,
+  ): boolean {
+    return (
+      parameter.isFunctionPointer ||
+      CPointerParameter.isFunctionPointer(parameter.key, context.symbolTable)
+    );
   }
 
   /**

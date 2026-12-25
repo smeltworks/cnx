@@ -1,0 +1,82 @@
+// test-execution
+// test-no-warnings
+// #1609 / ADR-046, ADR-071: a function wired to a C callback type keeps the C
+// type of each `cstring` parameter and of each array of them, and that type is
+// compared with the callback's. Each of these is the callback's type, spelled
+// another way, and was an E0879 or was written with the wrong type:
+// - a read-only `cstring[2]` is `const char* const*`, a `mut` one `const char**`;
+// - `const line_t`, a `char[16]` typedef, is `const char*` where a parameter;
+// - a returned `string<8>` is C's first parameter, so `text` is its second;
+// - `relabel`'s `mut` is about its own copy of the pointer, and its file and
+//   this one each had a different answer about it.
+#include "cstring-shapes.h"
+#include "relabel-library.cnx"
+
+mut u32 heard <- 0;
+
+void onLine(cstring line) {
+    if (line = "line") {
+        heard <- 1;
+    }
+}
+
+string<8> onLabel(cstring text) {
+    if (text = "label") {
+        heard <- 2;
+    }
+    return "ok";
+}
+
+void onTexts(cstring[2] texts) {
+    if (texts[1] = "second") {
+        heard <- 3;
+    }
+}
+
+void onSlots(mut cstring[2] slots) {
+    slots[0] <- slots[1];
+}
+
+i32 main() {
+    hear_line(onLine);
+    if (heard != 1) {
+        return 1;
+    }
+
+    u32 labelled <- hear_label(onLabel);
+    if (labelled != 1) {
+        return 2;
+    }
+    if (heard != 2) {
+        return 3;
+    }
+
+    hear_texts(onTexts);
+    if (heard != 3) {
+        return 4;
+    }
+
+    u32 moved <- hear_slots(onSlots);
+    if (moved != 1) {
+        return 5;
+    }
+
+    // An array typedef is the pointer C reads it as
+    u32 renamed <- hear_names(onSlots);
+    if (renamed != 1) {
+        return 6;
+    }
+
+    hear_text(relabel);
+    if (heardText != "replaced") {
+        return 7;
+    }
+
+    // The typedef's own sizes: an element of `names_t` is a C string
+    cstring unit <- unit_table.names[1];
+    if (unit != "amp") {
+        return 8;
+    }
+
+    return 0;
+}

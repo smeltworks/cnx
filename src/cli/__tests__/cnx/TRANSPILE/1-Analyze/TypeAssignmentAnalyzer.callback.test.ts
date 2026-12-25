@@ -5,6 +5,7 @@ import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Value
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import headerTable from "./headerTable";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
@@ -664,97 +665,139 @@ describe("TypeAssignmentAnalyzer, a pointer to a function of an unread type", ()
 });
 
 /**
- * #1609 (ADR-046): the exception `FunctionTypeFacts.compare`'s note allows.
- * A cnx function written in its C typedef's shape keeps that shape for every
- * parameter EXCEPT a `cstring`'s, whose C type is its own (`const char*`,
- * `mut` or not, #2311). So that position IS compared, and every typedef that
- * takes it as anything else -- a writable `char*`, a `char**`, an `int*`, an
- * array, a value -- is E0879 naming the parameter and the C type the typedef
- * takes there. The controls spell `const char*` directly and through a
- * typedef of one: what is compared is the C type, not the spelling.
+ * ADR-046, #1609: a cnx function is written in the shape of the C typedef it
+ * is wired to, except a `cstring` it takes and an array of them, which keep
+ * the C type of their declaration. That type is compared with the typedef's,
+ * so a type that is certainly another is E0879, naming the parameter. The
+ * parameters beside it are compared by no rule here (#2549).
  */
 describe("TypeAssignmentAnalyzer, a cstring parameter wired to a C function-pointer typedef (#1609)", () => {
-  const LOG_H = [
-    "typedef void (*bad_ptr_t)(char *);",
-    "typedef void (*bad_ptr2_t)(char **);",
-    "typedef void (*bad_int_t)(int *);",
-    "typedef void (*bad_arr_t)(char[4]);",
-    "typedef void (*bad_val_t)(char);",
-    "typedef void (*good_ptr_t)(const char *);",
-    "typedef const char* frozen_t;",
-    "typedef void (*frozen_cb_t)(frozen_t);",
-    "void register_bad(bad_ptr_t handler);",
-    "void register_good(good_cb_t handler);",
-  ].join("\n");
-
-  const wired = (
-    body: string,
-  ): { code: string; message: string; helpText?: string }[] => {
-    const symbolTable = new SymbolTable();
-    const tree = HeaderParser.parseC(LOG_H).syntax;
-    symbolTable.addCSymbols(
-      CResolver.resolve(tree!, "log-api.h", symbolTable).symbols,
-    );
+  /** What is reported for a function `declared` so, given to `void (*)(taken)` */
+  const wired = (declared: string, taken: string) => {
+    const header = [
+      "typedef const char *text_t;",
+      "typedef const char letter_t;",
+      "typedef char line_t[16];",
+      "typedef const char *names_t[2];",
+      `typedef void (*log_cb_t)(${taken});`,
+      "void subscribe(log_cb_t handler);",
+    ].join("\n");
     const { syntax, context } = testAnalysisContextFor(
-      ["void onLog(cstring msg) { }", "void t() {", body, "}"].join("\n"),
-      { symbolTable, cppMode: false },
+      `${declared}\nvoid t() {\n    subscribe(onLog);\n}`,
+      { symbolTable: headerTable("c", header), cppMode: false },
     );
-    return new TypeAssignmentAnalyzer(context)
-      .analyze(syntax, ValuePositions.of(syntax, context))
-      .map((e) => ({ code: e.code, message: e.message, helpText: e.helpText }));
+    return new TypeAssignmentAnalyzer(context).analyze(
+      syntax,
+      ValuePositions.of(syntax, context),
+    );
   };
+  const messages = (declared: string, taken: string) =>
+    wired(declared, taken).map((e) => `${e.code} ${e.message}`);
+  const reads = (type: string) => `void onLog(${type} msg) { }`;
 
-  it("names the parameter and the C type the typedef takes there, per shape", () => {
-    // One typedef per shape E0879 says it will not take: each is the control
-    // for the others -- a comparison that gave up on the shape would go silent
-    // beside the one it happens to still judge.
-    for (const [slot, spelled] of [
-      ["bad_ptr_t", "char*"],
-      ["bad_ptr2_t", "char**"],
-      ["bad_int_t", "int*"],
-      ["bad_arr_t", "char*"],
-      ["bad_val_t", "char"],
-    ] as const) {
-      expect(
-        wired(`    ${slot} slot <- onLog;`).map(
-          (e) => `${e.code} ${e.message}`,
-        ),
-      ).toEqual([
-        "E0879 Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, " +
-          `and the place it is given to calls it as taking '${spelled}'`,
-      ]);
-    }
+  const cString = ["a cstring", "const char*"] as const;
+  const readOnlyArray = ["an array of cstring", "const char* const*"] as const;
+  const mutArray = ["an array of cstring", "const char**"] as const;
+
+  it.each([
+    ["cstring", "const char *text"],
+    ["mut cstring", "const char *text"],
+    ["cstring", "const char *const text"],
+    ["cstring", "const char text[16]"],
+    ["cstring", "text_t text"],
+    ["mut cstring", "const text_t text"],
+    ["cstring", "letter_t *text"],
+    ["cstring[2]", "const char *const *texts"],
+    ["cstring[2]", "const char *const texts[2]"],
+    ["cstring[2]", "const text_t *texts"],
+    ["mut cstring[2]", "const char **texts"],
+    ["mut cstring[2]", "const char *texts[2]"],
+    ["mut cstring[2]", "text_t *texts"],
+  ])("takes a %s where C passes %s", (declared, taken) => {
+    expect(messages(reads(declared), taken)).toEqual([]);
   });
 
-  it("holds the help to the door it is about", () => {
-    const [found] = wired("    bad_ptr_t slot <- onLog;");
-    expect(found.code).toBe("E0879");
-    expect(found.helpText).toBe(
+  it.each([
+    ["cstring", cString, "char *text", "char*"],
+    ["mut cstring", cString, "char *text", "char*"],
+    ["cstring", cString, "char **texts", "char**"],
+    ["cstring", cString, "int *count", "int*"],
+    ["cstring", cString, "char text[4]", "char*"],
+    ["cstring", cString, "char letter", "char"],
+    ["cstring", cString, "const volatile char *text", "const volatile char*"],
+    ["cstring", cString, "const unsigned char *text", "const unsigned char*"],
+    ["cstring", cString, "const char (*rows)[8]", "const char (*)[8]"],
+    ["cstring", cString, "const char *const *texts", "const char* const*"],
+    ["cstring", cString, "void (*done)(void)", "void (*)(void)"],
+    ["cstring[2]", readOnlyArray, "const char *text", "const char*"],
+    ["cstring[2]", readOnlyArray, "const char **texts", "const char**"],
+    ["mut cstring[2]", mutArray, "text_t text", "text_t"],
+    ["mut cstring[2]", mutArray, "const char *const *t", "const char* const*"],
+  ])("reports a %s, %j, where C passes %s", (declared, own, taken, spelled) => {
+    expect(messages(reads(declared), taken)).toEqual([
+      `E0879 Function 'onLog' takes parameter 'msg' as ${own[0]}, which is ${own[1]}, ` +
+        `and the place it is given to calls it as taking '${spelled}'`,
+    ]);
+  });
+
+  // Unknown, and no mismatch: a typedef of an array (#2294), and a type no
+  // header of the run declares
+  it.each([
+    ["mut cstring[2]", "names_t texts"],
+    ["cstring", "line_t text"],
+    ["cstring", "vendor_text_t text"],
+  ])("leaves a %s where C passes %s to C", (declared, taken) => {
+    expect(messages(reads(declared), taken)).toEqual([]);
+  });
+
+  // ADR-045: the buffer a string or an array is returned through comes first
+  it("compares the parameter after the buffer of a returned string", () => {
+    const named = 'string<8> onLog(cstring msg) { return "a"; }';
+    expect(messages(named, "char *out, const char *text")).toEqual([]);
+    expect(messages(named, "char *out, char *text")).toEqual([
+      "E0879 Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, " +
+        "and the place it is given to calls it as taking 'char*'",
+    ]);
+  });
+
+  it("names the parameter that differs, and not one beside it", () => {
+    const two = "void onLog(cstring first, cstring second) { }";
+    const [found] = messages(two, "const char *first, char *second");
+    expect(found).toContain("takes parameter 'second' as a cstring");
+    // #2549: a parameter of another type is compared by no rule here
+    expect(
+      messages("void onLog(u32 count, cstring msg) { }", "char c, text_t t"),
+    ).toEqual([]);
+  });
+
+  it("says what to declare, for a cstring and for an array of them", () => {
+    expect(wired(reads("cstring"), "char *text")[0].helpText).toBe(
       "A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.",
     );
+    expect(wired(reads("cstring[2]"), "char **texts")[0].helpText).toBe(
+      "An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.",
+    );
   });
 
-  it("reports it at the argument door as well, once per place", () => {
-    // The same function, in a typedef's shape, handed to a C function that
-    // takes that pointer type: both doors report, and the two `bad` lines
-    // are what the fixture's pair is (#1609), while the `good` ones stay
-    // silent of E0879.
+  // A place of a cnx callback type holds a function of the declaration's own
+  // shape, so the message is the signature's
+  it("leaves the place of a cnx callback type to its signature", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "void onText(cstring msg) { }",
+        "void onCount(u32 count) { }",
+        "void t() {",
+        "    onCount slot <- onText;",
+        "}",
+      ].join("\n"),
+      { cppMode: false },
+    );
     expect(
-      wired(
-        [
-          "    bad_ptr_t slot <- onLog;",
-          "    register_bad(onLog);",
-          "    good_ptr_t ok <- onLog;",
-          "    register_good(onLog);",
-          "    frozen_cb_t frozen <- onLog;",
-        ].join("\n"),
-      ).map((e) => e.code),
-    ).toEqual(["E0879", "E0879"]);
-  });
-
-  it("takes const char* however the typedef spells it", () => {
-    expect(wired("    good_ptr_t slot <- onLog;")).toEqual([]);
-    // A typedef of `const char*` is the same C type: followed, not spelled
-    expect(wired("    frozen_cb_t slot <- onLog;")).toEqual([]);
+      new TypeAssignmentAnalyzer(context)
+        .analyze(syntax, ValuePositions.of(syntax, context))
+        .map((e) => e.message),
+    ).toEqual([
+      "Function 'onText' signature does not match callback type 'onCount'",
+    ]);
   });
 });

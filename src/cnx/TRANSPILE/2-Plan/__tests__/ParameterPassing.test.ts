@@ -60,13 +60,19 @@ describe("ParameterPassing: a C string wired to a C callback typedef (#1609)", (
     }
   });
 
-  it("leaves an array of them to the typedef: C takes the array's address", () => {
-    expect(
-      passed(
-        { type: cstring, isConst: true, isArray: true },
+  it("keeps an array of them as declared too, whatever the typedef says", () => {
+    for (const isConst of [true, false]) {
+      const names = { type: cstring, isConst, isArray: true };
+      const declared = passed(names, undefined);
+      expect(declared.typedefPointer).toBe(false);
+      for (const typedef of [
         "void (*)(const char *const *)",
-      ).typedefPointer,
-    ).toBe(true);
+        "void (*)(const char **)",
+        "void (*)(const char *names[2])",
+      ]) {
+        expect(passed(names, typedef), typedef).toEqual(declared);
+      }
+    }
   });
 
   it("leaves every other type to the typedef", () => {

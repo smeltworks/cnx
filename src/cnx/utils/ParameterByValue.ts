@@ -145,20 +145,26 @@ class ParameterByValue {
   }
 
   /**
-   * The same fact, read off a settled parameter (#1609): the function holds a
-   * copy of the pointer, `mut` or not, so it cannot change its caller's (2.1's
-   * `ArgumentWrite`), and no C typedef decides how it is passed (2.2's
-   * `ParameterPassing`). Not an array of them, whose type name is its
-   * element's: C passes the array's address, and the elements are the
-   * caller's.
+   * Whether a parameter's C type is the one its declaration spells, whatever C
+   * callback type its function is wired to (ADR-046, #1609): a `cstring`,
+   * `const char*` already, and an array of them. No typedef decides how it is
+   * passed (2.2's `ParameterPassing`), and its `mut` does not answer to the
+   * typedef's pointer (ADR-071's rule): 2.1 compares the two C types instead
+   * (`FunctionTypeFacts`).
+   */
+  static keepsDeclaredCType(parameter: IParameterInfo): boolean {
+    return ParameterByValue.isPointerValuedPrimitive(
+      SymbolTypeResolver.getTypeName(parameter.type),
+    );
+  }
+
+  /**
+   * One of those that is no array: the function holds a copy of the pointer,
+   * `mut` or not, so it cannot change its caller's (2.1's `ArgumentWrite`).
+   * C passes an array's address, and its elements are the caller's.
    */
   static isPointerValuedParameter(parameter: IParameterInfo): boolean {
-    return (
-      !parameter.isArray &&
-      ParameterByValue.isPointerValuedPrimitive(
-        SymbolTypeResolver.getTypeName(parameter.type),
-      )
-    );
+    return !parameter.isArray && ParameterByValue.keepsDeclaredCType(parameter);
   }
 
   /**

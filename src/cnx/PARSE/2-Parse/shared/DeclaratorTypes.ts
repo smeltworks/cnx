@@ -120,8 +120,10 @@ class DeclaratorTypes {
 
   /**
    * What a typedef declarator names, in a C header and a C++ one alike: its
-   * declared type, and the array dimensions it adds when that type is the
-   * spelled one (`typedef uint8_t Buf[4];`). A function typedef names the
+   * declared type, and the array dimensions it adds: `typedef uint8_t Buf[4];`
+   * is an array, and so is `typedef const char *names_t[2];`, of pointers
+   * (#1609). The brackets in a function's or a function pointer's declarator
+   * are its parameters' and add none. A function typedef names the
    * function type, `uint8_t (int)`, never the type its function returns:
    * read as `uint8_t`, `Fn f <- 300` was a u8 out of range (#1213).
    * `isFunctionType` is that decision, read from the declarator: a reader
@@ -147,7 +149,10 @@ class DeclaratorTypes {
       : DeclaratorTypes.typedefType(spelled, declarator);
     return {
       type,
-      dimensions: type === spelled ? [...declarator.arrayDimensions] : [],
+      dimensions:
+        isFunctionType || declarator.functionPointerParams !== null
+          ? []
+          : [...declarator.arrayDimensions],
       isFunctionType,
     };
   }

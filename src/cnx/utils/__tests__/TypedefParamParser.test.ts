@@ -417,21 +417,50 @@ describe("TypedefParamParser", () => {
       ],
     ])("reads %s as a pointer", (_shape, parameters, part) => {
       expect(TypedefParamParser.parameterTypes(parameters)).toEqual([
-        { ...part, isArray: true },
+        { ...part, isArray: true, isFunctionPointer: false },
       ]);
     });
 
     it.each([
-      ["a pointer to a function", "(void (*done)(int))", "void (*done)(int)"],
+      [
+        "a pointer to a function",
+        "(void (*done)(int))",
+        "void (*done)(int)",
+        true,
+      ],
       [
         "an array of pointers to functions",
         "(void (*all[2])(int))",
         "void (*all[2])(int)",
+        false,
       ],
-    ])("reads no type from %s", (_shape, parameters, key) => {
-      expect(TypedefParamParser.parameterTypes(parameters)).toEqual([
-        { key, type: null, rows: [], isArray: false },
-      ]);
+    ])(
+      "reads no type from %s",
+      (_shape, parameters, key, isFunctionPointer) => {
+        expect(TypedefParamParser.parameterTypes(parameters)).toEqual([
+          {
+            key,
+            type: null,
+            rows: [],
+            isArray: false,
+            isFunctionPointer,
+          },
+        ]);
+      },
+    );
+
+    // A message names a type as C writes it with no name
+    it.each([
+      ["const char *text", "const char*"],
+      ["char *const *texts", "char* const*"],
+      ["const char *const texts[2]", "const char* const*"],
+      ["const char (*rows)[8]", "const char (*)[8]"],
+      ["uint8_t cube[2][3][4]", "uint8_t (*)[3][4]"],
+      ["void (*done)(void)", "void (*)(void)"],
+      ["char *(*const make)(int count)", "char* (*)(int count)"],
+    ])("spells %s as %s", (parameter, spelled) => {
+      const [part] = TypedefParamParser.parameterTypes(`(${parameter})`);
+      expect(TypedefParamParser.spelled(part)).toBe(spelled);
     });
   });
 
@@ -448,6 +477,7 @@ describe("TypedefParamParser", () => {
         type,
         rows: [],
         isArray: false,
+        isFunctionPointer: false,
       });
     });
 

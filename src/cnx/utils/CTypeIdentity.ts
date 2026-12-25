@@ -189,9 +189,11 @@ class CTypeIdentity {
 
   /**
    * Two results, or two parameters, as `TypedefParamParser` reads them. An
-   * ellipsis is a match only for an ellipsis.
+   * ellipsis is a match only for an ellipsis. 2.1 asks it of one parameter of
+   * a function that 2.2 writes in a C typedef's shape, where the rest of the
+   * list is not the declaration's (`FunctionTypeFacts`).
    */
-  private static samePart(
+  static samePart(
     one: IFunctionTypePart,
     other: IFunctionTypePart,
     context: ICTypeContext,
