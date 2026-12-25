@@ -12,8 +12,9 @@ class FidelityReport {
     "",
     "Each of these is a defect of the formatter, prettier-plugin/src, unless it",
     "says what else to do. Put the text into prettier-plugin/tests with the output",
-    "it should have, and repair the printer. Do not run `prettier --write` before:",
-    "it would save what is wrong. What is checked is in scripts/format-fidelity.ts.",
+    "it should have, repair the printer, and run `npm run plugin:build`, because",
+    "this check loads the build. Do not run `prettier --write` before: it would",
+    "save what is wrong. scripts/format-fidelity.ts says what is checked.",
   ];
 
   /** Asks what is wrong with each text, one after the other. */

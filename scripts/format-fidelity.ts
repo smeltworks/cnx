@@ -40,9 +40,10 @@
  * - Does one run leave something behind for the next one in the same process?
  *   That is scripts/__tests__/repeated-runs.test.ts.
  *
- * After a change to the formatter, run this before `prettier --write`. Once the
- * damage is in the committed text, that text is what the files are compared with,
- * and of what is lost there only the snapshots of `npm test` can tell.
+ * After a change to the formatter, build it with `npm run plugin:build`, which is
+ * what Prettier loads, and run this before `prettier --write`. Once the damage is
+ * in the committed text, that text is what the files are compared with, and of
+ * what is lost there only the snapshots of `npm test` can tell.
  */
 
 import { dirname, join } from "node:path";

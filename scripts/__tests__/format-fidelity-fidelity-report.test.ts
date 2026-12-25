@@ -79,6 +79,18 @@ describe("FidelityReport.outcome", () => {
     ]);
   });
 
+  it("says what to do about a failure, and what not", () => {
+    const { errors } = FidelityReport.outcome([
+      { ...files, problems: [wrong("wrong")] },
+    ]);
+    const advice = errors.slice(errors.indexOf("wrong")).join(" ");
+
+    expect(advice).toContain("Put the text into prettier-plugin/tests");
+    // A repair that is not built changes nothing in what the check loads
+    expect(advice).toContain("run `npm run plugin:build`");
+    expect(advice).toContain("Do not run `prettier --write` before");
+  });
+
   it("says nothing about a part where nothing is wrong", () => {
     const text = FidelityReport.outcome([
       { name: "programs", tried: 20, problems: [wrong("wrong")] },
