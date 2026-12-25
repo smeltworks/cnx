@@ -56,15 +56,13 @@ const printers: Record<string, Printer<TCstNode>> = {
      *
      * It classifies a comment as leading or trailing by looking for newlines in
      * the *current* text, so reflowing a line can flip the verdict on the next
-     * run -- a block comment migrating across a `+` forever. Comments are
-     * instead anchored to their token during parsing and printed from there, so
-     * they never move at all.
+     * run -- a block comment migrating across a `+` forever. The parser
+     * instead records each comment with its token, and the printer puts it back
+     * there, so no comment passes a token.
      */
     canAttachComment: () => false,
   },
 };
-
-const options = {};
 
 /** 4-space indent, matching the project's cnx sources. */
 const defaultOptions = {
@@ -86,6 +84,5 @@ export default {
   languages,
   parsers,
   printers,
-  options,
   defaultOptions,
 };

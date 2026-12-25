@@ -36,10 +36,9 @@ class Cst {
     return Cst.isTerminal(node) ? null : node.ruleIndex;
   }
 
-  /** The generated rule name, or null for a token. Diagnostics only. */
-  static ruleNameOf(node: TCstNode): string | null {
-    const index = Cst.ruleIndexOf(node);
-    return index === null ? null : (CnxParser.ruleNames[index] ?? null);
+  /** The generated name of a rule. Diagnostics only. */
+  static ruleNameOf(ruleIndex: number): string {
+    return CnxParser.ruleNames[ruleIndex] ?? String(ruleIndex);
   }
 
   /** Record what the source had around a token. */
@@ -61,7 +60,7 @@ class Cst {
 
   /** Source text: a token's own text, or a context's joined token text. */
   static textOf(node: TCstNode): string {
-    return node.getText() ?? "";
+    return node.getText();
   }
 
   /** Children of a context, never null. */

@@ -107,7 +107,6 @@ function parse(source: string): TCstRoot {
     throw syntaxError(first.message, first.line, first.column);
   }
 
-  tokenStream.fill();
   recordSurroundings(tokenStream.getTokens());
   return tree as TCstRoot;
 }

@@ -19,11 +19,13 @@
  * - 4-space indentation
  * - Same-line braces: `void foo() {`
  * - Spaced assignment: `x <- 5`
- * - A blank line the author left above a declaration, a statement, a member, an
- *   item of an initializer or a comment is kept, several of them as one. Behind
- *   an opening bracket only a comment keeps it, a closing one never does
- * - A comment stays on the line of the token before it, or on its own line, as
- *   the author had it, and a line comment ends its line
+ * - A blank line is kept where the author left one above a declaration, a
+ *   statement, a member or an item of an initializer, and on either side of a
+ *   comment on its own line. Several of them become one. In a block or an
+ *   initializer, one directly behind the opening bracket is kept only above a
+ *   comment, and one directly above the closing bracket is dropped
+ * - A comment stays on the line of the token before it if the author wrote it
+ *   there, and has a line of its own otherwise. A line comment ends its line
  */
 
 import { ParserRuleContext, TerminalNode } from "antlr4ng";
@@ -219,7 +221,7 @@ function leadingLines(node: TCstNode): ILine[] {
  * Whatever comes next starts a new line below a line comment, so all that a
  * layout can have put in between is a space, and `trim` takes it out again.
  * `lineSuffix` leaves the comment out of the width that decides whether a list
- * fits its line.
+ * fits its line, and `breakParent` breaks the list that the comment stands in.
  */
 function printTokenBody(node: TCstNode): Doc[] {
   // The lexer reads the blanks behind a directive into its text. Printed, each
@@ -638,11 +640,7 @@ const RULE_LAYOUTS: ReadonlyMap<number, (cursor: ChildCursor) => Doc> = new Map(
   ],
 );
 
-function printRule(
-  cursor: ChildCursor,
-  node: TCstNode,
-  ruleIndex: number,
-): Doc {
+function printRule(cursor: ChildCursor, ruleIndex: number): Doc {
   if (CONCATENATED_RULES.has(ruleIndex)) return printConcatenated(cursor);
   if (DELEGATING_RULES.has(ruleIndex)) return printConcatenated(cursor);
   if (SPACED_RULES.has(ruleIndex)) return printSpaced(cursor);
@@ -654,7 +652,7 @@ function printRule(
   // Never silently pass text through: a formatter that guesses at an unknown
   // construct can mangle it. Refusing leaves the file untouched.
   throw new Error(
-    `cnx formatter has no layout for grammar rule '${Cst.ruleNameOf(node) ?? ruleIndex}'`,
+    `cnx formatter has no layout for grammar rule '${Cst.ruleNameOf(ruleIndex)}'`,
   );
 }
 
@@ -679,13 +677,13 @@ function printNode(
       );
     },
   );
-  const result = printRule(cursor, node, node.ruleIndex);
+  const result = printRule(cursor, node.ruleIndex);
 
   if (!cursor.done()) {
     // A layout that leaves children behind has dropped their text and any
     // comments anchored to them. Fail loudly rather than emit a lossy file.
     throw new Error(
-      `cnx formatter left ${cursor.remaining()} child node(s) unprinted in rule '${Cst.ruleNameOf(node) ?? node.ruleIndex}'`,
+      `cnx formatter left ${cursor.remaining()} child node(s) unprinted in rule '${Cst.ruleNameOf(node.ruleIndex)}'`,
     );
   }
   return result;
