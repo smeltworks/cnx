@@ -4,18 +4,26 @@
  * would stay green while a folder is no longer formatted.
  *
  * The scratch repository has a formatter of its own. It puts one blank between
- * two words, refuses a text with the word `refused`, and has a fault for the
- * word `odd` and another for `lossy`.
+ * two words, refuses a text with the word `refused` as cnx does, and has a fault
+ * for each of the words `odd`, `lossy` and `failing`.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import CommittedFiles from "../format-fidelity/CommittedFiles";
 import type IFidelityProblem from "../types/IFidelityProblem";
+import CnxSourceParser from "../../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import ScratchRepository from "./ScratchRepository";
+
+/** What cnx says first about a text it cannot read. */
+const errorIn = (text: string): string =>
+  CnxSourceParser.parse(text).parseErrors[0].message;
 
 const PLUGIN = String.raw`
 const print = ({ node: { text } }) => {
-  if (text.includes("refused")) throw new Error("no rule for it");
+  if (text.includes("refused")) {
+    throw new Error(${JSON.stringify(errorIn("u8 refused refused ;"))});
+  }
+  if (text.includes("failing")) throw new Error("no rule for it");
   const odd = /\n\s*odd/.test(text) ? "  odd" : "odd";
   const words = text.trim().split(/\s+/).join(" ") + "\n";
   return words.replace("odd", odd).replace("lossy ", "");
@@ -28,13 +36,23 @@ const CONFIGURATION = JSON.stringify({
 
 const FILES: Readonly<Record<string, string>> = {
   ".prettierrc": CONFIGURATION,
-  ".prettierignore": "left-out/\nwrong-listed.cnx\nwrong-written.cnx\n",
+  ".prettierignore": [
+    "# Why these are wrong on purpose",
+    "left-out/",
+    "wrong-listed.cnx",
+    "wrong-written.cnx",
+    "wrong-failing.cnx",
+    "renamed/long-ago.cnx",
+    "renamed/*.cnx",
+    "",
+  ].join("\n"),
   "plugin.mjs": PLUGIN,
   "tests/deep/formatted.cnx": "u8 a ;\n",
   "new-folder/unformatted.cnx": "u8   a ;\n",
   "left-out/readable.cnx": "u8 a ;\n",
   "wrong-listed.cnx": "u8 refused refused ;\n",
   "wrong-written.cnx": "u8 8 ;\n",
+  "wrong-failing.cnx": "u8 failing failing ;\n",
   "wrong-unlisted.cnx": "u8 refused refused ;\n",
   "wrong-character.cnx": "u8 ` ;\n",
   "odd.cnx": "u8 odd ;\n",
@@ -60,10 +78,13 @@ describe("CommittedFiles", () => {
   afterAll(() => repository.remove());
 
   it("lists every tracked .cnx file, a new folder's and an ignored one's", () => {
-    const cnxFiles = Object.keys(FILES).filter((file) => file.endsWith(".cnx"));
+    const files = new CommittedFiles(repository.rootDir).list();
+    const tracked = Object.keys(FILES).filter((file) => file.endsWith(".cnx"));
 
-    expect(new Set(new CommittedFiles(repository.rootDir).list())).toEqual(
-      new Set(cnxFiles),
+    // Each once, and the one that only .prettierignore names. A pattern is no name
+    expect(files).toHaveLength(tracked.length + 1);
+    expect(new Set(files)).toEqual(
+      new Set([...tracked, "renamed/long-ago.cnx"]),
     );
   });
 
@@ -87,8 +108,27 @@ describe("CommittedFiles", () => {
       file: "wrong-written.cnx",
       isLayoutOnly: false,
       what:
-        "cnx cannot read this file, but the formatter writes it all the same, " +
-        "so `prettier --write` would save a guess over somebody's mistake.",
+        `cnx cannot read this file (line 1: ${errorIn("u8 8 ;")}), but the ` +
+        "formatter writes it all the same. It has to refuse the file with the " +
+        "error of cnx, or `prettier --write` saves a guess over somebody's " +
+        "mistake.",
+    },
+    {
+      // It fails by accident, and might write the next file with that mistake
+      file: "wrong-failing.cnx",
+      isLayoutOnly: false,
+      what:
+        `cnx cannot read this file (line 1: ${errorIn("u8 failing failing ;")}), ` +
+        'but the formatter fails on it with another error, "no rule for it". ' +
+        "It has to refuse the file with the error of cnx, or " +
+        "`prettier --write` saves a guess over somebody's mistake.",
+    },
+    {
+      file: "renamed/long-ago.cnx",
+      isLayoutOnly: false,
+      what:
+        "there is no such file. Take it out of .prettierignore, " +
+        "and out of git if it is tracked.",
     },
     {
       file: "new-folder/unformatted.cnx",
