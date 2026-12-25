@@ -106,6 +106,15 @@ describe("GrammarPrograms, of a small grammar", () => {
         "list 3 > 4",
         "item 8 > 9",
         "item 9 > 10",
+        // And every token by itself: the end of the file, `name` or `*`, and
+        // the two brackets, which stand next to a rule everywhere
+        "list any > 4",
+        "item any > 7",
+        "item 7 > any",
+        "item any > 8",
+        "item 8 > any",
+        "item any > 10",
+        "item 10 > any",
       ]),
     );
   });

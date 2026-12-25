@@ -12,6 +12,12 @@ class SourceTokens {
   /** How many tokens a message shows in front of the one it is about. */
   private static readonly CONTEXT = 5;
 
+  private static readonly DEFINES: ReadonlySet<number> = new Set([
+    CnxLexer.DEFINE_FLAG,
+    CnxLexer.DEFINE_WITH_VALUE,
+    CnxLexer.DEFINE_FUNCTION,
+  ]);
+
   /** Every token in order; the last one is the end of the file. */
   static read(text: string): ISourceToken[] {
     const lexer = new CnxLexer(CharStream.fromString(text));
@@ -21,8 +27,10 @@ class SourceTokens {
     let end = 0;
     const gapBefore = (start: number): string => {
       const gap = characters.slice(end, start).join("");
-      if (gap.trim() === "") return gap;
-      throw new Error(`cnx cannot read ${JSON.stringify(gap.trim())}`);
+      // The lexer skips these four, and leaves out what it cannot read
+      const unread = /[^ \t\r\n]+/.exec(gap)?.[0];
+      if (unread === undefined) return gap;
+      throw new Error(`cnx cannot read ${JSON.stringify(unread)}`);
     };
     const tokens = lexer.getAllTokens().map((token): ISourceToken => {
       const written = token.text ?? "";
@@ -117,16 +125,18 @@ class SourceTokens {
   }
 
   /**
-   * Whether a comment may follow a token on its line. None may follow a define.
+   * Whether the check may put a comment behind a token, on its line. It puts
+   * none behind a define.
    *
-   * cnx takes all that stands behind the name of a define for its value, be it
-   * a comment or only a second blank, and it rejects a value (E0502). Whether
-   * `#define FAST // why` should be accepted is not decided. Until it is, the
-   * check writes no comment there, and no layout has more than one blank in
-   * front of a line break.
+   * cnx accepts `#define FAST// why`, and the formatter writes a blank in front
+   * of that comment. Then cnx takes all that stands behind the name for the
+   * define's value, be it a comment or only a second blank, and it rejects a
+   * value (E0502). Whether cnx should accept `#define FAST // why` is not
+   * decided. Until it is, no text of the check has a comment there, and no layout
+   * has more than one blank in front of a line break.
    */
   static takesComment(token: ISourceToken | undefined): boolean {
-    return !token?.text.startsWith("#define");
+    return token === undefined || !SourceTokens.DEFINES.has(token.type);
   }
 
   private static isSame(token: ISourceToken, other?: ISourceToken): boolean {

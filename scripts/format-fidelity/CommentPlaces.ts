@@ -1,90 +1,86 @@
-import type IParsedGap from "../types/IParsedGap";
 import type ISourceToken from "../types/ISourceToken";
 import ParsedGaps from "./ParsedGaps";
 import SourceTokens from "./SourceTokens";
 
-/** A gap, with the program it is in. */
-interface IPlace extends IParsedGap {
+/** The gap before one token of a program. */
+interface IPlace {
   readonly tokens: readonly ISourceToken[];
+  readonly at: number;
 }
 
 /**
- * The generated programs again, each with a comment in one gap: every shape of
- * comment, in every kind of gap the grammar has.
+ * The generated programs again, each with something in one gap: every sample of
+ * a comment, and a blank line, in every kind of gap the grammar has.
  */
 class CommentPlaces {
   /**
-   * What a formatter can get wrong about comments, in as few shapes as show it.
-   * The test names each thing a shape is for.
+   * What a formatter can get wrong, in as few samples as show it. The test names
+   * each thing a sample is for. Their text is spelled as no formatter would, for
+   * one that tidies a comment changes what its author wrote.
    */
-  private static readonly SHAPES: readonly string[] = [
+  private static readonly SAMPLES: readonly string[] = [
     // Two on one line. The next token must not end up in the second, and that
     // one is not spelled `//`.
-    " /* c1 */ /// c2\n",
+    " /*c1*/ ///c2\n",
     // It ends on another line than it begins on, and code follows it there.
-    " /* c1\n   c1 */ ",
-    // The author's blank lines are kept, and only one of each.
-    "\n\n// c1\n\n// c2\n\n",
+    " /* c1 \t\n   c1 */ ",
+    // Two alike are two. More than one blank line is one.
+    "\n\n// c1\n// c1\n\n// c2\n\n",
     // The second is below the first, not beside it, and code is beside the second.
-    " // c1\n/* c2 */ ",
+    " //c1\n/* c2 */ ",
     // The second is below the last line of the first. The third is beside the
     // second, and nothing but the third ends their line.
-    "\n/* c1\n   c1 */\n/* c2 */ // c3\n",
+    "\n/* c1\n   * c1\n   */\n/* c2 */ //\tc3\n",
+    // It could stand beside the code before it, and the author did not put it there.
+    "\n/* c1 */\n",
+    // No comment. Where the formatter drops the blank line, nothing may tell.
+    "\n\n",
   ];
 
   /**
-   * Every shape in every one of `kinds`, in the first program that has it.
+   * Every sample in every one of `kinds`, in the first program that has it.
    * Throws when one of them is in no program, or a program has another.
    */
   static write(
     programs: readonly string[],
     kinds: ReadonlySet<string>,
   ): string[] {
-    const places = programs.flatMap((program) => {
+    const places = new Map<string, IPlace>();
+    for (const program of programs) {
       const tokens = SourceTokens.read(program);
-      return ParsedGaps.read(program).map((gap) => ({ ...gap, tokens }));
-    });
-    const unknown = places.find(({ kind }) => !kinds.has(kind));
-    if (unknown !== undefined) {
-      CommentPlaces.fail(`the grammar has no gap ${unknown.kind}`);
+      for (const { kind, at } of ParsedGaps.read(program)) {
+        if (!kinds.has(kind)) {
+          CommentPlaces.fail(`the grammar has no gap ${kind}`);
+        }
+        if (!places.has(kind)) places.set(kind, { tokens, at });
+      }
     }
-    return CommentPlaces.SHAPES.flatMap((shape) =>
-      CommentPlaces.inEveryKind(shape, places, kinds),
+    const missing = [...kinds].filter((kind) => !places.has(kind));
+    if (missing.length > 0) {
+      CommentPlaces.fail(
+        `no program has a gap ${missing.join(", ")}. When two alternatives ` +
+          "accept the same text, the parser takes the first.",
+      );
+    }
+    const texts = CommentPlaces.SAMPLES.flatMap((sample) =>
+      [...places.values()].map((place) => CommentPlaces.insert(sample, place)),
     );
+    // One gap can be the first of several kinds.
+    return [...new Set(texts)];
   }
 
-  private static inEveryKind(
-    shape: string,
-    places: readonly IPlace[],
-    kinds: ReadonlySet<string>,
-  ): string[] {
-    const texts = new Map<string, string>();
-    for (const { kind, at, tokens } of places) {
-      if (texts.has(kind)) continue;
-      const text = CommentPlaces.insert(tokens, at, shape);
-      if (text !== null) texts.set(kind, text);
-    }
-    const missing = [...kinds].filter((kind) => !texts.has(kind));
-    if (missing.length === 0) return [...texts.values()];
-    return CommentPlaces.fail(
-      `no program takes a comment written ${JSON.stringify(shape)} ` +
-        `at ${missing.join(", ")}. When two alternatives accept the same ` +
-        "text, the parser takes the first.",
-    );
-  }
-
-  /** The text with a comment before one token, or null where none may stand. */
-  private static insert(
-    tokens: readonly ISourceToken[],
-    at: number,
-    shape: string,
-  ): string | null {
-    const isBeside = !shape.startsWith("\n");
-    if (isBeside && !SourceTokens.takesComment(tokens[at - 1])) return null;
+  /**
+   * The text with a sample before one token. Behind a token whose line takes no
+   * comment, the sample starts on the next line.
+   */
+  private static insert(sample: string, { tokens, at }: IPlace): string {
+    const isBeside = !sample.startsWith("\n");
+    const isLineFull = !SourceTokens.takesComment(tokens[at - 1]);
     const [next, ...rest] = tokens.slice(at);
     return (
       SourceTokens.write(tokens.slice(0, at)) +
-      shape +
+      (isBeside && isLineFull ? "\n" : "") +
+      sample +
       SourceTokens.write([{ ...next, gap: "" }, ...rest])
     );
   }

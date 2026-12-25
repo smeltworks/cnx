@@ -2,6 +2,7 @@ import {
   CharStream,
   CommonTokenStream,
   type ParserRuleContext,
+  type TerminalNode,
 } from "antlr4ng";
 
 import { CnxLexer } from "../../src/cnx/PARSE/2-Parse/grammar/CnxLexer";
@@ -24,6 +25,8 @@ class ParsedGaps {
     const gaps: IParsedGap[] = [];
     // The state that read the last part of a rule so far.
     const last = new Map<ParserRuleContext, number>();
+    // The gap behind the last token so far, named by that token alone.
+    let behind: string | null = null;
     const add = (
       rule: ParserRuleContext | null,
       state: number,
@@ -36,11 +39,20 @@ class ParsedGaps {
       const name = CnxParser.ruleNames[rule.ruleIndex];
       gaps.push({ kind: GrammarPrograms.gapKind(name, left, state), at });
     };
+    const addToken = ({ parent, symbol }: TerminalNode): void => {
+      const rule = parent as ParserRuleContext;
+      const at = symbol.tokenIndex;
+      add(rule, parser.state, at);
+      const name = CnxParser.ruleNames[rule.ruleIndex];
+      const before = GrammarPrograms.gapKind(name, "any", parser.state);
+      gaps.push({ kind: before, at });
+      if (behind !== null) gaps.push({ kind: behind, at });
+      behind = GrammarPrograms.gapKind(name, parser.state, "any");
+    };
     parser.addParseListener({
       enterEveryRule: ({ parent, invokingState }) =>
         add(parent, invokingState, parser.getCurrentToken().tokenIndex),
-      visitTerminal: ({ parent, symbol }) =>
-        add(parent as ParserRuleContext, parser.state, symbol.tokenIndex),
+      visitTerminal: addToken,
       visitErrorNode: () => {
         // A program that is rejected has no gaps to tell: it throws below.
       },

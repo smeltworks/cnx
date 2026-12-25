@@ -4,6 +4,7 @@ import {
   RuleStartState,
   RuleStopState,
   RuleTransition,
+  Token,
   type Transition,
 } from "antlr4ng";
 
@@ -88,7 +89,14 @@ class GrammarPrograms {
     return GrammarPrograms.shortestFirst([...programs]);
   }
 
-  /** Every kind of gap: two steps of which one can follow the other. */
+  /**
+   * Every kind of gap: two steps of which one can follow the other, and each
+   * step that reads a token, with anything on the other side.
+   *
+   * The pairs alone leave tokens out. A step that calls a rule is met in the
+   * rule's shortest text, so where a statement can stand, `forever` would never
+   * be the token beside the gap.
+   */
   gapKinds(): Set<string> {
     const kinds = new Set<string>();
     const add = (left: number | "start", from: ATNState): void => {
@@ -100,15 +108,24 @@ class GrammarPrograms {
     for (const state of this.states) {
       const isStart = state instanceof RuleStartState;
       if (isStart && state.ruleIndex === this.startRule) add("start", state);
+      const rule = this.ruleNames[state.ruleIndex];
       for (const { transition } of GrammarPrograms.stepsAt(state)) {
         add(state.stateNumber, GrammarPrograms.after(transition));
+        if (transition instanceof RuleTransition) continue;
+        kinds.add(GrammarPrograms.gapKind(rule, "any", state.stateNumber));
+        if (transition.label?.contains(Token.EOF)) continue;
+        kinds.add(GrammarPrograms.gapKind(rule, state.stateNumber, "any"));
       }
     }
     return kinds;
   }
 
   /** Names a kind of gap by the states that read what is on its two sides. */
-  static gapKind(rule: string, left: number | "start", right: number): string {
+  static gapKind(
+    rule: string,
+    left: number | "start" | "any",
+    right: number | "any",
+  ): string {
     return `${rule} ${left} > ${right}`;
   }
 

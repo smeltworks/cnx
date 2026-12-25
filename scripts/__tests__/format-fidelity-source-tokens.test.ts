@@ -5,6 +5,8 @@
 import { describe, expect, it } from "vitest";
 
 import SourceTokens from "../format-fidelity/SourceTokens";
+import type ISourceToken from "../types/ISourceToken";
+import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 
 const textsOf = (source: string): string[] =>
   SourceTokens.read(source).map((token) => token.text);
@@ -86,9 +88,16 @@ describe("SourceTokens.read", () => {
 });
 
 describe("SourceTokens.read, given what cnx cannot read", () => {
-  it("throws instead of calling it a blank", () => {
-    expect(() => SourceTokens.read("u8 a ` ;")).toThrow('cnx cannot read "`"');
-    expect(() => SourceTokens.read("u8 a; `")).toThrow('cnx cannot read "`"');
+  it.each([
+    { what: "a character no token has", text: "u8 a ` ;", unread: "`" },
+    { what: "one at the end", text: "u8 a; `", unread: "`" },
+    // JavaScript calls these two blanks, and cnx does not
+    { what: "a form feed", text: "u8\fa;", unread: "\f" },
+    { what: "a no-break space", text: "u8 a;\u00a0\n", unread: "\u00a0" },
+  ])("throws for $what, and calls it no blank", ({ text, unread }) => {
+    expect(() => SourceTokens.read(text)).toThrow(
+      `cnx cannot read ${JSON.stringify(unread)}`,
+    );
   });
 });
 
@@ -206,19 +215,38 @@ describe("SourceTokens.canTouch", () => {
 });
 
 describe("SourceTokens.takesComment", () => {
-  const takesComment = (text: string): boolean =>
-    SourceTokens.takesComment(SourceTokens.read(text)[0]);
+  it("is false for a define, however it is written, and for nothing else", () => {
+    const types = [...CnxParser.symbolicNames.keys()].slice(1);
+    const token = (type: number): ISourceToken => ({
+      ...SourceTokens.read("a")[0],
+      type,
+    });
+    const without = types.filter(
+      (type) => !SourceTokens.takesComment(token(type)),
+    );
 
-  it("is false for a define, whose line cnx reads as its value", () => {
-    expect(takesComment("#define FAST")).toBe(false);
-    expect(takesComment("#define SIZE 5")).toBe(false);
-    // The reason, as the lexer has it: this is one token and no comment
-    expect(textsOf("#define FAST // why")).toEqual(["#define FAST // why", ""]);
+    expect(types.length).toBeGreaterThan(100);
+    expect(without.map((type) => CnxParser.symbolicNames[type])).toEqual([
+      "DEFINE_FUNCTION",
+      "DEFINE_WITH_VALUE",
+      "DEFINE_FLAG",
+    ]);
   });
 
-  it("is true for any other token, and where there is none (control)", () => {
-    expect(takesComment("#endif")).toBe(true);
-    expect(takesComment("u8 a;")).toBe(true);
+  it("is true where there is no token yet", () => {
     expect(SourceTokens.takesComment(undefined)).toBe(true);
+  });
+
+  it("has its reason in how cnx reads a define", () => {
+    // One token and no comment, where every other directive ends at the blank
+    expect(textsOf("#define FAST // why")).toEqual(["#define FAST // why", ""]);
+    expect(textsOf("#endif // why")).toEqual(["#endif", "// why", ""]);
+    // Directly behind the name it is a comment, up to the blank that the
+    // formatter puts there
+    expect(textsOf("#define FAST// why")).toEqual([
+      "#define FAST",
+      "// why",
+      "",
+    ]);
   });
 });

@@ -33,7 +33,7 @@ class FidelityCheck {
         this.programProblem(TextLayouts.ALL, { printWidth: 1 }),
       ),
       await FidelityReport.part(
-        "generated programs with a comment",
+        "generated programs with a comment or a blank line",
         commented,
         this.programProblem(TextLayouts.ADDING_NO_BLANK_LINE),
       ),
