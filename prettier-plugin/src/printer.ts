@@ -167,7 +167,8 @@ const COMMA_LIST_RULES: ReadonlySet<number> = new Set([
 
 /**
  * Tokens that start a line at the indentation of the statement they continue,
- * as the comments above them do.
+ * as the comments above them do. Two of them also open an initializer, which
+ * `printInitializer` indents as a whole.
  */
 const STATEMENT_LEVEL_TOKENS: ReadonlySet<number> = new Set([
   CnxParser.LBRACE,

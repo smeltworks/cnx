@@ -99,6 +99,7 @@ describe("Comments", () => {
         "scope Motor // one\n{ // two\n} // three\n",
       ],
       ["behind an arrow", "u32 x <- // why\n    5; // what\n"],
+      ["when it documents", "u32 x <- /// why\n    5; /// what\n"],
       [
         "in front of a block comment",
         "u32 x <- // default\n    10 /* ms */; // what\n",
@@ -118,6 +119,11 @@ describe("Comments", () => {
       [
         "behind the last argument",
         inFunction("helper(1, // one", "    2 // two", "); // three"),
+      ],
+      ["in front of a comma", inFunction("helper(1 // one", ", 2); // two")],
+      [
+        "in front of the bracket that closes an index",
+        "u8 x <- a[1 // one\n]; // two\n",
       ],
       [
         "around an else",

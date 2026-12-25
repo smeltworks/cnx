@@ -76,6 +76,11 @@ describe("Blank lines", () => {
         "u32 x <-\n\n    max(1,\n\n        2);\n",
         "u32 x <- max(1, 2);\n",
       ],
+      [
+        "behind a comment that ends a line of the statement",
+        "u32 x <- // why\n\n    5;\n",
+        "u32 x <- // why\n    5;\n",
+      ],
     ])("%s", (_where, code, expected) =>
       CnxFormatter.expectLayout(code, expected),
     );
