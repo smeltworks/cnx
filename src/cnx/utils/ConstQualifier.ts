@@ -3,8 +3,8 @@
  * that already starts with `const` -- a `cstring` is `const char*` -- spells
  * it, so the binding adds none: a second `const` is a duplicate specifier,
  * which C diagnoses and C++ rejects. Every declaration form reads this one
- * answer, so a local, a scope member, a parameter and its header cannot
- * disagree.
+ * answer, so a local, a scope member, a parameter, its header and its
+ * function's callback typedef cannot disagree.
  */
 class ConstQualifier {
   static prefix(cType: string, isReadOnly: boolean): string {

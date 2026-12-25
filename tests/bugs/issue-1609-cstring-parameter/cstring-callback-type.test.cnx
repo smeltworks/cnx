@@ -1,0 +1,43 @@
+// test-execution
+// test-no-warnings
+// #1609: a function used as a type (ADR-029) becomes a C typedef, which spells
+// a `cstring` parameter as the function's prototype does: `const char*`. It
+// was `const const char*`, which gcc warns about and C++ rejects. One type
+// comes from this file and one from an included file; each is called through a
+// struct field, and one through a parameter too.
+#include "callback-type-library.cnx"
+
+mut cstring lastSeen <- "init";
+
+void onNote(cstring msg) {
+    lastSeen <- msg;
+}
+
+struct Listener {
+    onNote note;
+    onAlert alert;
+}
+
+void send(onNote handler, cstring text) {
+    handler(text);
+}
+
+i32 main() {
+    Listener listener <- { note: onNote, alert: onAlert };
+    listener.note("field");
+    if (lastSeen != "field") {
+        return 1;
+    }
+    listener.alert(7, "included");
+    if (alertText != "included") {
+        return 2;
+    }
+    if (alertCode != 7) {
+        return 3;
+    }
+    send(onNote, "parameter");
+    if (lastSeen != "parameter") {
+        return 4;
+    }
+    return 0;
+}
