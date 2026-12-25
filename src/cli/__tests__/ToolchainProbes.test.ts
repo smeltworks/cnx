@@ -87,7 +87,7 @@ describe("ToolchainProbes", () => {
 
   it("asks again when the environment changes, and not when it is as it was", () => {
     answers();
-    vi.stubEnv("CPATH", "/added");
+    vi.stubEnv("C_INCLUDE_PATH", "/added");
     answers();
     vi.unstubAllEnvs();
     answers();
@@ -95,7 +95,7 @@ describe("ToolchainProbes", () => {
     expect(stubs.asked()).toHaveLength(4);
   });
 
-  it("asks again from another working directory, which a relative CPATH entry is read from", () => {
+  it("asks again from another working directory, which a relative C_INCLUDE_PATH entry is read from", () => {
     answers();
     vi.spyOn(process, "cwd").mockReturnValue(dir);
     answers();

@@ -26,7 +26,11 @@ class StubCompilers {
   }
 
   /** An executable script at `path`, last modified at `modified` seconds */
-  static script(path: string, lines: readonly string[], modified = 1_000) {
+  static script(
+    path: string,
+    lines: readonly string[],
+    modified = 1_000,
+  ): void {
     writeFileSync(path, ["#!/bin/sh", ...lines, ""].join("\n"));
     chmodSync(path, 0o755);
     utimesSync(path, modified, modified);

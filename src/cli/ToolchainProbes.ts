@@ -14,9 +14,9 @@ import type IProbeAnswer from "./types/IProbeAnswer";
  * nothing it depends on has changed:
  *
  * - the question: the compiler's path, its flags, the working directory
- *   (a relative `CPATH` entry is read from it) and the whole environment. The
- *   compiler is handed all of it, and a wrapper may read any variable, so a
- *   list of the ones gcc documents would be a guess;
+ *   (a relative `C_INCLUDE_PATH` entry is read from it) and the whole
+ *   environment. The compiler is handed all of it, and a wrapper may read any
+ *   variable, so a list of the ones gcc documents would be a guess;
  * - the compiler: each file run for its path, links followed, and when that
  *   was modified, read each time. Under a ccache link that is ccache and the
  *   compiler it runs (`CompilerIdentity.filesRun`). An upgrade, or a link
