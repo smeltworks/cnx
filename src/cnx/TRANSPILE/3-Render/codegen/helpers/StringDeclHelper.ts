@@ -97,17 +97,10 @@ class StringDeclHelper {
     modifiers: IRenderedModifiers,
     state: TranspileState,
   ): string {
-    const {
-      extern,
-      const: constMod,
-      atomic,
-      volatile: volatileMod,
-    } = modifiers;
-
     const shape = `${plan.dimensions}[${plan.elementCapacity + 1}]`;
     // #1209: one copied into is written after it is declared
     if (plan.copy) {
-      const declared = `${extern}${atomic}${volatileMod}char ${name}${shape} = ${plan.copy.zero};`;
+      const declared = `${modifiers.extern}${modifiers.volatile}char ${name}${shape} = ${plan.copy.zero};`;
       if (plan.copy.renderInto) {
         return [declared, `${plan.copy.renderInto(name)};`].join("\n");
       }
@@ -122,7 +115,7 @@ class StringDeclHelper {
         ),
       ].join("\n");
     }
-    const decl = `${extern}${constMod}${atomic}${volatileMod}char ${name}${shape}`;
+    const decl = `${modifiers.extern}${modifiers.const}${modifiers.volatile}char ${name}${shape}`;
 
     // No initializer - zero-initialize
     if (!plan.renderInit) {
@@ -172,21 +165,16 @@ class StringDeclHelper {
     modifiers: IRenderedModifiers,
     state: TranspileState,
   ): string {
-    const {
-      extern,
-      const: constMod,
-      atomic,
-      volatile: volatileMod,
-    } = modifiers;
-    // #1164 / #1642: `atomic`/`volatile` belong on EVERY bounded arm. They were
-    // dropped on the no-initializer arm first and on the with-initializer arms
-    // second, each time producing a definition that conflicted with its own
-    // header while the transpiler exited 0.
-    const qualifiers = `${atomic}${volatileMod}`;
+    // #1164 / #1642: the `volatile` an `atomic` or `volatile` binding renders
+    // as belongs on EVERY bounded arm. It was dropped on the no-initializer arm
+    // first and on the with-initializer arms second, each time producing a
+    // definition that conflicted with its own header while the transpiler
+    // exited 0.
+    const qualifiers = modifiers.volatile;
 
     // Simple bounded string without initializer
     if (!init) {
-      return `${extern}${constMod}${qualifiers}char ${name}[${capacity + 1}] = "";`;
+      return `${modifiers.extern}${modifiers.const}${qualifiers}char ${name}[${capacity + 1}] = "";`;
     }
 
     // #1257: 2.2 planned the initializer's form, by an assignment's rule
@@ -216,7 +204,7 @@ class StringDeclHelper {
         );
       case "literal":
         StringDeclHelper._validateLiteral(init.text, capacity);
-        return `${extern}${constMod}${qualifiers}char ${name}[${capacity + 1}] = ${init.render()};`;
+        return `${modifiers.extern}${modifiers.const}${qualifiers}char ${name}[${capacity + 1}] = ${init.render()};`;
     }
   }
 

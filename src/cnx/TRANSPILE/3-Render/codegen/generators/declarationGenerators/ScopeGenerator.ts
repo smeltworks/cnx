@@ -178,11 +178,10 @@ function renderRegularVariable(
     // generated names this used to fill was a second store of that fact.
   }
 
-  // Issue #998: modifiers come from the one builder, which validates the
-  // atomic/volatile mutual exclusion. For scope variables: static for private,
-  // no modifier for public; then volatile, then const.
+  // Issue #998: modifiers come from the one builder. For scope variables:
+  // static for private, no modifier for public; then volatile, then const.
   const staticPrefix = plan.isPrivate ? "static " : "";
-  const volatilePrefix = plan.atomic || plan.volatile;
+  const volatilePrefix = plan.volatile;
   const constPrefix = ConstQualifier.prefix(type, plan.isConst);
 
   // ADR-015's zero, or the null pointer for a scalar declared as one (#948,

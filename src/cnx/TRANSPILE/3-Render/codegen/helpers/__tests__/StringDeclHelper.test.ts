@@ -24,7 +24,6 @@ import type TPlannedStringDecl from "../../types/TPlannedStringDecl";
 const NO_MODS: IRenderedModifiers = {
   extern: "",
   const: "",
-  atomic: "",
   volatile: "",
 };
 
@@ -139,14 +138,14 @@ describe("StringDeclHelper", () => {
   // qualifiers have to reach every arm, so every arm is asserted rather than
   // the one that was reported.
   describe("atomic/volatile reach every bounded arm (#1164, #1642)", () => {
-    const ATOMIC: IRenderedModifiers = { ...NO_MODS, atomic: "volatile " };
+    const VOLATILE: IRenderedModifiers = { ...NO_MODS, volatile: "volatile " };
 
     it("carries them with no initializer", () => {
       expect(
         StringDeclHelper.generateStringDecl(
           bounded(16),
           "s",
-          ATOMIC,
+          VOLATILE,
           false,
           state,
         ),
@@ -158,7 +157,7 @@ describe("StringDeclHelper", () => {
         StringDeclHelper.generateStringDecl(
           bounded(16, init({ text: '"a"', render: () => '"a"' })),
           "s",
-          ATOMIC,
+          VOLATILE,
           false,
           state,
         ),
@@ -178,7 +177,7 @@ describe("StringDeclHelper", () => {
       const code = StringDeclHelper.generateStringDecl(
         bounded(16, init({ form: "copy", text: "src", render: () => "src" })),
         "s",
-        ATOMIC,
+        VOLATILE,
         false,
         state,
       );
@@ -221,7 +220,7 @@ describe("StringDeclHelper", () => {
           }),
         ),
         "s",
-        ATOMIC,
+        VOLATILE,
         false,
         state,
       );
@@ -241,7 +240,7 @@ describe("StringDeclHelper", () => {
           }),
         ),
         "s",
-        ATOMIC,
+        VOLATILE,
         false,
         state,
       );
@@ -507,7 +506,7 @@ describe("StringDeclHelper", () => {
       const code = StringDeclHelper.generateStringDecl(
         { kind: "unsized", initText: '"v"', declaredCapacity: 1 },
         "flag",
-        { extern: "", const: "const ", atomic: "", volatile: "volatile " },
+        { extern: "", const: "const ", volatile: "volatile " },
         true,
         state,
       );
@@ -706,7 +705,6 @@ describe("StringDeclHelper", () => {
         {
           extern: "extern ",
           const: "const ",
-          atomic: "",
           volatile: "volatile ",
         },
         true,

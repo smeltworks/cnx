@@ -17,7 +17,6 @@ describe("VariableModifierBuilder", () => {
       const result = VariableModifierBuilder.build(ctx, true, C_RUN);
 
       expect(result.const).toBe("");
-      expect(result.atomic).toBe("");
       expect(result.volatile).toBe("");
       expect(result.extern).toBe("");
     });
@@ -43,7 +42,7 @@ describe("VariableModifierBuilder", () => {
 
       const result = VariableModifierBuilder.build(ctx, true, C_RUN);
 
-      expect(result.atomic).toBe("volatile ");
+      expect(result.volatile).toBe("volatile ");
     });
 
     it("returns volatile modifier when present", () => {
@@ -110,21 +109,35 @@ describe("VariableModifierBuilder", () => {
       expect(result.extern).toBe("");
     });
 
-    it("throws when both atomic and volatile arrive, which 1.2 rules out", () => {
-      const ctx = {
-        mut: true,
-        atomic: true,
-        volatile: true,
-      };
-
-      expect(() => VariableModifierBuilder.build(ctx, true, C_RUN)).toThrow(
-        "1.2 lowers `atomic volatile` to `atomic`, before this runs",
+    it("renders atomic and volatile together as one volatile (ADR-049)", () => {
+      const result = VariableModifierBuilder.build(
+        { mut: true, atomic: true, volatile: true },
+        true,
+        C_RUN,
       );
+
+      expect(VariableModifierBuilder.toPrefix(result)).toBe("volatile ");
     });
   });
 
+  describe("isCVolatile", () => {
+    it.each([
+      [false, false, false],
+      [true, false, true],
+      [false, true, true],
+      [true, true, true],
+    ])(
+      "atomic %s, volatile %s is C volatile: %s (ADR-049)",
+      (atomic, volatile, expected) => {
+        expect(VariableModifierBuilder.isCVolatile({ atomic, volatile })).toBe(
+          expected,
+        );
+      },
+    );
+  });
+
   describe("buildSimple", () => {
-    it("returns const, atomic and volatile modifiers, never extern", () => {
+    it("returns const and volatile, never extern", () => {
       const ctx = {
         mut: false,
         atomic: true,
@@ -135,8 +148,7 @@ describe("VariableModifierBuilder", () => {
 
       // ADR-071: a read-only binding is C's `const`
       expect(result.const).toBe("const ");
-      expect(result.atomic).toBe("volatile ");
-      expect(result.volatile).toBe("");
+      expect(result.volatile).toBe("volatile ");
       expect(result).not.toHaveProperty("extern");
     });
 
@@ -155,8 +167,7 @@ describe("VariableModifierBuilder", () => {
     it("combines all modifiers into prefix string", () => {
       const modifiers = {
         const: "const ",
-        atomic: "volatile ",
-        volatile: "",
+        volatile: "volatile ",
         extern: "extern ",
       };
 
@@ -168,7 +179,6 @@ describe("VariableModifierBuilder", () => {
     it("returns empty string for empty modifiers", () => {
       const modifiers = {
         const: "",
-        atomic: "",
         volatile: "",
         extern: "",
       };

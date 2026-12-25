@@ -1,18 +1,18 @@
 /**
- * VariableModifierBuilder - Extracts and validates variable modifiers
+ * VariableModifierBuilder - Renders a declaration's modifiers as C qualifiers
  *
  * Issue #696: Extracted from CodeGenerator to reduce cognitive complexity
  * and eliminate duplication across generateVariableDecl, generateParameter,
  * and ControlFlowGenerator.generateForVarDecl.
  *
  * Handles:
- * - const, atomic, volatile, extern modifiers
- * - An invariant that atomic and volatile do not both arrive (1.2 lowers `atomic volatile` to `atomic`)
+ * - const, volatile and extern, each rendered once
+ * - ADR-049: which bindings are C's `volatile` (`isCVolatile`), the one
+ *   answer the `.c` declaration and the header's `extern` both read
  */
 
 import type TranspileState from "../../../TranspileState";
 import IRenderedModifiers from "../types/IRenderedModifiers";
-import invariant from "../../../../utils/invariant";
 import type IVariableDeclarationSyntax from "../../../../types/syntax/IVariableDeclarationSyntax";
 
 /** The written modifiers, as 1.2 lowered them (#1932) */
@@ -22,7 +22,7 @@ type TModifierFlags = Pick<
 >;
 
 /**
- * Builds and validates variable modifiers from parser context.
+ * Renders the modifiers 1.2 lowered as the C qualifiers they declare.
  */
 class VariableModifierBuilder {
   /**
@@ -34,7 +34,6 @@ class VariableModifierBuilder {
    * @param isPointer - Whether the object is declared as a pointer (`DeclaredPointer`),
    *   whose `const` qualifies what it points to, not the object
    * @returns Modifier strings ready for use in generated code
-   * @throws if both atomic and volatile arrive, which 1.2's lowering rules out
    */
   static build(
     modifiers: TModifierFlags,
@@ -42,10 +41,7 @@ class VariableModifierBuilder {
     mode: Pick<TranspileState, "cppMode">,
     isPointer = false,
   ): IRenderedModifiers {
-    const constMod = VariableModifierBuilder.constOf(modifiers);
-    const hasConst = constMod !== "";
-    const atomicMod = modifiers.atomic ? "volatile " : "";
-    const volatileMod = modifiers.volatile ? "volatile " : "";
+    const qualifiers = VariableModifierBuilder.buildSimple(modifiers);
 
     // Issue #525: Add extern for top-level const in C++ for external linkage
     // In C++, const at file scope has internal linkage by default, so extern is needed.
@@ -60,39 +56,42 @@ class VariableModifierBuilder {
     // pointee's -- so it is external already, and `extern` with an
     // initializer is g++'s "initialized and declared 'extern'".
     const needsExtern =
-      hasConst && !isPointer && !inFunctionBody && mode.cppMode;
-    const externMod = needsExtern ? "extern " : "";
-
-    // ADR-049: `atomic` implies `volatile`, so 1.2 lowers a `volatile`
-    // written beside it away. Both arriving would print `volatile` twice,
-    // which C++ rejects.
-    invariant(
-      !(modifiers.atomic && modifiers.volatile),
-      "a declaration carries `atomic` or `volatile`, not both -- 1.2 lowers `atomic volatile` to `atomic`, before this runs",
-    );
+      qualifiers.const !== "" && !isPointer && !inFunctionBody && mode.cppMode;
 
     return {
-      const: constMod,
-      atomic: atomicMod,
-      volatile: volatileMod,
-      extern: externMod,
+      const: qualifiers.const,
+      volatile: qualifiers.volatile,
+      extern: needsExtern ? "extern " : "",
     };
   }
 
   /**
-   * Build simple modifiers (atomic and volatile only) for contexts like for-loop vars.
+   * The qualifiers alone, for a declaration that is never `extern`, such as a
+   * `for` header's variable.
    *
    * @param modifiers - The written modifiers
-   * @returns Modifier strings (just atomic and volatile)
+   * @returns `const` and `volatile`, each rendered once
    */
   static buildSimple(
-    modifiers: Pick<TModifierFlags, "atomic" | "volatile" | "mut">,
-  ): Pick<IRenderedModifiers, "const" | "atomic" | "volatile"> {
+    modifiers: TModifierFlags,
+  ): Pick<IRenderedModifiers, "const" | "volatile"> {
     return {
       const: VariableModifierBuilder.constOf(modifiers),
-      atomic: modifiers.atomic ? "volatile " : "",
-      volatile: modifiers.volatile ? "volatile " : "",
+      volatile: VariableModifierBuilder.isCVolatile(modifiers)
+        ? "volatile "
+        : "",
     };
+  }
+
+  /**
+   * ADR-049: `atomic` is `volatile` plus a read or write that cannot be torn,
+   * and C can say only the first half, so an `atomic` binding is C's
+   * `volatile` exactly as a `volatile` one is: one qualifier, never two.
+   */
+  static isCVolatile(
+    modifiers: Pick<TModifierFlags, "atomic" | "volatile">,
+  ): boolean {
+    return modifiers.atomic || modifiers.volatile;
   }
 
   /** ADR-071: a read-only binding is C's `const` */
@@ -107,7 +106,7 @@ class VariableModifierBuilder {
    * @returns Combined string like "extern const volatile "
    */
   static toPrefix(modifiers: IRenderedModifiers): string {
-    return `${modifiers.extern}${modifiers.const}${modifiers.atomic}${modifiers.volatile}`;
+    return `${modifiers.extern}${modifiers.const}${modifiers.volatile}`;
   }
 }
 

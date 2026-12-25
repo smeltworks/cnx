@@ -222,7 +222,7 @@ const generateForVarDecl = (
   // block-level declaration uses. Without it a struct literal here was
   // rejected as "Cannot infer struct type". One with none holds ADR-015's
   // zero (#2334).
-  const result = `${plan.const}${plan.atomic}${plan.volatile}${plan.typeName} ${name} = ${plan.renderInitializer()}`;
+  const result = `${plan.const}${plan.volatile}${plan.typeName} ${name} = ${plan.renderInitializer()}`;
 
   return { code: result, effects };
 };

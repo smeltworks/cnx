@@ -323,6 +323,17 @@ describe("VariableDeclarationFormatter", () => {
         }),
       ).toBe("extern volatile const ");
     });
+
+    it("writes one volatile for atomic and volatile together (ADR-049)", () => {
+      expect(
+        VariableDeclarationFormatter.buildModifierPrefix({
+          isConst: false,
+          isAtomic: true,
+          isVolatile: true,
+          isExtern: true,
+        }),
+      ).toBe("extern volatile ");
+    });
   });
 
   describe("buildArrayDimensions", () => {
