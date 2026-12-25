@@ -44,6 +44,7 @@ import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMember
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
+import SyntaxErrors from "../shared/SyntaxErrors";
 import type { ParseTree } from "antlr4ng";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
 import ParameterDeclarator from "../shared/ParameterDeclarator";
@@ -94,13 +95,35 @@ class CHeaderLowering {
     // type specifier to lower
     const declarationSpecifiers = functionDefinition.declarationSpecifiers();
     const declarator = functionDefinition.declarator();
+    const lowered = declarator ? CHeaderLowering.declarator(declarator) : null;
     return {
       kind: "functionDefinition",
       span: ParserUtils.getSpan(functionDefinition),
       typeSpecifiers: declarationSpecifiers
         ? CHeaderLowering.typeSpecifiers(declarationSpecifiers)
         : [],
-      declarator: declarator ? CHeaderLowering.declarator(declarator) : null,
+      declarator:
+        lowered !== null && functionDefinition.declarationList() !== null
+          ? CHeaderLowering.oldStyle(lowered)
+          : lowered,
+    };
+  }
+
+  /**
+   * `int add(a, b) int a; int b; { ... }`, C's definition with no prototype:
+   * the list names its parameters and types none, and a call is not checked
+   * against them, so it declares what `int add()` does. A list the parser
+   * could not read leaves a tree of the same shape, and stays unread.
+   */
+  private static oldStyle(
+    declarator: IHeaderDeclaratorSyntax,
+  ): IHeaderDeclaratorSyntax {
+    if (declarator.functionParams === null) return declarator;
+    return {
+      ...declarator,
+      functionParams: "",
+      parameters: [],
+      isUnprototyped: true,
     };
   }
 
@@ -228,6 +251,8 @@ class CHeaderLowering {
     if (directDeclarator === null) return null;
     const held = CHeaderLowering.parenthesized(directDeclarator);
     if (held !== null) return CHeaderLowering.unwrapped(declarator, held);
+    const nested = CHeaderLowering.nestedFunction(declarator, directDeclarator);
+    if (nested !== null) return nested;
     // `f(int)` and `f()`; `(x)` is a parenthesized declarator, not a list
     const hasParams =
       directDeclarator.parameterTypeList() !== null ||
@@ -235,16 +260,21 @@ class CHeaderLowering {
         directDeclarator.declarator() === null);
     const isFunctionPointer =
       hasParams && CHeaderLowering.listAppliesToPointer(directDeclarator);
-    // The list as written, a function's or the one a pointer points to
-    const parameterList = hasParams
-      ? CHeaderLowering.parameterListText(directDeclarator.parameterTypeList())
-      : null;
+    // The list as written, a function's or the one a pointer points to; null
+    // where the parser could not read all of it
+    const parameterList =
+      hasParams && !SyntaxErrors.within(directDeclarator)
+        ? CHeaderLowering.parameterListText(
+            directDeclarator.parameterTypeList(),
+          )
+        : null;
     return {
       name: CHeaderLowering.declaratorName(declarator),
       isFunction: hasParams,
       hasPointer: declarator.pointer() !== null,
       pointerLevels: CHeaderLowering.pointerLevels(declarator.pointer()),
-      functionPointerParams: isFunctionPointer ? parameterList : null,
+      // C's `()` leaves a pointer's parameters open, as a list not read does
+      functionPointerParams: isFunctionPointer ? (parameterList ?? "") : null,
       functionParams: isFunctionPointer ? null : parameterList,
       parameters: CHeaderLowering.parameters(declarator),
       // `parameterList ',' '...'`: the ellipsis has no accessor of its own
@@ -304,6 +334,42 @@ class CHeaderLowering {
       held = inner === null ? null : CHeaderLowering.parenthesized(inner);
     }
     return false;
+  }
+
+  /**
+   * `void (*signal(int number))(int)`: the name and the list that follows it
+   * stand inside the parentheses, so `signal` is a function, and what stands
+   * around them is what it returns. Null where what they hold is no function
+   * and no pointer to one, as in `(*handler)(int)` and `(*rows)[3]`.
+   */
+  private static nestedFunction(
+    declarator: DeclaratorContext,
+    directDeclarator: DirectDeclaratorContext,
+  ): IHeaderDeclaratorSyntax | null {
+    let base = directDeclarator;
+    for (
+      let next = base.directDeclarator();
+      next !== null;
+      next = base.directDeclarator()
+    ) {
+      base = next;
+    }
+    const held = base.declarator();
+    const inner = held === null ? null : CHeaderLowering.declarator(held);
+    if (inner?.isFunction !== true) return null;
+    // `(int)` after `(*signal(int number))`, or an array's `[3]`
+    const suffix = SpacedText.of(directDeclarator).slice(
+      SpacedText.of(base).length,
+    );
+    return {
+      ...inner,
+      hasPointer: true,
+      pointerLevels: CHeaderLowering.pointerLevels(declarator.pointer()),
+      returned: {
+        before: `(${"*".repeat(inner.pointerLevels.length)}${inner.returned?.before ?? ""}`,
+        after: `${inner.returned?.after ?? ""})${suffix}`,
+      },
+    };
   }
 
   /** `held`'s declarator, under the pointers written outside its parentheses */

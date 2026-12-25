@@ -17,8 +17,8 @@ interface ICFunctionSymbol extends ICBaseSymbol {
   /**
    * #2786: its parameter list as written, `int32_t values[2], ...`, "" for
    * C's `f()`; its type is read from it as a function typedef's is
-   * (`CTypeIdentity.sameFunctionType`). Null where its declarator nests, a
-   * function that returns a pointer to a function, whose own list is not read
+   * (`CTypeIdentity.sameFunctionType`). Null where its header's parser could
+   * not read all of it, so how many parameters it has is not known
    */
   readonly parameterList: string | null;
 

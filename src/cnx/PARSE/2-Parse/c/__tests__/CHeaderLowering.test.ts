@@ -381,6 +381,80 @@ describe("CHeaderLowering", () => {
       ]);
     });
 
+    /** What the lowering says a header's first declarator takes */
+    const taken = (source: string) => {
+      const decl = declarations(source)[0];
+      const declarator =
+        decl.kind === "functionDefinition"
+          ? decl.declarator
+          : decl.kind === "declaration" && decl.declarators?.[0];
+      if (!declarator) throw new Error("expected a declarator");
+      return {
+        name: declarator.name,
+        list: declarator.functionPointerParams ?? declarator.functionParams,
+        parameters: declarator.parameters.map(({ name }) => name),
+        isUnprototyped: declarator.isUnprototyped === true,
+      };
+    };
+
+    it.each([
+      // `__typeof__` is a spelling the grammar does not know. Recovery keeps
+      // what stands before it, which reads as a shorter list
+      ["the first parameter", "int f(__typeof__(int) a, int b);", []],
+      ["the last one", "int f(int a, __typeof__(int) b);", ["a"]],
+      [
+        "a definition's",
+        "static int f(int a, __typeof__(int) b) { return a; }",
+        ["a"],
+      ],
+    ])(
+      "reads no list where it could not read %s",
+      (_which, source, parameters) => {
+        expect(taken(source)).toEqual({
+          name: "f",
+          list: null,
+          parameters,
+          isUnprototyped: false,
+        });
+      },
+    );
+
+    it("leaves the list of a pointer it could not read open, as C's `()`", () => {
+      const list = "(int a, __typeof__(int) b)";
+      expect(taken(`extern int (*f)${list};`)).toMatchObject({ list: "" });
+      expect(taken(`typedef int (*f)${list};`)).toMatchObject({ list: "" });
+    });
+
+    it("reads a list that holds an attribute with nothing in it", () => {
+      expect(
+        taken("int f(int a __attribute__(()), int b) __attribute__(());"),
+      ).toMatchObject({ parameters: ["a", "b"], isUnprototyped: false });
+      expect(
+        taken("int f(int a __attribute__(()), int b);").list,
+      ).not.toBeNull();
+    });
+
+    it.each([
+      "int f(a, b) int a; int b; { return a + b; }",
+      "int f(a, b) int a, b; { return a + b; }",
+    ])("reads an old-style definition as C's `f()`: %s", (source) => {
+      expect(taken(source)).toEqual({
+        name: "f",
+        list: "",
+        parameters: [],
+        isUnprototyped: true,
+      });
+    });
+
+    it("keeps a definition's prototype", () => {
+      expect(taken("int f(int a, int b) { return a + b; }")).toEqual({
+        name: "f",
+        list: "int a,int b",
+        parameters: ["a", "b"],
+        isUnprototyped: false,
+      });
+    });
+
     it("keeps a const between a parameter's pointers", () => {
       // `const char *const *names`: the callee may not store a `char*` through
       // `names`. The leading `const` is the parameter's `isConst`, and the last

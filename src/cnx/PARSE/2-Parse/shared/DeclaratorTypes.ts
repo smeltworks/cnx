@@ -1,3 +1,4 @@
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import type IHeaderDeclaratorSyntax from "../types/IHeaderDeclaratorSyntax";
 import type ICTypeSpecifierSyntax from "../types/ICTypeSpecifierSyntax";
 
@@ -16,15 +17,22 @@ class DeclaratorTypes {
     );
   }
 
-  /** `baseType` with one `*` for each the declarator's pointer spells */
+  /**
+   * `baseType` with one `*` for each the declarator's pointer spells, or the
+   * pointer to a function or an array its function returns: `void (*)(int)`
+   */
   static pointerType(
     baseType: string,
     declarator: IHeaderDeclaratorSyntax | null,
   ): string {
-    return DeclaratorTypes.withPointers(
+    const pointed = DeclaratorTypes.withPointers(
       baseType,
       declarator?.pointerLevels.length ?? 0,
     );
+    const returned = declarator?.returned;
+    return returned
+      ? `${pointed} ${returned.before}${returned.after}`
+      : pointed;
   }
 
   /**
@@ -112,10 +120,13 @@ class DeclaratorTypes {
     baseType: string,
     declarator: IHeaderDeclaratorSyntax,
   ): string {
-    if (declarator.functionPointerParams !== null) {
-      return `${DeclaratorTypes.pointerType(baseType, declarator)} (*)(${declarator.functionPointerParams})`;
-    }
-    return DeclaratorTypes.pointerType(baseType, declarator);
+    const type = DeclaratorTypes.pointerType(baseType, declarator);
+    return declarator.functionPointerParams === null
+      ? type
+      : FunctionPointerSpelling.pointerTo({
+          result: type,
+          parameters: `(${declarator.functionPointerParams})`,
+        });
   }
 
   /**
@@ -136,14 +147,16 @@ class DeclaratorTypes {
     dimensions: ReadonlyArray<number | string>;
     isFunctionType: boolean;
   } {
-    const functionParams = declarator.functionParams;
-    const isFunctionType = functionParams !== null;
+    const isFunctionType =
+      declarator.isFunction && declarator.functionPointerParams === null;
     // `R (P)`, its list as written, as a function pointer's is
     // (`declaredType`). A list rebuilt from the lowered parameters lost
     // what they do not record: `uint8_t (int32_t values[2])`, whose
-    // parameter C reads as `int32_t*`, was `uint8_t (int32_t)` (#2776)
+    // parameter C reads as `int32_t*`, was `uint8_t (int32_t)` (#2776). C's
+    // `()` leaves the parameters open, as a list the parser could not read
+    // does
     const type = isFunctionType
-      ? `${DeclaratorTypes.pointerType(spelled, declarator)} (${functionParams})`
+      ? `${DeclaratorTypes.pointerType(spelled, declarator)} (${declarator.functionParams ?? ""})`
       : DeclaratorTypes.typedefType(spelled, declarator);
     return {
       type,
