@@ -9,8 +9,10 @@
  * ## What it does not see
  *
  * - What is wrong in the same way both times. The code and the header of the
- *   first round are compared with the fixture's snapshots, and the codes of its
- *   diagnostics with the ones it asserts. The rest is compared only with itself.
+ *   first round are compared with the fixture's snapshots, and the codes of a
+ *   rejected program with the ones its fixture asserts. The rest is compared only
+ *   with itself: the text and the place of a diagnostic, and the warnings of a
+ *   program that transpiles, which no fixture asserts.
  * - What is kept by path. Each path has one text here, and `PassChain.test.ts`
  *   is where one changes.
  * - What is kept by a name, unless two sampled programs use it differently.
@@ -96,6 +98,7 @@ describe("the comparison of two rounds", () => {
     source: name,
     config,
     codes,
+    asserted: codes ?? [],
     forms: [],
   });
   const PROGRAMS = [
@@ -271,14 +274,19 @@ describe("the sample", () => {
 
 type TAnswer = Awaited<ReturnType<typeof RepeatedRuns.of>>["first"][number];
 
+/** The codes of its diagnostics. No fixture asserts a warning without one */
+const reportedIn = ({ errors, warnings }: ITranspilerResult): string[] => [
+  ...new Set([
+    ...errors.flatMap(({ message }) =>
+      DiagnosticManifest.named(DiagnosticManifest.parseCodes(message)),
+    ),
+    ...warnings.flatMap((warning) => DiagnosticManifest.parseCodes(warning)),
+  ]),
+];
+
 /** The codes and the forms that a program was picked for and its answer lacks */
 const lacking = ({ program, result }: TAnswer): string[] => {
-  const reported = [
-    ...result.errors.map(({ message }) => message),
-    ...result.warnings,
-  ].flatMap((text) =>
-    DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
-  );
+  const reported = reportedIn(result);
   const written = result.files
     .flatMap(({ code, headerCode }) => [code, headerCode])
     .join("\n");
@@ -286,6 +294,14 @@ const lacking = ({ program, result }: TAnswer): string[] => {
     ...(program.codes ?? []).filter((code) => !reported.includes(code)),
     ...program.forms.filter((form) => !written.includes(form)),
   ].map((name) => `${program.path}: no ${name}`);
+};
+
+/** The codes that a rejected program's fixture does not assert */
+const falseCodes = ({ program, result }: TAnswer): string[] => {
+  if (program.codes === null) return [];
+  return reportedIn(result)
+    .filter((code) => !program.asserted.includes(code))
+    .map((code) => `${program.path}: ${code}`);
 };
 
 const ran = (mode: boolean | undefined): "c" | "cpp" => (mode ? "cpp" : "c");
@@ -360,6 +376,22 @@ describe("a program transpiled again on the server's transpiler", () => {
       lacking({ ...answer, result: { ...answer.result, ...nothing } }),
     );
     expect(found).toHaveLength(names.length);
+  });
+
+  it("has no code that its fixture does not assert, if it is rejected", () => {
+    expect(runs.first.flatMap(falseCodes)).toEqual([]);
+  });
+
+  const E0000 = { line: 1, column: 0, message: "error[E0000]: " };
+  it.each([
+    ["error", { errors: [{ ...E0000, severity: "error" as const }] }],
+    ["warning", { warnings: [E0000.message] }],
+  ])("would be named for a false %s, if it is rejected", (_kind, answered) => {
+    const rejected = runs.first.filter(({ program }) => program.codes !== null);
+    const found = runs.first.flatMap((answer) =>
+      falseCodes({ ...answer, result: { ...answer.result, ...answered } }),
+    );
+    expect(pathsIn(found)).toEqual(rejected.map(({ program }) => program.path));
   });
 
   it("has the code and the header of its fixture's snapshots", () => {

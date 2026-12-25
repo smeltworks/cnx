@@ -144,10 +144,9 @@ class CorpusSample {
   private static read(full: string): ISampledProgram {
     const path = SourceModule.relativePath(full);
     const source = readFileSync(full, "utf-8");
-    const asserted = TestUtils.expectedErrorPath(full);
-    const codes = existsSync(asserted)
-      ? CorpusSample.ownCodes(readFileSync(asserted, "utf-8"))
-      : null;
+    const { codes, asserted } = CorpusSample.codesIn(
+      TestUtils.expectedErrorPath(full),
+    );
     return {
       path,
       source,
@@ -160,15 +159,23 @@ class CorpusSample {
         noCache: true,
       },
       codes,
+      asserted,
       forms: codes === null ? CorpusSample.formsOf(path, source) : [],
     };
   }
 
-  private static ownCodes(snapshot: string): string[] {
-    const own = TestUtils.readDiagnostics(snapshot).filter(
+  private static codesIn(
+    snapshot: string,
+  ): Pick<ISampledProgram, "codes" | "asserted"> {
+    if (!existsSync(snapshot)) return { codes: null, asserted: [] };
+    const all = TestUtils.readDiagnostics(readFileSync(snapshot, "utf-8"));
+    const own = all.filter(
       ({ file }) => file === null || !CorpusSample.ANOTHER_FILE.test(file),
     );
-    return [...new Set(own.flatMap(({ codes }) => codes))];
+    const [codes, asserted] = [own, all].map((diagnostics) => [
+      ...new Set(diagnostics.flatMap((diagnostic) => diagnostic.codes)),
+    ]);
+    return { codes, asserted };
   }
 
   /** From C where a fixture has both, as a server settles most of them */
