@@ -169,6 +169,16 @@ class ComplianceAnnotations {
   };
 
   /**
+   * #2817: a `mut` C string parameter is passed by value (ADR-046), so its
+   * function writes a local copied from it, and never the parameter.
+   */
+  static readonly COPIED_PARAMETER: IComplianceAnnotation = {
+    citation: `${ComplianceAnnotations.MISRA} 17.8`,
+    what: "each `mut` C string parameter copied into a local on entry",
+    why: "the body can point it at another string, and a function should not modify its own parameter",
+  };
+
+  /**
    * A slice copy unrolled to per-element writes.
    *
    * Only cited when an equivalent `memcpy` would genuinely violate the rule --
@@ -290,6 +300,7 @@ class ComplianceAnnotations {
       ComplianceAnnotations.NULL_POINTER,
       ComplianceAnnotations.ZERO_TO_CLEAR_PROMOTION,
       ComplianceAnnotations.ZERO_TO_CLEAR_INVERTED_WIDE,
+      ComplianceAnnotations.COPIED_PARAMETER,
       ComplianceAnnotations.sliceUnroll("uint8_t", "uint32_t"),
       ComplianceAnnotations.floatBitsUnion("float", "uint32_t"),
       ComplianceAnnotations.movedName("hidesFileScope", "g", "f__g"),

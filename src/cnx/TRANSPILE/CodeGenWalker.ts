@@ -177,7 +177,7 @@ import VariableDeclHelper from "./3-Render/codegen/helpers/VariableDeclHelper";
 import MemberSeparatorResolver from "./3-Render/codegen/helpers/MemberSeparatorResolver";
 import ParameterDereferenceResolver from "./3-Render/codegen/helpers/ParameterDereferenceResolver";
 import TYPE_MAP from "./2-Plan/types/TYPE_MAP";
-import type IPlannedEntryNarrowing from "./2-Plan/types/IPlannedEntryNarrowing";
+import type IPlannedEntryLocal from "./2-Plan/types/IPlannedEntryLocal";
 import PostfixChainBuilder from "./3-Render/codegen/helpers/PostfixChainBuilder";
 import SimpleIdentifierResolver from "./3-Render/codegen/helpers/SimpleIdentifierResolver";
 import BaseIdentifierBuilder from "./3-Render/codegen/helpers/BaseIdentifierBuilder";
@@ -1330,29 +1330,43 @@ class CodeGenWalker {
   }
 
   /**
-   * ADR-044 (#2602): a function's body, opened by the entry narrowing of
-   * each bounded parameter passed by value that it reads
+   * A function's body, opened by the local each parameter it does not use in
+   * place is given (2.2's `EntryLocals`): a bounded one narrowed (ADR-044,
+   * #2602), a `mut` C string copied (MISRA C:2012 Rule 17.8, #2817)
    */
   private renderFunctionBody(
     fn: Pick<IFunctionDeclarationSyntax, "parameters" | "body">,
   ): string {
-    const entries = (fn.parameters ?? []).flatMap((parameter) => {
-      const entry = this.filePlan.entryNarrowings.get(parameter);
-      return entry === undefined
-        ? []
-        : [this.renderEntryNarrowing(parameter, entry)];
-    });
-    return this.renderBlock(
-      fn.body,
-      entries.length === 0 ? [] : [ENTRY_NARROWING_ANNOTATION, ...entries],
-    );
+    const narrowed: string[] = [];
+    const copied: string[] = [];
+    for (const parameter of fn.parameters ?? []) {
+      const entry = this.filePlan.entryLocals.get(parameter);
+      if (entry === undefined) continue;
+      const lines = entry.narrowing === null ? copied : narrowed;
+      lines.push(this.renderEntryLocal(parameter, entry));
+    }
+    return this.renderBlock(fn.body, [
+      ...CodeGenWalker.annotated(ENTRY_NARROWING_ANNOTATION, narrowed),
+      ...CodeGenWalker.annotated(
+        ComplianceAnnotations.render(ComplianceAnnotations.COPIED_PARAMETER),
+        copied,
+      ),
+    ]);
   }
 
-  private renderEntryNarrowing(
+  /** Statements under the comment that explains them, or nothing for none */
+  private static annotated(
+    comment: string,
+    statements: readonly string[],
+  ): readonly string[] {
+    return statements.length === 0 ? [] : [comment, ...statements];
+  }
+
+  private renderEntryLocal(
     parameter: IParameterSyntax,
-    entry: IPlannedEntryNarrowing,
+    entry: IPlannedEntryLocal,
   ): string {
-    this.rendering.entryNarrowings.add(parameter);
+    this.rendering.entryLocals.add(parameter);
     // The value C passed: `(*p)` where a callback typedef made it a pointer
     const passed = ParameterDereferenceResolver.resolve(
       {
@@ -1361,9 +1375,10 @@ class CodeGenWalker {
       },
       this._buildParameterDereferenceDeps(),
     );
-    const cnxType = entry.narrowing.helper.cnxType;
-    const cType = TYPE_MAP[cnxType] ?? cnxType;
-    return `const ${cType} ${entry.narrowedName} = ${this.renderBoundsNarrowing(entry.narrowing, [passed])};`;
+    const cType = TYPE_MAP[entry.cnxType] ?? entry.cnxType;
+    return entry.narrowing === null
+      ? `${cType} ${entry.localName} = ${passed};`
+      : `const ${cType} ${entry.localName} = ${this.renderBoundsNarrowing(entry.narrowing, [passed])};`;
   }
 
   private renderBlock(
@@ -1895,7 +1910,7 @@ class CodeGenWalker {
       bitmapClamps: new Set(),
       boundedStores: new Set(),
       boundedArrayStores: new Set(),
-      entryNarrowings: new Set(),
+      entryLocals: new Set(),
       compoundBitmapClamps: new Set(),
       wholeBitmapOperations: new Set(),
       wholeBitmapCompounds: new Set(),
@@ -2092,9 +2107,9 @@ class CodeGenWalker {
       "bounded array store",
     );
     CodeGenWalker.assertAllRendered(
-      this.filePlan.entryNarrowings.keys(),
-      this.rendering.entryNarrowings,
-      "entry narrowing",
+      this.filePlan.entryLocals.keys(),
+      this.rendering.entryLocals,
+      "entry local",
     );
     CodeGenWalker.assertAllRendered(
       this.filePlan.compoundBitmapClamps.keys(),

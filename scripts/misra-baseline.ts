@@ -52,14 +52,11 @@ const BASELINE = new Map<string, string>([
   ["misra-c2012-11.4", "#867"],
   ["misra-c2012-12.1", "#865"],
   ["misra-c2012-15.5", "#861"],
-  // Rule 17.8 ("Parameter not modified") was absent as By Design -- ADR-006
-  // pass-by-value means a cnx write to a parameter goes through a pointer. That
-  // holds for every type except one whose cnx value IS a pointer and is passed
-  // by value: a rebound `mut` opaque handle (ADR-030) generates `a = b;`, and
-  // so does a rebound `mut cstring` (ADR-046, #1609). Reproduced on main at
-  // 9d772872c for the handle, so the rule has been violated all along -- no
-  // fixture rebound one. #2817 owns making the claim true again.
-  ["misra-c2012-17.8", "#2817"],
+  // Rule 17.8 is deliberately absent: a `mut cstring` parameter, whose write
+  // stays in the callee (ADR-046), is copied into a local on entry, so no
+  // fixture's generated C assigns a parameter. A rebound `mut` opaque handle
+  // (#2817) and a `mut` parameter of a C header's typedef (#2138) still would,
+  // and must fail here.
   ["misra-c2012-18.4", "#859"],
   // Rule 17.7 is deliberately absent: string lowering calls the void helper
   // cnx_string_copy (#2207, #1902), and #847 / ADR-070 makes author-written

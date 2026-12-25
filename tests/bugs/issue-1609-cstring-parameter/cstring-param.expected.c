@@ -16,17 +16,10 @@
 // call passed the string's address instead -- gcc accepted that with only a
 // compatibility warning and the program segfaulted, and C++ emitted
 // `const char*&`. The variable call, the `mut` variable call and the literal
-// call are all the value, and only the callee's own copy is rebound. The
-// rebind names another C string rather than a literal: MISRA C:2012 forbids
-// assigning a string literal to a pointer, and this fixture's generated C is
-// held to that (validate:c sweeps every generated file). That rebind is an
-// assignment to a parameter, which MISRA C:2012 Rule 17.8 forbids; #2817 tracks
-// how a by-value pointer parameter is to rebind without one, and `validate:c`
-// baselines the rule until that lands. No runtime check of the caller's own
-// copy is asserted: measured with the by-value term dropped and the snapshots
-// updated, the C cell stays green and the C++ cell fails at compile, so every
-// wrong shape -- the old `const char**` and `const char*&` -- is caught by the
-// compiler and an assertion on the caller's copy could not fail.
+// call are all the value, and only the callee's own copy is rebound: `spoken`
+// keeps its text after `shout`. A function's parameter should not be modified
+// (MISRA C:2012 Rule 17.8), so `shout` copies it into a local on entry and
+// rebinds the local (#2817).
 const char* lastSeen = "init";
 
 const char* louder = "louder";
@@ -36,9 +29,11 @@ void note(const char* label) {
 }
 
 void shout(const char* name) {
-    lastSeen = name;
-    name = louder;
-    lastSeen = name;
+    /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
+    const char* cnx_copied_name = name;
+    lastSeen = cnx_copied_name;
+    cnx_copied_name = louder;
+    lastSeen = cnx_copied_name;
 }
 
 int main(void) {
@@ -51,6 +46,9 @@ int main(void) {
     shout(spoken);
     if (strcmp(lastSeen, "louder") != 0) {
         return 2;
+    }
+    if (strcmp(spoken, "ready") != 0) {
+        return 5;
     }
     note(spoken);
     if (strcmp(lastSeen, spoken) != 0) {

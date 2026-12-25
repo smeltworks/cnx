@@ -103,6 +103,12 @@ describe("BASELINE integrity", () => {
     expect(MisraBaseline.BASELINE.has("misra-c2012-8.4")).toBe(false);
   });
 
+  it("does NOT baseline Rule 17.8, whose C string rebind #2817 moved to a local", () => {
+    // It must stay out: cppcheck is what reports a write to a parameter that
+    // C passes by value, which the caller never sees (#2138).
+    expect(MisraBaseline.BASELINE.has("misra-c2012-17.8")).toBe(false);
+  });
+
   it("does NOT baseline a rule with zero current violations (10.3)", () => {
     // #845 tracks Rule 10.3 but it no longer fires; the check must still catch
     // it if it ever reappears, so it must stay out of the baseline.

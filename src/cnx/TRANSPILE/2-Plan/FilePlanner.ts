@@ -161,6 +161,7 @@ import type IPlannedOverflowChain from "./types/IPlannedOverflowChain";
 import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import OverflowHelper from "./OverflowHelper";
 import BoundsNarrowing from "./BoundsNarrowing";
+import EntryLocals from "./EntryLocals";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
 import type IPlannedBoundsNarrowing from "./types/IPlannedBoundsNarrowing";
 import type IPlannedSafeDivisionCall from "./types/IPlannedSafeDivisionCall";
@@ -2106,7 +2107,7 @@ class FilePlanner {
       decidedCTypes,
       requirements,
     );
-    const entryNarrowings = BoundsNarrowing.onEntry(
+    const entryLocals = EntryLocals.of(
       program.members.flatMap(({ declaration }) =>
         declaration.kind === "function" ? [declaration] : [],
       ),
@@ -2177,7 +2178,7 @@ class FilePlanner {
       boundedArrayStores: boundedStores.arrays,
       narrowedStrings,
       characterListStrings,
-      entryNarrowings,
+      entryLocals,
       boundedPartialWrites,
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,

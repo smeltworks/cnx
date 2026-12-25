@@ -26,9 +26,11 @@ const char* lastRebound = "init";
 char letter = 'x';
 
 void onFrozen(const char* msg) {
-    lastSeen = msg;
-    msg = louder;
-    lastRebound = msg;
+    /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
+    const char* cnx_copied_msg = msg;
+    lastSeen = cnx_copied_msg;
+    cnx_copied_msg = louder;
+    lastRebound = cnx_copied_msg;
 }
 
 void onPlain(const char* msg) {

@@ -233,9 +233,9 @@ class TranspileState {
             }),
       );
     }
-    // ADR-044 (#2602): the body reads a parameter narrowed on entry through
-    // the local it was narrowed into
-    return declaration.narrowedName ?? emitted;
+    // The body uses a parameter given a local on entry through that local: a
+    // bounded one narrowed (ADR-044, #2602), a `mut` C string copied (#2817)
+    return declaration.entryLocalName ?? emitted;
   }
 
   /**
@@ -301,11 +301,11 @@ class TranspileState {
     at: ISourcePosition,
   ): ILocalDeclaration | null {
     const binding = this.bindingAt(null, name, at);
-    // ADR-044 (#2602): after entry, a parameter narrowed on entry is the
-    // `const` local it was narrowed into, read as a value whatever C passed
+    // After entry, a parameter given a local is that local, a plain variable
+    // whatever C passed (ADR-044 #2602, #2817)
     return binding?.kind === "local" &&
       binding.declaration.kind === "parameter" &&
-      binding.declaration.narrowedName === null
+      binding.declaration.entryLocalName === null
       ? binding.declaration
       : null;
   }

@@ -38,7 +38,7 @@ import type TNegativeMinimum from "./TNegativeMinimum";
 import type IPlannedBitmapClamp from "./IPlannedBitmapClamp";
 import type IPlannedLinkReduction from "./IPlannedLinkReduction";
 import type IPlannedBoundsNarrowing from "./IPlannedBoundsNarrowing";
-import type IPlannedEntryNarrowing from "./IPlannedEntryNarrowing";
+import type IPlannedEntryLocal from "./IPlannedEntryLocal";
 import type TStructInitializerForm from "./TStructInitializerForm";
 import type IFileSetup from "../../types/IFileSetup";
 import type IHeaderSetup from "../../types/IHeaderSetup";
@@ -138,11 +138,8 @@ interface IFilePlan {
    * `char` element (`FilePlanner.planCharacterListStrings`)
    */
   readonly characterListStrings: ReadonlyMap<TExpression, string | null>;
-  /** ADR-044 (#2602): each bounded parameter passed by value, narrowed on entry */
-  readonly entryNarrowings: ReadonlyMap<
-    IParameterSyntax,
-    IPlannedEntryNarrowing
-  >;
+  /** Each parameter its function's body uses through a local given on entry (`EntryLocals`) */
+  readonly entryLocals: ReadonlyMap<IParameterSyntax, IPlannedEntryLocal>;
   /**
    * ADR-044 (#2602): each write of part of a bounded place, a bit range of
    * an integer or a slice of an array, with the narrowing of what it stores

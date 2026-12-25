@@ -11,7 +11,9 @@ const char* heardText = "none";
 const char* replacement = "replaced";
 
 void relabel(const char* text) {
-    heardText = text;
-    text = replacement;
-    heardText = text;
+    /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
+    const char* cnx_copied_text = text;
+    heardText = cnx_copied_text;
+    cnx_copied_text = replacement;
+    heardText = cnx_copied_text;
 }

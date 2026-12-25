@@ -39,8 +39,10 @@ int32_t order = 1;
 const char* c_found = NULL;
 
 void relabel(const char* c_label) {
-    c_label = fallback;
-    if (strcmp(c_label, "fallback") == 0) {
+    /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
+    const char* cnx_copied_c_label = c_label;
+    cnx_copied_c_label = fallback;
+    if (strcmp(cnx_copied_c_label, "fallback") == 0) {
         rebound = cnx_clamp_add_u32(rebound, 1U);
     }
 }

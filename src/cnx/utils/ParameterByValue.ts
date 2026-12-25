@@ -152,7 +152,7 @@ class ParameterByValue {
    * typedef's pointer (ADR-071's rule): 2.1 compares the two C types instead
    * (`FunctionTypeFacts`).
    */
-  static keepsDeclaredCType(parameter: IParameterInfo): boolean {
+  static keepsDeclaredCType(parameter: Pick<IParameterInfo, "type">): boolean {
     return ParameterByValue.isPointerValuedPrimitive(
       SymbolTypeResolver.getTypeName(parameter.type),
     );
@@ -160,10 +160,14 @@ class ParameterByValue {
 
   /**
    * One of those that is no array: the function holds a copy of the pointer,
-   * `mut` or not, so it cannot change its caller's (2.1's `ArgumentWrite`).
-   * C passes an array's address, and its elements are the caller's.
+   * `mut` or not, so it cannot change its caller's (2.1's `ArgumentWrite`),
+   * and a `mut` one is copied into a local the body writes (1.4's
+   * `LexicalFrames`). C passes an array's address, and its elements are the
+   * caller's.
    */
-  static isPointerValuedParameter(parameter: IParameterInfo): boolean {
+  static isPointerValuedParameter(
+    parameter: Pick<IParameterInfo, "type" | "isArray">,
+  ): boolean {
     return !parameter.isArray && ParameterByValue.keepsDeclaredCType(parameter);
   }
 

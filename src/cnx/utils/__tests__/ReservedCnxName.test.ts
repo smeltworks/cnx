@@ -54,6 +54,10 @@ describe("ReservedCnxName", () => {
       );
     });
 
+    it("builds a copied parameter's local carrying the prefix", () => {
+      expect(ReservedCnxName.copiedParameter("name")).toBe("cnx_copied_name");
+    });
+
     it("builds clamp helpers carrying the prefix", () => {
       expect(ReservedCnxName.overflowHelper("clamp", "add", "u8")).toBe(
         "cnx_clamp_add_u8",
@@ -71,6 +75,7 @@ describe("ReservedCnxName", () => {
         ReservedCnxName.temporary(3),
         ReservedCnxName.stringLengthCache("msg"),
         ReservedCnxName.narrowedParameter("level"),
+        ReservedCnxName.copiedParameter("name"),
         ReservedCnxName.overflowHelper("clamp", "sub", "u16"),
         ReservedCnxName.ENUM_CLAMP_HELPER,
         ReservedCnxName.STRING_COPY_HELPER,
