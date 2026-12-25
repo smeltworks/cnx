@@ -1,10 +1,11 @@
-import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import ToolProcess from "../utils/ToolProcess";
+
 /** How one run of the harness ended, and all it printed. */
 interface IHarnessRun {
-  status: number | null;
+  status: number;
   output: string;
 }
 
@@ -19,12 +20,15 @@ class HarnessRun {
   /**
    * How long a test that runs fixtures may take, in milliseconds. A few seconds
    * alone become minutes on a slow or busy machine. The run is synchronous, so
-   * no limit of vitest could stop one that hangs: a short limit only fails a
-   * run that has already ended well.
+   * vitest looks at this limit only when the run has ended: a short one fails a
+   * run that went well. One that hangs is stopped by `ToolProcess`.
    */
   static readonly TIME_LIMIT = 300_000;
 
   /**
+   * Runs the harness to its end, and throws when it does not end by itself: no
+   * test may take that for the failure that it expects.
+   *
    * @param args - The harness's own arguments. A test path may be absolute, so
    *   a test can run fixtures it wrote into a folder of its own.
    * @param environment - Variables to set beside the inherited ones; a name
@@ -34,7 +38,7 @@ class HarnessRun {
     args: readonly string[],
     environment: NodeJS.ProcessEnv = {},
   ): IHarnessRun {
-    const run = spawnSync(
+    const run = ToolProcess.run(
       process.execPath,
       [
         "--import",
@@ -44,7 +48,6 @@ class HarnessRun {
       ],
       {
         cwd: HarnessRun.REPO_ROOT,
-        encoding: "utf-8",
         env: {
           ...process.env,
           // One of them alone: with both set, Node prints a warning about it
@@ -59,7 +62,11 @@ class HarnessRun {
         },
       },
     );
-    return { status: run.status, output: `${run.stdout}${run.stderr}` };
+    const output = `${run.stdout}${run.stderr}`;
+    if (run.status === null) {
+      throw new Error(`The harness ${run.end}\n${output}`);
+    }
+    return { status: run.status, output };
   }
 
   /**
