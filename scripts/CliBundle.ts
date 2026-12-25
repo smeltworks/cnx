@@ -9,13 +9,14 @@ import { build } from "esbuild";
 import semver from "semver";
 
 import packageJson from "../package.json" with { type: "json" };
+import Installation from "../src/cnx/PARSE/1-Discover/Installation";
 import BundledCatalog from "../src/cnx/PARSE/2-Parse/BundledCatalog";
 import TargetCatalogParser from "../src/cnx/PARSE/2-Parse/TargetCatalogParser";
 
 class CliBundle {
   /** The bundle and its sourcemap, in memory. Run it from the project's root. */
   static async build() {
-    const catalog = readFileSync("targets/targets.cnx", "utf-8");
+    const catalog = readFileSync(Installation.CATALOG, "utf-8");
     const bundled = BundledCatalog.toJson(
       catalog,
       TargetCatalogParser.parse(catalog),

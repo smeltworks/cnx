@@ -21,6 +21,7 @@ import {
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
+import Installation from "../src/cnx/PARSE/1-Discover/Installation";
 import type IDistBundleState from "./types/IDistBundleState";
 import type TDistBundleAction from "./types/TDistBundleAction";
 
@@ -31,7 +32,7 @@ import type TDistBundleAction from "./types/TDistBundleAction";
 const BUILD_CONFIGURATION = [
   "scripts/build.ts",
   "scripts/CliBundle.ts",
-  "targets/targets.cnx",
+  Installation.CATALOG,
   "tsconfig.json",
 ];
 
