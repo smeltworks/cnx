@@ -56,30 +56,30 @@ run_check "Format Fidelity"   "format:fidelity"              npm run format:fide
 run_check "Static Analysis"   "coverage:matrix:check"        npm run coverage:matrix:check
 run_check "Static Analysis"   "knip"                         npx knip
 run_check "Static Analysis"   "prettier:check"               npm run prettier:check
+run_check "Static Analysis"   "unused-code:check"            npm run unused-code:check
+run_check "Static Analysis"   "depcruise"                    npm run depcruise
+run_check "Static Analysis"   "parse-tree:check"             npm run parse-tree:check
+run_check "Static Analysis"   "layout:check"                 npm run layout:check
 run_check "Static Analysis"   "cspell:check"                 npm run cspell:check
 run_check "Build"             "typecheck"                    npm run typecheck
 run_check "Build"             "typecheck (scripts)"          npm run typecheck:scripts
-run_check "Build"             "typecheck (prettier-plugin)"  npx tsc --noEmit -p prettier-plugin/tsconfig.json
-run_check "Static Analysis"   "unused-code:check"            npm run unused-code:check
+run_check "Static Analysis"   "plan-render-state:check"      npm run plan-render-state:check
 run_check "Grammar Coverage"  "coverage:grammar:check"       npm run coverage:grammar:check -- --threshold 80
-run_check "Static Analysis"   "plugin:test"                  npm run plugin:test
-run_check "Static Analysis"   "test:hooks"                   npm run test:hooks
-run_check "Static Analysis"   "oxlint:check"                 npm run oxlint:check
-run_check "Static Analysis"   "depcruise"                    npm run depcruise
-run_check "Static Analysis"   "lint:test-location"           npm run lint:test-location
-run_check "Static Analysis"   "analyze:duplication"          npm run analyze:duplication
-run_check "Static Analysis"   "docs:toolchain:check"         npm run docs:toolchain:check
 run_check "Static Analysis"   "docs:misra-guards:check"      npm run docs:misra-guards:check
+run_check "Static Analysis"   "plugin:test"                  npm run plugin:test
+run_check "Build"             "typecheck (prettier-plugin)"  npx tsc --noEmit -p prettier-plugin/tsconfig.json
+run_check "Static Analysis"   "analyze:duplication"          npm run analyze:duplication
+run_check "Static Analysis"   "gh:pagination:check"          npm run gh:pagination:check
+run_check "Static Analysis"   "oxlint:check"                 npm run oxlint:check
+run_check "Static Analysis"   "docs:toolchain:check"         npm run docs:toolchain:check
 run_check "Static Analysis"   "diagnostics:manifest:check"   npm run diagnostics:manifest:check
-run_check "Static Analysis"   "error-codes:check"            npm run error-codes:check
 run_check "Static Analysis"   "docs:throw-citations:check"   npm run docs:throw-citations:check
 run_check "Static Analysis"   "scope-joins:check"            npm run scope-joins:check
 run_check "Static Analysis"   "adr:independence:check"       npm run adr:independence:check
-run_check "Static Analysis"   "gh:pagination:check"          npm run gh:pagination:check
-run_check "Static Analysis"   "parse-tree:check"             npm run parse-tree:check
 run_check "Static Analysis"   "typedef-const:parity:check"   npm run typedef-const:parity:check
-run_check "Static Analysis"   "layout:check"                 npm run layout:check
-run_check "Static Analysis"   "plan-render-state:check"      npm run plan-render-state:check
+run_check "Static Analysis"   "test:hooks"                   npm run test:hooks
+run_check "Static Analysis"   "lint:test-location"           npm run lint:test-location
+run_check "Static Analysis"   "error-codes:check"            npm run error-codes:check
 run_check "Static Analysis"   "gate:roster:check"            npm run gate:roster:check
 
 one_at_a_time "One at a time"
