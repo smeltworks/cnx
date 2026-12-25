@@ -29,6 +29,10 @@ import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import type ITargetCell from "./types/ITargetCell";
 import type ITargetXfail from "./types/ITargetXfail";
 import type ITranspileCell from "./types/ITranspileCell";
+import FileDiscovery from "../src/cnx/PARSE/1-Discover/FileDiscovery";
+import EFileType from "../src/cnx/PARSE/1-Discover/types/EFileType";
+import IncludeDiscovery from "../src/cnx/PARSE/1-Discover/IncludeDiscovery";
+import IncludeResolver from "../src/cnx/PARSE/1-Discover/IncludeResolver";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
 import CompilerReport from "./utils/CompilerReport";
@@ -37,6 +41,14 @@ import ToolProcess from "./utils/ToolProcess";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+
+/**
+ * The folder that every launch names in `--include` and every compile in `-I`,
+ * in the project or in a cross target's mirror of it
+ */
+function includeFolder(root: string): string {
+  return join(root, "tests/include");
+}
 
 /**
  * Result from CLI transpilation
@@ -127,7 +139,7 @@ function transpileViaCli(
   const cliArgs = [
     cnxFile,
     "--include",
-    join(cell?.root ?? PROJECT_ROOT, "tests/include"),
+    includeFolder(cell?.root ?? PROJECT_ROOT),
   ];
 
   // #1668 box 15: a cross cell transpiles for its matrix target; otherwise the
@@ -549,13 +561,7 @@ class TestUtils {
    * was being compiled against an include path its own contract does not use.
    */
   static fixtureCompileFlags(sourceRootDir: string, rootDir: string): string[] {
-    return [
-      "-Wno-main",
-      "-I",
-      join(rootDir, "tests/include"),
-      "-I",
-      sourceRootDir,
-    ];
+    return ["-Wno-main", "-I", includeFolder(rootDir), "-I", sourceRootDir];
   }
 
   /**
@@ -1125,30 +1131,34 @@ class TestUtils {
   }
 
   /**
-   * Find helper .cnx files that are included by a test file
-   * Parses the source for #include <file.cnx> or #include "file.cnx" directives
-   * Only returns files in the same directory as the test (for cross-file execution)
+   * The helper `.cnx` files that `file` includes, other fixtures left out.
+   *
+   * The CLI's own functions read the directives and follow them, along the
+   * search path of a launch: the folder of the file, what 1.1 discovers from
+   * there, and the folder that the harness names in `--include`.
    */
-  static findHelperCnxFiles(testFile: string, source?: string): string[] {
-    const testDir = dirname(testFile);
-    const helperFiles: string[] = [];
-
-    // If source is provided, parse it for .cnx includes
-    if (source) {
-      // Match #include <file.cnx> or #include "file.cnx"
-      const includeRegex = /#include\s*[<"]([^>"]+\.cnx)[>"]/g;
-      let match;
-      while ((match = includeRegex.exec(source)) !== null) {
-        const includedFile = match[1];
-        // Check if the file exists in the test directory
-        const fullPath = join(testDir, includedFile);
-        if (existsSync(fullPath) && !includedFile.endsWith(".test.cnx")) {
-          helperFiles.push(fullPath);
-        }
-      }
-    }
-
-    return helperFiles;
+  private static findHelperCnxFiles(file: string, source: string): string[] {
+    const includes = IncludeDiscovery.extractCnxIncludes(source).filter(
+      (include) =>
+        FileDiscovery.classifyFile(include.path).type === EFileType.Cnx &&
+        !include.path.endsWith(".test.cnx"),
+    );
+    if (includes.length === 0) return [];
+    const searchPaths = IncludeResolver.buildSearchPaths(
+      dirname(file),
+      [includeFolder(PROJECT_ROOT)],
+      IncludeDiscovery.discoverIncludePaths(file, NodeFileSystem.instance),
+    );
+    return includes
+      .map((include) =>
+        IncludeDiscovery.resolveSpelling(
+          include,
+          dirname(file),
+          searchPaths,
+          NodeFileSystem.instance,
+        ),
+      )
+      .filter((helper) => helper !== null);
   }
 
   /**
@@ -1234,8 +1244,9 @@ class TestUtils {
    * direct helper -- comparing direct helpers alone would miss exactly that
    * pairing.
    *
-   * Built on findHelperCnxFiles so the scheduler and the guard cannot disagree
-   * about what a helper is.
+   * The CLI can find a helper in more ways than this follows, by a folder that
+   * a config or a compile database names. `findUnknownHelper` reports one that
+   * this does not know of.
    */
   static helperClosure(testFile: string): string[] {
     const seen = new Set<string>();
@@ -1256,6 +1267,22 @@ class TestUtils {
     };
     visit(testFile);
     return [...seen];
+  }
+
+  /**
+   * The first helper a run wrote files for that `helperClosure` does not find.
+   * The scheduler cannot keep another fixture from writing them at the same
+   * time.
+   */
+  private static findUnknownHelper(
+    testFile: string,
+    generatedPaths: readonly string[],
+  ): string | undefined {
+    if (generatedPaths.length === 0) return undefined;
+    const known = new Set(TestUtils.helperClosure(testFile));
+    return generatedPaths
+      .map((path) => path.replace(/\.(c|cpp|h|hpp)$/, ".cnx"))
+      .find((helper) => !known.has(helper));
   }
 
   /**
@@ -1537,6 +1564,15 @@ class TestUtils {
     // the scheduler holds the closure lock for the whole run, so nothing else
     // can have rewritten them in between.
     result.dependencyDigests = TestUtils.digestFiles(dependencySnapshotPaths);
+
+    const unknown = TestUtils.findUnknownHelper(
+      cnxFile,
+      dependencySnapshotPaths,
+    );
+    if (unknown !== undefined) {
+      result.error = `This run wrote the output of ${unknown}, a helper that TestUtils.helperClosure does not find. Another fixture could write it at the same time.`;
+      return result;
+    }
 
     // Update mode: create/update snapshots, then validate them like any other run.
     //

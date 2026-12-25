@@ -22,6 +22,7 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import TestUtils from "../test-utils";
+import HarnessRun from "./HarnessRun";
 
 describe("TestUtils.helperClosure", () => {
   let tempDir: string;
@@ -92,6 +93,44 @@ describe("TestUtils.helperClosure", () => {
 
   it("ignores an include with no file on disk", () => {
     const entry = write("a.test.cnx", '#include "absent.cnx"\n');
+
+    expect(TestUtils.helperClosure(entry)).toEqual([]);
+  });
+
+  describe("a helper in tests/include, which every launch names in --include", () => {
+    const NAME = "issue-332-cnx-types.cnx";
+    const inInclude = join(HarnessRun.REPO_ROOT, "tests/include", NAME);
+
+    it("is found by an angle include", () => {
+      const entry = write("a.test.cnx", `#include <${NAME}>\n`);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([inInclude]);
+    });
+
+    it("is found by a helper's angle include", () => {
+      const mid = write("mid.cnx", `#include <${NAME}>\n`);
+      const entry = write("a.test.cnx", '#include "mid.cnx"\n');
+
+      expect(TestUtils.helperClosure(entry)).toEqual([mid, inInclude]);
+    });
+
+    it("gives way to a file beside the one that includes it", () => {
+      const beside = write(NAME, "enum E { A <- 0 }\n");
+      const entry = write("a.test.cnx", `#include <${NAME}>\n`);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([beside]);
+    });
+
+    it("is not what a quoted include means (ADR-010)", () => {
+      const entry = write("a.test.cnx", `#include "${NAME}"\n`);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([]);
+    });
+  });
+
+  it("ignores an include in a comment, as the CLI does", () => {
+    write("types.cnx", "enum E { A <- 0 }\n");
+    const entry = write("a.test.cnx", '/*\n#include "types.cnx"\n*/\n');
 
     expect(TestUtils.helperClosure(entry)).toEqual([]);
   });

@@ -8,7 +8,7 @@
  * a plain cnx function in C++ takes a reference.
  */
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -85,4 +85,42 @@ describe("two fixtures that write one helper differently", () => {
     },
     300_000,
   );
+});
+
+/**
+ * The scheduler never runs two fixtures at a time that write one helper. It
+ * goes by the includes it can follow before anything runs, and the CLI has
+ * more ways to find a file, such as a folder that a config names. A helper that
+ * the scheduler does not know of is reported by the fixture that wrote it,
+ * rather than by a wrong comparison now and then.
+ */
+describe("a helper that the scheduler does not know of", () => {
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "cnx-unknown-helper-"));
+    mkdirSync(join(folder, "elsewhere"));
+    writeFileSync(join(folder, "elsewhere", "limits.cnx"), "u32 LIMIT <- 3;\n");
+    writeFileSync(
+      join(folder, "one.test.cnx"),
+      "// test-c-only\n#include <limits.cnx>\n\nu32 main() {\n    return LIMIT - 3;\n}\n",
+    );
+    writeFileSync(
+      join(folder, "cnx.config.json"),
+      '{ "include": ["elsewhere"] }\n',
+    );
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it("fails the fixture that writes it, and is named", () => {
+    const run = HarnessRun.of([folder, "--transpile-only", "--update"]);
+
+    expect(run.output).toContain(
+      `This run wrote the output of ${join(folder, "elsewhere", "limits.cnx")}, a helper that TestUtils.helperClosure does not find.`,
+    );
+    expect(run.status).toBe(1);
+  }, 300_000);
 });
