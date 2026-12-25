@@ -24,6 +24,17 @@ const ERRORS = [
   "-Werror=incompatible-pointer-types-discards-qualifiers",
   "-Werror=incompatible-function-pointer-types",
   "-Werror=return-type",
+  "-Werror=compare-distinct-pointer-types",
+  "-Werror=pointer-integer-compare",
+  "-Werror=pointer-type-mismatch",
+  "-Werror=conditional-type-mismatch",
+  "-Werror=pointer-to-int-cast",
+  "-Werror=int-to-pointer-cast",
+  "-Werror=constant-conversion",
+  "-Werror=excess-initializers",
+  "-Werror=extern-initializer",
+  "-Werror=undefined-internal",
+  "-Werror=macro-redefined",
   "-Wno-error=return-type-c-linkage",
 ];
 

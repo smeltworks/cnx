@@ -13,7 +13,7 @@ class KnownFaults {
    * Each fault is alone in its file, because one can hide another: clang does
    * not look for a missing return value in a file that has an error.
    *
-   * @param faults - each fault by its name, and a line of code that has it
+   * @param faults - each fault by its name, and code that has it
    * @param check - checks a file in the way it checks a generated one
    */
   static async problem(
