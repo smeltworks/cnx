@@ -47,6 +47,7 @@ import ProcessPool from "./utils/ProcessPool";
 import CFileArguments from "./validate-c/CFileArguments";
 import CheckReport from "./validate-c/CheckReport";
 import ClangTidy from "./validate-c/ClangTidy";
+import ClangTidyControl from "./validate-c/ClangTidyControl";
 import CppcheckBatches from "./validate-c/CppcheckBatches";
 import CppcheckInstall from "./validate-c/CppcheckInstall";
 import GeneratedFiles from "./validate-c/GeneratedFiles";
@@ -168,8 +169,11 @@ async function runClangTidy(
     return CheckReport.CLEAN;
   }
   console.log(`Running clang-tidy on ${files.length} files...`);
-  const reports = files.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR));
-  return CheckReport.join(await Promise.all(reports));
+  const reports = await Promise.all([
+    ClangTidyControl.run(pool, files, INCLUDE_DIR),
+    ...files.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR)),
+  ]);
+  return CheckReport.join(reports);
 }
 
 // --- MISRA (per-file, C only) ---
