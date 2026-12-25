@@ -1,9 +1,5 @@
 /**
  * Runs cppcheck's MISRA addon on one C file and decides whether it fails.
- *
- * `MisraKey` hashes this module with all it imports, so a change to how a
- * finding is judged makes every remembered result stale. Keep anything that
- * takes part in the decision reachable from here.
  */
 
 import { existsSync, readFileSync, rmSync } from "node:fs";

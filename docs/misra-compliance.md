@@ -83,7 +83,8 @@ analysis depends on has changed:
 - the cppcheck arguments, with the host's data-model macros;
 - the installed cppcheck: its version, addons and library configuration, and
   the Python that runs the addons;
-- the code that judges the findings, with `BASELINE`.
+- the code that runs cppcheck, judges its findings with `BASELINE`, and
+  remembers the result.
 
 The run prints how many files it analyzes and how many are unchanged. A file
 that fails is never remembered, so every run reports it. A file whose text does

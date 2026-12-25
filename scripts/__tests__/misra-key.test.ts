@@ -4,8 +4,10 @@
  */
 import {
   chmodSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -13,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import SourceModule from "../utils/SourceModule";
 import CppcheckInstall from "../validate-c/CppcheckInstall";
 import MisraKey from "../validate-c/MisraKey";
 
@@ -46,25 +49,47 @@ describe("MisraKey", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("reads a module with what it imports, and without comments", () => {
-    const module = write(
-      "judge.ts",
-      'import LIMIT from "./limit";\nexport default (n: number) => n > LIMIT;\n',
-    );
-    write("limit.ts", "export default 1;\n");
-    const before = MisraKey.codeOf(module);
-    write("limit.ts", "// one\nexport default 1;\n");
-    expect(MisraKey.codeOf(module)).toBe(before);
-    write("limit.ts", "export default 2;\n");
-    expect(MisraKey.codeOf(module)).not.toBe(before);
-  });
+  describe("the code a result comes from", () => {
+    beforeEach(() => {
+      for (const part of ["scripts", "src/cnx/utils"]) {
+        cpSync(join(SourceModule.rootDir, part), join(dir, part), {
+          recursive: true,
+          filter: (path) => !path.endsWith("__tests__"),
+        });
+      }
+    });
 
-  it("covers the baseline and the dump check", () => {
-    const code = MisraKey.codeOf(
-      join(__dirname, "../validate-c/MisraAnalysis.ts"),
-    );
-    expect(code).toContain("misra-c2012-14.1");
-    expect(code).toContain("is initialized with {0}");
+    function change(module: string, text: string): void {
+      const path = join(dir, module);
+      writeFileSync(path, `${readFileSync(path, "utf-8")}\n${text}\n`, "utf-8");
+    }
+
+    it.each([
+      // Starts cppcheck, and reads how it ended
+      "scripts/utils/ProcessPool.ts",
+      "src/cnx/utils/ExecFailure.ts",
+      "scripts/validate-c/ToolRun.ts",
+      // Judges what it found
+      "scripts/validate-c/MisraAnalysis.ts",
+      "scripts/misra-baseline.ts",
+      "scripts/misra-dump.ts",
+      // Decides whether the result is remembered, and under which key
+      "scripts/validate-c/MisraRun.ts",
+      "scripts/validate-c/IncludeClosure.ts",
+      "scripts/validate-c/CleanResults.ts",
+      "scripts/validate-c/CppcheckInstall.ts",
+    ])("has %s in it", (module) => {
+      const before = MisraKey.codeOf(dir);
+      change(module, "console.log();");
+      expect(MisraKey.codeOf(dir)).not.toBe(before);
+    });
+
+    it("has no comment in it, and no module that takes no part", () => {
+      const before = MisraKey.codeOf(dir);
+      change("scripts/validate-c/MisraRun.ts", "// a comment");
+      change("scripts/utils/JobLimit.ts", "console.log();");
+      expect(MisraKey.codeOf(dir)).toBe(before);
+    });
   });
 
   describe("the installed cppcheck", () => {
