@@ -15,6 +15,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `atomic volatile mut u32` each declare exactly what `atomic u32` does and generate the same C.
   E0889 and E0919, which rejected them, are retired. An `atomic` local or private scope member that
   nothing writes is still E0899, whose help now asks for a `mut` written beside it to go too.
+- **A call with a wrong number of arguments is E0982**. For a function `add` of two values, `add(1)`
+  is "'add' takes 2 arguments, not 1". With too many arguments cnx stopped with an internal error,
+  and with too few it wrote C that does not compile. E0982 judges calls to cnx functions, calls
+  through a callback or a C function pointer, and a C header's functions when cnx writes C. It is
+  silent where the header leaves the count open: past the fixed parameters of a variadic function,
+  for a function declared with `()`, and where a macro may stand for the function or an argument.
+- **An assignment to a function or to an enum member is E0981**. `next <- 1;` where `next` is a
+  function and `Color.RED <- Color.GREEN;` have no place to write, and the C compiler refused them.
+- **An element of a C struct's array of function pointers is checked as a single C function pointer
+  is** (ADR-046). `table.steps[0](1);` needs a check against `C_NULL` first (E0908), its result must
+  be used (E0708), and a function assigned to the element must have its type (E0879).
+- **A header function that returns a function pointer has its parameters and result checked**.
+  cnx did not read such a declaration to its end, so a value too wide for a parameter (E0869) and a
+  number for a pointer (E0969) passed.
+- **A C++ class, function or type behind `__attribute__((...))` or `__declspec(...)` is read**. cnx
+  skipped such a declaration without a word, and none of its rules applied to it.
+- **A line comment that ends in a backslash with blanks behind it is MISRA-3.2**. The compiler joins
+  the next line to such a comment, as it does when nothing stands behind the backslash.
 
 ### Fixed
 
@@ -27,6 +45,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `volatile const`, and a scope member wrote `volatile const` in the `.c` too. Every declaration
   now writes `volatile const`: locals, globals, scope members, `for` variables, strings, register
   members and the header's `extern`. The two orders declare the same type, so no program changes.
+- **A local that has the name of a function is the local**. Writing one stopped cnx with an internal
+  error, and a read of one before it had a value passed. It is E0381 now, as for any other local.
+- **A variable that has the name of an enum member is the variable**. With a variable `busy` and an
+  enum `Kind` that has a member `busy`, `Kind direct <- busy;` stored the member and not the value of
+  the variable. In other places such a name was E0424 or stopped cnx.
+- **More calls through a C function pointer compile**: one whose parameter is an array with a size,
+  `void (*connected)(const uint8_t address[6])`, and one with a bracket in a character literal.
+- **An `#include` that a header continues after a backslash and a blank is found**, as the compiler
+  finds it.
 
 ## [0.5.0] - 2026-12-18
 
