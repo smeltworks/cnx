@@ -301,12 +301,9 @@ class CnxSourceParser {
     // Scanned off THIS token stream, which the parse has already filled, so
     // the hidden channel is a walk over tokens already in memory -- and
     // scanned LAZILY, because the only reader is 2.1's MISRA 3.1/3.2 check
-    // and most callers of `parse` never ask: not the prettier plugin, which
-    // reads the tokens itself, and not the format-fidelity gate,
-    // `grammar-coverage`, `FixtureOccupancy` or a `symbolOnly` include.
-    // Making the scan eager charged all of them for a walk they discard.
-    // `CommentScanner` memoizes, so the field is still computed at most once
-    // per parse (#1445).
+    // and most callers of `parse` never ask. Making the scan eager charged
+    // all of them for a walk they discard. `CommentScanner` memoizes, so the
+    // field is still computed at most once per parse (#1445).
     //
     // What did NOT move: `ProgramLowering` asks the scanner
     // `getCommentsBefore` about a token INDEX (#1932). That is a positional
