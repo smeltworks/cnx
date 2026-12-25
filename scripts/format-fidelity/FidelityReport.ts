@@ -1,0 +1,76 @@
+import type ICheckOutcome from "../types/ICheckOutcome";
+import type IFidelityPart from "../types/IFidelityPart";
+import type IFormatProblem from "../types/IFormatProblem";
+
+/** What the check tried and found, and how it says so. */
+class FidelityReport {
+  /** One defect can be in hundreds of texts, and the first are the shortest. */
+  private static readonly SHOWN = 5;
+
+  private static readonly ADVICE: readonly string[] = [
+    "",
+    "Each of these is a defect of the formatter, prettier-plugin/src, unless it",
+    "says what else to do. Put the text into prettier-plugin/tests with the output",
+    "it should have, and repair the printer. Do not run `prettier --write` before:",
+    "it would save what is wrong. What is checked is in scripts/format-fidelity.ts.",
+  ];
+
+  /** Asks what is wrong with each text, one after the other. */
+  static async part(
+    name: string,
+    texts: readonly string[],
+    problemOf: (text: string) => Promise<string | null>,
+  ): Promise<IFidelityPart> {
+    const problems: string[] = [];
+    for (const text of texts) {
+      const problem = await problemOf(text);
+      if (problem !== null) problems.push(problem);
+    }
+    return { name, tried: texts.length, problems };
+  }
+
+  static outcome(parts: readonly IFidelityPart[]): ICheckOutcome {
+    const errors = parts.flatMap((part) => FidelityReport.errorsOf(part));
+    if (errors.length > 0) {
+      return {
+        ok: false,
+        errors: [...errors, ...FidelityReport.ADVICE],
+        info: [],
+      };
+    }
+    const tried = new Intl.ListFormat("en").format(
+      parts.map((part) => `${part.tried} ${part.name}`),
+    );
+    return {
+      ok: true,
+      errors: [],
+      info: [`Formatting keeps all of ${tried}.`],
+    };
+  }
+
+  /** A problem with a text no file has, so that the text can go into a test. */
+  static withTexts(problem: IFormatProblem): string {
+    return [
+      problem.what,
+      `  given:   ${JSON.stringify(problem.text)}`,
+      `  written: ${JSON.stringify(problem.output)}`,
+    ].join("\n");
+  }
+
+  private static errorsOf(part: IFidelityPart): string[] {
+    if (part.tried === 0) {
+      return [`The check itself is broken: it found no ${part.name}`];
+    }
+    const count = part.problems.length;
+    if (count === 0) return [];
+    const hidden = count - FidelityReport.SHOWN;
+    return [
+      `${count} of ${part.tried} ${part.name}:`,
+      ...part.problems.slice(0, FidelityReport.SHOWN),
+      ...(hidden > 0 ? [`... and ${hidden} more`] : []),
+      "",
+    ];
+  }
+}
+
+export default FidelityReport;
