@@ -1,6 +1,9 @@
 import type IFileConfig from "../../src/cli/types/IFileConfig";
 
-/** A fixture, read for `CorpusSample` to choose from. */
+/**
+ * A fixture, read for `CorpusSample` to choose from. It is beside the tests, as
+ * `npx knip` fails on a file in `scripts/types/` that only tests import.
+ */
 interface ISampledProgram {
   /** Path from the repository root, e.g. `tests/adr-034/reads.test.cnx`. */
   readonly path: string;
