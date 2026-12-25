@@ -42,12 +42,16 @@ class CorpusSample {
   private static readonly ANOTHER_FILE = /\.(?:cnx|config\.json)$/;
 
   /**
-   * A helper, by the first word of the name reserved for it, or a note, by what
-   * it cites. A run that leaves one out because an earlier run wrote it shows
-   * that only in a program that has it.
+   * What generated code is told apart by: the name of a helper function, the
+   * first word of any other reserved name, as a program's own name can follow it,
+   * and the citation a note opens with. A run that leaves one out because an
+   * earlier run wrote it shows that only in a program that has it.
    */
-  private static readonly FORM =
-    /\bcnx_[a-z]+|\/[*/] (?:ADR-|MISRA |C11 )[^\n]*?(?=: )/g;
+  private static readonly FORMS = [
+    /\bcnx_\w+(?=\()/g,
+    /\bcnx_[a-z]+/g,
+    /\/[*/] (?:ADR-|MISRA |C11 )[^\n]*?(?=: )/g,
+  ];
 
   /** Near enough to put the fixtures that cost most to transpile last */
   private static readonly READS_A_HEADER = /\.h(?:pp)?[>"]/;
@@ -161,10 +165,11 @@ class CorpusSample {
   private static formsOf(path: string, source: string): string[] {
     const [mode] = TestUtils.getTestModes(source);
     const output = CorpusSample.expectedOutput(path, mode).join("\n");
-    // A program's own comments are in its output as well
-    return [...new Set(output.match(CorpusSample.FORM))].filter(
-      (form) => !source.includes(form),
+    const forms = CorpusSample.FORMS.flatMap(
+      (form) => output.match(form) ?? [],
     );
+    // A program's own comments are in its output as well
+    return [...new Set(forms)].filter((form) => !source.includes(form));
   }
 
   /** The path decides last, so every machine picks the same sample */

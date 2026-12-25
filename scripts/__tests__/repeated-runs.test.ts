@@ -14,6 +14,9 @@
  * - What is kept by path. Each path has one text here, and `PassChain.test.ts`
  *   is where one changes.
  * - What is kept by a name, unless two sampled programs use it differently.
+ * - What only a program outside the sample would show. It has every code, every
+ *   helper function and every note that opens with a citation, but the rest of
+ *   the generated code has nothing to look for it by.
  * - A helper or a note that only C++ code has. Few of the programs settle C++.
  * - Two runs at the same time, which are `OverlappingRuns.test.ts`'s.
  */
@@ -160,7 +163,8 @@ describe("the sample", () => {
   const names = [
     "E0424",
     "tests/basics/",
-    "cnx_cast",
+    "cnx_wrap_neg_i8",
+    "cnx_len",
     "// ADR-058",
     "/* MISRA C:2012 Rule 14.3",
     "/* C11 6.5.15p4, C++ [expr.cond]",
