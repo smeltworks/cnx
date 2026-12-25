@@ -28,6 +28,9 @@ const INLINE_CORTEX_M0 = TargetDescriptions.PLATFORM_FACTS.map(
     `#pragma ${fact} ${CATALOG.get("cortex-m0")![fact as keyof ITargetDescription]}`,
 ).join("\n");
 
+/** Stands for the program's folder in a file's text. */
+const ROOT = "<root>";
+
 interface IProgram {
   readonly files: Readonly<Record<string, string>>;
   readonly option?: string;
@@ -100,6 +103,23 @@ const PROGRAMS: Readonly<Record<string, IProgram>> = {
     option: HOST,
     expected: ["cortex-m7", "pragma"],
   },
+  "names one in a file only its build's compile database leads to": {
+    files: {
+      "main.test.cnx": "#include <board.cnx>\nvoid main() { }",
+      "cnx.config.json": '{ "compileCommands": "build/compile_commands.json" }',
+      "build/compile_commands.json": JSON.stringify([
+        {
+          directory: ROOT,
+          file: "main.c",
+          arguments: ["gcc", `-I${ROOT}/sdk`, "-c", "main.c"],
+        },
+      ]),
+      "main.c": "int main(void) { return 0; }",
+      "sdk/board.cnx": "#pragma target cortex-m7\nu32 shared <- 1;",
+    },
+    option: HOST,
+    expected: ["cortex-m7", "pragma"],
+  },
 };
 
 describe("ProgramTarget", () => {
@@ -109,7 +129,8 @@ describe("ProgramTarget", () => {
   function write(files: Readonly<Record<string, string>>): string {
     for (const [name, text] of Object.entries(files)) {
       mkdirSync(dirname(join(dir, name)), { recursive: true });
-      writeFileSync(join(dir, name), `${text}\n`, "utf-8");
+      const placed = text.replaceAll(ROOT, dir);
+      writeFileSync(join(dir, name), `${placed}\n`, "utf-8");
     }
     return join(dir, "main.test.cnx");
   }
