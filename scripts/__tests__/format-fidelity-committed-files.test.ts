@@ -20,19 +20,7 @@ const print = ({ node: { text } }) => {
   const words = text.trim().split(/\s+/).join(" ") + "\n";
   return words.replace("odd", odd).replace("lossy ", "");
 };
-export const languages = [
-  { name: "cnx", parsers: ["cnx"], extensions: [".cnx"] },
-];
-export const parsers = {
-  cnx: {
-    astFormat: "cnx",
-    parse: (text) => ({ text }),
-    locStart: () => 0,
-    locEnd: ({ text }) => text.length,
-  },
-};
-export const printers = { cnx: { print } };
-`;
+${ScratchRepository.PLUGIN_EXPORTS}`;
 
 const CONFIGURATION = JSON.stringify({
   overrides: [{ files: "*.cnx", options: { plugins: ["./plugin.mjs"] } }],

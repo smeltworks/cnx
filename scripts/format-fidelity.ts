@@ -51,57 +51,10 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { Options } from "prettier";
-
-import CommentPlaces from "./format-fidelity/CommentPlaces";
-import CommittedFiles from "./format-fidelity/CommittedFiles";
-import ConfiguredFormatter from "./format-fidelity/ConfiguredFormatter";
-import FidelityReport from "./format-fidelity/FidelityReport";
-import FormatJudge from "./format-fidelity/FormatJudge";
+import FidelityCheck from "./format-fidelity/FidelityCheck";
 import GrammarPrograms from "./format-fidelity/GrammarPrograms";
-import TextLayouts from "./format-fidelity/TextLayouts";
-import type IFidelityProblem from "./types/IFidelityProblem";
-import type ITextLayout from "./types/ITextLayout";
 import CheckOutcome from "./utils/CheckOutcome";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
-
-/** What is wrong with a program that is formatted like a file at the root. */
-function programProblem(
-  layouts: readonly ITextLayout[],
-  options: Options = {},
-): (program: string) => Promise<IFidelityProblem | null> {
-  const formatter = new ConfiguredFormatter(rootDir, "program.cnx", options);
-  const judge = new FormatJudge((text) => formatter.format(text));
-  return async (program) => {
-    const problem = await judge.program(program, layouts);
-    return problem && FidelityReport.withTexts(problem);
-  };
-}
-
-async function main(): Promise<number> {
-  const grammar = GrammarPrograms.ofCnx();
-  const programs = grammar.all();
-  const commented = CommentPlaces.write(programs, grammar.gapKinds());
-  const files = new CommittedFiles(rootDir);
-  return CheckOutcome.report(
-    FidelityReport.outcome([
-      // In a line of one character, whatever can break has to.
-      await FidelityReport.part(
-        "generated programs",
-        programs,
-        programProblem(TextLayouts.ALL, { printWidth: 1 }),
-      ),
-      await FidelityReport.part(
-        "generated programs with a comment",
-        commented,
-        programProblem(TextLayouts.ADDING_NO_BLANK_LINE),
-      ),
-      await FidelityReport.part("committed files", files.list(), (file) =>
-        files.problem(file),
-      ),
-    ]),
-  );
-}
-
-process.exit(await main());
+const check = new FidelityCheck(rootDir, GrammarPrograms.ofCnx());
+process.exit(CheckOutcome.report(await check.outcome()));
