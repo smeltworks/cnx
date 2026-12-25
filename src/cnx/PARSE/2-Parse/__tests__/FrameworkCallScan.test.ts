@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import CompilationTokens from "../CompilationTokens";
 import FrameworkCallScan from "../FrameworkCallScan";
-import CallCount from "../../../utils/__testUtils__/CallCount";
+import WalkCount from "../../../utils/__testUtils__/WalkCount";
 import type IFrameworkCalls from "../types/IFrameworkCalls";
 import type TFrameworkFlow from "../types/TFrameworkFlow";
 
@@ -40,29 +40,37 @@ function written(flow: TFrameworkFlow): string {
   }
 }
 
-/** What `code`, compiled as C++, or as C when `inC`, calls of the program's functions */
-function scan(code: string, inC = false): IFrameworkCalls {
-  return FrameworkCallScan.of(
-    CompilationTokens.of(code, inC ? "unit.c" : "unit.cpp", inC),
-    (name) => NAMES.has(name),
-  );
+/** What `tokens` call of the program's functions */
+function scanTokens(tokens: CompilationTokens): IFrameworkCalls {
+  return FrameworkCallScan.of(tokens, (name) => NAMES.has(name));
 }
 
-/** Each caller as `name: flow`, of `code` compiled as C++, or as C when `inC`, and the names it unfollows */
-function read(
-  code: string,
-  inC = false,
-): {
+/** The tokens of `code`, compiled as C++, or as C when `inC` */
+function tokensOf(code: string, inC = false): CompilationTokens {
+  return CompilationTokens.of(code, inC ? "unit.c" : "unit.cpp", inC);
+}
+
+/** What `code`, compiled as C++, or as C when `inC`, calls of the program's functions */
+function scan(code: string, inC = false): IFrameworkCalls {
+  return scanTokens(tokensOf(code, inC));
+}
+
+/** Each caller of `found` as `name: flow`, and the names it unfollows */
+function listed(found: IFrameworkCalls): {
   calls: string[];
   unfollowed: readonly string[];
 } {
-  const result = scan(code, inC);
   return {
-    calls: result.callers.map(
+    calls: found.callers.map(
       (caller) => `${caller.name}: ${written(caller.body)}`,
     ),
-    unfollowed: result.unfollowed.map((use) => use.name),
+    unfollowed: found.unfollowed.map((use) => use.name),
   };
+}
+
+/** Each caller as `name: flow`, of `code` compiled as C++, or as C when `inC`, and the names it unfollows */
+function read(code: string, inC = false): ReturnType<typeof listed> {
+  return listed(scan(code, inC));
 }
 
 /** `body` as the body of a function `run` at file scope */
@@ -924,6 +932,31 @@ describe("FrameworkCallScan: what it unfollows", () => {
     unfollowed,
   });
 
+  /**
+   * What the reading of `code`, which holds `items` items, finds and costs:
+   * how often it looks at a token, each read of its text or of another fact
+   * of it by itself, and how often it goes through a list with an entry for
+   * every second item, or more. The tokens are made before the count starts.
+   */
+  const readingOf = (code: string, items: number) => {
+    const tokens = tokensOf(code);
+    let looks = 0;
+    for (const token of tokens) {
+      for (const [fact, value] of Object.entries(token)) {
+        const look = () => {
+          looks += 1;
+          return value;
+        };
+        Object.defineProperty(token, fact, { get: look });
+      }
+    }
+    const { result, walks } = WalkCount.during(
+      () => scanTokens(tokens),
+      items / 2,
+    );
+    return { found: listed(result), looks, walks };
+  };
+
   it.each([
     [
       "a class whose one declaration names many members",
@@ -961,6 +994,14 @@ describe("FrameworkCallScan: what it unfollows", () => {
       (items: number) => inRun("blink(pin), setup(); ".repeat(items)),
       (items: number) => callingSetup(items),
     ],
+    // Each may declare a function `setup`, where the module has a type
+    // `blink`: any word may name one, and the reader lists the words once
+    [
+      "a body of many statements a comma joins, each started by a name that may spell an imported type",
+      (items: number) =>
+        `import board; ${inRun("blink(pin), setup(); ".repeat(items))}`,
+      () => ({ calls: [], unfollowed: ["setup"] }),
+    ],
     [
       "a body of many calls after an operation's mark in parentheses",
       (items: number) => inRun("x = (a * setup()); ".repeat(items)),
@@ -969,19 +1010,15 @@ describe("FrameworkCallScan: what it unfollows", () => {
   ])(
     "reads %s with a bounded number of looks at each token",
     (_what, code, expected) => {
-      /** How often `read` looks at a token for `items` of them: at its text, or at whether it is a name */
-      const looksFor = (items: number) => {
-        const { result, calls } = CallCount.during(
-          () => read(code(items)),
-          CompilationTokens.prototype,
-          ["text", "isName"],
-        );
-        expect(result).toEqual(expected(items));
-        return calls;
-      };
-      const first = looksFor(100);
-      const second = looksFor(200) - first;
-      const third = looksFor(300) - first - second;
+      const [hundred, twoHundred, threeHundred] = [100, 200, 300].map(
+        (items) => {
+          const reading = readingOf(code(items), items);
+          expect(reading.found).toEqual(expected(items));
+          return reading;
+        },
+      );
+      const second = twoHundred.looks - hundred.looks;
+      const third = threeHundred.looks - twoHundred.looks;
       expect(second).toBeGreaterThan(0);
       // With a bounded number of looks at each token, the third hundred items
       // take no more looks than the second. The first are not compared: they
@@ -989,6 +1026,10 @@ describe("FrameworkCallScan: what it unfollows", () => {
       // Where each item looks at the rest of its declaration, or of the file,
       // the third hundred take toward 5 looks for each 3 of the second
       expect(third).toBeLessThanOrEqual(second);
+      // A look at a list the reader keeps for itself is no look at a token.
+      // Where each item goes through one, or copies it, the walks are as many
+      // as the items
+      expect(threeHundred.walks).toBeLessThanOrEqual(twoHundred.walks);
     },
   );
 
