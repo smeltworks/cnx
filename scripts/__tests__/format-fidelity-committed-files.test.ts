@@ -92,15 +92,44 @@ describe("CommittedFiles", () => {
     );
   });
 
-  it("has nothing to say about a formatted file (control)", async () => {
-    expect(await problem("tests/deep/formatted.cnx")).toBeNull();
+  it.each([
+    { file: "tests/deep/formatted.cnx", reason: "it is formatted" },
+    { file: "wrong-listed.cnx", reason: "nothing reads it, and it is listed" },
+  ])("has nothing to say about $file: $reason (control)", async ({ file }) => {
+    expect(await problem(file)).toBeNull();
   });
 
-  it("notices a readable file that an ignore file leaves out", async () => {
-    expect(await problem("left-out/readable.cnx")).toBe(
-      "cnx reads this file, but .prettierignore or .gitignore leaves it out, " +
+  it.each([
+    {
+      file: "left-out/readable.cnx",
+      what:
+        "cnx reads this file, but .prettierignore or .gitignore leaves it out, " +
         "so nothing formats it. Take it out of there.",
-    );
+    },
+    {
+      file: "wrong-written.cnx",
+      what:
+        "cnx cannot read this file, but the formatter writes it all the same, " +
+        "so `prettier --write` would save a guess over somebody's mistake.",
+    },
+    {
+      file: "new-folder/unformatted.cnx",
+      what: "the file is not formatted: `npm run prettier:fix` formats it",
+    },
+    {
+      file: "odd.cnx",
+      what:
+        "with a line break in every gap: the program is kept, its layout is " +
+        'not: line 1 is "u8   odd ;", expected "u8 odd ;"',
+    },
+    {
+      file: "lossy.cnx",
+      what:
+        "with a line break in every gap: the program is changed: line 1: " +
+        "expected `lossy`, found `b`, after `u8 a ;`",
+    },
+  ])("says what is wrong with $file", async ({ file, what }) => {
+    expect(await problem(file)).toBe(what);
   });
 
   it("notices a file whose settings no longer name the plugin", async () => {
@@ -109,39 +138,15 @@ describe("CommittedFiles", () => {
     );
   });
 
-  it("notices a file cnx cannot read that is not listed", async () => {
-    for (const file of ["wrong-unlisted.cnx", "wrong-character.cnx"]) {
-      expect(await problem(file), file).toMatch(
-        /^cnx cannot read this file \(.+\)\. If it is wrong on purpose, list it in \.prettierignore, with the reason\.$/,
+  it.each(["wrong-unlisted.cnx", "wrong-character.cnx"])(
+    "notices that cnx cannot read %s and nobody listed it",
+    async (file) => {
+      const what = await problem(file);
+
+      expect(what).toMatch(/^cnx cannot read this file \(line 1: ./);
+      expect(what).toContain(
+        "If it is wrong on purpose, list it in .prettierignore, with the reason.",
       );
-    }
-  });
-
-  it("accepts a listed file that neither cnx nor the formatter reads", async () => {
-    expect(await problem("wrong-listed.cnx")).toBeNull();
-  });
-
-  it("notices a formatter that writes what cnx cannot read", async () => {
-    expect(await problem("wrong-written.cnx")).toBe(
-      "cnx cannot read this file, but the formatter writes it all the same, " +
-        "so `prettier --write` would save a guess over somebody's mistake.",
-    );
-  });
-
-  it("names the layout and what differs", async () => {
-    expect(await problem("odd.cnx")).toBe(
-      "with a line break in every gap: the program is kept, its layout is " +
-        'not: line 1 is "u8   odd ;", expected "u8 odd ;"',
-    );
-  });
-
-  it("tells a file nobody formatted from one the formatter damages", async () => {
-    expect(await problem("new-folder/unformatted.cnx")).toBe(
-      "the file is not formatted: `npm run prettier:fix` formats it",
-    );
-    expect(await problem("lossy.cnx")).toBe(
-      "with a line break in every gap: the program is changed: line 1: " +
-        "expected `lossy`, found `b`, after `u8 a ;`",
-    );
-  });
+    },
+  );
 });

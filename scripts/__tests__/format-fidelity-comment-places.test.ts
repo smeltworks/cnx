@@ -116,7 +116,7 @@ describe("CommentPlaces.write", () => {
   it("throws when a program has a gap the grammar does not", () => {
     const kinds = kindsOf("u8 a;");
     const [first] = kinds;
-    kinds.delete(first!);
+    kinds.delete(first);
 
     expect(() => CommentPlaces.write(["u8 a;"], kinds)).toThrow(
       `The check itself is broken: the grammar has no gap ${first}`,

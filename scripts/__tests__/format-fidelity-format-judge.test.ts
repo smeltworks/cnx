@@ -21,7 +21,7 @@ const tidy: TFormatter = (text) => {
       const before = tokens[index - 1];
       if (before === undefined) return token.text;
       if (isLast(index)) return "\n";
-      const breaks = token.gap.split("\n").length - 1;
+      const breaks = SourceTokens.lineBreaksBefore(token);
       const isKept = before.endsLine || token.isComment;
       const gap = isKept && breaks > 0 ? "\n".repeat(Math.min(breaks, 2)) : " ";
       return gap + token.text;
@@ -32,124 +32,119 @@ const tidy: TFormatter = (text) => {
 const judgeOf = (format: TFormatter): FormatJudge =>
   new FormatJudge((text) => Promise.resolve(format(text)));
 
-const PROGRAM = "u8 a <- b + c; // d\n// e\n";
+/** `tidy`, with one thing done otherwise in a text that has `sign` in it. */
+const tidyBut =
+  (sign: string, from: string, to: string): TFormatter =>
+  (text) =>
+    text.includes(sign) ? tidy(text).replace(from, to) : tidy(text);
+
+const PROGRAM = "u8 a <- b + c; // d\n// e\n\n// f\n";
+
+const FAULTS: readonly {
+  fault: string;
+  format: TFormatter;
+  what: string;
+}[] = [
+  {
+    fault: "another token",
+    format: tidyBut("", "+", "-"),
+    what:
+      "with wide blanks in every gap: the program is changed: " +
+      "line 2: expected `+`, found `-`, after `u8 a <- b`",
+  },
+  {
+    fault: "a comment that is lost",
+    format: tidyBut("", "// f", ""),
+    what:
+      "with wide blanks in every gap: the program is changed: line 5: " +
+      "expected `// f`, found the end of the file, after `+ c ; // d // e`",
+  },
+  {
+    fault: "a comment that the one before it takes in",
+    format: tidyBut("", "// d\n", "// d "),
+    what:
+      "with wide blanks in every gap: the program is changed: line 2: " +
+      "expected `// d`, found `// d // e`, after `<- b + c ;`",
+  },
+  {
+    fault: "another layout for a text with line breaks",
+    format: tidyBut("\n   c", " c", "\nc"),
+    what:
+      "with a line break in every gap: the program is kept, its layout is not: " +
+      'line 1 is "u8 a <- b +", expected "u8 a <- b + c ; // d"',
+  },
+  {
+    fault: "another layout for a text without blanks",
+    format: tidyBut("b+c", " + ", "+"),
+    what:
+      "with nothing in every gap: the program is kept, its layout is not: " +
+      'line 1 is "u8 a <- b+c ; // d", expected "u8 a <- b + c ; // d"',
+  },
+  {
+    fault: "another layout for a text with blank lines",
+    format: tidyBut("\n\n\nc", " + ", "\n+ "),
+    what:
+      "with a blank line in every gap: the program is kept, its layout is not: " +
+      'line 1 is "u8 a <- b", expected "u8 a <- b + c ; // d"',
+  },
+  {
+    fault: "a blank line that nobody wrote",
+    format: tidyBut("", "// d\n", "// d\n\n"),
+    what: "with wide blanks in every gap: a blank line is added before `// e`",
+  },
+  {
+    fault: "a second blank line below the author's",
+    format: tidyBut("", "\n\n", "\n\n\n"),
+    what:
+      "with wide blanks in every gap: " +
+      "more than one blank line is left before `// f`",
+  },
+  {
+    fault: "an error",
+    format: () => {
+      throw new Error("no rule for it\n  at line 1");
+    },
+    what: "with wide blanks in every gap: formatting fails: no rule for it",
+  },
+];
 
 describe("FormatJudge.program", () => {
-  it("has nothing to say about a formatter without a fault (control)", async () => {
-    for (const program of [PROGRAM, "", "// a\n\n\n// b", "#endif\n\nu8 a;"]) {
-      expect(await judgeOf(tidy).program(program)).toBeNull();
-    }
-  });
-
-  it("names a token that is changed", async () => {
-    const problem = await judgeOf((text) =>
-      tidy(text).replace("+", "-"),
-    ).program(PROGRAM);
-
-    expect(problem?.what).toBe(
-      "with wide blanks in every gap: the program is changed: " +
-        "line 2: expected `+`, found `-`, after `u8 a <- b`",
-    );
-  });
-
-  it("names a comment that is lost, or merged with the one before it", async () => {
-    const losing = await judgeOf((text) =>
-      tidy(text).replace("// e", ""),
-    ).program(PROGRAM);
-    const merging = await judgeOf((text) =>
-      tidy(text).replace("// d\n", "// d "),
-    ).program(PROGRAM);
-
-    expect(losing?.what).toContain(
-      "expected `// e`, found the end of the file",
-    );
-    expect(merging?.what).toContain("expected `// d`, found `// d // e`");
-  });
-
-  it("names a layout that is formatted otherwise than the others", async () => {
-    // Keeps the blanks the author has before a name, as columns would need
-    const problem = await judgeOf((text) =>
-      tidy(text).replace(" a", /\s+a/.exec(text)![0].replace("\n", "")),
-    ).program(PROGRAM);
-
-    expect(problem?.what).toBe(
-      "with a line break in every gap: the program is kept, its layout is not: " +
-        'line 1 is "u8   a <- b + c ; // d", expected "u8  \\t a <- b + c ; // d"',
-    );
+  it.each(FAULTS)("names $fault", async ({ format, what }) => {
+    expect((await judgeOf(format).program(PROGRAM))?.what).toBe(what);
   });
 
   it("names an output that another run would change", async () => {
-    // One more blank before a comment on each run: a layout that has none, and
-    // one that has more, show it as well as formatting twice would
+    // One more blank before `// d` on each run. The other layouts show that as
+    // well as formatting twice would, so nothing is formatted twice.
     const problem = await judgeOf((text) => {
-      const blanks = /( *)\/\/ d/.exec(text)![1];
+      const before = text.slice(0, text.indexOf("// d"));
+      const blanks = before.slice(before.trimEnd().length);
       return tidy(text).replace(" // d", `${blanks} // d`);
     }).program(PROGRAM);
 
     expect(problem?.what).toContain("the program is kept, its layout is not");
   });
 
-  it("names a blank line that nobody wrote", async () => {
-    const problem = await judgeOf((text) =>
-      tidy(text).replace("// d\n", "// d\n\n").replace("\n\n\n", "\n\n"),
-    ).program(PROGRAM);
-
-    expect(problem?.what).toBe(
-      "with wide blanks in every gap: a blank line is added before `// e`",
-    );
-  });
-
-  it("names a second blank line in a row", async () => {
-    const problem = await judgeOf((text) =>
-      tidy(text).replace("\n\n", "\n\n\n").replace("\n\n\n\n", "\n\n\n"),
-    ).program("// a\n\n// b\n");
-
-    expect(problem?.what).toBe(
-      "with wide blanks in every gap: more than one blank line is left " +
-        "before `// b`",
-    );
-  });
-
-  it("names what a blank line between two tokens changes", async () => {
-    const problem = await judgeOf((text) =>
-      /\n\n\n\+/.test(text) ? tidy(text).replace(" +", "\n+") : tidy(text),
-    ).program(PROGRAM);
-
-    expect(problem?.what).toBe(
-      "with a blank line in every gap: the program is kept, its layout is not: " +
-        'line 1 is "u8 a <- b", expected "u8 a <- b + c ; // d"',
-    );
+  it("has nothing to say about a formatter without a fault (control)", async () => {
+    for (const program of [PROGRAM, "", "// a\n\n\n// b", "#endif\n\nu8 a;"]) {
+      expect(await judgeOf(tidy).program(program)).toBeNull();
+    }
   });
 
   it("lets a formatter keep a blank line, or drop it (control)", async () => {
-    const keeping: TFormatter = (text) => {
-      const isSpaced = /\n\s*\n\s*c/.test(text);
-      const output = tidy(text);
-      return isSpaced
-        ? output.replace(" c", "\n\nc")
-        : output.replace(" c", "\nc");
+    const keeping = (blankLine: string): TFormatter => {
+      const spaced = tidyBut("\n\n\nc", " c", `${blankLine}\nc`);
+      return (text) => spaced(text).replace(" c", "\nc");
     };
 
-    expect(await judgeOf(keeping).program(PROGRAM)).toBeNull();
-  });
-
-  it("names what the formatter throws", async () => {
-    const problem = await judgeOf(() => {
-      throw new Error("no rule for it\n  at line 1");
-    }).program(PROGRAM);
-
-    expect(problem?.what).toBe(
-      "with wide blanks in every gap: formatting fails: no rule for it",
-    );
+    expect(await judgeOf(keeping("\n")).program(PROGRAM)).toBeNull();
+    expect(await judgeOf(keeping("")).program(PROGRAM)).toBeNull();
   });
 
   it("shows the text it was given and what became of it", async () => {
-    const problem = await judgeOf((text) =>
-      tidy(text).replace("+", "-"),
-    ).program("a + b;");
-
-    expect(problem).toEqual({
-      what: expect.any(String),
+    expect(
+      await judgeOf(tidyBut("", "+", "-")).program("a + b;"),
+    ).toMatchObject({
       isProgramKept: false,
       text: " \n a  \t +  \t b  \t ; \n ",
       output: "a - b ;\n",
@@ -165,25 +160,27 @@ describe("FormatJudge.file", () => {
   });
 
   it("says when only the layout differs, and where", async () => {
-    const problem = await judgeOf((text) =>
-      /\n\s*c/.test(text) ? tidy(text).replace(" c", "\nc") : tidy(text),
-    ).file(committed);
-
-    expect(problem?.what).toBe(
-      "with a line break in every gap: the program is kept, its layout is not: " +
-        'line 1 is "u8 a <- b +", expected "u8 a <- b + c ; // d"',
+    const problem = await judgeOf(tidyBut("\n   c", " c", "\nc")).file(
+      committed,
     );
+
+    expect(problem).toMatchObject({
+      isProgramKept: true,
+      what:
+        "with a line break in every gap: the program is kept, its layout is " +
+        'not: line 1 is "u8 a <- b +", expected "u8 a <- b + c ; // d"',
+    });
   });
 
   it("says when the program is another one, and in which line of the file", async () => {
-    const problem = await judgeOf((text) =>
-      tidy(text).replace("// e", "// f"),
-    ).file(committed);
+    const problem = await judgeOf(tidyBut("", "// e", "// g")).file(committed);
 
-    expect(problem?.what).toBe(
-      "with a line break in every gap: the program is changed: line 2: " +
-        "expected `// e`, found `// f`, after `b + c ; // d`",
-    );
+    expect(problem).toMatchObject({
+      isProgramKept: false,
+      what:
+        "with a line break in every gap: the program is changed: line 2: " +
+        "expected `// e`, found `// g`, after `b + c ; // d`",
+    });
   });
 
   it("says when the file is only not formatted, whatever its gaps are", async () => {

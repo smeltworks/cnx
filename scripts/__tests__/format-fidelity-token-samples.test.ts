@@ -24,7 +24,7 @@ describe("TokenSamples.textOf", () => {
     for (const type of readable) {
       const text = TokenSamples.textOf(type);
       const [token] = SourceTokens.read(text);
-      expect([token!.type, token!.text], text).toEqual([type, text]);
+      expect([token.type, token.text], text).toEqual([type, text]);
     }
   });
 

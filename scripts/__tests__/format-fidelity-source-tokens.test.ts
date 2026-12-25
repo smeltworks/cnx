@@ -87,10 +87,8 @@ describe("SourceTokens.read", () => {
 
 describe("SourceTokens.read, given what cnx cannot read", () => {
   it("throws instead of calling it a blank", () => {
-    expect(() => SourceTokens.read("u8 a \\ ;")).toThrow(
-      'cnx cannot read "\\\\"',
-    );
-    expect(() => SourceTokens.read("u8 a; `")).toThrow("cnx cannot read");
+    expect(() => SourceTokens.read("u8 a ` ;")).toThrow('cnx cannot read "`"');
+    expect(() => SourceTokens.read("u8 a; `")).toThrow('cnx cannot read "`"');
   });
 });
 
@@ -113,44 +111,58 @@ describe("SourceTokens.difference", () => {
     expect(between("u8 a <- 1; // b", "u8\n  a<-1;\n\n// b\n")).toBeNull();
   });
 
-  it("names the first token that differs, and what stands there instead", () => {
-    expect(between("\nu8 a <- 1 + 2;", "u8 a <- 1 - 2;")).toBe(
-      "line 2: expected `+`, found `-`, after `u8 a <- 1`",
-    );
-  });
-
-  it("names a comment that is gone, moved or merged", () => {
-    expect(between("a; // b\n", "a;\n")).toBe(
-      "line 1: expected `// b`, found the end of the file, after `a ;`",
-    );
-    expect(between("a; /* b */", "a /* b */;")).toBe(
-      "line 1: expected `;`, found `/* b */`, after `a`",
-    );
-    expect(between("a; // b\n// c\n", "a; // b // c\n")).toBe(
-      "line 1: expected `// b`, found `// b // c`, after `a ;`",
-    );
-  });
-
-  it("names a token that was added", () => {
-    expect(between("a;\n", "a; // b\n")).toBe(
-      "line 2: expected the end of the file, found `// b`, after `a ;`",
-    );
-  });
-
-  it("tells two kinds of token with the same text apart", () => {
-    // Two blanks behind a define are its value, and blanks there are not text
-    expect(between("#define FAST\n", "#define FAST  \n")).toBe(
-      "line 1: expected `#define FAST` (DEFINE_FLAG), " +
+  it.each([
+    {
+      change: "a token that is another one",
+      expected: "\nu8 a <- 1 + 2;",
+      actual: "u8 a <- 1 - 2;",
+      message: "line 2: expected `+`, found `-`, after `u8 a <- 1`",
+    },
+    {
+      change: "a comment that is gone",
+      expected: "a; // b\n",
+      actual: "a;\n",
+      message:
+        "line 1: expected `// b`, found the end of the file, after `a ;`",
+    },
+    {
+      change: "a comment that is moved",
+      expected: "a; /* b */",
+      actual: "a /* b */;",
+      message: "line 1: expected `;`, found `/* b */`, after `a`",
+    },
+    {
+      change: "a comment that took in the next one",
+      expected: "a; // b\n// c\n",
+      actual: "a; // b // c\n",
+      message: "line 1: expected `// b`, found `// b // c`, after `a ;`",
+    },
+    {
+      change: "a comment nobody wrote",
+      expected: "a;\n",
+      actual: "a; // b\n",
+      message:
+        "line 2: expected the end of the file, found `// b`, after `a ;`",
+    },
+    {
+      // Two blanks behind a define are its value, and blanks there are not text
+      change: "another kind of token with the same text",
+      expected: "#define FAST\n",
+      actual: "#define FAST  \n",
+      message:
+        "line 1: expected `#define FAST` (DEFINE_FLAG), " +
         "found `#define FAST` (DEFINE_WITH_VALUE), after ``",
-    );
+    },
+  ])("names $change", ({ expected, actual, message }) => {
+    expect(between(expected, actual)).toBe(message);
   });
 });
 
 describe("SourceTokens.canTouch", () => {
   const canTouch = (left: string, right: string): boolean =>
     SourceTokens.canTouch(
-      SourceTokens.read(left)[0]!,
-      SourceTokens.read(right)[0]!,
+      SourceTokens.read(left)[0],
+      SourceTokens.read(right)[0],
     );
 
   it("is false where two tokens would be read as something else", () => {

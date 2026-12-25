@@ -23,7 +23,7 @@ class TokenSamples {
     SUFFIXED_HEX: "0xFFu16",
     SUFFIXED_BINARY: "0b1U8",
     SUFFIXED_FLOAT: "3.14f32",
-    STRING_LITERAL: '"a  // b \\" /* c"',
+    STRING_LITERAL: String.raw`"a  // b \" /* c"`,
     CHAR_LITERAL: "'\"'",
     INCLUDE_DIRECTIVE: "#include <a.h>",
     DEFINE_FLAG: "#define FLAG",

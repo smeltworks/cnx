@@ -38,7 +38,7 @@ describe("TextLayouts.write", () => {
   it("keeps a blank line, however it is written", () => {
     for (const layout of ALL) {
       const gap = gapsOf("a;\n\nb;", layout)[2];
-      expect(gap!.split("\n").length, layout.name).toBeGreaterThan(2);
+      expect(gap.split("\n").length, layout.name).toBeGreaterThan(2);
     }
   });
 
@@ -46,15 +46,15 @@ describe("TextLayouts.write", () => {
     for (const layout of ALL) {
       const gaps = gapsOf("a; /* b */\n// c\n", layout);
       expect(gaps[2], layout.name).not.toContain("\n");
-      expect(gaps[3]!.split("\n").length, layout.name).toBe(2);
+      expect(gaps[3].split("\n").length, layout.name).toBe(2);
     }
   });
 
   it("ends the line of a directive and of a // comment", () => {
     for (const layout of ALL) {
       const gaps = gapsOf("#endif\na; // b\nc;", layout);
-      expect(gaps[1]!.split("\n").length, layout.name).toBe(2);
-      expect(gaps[4]!.split("\n").length, layout.name).toBe(2);
+      expect(gaps[1].split("\n").length, layout.name).toBe(2);
+      expect(gaps[4].split("\n").length, layout.name).toBe(2);
     }
   });
 

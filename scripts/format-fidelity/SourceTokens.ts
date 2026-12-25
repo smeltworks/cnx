@@ -69,7 +69,7 @@ class SourceTokens {
       (token, index) => !SourceTokens.isSame(token, actual[index]),
     );
     if (at === -1) return null;
-    const wanted = expected[at]!;
+    const wanted = expected[at];
     const found = actual[at];
     const named = found?.text === wanted.text;
     const before = expected
