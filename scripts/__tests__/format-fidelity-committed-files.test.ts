@@ -7,16 +7,11 @@
  * two words, refuses a text with the word `refused`, and has a fault for the
  * word `odd` and another for `lossy`.
  */
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import CommittedFiles from "../format-fidelity/CommittedFiles";
 import type IFidelityProblem from "../types/IFidelityProblem";
-import TrackedFiles from "../utils/TrackedFiles";
+import ScratchRepository from "./ScratchRepository";
 
 const PLUGIN = String.raw`
 const print = ({ node: { text } }) => {
@@ -65,33 +60,21 @@ const FILES: Readonly<Record<string, string>> = {
 };
 
 describe("CommittedFiles", () => {
-  let rootDir = "";
-  const git = (...args: string[]): string =>
-    execFileSync("git", args, {
-      cwd: rootDir,
-      encoding: "utf8",
-      env: TrackedFiles.gitEnvironment(),
-    });
+  let repository: ScratchRepository;
   const problem = (file: string): Promise<IFidelityProblem | null> =>
-    new CommittedFiles(rootDir).problem(file);
+    new CommittedFiles(repository.rootDir).problem(file);
 
   beforeAll(() => {
-    rootDir = mkdtempSync(join(tmpdir(), "committed-files-"));
-    for (const [file, text] of Object.entries(FILES)) {
-      mkdirSync(dirname(join(rootDir, file)), { recursive: true });
-      writeFileSync(join(rootDir, file), text);
-    }
-    git("init", "-q");
-    git("add", ".");
-    writeFileSync(join(rootDir, "untracked.cnx"), "u8   a ;\n");
+    repository = new ScratchRepository(FILES);
+    repository.write({ "untracked.cnx": "u8   a ;\n" });
   });
 
-  afterAll(() => rmSync(rootDir, { recursive: true, force: true }));
+  afterAll(() => repository.remove());
 
   it("lists every tracked .cnx file, a new folder's and an ignored one's", () => {
     const cnxFiles = Object.keys(FILES).filter((file) => file.endsWith(".cnx"));
 
-    expect(new Set(new CommittedFiles(rootDir).list())).toEqual(
+    expect(new Set(new CommittedFiles(repository.rootDir).list())).toEqual(
       new Set(cnxFiles),
     );
   });
