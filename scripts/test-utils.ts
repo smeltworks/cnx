@@ -1247,8 +1247,8 @@ class TestUtils {
    * pairing.
    *
    * The CLI can find a helper in more ways than this follows, by a folder that
-   * a config or a compile database names. `findUnknownHelper` reports one that
-   * this does not know of.
+   * a config or a compile database names. `unknownHelperProblem` reports one
+   * that this does not know of.
    */
   static helperClosure(testFile: string): string[] {
     const seen = new Set<string>();
@@ -1272,19 +1272,22 @@ class TestUtils {
   }
 
   /**
-   * The first helper a run wrote files for that `helperClosure` does not find.
-   * The scheduler cannot keep another fixture from writing them at the same
-   * time.
+   * Why the scheduler cannot protect what a run wrote, or null: it wrote files
+   * for a helper that `helperClosure` does not find.
    */
-  private static findUnknownHelper(
+  private static unknownHelperProblem(
     testFile: string,
     generatedPaths: readonly string[],
-  ): string | undefined {
-    if (generatedPaths.length === 0) return undefined;
-    const known = new Set(TestUtils.helperClosure(testFile));
-    return generatedPaths
+  ): string | null {
+    const helpers = generatedPaths
       .map((path) => path.replace(/\.(c|cpp|h|hpp)$/, ".cnx"))
-      .find((helper) => !known.has(helper));
+      .filter((source) => source !== testFile);
+    if (helpers.length === 0) return null;
+    const known = new Set(TestUtils.helperClosure(testFile));
+    const unknown = helpers.find((helper) => !known.has(helper));
+    return unknown === undefined
+      ? null
+      : `This run wrote the output of ${unknown}, a helper that TestUtils.helperClosure does not find. Another fixture could write it at the same time.`;
   }
 
   /**
@@ -1462,12 +1465,17 @@ class TestUtils {
       return result;
     }
 
-    const targetProblem = TestUtils.targetProblem(
-      readFileSync(cnxFile, "utf-8"),
-      transpileResult.target,
-    );
-    if (targetProblem) {
-      result.error = targetProblem;
+    const problem =
+      TestUtils.targetProblem(
+        readFileSync(cnxFile, "utf-8"),
+        transpileResult.target,
+      ) ??
+      TestUtils.unknownHelperProblem(cnxFile, [
+        ...transpileResult.generatedImplPaths,
+        ...transpileResult.generatedHeaderPaths,
+      ]);
+    if (problem) {
+      result.error = problem;
       return result;
     }
 
@@ -1566,15 +1574,6 @@ class TestUtils {
     // the scheduler holds the closure lock for the whole run, so nothing else
     // can have rewritten them in between.
     result.dependencyDigests = TestUtils.digestFiles(dependencySnapshotPaths);
-
-    const unknown = TestUtils.findUnknownHelper(
-      cnxFile,
-      dependencySnapshotPaths,
-    );
-    if (unknown !== undefined) {
-      result.error = `This run wrote the output of ${unknown}, a helper that TestUtils.helperClosure does not find. Another fixture could write it at the same time.`;
-      return result;
-    }
 
     // Update mode: create/update snapshots, then validate them like any other run.
     //

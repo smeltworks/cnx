@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, type ExecFileException } from "node:child_process";
 
 import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
@@ -61,19 +61,10 @@ class ProcessPool implements IProcessRunner {
               resolve(null);
               return;
             }
-            const failure = ExecFailure.of(error);
             resolve({
-              message: ProcessEnd.describe({
-                // It did not start, or it printed more than Node keeps
-                error: typeof error?.code === "string" ? error : undefined,
-                timeLimit: stopped ? timeout : undefined,
-                signal: failure.signal,
-                status: failure.status,
-              }),
+              ...ProcessPool.failureOf(error, stopped ? timeout : undefined),
               stdout,
               stderr,
-              status: stopped ? undefined : failure.status,
-              signal: failure.signal,
             });
           },
         );
@@ -82,6 +73,25 @@ class ProcessPool implements IProcessRunner {
         resolve(ExecFailure.of(error));
       }
     });
+  }
+
+  /** @param timeLimit - the limit that stopped the program, if one did */
+  private static failureOf(
+    error: ExecFileException | null,
+    timeLimit: number | undefined,
+  ): IExecFailure {
+    const failure = ExecFailure.of(error);
+    return {
+      ...failure,
+      message: ProcessEnd.describe({
+        // It did not start, or it printed more than Node keeps
+        error: typeof error?.code === "string" ? error : undefined,
+        timeLimit,
+        signal: failure.signal,
+        status: failure.status,
+      }),
+      status: timeLimit === undefined ? failure.status : undefined,
+    };
   }
 
   private takePlace(): Promise<void> {
