@@ -47,6 +47,7 @@ import chalk from "chalk";
 import ExecFailure from "../src/cnx/utils/ExecFailure";
 import FileScanner from "./utils/FileScanner";
 import FixtureFiles from "./headers/FixtureFiles";
+import ToolProcess from "./utils/ToolProcess";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const testsDir = join(rootDir, "tests");
@@ -87,7 +88,7 @@ function compileAlone(header: string): IOutcome {
   try {
     execFileSync(compiler, args, {
       encoding: "utf-8",
-      timeout: 20000,
+      timeout: ToolProcess.TIME_LIMIT,
       stdio: "pipe",
     });
     return { path: header, compiled: true, error: "" };

@@ -6,7 +6,7 @@
  * process left behind. Each is a test here.
  */
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -16,10 +16,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import ToolProcess from "../utils/ToolProcess";
+import ScriptRun from "./ScriptRun";
 
 let dir: string;
 beforeEach(() => {
@@ -54,14 +54,9 @@ function runGate(
   checks: string,
   jobs?: string,
 ): { status: number | null; output: string } {
-  const run = spawnSync("bash", ["-c", gateScript(checks)], {
-    cwd: repoRoot,
-    encoding: "utf-8",
+  return ScriptRun.of("bash", ["-c", gateScript(checks)], {
     env: environment(jobs),
-    // spawnSync blocks the worker, so vitest's own budget cannot end a hang.
-    timeout: 25_000,
   });
-  return { status: run.status, output: `${run.stdout}${run.stderr}` };
 }
 
 function events(): string[] {
@@ -196,11 +191,10 @@ describe("the gate's runner", () => {
     "does not take '%s' for a process it may signal",
     (pid) => {
       // Asks the predicate only; nothing is signaled.
-      const run = spawnSync(
-        "bash",
-        ["-c", `source scripts/gate-runner.sh; is_own_check "${pid}"`],
-        { cwd: repoRoot },
-      );
+      const run = ScriptRun.of("bash", [
+        "-c",
+        `source scripts/gate-runner.sh; is_own_check "${pid}"`,
+      ]);
       expect(run.status).toBe(1);
     },
   );
@@ -238,14 +232,14 @@ describe("the gate's runner", () => {
           `side_by_side "group"\nrun_check "J" "slow" bash "${dir}/check.sh"\nrun_check "J" "slow too" sleep 60`,
         ),
       ],
-      { cwd: repoRoot, env: environment("2"), stdio: "ignore" },
+      { cwd: ScriptRun.REPO_ROOT, env: environment("2"), stdio: "ignore" },
     );
     const exited = new Promise<number | null>((resolve) => {
       gate.on("exit", resolve);
     });
     await vi.waitUntil(
       () => existsSync(pidFile) && readFileSync(pidFile, "utf-8") !== "",
-      { timeout: 20_000 },
+      { timeout: ToolProcess.TIME_LIMIT },
     );
     // Only ever asked whether it is there: signal 0 is never delivered. The
     // one process this test signals is the gate it spawned, by its handle.

@@ -6,12 +6,10 @@
  * runs on, and then it would pass with nothing reading the setting.
  */
 
-import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import ScriptRun from "./ScriptRun";
+
 /** No fixture is in it, so the harness says its number of workers and ends. */
 const NO_FIXTURES = "docs/decisions";
 
@@ -24,12 +22,8 @@ function run(jobs: string | undefined, args: string[]): string {
   };
   delete env.CNX_JOBS;
   if (jobs !== undefined) env.CNX_JOBS = jobs;
-  const { stdout, stderr } = spawnSync(
-    process.execPath,
-    ["--import", "tsx", ...args],
-    { cwd: repoRoot, encoding: "utf-8", env, timeout: 25_000 },
-  );
-  return `${stdout}${stderr}`;
+  return ScriptRun.of(process.execPath, ["--import", "tsx", ...args], { env })
+    .output;
 }
 
 describe("the integration harness", () => {

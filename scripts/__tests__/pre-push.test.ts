@@ -7,7 +7,6 @@
  * started, so no check runs.
  */
 
-import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -18,10 +17,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { delimiter, join } from "node:path";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import ScriptRun from "./ScriptRun";
 
 describe("the pre-push hook", () => {
   let dir: string;
@@ -54,13 +52,7 @@ describe("the pre-push hook", () => {
     };
     delete env.CNX_JOBS;
     if (jobs !== undefined) env.CNX_JOBS = jobs;
-    const run = spawnSync("sh", ["-e", ...args], {
-      cwd: repoRoot,
-      encoding: "utf-8",
-      env,
-      timeout: 25_000,
-    });
-    return { status: run.status, output: `${run.stdout}${run.stderr}` };
+    return ScriptRun.of("sh", ["-e", ...args], { env });
   }
 
   const push = (jobs?: string) => shell([".husky/pre-push"], jobs);

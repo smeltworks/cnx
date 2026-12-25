@@ -7,13 +7,11 @@
  * the gate's bash.
  */
 
-import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import ScriptRun from "./ScriptRun";
 
 interface IMachine {
   machine: string;
@@ -140,12 +138,8 @@ describe.each([
         unset CNX_JOBS
         limit_checks
         echo "jobs: $CNX_JOBS"`;
-      const run = spawnSync(shell, [...options, "-c", script], {
-        cwd: repoRoot,
-        encoding: "utf-8",
-        timeout: 25_000,
-      });
-      expect(run.stdout).toBe(`jobs: ${jobs}\n`);
+      const run = ScriptRun.of(shell, [...options, "-c", script]);
+      expect(run.output).toBe(`jobs: ${jobs}\n`);
     },
   );
 });

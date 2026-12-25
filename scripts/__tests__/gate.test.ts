@@ -4,7 +4,6 @@
  * what the list hands to the runner.
  */
 
-import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   cpSync,
@@ -17,11 +16,9 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { delimiter, join } from "node:path";
 import GateRoster from "../gate-roster/GateRoster";
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import ScriptRun from "./ScriptRun";
 
 const STUBS: Record<string, string> = {
   // The checks that transpile say which caches they found, and fill them.
@@ -52,9 +49,15 @@ describe("scripts/gate.sh", () => {
       "check-limits.sh",
       "utils/JobLimit.ts",
     ]) {
-      cpSync(join(repoRoot, "scripts", script), join(dir, "scripts", script));
+      cpSync(
+        join(ScriptRun.REPO_ROOT, "scripts", script),
+        join(dir, "scripts", script),
+      );
     }
-    symlinkSync(join(repoRoot, "node_modules"), join(dir, "node_modules"));
+    symlinkSync(
+      join(ScriptRun.REPO_ROOT, "node_modules"),
+      join(dir, "node_modules"),
+    );
     writeFileSync(join(dir, "package.json"), '{ "type": "module" }');
     for (const made of [
       "bin",
@@ -70,25 +73,25 @@ describe("scripts/gate.sh", () => {
       chmodSync(join(dir, "bin", command), 0o755);
     }
 
-    const run = spawnSync("bash", ["scripts/gate.sh"], {
+    gate = ScriptRun.of("bash", ["scripts/gate.sh"], {
       cwd: dir,
-      encoding: "utf-8",
       env: {
         ...process.env,
         CNX_JOBS: "4",
         TMPDIR: dir,
         PATH: `${join(dir, "bin")}${delimiter}${process.env.PATH}`,
       },
-      timeout: 25_000,
     });
-    gate = { status: run.status, output: `${run.stdout}${run.stderr}` };
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
   });
 
   it("runs every check it lists", () => {
-    const list = readFileSync(join(repoRoot, "scripts", "gate.sh"), "utf-8");
+    const list = readFileSync(
+      join(ScriptRun.REPO_ROOT, "scripts", "gate.sh"),
+      "utf-8",
+    );
     const listed = GateRoster.gateInvocations(list).length;
     expect(gate.output).toContain(`All ${listed} checks passed.`);
     expect(gate.status).toBe(0);
