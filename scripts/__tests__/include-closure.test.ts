@@ -85,7 +85,7 @@ describe("IncludeClosure", () => {
     ["under an #if", '#if 0\n#include "extra.h"\n#endif\n'],
     ["with blanks", '  #  include   "extra.h"\n'],
     ["with a comment inside", '#/* a */include /* b */ "extra.h"\n'],
-    ["split over lines", '#inc\\\nlude "extra.h"\n'],
+    ["split over lines", '#\\\ninclude "extra.h"\n'],
     ["with the # spelled %:", '%:include "extra.h"\n'],
     ["with the # spelled ??=", '??=include "extra.h"\n'],
     ["as #include_next", "#include_next <extra.h>\n"],

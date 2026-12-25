@@ -278,6 +278,8 @@ a single utility module and yields seven errors under `reachable`, since everyth
 
 **Local MISRA validation**: `sudo apt-get install cppcheck` then `npm run validate:c`
 
+**`validate:c` skips MISRA for files that were clean and have not changed.** `npm run validate:c -- --full` analyzes every file, and CI always does. What counts as a change is in `docs/misra-compliance.md`.
+
 **MISRA rule details**: `cppcheck --addon=misra -I tests/include <file.c>` shows specific rule violations (batch-validate only shows file names)
 
 **Transpiler failures**: `npx tsx src/cli/index.ts` prints `Error:` (capital E) and exits non-zero —
