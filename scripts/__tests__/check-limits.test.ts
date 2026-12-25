@@ -19,9 +19,11 @@ interface IMachine {
   machine: string;
   /** What each logical CPU's `thread_siblings_list` says; none off Linux. */
   siblings: string[];
+  /** Which CPUs `/proc/self/status` allows the process; all of them if unset. */
+  allowed?: string;
   /** What `sysctl -n hw.physicalcpu` prints, where it answers. */
   sysctl?: string;
-  /** The CPUs the process may run on, as JobLimit counts them. */
+  /** How many CPUs the process may use, as JobLimit counts them. */
   available: number;
   jobs: number;
 }
@@ -46,10 +48,38 @@ const MACHINES: IMachine[] = [
     jobs: 4,
   },
   {
+    machine: "a process pinned to both threads of one core",
+    siblings: ["0,4", "1,5", "2,6", "3,7", "0,4", "1,5", "2,6", "3,7"],
+    allowed: "0,4",
+    available: 2,
+    jobs: 1,
+  },
+  {
+    machine: "a process pinned to both threads of three cores",
+    siblings: ["0,4", "1,5", "2,6", "3,7", "0,4", "1,5", "2,6", "3,7"],
+    allowed: "1-3,5-7",
+    available: 6,
+    jobs: 3,
+  },
+  {
     machine: "a process pinned to fewer CPUs than there are cores",
     siblings: ["0", "1", "2", "3", "4", "5", "6", "7"],
+    allowed: "0-1,7",
     available: 3,
     jobs: 3,
+  },
+  {
+    machine: "a process that is allowed CPUs the machine does not have",
+    siblings: ["0-1", "0-1", "2-3", "2-3"],
+    allowed: "0-127",
+    available: 4,
+    jobs: 2,
+  },
+  {
+    machine: "a process that may use less than the cores it runs on",
+    siblings: ["0", "1", "2", "3"],
+    available: 2,
+    jobs: 2,
   },
   {
     machine: "macOS",
@@ -86,16 +116,25 @@ describe.each([
 
   it.each(MACHINES)(
     "is $jobs for $machine",
-    ({ siblings, sysctl, available, jobs }) => {
+    ({ siblings, allowed, sysctl, available, jobs }) => {
       for (const [cpu, list] of siblings.entries()) {
         const topology = join(dir, `cpu${cpu}`, "topology");
         mkdirSync(topology, { recursive: true });
         writeFileSync(join(topology, "thread_siblings_list"), `${list}\n`);
       }
+      const status = join(dir, "status");
+      if (siblings.length > 0) {
+        const cpus = allowed ?? `0-${siblings.length - 1}`;
+        writeFileSync(
+          status,
+          `Name:\tsh\nCpus_allowed:\tff\nCpus_allowed_list:\t${cpus}\n`,
+        );
+      }
       const answer = sysctl === undefined ? "return 1" : `echo ${sysctl}`;
       const script = `
         . ./scripts/check-limits.sh
         cpu_topology="${dir}"
+        process_status="${status}"
         job_limit() { echo ${available}; }
         sysctl() { ${answer}; }
         unset CNX_JOBS
