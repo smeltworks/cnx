@@ -100,6 +100,7 @@ import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
+import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import MutArgument from "../1-Analyze/helpers/MutArgument";
 import CPointerParameter from "../../utils/CPointerParameter";
@@ -2272,12 +2273,37 @@ class FilePlanner {
     if (!base) return null;
     const call = site.call.ops[site.op];
     invariant(call?.kind === "call", "an argument site names a call");
-    return passing.mode === "reference" &&
-      this.getLvalueType(
-        ExpressionShape.unparenthesized(call.arguments[site.argument]),
-      ) !== null
-      ? null
+    const argument = ExpressionShape.unparenthesized(
+      call.arguments[site.argument],
+    );
+    if (passing.mode === "reference") {
+      return this.getLvalueType(argument) === null ? base : null;
+    }
+    return this.takesPlainLiteral(argument, site, call.arguments.length)
+      ? "int"
       : base;
+  }
+
+  /** An integer literal a C++ overload set takes as the `int` it is */
+  private takesPlainLiteral(
+    argument: TExpression,
+    site: Extract<TValueSite, { kind: "argument" }>,
+    argumentCount: number,
+  ): boolean {
+    const typing = this.state.typingContext();
+    const type = OperandTyper.typeOf(argument, typing);
+    const callee = this.callStepAt(site)?.callee ?? null;
+    return (
+      type !== null &&
+      ValidTypeAssignment.isIntegerLiteral(type) &&
+      callee !== null &&
+      CallParameter.takesPlainLiteral(
+        callee,
+        site.argument,
+        { ...typing, symbolTable: this.state.symbolTable },
+        argumentCount,
+      )
+    );
   }
 
   /** The step of the call at `site` in its chain */

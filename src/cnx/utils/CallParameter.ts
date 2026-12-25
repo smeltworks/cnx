@@ -1,10 +1,12 @@
 import CallReach from "./CallReach";
 import CPointerParameter from "./CPointerParameter";
+import CTypeIdentity from "./CTypeIdentity";
 import CStringArgument from "./CStringArgument";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
 import TypeResolver from "./TypeResolver";
 import ESourceLanguage from "./types/ESourceLanguage";
+import type ICTypeContext from "./types/ICTypeContext";
 import type ICTypeNames from "./types/ICTypeNames";
 import type IParameterDestination from "./types/IParameterDestination";
 import type IChainStep from "../types/IChainStep";
@@ -108,6 +110,41 @@ class CallParameter {
           : CallParameter.signatureOf(p).baseType,
       dimensions: p.arrayDimensions,
     };
+  }
+
+  /**
+   * Whether an integer literal given for argument `index` of a call that
+   * reaches a C++ overload set is written plain, the `int` it is: one overload
+   * takes an `int` there, and none the `unsigned int` that the suffix for
+   * another's parameter makes it. `begin(5U)` fits neither `begin(uint8_t)`
+   * nor `begin(int)` exactly, so C++ rejects it as ambiguous.
+   */
+  static takesPlainLiteral(
+    funcName: string,
+    index: number,
+    names: ICTypeContext & { readonly symbolTable: IResolvedSymbols },
+    argumentCount: number,
+  ): boolean {
+    const reached = CallParameter.reached(
+      funcName,
+      names.symbolTable,
+      argumentCount,
+      names.program.cppMode(),
+    );
+    if (reached.length < 2) return false;
+    const takes = (cType: string): boolean =>
+      reached.some((parameters) => {
+        const type = parameters[index]?.type;
+        return (
+          typeof type === "string" &&
+          CTypeIdentity.same(
+            CTypeIdentity.parse(type, false, false),
+            CTypeIdentity.parse(cType, false, false),
+            names,
+          ) === "match"
+        );
+      });
+    return takes("int") && !takes("unsigned int");
   }
 
   /**
