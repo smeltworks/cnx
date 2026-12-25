@@ -24,8 +24,10 @@ import detectCppSyntax from "../src/cnx/PARSE/2-Parse/detectCppSyntax";
 import TestMarkers from "./TestMarkers";
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import ExecFailure from "../src/cnx/utils/ExecFailure";
+import TargetCatalogFile from "../src/cli/TargetCatalogFile";
 import TargetResolver from "../src/cli/TargetResolver";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
+import ProgramTarget from "./ProgramTarget";
 import TargetMatrix from "./TargetMatrix";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import type ITargetCell from "./types/ITargetCell";
@@ -1049,6 +1051,23 @@ class TestUtils {
   }
 
   /**
+   * The GCC toolchain of a program whose target is an inline description, or
+   * why it has none. The transpiler's report names that target \`inline\` and
+   * gives none of its facts, so they are read from the program.
+   */
+  private static inlineToolchain(
+    cnxFile: string,
+    source: string,
+  ): IGccToolchain | string {
+    const compiler = ProgramTarget.compilerOf(
+      cnxFile,
+      TestUtils.harnessTarget(source),
+      TargetCatalogFile.targets(NodeFileSystem.instance),
+    );
+    return typeof compiler === "string" ? compiler : compiler.toolchain;
+  }
+
+  /**
    * A cross target's cell (#1668 box 15): the fixture transpiled for the
    * target in that target's mirror of \`tests/\`, and every unit it generated
    * compiled with the target's GCC against its real library.
@@ -1927,15 +1946,7 @@ class TestUtils {
           strict,
           xfails,
           reported.name === RunTarget.INLINE_NAME
-            ? TargetMatrix.toolchainForInline([
-                ...TestUtils.findHelperCnxFiles(cnxFile, source).map(
-                  (helper) => ({
-                    sourcePath: helper,
-                    source: readFileSync(helper, "utf-8"),
-                  }),
-                ),
-                { sourcePath: cnxFile, source },
-              ])
+            ? TestUtils.inlineToolchain(cnxFile, source)
             : TargetMatrix.toolchainFor(reported.name),
         ),
       );

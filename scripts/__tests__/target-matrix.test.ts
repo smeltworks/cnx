@@ -9,8 +9,11 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
+import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
 import TargetResolver from "../../src/cli/TargetResolver";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
+import type TResolvedTarget from "../../src/cnx/types/TResolvedTarget";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 
 const gccAvailable = spawnSync("gcc", ["--version"]).status === 0;
@@ -36,55 +39,73 @@ describe("TargetMatrix.toolchainFor", () => {
 
 // #1760 review ruling, 2026-09-28: "Derive a toolchain" -- an inline
 // description compiles with the toolchain of the catalog row sharing its
-// platform facts, read by the transpiler's own resolver
-describe("TargetMatrix.toolchainForInline", () => {
-  const FACTS = [
-    "#pragma word_size 32",
-    "#pragma basepri false",
-    "#pragma interrupt_mask true",
-    "#pragma char_bits 8",
-    "#pragma char_signed false",
-    "#pragma short_bits 16",
-    "#pragma int_bits 32",
-    "#pragma long_bits 32",
-    "#pragma long_long_bits 64",
-    "#pragma size_t_bits 32",
-    "#pragma pointer_bits 32",
-    "#pragma float_bits 32",
-    "#pragma double_bits 64",
-    "#pragma long_double_bits 64",
-    "#pragma big_endian false",
-    "#pragma short_enums true",
-    "#pragma external_identifier_chars 31",
-    "#pragma internal_identifier_chars 63",
-  ];
-  const described = (ldrex: boolean) => [
-    {
-      sourcePath: "main.cnx",
-      source: [...FACTS, `#pragma ldrex_strex ${ldrex}`, ""].join("\n"),
-    },
-  ];
+// platform facts
+describe("TargetMatrix.compilerFor", () => {
+  const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
 
-  it("takes the toolchain of the catalog row with the same facts", () => {
-    // An ARMv6-M description: the cortex-m0 rows
-    const toolchain = TargetMatrix.toolchainForInline(described(false));
-    expect(typeof toolchain).not.toBe("string");
-    expect((toolchain as IGccToolchain).driverPrefix).toBe("arm-none-eabi-");
+  /** A settled target: a catalog name, or `facts` described inline. */
+  function settled(
+    name: string,
+    description: ITargetDescription = catalog.get(name)!,
+  ): TResolvedTarget {
+    return {
+      kind: "resolved",
+      name,
+      source: "pragma",
+      description,
+      isBuildMachine: false,
+    };
+  }
+
+  it("gives an inline description the catalog row with the same facts", () => {
+    const { basepri, ldrex_strex } = catalog.get("cortex-m0")!;
+    expect({ basepri, ldrex_strex }).toEqual({
+      basepri: false,
+      ldrex_strex: false,
+    });
+    const description = {
+      ...catalog.get("cortex-m0")!,
+      name: "inline",
+      toolchain_triple: undefined,
+      toolchain_cpu: undefined,
+    };
+    expect(
+      TargetMatrix.compilerFor(settled("inline", description), catalog),
+    ).toMatchObject({
+      row: { basepri: false, ldrex_strex: false },
+      toolchain: { driverPrefix: "arm-none-eabi-" },
+    });
   });
 
-  it("names none when no catalog row shares the facts", () => {
+  it("names none when no catalog row shares an inline description's facts", () => {
     // LDREX without BASEPRI: an ARMv8-M Baseline core, which no row describes
-    expect(TargetMatrix.toolchainForInline(described(true))).toBe(
+    const description = {
+      ...catalog.get("cortex-m0")!,
+      name: "inline",
+      ldrex_strex: true,
+    };
+    expect(
+      TargetMatrix.compilerFor(settled("inline", description), catalog),
+    ).toBe(
       "no catalog row with a toolchain has the inline description's platform facts",
     );
   });
 
-  it("names none when the description does not resolve", () => {
-    expect(
-      TargetMatrix.toolchainForInline([
-        { sourcePath: "main.cnx", source: "#pragma word_size 32\n" },
-      ]),
-    ).toBe("the program's inline description does not resolve");
+  // cortex-m0 and cortex-m0+ have the same facts, and each names its own part
+  it.each([
+    ["cortex-m0", "-mcpu=cortex-m0"],
+    ["cortex-m0+", "-mcpu=cortex-m0plus"],
+  ])("gives %s its own row, not one with equal facts", (name, flag) => {
+    expect(TargetMatrix.compilerFor(settled(name), catalog)).toMatchObject({
+      row: { name },
+      toolchain: { archFlags: expect.arrayContaining([flag]) },
+    });
+  });
+
+  it("names none for a row that names no toolchain", () => {
+    expect(TargetMatrix.compilerFor(settled("esp32c5"), catalog)).toBe(
+      "target 'esp32c5' names no toolchain",
+    );
   });
 });
 

@@ -31,9 +31,10 @@ import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetCatalogFile from "../src/cli/TargetCatalogFile";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import TargetDescriptions from "../src/cnx/PARSE/2-Parse/TargetDescriptions";
-import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
 import type ITargetDescription from "../src/cnx/types/ITargetDescription";
+import type TResolvedTarget from "../src/cnx/types/TResolvedTarget";
+import type ITargetCompiler from "./types/ITargetCompiler";
 import type IValidationResult from "./types/IValidationResult";
 import type TTestMode from "./types/TTestMode";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
@@ -69,7 +70,7 @@ class TargetMatrix {
   /**
    * The GCC toolchain for a target the transpiler reported, or why there is
    * none. `inline` (an inline description) is not a catalog name; see
-   * `toolchainForInline`.
+   * `compilerFor`.
    */
   static toolchainFor(target: string): IGccToolchain | string {
     const description = TargetResolver.byName(target, NodeFileSystem.instance);
@@ -112,34 +113,26 @@ class TargetMatrix {
   }
 
   /**
-   * The toolchain for a program described inline: the one the catalog row
-   * with the same platform facts names (owner ruling, 2026-09-28, #1760
-   * review: "Derive a toolchain"). An inline description cannot name a
-   * toolchain (E0512), so its cells had never compiled. The description is
-   * read by the transpiler's parser and settled by 1.4's resolver, over the
-   * helpers and the entry in pipeline order, never re-derived here. Why none
-   * is known, when no row with a toolchain shares its facts.
+   * The catalog row whose GCC compiles for a settled target, or why there is
+   * none. A target with a name is its own row. An inline description cannot
+   * name a toolchain (E0512), so its cells had never compiled. It takes the row
+   * with the same platform facts (owner ruling, 2026-09-28, #1760 review:
+   * "Derive a toolchain").
    */
-  static toolchainForInline(
-    files: readonly { readonly sourcePath: string; readonly source: string }[],
-  ): IGccToolchain | string {
-    const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
-    const target = RunTarget.resolve({
-      catalog,
-      // 1.4 requires the machine it is on: it decides which row `host` names
-      buildMachinePlatform: BuildMachine.platform(),
-      files: files.map((file) => ({
-        sourcePath: file.sourcePath,
-        directives: CnxSourceParser.parse(file.source).targetDirectives,
-      })),
-    });
-    if (target.kind !== "resolved") {
-      return "the program's inline description does not resolve";
+  static compilerFor(
+    target: TResolvedTarget,
+    catalog: ReadonlyMap<string, ITargetDescription>,
+  ): ITargetCompiler | string {
+    if (target.name !== RunTarget.INLINE_NAME) {
+      const toolchain = TargetMatrix.gccFor(target.description);
+      return typeof toolchain === "string"
+        ? toolchain
+        : { row: target.description, toolchain };
     }
     for (const row of new Set(catalog.values())) {
       if (!TargetDescriptions.equal(row, target.description)) continue;
       const toolchain = TargetMatrix.gccFor(row);
-      if (typeof toolchain !== "string") return toolchain;
+      if (typeof toolchain !== "string") return { row, toolchain };
     }
     return "no catalog row with a toolchain has the inline description's platform facts";
   }

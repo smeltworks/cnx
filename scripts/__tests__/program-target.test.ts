@@ -1,0 +1,202 @@
+/**
+ * Unit tests for ProgramTarget: it gives the target the transpiler settles.
+ *
+ * Every program is also transpiled, with the configuration the CLI builds for
+ * the same arguments, and the two answers are compared. So a way to name a
+ * target that only one of them reads fails here.
+ */
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import Cli from "../../src/cli/Cli";
+import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
+import Transpiler from "../../src/cli/Transpiler";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetDescriptions from "../../src/cnx/PARSE/2-Parse/TargetDescriptions";
+import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
+import ProgramTarget from "../ProgramTarget";
+import TargetMatrix from "../TargetMatrix";
+
+const HOST = TargetMatrix.HOST;
+const CATALOG = TargetCatalogFile.targets(NodeFileSystem.instance);
+
+/** `cortex-m0`'s platform facts, written as an inline description. */
+const INLINE_CORTEX_M0 = TargetDescriptions.PLATFORM_FACTS.map(
+  (fact) =>
+    `#pragma ${fact} ${CATALOG.get("cortex-m0")![fact as keyof ITargetDescription]}`,
+).join("\n");
+
+interface IProgram {
+  readonly files: Readonly<Record<string, string>>;
+  readonly option?: string;
+  /** The target's name, and where it came from. */
+  readonly expected: readonly [string, string];
+}
+
+const PROGRAMS: Readonly<Record<string, IProgram>> = {
+  "names none, so the option decides": {
+    files: { "main.test.cnx": "void main() { }" },
+    option: HOST,
+    expected: [HOST, "option"],
+  },
+  "names one in the entry": {
+    files: { "main.test.cnx": "#pragma target cortex-m4\nvoid main() { }" },
+    option: HOST,
+    expected: ["cortex-m4", "pragma"],
+  },
+  "names one in a file it includes": {
+    files: {
+      "main.test.cnx": '#include "helper.cnx"\nvoid main() { }',
+      "helper.cnx": "#pragma target atmega328p\nu32 shared <- 1;",
+    },
+    option: HOST,
+    expected: ["atmega328p", "pragma"],
+  },
+  "names one in a file its include includes": {
+    files: {
+      "main.test.cnx": "#include <middle.cnx>\nvoid main() { }",
+      "middle.cnx": '#include "deep/helper.cnx"\nu32 middle <- 1;',
+      "deep/helper.cnx": "#pragma target cortex-m0\nu32 shared <- 1;",
+    },
+    option: HOST,
+    expected: ["cortex-m0", "pragma"],
+  },
+  "describes one inline": {
+    files: { "main.test.cnx": `${INLINE_CORTEX_M0}\nvoid main() { }` },
+    option: HOST,
+    expected: ["inline", "pragma"],
+  },
+  "only mentions one in a comment": {
+    files: {
+      "main.test.cnx":
+        '// no pragma target here, and no "helper.cnx"\nvoid main() { }',
+    },
+    option: HOST,
+    expected: [HOST, "option"],
+  },
+  "takes the board of its platformio.ini": {
+    files: {
+      "main.test.cnx": "void main() { }",
+      "platformio.ini": "[env:teensy41]\nplatform = teensy\nboard = teensy41\n",
+    },
+    expected: ["teensy41", "platformio"],
+  },
+  "takes the target of its config file": {
+    files: {
+      "main.test.cnx": "void main() { }",
+      "cnx.config.json": '{ "target": "cortex-m3" }',
+    },
+    expected: ["cortex-m3", "option"],
+  },
+  "names one in a file only its config file's folders hold": {
+    files: {
+      "main.test.cnx": "#include <elsewhere.cnx>\nvoid main() { }",
+      "cnx.config.json": '{ "include": ["shared/**"] }',
+      "shared/parts/elsewhere.cnx":
+        "#pragma target cortex-m7\nu32 shared <- 1;",
+    },
+    option: HOST,
+    expected: ["cortex-m7", "pragma"],
+  },
+};
+
+describe("ProgramTarget", () => {
+  let dir: string;
+  const argv = process.argv;
+
+  function write(files: Readonly<Record<string, string>>): string {
+    for (const [name, text] of Object.entries(files)) {
+      mkdirSync(dirname(join(dir, name)), { recursive: true });
+      writeFileSync(join(dir, name), `${text}\n`, "utf-8");
+    }
+    return join(dir, "main.test.cnx");
+  }
+
+  /** What a CLI run of `entry` with this option reports as its target. */
+  async function reported(entry: string, option: string | undefined) {
+    process.argv = ["node", "cnx", entry, "--no-cache"];
+    if (option !== undefined) process.argv.push("--target", option);
+    const config = Cli.run().config!;
+    const run = await new Transpiler(
+      { ...config, outDir: dirname(entry) },
+      NodeFileSystem.instance,
+    ).transpile({ kind: "files" });
+    expect(run.errors).toEqual([]);
+    return run.target;
+  }
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-program-target-"));
+    // A project root, so that nothing above the folder is read
+    writeFileSync(join(dir, "package.json"), "{}\n", "utf-8");
+  });
+
+  afterEach(() => {
+    process.argv = argv;
+    vi.restoreAllMocks();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each(Object.entries(PROGRAMS))(
+    "agrees with the transpiler on a program that %s",
+    async (_what, { files, option, expected }) => {
+      const entry = write(files);
+      const [name, source] = expected;
+      expect(ProgramTarget.of(entry, option, CATALOG)).toMatchObject({
+        name,
+        source,
+      });
+      expect(await reported(entry, option)).toEqual({ name, source });
+    },
+  );
+
+  it("gives a program the compiler of its target", () => {
+    const entry = write({ "main.test.cnx": "#pragma target cortex-m4" });
+    expect(ProgramTarget.compilerOf(entry, HOST, CATALOG)).toMatchObject({
+      row: { name: "cortex-m4" },
+      toolchain: { driverPrefix: "arm-none-eabi-" },
+    });
+  });
+
+  // The description is in a file the entry only includes through another
+  it("derives the compiler of a target the program describes inline", () => {
+    const entry = write({
+      "main.test.cnx": '#include "middle.cnx"\nvoid main() { }',
+      "middle.cnx": '#include "deep/board.cnx"\nu32 middle <- 1;',
+      "deep/board.cnx": `${INLINE_CORTEX_M0}\nu32 shared <- 1;`,
+    });
+    expect(ProgramTarget.compilerOf(entry, HOST, CATALOG)).toMatchObject({
+      row: { ldrex_strex: false },
+      toolchain: { driverPrefix: "arm-none-eabi-" },
+    });
+  });
+
+  it("says why a program has no compiler", () => {
+    const entry = write({ "main.test.cnx": "void main() { }" });
+    expect(ProgramTarget.compilerOf(entry, undefined, CATALOG)).toContain(
+      "E0515",
+    );
+  });
+
+  it("says why a program has no target", () => {
+    const entry = write({ "main.test.cnx": "void main() { }" });
+    expect(ProgramTarget.of(entry, undefined, CATALOG)).toContain("E0515");
+  });
+
+  it("says why a program has more than one", () => {
+    const entry = write({
+      "main.test.cnx":
+        '#include "helper.cnx"\n#pragma target cortex-m4\nvoid main() { }',
+      "helper.cnx": "#pragma target cortex-m0\nu32 shared <- 1;",
+    });
+    expect(ProgramTarget.of(entry, HOST, CATALOG)).toContain("E0511");
+  });
+
+  it("says that there is no program to read", () => {
+    expect(
+      ProgramTarget.of(join(dir, "gone.test.cnx"), HOST, CATALOG),
+    ).toContain("gone.test.cnx");
+  });
+});

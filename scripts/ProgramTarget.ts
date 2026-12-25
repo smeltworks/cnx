@@ -1,0 +1,133 @@
+/**
+ * The target the transpiler settles for a program (ADR-049), without a
+ * transpile.
+ *
+ * The decision is the transpiler's own: 1.1 Discover finds the program's files,
+ * and `RunTarget.resolve` settles the target from them, as in a run. The run is
+ * the test runner's: it gets a target option and the shared include folder,
+ * over the config file of the project the program is in.
+ */
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+
+import ConfigLoader from "../src/cli/ConfigLoader";
+import PathNormalizer from "../src/cli/PathNormalizer";
+import Discover from "../src/cnx/PARSE/1-Discover/Discover";
+import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import RunAnchor from "../src/cnx/PARSE/1-Discover/RunAnchor";
+import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
+import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
+import type IRunTargetInputs from "../src/cnx/PARSE/2-Parse/types/IRunTargetInputs";
+import type ITargetDescription from "../src/cnx/types/ITargetDescription";
+import type ITranspileError from "../src/cnx/types/ITranspileError";
+import type TResolvedTarget from "../src/cnx/types/TResolvedTarget";
+import BuildMachine from "../src/cnx/utils/BuildMachine";
+import TargetMatrix from "./TargetMatrix";
+import type ITargetCompiler from "./types/ITargetCompiler";
+import SourceModule from "./utils/SourceModule";
+
+const INCLUDE_DIR = join(SourceModule.rootDir, "tests/include");
+
+/** Everything in a program and its project that can name its target. */
+type TTargetNames = Pick<IRunTargetInputs, "option" | "platformio" | "files">;
+
+class ProgramTarget {
+  /**
+   * The target of the program that starts at `entry`, or why it has none.
+   *
+   * @param option - the target its run is given, which any `#pragma` outranks
+   * @param catalog - `TargetCatalogFile.targets`. That reads the catalog on
+   *   every call, so a caller with many programs calls it once.
+   */
+  static of(
+    entry: string,
+    option: string | undefined,
+    catalog: ReadonlyMap<string, ITargetDescription>,
+  ): TResolvedTarget | string {
+    if (!existsSync(entry)) return `there is no ${entry}`;
+    const source = readFileSync(entry, "utf-8");
+    // An entry that includes no `.cnx` file is the whole program. Nothing but
+    // its own pragmas can then outrank a given option, so there is no project
+    // to read. The word in a comment only costs a discovery.
+    const names =
+      option !== undefined && !source.includes(".cnx")
+        ? { option, files: [ProgramTarget.pragmasOf(entry, source)] }
+        : ProgramTarget.discover(entry, option);
+    if (typeof names === "string") return names;
+    const target = RunTarget.resolve({
+      ...names,
+      catalog,
+      buildMachinePlatform: BuildMachine.platform(),
+    });
+    return target.kind === "resolved"
+      ? target
+      : ProgramTarget.messages(target.errors);
+  }
+
+  /** The compiler of that target, or why it has none. */
+  static compilerOf(
+    entry: string,
+    option: string | undefined,
+    catalog: ReadonlyMap<string, ITargetDescription>,
+  ): ITargetCompiler | string {
+    const target = ProgramTarget.of(entry, option, catalog);
+    return typeof target === "string"
+      ? target
+      : TargetMatrix.compilerFor(target, catalog);
+  }
+
+  /** Read what a run of the program would, or say why the run would stop. */
+  private static discover(
+    entry: string,
+    option: string | undefined,
+  ): TTargetNames | string {
+    const directory = dirname(entry);
+    const config = ConfigLoader.load(directory);
+    const settings = {
+      input: entry,
+      includeDirs: PathNormalizer.normalizeIncludePaths([
+        ...(config.include ?? []),
+        INCLUDE_DIR,
+      ]),
+      defines: {},
+      outDir: directory,
+      debugMode: false,
+      target: option ?? config.target,
+      compileCommands: ConfigLoader.configuredDatabase(config),
+    };
+    const { graph, errors } = Discover.run(
+      { kind: "files" },
+      RunAnchor.at(entry, null, settings, NodeFileSystem.instance),
+      settings,
+      NodeFileSystem.instance,
+      [],
+    );
+    if (errors.length > 0) return ProgramTarget.messages(errors);
+    return {
+      option: graph.run.target.option,
+      platformio: graph.anchor.platformio,
+      files: graph.cnxFiles.map((file) =>
+        ProgramTarget.pragmasOf(file.path, file.source),
+      ),
+    };
+  }
+
+  /** One file's pragmas. Most files have none, and a parse is slow. */
+  private static pragmasOf(
+    sourcePath: string,
+    source: string,
+  ): IRunTargetInputs["files"][number] {
+    return {
+      sourcePath,
+      directives: source.includes("pragma")
+        ? CnxSourceParser.parse(source).targetDirectives
+        : [],
+    };
+  }
+
+  private static messages(errors: readonly ITranspileError[]): string {
+    return errors.map((error) => error.message).join("\n");
+  }
+}
+
+export default ProgramTarget;
