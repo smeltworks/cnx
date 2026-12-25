@@ -2666,7 +2666,7 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("volatile uint32_t sharedData");
+      expect(code).toContain("volatile const uint32_t sharedData");
     });
   });
 
@@ -4797,7 +4797,7 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("volatile uint32_t hwReg");
+      expect(code).toContain("volatile const uint32_t hwReg");
     });
   });
 
