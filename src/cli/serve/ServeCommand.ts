@@ -18,6 +18,7 @@ import parseWithSymbols from "../../lib/parseWithSymbols";
 import parseCHeader from "../../lib/parseCHeader";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import CaughtError from "../../cnx/utils/CaughtError";
+import NameTable from "../../cnx/utils/NameTable";
 
 /**
  * What a method handler returns. Only transpile awaits anything
@@ -65,7 +66,7 @@ class ServeCommand {
   /**
    * Method handlers registry
    */
-  private static readonly methods: Record<string, MethodHandler> = {
+  private static readonly methods = NameTable.of<MethodHandler>({
     getVersion: ServeCommand.handleGetVersion,
     initialize: ServeCommand.handleInitialize,
     transpile: ServeCommand._withSourceValidation(
@@ -78,7 +79,7 @@ class ServeCommand {
       ServeCommand._handleParseCHeader,
     ),
     shutdown: ServeCommand.handleShutdown,
-  };
+  });
 
   /**
    * Run the JSON-RPC server
