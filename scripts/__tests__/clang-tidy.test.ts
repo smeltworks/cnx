@@ -4,49 +4,72 @@
  */
 import { describe, expect, it } from "vitest";
 
-import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
-import IProcessRunner from "../types/IProcessRunner";
+import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import TargetMatrix from "../TargetMatrix";
+import type IGeneratedFile from "../types/IGeneratedFile";
+import ClangArguments from "../validate-c/ClangArguments";
 import ClangTidy from "../validate-c/ClangTidy";
+import StandIns from "./StandIns";
 
 const FILE = "/corpus/a/a.test.c";
+const HOST_FILE = StandIns.file(FILE, "any", {
+  compiler: {
+    row: TargetMatrix.allRows().find(
+      (row) => TargetMatrix.cellName(row) === TargetMatrix.HOST,
+    )!,
+    toolchain: TargetMatrix.hostToolchain(),
+  },
+});
 
-/** Runs it on `FILE`, with a clang-tidy that ends as `end` says. */
-async function run(end: Partial<IExecFailure> | null, useCpp = false) {
-  const calls: (readonly string[])[] = [];
-  const runner: IProcessRunner = {
-    run: async (command, args) => {
-      calls.push([command, ...args]);
-      return end === null
-        ? null
-        : {
-            message: "how it ended",
-            stdout: "",
-            stderr: "",
-            status: undefined,
-            signal: undefined,
-            ...end,
-          };
-    },
-  };
-  const failures = await ClangTidy.run(runner, FILE, "/corpus/include", useCpp);
-  return { calls, failures };
+/** What clang-tidy 18 writes about a file it cannot compile. */
+const BROKEN: Partial<IExecFailure> = {
+  status: 1,
+  stdout: `${FILE}:2:10: error: 'no.h' file not found [clang-diagnostic-error]
+    2 | #include "no.h"
+      |          ^~~~~~
+${FILE}:4:1: error: unknown type name 'word' [clang-diagnostic-error]
+`,
+  stderr: `2 errors generated.
+Error while processing ${FILE}.
+Found compiler error(s).
+`,
+};
+
+const ERRORS = [
+  `${FILE}:2:10: error: 'no.h' file not found [clang-diagnostic-error]`,
+  `${FILE}:4:1: error: unknown type name 'word' [clang-diagnostic-error]`,
+].join("\n");
+
+/** Runs it on `file`, with a clang-tidy that ends as `how` says. */
+async function run(
+  how: Partial<IExecFailure> | null,
+  changes: Partial<IGeneratedFile> = {},
+) {
+  const file = { ...HOST_FILE, ...changes };
+  const { runner, calls } = StandIns.runner(() =>
+    how === null ? null : StandIns.end(how),
+  );
+  const report = await ClangTidy.run(runner, file, "/corpus/include");
+  return { calls, file, report };
+}
+
+function problem(message: string) {
+  return { tool: "clang-tidy", file: FILE, message };
 }
 
 describe("ClangTidy", () => {
   it("passes a file it exits 0 for", async () => {
-    expect((await run(null)).failures).toEqual([]);
+    expect((await run(null)).report).toEqual({ failures: [], skipped: [] });
   });
 
-  it.each([
-    ["-std=c99", false],
-    ["-std=c++14", true],
-  ])("reads a file with %s", async (standard, useCpp) => {
-    expect((await run(null, useCpp)).calls).toEqual([
+  it("reads a file with the arguments of its target and the corpus's folders", async () => {
+    const { calls, file } = await run(null);
+    expect(calls).toEqual([
       [
         "clang-tidy",
         FILE,
         "--",
-        standard,
+        ...ClangArguments.of(file),
         "-I",
         "/corpus/include",
         "-I",
@@ -55,24 +78,42 @@ describe("ClangTidy", () => {
     ]);
   });
 
-  it("reports the errors on stderr, and not the lines around them", async () => {
-    const stderr = "note\na.c:1:1: error: bad\nwarning: odd\n";
-    const failures = (await run({ status: 1, stderr })).failures;
-    expect(failures).toEqual([
-      { tool: "clang-tidy", file: FILE, message: "a.c:1:1: error: bad" },
-    ]);
+  // #1811: the errors are on stdout, and stderr has only their number
+  it("fails a file it reports errors in, with the errors", async () => {
+    expect((await run(BROKEN)).report).toEqual({
+      failures: [problem(ERRORS)],
+      skipped: [],
+    });
   });
 
-  // Neither prints a line with `error:` in it, and both used to pass
-  it.each<[string, Partial<IExecFailure>]>([
-    ["crashed on", { status: 139, stderr: "PLEASE submit a bug report" }],
-    ["ran out of time on", { signal: "SIGTERM" }],
-  ])("fails a file it %s", async (_what, end) => {
-    const failures = (await run(end)).failures;
-    expect(failures).toHaveLength(1);
-    expect(failures[0]).toMatchObject({ tool: "clang-tidy", file: FILE });
-    expect(failures[0]!.message).toBe(
-      ["how it ended", ...(end.stderr ? [end.stderr] : [])].join("\n"),
-    );
+  it("skips a transpile-only file it reports errors in, and says so", async () => {
+    expect((await run(BROKEN, { transpileOnly: true })).report).toEqual({
+      failures: [],
+      skipped: [problem(ERRORS)],
+    });
+  });
+
+  // None of these prints a line with `error:` in it. The marker says that a
+  // file may not compile, and not that clang-tidy may break on it.
+  it.each<[string, Partial<IExecFailure>, string]>([
+    [
+      "crashes on",
+      { status: 139, stderr: "PLEASE submit a bug report" },
+      "how it ended\nPLEASE submit a bug report",
+    ],
+    ["runs out of time on", { signal: "SIGTERM" }, "how it ended"],
+    ["fails on without a reason", { status: 1 }, "how it ended"],
+    [
+      "fails on for a reason of its own",
+      { status: 1, stderr: "Error reading configuration" },
+      "Error reading configuration",
+    ],
+  ])("fails a file it %s", async (_what, how, message) => {
+    for (const transpileOnly of [false, true]) {
+      expect((await run(how, { transpileOnly })).report).toEqual({
+        failures: [problem(message)],
+        skipped: [],
+      });
+    }
   });
 });

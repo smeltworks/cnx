@@ -1,45 +1,58 @@
 import { dirname } from "node:path";
 
-import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
-import IProcessRunner from "../types/IProcessRunner";
-import IToolFailure from "../types/IToolFailure";
+import type ICheckReport from "../types/ICheckReport";
+import type IGeneratedFile from "../types/IGeneratedFile";
+import type IProcessRunner from "../types/IProcessRunner";
+import type IToolFailure from "../types/IToolFailure";
+import CheckReport from "./CheckReport";
+import ClangArguments from "./ClangArguments";
 import ToolRun from "./ToolRun";
 
 /** Runs clang-tidy on one generated file: it has no batch mode. */
 class ClangTidy {
   /**
-   * @param includeDir - the corpus's shared include directory. With the file's
-   *   own directory it resolves includes, which reduces false positives from
-   *   missing headers.
+   * A file that clang-tidy reports an error in is one it could not analyze:
+   * with the checks it runs here, only the compiler's own errors are errors.
+   *
+   * @param includeDir - the corpus's shared include directory. The file's own
+   *   directory is searched too.
    */
-  static run(
+  static async run(
     runner: IProcessRunner,
-    file: string,
+    file: IGeneratedFile,
     includeDir: string,
-    useCpp: boolean,
-  ): Promise<IToolFailure[]> {
-    const standard = useCpp ? "-std=c++14" : "-std=c99";
-    return ToolRun.failures(
-      runner,
-      {
-        tool: "clang-tidy",
-        file,
-        command: "clang-tidy",
-        args: [file, "--", standard, "-I", includeDir, "-I", dirname(file)],
-      },
-      ClangTidy.errors,
-    );
+  ): Promise<ICheckReport> {
+    const end = await ToolRun.run(runner, "clang-tidy", [
+      file.path,
+      "--",
+      ...ClangArguments.of(file),
+      "-I",
+      includeDir,
+      "-I",
+      dirname(file.path),
+    ]);
+    if (end === null) return CheckReport.CLEAN;
+
+    const unfinished = ToolRun.unfinished(end);
+    const output = ToolRun.output(end);
+    const errors = output
+      .split("\n")
+      .filter((line) => line.includes("error:"))
+      .join("\n");
+    if (unfinished === null && errors !== "") {
+      return CheckReport.unanalyzed(
+        ClangTidy.problem(file, errors),
+        file.transpileOnly,
+      );
+    }
+    // It did not get as far as an error in the file, so the file's marker does
+    // not explain it
+    const message = unfinished ?? (output || end.message);
+    return CheckReport.failed([ClangTidy.problem(file, message)]);
   }
 
-  /**
-   * The `error:` lines on stderr, or null when there are none. stdout is read
-   * only when stderr is empty. clang-tidy prints the errors it finds in a file
-   * on stdout, and their number on stderr, so those are not reported: #1811.
-   */
-  private static errors(end: IExecFailure): string | null {
-    const output = end.stderr || end.stdout || end.message;
-    const lines = output.split("\n").filter((line) => line.includes("error:"));
-    return lines.length === 0 ? null : lines.slice(0, 5).join("\n");
+  private static problem(file: IGeneratedFile, message: string): IToolFailure {
+    return { tool: "clang-tidy", file: file.path, message };
   }
 }
 

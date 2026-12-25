@@ -168,12 +168,8 @@ async function runClangTidy(
     return CheckReport.CLEAN;
   }
   console.log(`Running clang-tidy on ${files.length} files...`);
-  const failures = await Promise.all(
-    files.map((file) =>
-      ClangTidy.run(pool, file.path, INCLUDE_DIR, file.language === "cpp"),
-    ),
-  );
-  return CheckReport.failed(failures.flat());
+  const reports = files.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR));
+  return CheckReport.join(await Promise.all(reports));
 }
 
 // --- MISRA (per-file, C only) ---
@@ -300,27 +296,18 @@ async function runFlawfinder(): Promise<ICheckReport> {
 
   console.log(`Running flawfinder on ${allFiles.length} files...`);
 
-  const failures = await ToolRun.failures(
-    pool,
-    {
-      tool: "flawfinder",
-      file: `${allFiles.length} files`,
-      command: "flawfinder",
-      args: [
-        "--minlevel=3",
-        "--error-level=3",
-        "--dataonly",
-        "--quiet",
-        ...allFiles,
-      ],
-    },
-    (end) =>
-      (end.stdout || end.stderr || end.message)
-        .split("\n")
-        .filter((line) => line.includes("CWE") || line.trim().length > 0)
-        .slice(0, 10)
-        .join("\n"),
-  );
+  const failures = await ToolRun.failures(pool, {
+    tool: "flawfinder",
+    file: `${allFiles.length} files`,
+    command: "flawfinder",
+    args: [
+      "--minlevel=3",
+      "--error-level=3",
+      "--dataonly",
+      "--quiet",
+      ...allFiles,
+    ],
+  });
   return CheckReport.failed(failures);
 }
 

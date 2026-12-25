@@ -47,8 +47,7 @@ class MisraAnalysis {
       const failure = MisraAnalysis.failure(file, unfinished);
       return { failure, output: "", dump };
     }
-    const output = `${end.stdout || ""}\n${end.stderr || ""}`;
-    return { failure: null, output, dump };
+    return { failure: null, output: ToolRun.output(end), dump };
   }
 
   /**

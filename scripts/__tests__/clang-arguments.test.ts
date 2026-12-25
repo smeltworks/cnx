@@ -1,0 +1,112 @@
+/**
+ * Unit tests for ClangArguments: what makes clang read a file as the GCC of its
+ * target does. A stand-in plays that GCC.
+ */
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "../TargetMatrix";
+import ClangArguments from "../validate-c/ClangArguments";
+import StandIns from "./StandIns";
+
+const CATALOG = TargetCatalogFile.targets(NodeFileSystem.instance);
+
+describe("ClangArguments", () => {
+  let dir: string;
+
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "cnx-clang-arguments-"));
+    // It names its folders after what it was asked
+    StandIns.program(
+      dir,
+      "part-gcc",
+      `asked=$(echo "$*" | tr ' ' '_')
+{
+  echo '#include "..." search starts here:'
+  echo '#include <...> search starts here:'
+  echo " /first/$asked"
+  echo " /second"
+  echo 'End of search list.'
+} >&2`,
+    );
+    StandIns.program(dir, "broken-gcc", "exit 1");
+    vi.stubEnv("PATH", `${dir}:${process.env.PATH}`);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each([
+    ["/a.test.c", ["-x", "c", "-std=c99"]],
+    ["/a.test.cpp", ["-x", "c++", "-std=c++14"]],
+  ])("reads %s for the host as clang does by itself", (path, expected) => {
+    const compiler = {
+      row: CATALOG.get(TargetMatrix.HOST)!,
+      toolchain: TargetMatrix.hostToolchain(),
+    };
+    expect(ClangArguments.of(StandIns.file(path, "any", { compiler }))).toEqual(
+      expected,
+    );
+  });
+
+  // clang's own headers come first, and what they include next is the target's
+  it.each([
+    ["/a.test.c", "c", "-std=c99"],
+    ["/a.test.cpp", "c++", "-std=c++14"],
+  ])(
+    "reads %s for another target with that target's compiler and headers",
+    (path, language, standard) => {
+      const file = StandIns.file(path, "part");
+      expect(ClangArguments.of(file)).toEqual([
+        "-x",
+        language,
+        standard,
+        `--target=${file.compiler.row.toolchain_triple}`,
+        "-mpart",
+        "-fshort-enums",
+        "-nostdlibinc",
+        "-idirafter",
+        `/first/-mpart_-x_${language}_-E_-Wp,-v_-`,
+        "-idirafter",
+        "/second",
+      ]);
+    },
+  );
+
+  // The two compilers can disagree on it, and the catalog says which is right
+  it.each([
+    [true, "-fshort-enums"],
+    [false, "-fno-short-enums"],
+  ])("with short_enums %s passes %s", (short_enums, flag) => {
+    const file = StandIns.file("/a.test.c", "part");
+    const row = { ...file.compiler.row, short_enums };
+    expect(
+      ClangArguments.of({ ...file, compiler: { ...file.compiler, row } }),
+    ).toContain(flag);
+  });
+
+  it("adds ARM's header where the target has one", () => {
+    const toolchain = StandIns.toolchain("part", true);
+    const file = StandIns.file("/a.test.c", "part");
+    const args = ClangArguments.of({
+      ...file,
+      compiler: { ...file.compiler, toolchain },
+    });
+    const cmsis = TargetMatrix.cmsisArguments(toolchain);
+    expect(cmsis).not.toEqual([]);
+    expect(args.slice(-cmsis.length)).toEqual(cmsis);
+  });
+
+  // With no folders, every file would fail on its first header instead
+  it("stops when the compiler does not say where its headers are", () => {
+    expect(() =>
+      ClangArguments.of(StandIns.file("/a.test.c", "broken")),
+    ).toThrow("broken-gcc -mbroken does not say where its headers are");
+  });
+});

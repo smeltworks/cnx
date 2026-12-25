@@ -1,8 +1,9 @@
 /**
- * Unit tests for ToolRun: a tool that did not do its work fails, whatever it
- * printed, and one that is slow or broken is not a missing one.
+ * Unit tests for ToolRun: a tool that found something or did not do its work
+ * fails, with everything it printed, and one that is slow or broken is not a
+ * missing one.
  */
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import IProcessRunner from "../types/IProcessRunner";
 import ToolRun from "../validate-c/ToolRun";
+import StandIns from "./StandIns";
 
 const COMMAND = {
   tool: "a-tool",
@@ -18,43 +20,34 @@ const COMMAND = {
   args: ["a.test.c"],
 };
 
-function end(how: Partial<IExecFailure>): IExecFailure {
-  return {
-    message: "ended",
-    stdout: "",
-    stderr: "",
-    status: undefined,
-    signal: undefined,
-    ...how,
-  };
-}
-
-/** What a run fails with, when `findings` picks nothing out of its output. */
-function failures(
-  how: IExecFailure | null,
-  findings: (failure: IExecFailure) => string | null = () => null,
-) {
-  return ToolRun.failures({ run: async () => how }, COMMAND, findings);
+function failures(how: Partial<IExecFailure> | null) {
+  const { runner } = StandIns.runner(() =>
+    how === null ? null : StandIns.end(how),
+  );
+  return ToolRun.failures(runner, COMMAND);
 }
 
 describe("ToolRun", () => {
   it("passes a run that exited 0", async () => {
-    expect(await failures(null, () => "never asked")).toEqual([]);
+    expect(await failures(null)).toEqual([]);
   });
 
-  it("reports the findings of a run that exited 1", async () => {
-    const found = end({ status: 1, stdout: "a finding" });
-    expect(await failures(found, (failure) => failure.stdout!)).toEqual([
-      { tool: "a-tool", file: "a.test.c", message: "a finding" },
+  // #1811: clang-tidy writes what it found to stdout and only a count to
+  // stderr, cppcheck writes what it found to stderr, and a reader that took
+  // the first stream with text in it saw the count alone
+  it.each<[string, Partial<IExecFailure>, string]>([
+    ["stdout", { stdout: "a finding\n" }, "a finding"],
+    ["stderr", { stderr: "a finding\n" }, "a finding"],
+    [
+      "both",
+      { stdout: "\na finding\n\n", stderr: "1 error generated.\n" },
+      "a finding\n1 error generated.",
+    ],
+    ["neither", {}, "how it ended"],
+  ])("fails a run that exited 1 with text on %s", async (_what, how, text) => {
+    expect(await failures({ status: 1, ...how })).toEqual([
+      { tool: "a-tool", file: "a.test.c", message: text },
     ]);
-  });
-
-  it("passes a run whose findings do not fail the check", async () => {
-    expect(await failures(end({ status: 1 }))).toEqual([]);
-  });
-
-  it("fails a run with findings to report, even when there is no text", async () => {
-    expect(await failures(end({ status: 1 }), () => "")).toHaveLength(1);
   });
 
   it.each<[string, Partial<IExecFailure>]>([
@@ -63,11 +56,15 @@ describe("ToolRun", () => {
     ["was stopped", { signal: "SIGTERM" }],
     ["did not start", {}],
   ])("fails a run that %s, with what it printed", async (_what, how) => {
-    const [failure, ...others] = await failures(
-      end({ ...how, message: "how it ended", stderr: "what it printed" }),
-    );
-    expect(others).toEqual([]);
-    expect(failure!.message).toBe("how it ended\nwhat it printed");
+    expect(
+      await failures({ ...how, stdout: "half a report\n", stderr: "a crash" }),
+    ).toEqual([
+      {
+        tool: "a-tool",
+        file: "a.test.c",
+        message: "how it ended\nhalf a report\na crash",
+      },
+    ]);
   });
 
   it("gives a tool half an hour, so that only one that hangs is stopped", async () => {
@@ -78,7 +75,7 @@ describe("ToolRun", () => {
         return null;
       },
     };
-    await ToolRun.failures(runner, COMMAND, () => null);
+    await ToolRun.failures(runner, COMMAND);
     await ToolRun.run(runner, "other", ["b"]);
     expect(calls).toEqual([
       ["a-tool", ["a.test.c"], 30 * 60 * 1000],
@@ -86,20 +83,8 @@ describe("ToolRun", () => {
     ]);
   });
 
-  it("shows stdout when a tool that did not finish left stderr empty", () => {
-    expect(ToolRun.unfinished(end({ stdout: "half a report\n" }))).toBe(
-      "ended\nhalf a report",
-    );
-  });
-
   describe("isInstalled", () => {
     let dir: string;
-
-    function program(name: string, body: string): void {
-      const path = join(dir, name);
-      writeFileSync(path, `#!/bin/sh\n${body}\n`, "utf-8");
-      chmodSync(path, 0o755);
-    }
 
     beforeEach(() => {
       dir = mkdtempSync(join(tmpdir(), "cnx-tool-run-"));
@@ -112,12 +97,12 @@ describe("ToolRun", () => {
     });
 
     it("is true for a program that runs", () => {
-      program("a-tool", "exit 0");
+      StandIns.program(dir, "a-tool", "exit 0");
       expect(ToolRun.isInstalled("a-tool")).toBe(true);
     });
 
     it("is true for a program that is broken", () => {
-      program("a-tool", "exit 127");
+      StandIns.program(dir, "a-tool", "exit 127");
       expect(ToolRun.isInstalled("a-tool")).toBe(true);
     });
 

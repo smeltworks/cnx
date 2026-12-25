@@ -77,22 +77,18 @@ class CppcheckBatches {
     const { compiler, language } = batch[0]!;
     const { tool, label, args } = LANGUAGES[language];
     const target = TargetMatrix.cellName(compiler.row);
-    const failures = await ToolRun.failures(
-      runner,
-      {
-        tool,
-        file: `${batch.length} ${label} for ${target}`,
-        command: "cppcheck",
-        args: [
-          ...SHARED_ARGUMENTS,
-          ...args,
-          ...CFileArguments.hostDataModel(),
-          ...CFileArguments.architecture(compiler.toolchain),
-          ...batch.map((file) => file.path),
-        ],
-      },
-      (end) => end.stderr || end.stdout || end.message,
-    );
+    const failures = await ToolRun.failures(runner, {
+      tool,
+      file: `${batch.length} ${label} for ${target}`,
+      command: "cppcheck",
+      args: [
+        ...SHARED_ARGUMENTS,
+        ...args,
+        ...CFileArguments.hostDataModel(),
+        ...CFileArguments.architecture(compiler.toolchain),
+        ...batch.map((file) => file.path),
+      ],
+    });
     return CheckReport.failed(failures);
   }
 }
