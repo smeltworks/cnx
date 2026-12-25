@@ -1,11 +1,13 @@
 /**
- * The tools that start workers of their own take their number from CNX_JOBS.
+ * The tools that start workers of their own take their number from CNX_JOBS, or
+ * start none.
  *
  * Two settings each: one alone could be the default of the machine the test
  * runs on, and then it would pass with nothing reading the setting.
  */
 
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -61,5 +63,12 @@ describe("vitest", () => {
     { jobs: undefined, workers: "undefined" },
   ])("is held to $workers workers for CNX_JOBS=$jobs", ({ jobs, workers }) => {
     expect(run(jobs, print)).toContain(`workers: ${workers}\n`);
+  });
+});
+
+describe("the formatter's jest", () => {
+  it("runs its tests in its own process, as the one job the gate counts it as", () => {
+    const load = createRequire(import.meta.url);
+    expect(load("../../prettier-plugin/jest.config.js").maxWorkers).toBe(1);
   });
 });
