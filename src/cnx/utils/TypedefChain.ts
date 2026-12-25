@@ -1,28 +1,6 @@
-import type IResolvedSymbols from "../types/IResolvedSymbols";
 import ForeignTypeFacts from "./ForeignTypeFacts";
-
-/** What following a C or C++ header's typedefs asks of the symbols */
-type TTypedefLookup = Pick<IResolvedSymbols, "getCSymbol" | "getCppSymbol">;
-
-/** One typedef on a type's chain, and the type it declares */
-interface ITypedefLink {
-  /** The type the typedef declares: `const char*` for `text_t` */
-  readonly type: string;
-  /**
-   * Whether the typedef was declared const. 1.3 keeps a leading `const`
-   * apart from `type`: `typedef const char* text_t`
-   */
-  readonly isConst: boolean;
-  /** Whether the pointer the typedef spells is itself const: `char* const` */
-  readonly isConstPointer: boolean;
-  /** `typedef char *names_t[4]` is an array of four `char*` */
-  readonly arrayDimensions: ReadonlyArray<number | string>;
-  /**
-   * Whether the typedef names a function type, `typedef uint8_t
-   * Handler(int32_t)`, which 1.2 decides from its declarator
-   */
-  readonly isFunctionType: boolean;
-}
+import type ITypedefLink from "./types/ITypedefLink";
+import type TTypedefLookup from "./types/TTypedefLookup";
 
 /**
  * The typedefs a C type names, followed (#2541, #2602): `text_t`, then the
@@ -37,26 +15,38 @@ class TypedefChain {
    */
   static of(type: string, symbols: TTypedefLookup | null): ITypedefLink[] {
     const links: ITypedefLink[] = [];
-    if (symbols === null) return links;
     const seen = new Set<string>();
     let name = TypedefChain.unqualified(type);
     while (!seen.has(name)) {
       seen.add(name);
-      const symbol = ForeignTypeFacts.foreignSymbol(symbols, name);
-      if (symbol?.kind !== "type" || typeof symbol.type !== "string") break;
-      links.push({
-        type: symbol.type,
-        isConst: "isConst" in symbol && symbol.isConst === true,
-        isConstPointer:
-          "isConstPointer" in symbol && symbol.isConstPointer === true,
-        arrayDimensions:
-          "arrayDimensions" in symbol ? (symbol.arrayDimensions ?? []) : [],
-        isFunctionType:
-          "isFunctionType" in symbol && symbol.isFunctionType === true,
-      });
-      name = TypedefChain.unqualified(symbol.type);
+      const link = TypedefChain.link(name, symbols);
+      if (link === null) break;
+      links.push(link);
+      name = TypedefChain.unqualified(link.type);
     }
     return links;
+  }
+
+  /** The typedef `name` names; null for any other name */
+  static link(
+    name: string,
+    symbols: TTypedefLookup | null,
+  ): ITypedefLink | null {
+    const symbol =
+      symbols === null
+        ? undefined
+        : ForeignTypeFacts.foreignSymbol(symbols, name);
+    if (symbol?.kind !== "type" || typeof symbol.type !== "string") return null;
+    return {
+      type: symbol.type,
+      isConst: "isConst" in symbol && symbol.isConst === true,
+      isConstPointer:
+        "isConstPointer" in symbol && symbol.isConstPointer === true,
+      arrayDimensions:
+        "arrayDimensions" in symbol ? (symbol.arrayDimensions ?? []) : [],
+      isFunctionType:
+        "isFunctionType" in symbol && symbol.isFunctionType === true,
+    };
   }
 
   /** A type's spelling without `const` or `volatile` */

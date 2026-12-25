@@ -15,6 +15,7 @@
 import CallbackParameterShape from "./CallbackParameterShape";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import ForeignTypeFacts from "./ForeignTypeFacts";
+import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
@@ -23,6 +24,8 @@ import type ICTypeLevel from "./types/ICTypeLevel";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
+import type ITypedefLink from "./types/ITypedefLink";
+import type TTypedefLookup from "./types/TTypedefLookup";
 import type TTypeMatch from "./types/TTypeMatch";
 
 /** The words C's integer type spellings are made of, in any order */
@@ -201,17 +204,15 @@ class CTypeIdentity {
     if (one.key === other.key) return "match";
     if (one.key === "..." || other.key === "...") return "mismatch";
     if (one.type === null || other.type === null) return "unknown";
-    const resolves = (type: string) =>
-      CTypeIdentity.resolve(
-        CTypeIdentity.parse(type, false, false),
-        context,
-      ) !== null;
     // An array typedef's own size is not among an array's sizes
     // (`const mac_t m[2]` is `const uint8_t (*)[6]`), so they cannot be
     // counted until each element resolves
     if (
       (one.isArray || other.isArray) &&
-      !(resolves(one.type) && resolves(other.type))
+      !(
+        CTypeIdentity.isRead(one.type, context) &&
+        CTypeIdentity.isRead(other.type, context)
+      )
     ) {
       return "unknown";
     }
@@ -295,22 +296,85 @@ class CTypeIdentity {
       if (context.program.headerIntegerType(name) !== null) return current;
       // A C typedef, or a C++ `typedef` or `using` alias (#2777): the one
       // lookup a typedef chain is walked with
-      const typedef = ForeignTypeFacts.foreignSymbol(context.symbolTable, name);
-      if (typedef?.kind !== "type") {
+      const typedef = TypedefChain.link(name, context.symbolTable);
+      if (typedef === null) {
         return CTypeIdentity.isKnownBase(name, context) ? current : null;
       }
-      if (
-        typedef.type === undefined ||
-        typedef.type.includes("(") ||
-        typedef.arrayDimensions?.length
-      ) {
+      if (typedef.type.includes("(") || typedef.arrayDimensions.length > 0) {
         return null;
       }
+      // An unnamed enum has no name but its typedef's
+      if (typedef.type.includes("{")) return current;
       current = CTypeIdentity.through(
         current,
-        CTypeIdentity.parse(typedef.type, typedef.isConst === true, false),
+        CTypeIdentity.declaredBy(typedef),
       );
     }
+  }
+
+  /** Whether the run can read what a C type spells, its typedefs followed */
+  static isRead(type: string, context: ICTypeContext): boolean {
+    return (
+      CTypeIdentity.resolve(
+        CTypeIdentity.parse(type, false, false),
+        context,
+      ) !== null
+    );
+  }
+
+  /**
+   * A parameter's type as C reads it, whatever the run can name at its end:
+   * each typedef followed, and an array one of them declares the pointer C
+   * adjusts the parameter to (C11 6.7.6.3p7), so `mac_t` (`typedef uint8_t
+   * mac_t[6]`) is `uint8_t*`. An array under a pointer is as const as its
+   * elements (6.7.3p9), and a typedef of a function, or of a pointer to one,
+   * is not followed.
+   */
+  static asParameter(
+    type: string,
+    isConst: boolean,
+    symbols: TTypedefLookup | null,
+  ): ICType {
+    const seen = new Set<string>();
+    let current = CTypeIdentity.parse(type, isConst, false);
+    while (!seen.has(current.base)) {
+      seen.add(current.base);
+      const typedef = TypedefChain.link(current.base, symbols);
+      if (typedef === null || typedef.type.includes("(")) break;
+      const isAdjusted =
+        typedef.arrayDimensions.length > 0 && current.indirection === "";
+      current = CTypeIdentity.through(
+        current,
+        CTypeIdentity.declaredBy(typedef),
+      );
+      if (isAdjusted) current = CTypeIdentity.pointerTo(current);
+    }
+    return current;
+  }
+
+  private static pointerTo(type: ICType): ICType {
+    return {
+      base: type.base,
+      indirection: `${type.indirection}*`,
+      levels: [...type.levels, CTypeIdentity.level([], false, false)],
+    };
+  }
+
+  /**
+   * The type a typedef declares, or an array one's element: `typedef const
+   * char *const name_t` is a `const char* const`
+   */
+  private static declaredBy(typedef: ITypedefLink): ICType {
+    const type = CTypeIdentity.parse(typedef.type, typedef.isConst, false);
+    const last = type.levels.length - 1;
+    return {
+      ...type,
+      levels: type.levels.map((level, index) =>
+        index === last
+          ? { ...level, isConst: level.isConst || typedef.isConstPointer }
+          : level,
+      ),
+    };
   }
 
   /**
@@ -341,7 +405,8 @@ class CTypeIdentity {
   /**
    * A base the run can name: C's own spellings, a `<stdint.h>`-family name
    * the compiler's macros define or cnx's own primitives spell, a C or C++
-   * symbol a lowered header declares, or a cnx type. Anything else came from a header the run did not lower.
+   * symbol a lowered header declares, or a cnx type. Anything else came from a
+   * header the run did not lower, or is an alias whose type 1.2 records none of.
    */
   private static isKnownBase(name: string, context: ICTypeContext) {
     if (name.split(/\s+/).every((word) => INTEGER_WORDS.has(word))) {
@@ -352,11 +417,8 @@ class CTypeIdentity {
     }
     if (Object.values(CNX_TO_C_TYPE_MAP).includes(name)) return true;
     if (context.program.headerIntegerType(name) !== null) return true;
-    if (
-      ForeignTypeFacts.foreignSymbol(context.symbolTable, name) !== undefined
-    ) {
-      return true;
-    }
+    const symbol = ForeignTypeFacts.foreignSymbol(context.symbolTable, name);
+    if (symbol !== undefined) return symbol.kind !== "type";
     if (
       DeclaredTypeFacts.isStruct(context.symbols, context.symbolTable, name)
     ) {

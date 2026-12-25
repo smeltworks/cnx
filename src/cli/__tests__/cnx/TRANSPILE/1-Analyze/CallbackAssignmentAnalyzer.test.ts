@@ -1,9 +1,10 @@
 /**
  * E0879's ADR-071 rule: a function wired to a C function-pointer typedef has
- * each pointer parameter `mut` exactly where the typedef's is not const. The
- * parameters are matched as C counts them, and the const is the one of what
- * the pointer points to (#1609). E0940, the analyzer's other rule, needs no
- * header and is tested beside it.
+ * each pointer parameter `mut` exactly where the typedef's is not const, and
+ * none `mut` where the typedef takes a copy (#2146). The parameters are matched
+ * as C counts them, and the const is the one of what the pointer points to
+ * (#1609). E0940, the analyzer's other rule, needs no header and is tested
+ * beside it.
  */
 import { describe, expect, it } from "vitest";
 import CallbackAssignmentAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/CallbackAssignmentAnalyzer";
@@ -15,6 +16,10 @@ function wired(declared: string, taken: string): string[] {
   const header = [
     "typedef struct point { int32_t x; } Point;",
     "typedef struct dev Dev;",
+    "typedef uint32_t count_t;",
+    "typedef uint32_t *count_ref_t;",
+    "typedef uint32_t tick_f(void);",
+    "typedef uint32_t (*tick_t)(void);",
     `typedef void (*call_cb_t)(${taken});`,
     "void hear(call_cb_t handler);",
   ].join("\n");
@@ -30,6 +35,7 @@ function wired(declared: string, taken: string): string[] {
 const READ_ONLY =
   "E0879 parameter 'given' is read-only, and the type's pointer is not const";
 const MUT = "E0879 parameter 'given' is `mut`, and the type's pointer is const";
+const COPIED = "E0879 parameter 'given' is `mut`, and the type takes a copy";
 
 describe("CallbackAssignmentAnalyzer, a function in a C typedef's shape (ADR-071)", () => {
   it.each([
@@ -67,12 +73,30 @@ describe("CallbackAssignmentAnalyzer, a function in a C typedef's shape (ADR-071
     expect(wired(`void onCall(${declared}) { }`, taken)).toEqual(reported);
   });
 
-  it("judges no const on a pointer to a function, which is a value", () => {
-    for (const given of ["tick given", "mut tick given"]) {
-      expect(
-        wired(`void onCall(${given}) { }`, "uint32_t (*source)(void)"),
-        given,
-      ).toEqual([]);
-    }
+  // ADR-006: a write to a `mut` parameter reaches the caller, and a copy
+  // takes none there. A pointer to a function is a value too, however spelled
+  it.each([
+    ["u32 given", "uint32_t value"],
+    ["u32 given", "count_t value"],
+    ["Point given", "Point where"],
+    ["Point given", "struct point where"],
+    ["tick given", "uint32_t (*source)(void)"],
+    ["tick given", "tick_t source"],
+    ["tick given", "tick_f source"],
+    ["tick given", "tick_f *source"],
+  ])("takes %s where C copies %s, and no `mut` one", (declared, taken) => {
+    expect(wired(`void onCall(${declared}) { }`, taken)).toEqual([]);
+    expect(wired(`void onCall(mut ${declared}) { }`, taken)).toEqual([COPIED]);
+  });
+
+  it.each([
+    // The pointer a typedef names is no copy
+    ["mut u32 given", "count_ref_t value"],
+    // A type no header the run read declares may be a pointer
+    ["mut u32 given", "ticks_t value"],
+    // One pointer more is a variable that holds a function
+    ["mut tick given", "tick_t *source"],
+  ])("says nothing of %s where C takes %s", (declared, taken) => {
+    expect(wired(`void onCall(${declared}) { }`, taken)).toEqual([]);
   });
 });

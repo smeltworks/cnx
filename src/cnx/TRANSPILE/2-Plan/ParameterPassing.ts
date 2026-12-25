@@ -1,14 +1,11 @@
-import TypedefParamParser from "../../utils/TypedefParamParser";
 import ParameterByValue from "../../utils/ParameterByValue";
-import ReturnBuffer from "../../utils/ReturnBuffer";
 import type ICallbackTypeInfo from "../../types/ICallbackTypeInfo";
-import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type TranspileState from "../TranspileState";
 import type IParameterPassing from "../../types/IParameterPassing";
 
 type TParameterPassingFacts = Pick<
   TranspileState,
-  "callbackTypedefTypeFor" | "program" | "isKnownStruct"
+  "program" | "isKnownStruct"
 > & { readonly callbackTypes: ReadonlyMap<string, ICallbackTypeInfo> };
 
 /**
@@ -42,46 +39,36 @@ class ParameterPassing {
     }
 
     // Issue #895: a C callback typedef the function is wired to decides
-    // pointer or value. A `mut` parameter keeps its pointer even where the
-    // typedef takes a copy: the copy would lose the write (#2146). Not a
-    // `cstring` or an array of them (ADR-046, #1609), whose C type is the one
-    // the declaration spells, however the typedef spells it. A typedef that
-    // takes another type there is 2.1's E0879 (FunctionTypeFacts).
-    const typedef =
-      isDirectCall && !ParameterByValue.keepsDeclaredCType(param)
-        ? ParameterPassing.callbackTypedefParamInfo(
+    // pointer or value, as 1.4 read it (`ICallbackWiring`)
+    const takes = isDirectCall
+      ? facts.program?.callbackCompatibleFunctions().get(functionName)?.takes[
+          paramIndex
+        ]?.by
+      : undefined;
+    if (takes === "pointer" || takes === "pointer to const") {
+      return ParameterPassing.passing(
+        false,
+        true,
+        takes === "pointer to const",
+        isOpaqueHandle,
+        true,
+      );
+    }
+    // A `mut` parameter keeps its pointer even where the typedef takes a copy:
+    // the copy would lose the write (#2146), which 2.1 reports (E0879). What
+    // the typedef does not decide is the declaration's: a pointer to a
+    // function, which is a value (ADR-029), and a `cstring` (ADR-046)
+    const byValue =
+      takes === "value"
+        ? param.isConst
+        : ParameterByValue.ofDeclared(
             functionName,
-            declared,
             paramIndex,
             facts,
-          )
-        : null;
-    if (typedef && (typedef.isParamPointer || param.isConst)) {
-      return ParameterPassing.passing(
-        !typedef.isParamPointer,
-        typedef.isParamPointer,
-        typedef.isParamConst,
-        isOpaqueHandle,
-        typedef.isParamPointer,
-      );
-    }
-    if (typedef) {
-      return ParameterPassing.passing(
-        false,
-        false,
-        false,
-        isOpaqueHandle,
-        false,
-      );
-    }
-
+            isDirectCall,
+          );
     return ParameterPassing.passing(
-      ParameterByValue.ofDeclared(
-        functionName,
-        paramIndex,
-        facts,
-        isDirectCall,
-      ),
+      byValue,
       false,
       false,
       isOpaqueHandle,
@@ -89,34 +76,6 @@ class ParameterPassing {
     );
   }
 
-  /**
-   * Issue #895: the callback typedef's answer for parameter `paramIndex` of
-   * `functionName`, `declared` by the source, or null when no typedef
-   * describes it.
-   */
-  private static callbackTypedefParamInfo(
-    functionName: string,
-    declared: IFunctionSymbol,
-    paramIndex: number,
-    state: Pick<TranspileState, "callbackTypedefTypeFor">,
-  ): { isParamPointer: boolean; isParamConst: boolean } | null {
-    // main's renamed result fields (#1450), with #1545's extracted lookup --
-    // the two steps live in state.callbackTypedefTypeFor, so this site and
-    // the header's cannot spell the predicate differently.
-    const typedefType = state.callbackTypedefTypeFor(functionName);
-    if (!typedefType) return null;
-
-    const at = ReturnBuffer.cParameterIndex(declared.returnType, paramIndex);
-    const isParamPointer = TypedefParamParser.isParamPointer(typedefType, at);
-    const isParamConst = TypedefParamParser.isParamConst(typedefType, at);
-
-    if (isParamPointer === null) return null;
-
-    return {
-      isParamPointer,
-      isParamConst: isParamConst ?? false,
-    };
-  }
   private static passing(
     byValue: boolean,
     typedefPointer: boolean,

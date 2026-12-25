@@ -24,6 +24,11 @@ const table = (): SymbolTable => {
     ["CByte", "uint8_t", { isConst: true }],
     ["Handler", "uint8_t (*)(int32_t)", {}],
     ["Row", "uint8_t", { arrayDimensions: [4] }],
+    ["Rows", "Row", { arrayDimensions: [2] }],
+    ["ConstRow", "uint8_t", { arrayDimensions: [4], isConst: true }],
+    ["FixedText", "char*", { isConst: true, isConstPointer: true }],
+    ["Mode", "enum {MODE_OFF,MODE_ON}", {}],
+    ["ModeAlias", "Mode", {}],
     ["loop_a", "loop_b", {}],
     ["loop_b", "loop_a", {}],
   ] as const) {
@@ -183,6 +188,15 @@ describe("CTypeIdentity.same", () => {
       "const Sample**",
       "mismatch",
     ],
+    [
+      "a typedef's own const pointer",
+      "FixedText*",
+      "const char*const*",
+      "match",
+    ],
+    ["a typedef's own const pointer", "FixedText*", "const char**", "mismatch"],
+    ["an unnamed enum and its alias", "Mode*", "ModeAlias*", "match"],
+    ["an unnamed enum and an integer", "Mode*", "uint8_t*", "mismatch"],
     ["a struct and its tag", "struct Sample", "Sample", "match"],
     ["bool and _Bool", "bool", "_Bool", "match"],
     ["a name no header declares", "time_t", "int64_t", "unknown"],
@@ -205,6 +219,51 @@ describe("CTypeIdentity.same", () => {
     ).toMatchObject({
       base: "loop_a",
     });
+  });
+});
+
+describe("CTypeIdentity.isRead", () => {
+  it.each([
+    ["CByte", true],
+    ["SampleRef", true],
+    ["Mode", true],
+    ["Row", false],
+    ["Handler", false],
+    ["time_t", false],
+  ])("%s: %s", (type, isRead) => {
+    expect(CTypeIdentity.isRead(type, context(false))).toBe(isRead);
+  });
+});
+
+describe("CTypeIdentity.asParameter", () => {
+  /** The type, with each pointer level's const, the pointee's first */
+  const read = (type: string, isConst = false) => {
+    const taken = CTypeIdentity.asParameter(type, isConst, table());
+    return [
+      `${taken.base}${taken.indirection}`,
+      taken.levels.map((level) => level.isConst),
+    ];
+  };
+
+  // An array's `const` is its elements' (C11 6.7.3p9), a pointer's its own
+  it.each([
+    ["a value", "CByte", false, ["uint8_t", [true]]],
+    ["a pointer", "SampleRef", false, ["Sample*", [false, false]]],
+    ["a const pointer", "SampleRef", true, ["Sample*", [false, true]]],
+    ["an array", "Row", false, ["uint8_t*", [false, false]]],
+    ["a const array", "Row", true, ["uint8_t*", [true, false]]],
+    ["an array of const", "ConstRow", false, ["uint8_t*", [true, false]]],
+    ["an array of arrays", "Rows", false, ["uint8_t*", [false, false]]],
+    ["a pointer to an array", "Row*", false, ["uint8_t*", [false, false]]],
+    ["a pointer to a const array", "Row*", true, ["uint8_t*", [true, false]]],
+    ["a type nothing declares", "time_t*", false, ["time_t*", [false, false]]],
+    ["a pointer to a function", "Handler", false, ["Handler", [false]]],
+  ])("reads %s, %s, const %s", (_case, type, isConst, taken) => {
+    expect(read(type, isConst)).toEqual(taken);
+  });
+
+  it("ends a typedef cycle at the name it saw twice", () => {
+    expect(read("loop_a")).toEqual(["loop_a", [false]]);
   });
 });
 

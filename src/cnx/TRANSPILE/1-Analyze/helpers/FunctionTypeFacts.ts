@@ -211,14 +211,14 @@ class FunctionTypeFacts {
     return null;
   }
 
-  /** Whether a parameter is a pointer to a function, its typedefs followed */
+  /** Whether a parameter takes a function, its typedefs followed */
   private static takesFunction(
     parameter: IFunctionTypePart,
     context: IAnalysisContext,
   ): boolean {
     return (
       parameter.isFunctionPointer ||
-      CPointerParameter.isFunctionPointer(parameter.key, context.symbolTable)
+      CPointerParameter.takesFunction(parameter.key, context.symbolTable)
     );
   }
 

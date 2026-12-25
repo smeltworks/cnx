@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import CPointerParameter from "../CPointerParameter";
+import TypedefParamParser from "../TypedefParamParser";
 import TestCTypeContext from "../__testUtils__/testCTypeContext";
 import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../types/ESourceLanguage";
@@ -534,18 +535,23 @@ describe("CPointerParameter function pointers (#1498 review)", () => {
     },
   );
 
+  // C adjusts a parameter of a function type to a pointer to the function
   it.each([
-    ["HandlerPointer", true],
-    ["Handler*", true],
-    ["uint8_t (*)(int32_t)", true],
-    ["HandlerPointer*", false],
-    ["Handler", false],
-    ["TaskHandle", false],
-  ])("reads %s as a pointer to a function: %s", (type, pointer) => {
-    expect(CPointerParameter.isFunctionPointer(type, functions())).toBe(
-      pointer,
-    );
-  });
+    ["HandlerPointer", true, true],
+    ["Handler*", true, true],
+    ["uint8_t (*)(int32_t)", true, true],
+    ["HandlerPointer*", false, false],
+    ["Handler", false, true],
+    ["TaskHandle", false, false],
+  ])(
+    "reads %s as a pointer to a function: %s, and its parameter as taking one: %s",
+    (type, pointer, taken) => {
+      expect(CPointerParameter.isFunctionPointer(type, functions())).toBe(
+        pointer,
+      );
+      expect(CPointerParameter.takesFunction(type, functions())).toBe(taken);
+    },
+  );
 
   it.each([
     ["Other**", "Other*"],
@@ -555,5 +561,140 @@ describe("CPointerParameter function pointers (#1498 review)", () => {
     ["count_t", "count_t"],
   ])("reads %s as pointing to %s", (type, pointee) => {
     expect(CPointerParameter.pointeeText(type, functions())).toBe(pointee);
+  });
+});
+
+/**
+ * #895, #1609: how a callback type takes a cnx parameter, as C reads both.
+ * 1.4 records it for a wired function: 2.2 writes the function so, and 2.1
+ * holds its `mut` to it.
+ */
+describe("CPointerParameter.taking", () => {
+  const headerTypes = (): SymbolTable => {
+    const table = new SymbolTable();
+    for (const [name, type, extra] of [
+      ["count_t", "uint32_t", {}],
+      ["const_count_t", "uint32_t", { isConst: true }],
+      ["count_ref_t", "uint32_t*", {}],
+      ["count_view_t", "uint32_t*", { isConst: true }],
+      ["named_view_t", "const_count_t*", {}],
+      ["fixed_name_t", "char*", { isConst: true, isConstPointer: true }],
+      ["quad_t", "uint8_t", { arrayDimensions: [4] }],
+      ["const_quad_t", "uint8_t", { arrayDimensions: [4], isConst: true }],
+      ["quads_t", "quad_t", { arrayDimensions: [2] }],
+      ["names_t", "char*", { arrayDimensions: [2], isConst: true }],
+      [
+        "fixed_names_t",
+        "char*",
+        { arrayDimensions: [2], isConst: true, isConstPointer: true },
+      ],
+      ["TaskHandle", "Task*", {}],
+      ["Handler", "uint8_t (int32_t)", { isFunctionType: true }],
+      ["HandlerPointer", "uint8_t (*)(int32_t)", {}],
+    ] as const) {
+      table.addCSymbol({
+        name,
+        kind: "type",
+        sourceLanguage: ESourceLanguage.C,
+        sourceFile: "c.h",
+        span: TestSourceSpan.at(1),
+        visibility: "public",
+        type,
+        ...extra,
+      });
+    }
+    return table;
+  };
+
+  /** How C takes a parameter it declares `parameter` for a cnx one of `type` */
+  const taken = (parameter: string, type: string, isArray = false) => {
+    const [part] = TypedefParamParser.parameterTypes(`(${parameter})`);
+    return CPointerParameter.taking(part, { type, isArray }, headerTypes());
+  };
+
+  it.each([
+    ["uint32_t value", "value"],
+    ["const uint32_t value", "value"],
+    ["count_t value", "value"],
+    // No header the run read declares it
+    ["ticks_t value", "value"],
+    ["uint32_t *value", "pointer"],
+    ["constraint_t *value", "pointer"],
+    // The const after the `*` is the parameter's own
+    ["uint32_t *const value", "pointer"],
+    ["const uint32_t *value", "pointer to const"],
+    ["const uint32_t*const value", "pointer to const"],
+    ["const Point *p __attribute__((unused))", "pointer to const"],
+    // ... and so is the one on a pointer's typedef
+    ["count_ref_t value", "pointer"],
+    ["const count_ref_t value", "pointer"],
+    ["count_view_t value", "pointer to const"],
+    ["named_view_t value", "pointer to const"],
+    ["const_count_t *value", "pointer to const"],
+  ])("takes a value as %s: %s", (parameter, by) => {
+    expect(taken(parameter, "u32").by).toBe(by);
+  });
+
+  // The const is the one of what the pointer points to, the level before its
+  // last, where an array is the pointer C adjusts it to
+  it.each([
+    ["uint8_t data[4]", "pointer"],
+    ["const uint8_t data[4]", "pointer to const"],
+    ["quad_t data", "pointer"],
+    ["const quad_t data", "pointer to const"],
+    ["const_quad_t data", "pointer to const"],
+    ["quad_t rows[2]", "pointer"],
+    ["const quad_t rows[2]", "pointer to const"],
+    ["quads_t rows", "pointer"],
+    ["int32_t (*rows)[4]", "pointer"],
+    ["const uint8_t (*rows)[4]", "pointer to const"],
+    ["Dev *const *ports", "pointer to const"],
+    ["Dev *const ports[2]", "pointer to const"],
+    ["Dev **ports", "pointer"],
+    ["Dev *ports[2]", "pointer"],
+    ["const char **names", "pointer"],
+    ["const char *names[2]", "pointer"],
+    ["const char *const *names", "pointer to const"],
+    ["names_t names", "pointer"],
+    ["fixed_names_t names", "pointer to const"],
+    ["fixed_name_t *names", "pointer to const"],
+    ["uint8_t one", "value"],
+  ])("takes an array as %s: %s", (parameter, by) => {
+    expect(taken(parameter, "u8", true).by).toBe(by);
+  });
+
+  // A pointer to a function is the value, and points to no object to be const
+  it.each([
+    ["uint32_t (*source)(void)", "function"],
+    ["uint32_t (*)(void)", "function"],
+    ["char *(* const make)(int count)", "function"],
+    ["Handler handler", "function"],
+    ["Handler *handler", "function"],
+    ["HandlerPointer handler", "function"],
+    ["HandlerPointer *slot", "pointer"],
+    ["HandlerPointer const *slot", "pointer to const"],
+  ])("takes a function as %s: %s", (parameter, by) => {
+    expect(taken(parameter, "tick").by).toBe(by);
+  });
+
+  it.each([
+    ["TaskHandle task", "value"],
+    ["struct Task *task", "value"],
+    ["TaskHandle *task", "pointer"],
+    ["const TaskHandle *task", "pointer to const"],
+  ])(
+    "takes a pointer's typedef, whose pointer is the value, as %s: %s",
+    (parameter, by) => {
+      expect(taken(parameter, "TaskHandle").by).toBe(by);
+    },
+  );
+
+  it("takes an array of them through a pointer", () => {
+    expect(taken("TaskHandle tasks[2]", "TaskHandle", true).by).toBe("pointer");
+  });
+
+  it("names the C type it takes, where cnx reads one", () => {
+    expect(taken("const count_t value", "u32").type).toBe("count_t");
+    expect(taken("uint32_t (*source)(void)", "tick").type).toBeNull();
   });
 });

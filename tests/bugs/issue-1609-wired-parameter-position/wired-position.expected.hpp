@@ -28,7 +28,6 @@ void onPair(uint32_t cnx_return[2], const uint32_t first);
 void onPorts(Dev* const ports[2]);
 void onSwap(Dev* ports[2]);
 void onClock(tick_fp source);
-void onClockChange(tick_fp source);
 
 #ifdef __cplusplus
 }

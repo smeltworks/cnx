@@ -5,7 +5,8 @@
  *   "void (*)(widget_t *, const rect_t *, uint8_t *)"
  *   "void (*)(Point p)"
  *
- * Used by Issue #895 to determine if callback params should be pointers or values.
+ * How C takes each parameter, its typedefs followed, is `CPointerParameter`'s
+ * answer (`taking`), read from `parameterTypes`.
  */
 
 import ArrayDimensionText from "./ArrayDimensionText";
@@ -21,10 +22,6 @@ interface ITypedefParam {
   type: string;
   /** Whether this is a pointer type */
   isPointer: boolean;
-  /** Whether that pointer is one to a function: `uint32_t (*source)(void)` */
-  isFunctionPointer: boolean;
-  /** Whether this, or what a pointer points to, has a const qualifier */
-  isConst: boolean;
   /** Base type without pointer/const (e.g., "widget_t", "rect_t", "uint8_t") */
   baseType: string;
 }
@@ -195,16 +192,6 @@ class TypedefParamParser {
 
     // Check for pointer
     const isPointer = trimmed.includes("*");
-    const part = TypedefParamParser.parameterPart(trimmed);
-
-    // The recorders keep a parameter's words apart (`const rect_t*`), so
-    // `constraint_t` is not const (#2063). A pointer's const is that of what it
-    // points to, the level before its last `*`, an array read as the pointer C
-    // adjusts it to: `uint8_t* const buf` points to writable bytes (#2348
-    // review), `Dev* const* devs` and `Dev* const devs[2]` to const pointers.
-    const isConst = /\bconst\b/.test(
-      isPointer ? ((part.type ?? trimmed).split("*").at(-2) ?? "") : trimmed,
-    );
 
     // Extract base type (remove const, *, and param name if present)
     let baseType = trimmed
@@ -227,8 +214,6 @@ class TypedefParamParser {
     return {
       type: trimmed,
       isPointer,
-      isFunctionPointer: part.isFunctionPointer,
-      isConst,
       baseType,
     };
   }
@@ -269,7 +254,10 @@ class TypedefParamParser {
   static resultType(result: string): IFunctionTypePart {
     return /[[(]/.test(result)
       ? TypedefParamParser.unreadPart(result)
-      : TypedefParamParser.plainPart(TypedefParamParser.typeKey(result, false));
+      : TypedefParamParser.plainPart(
+          TypedefParamParser.typeKey(result, false),
+          false,
+        );
   }
 
   /** Whether a parameter list is C's `()`, which declares no prototype */
@@ -298,8 +286,11 @@ class TypedefParamParser {
   private static parameterPart(text: string): IFunctionTypePart {
     const open = text.search(/[[(]/);
     if (open < 0) {
+      const type = TypedefParamParser.typeKey(text, true);
       return TypedefParamParser.plainPart(
-        TypedefParamParser.typeKey(text, true),
+        type,
+        !type.includes("*") &&
+          TypedefParamParser.tokens(text).includes("const"),
       );
     }
     // `const uint8_t grid[4][8]` is a `const uint8_t (*)[8]`
@@ -316,12 +307,13 @@ class TypedefParamParser {
       : TypedefParamParser.arrayPart(text.slice(0, open), rows);
   }
 
-  private static plainPart(type: string): IFunctionTypePart {
+  private static plainPart(type: string, isConst: boolean): IFunctionTypePart {
     return {
       key: type,
       type,
       rows: [],
       isArray: false,
+      isConst,
       isFunctionPointer: false,
     };
   }
@@ -341,6 +333,7 @@ class TypedefParamParser {
       type,
       rows,
       isArray: true,
+      isConst: false,
       isFunctionPointer: false,
     };
   }
@@ -364,6 +357,7 @@ class TypedefParamParser {
       type: null,
       rows: [],
       isArray: false,
+      isConst: false,
       isFunctionPointer:
         FunctionPointerSpelling.declaratorParameters(
           text.slice(text.indexOf("(")),
@@ -447,60 +441,6 @@ class TypedefParamParser {
         token !== "*" && token !== "&" && !C_TYPE_QUALIFIERS.has(token),
     );
     return typed ? before : tokens;
-  }
-
-  /**
-   * Get the parameter info at a given index, or null if not found.
-   */
-  private static getParamAt(
-    typedefType: string,
-    paramIndex: number,
-  ): ITypedefParam | null {
-    const parsed = TypedefParamParser.parse(typedefType);
-    if (!parsed || paramIndex >= parsed.params.length) {
-      return null;
-    }
-    return parsed.params[paramIndex];
-  }
-
-  /**
-   * Does the typedef DECLARE this parameter as a pointer?
-   *
-   * #1450: a fact read off a parsed typedef, not a choice -- which is why the
-   * name is `isParamPointer` and not `shouldBePointer`. The old spelling read as
-   * a decision the render pass was making, and the whole point of the box-4 scan
-   * is that a `needs`/`should` name is where a decision hides. This one answers
-   * from the C header's own text; nothing here elects anything.
-   *
-   * @param typedefType - The typedef type string
-   * @param paramIndex - The parameter index (0-based)
-   * @returns true for a pointer, false for a value, null when the typedef is
-   *   silent -- tri-state, because "the typedef does not say" is not "no". It
-   *   is silent for a pointer to a function: that pointer is the value, however
-   *   the parameter spells it, and it points to no object to be const (#1609)
-   */
-  static isParamPointer(
-    typedefType: string,
-    paramIndex: number,
-  ): boolean | null {
-    const param = TypedefParamParser.getParamAt(typedefType, paramIndex);
-    return param === null || param.isFunctionPointer ? null : param.isPointer;
-  }
-
-  /**
-   * Does the typedef DECLARE this parameter const?
-   *
-   * The `const` counterpart of `isParamPointer`, and a fact for the same
-   * reason -- see its note on the rename.
-   *
-   * @param typedefType - The typedef type string
-   * @param paramIndex - The parameter index (0-based)
-   * @returns true for const, false otherwise, null when the typedef is silent
-   */
-  static isParamConst(typedefType: string, paramIndex: number): boolean | null {
-    return (
-      TypedefParamParser.getParamAt(typedefType, paramIndex)?.isConst ?? null
-    );
   }
 }
 

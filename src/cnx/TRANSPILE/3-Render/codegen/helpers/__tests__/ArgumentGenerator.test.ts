@@ -54,7 +54,6 @@ describe("ArgumentGenerator", () => {
           isArray: false,
           isStruct: true,
           isConst: false,
-          isCallback: false,
           isString: false,
         });
 
@@ -99,7 +98,6 @@ describe("ArgumentGenerator", () => {
           isArray: false,
           isStruct: true,
           isConst: true,
-          isCallback: false,
           isString: false,
           forcePointerSemantics: holdsPointer,
         };
@@ -127,7 +125,6 @@ describe("ArgumentGenerator", () => {
             isArray: false,
             isStruct: false,
             isConst: true,
-            isCallback: false,
             isString: false,
             isPassByValue: true,
           };
@@ -593,7 +590,6 @@ describe("ArgumentGenerator", () => {
         isArray: false,
         isStruct: true,
         isConst: false,
-        isCallback: false,
         isString: false,
       });
       const callbacks = createMockCallbacks({

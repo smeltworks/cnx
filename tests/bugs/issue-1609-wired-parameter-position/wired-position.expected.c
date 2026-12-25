@@ -90,12 +90,6 @@ void onClock(tick_fp source) {
     seenTime = source();
 }
 
-void onClockChange(tick_fp source) {
-    seenTime = source();
-    source = tick;
-    seenTime = cnx_clamp_add_u32(seenTime, source());
-}
-
 int main(void) {
     const uint32_t labelled = hear_label(onLabel);
     if (labelled != 1) {
@@ -119,10 +113,6 @@ int main(void) {
     hear_clock(onClock);
     if (seenTime != 7) {
         return 6;
-    }
-    hear_clock(onClockChange);
-    if (seenTime != 8) {
-        return 7;
     }
     return 0;
 }

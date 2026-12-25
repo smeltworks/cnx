@@ -3412,7 +3412,6 @@ class CodeGenWalker {
     const input = ParameterInputAdapter.fromAST(
       this.planParameter(param, emittedName),
       {
-        callbackTypes: this.host.state.callbackTypes,
         passing,
         isOpaqueHandle: registered.isOpaqueHandle ?? false,
         isRegister: registered.isRegister ?? false,
@@ -3436,11 +3435,9 @@ class CodeGenWalker {
    * which branch of the adapter fires, and #1241 derives matrix occupancy from
    * those positions.
    *
-   * The dimensions go over as a thunk. A parameter whose type IS a callback
-   * returns from the adapter before any dimension is needed, and a dimension
-   * that is not a compile-time constant goes through expression generation,
-   * which can queue a pending temp declaration -- so rendering one that is
-   * then discarded leaks it.
+   * The dimensions go over as a thunk: a dimension that is not a compile-time
+   * constant goes through expression generation, which can queue a pending temp
+   * declaration, so only the branch that writes them renders them.
    */
   private planParameter(
     param: IParameterSyntax,

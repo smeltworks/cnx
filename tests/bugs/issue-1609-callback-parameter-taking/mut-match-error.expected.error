@@ -1,0 +1,38 @@
+19:25 error[E0879]: Function 'copiedCount' signature does not match callback type 'count_copy_cb_t': parameter 'count' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+23:29 error[E0879]: Function 'copiedSample' signature does not match callback type 'sample_copy_cb_t': parameter 'sample' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+27:29 error[E0879]: Function 'copiedLevel' signature does not match callback type 'level_copy_cb_t': parameter 'level' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+31:27 error[E0879]: Function 'copiedTint' signature does not match callback type 'tint_copy_cb_t': parameter 'tint' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+35:25 error[E0879]: Function 'copiedTick' signature does not match callback type 'tick_copy_cb_t': parameter 'source' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+39:29 error[E0879]: Function 'copiedTickType' signature does not match callback type 'tick_cb_t': parameter 'source' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+43:27 error[E0879]: Function 'copiedTask' signature does not match callback type 'task_cb_t': parameter 'task' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+48:23 error[E0879]: Function 'unmarkedCount' signature does not match callback type 'count_ref_cb_t': parameter 'count' is read-only, and the type's pointer is not const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+52:27 error[E0879]: Function 'unmarkedSample' signature does not match callback type 'sample_ref_cb_t': parameter 'sample' is read-only, and the type's pointer is not const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+56:24 error[E0879]: Function 'unmarkedQuad' signature does not match callback type 'quad_cb_t': parameter 'data' is read-only, and the type's pointer is not const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+60:25 error[E0879]: Function 'unmarkedArray' signature does not match callback type 'array_cb_t': parameter 'data' is read-only, and the type's pointer is not const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+64:27 error[E0879]: Function 'unmarkedRows' signature does not match callback type 'rows_cb_t': parameter 'rows' is read-only, and the type's pointer is not const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+68:23 error[E0879]: Function 'unmarkedSlot' signature does not match callback type 'slot_cb_t': parameter 'slot' is read-only, and the type's pointer is not const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+73:25 error[E0879]: Function 'markedCount' signature does not match callback type 'count_view_cb_t': parameter 'count' is `mut`, and the type's pointer is const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+77:25 error[E0879]: Function 'markedAlias' signature does not match callback type 'count_alias_cb_t': parameter 'count' is `mut`, and the type's pointer is const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+81:29 error[E0879]: Function 'markedSample' signature does not match callback type 'sample_view_cb_t': parameter 'sample' is `mut`, and the type's pointer is const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+85:26 error[E0879]: Function 'markedQuad' signature does not match callback type 'quad_view_cb_t': parameter 'data' is `mut`, and the type's pointer is const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+89:30 error[E0879]: Function 'markedViewQuad' signature does not match callback type 'view_quad_cb_t': parameter 'data' is `mut`, and the type's pointer is const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).
+93:27 error[E0879]: Function 'markedArray' signature does not match callback type 'array_view_cb_t': parameter 'data' is `mut`, and the type's pointer is const
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).

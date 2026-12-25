@@ -1,4 +1,4 @@
-import type ICTypedefSymbol from "./symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "./ICallbackWiring";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
 import type IFoldedConstant from "./IFoldedConstant";
 import type TConstExpr from "./TConstExpr";
@@ -266,7 +266,8 @@ interface IProgram {
   passByValueParams(): ReadonlyMap<string, ReadonlySet<string>>;
 
   /**
-   * Functions used as an ADR-029 callback, to the typedef they are used as.
+   * Functions used as an ADR-029 callback, to the typedef they are used as and
+   * how that takes each of their parameters.
    *
    * A function assigned to a callback typedef must keep that typedef's parameter
    * shape, so it takes neither auto-const nor pass-by-value. The use can sit in
@@ -275,7 +276,7 @@ interface IProgram {
    * signatures on a partial answer (#1511). The typedef is the declaration the
    * using file sees (#2474), one answer for the definition and every call.
    */
-  callbackCompatibleFunctions(): ReadonlyMap<string, ICTypedefSymbol>;
+  callbackCompatibleFunctions(): ReadonlyMap<string, ICallbackWiring>;
 
   /**
    * ADR-071: every cnx function used as a callback at all (a type, or a

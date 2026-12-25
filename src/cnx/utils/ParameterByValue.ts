@@ -57,42 +57,32 @@ class ParameterByValue {
     const param = ParameterByValue.settledParameters(functionName, facts)[
       paramIndex
     ];
-    return ParameterByValue.of(
-      functionName,
-      param.name,
-      SymbolTypeResolver.getTypeName(param.type),
-      param.isArray,
-      param.isOpaqueHandle === true,
-      SettledCallback.isType(param.type),
-      facts,
-      isDirectCall,
-    );
+    return ParameterByValue.of(functionName, param, facts, isDirectCall);
   }
 
   private static of(
     functionName: string,
-    paramName: string,
-    typeName: string,
-    isArray: boolean,
-    isOpaqueHandle: boolean,
-    isCallback: boolean,
+    param: IParameterInfo,
     facts: IByValueFacts,
     isDirectCall: boolean,
   ): boolean {
-    if (isArray || isOpaqueHandle) return false;
+    if (param.isArray || param.isOpaqueHandle === true) return false;
     const program = facts.program;
+    const typeName = SymbolTypeResolver.getTypeName(param.type);
 
     // ADR-071 Q6: a read-only scalar, by its declaration (1.4)
-    if (program?.passByValueParams().get(functionName)?.has(paramName)) {
+    if (program?.passByValueParams().get(functionName)?.has(param.name)) {
       return true;
     }
 
-    // ADR-029: a function pointer is a value. 1.4 settled the parameter's
-    // type as a callback, so this holds even before this file registers its
-    // callback type, as for the `_fp` typedef of a function declared ahead
-    // of the one it takes (#1929) -- and is read, not decided again (#1984).
-    if (isCallback) {
-      return true;
+    // ADR-029: a function pointer is a value, and ADR-006 passes a `mut` one
+    // by reference as it does a scalar: by value, the caller kept the function
+    // it had. 1.4 settled the parameter's type as a callback, so this holds
+    // even before this file registers its callback type, as for the `_fp`
+    // typedef of a function declared ahead of the one it takes (#1929) -- and
+    // is read, not decided again (#1984).
+    if (SettledCallback.isType(param.type)) {
+      return param.isConst;
     }
 
     // A C++ namespaced struct arrives as `hw::Dev`, the spelling 1.3 stored

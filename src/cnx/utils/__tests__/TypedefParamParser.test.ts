@@ -43,35 +43,13 @@ describe("TypedefParamParser", () => {
       expect(result!.params).toHaveLength(3);
 
       expect(result!.params[0].isPointer).toBe(true);
-      expect(result!.params[0].isConst).toBe(false);
       expect(result!.params[0].baseType).toBe("widget_t");
 
       expect(result!.params[1].isPointer).toBe(true);
-      expect(result!.params[1].isConst).toBe(true);
       expect(result!.params[1].baseType).toBe("rect_t");
 
       expect(result!.params[2].isPointer).toBe(true);
-      expect(result!.params[2].isConst).toBe(false);
       expect(result!.params[2].baseType).toBe("uint8_t");
-    });
-
-    it("does not read a type named const... as const", () => {
-      // #2063: `constraint_t` begins with the letters of `const`
-      const result = TypedefParamParser.parse("void (*)(constraint_t*c)");
-
-      expect(result!.params[0].isConst).toBe(false);
-      expect(result!.params[0].baseType).toBe("constraint_t");
-    });
-
-    it("reads a const after the * as the pointer's, not the pointee's", () => {
-      // #2348 review: 1.2 keeps `uint8_t*const buf`'s words apart now
-      const result = TypedefParamParser.parse(
-        "void (*)(uint8_t*const buf, const uint8_t*const src)",
-      );
-
-      expect(result!.params[0].isConst).toBe(false);
-      expect(result!.params[0].baseType).toBe("uint8_t");
-      expect(result!.params[1].isConst).toBe(true);
     });
 
     it("should parse callback without spaces (C grammar format)", () => {
@@ -85,15 +63,12 @@ describe("TypedefParamParser", () => {
       expect(result!.params).toHaveLength(3);
 
       expect(result!.params[0].isPointer).toBe(true);
-      expect(result!.params[0].isConst).toBe(false);
       expect(result!.params[0].baseType).toBe("widget_t");
 
       expect(result!.params[1].isPointer).toBe(true);
-      expect(result!.params[1].isConst).toBe(true);
       expect(result!.params[1].baseType).toBe("rect_t");
 
       expect(result!.params[2].isPointer).toBe(true);
-      expect(result!.params[2].isConst).toBe(false);
       expect(result!.params[2].baseType).toBe("uint8_t");
     });
 
@@ -105,7 +80,6 @@ describe("TypedefParamParser", () => {
       expect(result!.params).toHaveLength(1);
 
       expect(result!.params[0].isPointer).toBe(false);
-      expect(result!.params[0].isConst).toBe(false);
       expect(result!.params[0].baseType).toBe("Point");
     });
 
@@ -198,94 +172,6 @@ describe("TypedefParamParser", () => {
 
       expect(result!.params[2].baseType).toBe("char");
       expect(result!.params[2].isPointer).toBe(true);
-    });
-  });
-
-  describe("isParamPointer", () => {
-    it("should return true for pointer params", () => {
-      const typedef = "void (*)(widget_t *, uint8_t *)";
-
-      expect(TypedefParamParser.isParamPointer(typedef, 0)).toBe(true);
-      expect(TypedefParamParser.isParamPointer(typedef, 1)).toBe(true);
-    });
-
-    it("should return false for value params", () => {
-      const typedef = "void (*)(Point p, int count)";
-
-      expect(TypedefParamParser.isParamPointer(typedef, 0)).toBe(false);
-      expect(TypedefParamParser.isParamPointer(typedef, 1)).toBe(false);
-    });
-
-    it("should return null for out of bounds index", () => {
-      const typedef = "void (*)(Point p)";
-
-      expect(TypedefParamParser.isParamPointer(typedef, 1)).toBeNull();
-      expect(TypedefParamParser.isParamPointer(typedef, 99)).toBeNull();
-    });
-
-    it("should return null for invalid typedef", () => {
-      expect(TypedefParamParser.isParamPointer("invalid", 0)).toBeNull();
-    });
-
-    // #1609: the pointer is the value, and points to no object to be const
-    it.each([
-      "uint32_t (*source)(void)",
-      "uint32_t (*)(void)",
-      "char *(* const make)(int count)",
-    ])("says nothing of a pointer to a function, %s", (parameter) => {
-      expect(
-        TypedefParamParser.isParamPointer(`void (*)(${parameter})`, 0),
-      ).toBeNull();
-    });
-
-    it("keeps a pointer whose declarator has other parentheses", () => {
-      const typedef =
-        "void (*)(const Point *p __attribute__((unused)), int32_t (*rows)[4])";
-      expect(TypedefParamParser.isParamPointer(typedef, 0)).toBe(true);
-      expect(TypedefParamParser.isParamPointer(typedef, 1)).toBe(true);
-    });
-  });
-
-  describe("isParamConst", () => {
-    it("should return true for const params", () => {
-      const typedef = "void (*)(const Point* p, const char* s)";
-
-      expect(TypedefParamParser.isParamConst(typedef, 0)).toBe(true);
-      expect(TypedefParamParser.isParamConst(typedef, 1)).toBe(true);
-    });
-
-    it("should return false for non-const params", () => {
-      const typedef = "void (*)(Point* p, uint8_t* buf)";
-
-      expect(TypedefParamParser.isParamConst(typedef, 0)).toBe(false);
-      expect(TypedefParamParser.isParamConst(typedef, 1)).toBe(false);
-    });
-
-    // #1609: the const of what the pointer points to, the level before its
-    // last `*`, where an array is the pointer C adjusts it to
-    it.each([
-      ["Dev *const *ports", true],
-      ["Dev *const ports[2]", true],
-      ["Dev **ports", false],
-      ["Dev *ports[2]", false],
-      ["const char **names", false],
-      ["const char *names[2]", false],
-      ["const char *const *names", true],
-      ["uint8_t *const buffer", false],
-      ["const uint8_t (*rows)[4]", true],
-      ["const Point *p __attribute__((unused))", true],
-    ])("reads %s as pointing to const: %s", (parameter, isConst) => {
-      expect(TypedefParamParser.isParamConst(`void (*)(${parameter})`, 0)).toBe(
-        isConst,
-      );
-    });
-
-    it("should handle mixed const params", () => {
-      const typedef = "void (*)(widget_t* w, const rect_t* area, uint8_t* buf)";
-
-      expect(TypedefParamParser.isParamConst(typedef, 0)).toBe(false);
-      expect(TypedefParamParser.isParamConst(typedef, 1)).toBe(true);
-      expect(TypedefParamParser.isParamConst(typedef, 2)).toBe(false);
     });
   });
 
@@ -417,7 +303,7 @@ describe("TypedefParamParser", () => {
       ],
     ])("reads %s as a pointer", (_shape, parameters, part) => {
       expect(TypedefParamParser.parameterTypes(parameters)).toEqual([
-        { ...part, isArray: true, isFunctionPointer: false },
+        { ...part, isArray: true, isConst: false, isFunctionPointer: false },
       ]);
     });
 
@@ -443,9 +329,27 @@ describe("TypedefParamParser", () => {
             type: null,
             rows: [],
             isArray: false,
+            isConst: false,
             isFunctionPointer,
           },
         ]);
+      },
+    );
+
+    // C drops a parameter's own `const` from the function's type; on a typedef
+    // of an array it is the elements', so it is kept apart
+    it.each([
+      ["const mac_t b", "mac_t", true],
+      ["mac_t const b", "mac_t", true],
+      ["mac_t b", "mac_t", false],
+      ["constraint_t c", "constraint_t", false],
+      ["const uint8_t *const b", "const uint8_t*", false],
+    ])(
+      "keeps the own const of %s apart from %s: %s",
+      (parameter, type, own) => {
+        const [part] = TypedefParamParser.parameterTypes(`(${parameter})`);
+        expect(part.type).toBe(type);
+        expect(part.isConst).toBe(own);
       },
     );
 
@@ -477,6 +381,7 @@ describe("TypedefParamParser", () => {
         type,
         rows: [],
         isArray: false,
+        isConst: false,
         isFunctionPointer: false,
       });
     });

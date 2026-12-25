@@ -28,6 +28,7 @@ i32 main() {
     hear_text(onTexts);
     u32 readOnly <- hear_slots(onTexts);
     hear_texts(onSlots);
+    hear_fixed(onSlots);
     hear_writes(relabel);
 
     // Controls: each is the callback's own type
@@ -35,6 +36,7 @@ i32 main() {
     hear_text(relabel);
     u32 labelled <- hear_label(onReport);
     hear_texts(onTexts);
+    hear_fixed(onTexts);
     u32 moved <- hear_slots(onSlots);
     return 0;
 }

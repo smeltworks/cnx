@@ -1,40 +1,50 @@
 /**
  * #1639: `ParameterPassing` answers once how a cnx function's parameter is
  * passed. A C callback typedef the function is wired to decides pointer or
- * value (#895), except where the parameter's own C type is the pointer: a
- * `cstring` is `const char*` by value, `mut` or not (ADR-046, #1609). 2.1
- * decides which wirings reach this answer (E0879).
+ * value (#895), as 1.4 read it (`CallbackCompatibility`); a `cstring`, which
+ * is `const char*` by value, `mut` or not (ADR-046, #1609), it leaves to the
+ * declaration. 2.1 decides which wirings reach this answer (E0879).
  */
 import { describe, expect, it } from "vitest";
 import ParameterPassing from "../ParameterPassing";
 import TTypeUtils from "../../../utils/TTypeUtils";
+import type ICallbackParameterTaking from "../../../types/ICallbackParameterTaking";
 import type IProgram from "../../../types/IProgram";
 import type IParameterPassing from "../../../types/IParameterPassing";
-import type TType from "../../../types/TType";
 import type IParameterInfo from "../../../types/symbols/IParameterInfo";
 
-/** How `onNote`, whose one parameter is `parameter`, takes it when wired to `typedef` */
+/**
+ * How `onNote`, whose one parameter is `parameter`, takes it where a C
+ * callback typedef takes that as `taking`; `undefined` where it is wired to
+ * none
+ */
 function passed(
   parameter: Pick<IParameterInfo, "type" | "isConst" | "isArray">,
-  typedef: string | undefined,
-  returnType: TType = TTypeUtils.createPrimitive("void"),
+  taking: ICallbackParameterTaking | null | undefined,
+  isDirectCall = true,
 ): IParameterPassing {
   const program = {
     symbolByCName: () => ({
       kind: "function",
       name: "onNote",
-      returnType,
+      returnType: TTypeUtils.createPrimitive("void"),
       parameters: [{ name: "msg", ...parameter }],
     }),
     passByValueParams: () => new Map<string, ReadonlySet<string>>(),
     knownEnums: () => new Set<string>(),
+    callbackCompatibleFunctions: () =>
+      new Map(
+        taking === undefined
+          ? []
+          : [["onNote", { name: "note_cb_t", takes: [taking] }]],
+      ),
   } as unknown as IProgram;
-  return ParameterPassing.of("onNote", 0, {
-    program,
-    callbackTypedefTypeFor: () => typedef,
-    isKnownStruct: () => false,
-    callbackTypes: new Map(),
-  });
+  return ParameterPassing.of(
+    "onNote",
+    0,
+    { program, isKnownStruct: () => false, callbackTypes: new Map() },
+    isDirectCall,
+  );
 }
 
 const BY_VALUE: IParameterPassing = {
@@ -45,76 +55,77 @@ const BY_VALUE: IParameterPassing = {
   argument: "value",
 };
 
-describe("ParameterPassing: a C string wired to a C callback typedef (#1609)", () => {
-  const cstring = TTypeUtils.createExternal("cstring");
+const THROUGH_A_POINTER: IParameterPassing = {
+  byValue: false,
+  typedefPointer: true,
+  typedefConst: false,
+  cppPointer: true,
+  argument: "reference",
+};
 
-  it.each([
-    ["no typedef", undefined],
-    ["a typedef that spells the pointer", "void (*)(const char *)"],
-    ["a typedef that names the pointer's type", "void (*)(frozen_text_t)"],
-  ])("is by value, read-only or mut, with %s", (_case, typedef) => {
-    for (const isConst of [true, false]) {
-      expect(
-        passed({ type: cstring, isConst, isArray: false }, typedef),
-      ).toEqual(BY_VALUE);
-    }
-  });
+describe("ParameterPassing: a function wired to a C callback typedef", () => {
+  const count = { type: TTypeUtils.createPrimitive("u32"), isArray: false };
 
-  it("keeps an array of them as declared too, whatever the typedef says", () => {
-    for (const isConst of [true, false]) {
-      const names = { type: cstring, isConst, isArray: true };
-      const declared = passed(names, undefined);
-      expect(declared.typedefPointer).toBe(false);
-      for (const typedef of [
-        "void (*)(const char *const *)",
-        "void (*)(const char **)",
-        "void (*)(const char *names[2])",
-      ]) {
-        expect(passed(names, typedef), typedef).toEqual(declared);
-      }
-    }
-  });
-
-  it("leaves every other type to the typedef", () => {
-    const count = { type: TTypeUtils.createPrimitive("u32"), isArray: false };
-    const copied = "void (*)(uint32_t)";
+  it("takes a parameter the typedef takes as a copy by value", () => {
+    const copied = { by: "value", type: "uint32_t" } as const;
     expect(passed({ ...count, isConst: true }, copied)).toEqual(BY_VALUE);
     // #2146: a `mut` one keeps its pointer, or the write is lost
     expect(passed({ ...count, isConst: false }, copied).byValue).toBe(false);
-    expect(
-      passed({ ...count, isConst: true }, "void (*)(const uint32_t *)"),
-    ).toEqual({
-      byValue: false,
-      typedefPointer: true,
-      typedefConst: true,
-      cppPointer: true,
-      argument: "reference",
-    });
+  });
+
+  it.each([
+    ["pointer", "uint32_t*", false],
+    ["pointer to const", "const uint32_t*", true],
+  ] as const)("takes it through the typedef's %s", (by, type, typedefConst) => {
+    for (const isConst of [true, false]) {
+      expect(passed({ ...count, isConst }, { by, type })).toEqual({
+        ...THROUGH_A_POINTER,
+        typedefConst,
+      });
+    }
+  });
+
+  it("leaves a pointer to a function to the declaration", () => {
+    const source = { type: TTypeUtils.createCallback("tick"), isArray: false };
+    for (const taking of [undefined, { by: "function", type: null } as const]) {
+      expect(passed({ ...source, isConst: true }, taking)).toEqual(BY_VALUE);
+      // ADR-006: a `mut` one is the caller's variable, wired or not
+      expect(passed({ ...source, isConst: false }, taking)).toEqual({
+        ...BY_VALUE,
+        byValue: false,
+        argument: "reference",
+      });
+    }
+  });
+
+  it("is called through a callback value by its declaration alone", () => {
+    const taking = { by: "pointer to const", type: "const uint32_t*" } as const;
+    expect(passed({ ...count, isConst: true }, taking, false)).toEqual(
+      BY_VALUE,
+    );
   });
 });
 
-describe("ParameterPassing: the C parameter a typedef describes (#1609)", () => {
-  const count = {
-    type: TTypeUtils.createPrimitive("u32"),
-    isConst: true,
-    isArray: false,
-  };
+describe("ParameterPassing: a C string (#1609)", () => {
+  const cstring = TTypeUtils.createExternal("cstring");
 
-  it("is the one after the buffer a string is returned through", () => {
-    // ADR-045: `string<8> onNote(u32 msg)` is `void onNote(char out[9], ...)`
-    const filled = "void (*)(char *out, uint32_t count)";
-    const label = TTypeUtils.createString(8);
-    expect(passed(count, filled, label)).toEqual(BY_VALUE);
-    // Control: with no buffer, the first parameter is `out`, a pointer
-    expect(passed(count, filled).typedefPointer).toBe(true);
-  });
-
-  it("leaves a pointer to a function to the declaration: it is a value", () => {
-    const source = { ...count, type: TTypeUtils.createCallback("tick") };
+  // 1.4 records nothing for it: its own C type is the pointer (ADR-046)
+  it.each([
+    ["wired to none", undefined],
+    ["wired to a C callback typedef", null],
+  ])("is by value, read-only or mut, %s", (_case, taking) => {
     for (const isConst of [true, false]) {
       expect(
-        passed({ ...source, isConst }, "void (*)(uint32_t (*source)(void))"),
+        passed({ type: cstring, isConst, isArray: false }, taking),
       ).toEqual(BY_VALUE);
+    }
+  });
+
+  it("keeps an array of them as declared, wired or not", () => {
+    for (const isConst of [true, false]) {
+      const names = { type: cstring, isConst, isArray: true };
+      expect(passed(names, undefined).typedefPointer).toBe(false);
+      expect(passed(names, null)).toEqual(passed(names, undefined));
     }
   });
 });

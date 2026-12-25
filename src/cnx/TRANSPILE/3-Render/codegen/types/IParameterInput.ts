@@ -30,11 +30,8 @@ interface IParameterInput {
   /** Array dimensions as strings: ['10', '20'] or ['33'] for string capacity */
   arrayDimensions?: string[];
 
-  /** Whether this is a callback type (from TranspileState.callbackTypes) */
+  /** Whether its type, or an array's element type, is a function (ADR-029) */
   isCallback: boolean;
-
-  /** The typedef name for callback types (e.g., 'HandleClickCallback') */
-  callbackTypedefName?: string;
 
   /** Whether this is a string type (bounded or unbounded) */
   isString: boolean;

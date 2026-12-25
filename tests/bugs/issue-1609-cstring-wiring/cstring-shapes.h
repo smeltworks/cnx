@@ -9,6 +9,7 @@
 
 typedef char line_t[16];
 typedef const char *names_t[2];
+typedef const char *const fixed_text_t;
 
 typedef void (*text_cb_t)(const char *text);
 typedef void (*line_cb_t)(const line_t line);
@@ -16,6 +17,7 @@ typedef void (*label_cb_t)(char *out, const char *text);
 typedef void (*texts_cb_t)(const char *const *texts);
 typedef void (*slots_cb_t)(const char **slots);
 typedef void (*names_cb_t)(names_t names);
+typedef void (*fixed_cb_t)(fixed_text_t *texts);
 
 /* None of these is const char*, or an array of it */
 typedef void (*writes_cb_t)(char *text);
@@ -62,6 +64,7 @@ static inline uint32_t hear_names(names_cb_t handler) {
   return (names[0] == names[1]) ? 1u : 0u;
 }
 
+void hear_fixed(fixed_cb_t handler);
 void hear_writes(writes_cb_t handler);
 void hear_volatile(volatile_cb_t handler);
 void hear_rows(rows_cb_t handler);

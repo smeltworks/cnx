@@ -25,7 +25,7 @@
  * not declaring them on `IProgram`.
  */
 
-import type ICTypedefSymbol from "../../types/symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "../../types/ICallbackWiring";
 import LexicalFrames from "./LexicalFrames";
 import type ILexicalFrame from "../../types/ILexicalFrame";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
@@ -225,10 +225,6 @@ class Program {
     const functionParamLists = new Map(
       files.flatMap((file) => [...file.parameterLists]),
     );
-    const callbackCompatibleFunctions = CallbackCompatibility.derive(
-      files,
-      symbolTableFor,
-    );
     const callbackFunctions = CallbackCompatibility.usedAsCallback(files);
 
     // #2036: settling is its own step, which a caller with no run reads
@@ -248,6 +244,15 @@ class Program {
     const constants = settled.constants;
     const framesByFile = settled.framesByFile;
     const symbolsByFile = settled.symbolsByFile;
+    // Of the settled symbols: how a callback typedef takes a parameter is
+    // read against the parameter's own type (#1609)
+    const callbackCompatibleFunctions = CallbackCompatibility.derive(
+      files.map((file) => ({
+        ...file,
+        symbols: symbolsByFile.get(file.sourceFile) ?? [],
+      })),
+      symbolTableFor,
+    );
     const overflowBoundsByFile = Program.indexOverflowBounds(
       symbolsByFile,
       framesByFile,
@@ -403,7 +408,7 @@ class Program {
         visibleByFile.get(sourceFile),
       passByValueParams: (): ReadonlyMap<string, ReadonlySet<string>> =>
         passByValueParams,
-      callbackCompatibleFunctions: (): ReadonlyMap<string, ICTypedefSymbol> =>
+      callbackCompatibleFunctions: (): ReadonlyMap<string, ICallbackWiring> =>
         callbackCompatibleFunctions,
       callbackFunctions: (): ReadonlySet<string> => callbackFunctions,
       nominalCallbackTypes: (): ReadonlySet<string> => nominalCallbackTypes,

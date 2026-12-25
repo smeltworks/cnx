@@ -1,0 +1,13 @@
+// test-error
+// test-adr: 071
+// #1609: how a C callback type takes a parameter is read where the function is
+// wired and reported where it is declared, in the included file. CONTROL:
+// `onImportedCopy`, declared and wired beside it, is not reported.
+#include "callback-parameters.h"
+#include "mut-match-library.cnx"
+
+i32 main() {
+    copy_count(onImported);
+    copy_count(onImportedCopy);
+    return 0;
+}

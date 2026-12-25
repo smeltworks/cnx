@@ -34,7 +34,6 @@ describe("SimpleIdentifierResolver", () => {
         isArray: false,
         isStruct: false,
         isConst: false,
-        isCallback: false,
         isString: false,
       };
       const deps = createMockDeps({
@@ -93,7 +92,6 @@ describe("SimpleIdentifierResolver", () => {
         isArray: false,
         isStruct: false,
         isConst: false,
-        isCallback: false,
         isString: false,
       };
       const deps = createMockDeps({

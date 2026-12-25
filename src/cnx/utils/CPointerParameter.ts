@@ -1,8 +1,8 @@
+import type ICallbackParameterTaking from "../types/ICallbackParameterTaking";
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type ITypeAsRead from "../types/symbols/ITypeAsRead";
-import type IResolvedSymbols from "../types/IResolvedSymbols";
 import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
 import type IOperandType from "../types/IOperandType";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
@@ -12,13 +12,12 @@ import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import type IFunctionTypePart from "./types/IFunctionTypePart";
 import type TTypeMatch from "./types/TTypeMatch";
+import type TTypedefLookup from "./types/TTypedefLookup";
 
 /** More pointer levels than a typedef chain of any valid header holds */
 const MAX_TYPEDEF_HOPS = 8;
-
-/** What following a C or C++ header's typedefs asks of the symbols */
-type TTypedefLookup = Pick<IResolvedSymbols, "getCSymbol" | "getCppSymbol">;
 
 /** One spelling of a C type on its typedef chain */
 interface ITypeSpelling {
@@ -269,6 +268,49 @@ class CPointerParameter {
   }
 
   /**
+   * Whether a parameter of a C type takes a function: a pointer to one
+   * (`isFunctionPointer`), or a function type itself, `Handler` for `typedef
+   * uint8_t Handler(int32_t);`, which C adjusts to that pointer (C11
+   * 6.7.6.3p8)
+   */
+  static takesFunction(type: string, symbols: TTypedefLookup | null): boolean {
+    const walked = CPointerParameter.walk(type, symbols);
+    return walked.depth <= 1 && walked.innermost.function !== null;
+  }
+
+  /**
+   * How a function type's parameter takes a cnx parameter of type `own`, both
+   * as C reads them (`ICallbackParameterTaking`): through a pointer where it
+   * is deeper than `own`, or where `own` is an array's element, since C passes
+   * no array. 1.4 asks it of a wired function (`CallbackCompatibility`).
+   */
+  static taking(
+    parameter: IFunctionTypePart,
+    own: { readonly type: string; readonly isArray: boolean },
+    symbols: TTypedefLookup | null,
+  ): ICallbackParameterTaking {
+    const type = parameter.type;
+    if (
+      parameter.isFunctionPointer ||
+      CPointerParameter.takesFunction(parameter.key, symbols)
+    ) {
+      return { by: "function", type };
+    }
+    const taken = CTypeIdentity.asParameter(
+      type ?? parameter.key,
+      parameter.isConst,
+      symbols,
+    ).levels;
+    const pointee = taken.at(-2);
+    const isPointer =
+      own.isArray ||
+      taken.length >
+        CTypeIdentity.asParameter(own.type, false, symbols).levels.length;
+    if (pointee === undefined || !isPointer) return { by: "value", type };
+    return { by: pointee.isConst ? "pointer to const" : "pointer", type };
+  }
+
+  /**
    * The function type a pointer to a function points to, its typedefs
    * followed: `uint8_t (int32_t, const char*)` for a `Callback`, for a
    * `Handler*` of a function type `Handler`, and for `uint8_t (*)(int32_t,
@@ -460,10 +502,7 @@ class CPointerParameter {
   ): boolean {
     return (
       /^(?:struct|union|enum)\s/.test(layers.under) ||
-      CTypeIdentity.resolve(
-        CTypeIdentity.parse(layers.under, false, false),
-        context,
-      ) !== null
+      CTypeIdentity.isRead(layers.under, context)
     );
   }
 

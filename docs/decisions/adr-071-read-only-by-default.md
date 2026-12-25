@@ -223,6 +223,11 @@ declaration only. A function assigned to a callback type matches its parameters'
 the same way it already matches type and `const` (E0879). This removes #1529's class of defect:
 two identical declarations always have one pointer type.
 
+A C function-pointer type states a parameter's `mut` by how it takes the parameter. One it takes
+through a pointer is `mut` exactly where the pointer is not `const`; an array is that pointer, and
+a typedef is what it declares. One it takes as a copy has no `mut` form, a pointer to a function
+among them: the write would not reach the caller. A `cstring` is matched by its C type (Q6).
+
 ### Q6: Generated C — decided (Decisions 3 and 7)
 
 Parameters, decided by the declaration alone. The `cstring` row follows from its C type
@@ -234,6 +239,7 @@ Parameters, decided by the declaration alone. The `cstring` row follows from its
 | struct (C)   | `const Point* p`           | `Point* p`                 |
 | struct (C++) | `const Point& p`           | `Point& p`                 |
 | array        | `const uint8_t data[4]`    | `uint8_t data[4]`          |
+| function     | `tick_fp f` (by value)     | `tick_fp* f`               |
 | `cstring`    | `const char* s` (by value) | `const char* s` (by value) |
 
 Every other read-only binding is generated with C's `const` too (Decision 7): for a global it is

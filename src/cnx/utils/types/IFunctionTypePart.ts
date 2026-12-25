@@ -28,6 +28,12 @@ interface IFunctionTypePart {
    * not among them: `const mac_t m[2]` is `const uint8_t (*)[6]`
    */
   readonly isArray: boolean;
+  /**
+   * A parameter whose own type is const and no pointer, `const mac_t b`. C
+   * drops that `const` from the function's type (6.7.6.3p15), except that one
+   * on a typedef of an array is its elements' (6.7.3p9)
+   */
+  readonly isConst: boolean;
   /** A pointer to a function, `void (*done)(void)`; false for a typedef of one */
   readonly isFunctionPointer: boolean;
 }
