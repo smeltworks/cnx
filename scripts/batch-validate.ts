@@ -30,6 +30,7 @@ import MisraBaseline from "./misra-baseline";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
 import MisraGuards from "./misra-guards/MisraGuards";
 import TargetMatrix from "./TargetMatrix";
+import TargetPreflight from "./TargetPreflight";
 import ICheckReport from "./types/ICheckReport";
 import IGeneratedFile from "./types/IGeneratedFile";
 import IToolFailure from "./types/IToolFailure";
@@ -283,6 +284,18 @@ function shouldRun(toolName: string): boolean {
   return selectedTool === "all" || selectedTool === toolName;
 }
 
+/**
+ * cppcheck and clang-tidy learn what a file's target is from the compiler for
+ * it. Without that compiler they would read the file as something it is not, so
+ * the check stops (#1811).
+ */
+function requireCrossToolchains(): void {
+  const problem = TargetPreflight.problem();
+  if (problem === null) return;
+  console.error(`Error: ${problem}`);
+  process.exit(1);
+}
+
 const availableTools: string[] = [];
 if (hasCppcheck) availableTools.push("cppcheck", "misra");
 if (hasClangTidy) availableTools.push("clang-tidy");
@@ -318,6 +331,7 @@ console.log();
 const checks: Promise<ICheckReport>[] = [];
 // flawfinder reads the text alone, so it is not told what a file is for
 if (selectedTool !== "flawfinder") {
+  if (hasCppcheck || hasClangTidy) requireCrossToolchains();
   const { files, report } = GeneratedFiles.read(allFiles);
   checks.push(Promise.resolve(report));
   if (shouldRun("cppcheck")) checks.push(runCppcheck(files));
