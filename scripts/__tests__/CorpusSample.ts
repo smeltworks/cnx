@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
 import ErrorCodeRegistry from "../diagnostics/ErrorCodeRegistry";
+import TestUtils from "../test-utils";
 import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
 import type ISampledProgram from "./ISampledProgram";
@@ -17,9 +18,6 @@ import type ISampledProgram from "./ISampledProgram";
  * - one whose run warns, named below.
  */
 class CorpusSample {
-  /** What `codesIn` answers for a diagnostic with no code: a syntax error */
-  private static readonly UNCODED = "(uncoded)";
-
   /**
    * Its includes form a cycle, and its run warns of that. A warning with no
    * code is asserted nowhere, so no search of the corpus finds one.
@@ -28,23 +26,14 @@ class CorpusSample {
     "tests/bugs/issue-1301-cyclic-include-enum-sources/cyclic-include.test.cnx";
 
   /**
-   * A diagnostic in a file the fixture includes, or in a config of its own.
-   * 2.1 Analyze reads only the file a server is asked about, and the server has
-   * its own config, so neither is sure to be reported to it.
+   * Another file a fixture's diagnostic can be in: one it includes, or a config
+   * of its own. 2.1 Analyze reads only the file a server is asked about, and the
+   * server has its own config, so neither is sure to be reported to it.
    */
-  private static readonly IN_ANOTHER_FILE =
-    /^\S+(?:\.cnx|\.config\.json):\d+:\d+ .*$/gm;
+  private static readonly ANOTHER_FILE = /\.(?:cnx|config\.json)$/;
 
   /** Near enough to put the fixtures that cost most to transpile last */
   private static readonly READS_A_HEADER = /\.h(?:pp)?[>"]/;
-
-  /** The codes a text of diagnostics carries, or that it carries one with none */
-  static codesIn(diagnostics: string): string[] {
-    const codes = DiagnosticManifest.parseCodes(diagnostics);
-    return codes.length > 0 || diagnostics.trim() === ""
-      ? codes
-      : [CorpusSample.UNCODED];
-  }
 
   /**
    * The codes that a fixture asserts, and the folders with a fixture that
@@ -54,7 +43,7 @@ class CorpusSample {
   static uncovered(programs: readonly ISampledProgram[]): string[] {
     const manifest = DiagnosticManifest.collect(SourceModule.rootDir);
     const asserted = manifest.flatMap(({ codes }) =>
-      codes.length > 0 ? codes : [CorpusSample.UNCODED],
+      DiagnosticManifest.named(codes),
     );
     const rejected = new Set(manifest.map(({ fixture }) => fixture));
     const folders = CorpusSample.fixturePaths()
@@ -98,7 +87,7 @@ class CorpusSample {
   }
 
   private static read(full: string): ISampledProgram {
-    const asserted = full.replace(/\.test\.cnx$/, ".expected.error");
+    const asserted = TestUtils.expectedErrorPath(full);
     return {
       path: SourceModule.relativePath(full),
       source: readFileSync(full, "utf-8"),
@@ -108,12 +97,11 @@ class CorpusSample {
     };
   }
 
-  /** The help of a diagnostic taken out here is left, and is not an uncoded one */
-  private static ownCodes(expected: string): string[] {
-    const asserted = CorpusSample.codesIn(expected);
-    return CorpusSample.codesIn(
-      expected.replaceAll(CorpusSample.IN_ANOTHER_FILE, ""),
-    ).filter((code) => asserted.includes(code));
+  private static ownCodes(snapshot: string): string[] {
+    const own = TestUtils.readDiagnostics(snapshot).filter(
+      ({ file }) => file === null || !CorpusSample.ANOTHER_FILE.test(file),
+    );
+    return [...new Set(own.flatMap(({ codes }) => codes))];
   }
 
   /** The path decides last, so every machine picks the same sample */

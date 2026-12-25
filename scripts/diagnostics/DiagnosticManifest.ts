@@ -44,8 +44,8 @@ class DiagnosticManifest {
     `^(?:${DiagnosticManifest.CODE_SOURCE})$`,
   );
 
-  /** Shown in place of a code list for a fixture whose diagnostic carries none. */
-  private static readonly UNCODED = "(uncoded)";
+  /** What stands for the code of a diagnostic that carries none. */
+  static readonly UNCODED = "(uncoded)";
 
   /** How many stale documents `check` names before it counts the rest. */
   private static readonly STALE_SHOWN = 10;
@@ -113,6 +113,11 @@ class DiagnosticManifest {
       match = pattern.exec(body);
     }
     return [...codes].sort((a, b) => a.localeCompare(b));
+  }
+
+  /** The codes themselves, or what stands for one when there are none. */
+  static named(codes: readonly string[]): readonly string[] {
+    return codes.length > 0 ? codes : [DiagnosticManifest.UNCODED];
   }
 
   /**
@@ -201,10 +206,7 @@ class DiagnosticManifest {
     const rows = new Map<string, string[]>();
     for (const entry of entries) {
       const path = DiagnosticManifest.documentOf(entry.fixture);
-      const codes =
-        entry.codes.length > 0
-          ? entry.codes.join(", ")
-          : DiagnosticManifest.UNCODED;
+      const codes = DiagnosticManifest.named(entry.codes).join(", ");
       rows.set(path, [
         ...(rows.get(path) ?? []),
         `- \`${entry.fixture}\`: ${codes}`,

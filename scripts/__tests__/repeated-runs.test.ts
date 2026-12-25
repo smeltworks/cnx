@@ -90,8 +90,10 @@ const runEach = async (
   return answers;
 };
 
-const diagnosticsOf = ({ errors, warnings }: ITranspilerResult): string =>
-  [...errors.map(({ message }) => message), ...warnings].join("\n");
+const codesReported = ({ errors, warnings }: ITranspilerResult): string[] =>
+  [...errors.map(({ message }) => message), ...warnings].flatMap((text) =>
+    DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
+  );
 
 const programs = CorpusSample.programs();
 
@@ -140,7 +142,7 @@ describe("a program transpiled again on the server's transpiler", () => {
       if (program.codes === null) {
         return result.success ? [] : [`${program.path}: no output`];
       }
-      const reported = CorpusSample.codesIn(diagnosticsOf(result));
+      const reported = codesReported(result);
       return program.codes
         .filter((code) => !reported.includes(code))
         .map((code) => `${program.path}: no ${code}`);
