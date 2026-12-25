@@ -29,6 +29,28 @@ describe("cnx Prettier Plugin", () => {
 `;
       expect(await CnxFormatter.format(input)).toBe(expected);
     });
+
+    // cnx rejects some of these words, or some of them together, but not before
+    // they are parsed. So no committed file holds them, and the look is kept here
+    it.each([
+      [
+        "variable",
+        "atomic   volatile const mut clamp u8 grid[2] [3]<-y;",
+        "atomic volatile const mut clamp u8 grid[2][3] <- y;\n",
+      ],
+      [
+        "parameter",
+        "void f(const   mut wrap u8 grid[2] [3]) {}",
+        "void f(const mut wrap u8 grid[2][3]) {}\n",
+      ],
+      [
+        "loop variable",
+        "void f() {\n    for (atomic volatile mut clamp u8 i[2] [3]<-y;;) {}\n}",
+        "void f() {\n    for (atomic volatile mut clamp u8 i[2][3] <- y; ; ) {}\n}\n",
+      ],
+    ])("spaces each modifier of a %s", (_kind, code, expected) =>
+      CnxFormatter.expectLayout(code, expected),
+    );
   });
 
   describe("Functions", () => {
