@@ -34,6 +34,7 @@ import type TValueBinding from "../../types/TValueBinding";
 import type TSymbol from "../../types/symbols/TSymbol";
 import OperandTyper from "../../utils/OperandTyper";
 import StatementNodes from "../../utils/StatementNodes";
+import BareEnumMemberAnalyzer from "./BareEnumMemberAnalyzer";
 import EnumValueResolver from "./EnumValueResolver";
 import ISwitchStatementError from "./types/ISwitchStatementError";
 import EnumMemberSuggestion from "./helpers/EnumMemberSuggestion";
@@ -155,15 +156,11 @@ class SwitchStatementCheck {
   }
 
   /**
-   * E0424 on a case label (ADR-017, #1322): a bare identifier label resolves
-   * against the switch's enum, and against nothing when the switch is not on
-   * an enum. A label naming a member of some OTHER enum is the bare-member
-   * mistake with the enum spelled out for it. True when one was reported.
-   */
-  /**
-   * One label. True when it named a bare enum member that the switch's own
-   * enum does not declare -- a label naming nothing at all is a const, and not
-   * this rule's to judge.
+   * E0424 on a case label (ADR-017, #1322): a bare member resolves against
+   * the switch's enum, and against nothing when the switch is not on an enum,
+   * so a member of some OTHER enum is the mistake with the enum spelled out
+   * for it. True when one was reported. A label something declares is a const,
+   * though a member shares its name (ADR-057), and not this rule's to judge.
    */
   private reportBareMemberLabel(
     label: TCaseLabelSyntax,
@@ -177,9 +174,10 @@ class SwitchStatementCheck {
     if (switchEnum !== null && symbols.enumMembers.get(switchEnum)?.has(name)) {
       return false;
     }
+    if (!BareEnumMemberAnalyzer.namesBareMember(label, this.context)) {
+      return false;
+    }
     const declaring = EnumMemberSuggestion.enumsDeclaring(name, symbols);
-    if (declaring.length === 0) return false; // a const label
-
     this.found.push({
       code: "E0424",
       span: label.span,

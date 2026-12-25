@@ -154,25 +154,25 @@ class BareEnumMemberAnalyzer {
   }
 
   /**
-   * Whether `identifier` is a bare enum member: some enum declares the name,
-   * and nothing else does -- a local, parameter, const, function or register
-   * of the spelling wins (E0427's predicate). Whether the place it stands in
-   * names its enum is `check`'s.
+   * Whether a bare name, an expression's or a case label's, is an enum's
+   * member: some enum declares the name, and nothing else does -- a local,
+   * parameter, const, function or register of the spelling wins (E0427's
+   * predicate). Whether the place it stands in names its enum is `check`'s.
    */
   static namesBareMember(
-    identifier: TIdentifier,
+    written: Pick<TIdentifier, "name" | "span">,
     context: IAnalysisContext,
   ): boolean {
-    const name = identifier.name;
+    const { name, span } = written;
     if (
       EnumMemberSuggestion.enumsDeclaring(name, context.symbols).length === 0
     ) {
       return false;
     }
-    const scopePath = OperandTyper.scopePathAt(identifier.span, context);
+    const scopePath = OperandTyper.scopePathAt(span, context);
     return !UndeclaredValueAnalyzer.isDeclaredValue(
       name,
-      identifier.span,
+      span,
       scopePath,
       context,
     );

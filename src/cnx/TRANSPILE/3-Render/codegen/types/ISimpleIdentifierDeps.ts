@@ -14,7 +14,7 @@ interface ISimpleIdentifierDeps {
 
   /**
    * Resolve bare identifier (local -> scope -> global priority), bound at the
-   * reference's position (#1668)
+   * reference's position (#1668); null when nothing declares it
    */
   resolveBareIdentifier(name: string, at: ISourcePosition): string | null;
 }
