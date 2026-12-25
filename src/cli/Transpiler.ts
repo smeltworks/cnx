@@ -125,11 +125,11 @@ class Transpiler {
   private previousRun: Promise<void> = Promise.resolve();
 
   /**
-   * The services of the run's anchor (#1719): the preprocessor the project's
-   * compile database picks, and the `PathResolver` (Issue #586) its output
-   * paths come from. 1.1 Discover decides the anchor and returns it beside the
-   * `SourceGraph`; the next run hands it back, so a run anchored where the
-   * last one was keeps its compile database and toolchain probe.
+   * The services of the run's anchor (#1719): the project's compile database,
+   * and the `PathResolver` (Issue #586) its output paths come from. 1.1
+   * Discover decides the anchor and returns it beside the `SourceGraph`; the
+   * next run hands it back, so a run anchored where the last one was keeps its
+   * compile database. The compilers a run found are in `preprocessors`.
    *
    * #1444: the anchor's FACTS -- project root, directory, defines -- are read
    * from the run's `SourceGraph`, never from here. The constructor anchors at

@@ -58,34 +58,9 @@ class CompilerLocation {
     fs: IFileSystem,
   ): string | null {
     return (
-      CompilerLocation.pathCandidates(name, environment).find((candidate) =>
-        fs.isExecutable(candidate),
-      ) ?? null
-    );
-  }
-
-  /**
-   * Every absolute `PATH` directory's executable `name`, in order. The first
-   * is the one run (`onPath`); a wrapper such as ccache, linked under the
-   * compiler's name, runs one of the others.
-   */
-  static everyOnPath(
-    name: string,
-    environment: TEnvironment,
-    fs: IFileSystem,
-  ): string[] {
-    return CompilerLocation.pathCandidates(name, environment).filter(
-      (candidate) => fs.isExecutable(candidate),
-    );
-  }
-
-  /** Where `name` would be in each absolute `PATH` directory, in order */
-  private static pathCandidates(
-    name: string,
-    environment: TEnvironment,
-  ): string[] {
-    return CompilerLocation.pathDirectories(environment).map((directory) =>
-      join(directory, name),
+      CompilerLocation.pathDirectories(environment)
+        .map((directory) => join(directory, name))
+        .find((candidate) => fs.isExecutable(candidate)) ?? null
     );
   }
 

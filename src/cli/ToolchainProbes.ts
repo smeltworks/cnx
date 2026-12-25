@@ -1,6 +1,4 @@
-import { basename } from "node:path";
-
-import CompilerLocation from "../cnx/PARSE/1-Discover/CompilerLocation";
+import CompilerIdentity from "../cnx/PARSE/1-Discover/CompilerIdentity";
 import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import type IToolchain from "../cnx/PARSE/2-Parse/preprocessor/types/IToolchain";
 import type IFileSystem from "../cnx/types/IFileSystem";
@@ -19,15 +17,15 @@ import type IProbeAnswer from "./types/IProbeAnswer";
  *   (a relative `CPATH` entry is read from it) and the whole environment. The
  *   compiler is handed all of it, and a wrapper may read any variable, so a
  *   list of the ones gcc documents would be a guess;
- * - the compiler: the file its path leads to and when that was modified, read
- *   each time, and the same for each executable of its name on the `PATH`,
- *   since ccache is installed as a link named `gcc` that runs the next `gcc`.
- *   An upgrade, or a link moved to another version, asks again, so a
- *   long-lived host needs no restart.
+ * - the compiler: each file run for its path, links followed, and when that
+ *   was modified, read each time. Under a ccache link that is ccache and the
+ *   compiler it runs (`CompilerIdentity.filesRun`). An upgrade, or a link
+ *   moved to another version, asks again, so a long-lived host needs no
+ *   restart.
  *
  * A compiler that did not answer is not remembered, so one that is installed
- * or repaired later is asked. What this cannot see is a wrapper running a
- * compiler that is not on the `PATH` under the same name, or a search directory
+ * or repaired later is asked. What this cannot see is a compiler replaced
+ * under a wrapper `CompilerIdentity` does not know, or a search directory
  * created after the compiler was asked.
  */
 class ToolchainProbes {
@@ -63,7 +61,7 @@ class ToolchainProbes {
   ): readonly string[] {
     const key = JSON.stringify([question, process.cwd(), process.env]);
     // Read before asking: a compiler replaced meanwhile no longer matches it
-    const files = this.filesBehind(compiler);
+    const files = this.filesOf(compiler);
     const known = this.answers.get(key);
     if (known !== undefined && known.files === files) return known.lines;
     const lines = ask();
@@ -73,18 +71,13 @@ class ToolchainProbes {
     return lines;
   }
 
-  /** The files `compiler` may run as they are now, or null when one cannot be read */
-  private filesBehind(compiler: string): string | null {
-    const files = [
-      compiler,
-      ...CompilerLocation.everyOnPath(basename(compiler), process.env, this.fs),
-    ];
+  /** The files run for `compiler` as they are now, or null when one cannot be read */
+  private filesOf(compiler: string): string | null {
     try {
       return JSON.stringify(
-        files.map((file) => [
-          this.fs.realpath?.(file) ?? file,
-          this.fs.stat(file).mtimeMs,
-        ]),
+        CompilerIdentity.filesRun(compiler, process.env, this.fs).map(
+          (file) => [file, this.fs.stat(file).mtimeMs],
+        ),
       );
     } catch {
       return null;
