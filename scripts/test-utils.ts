@@ -23,6 +23,7 @@ import type IModeResult from "./types/ITestMode";
 import detectCppSyntax from "../src/cnx/PARSE/2-Parse/detectCppSyntax";
 import TestMarkers from "./TestMarkers";
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
+import CaughtError from "../src/cnx/utils/CaughtError";
 import ExecFailure from "../src/cnx/utils/ExecFailure";
 import TargetResolver from "../src/cli/TargetResolver";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
@@ -1964,14 +1965,11 @@ class TestUtils {
   }
 
   /**
-   * Run a single test file in dual-mode (C and C++)
+   * Run a single test file in dual-mode (C and C++), to a result.
    *
    * This is the core test runner logic, shared between test.ts (sequential mode)
-   * and test-worker.ts (parallel mode).
-   *
-   * Default behavior: Run BOTH C and C++ modes
-   * - `// test-c-only`: Skip C++ mode (MISRA-specific tests)
-   * - `// test-cpp-only`: Skip C mode (C++ interop tests)
+   * and test-worker.ts (parallel mode). An exception is a result as well: it
+   * fails this fixture, and the others of the run still get theirs.
    *
    * @param cnxFile - Path to the .test.cnx file
    * @param updateMode - Whether to update snapshots
@@ -1985,6 +1983,35 @@ class TestUtils {
     tools: ITools,
     rootDir: string,
     options: ITestOptions = {},
+  ): Promise<ITestResult> {
+    try {
+      return await TestUtils.runFixture(
+        cnxFile,
+        updateMode,
+        tools,
+        rootDir,
+        options,
+      );
+    } catch (error: unknown) {
+      return {
+        passed: false,
+        message: `The harness could not run this fixture: ${CaughtError.messageOf(error)}`,
+        actual: error instanceof Error ? error.stack : undefined,
+      };
+    }
+  }
+
+  /**
+   * Default behavior: Run BOTH C and C++ modes
+   * - `// test-c-only`: Skip C++ mode (MISRA-specific tests)
+   * - `// test-cpp-only`: Skip C mode (C++ interop tests)
+   */
+  private static async runFixture(
+    cnxFile: string,
+    updateMode: boolean,
+    tools: ITools,
+    rootDir: string,
+    options: ITestOptions,
   ): Promise<ITestResult> {
     const source = readFileSync(cnxFile, "utf-8");
 

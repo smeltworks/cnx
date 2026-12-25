@@ -295,3 +295,19 @@ describe("TestUtils.findDependencyDisagreement", () => {
     expect(result).toBeNull();
   });
 });
+
+describe("TestUtils.runTest", () => {
+  it("fails a fixture it cannot run, so that the others still get their result", async () => {
+    // Only a run with workers caught this; with one job it ended the run
+    const result = await TestUtils.runTest(
+      "/no/such/folder/gone.test.cnx",
+      false,
+      { gcc: false },
+      "/no/such/folder",
+    );
+
+    expect(result.passed).toBe(false);
+    expect(result.message).toContain("ENOENT");
+    expect(result.message).toContain("gone.test.cnx");
+  });
+});

@@ -1,0 +1,150 @@
+/**
+ * The real harness when its worker processes die, as they do on a machine that
+ * runs out of memory. Its workers used not to be replaced: when the last one
+ * was gone nothing kept Node alive, so the run ended with status 0 and no
+ * summary, and 83 of 85 fixtures had never run.
+ *
+ * What goes wrong comes from a module that Node loads before the harness's own
+ * code. Nothing in the harness knows about it.
+ */
+
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+import HarnessRun from "./HarnessRun";
+
+const FIXTURE = `// test-c-only
+u32 main() {
+    return 0;
+}
+`;
+
+/**
+ * In a worker: it ends itself when it is handed a fixture, until as many have
+ * done so as `deaths` says. Each death claims a file that only one can create.
+ */
+const endsItself = (deaths: number): string => `
+import { closeSync, openSync } from "node:fs";
+const dies = () => {
+  for (let death = 1; death <= ${deaths}; death++) {
+    try {
+      closeSync(openSync("FOLDER/death-" + death, "wx"));
+      return true;
+    } catch {
+      // Another worker had this one
+    }
+  }
+  return false;
+};
+if ((process.argv[1] ?? "").endsWith("test-worker.ts")) {
+  process.on("message", (message) => {
+    if (message.type === "test" && dies()) process.kill(process.pid, "SIGKILL");
+  });
+}
+`;
+
+/** In the harness: no worker it starts keeps it waiting. */
+const NOTHING_TO_WAIT_FOR = `
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+const fork = childProcess.fork;
+childProcess.fork = (...how) => {
+  const worker = fork(...how);
+  worker.unref();
+  worker.channel.unref();
+  return worker;
+};
+syncBuiltinESMExports();
+`;
+
+interface IRun {
+  status: number | null;
+  output: string;
+  failed: string[];
+  withoutResult: string[];
+}
+
+/** Runs `count` fixtures in a folder of their own, two at a time. */
+function runWith(count: number, preload: string): IRun {
+  const folder = mkdtempSync(join(tmpdir(), "cnx-dying-workers-"));
+  try {
+    for (let index = 1; index <= count; index++) {
+      writeFileSync(join(folder, `fixture-${index}.test.cnx`), FIXTURE);
+    }
+    const module = join(folder, "preload.mjs");
+    writeFileSync(module, preload.replaceAll("FOLDER", folder));
+    const { status, output } = HarnessRun.of(
+      [folder, "--transpile-only", "--update", "--jobs", "2"],
+      { NODE_OPTIONS: `--import ${pathToFileURL(module).href}` },
+    );
+    const named = (label: string): string[] =>
+      output
+        .split("\n")
+        .filter((line) => line.startsWith(`${label} `))
+        .map((line) => line.slice(line.lastIndexOf("/") + 1));
+    return {
+      status,
+      output,
+      failed: named("FAIL"),
+      withoutResult: named("NO RESULT"),
+    };
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+}
+
+const fixtures = (count: number): string[] =>
+  Array.from({ length: count }, (_, index) => `fixture-${index + 1}.test.cnx`);
+
+const lastLine = (run: IRun): string | undefined =>
+  run.output.trimEnd().split("\n").at(-1);
+
+describe("a run whose workers all die", () => {
+  let run: IRun;
+
+  beforeAll(() => {
+    run = runWith(8, endsItself(8));
+  }, 300_000);
+
+  it("fails", () => {
+    expect(run.status).toBe(1);
+  });
+
+  it("accounts for every fixture: a result, or its name among those without one", () => {
+    expect([...run.failed, ...run.withoutResult].sort()).toEqual(fixtures(8));
+    expect(run.failed).not.toEqual([]);
+    expect(run.withoutResult).not.toEqual([]);
+  });
+
+  it("says how the workers ended", () => {
+    expect(run.output).toContain("stopped by SIGKILL");
+  });
+
+  it("says last how many fixtures have no result, where the gate shows it", () => {
+    expect(lastLine(run)).toBe(
+      `${run.withoutResult.length} of 8 fixtures have no result, so this run has failed.`,
+    );
+  });
+});
+
+describe("a run that loses as many workers as it has places", () => {
+  it("replaces them, and fails only the fixtures that they had", () => {
+    const run = runWith(6, endsItself(2));
+
+    expect(run.output).toMatch(/Passed:\s+4\n/);
+    expect(run.failed).toHaveLength(2);
+    expect(run.withoutResult).toEqual([]);
+    expect(run.status).toBe(1);
+  }, 300_000);
+});
+
+describe("a run whose event loop has nothing left to wait for", () => {
+  it("fails, and names every fixture that has no result", () => {
+    const run = runWith(3, NOTHING_TO_WAIT_FOR);
+
+    expect(run.status).toBe(1);
+    expect(run.withoutResult).toEqual(fixtures(3));
+  }, 300_000);
+});

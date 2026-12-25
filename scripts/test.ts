@@ -34,7 +34,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync, fork, ChildProcess } from "node:child_process";
+import { execFileSync, fork } from "node:child_process";
 import ITools from "./types/ITools";
 import ITestOptions from "./types/ITestOptions";
 import ITestResult from "./types/ITestResult";
@@ -46,8 +46,10 @@ import TestUtils from "./test-utils";
 import TargetMatrix from "./TargetMatrix";
 import type ITargetCell from "./types/ITargetCell";
 import FixtureScheduler from "./utils/FixtureScheduler";
+import FixtureWorkers from "./utils/FixtureWorkers";
 import FileScanner from "./utils/FileScanner";
 import JobLimit from "./utils/JobLimit";
+import RunAccount from "./utils/RunAccount";
 import TestOutcome from "./utils/TestOutcome";
 import chalk from "chalk";
 
@@ -55,13 +57,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const rootDir = join(__dirname, "..");
 
-interface IWorkerResult {
-  type: "result" | "ready" | "loaded";
-  cnxFile?: string;
-  result?: ITestResult;
+/** A fixture's path as the output shows it: from the project's folder. */
+function shortPath(cnxFile: string): string {
+  return cnxFile.replace(rootDir + "/", "");
 }
-
-// Use shared FileScanner.findTestFiles instead of local implementation
 
 /**
  * Check if validation tools are available
@@ -82,19 +81,6 @@ function checkValidationTools(): ITools {
   }
 
   return tools;
-}
-
-/**
- * Run a single test (sequential mode)
- * Delegates to shared TestUtils.runTest() to eliminate duplication with test-worker.ts
- */
-async function runTest(
-  cnxFile: string,
-  updateMode: boolean,
-  tools: ITools,
-  options: ITestOptions = {},
-): Promise<ITestResult> {
-  return TestUtils.runTest(cnxFile, updateMode, tools, rootDir, options);
 }
 
 /**
@@ -304,339 +290,130 @@ function printResult(
 }
 
 /**
- * Get counter updates based on test result.
- *
- * Issue #1397: this reads the SAME outcome `printResult` renders, rather than
- * re-deriving one from `passed`/`noSnapshot`. `noSnapshot` counts a subset of
- * `failed`, so the totals partition the fixtures instead of holding one twice.
- */
-function getCounterUpdates(result: ITestResult): ITestTotals {
-  const updates: ITestTotals = {
-    passed: 0,
-    failed: 0,
-    updated: 0,
-    noSnapshot: 0,
-  };
-
-  const outcome = TestOutcome.classify(result);
-
-  if (outcome.kind === "updated") {
-    updates.updated++;
-    updates.passed++;
-    return updates;
-  }
-
-  if (outcome.kind === "passed") {
-    updates.passed++;
-    return updates;
-  }
-
-  // Same exhaustiveness guard as printResult: without it a new kind would be
-  // counted as a failure here and rendered as one there -- each place
-  // defaulting on its own, which is what TTestOutcome exists to prevent.
-  if (outcome.kind !== "failed") {
-    const unhandled: never = outcome;
-    throw new Error(`unhandled test outcome: ${JSON.stringify(unhandled)}`);
-  }
-
-  updates.failed++;
-  if (outcome.missingSnapshot) {
-    updates.noSnapshot++;
-  }
-
-  return updates;
-}
-
-/**
- * Run tests in parallel using child process fork
+ * Run the fixtures side by side, each in one of `places` worker processes.
  */
 async function runTestsParallel(
+  account: RunAccount,
   cnxFiles: string[],
   updateMode: boolean,
-  quietMode: boolean,
   tools: ITools,
-  numWorkers: number,
-  options: ITestOptions = {},
-): Promise<ITestTotals> {
-  return new Promise((resolve) => {
-    let passed = 0;
-    let failed = 0;
-    let updated = 0;
-    let noSnapshot = 0;
-
-    const activeWorkers = new Map<ChildProcess, string>();
-    // Workers that have processed their `init` and answered `ready`. A forked
-    // worker is in `workers` before it has been initialized, and #1488's
-    // broadcast offers work to EVERY worker in that array -- so without this an
-    // uninitialized worker takes a fixture and runs it with `tools` undefined.
-    // What the reader then sees is `Worker error: Cannot read properties of
-    // undefined (reading 'gcc')` reported as a FAILURE of whichever fixture it
-    // happened to claim, on CI, intermittently, blaming code that is fine.
-    const readyWorkers = new Set<ChildProcess>();
-    let completedCount = 0;
-
-    // Issue #1488: a fixture's run writes its dependencies' generated files in
-    // place, so two fixtures sharing one write the same generated `.h` at once
-    // and the snapshot comparison reads a file mid-rewrite -- the same commit
-    // failing on CI and passing on re-run. A fixture's include closure acts as
-    // a lock: it starts only when no in-flight fixture holds a file in it.
-    // Fixtures that share nothing -- the overwhelming majority -- are
-    // unconstrained and still run fully parallel.
-    const scheduler = new FixtureScheduler(cnxFiles, (file) =>
-      TestUtils.helperClosure(file),
-    );
-    const releaseHelpers = (cnxFile: string | undefined): void =>
-      scheduler.release(cnxFile);
-
-    // Results are stored and printed in order for consistent output
-    const results = new Map<string, ITestResult>();
-
-    // #1544: which fixture wrote each dependency's generated file, and what it
-    // wrote. Accumulated across the whole run so the second writer of a shared
-    // helper can be compared against the first.
-    const dependencyWriters = new Map<
-      string,
-      { fixture: string; digest: string }
-    >();
-    let nextToPrint = 0;
-
-    const workerPath = join(__dirname, "test-worker.ts");
-
-    function tryPrintResults(): void {
-      // Print results in order as they become available
-      while (
-        nextToPrint < cnxFiles.length &&
-        results.has(cnxFiles[nextToPrint])
-      ) {
-        const cnxFile = cnxFiles[nextToPrint];
-        const result = results.get(cnxFile)!;
-        const relativePath = cnxFile.replace(rootDir + "/", "");
-
-        printResult(relativePath, result, quietMode);
-        recordTargets(result);
-
-        const updates = getCounterUpdates(result);
-        passed += updates.passed;
-        failed += updates.failed;
-        updated += updates.updated;
-        noSnapshot += updates.noSnapshot;
-
-        nextToPrint++;
-      }
-    }
-
-    function createWorker(): ChildProcess {
-      // Fork using tsx to run TypeScript worker
-      const worker = fork(workerPath, [], {
+  places: number,
+  options: ITestOptions,
+): Promise<void> {
+  // Issue #1488: a fixture's run writes its dependencies' generated files in
+  // place, so two fixtures sharing one write the same generated `.h` at once
+  // and the snapshot comparison reads a file mid-rewrite -- the same commit
+  // failing on CI and passing on re-run. A fixture's include closure acts as
+  // a lock: it starts only when no in-flight fixture holds a file in it.
+  // Fixtures that share nothing -- the overwhelming majority -- are
+  // unconstrained and still run fully parallel.
+  const scheduler = new FixtureScheduler(cnxFiles, (file) =>
+    TestUtils.helperClosure(file),
+  );
+  const workers = new FixtureWorkers(
+    scheduler,
+    () =>
+      fork(join(__dirname, "test-worker.ts"), [], {
         execArgv: ["--import", "tsx"],
-        stdio: ["pipe", "pipe", "pipe", "ipc"],
-      });
-
-      worker.on("message", (message: IWorkerResult) => {
-        if (message.type === "loaded") {
-          // Worker is loaded, send init message
-          worker.send({ type: "init", rootDir, tools, options });
-        } else if (message.type === "ready") {
-          // Worker is initialized, assign work
-          readyWorkers.add(worker);
-          assignWork(worker);
-        } else if (
-          message.type === "result" &&
-          message.cnxFile &&
-          message.result
-        ) {
-          // #1544: a dependency's generated files belong to the program that
-          // included them, so two fixtures sharing a helper must agree on its
-          // bytes -- only one file survives on disk. Checked here because the
-          // parent is the only participant that sees more than one fixture;
-          // the worker cannot know it is the second writer. Folded into the
-          // fixture's own result so it prints and counts like any failure.
-          const disagreement = TestUtils.findDependencyDisagreement(
-            message.cnxFile,
-            message.result.dependencyDigests ?? {},
-            dependencyWriters,
-          );
-          if (disagreement && message.result.passed) {
-            message.result.passed = false;
-            message.result.message = disagreement;
-          }
-
-          // Store result
-          results.set(message.cnxFile, message.result);
-          releaseHelpers(activeWorkers.get(worker));
-          activeWorkers.delete(worker);
-          completedCount++;
-
-          // Try to print results in order
-          tryPrintResults();
-
-          // Check if done
-          if (completedCount === cnxFiles.length) {
-            // Terminate all workers
-            workers.forEach((w) => w.send({ type: "exit" }));
-            resolve({ passed, failed, updated, noSnapshot });
-          } else {
-            // Assign more work. Every idle worker is offered, not just this
-            // one: a helper just released may be what another worker was
-            // waiting on, and nothing else would wake it (#1488).
-            assignWorkToIdleWorkers();
-          }
-        }
-      });
-
-      worker.on("error", (error) => {
-        const cnxFile = activeWorkers.get(worker);
-        if (cnxFile) {
-          results.set(cnxFile, {
-            passed: false,
-            message: `Worker error: ${error.message}`,
-          });
-          completedCount++;
-          tryPrintResults();
-        }
-        releaseHelpers(activeWorkers.get(worker));
-        activeWorkers.delete(worker);
-        removeWorker(worker);
-
-        // Replace crashed worker if there's more work
-        if (scheduler.pendingCount > 0) {
-          const newWorker = createWorker();
-          workers.push(newWorker);
-        }
-
-        // The helpers this worker held are free now, and a live worker may have
-        // been idling on exactly them. Nothing else would wake it: work is
-        // re-offered on a `result` message, and a dead worker sends none.
-        assignWorkToIdleWorkers();
-
-        if (completedCount === cnxFiles.length) {
-          workers.forEach((w) => {
-            try {
-              w.send({ type: "exit" });
-            } catch {
-              // Worker may already be terminated
-            }
-          });
-          resolve({ passed, failed, updated, noSnapshot });
-        }
-      });
-
-      worker.on("exit", (code) => {
-        // Handle unexpected exit
-        const cnxFile = activeWorkers.get(worker);
-        if (cnxFile && !results.has(cnxFile)) {
-          results.set(cnxFile, {
-            passed: false,
-            message: `Worker exited unexpectedly with code ${code}`,
-          });
-          completedCount++;
-          tryPrintResults();
-        }
-        releaseHelpers(activeWorkers.get(worker));
-        activeWorkers.delete(worker);
-        removeWorker(worker);
-
-        if (completedCount === cnxFiles.length) {
-          resolve({ passed, failed, updated, noSnapshot });
-          return;
-        }
-
-        // Same reason as the error path: without this, a worker dying while
-        // every remaining fixture is blocked on the helpers it held leaves all
-        // workers idle, work still pending, and no message left to arrive.
-        assignWorkToIdleWorkers();
-      });
-
-      return worker;
-    }
-
-    // A crashed worker must leave the pool. `assignWork` used to be called only
-    // on a worker that had just proved it was alive -- its own `ready` or its own
-    // `result` -- so a dead entry lingering in `workers` was harmless. Offering
-    // work to every idle worker removed that guarantee: a dead entry would take
-    // a fixture, lock its helpers, and `send()` into a closed channel, turning
-    // one crash into a spurious failure per remaining fixture.
-    function removeWorker(worker: ChildProcess): void {
-      readyWorkers.delete(worker);
-      const at = workers.indexOf(worker);
-      if (at !== -1) {
-        workers.splice(at, 1);
-      }
-    }
-
-    function assignWork(worker: ChildProcess): void {
-      // `readyWorkers` first: connected says the channel is open, which a worker
-      // is from the moment it is forked -- long before it has been told which
-      // tools exist. Its own `ready` is the only proof it can run a fixture.
-      if (
-        !readyWorkers.has(worker) ||
-        activeWorkers.has(worker) ||
-        !worker.connected
-      ) {
-        return;
-      }
-      // Take the first pending fixture none of whose helpers another worker
-      // holds. When everything left is blocked the worker simply idles; the
-      // completion that frees a helper re-offers work to every idle worker.
-      const cnxFile = scheduler.claim();
-      if (cnxFile === null) {
-        return;
-      }
-      activeWorkers.set(worker, cnxFile);
-      worker.send({ type: "test", cnxFile, updateMode });
-    }
-
-    function assignWorkToIdleWorkers(): void {
-      for (const idle of workers) {
-        assignWork(idle);
-      }
-    }
-
-    // Create worker pool
-    const workers: ChildProcess[] = [];
-    const actualWorkers = Math.min(numWorkers, cnxFiles.length);
-    for (let i = 0; i < actualWorkers; i++) {
-      workers.push(createWorker());
-    }
-  });
+        // What a dying worker says of itself is seen nowhere else, and a pipe
+        // that nobody reads stops a worker that fills it
+        stdio: ["ignore", "inherit", "inherit", "ipc"],
+      }),
+    { type: "init", rootDir, tools, options },
+    (cnxFile) => ({ type: "test", cnxFile, updateMode }),
+    (cnxFile, result) => account.take(cnxFile, result),
+  );
+  await workers.run(Math.min(places, cnxFiles.length));
+  for (const end of workers.losses) {
+    console.error(chalk.red(`A worker process was lost: ${end}`));
+  }
 }
 
 /**
- * Run tests sequentially (original behavior)
+ * Run the fixtures one after the other, in this process.
  */
 async function runTestsSequential(
+  account: RunAccount,
   cnxFiles: string[],
   updateMode: boolean,
-  quietMode: boolean,
   tools: ITools,
-  options: ITestOptions = {},
-): Promise<ITestTotals> {
-  let passed = 0;
-  let failed = 0;
-  let updated = 0;
-  let noSnapshot = 0;
-
+  options: ITestOptions,
+): Promise<void> {
   for (const cnxFile of cnxFiles) {
-    const relativePath = cnxFile.replace(rootDir + "/", "");
-    const result = await runTest(cnxFile, updateMode, tools, options);
+    account.take(
+      cnxFile,
+      await TestUtils.runTest(cnxFile, updateMode, tools, rootDir, options),
+    );
+  }
+}
 
-    printResult(relativePath, result, quietMode);
-    recordTargets(result);
+function printTotals(
+  totals: ITestTotals,
+  fixtures: number,
+  quietMode: boolean,
+): void {
+  const { passed, failed, updated, noSnapshot } = totals;
 
-    const updates = getCounterUpdates(result);
-    passed += updates.passed;
-    failed += updates.failed;
-    updated += updates.updated;
-    noSnapshot += updates.noSnapshot;
+  if (quietMode) {
+    // Single-line summary for AI-friendly output
+    const line = `${passed}/${fixtures} tests passed`;
+    console.log(
+      failed > 0
+        ? `${line}, ${chalk.red(failed + " failed")}`
+        : chalk.green(line),
+    );
+    return;
   }
 
-  return { passed, failed, updated, noSnapshot };
+  console.log();
+  console.log(chalk.cyan("Results:"));
+  console.log(`  ${chalk.green("Passed:")}  ${passed}`);
+  if (failed > 0) {
+    // Issue #1397: missing snapshots are a subset of the failures, reported
+    // as a clarifier rather than as a bucket beside them. Printed as
+    // "Skipped" they read as benign while still failing the build, and the
+    // same fixture was counted in both lines.
+    const noSnapshotNote =
+      noSnapshot > 0 ? chalk.dim(` (${noSnapshot} with no snapshot)`) : "";
+    console.log(`  ${chalk.red("Failed:")}  ${failed}${noSnapshotNote}`);
+  }
+  if (updated > 0) {
+    console.log(`  ${chalk.yellow("Updated:")} ${updated}`);
+  }
+}
+
+/** What the run came to: its totals, and each fixture that has no result. */
+function printConclusion(
+  account: RunAccount,
+  fixtures: number,
+  quietMode: boolean,
+): void {
+  account.reportRest();
+  printTotals(account.totals, fixtures, quietMode);
+  printTargetTotals();
+
+  // Last, because the gate shows the last lines of a check that failed
+  const missing = account.missing;
+  if (missing.length === 0) return;
+  for (const cnxFile of missing) {
+    console.error(`${chalk.red("NO RESULT")} ${shortPath(cnxFile)}`);
+  }
+  console.error(
+    chalk.red(
+      `${missing.length} of ${fixtures} fixtures have no result, so this run has failed.`,
+    ),
+  );
 }
 
 /**
  * Main test runner
  */
 async function main(): Promise<void> {
+  // Only the last line of this function may say otherwise. A process whose
+  // event loop has nothing left to wait for ends with this status, wherever
+  // it stands.
+  process.exitCode = 1;
+
   const args = process.argv.slice(2);
   const updateMode = args.includes("--update") || args.includes("-u");
   const quietMode = args.includes("--quiet") || args.includes("-q");
@@ -799,8 +576,14 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  // Run tests (parallel or sequential)
-  let results: ITestTotals;
+  const account = new RunAccount(cnxFiles, (cnxFile, result) => {
+    printResult(shortPath(cnxFile), result, quietMode);
+    recordTargets(result);
+  });
+  // However this process ends, it says what the run came to
+  process.once("exit", () =>
+    printConclusion(account, cnxFiles.length, quietMode),
+  );
 
   // #1668 box 15: each cross target transpiles into its own copy of tests/
   if (!transpileOnly) {
@@ -808,19 +591,19 @@ async function main(): Promise<void> {
   }
   try {
     if (numJobs > 1 && cnxFiles.length > 1) {
-      results = await runTestsParallel(
+      await runTestsParallel(
+        account,
         cnxFiles,
         updateMode,
-        quietMode,
         tools,
         numJobs,
         testOptions,
       );
     } else {
-      results = await runTestsSequential(
+      await runTestsSequential(
+        account,
         cnxFiles,
         updateMode,
-        quietMode,
         tools,
         testOptions,
       );
@@ -831,38 +614,7 @@ async function main(): Promise<void> {
     }
   }
 
-  const { passed, failed, updated, noSnapshot } = results;
-
-  if (quietMode) {
-    // Single-line summary for AI-friendly output
-    if (failed > 0) {
-      const failedMsg = chalk.red(failed + " failed");
-      console.log(`${passed}/${cnxFiles.length} tests passed, ${failedMsg}`);
-    } else {
-      console.log(
-        chalk.green(`${cnxFiles.length}/${cnxFiles.length} tests passed`),
-      );
-    }
-  } else {
-    console.log();
-    console.log(chalk.cyan("Results:"));
-    console.log(`  ${chalk.green("Passed:")}  ${passed}`);
-    if (failed > 0) {
-      // Issue #1397: missing snapshots are a subset of the failures, reported
-      // as a clarifier rather than as a bucket beside them. Printed as
-      // "Skipped" they read as benign while still failing the build, and the
-      // same fixture was counted in both lines.
-      const noSnapshotNote =
-        noSnapshot > 0 ? chalk.dim(` (${noSnapshot} with no snapshot)`) : "";
-      console.log(`  ${chalk.red("Failed:")}  ${failed}${noSnapshotNote}`);
-    }
-    if (updated > 0) {
-      console.log(`  ${chalk.yellow("Updated:")} ${updated}`);
-    }
-  }
-  printTargetTotals();
-
-  process.exit(failed > 0 ? 1 : 0);
+  process.exit(account.isGreen ? 0 : 1);
 }
 
 main();
