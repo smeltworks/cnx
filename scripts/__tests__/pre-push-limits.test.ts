@@ -17,12 +17,11 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const halfTheCores = Math.max(1, Math.floor(availableParallelism() / 2));
 
 describe("the pre-push hook", () => {
   let dir: string;
@@ -45,14 +44,17 @@ describe("the pre-push hook", () => {
     chmodSync(join(dir, "bin", name), 0o755);
   }
 
-  function push(jobs?: string): { status: number | null; output: string } {
+  function shell(
+    args: string[],
+    jobs?: string,
+  ): { status: number | null; output: string } {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       PATH: `${join(dir, "bin")}${delimiter}${process.env.PATH}`,
     };
     delete env.CNX_JOBS;
     if (jobs !== undefined) env.CNX_JOBS = jobs;
-    const run = spawnSync("sh", ["-e", ".husky/pre-push"], {
+    const run = spawnSync("sh", ["-e", ...args], {
       cwd: repoRoot,
       encoding: "utf-8",
       env,
@@ -61,6 +63,8 @@ describe("the pre-push hook", () => {
     return { status: run.status, output: `${run.stdout}${run.stderr}` };
   }
 
+  const push = (jobs?: string) => shell([".husky/pre-push"], jobs);
+
   /** What the checks were started with, each distinct answer once. */
   function limitsSeen(): string[] {
     return [
@@ -68,12 +72,21 @@ describe("the pre-push hook", () => {
     ].sort();
   }
 
-  it.each([
-    { setting: undefined, jobs: halfTheCores, why: "half the cores" },
-    { setting: "3", jobs: 3, why: "the number CNX_JOBS names" },
-  ])("runs its checks at low priority, on $why", ({ setting, jobs }) => {
-    push(setting);
-    expect(limitsSeen()).toEqual([`priority 19, jobs ${jobs}`]);
+  it("runs its checks at low priority, on the default number of jobs", () => {
+    // What the number is on which machine is check-limits.test.ts's subject.
+    const decided = shell([
+      "-c",
+      '. ./scripts/check-limits.sh; limit_checks; echo "$CNX_JOBS"',
+    ]).output.trim();
+    expect(decided).toMatch(/^[1-9][0-9]*$/);
+    push();
+    expect(limitsSeen()).toEqual([`priority 19, jobs ${decided}`]);
+  });
+
+  it("runs its checks on the number CNX_JOBS names, when it is set", () => {
+    // More than any default, so that the default cannot pass for it.
+    push("4321");
+    expect(limitsSeen()).toEqual(["priority 19, jobs 4321"]);
   });
 
   it("stops before any check when it cannot read CNX_JOBS", () => {
