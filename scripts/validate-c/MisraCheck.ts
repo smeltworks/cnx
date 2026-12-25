@@ -26,13 +26,6 @@ interface IMisraCheckOptions {
   readonly full: boolean;
 }
 
-// Files excluded from MISRA validation (contain valid exceptions or intentional violations)
-const MISRA_EXCLUDED_FILES = [
-  // uri-exception.test.c tests MISRA Amendment 4 URI exception (://);
-  // cppcheck doesn't implement Amendment 4, so it false-positives on Rule 3.1
-  "uri-exception.test.c",
-];
-
 /** The MISRA check: cppcheck's addon over each generated C file. */
 class MisraCheck {
   static async run(
@@ -41,14 +34,9 @@ class MisraCheck {
     options: IMisraCheckOptions,
   ): Promise<ICheckReport> {
     // MISRA C has nothing to say about a C++ file
-    // Also exclude files testing valid MISRA exceptions
     const toolchains = new Map(
       files
-        .filter(
-          (file) =>
-            file.language === "c" &&
-            !MISRA_EXCLUDED_FILES.some((name) => file.path.endsWith(name)),
-        )
+        .filter((file) => file.language === "c")
         .map((file) => [file.path, file.compiler.toolchain]),
     );
     console.log(`Running MISRA on ${toolchains.size} C files...`);

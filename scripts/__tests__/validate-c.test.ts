@@ -149,9 +149,16 @@ describe("ValidateC", () => {
     program("plain", PLAIN);
     // cppcheck and MISRA left out files with this ending, and two were valid
     program("preserve-on-error", PLAIN);
+    // MISRA left out this one, for a false finding that cppcheck no longer has
+    program("uri-exception", PLAIN);
     mkdirSync(join(corpus, "deep/er"), { recursive: true });
     program("deep/er/cortex", CORTEX);
-    const c = ["cortex.test.c", "plain.test.c", "preserve-on-error.test.c"];
+    const c = [
+      "cortex.test.c",
+      "plain.test.c",
+      "preserve-on-error.test.c",
+      "uri-exception.test.c",
+    ];
     const cpp = c.map((name) => `${name}pp`);
     const both = [...c, ...cpp].sort((a, b) => a.localeCompare(b));
 
