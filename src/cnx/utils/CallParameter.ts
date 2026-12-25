@@ -109,6 +109,8 @@ class CallParameter {
           ? CPointerParameter.elementValueType({ ...p, type: paramType })
           : CallParameter.signatureOf(p).baseType,
       dimensions: p.arrayDimensions,
+      ...("arrayTypedef" in p &&
+        p.arrayTypedef !== undefined && { arrayTypedef: p.arrayTypedef }),
     };
   }
 

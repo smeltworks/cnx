@@ -694,7 +694,12 @@ const memoryLength = (
   const element = OperandTyper.isString(measured)
     ? `${stringBufferChars(measured)}U`
     : `sizeof(${memoryCType(measured, input)})`;
-  return LengthProperty.memoryC(element, measured.dimensions, bits);
+  return LengthProperty.memoryC(
+    element,
+    measured.dimensions,
+    bits,
+    measured.arrayTypedef,
+  );
 };
 
 /** The C type `sizeof` measures: a cnx type as 2.3 declares it, a header's as C spells it */

@@ -17,6 +17,7 @@ import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
+import AnonymousStructName from "./AnonymousStructName";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
 import type ICType from "./types/ICType";
@@ -61,7 +62,9 @@ class CTypeIdentity {
   ): ICType {
     const levels: string[][] = [[]];
     let indirection = "";
-    const tokens = text
+    // A `*` or a qualifier a struct with no name writes is its member's
+    const unnamed = AnonymousStructName.of(text);
+    const tokens = (unnamed?.outside ?? text)
       .replaceAll("*", " * ")
       .replaceAll("&", " & ")
       .split(/\s+/)
@@ -81,10 +84,12 @@ class CTypeIdentity {
     }
     // A word after a `*` that is no qualifier names no type cnx reads, and
     // stays in the base, which the run then cannot name
-    const base = levels
-      .flat()
-      .filter((word) => !C_TYPE_QUALIFIERS.has(word))
-      .join(" ");
+    const base =
+      unnamed?.name ??
+      levels
+        .flat()
+        .filter((word) => !C_TYPE_QUALIFIERS.has(word))
+        .join(" ");
     return {
       base,
       indirection,
@@ -300,7 +305,10 @@ class CTypeIdentity {
       if (typedef === null) {
         return CTypeIdentity.isKnownBase(name, context) ? current : null;
       }
-      if (typedef.type.includes("(") || typedef.arrayDimensions.length > 0) {
+      if (
+        AnonymousStructName.outsideOf(typedef.type).includes("(") ||
+        typedef.arrayDimensions.length > 0
+      ) {
         return null;
       }
       // An unnamed enum has no name but its typedef's
@@ -340,7 +348,12 @@ class CTypeIdentity {
     while (!seen.has(current.base)) {
       seen.add(current.base);
       const typedef = TypedefChain.link(current.base, symbols);
-      if (typedef === null || typedef.type.includes("(")) break;
+      if (
+        typedef === null ||
+        AnonymousStructName.outsideOf(typedef.type).includes("(")
+      ) {
+        break;
+      }
       const isAdjusted =
         typedef.arrayDimensions.length > 0 && current.indirection === "";
       current = CTypeIdentity.through(
@@ -449,7 +462,9 @@ class CTypeIdentity {
   }
 
   private static untagged(text: string): string {
-    return text.replace(/^(?:struct|enum|union)\s+/, "").trim();
+    return AnonymousStructName.is(text)
+      ? text
+      : text.replace(/^(?:struct|enum|union)\s+/, "").trim();
   }
 
   private static integer(words: readonly string[]): string {

@@ -119,3 +119,13 @@ describe("AnonymousStructName.describe", () => {
     expect(AnonymousStructName.describe(name, holder)).toBe(shown);
   });
 });
+
+describe("AnonymousStructName.outsideOf", () => {
+  it.each([
+    ["const struct { const char *name; } *", "const  *"],
+    ["struct { void (*start)(void); }", ""],
+    ["const uint8_t*", "const uint8_t*"],
+  ])("reads what %s writes as its own", (cType, outside) => {
+    expect(AnonymousStructName.outsideOf(cType)).toBe(outside);
+  });
+});

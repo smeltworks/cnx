@@ -101,6 +101,7 @@ import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
+import ArrayTypedefShape from "../../utils/ArrayTypedefShape";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import MutArgument from "../1-Analyze/helpers/MutArgument";
 import CPointerParameter from "../../utils/CPointerParameter";
@@ -3873,10 +3874,14 @@ class FilePlanner {
       }
       const element = TypeText.withoutDimensions(position.typeText);
       if (!ExpressionShape.givesWholeArray(expression, element)) continue;
+      // C has no name for the element of a typedef's array of a struct with
+      // none, so the typedef is the element of what is written before it
+      // (#1609)
+      const typedef = at.destination?.arrayTypedef;
       const shape = FilePlanner.wholeArrayShape(
-        position.typeText,
+        typedef?.name ?? position.typeText,
         null,
-        position.dimensions,
+        ArrayTypedefShape.writtenBefore(position.dimensions, typedef),
         expression,
         false,
       );

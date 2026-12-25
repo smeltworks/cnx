@@ -782,10 +782,10 @@ class SymbolTable implements IResolvedSymbols {
     }
     let isConst = parameter.isConst;
     let array: Partial<ICParameterInfo> | null = null;
-    const arrayDimensions = [...(parameter.arrayDimensions ?? [])];
+    const dimensions: Array<number | string> = [];
     for (const typedef of TypedefChain.of(parameter.type, this)) {
       if (typedef.arrayDimensions.length > 0) {
-        arrayDimensions.push(...typedef.arrayDimensions);
+        dimensions.push(...typedef.arrayDimensions);
         // `const char *names_t[2]`: the leading `const` is what each element
         // points to, and one on the typedef's name is the elements' own
         const isPointer = SymbolTable.spellsPointer(typedef.type.trimEnd());
@@ -794,11 +794,27 @@ class SymbolTable implements IResolvedSymbols {
           type: typedef.type,
           isConst: typedef.isConst || (isConst && !isPointer),
           ...(constPointer && { constPointerElement: true }),
+          // Nothing but the parameter's own typedef names such an array
+          ...(AnonymousStructName.is(typedef.type) && {
+            arrayTypedef: {
+              name: TypedefChain.unqualified(parameter.type),
+              dimensions,
+            },
+          }),
         };
       }
       isConst ||= typedef.isConst;
     }
-    return array === null ? null : { ...array, isArray: true, arrayDimensions };
+    return array === null
+      ? null
+      : {
+          ...array,
+          isArray: true,
+          arrayDimensions: [
+            ...(parameter.arrayDimensions ?? []),
+            ...dimensions,
+          ],
+        };
   }
 
   /**
@@ -824,7 +840,12 @@ class SymbolTable implements IResolvedSymbols {
     const star = type.indexOf("*");
     const pointers = star < 0 ? "" : type.slice(star);
     const pointer = this.pointerTypedef(star < 0 ? type : type.slice(0, star));
-    if (pointer === null || pointer.type.includes("(")) return null;
+    if (
+      pointer === null ||
+      AnonymousStructName.outsideOf(pointer.type).includes("(")
+    ) {
+      return null;
+    }
     if (pointers === "")
       return { type: pointer.type, isConst: pointer.isConst };
     // `const bytes_t* p` and `fixed_name_t* p`: what `p` points to is a

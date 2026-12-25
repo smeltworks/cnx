@@ -481,6 +481,11 @@ typedef void handler_t(int);`;
       ["a function", "Make(void)", ["Make = struct { int x; } (void)"]],
       ["itself", "Dev", ["class:Dev"]],
       [
+        "itself, then a pointer to it",
+        "Dev, *DevPtr",
+        ["class:Dev", "DevPtr = Dev*"],
+      ],
+      [
         "each of these, spelled by the one that names it",
         "*DevPtr, Dev, Devs[2], Again",
         ["DevPtr = Dev*", "class:Dev", "Devs = Dev[2]", "Again = Dev"],
@@ -508,6 +513,29 @@ typedef void handler_t(int);`;
         ...(symbolTable.getStructFields("struct { int x; }")?.keys() ?? []),
       ]).toEqual(["x"]);
     });
+
+    // #1609: its bounds read them (#2510), as a named class's do. The C++
+    // reader dropped them, so a later macro of the name was the bound.
+    it.each([
+      ["a typedef's pointer", "typedef ", " *Registers"],
+      ["a typedef's array", "typedef ", " Pair[2]"],
+      ["a variable", "extern ", " loose"],
+    ])(
+      "keeps the enum constants of a struct behind %s",
+      (_what, start, end) => {
+        const tree = TestHelpers.parseCpp(
+          `${start}struct { enum { DEPTH = 2 } kind; }${end};`,
+        );
+        expect(
+          CppResolver.resolve(tree!, "test.hpp", symbolTable).symbols.find(
+            (symbol) => symbol.kind === "enum_member",
+          ),
+        ).toMatchObject({
+          unqualifiedName: "DEPTH",
+          inStruct: "struct { enum {DEPTH=2} kind; }",
+        });
+      },
+    );
   });
 
   // ADR-058: "length" is no longer reserved since .length was deprecated

@@ -39,6 +39,7 @@ import BoundDeclaration from "./helpers/BoundDeclaration";
 import BindingSite from "../../utils/BindingSite";
 import MutArgument from "./helpers/MutArgument";
 import ArgumentQualifier from "./helpers/ArgumentQualifier";
+import AnonymousStructName from "../../utils/AnonymousStructName";
 import CPointerParameter from "../../utils/CPointerParameter";
 import CHandleArgument from "./helpers/CHandleArgument";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
@@ -597,9 +598,15 @@ class CPointerArgumentCheck {
         helpText,
       };
     }
+    // `const registers_t` would make the pointer const, not what it points to,
+    // and a struct with no name has no other const spelling (#1609)
+    const unnamed =
+      AnonymousStructName.of(CPointerParameter.asRead(parameter).type) !== null;
     return {
       message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is ${CPointerArgumentCheck.kindOf(parameter)} '${name}' may write through`,
-      helpText: `Declare '${arg.written}' \`mut\`, or declare the C parameter const.`,
+      helpText: unnamed
+        ? `Declare '${arg.written}' \`mut\`.`
+        : `Declare '${arg.written}' \`mut\`, or declare the C parameter const.`,
     };
   }
 

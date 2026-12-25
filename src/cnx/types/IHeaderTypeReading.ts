@@ -1,3 +1,4 @@
+import type IArrayTypedef from "./IArrayTypedef";
 import type IHeaderFieldReading from "./IHeaderFieldReading";
 import type TEssentialCategory from "./TEssentialCategory";
 import type TCSymbol from "./symbols/c/TCSymbol";
@@ -31,6 +32,8 @@ interface IHeaderTypeReading {
   } | null;
   /** The dimensions the typedefs add: `typedef uint8_t buf_t[4]` adds 4 */
   readonly dimensions: ReadonlyArray<number | string>;
+  /** Where the type is an array of a struct with no name, the typedef that names it (#1609) */
+  readonly arrayTypedef?: IArrayTypedef;
   /** Whether a typedef on the way is `volatile`, so each read has a side effect */
   readonly volatile: boolean;
   /** The spelling that named an integer or float whose width cnx does not fix */

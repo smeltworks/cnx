@@ -1,3 +1,4 @@
+import type IArrayTypedef from "../IArrayTypedef";
 import type ITypeAsRead from "./ITypeAsRead";
 
 /**
@@ -11,6 +12,11 @@ interface ISettledParameterFacts {
    * where `type` spells its own pointers or names none.
    */
   readonly spelledPointer?: ITypeAsRead;
+  /**
+   * The typedef the parameter's type names an array of a struct with no name
+   * by, whose element `type` spells only by its text (#1609)
+   */
+  readonly arrayTypedef?: IArrayTypedef;
 }
 
 export default ISettledParameterFacts;

@@ -184,7 +184,9 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 55: a typedef of an array of pointers (`const char *names_t[2]`) holds its
 // sizes, and a C++ header's is held at all; an entry written before holds the
 // pointer alone, or no typedef (#1609).
-const CACHE_VERSION = 55;
+// 56: the constants of an enum that a C++ class with no name defines are held
+// as its own; an entry written before holds none (#1609).
+const CACHE_VERSION = 56;
 
 const TRANSPILER_VERSION = packageJson.version;
 

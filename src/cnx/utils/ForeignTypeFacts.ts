@@ -1,3 +1,4 @@
+import type IArrayTypedef from "../types/IArrayTypedef";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import UnreadBitWidth from "./UnreadBitWidth";
 import AnonymousStructName from "./AnonymousStructName";
@@ -291,6 +292,9 @@ class ForeignTypeFacts {
     return {
       element,
       dimensions: walked?.dimensions ?? [],
+      ...(walked?.arrayTypedef !== undefined && {
+        arrayTypedef: walked.arrayTypedef,
+      }),
       volatile: walked?.volatile ?? false,
       spelling: walked?.spelling ?? null,
       named: walked?.named ?? null,
@@ -461,7 +465,12 @@ class ForeignTypeFacts {
   private static operandOf(
     walked: Pick<
       IHeaderTypeReading,
-      "element" | "dimensions" | "volatile" | "spelling" | "pointer"
+      | "element"
+      | "dimensions"
+      | "arrayTypedef"
+      | "volatile"
+      | "spelling"
+      | "pointer"
     > | null,
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType | null {
@@ -495,6 +504,9 @@ class ForeignTypeFacts {
       form: { kind: "foreign", indeterminate: false },
       binding: null,
       ...(walked?.pointer === true && { cPointer: true }),
+      ...(walked?.arrayTypedef !== undefined && {
+        arrayTypedef: walked.arrayTypedef,
+      }),
     };
   }
 
@@ -579,7 +591,13 @@ class ForeignTypeFacts {
     info: IStructFieldInfo,
     walked: Pick<
       IHeaderTypeReading,
-      "element" | "dimensions" | "volatile" | "spelling" | "named" | "pointer"
+      | "element"
+      | "dimensions"
+      | "arrayTypedef"
+      | "volatile"
+      | "spelling"
+      | "named"
+      | "pointer"
     > | null,
   ): IOperandType | null {
     if (!info.type) return null;
@@ -886,6 +904,8 @@ class ForeignTypeFacts {
   ): {
     element: TForeignElement | null;
     dimensions: Array<number | string>;
+    /** The typedef that makes an array of a struct with no name (#1609) */
+    arrayTypedef?: IArrayTypedef;
     volatile: boolean;
     /**
      * The spelling that named an integer or float element, typedefs followed
@@ -914,6 +934,13 @@ class ForeignTypeFacts {
           ...anonymous,
           dimensions,
           volatile: volatile || anonymous.volatile,
+          ...(anonymous.element !== null &&
+            dimensions.length > 0 && {
+              arrayTypedef: {
+                name: ForeignTypeFacts.spellingOf(cType),
+                dimensions,
+              },
+            }),
         };
       }
       // Read before `spellingOf` strips it: a `volatile` at any hop -- the

@@ -10,6 +10,8 @@
  * type's width, from a table 1.4 may not read; for one of those a property is
  * not a constant.
  */
+import type IArrayTypedef from "../types/IArrayTypedef";
+import ArrayTypedefShape from "./ArrayTypedefShape";
 import type TConstExpr from "../types/TConstExpr";
 import type TCaseLabelSyntax from "../types/syntax/TCaseLabelSyntax";
 import TYPE_WIDTH from "../types/TYPE_WIDTH";
@@ -121,17 +123,35 @@ class LengthProperty {
    * `sizeof`, or a string buffer's chars -- in the memory row's C type
    * (#1806), for the C compiler to answer for its target. The one C a read
    * (3 Render) and a dimension (`ConstantNames`) write.
+   *
+   * #1609: C has no name for an element whose struct has none, so the
+   * typedef that makes an array of it, `arrayTypedef`, is what is measured:
+   * divided by each of its dimensions a subscript has taken, and multiplied
+   * by those written before it (`sensors_t[2]`).
    */
   static memoryC(
     element: string,
     dimensions: ReadonlyArray<number | string>,
     bits: boolean,
+    arrayTypedef?: IArrayTypedef,
   ): string {
-    const factors = dimensions.map((dim) =>
-      typeof dim === "number" ? `${dim}U` : `(${dim})`,
-    );
-    const product = [element, ...factors, ...(bits ? ["8U"] : [])].join(" * ");
+    const unit =
+      arrayTypedef === undefined ? element : `sizeof(${arrayTypedef.name})`;
+    const taken = ArrayTypedefShape.taken(dimensions, arrayTypedef);
+    const before = ArrayTypedefShape.writtenBefore(dimensions, arrayTypedef);
+    const product = [
+      [unit, ...LengthProperty.factorsC(taken)].join(" / "),
+      ...LengthProperty.factorsC(before),
+      ...(bits ? ["8U"] : []),
+    ].join(" * ");
     return `((${LengthProperty.MEMORY_C_TYPE})${product})`;
+  }
+
+  /** Array sizes as C multiplies or divides by them */
+  private static factorsC(sizes: ReadonlyArray<number | string>): string[] {
+    return sizes.map((size) =>
+      typeof size === "number" ? `${size}U` : `(${size})`,
+    );
   }
 
   /** A string buffer's chars, its `\0` included (ADR-045 `.size`) */

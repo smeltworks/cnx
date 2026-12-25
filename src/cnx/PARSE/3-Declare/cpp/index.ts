@@ -208,11 +208,15 @@ class CppResolver {
         ? DeclaratorTypes.namingDeclarator(decl.declarators)
         : null;
     if (unnamed !== null && naming === null) {
-      ClassCollector.collectUnnamed(
-        unnamed,
-        ctx.sourceFile,
-        ctx.symbolTable ?? null,
-        ctx.warnings,
+      ctx.symbols.push(
+        ...ClassCollector.collectUnnamed(
+          unnamed,
+          ctx.sourceFile,
+          decl.span,
+          ctx.currentNamespace,
+          ctx.symbolTable ?? null,
+          ctx.warnings,
+        ),
       );
     }
     // The type each other declarator is made from: the class by the name the

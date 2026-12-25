@@ -515,7 +515,10 @@ class ValuePositionWalk {
         ...NO_TYPE,
         ...ValuePositions.projectedFromSettled(param.baseType, destination),
       },
-      destination,
+      destination:
+        param.arrayTypedef === undefined
+          ? destination
+          : { ...destination, arrayTypedef: param.arrayTypedef },
       callee: null,
     };
   }

@@ -170,6 +170,12 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
     ["a number by its typedef", "typedef uint8_t Dev;", "Dev", "E0896"],
     ["a number by its own name", "typedef uint8_t Dev;", "uint8_t", "E0896"],
     [
+      "an array of it",
+      "typedef struct { int x; } First; typedef First Dev[2];",
+      "First",
+      "E0895",
+    ],
+    [
       "another struct of the same shape",
       "typedef struct { int x; } First; typedef struct { int x; } Dev;",
       "First",
@@ -197,6 +203,65 @@ describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
       ).toEqual([code]);
     }
   });
+
+  /** The codes a call reports, its header's parameters settled as 1.4 settles them */
+  const settledCodes = (
+    language: "c" | "cpp",
+    header: string,
+    source: string,
+  ): string[] => {
+    const symbolTable = headerTable(language, header);
+    symbolTable.settleParameterTypedefs();
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode: language === "cpp",
+    });
+    return analyzed(syntax, context).map((e) => e.code);
+  };
+
+  // #1609: a member's `*`, `const` or `(` was read as the pointer's own, so
+  // an element was no such struct (E0895), or a write through it went unseen
+  describe.each([
+    "int x;",
+    "volatile int x;",
+    "const int x; int y;",
+    "const char *name;",
+    "void (*start)(void);",
+  ])("on a pointer to a struct with no name, of { %s }", (members) => {
+    const header = `typedef struct { ${members} } Devs[2], *Ref; extern Devs value; void take(Ref p);`;
+
+    it.each([
+      [
+        "an element of its array",
+        "void t() {\n    take(value[1]);\n}",
+        "E0896",
+      ],
+      [
+        "a read-only pointer to it",
+        "void t(Ref device) {\n    take(device);\n}",
+        "E0900",
+      ],
+    ])("judges %s", (_what, source, code) => {
+      expect(settledCodes("c", header, source)).toEqual([code]);
+      expect(settledCodes("cpp", header, source)).toEqual([code]);
+    });
+  });
+
+  it.each([
+    ["First", "E0895"],
+    ["Second", "E0896"],
+  ])(
+    "tells two structs with no name apart by their members: %s",
+    (type, code) => {
+      expect(
+        settledCodes(
+          "c",
+          "typedef struct { int x; } *First; typedef struct { int y; } *Second; void take(Second p);",
+          `void t(mut ${type} device) {\n    take(device);\n}`,
+        ),
+      ).toEqual([code]);
+    },
+  );
 
   it("checks `global.f(a)` as it checks `f(a)`", () => {
     expect(at(["u8 c <- 1;", "global.take(c);"])).toEqual([

@@ -1,3 +1,4 @@
+import type IArrayTypedef from "./IArrayTypedef";
 import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IUnreadBitWidth from "./IUnreadBitWidth";
 import type TEssentialCategory from "./TEssentialCategory";
@@ -85,6 +86,8 @@ interface IOperandType {
   readonly cType: string | null;
   /** Dimensions still to subscript, leading first; empty for a scalar */
   readonly dimensions: ReadonlyArray<number | string>;
+  /** Where the type is an array of a struct with no name, the typedef that names it (#1609) */
+  readonly arrayTypedef?: IArrayTypedef;
   readonly category: TEssentialCategory;
   /** An integer's width in bits; null when unknown or not an integer */
   readonly bitWidth: number | null;

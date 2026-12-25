@@ -1,3 +1,4 @@
+import type IArrayTypedef from "./IArrayTypedef";
 import type TType from "./TType";
 
 /**
@@ -8,6 +9,8 @@ import type TType from "./TType";
 interface IArrayShape {
   readonly type: TType;
   readonly dimensions: ReadonlyArray<number | string>;
+  /** Where the type is an array of a struct with no name, the typedef that names it (#1609) */
+  readonly arrayTypedef?: IArrayTypedef;
 }
 
 export default IArrayShape;

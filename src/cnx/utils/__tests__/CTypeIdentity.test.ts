@@ -150,6 +150,58 @@ describe("CTypeIdentity.parse", () => {
   });
 });
 
+// #1609: a struct with no name is its text, whose `*` and `const` are its
+// members'
+describe("CTypeIdentity on a struct with no name", () => {
+  const unnamed = "struct { const char *name; }";
+  const other = "struct { const char *label; }";
+
+  /** The context, its table holding the members each struct was recorded with */
+  const withMembers = (): ICTypeContext => {
+    const base = context(false);
+    const symbolTable = table();
+    symbolTable.addStructField(
+      unnamed,
+      "name",
+      "char*",
+      undefined,
+      undefined,
+      "h.h",
+    );
+    symbolTable.addStructField(
+      other,
+      "label",
+      "char*",
+      undefined,
+      undefined,
+      "h.h",
+    );
+    return { ...base, symbolTable };
+  };
+
+  it("reads only the pointers and qualifiers written outside it", () => {
+    expect(parsed(`const ${unnamed} *`)).toEqual({
+      base: unnamed,
+      indirection: "*",
+      levels: [level(true), level()],
+    });
+  });
+
+  it.each([
+    ["itself", unnamed, "match"],
+    ["another", other, "mismatch"],
+    ["a named one", "Sample", "mismatch"],
+  ])("compares it with %s", (_what, type, match) => {
+    expect(
+      CTypeIdentity.same(
+        parsed(`${unnamed}*`),
+        parsed(`${type}*`),
+        withMembers(),
+      ),
+    ).toBe(match);
+  });
+});
+
 describe("CTypeIdentity.same", () => {
   it.each([
     ["the same spelling", "int32_t", "int32_t", "match"],

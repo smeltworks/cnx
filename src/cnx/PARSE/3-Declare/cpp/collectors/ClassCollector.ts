@@ -239,14 +239,18 @@ class ClassCollector {
   /**
    * The members of a class no name reaches, recorded as a member's are: a
    * variable's, `struct { int32_t a; } loose;` (#2602), or one a typedef only
-   * points to, `typedef struct { int32_t a; } *Registers;` (#1609)
+   * points to or makes an array of, `typedef struct { int32_t a; }
+   * *Registers;` (#1609). Gives the constants its enums declare, which its own
+   * bounds and widths read (#2510), as the C reader gives them.
    */
   static collectUnnamed(
     anonymous: ICppAnonymousClassSyntax,
     sourceFile: string,
+    span: ISourceSpan,
+    currentNamespace: string | undefined,
     symbolTable: SymbolTable | null,
     warnings: string[],
-  ): void {
+  ): ICppEnumMemberSymbol[] {
     ClassCollector._collectAnonymous(anonymous, {
       className: anonymous.name,
       sourceFile,
@@ -256,6 +260,13 @@ class ClassCollector {
       staticMembers: [],
       warnings,
     });
+    return ClassCollector._enumMembers(
+      anonymous.class,
+      anonymous.name,
+      sourceFile,
+      span,
+      currentNamespace,
+    );
   }
 
   /**

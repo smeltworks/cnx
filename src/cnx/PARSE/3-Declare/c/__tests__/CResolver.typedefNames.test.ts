@@ -87,6 +87,11 @@ describe("CResolver, a typedef of a struct with no tag", () => {
     ["a function", "Make(void)", ["Make = struct { int x; } (void)"]],
     ["itself", "Dev", ["struct:Dev", "Dev = struct { int x; }"]],
     [
+      "itself, then a pointer to it",
+      "Dev, *DevPtr",
+      ["struct:Dev", "Dev = struct { int x; }", "DevPtr = Dev*"],
+    ],
+    [
       "each of these, spelled by the one that names it",
       "*DevPtr, Dev, Devs[2], Again",
       [

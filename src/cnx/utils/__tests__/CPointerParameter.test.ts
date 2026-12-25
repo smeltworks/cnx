@@ -52,6 +52,34 @@ describe("CPointerParameter (#1977)", () => {
     expect(CPointerParameter.pointee(undefined)).toBeNull();
   });
 
+  // #1609: `typedef struct { ... } *Registers;`. A member's `*`, `const` or
+  // `(` was read as the pointer's own.
+  it.each([
+    "int x;",
+    "volatile int x;",
+    "const int x; int y;",
+    "const char *name;",
+    "void (*start)(void);",
+  ])("reads a pointer to a struct with no name, of { %s }", (members) => {
+    const unnamed = `struct { ${members} }`;
+    const registers = param(`${unnamed}*`);
+    expect(CPointerParameter.pointee(registers.type)).toBe(unnamed);
+    expect(CPointerParameter.pointsToConst(registers)).toBe(false);
+    expect(CPointerParameter.storesThroughLast(registers)).toBe(true);
+    expect(CPointerParameter.writesThrough(registers)).toBe(true);
+    // C has no `const` spelling of what it points to but its own text
+    expect(CPointerParameter.constSpelled(registers)).toBeNull();
+    expect(CPointerParameter.writesThrough(param(`const ${unnamed}*`))).toBe(
+      false,
+    );
+    expect(
+      CPointerParameter.writesThrough({
+        ...param(unnamed),
+        isArray: true,
+      }),
+    ).toBe(true);
+  });
+
   it("knows a parameter that points to const, however the const is recorded", () => {
     expect(CPointerParameter.pointsToConst(param("const uint8_t*"))).toBe(true);
     expect(CPointerParameter.pointsToConst(param("uint8_t*", true))).toBe(true);

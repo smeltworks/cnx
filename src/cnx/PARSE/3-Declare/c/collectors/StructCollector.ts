@@ -152,10 +152,10 @@ class StructCollector {
 
   /**
    * The members of a struct or union a header writes with no name, as a
-   * member's type or a variable's, recorded as a named struct's are, under
-   * the text that type names it by, so a reading of it finds them (ADR-014,
-   * ADR-015). It has no symbol: nothing can name it but the member or the
-   * variable that holds it.
+   * member's type, a variable's, or that of a typedef of an array of it or a
+   * pointer to it, recorded as a named struct's are, under the text that type
+   * names it by, so a reading of it finds them (ADR-014, ADR-015). It has no
+   * symbol: nothing can name it but what holds it.
    */
   static collectAnonymous(
     anonymous: ICAnonymousStructSyntax,
