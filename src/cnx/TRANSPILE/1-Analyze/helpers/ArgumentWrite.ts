@@ -10,12 +10,13 @@ import type IParameterInfo from "../../../types/symbols/IParameterInfo";
  * Whether one call may write the argument at `index`: a C callee through a
  * parameter it can write through (`CArgumentWrite`), a cnx callee through a
  * `mut` parameter it takes by reference (ADR-071), and a callee no header or
- * file declares through any. What a call defines (E0381) and the end of a
- * C_NULL check (#2559 review) read this one answer.
+ * file declares through any. What a call defines (E0381), the end of a C_NULL
+ * check (#2559 review) and, for a callee that is not cnx's, E0899's write
+ * tracking read this one answer.
  *
- * Whether the argument must itself be `mut` is another question, the
- * parameter's declaration alone (`mutParameter`): a `mut cstring` asks for a
- * `mut` argument, though it rebinds only the function's own copy.
+ * Whether a cnx callee's argument must itself be `mut` is another question,
+ * the parameter's declaration alone (`mutParameter`): a `mut cstring` asks for
+ * a `mut` argument, though it rebinds only the function's own copy.
  */
 class ArgumentWrite {
   static writes(
@@ -48,8 +49,8 @@ class ArgumentWrite {
   /**
    * The `mut` parameter of a cnx function that takes argument `index`, null
    * where it is not `mut` or the function is C's. ADR-071 asks its argument
-   * to be a `mut` binding: E0899's write tracking and the E0900 and E0915
-   * checks read this one answer.
+   * to be a `mut` binding: for a cnx callee, E0899's write tracking and the
+   * E0900 and E0915 checks read this one answer.
    */
   static mutParameter(
     callee: IFunctionSymbol,

@@ -2,9 +2,8 @@
  * #1639: `ParameterPassing` answers once how a cnx function's parameter is
  * passed. A C callback typedef the function is wired to decides pointer or
  * value (#895), except where the parameter's own C type is the pointer: a
- * `cstring` is `const char*` by value, `mut` or not (ADR-046, #1609), however
- * the typedef spells that type. The generated C of each is asserted by
- * `tests/bugs/issue-1609-cstring-parameter`.
+ * `cstring` is `const char*` by value, `mut` or not (ADR-046, #1609). 2.1
+ * decides which wirings reach this answer (E0879).
  */
 import { describe, expect, it } from "vitest";
 import ParameterPassing from "../ParameterPassing";
