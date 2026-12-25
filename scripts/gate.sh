@@ -66,11 +66,11 @@ run_check "Build"             "build"                        npm run build
 # The longest first: the group ends when its slowest check does, so a long check
 # that starts late is time added.
 side_by_side "Side by side"
-run_check "Format Fidelity"   "format:fidelity"              npm run format:fidelity
 run_check "Static Analysis"   "coverage:matrix:check"        npm run coverage:matrix:check
 run_check "Static Analysis"   "knip"                         npx knip
 run_check "Static Analysis"   "prettier:check"               npm run prettier:check
 run_check "Static Analysis"   "unused-code:check"            npm run unused-code:check
+run_check "Format Fidelity"   "format:fidelity"              npm run format:fidelity
 run_check "Static Analysis"   "depcruise"                    npm run depcruise
 run_check "Static Analysis"   "parse-tree:check"             npm run parse-tree:check
 run_check "Static Analysis"   "layout:check"                 npm run layout:check
