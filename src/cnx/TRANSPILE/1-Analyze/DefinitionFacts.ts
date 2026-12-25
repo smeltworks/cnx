@@ -358,7 +358,7 @@ class DefinitionFacts implements IDefinitionFacts {
       facts = new InitializationAnalyzer(
         this.context(defined.sourceFile),
         this,
-      ).definitionsOf(defined.syntax);
+      ).definitionsOf(defined.syntax, defined.symbol);
       read = this.provisionalReads.pop()!;
       const soFar = this.underWay.get(name)!;
       if (!read.has(name) || DefinitionFacts.same(soFar, facts)) break;

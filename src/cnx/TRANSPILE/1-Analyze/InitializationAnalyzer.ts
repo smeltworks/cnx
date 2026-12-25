@@ -646,7 +646,7 @@ class InitializationAnalyzer {
   /** Each need's place, path and site, so one is recorded once */
   private readonly needIds = new Set<string>();
 
-  /** Each `mut` parameter of the function being walked, by its position */
+  /** Each parameter of the function being walked whose argument it may write, by its position */
   private readonly mutParameters = new Map<ILocalDeclaration, number>();
 
   private functionName = "";
@@ -722,12 +722,19 @@ class InitializationAnalyzer {
     });
   }
 
-  /** One function's facts, from a walk of its body in its own file */
-  public definitionsOf(fn: IFunctionDeclarationSyntax): IFunctionDefinitions {
+  /**
+   * One function's facts, from a walk of its body in its own file. A
+   * parameter has them where a call may write its argument, which is what
+   * its callers ask (`argumentKind`); any other has a value from the start.
+   */
+  public definitionsOf(
+    fn: IFunctionDeclarationSyntax,
+    symbol: IFunctionSymbol,
+  ): IFunctionDefinitions {
     this.begin("caller");
     this.functionName = fn.name;
     fn.parameters?.forEach((parameter, index) => {
-      if (!parameter.mut) return;
+      if (!ArgumentWrite.byFunction(symbol, index)) return;
       const key = this.framedDeclaration(parameter.nameSpan);
       invariant(key !== null, `1.4 frames parameter '${parameter.name}'`);
       this.states.set(key, this.stateFor(key, "caller", false));

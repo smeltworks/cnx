@@ -306,7 +306,9 @@ class ConstAssignmentCheck {
 
   /**
    * E0915 (ADR-071, #2238): a `mut` parameter is a plain pointer, so an
-   * `atomic`, `volatile` or register-member argument would lose its qualifier
+   * `atomic`, `volatile` or register-member argument would lose its qualifier.
+   * A `mut cstring`, a copy of the pointer, refuses one alike, by its
+   * declaration alone (`ArgumentWrite.mutParameter`)
    */
   private rejectQualified(
     arg: TExpression,
@@ -496,9 +498,9 @@ class ConstAssignmentCheck {
   /**
    * The spelling of an argument reached through a read-only binding -- `K`,
    * `this.K`, `S.K`, `cfg.x`, `o.inner.data` -- or null for anything else (an
-   * expression has no binding to protect). A `mut` parameter is passed by
-   * reference, so the callee may write the member or element it is handed,
-   * which is writing its root.
+   * expression has no binding to protect). A `mut` parameter asks for a `mut`
+   * root (`ArgumentWrite.mutParameter`): one taken by reference may write the
+   * member or element it is handed, which is writing its root.
    */
   private static constArgumentName(
     arg: TExpression,
