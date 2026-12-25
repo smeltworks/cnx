@@ -407,6 +407,18 @@ describe("CHeaderLowering", () => {
         "static int f(int a, __typeof__(int) b) { return a; }",
         ["a"],
       ],
+      ["what it skipped in the list", "int f(int a, int b = 3);", ["a", "b"]],
+      // GNU C declares `n` ahead of the list, for the array to name
+      [
+        "what follows a forward declaration",
+        "int f(int n; const int values[n], int n);",
+        ["n"],
+      ],
+      [
+        "a list inside it",
+        "int f(int a, int (*each)(int n; int values[n], int n), int c);",
+        ["a", "each"],
+      ],
     ])(
       "reads no list where it could not read %s",
       (_which, source, parameters) => {

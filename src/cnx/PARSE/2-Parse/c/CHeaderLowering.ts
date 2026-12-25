@@ -263,7 +263,7 @@ class CHeaderLowering {
     // The list as written, a function's or the one a pointer points to; null
     // where the parser could not read all of it
     const parameterList =
-      hasParams && !SyntaxErrors.within(directDeclarator)
+      hasParams && CHeaderLowering.readsWholeList(directDeclarator)
         ? CHeaderLowering.parameterListText(
             directDeclarator.parameterTypeList(),
           )
@@ -334,6 +334,21 @@ class CHeaderLowering {
       held = inner === null ? null : CHeaderLowering.parenthesized(inner);
     }
     return false;
+  }
+
+  /**
+   * Whether the parser read a declarator's list to the `)` that ends it. It
+   * leaves the list where it meets a spelling it does not know, and what it
+   * kept reads as a shorter one: of GNU C's `int f(int n; char s[n], int n)`,
+   * which declares `n` ahead of the list, `int n`.
+   */
+  private static readsWholeList(
+    directDeclarator: DirectDeclaratorContext,
+  ): boolean {
+    return (
+      directDeclarator.RightParen() !== null &&
+      !SyntaxErrors.within(directDeclarator)
+    );
   }
 
   /**
