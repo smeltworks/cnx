@@ -2,6 +2,7 @@ import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type TTestMode from "../types/TTestMode";
 import LANGUAGE_STANDARDS from "../utils/LANGUAGE_STANDARDS";
+import CLANG_ERRORS from "./CLANG_ERRORS";
 import GccFacts from "./GccFacts";
 
 /** Each language as `-x` names it. */
@@ -9,6 +10,13 @@ const LANGUAGE_NAMES: Readonly<Record<TTestMode, "c" | "c++">> = {
   c: "c",
   cpp: "c++",
 };
+
+const ERRORS = [
+  ...Object.keys(CLANG_ERRORS).map((name) => `-Werror=${name}`),
+  // clang counts this one to `return-type`. It is about a C++ function with C
+  // linkage that returns a class, which GCC compiles without a word.
+  "-Wno-error=return-type-c-linkage",
+];
 
 /**
  * What makes clang read a generated file as the GCC of its target compiles it.
@@ -25,6 +33,7 @@ class ClangArguments {
       "-x",
       name,
       `-std=${LANGUAGE_STANDARDS[file.language]}`,
+      ...ERRORS,
       ...ClangArguments.target(file, name),
     ];
   }

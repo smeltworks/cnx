@@ -7,6 +7,7 @@ import { readFileSync, statSync, writeFileSync } from "node:fs";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import type TAnalysisTool from "../types/TAnalysisTool";
+import CLANG_ERRORS from "../validate-c/CLANG_ERRORS";
 import StandIns from "./StandIns";
 
 /** The dump of `static int *p = {0};`, as cppcheck 2.13 writes it. */
@@ -35,7 +36,7 @@ class StandInTools {
   static endOf(args: readonly string[], command: string): IExecFailure | null {
     switch (command) {
       case "clang-tidy":
-        return StandInTools.clangTidy(args[0]!);
+        return StandInTools.clangTidy(args[0]!, args);
       case "flawfinder":
         return StandInTools.batch("flawfinder", args, "--error-level=3");
       case "cppcheck":
@@ -72,9 +73,18 @@ class StandInTools {
   }
 
   /** It knows how wide an `int` is, as it does when it has the target. */
-  private static clangTidy(file: string): IExecFailure | null {
-    const width = /== (\d+), "int_bits"/.exec(readFileSync(file, "utf-8"));
-    const isRight = width === null || ["16", "32"].includes(width[1]!);
+  private static clangTidy(
+    file: string,
+    args: readonly string[],
+  ): IExecFailure | null {
+    const text = readFileSync(file, "utf-8");
+    const width = /== (\d+), "int_bits"/.exec(text);
+    const isRight =
+      (width === null || ["16", "32"].includes(width[1]!)) &&
+      !Object.entries(CLANG_ERRORS).some(
+        ([name, line]) =>
+          text.includes(line) && args.includes(`-Werror=${name}`),
+      );
     if (isRight && !StandInTools.has("clang-tidy", file)) return null;
     return StandIns.end({
       status: 1,

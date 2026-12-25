@@ -118,7 +118,7 @@ describe("CppcheckBatches", () => {
       failures: [
         {
           tool: "cppcheck-cpp",
-          file: "1 C++ files for other",
+          file: "1 files, C++ for other",
           message: "a.test.cpp:1:1: error: bad",
         },
       ],

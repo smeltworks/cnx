@@ -2,10 +2,10 @@ import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type IProcessRunner from "../types/IProcessRunner";
 import type TTestMode from "../types/TTestMode";
-import TargetMatrix from "../TargetMatrix";
 import LANGUAGE_STANDARDS from "../utils/LANGUAGE_STANDARDS";
 import CFileArguments from "./CFileArguments";
 import CheckReport from "./CheckReport";
+import FileKinds from "./FileKinds";
 import ToolRun from "./ToolRun";
 
 const SHARED_ARGUMENTS = [
@@ -26,17 +26,13 @@ const SHARED_ARGUMENTS = [
   "--quiet",
 ];
 
-/** The arguments each language adds, and how the report names its runs. */
+/** The arguments each language adds, and how the report names the tool. */
 const LANGUAGES: Readonly<
-  Record<
-    TTestMode,
-    { readonly tool: string; readonly label: string; readonly args: string[] }
-  >
+  Record<TTestMode, { readonly tool: string; readonly args: string[] }>
 > = {
-  c: { tool: "cppcheck", label: "C files", args: [] },
+  c: { tool: "cppcheck", args: [] },
   cpp: {
     tool: "cppcheck-cpp",
-    label: "C++ files",
     args: [
       // C++ mode gets an additional ODR suppression: manually-written C/C++ test headers
       // (TestConfig.h, comprehensive-cpp.hpp, etc.) define common struct names that
@@ -57,14 +53,7 @@ class CppcheckBatches {
     runner: IProcessRunner,
     files: readonly IGeneratedFile[],
   ): Promise<ICheckReport> {
-    const batches = new Map<string, IGeneratedFile[]>();
-    for (const file of files) {
-      const key = `${file.language} ${file.compiler.row.name}`;
-      const batch = batches.get(key);
-      if (batch === undefined) batches.set(key, [file]);
-      else batch.push(file);
-    }
-    const reports = [...batches.values()].map((batch) =>
+    const reports = FileKinds.split(files).map((batch) =>
       CppcheckBatches.runBatch(runner, batch),
     );
     return CheckReport.join(await Promise.all(reports));
@@ -75,11 +64,10 @@ class CppcheckBatches {
     batch: readonly IGeneratedFile[],
   ): Promise<ICheckReport> {
     const { compiler, language } = batch[0]!;
-    const { tool, label, args } = LANGUAGES[language];
-    const target = TargetMatrix.cellName(compiler.row);
+    const { tool, args } = LANGUAGES[language];
     const failures = await ToolRun.failures(runner, {
       tool,
-      file: `${batch.length} ${label} for ${target}`,
+      file: `${batch.length} files, ${FileKinds.nameOf(batch[0]!)}`,
       command: "cppcheck",
       args: [
         ...SHARED_ARGUMENTS,

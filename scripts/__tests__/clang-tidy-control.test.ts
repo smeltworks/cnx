@@ -10,6 +10,7 @@ import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type ITargetCompiler from "../types/ITargetCompiler";
+import CLANG_ERRORS from "../validate-c/CLANG_ERRORS";
 import ClangTidyControl from "../validate-c/ClangTidyControl";
 import StandIns from "./StandIns";
 
@@ -52,10 +53,15 @@ describe("ClangTidyControl", () => {
     expect(report).toEqual({ failures: [], skipped: [] });
   });
 
-  it("reads one file of each kind for each target and language in use", async () => {
+  it("reads the same files for each target and language in use", async () => {
     const { calls } = await run((source) => (isRight(source) ? null : ERROR));
     const languages = calls.map((call) => call[call.indexOf("-x") + 1]);
-    expect(languages).toEqual(["c", "c", "c++", "c++"]);
+    const inC = languages.filter((language) => language === "c");
+    const inCpp = languages.filter((language) => language === "c++");
+    // The right file, one for each error, and the false static assertion
+    expect(inC).toHaveLength(Object.keys(CLANG_ERRORS).length + 2);
+    expect(inCpp).toHaveLength(inC.length);
+    expect(languages).toHaveLength(inC.length + inCpp.length);
     for (const call of calls) expect(call[0]).toBe("clang-tidy");
   });
 
@@ -63,17 +69,34 @@ describe("ClangTidyControl", () => {
   it("fails a clang-tidy that reports nothing", async () => {
     const { report } = await run(() => null);
     expect(report.failures).toMatchObject([
-      { tool: "clang-tidy", file: "control for host, C" },
-      { tool: "clang-tidy", file: "control for host, C++" },
+      { tool: "clang-tidy", file: "control, C for host" },
+      { tool: "clang-tidy", file: "control, C++ for host" },
     ]);
-    expect(report.failures[0]!.message).toContain("reported no error");
+    expect(report.failures[0]!.message).toContain("implicit-int");
   });
+
+  // clang calls some of them warnings, and which ones depends on its version
+  it.each([...Object.keys(CLANG_ERRORS), "a false static assertion"])(
+    "fails a clang-tidy that passes a file with %s",
+    async (fault) => {
+      const line = CLANG_ERRORS[fault] ?? "_Static_assert(sizeof(int) == 3";
+      const { report } = await run((source) =>
+        isRight(source) || source.startsWith(line) ? null : ERROR,
+      );
+      expect(report.failures).toHaveLength(2);
+      for (const { message } of report.failures) {
+        expect(message).toBe(
+          `it passes a file with each of these faults: ${fault}. So its silence about the other files says nothing`,
+        );
+      }
+    },
+  );
 
   it("fails a clang-tidy that reads a file for another target", async () => {
     const { report } = await run(() => ERROR);
     expect(report.failures).toHaveLength(2);
     expect(report.failures[0]!.message).toBe(
-      "clang does not agree with the target catalog:\nprobe:1:1: error: int_bits",
+      "it fails a file that says of the target what the catalog does:\nprobe:1:1: error: int_bits",
     );
   });
 

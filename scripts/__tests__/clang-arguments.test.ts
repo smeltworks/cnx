@@ -15,6 +15,18 @@ import StandIns from "./StandIns";
 
 const CATALOG = TargetCatalogFile.targets(NodeFileSystem.instance);
 
+/** What the test runner's compile refuses, and clang only warns about. */
+const ERRORS = [
+  "-Werror=implicit-function-declaration",
+  "-Werror=implicit-int",
+  "-Werror=int-conversion",
+  "-Werror=incompatible-pointer-types",
+  "-Werror=incompatible-pointer-types-discards-qualifiers",
+  "-Werror=incompatible-function-pointer-types",
+  "-Werror=return-type",
+  "-Wno-error=return-type-c-linkage",
+];
+
 describe("ClangArguments", () => {
   let dir: string;
 
@@ -43,8 +55,8 @@ describe("ClangArguments", () => {
   });
 
   it.each([
-    ["/a.test.c", ["-x", "c", "-std=c99"]],
-    ["/a.test.cpp", ["-x", "c++", "-std=c++14"]],
+    ["/a.test.c", ["-x", "c", "-std=c99", ...ERRORS]],
+    ["/a.test.cpp", ["-x", "c++", "-std=c++14", ...ERRORS]],
   ])("reads %s for the host as clang does by itself", (path, expected) => {
     const compiler = {
       row: CATALOG.get(TargetMatrix.HOST)!,
@@ -67,6 +79,7 @@ describe("ClangArguments", () => {
         "-x",
         language,
         standard,
+        ...ERRORS,
         `--target=${file.compiler.row.toolchain_triple}`,
         "-mcpu=part",
         "-fshort-enums",
