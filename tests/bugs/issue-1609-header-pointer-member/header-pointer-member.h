@@ -25,7 +25,7 @@ typedef struct {
 static channel_t channel = {1U, 2U, {7U, 8U}};
 static channel_ref uart = &channel;
 
-static node third = {3U, 0, {0, 0}};
+static node third = {3U, &third, {&third, &third}};
 static node second = {2U, &third, {&third, &third}};
 static node first = {1U, &second, {&second, &third}};
 static node *head = &first;
