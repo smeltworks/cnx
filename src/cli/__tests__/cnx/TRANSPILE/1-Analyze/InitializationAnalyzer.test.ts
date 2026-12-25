@@ -24,6 +24,7 @@ import testAnalysisContextFor from "./testAnalysisContextFor";
 import DefinitionFacts from "../../../../../cnx/TRANSPILE/1-Analyze/DefinitionFacts";
 import VariableParts from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/VariableParts";
 import CallCount from "../../../../../cnx/utils/__testUtils__/CallCount";
+import WalkCount from "../../../../../cnx/utils/__testUtils__/WalkCount";
 import type IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
 import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
@@ -3459,54 +3460,11 @@ u32 main(u32 i) {
   describe("a large array", () => {
     const COMPARATORS = ["covers", "overlaps", "relativeTo"] as const;
 
-    /**
-     * What goes through a list: a method, or the iterator that a `for...of`, a
-     * spread or a `new Set` asks for. A loop over its indexes calls neither,
-     * so none of these counts sees one
-     */
-    const SCANS = [
-      Symbol.iterator,
-      "concat",
-      "entries",
-      "every",
-      "filter",
-      "find",
-      "findIndex",
-      "flatMap",
-      "forEach",
-      "includes",
-      "indexOf",
-      "join",
-      "lastIndexOf",
-      "map",
-      "reduce",
-      "slice",
-      "some",
-      "sort",
-    ] as const;
-
-    /**
-     * How many calls the analysis of `code`, which finds no error, makes of
-     * the functions `names` names on `owner`, as `CallCount` counts them
-     */
-    function callsFor<Owner extends object>(
-      code: string,
-      owner: Owner,
-      names: readonly (keyof Owner)[],
-      counts?: (on: Owner) => boolean,
-    ): number {
+    /** The analysis of `code`, made ready, so that a count of what it does is of it alone */
+    function analysisOf(code: string) {
       const context = contextFor(code);
       const syntax = ProgramLowering.program(parse(code), null);
-      const { result, calls } = CallCount.during(
-        () => analyzeAlone(context, syntax),
-        owner,
-        names,
-        counts,
-      );
-      expect(result).toEqual([]);
-      // A count that saw no call would keep within any bound
-      expect(calls).toBeGreaterThan(0);
-      return calls;
+      return () => analyzeAlone(context, syntax);
     }
 
     it("compares each part of a 2048-element array a bounded number of times", () => {
@@ -3522,37 +3480,21 @@ u32 main(u32 i) {
   levels[0, 2040] <- [2, 3];
   return slice + buffer[7] + levels[5];
 }`;
+      const { result, calls } = CallCount.during(
+        analysisOf(code),
+        VariableParts,
+        COMPARATORS,
+      );
+      expect(result).toEqual([]);
+      // A count that saw no comparison would keep within any bound
+      expect(calls).toBeGreaterThan(0);
       // Pairwise, the fill alone is 2048 x 2048 comparisons
-      expect(callsFor(code, VariableParts, COMPARATORS)).toBeLessThan(
-        20 * 2048,
-      );
+      expect(calls).toBeLessThan(20 * 2048);
     });
-
-    /**
-     * How often the analysis of `code` goes through a list of the parts of an
-     * array of `elements`: a list of at least half as many, for a write that
-     * splits parts off one by one makes the list longer as it goes
-     */
-    const scansOfLists = (code: string, elements: number) =>
-      callsFor(
-        code,
-        Array.prototype,
-        SCANS,
-        (list) => list.length >= elements / 2,
-      );
-
-    /**
-     * How often the analysis of `code` goes through the parts of an array for
-     * those a write covers. A call's exits are joined too, so its row counts
-     * only these: a scan the join makes is for the rows of a slice to find
-     */
-    const scansForWrites = (code: string) =>
-      callsFor(code, VariableParts, ["covered"]);
 
     it.each([
       [
         "writes a slice of an array and joins two paths through it",
-        scansOfLists,
         (elements: number) => `u8 main(u8 pick) {
   mut u8[${elements}] buffer;
   buffer[0, ${elements}] <- 0;
@@ -3565,15 +3507,14 @@ u32 main(u32 i) {
 }`,
       ],
       [
-        "writes a slice of an array whose length it does not know",
-        scansOfLists,
+        "writes and reads a slice of an array whose length it does not know",
         (elements: number) => `void fill(mut u8[] buffer) {
   buffer[0, ${elements}] <- 0;
+  u32 slice <- buffer[0, ${elements}];
 }`,
       ],
       [
         "applies a call that defines each element of an array",
-        scansForWrites,
         (elements: number) => `mut u8[${elements}] buffer;
 void fill() {
   buffer[0, ${elements}] <- 0;
@@ -3584,12 +3525,25 @@ u8 main() {
 }`,
       ],
     ])(
-      "%s with no more scans of its parts for twice the elements",
-      (_what, scansIn, code) => {
-        // Each of these once made a scan or more for each element
-        expect(scansIn(code(256), 256)).toBeLessThanOrEqual(
-          scansIn(code(128), 128),
-        );
+      "%s with no more walks of its parts for twice the elements",
+      (_what, code) => {
+        /**
+         * How often the analysis goes through the parts of an array of
+         * `elements`: through a collection of at least half as many, for a
+         * write that splits parts off one by one makes it larger as it goes
+         */
+        const walksFor = (elements: number) => {
+          const { result, walks } = WalkCount.during(
+            analysisOf(code(elements)),
+            elements / 2,
+          );
+          expect(result).toEqual([]);
+          // A count that saw no walk would keep within any bound
+          expect(walks).toBeGreaterThan(0);
+          return walks;
+        };
+        // Each of these once made a walk or more for each element
+        expect(walksFor(256)).toBeLessThanOrEqual(walksFor(128));
       },
     );
   });
