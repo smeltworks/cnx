@@ -1,10 +1,10 @@
 /**
  * An editor's server runs every request on one Transpiler, usually the same
- * file again. What a run leaves behind must not change a later one: #1428,
- * #1430, #1432, #1452, #1662 and #1721 each did, and `CrossRun*.test.ts` and
- * `OverlappingRuns.test.ts` hold those. This looks for the ones nobody has met:
- * it runs a sample of the fixtures twice in one process, on the Transpiler the
- * server makes, and compares everything a caller can read.
+ * file again. What a run leaves behind must not change a later one, and #1428,
+ * #1430, #1432, #1452, #1662 and #1721 each did. `CrossRun*.test.ts` and
+ * `OverlappingRuns.test.ts` each hold one shape that was met. This looks for
+ * the ones that were not: it runs a sample of the fixtures twice in one process,
+ * on the Transpiler the server makes, and compares everything a caller can read.
  *
  * The second round is the first one reversed. What the run just before left is
  * invisible when the same program comes before it both times.
@@ -156,7 +156,8 @@ describe("a program transpiled again on the server's transpiler", () => {
     expect(first.some(({ result }) => !result.success)).toBe(true);
     expect(uncodedWarnings).not.toEqual([]);
     // The first run settles neither C nor C++. In the second round it follows
-    // one that did, so a mode kept from there (#1428) would be a difference
+    // one that did, so a mode kept from there (#1428) would be a difference. No
+    // other test asks a Transpiler for its mode
     expect(first[0].mode).toBeUndefined();
     expect(first[1].mode).toBeDefined();
   });

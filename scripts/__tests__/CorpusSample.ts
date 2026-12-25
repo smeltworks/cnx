@@ -28,9 +28,9 @@ class CorpusSample {
     "tests/bugs/issue-1301-cyclic-include-enum-sources/cyclic-include.test.cnx";
 
   /**
-   * A diagnostic in a file the fixture includes, or in a config of its own. A
-   * server analyzes the one file it is asked about, under its own config, so
-   * it reports neither.
+   * A diagnostic in a file the fixture includes, or in a config of its own.
+   * 2.1 Analyze reads only the file a server is asked about, and the server has
+   * its own config, so neither is sure to be reported to it.
    */
   private static readonly IN_ANOTHER_FILE =
     /^\S+(?:\.cnx|\.config\.json):\d+:\d+ .*$/gm;
@@ -108,6 +108,7 @@ class CorpusSample {
     };
   }
 
+  /** The help of a diagnostic taken out here is left, and is not an uncoded one */
   private static ownCodes(expected: string): string[] {
     const asserted = CorpusSample.codesIn(expected);
     return CorpusSample.codesIn(
