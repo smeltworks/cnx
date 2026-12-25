@@ -8,6 +8,7 @@
  */
 
 import BindingSite from "../../../utils/BindingSite";
+import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import OperandTyper from "../../../utils/OperandTyper";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import WrittenBinding from "./WrittenBinding";
@@ -82,7 +83,7 @@ class NamedConstant {
       ...context.symbolTable.getCppMembers(undefined, target.name),
     ];
     for (let used = 0; ; used += 1) {
-      const constant = NamedConstant.constantAmong(named);
+      const constant = NamedConstant.constantAmong(named, context);
       if (constant !== null && constant.kind !== "enum") {
         return {
           kind: constant.kind === "function" ? "function" : "enum member",
@@ -111,23 +112,38 @@ class NamedConstant {
    */
   private static constantAmong(
     named: readonly THeaderSymbol[],
+    context: ITypingContext,
   ): TNamedByHeader | null {
     const ofKind = (kind: TNamedByHeader["kind"]): TNamedByHeader | undefined =>
       named.find((symbol): symbol is TNamedByHeader => symbol.kind === kind);
-    if (named.some(NamedConstant.isVariable)) return null;
+    if (named.some((symbol) => NamedConstant.mayBeVariable(symbol, context))) {
+      return null;
+    }
     return (
       ofKind("function") ?? ofKind("enum_member") ?? ofKind("enum") ?? null
     );
   }
 
-  /** A C++ header's pointer to a function is one too, whatever records it */
-  private static isVariable(symbol: THeaderSymbol): boolean {
-    return (
-      symbol.kind === "variable" ||
-      (symbol.kind === "function" &&
-        symbol.sourceLanguage === ESourceLanguage.Cpp &&
-        symbol.isPointer === true)
+  /**
+   * Whether the name may have a place to write. 1.3 records two variables of a
+   * C++ header as functions: a pointer to one, and an object that starts with
+   * values. `Device device(FIRST);` declares a function only where `FIRST` is
+   * a type, and one cnx knows is certain to be.
+   */
+  private static mayBeVariable(
+    symbol: THeaderSymbol,
+    context: ITypingContext,
+  ): boolean {
+    if (symbol.kind !== "function") return symbol.kind === "variable";
+    if (symbol.sourceLanguage !== ESourceLanguage.Cpp) return false;
+    const takesTypes = (symbol.parameters ?? []).every(({ type }) =>
+      ForeignTypeFacts.isForeignType(
+        type.replaceAll("*", ""),
+        context.symbolTable,
+        OperandTyper.target(context),
+      ),
     );
+    return symbol.isPointer === true || !takesTypes;
   }
 
   /** The C++ members of the name its owners declare; an object's are its type's */

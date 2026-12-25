@@ -31,6 +31,7 @@ scope Panel {
 const C_HEADER = `
 typedef enum { LEVEL_LOW, LEVEL_HIGH } level_t;
 void on_event(void);
+void on_level(unread_t level);
 enum event_state { EVENT_IDLE };
 int event_state(void);
 extern unsigned event_count;
@@ -53,12 +54,24 @@ static void (*started)(void)(on_start);
 static void ((*grouped))(void);
 class Port {
 public:
+  explicit Port(int first);
   void begin(int baud);
   static void poll();
   static unsigned polled;
   unsigned received;
 };
 extern Port port;
+int scaled(int value, const Port &by, unsigned char *bytes, Port [2]);
+static const int FIRST = 3;
+static Port begun(FIRST);
+static Port copied(begun);
+static Port paired(FIRST, device::ONE);
+static Port mixed(FIRST, unsigned(FIRST));
+static Port sized(FIRST * FIRST);
+static Port called(first_of(FIRST));
+namespace device {
+  static Port begun(FIRST);
+}
 `;
 
 function cHeader(): SymbolTable {
@@ -163,6 +176,8 @@ u32 main() {
     ["on_event <- 1;", "'on_event' names a function, not a variable"],
     ["on_event.x <- 1;", "'on_event' names a function, not a variable"],
     ["event_state <- 1;", "'event_state' names a function, not a variable"],
+    // C starts no variable with a value in parentheses
+    ["on_level <- 1;", "'on_level' names a function, not a variable"],
     [
       "global.on_event <- 1;",
       "'global.on_event' names a function, not a variable",
@@ -204,6 +219,7 @@ u32 main() {
     ["device.ONE <- 1;", "'device.ONE' names an enum member"],
     ["Port.poll <- next;", "'Port.poll' names a function"],
     ["port.begin <- next;", "'port.begin' names a function"],
+    ["scaled <- next;", "'scaled' names a function"],
   ])("rejects a C++ header's constant: `%s`", (statement, named) => {
     expect(saysOf(statement, { ...CPP, symbolTable: cppHeader() })).toEqual([
       `E0981 ${named}, not a variable`,
@@ -222,6 +238,15 @@ u32 main() {
     "device.hook <- next;",
     "started <- next;",
     "grouped <- next;",
+    // What starts an object reads as the list of a function's parameters
+    "begun.received <- 1;",
+    "begun.received +<- 1;",
+    "copied.received <- 1;",
+    "paired.received <- 1;",
+    "mixed.received <- 1;",
+    "sized.received <- 1;",
+    "called.received <- 1;",
+    "device.begun.received <- 1;",
   ])("is silent on a C++ header's variable: `%s`", (statement) => {
     expect(saysOf(statement, { ...CPP, symbolTable: cppHeader() })).toEqual([]);
   });
