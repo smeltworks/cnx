@@ -6,10 +6,15 @@
 import RegisterLayout from "../../../../../utils/RegisterLayout";
 import type IPlannedRegisterLayout from "../../types/IPlannedRegisterLayout";
 import type IPlannedRegisterLayoutMember from "../../types/IPlannedRegisterLayoutMember";
+import VariableModifierBuilder from "../../helpers/VariableModifierBuilder";
 
 function field(member: IPlannedRegisterLayoutMember): string {
-  const qualifier = member.access === "ro" ? "volatile const" : "volatile";
-  return `${qualifier} ${member.cType} ${member.name};`;
+  const qualifiers = VariableModifierBuilder.toPrefix({
+    extern: "",
+    volatile: "volatile ",
+    const: member.access === "ro" ? "const " : "",
+  });
+  return `${qualifiers}${member.cType} ${member.name};`;
 }
 
 /** The members at one offset: a lone member, or a group's union */

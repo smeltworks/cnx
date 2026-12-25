@@ -1,0 +1,63 @@
+// test-adr: 049
+// ADR-049: `atomic` implies `volatile` and `mut`, and either may be written
+// beside it as the explicit spelling, which changes nothing. Every
+// declaration position below carries `atomic mut`, `atomic volatile` and
+// `atomic volatile mut` beside a bare `atomic`, the control: all four generate
+// the same declaration and the same atomic read-modify-write.
+#pragma target stm32f4
+
+atomic u32 globalPlain <- 0;
+atomic mut u32 globalMut <- 0;
+atomic volatile u32 globalVolatile <- 0;
+atomic volatile mut u32 globalBoth <- 0;
+
+scope Timer {
+    atomic u8 memberPlain <- 0;
+    atomic mut u8 memberMut <- 0;
+    atomic volatile u8 memberVolatile <- 0;
+    atomic volatile mut u8 memberBoth <- 0;
+
+    public void tick() {
+        atomic u8 localPlain <- 0;
+        atomic mut u8 localMut <- 0;
+        atomic volatile u8 localVolatile <- 0;
+        atomic volatile mut u8 localBoth <- 0;
+        localPlain +<- 1;
+        localMut +<- 1;
+        localVolatile +<- 1;
+        localBoth +<- 1;
+        memberPlain +<- 1;
+        memberMut +<- 1;
+        memberVolatile +<- 1;
+        memberBoth +<- 1;
+    }
+}
+
+void main() {
+    mut u8 n <- 0;
+    atomic u16 fnPlain <- 0;
+    atomic mut u16 fnMut <- 0;
+    atomic volatile u16 fnVolatile <- 0;
+    atomic volatile mut u16 fnBoth <- 0;
+    fnPlain +<- 1;
+    fnMut +<- 1;
+    fnVolatile +<- 1;
+    fnBoth +<- 1;
+    for (atomic u8 i <- 0; i < 3; n +<- 1) {
+        i +<- 1;
+    }
+    for (atomic mut u8 j <- 0; j < 3; n +<- 1) {
+        j +<- 1;
+    }
+    for (atomic volatile u8 k <- 0; k < 3; n +<- 1) {
+        k +<- 1;
+    }
+    for (atomic volatile mut u8 m <- 0; m < 3; n +<- 1) {
+        m +<- 1;
+    }
+    globalPlain +<- 1;
+    globalMut +<- 1;
+    globalVolatile +<- 1;
+    globalBoth +<- 1;
+    Timer.tick();
+}

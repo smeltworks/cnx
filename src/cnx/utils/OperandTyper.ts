@@ -1411,7 +1411,7 @@ class OperandTyper {
           ...OperandTyper.fromType(d.type, d.arrayDimensions, ctx),
           overflow: d.overflowBehavior,
           overflowBounds: d.overflowBounds,
-          hasSideEffect: d.isVolatile || d.isAtomic,
+          hasSideEffect: d.isVolatile,
           volatileAccess: d.isVolatile,
           binding,
         };
@@ -1422,7 +1422,7 @@ class OperandTyper {
           ...OperandTyper.fromType(s.type, s.arrayDimensions ?? [], ctx),
           overflow: s.overflowBehavior,
           overflowBounds: s.overflowBounds,
-          hasSideEffect: s.isVolatile || s.isAtomic,
+          hasSideEffect: s.isVolatile,
           volatileAccess: s.isVolatile,
           binding,
         };

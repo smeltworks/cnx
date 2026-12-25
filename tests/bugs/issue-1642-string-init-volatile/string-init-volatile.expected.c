@@ -22,9 +22,9 @@ volatile char atomicWithInit[17] = "a";
 
 volatile char atomicNoInit[17] = "";
 
-const volatile char volatileWithInit[17] = "v";
+volatile const char volatileWithInit[17] = "v";
 
-const volatile char volatileNoInit[17] = "";
+volatile const char volatileNoInit[17] = "";
 
 // The UNSIZED arm, which is the box #1642 left open. Two bugs stacked here:
 // `isConstDeclaration` asked `getText().startsWith("const")`, and the grammar
@@ -34,7 +34,7 @@ const volatile char volatileNoInit[17] = "";
 // qualifier the .h still derives from the symbol. An unsized atomic string
 // is no longer this arm: atomic implies mut (#2233), so it is E0862, which
 // tests/adr-049/atomic-unsized-string-error asserts.
-const volatile char unsizedVolatile[2] = "v";
+volatile const char unsizedVolatile[2] = "v";
 
 // Negative control: a non-string atomic was never affected, and an unqualified
 // string must not gain a qualifier.

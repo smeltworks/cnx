@@ -441,7 +441,7 @@ void increment() {
 }
 ```
 
-`atomic` already makes a binding writable, so it takes no `mut`: `atomic mut` is E0919 (#2233).
+`atomic` already makes a binding writable and `volatile`, so it needs neither `mut` nor `volatile`. Either may still be written beside it (`atomic mut u32 counter`), and declares nothing more.
 
 Generates optimized code based on target platform:
 
