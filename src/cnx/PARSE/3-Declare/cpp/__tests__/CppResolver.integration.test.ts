@@ -470,6 +470,42 @@ typedef void handler_t(int);`;
           []),
       ]).toEqual(["x", "y"]);
     });
+
+    // #1609: only a typedef of the struct itself names it. A pointer's, an
+    // array's or a function's was read as the struct, its element count lost.
+    it.each([
+      ["a pointer", "*Registers", ["Registers = struct { int x; }*"]],
+      ["an array", "Tri[3]", ["Tri = struct { int x; }[3]"]],
+      ["a function", "Make(void)", ["Make = struct { int x; } (void)"]],
+      ["itself", "Dev", ["class:Dev"]],
+      [
+        "each of these, spelled by the one that names it",
+        "*DevPtr, Dev, Devs[2], Again",
+        ["DevPtr = Dev*", "class:Dev", "Devs = Dev[2]", "Again = Dev"],
+      ],
+    ])("declares %s", (_what, declarators, expected) => {
+      const tree = TestHelpers.parseCpp(
+        `typedef struct { int x; } ${declarators};`,
+      );
+      expect(
+        CppResolver.resolve(tree!, "test.hpp", symbolTable).symbols.map((s) =>
+          s.kind === "type"
+            ? `${s.name} = ${s.type}${(s.arrayDimensions ?? []).map((n) => `[${n}]`).join("")}`
+            : `${s.kind}:${s.name}`,
+        ),
+      ).toEqual(expected);
+    });
+
+    it("keeps the members of a struct nothing names under the text that spells it", () => {
+      const tree = TestHelpers.parseCpp(
+        `typedef struct { int x; } *Registers;`,
+      );
+      CppResolver.resolve(tree!, "test.hpp", symbolTable);
+      expect(symbolTable.getStructFields("Registers")).toBeUndefined();
+      expect([
+        ...(symbolTable.getStructFields("struct { int x; }")?.keys() ?? []),
+      ]).toEqual(["x"]);
+    });
   });
 
   // ADR-058: "length" is no longer reserved since .length was deprecated

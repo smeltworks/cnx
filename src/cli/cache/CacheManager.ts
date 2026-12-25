@@ -179,7 +179,8 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // the declaration's other typedefs then hold. An entry written before holds
 // them as the fields of a struct `Registers`, and types `uart[1]` as a
 // subscript of a struct (#1609). Each typedef a declaration lists has its marks
-// too (a handle, a pointer, the struct's tag), where only the first did.
+// too (a handle, a pointer, the struct's tag), where only the first did. A C++
+// header's typedefs of a class with no name are read the same way.
 const CACHE_VERSION = 54;
 
 const TRANSPILER_VERSION = packageJson.version;
