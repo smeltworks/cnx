@@ -110,6 +110,15 @@ describe("ToolchainProbes", () => {
     expect(answers()).toEqual(["two", ["/two/include"]]);
   });
 
+  it("asks a compiler that was replaced while it answered", () => {
+    const newer = join(dir, "newer");
+    stubs.answering(newer, "two", 2_000);
+    StubCompilers.script(cc, [`mv "${newer}" "$0"`, "echo one"]);
+
+    expect(probes.versionOf(cc)).toBe("one");
+    expect(probes.versionOf(cc)).toBe("two");
+  });
+
   it("asks when a link leads to another compiler, even one as old", () => {
     stubs.answering(join(dir, "cc-13"), "thirteen");
     stubs.answering(join(dir, "cc-14"), "fourteen");
@@ -255,6 +264,27 @@ describe("a Transpiler's compiler probes", () => {
     install("two", 2_000);
     await transpiled(served);
     expect(stubs.asked()).toHaveLength(4);
+  });
+
+  it("leave a long-lived Transpiler the preprocessor it has while the compiler is the same", async () => {
+    // Reading this header, a preprocessor asks a third question and keeps the
+    // answer itself: a new one every run would ask it every run
+    writeFileSync(
+      join(dir, "sensor.h"),
+      '#include "nowhere.h"\nint sensor_read(void);\n',
+    );
+    install("one", 1_000);
+    vi.stubEnv("PATH", [bin, process.env.PATH].join(delimiter));
+    const served = transpiler();
+
+    await transpiled(served);
+    await transpiled(served);
+
+    expect(stubs.asked()).toEqual([
+      "--version",
+      "-E -Wp,-v -",
+      StubCompilers.OPENED_PATHS,
+    ]);
   });
 
   it("find a compiler installed after a long-lived Transpiler first looked", async () => {
