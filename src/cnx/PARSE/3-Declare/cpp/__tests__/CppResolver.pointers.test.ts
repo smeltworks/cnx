@@ -64,7 +64,7 @@ describe("CppResolver pointer and const spellings", () => {
   });
 
   // A call through a pointer to a function is judged by the function, and only
-  // the pointer can be assigned, so the record says which of the two it is
+  // the pointer can be assigned, so the record says which is a variable
   it.each([
     ["uint32_t (*hook)(uint32_t code);", true],
     ["char* (*hook)(void) = nullptr;", true],
@@ -78,10 +78,10 @@ describe("CppResolver pointer and const spellings", () => {
     ["uint32_t (hook)(uint32_t code);", undefined],
     ["uint32_t* hook(uint32_t code);", undefined],
     ["void (*hook(int number))(int);", undefined],
-  ])("records whether `%s` declares a pointer", (source, isPointer) => {
+  ])("records whether `%s` declares a variable", (source, isVariable) => {
     const hook = functionNamed(source, "hook");
     expect(hook).toBeDefined();
-    expect(hook?.isPointer).toBe(isPointer);
+    expect(hook?.isVariable).toBe(isVariable);
   });
 
   // C++ has no function that returns a function, so a list behind a list is
@@ -91,7 +91,7 @@ describe("CppResolver pointer and const spellings", () => {
       `uint32_t (*hook)(uint32_t code, int step)(start);`,
       "hook",
     );
-    expect(hook?.isPointer).toBe(true);
+    expect(hook?.isVariable).toBe(true);
     expect(hook?.parameters?.map(({ name }) => name)).toEqual(["code", "step"]);
   });
 

@@ -64,7 +64,7 @@ class FunctionCollector {
       parent: currentNamespace,
       parameters: params.length > 0 ? params : undefined,
       isVariadic: declarator.isVariadic || undefined,
-      isPointer: declarator.functionPointerParams !== null || undefined,
+      isVariable: !DeclaratorTypes.declaresFunction(declarator) || undefined,
       isDeclaration: true,
     };
   }

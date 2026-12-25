@@ -130,6 +130,19 @@ class DeclaratorTypes {
   }
 
   /**
+   * Whether a declarator is a function's: its parameter list is its own, where
+   * `(*hook)(uint32_t code)` has the list of what it points to
+   */
+  static declaresFunction(
+    declarator: Pick<
+      IHeaderDeclaratorSyntax,
+      "isFunction" | "functionPointerParams"
+    >,
+  ): boolean {
+    return declarator.isFunction && declarator.functionPointerParams === null;
+  }
+
+  /**
    * What a typedef declarator names, in a C header and a C++ one alike: its
    * declared type, and the array dimensions it adds when that type is the
    * spelled one (`typedef uint8_t Buf[4];`). A function typedef names the
@@ -147,8 +160,7 @@ class DeclaratorTypes {
     dimensions: ReadonlyArray<number | string>;
     isFunctionType: boolean;
   } {
-    const isFunctionType =
-      declarator.isFunction && declarator.functionPointerParams === null;
+    const isFunctionType = DeclaratorTypes.declaresFunction(declarator);
     // `R (P)`, its list as written, as a function pointer's is
     // (`declaredType`). A list rebuilt from the lowered parameters lost
     // what they do not record: `uint8_t (int32_t values[2])`, whose

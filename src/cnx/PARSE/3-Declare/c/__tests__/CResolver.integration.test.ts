@@ -102,6 +102,28 @@ describe("CResolver - Function Definitions", () => {
       "cleanup",
     ]);
   });
+
+  // A macro behind a declarator (`counts[2] PLACED`) makes the parser read a
+  // definition of what is a variable, and only the declarator tells the two
+  // apart
+  it.each([
+    ["uint32_t named[2] PLACED;", true],
+    ['uint32_t named[2] SECTION(".dma");', true],
+    ["Device *named PLACED = &other;", true],
+    ["uint32_t (*named)(uint32_t code) PLACED;", true],
+    ["uint32_t (*named[2])(uint32_t code) PLACED;", true],
+    ["uint32_t (*PLACED named)(uint32_t code);", true],
+    ["uint32_t named(uint32_t code) PLACED;", undefined],
+    ["uint32_t *named(uint32_t code) PLACED;", undefined],
+    ["void (*named(int number))(int) PLACED;", undefined],
+    ["uint32_t named(uint32_t code) { return code; }", undefined],
+    ["uint32_t named(code) uint32_t code; { return code; }", undefined],
+  ])("records whether `%s` declares a variable", (source, isVariable) => {
+    const tree = TestHelpers.parseC(source);
+    const symbol = CResolver.resolve(tree!, "test.h").symbols[0];
+    expect(symbol).toMatchObject({ name: "named", kind: "function" });
+    expect(symbol.kind === "function" && symbol.isVariable).toBe(isVariable);
+  });
 });
 
 describe("CResolver - Function Prototypes", () => {

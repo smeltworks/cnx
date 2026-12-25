@@ -28,6 +28,12 @@ interface ICFunctionSymbol extends ICBaseSymbol {
   /** C's `f()`: declared with no prototype, so its parameters are not known */
   readonly isUnprototyped?: boolean;
 
+  /**
+   * It is a variable, `uint32_t counts[2] PLACED;`: the macro behind its
+   * declarator makes the parser read a function's definition
+   */
+  readonly isVariable?: boolean;
+
   /** Whether this is a declaration (prototype) vs definition */
   readonly isDeclaration?: boolean;
 }

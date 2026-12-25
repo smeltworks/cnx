@@ -74,9 +74,9 @@ namespace device {
 }
 `;
 
-function cHeader(): SymbolTable {
+function cHeader(source: string = C_HEADER): SymbolTable {
   const table = new SymbolTable();
-  const syntax = HeaderParser.parseC(C_HEADER).syntax!;
+  const syntax = HeaderParser.parseC(source).syntax!;
   table.addCSymbols(CResolver.resolve(syntax, "api.h", table).symbols);
   return table;
 }
@@ -198,6 +198,25 @@ u32 main() {
       expect(saysOf(statement, { ...C, symbolTable: cHeader() })).toEqual([]);
     },
   );
+
+  // The parser reads each as a function's definition, to the header's end
+  it.each([
+    ["extern unsigned counts[2] PLACED;", "counts[1] <- 1;"],
+    ["extern struct settings_t rows[2] PLACED;", "rows[1].rate <- 1;"],
+    ["static struct settings_t *chosen PLACED = 0;", "chosen.rate <- 1;"],
+    ["extern void (*on_change)(void) PLACED;", "on_change <- next;"],
+    ["extern void (*on_each[2])(void) PLACED;", "on_each[1] <- next;"],
+  ])("is silent on a variable with a macro behind it: `%s`", (line, write) => {
+    const symbolTable = cHeader(`${C_HEADER}${line}`);
+    expect(saysOf(write, { ...C, symbolTable })).toEqual([]);
+  });
+
+  it("rejects a function with a macro behind it", () => {
+    const symbolTable = cHeader(`${C_HEADER}void on_reset(void) PLACED;`);
+    expect(saysOf("on_reset <- next;", { ...C, symbolTable })).toEqual([
+      "E0981 'on_reset' names a function, not a variable",
+    ]);
+  });
 
   it("leaves a name an object-like macro replaces to C", () => {
     expect(

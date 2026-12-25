@@ -125,25 +125,25 @@ class NamedConstant {
   }
 
   /**
-   * Whether the name may have a place to write. 1.3 records two variables of a
-   * C++ header as functions: a pointer to one, and an object that starts with
-   * values. `Device device(FIRST);` declares a function only where `FIRST` is
-   * a type, and one cnx knows is certain to be.
+   * Whether the name may have a place to write. 1.3 also records variables as
+   * functions, and says so of those whose declarator tells. Of a C++ object
+   * that starts with values it does not: `Device device(FIRST);` declares a
+   * function only where `FIRST` is a type, and one cnx knows is certain to be.
    */
   private static mayBeVariable(
     symbol: THeaderSymbol,
     context: ITypingContext,
   ): boolean {
     if (symbol.kind !== "function") return symbol.kind === "variable";
+    if (symbol.isVariable === true) return true;
     if (symbol.sourceLanguage !== ESourceLanguage.Cpp) return false;
-    const takesTypes = (symbol.parameters ?? []).every(({ type }) =>
+    return !(symbol.parameters ?? []).every(({ type }) =>
       ForeignTypeFacts.isForeignType(
         type.replaceAll("*", ""),
         context.symbolTable,
         OperandTyper.target(context),
       ),
     );
-    return symbol.isPointer === true || !takesTypes;
   }
 
   /** The C++ members of the name its owners declare; an object's are its type's */

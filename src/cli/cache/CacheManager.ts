@@ -182,8 +182,9 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // declarator's parameter list (`(*hook)(uint8_t address[6])`) is none of the
 // declarator's, and a compiler's attribute in a C++ header hides no
 // declaration; an entry written before makes `hook` an array of 6, and lacks
-// what such an attribute hid. A C++ function says whether it is a pointer to
-// one; an entry written before makes `hook` the function itself.
+// what such an attribute hid. What is recorded as a function and is a variable
+// (C++'s `(*hook)(void)`, C's `counts[2] PLACED`) says so; an entry written
+// before makes it a function.
 const CACHE_VERSION = 54;
 
 const TRANSPILER_VERSION = packageJson.version;

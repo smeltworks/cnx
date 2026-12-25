@@ -11,7 +11,10 @@ import type TCExternalDeclarationSyntax from "../../../2-Parse/types/TCExternalD
 import type ISourceSpan from "../../../../types/ISourceSpan";
 
 class FunctionCollector {
-  /** A function definition; null when its declarator names nothing */
+  /**
+   * A function definition, or what a macro behind its declarator makes the
+   * parser read as one; null when its declarator names nothing
+   */
   static collectFromDefinition(
     funcDef: Extract<
       TCExternalDeclarationSyntax,
@@ -37,6 +40,9 @@ class FunctionCollector {
       parameterList: declarator.functionParams,
       isVariadic: declarator.isVariadic || undefined,
       ...(declarator.isUnprototyped && { isUnprototyped: true }),
+      ...(!DeclaratorTypes.declaresFunction(declarator) && {
+        isVariable: true,
+      }),
       isDeclaration: false,
     };
   }

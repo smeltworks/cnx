@@ -405,7 +405,7 @@ class ClassCollector {
 
     // Check if this is a member function -- a pointer to one is a data
     // member, as a C struct's function-pointer field is (#1760 review)
-    if (declarator.isFunction && declarator.functionPointerParams === null) {
+    if (DeclaratorTypes.declaresFunction(declarator)) {
       ctx.memberFunctions.push(
         FunctionCollector.collectMemberFunction(
           ctx.className,
