@@ -593,6 +593,16 @@ describe("HeaderMacros.replacements", () => {
     expect(macros.get("LOG")).toBeNull();
     expect(macros.get("NAMED")).toBeNull();
   });
+
+  it("reads no further than its line for a parameter list that does not end", () => {
+    const macros = HeaderMacros.replacements(
+      "#define OPEN(first\n#define WIDTH (8)",
+    );
+    expect(Object.fromEntries(macros)).toEqual({
+      OPEN: "(first",
+      WIDTH: " (8)",
+    });
+  });
 });
 
 // E0982: what a header's parameter list may name, wherever C reads it

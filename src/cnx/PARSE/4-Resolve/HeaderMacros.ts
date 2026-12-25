@@ -37,7 +37,7 @@ type TMacroToken =
  * parameters where it is function-like, and what replaces it
  */
 const ANY_DEFINE =
-  /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:\(([^)]*)\))?(.*)$/gm;
+  /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:\(([^)\n]*)\))?(.*)$/gm;
 
 /** `#define NAME body`; a function-like macro's `(` follows its name directly */
 const OBJECT_LIKE_DEFINE =
