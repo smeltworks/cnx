@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import CompilationTokens from "../CompilationTokens";
 import FrameworkCallScan from "../FrameworkCallScan";
+import CallCount from "../../../utils/__testUtils__/CallCount";
 import type IFrameworkCalls from "../types/IFrameworkCalls";
 import type TFrameworkFlow from "../types/TFrameworkFlow";
 
@@ -913,51 +914,83 @@ describe("FrameworkCallScan: what it unfollows", () => {
     },
   );
 
-  it("reads a class whose one declaration names many members in time", () => {
-    const members = "member, ".repeat(100_000);
-    const started = performance.now();
-    expect(
-      read(`struct S { int ${members}setup; }; ${inRun("setup();")}`),
-    ).toEqual({ calls: ["run: setup(0)"], unfollowed: [] });
-    expect(performance.now() - started).toBeLessThan(2000);
+  /** A declaration that takes the address of an operator function for each of `items` */
+  const takingOperators = (items: number) =>
+    `auto ${"member = &Board::operator+, ".repeat(items)}last = 0;`;
+
+  /** What `read` finds in a body that calls `setup` as often as `calls` says */
+  const callingSetup = (calls: number, unfollowed: readonly string[] = []) => ({
+    calls: [`run: ${"setup(0) ".repeat(calls).trimEnd()}`],
+    unfollowed,
   });
 
   it.each([
     [
-      "initializes many members by comparisons",
-      `struct S { bool ${"member = a < b, ".repeat(30_000)}setup; }; ${inRun("setup();")}`,
-      { calls: ["run: setup(0)"], unfollowed: [] },
+      "a class whose one declaration names many members",
+      (items: number) =>
+        `struct S { int ${"member, ".repeat(items)}setup; }; ${inRun("setup();")}`,
+      () => callingSetup(1),
     ],
     [
-      "takes many operators' addresses",
-      `auto ${"member = &Board::operator+, ".repeat(30_000)}last = 0; ${inRun("setup();")}`,
-      { calls: ["run: setup(0)"], unfollowed: [] },
+      "a declaration that initializes many members by comparisons",
+      (items: number) =>
+        `struct S { bool ${"member = a < b, ".repeat(items)}setup; }; ${inRun("setup();")}`,
+      () => callingSetup(1),
+    ],
+    // The reading of a file's scope does not look ahead from an `operator`
+    // today: this case is for a look that comes back. The reading of a body
+    // asks what follows the name of each, which the next case guards
+    [
+      "a declaration that takes many operators' addresses",
+      (items: number) => `${takingOperators(items)} ${inRun("setup();")}`,
+      () => callingSetup(1),
     ],
     [
-      "names a function at file scope as many items' values",
-      `bool ${"member = ::loop, ".repeat(30_000)}last; ${inRun("setup();")}`,
-      { calls: ["run: setup(0)"], unfollowed: ["loop"] },
+      "a declaration that takes many operators' addresses in a body",
+      (items: number) => inRun(`${takingOperators(items)} setup();`),
+      () => callingSetup(1),
     ],
-  ])("reads a declaration that %s in time", (_what, code, expected) => {
-    const started = performance.now();
-    expect(read(code)).toEqual(expected);
-    expect(performance.now() - started).toBeLessThan(2000);
-  });
-
-  it.each([
     [
-      "statements a comma joins, each started by a name that names no type",
-      "blink(pin), setup(); ",
+      "a declaration that names a function at file scope as many items' values",
+      (items: number) =>
+        `bool ${"member = ::loop, ".repeat(items)}last; ${inRun("setup();")}`,
+      () => callingSetup(1, ["loop"]),
     ],
-    ["calls after an operation's mark in parentheses", "x = (a * setup()); "],
-  ])("reads a body of many %s in time", (_what, statement) => {
-    const started = performance.now();
-    expect(read(inRun(statement.repeat(10_000)))).toEqual({
-      calls: [`run: ${"setup(0) ".repeat(10_000).trimEnd()}`],
-      unfollowed: [],
-    });
-    expect(performance.now() - started).toBeLessThan(2000);
-  });
+    [
+      "a body of many statements a comma joins, each started by a name that names no type",
+      (items: number) => inRun("blink(pin), setup(); ".repeat(items)),
+      (items: number) => callingSetup(items),
+    ],
+    [
+      "a body of many calls after an operation's mark in parentheses",
+      (items: number) => inRun("x = (a * setup()); ".repeat(items)),
+      (items: number) => callingSetup(items),
+    ],
+  ])(
+    "reads %s with a bounded number of looks at each token",
+    (_what, code, expected) => {
+      /** How often `read` looks at a token for `items` of them: at its text, or at whether it is a name */
+      const looksFor = (items: number) => {
+        const { result, calls } = CallCount.during(
+          () => read(code(items)),
+          CompilationTokens.prototype,
+          ["text", "isName"],
+        );
+        expect(result).toEqual(expected(items));
+        return calls;
+      };
+      const first = looksFor(100);
+      const second = looksFor(200) - first;
+      const third = looksFor(300) - first - second;
+      expect(second).toBeGreaterThan(0);
+      // With a bounded number of looks at each token, the third hundred items
+      // take no more looks than the second. The first are not compared: they
+      // come with what stands around the items, and have less to look back on.
+      // Where each item looks at the rest of its declaration, or of the file,
+      // the third hundred take toward 5 looks for each 3 of the second
+      expect(third).toBeLessThanOrEqual(second);
+    },
+  );
 
   it("reads a body with a long chain of else if", () => {
     const chain = `${"if (c) {} else ".repeat(150)}{}`;
