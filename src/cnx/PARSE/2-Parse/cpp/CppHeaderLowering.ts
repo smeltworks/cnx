@@ -596,10 +596,19 @@ class CppHeaderLowering {
         null,
       isConstMember:
         paramsAndQuals?.cvqualifierseq()?.getText().includes("const") ?? false,
-      arrayDimensions: noPointer
-        ? ArrayDimensionText.parseC(noPointer.getText())
-        : [],
+      arrayDimensions: CppHeaderLowering.sizesOf(
+        paramsAndQuals === null
+          ? noPointer
+          : (noPointer?.noPointerDeclarator() ?? null),
+      ),
     };
+  }
+
+  /** The sizes of a declarator's arrays, read as the C lowering reads them */
+  private static sizesOf(
+    beforeList: NoPointerDeclaratorContext | null,
+  ): (number | string)[] {
+    return ArrayDimensionText.parseC(beforeList?.getText() ?? "");
   }
 
   /**

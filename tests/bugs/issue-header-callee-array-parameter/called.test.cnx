@@ -1,0 +1,42 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// Tests: a call through a C header's pointer to a function that takes an
+// array. The array's size is its parameter's: a member, a variable and an
+// element of an array of such pointers are each called, and what the call
+// returns has the type the header gives it.
+#include "radio.h"
+
+u32 main() {
+    u8[6] address <- [1, 2, 3, 4, 5, 6];
+    radio_t radio <- {
+        connected: radio_sum,
+        scans: [radio_sum, radio_sum],
+        count: 3
+    };
+    if (radio.connected != C_NULL) {
+        u32 member <- radio.connected(address, 4);
+        if (member != 10) {
+            return 1;
+        }
+    }
+    if (radio.scans[1] != C_NULL) {
+        u32 element <- radio.scans[1](address, 5);
+        if (element != 11) {
+            return 2;
+        }
+    }
+    if (radio_hook != C_NULL) {
+        u32 variable <- radio_hook(address, 6);
+        if (variable != 12) {
+            return 3;
+        }
+    }
+    if (radio_hooks[1] != C_NULL) {
+        u32 held <- radio_hooks[1](address, 7);
+        if (held != 13) {
+            return 4;
+        }
+    }
+    return 0;
+}

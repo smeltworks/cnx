@@ -285,8 +285,20 @@ class CHeaderLowering {
           isUnprototyped: true,
         }),
       isConstMember: false,
-      arrayDimensions: ArrayDimensionText.parseC(directDeclarator.getText()),
+      arrayDimensions: CHeaderLowering.sizesOf(
+        hasParams ? directDeclarator.directDeclarator() : directDeclarator,
+      ),
     };
+  }
+
+  /**
+   * The sizes of the arrays a declarator declares, read before its parameter
+   * list: `[6]` in `(*connected)(const uint8_t address[6])` is a parameter's
+   */
+  private static sizesOf(
+    beforeList: DirectDeclaratorContext | null,
+  ): (number | string)[] {
+    return ArrayDimensionText.parseC(beforeList?.getText() ?? "");
   }
 
   /** The generated accessor claims non-null; a recovery tree breaks that */
