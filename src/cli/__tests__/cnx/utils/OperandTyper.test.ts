@@ -1167,6 +1167,32 @@ template <typename T> class Vector { public: T operator[](uint32_t i) const; };`
       );
     });
 
+    // #1609 review: only a header's own variable was left to C++. A class's
+    // value a cnx declaration holds was bit-indexed.
+    describe("on a cnx declaration of a C++ class", () => {
+      const classes = header(
+        `#include <stdint.h>
+class Address { public: operator uint32_t() const; uint8_t operator[](int i) const; };
+typedef Address address_t;
+typedef Address pair_t[2];
+extern Address shared[2];
+extern uint32_t words[2];`,
+        true,
+      );
+
+      it.each([
+        ["a value", "Address a;\nu8 r <- a[1];", "array_element"],
+        ["a typedef of it", "address_t a;\nu8 r <- a[1];", "array_element"],
+        ["a cnx array", "Address[2] a;\nu8 r <- a[1][3];", "array_element"],
+        ["a typedef array", "pair_t a;\nu8 r <- a[1][3];", "array_element"],
+        ["a header's array", "u8 r <- shared[1][3];", "array_element"],
+        // Control: an integer the same header declares keeps its bits
+        ["a header's integers", "bool r <- words[1][3];", "bit_range"],
+      ])("%s", (_why, body, expected) => {
+        expect(subscriptOf(body, classes)).toBe(expected);
+      });
+    });
+
     // #1760 review: the rows above assert the subscript's KIND only, which is
     // how an element with no dimensions came to be typed `char` unnoticed.
     it("types no dimensionless header element as a character", () => {

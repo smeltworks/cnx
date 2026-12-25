@@ -2577,10 +2577,10 @@ class OperandTyper {
 
   /**
    * Whether C or C++ says what a subscript of `t` reads, and not cnx: a value
-   * that is no array and has no bits cnx can see, and is a header's own (a C++
-   * type with its own `operator[]`), or of a header's type cnx does not read
-   * (#2497), or a C pointer an array holds (#2498: `rows[1][i]` was a bit of
-   * the pointer).
+   * that is no array and has no bits cnx can see, and is a header's own, or
+   * of a header's type cnx does not read (#2497), or a C pointer an array holds
+   * (#2498: `rows[1][i]` was a bit of the pointer), or a C++ class's, whose
+   * `operator[]` it is (`address[1]` was a bit of what the class converts to).
    *
    * ADR-024's "a subscript into a scalar is a bit index" is about values whose
    * bits cnx can see, so a header's integer (S25) or float (#1760 review) is
@@ -2594,7 +2594,8 @@ class OperandTyper {
     return (
       t.form.kind === "foreign" ||
       t.unreadHeaderType === true ||
-      t.cPointer === true
+      t.cPointer === true ||
+      t.cppClass === true
     );
   }
 

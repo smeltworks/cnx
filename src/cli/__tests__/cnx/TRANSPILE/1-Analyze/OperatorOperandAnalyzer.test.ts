@@ -615,13 +615,12 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
     });
 
     it("tells E0810 only the comparisons take one", () => {
-      const { context } = testAnalysisContextFor("", { cppMode: false });
       const cstring: IOperandType = {
         ...testOperandType("cstring"),
         category: "none",
       };
       const admits = (operator: string) =>
-        OperatorOperandAnalyzer.admits(operator, cstring, context);
+        OperatorOperandAnalyzer.admits(operator, cstring);
       expect(["<", ">=", "+", "-", "&", "<<"].map(admits)).toEqual([
         true,
         true,
@@ -630,6 +629,20 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
         false,
         false,
       ]);
+    });
+
+    it("leaves an operator on a C++ class to the class", () => {
+      const address: IOperandType = {
+        ...testOperandType("Address"),
+        category: "none",
+      };
+      const takes = (operand: IOperandType) =>
+        ["+", "&", "<<"].map((operator) =>
+          OperatorOperandAnalyzer.admits(operator, operand),
+        );
+      expect(takes({ ...address, cppClass: true })).toEqual([true, true, true]);
+      // Control: a value with no category is no number
+      expect(takes(address)).toEqual([false, false, false]);
     });
 
     it("takes one under the comparisons (ADR-045)", () => {

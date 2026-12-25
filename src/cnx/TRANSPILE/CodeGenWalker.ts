@@ -65,7 +65,6 @@ import StaticInitializers from "./1-Analyze/helpers/StaticInitializers";
 import type TChainRoot from "../types/TChainRoot";
 import type TValueBinding from "../types/TValueBinding";
 import IComment from "../types/IComment";
-import TParameterInfo from "../types/TParameterInfo";
 import type IBoundParameter from "./types/IBoundParameter";
 import TypeValidator from "./2-Plan/TypeValidator";
 import IGeneratorOutput from "./3-Render/codegen/generators/IGeneratorOutput";
@@ -1603,21 +1602,31 @@ class CodeGenWalker {
       return baseResult;
     }
 
-    // SonarCloud S3776: Use PostfixChainBuilder for postfix operations
-    const operations = this._extractPostfixOperations(postfixOps, parts.rootOp);
-    const postfixDeps = this._buildPostfixChainDeps(
-      firstId,
+    // How the root is held: the one answer the read path reads too (#1760
+    // review: a local #895 made a pointer took `.`)
+    // #1290 review: the root's parameter is bound by the name as written --
+    // `firstId` is the C name, which ADR-057 may have moved
+    const holding = memberAccessChain.rootHolding(
       parameter?.info,
-      hasGlobal,
-      hasThis,
       this.planner.targetDeclaration(ctx).rootTypeInfo,
+      this.host,
     );
+    const root =
+      postfixOps[0].kind === "subscript"
+        ? memberAccessChain.subscriptedRoot(
+            baseResult,
+            parameter?.info,
+            holding,
+            this.host.state.cppMode,
+          )
+        : baseResult;
 
+    // SonarCloud S3776: Use PostfixChainBuilder for postfix operations
     return PostfixChainBuilder.build(
-      baseResult,
+      root,
       firstId,
-      operations,
-      postfixDeps,
+      this._extractPostfixOperations(postfixOps, parts.rootOp),
+      this._buildPostfixChainDeps(firstId, holding, hasGlobal, hasThis),
     );
   }
 
@@ -4517,20 +4526,10 @@ class CodeGenWalker {
    */
   private _buildPostfixChainDeps(
     firstId: string,
-    rootParameter: TParameterInfo | undefined,
+    holding: IRootHolding,
     hasGlobal: boolean,
     hasThis: boolean,
-    rootTypeInfo: TTypeInfo | undefined,
   ): IPostfixChainDeps {
-    // How the root is held: the one answer the read path reads too (#1760
-    // review: a local #895 made a pointer took `.`)
-    // #1290 review: the root's parameter is the caller's, bound by the name
-    // as written -- `firstId` is the C name, which ADR-057 may have moved
-    const holding = memberAccessChain.rootHolding(
-      rootParameter,
-      rootTypeInfo,
-      this.host,
-    );
     const separatorDeps = this._buildMemberSeparatorDeps();
 
     const separatorCtx: ISeparatorContext =

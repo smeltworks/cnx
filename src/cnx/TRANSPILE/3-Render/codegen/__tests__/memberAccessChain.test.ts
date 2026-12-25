@@ -72,6 +72,48 @@ describe("wholeParamValue", () => {
   });
 });
 
+// #1609 review: `p[1]` on the pointer a class's value is held through would
+// step the pointer, so the subscript is written on the object
+describe("memberAccessChain.subscriptedRoot", () => {
+  const classParameter = {
+    isStruct: true,
+    isArray: false,
+    isOpaqueHandle: false,
+    forcePointerSemantics: false,
+  };
+  const promoted = { ...classParameter, forcePointerSemantics: true };
+  const array = { ...promoted, isArray: true };
+
+  it.each<
+    [string, Parameters<typeof wholeParamValue>[1], boolean, boolean, string]
+  >([
+    ["a C++ reference", classParameter, false, true, "address"],
+    ["a callback's pointer in C++", promoted, false, true, "(*address)"],
+    ["an array parameter", array, false, true, "address"],
+    ["a local held through a pointer", undefined, true, true, "(*address)"],
+    ["a local held by value", undefined, false, true, "address"],
+    ["a scalar parameter", undefined, false, false, "address"],
+  ])(
+    "writes the subscript on %s",
+    (_label, parameter, isPointerLocal, cppMode, expected) => {
+      const holding = {
+        isStructParam: parameter?.isStruct ?? false,
+        forcePointerSemantics: parameter?.forcePointerSemantics ?? false,
+        isPointerLocal,
+        registerLayout: null,
+      };
+      expect(
+        memberAccessChain.subscriptedRoot(
+          "address",
+          parameter,
+          holding,
+          cppMode,
+        ),
+      ).toBe(expected);
+    },
+  );
+});
+
 // #1760 review: how a root is held, decided once for both member-access paths
 describe("memberAccessChain.rootHolding", () => {
   const facts = {

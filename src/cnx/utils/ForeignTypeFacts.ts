@@ -22,7 +22,12 @@ import FunctionPointerSpelling from "./FunctionPointerSpelling";
 /** What a C spelling says of an operand: its name, category and width */
 type TForeignElement = Pick<
   IOperandType,
-  "typeName" | "category" | "bitWidth" | "structTypeName" | "handleTypeName"
+  | "typeName"
+  | "category"
+  | "bitWidth"
+  | "structTypeName"
+  | "handleTypeName"
+  | "cppClass"
 >;
 
 /** An integer whose width its spelling fixes: `uint8_t`, `int_least16_t` */
@@ -1053,7 +1058,10 @@ class ForeignTypeFacts {
       };
     }
     const tag = type.replace(/^struct /, "");
-    if (ForeignTypeFacts.isStruct(lookup, tag)) {
+    if (
+      ForeignTypeFacts.isStruct(lookup, tag) ||
+      ForeignTypeFacts.isCppClass(lookup, tag)
+    ) {
       return { element: ForeignTypeFacts.structElement(tag, lookup) };
     }
     const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
@@ -1077,8 +1085,7 @@ class ForeignTypeFacts {
     name: string,
     lookup: IForeignSymbolLookup,
   ): TForeignElement {
-    const cpp = lookup.getCppSymbol(name);
-    const cppClass = cpp?.kind === "class" || cpp?.kind === "struct";
+    const cppClass = ForeignTypeFacts.isCppClass(lookup, name);
     const fields = lookup.getStructFields(name) !== undefined;
     return {
       typeName: name,
@@ -1086,7 +1093,17 @@ class ForeignTypeFacts {
       bitWidth: null,
       structTypeName: fields && !cppClass ? name : null,
       handleTypeName: ForeignTypeFacts.isHandleType(name, lookup) ? name : null,
+      ...(cppClass && { cppClass: true }),
     };
+  }
+
+  /** A class, or a struct, that a C++ header declares, listing data or not */
+  private static isCppClass(
+    lookup: IForeignSymbolLookup,
+    type: string,
+  ): boolean {
+    const kind = lookup.getCppSymbol(type)?.kind;
+    return kind === "class" || kind === "struct";
   }
 
   private static isEnum(lookup: IForeignSymbolLookup, type: string): boolean {

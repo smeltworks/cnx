@@ -1,0 +1,100 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// #1609: a subscript on a C++ class's value is the class's own `operator[]`.
+// Only a header's own variable was left to C++. One a cnx declaration holds
+// was bit-indexed: `((address >> 1U) & 0x1U)`, which compiles where the class
+// converts to an integer and reads 1 for the octet 20. CONTROL: `highBit`, a
+// bit of an integer.
+#include "address.hpp"
+#include "address-holder.cnx"
+
+mut Host host;
+
+u8 octet(Address address) {
+    return address[1];
+}
+
+void renumber(mut Address address) {
+    address[1] <- 21;
+    address[2] +<- 1;
+}
+
+u8 frameByte(net.Frame frame, u32 at) {
+    return frame[at];
+}
+
+bool highBit(u32 bits) {
+    return bits[4];
+}
+
+i32 main() {
+    mut Address local;
+    if (local[1] != 20) {
+        return 1;
+    }
+    u8 passed <- octet(local);
+    if (passed != 20) {
+        return 2;
+    }
+
+    renumber(local);
+    if (local[1] != 21) {
+        return 3;
+    }
+    if (local[2] != 31) {
+        return 4;
+    }
+    local[3] <- 41;
+    u8 written <- local[3];
+    if (written != 41) {
+        return 5;
+    }
+    u32 shifted <- local[1] << 1;
+    if (shifted != 42) {
+        return 6;
+    }
+
+    // Held by a struct, and by an array
+    if (host.address[1] != 20) {
+        return 7;
+    }
+    host.peers[1][2] <- 33;
+    if (host.peers[1][2] != 33) {
+        return 8;
+    }
+    if (host.peers[0][2] != 30) {
+        return 9;
+    }
+    mut Address[2] pair;
+    pair[1][0] <- 11;
+    if (pair[1][0] != 11) {
+        return 10;
+    }
+
+    // What a C++ function returns: a value, and one held through a pointer
+    u8 made <- make_address()[1];
+    if (made != 20) {
+        return 11;
+    }
+    Address found <- find_address();
+    if (found[3] != 40) {
+        return 12;
+    }
+    if (found.count != 4) {
+        return 13;
+    }
+
+    // A namespaced class
+    net.Frame frame;
+    u8 byte <- frameByte(frame, 2);
+    if (byte != 70) {
+        return 14;
+    }
+
+    bool high <- highBit(16);
+    if (high != true) {
+        return 15;
+    }
+    return 0;
+}

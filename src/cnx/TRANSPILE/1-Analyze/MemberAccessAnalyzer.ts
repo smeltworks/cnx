@@ -95,8 +95,7 @@ class MemberAccessAnalyzer {
       return true;
     }
     // A C++ class or struct has members though it declares only methods
-    const cpp = this.context.symbolTable.getCppSymbol(t.typeName);
-    if (cpp?.kind === "class" || cpp?.kind === "struct") return true;
+    if (t.cppClass === true) return true;
     // #2531: as the file that declared the value reads its type
     return (
       HeaderReading.of(t, t.typeName, OperandTyper.headerReader(this.context))

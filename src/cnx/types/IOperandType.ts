@@ -149,6 +149,12 @@ interface IOperandType {
    */
   readonly cPointer?: true;
   /**
+   * A value of a C++ class, or of a struct a C++ header declares, as the walk
+   * of the header's type found it: its subscript is its own `operator[]`,
+   * which C++ reads. An array of them keeps it. Absent otherwise
+   */
+  readonly cppClass?: true;
+  /**
    * #1498: a function as C holds it, other than a cnx callback (which is
    * `callbackTypeName`): a C or C++ header's function named without a call
    * after it, a value of a C function-pointer type -- a header's variable

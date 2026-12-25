@@ -400,6 +400,39 @@ describe("TypeAssignmentAnalyzer", () => {
     });
   });
 
+  // #1609: each of these was an internal error on a class cnx reads a field of
+  describe("a C++ class's member cnx lists no type for (#1609)", () => {
+    const header = [
+      "class Base { public: unsigned inherited() const; unsigned step; };",
+      "class Counter : public Base { public: unsigned count;",
+      "  template <typename T> T same(T value) const; };",
+      "class Plain : public Base { public: unsigned listed() const; };",
+    ].join("\n");
+    const leftToCpp = (value: string) => {
+      const { syntax, context } = testAnalysisContextFor(
+        `void f(Counter counter, Plain[2] plains) {\n    u32 x <- ${value};\n}`,
+        { symbolTable: headerTable("cpp", header), cppMode: true },
+      );
+      const analyzer = new TypeAssignmentAnalyzer(context);
+      const found = analyzer.analyze(
+        syntax,
+        ValuePositions.of(syntax, context),
+      );
+      analyzer.assertEveryValueTyped();
+      return found;
+    };
+
+    it.each([
+      "counter.inherited()",
+      "counter.step",
+      "counter.same(1)",
+      "plains[1].inherited()",
+      "plains[1].step",
+    ])("converts %s as C++ does", (value) => {
+      expect(leftToCpp(value)).toEqual([]);
+    });
+  });
+
   // #1800, owner ruling 2026-09-28: "this should be a compiler error with an
   // explicit cast". The implicit form was emitted as C's conversion, which is
   // undefined for NaN and past the target's range; the cast saturates.

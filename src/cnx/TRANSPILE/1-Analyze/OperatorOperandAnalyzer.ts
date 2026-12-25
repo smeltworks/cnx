@@ -190,7 +190,6 @@ class OperatorOperandCheck {
         OperandTyper.typeOf(expr, this.context),
         enumBeingDeclared,
       ),
-      this.context,
     );
   }
 
@@ -414,16 +413,11 @@ class OperatorOperandAnalyzer {
    * Whether `operator` takes this operand. E0810 asks, so that an operand
    * this rule rejects is not also reported as a category mix (#1668).
    */
-  static admits(
-    operator: string,
-    operand: IOperandType | null,
-    context: IAnalysisContext,
-  ): boolean {
+  static admits(operator: string, operand: IOperandType | null): boolean {
     const admits = BINARY.get(operator);
     return (
       admits === undefined ||
-      OperatorOperandAnalyzer.rejection(operator, admits, operand, context) ===
-        null
+      OperatorOperandAnalyzer.rejection(operator, admits, operand) === null
     );
   }
 
@@ -443,7 +437,6 @@ class OperatorOperandAnalyzer {
     operator: string,
     admits: TCategories,
     operand: IOperandType | null,
-    context: IAnalysisContext,
   ): TRejection | null {
     if (operand === null) return null;
     if (OperandTyper.isBoolean(operand)) return "bool";
@@ -455,7 +448,6 @@ class OperatorOperandAnalyzer {
           operator,
           admits,
           arm,
-          context,
         );
         if (rejection !== null) return rejection;
       }
@@ -482,7 +474,7 @@ class OperatorOperandAnalyzer {
       return null;
     }
     if (category === "none") {
-      return OperatorOperandAnalyzer.uncategorized(operand, admits, context);
+      return OperatorOperandAnalyzer.uncategorized(operand, admits);
     }
     if (admits.has(category)) return null;
     // A C header's enum is not ADR-017's: which operators take one is open
@@ -546,7 +538,6 @@ class OperatorOperandAnalyzer {
   private static uncategorized(
     operand: IOperandType,
     admits: TCategories,
-    context: IAnalysisContext,
   ): TRejection | null {
     if (operand.form.kind === "literal") return null;
     // A whole bitmap is its backing integer (ADR-034, owner ruling #2245)
@@ -556,8 +547,7 @@ class OperatorOperandAnalyzer {
     const kind = OperatorOperandAnalyzer.pointerOrStruct(operand);
     if (kind === "struct") return "struct";
     // Not Rule 10.1's, so the compiler judges it, as on main (#2347 review)
-    const cpp = context.symbolTable.getCppSymbol(typeName);
-    if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
+    if (operand.cppClass === true) return null;
     // A C pointer, which only the comparisons take
     if (kind !== null) return admits === RELATIONAL ? null : kind;
     return "other";

@@ -153,8 +153,18 @@ const generatePostfixExpression = (
   // (already pointer-like, so `buf[idx]` is unaffected), and correctly
   // dereferences a scalar parameter that became a pointer because it's
   // modified elsewhere in the function, so bit access (`v[4]`) reads
-  // through the pointer instead of pointer-indexing past it.
-  const result: string = plan.renderPrimary();
+  // through the pointer instead of pointer-indexing past it. A C++ class held
+  // through a pointer is dereferenced here, by `subscriptedRoot`.
+  const primary = plan.renderPrimary();
+  const result: string =
+    ops[0]?.kind === "subscript"
+      ? memberAccessChain.subscriptedRoot(
+          primary,
+          plan.rootParameter,
+          holding,
+          orchestrator.isCppMode(),
+        )
+      : primary;
 
   const tracking = initializeTrackingState(
     plan.base,
