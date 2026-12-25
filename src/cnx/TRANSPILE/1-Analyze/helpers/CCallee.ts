@@ -35,7 +35,7 @@ class CCallee {
       }
       const signatures = CCallee.signaturesOf(name, context);
       if (signatures.length > 0) {
-        return { name, arguments: call.arguments, signatures };
+        return { name, isValue: false, arguments: call.arguments, signatures };
       }
     }
     const typedef = CCallee.typedefSignature(expr, context);
@@ -43,6 +43,7 @@ class CCallee {
       ? null
       : {
           name: typedef.name,
+          isValue: true,
           arguments: call.arguments,
           signatures: [typedef.signature],
         };
@@ -230,6 +231,7 @@ class CCallee {
     if (c.length > 0) {
       return c.map((symbol) => ({
         parameters: symbol.parameters ?? [],
+        parameterList: symbol.parameterList,
         isVariadic: symbol.isVariadic === true,
         returnType: symbol.type ?? null,
       }));
@@ -240,6 +242,7 @@ class CCallee {
         ? [
             {
               parameters: symbol.parameters ?? [],
+              parameterList: null,
               isVariadic: symbol.isVariadic === true,
               returnType: symbol.type ?? null,
             },
@@ -396,6 +399,7 @@ class CCallee {
           : typeName,
       signature: {
         returnType: parsed.returnType,
+        parameterList: parsed.params.map((param) => param.type).join(", "),
         parameters: declared.map((param, index) => ({
           name: `${index + 1}`,
           // The text up to the last `*` (`uint8_t*buf` is how the grammar

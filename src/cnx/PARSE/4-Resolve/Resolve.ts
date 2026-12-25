@@ -183,6 +183,7 @@ class Resolve {
           macros,
           macrosUnread,
           visibleMacros,
+          headerTexts: input.discovery.headerTexts,
           memberMacros,
           macroNames,
           integerTypes,

@@ -1,0 +1,71 @@
+// test-error
+// A header declares how many arguments its function takes, and C rejects a
+// call that passes another number. A value of a C function-pointer type takes
+// what its type says. Each kind has a right call beside the wrong one, which
+// stays silent.
+
+#include "meters.h"
+
+struct Gauge {
+    meter_combine_t combine;
+    meter_combine_t[2] steps;
+}
+
+scope Panel {
+    public u32 area(u32 width) {
+        u32 wrong <- meter_sum(width);
+        u32 right <- meter_sum(width, 2);
+        return wrong + right;
+    }
+}
+
+u32 functions() {
+    u32 tooMany <- meter_read(1);
+    u32 spelled <- meter_id(1);
+    u32 tooFew <- meter_sum(1);
+    u32 rooted <- global.meter_sum(1, 2, 3);
+    u32 none <- meter_log();
+    u32 nested <- meter_sum(meter_read(2), 1);
+    meter_combine_t returned <- meter_combiner(1, 2);
+
+    meter_combine_t picked <- meter_combiner(1);
+    u32 right <- meter_read() + meter_id() + global.meter_sum(1, 2);
+    u32 logged <- meter_log(1) + meter_log(1, 2, 3);
+    return right + logged;
+}
+
+u32 through(meter_combine_t combine) {
+    mut u32 total <- 0;
+    if (combine != C_NULL) {
+        total +<- combine(1);
+        total +<- combine(1, 2);
+    }
+    return total;
+}
+
+u32 fields(Gauge gauge) {
+    mut u32 total <- 0;
+    if (gauge.combine != C_NULL) {
+        total +<- gauge.combine(1);
+        total +<- gauge.combine(1, 2);
+    }
+    if (gauge.steps[0] != C_NULL) {
+        total +<- gauge.steps[0](1, 2, 3);
+        total +<- gauge.steps[0](1, 2);
+    }
+    if (meter_ops.combine != C_NULL && meter_ops.read != C_NULL) {
+        total +<- meter_ops.combine(1);
+        total +<- meter_ops.read(1);
+        total +<- meter_ops.combine(1, 2) + meter_ops.read();
+    }
+    if (meter_hook != C_NULL) {
+        total +<- meter_hook(1);
+        total +<- meter_hook(1, 2);
+    }
+    return total;
+}
+
+u32 main() {
+    Gauge gauge <- { combine: meter_sum, steps: [meter_sum, meter_sum] };
+    return functions() + through(meter_sum) + fields(gauge) + Panel.area(1);
+}

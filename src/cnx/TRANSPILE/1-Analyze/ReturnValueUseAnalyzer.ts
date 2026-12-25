@@ -32,6 +32,7 @@ import type TExpressionOf from "../../types/syntax/TExpressionOf";
 import FunctionReference from "./helpers/FunctionReference";
 import CCallee from "./helpers/CCallee";
 import TypeResolver from "../../utils/TypeResolver";
+import TypedefChain from "../../utils/TypedefChain";
 import StatementNodes from "../../utils/StatementNodes";
 import StdlibFunctions from "./StdlibFunctions";
 import CalleeNameResolver from "./helpers/CalleeNameResolver";
@@ -118,7 +119,7 @@ class ReturnValueUseAnalyzer {
       context.symbolTable,
     );
     if (external !== null) {
-      return !ReturnValueUseAnalyzer.namesVoid(external, context);
+      return !TypedefChain.namesVoid(external, context.symbolTable);
     }
 
     if (StdlibFunctions.isKnown(name)) {
@@ -188,35 +189,6 @@ class ReturnValueUseAnalyzer {
     return ReturnValueUseAnalyzer.discardedThroughValue(call, context);
   }
 
-  /** Whether a header's return type is `void`, through any typedef of it */
-  private static namesVoid(text: string, context: IAnalysisContext): boolean {
-    const seen = new Set<string>();
-    let spelled = text.trim();
-    while (!seen.has(spelled)) {
-      if (spelled === "void") return true;
-      seen.add(spelled);
-      const aliased = ReturnValueUseAnalyzer.aliasedType(spelled, context);
-      if (aliased === null) return false;
-      spelled = aliased.trim();
-    }
-    return false;
-  }
-
-  /** The type a C typedef or C++ alias of `name` names, or null */
-  private static aliasedType(
-    name: string,
-    context: IAnalysisContext,
-  ): string | null {
-    const typedef = context.symbolTable.getCSymbol(name);
-    if (typedef?.kind === "type") return typedef.type;
-    const alias = context.symbolTable.getCppSymbol(name);
-    if (alias?.kind === "type") return alias.type ?? null;
-    // #1213: a C++ non-pointer typedef is recorded as a variable; a return
-    // type cannot name a variable, so this one is the typedef
-    if (alias?.kind === "variable") return alias.type;
-    return null;
-  }
-
   /**
    * The call that ends a chain, judged by what it calls through: a cnx
    * callback type, or a C function-pointer typedef or C++ method, whose
@@ -233,7 +205,7 @@ class ReturnValueUseAnalyzer {
       const returnsAValue = callable.every(
         (signature) =>
           signature.returnType !== null &&
-          !ReturnValueUseAnalyzer.namesVoid(signature.returnType, context),
+          !TypedefChain.namesVoid(signature.returnType, context.symbolTable),
       );
       return callable.length > 0 && returnsAValue
         ? { name: last.calledAs, declaredAt: undefined }

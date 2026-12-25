@@ -64,6 +64,8 @@ function testAnalysisContextFor(
     macros?: Record<string, THeaderMacro>;
     /** What replaces each macro the test file may name, of either kind */
     replacements?: Record<string, string | null>;
+    /** Each header's text (by path), as 1.1 would have read it */
+    headerTexts?: Record<string, string>;
     /**
      * #1619: the C type the header compiler gives each `<stdint.h>` name, as
      * its `__UINT32_TYPE__`-style macros give them
@@ -145,6 +147,7 @@ function testAnalysisContextFor(
             ]),
           ],
         ]),
+        headerTexts: new Map(Object.entries(options.headerTexts ?? {})),
         memberMacros: new Map(),
         macroNames: new Set(Object.keys(options.macros ?? {})),
         integerTypes: new Map(Object.entries(options.integerTypes ?? {})),

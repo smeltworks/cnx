@@ -7,7 +7,7 @@ import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 
 /**
  * `typedef char* names_t[4]`, a typedef of a const pointer, one of a function
- * type and a cycle
+ * type, two of `void` and a cycle
  */
 function typedefs(): SymbolTable {
   const table = new SymbolTable();
@@ -26,6 +26,9 @@ function typedefs(): SymbolTable {
   add("fixed_t", "char*", { isConstPointer: true });
   add("text_t", "fixed_t", { isConst: true });
   add("handler_t", "uint8_t (int32_t, const char*)", { isFunctionType: true });
+  add("VOID", "void");
+  add("NOTHING", "VOID", { isConst: true });
+  add("handle_t", "void*");
   add("loop_a", "loop_b");
   add("loop_b", "loop_a");
   return table;
@@ -84,4 +87,20 @@ describe("TypedefChain", () => {
   it("drops const and volatile, and spaces them out", () => {
     expect(TypedefChain.unqualified("const  volatile uint8_t")).toBe("uint8_t");
   });
+});
+
+describe("TypedefChain.namesVoid", () => {
+  it.each(["void", "const void", "VOID", "NOTHING", "volatile NOTHING"])(
+    "%s is void",
+    (type) => {
+      expect(TypedefChain.namesVoid(type, typedefs())).toBe(true);
+    },
+  );
+
+  it.each(["void*", "handle_t", "VOID*", "unknown_t", "loop_a", "names_t", ""])(
+    "'%s' is not",
+    (type) => {
+      expect(TypedefChain.namesVoid(type, typedefs())).toBe(false);
+    },
+  );
 });

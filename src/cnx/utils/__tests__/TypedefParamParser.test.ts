@@ -431,3 +431,29 @@ describe("TypedefParamParser", () => {
     });
   });
 });
+
+describe("TypedefParamParser.split", () => {
+  it.each([
+    ["int a, int b", ["int a", "int b"]],
+    ["void (*cb)(int, int), int n", ["void (*cb)(int, int)", "int n"]],
+    ["int a[sizeof(int[2])], int n", ["int a[sizeof(int[2])]", "int n"]],
+    ["struct { int a, b; } *p, int n", ["struct { int a, b; } *p", "int n"]],
+    // C++: a template's arguments are one parameter's
+    ["std::pair<int, int> p, int n", ["std::pair<int, int> p", "int n"]],
+    [
+      "Grid<Row<int, 4>, (4 > 2)> g, int n",
+      ["Grid<Row<int, 4>, (4 > 2)> g", "int n"],
+    ],
+    ["int", ["int"]],
+    ["", []],
+  ])("(%s)", (list, parameters) => {
+    expect(TypedefParamParser.split(list)).toEqual(parameters);
+  });
+
+  it("counts a function pointer's parameters by it", () => {
+    expect(
+      TypedefParamParser.parse("void (*)(std::pair<int, int> p, int n)")?.params
+        .length,
+    ).toBe(2);
+  });
+});

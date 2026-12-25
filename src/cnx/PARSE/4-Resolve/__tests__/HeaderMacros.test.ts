@@ -595,65 +595,52 @@ describe("HeaderMacros.replacements", () => {
   });
 });
 
-// E0982: what C reads one written argument as
-describe("HeaderMacros.splitsArgument", () => {
-  const macros = HeaderMacros.replacements(
-    [
-      "#define PAIR 1, 2",
-      "#define PAIR_ALIAS PAIR",
-      "#define PAIR_INSIDE (PAIR)",
-      "#define PAIR_WITH(second) 1, (second)",
-      "#define PAIR_THROUGH PAIR_WITH(3)",
-      "#define CLOSES 1) + (2",
-      "#define OPENS (1",
-      "#define PASTED(port) GPIO ## port",
-      "#define ANY(...) __VA_ARGS__",
-      "#define ANY_INSIDE (ANY(1) + 1)",
-      "#define NOTHING",
-      "#define NUMBER 5",
-      "#define CAST ((uint8_t)5)",
-      "#define REGISTER (*(volatile uint32_t *)0x40000000)",
-      "#define LARGER(a, b) ((a) > (b) ? (a) : (b))",
-      "#define CALL read_value(1, 2)",
-      "#define ELEMENT table[1, 2]",
-      "#define LITERAL (point_t){1, 2}",
-      '#define TEXT "one, (two"',
-      "#define COMMA ','",
-      "#define TEXT_OF(x) #x",
-      "#define SELF SELF",
-    ].join("\n"),
-  );
+// E0982: what a header's parameter list may name, wherever C reads it
+describe("HeaderMacros.everyReplacement", () => {
+  const replacementsOf = (texts: string[], dump = "") =>
+    Object.fromEntries(
+      HeaderMacros.everyReplacement(texts, [HeaderMacros.replacements(dump)]),
+    );
 
-  it.each([
-    "PAIR",
-    "PAIR_ALIAS",
-    "PAIR_WITH",
-    "PAIR_THROUGH",
-    "CLOSES",
-    "OPENS",
-    "PASTED",
-    "ANY",
-    "ANY_INSIDE",
-    "NOTHING",
-    // cnx reads the comma of a macro it names, not the brackets around it
-    "PAIR_INSIDE",
-  ])("%s may be more or fewer than one", (name) => {
-    expect(HeaderMacros.splitsArgument(name, macros)).toBe(true);
+  it("reads each text a header gives a name, in any branch and undefined later", () => {
+    expect(
+      replacementsOf([
+        [
+          "#ifdef __cplusplus",
+          "#define TAIL , int second",
+          "#else",
+          "#define TAIL",
+          "#endif",
+          "#undef TAIL",
+        ].join("\n"),
+        "#define TAIL , int other",
+      ]),
+    ).toEqual({ TAIL: [" , int second", "", " , int other"] });
   });
 
-  it.each([
-    "NUMBER",
-    "CAST",
-    "REGISTER",
-    "LARGER",
-    "CALL",
-    "ELEMENT",
-    "LITERAL",
-    "TEXT",
-    "COMMA",
-    "TEXT_OF",
-    "SELF",
-  ])("%s is one", (name) => {
-    expect(HeaderMacros.splitsArgument(name, macros)).toBe(false);
+  it("reads a definition as C does: spliced, commented, function-like, variadic", () => {
+    expect(
+      replacementsOf([
+        [
+          "#define PAIR int first, \\",
+          "             int second",
+          "#define NOTHING /* no parameter */",
+          "#define WITH(type) type value",
+          "#define LIST(...) __VA_ARGS__",
+          "/* #define HIDDEN 1 */",
+        ].join("\n"),
+      ]),
+    ).toEqual({
+      PAIR: [" int first,              int second"],
+      NOTHING: ["  "],
+      WITH: [" type value"],
+      LIST: [null],
+    });
+  });
+
+  it("adds what a system header or `-D` defines, once", () => {
+    expect(
+      replacementsOf(["#define SAME 1"], "#define SAME 1\n#define SYSTEM 2"),
+    ).toEqual({ SAME: [" 1"], SYSTEM: [" 2"] });
   });
 });

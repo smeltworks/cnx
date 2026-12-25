@@ -5,4 +5,7 @@
 - `tests/bugs/issue-argument-count/called-in-included-error.test.cnx`: E0982
 - `tests/bugs/issue-argument-count/function-error.test.cnx`: E0982
 - `tests/bugs/issue-argument-count/function-imported-error.test.cnx`: E0982
+- `tests/bugs/issue-argument-count/header-function-error.test.cnx`: E0982
 - `tests/bugs/issue-argument-count/macro-argument-error.test.cnx`: E0982
+- `tests/bugs/issue-argument-count/parameter-macros-error.test.cnx`: E0982
+- `tests/bugs/issue-argument-count/stdlib-function-error.test.cnx`: E0982

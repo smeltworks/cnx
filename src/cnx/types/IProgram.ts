@@ -224,6 +224,15 @@ interface IProgram {
   macroSplitsArgument(sourceFile: string, name: string): boolean;
 
   /**
+   * Whether C may read a header's parameter list, as the header writes it, as
+   * another number of parameters than it spells: `int first TAIL` under
+   * `#define TAIL , int second` (E0982). It is asked of the run's headers, not
+   * of one file's: a value of a header's type reaches a file that includes
+   * neither the type's header nor its macros'.
+   */
+  macroSplitsList(list: string): boolean;
+
+  /**
    * #1881: whether `sourceFile` sees a symbol: any cnx one, and a C/C++ one
    * only when a header the file includes itself declares it.
    */

@@ -16,6 +16,8 @@ import FunctionReference from "./helpers/FunctionReference";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IChainCall from "./types/IChainCall";
+import type ISourceSite from "../../types/ISourceSite";
+import type IArgumentRange from "../../utils/types/IArgumentRange";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TExpression from "../../types/syntax/TExpression";
 import type TExpressionOf from "../../types/syntax/TExpressionOf";
@@ -49,18 +51,30 @@ class ArgumentCountAnalyzer {
         code: "E0982",
         span: chain.span,
         message: `'${chainCall.calledAs}' takes ${ArgumentCounts.taken(taken)}, not ${chainCall.call.arguments.length}`,
-        helpText: ArgumentCountAnalyzer.help(chainCall),
-        declaredAt: chainCall.callee
-          ? BindingSite.ofSymbol(chainCall.callee)
-          : undefined,
+        helpText: ArgumentCountAnalyzer.help(chainCall, taken),
+        declaredAt: this.declaredAt(chainCall),
       },
     ];
   }
 
-  private static help(chainCall: IChainCall): string {
+  /** Where the callee says what it takes; undefined for `ISR`, nothing's own */
+  private declaredAt(chainCall: IChainCall): ISourceSite | undefined {
+    const { callee, cCallee } = chainCall;
+    return callee
+      ? BindingSite.ofSymbol(callee)
+      : BindingSite.ofCName(cCallee?.name ?? null, this.context);
+  }
+
+  private static help(
+    chainCall: IChainCall,
+    taken: readonly IArgumentRange[],
+  ): string {
+    if (taken.every((range) => range.most === 0)) {
+      return "It has no parameters, so call it with no arguments.";
+    }
     const names = chainCall.callee?.parameters.map(({ name }) => `'${name}'`);
-    return names === undefined || names.length === 0
-      ? "It has no parameters, so call it with no arguments."
+    return names === undefined
+      ? "Its header declares which arguments it takes."
       : `Pass one argument for each of its parameters: ${names.join(", ")}.`;
   }
 }

@@ -60,6 +60,13 @@ interface IForeignSymbols {
   >;
 
   /**
+   * Each header's text (by path) as 1.1 read it: every macro one of them
+   * defines, whichever branch its `#define` stands in, and whether a later
+   * line `#undef`s it (`HeaderMacros.everyReplacement`)
+   */
+  readonly headerTexts: ReadonlyMap<string, string>;
+
+  /**
    * Devin, #2746: what each cnx file's object-like macros do to a struct
    * member one names (`TMemberMacro`), by file
    */
