@@ -405,6 +405,36 @@ u32 x <- 5;`;
     });
   });
 
+  // `prettier --write` saves whatever the plugin returns, so a text that cnx
+  // cannot read has to be refused. Each of these has a single mistake
+  describe("Text that cnx rejects", () => {
+    it.each([
+      [
+        "a number too many",
+        "u8 a <- 5 5;",
+        "extraneous input '5' expecting ';'",
+        10,
+      ],
+      [
+        "a character that no token has",
+        "u8 a$ <- 5;",
+        "token recognition error at: '$'",
+        4,
+      ],
+    ])(
+      "is refused for %s, where cnx sees it",
+      async (_what, code, why, column) => {
+        const error = await CnxFormatter.format(code).then(
+          (written) => ({ message: `it wrote ${written}`, loc: null }),
+          (refusal) => refusal,
+        );
+
+        expect(error.message.split("\n")[0]).toBe(why);
+        expect(error.loc).toEqual({ start: { line: 1, column } });
+      },
+    );
+  });
+
   // No committed file holds one of these, though cnx accepts them all
   describe("Forms without a fixture", () => {
     it.each([

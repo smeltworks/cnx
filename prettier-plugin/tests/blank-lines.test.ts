@@ -54,6 +54,21 @@ describe("Blank lines", () => {
         "u8[2] a <- [\n\n    // first\n\n    1,\n\n    // second\n    2\n\n    // more\n];\n",
         "u8[2] a <- [\n\n    // first\n\n    1,\n\n    // second\n    2\n\n    // more\n];\n",
       ],
+      [
+        "above a comment in the middle of a statement",
+        "u32 x <-\n\n    // why\n    5;\n",
+        "u32 x <-\n\n    // why\n    5;\n",
+      ],
+      [
+        "above the first of two such comments, and not above the second",
+        "u32 x <-\n\n    // one\n    // two\n    5;\n",
+        "u32 x <-\n\n    // one\n    // two\n    5;\n",
+      ],
+      [
+        "above a comment that is all a body holds",
+        "void f() {\n\n    // nothing yet\n}\n",
+        "void f() {\n\n    // nothing yet\n}\n",
+      ],
     ])("%s", (_where, code, expected) =>
       CnxFormatter.expectLayout(code, expected),
     );

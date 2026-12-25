@@ -17,6 +17,7 @@ describe("Comments", () => {
     it.each([
       ["a string", 'g("a" /* c */);'],
       ["a string that ends a line further down", 'g("a\\\nb" /* c */);'],
+      ["the colon of a field", "Point p <- { x: /* mm */ 1 };"],
     ])("behind %s", (_token, statement) => {
       const code = inFunction(statement);
       return CnxFormatter.expectLayout(code, code);
@@ -72,6 +73,19 @@ describe("Comments", () => {
         "between operands",
         "u32 x <- a +\n    // why\n    /* and how */\n    b * c;\n",
       ],
+      // A block comment alone would fit beside the code before it
+      [
+        "between operands, as a block comment",
+        "u32 x <- a +\n    /* the offset */\n    b;\n",
+      ],
+      [
+        "between arguments, as a block comment",
+        inFunction("helper(1,", "    /* the other */", "    2);"),
+      ],
+      [
+        "above an else, as a block comment",
+        inFunction("if (a = 1) {}", "/* otherwise */", "else {}"),
+      ],
       [
         "above an else",
         inFunction(
@@ -117,6 +131,10 @@ describe("Comments", () => {
       [
         "in front of a block comment",
         "u32 x <- // default\n    10 /* ms */; // what\n",
+      ],
+      [
+        "behind the parenthesis that opens a list",
+        inFunction("write( // the pin", "    13, true);"),
       ],
       ["behind the last operand", "u32 x <- a + b // why\n; // what\n"],
       [
