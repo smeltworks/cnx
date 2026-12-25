@@ -16,12 +16,13 @@ import type IParameterInfo from "../../../types/symbols/IParameterInfo";
 /**
  * How `onNote`, whose one parameter is `parameter`, takes it where a C
  * callback typedef takes that as `taking`; `undefined` where it is wired to
- * none
+ * none. `scalars` names the parameters 1.4 found to be read-only scalars
  */
 function passed(
   parameter: Pick<IParameterInfo, "type" | "isConst" | "isArray">,
   taking: ICallbackParameterTaking | null | undefined,
   isDirectCall = true,
+  scalars: readonly string[] = [],
 ): IParameterPassing {
   const program = {
     symbolByCName: () => ({
@@ -30,7 +31,7 @@ function passed(
       returnType: TTypeUtils.createPrimitive("void"),
       parameters: [{ name: "msg", ...parameter }],
     }),
-    passByValueParams: () => new Map<string, ReadonlySet<string>>(),
+    passByValueParams: () => new Map([["onNote", new Set(scalars)]]),
     knownEnums: () => new Set<string>(),
     callbackCompatibleFunctions: () =>
       new Map(
@@ -100,9 +101,9 @@ describe("ParameterPassing: a function wired to a C callback typedef", () => {
 
   it("is called through a callback value by its declaration alone", () => {
     const taking = { by: "pointer to const", type: "const uint32_t*" } as const;
-    expect(passed({ ...count, isConst: true }, taking, false)).toEqual(
-      BY_VALUE,
-    );
+    const read = { ...count, isConst: true };
+    expect(passed(read, taking, true, ["msg"]).typedefPointer).toBe(true);
+    expect(passed(read, taking, false, ["msg"])).toEqual(BY_VALUE);
   });
 });
 

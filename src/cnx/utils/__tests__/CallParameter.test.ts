@@ -160,7 +160,7 @@ describe("CallParameter.destination", () => {
 // #1609: `begin(5U)` fits neither `begin(uint8_t)` nor `begin(int)` exactly,
 // which C++ calls ambiguous, where the `int` that `5` is names the second
 describe("CallParameter.takesPlainLiteral", () => {
-  const takes = (types: readonly string[], cppMode = true): boolean => {
+  const takes = (types: readonly string[], cppMode: boolean): boolean => {
     const table = new SymbolTable();
     for (const type of types) {
       cFunction(table, "begin", `${type} v`, {
@@ -194,7 +194,7 @@ describe("CallParameter.takesPlainLiteral", () => {
     [["uint8_t"], false],
     [["int"], false],
   ])("%j: %s", (types, plain) => {
-    expect(takes(types)).toBe(plain);
+    expect(takes(types, true)).toBe(plain);
   });
 
   it("is false in C, which overloads nothing", () => {
