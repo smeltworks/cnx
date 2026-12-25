@@ -1,5 +1,7 @@
 import { defineConfig } from "vitest/config";
 
+import JobLimit from "./scripts/utils/JobLimit";
+
 /**
  * The budget of each test and each hook (#1564). vitest's defaults, 5 s a test
  * and 10 s a hook, fit a unit test. A test that starts cold -- a whole
@@ -25,6 +27,11 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
     exclude: ["tests/**", "node_modules/**"],
     globals: true,
+    // Unset, vitest's own default stands: fewer workers in watch mode than in
+    // a run, which JobLimit's "every core" would undo.
+    maxWorkers: process.env.CNX_JOBS
+      ? JobLimit.of(process.env.CNX_JOBS)
+      : undefined,
     testTimeout: TEST_BUDGET_MS,
     hookTimeout: TEST_BUDGET_MS,
     coverage: {

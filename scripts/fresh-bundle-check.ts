@@ -25,8 +25,13 @@ import { existsSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import JobLimit from "./utils/JobLimit";
+
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const fixtures = "tests/adr-034";
+// Never one: with a single job the harness forks no worker, and a worker that
+// finds no bundle is what this check is about.
+const jobs = Math.max(2, Math.min(4, JobLimit.of(process.env.CNX_JOBS)));
 const buildNotice = "dist/index.js does not exist. Building it...";
 
 rmSync(join(root, "dist"), { recursive: true, force: true });
@@ -47,7 +52,7 @@ const run = spawnSync(
     fixtures,
     "--transpile-only",
     "--jobs",
-    "4",
+    String(jobs),
   ],
   { cwd: root, encoding: "utf-8", env },
 );
