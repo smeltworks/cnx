@@ -37,6 +37,7 @@ i32 main() {
     hear_lines(onText);
     u32 named <- hear_names(onTexts);
     hear_held(onSlots);
+    u32 cleared <- hear_polled(clear_line);
 
     // Controls: each is the callback's own type
     hear_text(onText);
@@ -48,5 +49,6 @@ i32 main() {
     hear_line(onText);
     hear_held(onTexts);
     u32 renamed <- hear_names(onSlots);
+    u32 polled <- hear_polled(poll_line);
     return 0;
 }

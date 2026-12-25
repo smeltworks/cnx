@@ -207,9 +207,11 @@ class CTypeIdentity {
     other: IFunctionTypePart,
     context: ICTypeContext,
   ): TTypeMatch {
-    // A `const` on an array typedef's name is its elements', not the parameter's
+    // A qualifier on an array typedef's name is its elements', not the parameter's
     const isSpelledAlike = one.key === other.key;
-    if (isSpelledAlike && one.isConst === other.isConst) return "match";
+    const isQualifiedAlike =
+      one.isConst === other.isConst && one.isVolatile === other.isVolatile;
+    if (isSpelledAlike && isQualifiedAlike) return "match";
     if (one.key === "..." || other.key === "...") return "mismatch";
     const read = CTypeIdentity.adjusted(one, context);
     const otherRead = CTypeIdentity.adjusted(other, context);
@@ -236,7 +238,12 @@ class CTypeIdentity {
     if (part.type === null) return null;
     return CTypeIdentity.follow(
       {
-        type: CTypeIdentity.parse(part.type, part.isConst, false),
+        type: CTypeIdentity.parse(
+          part.type,
+          part.isConst,
+          false,
+          part.isVolatile,
+        ),
         rows: part.rows,
       },
       context,

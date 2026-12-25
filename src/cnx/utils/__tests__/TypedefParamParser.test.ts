@@ -303,7 +303,13 @@ describe("TypedefParamParser", () => {
       ],
     ])("reads %s as a pointer", (_shape, parameters, part) => {
       expect(TypedefParamParser.parameterTypes(parameters)).toEqual([
-        { ...part, isArray: true, isConst: false, isFunctionPointer: false },
+        {
+          ...part,
+          isArray: true,
+          isConst: false,
+          isVolatile: false,
+          isFunctionPointer: false,
+        },
       ]);
     });
 
@@ -330,26 +336,30 @@ describe("TypedefParamParser", () => {
             rows: [],
             isArray: false,
             isConst: false,
+            isVolatile: false,
             isFunctionPointer,
           },
         ]);
       },
     );
 
-    // C drops a parameter's own `const` from the function's type; on a typedef
-    // of an array it is the elements', so it is kept apart
+    // C drops a parameter's own qualifiers from the function's type; on a
+    // typedef of an array they are the elements', so they are kept apart
     it.each([
-      ["const mac_t b", "mac_t", true],
-      ["mac_t const b", "mac_t", true],
-      ["mac_t b", "mac_t", false],
-      ["constraint_t c", "constraint_t", false],
-      ["const uint8_t *const b", "const uint8_t*", false],
+      ["const mac_t b", "mac_t", true, false],
+      ["mac_t const b", "mac_t", true, false],
+      ["volatile mac_t b", "mac_t", false, true],
+      ["mac_t b", "mac_t", false, false],
+      ["constraint_t c", "constraint_t", false, false],
+      ["const uint8_t *const b", "const uint8_t*", false, false],
+      ["volatile uint8_t *volatile b", "volatile uint8_t*", false, false],
     ])(
-      "keeps the own const of %s apart from %s: %s",
-      (parameter, type, own) => {
+      "keeps the own qualifiers of %s apart from %s: const %s, volatile %s",
+      (parameter, type, isConst, isVolatile) => {
         const [part] = TypedefParamParser.parameterTypes(`(${parameter})`);
         expect(part.type).toBe(type);
-        expect(part.isConst).toBe(own);
+        expect(part.isConst).toBe(isConst);
+        expect(part.isVolatile).toBe(isVolatile);
       },
     );
 
@@ -361,6 +371,7 @@ describe("TypedefParamParser", () => {
       ["const char (*rows)[8]", "const char (*)[8]"],
       ["uint8_t cube[2][3][4]", "uint8_t (*)[3][4]"],
       ["const names_t names", "const names_t"],
+      ["const volatile names_t names", "const volatile names_t"],
       ["void (*done)(void)", "void (*)(void)"],
       ["char *(*const make)(int count)", "char* (*)(int count)"],
     ])("spells %s as %s", (parameter, spelled) => {
@@ -383,6 +394,7 @@ describe("TypedefParamParser", () => {
         rows: [],
         isArray: false,
         isConst: false,
+        isVolatile: false,
         isFunctionPointer: false,
       });
     });

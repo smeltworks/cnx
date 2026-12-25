@@ -76,6 +76,12 @@ i32 main() {
         return 9;
     }
 
+    // `volatile line_t` is `volatile char*`, by the same rule
+    u32 polled <- hear_polled(poll_line);
+    if (polled != 1) {
+        return 10;
+    }
+
     hear_text(relabel);
     if (heardText != "replaced") {
         return 7;

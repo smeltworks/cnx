@@ -34,6 +34,8 @@ interface IFunctionTypePart {
    * on a typedef of an array is its elements' (6.7.3p9)
    */
   readonly isConst: boolean;
+  /** `isConst`, for `volatile`: `volatile mac_t b` points to volatile bytes */
+  readonly isVolatile: boolean;
   /** A pointer to a function, `void (*done)(void)`; false for a typedef of one */
   readonly isFunctionPointer: boolean;
 }

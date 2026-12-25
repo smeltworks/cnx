@@ -24,3 +24,5 @@
        help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.
 39:14 error[E0879]: Function 'onSlots' takes parameter 'slots' as an array of cstring, which is const char**, and the place it is given to calls it as taking 'const names_t'
        help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char**.
+40:31 error[E0879]: Function 'clear_line' signature does not match callback type 'polled_cb_t'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

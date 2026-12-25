@@ -97,6 +97,10 @@ int main(void) {
     if (heard != 4) {
         return 9;
     }
+    const uint32_t polled = hear_polled(poll_line);
+    if (polled != 1) {
+        return 10;
+    }
     hear_text(relabel);
     if (strcmp(heardText, "replaced") != 0) {
         return 7;

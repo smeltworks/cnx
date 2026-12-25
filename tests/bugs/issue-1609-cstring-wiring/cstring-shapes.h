@@ -30,6 +30,7 @@ typedef const char lines_t[2][16];
 typedef void (*buffer_cb_t)(line_t line);
 typedef void (*lines_cb_t)(lines_t lines);
 typedef void (*held_cb_t)(const names_t names);
+typedef void (*polled_cb_t)(volatile line_t line);
 
 typedef struct units {
   names_t names;
@@ -72,6 +73,15 @@ static inline uint32_t hear_names(names_cb_t handler) {
 static inline void hear_held(held_cb_t handler) {
   const names_t names = {"first", "held"};
   handler(names);
+}
+
+static inline void poll_line(volatile char *line) { line[0] = 'p'; }
+static inline void clear_line(char *line) { line[0] = 'c'; }
+
+static inline uint32_t hear_polled(polled_cb_t handler) {
+  volatile line_t line = "line";
+  handler(line);
+  return (line[0] == 'p') ? 1u : 0u;
 }
 
 void hear_fixed(fixed_cb_t handler);

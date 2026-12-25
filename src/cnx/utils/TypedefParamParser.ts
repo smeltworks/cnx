@@ -256,7 +256,7 @@ class TypedefParamParser {
       ? TypedefParamParser.unreadPart(result)
       : TypedefParamParser.plainPart(
           TypedefParamParser.typeKey(result, false),
-          false,
+          [],
         );
   }
 
@@ -269,7 +269,7 @@ class TypedefParamParser {
   /**
    * A part as C writes a type with no name, for a message: `void (*)(void)`,
    * and an array's rows under the pointer C adjusts it to, `const char (*)[8]`.
-   * A `const` stays, since one on an array typedef's name is its elements'.
+   * Its own qualifiers stay, since an array typedef's are its elements'.
    */
   static spelled(part: IFunctionTypePart): string {
     if (part.isFunctionPointer) {
@@ -279,7 +279,7 @@ class TypedefParamParser {
     }
     const type = (part.type ?? part.key).replaceAll("*const", "* const");
     return part.rows.length === 0
-      ? `${part.isConst ? "const " : ""}${type}`
+      ? `${part.isConst ? "const " : ""}${part.isVolatile ? "volatile " : ""}${type}`
       : `${type.slice(0, -1)} (*)${TypedefParamParser.sizes(part.rows)}`;
   }
 
@@ -290,8 +290,7 @@ class TypedefParamParser {
       const type = TypedefParamParser.typeKey(text, true);
       return TypedefParamParser.plainPart(
         type,
-        !type.includes("*") &&
-          TypedefParamParser.tokens(text).includes("const"),
+        type.includes("*") ? [] : TypedefParamParser.tokens(text),
       );
     }
     // `const uint8_t grid[4][8]` is a `const uint8_t (*)[8]`
@@ -308,13 +307,18 @@ class TypedefParamParser {
       : TypedefParamParser.arrayPart(text.slice(0, open), rows);
   }
 
-  private static plainPart(type: string, isConst: boolean): IFunctionTypePart {
+  /** A part no array or function declares, `own` the words of its own type */
+  private static plainPart(
+    type: string,
+    own: readonly string[],
+  ): IFunctionTypePart {
     return {
       key: type,
       type,
       rows: [],
       isArray: false,
-      isConst,
+      isConst: own.includes("const"),
+      isVolatile: own.includes("volatile"),
       isFunctionPointer: false,
     };
   }
@@ -335,6 +339,7 @@ class TypedefParamParser {
       rows,
       isArray: true,
       isConst: false,
+      isVolatile: false,
       isFunctionPointer: false,
     };
   }
@@ -359,6 +364,7 @@ class TypedefParamParser {
       rows: [],
       isArray: false,
       isConst: false,
+      isVolatile: false,
       isFunctionPointer:
         FunctionPointerSpelling.declaratorParameters(
           text.slice(text.indexOf("(")),
