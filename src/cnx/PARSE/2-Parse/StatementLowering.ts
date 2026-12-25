@@ -230,10 +230,11 @@ class StatementLowering {
     return {
       modifiers: {
         atomic,
-        // ADR-049: `atomic` implies `volatile` and `mut`, so either written
-        // beside it is the explicit spelling and adds nothing: `atomic
-        // volatile mut u32` lowers to exactly what `atomic u32` does
-        volatile: ctx.volatileModifier() !== null && !atomic,
+        // ADR-049: `atomic` implies `volatile` and `mut`. Each is stored here,
+        // written or implied, so no later pass derives it from `atomic` again,
+        // and either written beside `atomic` adds nothing: `atomic volatile
+        // mut u32` lowers to exactly what `atomic u32` does
+        volatile: ctx.volatileModifier() !== null || atomic,
         const:
           ctx instanceof Parser.VariableDeclarationContext &&
           ctx.constModifier() !== null,

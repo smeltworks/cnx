@@ -22,7 +22,8 @@ interface IVariableSymbol extends IBaseSymbol {
   readonly isAtomic: boolean;
 
   /**
-   * Whether this variable carries an explicit `volatile` modifier.
+   * Whether this variable is `volatile`: written, or implied by `atomic`
+   * (ADR-049), as 1.2 lowered it.
    *
    * Resolved here, once, so the `.c` definition and the `.h` declaration cannot
    * disagree: the header used to hardcode this false, which is a "conflicting

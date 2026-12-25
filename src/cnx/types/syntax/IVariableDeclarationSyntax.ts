@@ -8,7 +8,7 @@ import type TTypeSyntax from "./TTypeSyntax";
 interface IVariableDeclarationSyntax extends ISyntaxNode {
   readonly modifiers: {
     readonly atomic: boolean;
-    /** ADR-049: a `volatile` that is not `atomic`, which implies it; `atomic volatile` lowers to `atomic` */
+    /** ADR-064: C's `volatile` -- written, or implied by `atomic` (ADR-049) */
     readonly volatile: boolean;
     /** ADR-071: parsed only so it can be rejected; always false in a for header */
     readonly const: boolean;

@@ -78,8 +78,9 @@ describe("HeaderSymbolAdapter", () => {
         }),
         type: TTypeUtils.createPrimitive("f32"),
         isConst: false,
+        // ADR-049: 1.2 stores the `volatile` an `atomic` implies
         isAtomic: true,
-        isVolatile: false,
+        isVolatile: true,
         overflowBehavior: "clamp",
         overflowBounds: null,
         isArray: false,
@@ -89,7 +90,7 @@ describe("HeaderSymbolAdapter", () => {
 
       expect(result.name).toBe("Motor__speed");
       expect(result.type).toBe("f32");
-      expect(result.isAtomic).toBe(true);
+      expect(result.isVolatile).toBe(true);
       expect(result.parent).toBe("Motor");
     });
 

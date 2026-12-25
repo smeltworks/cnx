@@ -10,7 +10,6 @@ describe("VariableModifierBuilder", () => {
     it("returns empty modifiers when no modifiers present", () => {
       const ctx = {
         mut: true,
-        atomic: false,
         volatile: false,
       };
 
@@ -24,7 +23,6 @@ describe("VariableModifierBuilder", () => {
     it("returns const modifier when present", () => {
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -33,22 +31,9 @@ describe("VariableModifierBuilder", () => {
       expect(result.const).toBe("const ");
     });
 
-    it("returns atomic as volatile when present", () => {
-      const ctx = {
-        mut: true,
-        atomic: true,
-        volatile: false,
-      };
-
-      const result = VariableModifierBuilder.build(ctx, true, C_RUN);
-
-      expect(result.volatile).toBe("volatile ");
-    });
-
     it("returns volatile modifier when present", () => {
       const ctx = {
         mut: true,
-        atomic: false,
         volatile: true,
       };
 
@@ -64,7 +49,6 @@ describe("VariableModifierBuilder", () => {
       // the header and the .c file must not duplicate it.
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -78,7 +62,6 @@ describe("VariableModifierBuilder", () => {
       // extern is needed for cross-file access, even for definitions.
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -89,7 +72,7 @@ describe("VariableModifierBuilder", () => {
     });
 
     it("does not return extern for a read-only pointer, whose const is the pointee's (ADR-071)", () => {
-      const ctx = { mut: false, atomic: false, volatile: false };
+      const ctx = { mut: false, volatile: false };
 
       const result = VariableModifierBuilder.build(ctx, false, CPP_RUN, true);
 
@@ -100,7 +83,6 @@ describe("VariableModifierBuilder", () => {
     it("does not return extern for const inside function body", () => {
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -108,40 +90,13 @@ describe("VariableModifierBuilder", () => {
 
       expect(result.extern).toBe("");
     });
-
-    it("renders atomic and volatile together as one volatile (ADR-049)", () => {
-      const result = VariableModifierBuilder.build(
-        { mut: true, atomic: true, volatile: true },
-        true,
-        C_RUN,
-      );
-
-      expect(VariableModifierBuilder.toPrefix(result)).toBe("volatile ");
-    });
-  });
-
-  describe("isCVolatile", () => {
-    it.each([
-      [false, false, false],
-      [true, false, true],
-      [false, true, true],
-      [true, true, true],
-    ])(
-      "atomic %s, volatile %s is C volatile: %s (ADR-049)",
-      (atomic, volatile, expected) => {
-        expect(VariableModifierBuilder.isCVolatile({ atomic, volatile })).toBe(
-          expected,
-        );
-      },
-    );
   });
 
   describe("buildSimple", () => {
     it("returns const and volatile, never extern", () => {
       const ctx = {
         mut: false,
-        atomic: true,
-        volatile: false,
+        volatile: true,
       };
 
       const result = VariableModifierBuilder.buildSimple(ctx);
@@ -155,7 +110,6 @@ describe("VariableModifierBuilder", () => {
     it("gives a `mut` binding no const", () => {
       const result = VariableModifierBuilder.buildSimple({
         mut: true,
-        atomic: false,
         volatile: false,
       });
 

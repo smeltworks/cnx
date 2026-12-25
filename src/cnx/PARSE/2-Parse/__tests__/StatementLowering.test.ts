@@ -55,9 +55,9 @@ describe("StatementLowering", () => {
       kind: "variableDeclaration",
       modifiers: {
         atomic: true,
-        volatile: false,
+        // ADR-049: `atomic` implies `volatile` and `mut`
+        volatile: true,
         const: false,
-        // ADR-049: `atomic` implies `mut`
         mut: true,
         overflow: "clamp",
       },
@@ -72,8 +72,8 @@ describe("StatementLowering", () => {
     );
   });
 
-  it("lowers `mut` and `volatile` written beside `atomic` to what `atomic` alone gives (ADR-049)", () => {
-    const atomicAlone = { atomic: true, volatile: false, mut: true };
+  it("stores the `volatile` and `mut` that `atomic` implies, written or not (ADR-049)", () => {
+    const atomicAlone = { atomic: true, volatile: true, mut: true };
     expect(only("atomic u8 a <- 0;")).toMatchObject({ modifiers: atomicAlone });
     expect(only("atomic mut u8 b <- 0;")).toMatchObject({
       modifiers: atomicAlone,

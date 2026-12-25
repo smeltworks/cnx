@@ -6,9 +6,8 @@
  * and ControlFlowGenerator.generateForVarDecl.
  *
  * Handles:
- * - const, volatile and extern, each rendered once
- * - ADR-049: which bindings are C's `volatile` (`isCVolatile`), the one
- *   answer the `.c` declaration and the header's `extern` both read
+ * - const, volatile and extern, each rendered once, from the modifiers 1.2
+ *   lowered: an `atomic` binding arrives `volatile` (ADR-049)
  */
 
 import type TranspileState from "../../../TranspileState";
@@ -18,7 +17,7 @@ import type IVariableDeclarationSyntax from "../../../../types/syntax/IVariableD
 /** The written modifiers, as 1.2 lowered them (#1932) */
 type TModifierFlags = Pick<
   IVariableDeclarationSyntax["modifiers"],
-  "atomic" | "volatile" | "mut"
+  "volatile" | "mut"
 >;
 
 /**
@@ -77,21 +76,8 @@ class VariableModifierBuilder {
   ): Pick<IRenderedModifiers, "const" | "volatile"> {
     return {
       const: VariableModifierBuilder.constOf(modifiers),
-      volatile: VariableModifierBuilder.isCVolatile(modifiers)
-        ? "volatile "
-        : "",
+      volatile: modifiers.volatile ? "volatile " : "",
     };
-  }
-
-  /**
-   * ADR-049: `atomic` is `volatile` plus a read or write that cannot be torn,
-   * and C can say only the first half, so an `atomic` binding is C's
-   * `volatile` exactly as a `volatile` one is: one qualifier, never two.
-   */
-  static isCVolatile(
-    modifiers: Pick<TModifierFlags, "atomic" | "volatile">,
-  ): boolean {
-    return modifiers.atomic || modifiers.volatile;
   }
 
   /** ADR-071: a read-only binding is C's `const` */

@@ -19,9 +19,7 @@
 interface IVariableModifiers {
   /** Explicit const modifier */
   isConst: boolean;
-  /** atomic modifier (maps to volatile in C) */
-  isAtomic: boolean;
-  /** Explicit volatile modifier */
+  /** `volatile`, written or implied by `atomic` (ADR-049) */
   isVolatile: boolean;
   /** extern linkage (for headers or top-level const in C++) */
   isExtern: boolean;

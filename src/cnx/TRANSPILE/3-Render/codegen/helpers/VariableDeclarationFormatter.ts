@@ -13,7 +13,6 @@
  * This class is STATELESS - all decisions are pre-computed in IVariableFormatInput.
  */
 
-import VariableModifierBuilder from "./VariableModifierBuilder";
 import ConstQualifier from "../../../../utils/ConstQualifier";
 import type IVariableFormatInput from "../types/IVariableFormatInput";
 
@@ -52,8 +51,7 @@ class VariableDeclarationFormatter {
    *
    * Order: extern volatile const
    * - Matches the established cnx output format
-   * - atomic and volatile give one `volatile`, as the `.c` declaration's
-   *   (`VariableModifierBuilder.isCVolatile`)
+   * - `volatile` is the symbol's, which an `atomic` one carries too (ADR-049)
    */
   static buildModifierPrefix(modifiers: IVariableModifiers): string {
     const parts: string[] = [];
@@ -62,12 +60,7 @@ class VariableDeclarationFormatter {
       parts.push("extern");
     }
     // volatile comes before const to match established format
-    if (
-      VariableModifierBuilder.isCVolatile({
-        atomic: modifiers.isAtomic,
-        volatile: modifiers.isVolatile,
-      })
-    ) {
+    if (modifiers.isVolatile) {
       parts.push("volatile");
     }
     if (modifiers.isConst) {
