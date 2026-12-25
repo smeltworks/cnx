@@ -92,7 +92,8 @@ describe("a comment on a directive's line", () => {
     ["#define SIZE / 2", "define-value"],
     ["#define SIZE /2", "define-value"],
     ["#define SIZE */", "define-value"],
-    ["#define SIZE (256) // why", "define-function"],
+    ["#define SIZE (256) // why", "define-value"],
+    ["#define SIZE /* why */ (256)", "define-value"],
     ["#define SQUARE(x) ((x) * (x)) // why", "define-function"],
   ])("%j has a value or parameters still: %s", (line, kind) => {
     const parsed = CnxSourceParser.parse(`${line}\nu32 counter <- 0;\n`);

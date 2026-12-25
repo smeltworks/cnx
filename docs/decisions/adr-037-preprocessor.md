@@ -292,7 +292,7 @@ conditionalDirective
 ### Lexer Tokens
 
 ```antlr
-DEFINE_FUNCTION   : '#' [ \t]* 'define' [ \t]+ ID [ \t]* '(' ~[\r\n]* ;
+DEFINE_FUNCTION   : '#' [ \t]* 'define' [ \t]+ ID '(' ~[\r\n]* ;
 DEFINE_WITH_VALUE : '#' [ \t]* 'define' [ \t]+ ID ([ \t] | BLOCK_COMMENT_TEXT)+
                     (~[ \t\r\n/] | '/' ~[/*\r\n]) ~[\r\n]* ;
 DEFINE_FLAG       : '#' [ \t]* 'define' [ \t]+ ID ;

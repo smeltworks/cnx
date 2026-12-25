@@ -659,9 +659,9 @@ INCLUDE_DIRECTIVE
 // so no directive has a rule of its own for them.
 
 // Function-like macro (ERROR): #define NAME(
-// Must check for '(' before value pattern
+// The '(' touches the name, as in C: #define NAME (256) has a value instead
 DEFINE_FUNCTION
-    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* [ \t]* '(' ~[\r\n]*
+    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* '(' ~[\r\n]*
     ;
 
 // Define with value (ERROR): #define NAME value
