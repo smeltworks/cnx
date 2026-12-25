@@ -1,5 +1,6 @@
 import type IWrittenField from "../IWrittenField";
 import type IBaseSymbol from "./IBaseSymbol";
+import type ISourceSpan from "../ISourceSpan";
 import type TType from "../TType";
 import type TOverflowBehavior from "../TOverflowBehavior";
 import type TConstExpr from "../TConstExpr";
@@ -11,6 +12,13 @@ import type IOverflowBounds from "../IOverflowBounds";
 interface IVariableSymbol extends IBaseSymbol {
   /** Discriminator narrowed to "variable" */
   readonly kind: "variable";
+
+  /**
+   * Where the variable's name is written. `span` starts at the declaration's
+   * first token; a diagnostic about the binding itself, such as E0899's
+   * "never written", points here, as it does for a local or a parameter.
+   */
+  readonly nameSpan: ISourceSpan;
 
   /** Variable type */
   readonly type: TType;

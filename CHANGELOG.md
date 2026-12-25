@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   E0889 and E0919, which rejected them, are retired. An `atomic` local or private scope member that
   nothing writes is still E0899, whose help now asks for a `mut` written beside it to go too.
 
+### Fixed
+
+- **E0899 points at a private scope member's name** (ADR-071, #2820). "Never written" on a
+  private scope member was reported at the first token of its declaration (`mut` or `atomic`),
+  while the same error on a local or a parameter is reported at the name. It is now reported at
+  the name for all three.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

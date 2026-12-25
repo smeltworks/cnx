@@ -279,6 +279,7 @@ class VariableCollector {
       ...ScopeUtils.identityOf({ name, scopePath }),
       sourceFile,
       span: variable.span,
+      nameSpan: variable.nameSpan,
       sourceLanguage: ESourceLanguage.Cnx,
       visibility,
       type: facts.type,

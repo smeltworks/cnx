@@ -411,7 +411,7 @@ class ConstAssignmentCheck {
     );
     for (const symbol of program.symbolsInFile(this.context.sourceFile)) {
       if (ConstAssignmentCheck.isUnwrittenPrivateMember(symbol, this.written)) {
-        this.reportUnusedMut(symbol.span, symbol.name, symbol.isAtomic);
+        this.reportUnusedMut(symbol.nameSpan, symbol.name, symbol.isAtomic);
       }
     }
   }

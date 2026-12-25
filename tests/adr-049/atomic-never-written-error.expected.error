@@ -1,6 +1,6 @@
-13:4 error[E0899]: 'idle' is never written; remove `atomic`
+13:14 error[E0899]: 'idle' is never written; remove `atomic`
        help: `atomic` makes a binding writable, and only a value something writes needs a read or write that cannot be torn. Remove `atomic`, and any `mut` written beside it (ADR-049, ADR-071).
-14:4 error[E0899]: 'idleMut' is never written; remove `atomic`
+14:18 error[E0899]: 'idleMut' is never written; remove `atomic`
        help: `atomic` makes a binding writable, and only a value something writes needs a read or write that cannot be torn. Remove `atomic`, and any `mut` written beside it (ADR-049, ADR-071).
 25:15 error[E0899]: 'unused' is never written; remove `atomic`
        help: `atomic` makes a binding writable, and only a value something writes needs a read or write that cannot be torn. Remove `atomic`, and any `mut` written beside it (ADR-049, ADR-071).
