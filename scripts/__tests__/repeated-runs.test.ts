@@ -30,6 +30,7 @@ import ServeCommand from "../../src/cli/serve/ServeCommand";
 import type IFileConfig from "../../src/cli/types/IFileConfig";
 import type ITranspilerResult from "../../src/cli/types/ITranspilerResult";
 import type IFileResult from "../../src/cnx/types/IFileResult";
+import type ITranspileError from "../../src/cnx/types/ITranspileError";
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
 import TestUtils from "../test-utils";
 import SourceModule from "../utils/SourceModule";
@@ -47,7 +48,18 @@ const LIMIT_MS = 7_200_000;
 vi.setConfig({ testTimeout: LIMIT_MS, hookTimeout: LIMIT_MS });
 
 describe("the comparison of two rounds", () => {
-  /** `Record` asks for every field, so one that a file gains joins the cases */
+  /** `Record` asks for every field, so one that is added joins the cases */
+  const ERROR: Record<keyof ITranspileError, unknown> = {
+    line: 1,
+    column: 0,
+    message: "",
+    severity: "error",
+    sourcePath: "",
+    helpText: "",
+    declaredAt: undefined,
+    aboutItsPosition: undefined,
+    cause: undefined,
+  };
   const FILE: Record<keyof IFileResult, unknown> = {
     sourcePath: "",
     code: "",
@@ -137,6 +149,16 @@ describe("the comparison of two rounds", () => {
     expect(changed).toHaveLength(3);
   });
 
+  it.each(Object.keys(ERROR))(
+    "sees a change in an error's %s",
+    async (field) => {
+      const changed = await changedOn((run) => ({
+        errors: [{ ...ERROR, [field]: run }],
+      }));
+      expect(changed).toHaveLength(3);
+    },
+  );
+
   // `Object.entries` finds nothing in a Map or a Set, whatever it holds
   it.each([
     ["the keys of a Map", (run: number) => new Map([[run, 0]])],
@@ -148,7 +170,7 @@ describe("the comparison of two rounds", () => {
   });
 
   it("sees a change in a run that is rejected both times", async () => {
-    const errors = [{ line: 1, column: 0, message: "", severity: "error" }];
+    const errors = [ERROR];
     const changed = await changedOn((run) => ({
       success: false,
       files: [{ ...FILE, success: false, errors }],
