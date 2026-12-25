@@ -9,13 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The Prettier plugin leaves comments and blank lines where the author put them** (Issue #2118).
-  Two `//` comments could end up on one line, as when one stood behind a function's parameters and
-  one behind the `{` below, and cnx rejects the result (MISRA C:2012 Rule 3.1). A `//` comment now
-  ends its line wherever it stands, and no longer splits a `BASE + 4 // 20` in front of it. Comments
-  inside an initializer keep their place, and so do blank lines between its fields or elements.
-  `{ /* NO-OP */ }` keeps its last space, and a comment behind `#ifdef`, `#ifndef`, `#else` or
-  `#endif` no longer moves on by a blank with every run.
+- **The Prettier plugin no longer moves a comment past code or onto another comment's line, and
+  keeps the blank lines between the items of an initializer** (Issue #2118). Two `//` comments could
+  end up on one line, as when one stood behind a function's parameters and one behind the `{` below,
+  and cnx rejects the result (MISRA C:2012 Rule 3.1). A `//` comment now ends its line wherever it
+  stands, and no longer splits a `BASE + 4 // 20` in front of it. In the middle of an expression, a
+  comment on a line of its own is indented one level more than the statement, and so is the
+  expression below it. `{ /* NO-OP */ }` keeps its last space, and a comment behind `#ifdef`,
+  `#ifndef`, `#else` or `#endif` no longer moves on by a blank with every run.
+- **E0426 gives the right reason on the line of the definition** (ADR-030). In
+  `struct Holder { Later item; } struct Later { u8 value; }` the message said that `Later` holds
+  itself. It now says that `Later` is used before its definition.
 
 ## [0.5.0] - 2026-12-18
 
