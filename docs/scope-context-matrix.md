@@ -635,6 +635,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/variable-and-call-condition-defines.test.cnx`
 - `adr-015/struct-written-field-by-field.test.cnx`
 - `adr-015/union-member-defines.test.cnx`
+- `bugs/issue-name-shared-with-function/handed-over.test.cnx`
 
 ## ADR-015 E0381
 
@@ -1326,6 +1327,10 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2544-function-into-c-typedef-variable/assigned.test.cnx`
 - `bugs/issue-2781-c-function-into-c-typedef/c-function.test.cnx`
 - `bugs/issue-2781-c-function-into-c-typedef/cpp-overloads.test.cnx`
+- `bugs/issue-header-callee-array-parameter/called.test.cnx`
+- `bugs/issue-header-callee-array-parameter/cpp-header-member.test.cnx`
+- `bugs/issue-header-member-array-of-functions/called-imported.test.cnx`
+- `bugs/issue-header-member-array-of-functions/called.test.cnx`
 
 ## ADR-029 E0359
 
@@ -2463,6 +2468,16 @@ Linked fixtures with no derivable context:
 | top-level function | -         | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-046 E0969
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | ok     | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-046 E0979

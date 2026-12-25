@@ -178,7 +178,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // type in C, and in C++ a function that takes what the returned one takes. An
 // old-style definition holds no prototype, and a list the parser could not
 // read is null; an entry written before holds the definition's names as
-// parameters, and as much of the list as recovery kept.
+// parameters, and as much of the list as recovery kept. A size in a
+// declarator's parameter list (`(*hook)(uint8_t address[6])`) is none of the
+// declarator's, and a compiler's attribute in a C++ header hides no
+// declaration; an entry written before makes `hook` an array of 6, and lacks
+// what such an attribute hid.
 const CACHE_VERSION = 54;
 
 const TRANSPILER_VERSION = packageJson.version;

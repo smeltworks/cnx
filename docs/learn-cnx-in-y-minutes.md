@@ -128,6 +128,9 @@ u32 add(u32 a, u32 b) {
 void bump(mut u32 v) {
     v +<- 1;
 }
+// A call passes one argument for each parameter
+// u32 sum <- add(1);       // ERROR E0982: 'add' takes 2 arguments, not 1
+// bump <- 1;               // ERROR E0981: bump is a function, not a variable
 
 // A non-void function must return a value on EVERY path (E0704), or it's a
 // compile error. An `if` needs an `else`, a `switch` needs a `default`, and a
