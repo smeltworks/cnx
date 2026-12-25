@@ -44,12 +44,15 @@ class CommittedFiles {
     return problem && { ...problem, message: `${file}: ${problem.message}` };
   }
 
-  /** The lines of `.prettierignore` that name one .cnx file, and no pattern. */
+  /**
+   * The lines of `.prettierignore` that name one .cnx file. A name without a
+   * folder is a pattern, as `*.cnx` is: it stands for one in every folder.
+   */
   private exemptedNames(): string[] {
     const path = join(this.rootDir, ".prettierignore");
     if (!existsSync(path)) return [];
     const lines = readFileSync(path, "utf-8").split("\n");
-    return lines.filter((line) => /^[^#!*?[]+\.cnx$/.test(line));
+    return lines.filter((line) => /^[^#!*?[]+\/[^*?[]+\.cnx$/.test(line));
   }
 
   private static async formattedProblem(

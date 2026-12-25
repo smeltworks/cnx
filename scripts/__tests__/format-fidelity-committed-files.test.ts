@@ -45,6 +45,7 @@ const FILES: Readonly<Record<string, string>> = {
     "wrong-failing.cnx",
     "renamed/long-ago.cnx",
     "renamed/*.cnx",
+    "wrong-anywhere.cnx",
     "",
   ].join("\n"),
   "plugin.mjs": PLUGIN,
@@ -56,6 +57,7 @@ const FILES: Readonly<Record<string, string>> = {
   "wrong-failing.cnx": "u8 failing failing ;\n",
   "wrong-unlisted.cnx": "u8 refused refused ;\n",
   "wrong-character.cnx": "u8 ` ;\n",
+  "tests/deep/wrong-anywhere.cnx": "u8 refused refused ;\n",
   "odd.cnx": "u8 odd ;\n",
   "lossy.cnx": "u8 a ; lossy b ;\n",
   "own-settings/.prettierrc": "{}",
@@ -89,7 +91,8 @@ describe("CommittedFiles", () => {
     const files = new CommittedFiles(repository.rootDir).list();
     const tracked = Object.keys(FILES).filter((file) => file.endsWith(".cnx"));
 
-    // Each once, and the one that only .prettierignore names. A pattern is no name
+    // Each once, and the one that only .prettierignore names. A pattern is no
+    // name, nor is a name without a folder, which stands for one in every folder.
     expect(files).toHaveLength(tracked.length + 1);
     expect(new Set(files)).toEqual(
       new Set([...tracked, "renamed/long-ago.cnx"]),
@@ -99,6 +102,10 @@ describe("CommittedFiles", () => {
   it.each([
     { file: "tests/deep/formatted.cnx", reason: "it is formatted" },
     { file: "wrong-listed.cnx", reason: "nothing reads it, and it is listed" },
+    {
+      file: "tests/deep/wrong-anywhere.cnx",
+      reason: "its name is listed without its folder",
+    },
     { file: "own-style/formatted.cnx", reason: "its own plugin writes it so" },
     { file: "editor-style/formatted.cnx", reason: ".editorconfig asks for it" },
   ])("has nothing to say about $file: $reason (control)", async ({ file }) => {
