@@ -1,5 +1,5 @@
 /** What a compiler's attribute in a C++ header leaves of the declaration it is written on */
-import { CharStream, CommonTokenStream } from "antlr4ng";
+import { CharStream, CommonTokenStream, Token } from "antlr4ng";
 import { describe, expect, it } from "vitest";
 
 import CppResolver from "../../../3-Declare/cpp";
@@ -25,6 +25,19 @@ function declared(header: string): string[] {
       .filter((part) => part !== undefined)
       .join(" ");
   });
+}
+
+/** The tokens the parser reads of a header, once its attributes are hidden */
+function read(header: string): string {
+  const lexer = new CPP14Lexer(CharStream.fromString(header));
+  const stream = new CommonTokenStream(lexer);
+  HeaderAttributes.hide(stream);
+  const texts: string[] = [];
+  while (stream.LA(1) !== Token.EOF) {
+    texts.push(stream.LT(1)?.text ?? "");
+    stream.consume();
+  }
+  return texts.join(" ");
 }
 
 describe("a C++ header's declaration", () => {
@@ -89,17 +102,13 @@ describe("a C++ header's declaration", () => {
     expect(declared(written)).toEqual(declared(without));
   });
 
-  it("is the first the parser reads behind an attribute", () => {
-    const header = CharStream.fromString("__attribute__((cold)) int slow();");
-    const stream = new CommonTokenStream(new CPP14Lexer(header));
-    HeaderAttributes.hide(stream);
-    expect(stream.LT(1)?.text).toBe("int");
-  });
-
-  it("is kept behind an attribute whose brackets do not close", () => {
-    expect(declared("int first; int second __attribute__((unused;")).toContain(
-      "variable first int",
-    );
+  it.each([
+    ["__attribute__((cold)) int slow();", "int slow ( ) ;"],
+    ["int slow() __attribute__((cold));", "int slow ( ) ;"],
+    // One whose brackets do not close hides nothing behind it
+    ["int a __attribute__((x; int b;", "int a __attribute__ ( ( x ; int b ;"],
+  ])("is all the parser reads of %s", (header, tokens) => {
+    expect(read(header)).toBe(tokens);
   });
 
   it.each([
