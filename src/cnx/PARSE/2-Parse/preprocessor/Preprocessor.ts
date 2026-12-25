@@ -3,7 +3,6 @@
  * Runs the system preprocessor on C/C++ files before parsing
  */
 
-import { execFile } from "node:child_process";
 import {
   dirname,
   extname,
@@ -24,6 +23,7 @@ import IFileSystem from "../../../types/IFileSystem";
 import LineMarkers from "./LineMarkers";
 import PreprocessCache from "./PreprocessCache";
 import AsIncludedUnit from "./AsIncludedUnit";
+import CompilerProcess from "./CompilerProcess";
 import type IHeaderPreprocessor from "./types/IHeaderPreprocessor";
 import type ICompilerCandidate from "../../../types/ICompilerCandidate";
 import type IIncludeListing from "./types/IIncludeListing";
@@ -81,18 +81,18 @@ const LANGUAGE_OF_EXTENSION: Readonly<Record<string, string>> = {
  */
 const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
 
-/**
- * What a run reads: its input arguments, and the string on stdin if any.
- * `listed` is the input a listing reads: a file named absolute, so that every
- * file the compiler finds is listed absolute and a relative name is one it
- * found nowhere, whatever directory this process runs in.
- */
 /** The most output a header's run may print */
 const HEADER_BUFFER = 50 * 1024 * 1024;
 
 /** A run whose standard error is read: its banners in English */
 const ENGLISH: NodeJS.ProcessEnv = { ...process.env, LC_ALL: "C" };
 
+/**
+ * What a run reads: its input arguments, and the string on stdin if any.
+ * `listed` is the input a listing reads: a file named absolute, so that every
+ * file the compiler finds is listed absolute and a relative name is one it
+ * found nowhere, whatever directory this process runs in.
+ */
 interface IRunInput {
   readonly input: string[];
   readonly listed: string[];
@@ -232,14 +232,14 @@ class Preprocessor implements IHeaderPreprocessor {
     if (kept !== null) return { kind: "read", calls: kept.calls };
     let run: { stdout: string; stderr: string };
     try {
-      run = await Preprocessor.spawn(
+      run = await CompilerProcess.run(
         this.toolchain.cpp,
         [...unit.args, "-E", "-v"],
         {
           content: null,
           cwd: unit.directory,
           env: ENGLISH,
-          timeout: UnitFailure.TIMEOUT_MILLISECONDS,
+          silence: UnitFailure.SILENCE_MILLISECONDS,
         },
         UnitFailure.BUFFER,
       );
@@ -912,10 +912,11 @@ class Preprocessor implements IHeaderPreprocessor {
     text: IStringInput | null,
   ): Promise<IPreprocessOutcome> {
     try {
-      const { stdout, stderr } = await Preprocessor.spawn(
+      const { stdout, stderr } = await CompilerProcess.run(
         toolchain.cpp,
         args,
         this.stdinOf(text),
+        HEADER_BUFFER,
       );
       return { stdout, stderr: stderr ?? "", error: null };
     } catch (error: unknown) {
@@ -927,50 +928,6 @@ class Preprocessor implements IHeaderPreprocessor {
         error: `Preprocessor failed for ${filePath}:\n${failure.message}\n${failure.stderr ?? ""}`,
       };
     }
-  }
-
-  /**
-   * `execFile` from `stdin.cwd`, handing the process `stdin.content`, or no
-   * input. A process that exits before reading its input closes the pipe
-   * first; how it exited is the run's answer, so that write's failure is not.
-   */
-  private static spawn(
-    file: string,
-    args: readonly string[],
-    stdin: {
-      readonly content: string | null;
-      readonly cwd: string;
-      readonly env?: NodeJS.ProcessEnv;
-      /** Milliseconds the run may take before it is stopped */
-      readonly timeout?: number;
-    } | null,
-    maxBuffer = HEADER_BUFFER,
-  ): Promise<{ stdout: string; stderr: string }> {
-    return new Promise((resolvePromise, reject) => {
-      const child = execFile(
-        file,
-        args,
-        {
-          maxBuffer,
-          ...(stdin === null ? {} : { cwd: stdin.cwd }),
-          ...(stdin?.env === undefined ? {} : { env: stdin.env }),
-          ...(stdin?.timeout === undefined
-            ? {}
-            : { timeout: stdin.timeout, killSignal: "SIGKILL" as const }),
-        },
-        (error, stdout, stderr) => {
-          if (error === null) {
-            resolvePromise({ stdout, stderr });
-          } else {
-            reject(Object.assign(error, { stdout, stderr }));
-          }
-        },
-      );
-      child.stdin?.on("error", () => undefined);
-      const content = stdin?.content ?? null;
-      if (content === null) child.stdin?.end();
-      else child.stdin?.end(content);
-    });
   }
 }
 
