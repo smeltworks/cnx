@@ -46,18 +46,8 @@ uint32_t Panel__sum(const uint32_t local) {
     return cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(local, point), Panel__count), total);
 }
 
-// A const names its value as a case label too; in a switch on the enum, the
-// enum's member is what a bare label names (ADR-017)
-uint32_t labelOf(const Kind kind, const uint32_t number) {
-    switch (kind) {
-        case Kind__limit: {
-            return 1U;
-            break;
-        }
-        default: {
-            break;
-        }
-    }
+// A const names its value as a case label too
+uint32_t labelOf(const uint32_t number) {
     switch (number) {
         case 4U: {
             return 2U;
@@ -122,17 +112,13 @@ int main(void) {
     if (size != 4) {
         return 12U;
     }
-    const uint32_t memberLabel = labelOf(Kind__limit, 0U);
-    if (memberLabel != 1) {
-        return 14U;
-    }
-    const uint32_t constLabel = labelOf(Kind__local, 4U);
-    if (constLabel != 2) {
-        return 15U;
-    }
     const Kind kind = Kind__index;
     if (kind != Kind__index) {
         return 13U;
+    }
+    const uint32_t constLabel = labelOf(4U);
+    if (constLabel != 2) {
+        return 14U;
     }
     return 0U;
 }

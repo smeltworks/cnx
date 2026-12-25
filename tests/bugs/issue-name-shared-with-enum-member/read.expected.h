@@ -44,7 +44,7 @@ extern uint32_t Panel__presses;
 /* Function prototypes */
 uint32_t helper(const uint32_t count);
 uint32_t Panel__sum(const uint32_t local);
-uint32_t labelOf(const Kind kind, const uint32_t number);
+uint32_t labelOf(const uint32_t number);
 
 #ifdef __cplusplus
 }

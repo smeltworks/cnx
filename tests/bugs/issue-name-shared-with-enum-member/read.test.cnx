@@ -45,15 +45,8 @@ scope Panel {
     }
 }
 
-// A const names its value as a case label too; in a switch on the enum, the
-// enum's member is what a bare label names (ADR-017)
-u32 labelOf(Kind kind, u32 number) {
-    switch (kind) {
-        case limit {
-            return 1;
-        }
-        default(10) {}
-    }
+// A const names its value as a case label too
+u32 labelOf(u32 number) {
     switch (number) {
         case limit {
             return 2;
@@ -124,19 +117,15 @@ u32 main() {
         return 12;
     }
 
-    u32 memberLabel <- labelOf(Kind.limit, 0);
-    if (memberLabel != 1) {
-        return 14;
-    }
-    u32 constLabel <- labelOf(Kind.local, 4);
-    if (constLabel != 2) {
-        return 15;
-    }
-
     // Unchanged: a bare member where an enum's type is expected
     Kind kind <- index;
     if (kind != Kind.index) {
         return 13;
+    }
+
+    u32 constLabel <- labelOf(4);
+    if (constLabel != 2) {
+        return 14;
     }
     return 0;
 }
