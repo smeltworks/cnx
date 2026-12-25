@@ -69,6 +69,11 @@ describe("CppResolver pointer and const spellings", () => {
     ["uint32_t (*hook)(uint32_t code);", true],
     ["char* (*hook)(void) = nullptr;", true],
     ["void (*hook[2])(int);", true],
+    // Brackets that only group change nothing, as in a C header
+    ["uint32_t ((*hook))(uint32_t code);", true],
+    ["void (((*hook[2])))(int);", true],
+    ["uint32_t ((*hook)(uint32_t code));", true],
+    ["uint32_t ((hook))(uint32_t code);", undefined],
     ["uint32_t hook(uint32_t code);", undefined],
     ["uint32_t (hook)(uint32_t code);", undefined],
     ["uint32_t* hook(uint32_t code);", undefined],

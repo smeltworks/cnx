@@ -714,17 +714,19 @@ class CppHeaderLowering {
   /**
    * A pointer to a function, `(*readLevel)()`: its parameters apply to a
    * parenthesized pointer declarator, where a function's apply to its name
-   * (#1760 review).
+   * (#1760 review). Parentheses that only group it change nothing, as the C
+   * lowering reads them: `((*readLevel))()`.
    */
   private static isFunctionPointer(
     outer: NoPointerDeclaratorContext | null,
   ): boolean {
-    const inner = outer?.noPointerDeclarator()?.pointerDeclarator();
-    return (
-      outer?.parametersAndQualifiers() != null &&
-      inner != null &&
-      CppHeaderLowering.starCount(inner.pointerOperator()) > 0
-    );
+    if (outer?.parametersAndQualifiers() == null) return false;
+    let held = outer.noPointerDeclarator()?.pointerDeclarator() ?? null;
+    while (held !== null) {
+      if (CppHeaderLowering.starCount(held.pointerOperator()) > 0) return true;
+      held = held.noPointerDeclarator().pointerDeclarator();
+    }
+    return false;
   }
 
   /** How many of a declarator's pointer operators are `*`, not `&` */
