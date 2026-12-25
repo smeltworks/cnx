@@ -259,13 +259,8 @@ class ConstAssignmentCheck {
     }
     const calledAs = chainCall.calledAs;
     args.forEach((arg, index) => {
-      const param = callee.parameters[index];
-      if (
-        param === undefined ||
-        !ArgumentWrite.writes(chainCall, index, this.context)
-      ) {
-        return;
-      }
+      const param = ArgumentWrite.mutParameter(callee, index);
+      if (param === null) return;
       const target = WrittenBinding.ofExpression(arg, this.context);
       if (!MutArgument.isWritable(arg, this.context)) {
         this.reportNotWritable(

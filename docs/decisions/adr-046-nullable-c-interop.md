@@ -157,9 +157,10 @@ Three more rules decide where such a check holds (#2559 review):
    the check on `h_ops[i]`. A C callee ends a check on a place it is passed the
    address of and can store through: `unset(fp)` for a `getter_t *` parameter
    is `unset(&fp)` in C, and `close(c_f)` for a `FILE **` is `close(&c_f)`. A
-   C pointer passed to C as written is a copy, so C cannot set the pointer
-   itself and the check holds. A call's arguments are read before it writes
-   any, so `record(h_ops[i](), i)` checks `h_ops[i]` before `i` changes.
+   C pointer passed to C as written is a copy, and so is a `cstring` passed to
+   a cnx `mut` parameter, so the callee cannot set the pointer itself and the
+   check holds. A call's arguments are read before it writes any, so
+   `record(h_ops[i](), i)` checks `h_ops[i]` before `i` changes.
 3. **A call's result never holds a check.** A place that holds a call is a new
    value each time it is evaluated: a call's result's field
    (`make_ops().get()`) and an element a call indexes (`h_ops[idx()]()`) are

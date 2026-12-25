@@ -1496,7 +1496,8 @@ class InitializationAnalyzer {
   /**
    * How a call takes argument `index`: read; written by a C callee, the
    * out-parameter convention, unless it is a handle passed by value, whose
-   * pointer is the value the callee reads; or handed to a cnx `mut`
+   * pointer is the value the callee reads, as a `cstring` is for a cnx one,
+   * `mut` or not (ADR-046, #1609); or handed to any other cnx `mut`
    * parameter, whose facts the callee's say -- for a call through a callback
    * value, the facts of the functions it may hold, and where the run uses
    * none as a value, nothing says what it writes, so it reads them.
