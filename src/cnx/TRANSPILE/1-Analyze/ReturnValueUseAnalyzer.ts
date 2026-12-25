@@ -185,11 +185,7 @@ class ReturnValueUseAnalyzer {
     }
     // `make().op()` discards what `op` returns, not `make` (#2473), and a
     // call through a value (`o.op()`, `cb()`) what its callback type returns
-    return ReturnValueUseAnalyzer.discardedThroughValue(
-      call,
-      scopePath,
-      context,
-    );
+    return ReturnValueUseAnalyzer.discardedThroughValue(call, context);
   }
 
   /** Whether a header's return type is `void`, through any typedef of it */
@@ -228,10 +224,9 @@ class ReturnValueUseAnalyzer {
    */
   private static discardedThroughValue(
     chain: TExpressionOf<"postfix">,
-    scopePath: string,
     context: IAnalysisContext,
   ): { name: string; declaredAt: ISourceSite | undefined } | null {
-    const last = FunctionReference.callsIn(chain, scopePath, context).at(-1);
+    const last = FunctionReference.callsIn(chain, context).at(-1);
     if (last === undefined) return null;
     if (last.cCallee !== null) {
       const callable = CCallee.reachable(last.cCallee);

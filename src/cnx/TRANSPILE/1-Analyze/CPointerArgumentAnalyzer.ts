@@ -89,12 +89,7 @@ class CPointerArgumentCheck {
   public checkExpression(expr: TExpression): void {
     if (expr.kind !== "postfix") return;
     // Each call in a chain reaches its own callee (`get_pair(p).a`, #2473)
-    const scopePath = OperandTyper.scopePathAt(expr.span, this.context);
-    for (const chainCall of FunctionReference.callsIn(
-      expr,
-      scopePath,
-      this.context,
-    )) {
+    for (const chainCall of FunctionReference.callsIn(expr, this.context)) {
       if (chainCall.cCallee !== null) this.checkCall(chainCall.cCallee);
     }
   }

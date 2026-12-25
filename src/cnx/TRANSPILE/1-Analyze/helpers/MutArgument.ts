@@ -38,15 +38,12 @@ class MutArgument {
    */
   static headerMacro(arg: TExpression, context: ITypingContext): string | null {
     const target = WrittenBinding.ofExpression(arg, context);
-    if (target === null || !MutArgument.isForeign(target)) return null;
+    if (target === null || !WrittenBinding.isForeign(target.binding)) {
+      return null;
+    }
     return context.program.headerMacro(context.sourceFile, target.name) === null
       ? null
       : target.name;
-  }
-
-  /** Not a cnx declaration: a header's name, or one nothing declares */
-  private static isForeign(target: IWrittenBinding): boolean {
-    return target.binding === null || target.binding.kind === "foreign";
   }
 
   /** A cnx declaration that is not a function, or a header's variable */
@@ -55,7 +52,7 @@ class MutArgument {
     context: ITypingContext,
   ): boolean {
     if (target.binding?.kind === "function") return false;
-    if (!MutArgument.isForeign(target)) return true;
+    if (!WrittenBinding.isForeign(target.binding)) return true;
     if (context.program.headerMacro(context.sourceFile, target.name) !== null) {
       return false;
     }

@@ -8,7 +8,6 @@ import CPointerParameter from "../../../utils/CPointerParameter";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
 import FunctionOperand from "../../../utils/FunctionOperand";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
-import OperandTyper from "../../../utils/OperandTyper";
 import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
 import invariant from "../../../utils/invariant";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
@@ -112,11 +111,7 @@ class FunctionTypeFacts {
     context: IAnalysisContext,
   ): IFunctionTypeFacts {
     const own = FunctionTypeFacts.ofType(typed, context);
-    const named = FunctionReference.ofValue(
-      leaf,
-      OperandTyper.scopePathAt(leaf.span, context),
-      context,
-    );
+    const named = FunctionReference.ofValue(leaf, context);
     return named !== null &&
       context.program
         .callbackCompatibleFunctions()
@@ -205,15 +200,8 @@ class FunctionTypeFacts {
     type: IOperandType,
     context: IAnalysisContext,
   ): IFunctionSymbol | null {
-    if (type.callbackTypeName !== null) {
-      // 1.4 settled the callback type as the function defining it (#1984)
-      const definer = context.program.symbolByCName(type.callbackTypeName);
-      invariant(
-        definer?.kind === "function",
-        `1.4 settled callback type '${type.callbackTypeName}' as the function defining it`,
-      );
-      return definer;
-    }
+    const callback = FunctionReference.ofCallbackType(type, context);
+    if (callback !== null) return callback;
     return type.typeName === ISR_TYPE_NAME
       ? IsrCallbackType.of(context.sourceFile)
       : null;
@@ -248,11 +236,7 @@ class FunctionTypeFacts {
   static namesFunction(value: TExpression, context: IAnalysisContext): boolean {
     return (
       FunctionTypeFacts.foreignFunctions(value, context).length > 0 ||
-      FunctionReference.ofValue(
-        value,
-        OperandTyper.scopePathAt(value.span, context),
-        context,
-      ) !== null
+      FunctionReference.ofValue(value, context) !== null
     );
   }
 

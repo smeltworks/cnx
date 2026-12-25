@@ -4,6 +4,7 @@ import ExpressionShape from "../../../utils/ExpressionShape";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
 import WrittenBinding from "./WrittenBinding";
+import type ISourceSpan from "../../../types/ISourceSpan";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
@@ -125,37 +126,80 @@ class CCallee {
     );
   }
 
+  /**
+   * The header names a call may reach, the first that is declared being the
+   * one it does: a function written as itself, one of a namespace, a method
+   */
   private static namesOf(expr: TPostfix, context: IAnalysisContext): string[] {
     const before = expr.ops.slice(0, -1);
     if (expr.primary.kind === "root" && expr.primary.root === "global") {
-      const only = before[0];
-      return before.length === 1 && only.kind === "member" ? [only.name] : [];
+      const only = before.length === 1 ? before[0] : undefined;
+      return only?.kind === "member"
+        ? CCallee.asHeaders("global", only.name, expr.span, context)
+        : [];
     }
-    if (before.length === 0) {
-      return expr.primary.kind === "identifier" ? [expr.primary.name] : [];
+    const head =
+      expr.primary.kind === "identifier"
+        ? CCallee.asHeaders(null, expr.primary.name, expr.span, context)
+        : [];
+    if (before.length === 0) return head;
+    return [
+      ...head.flatMap((name) => CCallee.inNamespace(name, before, context)),
+      ...CCallee.methodCalled(expr, context),
+    ];
+  }
+
+  /**
+   * `name`, where it can be a header's at `at`; none where a cnx declaration
+   * has the name there, which hides the header's (ADR-057)
+   */
+  private static asHeaders(
+    root: "global" | null,
+    name: string,
+    at: ISourceSpan,
+    context: IAnalysisContext,
+  ): string[] {
+    const binding = context.program.bindValue(
+      context.sourceFile,
+      root,
+      name,
+      at,
+    );
+    return WrittenBinding.isForeign(binding) ? [name] : [];
+  }
+
+  /** #2116: `hw.f(a)` reads the stored name of the `f` namespace `hw` declares */
+  private static inNamespace(
+    namespace: string,
+    members: readonly TPostfixOpSyntax[],
+    context: IAnalysisContext,
+  ): string[] {
+    const path = [namespace];
+    for (const op of members) {
+      if (op.kind !== "member") return [];
+      path.push(op.name);
     }
-    const names: string[] = [];
-    if (
-      expr.primary.kind === "identifier" &&
-      before.every((op) => op.kind === "member")
-    ) {
-      // #2116: `hw.f(a)` reads the stored name of the `f` namespace hw declares
-      const named = ForeignTypeFacts.cppPath(context.symbolTable, undefined, [
-        expr.primary.name,
-        ...before.map((op) => (op.kind === "member" ? op.name : "")),
-      ])[0];
-      if (named !== undefined) names.push(named.name);
-    }
-    const method = before.at(-1);
-    if (method?.kind === "member") {
-      const name = CCallee.methodName(
-        { ...expr, ops: expr.ops.slice(0, -2) },
-        method.name,
-        context,
-      );
-      if (name !== null) names.push(name);
-    }
-    return names;
+    const declared = ForeignTypeFacts.cppPath(
+      context.symbolTable,
+      undefined,
+      path,
+    )[0];
+    return declared === undefined ? [] : [declared.name];
+  }
+
+  /** The C++ name of the method a chain ends calling */
+  private static methodCalled(
+    expr: TPostfix,
+    context: IAnalysisContext,
+  ): string[] {
+    const method = expr.ops.at(-2);
+    if (method?.kind !== "member") return [];
+    const name = CCallee.methodName(
+      { ...expr, ops: expr.ops.slice(0, -2) },
+      method.name,
+      context,
+    );
+    return name === null ? [] : [name];
   }
 
   /**

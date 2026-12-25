@@ -40,7 +40,7 @@ class CalleeNameResolver {
    * is not something a cnx call can be named against. The new name is null for
    * a scope member 3-Declare never declared, which has no C name (#2116).
    */
-  static resolveMemberAccess(
+  private static resolveMemberAccess(
     resolvedName: string,
     memberName: string,
     currentScopePath: string,

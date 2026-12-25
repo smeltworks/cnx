@@ -872,9 +872,8 @@ class InitializationAnalyzer {
 
   public callsOf(chain: TExpression): Map<TPostfixOpSyntax, IChainCall> {
     if (chain.kind !== "postfix") return new Map();
-    const scopePath = OperandTyper.scopePathAt(chain.span, this.context);
     return new Map(
-      FunctionReference.callsIn(chain, scopePath, this.context).map((call) => [
+      FunctionReference.callsIn(chain, this.context).map((call) => [
         call.call,
         call,
       ]),

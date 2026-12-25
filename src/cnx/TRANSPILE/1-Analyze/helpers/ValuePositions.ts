@@ -410,12 +410,7 @@ class ValuePositionWalk {
         callee: null,
       };
     }
-    const callee = FunctionReference.ofCall(
-      chain,
-      OperandTyper.scopePathAt(chain.span, this.context),
-      this.context,
-      callAt,
-    );
+    const callee = FunctionReference.ofCall(chain, callAt, this.context);
     if (callee === null) return this.foreignParameter(chain, callAt, index);
     const param = callee.parameters[index];
     if (param === undefined) {
