@@ -12,6 +12,8 @@ import { relative, resolve } from "node:path";
 
 import { ProgramContext } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 import CnxSourceParser from "../../src/cnx/PARSE/2-Parse/CnxSourceParser";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import ToolchainProbes from "../../src/cli/ToolchainProbes";
 import FixtureContext from "./FixtureContext";
 import FixturePosition from "./FixturePosition";
 import MatrixCell from "./MatrixCell";
@@ -347,6 +349,7 @@ async function build(
   const withoutContext = new Map<string, string[]>();
   const positionCells = new Map<string, Map<string, string[]>>();
 
+  const probes = new ToolchainProbes(NodeFileSystem.instance);
   for (const fixturePath of fixturePaths) {
     // #1241: only tagged fixtures are transpiled -- provenance is the expensive
     // input, and an untagged fixture contributes to no ADR's occupancy anyway.
@@ -357,7 +360,7 @@ async function build(
       continue;
     }
     const run = TestUtils.findAdrReferences(source).length
-      ? await FixtureRun.of(fixturePath, searchPaths)
+      ? await FixtureRun.of(fixturePath, searchPaths, probes)
       : null;
 
     recordFixture(
