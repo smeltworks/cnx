@@ -20,7 +20,6 @@ import IValidationResult from "./types/IValidationResult";
 import ITestResult from "./types/ITestResult";
 import type TTestMode from "./types/TTestMode";
 import type IModeResult from "./types/ITestMode";
-import detectCppSyntax from "../src/cnx/PARSE/2-Parse/detectCppSyntax";
 import TestMarkers from "./TestMarkers";
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import ExecFailure from "../src/cnx/utils/ExecFailure";
@@ -304,12 +303,6 @@ function transpileViaCli(
   };
 }
 
-// Shared patterns for distinguishing C++ constructors from C function prototypes
-const C_KEYWORDS =
-  "return|if|while|for|switch|case|else|do|break|continue|goto|sizeof|typeof|alignof";
-const C_TYPES =
-  "void|int|char|float|double|long|short|unsigned|signed|bool|enum|struct|union|static|extern|const|volatile|inline|u?int\\d+_t|size_t";
-
 class TestUtils {
   private static transpilerBundle: string | undefined;
 
@@ -383,13 +376,6 @@ class TestUtils {
     }
     return null;
   }
-
-  // First word of a line that is NOT a C++ constructor (keywords + C types)
-  static readonly NON_CONSTRUCTOR_FIRST_WORD = new RegExp(
-    `^(${C_KEYWORDS}|${C_TYPES})$`,
-  );
-  // Type keywords appearing in function arguments indicate a prototype, not a constructor
-  static readonly C_TYPE_IN_ARGS = new RegExp(`\\b(${C_TYPES})\\b`);
 
   /**
    * Normalize output for comparison (trim trailing whitespace, normalize line endings)
@@ -507,36 +493,17 @@ class TestUtils {
   }
 
   /**
-   * Which language does this corpus compile one fixture translation unit as?
-   *
-   * Issue #1557: this was decided in three places by three different rules --
-   * the ordinary compile check took the mode as authoritative and fell back to
-   * sniffing the file, the no-warnings compile sniffed and ignored the mode
-   * entirely, and this function took the mode and was called by nobody. The
-   * middle one is why a fixture's C++ output was compiled and never
-   * warning-checked: the marker ran in C mode only, and had the gate simply been
-   * removed, 11 of the 17 marker-carrying fixtures generate a `.cpp` that trips
-   * none of the sniffer's patterns and would have been handed to `gcc -std=c99`.
-   *
-   * The mode is what the harness is actually doing, so it wins. The sniff stays
-   * as the C-mode fallback because a generated `.c` can legitimately need `g++`
-   * -- C++ interop headers pull in classes, namespaces and templates (#267,
-   * #291, #322, #375) -- and nothing but the file's contents says so.
-   *
-   * @param mode - The mode the harness is compiling this fixture in
-   * @param translationUnit - The .c/.cpp file, read only for the C-mode fallback
+   * The compiler and the language standard for the output of a run: the mode of
+   * the run decides (#1557). A run in C mode writes C, since the CLI is told
+   * `--no-cpp`, so its `.c` is compiled as nothing else.
    */
-  static getCompilerConfig(
-    mode: TTestMode,
-    translationUnit: string,
-  ): {
+  static getCompilerConfig(mode: TTestMode): {
     compiler: string;
     stdFlag: string;
   } {
-    if (mode === "cpp" || TestUtils.requiresCpp14(translationUnit)) {
-      return { compiler: "g++", stdFlag: "-std=c++14" };
-    }
-    return { compiler: "gcc", stdFlag: "-std=c99" };
+    return mode === "cpp"
+      ? { compiler: "g++", stdFlag: "-std=c++14" }
+      : { compiler: "gcc", stdFlag: "-std=c99" };
   }
 
   /**
@@ -546,116 +513,6 @@ class TestUtils {
     const testName = basename(cnxFile, ".test.cnx");
     const uniqueId = randomBytes(4).toString("hex");
     return join(tmpdir(), `cnx-test-${testName}-${uniqueId}`);
-  }
-
-  /**
-   * Check if code contains C++ features (without file I/O).
-   * Extracted for testability - Issue #375.
-   *
-   * @param cCode - The C/C++ source code to analyze
-   * @returns true if C++ features are detected
-   */
-  static hasCppFeatures(cCode: string): boolean {
-    // Issue #267: Check for C++ casts (static_cast, reinterpret_cast)
-    if (
-      /\b(static_cast|reinterpret_cast|const_cast|dynamic_cast)\s*</.test(cCode)
-    ) {
-      return true;
-    }
-
-    // Issue #291: Check for C++ template types (Type<Args>)
-    // Excludes string<N> which is cnx bounded string syntax
-    if (/\b(?!string\b)\w+<[^;=<>]+>/.test(cCode)) {
-      return true;
-    }
-
-    // Issue #322: Check for C++ scope resolution operator (::)
-    if (/\w+::\w+/.test(cCode)) {
-      return true;
-    }
-
-    // C++ reference parameters in function declarations
-    // Pattern 1: const Type& paramName (const reference)
-    if (/\bconst\s+\w+\s*&\s*\w+/.test(cCode)) {
-      return true;
-    }
-    // Pattern 2: Type& paramName in function param context
-    // Requires: type starts with letter, & follows, param name starts with letter, ends with , or )
-    // Uses [a-zA-Z] instead of \w to exclude patterns like "0xFFU & value)" which are bitwise ops
-    // NOTE: Intentionally permissive — may match in typedef/macro contexts, which is acceptable
-    // since the goal is C++ compiler selection (false positives are harmless, false negatives break builds)
-    if (/[a-zA-Z_]\w*\s*&\s*[a-zA-Z_]\w*\s*[,)]/.test(cCode)) {
-      return true;
-    }
-
-    // Issue #375: Check for C++ constructor call syntax
-    // Pattern: TypeName varName(args); at global scope
-    // Matches lines like "Adafruit_MAX31856 thermocouple(pin);"
-    // Excludes: keywords, C types, and function prototypes (args contain type keywords)
-    // Split into two patterns to reduce regex complexity (SonarCloud S5843)
-    const constructorMatch = /^\s*(\w+)\s+\w+\(([^)]*)\)\s*;/m.exec(cCode);
-    if (constructorMatch) {
-      const firstWord = constructorMatch[1];
-      const argsContent = constructorMatch[2];
-      const isKeywordOrCType =
-        TestUtils.NON_CONSTRUCTOR_FIRST_WORD.test(firstWord);
-      // Function prototypes have type keywords in args (e.g., "const int* x");
-      // constructor calls have plain values (e.g., "pin, 42")
-      const argsHaveTypes = TestUtils.C_TYPE_IN_ARGS.test(argsContent);
-      if (!isKeywordOrCType && !argsHaveTypes) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  /**
-   * Detect if a C file requires C++ compilation (g++ instead of gcc)
-   *
-   * Checks for:
-   * - C++ casts: static_cast, reinterpret_cast, etc. (Issue #267)
-   * - C++ template types: Type<Args> (Issue #291)
-   * - C++ structural syntax in headers: class, namespace, template, access specifiers, typed enums
-   *
-   * Note: Named "requiresCpp14" for historical reasons, but now detects
-   * any C++ feature that requires g++ compilation.
-   *
-   * @param cFile - Path to the C file
-   * @param _rootDir - Project root directory (unused, kept for API consistency)
-   */
-  static requiresCpp14(cFile: string, _rootDir?: string): boolean {
-    try {
-      const cCode = readFileSync(cFile, "utf-8");
-      const cFileDir = dirname(cFile);
-
-      // Check inline code for C++ features
-      if (TestUtils.hasCppFeatures(cCode)) {
-        return true;
-      }
-
-      // Find all #include "local_header.h" directives
-      const includePattern = /#include\s+"([^"]+)"/g;
-      let match;
-
-      while ((match = includePattern.exec(cCode)) !== null) {
-        const headerPath = join(cFileDir, match[1]);
-        if (existsSync(headerPath)) {
-          const headerContent = readFileSync(headerPath, "utf-8");
-          // Use transpiler's robust C++ detection for headers
-          if (detectCppSyntax(headerContent)) {
-            return true;
-          }
-          // Also check for inline C++ code in headers (casts, ::, constructors)
-          if (TestUtils.hasCppFeatures(headerContent)) {
-            return true;
-          }
-        }
-      }
-      return false;
-    } catch {
-      return false;
-    }
   }
 
   /**
@@ -751,7 +608,7 @@ class TestUtils {
     strict: boolean,
   ): IValidationResult {
     try {
-      const compilerConfig = TestUtils.getCompilerConfig(mode, tuFile);
+      const compilerConfig = TestUtils.getCompilerConfig(mode);
       execFileSync(
         toolchain.driverPrefix + compilerConfig.compiler,
         [
@@ -940,7 +797,7 @@ class TestUtils {
     mode: TTestMode,
     result: IModeResult,
   ): string | null {
-    const compilerConfig = TestUtils.getCompilerConfig(mode, entryImpl);
+    const compilerConfig = TestUtils.getCompilerConfig(mode);
     const execPath = TestUtils.getExecutablePath(cnxFile);
     const sourceFiles: string[] = [
       entryImpl,
