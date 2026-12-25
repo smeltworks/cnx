@@ -43,6 +43,7 @@ import ToolchainProbes from "../src/cli/ToolchainProbes";
 import Transpiler from "../src/cli/Transpiler";
 
 import FileScanner from "./utils/FileScanner";
+import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 import TestUtils from "./test-utils";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 
@@ -136,6 +137,7 @@ async function transpile(
   sourcePath: string,
   probes: ToolchainProbes,
 ): Promise<ITranspileOutcome> {
+  TranspilerEnvironment.enter();
   const transpiler = new Transpiler(
     {
       input: sourcePath,

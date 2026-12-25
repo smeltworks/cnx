@@ -38,6 +38,7 @@ import DistBundle from "./DistBundle";
 import CompilerReport from "./utils/CompilerReport";
 import FixtureProgram from "./utils/FixtureProgram";
 import ToolProcess from "./utils/ToolProcess";
+import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -159,16 +160,13 @@ function transpileViaCli(
   const codePath = basePath + (cppMode ? ".cpp" : ".c");
   const headerPath = basePath + (cppMode ? ".hpp" : ".h");
 
-  // Run CLI from project root (where src/cli/index.ts exists)
-  // Clear VITEST env so the CLI's main() function runs
-  // (src/cli/index.ts checks VITEST to skip auto-execution during unit tests)
-  const cleanEnv = { ...process.env };
-  delete cleanEnv.VITEST;
-
   const result = ToolProcess.run(
     process.execPath,
     [TestUtils.ensureTranspilerBundle(), ...cliArgs],
-    { cwd: cell?.root ?? PROJECT_ROOT, env: cleanEnv },
+    {
+      cwd: cell?.root ?? PROJECT_ROOT,
+      env: TranspilerEnvironment.variables(),
+    },
   );
   // A launch that did not end by itself says nothing about the fixture, so no
   // caller may judge what it left: `--update` would write it as a snapshot
@@ -1147,7 +1145,11 @@ class TestUtils {
     const searchPaths = IncludeResolver.buildSearchPaths(
       dirname(file),
       [includeFolder(PROJECT_ROOT)],
-      IncludeDiscovery.discoverIncludePaths(file, NodeFileSystem.instance),
+      IncludeDiscovery.discoverIncludePaths(
+        file,
+        NodeFileSystem.instance,
+        TranspilerEnvironment.variables(),
+      ),
     );
     return includes
       .map((include) =>

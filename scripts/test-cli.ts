@@ -13,6 +13,7 @@
  */
 
 import {
+  chmodSync,
   existsSync,
   unlinkSync,
   writeFileSync,
@@ -31,6 +32,7 @@ import CaughtError from "../src/cnx/utils/CaughtError";
 import type IToolOptions from "./types/IToolOptions";
 import FormerName from "./utils/FormerName";
 import ToolProcess from "./utils/ToolProcess";
+import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 import packageJson from "../package.json" with { type: "json" };
 
 /** One program that ran to its end, as runToEnd reports it. */
@@ -110,7 +112,10 @@ function runCliInDir(
   args: string[] = [],
   expectError = false,
 ): ICliResult {
-  const result = runToEnd("node", [cliPath, ...args], { cwd });
+  const result = runToEnd(process.execPath, [cliPath, ...args], {
+    cwd,
+    env: TranspilerEnvironment.variables(),
+  });
   if (!result.success && !expectError) {
     throw new Error(
       `cnx ${args.join(" ")} exited ${result.exitCode}:\n${result.stderr}`,
@@ -680,8 +685,26 @@ function runHook(tempDir: string, pathDirs: string[]): ICliResult {
   return runToEnd(
     onPath("python3"),
     ["-c", PLATFORMIO_STUB, "cnx_build.py", "teensy41"],
-    { cwd: tempDir, env: { PATH: pathDirs.join(delimiter) } },
+    {
+      cwd: tempDir,
+      env: {
+        HOME: TranspilerEnvironment.variables().HOME,
+        PATH: pathDirs.join(delimiter),
+      },
+    },
   );
+}
+
+/** Do `work` in the environment of a developer whose home folder is `home`. */
+function withDevelopersHome(home: string, work: () => void): void {
+  const own = process.env.HOME;
+  process.env.HOME = home;
+  try {
+    work();
+  } finally {
+    if (own === undefined) delete process.env.HOME;
+    else process.env.HOME = own;
+  }
 }
 
 /** A project with the hook installed and `src/main.cnx` holding `source`. */
@@ -735,6 +758,40 @@ test("cnx_build.py runs cnx for the environment being built", () => {
     assert(
       existsSync(join(tempDir, "src", "main.c")),
       "Should write src/main.c",
+    );
+  });
+});
+
+// cnx searches the home folder for headers and compilers. What a developer has
+// there must not decide a test of this file.
+test("a launch finds no Arduino library of the developer's", () => {
+  withTempTest("cnx-home-test-", ({ tempDir, cnxFile }) => {
+    const library = join(tempDir, "home", "Arduino", "libraries", "Sensors");
+    mkdirSync(library, { recursive: true });
+    writeFileSync(join(library, "sensors.h"), "typedef int Sensor;\n");
+    writeFileSync(cnxFile, "#include <sensors.h>\n\nSensor sensor;\n");
+    withDevelopersHome(join(tempDir, "home"), () => {
+      const result = runCliInDir(tempDir, ["--target", "host", cnxFile], true);
+      assert(
+        result.stderr.includes("Included header not found: <sensors.h>"),
+        `Should not find it: ${result.output}${result.stderr}`,
+      );
+    });
+  });
+});
+
+test("cnx_build.py runs cnx with a home folder of its own", () => {
+  withHookProject(atomicCnx, (tempDir) => {
+    const cnx = join(tempDir, "cnx");
+    // The hook hands on what a run that succeeds says on stderr alone
+    writeFileSync(cnx, '#!/bin/sh\necho "at home in $HOME" >&2\n');
+    chmodSync(cnx, 0o755);
+    const result = runHook(tempDir, [tempDir]);
+    assert(
+      result.output.includes(
+        `at home in ${TranspilerEnvironment.variables().HOME}`,
+      ),
+      `Should have it: ${result.output}${result.stderr}`,
     );
   });
 });

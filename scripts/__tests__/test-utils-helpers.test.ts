@@ -32,6 +32,7 @@ describe("TestUtils.helperClosure", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     rmSync(tempDir, { recursive: true, force: true });
   });
 
@@ -119,6 +120,14 @@ describe("TestUtils.helperClosure", () => {
       const entry = write("a.test.cnx", `#include <${NAME}>\n`);
 
       expect(TestUtils.helperClosure(entry)).toEqual([beside]);
+    });
+
+    it("is found before an Arduino library of the developer's, as in a launch", () => {
+      write(`Arduino/libraries/Types/${NAME}`, "enum E { A <- 0 }\n");
+      const entry = write("a.test.cnx", `#include <${NAME}>\n`);
+      vi.stubEnv("HOME", tempDir);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([inInclude]);
     });
 
     it("is not what a quoted include means (ADR-010)", () => {

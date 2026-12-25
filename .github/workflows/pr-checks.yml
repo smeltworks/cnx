@@ -681,17 +681,7 @@ jobs:
 
       - name: Verify transpiler CLI
         run: |
-          # #1450: remove first, and assert the HEADER too. `test -f` over a
-          # committed file proves it exists, not that this run wrote it -- a
-          # break in the Stage 6 header write passed this step with the stale
-          # file on disk. Kept in step with scripts/gate.sh's "cli smoke".
-          # examples/teensy4 includes <Arduino.h>, which only its build's
-          # database finds: the owner moved this step to a program that
-          # needs none (#2746), and #2750 tests teensy4 against a real core.
-          rm -f examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h
-          node dist/index.js examples/nucleo-f446re/blink.cnx
-          test -f examples/nucleo-f446re/blink.c || exit 1
-          test -f examples/nucleo-f446re/blink.h || exit 1
+          node --import tsx scripts/cli-smoke.ts
           # Verify Clean is its own job and runs no generator, so a stale
           # committed example is caught here, where it is regenerated.
           git diff --exit-code examples/nucleo-f446re/

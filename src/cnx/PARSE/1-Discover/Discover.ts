@@ -1117,7 +1117,11 @@ class Discover {
     if (cached !== undefined) {
       return cached;
     }
-    const tiers = IncludeDiscovery.discoverIncludePaths(file, this.fs);
+    const tiers = IncludeDiscovery.discoverIncludePaths(
+      file,
+      this.fs,
+      process.env,
+    );
     this.tiersByDirectory.set(directory, tiers);
     return tiers;
   }

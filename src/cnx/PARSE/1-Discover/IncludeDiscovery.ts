@@ -8,6 +8,7 @@ import invariant from "../../utils/invariant";
 import FileDiscovery from "./FileDiscovery";
 import PlatformIOIni from "./PlatformIOIni";
 import EFileType from "./types/EFileType";
+import type TEnvironment from "./types/TEnvironment";
 import IFileSystem from "../../types/IFileSystem";
 import PROJECT_MARKERS from "../../types/PROJECT_MARKERS";
 import DirectiveLines from "../../utils/DirectiveLines";
@@ -30,9 +31,14 @@ class IncludeDiscovery {
    *
    * @param inputFile - Path to .cnx file being compiled
    * @param fs - File system abstraction
+   * @param environment - The build machine's, which names the home folder
    * @returns the include directory paths
    */
-  static discoverIncludePaths(inputFile: string, fs: IFileSystem): string[] {
+  static discoverIncludePaths(
+    inputFile: string,
+    fs: IFileSystem,
+    environment: TEnvironment,
+  ): string[] {
     const paths: string[] = [];
 
     // Tier 1: File's own directory (highest priority)
@@ -73,7 +79,7 @@ class IncludeDiscovery {
 
     // Tier 4: Issue #355 - Arduino library paths
     // Check for Arduino libraries in common locations
-    const arduinoPaths = this.discoverArduinoLibPaths(fs);
+    const arduinoPaths = this.discoverArduinoLibPaths(fs, environment);
     paths.push(...arduinoPaths);
 
     // Remove duplicates
@@ -129,11 +135,15 @@ class IncludeDiscovery {
    * - Windows: %USERPROFILE%\Documents\Arduino\libraries\
    *
    * @param fs - File system abstraction
+   * @param environment - The build machine's, which names the home folder
    * @returns Array of library directory paths
    */
-  private static discoverArduinoLibPaths(fs: IFileSystem): string[] {
+  private static discoverArduinoLibPaths(
+    fs: IFileSystem,
+    environment: TEnvironment,
+  ): string[] {
     const paths: string[] = [];
-    const home = process.env.HOME || process.env.USERPROFILE || "";
+    const home = environment.HOME || environment.USERPROFILE || "";
 
     if (!home) return paths;
 

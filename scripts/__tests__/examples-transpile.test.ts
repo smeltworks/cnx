@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import ToolchainProbes from "../../src/cli/ToolchainProbes";
 import Transpiler from "../../src/cli/Transpiler";
 import FileScanner from "../utils/FileScanner";
+import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
@@ -62,6 +63,10 @@ function compileCheck(
 
 describe("examples transpile and compile cleanly (Issue #1048)", () => {
   const probes = new ToolchainProbes(NodeFileSystem.instance);
+
+  beforeAll(() => {
+    TranspilerEnvironment.enter();
+  });
 
   it("finds example .cnx files to check", () => {
     expect(examples.length).toBeGreaterThan(0);

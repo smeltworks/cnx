@@ -20,7 +20,7 @@ import NodeFileSystem from "../NodeFileSystem";
 
 /** The include directories discovered from `inputFile`. */
 function includePaths(inputFile: string, fs: IFileSystem): readonly string[] {
-  return IncludeDiscovery.discoverIncludePaths(inputFile, fs);
+  return IncludeDiscovery.discoverIncludePaths(inputFile, fs, process.env);
 }
 
 /** The project root found from `startDir`, or null. */
