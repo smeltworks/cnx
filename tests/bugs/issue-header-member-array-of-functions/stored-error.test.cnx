@@ -1,0 +1,24 @@
+// test-error
+// An element of a C struct's array of function pointers takes a function of
+// its own type, as a member that is one pointer does. C rejects any other.
+#include "decoders.h"
+
+u32 triple(u32 raw) {
+    return raw * 3;
+}
+
+u32 scaled(u32 raw, u32 scale) {
+    return raw * scale;
+}
+
+u32 main() {
+    mut decoder_t decoder <- {
+        decode: [triple, scaled],
+        named: [decode_pair, decode_next],
+        grid: [[triple*], [triple*]],
+        count: 2
+    };
+    decoder.decode[0] <- scaled;
+    decoder.decode[1] <- triple;
+    return decoder.count;
+}

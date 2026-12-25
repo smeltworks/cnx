@@ -1533,7 +1533,7 @@ class OperandTyper {
   ): IOperandType {
     // A function pointer first: an array of them reads as an array of
     // nothing the walk types (#1498 review: `operation_t[2]` was untyped)
-    const held = OperandTyper.functionPointerTypeValue(
+    const held = ForeignTypeFacts.readFunctionPointer(
       name,
       reading,
       dimensions,
@@ -2404,24 +2404,6 @@ class OperandTyper {
     return reading === null
       ? null
       : OperandTyper.headerOperand(cType, reading, []);
-  }
-
-  /**
-   * #1498: a value of a header's function-pointer type, through as many
-   * typedefs as it takes, holds a function, and a call through it gives
-   * the result its reading records; null for a reading of any other type
-   */
-  private static functionPointerTypeValue(
-    typeName: string,
-    reading: IHeaderTypeReading,
-    dimensions: ReadonlyArray<number | string>,
-  ): IOperandType | null {
-    return reading.call === null
-      ? null
-      : {
-          ...ForeignTypeFacts.cFunctionPointerValue(typeName, dimensions),
-          header: reading,
-        };
   }
 
   /**

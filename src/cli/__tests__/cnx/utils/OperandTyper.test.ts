@@ -1408,7 +1408,8 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
       "extern op_fn g_ops[2];",
       "extern const char* (*g_make)(void);",
       "extern uint32_t g_count;",
-      "typedef struct { float (*read)(int channel); op_fn op; uint32_t n; } Driver;",
+      "typedef struct { float (*read)(int channel); op_fn op; uint32_t n;",
+      "  op_fn ops[2]; float (*reads[2][3])(int channel); uint32_t ns[2]; } Driver;",
       "extern Driver drv;",
     ].join("\n"),
   );
@@ -1423,6 +1424,12 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
     ["an array's element", "g_ops[1]", "op_fn"],
     ["an inline field", "drv.read", "float (*)(int channel)"],
     ["a field of a typedef", "drv.op", "op_fn"],
+    ["an array field's element", "drv.ops[1]", "op_fn"],
+    [
+      "an inline array field's element",
+      "drv.reads[1][2]",
+      "float (*)(int channel)",
+    ],
   ])("%s is a function value: %s", (_, expr, typeName) => {
     expect(typed(expr)).toMatchObject({ typeName, functionPointer: true });
   });
@@ -1433,6 +1440,9 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
     ["a field's call", "drv.op(4)", "u32"],
     // #1498 review: an element of a header's array of them was untyped
     ["an array element's call", "g_ops[1](4)", "u32"],
+    // As was an element of a struct's array of them
+    ["an array field's element's call", "drv.ops[1](4)", "u32"],
+    ["an inline array field's element's call", "drv.reads[1][2](4)", "f32"],
   ])("%s is its result: %s", (_, expr, typeName) => {
     const t = typed(expr);
     expect(t).toMatchObject({ typeName, hasSideEffect: true });
@@ -1442,6 +1452,7 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
   it.each([
     ["a number variable", "g_count", "u32"],
     ["a number field", "drv.n", "u32"],
+    ["an array field's number", "drv.ns[1]", "u32"],
   ])("%s stays a number: %s", (_, expr, typeName) => {
     expect(typed(expr)).toMatchObject({ typeName });
     expect(typed(expr)?.functionPointer).toBeUndefined();
@@ -1455,13 +1466,21 @@ describe("OperandTyper.typeOf: a header's function pointer (#2065, #2543)", () =
     );
   });
 
-  it("an array of function pointers keeps its dimensions", () => {
-    expect(typed("g_ops")).toMatchObject({
-      typeName: "op_fn",
-      dimensions: [2],
-      functionPointer: true,
-    });
-  });
+  it.each([
+    ["g_ops", "op_fn", [2]],
+    ["drv.ops", "op_fn", [2]],
+    ["drv.reads", "float (*)(int channel)", [2, 3]],
+    ["drv.reads[1]", "float (*)(int channel)", [3]],
+  ])(
+    "an array of function pointers keeps its dimensions: %s",
+    (expr, typeName, dimensions) => {
+      expect(typed(expr)).toMatchObject({
+        typeName,
+        dimensions,
+        functionPointer: true,
+      });
+    },
+  );
 });
 
 describe("OperandTyper.typeOf: values the typer once left untyped (#1498)", () => {
