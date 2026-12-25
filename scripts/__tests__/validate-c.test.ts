@@ -12,6 +12,7 @@ import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import MISRA_GUARDS from "../misra-guards/MISRA_GUARDS";
 import MisraGuards from "../misra-guards/MisraGuards";
 import type TAnalysisTool from "../types/TAnalysisTool";
+import CppcheckInstall from "../validate-c/CppcheckInstall";
 import ValidateC from "../validate-c/ValidateC";
 import StandIns from "./StandIns";
 import StandInTools from "./StandInTools";
@@ -29,6 +30,9 @@ const COMPILERS: Readonly<Record<string, string>> = {
   "arm-none-eabi-": "__ARM_STAND_IN",
   "avr-": "__AVR_STAND_IN",
 };
+
+/** The rules that MISRA_GUARDS leaves to cppcheck's addon. */
+const GUARDED_RULES = MisraGuards.addonRules(MISRA_GUARDS);
 
 const PLAIN = "void main() { }";
 const CORTEX = `#pragma target cortex-m7\n${PLAIN}`;
@@ -86,6 +90,24 @@ describe("ValidateC", () => {
     }
   }
 
+  /** Give the stand-in cppcheck an addon that checks these rules. */
+  function addonWith(rules: readonly string[]): void {
+    writeFileSync(
+      join(dir, "share/cppcheck/addons/misra.py"),
+      rules
+        .map((rule) => `def misra_${rule.replace(".", "_")}(self):\n`)
+        .join(""),
+      "utf-8",
+    );
+  }
+
+  /** The files MISRA analyzes in a run that is not a full one. */
+  async function analyzedByMisra(): Promise<string[]> {
+    const { filesOf, passed } = await validate(["misra"], undefined, false);
+    expect(passed).toBe(true);
+    return filesOf("misra");
+  }
+
   /** Runs these checks over the corpus with these tools. */
   async function validate(
     tools: readonly TAnalysisTool[] = TOOLS,
@@ -93,12 +115,13 @@ describe("ValidateC", () => {
       args: readonly string[],
       command: string,
     ) => IExecFailure | null = StandInTools.endOf,
+    full = true,
   ) {
     const { runner, calls } = StandIns.runner(endOf);
     const passed = await ValidateC.run(
       runner,
       { dir: corpus, misraResults: join(dir, "misra.json") },
-      { tools, full: true },
+      { tools, full },
     );
     const callsOf = (tool: TAnalysisTool) =>
       calls.filter((call) => toolOf(call) === tool);
@@ -112,22 +135,17 @@ describe("ValidateC", () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-validate-c-"));
     corpus = join(dir, "corpus");
-    const addons = join(dir, "share/cppcheck/addons");
-    for (const folder of [join(dir, "bin"), addons, corpus]) {
-      mkdirSync(folder, { recursive: true });
+    for (const folder of ["bin", "share/cppcheck/addons", "corpus"]) {
+      mkdirSync(join(dir, folder), { recursive: true });
     }
     // The root of the project the programs are in
     writeFileSync(join(corpus, "package.json"), "{}\n", "utf-8");
     // cppcheck runs through the runner. Its place on the PATH leads to its
-    // addon, which has every rule that a guard names.
+    // addon, which has every rule that a guard names. Without a Python for the
+    // addon, no result is remembered.
     StandIns.program(join(dir, "bin"), "cppcheck", "echo Cppcheck 0.0");
-    writeFileSync(
-      join(addons, "misra.py"),
-      MisraGuards.addonRules(MISRA_GUARDS)
-        .map((rule) => `def misra_${rule.replace(".", "_")}(self):\n`)
-        .join(""),
-      "utf-8",
-    );
+    StandIns.program(join(dir, "bin"), "python3", "echo Python 3.0");
+    addonWith(GUARDED_RULES);
     vi.stubEnv("PATH", `${join(dir, "bin")}:${process.env.PATH}`);
     install(...Object.keys(COMPILERS));
 
@@ -241,6 +259,45 @@ describe("ValidateC", () => {
       expect(printed.join("\n")).toContain("silence about the other files");
     },
   );
+
+  it("remembers what was clean for MISRA, and a full run does not ask", async () => {
+    program("plain", PLAIN);
+    expect(await analyzedByMisra()).toEqual(["plain.test.c"]);
+    expect(await analyzedByMisra()).toEqual([]);
+    const { filesOf } = await validate(["misra"]);
+    expect(filesOf("misra")).toEqual(["plain.test.c"]);
+  });
+
+  it("remembers nothing of another cppcheck", async () => {
+    program("plain", PLAIN);
+    expect(await analyzedByMisra()).toEqual(["plain.test.c"]);
+    StandIns.program(join(dir, "bin"), "cppcheck", "echo Cppcheck 0.1");
+    expect(await analyzedByMisra()).toEqual(["plain.test.c"]);
+  });
+
+  // #1610: the registry says that cppcheck watches these rules
+  it("fails for a guarded rule that the addon does not check", async () => {
+    program("plain", PLAIN);
+    addonWith(GUARDED_RULES.slice(1));
+    const { passed } = await validate(["misra"]);
+    expect(passed).toBe(false);
+    expect(printed.filter((line) => line.includes("has no check for"))).toEqual(
+      [
+        `  MISRA_GUARDS names cppcheck as the guard for Rule ${GUARDED_RULES[0]}, and this addon has no check for it`,
+      ],
+    );
+  });
+
+  it("fails when cppcheck's MISRA addon is nowhere", async () => {
+    program("plain", PLAIN);
+    // Not where a package puts it either, where this machine can have one
+    vi.spyOn(CppcheckInstall, "addonDirs").mockReturnValue(["/nowhere"]);
+    const { passed } = await validate(["misra"]);
+    expect(passed).toBe(false);
+    expect(printed.join("\n")).toContain(
+      "cppcheck's MISRA addon is in none of /nowhere",
+    );
+  });
 
   // clang-tidy exits 0 when it has only warnings, and they are dropped
   it("says that it does not report clang-tidy's warnings", async () => {
