@@ -1,7 +1,8 @@
 /**
  * #2541: a typedef of a pointer is the pointer it names, in a C header and a
  * C++ one alike. The table follows it (`pointerTypedefOf`), and 1.4 records
- * it on each header parameter such a typedef types (`settleParameterPointers`).
+ * it on each header parameter such a typedef types (`settleParameterTypedefs`).
+ * A parameter typed by an array typedef is recorded as that array.
  */
 import { describe, expect, it } from "vitest";
 
@@ -157,7 +158,7 @@ ${FUNCTIONS}`,
 
     it(`is recorded on each ${language} header parameter it types`, () => {
       const table = build();
-      table.settleParameterPointers();
+      table.settleParameterTypedefs();
       const lookup =
         language === "C"
           ? (name: string) => table.getCSymbol(name)
@@ -186,7 +187,7 @@ ${FUNCTIONS}`,
         ["first.h", "typedef uint8_t* item_t; void first(item_t p);"],
         ["second.h", "typedef uint16_t* item_t; void second(item_t p);"],
       );
-      table.settleParameterPointers();
+      table.settleParameterTypedefs();
       const lookup = (name: string) =>
         build === cTable ? table.getCSymbol(name) : table.getCppSymbol(name);
       expect(settled(lookup("first"))).toEqual({
@@ -198,5 +199,95 @@ ${FUNCTIONS}`,
         isConst: false,
       });
     }
+  });
+});
+
+/**
+ * A parameter typed by an array typedef, beside the declarator that spells the
+ * same array: C reads the two alike (C11 6.7.8p3), and so does the table
+ */
+const ARRAY_PARAMETERS: ReadonlyArray<readonly [string, string]> = [
+  ["mac_t p", "uint8_t p[6]"],
+  ["mac_again_t p", "uint8_t p[6]"],
+  // A `const` on the typedef's name is its elements'
+  ["const mac_t p", "const uint8_t p[6]"],
+  ["const_mac_t p", "const uint8_t p[6]"],
+  ["fixed_mac_t p", "const uint8_t p[6]"],
+  ["grid_t p", "uint8_t p[2][3]"],
+  // An array of the typedef has its rows
+  ["mac_t p[2]", "uint8_t p[2][6]"],
+  ["macs_t p", "uint8_t p[2][6]"],
+  // The element of an array of pointers is a pointer, const where it is
+  ["names_t p", "const char *p[2]"],
+  ["const names_t p", "const char *const p[2]"],
+  ["fixed_names_t p", "const char *const p[2]"],
+  ["pair_t p", "bytes_t p[2]"],
+];
+
+const ARRAY_TYPEDEFS = `
+typedef uint8_t mac_t[6];
+typedef mac_t mac_again_t;
+typedef const uint8_t const_mac_t[6];
+typedef const mac_t fixed_mac_t;
+typedef uint8_t grid_t[2][3];
+typedef mac_t macs_t[2];
+typedef const char *names_t[2];
+typedef const char *const fixed_names_t[2];
+typedef uint8_t *bytes_t;
+typedef bytes_t pair_t[2];
+`;
+
+describe("a parameter typed by an array typedef", () => {
+  /** What the table holds of the parameter each declaration is written with */
+  const settledParameters = (
+    build: typeof cTable | typeof cppTable,
+    parameters: readonly string[],
+  ) => {
+    const table = build([
+      "arrays.h",
+      ARRAY_TYPEDEFS +
+        parameters
+          .map((parameter, index) => `void takes_${index}(${parameter});`)
+          .join("\n"),
+    ]);
+    table.settleParameterTypedefs();
+    return parameters.map((_, index) => {
+      const name = `takes_${index}`;
+      const symbol =
+        build === cTable ? table.getCSymbol(name) : table.getCppSymbol(name);
+      expect(symbol?.kind).toBe("function");
+      return symbol?.kind === "function" ? symbol.parameters?.[0] : undefined;
+    });
+  };
+
+  for (const [language, build] of [
+    ["C", cTable],
+    ["C++", cppTable],
+  ] as const) {
+    it(`is the array it declares in a ${language} header`, () => {
+      const named = settledParameters(
+        build,
+        ARRAY_PARAMETERS.map(([parameter]) => parameter),
+      );
+      const spelled = settledParameters(
+        build,
+        ARRAY_PARAMETERS.map(([, parameter]) => parameter),
+      );
+      expect(named).toEqual(spelled);
+      // Control: none of them is recorded as no array at all
+      expect(spelled.map((parameter) => parameter?.isArray)).toEqual(
+        ARRAY_PARAMETERS.map(() => true),
+      );
+    });
+
+    it(`is no array behind a pointer in a ${language} header`, () => {
+      const [pointer] = settledParameters(build, ["mac_t *p"]);
+      expect(pointer).toMatchObject({ type: "mac_t*", isArray: false });
+    });
+  }
+
+  it("is no array behind a C++ reference", () => {
+    const [reference] = settledParameters(cppTable, ["mac_t &p"]);
+    expect(reference).toMatchObject({ isReference: true, isArray: false });
   });
 });

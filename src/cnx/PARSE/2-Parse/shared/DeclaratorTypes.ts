@@ -91,7 +91,7 @@ class DeclaratorTypes {
    * through it. The last `*`'s own `const` is the declarator's
    * (`isConstPointer`).
    */
-  static typedefType(
+  private static typedefType(
     baseType: string,
     declarator: IHeaderDeclaratorSyntax,
   ): string {

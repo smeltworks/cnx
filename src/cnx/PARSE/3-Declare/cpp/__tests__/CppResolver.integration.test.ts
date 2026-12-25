@@ -415,6 +415,7 @@ namespace Vendor { typedef unsigned short Word; }`;
 
     it("records an array or function typedef as a C header's typedef does (#1213)", () => {
       const source = `typedef unsigned char buffer_t[4];
+typedef const char *names_t[2];
 typedef void handler_t(int);`;
       const cppTree = TestHelpers.parseCpp(source);
       const cTree = CTestHelpers.parseC(source);
@@ -433,6 +434,7 @@ typedef void handler_t(int);`;
       // One rule for both headers: `buffer_t b` is four bytes from either
       expect(cpp).toEqual([
         ["buffer_t", "unsigned char", [4]],
+        ["names_t", "char*", [2]],
         ["handler_t", "void (int)", []],
       ]);
       expect(typesOf(CResolver.resolve(cTree!, "test.h").symbols)).toEqual(cpp);

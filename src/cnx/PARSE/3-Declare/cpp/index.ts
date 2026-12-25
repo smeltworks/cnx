@@ -169,7 +169,8 @@ class CppResolver {
   /**
    * #2541: `typedef uint8_t* bytes_t;` is the type a C header's typedef of
    * the same spelling is, the pointer with what it points to kept apart on
-   * `isConst`. A typedef of a reference, a function or an array is none.
+   * `isConst`, and `typedef const char* names_t[2];` the array of them
+   * (#1609). A typedef of a reference or a function is none.
    */
   private static _collectPointerTypedef(
     decl: TCppSimpleDeclarationSyntax,
@@ -178,21 +179,16 @@ class CppResolver {
     baseType: string,
     ctx: ICppDeclarationContext,
   ): void {
-    if (
-      declarator.pointerLevels.length === 0 ||
-      declarator.isFunction ||
-      declarator.arrayDimensions.length > 0
-    ) {
-      return;
-    }
+    if (declarator.pointerLevels.length === 0 || declarator.isFunction) return;
+    const typedef = DeclaratorTypes.typedefOf(baseType, declarator);
     ctx.symbols.push(
       TypeAliasCollector.collect(
         name,
         ctx.sourceFile,
         decl.span,
-        DeclaratorTypes.typedefType(baseType, declarator),
+        typedef.type,
         ctx.currentNamespace,
-        [],
+        typedef.dimensions,
         false,
         decl.isConst,
         DeclaratorTypes.isConstPointer(declarator),
