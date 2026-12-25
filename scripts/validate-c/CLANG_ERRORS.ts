@@ -2,7 +2,7 @@
  * Warnings of clang that say a file is wrong, each with code that gets it. The
  * GCC of every target, with the test runner's `-Werror`, refuses that code in
  * both languages. `return-type` is the exception: GCC accepts it as C, and
- * avr-g++ accepts it as C++ too.
+ * version 7, which is the AVR's, accepts it as C++ too.
  *
  * Which of them clang calls an error by itself depends on its version: a call
  * of an undeclared function is one from 16 on. `ClangArguments` makes all of
