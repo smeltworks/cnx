@@ -17,11 +17,15 @@
  * ## What it measures, and what it deliberately does not
  *
  * A mutable static class member is the shape `CodeGenState` is built from, and
- * a module-scope `let` is the same thing without a class around it. Both are
- * caught. Three shapes are NOT, each for a reason:
+ * a module-scope `let` is the same thing without a class around it. A `static
+ * readonly` bound to a `new Map`, `Set`, `WeakMap`, `WeakSet` or `Array` is
+ * caught as well: its binding cannot be reassigned, and what it holds can still
+ * be written. Three shapes are NOT caught, each for a reason:
  *
- * - **`static readonly`** -- a binding that cannot be reassigned. Excluded by
- *   the pattern, and asserted below.
+ * - **Any other `static readonly`**. A scalar cannot change, and the compiler
+ *   refuses a write to a container typed `Readonly*`; both are asserted below.
+ *   An object or an array literal can be written, and passes: those under the
+ *   pass roots are constants that nothing writes, like the next shape's.
  * - **Module-scope `const` bound to a container** (`const FLOAT_TYPES = new
  *   Set([...])`). Measured before excluding: 20 of them exist under the pass
  *   roots today and every one is a constant lookup table built from literals at
@@ -33,6 +37,10 @@
  *   transitive shape, and `scripts/__tests__/artifact-lifetime.test.ts` is where
  *   it is pinned. This file is name-keyed, like its neighbors, and catches the
  *   declaration rather than the capability.
+ *
+ * `repeated-runs.test.ts` is what watches those three. It transpiles a sample of
+ * the corpus twice on one Transpiler, so it does not read how state is declared:
+ * state that changes the second answer fails it, wherever it is held.
  *
  * ## Why the generated grammar is excluded
  *
