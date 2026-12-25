@@ -145,7 +145,8 @@ describe("CommittedFiles", () => {
     const found = await problem("own-settings/readable.cnx");
 
     expect(found?.message).toContain(
-      "formatting fails: No parser could be inferred for file",
+      "formatting fails: Prettier has no plugin for this file. The settings " +
+        "nearest to it have to name one, as .prettierrc at the root does.",
     );
   });
 

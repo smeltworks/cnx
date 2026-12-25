@@ -36,6 +36,12 @@ class ConfiguredFormatter {
     const configuration = await prettier.resolveConfig(this.path, {
       editorconfig: true,
     });
+    if (configuration?.plugins === undefined) {
+      throw new Error(
+        "Prettier has no plugin for this file. The settings nearest to it have " +
+          "to name one, as .prettierrc at the root does.",
+      );
+    }
     return prettier.format(text, {
       ...configuration,
       ...this.options,
