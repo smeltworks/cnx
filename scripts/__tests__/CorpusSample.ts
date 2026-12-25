@@ -44,9 +44,9 @@ class CorpusSample {
   /**
    * What generated code is told apart by: the name of a helper function, the
    * first word of any other reserved name, as a program's own name can follow it,
-   * the signature of `main`, the name of an integer type, and the citation a note
-   * opens with. A run that leaves one out because an earlier run wrote it shows
-   * that only in a program that has it.
+   * the signature of `main`, the name of a `<stdint.h>` type, and the citation a
+   * note opens with. A run that leaves one out because an earlier run wrote it
+   * shows that only in a program that has it.
    */
   private static readonly FORMS = [
     /\bcnx_\w+(?=\()/g,

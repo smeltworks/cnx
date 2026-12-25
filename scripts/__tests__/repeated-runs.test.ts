@@ -15,9 +15,9 @@
  *   is where one changes.
  * - What is kept by a name, unless two sampled programs use it differently.
  * - What only a program outside the sample would show. It has every code, every
- *   helper function, every integer type, every signature of `main` and every note
- *   that opens with a citation, but the rest of the generated code has nothing to
- *   look for it by.
+ *   helper function, every `<stdint.h>` type, every signature of `main` and every
+ *   note that opens with a citation, but the rest of the generated code has
+ *   nothing to look for it by.
  * - A helper or a note that only C++ code has. Few of the programs settle C++.
  * - Two runs at the same time, which are `OverlappingRuns.test.ts`'s.
  */
@@ -192,7 +192,7 @@ describe("the sample", () => {
     "cnx_clamp_bounds_u8",
     "cnx_len",
     "int main(int argc, char *argv[])",
-    "int16_t",
+    "uintmax_t",
     "// ADR-044",
     "/* MISRA C:2012 Rule 14.3",
     "/* C11 6.5.15p4, C++ [expr.cond]",
