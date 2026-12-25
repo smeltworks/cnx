@@ -40,7 +40,7 @@ class MisraCheck {
     files: readonly IGeneratedFile[],
     options: IMisraCheckOptions,
   ): Promise<ICheckReport> {
-    // MISRA is C-only; skip files that need C++ compilation
+    // MISRA C has nothing to say about a C++ file
     // Also exclude files testing valid MISRA exceptions
     const toolchains = new Map(
       files

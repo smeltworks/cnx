@@ -5,7 +5,10 @@ import type TTestMode from "./TTestMode";
 interface IGeneratedFile {
   /** Its absolute path. */
   readonly path: string;
-  /** What it is written in. A `.c` file can hold C++ (`CppDetection`). */
+  /**
+   * What it is written in. Its extension says so: the test runner writes a `.c`
+   * file only in a run that is for C (`--no-cpp`).
+   */
   readonly language: TTestMode;
   /** The compiler of the target it was generated for. */
   readonly compiler: ITargetCompiler;

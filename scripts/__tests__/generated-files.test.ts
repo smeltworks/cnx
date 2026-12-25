@@ -43,8 +43,8 @@ describe("GeneratedFiles", () => {
         cpp: "int x;\n",
       }),
       ...program("free", "void main() { }", {
-        // The transpiler writes C++ to a `.c` when a C++ header needs it
-        c: "auto x = static_cast<int>(1);\n",
+        // 24 valid C files were taken for C++, most of them for a comment
+        c: "int x; // See Skep::rob() and carafe<int>.\n",
       }),
     ];
     const { files, report } = GeneratedFiles.read(paths);
@@ -63,7 +63,7 @@ describe("GeneratedFiles", () => {
       },
       {
         path: paths[2],
-        language: "cpp",
+        language: "c",
         compiler: { toolchain: TargetMatrix.hostToolchain() },
       },
     ]);

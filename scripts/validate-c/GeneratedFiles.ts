@@ -9,7 +9,6 @@ import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type ITargetCompiler from "../types/ITargetCompiler";
 import CheckReport from "./CheckReport";
-import CppDetection from "./CppDetection";
 
 /** What a program's own source says about the files generated from it. */
 interface IProgramFacts {
@@ -49,7 +48,7 @@ class GeneratedFiles {
         const problem = { tool: "target", file: path, message: compiler };
         reports.push(CheckReport.unanalyzed(problem, transpileOnly));
       } else {
-        const language = GeneratedFiles.languageOf(path);
+        const language = path.endsWith(".cpp") ? "cpp" : "c";
         files.push({ path, language, compiler, transpileOnly });
       }
     }
@@ -69,12 +68,6 @@ class GeneratedFiles {
       ),
       transpileOnly: TestUtils.hasTranspileOnlyMarker(source),
     };
-  }
-
-  private static languageOf(path: string): IGeneratedFile["language"] {
-    return path.endsWith(".cpp") || CppDetection.requiresCpp(path)
-      ? "cpp"
-      : "c";
   }
 }
 
