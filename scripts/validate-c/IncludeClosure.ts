@@ -25,10 +25,10 @@ const HEADER_NAME = /"([^"\n]+)"|<([^>\n]+)>/y;
  *
  * It follows every `#include`, whatever `#if` it is under, and looks in the
  * including file's directory and every `-I` directory. It does not stop at the
- * first header it finds, as cppcheck does: it takes them all, and records
- * where it found none. So the digest also changes when a header appears
- * earlier in the search than the one that is read today. Too many files here
- * costs an analysis nobody needed; one too few would hide a violation.
+ * first header it finds, as cppcheck does: it takes them all. So the digest
+ * also changes when a header appears earlier in the search than the one that is
+ * read today. Too many files here costs an analysis nobody needed; one too few
+ * would hide a violation.
  */
 class IncludeClosure {
   /**
@@ -51,10 +51,7 @@ class IncludeClosure {
     for (const path of candidates) {
       const content = IncludeClosure.read(path);
       if (content === null) return null;
-      if (content === undefined) {
-        record.push(path, "absent");
-        continue;
-      }
+      if (content === undefined) continue;
       const names = IncludeClosure.includedNames(content);
       if (names === null) return null;
       files.add(path);

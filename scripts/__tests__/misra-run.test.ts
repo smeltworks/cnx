@@ -162,11 +162,14 @@ describe("MisraRun", () => {
   });
 
   it("does not remember a file that changed during its analysis", async () => {
+    const violation = `// violates ${VIOLATION}\n`;
+    writeFileSync(files[0]!, violation, "utf-8");
     during = (file) => writeFileSync(file, "int changed;\n", "utf-8");
-    await run();
+    expect(await run()).toEqual([]);
+    // Clean is what it changed to, and it changes back
     during = () => {};
-    await run();
-    expect(analyzed).toEqual(files);
+    writeFileSync(files[0]!, violation, "utf-8");
+    expect(await run()).toHaveLength(1);
   });
 
   it.each<[string, () => string[]]>([

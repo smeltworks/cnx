@@ -2,10 +2,7 @@
 interface IIncludeClosure {
   /** The absolute paths found: the C file and every header it can reach. */
   readonly files: ReadonlySet<string>;
-  /**
-   * A hash over each path looked for, in order, with its content, or that
-   * nothing is there.
-   */
+  /** A hash over each of those paths, in the order found, with its content. */
   readonly digest: string;
 }
 
