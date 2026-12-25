@@ -7,6 +7,7 @@
  */
 
 import { dirname, basename } from "node:path";
+import type IFileStats from "../../cnx/types/IFileStats";
 import IFileSystem from "../../cnx/types/IFileSystem";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetCatalogFile from "../TargetCatalogFile";
@@ -276,12 +277,12 @@ class MockFileSystem implements IFileSystem {
     return entries;
   }
 
-  stat(path: string): { mtimeMs: number } {
+  stat(path: string): IFileStats {
     const mtime = this.fileMtimes.get(path);
     if (mtime === undefined) {
       throw new Error(`ENOENT: no such file or directory, stat '${path}'`);
     }
-    return { mtimeMs: mtime };
+    return { mtimeMs: mtime, ctimeMs: mtime };
   }
 
   /**

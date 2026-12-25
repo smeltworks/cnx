@@ -30,6 +30,7 @@ import chalk from "chalk";
 
 import ExecFailure from "../src/cnx/utils/ExecFailure";
 import FormerName from "./utils/FormerName";
+import ToolProcess from "./utils/ToolProcess";
 import packageJson from "../package.json" with { type: "json" };
 
 /** One CLI run, as runCliInDir reports it. */
@@ -91,7 +92,7 @@ function runCliInDir(
     const output = execFileSync("node", [cliPath, ...args], {
       encoding: "utf-8",
       cwd,
-      timeout: 10000,
+      timeout: ToolProcess.TIME_LIMIT,
       stdio: ["pipe", "pipe", "pipe"],
     });
     return { success: true, output, stderr: "", exitCode: 0 };
@@ -676,7 +677,7 @@ function runHook(tempDir: string, pathDirs: string[]): ICliResult {
         encoding: "utf-8",
         cwd: tempDir,
         env: { PATH: pathDirs.join(delimiter) },
-        timeout: 30000,
+        timeout: ToolProcess.TIME_LIMIT,
         stdio: ["pipe", "pipe", "pipe"],
       },
     );

@@ -23,20 +23,28 @@ class ToolchainDetector {
    * name is in more than one build tool's folder and so none is chosen, each
    * one. The host builds the toolchain 1.2 chose for the run's headers from
    * it (#1713): the target's own compiler, or the one a project names for a
-   * target that names none.
+   * target that names none. `versionOf` is how it asks a compiler's version.
    */
-  static of(location: TCompilerLocation, fs: IFileSystem): IFoundToolchain {
+  static of(
+    location: TCompilerLocation,
+    fs: IFileSystem,
+    versionOf: (compiler: string) => string | undefined,
+  ): IFoundToolchain {
     return {
       toolchain:
         location.kind === "found"
-          ? ToolchainDetector.at(location.path, fs)
+          ? ToolchainDetector.at(location.path, fs, versionOf)
           : null,
       unchosen: location.kind === "unchosen" ? location.candidates : [],
     };
   }
 
   /** The toolchain whose C driver is the executable at `cc` */
-  private static at(cc: string, fs: IFileSystem): IToolchain {
+  private static at(
+    cc: string,
+    fs: IFileSystem,
+    versionOf: (compiler: string) => string | undefined,
+  ): IToolchain {
     // Best-effort C++ driver alongside the C driver (only cpp is used for
     // preprocessing; cxx is derived for completeness).
     const cxxCandidate = CompilerCounterpart.cxxOf(cc);
@@ -48,7 +56,7 @@ class ToolchainDetector {
       cc,
       cxx,
       cpp: cc,
-      version: ToolchainDetector.versionOf(cc),
+      version: versionOf(cc),
       isCrossCompiler: true,
     };
   }

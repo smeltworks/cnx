@@ -1,21 +1,19 @@
 import { defineConfig } from "vitest/config";
 
+import JobLimit from "./scripts/utils/JobLimit";
+
 /**
- * The budget of each test and each hook (#1564). vitest's defaults, 5 s a test
- * and 10 s a hook, fit a unit test. A test that starts cold -- a whole
- * transpile that reads headers through the system compiler, a subprocess, a
- * ts-morph Project -- passes them on an idle machine and fails them on a
- * loaded runner, with every assertion true. Measured on 24 cores, the slowest
- * test this budget covers took 4844 ms in a full unit run (55550ebd7) and
- * 5088 ms with a second full unit run beside it (b8f629564). 30 s is six
- * times the loaded reading. Cut to 5 s, the budget times out three tests
- * under that load.
+ * The budget of each test and each hook (#1564). It is there to end one that
+ * hangs. A slow or busy machine must not fail a test whose assertions all
+ * hold, and the gate and the pre-push hook run the tests at low priority, so
+ * they wait for every other program. With about four programs waiting for each
+ * of 24 threads, six tests took 33 to 68 s.
  *
- * Every test gets this budget, not a list of slow files: each list missed the
- * next file that became slow, which then failed CI. The cost is that a hang,
- * or a unit test that becomes very slow, fails after 30 s instead of 5 s.
+ * Every test gets this budget, and none sets its own: each list of slow files
+ * missed the next one that became slow, which then failed. The cost is that a
+ * hang is reported after ten minutes.
  */
-const TEST_BUDGET_MS = 30_000;
+const TEST_BUDGET_MS = 10 * 60 * 1000;
 
 export default defineConfig({
   test: {
@@ -25,6 +23,11 @@ export default defineConfig({
     include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
     exclude: ["tests/**", "node_modules/**"],
     globals: true,
+    // Unset, vitest's own default stands: fewer workers in watch mode than in
+    // a run, which JobLimit's "every core" would undo.
+    maxWorkers: process.env.CNX_JOBS
+      ? JobLimit.of(process.env.CNX_JOBS)
+      : undefined,
     testTimeout: TEST_BUDGET_MS,
     hookTimeout: TEST_BUDGET_MS,
     coverage: {

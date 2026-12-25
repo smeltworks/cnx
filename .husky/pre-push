@@ -1,7 +1,8 @@
 #!/usr/bin/env sh
 
-# Pre-push hook: Run all quality checks before pushing
-# If any check fails, the push is blocked
+# Pre-push hook: runs the quality checks before pushing. The first one that
+# fails blocks the push, so those after it are not run: some take many minutes,
+# and `npm run test:gate` is what reports every failure.
 
 echo "## Quality Check Results"
 echo ""
@@ -16,10 +17,18 @@ if [ ! -x node_modules/.bin/tsx ] || [ ! -f prettier-plugin/dist/index.js ]; the
     exit 1
 fi
 
-# Track overall status
-all_passed=true
+# The gate's limits, so that a push leaves the machine usable too.
+. ./scripts/check-limits.sh
+limit_checks || exit 1
 
-# Helper function to run a check and report result
+# Say why, and end the push.
+block_push() {
+    echo ""
+    echo "❌ Push blocked: $1"
+    exit 1
+}
+
+# Run a check and report its result.
 run_check() {
     local name="$1"
     shift
@@ -27,7 +36,6 @@ run_check() {
     local output
     if output=$("$@" 2>&1); then
         echo "✅ $name passed"
-        return 0
     else
         echo "❌ $name failed"
         # Show what actually failed. Discarding it turned a one-line diagnosis
@@ -37,8 +45,7 @@ run_check() {
         # interprets backslash escapes -- which would mangle a Windows path or
         # a literal \n in the very output whose point is being readable.
         printf '%s\n' "$output" | tail -20 | sed 's/^/    /'
-        all_passed=false
-        return 1
+        block_push "$name failed"
     fi
 }
 
@@ -68,18 +75,9 @@ if [ -n "$(git status --porcelain)" ]; then
     echo "This usually means generated files need to be committed."
     echo "Run 'npm run antlr' and 'npm test' locally, then commit the changes."
     echo "If expected output changed, run 'npm run test:update' first."
-    all_passed=false
-else
-    echo "✅ No uncommitted changes"
+    block_push "Uncommitted changes"
 fi
+echo "✅ No uncommitted changes"
 
 echo ""
-
-# Block push if any check failed
-if [ "$all_passed" = false ]; then
-    echo "❌ Push blocked: One or more quality checks failed"
-    exit 1
-fi
-
 echo "✅ All quality checks passed - proceeding with push"
-exit 0

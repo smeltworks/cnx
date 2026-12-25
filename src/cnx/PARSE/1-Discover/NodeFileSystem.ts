@@ -22,6 +22,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type IFileStats from "../../types/IFileStats";
 import IFileSystem from "../../types/IFileSystem";
 
 /**
@@ -91,9 +92,9 @@ class NodeFileSystem implements IFileSystem {
     return readdirSync(path);
   }
 
-  stat(path: string): { mtimeMs: number } {
+  stat(path: string): IFileStats {
     const stats = statSync(path);
-    return { mtimeMs: stats.mtimeMs };
+    return { mtimeMs: stats.mtimeMs, ctimeMs: stats.ctimeMs };
   }
 
   realpath(path: string): string {
