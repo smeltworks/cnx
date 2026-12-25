@@ -17,6 +17,15 @@ const commentsOf = (text: string): string[] =>
     .filter((token) => token.isComment)
     .map((token) => token.text);
 
+/** `x` for code, `L` for `//`, `D` for `///`, `B` for a block, `M` for a long one. */
+const draw = (text: string): string =>
+  text
+    .replaceAll(/\/{3}.*/g, "D")
+    .replaceAll(/\/{2}.*/g, "L")
+    .replaceAll(/\/\*.*?\*\//g, "B")
+    .replaceAll(/\/\*[^]*?\*\//g, "M")
+    .replaceAll(/u8|a|;/g, "x");
+
 describe("CommentPlaces.write, of cnx", () => {
   const grammar = GrammarPrograms.ofCnx();
 
@@ -36,13 +45,9 @@ describe("CommentPlaces.write, of cnx", () => {
       counts.set(comments, (counts.get(comments) ?? 0) + 1);
     }
 
-    // Two shapes have the same two comments, and each other its own
-    expect([...counts.values()].sort((a, b) => a - b)).toEqual([
-      kinds.size,
-      kinds.size,
-      kinds.size,
-      2 * kinds.size,
-    ]);
+    // Each shape has comments of its own, so they tell the shapes apart
+    expect(counts.size).toBe(5);
+    expect(new Set(counts.values())).toEqual(new Set([kinds.size]));
   });
 });
 
@@ -53,12 +58,30 @@ describe("CommentPlaces.write", () => {
 
     expect(new Set(beside)).toEqual(
       new Set([
-        " /// c1\nu8 a;",
-        "u8 /// c1\na;",
-        "u8 a /// c1\n;",
-        "u8 a; /// c1\n",
+        " /* c1 */ /// c2\nu8 a;",
+        "u8 /* c1 */ /// c2\na;",
+        "u8 a /* c1 */ /// c2\n;",
+        "u8 a; /* c1 */ /// c2\n",
       ]),
     );
+  });
+
+  // One shape can show several of these, so a shape that is changed can lose one
+  // without a word. Each is a place where a formatter had a fault, or was given one
+  it.each([
+    ["`///`, and code below it", /D\nx/],
+    ["a line comment beside a block comment", /x B D/],
+    ["code behind the last line of a comment", /x M x/],
+    ["blank lines around comments", /x\n\nL\n\nL\n\nx/],
+    ["a comment below one that is behind code", /x L\n[LB]/],
+    ["a comment below the last line of another", /x\nM\nB/],
+    ["two comments on a line of their own", /\nB [LB]/],
+    ["code beside a comment on a line of its own", /\n(B )+x/],
+    ["a line comment that alone ends its line", /x\n([MB]\s)*L\nx/],
+  ])("tries %s", (_what, picture) => {
+    const pictures = CommentPlaces.write(["u8 a;"], kindsOf("u8 a;")).map(draw);
+
+    expect(pictures.filter((each) => picture.test(each))).not.toEqual([]);
   });
 
   it("adds comments, and changes no other token", () => {
@@ -88,7 +111,9 @@ describe("CommentPlaces.write", () => {
 
     expect(besideDefine).toEqual([]);
     expect(texts.some((text) => text.startsWith("#define FAST\n"))).toBe(true);
-    expect(texts.some((text) => text.startsWith("#endif ///"))).toBe(true);
+    expect(texts.some((text) => text.startsWith("#endif /* c1 */ ///"))).toBe(
+      true,
+    );
   });
 
   it("throws when a kind of gap is in no program", () => {
@@ -96,7 +121,7 @@ describe("CommentPlaces.write", () => {
 
     expect(() => CommentPlaces.write(["u8 a;"], kinds)).toThrow(
       "The check itself is broken: no program takes a comment written " +
-        `${JSON.stringify(" /// c1\n")} at rule 1 > 2, rule 3 > 4. When two ` +
+        `${JSON.stringify(" /* c1 */ /// c2\n")} at rule 1 > 2, rule 3 > 4. When two ` +
         "alternatives accept the same text, the parser takes the first.",
     );
   });

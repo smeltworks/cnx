@@ -79,9 +79,9 @@ describe("FidelityCheck", () => {
       found: "1 of 1 generated programs fail",
     },
     {
-      fault: "loses a comment",
-      write: '({ token }) => (token.startsWith("/*") ? "" : token)',
-      found: "8 of 20 generated programs with a comment fail",
+      fault: "loses every comment",
+      write: '({ token }) => (token.startsWith("/") ? "" : token)',
+      found: "20 of 20 generated programs with a comment fail",
     },
     {
       fault: "loses a word that only a file has",

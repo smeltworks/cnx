@@ -13,18 +13,23 @@ interface IPlace extends IParsedGap {
  * comment, in every kind of gap the grammar has.
  */
 class CommentPlaces {
-  /** What a formatter can get wrong about a comment, one shape for each. */
+  /**
+   * What a formatter can get wrong about comments, in as few shapes as show it.
+   * The test names each thing a shape is for.
+   */
   private static readonly SHAPES: readonly string[] = [
-    // The next token must not end up in it, and it is not spelled `//`.
-    " /// c1\n",
+    // Two on one line. The next token must not end up in the second, and that
+    // one is not spelled `//`.
+    " /* c1 */ /// c2\n",
     // It ends on another line than it begins on, and code follows it there.
     " /* c1\n   c1 */ ",
     // The author's blank lines are kept, and only one of each.
     "\n\n// c1\n\n// c2\n\n",
-    // The second is below the first, not beside it.
-    " // c1\n// c2\n",
-    // The same, below a comment that has more than one line.
-    "\n/* c1\n   c1 */\n// c2\n",
+    // The second is below the first, not beside it, and code is beside the second.
+    " // c1\n/* c2 */ ",
+    // The second is below the last line of the first. The third is beside the
+    // second, and nothing but the third ends their line.
+    "\n/* c1\n   c1 */\n/* c2 */ // c3\n",
   ];
 
   /**
