@@ -75,6 +75,13 @@ describe("IncludeClosure", () => {
     expect(digest()).not.toBe(before);
   });
 
+  it("holds every header of a name, whichever of them is read", () => {
+    const beside = write("src/deep.h", "\n");
+    const files = IncludeClosure.of(source, args)?.files;
+    expect(files?.has(beside)).toBe(true);
+    expect(files?.has(join(dir, "late/deep.h"))).toBe(true);
+  });
+
   it("changes when a header goes away", () => {
     const before = digest();
     rmSync(join(dir, "late/deep.h"));

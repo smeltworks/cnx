@@ -49,7 +49,7 @@ class MisraKey {
 
   /**
    * The code a result comes from, as one text. The bundler follows the imports
-   * of the entry modules. Comments are left out: they decide nothing.
+   * of the entry modules, and leaves out comments, which decide nothing.
    *
    * @param root - the repository whose code it is
    */
@@ -64,8 +64,6 @@ class MisraKey {
       format: "esm",
       platform: "node",
       packages: "external",
-      minifyWhitespace: true,
-      legalComments: "none",
     });
     return result.outputFiles.map((file) => file.text).join("\n");
   }

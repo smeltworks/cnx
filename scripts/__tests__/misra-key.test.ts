@@ -34,6 +34,7 @@ describe("MisraKey", () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -145,6 +146,18 @@ describe("MisraKey", () => {
       change();
       expect(fingerprint()).not.toBeNull();
       expect(fingerprint()).not.toBe(before);
+    });
+
+    it("is in the key all files share, and so is the code", () => {
+      const codeOf = vi.spyOn(MisraKey, "codeOf").mockReturnValue("code");
+      const first = MisraKey.shared();
+      program("cppcheck", "Cppcheck 2");
+      const otherInstall = MisraKey.shared();
+      codeOf.mockReturnValue("other code");
+      const otherCode = MisraKey.shared();
+      expect(codeOf).toHaveBeenCalledWith(SourceModule.rootDir);
+      expect(first).not.toBeNull();
+      expect(new Set([first, otherInstall, otherCode]).size).toBe(3);
     });
 
     it("has none without a cppcheck that runs", () => {
