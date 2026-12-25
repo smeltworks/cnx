@@ -10,21 +10,22 @@ class CallCount {
   /**
    * What `run` returns, and how many calls it makes of the functions `names`
    * names, `owner`'s own: of those `counts` accepts by the object each is
-   * called on, as that object is at the call
+   * called on, and by what it gives
    */
   static during<Result, Owner extends object>(
     run: () => Result,
     owner: Owner,
     names: readonly (keyof Owner)[],
-    counts: (on: Owner) => boolean = () => true,
+    counts: (on: Owner, given: unknown) => boolean = () => true,
   ): { result: Result; calls: number } {
     let calls = 0;
     const kept = names.map((name) => [name, owner[name]] as const);
     for (const [name, original] of kept) {
       const called = original as (...args: unknown[]) => unknown;
       owner[name] = function (this: Owner, ...args: unknown[]) {
-        if (counts(this)) calls++;
-        return called.apply(this, args);
+        const given = called.apply(this, args);
+        if (counts(this, given)) calls++;
+        return given;
       } as Owner[keyof Owner];
     }
     // The loop above calls what it has put in place, where that is a list's iterator

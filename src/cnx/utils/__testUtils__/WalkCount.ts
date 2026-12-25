@@ -40,14 +40,15 @@ function walksOf<Collection extends object>(
  * number: a test bounds the walks for the reasons `CallCount` gives.
  *
  * A walk counts by the function that goes through the collection, whichever
- * it is. Two are not seen: a loop over a list's indexes, which calls none,
- * and the reading of a long list handed to a shorter one's `concat`, which
- * counts by the shorter one.
+ * it is. What calls no function of the collection is not seen: a loop over a
+ * list's indexes, and a built-in that reads one by itself, as
+ * `JSON.stringify` does.
  */
 class WalkCount {
   /**
    * What `run` returns, and how often it goes through a list, a set or a map
-   * that holds `size` entries or more as it is gone through
+   * that holds `size` entries or more, or a shorter list's function gives it
+   * a list of that many, as `concat` and `flatMap` may
    */
   static during<Result>(
     run: () => Result,
@@ -59,7 +60,8 @@ class WalkCount {
         run,
         Array.prototype,
         walksOf(Array.prototype),
-        (list) => list.length >= size,
+        (list, given) =>
+          list.length >= size || (Array.isArray(given) && given.length >= size),
       );
     const sets = () =>
       CallCount.during(

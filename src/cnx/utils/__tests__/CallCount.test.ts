@@ -16,6 +16,17 @@ describe("CallCount", () => {
     ).toEqual({ result: [true, 1, 2], calls: 2 });
   });
 
+  it("counts a call by what it gives", () => {
+    expect(
+      CallCount.during(
+        () => [[1, 2].includes(2), [1, 2].includes(3)],
+        Array.prototype,
+        ["includes"],
+        (_on, given) => given === true,
+      ),
+    ).toEqual({ result: [true, false], calls: 1 });
+  });
+
   it("counts a call by the object it is made on, as that is at the call", () => {
     const list = [1];
     expect(
