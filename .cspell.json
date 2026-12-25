@@ -484,6 +484,7 @@
     "pdecl",
     "perror",
     "phandler",
+    "physicalcpu",
     "Pico",
     "pids",
     "PINB",
