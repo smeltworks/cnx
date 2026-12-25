@@ -5,8 +5,8 @@ interface ICompilerRun {
   /** Where it runs */
   readonly cwd: string;
   readonly env?: NodeJS.ProcessEnv;
-  /** Milliseconds the run may take before it is stopped */
-  readonly timeout?: number;
+  /** Milliseconds it may print nothing before it is stopped */
+  readonly silence?: number;
 }
 
 export default ICompilerRun;

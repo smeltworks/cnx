@@ -27,6 +27,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `volatile const`, and a scope member wrote `volatile const` in the `.c` too. Every declaration
   now writes `volatile const`: locals, globals, scope members, `for` variables, strings, register
   members and the header's `extern`. The two orders declare the same type, so no program changes.
+- **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015). In a
+  project with a compile database, cnx preprocesses every file the build compiles and stopped a
+  compiler after 60 seconds. The time in which cnx itself was busy counted too, and a compiler that
+  ended meanwhile could come back with the end of its output missing. The same program then gave
+  E0975 (`its compiler does not finish in 60 seconds`) in one run, E0381 for a variable that has a
+  value in the next, and no error in a third. A compiler is stopped now when it prints nothing for 60
+  seconds in which cnx was listening, and what it printed is always read whole.
 
 ## [0.5.0] - 2026-12-18
 

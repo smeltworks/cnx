@@ -1,5 +1,6 @@
 import { execFile } from "node:child_process";
 
+import CompilerSilenceLimit from "./CompilerSilenceLimit";
 import type ICompilerRun from "./types/ICompilerRun";
 
 /** One run of a compiler, from its start to its end */
@@ -7,8 +8,10 @@ class CompilerProcess {
   /**
    * What `file` prints, run with `args` as an argument array and never by a
    * shell. It runs in this process's directory, with no input and for as
-   * long as it takes, unless `how` says otherwise. Rejects when it fails or
-   * prints more than `maxBuffer` bytes, with what it printed until then.
+   * long as it takes, unless `how` says otherwise. Rejects with what it
+   * printed until then when it fails, when it prints more than `maxBuffer`
+   * bytes, and, as `killed`, when it was stopped at its limit: how it ended
+   * after that says nothing, since its output is cut off.
    *
    * A process that exits before reading its input closes the pipe first; how
    * it exited is the run's answer, so that write's failure is not.
@@ -27,18 +30,26 @@ class CompilerProcess {
           maxBuffer,
           ...(how === null ? {} : { cwd: how.cwd }),
           ...(how?.env === undefined ? {} : { env: how.env }),
-          ...(how?.timeout === undefined
-            ? {}
-            : { timeout: how.timeout, killSignal: "SIGKILL" as const }),
         },
         (error, stdout, stderr) => {
-          if (error === null) {
+          const stopped = limit?.end() === true;
+          if (error === null && !stopped) {
             resolvePromise({ stdout, stderr });
-          } else {
-            reject(Object.assign(error, { stdout, stderr }));
+            return;
           }
+          reject(
+            Object.assign(error ?? new Error("stopped at its limit"), {
+              stdout,
+              stderr,
+              ...(stopped ? { killed: true } : {}),
+            }),
+          );
         },
       );
+      const limit =
+        how?.silence === undefined
+          ? null
+          : new CompilerSilenceLimit(child, how.silence);
       child.stdin?.on("error", () => undefined);
       const content = how?.content ?? null;
       if (content === null) child.stdin?.end();

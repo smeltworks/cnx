@@ -18,9 +18,11 @@ const AT_ONCE = 8;
 /**
  * What a file's reading gives, as the cache keys it: change it whenever
  * what is read of a file changes (`FrameworkCallScan`, `FrameworkBody`, the
- * flows), so a run does not take an older reading for a new one
+ * flows), so a run does not take an older reading for a new one. The
+ * readings before 3 may be of a compiler's output that was cut off
+ * (`CompilerSilenceLimit`)
  */
-const READING = 2;
+const READING = 3;
 
 /**
  * ADR-015: what the C and C++ files the build compiles call of the program's

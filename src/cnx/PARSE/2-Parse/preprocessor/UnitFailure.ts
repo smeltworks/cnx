@@ -1,8 +1,8 @@
 import CaughtError from "../../../utils/CaughtError";
 import ExecFailure from "../../../utils/ExecFailure";
 
-/** The longest a file the build compiles may take to preprocess */
-const UNIT_SECONDS = 60;
+/** The longest a compiler may print nothing for a file the build compiles */
+const SILENT_SECONDS = 60;
 
 /** The most a file the build compiles may preprocess to: a framework's are large */
 const UNIT_BUFFER = 256 * 1024 * 1024;
@@ -23,7 +23,7 @@ const COMPILER_ERROR = /\b(?:fatal )?error: ([^\n]+)/;
  * run is on, so the error reads the same wherever the project sits.
  */
 class UnitFailure {
-  static readonly TIMEOUT_MILLISECONDS = UNIT_SECONDS * 1000;
+  static readonly SILENCE_MILLISECONDS = SILENT_SECONDS * 1000;
   static readonly BUFFER = UNIT_BUFFER;
 
   /** Why the run that threw `error` read nothing */
@@ -36,7 +36,7 @@ class UnitFailure {
       return "its compiler cannot be run";
     }
     if (UnitFailure.wasStopped(error)) {
-      return `its compiler does not finish in ${UNIT_SECONDS} seconds`;
+      return `its compiler prints nothing for ${SILENT_SECONDS} seconds`;
     }
     const stderr = ExecFailure.of(error).stderr ?? "";
     const header = MISSING_HEADER.exec(stderr);
@@ -50,7 +50,7 @@ class UnitFailure {
       : `its compiler fails on it: ${said[1].trim()}`;
   }
 
-  /** Whether the run was stopped for taking too long */
+  /** Whether the run was stopped at its limit */
   private static wasStopped(error: unknown): boolean {
     return (
       typeof error === "object" &&

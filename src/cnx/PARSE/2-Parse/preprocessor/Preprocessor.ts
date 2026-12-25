@@ -239,7 +239,7 @@ class Preprocessor implements IHeaderPreprocessor {
           content: null,
           cwd: unit.directory,
           env: ENGLISH,
-          timeout: UnitFailure.TIMEOUT_MILLISECONDS,
+          silence: UnitFailure.SILENCE_MILLISECONDS,
         },
         UnitFailure.BUFFER,
       );
