@@ -182,6 +182,45 @@ describe("the sample", () => {
   });
 });
 
+type TAnswer = Awaited<ReturnType<typeof RepeatedRuns.of>>["first"][number];
+
+/** The codes and the forms that a program was picked for and its answer lacks */
+const lacking = ({ program, result }: TAnswer): string[] => {
+  const reported = [
+    ...result.errors.map(({ message }) => message),
+    ...result.warnings,
+  ].flatMap((text) =>
+    DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
+  );
+  const written = result.files
+    .flatMap(({ code, headerCode }) => [code, headerCode])
+    .join("\n");
+  return [
+    ...(program.codes ?? []).filter((code) => !reported.includes(code)),
+    ...program.forms.filter((form) => !written.includes(form)),
+  ].map((name) => `${program.path}: no ${name}`);
+};
+
+const ran = (mode: boolean | undefined): "c" | "cpp" => (mode ? "cpp" : "c");
+
+/** The first line of its code or its header that its fixture's snapshots lack */
+const unlikeSnapshots = ({ program, result, mode }: TAnswer): string[] => {
+  if (program.codes !== null) return [];
+  if (!result.success) return [`${program.path}: rejected`];
+  // A fixture for C++ alone has no snapshot of what it is in C
+  if (!TestUtils.getTestModes(program.source).includes(ran(mode))) return [];
+  const full = join(SourceModule.rootDir, program.path);
+  const file = result.files.find(({ sourcePath }) => sourcePath === full);
+  const together = (texts: string[]): string =>
+    texts.map((text) => TestUtils.normalize(text)).join("\n");
+  const line = TestUtils.firstDifference(
+    together(CorpusSample.expectedOutput(program.path, ran(mode))),
+    together([file?.code ?? "", file?.headerCode ?? ""]),
+  );
+  if (line === null) return [];
+  return [`${program.path}: "${line.actual}", not "${line.expected}"`];
+};
+
 describe("a program transpiled again on the server's transpiler", () => {
   let runs: Awaited<ReturnType<typeof RepeatedRuns.of>>;
 
@@ -202,44 +241,47 @@ describe("a program transpiled again on the server's transpiler", () => {
   });
 
   it("has the codes and the forms it was picked for", () => {
-    const missing = runs.first.flatMap(({ program, result }) => {
-      const reported = [
-        ...result.errors.map(({ message }) => message),
-        ...result.warnings,
-      ].flatMap((text) =>
-        DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
-      );
-      const written = result.files
-        .flatMap(({ code, headerCode }) => [code, headerCode])
-        .join("\n");
-      return [
-        ...(program.codes ?? []).filter((code) => !reported.includes(code)),
-        ...program.forms.filter((form) => !written.includes(form)),
-      ].map((name) => `${program.path}: no ${name}`);
-    });
-    expect(missing).toEqual([]);
+    expect(runs.first.flatMap(lacking)).toEqual([]);
+  });
+
+  it("would lack each of them with nothing in its answer", () => {
+    const names = runs.first.flatMap(({ program }) => [
+      ...(program.codes ?? []),
+      ...program.forms,
+    ]);
+    const nothing = { errors: [], warnings: [], files: [] };
+    const found = runs.first.flatMap((answer) =>
+      lacking({ ...answer, result: { ...answer.result, ...nothing } }),
+    );
+    expect(found).toHaveLength(names.length);
   });
 
   it("has the code and the header of its fixture's snapshots", () => {
-    const together = (texts: string[]): string =>
-      texts.map((text) => TestUtils.normalize(text)).join("\n");
-    const wrong = runs.first.flatMap(({ program, result, mode }) => {
-      if (program.codes !== null) return [];
-      if (!result.success) return [`${program.path}: rejected`];
-      // A fixture for C++ alone has no snapshot of what it is in C
-      const ran = mode ? "cpp" : "c";
-      if (!TestUtils.getTestModes(program.source).includes(ran)) return [];
-      const full = join(SourceModule.rootDir, program.path);
-      const file = result.files.find(({ sourcePath }) => sourcePath === full);
-      const line = TestUtils.firstDifference(
-        together(CorpusSample.expectedOutput(program.path, ran)),
-        together([file?.code ?? "", file?.headerCode ?? ""]),
-      );
-      if (line === null) return [];
-      return [`${program.path}: "${line.actual}", not "${line.expected}"`];
-    });
-    expect(wrong).toEqual([]);
+    expect(runs.first.flatMap(unlikeSnapshots)).toEqual([]);
   });
+
+  it.each(["code", "headerCode"])(
+    "would differ with another %s, if there is a snapshot of the mode it ran in",
+    (text) => {
+      const compared = runs.first
+        .filter(({ program, mode }) => {
+          const [code] = CorpusSample.expectedOutput(program.path, ran(mode));
+          return program.codes === null && code !== "";
+        })
+        .map(({ program }) => program.path);
+      const found = runs.first.flatMap((answer) => {
+        const files = answer.result.files.map((file) => ({
+          ...file,
+          [text]: "another",
+        }));
+        return unlikeSnapshots({
+          ...answer,
+          result: { ...answer.result, files },
+        });
+      });
+      expect(found.map((line) => line.split(": ")[0])).toEqual(compared);
+    },
+  );
 
   it("is one of a sample that warns, and that first settles no mode", () => {
     // When either fails, `CorpusSample` has to name another program for it
