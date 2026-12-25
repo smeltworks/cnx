@@ -12,6 +12,25 @@ import IToolFailure from "../types/IToolFailure";
 import IProcessRunner from "../types/IProcessRunner";
 import ToolRun from "./ToolRun";
 
+/**
+ * What cppcheck calls a critical error: it stopped, or its addon did, and the
+ * code after that point was not checked. Its exit status is the 1 of any
+ * finding, so only the id tells such a file from one with style noise in it.
+ *
+ * `misra-config` is left out. The addon says it of a single expression whose
+ * type it does not know, and checks the rest of the file.
+ */
+const STOPPED = [
+  "cppcheckError",
+  "cppcheckLimit",
+  "instantiationError",
+  "internalAstError",
+  "internalError",
+  "preprocessorErrorDirective",
+  "syntaxError",
+  "unknownMacro",
+];
+
 class MisraAnalysis {
   /** Analyze one file, with the arguments `MisraBaseline.buildArgs` gave. */
   static async run(
@@ -61,17 +80,16 @@ class MisraAnalysis {
     file: string,
     reading: IAddonReading,
   ): IToolFailure | null {
-    // An `#error` arm stops cppcheck before the addon reads the file, and its
-    // exit status is the same 1, so a file it never analyzed passed (#1147).
-    if (reading.output.includes("[preprocessorErrorDirective]")) {
-      return MisraAnalysis.failure(file, reading.output);
-    }
-    // The dump check is a named Rule 11.9 guard (MISRA_GUARDS): a file cppcheck
-    // analyzed with no dump is a check that did not run, never a clean one
-    if (reading.dump === "") {
+    const stops = reading.output
+      .split("\n")
+      .filter((line) => STOPPED.some((id) => line.includes(`[${id}]`)));
+    if (stops.length > 0) return MisraAnalysis.failure(file, stops.join("\n"));
+    // A `cppcheck-suppress` comment in the file can hide what stopped cppcheck.
+    // The dump check, a named Rule 11.9 guard (MISRA_GUARDS), needs one too
+    if (!MisraDump.hasAnalysis(reading.dump)) {
       return MisraAnalysis.failure(
         file,
-        `cppcheck wrote no ${file}.dump, so MisraDump checked nothing`,
+        "cppcheck analyzed nothing in this file",
       );
     }
     const violations = MisraBaseline.findFailures([

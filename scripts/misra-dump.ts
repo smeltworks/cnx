@@ -76,6 +76,14 @@ class MisraDump {
   }
 
   /**
+   * Whether cppcheck analyzed any code. The dump has a `<dump>` for each
+   * configuration it did, and none when it stopped before the first one.
+   */
+  static hasAnalysis(dump: string): boolean {
+    return dump.includes("<dump cfg=");
+  }
+
+  /**
    * The files cppcheck read to analyze this one, itself first. A name is as the
    * dump spells it, so one with an XML escape in it matches no path.
    */

@@ -19,6 +19,7 @@ import IProcessRunner from "../types/IProcessRunner";
 import MisraBaseline from "../misra-baseline";
 import MisraRun from "../validate-c/MisraRun";
 import ToolRun from "../validate-c/ToolRun";
+import StandIns from "./StandIns";
 
 const VIOLATION = "misra-c2012-17.7";
 const BASELINED = [...MisraBaseline.BASELINE.keys()][0]!;
@@ -31,6 +32,8 @@ describe("MisraRun", () => {
   let during: (file: string) => void;
   /** The files the stand-in's dump names, for a file. */
   let dumpNames: (file: string) => string[];
+  /** What the dump has of the code. */
+  let analysis: string;
   let failWith: Partial<IExecFailure> | null;
 
   const runner: IProcessRunner = {
@@ -38,30 +41,22 @@ describe("MisraRun", () => {
       const file = args.at(-1)!;
       analyzed.push(file);
       during(file);
-      if (failWith !== null) {
-        return {
-          message: "failed",
-          stdout: "",
-          stderr: "",
-          status: undefined,
-          signal: undefined,
-          ...failWith,
-        };
-      }
       const names = dumpNames(file).map(
         (name, index) => `    <file index="${index}" name="${name}"/>`,
       );
-      writeFileSync(`${file}.dump`, ["<dump>", ...names].join("\n"), "utf-8");
+      writeFileSync(
+        `${file}.dump`,
+        ["<dumps>", ...names, analysis, "</dumps>"].join("\n"),
+        "utf-8",
+      );
+      if (failWith !== null) return StandIns.end(failWith);
       const rule = /violates (\S+)/.exec(readFileSync(file, "utf-8"));
       return rule === null
         ? null
-        : {
-            message: "",
-            stdout: "",
+        : StandIns.end({
             stderr: `${file}:1:1: style: misra violation [${rule[1]}]`,
             status: 1,
-            signal: undefined,
-          };
+          });
     },
   };
 
@@ -84,6 +79,7 @@ describe("MisraRun", () => {
     for (const file of files) writeFileSync(file, "int x;\n", "utf-8");
     during = () => {};
     dumpNames = (file) => [file];
+    analysis = '<dump cfg="">\n</dump>';
     failWith = null;
   });
 
@@ -153,14 +149,8 @@ describe("MisraRun", () => {
   });
 
   it.each<[string, Partial<IExecFailure>, string]>([
-    ["was stopped", { signal: "SIGTERM", message: "stopped" }, "stopped"],
+    ["was stopped", { signal: "SIGTERM" }, "how it ended"],
     ["had another exit status", { status: 2, stderr: "bad" }, "bad"],
-    [
-      "stopped at an #error",
-      { status: 1, stderr: "[preprocessorErrorDirective]" },
-      "[preprocessorErrorDirective]",
-    ],
-    ["wrote no dump", { status: 1 }, "MisraDump checked nothing"],
   ])("fails, every run, when cppcheck %s", async (_what, how, message) => {
     failWith = how;
     for (const failures of [await run(), await run()]) {
@@ -168,6 +158,58 @@ describe("MisraRun", () => {
       expect(failures[0]!.message).toContain(message);
     }
     expect(analyzed).toEqual(files);
+  });
+
+  // Its exit status is the same 1 as for a finding that does not matter, so
+  // each of these passed, except the first (#1147, #1811)
+  it.each([
+    "preprocessorErrorDirective",
+    "syntaxError",
+    "unknownMacro",
+    // The addon itself broke
+    "internalError",
+    "internalAstError",
+    "instantiationError",
+    "cppcheckError",
+    "cppcheckLimit",
+  ])(
+    "fails a file cppcheck stopped at with [%s], and says where",
+    async (id) => {
+      const stop = `a.test.c:7:1: error: it stopped here [${id}]`;
+      const style = "a.test.c:2:1: style: of no interest [unreadVariable]";
+      for (const stream of ["stdout", "stderr"]) {
+        failWith = { status: 1, [stream]: `${style}\n${stop}\n` };
+        const [failure] = await run();
+        expect(failure).toEqual({
+          tool: "MISRA",
+          file: files[0],
+          message: stop,
+        });
+      }
+    },
+  );
+
+  // It says so of a single expression, and the rest of the file is checked
+  it("passes a file with an expression the addon knows too little of", async () => {
+    const stderr = "a.test.c:7:1: error: of an unknown type [misra-config]";
+    failWith = { status: 1, stderr };
+    expect(await run()).toEqual([]);
+  });
+
+  // A comment in the file can suppress the error that stopped cppcheck, and
+  // then it exits 0
+  it.each<[string, Partial<IExecFailure> | null]>([
+    ["exited 0", null],
+    ["exited 1", { status: 1 }],
+  ])("fails a file cppcheck analyzed nothing of and %s", async (_what, how) => {
+    analysis = "";
+    failWith = how;
+    for (const failures of [await run(), await run()]) {
+      expect(failures).toHaveLength(2);
+      expect(failures[0]!.message).toBe(
+        "cppcheck analyzed nothing in this file",
+      );
+    }
   });
 
   it("does not remember a file that changed during its analysis", async () => {
