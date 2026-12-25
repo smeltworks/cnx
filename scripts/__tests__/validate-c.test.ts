@@ -209,6 +209,28 @@ describe("ValidateC", () => {
     expect(printed.at(-1)).toBe("1 validation failure(s)");
   });
 
+  // clang-tidy 22 printed its usage, and after that why it had stopped
+  it.each<[string, string[], string[]]>([
+    [
+      "an error rather than the lines before it",
+      ["USAGE", "a", "b", "c", "d", "e", "Error: it stopped"],
+      ["USAGE", "a", "b", "c", "Error: it stopped"],
+    ],
+    [
+      "the first line, whatever comes after it",
+      ["about", "a", ..."12345".split("").map((name) => `${name}: error: no`)],
+      ["about", ..."1234".split("").map((name) => `${name}: error: no`)],
+    ],
+  ])("prints %s", async (_what, lines, expected) => {
+    program("plain", PLAIN, { c: "int x;\n" });
+    const stdout = lines.join("\n");
+    await validate(["flawfinder"], () => StandIns.end({ status: 1, stdout }));
+    const report = printed.slice(printed.indexOf("FAIL [flawfinder] 1 files"));
+    expect(report.slice(1, report.indexOf(""))).toEqual(
+      expected.map((line) => `  ${line}`),
+    );
+  });
+
   // What #1057 and #1811 found: a tool that says nothing passed every file
   it.each<TAnalysisTool>(["clang-tidy", "misra"])(
     "fails when %s says nothing about a file that is wrong",

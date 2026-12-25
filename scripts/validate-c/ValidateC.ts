@@ -16,6 +16,9 @@ import Flawfinder from "./Flawfinder";
 import GeneratedFiles from "./GeneratedFiles";
 import MisraCheck from "./MisraCheck";
 
+/** How much of what a tool printed about one file is printed. */
+const PRINTED_LINES = 5;
+
 /** What `npm run validate:c` does once it knows which checks to run. */
 class ValidateC {
   /**
@@ -126,11 +129,29 @@ class ValidateC {
     const print = outcome === "FAIL" ? console.error : console.log;
     print(`${outcome} [${problem.tool}] ${problem.file}`);
     if (problem.message) {
-      const lines = problem.message.split("\n").slice(0, 5);
-      for (const line of lines) {
+      for (const line of ValidateC.excerpt(problem.message)) {
         print(`  ${line}`);
       }
     }
+  }
+
+  /**
+   * The first line of a message, which says what it is about, then its errors,
+   * and then the rest, for as many lines as are printed. They keep their order.
+   * clang-tidy can print 149 lines of usage before the error that stopped it.
+   */
+  private static excerpt(message: string): string[] {
+    const lines = message.split("\n");
+    const isTelling = (index: number) =>
+      index === 0 || /\berror:/i.test(lines[index]!);
+    const indexes = [...lines.keys()];
+    return [
+      ...indexes.filter(isTelling),
+      ...indexes.filter((index) => !isTelling(index)),
+    ]
+      .slice(0, PRINTED_LINES)
+      .sort((a, b) => a - b)
+      .map((index) => lines[index]!);
   }
 }
 
