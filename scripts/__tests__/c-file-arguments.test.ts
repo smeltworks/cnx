@@ -74,7 +74,7 @@ describe("CFileArguments", () => {
   });
 
   it("takes the macros a compiler names after its architecture, and no data model", () => {
-    expect(CFileArguments.architecture(PART)).toEqual([
+    expect(CFileArguments.target(PART)).toEqual([
       "-D__arm__=1",
       "-D__ARM_ARCH=7",
       "-D__ARM_ARCH_PROFILE=77",
@@ -85,9 +85,9 @@ describe("CFileArguments", () => {
 
   it("asks the compiler once for each part", () => {
     const part = { ...PART, archFlags: ["-mcpu=b"] };
-    const first = CFileArguments.architecture(part);
-    expect(CFileArguments.architecture({ ...part })).toEqual(first);
-    CFileArguments.architecture({ ...part, archFlags: ["-mcpu=c"] });
+    const first = CFileArguments.target(part);
+    expect(CFileArguments.target({ ...part })).toEqual(first);
+    CFileArguments.target({ ...part, archFlags: ["-mcpu=c"] });
     expect(readFileSync(join(dir, "calls"), "utf-8").split("\n")).toEqual([
       expect.stringMatching(/^-mcpu=b /),
       expect.stringMatching(/^-mcpu=c /),
@@ -95,22 +95,25 @@ describe("CFileArguments", () => {
     ]);
   });
 
-  it("gives the MISRA analysis the file's architecture, and ARM's header where it has one", () => {
-    const architecture = CFileArguments.architecture(PART);
-    const plain = file("int x;\n");
-    expect(CFileArguments.forMisra(plain, PART)).toEqual(architecture);
-    expect(
-      CFileArguments.forMisra(plain, StandIns.toolchain("part", true)),
-    ).toEqual([
-      ...TargetMatrix.cmsisArguments(StandIns.toolchain("part", true)),
-      ...architecture,
+  it("gives a target that has ARM's header the folder of it", () => {
+    const withHeader = StandIns.toolchain("part", true);
+    expect(CFileArguments.target(withHeader)).toEqual([
+      ...TargetMatrix.cmsisArguments(withHeader),
+      ...CFileArguments.target(PART),
     ]);
+  });
+
+  it("gives the MISRA analysis the file's target", () => {
+    const withHeader = StandIns.toolchain("part", true);
+    expect(CFileArguments.forMisra(file("int x;\n"), withHeader)).toEqual(
+      CFileArguments.target(withHeader),
+    );
   });
 
   it("declares the atomic builtins for a file that calls them", () => {
     const calls = file("__atomic_load_n(&x, __ATOMIC_RELAXED);\n");
     expect(CFileArguments.forMisra(calls, PART)).toEqual([
-      ...CFileArguments.architecture(PART),
+      ...CFileArguments.target(PART),
       expect.stringMatching(/^--include=.*gnu-atomic-builtins\.h$/),
     ]);
   });
@@ -126,7 +129,7 @@ describe("CFileArguments", () => {
     // #1811: `__arm__` and `__ARM_ARCH` were not defined, so the arm of the
     // generated code that is for ARM was not the one analyzed
     it.skipIf(!installed)("defines what that compiler defines", () => {
-      const macros = CFileArguments.architecture(toolchain);
+      const macros = CFileArguments.target(toolchain);
       expect(macros).toEqual(
         expect.arrayContaining([
           "-D__arm__=1",

@@ -3,7 +3,7 @@
  * finds in their text what the tests put there. A finding only counts when the
  * option is given that makes it count for the real tool.
  */
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import type TAnalysisTool from "../types/TAnalysisTool";
@@ -91,7 +91,7 @@ class StandInTools {
     const broken = args.filter(
       (path) =>
         path.startsWith("/") &&
-        existsSync(path) &&
+        statSync(path, { throwIfNoEntry: false })?.isFile() === true &&
         StandInTools.has(tool, path),
     );
     if (broken.length === 0 || !args.includes(counts)) return null;

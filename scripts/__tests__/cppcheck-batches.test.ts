@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import CppcheckBatches from "../validate-c/CppcheckBatches";
 import StandIns from "./StandIns";
@@ -77,6 +78,22 @@ describe("CppcheckBatches", () => {
       },
     ]);
     expect(report).toEqual({ failures: [], skipped: [] });
+  });
+
+  // Without that folder it reads no line of the header, and does not say so
+  it("gives a Cortex target's files ARM's header, as the MISRA analysis does", async () => {
+    const file = StandIns.file("/corpus/a.test.c", "one");
+    const toolchain = StandIns.toolchain("one", true);
+    const { runner, calls } = StandIns.runner(() => null);
+    await CppcheckBatches.run(runner, [
+      { ...file, compiler: { ...file.compiler, toolchain } },
+    ]);
+    const [folder, , define] = TargetMatrix.cmsisArguments(toolchain);
+    expect(folder).toBe("-I");
+    expect(define).toBe("-D__PROGRAM_START");
+    expect(calls[0]!.join(" ")).toContain(
+      TargetMatrix.cmsisArguments(toolchain).join(" "),
+    );
   });
 
   // Files with this ending were left out, and two valid ones have it

@@ -48,30 +48,27 @@ class CFileArguments {
   }
 
   /**
-   * #1811: what a file's target is, as its own compiler says it. Generated code
-   * and ARM's header pick their arms by these macros (`__AVR__`,
-   * `__ARM_ARCH_PROFILE`, `__ARM_FEATURE_LDREX`), and cppcheck defines none of
-   * them. The ones a compiler defines for another reason are left out, because
-   * the data model is the host's: `__ARM_SIZEOF_WCHAR_T` is a size (#1714).
+   * #1811: what a file's target is, as its own compiler says it, and the folder
+   * of ARM's header where the target has one. Generated code and that header
+   * pick their arms by these macros (`__AVR__`, `__ARM_ARCH_PROFILE`,
+   * `__ARM_FEATURE_LDREX`), and cppcheck defines none of them. The ones a
+   * compiler defines for another reason are left out, because the data model is
+   * the host's: `__ARM_SIZEOF_WCHAR_T` is a size (#1714).
    */
-  static architecture(toolchain: IGccToolchain): string[] {
-    return CFileArguments.defines(
-      toolchain,
-      (name) => ARCHITECTURE_MACRO.test(name) && !name.includes("SIZEOF"),
-    );
-  }
-
-  /**
-   * Every argument the MISRA analysis of `file` needs for that file.
-   *
-   * ARM's header is on the include path here and not in the batch check, which
-   * reads no header outside the corpus. In `cmsis_gcc.h` that check reports an
-   * error of ARM's own (`comparePointers`).
-   */
-  static forMisra(file: string, toolchain: IGccToolchain): string[] {
+  static target(toolchain: IGccToolchain): string[] {
     return [
       ...TargetMatrix.cmsisArguments(toolchain),
-      ...CFileArguments.architecture(toolchain),
+      ...CFileArguments.defines(
+        toolchain,
+        (name) => ARCHITECTURE_MACRO.test(name) && !name.includes("SIZEOF"),
+      ),
+    ];
+  }
+
+  /** Every argument the MISRA analysis of `file` needs for that file. */
+  static forMisra(file: string, toolchain: IGccToolchain): string[] {
+    return [
+      ...CFileArguments.target(toolchain),
       ...CFileArguments.atomicBuiltins(file),
     ];
   }

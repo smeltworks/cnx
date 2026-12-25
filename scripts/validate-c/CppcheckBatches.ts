@@ -86,7 +86,7 @@ class CppcheckBatches {
         `--std=${LANGUAGE_STANDARDS[language]}`,
         ...args,
         ...CFileArguments.hostDataModel(),
-        ...CFileArguments.architecture(compiler.toolchain),
+        ...CFileArguments.target(compiler.toolchain),
         ...batch.map((file) => file.path),
       ],
     });
