@@ -194,11 +194,11 @@ There are no bare files at either level: an entry point lives inside the root it
   attribution that no decision consults. So no generated CODE differs because of
   instrumentation; a comment and a diagnostic's file:line do.
 
-  `scripts/__tests__/passes-hold-no-mutable-state.test.ts` scans this root **and** the
-  layers, with its three holders listed by name. It used not to scan here at all, which
-  made the exemption geographic: the four mutable statics #1452 relocated into this root
-  left the guard unable to fail on the state that card was about. A list is a thing a
-  reviewer can disagree with; a directory boundary is not.
+  `scripts/__tests__/passes-hold-no-mutable-state.test.ts` scans all of `src/cnx/`, this
+  root and the layers alike, with each holder of state listed by name. It used not to
+  scan here at all, which made the exemption geographic: the four mutable statics #1452
+  relocated into this root left the guard unable to fail on the state that card was
+  about. A list is a thing a reviewer can disagree with; a directory boundary is not.
 
 **An import may not go up and then back down into another root.**
 `../../types/ITranspileError` is legal; `../../lib/types/ITranspileError` is not. Anything
