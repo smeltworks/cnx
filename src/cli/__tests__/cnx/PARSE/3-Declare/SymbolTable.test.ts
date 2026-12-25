@@ -13,7 +13,7 @@ import TSymbol from "../../../../../cnx/types/symbols/TSymbol";
 import IVariableSymbol from "../../../../../cnx/types/symbols/IVariableSymbol";
 import IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
 import IEnumSymbol from "../../../../../cnx/types/symbols/IEnumSymbol";
-import TargetResolver from "../../../../TargetResolver";
+import TargetCatalogFile from "../../../../TargetCatalogFile";
 import TTypeUtils from "../../../../../cnx/utils/TTypeUtils";
 import TCSymbol from "../../../../../cnx/types/symbols/c/TCSymbol";
 import TCppSymbol from "../../../../../cnx/types/symbols/cpp/TCppSymbol";
@@ -1355,9 +1355,8 @@ describe("SymbolTable", () => {
     const LONG_SCOPE = "TemperatureSensorController";
 
     // A real catalog row, budget 31: C99's guarantee
-    const targetCaps = TargetResolver.byName(
+    const targetCaps = TargetCatalogFile.targets(NodeFileSystem.instance).get(
       "cortex-m7",
-      NodeFileSystem.instance,
     )!;
 
     /** A scope member variable, public unless told otherwise. */

@@ -14,6 +14,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TestUtils from "../test-utils";
 import TargetMatrix from "../TargetMatrix";
 
@@ -24,6 +25,7 @@ const gccAvailable =
   spawnSync("gcc", ["--version"], { encoding: "utf-8" }).status === 0;
 
 describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
+  const matrix = new TargetMatrix(NodeFileSystem.instance);
   let tempDir: string;
 
   beforeEach(() => {
@@ -47,7 +49,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      matrix.hostToolchain(),
       true,
     );
 
@@ -66,7 +68,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      matrix.hostToolchain(),
       true,
     );
 
@@ -88,7 +90,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      matrix.hostToolchain(),
       true,
     );
 
@@ -112,7 +114,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      matrix.hostToolchain(),
       true,
     );
     expect(entryOnly.valid).toBe(true);
@@ -122,7 +124,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [helperImpl],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      matrix.hostToolchain(),
       true,
     );
 

@@ -42,6 +42,7 @@ import ITestTotals from "./types/ITestTotals";
 import TExecSkipReason from "./types/TExecSkipReason";
 
 // Import shared test utilities
+import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TestUtils from "./test-utils";
 import TargetMatrix from "./TargetMatrix";
 import type ITargetCell from "./types/ITargetCell";
@@ -71,6 +72,7 @@ function shortPath(cnxFile: string): string {
 function checkValidationTools(): ITools {
   const tools: ITools = {
     gcc: false,
+    matrix: new TargetMatrix(NodeFileSystem.instance),
   };
 
   try {
@@ -319,7 +321,7 @@ async function runTestsParallel(
         // that nobody reads stops a worker that fills it
         stdio: ["ignore", "inherit", "inherit", "ipc"],
       }),
-    { type: "init", rootDir, tools, options },
+    { type: "init", rootDir, gcc: tools.gcc, options },
     (cnxFile) => ({ type: "test", cnxFile, updateMode }),
     (cnxFile, result) => account.take(cnxFile, result),
   );
@@ -514,7 +516,7 @@ async function main(): Promise<void> {
   // #1668 box 13: every cross target's compiler and real library, checked
   // once before any fixture runs. A missing one fails here, loudly.
   if (!transpileOnly) {
-    const problems = TargetMatrix.preflight((unit, mode, toolchain) =>
+    const problems = tools.matrix.preflight((unit, mode, toolchain) =>
       TestUtils.compileTranslationUnit(
         unit,
         dirname(unit),

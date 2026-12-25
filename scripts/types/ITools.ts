@@ -1,5 +1,8 @@
+import type TargetMatrix from "../TargetMatrix";
+
 /**
- * Available validation tools on the system
+ * What a process of the harness validates its fixtures with. The parent makes
+ * one for itself, and each worker makes its own.
  *
  * Static analysis tools (cppcheck, clang-tidy, MISRA, flawfinder) run as a
  * separate batch step via `npm run validate:c` / scripts/batch-validate.ts,
@@ -7,6 +10,8 @@
  */
 interface ITools {
   gcc: boolean;
+  /** The targets that fixtures run under, and the compiler of each */
+  matrix: TargetMatrix;
 }
 
 export default ITools;

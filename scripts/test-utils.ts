@@ -22,7 +22,6 @@ import type IModeResult from "./types/ITestMode";
 import TestMarkers from "./TestMarkers";
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import CaughtError from "../src/cnx/utils/CaughtError";
-import TargetResolver from "../src/cli/TargetResolver";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
 import TargetMatrix from "./TargetMatrix";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
@@ -703,6 +702,7 @@ class TestUtils {
     rootDir: string,
     strict: boolean,
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
     result: IModeResult,
   ): ITargetCell {
     const compiled = TestUtils.compileProgram(
@@ -710,7 +710,7 @@ class TestUtils {
       helperImplFiles,
       rootDir,
       mode,
-      TargetMatrix.hostToolchain(),
+      matrix.hostToolchain(),
       strict,
     );
     if (!compiled.valid) {
@@ -720,6 +720,7 @@ class TestUtils {
         `${mode.toUpperCase()} compilation failed: ${compiled.message}`,
         "compiled",
         xfails,
+        matrix,
       );
       if (
         settled.outcome !== "xfail" ||
@@ -750,6 +751,7 @@ class TestUtils {
         failure,
         "executed",
         xfails,
+        matrix,
       );
       return execution.outcome === "xfail" ? settled : execution;
     }
@@ -760,6 +762,7 @@ class TestUtils {
         null,
         "compiled",
         xfails,
+        matrix,
       );
     }
     const failure = TestUtils.executeOnHost(
@@ -777,6 +780,7 @@ class TestUtils {
       failure,
       "executed",
       xfails,
+      matrix,
     );
   }
 
@@ -838,6 +842,7 @@ class TestUtils {
     rootDir: string,
     strict: boolean,
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
     toolchain: IGccToolchain | string,
   ): ITargetCell {
     // #1760 second review: a cell nothing compiles is a failure. It passed
@@ -845,7 +850,7 @@ class TestUtils {
     // fixture that must not be compiled says so with `test-transpile-only`.
     if (typeof toolchain === "string") {
       const marked = xfails.some(
-        (xfail) => xfail.target === TestUtils.catalogName(target),
+        (xfail) => xfail.target === matrix.cellOf(target),
       );
       return {
         target,
@@ -872,6 +877,7 @@ class TestUtils {
         : `${target} ${mode.toUpperCase()} compile failed: ${compiled.message}`,
       "compiled",
       xfails,
+      matrix,
     );
   }
 
@@ -888,6 +894,7 @@ class TestUtils {
     mirrors: Record<string, string> | undefined,
     strict: boolean,
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
   ): ITargetCell {
     const mirror = mirrors?.[target];
     if (mirror === undefined) {
@@ -916,6 +923,7 @@ class TestUtils {
         `transpile for ${target} failed: ${errors || transpile.stderr}`,
         "compiled",
         xfails,
+        matrix,
       );
     }
     const dependent = TestUtils.targetDependentOutput(
@@ -939,7 +947,8 @@ class TestUtils {
       dirname(mirror),
       strict,
       xfails,
-      TargetMatrix.toolchainFor(target),
+      matrix,
+      matrix.toolchainFor(target),
     );
   }
 
@@ -1022,13 +1031,11 @@ class TestUtils {
     failure: string | null,
     passed: "executed" | "compiled",
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
   ): ITargetCell {
-    // `catalogName` resolves through the catalog, so once per cell, not
-    // once per candidate marker
-    const cellName = TestUtils.catalogName(target);
     const xfail = xfails.find(
       (candidate) =>
-        candidate.target === cellName &&
+        candidate.target === matrix.cellOf(target) &&
         (candidate.mode === undefined || candidate.mode === mode),
     );
     if (xfail === undefined) {
@@ -1061,21 +1068,6 @@ class TestUtils {
   }
 
   /**
-   * The matrix cell a target _name_ denotes: the catalog row it resolves
-   * to, aliases included, which is `host` for the build machine's row
-   * whatever name chose it (`TargetMatrix.cellName`). Where a caller already
-   * holds the row, it calls `cellName` on that instead of resolving the name
-   * a second time; what both go through is `cellName`, so a marker and a
-   * cell cannot name one cell two ways.
-   */
-  private static catalogName(target: string): string {
-    const description = TargetResolver.byName(target, NodeFileSystem.instance);
-    return description === undefined
-      ? target
-      : TargetMatrix.cellName(description);
-  }
-
-  /**
    * The fixture's \`// test-target-xfail\` markers, or why one is malformed.
    *
    * \`// test-target-xfail: <target>... [c|cpp] #<issue> ["<text>"]\`: each
@@ -1084,7 +1076,10 @@ class TestUtils {
    * text, when one is given. A marker must name an issue, so an expected
    * failure always says what fixes it.
    */
-  static targetXfails(source: string): ITargetXfail[] | string {
+  static targetXfails(
+    source: string,
+    matrix: TargetMatrix,
+  ): ITargetXfail[] | string {
     const xfails: ITargetXfail[] = [];
     for (const match of source.matchAll(
       TestMarkers.globalSpellingOf("test-target-xfail"),
@@ -1110,15 +1105,12 @@ class TestUtils {
         return usage;
       }
       for (const target of targets) {
-        const description = TargetResolver.byName(
-          target,
-          NodeFileSystem.instance,
-        );
-        if (description === undefined) {
+        const cell = matrix.cellOf(target);
+        if (cell === undefined) {
           return `\`// test-target-xfail: ${argument}\` names '${target}', which is not a catalog target`;
         }
         xfails.push({
-          target: TargetMatrix.cellName(description),
+          target: cell,
           mode: modes.at(0),
           issue: Number(issue[1]),
           ...(quoted === null ? {} : { expect: quoted[2] }),
@@ -1727,7 +1719,7 @@ class TestUtils {
         "(<source>)` line. Update TestUtils.parseTarget to match.";
       return result;
     }
-    const xfails = TestUtils.targetXfails(source);
+    const xfails = TestUtils.targetXfails(source, tools.matrix);
     if (typeof xfails === "string") {
       result.error = xfails;
       return result;
@@ -1756,6 +1748,7 @@ class TestUtils {
           rootDir,
           strict,
           xfails,
+          tools.matrix,
           result,
         ),
       );
@@ -1770,6 +1763,7 @@ class TestUtils {
               options.targetMirrors,
               strict,
               xfails,
+              tools.matrix,
             ),
           );
         }
@@ -1786,8 +1780,9 @@ class TestUtils {
           rootDir,
           strict,
           xfails,
+          tools.matrix,
           reported.name === RunTarget.INLINE_NAME
-            ? TargetMatrix.toolchainForInline([
+            ? tools.matrix.toolchainForInline([
                 ...TestUtils.findHelperCnxFiles(cnxFile, source).map(
                   (helper) => ({
                     sourcePath: helper,
@@ -1796,7 +1791,7 @@ class TestUtils {
                 ),
                 { sourcePath: cnxFile, source },
               ])
-            : TargetMatrix.toolchainFor(reported.name),
+            : tools.matrix.toolchainFor(reported.name),
         ),
       );
       if (execution) {
@@ -1982,7 +1977,7 @@ class TestUtils {
       modes as TTestMode[],
       updateMode,
     );
-    return TestUtils.withStrayXfailCheck(aggregated, source);
+    return TestUtils.withStrayXfailCheck(aggregated, source, tools.matrix);
   }
 
   /**
@@ -1994,23 +1989,18 @@ class TestUtils {
   private static withStrayXfailCheck(
     result: ITestResult,
     source: string,
+    matrix: TargetMatrix,
   ): ITestResult {
     const cells = result.cells ?? [];
-    const xfails = TestUtils.targetXfails(source);
+    const xfails = TestUtils.targetXfails(source, matrix);
     if (!result.passed || cells.length === 0 || typeof xfails === "string") {
       return result;
     }
-    // One resolution per cell: `catalogName` reads the catalog, and doing
-    // it inside the pair loop would read it for every (marker, cell) pair
-    const cellNames = cells.map((cell) => ({
-      name: TestUtils.catalogName(cell.target),
-      mode: cell.mode,
-    }));
     const stray = xfails.find(
       (xfail) =>
-        !cellNames.some(
+        !cells.some(
           (cell) =>
-            cell.name === xfail.target &&
+            matrix.cellOf(cell.target) === xfail.target &&
             (xfail.mode === undefined || cell.mode === xfail.mode),
         ),
     );

@@ -21,6 +21,8 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
 import HarnessRun from "./HarnessRun";
 
@@ -350,7 +352,7 @@ describe("TestUtils.runTest", () => {
     const result = await TestUtils.runTest(
       "/no/such/folder/gone.test.cnx",
       false,
-      { gcc: false },
+      { gcc: false, matrix: new TargetMatrix(NodeFileSystem.instance) },
       "/no/such/folder",
     );
 

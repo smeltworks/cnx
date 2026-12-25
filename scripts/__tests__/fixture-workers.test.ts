@@ -40,7 +40,7 @@ process.send({ type: "loaded" });
 const INIT: TWorkerRequest = {
   type: "init",
   rootDir: "/",
-  tools: { gcc: false },
+  gcc: false,
   options: {},
 };
 

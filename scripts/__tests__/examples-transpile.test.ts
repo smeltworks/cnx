@@ -29,6 +29,7 @@ import TestUtils from "../test-utils";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const examplesDir = join(repoRoot, "examples");
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 /** An Arduino sketch includes its framework's header */
 const ARDUINO_SKETCH = /^\s*#\s*include\s*<Arduino\.h>/m;
 const examples = FileScanner.findFiles(examplesDir, ".cnx")
@@ -48,7 +49,7 @@ function compileCheck(
   includeDir: string,
   target: string,
 ): string | null {
-  const toolchain = TargetMatrix.toolchainFor(target);
+  const toolchain = matrix.toolchainFor(target);
   if (typeof toolchain === "string") return toolchain;
   const compiled = TestUtils.compileTranslationUnit(
     cPath,

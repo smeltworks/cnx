@@ -4,7 +4,7 @@
  */
 import TestSymbolTable from "../../../../cnx/TRANSPILE/__tests__/TestSymbolTable";
 import ProgramLowering from "../../../../cnx/PARSE/2-Parse/ProgramLowering";
-import TargetResolver from "../../../TargetResolver";
+import TargetCatalogFile from "../../../TargetCatalogFile";
 import ProgramGeneration from "./ProgramGeneration";
 import { describe, it, expect, beforeEach } from "vitest";
 import IncludeResolver from "../../../../cnx/PARSE/1-Discover/IncludeResolver";
@@ -1022,9 +1022,8 @@ describe("CodeGenWalker", () => {
       const host = new CodeGenerator();
       const generator = new CodeGenWalker(host);
       const symbols = TSymbolInfoAdapter.convert(declareAndResolve(tree));
-      const teensy41 = TargetResolver.byName(
+      const teensy41 = TargetCatalogFile.targets(NodeFileSystem.instance).get(
         "teensy41",
-        NodeFileSystem.instance,
       )!;
 
       generateWithProgram(generator, tree, program, {

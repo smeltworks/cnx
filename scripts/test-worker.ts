@@ -13,6 +13,8 @@ import type TWorkerReply from "./types/TWorkerReply";
 import type TWorkerRequest from "./types/TWorkerRequest";
 
 // Import shared test utilities
+import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "./TargetMatrix";
 import TestUtils from "./test-utils";
 
 let rootDir: string;
@@ -51,7 +53,10 @@ function reply(message: TWorkerReply): void {
 process.on("message", async (message: TWorkerRequest) => {
   if (message.type === "init") {
     rootDir = message.rootDir;
-    tools = message.tools;
+    tools = {
+      gcc: message.gcc,
+      matrix: new TargetMatrix(NodeFileSystem.instance),
+    };
     testOptions = message.options;
     reply({ type: "ready" });
   } else if (message.type === "test") {

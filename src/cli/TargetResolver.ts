@@ -1,9 +1,8 @@
 /**
  * ADR-049: a target name to its description, from the target catalog
- * (`targets/targets.cnx`), read on each call (#1444 removed the per-port
- * cache, which #1452 box 4 forbids under a pass root). Nothing here holds a second
- * list of targets, and nothing here decides a run's target -- 1.4 Resolve
- * settles that once, from every file's pragmas and the target option.
+ * (`targets/targets.cnx`). Nothing here holds a second list of targets, and
+ * nothing here decides a run's target -- 1.4 Resolve settles that once, from
+ * every file's pragmas and the target option.
  */
 
 import type ITargetDescription from "../cnx/types/ITargetDescription";
@@ -14,12 +13,15 @@ class TargetResolver {
   /**
    * The catalog's description for a named target, or undefined when the name
    * is unknown. Names match exactly (ADR-049): `TEENSY41` is not `teensy41`.
+   *
+   * It takes the catalog that the caller has read, since each read parses the
+   * file (`TargetCatalogFile`) and a caller may ask for thousands of names.
    */
   static byName(
     name: string | undefined,
-    fs: IFileSystem,
+    catalog: ReadonlyMap<string, ITargetDescription>,
   ): ITargetDescription | undefined {
-    return name ? TargetCatalogFile.targets(fs).get(name) : undefined;
+    return name ? catalog.get(name) : undefined;
   }
 
   /** Every name the catalog defines, aliases included */

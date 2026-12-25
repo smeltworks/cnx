@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
+import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import MisraBaseline from "./misra-baseline";
 import TargetMatrix from "./TargetMatrix";
 import TestUtils from "./test-utils";
@@ -104,14 +105,12 @@ function compileProbe(): string {
       "int main() { int* p = 0; return p == nullptr ? 0 : 1; }\n",
       "utf-8",
     );
-    const toolchain = TargetMatrix.toolchainFor(TargetMatrix.HOST);
-    if (typeof toolchain === "string") throw new Error(toolchain);
     const result = TestUtils.compileTranslationUnit(
       unit,
       dir,
       rootDir,
       "cpp",
-      toolchain,
+      new TargetMatrix(NodeFileSystem.instance).hostToolchain(),
       false,
     );
     return result.valid ? "" : (result.message ?? "");

@@ -14,10 +14,15 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
 
 const rootDir = join(__dirname, "..", "..");
-const TOOLS = { gcc: true };
+const TOOLS = {
+  gcc: true,
+  matrix: new TargetMatrix(NodeFileSystem.instance),
+};
 
 /** A host program whose -Werror compile fails on #1062's warning */
 const program = (marker: string, result: number): string =>
