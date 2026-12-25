@@ -26,10 +26,11 @@ import type IProbeAnswer from "./types/IProbeAnswer";
  *   moved to another version, asks again, so a long-lived host needs no
  *   restart.
  *
- * A compiler that did not answer is not remembered, so one that is installed
- * or repaired later is asked. What this cannot see is a compiler replaced
- * under a wrapper `CompilerIdentity` does not know, or a search directory
- * created after the compiler was asked.
+ * A question without an answer is not remembered, so a compiler that is
+ * installed or repaired later is asked it, and so is one that failed it once.
+ * What this cannot see is a compiler replaced under a wrapper
+ * `CompilerIdentity` does not know, or a search directory created after the
+ * compiler was asked.
  */
 class ToolchainProbes {
   private readonly answers = new Map<string, IProbeAnswer>();
@@ -56,38 +57,31 @@ class ToolchainProbes {
 
   /** The first line `compiler --version` prints, if it runs */
   versionOf(compiler: string): string | undefined {
-    const [version] = this.answer(["version", compiler], compiler, () => {
+    const lines = this.answer(["version", compiler], compiler, () => {
       const line = ToolchainDetector.versionOf(compiler);
-      return line === undefined ? [] : [line];
+      return line === undefined ? null : [line];
     });
-    return version;
+    return lines?.[0];
   }
 
   /** The directories `toolchain` searches by default, in order; the caller's own copy */
   defaultIncludePaths(toolchain: IToolchain): string[] {
-    return [
-      ...this.answer(
-        ["include paths", toolchain.cc, ...(toolchain.flags ?? [])],
-        toolchain.cc,
-        () => ToolchainDetector.getDefaultIncludePaths(toolchain),
-      ),
-    ];
-  }
-
-  /** The flags for `IAnsweringToolchain.openedPathFlags`: none for a compiler that rejects them */
-  openedPathFlags(toolchain: IToolchain): string[] {
-    const [flag] = this.answer(
-      ["opened paths", toolchain.cpp],
-      toolchain.cpp,
+    const directories = this.answer(
+      ["include paths", toolchain.cc, ...(toolchain.flags ?? [])],
+      toolchain.cc,
       () => {
-        if (ToolchainDetector.takesKeepOpenedPaths(toolchain)) return ["taken"];
-        // One that lists its directories runs, so it is the flag it rejects
-        return this.defaultIncludePaths(toolchain).length > 0
-          ? ["rejected"]
-          : [];
+        const found = ToolchainDetector.getDefaultIncludePaths(toolchain);
+        return found.length > 0 ? found : null;
       },
     );
-    return flag === "taken" ? [ToolchainDetector.KEEP_OPENED_PATHS] : [];
+    return [...(directories ?? [])];
+  }
+
+  /** What `IAnsweringToolchain.openedPathFlags` answers for `toolchain` */
+  openedPathFlags(toolchain: IToolchain): readonly string[] | null {
+    return this.answer(["opened paths", toolchain.cpp], toolchain.cpp, () =>
+      ToolchainDetector.openedPathFlags(toolchain),
+    );
   }
 
   /** What `ask` answers the first call, given to each call after it */
@@ -99,19 +93,19 @@ class ToolchainProbes {
     };
   }
 
-  /** What `ask` answers, or answered before; empty is no answer */
+  /** What `ask` answers, or answered before; null is no answer */
   private answer(
     question: readonly string[],
     compiler: string,
-    ask: () => readonly string[],
-  ): readonly string[] {
+    ask: () => readonly string[] | null,
+  ): readonly string[] | null {
     const key = JSON.stringify([question, process.cwd(), process.env]);
     // Read before asking: a compiler replaced meanwhile no longer matches it
     const files = this.filesOf(compiler);
     const known = this.answers.get(key);
     if (known !== undefined && known.files === files) return known.lines;
     const lines = ask();
-    if (files !== null && lines.length > 0) {
+    if (files !== null && lines !== null) {
       this.answers.set(key, { files, lines });
     }
     return lines;

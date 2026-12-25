@@ -18,10 +18,7 @@ function answering(toolchain: IToolchain): IAnsweringToolchain {
     ...toolchain,
     version: () => ToolchainDetector.versionOf(toolchain.cc) ?? null,
     defaultIncludePaths: () => searched,
-    openedPathFlags: () =>
-      ToolchainDetector.takesKeepOpenedPaths(toolchain)
-        ? [ToolchainDetector.KEEP_OPENED_PATHS]
-        : [],
+    openedPathFlags: () => ToolchainDetector.openedPathFlags(toolchain),
   };
 }
 

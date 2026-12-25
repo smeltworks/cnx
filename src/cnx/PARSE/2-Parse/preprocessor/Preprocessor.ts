@@ -411,7 +411,9 @@ class Preprocessor implements IHeaderPreprocessor {
    * file saved after the stat is newer than its entry, so the next run misses.
    * An include found nowhere is read as an empty file (`ignoringMissing`), and
    * where adding it would be found is recorded as absent. A run with one that
-   * cannot be is not recorded: where it would be found is not known.
+   * cannot be is not recorded: where it would be found is not known. Nor is one
+   * whose listing may hold a file such a name climbed to: the key does not say
+   * so, and a run after it would be given that file's text.
    */
   private async runRecorded(
     toolchain: IAnsweringToolchain,
@@ -441,7 +443,8 @@ class Preprocessor implements IHeaderPreprocessor {
         ),
         first,
       );
-    const known = first.missing.length === 0 || ignored !== null;
+    const known =
+      first.missing.length === 0 || ignored?.listing.openedPathsKnown === true;
     if (known && listed.read.length > 0 && deps !== null) {
       const search = Preprocessor.searchPath(toolchain, own, options);
       cache.record(key, {
@@ -598,7 +601,7 @@ class Preprocessor implements IHeaderPreprocessor {
           { ...options, dumpMacros: false },
           standIns,
         ),
-        ...keepOpened,
+        ...(keepOpened ?? []),
         "-M",
         "-MG",
         "-MT",
@@ -624,7 +627,7 @@ class Preprocessor implements IHeaderPreprocessor {
         missing.push(through.name);
       }
     }
-    return { outcome, read, missing };
+    return { outcome, read, missing, openedPathsKnown: keepOpened !== null };
   }
 
   /**

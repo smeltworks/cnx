@@ -185,12 +185,12 @@ describe("ToolchainProbes", () => {
 
   it("remembers whether a compiler takes the flag that keeps the path it opened", () => {
     const flag = "-fno-canonical-system-headers";
-    // clang's driver rejects the flag and works without it
+    // clang's driver rejects the flag, naming it
     const clang = join(dir, "clang");
-    stubs.answering(join(dir, "driver"), "clang");
     StubCompilers.script(clang, [
-      `if [ "$1" = "${flag}" ]; then echo refused >> "${dir}/refused"; exit 1; fi`,
-      `exec "${join(dir, "driver")}" "$@"`,
+      `echo refused >> "${dir}/refused"`,
+      `echo "clang: error: unknown argument: '$1'" >&2`,
+      "exit 1",
     ]);
 
     for (let asked = 0; asked < 2; asked++) {
@@ -198,22 +198,22 @@ describe("ToolchainProbes", () => {
       expect(probes.openedPathFlags(toolchainAt(clang))).toEqual([]);
     }
 
-    expect(stubs.asked()).toEqual([
-      StubCompilers.OPENED_PATHS,
-      StubCompilers.SEARCH_LIST,
-    ]);
+    expect(stubs.asked()).toEqual([StubCompilers.OPENED_PATHS]);
     expect(readFileSync(join(dir, "refused"), "utf-8")).toBe("refused\n");
   });
 
-  it("does not take a compiler that does not run for one that rejects the flag", () => {
+  it.each([
+    ["every question", "true"],
+    ["this question alone", `[ "$*" = "${StubCompilers.OPENED_PATHS}" ]`],
+  ])("asks about that flag again after a compiler failed %s", (_, fails) => {
     const works = join(dir, "works");
     const mended = join(dir, "mended");
     stubs.answering(mended, "mended");
     StubCompilers.script(cc, [
-      `[ -e "${works}" ] || exit 1`,
+      `if [ ! -e "${works}" ] && ${fails}; then exit 1; fi`,
       `exec "${mended}" "$@"`,
     ]);
-    expect(probes.openedPathFlags(toolchainAt(cc))).toEqual([]);
+    expect(probes.openedPathFlags(toolchainAt(cc))).toBeNull();
 
     writeFileSync(works, "");
 
@@ -364,19 +364,42 @@ describe("a Transpiler's compiler probes", () => {
     expect(stubs.asked()).toHaveLength(4);
   });
 
-  it("are asked the third question once by one long-lived Transpiler too", async () => {
-    // Asked before this header is read. Nothing is kept, so both runs read it.
-    writeFileSync(
-      join(dir, "sensor.h"),
-      '#include "nowhere.h"\nint sensor_read(void);\n',
-    );
-    install("one", 1_000);
-    const served = transpiler(undefined, true);
+  describe("the third question, asked before this header is read", () => {
+    beforeEach(() => {
+      writeFileSync(
+        join(dir, "sensor.h"),
+        '#include "nowhere.h"\nint sensor_read(void);\n',
+      );
+    });
 
-    await transpiled(served);
-    await transpiled(served);
+    it("is asked once by one long-lived Transpiler too", async () => {
+      install("one", 1_000);
+      // Nothing is kept, so both runs read the header
+      const served = transpiler(undefined, true);
 
-    expect(stubs.asked()).toEqual([SEARCH_LIST, OPENED_PATHS]);
+      await transpiled(served);
+      await transpiled(served);
+
+      expect(stubs.asked()).toEqual([SEARCH_LIST, OPENED_PATHS]);
+    });
+
+    it.each<[string, string | undefined, number]>([
+      ["is not asked again for a header the run before kept", undefined, 1],
+      [
+        "is asked again after a run it failed, which is not kept",
+        OPENED_PATHS,
+        2,
+      ],
+    ])("%s", async (_, refused, times) => {
+      install("one", 1_000, refused);
+      await transpiled(transpiler());
+      install("one", 1_000);
+      await transpiled(transpiler());
+
+      expect(
+        stubs.asked().filter((question) => question === OPENED_PATHS),
+      ).toHaveLength(times);
+    });
   });
 
   it("ask a compiler that does not answer once a run, not once a header", async () => {

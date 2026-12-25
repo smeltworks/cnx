@@ -22,10 +22,7 @@ import TestToolchain from "./testToolchain";
 const available = testPreprocessor().isAvailable();
 const avr = TestToolchain.find("avr-gcc", NodeFileSystem.instance).toolchain;
 /** A compiler that lists each header as it opened it, and has no flag to ask */
-const clang =
-  ["clang", "clang-18"]
-    .map((name) => TestToolchain.find(name, NodeFileSystem.instance).toolchain)
-    .find((toolchain) => toolchain !== null) ?? null;
+const clang = TestToolchain.clang();
 
 /**
  * Owner decision 1 (2026-12-14): a missing include inside a C/C++ header is

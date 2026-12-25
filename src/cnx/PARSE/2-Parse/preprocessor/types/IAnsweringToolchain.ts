@@ -17,9 +17,10 @@ interface IAnsweringToolchain extends IToolchain {
    * The flags that make it list a header found through a directory searched
    * for an empty file as the path it opened. gcc shortens it, which would hide
    * a name climbing out of its root to a real file
-   * (`MissingHeaderStandIns.throughRoot`).
+   * (`MissingHeaderStandIns.throughRoot`). None when it lists that path as it
+   * is, and null when it did not say which it does.
    */
-  readonly openedPathFlags: () => readonly string[];
+  readonly openedPathFlags: () => readonly string[] | null;
 }
 
 export default IAnsweringToolchain;

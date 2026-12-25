@@ -24,7 +24,7 @@ class ToolchainDetector {
    * directory searched for an empty file is (`-idirafter`), as the path it
    * opened, `..` and all, rather than the file's own shortest path
    */
-  static readonly KEEP_OPENED_PATHS = "-fno-canonical-system-headers";
+  private static readonly KEEP_OPENED_PATHS = "-fno-canonical-system-headers";
 
   /**
    * The toolchain at `location`, as 1.1 found it (ADR-010), and, when a bare
@@ -100,16 +100,19 @@ class ToolchainDetector {
   }
 
   /**
-   * Whether a run with `KEEP_OPENED_PATHS` succeeds. A compiler that rejects
-   * the flag (clang) lists the path as it opened it already.
+   * The flags that make a compiler list a header as the path it opened: gcc's,
+   * or none for a compiler that rejects it (clang), which lists the path so
+   * already. Null when the compiler did not say: one that rejects a flag names
+   * it, so any other failure, such as a compiler the system killed, is no answer.
    */
-  static takesKeepOpenedPaths(toolchain: IToolchain): boolean {
-    const result = spawnSync(
-      toolchain.cpp,
-      [ToolchainDetector.KEEP_OPENED_PATHS, "-E", "-x", "c", "-"],
-      { input: "" },
-    );
-    return result.error === undefined && result.status === 0;
+  static openedPathFlags(toolchain: IToolchain): readonly string[] | null {
+    const flag = ToolchainDetector.KEEP_OPENED_PATHS;
+    const result = spawnSync(toolchain.cpp, [flag, "-E", "-x", "c", "-"], {
+      input: "",
+      encoding: "utf-8",
+    });
+    if (result.status === 0) return [flag];
+    return result.status !== null && result.stderr.includes(flag) ? [] : null;
   }
 }
 
