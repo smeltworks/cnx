@@ -28,6 +28,10 @@
  *
  * - Is a committed file formatted, and does it stay so when it is formatted
  *   again? `npm run prettier:check` formats it as it is, and that is both.
+ * - Is it the layout cnx wants? The tests in prettier-plugin/tests say what one
+ *   looks like. Here it has to be the same every time, and a committed file has
+ *   to keep its own. A line that breaks elsewhere in every layout passes, if no
+ *   committed file has such a line.
  * - Does a program still generate the same code? The transpiler is not run. It
  *   reads tokens and comments, which are compared here, and not the layout, which
  *   shows only in the positions and the lines its messages quote. What the
