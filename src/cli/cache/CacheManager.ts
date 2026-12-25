@@ -173,7 +173,13 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 53: that list and every parameter declarator keep their words apart, so
 // `(*h)(uint32_t code)` holds `(uint32_t code)`; an entry written before holds
 // the two words joined into one, a type no header declares (#1498).
-const CACHE_VERSION = 53;
+// 54: a typedef of a pointer to a struct with no tag, or of an array of it,
+// is no struct: the struct's members are recorded under the text that spells
+// it, or under the typedef that names it (`Dev` of `*DevPtr, Dev`), whose name
+// the declaration's other typedefs then hold. An entry written before holds
+// them as the fields of a struct `Registers`, and types `uart[1]` as a
+// subscript of a struct (#1609).
+const CACHE_VERSION = 54;
 
 const TRANSPILER_VERSION = packageJson.version;
 

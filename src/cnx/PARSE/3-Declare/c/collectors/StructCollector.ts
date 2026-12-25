@@ -6,6 +6,7 @@ import type TStructLayout from "../../../../types/TStructLayout";
 import type ICFieldSyntax from "../../../2-Parse/types/ICFieldSyntax";
 import type ICAnonymousStructSyntax from "../../../2-Parse/types/ICAnonymousStructSyntax";
 import type ICStructSyntax from "../../../2-Parse/types/ICStructSyntax";
+import type IHeaderDeclaratorSyntax from "../../../2-Parse/types/IHeaderDeclaratorSyntax";
 import type ICStructSymbol from "../../../../types/symbols/c/ICStructSymbol";
 import type ICFieldInfo from "../../../../types/symbols/c/ICFieldInfo";
 import ESourceLanguage from "../../../../utils/types/ESourceLanguage";
@@ -19,24 +20,12 @@ import type ISourceSpan from "../../../../types/ISourceSpan";
  * Consolidates optional parameters to avoid exceeding 7-parameter limit.
  */
 interface ICollectOptions {
-  /** Optional typedef name for anonymous structs */
-  typedefName?: string;
+  /** The typedef that names a struct written with no tag */
+  typedefName?: string | null;
   /** Whether this is part of a typedef declaration */
   isTypedef?: boolean;
   /** Array to collect warnings */
   warnings?: string[];
-  /** Issue #957: True if typedef has pointer declarator (typedef struct X *Y) */
-  isPointerTypedef?: boolean;
-}
-
-/** Options for symbol table updates */
-interface IUpdateOptions {
-  hasBody: boolean;
-  isTypedef?: boolean;
-  typedefName?: string;
-  structTag?: string;
-  /** Issue #957: True if typedef has pointer declarator */
-  isPointerTypedef?: boolean;
 }
 
 class StructCollector {
@@ -56,7 +45,7 @@ class StructCollector {
     symbolTable: SymbolTable | null,
     options: ICollectOptions = {},
   ): ICStructSymbol | null {
-    const { typedefName, isTypedef, warnings, isPointerTypedef } = options;
+    const { typedefName, isTypedef, warnings } = options;
     const tag = structSpec.tag;
 
     // Use typedef name for anonymous structs (e.g., typedef struct { ... } AppConfig;)
@@ -64,9 +53,6 @@ class StructCollector {
     if (!name) return null; // Skip if no name available
 
     const isUnion = structSpec.isUnion;
-
-    // Issue #948: Detect forward declaration (struct with no body)
-    const hasBody = structSpec.hasBody;
 
     // Extract fields if struct has a body
     const fields = StructCollector.collectFields(
@@ -82,14 +68,9 @@ class StructCollector {
     // But "typedef struct { ... } Rectangle;" -> just "Rectangle var"
     const needsStructKeyword = Boolean(tag && !isTypedef);
 
-    if (symbolTable) {
-      StructCollector.updateSymbolTable(symbolTable, {
-        hasBody,
-        isTypedef,
-        typedefName,
-        structTag: tag ?? undefined,
-        isPointerTypedef,
-      });
+    // Issue #958: Record struct tag body for query-time opaque resolution
+    if (symbolTable && structSpec.hasBody && tag) {
+      symbolTable.markStructTagHasBody(tag);
     }
 
     return {
@@ -105,45 +86,34 @@ class StructCollector {
     };
   }
 
-  /**
-   * Update symbol table with struct metadata.
-   * Extracted to reduce cognitive complexity of collect().
-   */
-  private static updateSymbolTable(
+  /** Records what a typedef of a struct declares: a pointer to it, or it */
+  static markTypedef(
+    structSpec: ICStructSyntax,
+    declarator: IHeaderDeclaratorSyntax,
     symbolTable: SymbolTable,
-    options: IUpdateOptions,
   ): void {
-    const typedefName = options.typedefName;
-    const structTag = options.structTag;
-    const isTypedef = options.isTypedef;
-    const isPointerTypedef = options.isPointerTypedef;
+    const typedefName = declarator.name;
+    if (!typedefName) return;
 
-    // Issue #957/#1164: a pointer typedef is not opaque, but the header still
-    // must not forward-declare it as a struct. Record it rather than only
-    // branching on it below.
-    if (isTypedef && typedefName && isPointerTypedef) {
+    // Issue #957/#1164: a pointer typedef ("typedef struct X *Y") is already
+    // a pointer, not a handle, but the header still must not forward-declare
+    // it as a struct. Record it.
+    if (declarator.hasPointer) {
       symbolTable.markPointerTypedef(typedefName);
+      return;
     }
 
     // Issue #948/#958: a typedef declared against a forward-declared struct
     // -- the one handle mark (ADR-030). Such a type is held through a pointer
     // (ADR-006) unless a body arrives for its tag, which `OpaqueTypeResolution`
     // decides. Inline typedefs with bodies (typedef struct { ... } X;) are
-    // concrete value types. Issue #957: a pointer typedef
-    // ("typedef struct X *Y") is already a pointer, not a handle.
-    if (isTypedef && !options.hasBody && typedefName && !isPointerTypedef) {
-      symbolTable.markOpaqueType(typedefName);
-    }
+    // concrete value types.
+    if (!structSpec.hasBody) symbolTable.markOpaqueType(typedefName);
 
     // #2103: with or without a body, `typedef struct _w {...} w;` names one
     // type twice, and a C pointer argument check compares by that identity
-    if (isTypedef && typedefName && structTag && !isPointerTypedef) {
-      symbolTable.registerStructTagAlias(structTag, typedefName);
-    }
-
-    // Issue #958: Record struct tag body for query-time opaque resolution
-    if (options.hasBody && structTag) {
-      symbolTable.markStructTagHasBody(structTag);
+    if (structSpec.tag) {
+      symbolTable.registerStructTagAlias(structSpec.tag, typedefName);
     }
   }
 

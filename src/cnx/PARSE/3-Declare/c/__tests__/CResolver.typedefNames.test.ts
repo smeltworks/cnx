@@ -15,6 +15,19 @@ function resolve(source: string, table: SymbolTable): string[] {
   ).symbols.map((s) => `${s.kind}:${s.name}`);
 }
 
+/** Each symbol a header declares, a typedef with the type it names */
+function declared(source: string): string[] {
+  return CResolver.resolve(
+    TestHelpers.parseC(source)!,
+    "t.h",
+    new SymbolTable(),
+  ).symbols.map((s) =>
+    s.kind === "type"
+      ? `${s.name} = ${s.type}${(s.arrayDimensions ?? []).map((n) => `[${n}]`).join("")}`
+      : `${s.kind}:${s.name}`,
+  );
+}
+
 describe("CResolver typedef names", () => {
   it("names a pointer typedef after its first declarator", () => {
     const table = new SymbolTable();
@@ -40,5 +53,55 @@ describe("CResolver typedef names", () => {
     expect(
       resolve("struct Point { int x; } Point;", new SymbolTable()),
     ).toEqual(["struct:Point", "variable:Point"]);
+  });
+});
+
+// #1609: a typedef of a pointer to a struct with no tag, or of an array of it,
+// is not the struct. Read as it, `uart[1].SR` subscripted a struct value.
+describe("CResolver, a typedef of a struct with no tag", () => {
+  it.each([
+    ["a pointer", "*Registers", ["Registers = struct { int x; }*"]],
+    ["an array", "Tri[3]", ["Tri = struct { int x; }[3]"]],
+    ["a function", "Make(void)", ["Make = struct { int x; } (void)"]],
+    ["itself", "Dev", ["struct:Dev", "Dev = struct { int x; }"]],
+    [
+      "each of these, spelled by the one that names it",
+      "*DevPtr, Dev, Devs[2], Again",
+      [
+        "struct:Dev",
+        "DevPtr = Dev*",
+        "Dev = struct { int x; }",
+        "Devs = Dev[2]",
+        "Again = Dev",
+      ],
+    ],
+  ])("declares %s", (_what, declarators, symbols) => {
+    expect(declared(`typedef struct { int x; } ${declarators};`)).toEqual(
+      symbols,
+    );
+  });
+
+  it("keeps its members under the text that spells it, where nothing names it", () => {
+    const table = new SymbolTable();
+    resolve("typedef struct { int x; } *Registers;", table);
+    expect(table.getStructFields("Registers")).toBeUndefined();
+    expect([...table.getStructFields("struct { int x; }")!.keys()]).toEqual([
+      "x",
+    ]);
+    // A generated header includes the one that declares it (#1164)
+    expect(table.isPointerTypedef("Registers")).toBe(true);
+  });
+
+  it("keeps the constants of an enum its body defines as its own (#2510)", () => {
+    const { symbols } = CResolver.resolve(
+      TestHelpers.parseC("typedef struct { enum { A } kind; } *Registers;")!,
+      "t.h",
+      new SymbolTable(),
+    );
+    expect(symbols[0]).toMatchObject({
+      kind: "enum_member",
+      name: "A",
+      inStruct: "struct { enum {A} kind; }",
+    });
   });
 });

@@ -153,6 +153,27 @@ class DeclaratorTypes {
   }
 
   /**
+   * The declarator that names the struct or class a typedef defines with no
+   * name: the first that declares that very type (C++ [dcl.typedef]/9), `Dev`
+   * in `typedef struct { ... } *DevPtr, Dev;`. Null where each declares a
+   * pointer to it, an array of it or a function returning it, so that nothing
+   * names it: `typedef struct { ... } *Registers;`.
+   */
+  static namingDeclarator(
+    declarators: readonly IHeaderDeclaratorSyntax[] | null,
+  ): IHeaderDeclaratorSyntax | null {
+    return (
+      declarators?.find(
+        (declarator) =>
+          declarator.name !== null &&
+          !declarator.hasPointer &&
+          !declarator.isFunction &&
+          declarator.arrayDimensions.length === 0,
+      ) ?? null
+    );
+  }
+
+  /**
    * A type with the leading qualifiers its declaration writes before it and
    * the lowering keeps apart: `const char*` for a `char*` that is `const`
    */

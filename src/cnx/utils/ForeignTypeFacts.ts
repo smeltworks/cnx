@@ -894,16 +894,27 @@ class ForeignTypeFacts {
     /** Whether the walk ended at a pointer or a reference (#1498 review) */
     pointer: boolean;
   } | null {
-    const anonymous = ForeignTypeFacts.anonymousStruct(cType, lookup);
-    if (anonymous !== undefined) return anonymous;
     const dimensions: Array<number | string> = [];
-    // Read before `spellingOf` strips it: a `volatile` at any hop -- the
-    // declaration's, or a typedef's -- makes each read a side effect
-    let volatile = ForeignTypeFacts.isVolatile(cType);
-    let type = ForeignTypeFacts.spellingOf(cType);
+    let volatile = false;
+    let spelled = cType;
     // An anonymous enum is named by the typedef that names it
-    let typedefName = type;
+    let typedefName = ForeignTypeFacts.spellingOf(cType);
     for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
+      // Asked first, and at each hop: a typedef too can point to a struct with
+      // no name, or make an array of one (#1609), and the `*` or `volatile` of
+      // one of its members is not the type's
+      const anonymous = ForeignTypeFacts.anonymousStruct(spelled, lookup);
+      if (anonymous !== null) {
+        return {
+          ...anonymous,
+          dimensions,
+          volatile: volatile || anonymous.volatile,
+        };
+      }
+      // Read before `spellingOf` strips it: a `volatile` at any hop -- the
+      // declaration's, or a typedef's -- makes each read a side effect
+      volatile ||= ForeignTypeFacts.isVolatile(spelled);
+      const type = ForeignTypeFacts.spellingOf(spelled);
       const step = ForeignTypeFacts.typedefHop(
         type,
         typedefName,
@@ -929,20 +940,11 @@ class ForeignTypeFacts {
       }
       dimensions.push(...step.dimensions);
       typedefName = type;
-      volatile ||= ForeignTypeFacts.isVolatile(step.aliases);
-      type = ForeignTypeFacts.spellingOf(step.aliases);
+      spelled = step.aliases;
     }
     return null;
   }
 
-  /**
-   * A struct or union a header nests with no name, `struct { uint8_t a; }`:
-   * named by that text, which its members are recorded under (ADR-015), and
-   * qualified only by what stands outside its braces, since a qualifier or a
-   * `*` inside them is a member's. Undefined where the spelling writes no
-   * such struct, so the walk reads it as any other; null where it points to
-   * one, or to one whose members were not recorded.
-   */
   /**
    * Where a typedef walk ends, at a hop it does not follow: the element
    * `type` names, a type no value has, or a pointer, whose target cnx does
@@ -981,12 +983,19 @@ class ForeignTypeFacts {
     };
   }
 
+  /**
+   * A struct or union a header writes with no name, `struct { uint8_t a; }`:
+   * named by that text, which its members are recorded under (ADR-015), and
+   * qualified only by what stands outside its braces, since a qualifier or a
+   * `*` inside them is a member's. Null where the spelling writes no such
+   * struct, so the walk reads it as any other.
+   */
   private static anonymousStruct(
     cType: string,
     lookup: IForeignSymbolLookup,
-  ): ReturnType<typeof ForeignTypeFacts.elementOf> | undefined {
+  ): ReturnType<typeof ForeignTypeFacts.elementOf> {
     const spelled = AnonymousStructName.of(cType);
-    if (spelled === null) return undefined;
+    if (spelled === null) return null;
     const outside = spelled.outside;
     const volatile = ForeignTypeFacts.isVolatile(outside);
     if (outside.includes("*") || outside.includes("&")) {
@@ -1000,7 +1009,6 @@ class ForeignTypeFacts {
         pointer: true,
       };
     }
-    if (!ForeignTypeFacts.isStruct(lookup, spelled.name)) return null;
     return {
       element: ForeignTypeFacts.structElement(spelled.name, lookup),
       dimensions: [],
