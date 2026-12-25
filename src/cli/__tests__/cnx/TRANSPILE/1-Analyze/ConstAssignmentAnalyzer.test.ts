@@ -215,11 +215,11 @@ describe("ConstAssignmentAnalyzer (E0899, ADR-071 Decision 6)", () => {
       "}",
     ].join("\n");
     const found = errors(source);
-    expect(found.map((e) => `${e.code}@${e.span.line}`).sort()).toEqual([
-      "E0899@1",
-      "E0899@2",
-      "E0899@5",
-    ]);
+    // Each at the binding's name: the private member's as much as the local's
+    // and the parameter's, not at the `mut` its declaration starts with
+    expect(
+      found.map((e) => `${e.code}@${e.span.line}:${e.span.column}`).sort(),
+    ).toEqual(["E0899@1:18", "E0899@2:12", "E0899@5:11"]);
     expect(found.map((e) => e.message)).toContain(
       "'v' is never written; remove `mut`",
     );

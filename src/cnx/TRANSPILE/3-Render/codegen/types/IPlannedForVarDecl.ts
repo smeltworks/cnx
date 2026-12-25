@@ -8,9 +8,9 @@
  * string here (E0917, #1823).
  */
 interface IPlannedForVarDecl {
-  /** Rendered `atomic`/`volatile` prefixes, each with its trailing space or "". */
+  /** `"const "` or `""` */
   readonly const: string;
-  readonly atomic: string;
+  /** `"volatile "` for an `atomic` or `volatile` variable, or `""` (ADR-049) */
   readonly volatile: string;
   /** The declared C type, already rendered. */
   readonly typeName: string;
