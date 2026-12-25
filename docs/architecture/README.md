@@ -266,10 +266,10 @@ The test for tier is mechanical: **could you compute it with only this file open
 > (`ProgramGeneration`, `testAnalysisContextFor`).
 >
 > The **target catalog** (`targets/targets.cnx`, ADR-049) is a configuration input in the
-> same sense: it ships with the compiler, not with the program, and is read and validated
-> once per process before any source file is opened. The CLI's bundle carries the shipped
-> catalog as 1.2 parses it, and an installed catalog whose text differs is parsed
-> (`BundledCatalog`).
+> same sense: it ships with the compiler, not with the program. 1.1 reads it for each run,
+> after the program's files, and 1.2 validates it. Printing the help reads it too. The CLI's
+> bundle carries the shipped catalog as 1.2 parses it, and an installed catalog whose text
+> differs is parsed (`BundledCatalog`).
 
 The AST is Tier 1 with a short lifetime. That resolves the problem of a parse tree that
 cannot be serialized, rather than relocating it: pull a serializable `SourceSpan` out and

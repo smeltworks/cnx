@@ -5,8 +5,9 @@
  * counted at the file port. The parses are counted too, since 1.1 remembers a
  * file it has read, and a second parse of that text is what costs.
  *
- * The help was written while its options were declared, so every launch parsed
- * the catalog for a text it did not print: `--version` once, a transpile twice.
+ * The help was written while its options were declared, so a launch that
+ * printed none parsed the catalog for it all the same: `--version` once, a
+ * transpile twice.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";

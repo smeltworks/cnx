@@ -1,7 +1,8 @@
 /**
- * The CLI as it is shipped: one file, built from the sources. Each launch needs
- * the target catalog, so the build parses it and the bundle carries the answer.
- * A launch then builds the cnx parser's tables for the user's program alone.
+ * The CLI as it is shipped: one file, built from the sources. Each transpile
+ * needs the target catalog, so the build parses it and the bundle carries the
+ * answer. A transpile then builds the cnx parser's tables for the user's program
+ * alone.
  */
 import { spawnSync } from "node:child_process";
 import {
