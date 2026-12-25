@@ -1,17 +1,13 @@
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type TTestMode from "../types/TTestMode";
+import LANGUAGE_STANDARDS from "../utils/LANGUAGE_STANDARDS";
 import GccFacts from "./GccFacts";
 
-/** Each language as `-x` names it, and the standard its files are written to. */
-const LANGUAGES: Readonly<
-  Record<
-    TTestMode,
-    { readonly name: "c" | "c++"; readonly standard: `-std=${string}` }
-  >
-> = {
-  c: { name: "c", standard: "-std=c99" },
-  cpp: { name: "c++", standard: "-std=c++14" },
+/** Each language as `-x` names it. */
+const LANGUAGE_NAMES: Readonly<Record<TTestMode, "c" | "c++">> = {
+  c: "c",
+  cpp: "c++",
 };
 
 /**
@@ -24,8 +20,13 @@ const LANGUAGES: Readonly<
  */
 class ClangArguments {
   static of(file: IGeneratedFile): string[] {
-    const { name, standard } = LANGUAGES[file.language];
-    return ["-x", name, standard, ...ClangArguments.target(file, name)];
+    const name = LANGUAGE_NAMES[file.language];
+    return [
+      "-x",
+      name,
+      `-std=${LANGUAGE_STANDARDS[file.language]}`,
+      ...ClangArguments.target(file, name),
+    ];
   }
 
   private static target(

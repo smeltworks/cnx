@@ -25,6 +25,7 @@ describe("CppcheckBatches", () => {
     const runs = calls.map((call) => ({
       command: call[0],
       cpp: call.includes("--language=c++"),
+      standards: call.filter((argument) => argument.startsWith("--std=")),
       macros: call.filter((argument) => argument.startsWith("-D")),
       files: call.filter((argument) => argument.startsWith("/")),
     }));
@@ -56,18 +57,21 @@ describe("CppcheckBatches", () => {
       {
         command: "cppcheck",
         cpp: false,
+        standards: ["--std=c99"],
         macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
         files: ["/corpus/a.test.c", "/corpus/c.test.c"],
       },
       {
         command: "cppcheck",
         cpp: false,
+        standards: ["--std=c99"],
         macros: ["-D__SIZEOF_INT__=4", "-D__AVR_OTHER=2"],
         files: ["/corpus/b.test.c"],
       },
       {
         command: "cppcheck",
         cpp: true,
+        standards: ["--std=c++14"],
         macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
         files: ["/corpus/d.test.c", "/corpus/a.test.cpp"],
       },

@@ -34,6 +34,7 @@ import type ITargetXfail from "./types/ITargetXfail";
 import type ITranspileCell from "./types/ITranspileCell";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
+import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -501,9 +502,10 @@ class TestUtils {
     compiler: string;
     stdFlag: string;
   } {
-    return mode === "cpp"
-      ? { compiler: "g++", stdFlag: "-std=c++14" }
-      : { compiler: "gcc", stdFlag: "-std=c99" };
+    return {
+      compiler: mode === "cpp" ? "g++" : "gcc",
+      stdFlag: `-std=${LANGUAGE_STANDARDS[mode]}`,
+    };
   }
 
   /**

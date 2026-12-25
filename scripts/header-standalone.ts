@@ -46,6 +46,7 @@ import chalk from "chalk";
 
 import ExecFailure from "../src/cnx/utils/ExecFailure";
 import FileScanner from "./utils/FileScanner";
+import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 import FixtureFiles from "./headers/FixtureFiles";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -75,7 +76,7 @@ function compileAlone(header: string): IOutcome {
   const compiler = isCpp ? "g++" : "gcc";
   const args = [
     "-fsyntax-only",
-    isCpp ? "-std=c++14" : "-std=c99",
+    `-std=${LANGUAGE_STANDARDS[isCpp ? "cpp" : "c"]}`,
     "-x",
     isCpp ? "c++" : "c",
     "-I",

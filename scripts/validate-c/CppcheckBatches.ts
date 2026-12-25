@@ -3,6 +3,7 @@ import type IGeneratedFile from "../types/IGeneratedFile";
 import type IProcessRunner from "../types/IProcessRunner";
 import type TTestMode from "../types/TTestMode";
 import TargetMatrix from "../TargetMatrix";
+import LANGUAGE_STANDARDS from "../utils/LANGUAGE_STANDARDS";
 import CFileArguments from "./CFileArguments";
 import CheckReport from "./CheckReport";
 import ToolRun from "./ToolRun";
@@ -43,7 +44,6 @@ const LANGUAGES: Readonly<
       // C mode still catches real ODR violations between transpiler-generated .c files.
       "--suppress=ctuOneDefinitionRuleViolation",
       "--language=c++",
-      "--std=c++14",
     ],
   },
 };
@@ -83,6 +83,7 @@ class CppcheckBatches {
       command: "cppcheck",
       args: [
         ...SHARED_ARGUMENTS,
+        `--std=${LANGUAGE_STANDARDS[language]}`,
         ...args,
         ...CFileArguments.hostDataModel(),
         ...CFileArguments.architecture(compiler.toolchain),

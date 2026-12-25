@@ -31,6 +31,12 @@ describe("buildArgs", () => {
     expect(args).toContain("foo.test.c");
   });
 
+  // Its own default is C11, and the generated code is compiled as C99
+  it("reads C by the standard it is written to", () => {
+    const args = MisraBaseline.buildArgs("foo.test.c", "tests/include");
+    expect(args).toContain("--std=c99");
+  });
+
   it("passes a file's extra flags before the file itself (#1668)", () => {
     // A Cortex-M file is analyzed against the vendored CMSIS-Core with the
     // architecture macros that make it declare its intrinsics
