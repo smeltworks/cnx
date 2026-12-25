@@ -1,9 +1,12 @@
 /** What a compiler's attribute in a C++ header leaves of the declaration it is written on */
+import { CharStream, CommonTokenStream } from "antlr4ng";
 import { describe, expect, it } from "vitest";
 
 import CppResolver from "../../../3-Declare/cpp";
 import HeaderParser from "../../HeaderParser";
 import SymbolTable from "../../../3-Declare/SymbolTable";
+import { CPP14Lexer } from "../grammar/CPP14Lexer";
+import HeaderAttributes from "../HeaderAttributes";
 
 /** What a C++ header declares: each symbol's kind, name and type, and each class's fields */
 function declared(header: string): string[] {
@@ -84,6 +87,13 @@ describe("a C++ header's declaration", () => {
   ])("is read as without the attribute on %s", (_place, written, without) => {
     expect(declared(without).length).toBeGreaterThan(0);
     expect(declared(written)).toEqual(declared(without));
+  });
+
+  it("is the first the parser reads behind an attribute", () => {
+    const header = CharStream.fromString("__attribute__((cold)) int slow();");
+    const stream = new CommonTokenStream(new CPP14Lexer(header));
+    HeaderAttributes.hide(stream);
+    expect(stream.LT(1)?.text).toBe("int");
   });
 
   it("is kept behind an attribute whose brackets do not close", () => {

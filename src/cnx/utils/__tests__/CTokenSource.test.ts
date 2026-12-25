@@ -56,6 +56,8 @@ describe("CTokenSource.blankLiterals", () => {
     ["int a['('], int b", "int a[   ], int b"],
     [String.raw`a['\''], b["\"]"]`, "a[    ], b[     ]"],
     ["a[L'('], b[u8')']", "a[L   ], b[u8   ]"],
+    // The 8 is the prefix's, and starts no number with a digit separator
+    ["a[u8'0'], b[')']", "a[u8   ], b[   ]"],
   ])("blanks the literals of %s", (code, blanked) => {
     expect(CTokenSource.blankLiterals(code)).toBe(blanked);
   });
