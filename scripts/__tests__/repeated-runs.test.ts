@@ -46,6 +46,10 @@ import RepeatedRuns from "./RepeatedRuns";
 const LIMIT_MS = 7_200_000;
 vi.setConfig({ testTimeout: LIMIT_MS, hookTimeout: LIMIT_MS });
 
+/** Each line of a comparison opens with the path of its program */
+const pathsIn = (lines: readonly string[]): string[] =>
+  lines.map((line) => line.split(": ")[0]);
+
 describe("the comparison of two rounds", () => {
   /** `Record` asks for every field, so one that a file gains joins the cases */
   const FILE: Record<keyof IFileResult, unknown> = {
@@ -158,9 +162,7 @@ describe("the comparison of two rounds", () => {
       (run) => ({ symbolsCollected: run }),
       programs,
     );
-    expect(changed.map((line) => line.split(": ")[0])).toEqual(
-      programs.map(({ path }) => path),
-    );
+    expect(pathsIn(changed)).toEqual(programs.map(({ path }) => path));
   });
 
   it("sees a change in what a run prints", async () => {
@@ -317,7 +319,7 @@ describe("a program transpiled again on the server's transpiler", () => {
           result: { ...answer.result, files },
         });
       });
-      expect(found.map((line) => line.split(": ")[0])).toEqual(compared);
+      expect(pathsIn(found)).toEqual(compared);
     },
   );
 
