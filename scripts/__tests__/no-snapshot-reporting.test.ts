@@ -90,7 +90,7 @@ describe("missing-snapshot reporting (Issue #1397)", () => {
     // Control: the same fixture once its snapshots exist.
     runHarness(workDir, ["--update"]);
     withSnapshot = runHarness(workDir);
-  }, HarnessRun.TIME_LIMIT);
+  });
 
   afterAll(() => {
     rmSync(workDir, { recursive: true, force: true });

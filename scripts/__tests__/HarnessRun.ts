@@ -3,6 +3,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import ToolProcess from "../utils/ToolProcess";
 
+/**
+ * How long each test and each hook may take, in milliseconds, in a file that
+ * imports this one. A run of a few seconds becomes minutes on a slow or busy
+ * machine. It is synchronous, so vitest looks at the limit only when the run
+ * has ended: a short one fails a run that went well. One that hangs is stopped
+ * by `ToolProcess`.
+ */
+const TIME_LIMIT = 300_000;
+vi.setConfig({ testTimeout: TIME_LIMIT, hookTimeout: TIME_LIMIT });
+
 /** How one run of the harness ended, and all it printed. */
 interface IHarnessRun {
   status: number;
@@ -16,14 +26,6 @@ class HarnessRun {
     "..",
     "..",
   );
-
-  /**
-   * How long a test that runs fixtures may take, in milliseconds. A few seconds
-   * alone become minutes on a slow or busy machine. The run is synchronous, so
-   * vitest looks at this limit only when the run has ended: a short one fails a
-   * run that went well. One that hangs is stopped by `ToolProcess`.
-   */
-  static readonly TIME_LIMIT = 300_000;
 
   /**
    * Runs the harness to its end, and throws when it does not end by itself: no

@@ -64,27 +64,23 @@ describe("two fixtures that write one helper differently", () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it.each(["1", "2"])(
-    "fail a run with --jobs %s",
-    (jobs) => {
-      const run = HarnessRun.of([
-        folder,
-        "--transpile-only",
-        "--update",
-        "--jobs",
-        jobs,
-      ]);
+  it.each(["1", "2"])("fail a run with --jobs %s", (jobs) => {
+    const run = HarnessRun.of([
+      folder,
+      "--transpile-only",
+      "--update",
+      "--jobs",
+      jobs,
+    ]);
 
-      expect(run.output).toContain(
-        "Dependency disagreement: handlers.hpp is generated differently by " +
-          "two fixtures that share it -- plain.test.cnx and wired.test.cnx.",
-      );
-      expect(run.output).toMatch(/Passed:\s+1\n/);
-      expect(run.output).toMatch(/Failed:\s+1\n/);
-      expect(run.status).toBe(1);
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+    expect(run.output).toContain(
+      "Dependency disagreement: handlers.hpp is generated differently by " +
+        "two fixtures that share it -- plain.test.cnx and wired.test.cnx.",
+    );
+    expect(run.output).toMatch(/Passed:\s+1\n/);
+    expect(run.output).toMatch(/Failed:\s+1\n/);
+    expect(run.status).toBe(1);
+  });
 });
 
 /**
@@ -115,16 +111,12 @@ describe("a helper that the scheduler does not know of", () => {
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it(
-    "fails the fixture that writes it, and is named",
-    () => {
-      const run = HarnessRun.of([folder, "--transpile-only", "--update"]);
+  it("fails the fixture that writes it, and is named", () => {
+    const run = HarnessRun.of([folder, "--transpile-only", "--update"]);
 
-      expect(run.output).toContain(
-        `This run wrote the output of ${join(folder, "elsewhere", "limits.cnx")}, a helper that TestUtils.helperClosure does not find.`,
-      );
-      expect(run.status).toBe(1);
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+    expect(run.output).toContain(
+      `This run wrote the output of ${join(folder, "elsewhere", "limits.cnx")}, a helper that TestUtils.helperClosure does not find.`,
+    );
+    expect(run.status).toBe(1);
+  });
 });

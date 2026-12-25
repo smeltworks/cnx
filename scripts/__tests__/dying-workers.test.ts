@@ -105,7 +105,7 @@ describe("a run whose workers all die", () => {
 
   beforeAll(() => {
     run = runWith(8, endsItself(8));
-  }, HarnessRun.TIME_LIMIT);
+  });
 
   it("fails", () => {
     expect(run.status).toBe(1);
@@ -129,29 +129,21 @@ describe("a run whose workers all die", () => {
 });
 
 describe("a run that loses as many workers as it has places", () => {
-  it(
-    "replaces them, and fails only the fixtures that they had",
-    () => {
-      const run = runWith(6, endsItself(2));
+  it("replaces them, and fails only the fixtures that they had", () => {
+    const run = runWith(6, endsItself(2));
 
-      expect(run.output).toMatch(/Passed:\s+4\n/);
-      expect(run.failed).toHaveLength(2);
-      expect(run.withoutResult).toEqual([]);
-      expect(run.status).toBe(1);
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+    expect(run.output).toMatch(/Passed:\s+4\n/);
+    expect(run.failed).toHaveLength(2);
+    expect(run.withoutResult).toEqual([]);
+    expect(run.status).toBe(1);
+  });
 });
 
 describe("a run whose event loop has nothing left to wait for", () => {
-  it(
-    "fails, and names every fixture that has no result",
-    () => {
-      const run = runWith(3, NOTHING_TO_WAIT_FOR);
+  it("fails, and names every fixture that has no result", () => {
+    const run = runWith(3, NOTHING_TO_WAIT_FOR);
 
-      expect(run.status).toBe(1);
-      expect(run.withoutResult).toEqual(fixtures(3));
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+    expect(run.status).toBe(1);
+    expect(run.withoutResult).toEqual(fixtures(3));
+  });
 });

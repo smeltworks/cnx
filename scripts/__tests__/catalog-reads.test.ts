@@ -118,45 +118,40 @@ describe("the target catalog", () => {
       expect(readsBy("test.ts")).toEqual([1]);
       expect(new Set(readsBy("test-worker.ts"))).toEqual(new Set(workers));
     },
-    HarnessRun.TIME_LIMIT,
   );
 
   // The harness mirrors no other folder than this repository's tests/, so a
   // fixture elsewhere that runs under every target runs without it
-  it(
-    "is not read again for a fixture that runs under every target",
-    async () => {
-      const project = join(folder, "project");
-      const fixture = join(project, "tests", "every-target.test.cnx");
-      mkdirSync(join(project, "tests"), { recursive: true });
-      writeFileSync(join(project, "package.json"), "{}\n");
-      writeFileSync(fixture, `// test-c-only\n${MAIN}`);
-      const matrix = new TargetMatrix(NodeFileSystem.instance);
-      const targetMirrors = TargetMatrix.createMirrors(project);
-      vi.stubEnv("PATH", `${folder}${delimiter}${process.env.PATH}`);
-      const read = vi.spyOn(NodeFileSystem.instance, "readFile");
-      try {
-        const result = await TestUtils.runTest(
-          fixture,
-          true,
-          { gcc: true, matrix },
-          project,
-          { targetMirrors },
-        );
+  it("is not read again for a fixture that runs under every target", async () => {
+    const project = join(folder, "project");
+    const fixture = join(project, "tests", "every-target.test.cnx");
+    mkdirSync(join(project, "tests"), { recursive: true });
+    writeFileSync(join(project, "package.json"), "{}\n");
+    writeFileSync(fixture, `// test-c-only\n${MAIN}`);
+    const matrix = new TargetMatrix(NodeFileSystem.instance);
+    const targetMirrors = TargetMatrix.createMirrors(project);
+    vi.stubEnv("PATH", `${folder}${delimiter}${process.env.PATH}`);
+    const read = vi.spyOn(NodeFileSystem.instance, "readFile");
+    try {
+      const result = await TestUtils.runTest(
+        fixture,
+        true,
+        { gcc: true, matrix },
+        project,
+        { targetMirrors },
+      );
 
-        expect(
-          result.cells?.map(({ target, outcome }) => ({ target, outcome })),
-        ).toEqual([
-          { target: "host", outcome: "compiled" },
-          { target: "cortex-m7", outcome: "compiled" },
-          { target: "atmega328p", outcome: "compiled" },
-        ]);
-        const paths = read.mock.calls.map(([path]) => basename(path));
-        expect(paths).not.toContain("targets.cnx");
-      } finally {
-        TargetMatrix.removeMirrors(targetMirrors);
-      }
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+      expect(
+        result.cells?.map(({ target, outcome }) => ({ target, outcome })),
+      ).toEqual([
+        { target: "host", outcome: "compiled" },
+        { target: "cortex-m7", outcome: "compiled" },
+        { target: "atmega328p", outcome: "compiled" },
+      ]);
+      const paths = read.mock.calls.map(([path]) => basename(path));
+      expect(paths).not.toContain("targets.cnx");
+    } finally {
+      TargetMatrix.removeMirrors(targetMirrors);
+    }
+  });
 });

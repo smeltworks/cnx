@@ -69,40 +69,28 @@ describe("a launch of the CLI that does not end by itself", () => {
     );
   }
 
-  it(
-    "fails the fixture, and says that it was the time limit",
-    () => {
-      const { status, output } = run(FIXTURE, SHORT_LIMITS + HANGS, []);
-      expect(output).toContain(
-        "the transpiler did not finish: stopped at its time limit of 1800 s",
-      );
-      expect(status).toBe(1);
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+  it("fails the fixture, and says that it was the time limit", () => {
+    const { status, output } = run(FIXTURE, SHORT_LIMITS + HANGS, []);
+    expect(output).toContain(
+      "the transpiler did not finish: stopped at its time limit of 1800 s",
+    );
+    expect(status).toBe(1);
+  });
 
-  it(
-    "fails the fixture, and says which signal ended it",
-    () => {
-      const { status, output } = run(FIXTURE, IS_KILLED, []);
-      expect(output).toContain(
-        "the transpiler did not finish: stopped by SIGKILL",
-      );
-      expect(status).toBe(1);
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+  it("fails the fixture, and says which signal ended it", () => {
+    const { status, output } = run(FIXTURE, IS_KILLED, []);
+    expect(output).toContain(
+      "the transpiler did not finish: stopped by SIGKILL",
+    );
+    expect(status).toBe(1);
+  });
 
-  it(
-    "changes no snapshot of an error fixture",
-    () => {
-      const snapshot = join(folder, "one.expected.error");
-      writeFileSync(snapshot, "3:11 what it said\n");
-      const { status, output } = run(ERROR_FIXTURE, IS_KILLED, ["--update"]);
-      expect(readFileSync(snapshot, "utf-8")).toBe("3:11 what it said\n");
-      expect(output).toContain("stopped by SIGKILL");
-      expect(status).toBe(1);
-    },
-    HarnessRun.TIME_LIMIT,
-  );
+  it("changes no snapshot of an error fixture", () => {
+    const snapshot = join(folder, "one.expected.error");
+    writeFileSync(snapshot, "3:11 what it said\n");
+    const { status, output } = run(ERROR_FIXTURE, IS_KILLED, ["--update"]);
+    expect(readFileSync(snapshot, "utf-8")).toBe("3:11 what it said\n");
+    expect(output).toContain("stopped by SIGKILL");
+    expect(status).toBe(1);
+  });
 });
