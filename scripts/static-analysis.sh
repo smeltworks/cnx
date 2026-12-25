@@ -38,6 +38,20 @@ if [[ ! -d "${PROJECT_ROOT}/src/parser" ]]; then
     cd "$PROJECT_ROOT" && npm run antlr:all
 fi
 
+# cnx as the tests run it, with a home folder of its own, so that the report
+# does not depend on the Arduino libraries that a developer has installed.
+run_cnx() {
+    (cd "$PROJECT_ROOT" && node --import tsx --input-type=module -e '
+        import { spawnSync } from "node:child_process";
+        import TranspilerEnvironment from "./scripts/utils/TranspilerEnvironment.ts";
+        const run = spawnSync(process.execPath, process.argv.slice(1), {
+            env: TranspilerEnvironment.variables(),
+            stdio: "inherit",
+        });
+        process.exit(run.status ?? 1);
+    ' bin/cnx.js "$@")
+}
+
 # Find all .cnx example files
 EXAMPLES=$(find "${PROJECT_ROOT}/examples" -name "*.cnx" -type f)
 TOTAL_FILES=$(echo "$EXAMPLES" | wc -l)
@@ -55,7 +69,7 @@ for cnx_file in $EXAMPLES; do
     echo -n "  Transpiling ${filename}.cnx... "
 
     # ADR-049: every program names a target; a pinned example keeps its own.
-    if "${PROJECT_ROOT}/bin/cnx.js" "$cnx_file" --target host -o "$c_file" >/dev/null 2>&1; then
+    if run_cnx "$cnx_file" --target host -o "$c_file" >/dev/null 2>&1; then
         echo -e "${GREEN}OK${NC}"
         TRANSPILED=$((TRANSPILED + 1))
     else
