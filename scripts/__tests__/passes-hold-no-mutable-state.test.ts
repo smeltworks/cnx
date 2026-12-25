@@ -36,12 +36,14 @@
  *
  * ## Why the generated grammar is excluded
  *
- * Six real mutable statics exist under the pass roots and all six are
- * `private static __ATN: antlr.ATN` in ANTLR-generated lexers and parsers -- a
- * per-class ATN cache the tool emits, regenerated wholesale by `npm run antlr`
- * and not editable. The exclusion is narrow (generated grammar directories
- * only) and, per the #1556 lesson, its POPULATION IS ASSERTED: an `ignore` that
- * quietly stops matching invents a clean result rather than hiding a dirty one.
+ * The real mutable statics under the pass roots are all in the six
+ * ANTLR-generated lexers and parsers, two in each: `private static __ATN` and
+ * `private static __decisionsToDFA`, the class's tables, filled when the first
+ * lexer or parser is made. `npm run antlr` writes them again wholesale, and
+ * they are not edited by hand. The exclusion is narrow (generated grammar
+ * directories only) and, per the #1556 lesson, its POPULATION IS ASSERTED: an
+ * `ignore` that quietly stops matching invents a clean result rather than
+ * hiding a dirty one.
  * If the grammar moves again -- it moved to `PARSE/2-Parse/` in #1445 -- the
  * control below fails and says so, instead of the exclusion covering nothing.
  *
@@ -254,8 +256,8 @@ describe("the passes hold no mutable state (#1452 box 4)", () => {
   });
 
   it("still has something to exclude in the generated grammar", () => {
-    // The exclusion's own control. Six `private static __ATN` declarations sit
-    // in the generated lexers and parsers; if the grammar moves again and
+    // The exclusion's own control. The generated lexers and parsers hold their
+    // tables in mutable statics; if the grammar moves again and
     // `GENERATED_GRAMMAR` stops matching, THIS fails rather than the exclusion
     // silently covering nothing. #1556: an `ignore` pointing at a path that no
     // longer exists removes files from the graph and invents a clean result.
