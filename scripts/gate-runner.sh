@@ -29,17 +29,15 @@ FAILED_JOBS=()
 FAILED_NAMES=()
 FAILED_LOGS=()
 
-# The checks running now. The three arrays share their indexes.
+# The checks running now. The four arrays share their indexes.
 RUNNING_PIDS=()
 RUNNING_JOBS=()
 RUNNING_NAMES=()
+RUNNING_LOGS=()
 
+STARTED=0
 SLOTS=1
 LOG_DIR=""
-
-log_for() {
-  echo "$LOG_DIR/${1//[^a-zA-Z0-9]/_}.log"
-}
 
 # What CNX_JOBS allows. JobLimit.ts is the one reader of the setting, so the
 # gate refuses the same values the checks do.
@@ -75,9 +73,11 @@ gate_begin() {
 # Runs however the gate ends. The logs go only when they hold nothing anyone
 # needs (#1617).
 gate_cleanup() {
+  # A second Ctrl-C would end the shell here, with checks still running.
+  trap '' INT TERM HUP
   stop_running_checks
   if [ ${#FAILED_NAMES[@]} -eq 0 ]; then
-    rm -rf "$LOG_DIR"
+    rm -rf "${LOG_DIR:?}"
   else
     echo -e "\nLogs of every check: $LOG_DIR"
   fi
@@ -138,8 +138,11 @@ run_check() {
   # A check with nothing beside it is named while it runs.
   [ "$SLOTS" -eq 1 ] && printf "  %-34s " "$name"
 
+  # Numbered, because two names can differ only in characters a file name drops.
+  # Sharing a file, the second would be read as the first one's result.
+  STARTED=$((STARTED + 1))
   local log
-  log="$(log_for "$name")"
+  log="$(printf '%s/%02d-%s.log' "$LOG_DIR" "$STARTED" "${name//[^a-zA-Z0-9]/_}")"
   # Job control gives the check its own process group, so stopping the gate
   # stops everything the check started and not only its first process. On for
   # this one command: left on, `sleep` would hold the terminal and take the
@@ -157,6 +160,7 @@ run_check() {
   RUNNING_PIDS+=("$!")
   RUNNING_JOBS+=("$job")
   RUNNING_NAMES+=("$name")
+  RUNNING_LOGS+=("$log")
 }
 
 # Report finished checks until fewer than $1 are running.
@@ -169,29 +173,30 @@ wait_for_running_below() {
 }
 
 report_finished() {
-  local pids=() jobs=() names=() index
+  local pids=() jobs=() names=() logs=() index
   for index in ${RUNNING_PIDS[@]+"${!RUNNING_PIDS[@]}"}; do
-    local pid="${RUNNING_PIDS[$index]}" name="${RUNNING_NAMES[$index]}"
+    local pid="${RUNNING_PIDS[$index]}" log="${RUNNING_LOGS[$index]}"
     # Asked before the status file is looked for: a check that ends between
     # the two questions is then read as finished, not as killed.
     local alive=no
     kill -0 "$pid" 2>/dev/null && alive=yes
-    if [ "$alive" = yes ] && [ ! -f "$(log_for "$name").status" ]; then
+    if [ "$alive" = yes ] && [ ! -f "$log.status" ]; then
       pids+=("$pid")
       jobs+=("${RUNNING_JOBS[$index]}")
-      names+=("$name")
+      names+=("${RUNNING_NAMES[$index]}")
+      logs+=("$log")
       continue
     fi
-    report "${RUNNING_JOBS[$index]}" "$name"
+    report "${RUNNING_JOBS[$index]}" "${RUNNING_NAMES[$index]}" "$log"
   done
   RUNNING_PIDS=(${pids[@]+"${pids[@]}"})
   RUNNING_JOBS=(${jobs[@]+"${jobs[@]}"})
   RUNNING_NAMES=(${names[@]+"${names[@]}"})
+  RUNNING_LOGS=(${logs[@]+"${logs[@]}"})
 }
 
 report() {
-  local job="$1" name="$2" log status="killed" seconds="?"
-  log="$(log_for "$name")"
+  local job="$1" name="$2" log="$3" status="killed" seconds="?"
   [ -f "$log.status" ] && read -r status seconds <"$log.status"
   [ "$SLOTS" -eq 1 ] || printf "  %-34s " "$name"
   if [ "$status" = 0 ]; then

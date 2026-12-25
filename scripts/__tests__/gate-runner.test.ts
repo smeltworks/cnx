@@ -58,6 +58,8 @@ function runGate(
     cwd: repoRoot,
     encoding: "utf-8",
     env: environment(jobs),
+    // spawnSync blocks the worker, so vitest's own budget cannot end a hang.
+    timeout: 25_000,
   });
   return { status: run.status, output: `${run.stdout}${run.stderr}` };
 }
@@ -156,6 +158,16 @@ describe("the gate's runner", () => {
     expect(readFileSync(log, "utf-8").trim().split("\n")).toHaveLength(50);
   });
 
+  it("keeps apart two checks whose names give one file name", () => {
+    const run = runGate(
+      `one_at_a_time "group"
+       run_check "J" "a:b" stub first 0 0
+       run_check "J" "a-b" stub second 0.3 1`,
+    );
+    expect(run.output).toContain("1 failed, 1 passed:");
+    expect(run.output).toContain("output of second");
+  });
+
   it("prints a group's last results before the next group's heading", () => {
     const run = runGate(
       `side_by_side "first"
@@ -200,10 +212,24 @@ describe("the gate's runner", () => {
     expect(existsSync(join(dir, "events"))).toBe(false);
   });
 
-  it("stops everything the checks started when it is stopped", async () => {
-    // The check's own child, a level below the process the runner started.
-    const grandchild = `bash -c 'echo $$ >"${dir}/pid"; exec sleep 60' & wait`;
-    writeFileSync(join(dir, "check.sh"), grandchild);
+  it.each([
+    {
+      check: "a check's own child",
+      // A level below the process the runner started.
+      script: (pidFile: string) =>
+        `bash -c 'echo $$ >"${pidFile}"; exec sleep 60' & wait`,
+      signals: 1,
+    },
+    {
+      check: "a check that ignores the request, though asked to hurry",
+      // Ends by itself, so a runner that fails this leaves nothing for long.
+      script: (pidFile: string) =>
+        `trap "" TERM; echo $$ >"${pidFile}"; for _ in $(seq 150); do sleep 0.1; done`,
+      signals: 2,
+    },
+  ])("stops $check when it is stopped", async ({ script, signals }) => {
+    const pidFile = join(dir, "pid");
+    writeFileSync(join(dir, "check.sh"), script(pidFile));
     const gate = spawn(
       "bash",
       [
@@ -218,17 +244,28 @@ describe("the gate's runner", () => {
       gate.on("exit", resolve);
     });
     await vi.waitUntil(
-      () =>
-        existsSync(join(dir, "pid")) &&
-        readFileSync(join(dir, "pid"), "utf-8") !== "",
+      () => existsSync(pidFile) && readFileSync(pidFile, "utf-8") !== "",
       { timeout: 20_000 },
     );
-    const pid = Number(readFileSync(join(dir, "pid"), "utf-8"));
-    expect(() => process.kill(pid, 0)).not.toThrow();
+    // Only ever asked whether it is there: signal 0 is never delivered. The
+    // one process this test signals is the gate it spawned, by its handle.
+    const pid = Number(readFileSync(pidFile, "utf-8"));
+    expect(pid).toBeGreaterThan(1);
+    const isThere = (): boolean => {
+      try {
+        return process.kill(pid, 0);
+      } catch {
+        return false;
+      }
+    };
+    expect(isThere()).toBe(true);
 
-    gate.kill("SIGTERM");
+    for (let sent = 0; sent < signals; sent += 1) {
+      gate.kill("SIGTERM");
+      await new Promise((resolve) => setTimeout(resolve, 700));
+    }
     expect(await exited).toBe(143);
-    expect(() => process.kill(pid, 0)).toThrow();
+    expect(isThere()).toBe(false);
     expect(logDirectories()).toEqual([]);
   });
 });
