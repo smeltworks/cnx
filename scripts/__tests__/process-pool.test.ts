@@ -116,6 +116,12 @@ describe("ProcessPool", () => {
   it.each([
     ["is not there", "cnx-no-such-program", [], "ENOENT"],
     ["gets arguments the system does not take", NODE, ["a\0b"], "null bytes"],
+    [
+      "prints more than Node keeps",
+      NODE,
+      ["-e", "process.stdout.write('x'.repeat(2 ** 21))"],
+      "maxBuffer",
+    ],
   ])(
     "gives no exit status to a program that %s",
     async (_what, command, args, message) => {
