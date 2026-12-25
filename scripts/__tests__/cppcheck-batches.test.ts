@@ -30,7 +30,7 @@ describe("CppcheckBatches", () => {
       command: call[0],
       cpp: call.includes("--language=c++"),
       standards: call.filter((argument) => argument.startsWith("--std=")),
-      counts: call.filter((argument) => /^--e(?:rror|nable)/.test(argument)),
+      counts: call.filter((argument) => /^--(?:enable|error)/.test(argument)),
       macros: call.filter((argument) => argument.startsWith("-D")),
       files: call.filter((argument) => argument.startsWith("/")),
     }));

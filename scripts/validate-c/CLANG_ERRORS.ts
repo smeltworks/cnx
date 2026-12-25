@@ -9,7 +9,7 @@
  */
 const CLANG_ERRORS: Readonly<Record<string, string>> = {
   "implicit-function-declaration": "int call(void) { return undeclared(); }",
-  "implicit-int": "static typeless;",
+  "implicit-int": "static number;",
   "int-conversion": 'int address = "text";',
   "incompatible-pointer-types": "short number; int *other = &number;",
   "incompatible-pointer-types-discards-qualifiers":
