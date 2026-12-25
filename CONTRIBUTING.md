@@ -302,6 +302,11 @@ npm run typecheck
 npm run validate:c
 ```
 
+`validate:c` runs its tools side by side. `CNX_JOBS=2 npm run validate:c` keeps
+it to two programs at a time. Unset, it uses every core. It skips the MISRA
+analysis of files that were clean and have not changed; add `-- --full` to
+analyze them all, as CI does.
+
 ---
 
 ## Testing Requirements
@@ -332,6 +337,10 @@ npm test -- tests/postfix-chains/
 
 # Run single test file
 npm test -- tests/postfix-chains/basic-chaining.test.cnx
+
+# Start at most 4 jobs at once. npm run unit and npm run test:gate read
+# CNX_JOBS too. Unset, npm test uses every core.
+CNX_JOBS=4 npm test
 
 # Regenerate .expected.* snapshots after an intentional codegen change
 npm run test:update                      # every snapshot, tests/bugs/ included

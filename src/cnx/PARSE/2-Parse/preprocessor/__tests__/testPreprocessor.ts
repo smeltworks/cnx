@@ -7,6 +7,7 @@ import type IPreprocessCacheEntry from "../types/IPreprocessCacheEntry";
 import type IUnitCacheEntry from "../types/IUnitCacheEntry";
 import Write from "../../../../WRITE/1-Write/Write";
 import type IToolchain from "../types/IToolchain";
+import ToolchainDetector from "../ToolchainDetector";
 import TestToolchain from "./testToolchain";
 
 /** The host's gcc run, as the transpiler builds one for a `host` target (#1713) */
@@ -18,6 +19,10 @@ function testPreprocessor(
 ): Preprocessor {
   return new Preprocessor(fs, toolchain, {
     headerFreeDirectory: Installation.headerFreeDirectory(fs),
+    defaultIncludePaths:
+      toolchain === null
+        ? []
+        : ToolchainDetector.getDefaultIncludePaths(toolchain),
     cache,
     unitCache,
     writer: Write.standInWriter(fs),

@@ -114,7 +114,7 @@ describe("IncludeDiscovery", () => {
         isDirectory: () => true,
         isFile: () => false,
         readdir: () => [],
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
 
       const result = projectRoot("/some/deep/path", mockFs);
@@ -128,7 +128,7 @@ describe("IncludeDiscovery", () => {
         isDirectory: () => true,
         isFile: () => false,
         readdir: () => [],
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
 
       expect(projectRoot("/some/deep/path", mockFs)).toBe("/");
