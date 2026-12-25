@@ -394,4 +394,34 @@ u32 x <- 5;`;
       expect(result).toContain("u32 a <- 1;\n    u32 b <- 2;");
     });
   });
+
+  // No committed file holds one of these, though cnx accepts them all
+  describe("Forms without a fixture", () => {
+    it.each([
+      [
+        "a directive that ends the file",
+        "\n#pragma target host\n\n",
+        "#pragma target host\n",
+      ],
+      ["a scope without members", "scope Motor{\n}", "scope Motor {}\n"],
+      ["a struct without members", "struct Marker{\n}", "struct Marker {}\n"],
+      [
+        "dimensions behind the name of a member",
+        "struct Grid {\n    u8 cells[2] [3] ;\n}",
+        "struct Grid {\n    u8 cells[2][3];\n}\n",
+      ],
+      [
+        "`volatile` in front of `clamp`",
+        "volatile   clamp u8 level<-1;",
+        "volatile clamp u8 level <- 1;\n",
+      ],
+      [
+        "the same two of a loop variable",
+        "void f() {\n    for (volatile   clamp u8 i<-0;i<3;) {}\n}",
+        "void f() {\n    for (volatile clamp u8 i <- 0; i < 3; ) {}\n}\n",
+      ],
+    ])("lays out %s", (_form, code, expected) =>
+      CnxFormatter.expectLayout(code, expected),
+    );
+  });
 });
