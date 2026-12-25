@@ -1,13 +1,21 @@
 /**
  * An editor's server runs every request on one Transpiler, usually the same
- * file again. What a run leaves behind must not change a later one, and #1428,
- * #1430, #1432, #1452, #1662 and #1721 each did. `CrossRun*.test.ts` and
- * `OverlappingRuns.test.ts` each hold one shape that was met. This looks for
- * the ones that were not: it runs a sample of the fixtures twice in one process,
- * on the Transpiler the server makes, and compares everything a caller can read.
+ * file again, and what a run leaves behind must not change a later one. In
+ * #1430, #1432 and #1662 it did, and a `CrossRun*.test.ts` holds each of those.
+ * This looks for the ones no one has met: it transpiles a sample of the fixtures
+ * twice in one process, on the Transpiler the server makes, and compares
+ * everything a caller can read.
  *
- * The second round is the first one reversed. What the run just before left is
- * invisible when the same program comes before it both times.
+ * ## What it does not see
+ *
+ * - What is wrong in the same way both times. The code and the header of the
+ *   first round are compared with the fixture's snapshots, and the codes of its
+ *   diagnostics with the ones it asserts. The rest is compared only with itself.
+ * - What is kept by path. Each path has one text here, and `PassChain.test.ts`
+ *   is where one changes.
+ * - What is kept by a name, unless two sampled programs use it differently.
+ * - A helper or a note that only C++ code has. Few of the programs settle C++.
+ * - Two runs at the same time, which are `OverlappingRuns.test.ts`'s.
  */
 
 import { join } from "node:path";
