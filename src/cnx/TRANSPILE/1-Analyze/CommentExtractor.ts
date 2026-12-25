@@ -1,5 +1,6 @@
 import type ISourceSpan from "../../types/ISourceSpan";
 import ECommentType from "../../types/ECommentType";
+import LineSplice from "../../utils/LineSplice";
 import CommentScanner from "../../PARSE/2-Parse/CommentScanner";
 import IComment from "../../types/IComment";
 import ICommentError from "./types/ICommentError";
@@ -100,14 +101,14 @@ class CommentExtractor {
 
   /**
    * MISRA C:2012 Rule 3.2: No line-splice in line comments
-   * Line comments ending with \ cause undefined behavior
+   * C reads the line after one as part of the comment. `raw` is asked, since
+   * a doc comment's `content` has lost what follows the backslash.
    */
   private validateMisra32(comment: IComment): void {
     // Only applies to line comments (// and ///)
     if (comment.type === ECommentType.Block) return;
 
-    const content = comment.content;
-    if (content.endsWith("\\")) {
+    if (LineSplice.ends(comment.raw)) {
       this.errors.push({
         rule: "3.2",
         message: String.raw`Line comment ends with '\' which causes line-splice (MISRA C:2012 Rule 3.2)`,
