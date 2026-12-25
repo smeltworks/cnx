@@ -2,31 +2,20 @@
  * Basic formatting tests for the cnx Prettier plugin
  */
 
-import * as prettier from "prettier";
-import * as path from "node:path";
-
-const pluginPath = path.resolve(__dirname, "../dist/index.js");
-
-async function format(code: string): Promise<string> {
-  return prettier.format(code, {
-    parser: "cnx",
-    plugins: [pluginPath],
-    tabWidth: 4,
-  });
-}
+import CnxFormatter from "./CnxFormatter";
 
 describe("cnx Prettier Plugin", () => {
   describe("Variable declarations", () => {
     it("should format variable declarations with proper spacing", async () => {
       const input = "u32 x<-5;";
       const expected = "u32 x <- 5;\n";
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should handle the mut modifier", async () => {
       const input = "volatile mut u8 count<-0;";
       const expected = "volatile mut u8 count <- 0;\n";
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should keep mut on a parameter and a for variable", async () => {
@@ -38,7 +27,7 @@ describe("cnx Prettier Plugin", () => {
     }
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
   });
 
@@ -46,7 +35,7 @@ describe("cnx Prettier Plugin", () => {
     it("should format function declarations with same-line braces", async () => {
       const input = "void main(){}";
       const expected = "void main() {}\n";
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should indent function body with 4 spaces", async () => {
@@ -55,7 +44,7 @@ describe("cnx Prettier Plugin", () => {
     u32 x <- 1;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should space an ADR-044 modifier on a return type", async () => {
@@ -64,7 +53,7 @@ describe("cnx Prettier Plugin", () => {
     return 255;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should space an ADR-044 modifier inside a cast", async () => {
@@ -73,7 +62,7 @@ describe("cnx Prettier Plugin", () => {
     u16 r <- (clamp u16)w + (u16)w;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should format function parameters", async () => {
@@ -82,7 +71,7 @@ describe("cnx Prettier Plugin", () => {
     return a + b;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
   });
 
@@ -95,7 +84,7 @@ describe("cnx Prettier Plugin", () => {
     }
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should preserve single-statement if without braces", async () => {
@@ -104,7 +93,7 @@ describe("cnx Prettier Plugin", () => {
     if (x > 5) return 1;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should format for loops with blocks", async () => {
@@ -115,7 +104,7 @@ describe("cnx Prettier Plugin", () => {
     }
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
   });
 
@@ -130,7 +119,7 @@ describe("cnx Prettier Plugin", () => {
     }
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
   });
 
@@ -138,14 +127,14 @@ describe("cnx Prettier Plugin", () => {
     it("should preserve line comments", async () => {
       const input = `// This is a comment
 u32 x <- 5;`;
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("// This is a comment");
     });
 
     it("should preserve block comments", async () => {
       const input = `/* Block comment */
 u32 x <- 5;`;
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("/* Block comment */");
     });
   });
@@ -158,7 +147,7 @@ u32 x <- 5;`;
     u32 y;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("keeps a field's overflow modifier (#1411)", async () => {
@@ -169,7 +158,7 @@ u32 x <- 5;`;
     wrap u8[2] sums;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
   });
 
@@ -182,7 +171,7 @@ u32 x <- 5;`;
     BLUE <- 2
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
   });
 
@@ -197,9 +186,9 @@ u32 x <- 5;`;
     Reserved[2]
 }
 `;
-      const once = await format(input);
+      const once = await CnxFormatter.format(input);
       expect(once).toBe(expected);
-      expect(await format(once)).toBe(expected);
+      expect(await CnxFormatter.format(once)).toBe(expected);
     });
   });
 
@@ -214,9 +203,9 @@ u32 x <- 5;`;
     0x08 ro u32 PSR,
 }
 `;
-      const once = await format(input);
+      const once = await CnxFormatter.format(input);
       expect(once).toBe(input);
-      expect(await format(once)).toBe(input);
+      expect(await CnxFormatter.format(once)).toBe(input);
     });
   });
 
@@ -227,7 +216,7 @@ u32 x <- 5;`;
     return 0;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should preserve sized array dimensions in parameters", async () => {
@@ -236,7 +225,7 @@ u32 x <- 5;`;
     return;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
 
     it("should handle multi-dimensional arrays", async () => {
@@ -245,39 +234,39 @@ u32 x <- 5;`;
     return;
 }
 `;
-      expect(await format(input)).toBe(expected);
+      expect(await CnxFormatter.format(input)).toBe(expected);
     });
   });
 
   describe("Nested templates", () => {
     it("keeps the space that stops >> lexing as a right shift", async () => {
       const input = "Container<Pair<Element, Element> > nestedPair;";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       // `>>` would lex as a shift operator, making the output unparseable.
       expect(result).not.toContain(">>");
       expect(result).toContain("Element> >");
       // The strongest form of the assertion: the output must re-parse.
-      await expect(format(result)).resolves.toBe(result);
+      await expect(CnxFormatter.format(result)).resolves.toBe(result);
     });
   });
 
   describe("Comment placement", () => {
     it("keeps a trailing comment on its own statement", async () => {
       const input = "u32 f() {\n    return 1; // one\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("return 1; // one");
     });
 
     it("does not migrate a comment across an operator", async () => {
       const input = "u32 f() {\n    return 1 /* c */ + 2;\n}\n";
-      const once = await format(input);
+      const once = await CnxFormatter.format(input);
       expect(once).toContain("1 /* c */ + 2");
-      expect(await format(once)).toBe(once);
+      expect(await CnxFormatter.format(once)).toBe(once);
     });
 
     it("keeps a comment before a closing brace inside the block", async () => {
       const input = "u32 f() {\n    u32 a <- 1;\n    // done\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("    // done\n}");
     });
   });
@@ -286,42 +275,42 @@ u32 x <- 5;`;
     it("keeps a comment anchored to a bit-range comma", async () => {
       const input =
         "u32 main() {\n    u32 v <- flags[0, /* width */ 4];\n    return 0;\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("flags[0, /* width */ 4]");
     });
 
     it("keeps a comment anchored to a bit-range comma in a write position", async () => {
       const input = "void main() {\n    flags[0, /* width */ 4] <- 3;\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("flags[0, /* width */ 4]");
     });
 
     it("does not merge two line comments in an argument list", async () => {
       const input =
         "void main() {\n    helper(\n        1, // first\n        2 // second\n    );\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       // A flat layout deferred both to the same newline, nesting the second
       // comment inside the first: `helper(1, 2); // first // second`.
       expect(result).toContain("// first");
       expect(result).toContain("// second");
       expect(result).not.toContain("// first // second");
-      expect(await format(result)).toBe(result);
+      expect(await CnxFormatter.format(result)).toBe(result);
     });
 
     it("keeps a comment on a struct initializer trailing comma", async () => {
       const input =
         "struct Point { u32 x; u32 y; }\nvoid main() {\n    Point p <- {\n        x: 10,\n        y: 20, // the last one\n    };\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("// the last one");
-      expect(await format(result)).toBe(result);
+      expect(await CnxFormatter.format(result)).toBe(result);
     });
 
     it("keeps a comment on an array initializer trailing comma", async () => {
       const input =
         "void main() {\n    u8[3] a <- [\n        1,\n        2,\n        3, // last element\n    ];\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("// last element");
-      expect(await format(result)).toBe(result);
+      expect(await CnxFormatter.format(result)).toBe(result);
     });
 
     it("is idempotent for a block comment after an opening brace", async () => {
@@ -333,14 +322,14 @@ u32 x <- 5;`;
         "void main() { /* body */ u32 x <- 1; }\n",
         "enum EColor { RED, GREEN /* last */ }\n",
       ]) {
-        const once = await format(input);
-        expect(await format(once)).toBe(once);
+        const once = await CnxFormatter.format(input);
+        expect(await CnxFormatter.format(once)).toBe(once);
       }
     });
 
     it("does not synthesize a register-member comma the author omitted", async () => {
       const input = "register GpioPort {\n    0x00 rw u32 moder\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toContain("0x00 rw u32 moder");
       expect(result).not.toContain("0x00,");
     });
@@ -348,16 +337,16 @@ u32 x <- 5;`;
     it("keeps every register-member comma and its trailing comment", async () => {
       const input =
         "register GpioPort {\n    0x00 rw u32 DR, // data\n    0x18 w1c u32 ISR,\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toBe(input);
     });
 
     it("formats an offset group stably (ADR-072)", async () => {
       const input =
         "register Uart {\n    0x00 {\n        ro u8 RBR, // read\n        wo u8 THR,\n    },\n    0x05 ro u8 LSR,\n}\n";
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       expect(result).toBe(input);
-      expect(await format(result)).toBe(input);
+      expect(await CnxFormatter.format(result)).toBe(input);
     });
   });
 
@@ -368,7 +357,7 @@ u32 x <- 5;`;
 
     u32 b <- 2;
 }`;
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       // Should have a blank line between the two variable declarations
       expect(result).toContain("u32 a <- 1;\n\n    u32 b <- 2;");
     });
@@ -378,7 +367,7 @@ u32 x <- 5;`;
     u32 a <- 1;
     u32 b <- 2;
 }`;
-      const result = await format(input);
+      const result = await CnxFormatter.format(input);
       // Should have only single newline between statements
       expect(result).toContain("u32 a <- 1;\n    u32 b <- 2;");
     });

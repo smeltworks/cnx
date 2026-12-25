@@ -29,8 +29,7 @@ import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 
 import ChildCursor from "./childCursor";
 import Cst from "./cst";
-import ICommentAnchor from "./types/ICommentAnchor";
-import ICommentNode from "./types/ICommentNode";
+import IComment from "./types/IComment";
 import TCstNode from "./types/TCstNode";
 
 const {
@@ -143,7 +142,7 @@ const COMMA_LIST_RULES: ReadonlySet<number> = new Set([
 // ============================================================================
 
 /** Comments that sat after a token on its own line. */
-function printTrailingComments(comments: ICommentNode[]): Doc[] {
+function printTrailingComments(comments: IComment[]): Doc[] {
   const parts: Doc[] = [];
   for (const comment of comments) {
     if (comment.block) {
@@ -170,21 +169,28 @@ function printTrailingComments(comments: ICommentNode[]): Doc[] {
  * line means the next run reads it as trailing something else and moves it.
  * Giving it its own line makes re-parsing reproduce the classification.
  */
-function printLeadingComments(anchor: ICommentAnchor): Doc[] {
-  if (anchor.before.length === 0) return [];
-  const parts: Doc[] = [];
-  // Nothing to break from at the very start of a file.
-  if (!anchor.atFileStart) parts.push(hardline);
-  for (let index = 0; index < anchor.before.length; index += 1) {
-    const comment = anchor.before[index];
-    if (index > 0) parts.push(hardline);
-    if (comment.precededByBlankLine) parts.push(hardline);
-    parts.push(comment.value);
+function printLeadingComments(node: TCstNode): Doc[] {
+  const { leading, blankLineAbove, atFileStart } = Cst.surroundingsOf(node);
+  if (leading.length === 0) return [];
+  return [
+    // Nothing to break from at the very start of a file.
+    ...(atFileStart ? [] : [hardline]),
+    ...printCommentLines(leading),
+    // The token itself starts the next line.
+    hardline,
+    ...(blankLineAbove ? [hardline] : []),
+  ];
+}
+
+/** Comments below each other, with the author's blank lines above them. */
+function printCommentLines(comments: IComment[]): Doc[] {
+  const lines: Doc[] = [];
+  for (const comment of comments) {
+    if (lines.length > 0) lines.push(hardline);
+    if (comment.blankLineAbove) lines.push(hardline);
+    lines.push(comment.value);
   }
-  // The token itself starts the next line.
-  parts.push(hardline);
-  if (anchor.blankLineBeforeToken) parts.push(hardline);
-  return parts;
+  return lines;
 }
 
 /**
@@ -196,24 +202,14 @@ function printLeadingComments(anchor: ICommentAnchor): Doc[] {
  * this and print the brace itself with `printTerminalBody`.
  */
 function printLeadingCommentLines(node: TCstNode): Doc[] {
-  const anchor = Cst.commentsOf(node);
-  if (anchor === undefined || anchor.before.length === 0) return [];
-  const lines: Doc[] = [];
-  for (let index = 0; index < anchor.before.length; index += 1) {
-    const comment = anchor.before[index];
-    if (index > 0) lines.push(hardline);
-    if (comment.precededByBlankLine) lines.push(hardline);
-    lines.push(comment.value);
-  }
-  return lines;
+  return printCommentLines(Cst.surroundingsOf(node).leading);
 }
 
 /** A token and its trailing comments, without anything that leads it. */
-function printTerminalBody(node: TCstNode): Doc {
-  const anchor = Cst.commentsOf(node);
+function printTerminalBody(node: TCstNode): Doc[] {
+  // EOF carries no text, but may still trail the file's last comments.
   const text = Cst.isEndOfFile(node) ? "" : Cst.textOf(node);
-  if (anchor === undefined) return text;
-  return [text, ...printTrailingComments(anchor.after)];
+  return [text, ...printTrailingComments(Cst.surroundingsOf(node).trailing)];
 }
 
 /**
@@ -223,16 +219,7 @@ function printTerminalBody(node: TCstNode): Doc {
  * they were written: no formatting pass can migrate one across an operator.
  */
 function printTerminal(node: TCstNode): Doc {
-  const anchor = Cst.commentsOf(node);
-  // EOF carries no text, but may still trail the file's last comments.
-  const text = Cst.isEndOfFile(node) ? "" : Cst.textOf(node);
-  if (anchor === undefined) return text;
-
-  return [
-    ...printLeadingComments(anchor),
-    text,
-    ...printTrailingComments(anchor.after),
-  ];
+  return [...printLeadingComments(node), ...printTerminalBody(node)];
 }
 
 // ============================================================================
@@ -254,7 +241,7 @@ function joinPreservingBlankLines(
     // too would open a blank line the author never wrote.
     if (index > 0 && !Cst.hasLeadingComments(taken[index].node)) {
       parts.push(separator);
-      if (Cst.hasBlankLineBetween(taken[index - 1].node, taken[index].node)) {
+      if (Cst.surroundingsOf(taken[index].node).blankLineAbove) {
         parts.push(hardline);
       }
     }
@@ -315,19 +302,17 @@ function printMemberBlock(cursor: ChildCursor, memberRule: number): Doc {
 function printCommaMemberBlock(cursor: ChildCursor, memberRule: number): Doc {
   const open = cursor.take();
   const parts: Doc[] = [];
-  let previous: TCstNode | null = null;
   let first: TCstNode | undefined;
   while (cursor.peekRule() === memberRule) {
     const member = cursor.takeChild();
-    first = first ?? member.node;
     // As in joinPreservingBlankLines: a member with leading comments already
     // begins with a break, and its comment records its own blank line
-    if (previous !== null && !Cst.hasLeadingComments(member.node)) {
+    if (first !== undefined && !Cst.hasLeadingComments(member.node)) {
       parts.push(hardline);
-      if (Cst.hasBlankLineBetween(previous, member.node)) parts.push(hardline);
+      if (Cst.surroundingsOf(member.node).blankLineAbove) parts.push(hardline);
     }
+    first = first ?? member.node;
     parts.push(member.doc);
-    previous = member.node;
     const comma = cursor.takeIfText(",");
     if (comma !== null) parts.push(comma);
   }

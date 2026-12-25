@@ -17,7 +17,7 @@ import { Parser, Printer, SupportLanguage } from "prettier";
 import Cst from "./cst";
 import parse from "./parser";
 import CnxPrinter from "./printer";
-import TPrintableNode from "./types/TPrintableNode";
+import TCstNode from "./types/TCstNode";
 
 const languages: SupportLanguage[] = [
   {
@@ -28,16 +28,16 @@ const languages: SupportLanguage[] = [
   },
 ];
 
-const parsers: Record<string, Parser<TPrintableNode>> = {
+const parsers: Record<string, Parser<TCstNode>> = {
   cnx: {
     parse,
     astFormat: "cnx-cst",
-    locStart: (node: TPrintableNode) => Cst.startOffsetOf(node),
-    locEnd: (node: TPrintableNode) => Cst.endOffsetOf(node),
+    locStart: (node: TCstNode) => Cst.startOffsetOf(node),
+    locEnd: (node: TCstNode) => Cst.endOffsetOf(node),
   },
 };
 
-const printers: Record<string, Printer<TPrintableNode>> = {
+const printers: Record<string, Printer<TCstNode>> = {
   "cnx-cst": {
     print: CnxPrinter.print,
 
