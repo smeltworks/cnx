@@ -48,6 +48,16 @@ describe("cnx Prettier Plugin", () => {
         "void f() {\n    for (atomic volatile mut clamp u8 i[2] [3]<-y;;) {}\n}",
         "void f() {\n    for (atomic volatile mut clamp u8 i[2][3] <- y; ; ) {}\n}\n",
       ],
+      [
+        "variable without `mut`",
+        "const   wrap u8 level<-1;",
+        "const wrap u8 level <- 1;\n",
+      ],
+      [
+        "parameter without `mut`",
+        "void f(const   wrap u8 level) {}",
+        "void f(const wrap u8 level) {}\n",
+      ],
     ])("spaces each modifier of a %s", (_kind, code, expected) =>
       CnxFormatter.expectLayout(code, expected),
     );
@@ -419,6 +429,11 @@ u32 x <- 5;`;
         "the same two of a loop variable",
         "void f() {\n    for (volatile   clamp u8 i<-0;i<3;) {}\n}",
         "void f() {\n    for (volatile clamp u8 i <- 0; i < 3; ) {}\n}\n",
+      ],
+      [
+        "`atomic` in front of `wrap`, of a loop variable",
+        "void f() {\n    for (atomic   wrap u8 i<-0;i<3;) {\n        i +<- 1;\n    }\n}",
+        "void f() {\n    for (atomic wrap u8 i <- 0; i < 3; ) {\n        i +<- 1;\n    }\n}\n",
       ],
     ])("lays out %s", (_form, code, expected) =>
       CnxFormatter.expectLayout(code, expected),
