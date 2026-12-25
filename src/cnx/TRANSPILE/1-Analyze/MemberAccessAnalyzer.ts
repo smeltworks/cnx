@@ -109,8 +109,7 @@ class MemberAccessAnalyzer {
     const before = step.before;
     if (before === null) return "value";
     const cName = before.typeName ?? before.bitmapTypeName ?? "value";
-    const name =
-      this.context.program.symbolByCName(cName)?.cnxScopedName ?? cName;
+    const name = RegisterInstance.cnxNameOf(this.context.program, cName);
     return before.dimensions.length > 0
       ? `${name}${before.dimensions.map((d) => `[${d}]`).join("")}`
       : name;

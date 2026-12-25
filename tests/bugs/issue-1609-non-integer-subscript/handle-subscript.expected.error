@@ -1,6 +1,2 @@
-18:15 warning[E0896]: cnx cannot see how 'port_close' uses parameter 1, so passing 'local' to it is not memory safe
-       help: Consider converting 'port_close' to cnx.
-19:15 warning[E0896]: cnx cannot see how 'port_close' uses parameter 1, so passing 'other' to it is not memory safe
-       help: Consider converting 'port_close' to cnx.
-16:11 error[E0925]: Subscript 'local[0]' is not valid on the opaque handle 'Port': it is a pointer
-       help: ADR-030, ADR-006: an opaque handle is a pointer, and cnx has no pointer arithmetic. Pass it whole to the C functions that take it.
+14:11 error[E0925]: Subscript 'local[0]' is not valid on an opaque handle: 'local' is a 'Port'
+       help: ADR-030: no header defines the struct an opaque handle points to, so it has no elements. Pass it whole to the C functions that take it.

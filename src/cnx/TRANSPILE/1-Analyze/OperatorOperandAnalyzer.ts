@@ -18,6 +18,11 @@
  * handle is one too (ADR-030), and takes the same operators. `+` joins
  * strings, so a string beside a number is no concatenation either (ADR-045).
  *
+ * A subscript on a C string, an opaque handle or a struct is this rule's too
+ * (#1609): on a value that is no array it is a bit index (ADR-007), and none
+ * of the three has bits to index. `analyzeSubscripts` judges it, in a step of
+ * its own that runs before any rule reads the bits it would be typed as.
+ *
  * Which code reports a rejection depends only on what the operand is: a bool
  * is E0807 (a compound's too: `b +<- 1` is `b <- b + 1`, ADR-024), a
  * float under `%` is E0804, and everything else is E0925.
@@ -36,6 +41,7 @@
  * is reported under one code.
  */
 
+import AnonymousStructName from "../../utils/AnonymousStructName";
 import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundValue from "./helpers/CompoundValue";
 import type IValueSite from "../../types/IValueSite";
@@ -46,7 +52,9 @@ import ComparisonChain from "../../utils/ComparisonChain";
 import OperandTyper from "../../utils/OperandTyper";
 import StringOperand from "../../utils/StringOperand";
 import EnumMemberValue from "./EnumMemberValue";
+import ExpressionNodes from "../../utils/ExpressionNodes";
 import ExpressionShape from "../../utils/ExpressionShape";
+import RegisterInstance from "../../utils/RegisterInstance";
 import SourceOrder from "../../utils/SourceOrder";
 import SourceSpanRange from "../../utils/SourceSpanRange";
 import type IAnalysisContext from "./types/IAnalysisContext";
@@ -93,6 +101,9 @@ const UNARY: ReadonlyMap<string, TCategories> = new Map([
   ["~", INTEGER],
 ]);
 
+/** A value with no number to compute with and no bits to index */
+type TPointerOrStruct = "cstring" | "handle" | "struct";
+
 /** Why an operand is outside its operator's set, which picks the message */
 type TRejection =
   | "bool"
@@ -102,9 +113,7 @@ type TRejection =
   | "character"
   | "enum"
   | "string"
-  | "cstring"
-  | "handle"
-  | "struct"
+  | TPointerOrStruct
   | "other";
 
 const NOUNS: Readonly<
@@ -121,6 +130,21 @@ const NOUNS: Readonly<
   other: "this value",
 };
 
+/** What to write instead of an operator or a subscript on one of them */
+const INSTEAD: Readonly<Record<TPointerOrStruct, string>> = {
+  cstring: "Pass it whole to the C functions that take it.",
+  handle: "Pass it whole to the C functions that take it.",
+  struct: "Use one of its fields.",
+};
+
+/** Why one of them has nothing for a subscript to index (#1609) */
+const NO_SUBSCRIPT: Readonly<Record<TPointerOrStruct, string>> = {
+  cstring: "ADR-046: a C string is the pointer, not its characters.",
+  handle:
+    "ADR-030: no header defines the struct an opaque handle points to, so it has no elements.",
+  struct: "ADR-007: a struct's members are named, not indexed.",
+};
+
 const HELP: Readonly<
   Record<Exclude<TRejection, "bool" | "floatModulo">, string>
 > = {
@@ -131,11 +155,9 @@ const HELP: Readonly<
   enum: "an enum is not a number (ADR-017). Cast it to an unsigned type first, e.g. (u8)value.",
   string:
     "a string is not a number. Join strings with '+' and compare them with '=', '!=', '<', '>', '<=' or '>='.",
-  cstring:
-    "a C string is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole, or copy it into a string<N> and take a substring of that.",
-  handle:
-    "an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.",
-  struct: "a struct is not a number. Use one of its fields.",
+  cstring: `a C string is a C pointer, and cnx has no pointer arithmetic (ADR-006). ${INSTEAD.cstring}`,
+  handle: `an opaque handle is a C pointer, and cnx has no pointer arithmetic (ADR-006). ${INSTEAD.handle}`,
+  struct: `a struct is not a number. ${INSTEAD.struct}`,
   other: "this operator takes numbers only.",
 };
 
@@ -439,10 +461,6 @@ class OperatorOperandAnalyzer {
       }
       return null;
     }
-    // A C string is a C pointer: only the comparisons take one (ADR-046)
-    if (operand.typeName === "cstring") {
-      return admits === RELATIONAL ? null : "cstring";
-    }
     // A string -- a C `char[N]` among them -- before its dimensions: under
     // `+` it is concatenation, not an array (ADR-045)
     if (OperatorOperandAnalyzer.isString(operand)) {
@@ -504,11 +522,26 @@ class OperatorOperandAnalyzer {
   }
 
   /**
+   * A C string, an opaque handle or a struct, whole; null for any other
+   * value, an array of them included. No arithmetic, bitwise or shift
+   * operator takes one, and no subscript does (ADR-046, ADR-030, ADR-007).
+   * The typer names a cnx struct and a header's alike (#1498)
+   */
+  private static pointerOrStruct(
+    operand: IOperandType,
+  ): TPointerOrStruct | null {
+    if (operand.dimensions.length > 0) return null;
+    if (operand.typeName === "cstring") return "cstring";
+    if (operand.handleTypeName !== null) return "handle";
+    return operand.structTypeName === null ? null : "struct";
+  }
+
+  /**
    * An operand with no essential category: an unsuffixed literal takes the
    * category of what it is combined with (ADR-052). Anything else with no
    * category is not a number, except what the compiler judges: a C++ header
-   * class, which may declare the operator. An opaque handle is a C pointer,
-   * which only the comparisons take, as a C string (ADR-006).
+   * class, which may declare the operator. A C string and an opaque handle
+   * are C pointers, which only the comparisons take (ADR-046, ADR-030).
    */
   private static uncategorized(
     operand: IOperandType,
@@ -520,14 +553,13 @@ class OperatorOperandAnalyzer {
     if (operand.bitmapTypeName !== null) return null;
     const typeName = operand.typeName;
     if (typeName === null) return null;
-    // #1498: the typer names a cnx struct and a header's alike
-    if (operand.structTypeName !== null) return "struct";
+    const kind = OperatorOperandAnalyzer.pointerOrStruct(operand);
+    if (kind === "struct") return "struct";
     // Not Rule 10.1's, so the compiler judges it, as on main (#2347 review)
     const cpp = context.symbolTable.getCppSymbol(typeName);
     if (cpp?.kind === "class" || cpp?.kind === "struct") return null;
-    if (context.program.isOpaqueType(typeName)) {
-      return admits === RELATIONAL ? null : "handle";
-    }
+    // A C pointer, which only the comparisons take
+    if (kind !== null) return admits === RELATIONAL ? null : kind;
     return "other";
   }
 
@@ -547,6 +579,54 @@ class OperatorOperandAnalyzer {
       check.checkExpression(expr, enumBeingDeclared);
     }
     return this.errors.sort(SourceOrder.bySpan);
+  }
+
+  /**
+   * E0925 for a subscript on a C string, an opaque handle or a struct (#1609),
+   * read or written: the first of each chain, since it leaves no value to
+   * index further
+   */
+  public analyzeSubscripts(program: IProgramSyntax): IOperatorOperandError[] {
+    return ExpressionNodes.ofProgram(program)
+      .flatMap((expr) => this.subscriptError(expr) ?? [])
+      .sort(SourceOrder.bySpan);
+  }
+
+  private subscriptError(chain: TExpression): IOperatorOperandError | null {
+    if (chain.kind !== "postfix") return null;
+    if (!chain.ops.some((op) => op.kind === "subscript")) return null;
+    const steps = OperandTyper.chainOf(chain, this.context).steps;
+    for (const [at, step] of steps.entries()) {
+      // A type named where a value goes is E0897's (`TypeNameValueAnalyzer`)
+      if (step.subscript === null || step.beforeNamesType) continue;
+      const kind =
+        step.before && OperatorOperandAnalyzer.pointerOrStruct(step.before);
+      if (!kind) continue;
+      // `this.` and `global.` take the chain's first `.name`, so the steps
+      // are the chain's last operations
+      const end = chain.ops.length - steps.length + at;
+      const value = ExpressionShape.writtenThrough(chain, end);
+      const written = ExpressionShape.writtenThrough(chain, end + 1);
+      return {
+        code: "E0925",
+        span: chain.span,
+        declaredAt: BindingSite.ofChain(chain, this.context),
+        message: `Subscript '${written}' is not valid on ${NOUNS[kind]}${this.typeClause(value, step.before?.typeName ?? null)}`,
+        helpText: `${NO_SUBSCRIPT[kind]} ${INSTEAD[kind]}`,
+      };
+    }
+    return null;
+  }
+
+  /**
+   * `: 'c' is a 'Display.Config'`, the type by its cnx name (#2362). Nothing
+   * for a struct a header gives no name, whose only name is its members' text
+   * (#2602)
+   */
+  private typeClause(value: string, typeName: string | null): string {
+    if (typeName === null || AnonymousStructName.is(typeName)) return "";
+    const name = RegisterInstance.cnxNameOf(this.context.program, typeName);
+    return `: '${value}' is a '${name}'`;
   }
 
   /** E0807 for a relational chain: its comparison's bool under the next operator (#1373) */

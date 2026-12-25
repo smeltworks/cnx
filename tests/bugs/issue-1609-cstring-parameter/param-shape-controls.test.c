@@ -57,6 +57,9 @@ int main(void) {
     const char text[9] = "ready";
     const char* word = "ready";
     keep(3U, &held, text);
+    if (held != 3) {
+        return 2;
+    }
     gather(word);
     total = cnx_clamp_add_u32(total, pick());
     if (total != 7) {

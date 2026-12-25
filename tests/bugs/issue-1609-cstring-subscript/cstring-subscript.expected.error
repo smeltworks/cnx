@@ -1,4 +1,4 @@
-20:18 error[E0925]: Subscript 'text[1]' is not valid on a C string: it is the pointer, not its characters
-       help: ADR-046, ADR-006: a cstring is const char*, and cnx has no pointer arithmetic. Copy it into a string<N>, which ADR-045 indexes, and take a substring of that.
-21:13 error[E0925]: Subscript 'text[0, 2]' is not valid on a C string: it is the pointer, not its characters
-       help: ADR-046, ADR-006: a cstring is const char*, and cnx has no pointer arithmetic. Copy it into a string<N>, which ADR-045 indexes, and take a substring of that.
+17:18 error[E0925]: Subscript 'text[1]' is not valid on a C string: 'text' is a 'cstring'
+       help: ADR-046: a C string is the pointer, not its characters. Pass it whole to the C functions that take it.
+18:13 error[E0925]: Subscript 'text[0, 2]' is not valid on a C string: 'text' is a 'cstring'
+       help: ADR-046: a C string is the pointer, not its characters. Pass it whole to the C functions that take it.

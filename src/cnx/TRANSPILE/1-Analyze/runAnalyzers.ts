@@ -346,6 +346,17 @@ function runAnalyzers(
         ),
     },
     {
+      // #1609: such a subscript is typed as the bit or bit range ADR-007 gives
+      // a value that is no array, so every later rule that reads it would
+      // report a consequence (E0971, E0869, E0857, E0890). Before
+      // initialization too: a write through one defines no part of its value,
+      // so the read after it would be E0381
+      label:
+        "a subscript on a C string, an opaque handle or a struct (ADR-046/030/007, E0925)",
+      run: () =>
+        new OperatorOperandAnalyzer(context).analyzeSubscripts(parsed.program),
+    },
+    {
       label: "initialization (Rust-style use-before-init)",
       run: () =>
         new InitializationAnalyzer(context, options.definitions).analyze(
@@ -669,8 +680,7 @@ function runAnalyzers(
       run: () => new SizeofAnalyzer().analyze(parsed.program),
     },
     {
-      label:
-        "bit indexing depth, scope and C strings (ADR-007/036/046, E0856/E0888/E0925)",
+      label: "bit indexing depth and scope (ADR-007/036, E0856/E0888)",
       run: () => new BitAccessAnalyzer(context).analyze(parsed.program),
     },
     {

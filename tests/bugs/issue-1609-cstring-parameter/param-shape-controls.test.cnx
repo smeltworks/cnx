@@ -34,6 +34,9 @@ i32 main() {
     string<8> text <- "ready";
     cstring word <- "ready";
     keep(3, held, text);
+    if (held != 3) {
+        return 2;
+    }
     gather(word);
     total <- total + pick();
     if (total != 7) {

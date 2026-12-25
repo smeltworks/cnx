@@ -225,20 +225,16 @@ two identical declarations always have one pointer type.
 
 ### Q6: Generated C — decided (Decisions 3 and 7)
 
-Parameters, decided by the declaration alone:
+Parameters, decided by the declaration alone. The `cstring` row follows from its C type
+([ADR-046](adr-046-nullable-c-interop.md#a-c-strings-c-type)):
 
-| Parameter    | Read-only (default)        | `mut`             |
-| ------------ | -------------------------- | ----------------- |
-| scalar       | `uint32_t v` (by value)    | `uint32_t* v`     |
-| struct (C)   | `const Point* p`           | `Point* p`        |
-| struct (C++) | `const Point& p`           | `Point& p`        |
-| array        | `const uint8_t data[4]`    | `uint8_t data[4]` |
-| cstring      | `const char* s` (by value) | `const char* s`   |
-
-A `cstring` parameter is that shape either way, by value (ADR-046): the pointer
-is the value, so `mut` at a `cstring` parameter rebinds only the callee's copy,
-and such a function may be given only where the C calls that parameter as
-`const char*` (#1609).
+| Parameter    | Read-only (default)        | `mut`                      |
+| ------------ | -------------------------- | -------------------------- |
+| scalar       | `uint32_t v` (by value)    | `uint32_t* v`              |
+| struct (C)   | `const Point* p`           | `Point* p`                 |
+| struct (C++) | `const Point& p`           | `Point& p`                 |
+| array        | `const uint8_t data[4]`    | `uint8_t data[4]`          |
+| `cstring`    | `const char* s` (by value) | `const char* s` (by value) |
 
 Every other read-only binding is generated with C's `const` too (Decision 7): for a global it is
 what a C file including the header sees, and MISRA C:2012 Rule 8.13 asks for it on pointed-to
@@ -277,10 +273,10 @@ rewrites 890 files (re-measured after #1755, with the harness's `--include tests
 committed corpus, 1369 files come out identical and the 112 `// test-error` fixtures are left for review, as above. The
 other 13 differ for reasons the analysis does not decide:
 
-- 2 `tests/null-check/` fixtures store `strstr`'s result from a read-only string; their `mut` is
-  ADR-046's -- a `cstring` is `const char*`, and `mut` rebinds the pointer (#2311). The other 10
-  that hand a string or `FILE` to `fgets`/`fclose` now get their `mut` from the analysis, because
-  `<stdio.h>` is read with the target's compiler (#1755).
+- 2 `tests/null-check/` fixtures store `strstr`'s result from a read-only string;
+  [ADR-046](adr-046-nullable-c-interop.md#a-c-strings-c-type) says what their `mut` means. The
+  other 10 that hand a string or `FILE` to `fgets`/`fclose` now get their `mut` from the analysis,
+  because `<stdio.h>` is read with the target's compiler (#1755).
 - 5 keep a test's intent: `tests/adr-057/cross-file-*` write a member so it is emitted,
   `issue-1175-constant-dimensions/var-lib.cnx` and `issue-1760-bit-writer` need a runtime value
   rather than a constant, and `initialization/global-zero-init` tests writable zero-initialized
@@ -527,6 +523,16 @@ a scanf-family call in an included file or a `for` header yet (#2391).
   is what this replaces.
 - **ADR-062** is revisited (Q3 and Q4).
 - **Learning cnx:** every tutorial and example that writes a variable changes.
+
+## Open Questions
+
+### The argument of a `mut cstring` parameter
+
+A `mut` parameter needs a `mut` variable as its argument (Q3 and Q4) because the function writes it.
+A `mut cstring` parameter holds a copy of the pointer
+([ADR-046](adr-046-nullable-c-interop.md#a-c-strings-c-type)), so the call writes nothing back.
+Whether its argument may then be read-only, a literal, or an `atomic` or `volatile` variable is not
+decided.
 
 ## References
 

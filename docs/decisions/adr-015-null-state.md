@@ -317,7 +317,8 @@ function itself again, as `using ::name;` does in a member function's body: past
 the function's, used in a way cnx does not follow.
 
 A variable passed to a parameter that is not `mut` is read at the call, and so is one passed to a
-`mut cstring` parameter, which holds a copy of the pointer (ADR-046). One passed to any other `mut`
+`mut cstring` parameter, which holds a copy of the pointer
+([ADR-046](adr-046-nullable-c-interop.md#a-c-strings-c-type)). One passed to any other `mut`
 parameter is checked against what the callee needs of that parameter, and is defined where the
 callee defines it. A C function writes what it is passed through a pointer parameter that is not
 `const`, unless the argument is a handle, a pointer the function takes by value.

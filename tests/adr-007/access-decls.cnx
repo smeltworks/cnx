@@ -9,6 +9,14 @@ mut u8[8] sharedBuf;
 mut u8[2][8] sharedBoard;
 mut u8 sharedOffset <- 1;
 
+struct SharedPair {
+    u8 low;
+    u8 high;
+}
+
+SharedPair sharedPair <- { low: 1, high: 2 };
+mut SharedPair[2] sharedPairs;
+
 u8 sharedIndex() {
     return 1;
 }

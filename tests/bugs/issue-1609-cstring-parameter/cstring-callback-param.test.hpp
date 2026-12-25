@@ -6,8 +6,6 @@
  * Header file for cross-language interoperability
  */
 
-#include "cstring-callback-param.h"
-
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,7 +15,6 @@ extern const char* lastSeen;
 
 /* Function prototypes */
 void onNote(const char* msg);
-void hand(const note_cb_t handler);
 
 #ifdef __cplusplus
 }

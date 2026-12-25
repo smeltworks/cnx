@@ -1,6 +1,6 @@
-28:9 error[E0925]: Subscript 'local[0]' is not valid on the struct 'Point': its members are named, not indexed
-       help: ADR-014: a struct is read and written through its named fields, as in 'p.field'. An array of structs is indexed by its own dimension, then the element's field (ADR-036).
-29:9 error[E0925]: Subscript 'box[0][0]' is not valid on the struct 'Point': its members are named, not indexed
-       help: ADR-014: a struct is read and written through its named fields, as in 'p.field'. An array of structs is indexed by its own dimension, then the element's field (ADR-036).
-30:9 error[E0925]: Subscript 'imported[0]' is not valid on the struct 'Shared': its members are named, not indexed
-       help: ADR-014: a struct is read and written through its named fields, as in 'p.field'. An array of structs is indexed by its own dimension, then the element's field (ADR-036).
+23:9 error[E0925]: Subscript 'local[0]' is not valid on a struct: 'local' is a 'Point'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+24:9 error[E0925]: Subscript 'box[0][0]' is not valid on a struct: 'box[0]' is a 'Point'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+25:9 error[E0925]: Subscript 'imported[0]' is not valid on a struct: 'imported' is a 'Shared'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.

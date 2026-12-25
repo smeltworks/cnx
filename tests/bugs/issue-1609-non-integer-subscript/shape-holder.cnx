@@ -1,6 +1,4 @@
-// #1609: a struct a file includes, subscripted where it is included. The
-// depth limit is read off the typer's kind flag, so the included struct
-// whole is measured in the includer's chain exactly as its own file's is.
+// Helper (not a test): a struct type for a file that includes this one (#1609)
 struct Shared {
     u8 lean;
 }

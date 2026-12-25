@@ -1,4 +1,4 @@
-21:21 error[E0879]: Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
+18:21 error[E0879]: Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
        help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
-22:17 error[E0879]: Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
+19:17 error[E0879]: Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
        help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.

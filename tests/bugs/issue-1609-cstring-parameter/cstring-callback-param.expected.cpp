@@ -7,13 +7,12 @@
 
 // test-execution
 // test-no-warnings
-// #1609: a cnx function whose parameter is a `cstring`, given where a C typedef
-// takes `const char*`, keeps the parameter's own shape -- 2.2 writes a
-// callback-compatible function's parameters in the typedef's shape (#2549),
-// and a `cstring`'s C type is its own (ADR-046, #2311), so it stays
-// `const char*` by value and its body reads the pointer, not a wrapper's
-// dereference of it. The call through the typedef and the direct call are
-// both the value.
+// #1609: a cnx function whose parameter is a `cstring`, given to a C function
+// that takes a pointer to one with a `const char*` parameter. 2.2 writes such
+// a function's parameters in the C typedef's shape (#2549), and a `cstring`'s
+// C type is its own (ADR-046), so it stays `const char*` by value and the body
+// reads the pointer, not a dereference of it. The call from C and the direct
+// call both pass the string.
 #include "cstring-callback-param.h"
 
 #include <stdint.h>
@@ -23,12 +22,6 @@ const char* lastSeen = "init";
 
 void onNote(const char* msg) {
     lastSeen = msg;
-}
-
-void hand(const note_cb_t handler) {
-    if (handler != nullptr) {
-        handler("wired");
-    }
 }
 
 int main(void) {

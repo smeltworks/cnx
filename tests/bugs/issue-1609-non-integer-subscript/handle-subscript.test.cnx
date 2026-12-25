@@ -1,12 +1,10 @@
 // test-error
-// #1609: `local[0]` on an opaque handle was read as ADR-007's bit index too,
-// and emitted `((local) & 0x1U)` -- C's `&` on a `Port*`. The handle is a
-// pointer, so this is not a depth question but E0925's: an operand its
-// subscript does not take, the same rule that holds `local & 1`, and ADR-006
-// gives cnx no arithmetic that could reach what it points at.
-// NEGATIVE CONTROLS: the handle whole passed to the C functions that take it,
-// and two handles compared, all stay legal (ADR-030). The E0896 warnings say
-// what cnx cannot see about those calls, not that the calls are wrong.
+// test-adr: 007
+// #1609: `local[0]` on an opaque handle was read as ADR-007's bit index, and
+// emitted `((local) & 0x1U)` -- C's `&` on a `Port*`. No header defines the
+// handle's struct, so it has no elements either: E0925.
+// NEGATIVE CONTROLS: a handle passed whole to a C function, an element of an
+// array of handles, and two handles compared (ADR-030).
 #include "port-api.h"
 
 i32 main() {
@@ -15,7 +13,9 @@ i32 main() {
     mut u8 bit <- 0;
     bit <- local[0];
     bool same <- local = other;
-    port_close(local);
+    mut Port[2] ports;
+    ports[0] <- local;
+    port_close(ports[0]);
     port_close(other);
     if (same = true) {
         return 1;
