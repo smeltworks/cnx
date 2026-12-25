@@ -35,12 +35,6 @@ class ParameterPassing {
       paramIndex
     ];
     const isOpaqueHandle = param.isOpaqueHandle === true;
-    // #1609 (ADR-046): a primitive whose mapped C type is already a pointer
-    // (`cstring` is `const char*`) holds the typedef parameter's pointer in
-    // its own value: it takes no reference beside it, `mut` or not. A typedef
-    // asking one pointer deeper is not emitted as a deeper pointer here;
-    // 2.1's E0879 rejects that wiring (FunctionTypeFacts).
-    const isPointerValued = ParameterByValue.isPointerValuedParameter(param);
     // ADR-072: a register argument is the instance's layout, through a pointer
     if (param.isRegister === true) {
       return ParameterPassing.passing(false, false, false, false, true);
@@ -48,18 +42,21 @@ class ParameterPassing {
 
     // Issue #895: a C callback typedef the function is wired to decides
     // pointer or value. A `mut` parameter keeps its pointer even where the
-    // typedef takes a copy: the copy would lose the write (#2146).
-    const typedef = isDirectCall
-      ? ParameterPassing.callbackTypedefParamInfo(
-          functionName,
-          paramIndex,
-          facts,
-        )
-      : null;
+    // typedef takes a copy: the copy would lose the write (#2146). Not a
+    // `cstring` (ADR-046, #1609): its value is the pointer, `mut` or not, so
+    // its declaration decides, however the typedef spells `const char*`. A
+    // typedef that takes anything else there is 2.1's E0879 (FunctionTypeFacts).
+    const typedef =
+      isDirectCall && !ParameterByValue.isPointerValuedParameter(param)
+        ? ParameterPassing.callbackTypedefParamInfo(
+            functionName,
+            paramIndex,
+            facts,
+          )
+        : null;
     if (typedef && (typedef.isParamPointer || param.isConst)) {
       return ParameterPassing.passing(
-        // #1609: a pointer-valued primitive's own pointer is the typedef's
-        isPointerValued || !typedef.isParamPointer,
+        !typedef.isParamPointer,
         typedef.isParamPointer,
         typedef.isParamConst,
         isOpaqueHandle,

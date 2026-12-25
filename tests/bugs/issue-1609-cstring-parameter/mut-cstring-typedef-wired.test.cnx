@@ -1,0 +1,43 @@
+// test-execution
+// test-no-warnings
+// #1609: a function wired to a C callback typedef keeps a `cstring` parameter
+// as `const char*` by value, however the typedef spells that type. Through a
+// typedef name of its own, a `mut cstring` was `const char**`, which reads the
+// text's bytes as a pointer, and C++ did not compile. A read-only one, passed
+// where C takes the pointer's address, lost its `&`.
+#include "mut-cstring-typedef-wired.h"
+
+cstring louder <- "louder";
+mut cstring lastSeen <- "init";
+mut cstring lastRebound <- "init";
+mut char letter <- 'x';
+
+void onFrozen(mut cstring msg) {
+    lastSeen <- msg;
+    msg <- louder;
+    lastRebound <- msg;
+}
+
+void onPlain(cstring msg) {
+    letter <- first_letter(msg);
+}
+
+i32 main() {
+    hear_frozen(onFrozen);
+    if (lastSeen != "frozen") {
+        return 1;
+    }
+    if (lastRebound != "louder") {
+        return 2;
+    }
+    mut cstring word <- "direct";
+    onFrozen(word);
+    if (lastSeen != "direct") {
+        return 3;
+    }
+    hear_plain(onPlain);
+    if (letter != 'p') {
+        return 4;
+    }
+    return 0;
+}

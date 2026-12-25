@@ -131,14 +131,24 @@ class ParameterByValue {
    * own passing here. `cstring` is the only entry today; `ISR` spells a
    * name, not a declarator, and is unchanged.
    */
-  static isPointerValuedPrimitive(typeName: string): boolean {
+  private static isPointerValuedPrimitive(typeName: string): boolean {
     return (CNX_TO_C_TYPE_MAP[typeName] ?? "").trim().endsWith("*");
   }
 
-  /** The same fact, read off a settled parameter (#1609: 2.2's typedef branch) */
+  /**
+   * The same fact, read off a settled parameter (#1609): the function holds a
+   * copy of the pointer, `mut` or not, so it cannot change its caller's (2.1's
+   * `ArgumentWrite`), and no C typedef decides how it is passed (2.2's
+   * `ParameterPassing`). Not an array of them, whose type name is its
+   * element's: C passes the array's address, and the elements are the
+   * caller's.
+   */
   static isPointerValuedParameter(parameter: IParameterInfo): boolean {
-    return ParameterByValue.isPointerValuedPrimitive(
-      SymbolTypeResolver.getTypeName(parameter.type),
+    return (
+      !parameter.isArray &&
+      ParameterByValue.isPointerValuedPrimitive(
+        SymbolTypeResolver.getTypeName(parameter.type),
+      )
     );
   }
 

@@ -83,17 +83,12 @@ class ParameterInfoPlanner {
     // `error: invalid use of incomplete typedef`. It is not caught by
     // `typeInfo.isStruct`, which needs fields the forward declaration does not
     // have -- so it is named here beside the other already-a-pointer shapes.
-    // #1609 (ADR-046): a `cstring` is the same case one term over -- its
-    // mapped C type is already `const char*`, so it never BECAME a pointer
-    // to match the typedef and needs no dereference when used as a value.
-    // Without this term the resolver wraps every whole-value use as `(*text)`.
     const isCallbackPointerPrimitive =
       isCallbackPointerParam &&
       !typeInfo.isStruct &&
       !isArray &&
       !typeInfo.isString &&
-      !isOpaqueHandle &&
-      !ParameterByValue.isPointerValuedPrimitive(typeInfo.typeName);
+      !isOpaqueHandle;
 
     // Issue #958: a C-header typedef struct -- an opaque handle, the same fact --
     // needs pointer semantics, like a callback pointer param or a register
