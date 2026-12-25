@@ -60,6 +60,26 @@ describe("CResolver typedef names", () => {
     ]);
   });
 
+  // #1609: C knows a tag without `struct` only where a typedef has its name
+  it.each([
+    ["no typedef", "struct dev { int id; };", true],
+    ["a typedef of its name", "typedef struct dev { int id; } dev;", false],
+    ["another typedef", "typedef struct dev { int id; } dev_t;", true],
+    ["a pointer typedef", "typedef struct dev { int id; } *dev;", true],
+    ["an array typedef", "typedef struct dev { int id; } devs_t[2];", true],
+    ["one of several", "typedef struct dev { int id; } dev_t, dev;", false],
+  ])("asks for `struct` before a tag with %s: %s", (_label, source, needs) => {
+    const symbols = CResolver.resolve(
+      TestHelpers.parseC(source)!,
+      "t.h",
+      new SymbolTable(),
+    ).symbols;
+    expect(symbols.find((symbol) => symbol.kind === "struct")).toMatchObject({
+      name: "dev",
+      needsStructKeyword: needs,
+    });
+  });
+
   // C11 6.2.3: a tag and an ordinary identifier are in different name
   // spaces, so a declaration that defines a tag can declare a variable of the
   // same name, as `extern struct tm tm;` does without the definition

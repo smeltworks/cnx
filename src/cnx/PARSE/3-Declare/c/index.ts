@@ -155,7 +155,17 @@ class CResolver {
       ctx.sourceFile,
       ctx.span,
       symbolTable,
-      { typedefName, isTypedef: ctx.isTypedef, warnings },
+      {
+        typedefName,
+        tagIsTypedef:
+          ctx.isTypedef &&
+          decl.declarators?.some(
+            (declarator) =>
+              declarator.name === struct.tag &&
+              DeclaratorTypes.declaresSpecifiedType(declarator),
+          ),
+        warnings,
+      },
     );
     if (structSymbol) ctx.symbols.push(structSymbol);
     if (ctx.isTypedef && symbolTable) {

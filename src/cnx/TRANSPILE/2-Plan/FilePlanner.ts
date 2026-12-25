@@ -1995,7 +1995,7 @@ class FilePlanner {
       types,
     );
     const wholeArrayWrites = this.planWholeArrayWrites(valuePositions);
-    const wholeArrayArguments = FilePlanner.planWholeArrayArguments(
+    const wholeArrayArguments = this.planWholeArrayArguments(
       valuePositions,
       decidedCTypes,
     );
@@ -2038,7 +2038,7 @@ class FilePlanner {
       valuePositions,
       inPlaceCalls,
     );
-    const narrowedStrings = FilePlanner.planNarrowedStrings(
+    const narrowedStrings = this.planNarrowedStrings(
       boundedStores.arrays,
       valuePositions,
       this.state.typingContext(),
@@ -3757,7 +3757,7 @@ class FilePlanner {
       );
       planned.set(
         value,
-        FilePlanner.wholeArrayShape(
+        this.wholeArrayShape(
           position.typeText,
           at.destination?.cType ?? null,
           position.dimensions,
@@ -3775,7 +3775,7 @@ class FilePlanner {
    * each narrowed, where a declaration or a struct field takes it. An
    * assignment and a `return` plan their own whole-array write.
    */
-  private static planNarrowedStrings(
+  private planNarrowedStrings(
     narrowed: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>,
     valuePositions: IValuePositions,
     typing: ITypingContext,
@@ -3796,7 +3796,7 @@ class FilePlanner {
       );
       planned.set(
         value,
-        FilePlanner.wholeArrayShape(
+        this.wholeArrayShape(
           array.typeName,
           array.cType,
           array.dimensions,
@@ -3838,7 +3838,7 @@ class FilePlanner {
       );
       planned.set(
         site,
-        FilePlanner.wholeArrayShape(
+        this.wholeArrayShape(
           position?.typeText ?? typeName,
           written.cType,
           dimensions,
@@ -3857,7 +3857,7 @@ class FilePlanner {
    * parameter, and the temporary of the parameter's shape it is passed as.
    * 2.1's E0866 has counted it against the parameter.
    */
-  private static planWholeArrayArguments(
+  private planWholeArrayArguments(
     valuePositions: IValuePositions,
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedWholeArrayWrite> {
@@ -3878,7 +3878,7 @@ class FilePlanner {
       // none, so the typedef is the element of what is written before it
       // (#1609)
       const typedef = at.destination?.arrayTypedef;
-      const shape = FilePlanner.wholeArrayShape(
+      const shape = this.wholeArrayShape(
         typedef?.name ?? position.typeText,
         null,
         ArrayTypedefShape.writtenBefore(position.dimensions, typedef),
@@ -4006,7 +4006,7 @@ class FilePlanner {
    * an assignment target and a parameter share; `cType` is a header's own
    * spelling of an unfixed-width element
    */
-  private static wholeArrayShape(
+  private wholeArrayShape(
     typeText: string,
     cType: string | null,
     dimensions: ReadonlyArray<number | string>,
@@ -4026,7 +4026,7 @@ class FilePlanner {
       };
     }
     return {
-      elementCType: cType ?? TYPE_MAP[element] ?? element,
+      elementCType: cType ?? cTypeName(element, this.state.symbolTable),
       dimensions,
       fromList: value.kind === "arrayInitializer",
       fromArray: ExpressionShape.isArrayValue(value),

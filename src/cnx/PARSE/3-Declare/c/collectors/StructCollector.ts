@@ -22,8 +22,8 @@ import type ISourceSpan from "../../../../types/ISourceSpan";
 interface ICollectOptions {
   /** The typedef that names a struct written with no tag */
   typedefName?: string | null;
-  /** Whether this is part of a typedef declaration */
-  isTypedef?: boolean;
+  /** Whether a typedef of its declaration has the tag's name too */
+  tagIsTypedef?: boolean;
   /** Array to collect warnings */
   warnings?: string[];
 }
@@ -45,7 +45,7 @@ class StructCollector {
     symbolTable: SymbolTable | null,
     options: ICollectOptions = {},
   ): ICStructSymbol | null {
-    const { typedefName, isTypedef, warnings } = options;
+    const { typedefName, tagIsTypedef, warnings } = options;
     const tag = structSpec.tag;
 
     // Use typedef name for anonymous structs (e.g., typedef struct { ... } AppConfig;)
@@ -63,10 +63,11 @@ class StructCollector {
       warnings,
     );
 
-    // Mark named structs that are not typedef'd - they need 'struct' keyword
-    // Example: "struct NamedPoint { ... };" -> needs "struct NamedPoint var"
-    // But "typedef struct { ... } Rectangle;" -> just "Rectangle var"
-    const needsStructKeyword = Boolean(tag && !isTypedef);
+    // A tag needs the 'struct' keyword where no typedef has its name: the
+    // `NamedPoint` of "struct NamedPoint { ... };", and the `_widget` of
+    // "typedef struct _widget { ... } widget_t;" (#1609). But "typedef struct
+    // { ... } Rectangle;" -> just "Rectangle var"
+    const needsStructKeyword = Boolean(tag && !tagIsTypedef);
 
     // Issue #958: Record struct tag body for query-time opaque resolution
     if (symbolTable && structSpec.hasBody && tag) {
