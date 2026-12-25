@@ -248,12 +248,11 @@ describe("Comments", () => {
 
   describe("stay one space behind a directive", () => {
     it.each([
-      // These four tokens hold the blanks behind the directive
+      ["#define FAST// in a debug build", "#define FAST // in a debug build"],
       ["#ifdef FAST // the short path", "#ifdef FAST // the short path"],
       ["#ifndef FAST\t/* one */ /* two */", "#ifndef FAST /* one */ /* two */"],
       ["#else   /// the long path", "#else /// the long path"],
       ["#endif// FAST", "#endif // FAST"],
-      // These two do not
       ["#pragma target host   // a board", "#pragma target host // a board"],
       ["#include <a.h>   // the header", "#include <a.h> // the header"],
     ])("%s", (code, expected) =>

@@ -225,9 +225,7 @@ function leadingLines(node: TCstNode): ILine[] {
  * fits its line, and `breakParent` breaks the list that the comment stands in.
  */
 function printTokenBody(node: TCstNode): Doc[] {
-  // The lexer reads the blanks behind a directive into its text. Printed, each
-  // run would add one more in front of the directive's comment.
-  const parts: Doc[] = [Cst.textOf(node).trimEnd()];
+  const parts: Doc[] = [Cst.textOf(node)];
   for (const comment of Cst.surroundingsOf(node).trailing) {
     if (comment.block) parts.push(" ", comment.value);
     else parts.push(lineSuffix([trim, " ", comment.value]), breakParent);
