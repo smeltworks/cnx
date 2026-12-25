@@ -73,6 +73,28 @@ The failure decision lives in `scripts/misra-baseline.ts`:
   on any **new** rule class. When a rule's issue is fixed, remove its entry from
   `BASELINE` to start enforcing it.
 
+### Files that are skipped
+
+A file whose last analysis was clean is not analyzed again while nothing that
+analysis depends on has changed:
+
+- the file, and every header it can reach through any `#include`. A header that
+  appears earlier in the search counts as a change too;
+- the cppcheck arguments, with the host's data-model macros;
+- the installed cppcheck: its version, addons and library configuration, and
+  the Python that runs the addons;
+- the code that runs cppcheck, judges its findings with `BASELINE`, and
+  remembers the result.
+
+The run prints how many files it analyzes and how many are unchanged. A file
+that fails is never remembered, so every run reports it. A file whose text does
+not say which headers it reads, such as one that includes a macro, is always
+analyzed. The addon and dump checks at the start always run.
+
+The clean results are in `.cnx/validate-c/misra-clean.json`. A missing or
+damaged one only means more analysis. `npm run validate:c -- --full` analyzes
+every file, and so does CI.
+
 <!-- BEGIN GENERATED: misra-guards -->
 
 ### Regression guards

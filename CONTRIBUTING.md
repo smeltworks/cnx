@@ -302,6 +302,11 @@ npm run typecheck
 npm run validate:c
 ```
 
+`validate:c` runs its tools side by side. `CNX_JOBS=2 npm run validate:c` keeps
+it to two programs at a time. Unset, it uses every core. It skips the MISRA
+analysis of files that were clean and have not changed; add `-- --full` to
+analyze them all, as CI does.
+
 ---
 
 ## Testing Requirements
