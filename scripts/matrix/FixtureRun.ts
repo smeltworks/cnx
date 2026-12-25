@@ -25,6 +25,7 @@ import { join, resolve } from "node:path";
 
 import Transpiler from "../../src/cli/Transpiler";
 import TestUtils from "../test-utils";
+import type ToolchainProbes from "../../src/cli/ToolchainProbes";
 import IncludeHops from "./IncludeHops";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type IFixtureRun from "../types/IFixtureRun";
@@ -35,7 +36,8 @@ function scratchDir(): string {
 }
 
 /**
- * Transpile `fixturePath` and everything it includes.
+ * Transpile `fixturePath` and everything it includes. `probes` is the check's,
+ * so each compiler is asked about itself once however many fixtures it reads.
  *
  * Returns null when the transpiler throws. A run that did not happen is not
  * evidence of anything, and inventing occupancy from it is the same error as
@@ -44,6 +46,7 @@ function scratchDir(): string {
 async function of(
   fixturePath: string,
   includeDirs: readonly string[],
+  probes: ToolchainProbes,
 ): Promise<IFixtureRun | null> {
   const fixture = resolve(fixturePath);
   const outDir = scratchDir();
@@ -60,6 +63,7 @@ async function of(
         cppRequired: !TestUtils.getTestModes(source).includes("c"),
       },
       NodeFileSystem.instance,
+      probes,
     );
     const result = await transpiler.transpile({ kind: "files" });
     return {

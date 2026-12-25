@@ -19,6 +19,7 @@ class TestToolchain {
     return ToolchainDetector.of(
       CompilerLocation.of(compiler, process.cwd(), process.env, fs, search),
       fs,
+      ToolchainDetector.versionOf,
     );
   }
 }

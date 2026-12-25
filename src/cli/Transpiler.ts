@@ -23,6 +23,8 @@ import type IProgram from "../cnx/types/IProgram";
 
 import IDiscoveredFile from "../cnx/PARSE/1-Discover/types/IDiscoveredFile";
 import MachineToolchain from "./MachineToolchain";
+import ToolchainProbes from "./ToolchainProbes";
+import type IBuiltPreprocessor from "./types/IBuiltPreprocessor";
 import Installation from "../cnx/PARSE/1-Discover/Installation";
 import EHeaderLanguage from "../cnx/PARSE/1-Discover/types/EHeaderLanguage";
 
@@ -58,7 +60,6 @@ import type ICacheWriter from "../cnx/PARSE/2-Parse/preprocessor/types/ICacheWri
 import FrameworkCallsShape from "../cnx/PARSE/2-Parse/FrameworkCallsShape";
 import Preprocessor from "../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import WrittenHeaderMacroUse from "../cnx/PARSE/2-Parse/preprocessor/WrittenHeaderMacroUse";
-import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import HeaderCompiler from "../cnx/PARSE/2-Parse/HeaderCompiler";
 import type IHeaderCompiler from "../cnx/PARSE/2-Parse/preprocessor/types/IHeaderCompiler";
 import type IRecordedRequirement from "../cnx/types/IRecordedRequirement";
@@ -91,8 +92,10 @@ class Transpiler {
   /** ADR-015: what each file the build compiles calls, so a warm run reads none */
   private readonly unitCache: PreprocessCache<IUnitCacheEntry> | null;
 
-  /** #1713: each compiler's run, by `_preprocessorFor`'s key */
-  private readonly preprocessors = new Map<string, Preprocessor>();
+  /** #1713: each compiler's run, by `HeaderCompiler.key`, as last built */
+  private readonly preprocessors = new Map<string, IBuiltPreprocessor>();
+  /** The compilers this run has looked for: one answer each for the whole run */
+  private readonly preprocessorsOfRun = new Map<string, Preprocessor>();
   /**
    * Issue #211, #1319, #1844: does this run emit C++? 1.1 Discover's answer
    * (`ISourceGraph.cppMode`), copied here when each run's graph is built so
@@ -122,11 +125,11 @@ class Transpiler {
   private previousRun: Promise<void> = Promise.resolve();
 
   /**
-   * The services of the run's anchor (#1719): the preprocessor the project's
-   * compile database picks, and the `PathResolver` (Issue #586) its output
-   * paths come from. 1.1 Discover decides the anchor and returns it beside the
-   * `SourceGraph`; the next run hands it back, so a run anchored where the
-   * last one was keeps its compile database and toolchain probe.
+   * The services of the run's anchor (#1719): the project's compile database,
+   * and the `PathResolver` (Issue #586) its output paths come from. 1.1
+   * Discover decides the anchor and returns it beside the `SourceGraph`; the
+   * next run hands it back, so a run anchored where the last one was keeps its
+   * compile database. The compilers a run found are in `preprocessors`.
    *
    * #1444: the anchor's FACTS -- project root, directory, defines -- are read
    * from the run's `SourceGraph`, never from here. The constructor anchors at
@@ -137,7 +140,19 @@ class Transpiler {
   /** File system abstraction for testability */
   private readonly fs: IFileSystem;
 
-  constructor(config: ITranspilerConfig, fs: IFileSystem) {
+  /** What each compiler answered about itself */
+  private readonly probes: ToolchainProbes;
+
+  /**
+   * `probes` is shared by a caller that builds many transpilers, so each
+   * compiler is asked once; without it, this one asks for itself.
+   */
+  constructor(
+    config: ITranspilerConfig,
+    fs: IFileSystem,
+    probes: ToolchainProbes = new ToolchainProbes(fs),
+  ) {
+    this.probes = probes;
     // The port the host injected; the pipeline never defaults one (#1653)
     this.fs = fs;
     // Apply defaults
@@ -356,33 +371,58 @@ class Transpiler {
   }
 
   /**
-   * #1713: the run of `compiler` 1.2 reads headers with, one per compiler
-   * and flags for the transpiler's life: constructing one asks the compiler
-   * for its include paths, which an editor request should not pay for again.
+   * #1713: the run of `compiler` 1.2 reads headers with, one per compiler and
+   * flags. Each run looks for the compiler once and keeps the one built for an
+   * earlier run while the compiler still answers the same, so an editor
+   * request starts no process to find out.
    */
   private _preprocessorFor(compiler: IHeaderCompiler): Preprocessor {
     const key = HeaderCompiler.key(compiler);
-    const known = this.preprocessors.get(key);
-    if (known !== undefined) return known;
-    const found = MachineToolchain.find(compiler.driver, this.fs);
-    const toolchain = found.toolchain;
-    const preprocessor = new Preprocessor(
+    const ofRun = this.preprocessorsOfRun.get(key);
+    if (ofRun !== undefined) return ofRun;
+    const built = this._builtPreprocessor(
+      compiler,
+      this.preprocessors.get(key),
+    );
+    this.preprocessors.set(key, built);
+    this.preprocessorsOfRun.set(key, built.preprocessor);
+    return built.preprocessor;
+  }
+
+  /** `last`, if the compiler found now is what it was built from, else a new one */
+  private _builtPreprocessor(
+    compiler: IHeaderCompiler,
+    last: IBuiltPreprocessor | undefined,
+  ): IBuiltPreprocessor {
+    const located = MachineToolchain.find(
+      compiler.driver,
       this.fs,
-      toolchain === null ? null : { ...toolchain, flags: [...compiler.flags] },
-      {
+      this.probes,
+    );
+    const toolchain =
+      located.toolchain === null
+        ? null
+        : { ...located.toolchain, flags: [...compiler.flags] };
+    const defaultIncludePaths =
+      toolchain === null ? [] : this.probes.defaultIncludePaths(toolchain);
+    // Each candidate's version, so E0516 can say which is which
+    const found = located.unchosen.map((candidate) => ({
+      ...candidate,
+      version: this.probes.versionOf(candidate.path) ?? null,
+    }));
+    const from = JSON.stringify([toolchain, defaultIncludePaths, found]);
+    if (last?.from === from) return last;
+    return {
+      from,
+      preprocessor: new Preprocessor(this.fs, toolchain, {
         headerFreeDirectory: Installation.headerFreeDirectory(this.fs),
+        defaultIncludePaths,
         cache: this.preprocessCache,
         unitCache: this.unitCache,
         writer: Write.standInWriter(this.fs),
-        // Each candidate's version, so E0516 can say which is which
-        found: found.unchosen.map((candidate) => ({
-          ...candidate,
-          version: ToolchainDetector.versionOf(candidate.path) ?? null,
-        })),
-      },
-    );
-    this.preprocessors.set(key, preprocessor);
-    return preprocessor;
+        found,
+      }),
+    };
   }
 
   /** #1991: where 1.2 reads each header's cached declarations */
@@ -776,6 +816,8 @@ class Transpiler {
   private _initializeRun(): void {
     // #1428: the previous run's mode is not this run's answer
     this.cppMode = undefined;
+    // A compiler installed or replaced since the previous run is this run's
+    this.preprocessorsOfRun.clear();
     if (this.cacheManager) {
       this.cacheManager.initialize();
     }
