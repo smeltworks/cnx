@@ -11,6 +11,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import SourceModule from "../utils/SourceModule";
 import StandIns from "./StandIns";
 
+/** A flawfinder that finds the flaw of the control, and no other. */
+const FLAWFINDER =
+  'case "$*" in *cnx-validate-c-control-*) echo "a flaw"; exit 1 ;; esac';
+
 describe("batch-validate.ts", () => {
   let dir: string;
 
@@ -48,7 +52,7 @@ describe("batch-validate.ts", () => {
   );
 
   it("names the checks that a run of all of them had to leave out", () => {
-    StandIns.program(dir, "flawfinder", "exit 0");
+    StandIns.program(dir, "flawfinder", FLAWFINDER);
     const run = validate();
     expect(run.stderr).toBe("");
     expect(run.status).toBe(0);
@@ -90,7 +94,7 @@ describe("batch-validate.ts", () => {
   });
 
   it("says that everything passed when it did", () => {
-    StandIns.program(dir, "flawfinder", "exit 0");
+    StandIns.program(dir, "flawfinder", FLAWFINDER);
     const run = validate("--tool", "flawfinder");
     expect(run.status).toBe(0);
     expect(run.stdout.trimEnd().split("\n").at(-1)).toBe(

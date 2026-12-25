@@ -12,7 +12,9 @@ import CheckReport from "./CheckReport";
 import ClangTidy from "./ClangTidy";
 import ClangTidyControl from "./ClangTidyControl";
 import CppcheckBatches from "./CppcheckBatches";
+import CppcheckControl from "./CppcheckControl";
 import Flawfinder from "./Flawfinder";
+import FlawfinderControl from "./FlawfinderControl";
 import GeneratedFiles from "./GeneratedFiles";
 import MisraCheck from "./MisraCheck";
 
@@ -66,7 +68,7 @@ class ValidateC {
     }
     if (options.tools.includes("flawfinder")) {
       console.log(`Running flawfinder on ${paths.length} files...`);
-      checks.push(Flawfinder.run(runner, paths));
+      checks.push(FlawfinderControl.run(runner), Flawfinder.run(runner, paths));
     }
     return ValidateC.printReports(checks);
   }
@@ -82,7 +84,10 @@ class ValidateC {
     const checks: Promise<ICheckReport>[] = [];
     if (options.tools.includes("cppcheck")) {
       console.log(`Running cppcheck on ${files.length} files...`);
-      checks.push(CppcheckBatches.run(runner, files));
+      checks.push(
+        CppcheckControl.run(runner, files),
+        CppcheckBatches.run(runner, files),
+      );
     }
     if (options.tools.includes("clang-tidy")) {
       console.log(`Running clang-tidy on ${files.length} files...`);

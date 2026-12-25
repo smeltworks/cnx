@@ -232,7 +232,7 @@ describe("ValidateC", () => {
   });
 
   // What #1057 and #1811 found: a tool that says nothing passed every file
-  it.each<TAnalysisTool>(["clang-tidy", "misra"])(
+  it.each(TOOLS)(
     "fails when %s says nothing about a file that is wrong",
     async (tool) => {
       program("plain", PLAIN);

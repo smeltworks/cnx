@@ -13,6 +13,9 @@ import type IGeneratedFile from "../types/IGeneratedFile";
 import CppcheckBatches from "../validate-c/CppcheckBatches";
 import StandIns from "./StandIns";
 
+/** What makes cppcheck exit 1 for a finding, and which ones it looks for. */
+const COUNTS = ["--error-exitcode=1", "--enable=warning,performance"];
+
 describe("CppcheckBatches", () => {
   let dir: string;
 
@@ -27,6 +30,7 @@ describe("CppcheckBatches", () => {
       command: call[0],
       cpp: call.includes("--language=c++"),
       standards: call.filter((argument) => argument.startsWith("--std=")),
+      counts: call.filter((argument) => /^--e(?:rror|nable)/.test(argument)),
       macros: call.filter((argument) => argument.startsWith("-D")),
       files: call.filter((argument) => argument.startsWith("/")),
     }));
@@ -59,6 +63,7 @@ describe("CppcheckBatches", () => {
         command: "cppcheck",
         cpp: false,
         standards: ["--std=c99"],
+        counts: COUNTS,
         macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
         files: ["/corpus/a.test.c", "/corpus/c.test.c"],
       },
@@ -66,6 +71,7 @@ describe("CppcheckBatches", () => {
         command: "cppcheck",
         cpp: false,
         standards: ["--std=c99"],
+        counts: COUNTS,
         macros: ["-D__SIZEOF_INT__=4", "-D__AVR_OTHER=2"],
         files: ["/corpus/b.test.c"],
       },
@@ -73,6 +79,7 @@ describe("CppcheckBatches", () => {
         command: "cppcheck",
         cpp: true,
         standards: ["--std=c++14"],
+        counts: COUNTS,
         macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
         files: ["/corpus/d.test.c", "/corpus/a.test.cpp"],
       },

@@ -102,13 +102,26 @@ class StandInTools {
       (path) =>
         path.startsWith("/") &&
         statSync(path, { throwIfNoEntry: false })?.isFile() === true &&
-        StandInTools.has(tool, path),
+        (StandInTools.has(tool, path) ||
+          (tool === "cppcheck" && StandInTools.isCppcheckFault(path, args))),
     );
     if (broken.length === 0 || !args.includes(counts)) return null;
     return StandIns.end({
       status: 1,
       stderr: broken.map((path) => `${path}:1: a finding`).join("\n"),
     });
+  }
+
+  /** The faults that cppcheck's control gives it. */
+  private static isCppcheckFault(
+    file: string,
+    args: readonly string[],
+  ): boolean {
+    const text = readFileSync(file, "utf-8");
+    const warns = args.some((option) => /^--enable=.*\bwarning\b/.test(option));
+    return (
+      text.includes("cells[2];") || (warns && text.includes("sizeof(size"))
+    );
   }
 
   private static has(tool: TAnalysisTool, file: string): boolean {
