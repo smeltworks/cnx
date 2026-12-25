@@ -10,15 +10,16 @@ import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
  */
 class TokenSamples {
   /**
-   * The string has two blanks, and what would start a comment outside it. A
-   * formatter that takes either for its own changes the program.
+   * A formatter that looks into a token changes the program. So the string has
+   * two blanks and what starts a comment outside it, the character has a quote,
+   * and the number has a capital letter.
    */
   private static readonly TEXTS: Readonly<Record<string, string>> = {
     IDENTIFIER: "name",
     INTEGER_LITERAL: "5",
     HEX_LITERAL: "0xFF",
     BINARY_LITERAL: "0b101",
-    FLOAT_LITERAL: "1.5e+3",
+    FLOAT_LITERAL: "1.5E+3",
     SUFFIXED_DECIMAL: "42u8",
     SUFFIXED_HEX: "0xFFu16",
     SUFFIXED_BINARY: "0b1U8",

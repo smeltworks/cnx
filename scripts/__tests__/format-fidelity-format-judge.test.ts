@@ -163,14 +163,25 @@ describe("FormatJudge.program", () => {
     }
   });
 
-  it("lets a formatter keep a blank line, or drop it (control)", async () => {
-    const keeping = (blankLine: string): TFormatter => {
-      const spaced = tidyBut("\n\n\nc", " c", `${blankLine}\nc`);
-      return (text) => spaced(text).replace(" c", "\nc");
-    };
+  describe("where a layout adds a blank line", () => {
+    /** Writes `gap` there, and one line break in every other layout. */
+    const writing =
+      (gap: string): TFormatter =>
+      (text) =>
+        tidy(text).replace(" c", text.includes("\n\n\nc") ? `${gap}c` : "\nc");
 
-    expect(await problemOf(keeping("\n"))).toBeNull();
-    expect(await problemOf(keeping(""))).toBeNull();
+    it("lets a formatter keep it, or drop it (control)", async () => {
+      expect(await problemOf(writing("\n\n"))).toBeNull();
+      expect(await problemOf(writing("\n"))).toBeNull();
+    });
+
+    it("names another indentation below it", async () => {
+      expect((await problemOf(writing("\n\n  ")))?.what).toContain(
+        "with a blank line in every gap: the program is kept, its layout is " +
+          `not: line 19: the blanks before \`c\` are ${JSON.stringify("\n\n  ")}; ` +
+          `with wide blanks in every gap they are ${JSON.stringify("\n")}`,
+      );
+    });
   });
 
   it("lets a formatter write two comments below each other (control)", async () => {
@@ -228,6 +239,22 @@ describe("FormatJudge.file", () => {
         "with a line break in every gap: the program is kept, its layout is " +
         `not: line 1: the blanks before \`c\` are ${JSON.stringify("\n")}; ` +
         'in the file they are " "',
+    });
+  });
+
+  it("says when a blank line of the file is lost", async () => {
+    // Only a layout that adds blank lines may lose one
+    const problem = await judgeOf((text) =>
+      tidy(text).replaceAll("\n\n", "\n"),
+    ).file(committed);
+
+    expect(problem).toMatchObject({
+      isLayoutOnly: true,
+      what:
+        "with its own blanks: the program is kept, its layout is not: line 4: " +
+        `the blanks before \`// f\` are ${JSON.stringify("\n")}; ` +
+        `in the file they are ${JSON.stringify("\n\n")}. ` +
+        "If the formatter is right, run `npm run prettier:fix`.",
     });
   });
 

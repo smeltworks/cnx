@@ -12,8 +12,9 @@ import SourceTokens from "./SourceTokens";
  * formatter reads them, and every layout keeps them: a blank line, and whether
  * a comment stands on the line of the token before it.
  *
- * In front of a line break stands at most one blank: `SourceTokens.takesComment`
- * says why.
+ * For the lexer, blanks at the end of a line belong to a directive or a `//`
+ * comment, and a formatter has to take them off. `TALL` has one there, and never
+ * more than one: `SourceTokens.takesComment` says why.
  */
 class TextLayouts {
   static readonly WIDE: ITextLayout = {

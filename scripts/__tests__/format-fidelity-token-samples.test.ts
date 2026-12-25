@@ -28,6 +28,17 @@ describe("TokenSamples.textOf", () => {
     }
   });
 
+  it.each([
+    { type: CnxLexer.STRING_LITERAL, part: "  ", fault: "make one blank of" },
+    { type: CnxLexer.STRING_LITERAL, part: "//", fault: "find a comment at" },
+    { type: CnxLexer.STRING_LITERAL, part: "/*", fault: "find a comment at" },
+    { type: CnxLexer.STRING_LITERAL, part: '\\"', fault: "end the string at" },
+    { type: CnxLexer.CHAR_LITERAL, part: '"', fault: "begin a string at" },
+    { type: CnxLexer.FLOAT_LITERAL, part: "E+", fault: "write a plain e for" },
+  ])("has a text for a formatter that would $fault $part", ({ type, part }) => {
+    expect(TokenSamples.textOf(type)).toContain(part);
+  });
+
   it("throws for a token it has no text for, and says which", () => {
     expect(() => TokenSamples.textOf(CnxLexer.LINE_COMMENT)).toThrow(
       "The check itself is broken: TokenSamples has no text for LINE_COMMENT",

@@ -53,6 +53,13 @@ describe("TextLayouts.write", () => {
     }
   });
 
+  it("leaves a blank behind a directive and a // comment in one layout", () => {
+    // It is part of them for the lexer, and a formatter has to take it off
+    expect(write("#endif\na; // b\nc;", TextLayouts.TALL)).toMatch(
+      /#endif \n[^]*\/\/ b \n/,
+    );
+  });
+
   it("puts at most one blank behind a define without a value", () => {
     // cnx reads two as its value, and rejects it (E0502)
     for (const layout of TextLayouts.ALL) {

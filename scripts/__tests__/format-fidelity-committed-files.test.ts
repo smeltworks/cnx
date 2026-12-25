@@ -4,8 +4,9 @@
  * would stay green while a folder is no longer formatted.
  *
  * The scratch repository has a formatter of its own. It puts one blank between
- * two words, refuses a text with the word `refused` as cnx does, and has a fault
- * for each of the words `odd`, `lossy` and `failing`.
+ * two words, or two where the settings ask for a wider indentation, refuses a
+ * text with the word `refused` as cnx does, and has a fault for each of the words
+ * `odd`, `lossy` and `failing`.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -19,13 +20,13 @@ const errorIn = (text: string): string =>
   CnxSourceParser.parse(text).parseErrors[0].message;
 
 const PLUGIN = String.raw`
-const print = ({ node: { text } }) => {
+const print = ({ node: { text } }, { tabWidth }) => {
   if (text.includes("refused")) {
     throw new Error(${JSON.stringify(errorIn("u8 refused refused ;"))});
   }
   if (text.includes("failing")) throw new Error("no rule for it");
   const odd = /\n\s*odd/.test(text) ? "  odd" : "odd";
-  const words = text.trim().split(/\s+/).join(" ") + "\n";
+  const words = text.trim().split(/\s+/).join(" ".repeat(tabWidth / 2)) + "\n";
   return words.replace("odd", odd).replace("lossy ", "");
 };
 ${ScratchRepository.PLUGIN_EXPORTS}`;
@@ -60,8 +61,11 @@ const FILES: Readonly<Record<string, string>> = {
   "own-settings/.prettierrc": "{}",
   "own-settings/readable.cnx": "u8 a ;\n",
   "own-style/.prettierrc": CONFIGURATION,
-  "own-style/plugin.mjs": PLUGIN.replace('.join(" ")', '.join("  ")'),
+  "own-style/plugin.mjs": PLUGIN.replace("tabWidth / 2", "tabWidth"),
   "own-style/formatted.cnx": "u8  a  ;\n",
+  "editor-style/.editorconfig": "[*]\nindent_style = space\nindent_size = 4\n",
+  "editor-style/formatted.cnx": "u8  a  ;\n",
+  "git-ignored/readable.cnx": "u8 a ;\n",
   "not-cnx.txt": "u8   a ;\n",
 };
 
@@ -72,7 +76,11 @@ describe("CommittedFiles", () => {
 
   beforeAll(() => {
     repository = new ScratchRepository(FILES);
-    repository.write({ "untracked.cnx": "u8   a ;\n" });
+    repository.write({
+      "untracked.cnx": "u8   a ;\n",
+      // Git goes on tracking what is there already
+      ".gitignore": "git-ignored/\n",
+    });
   });
 
   afterAll(() => repository.remove());
@@ -92,6 +100,7 @@ describe("CommittedFiles", () => {
     { file: "tests/deep/formatted.cnx", reason: "it is formatted" },
     { file: "wrong-listed.cnx", reason: "nothing reads it, and it is listed" },
     { file: "own-style/formatted.cnx", reason: "its own plugin writes it so" },
+    { file: "editor-style/formatted.cnx", reason: ".editorconfig asks for it" },
   ])("has nothing to say about $file: $reason (control)", async ({ file }) => {
     expect(await problem(file)).toBeNull();
   });
@@ -99,6 +108,13 @@ describe("CommittedFiles", () => {
   it.each([
     {
       file: "left-out/readable.cnx",
+      isLayoutOnly: false,
+      what:
+        "cnx reads this file, but .prettierignore or .gitignore leaves it out, " +
+        "so nothing formats it. Take it out of there.",
+    },
+    {
+      file: "git-ignored/readable.cnx",
       isLayoutOnly: false,
       what:
         "cnx reads this file, but .prettierignore or .gitignore leaves it out, " +

@@ -14,17 +14,19 @@ const wrong = (message: string, isLayoutOnly = true): IFidelityProblem => ({
 
 describe("FidelityReport.part", () => {
   it("asks about each text, and keeps what is wrong with any", async () => {
+    // As many as there are programs, for the last one counts as the first does
+    const texts = Array.from({ length: 1000 }, (_, index) => `text ${index}`);
     const asked: string[] = [];
-    const part = await FidelityReport.part("texts", ["a", "b", "c"], (text) => {
+    const part = await FidelityReport.part("texts", texts, (text) => {
       asked.push(text);
-      return Promise.resolve(text === "b" ? wrong("b is wrong") : null);
+      return Promise.resolve(text === "text 999" ? wrong("wrong") : null);
     });
 
-    expect(asked).toEqual(["a", "b", "c"]);
+    expect(asked).toEqual(texts);
     expect(part).toEqual({
       name: "texts",
-      tried: 3,
-      problems: [wrong("b is wrong")],
+      tried: 1000,
+      problems: [wrong("wrong")],
     });
   });
 });
