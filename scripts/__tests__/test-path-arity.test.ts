@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { spawnSync } from "node:child_process";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+
+import HarnessRun from "./HarnessRun";
 
 /**
  * The harness accepts at most ONE test path.
@@ -21,24 +20,8 @@ import { fileURLToPath } from "node:url";
  * regenerate snapshots and only the first was regenerated, which then showed
  * up as an unexplained gate failure.
  */
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const harness = join(repoRoot, "scripts", "test.ts");
-
 function runHarness(args: string[]) {
-  return spawnSync(
-    process.execPath,
-    ["--import", "tsx", harness, ...args, "--transpile-only"],
-    {
-      encoding: "utf-8",
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        FORCE_COLOR: "0",
-        NO_COLOR: "1",
-        CNX_SKIP_DIST_REBUILD: "1",
-      },
-    },
-  );
+  return HarnessRun.of([...args, "--transpile-only"]);
 }
 
 const ONE = "tests/include/adr-010-matrix-direct";
@@ -48,9 +31,7 @@ describe("test harness path arity (#1508 follow-up)", () => {
   it("refuses two paths instead of silently running the first", () => {
     const run = runHarness([ONE, TWO]);
     expect(run.status).toBe(1);
-    expect(`${run.stdout}${run.stderr}`).toContain(
-      "expected at most one test path",
-    );
+    expect(run.output).toContain("expected at most one test path");
   });
 
   // Negative controls. Each is a case that must stay SILENT -- without them a
@@ -71,8 +52,6 @@ describe("test harness path arity (#1508 follow-up)", () => {
     // reject this valid invocation and only this one.
     const run = runHarness(["--jobs", "4", ONE]);
     expect(run.status).toBe(0);
-    expect(`${run.stdout}${run.stderr}`).not.toContain(
-      "expected at most one test path",
-    );
+    expect(run.output).not.toContain("expected at most one test path");
   });
 });
