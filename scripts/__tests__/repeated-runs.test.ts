@@ -19,15 +19,14 @@ import type IFileConfig from "../../src/cli/types/IFileConfig";
 import type ITranspilerResult from "../../src/cli/types/ITranspilerResult";
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
 import TestUtils from "../test-utils";
-import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
 import CorpusSample from "./CorpusSample";
 import type ISampledProgram from "./ISampledProgram";
 
 /**
- * vitest's budget is for one transpile, and this is about 490. They took 93 s
- * on a laptop with twice as much to do as it has cores, so this leaves room for
- * a machine five times slower, and for coverage.
+ * vitest's budget is for one transpile, and this is about 490. They took 93 to
+ * 116 s on a laptop with twice as much to do as it has cores, so this leaves
+ * room for a machine five times slower, and for coverage.
  */
 const LIMIT_MS = 900_000;
 
@@ -94,13 +93,30 @@ const runEach = async (
 const diagnosticsOf = ({ errors, warnings }: ITranspilerResult): string =>
   [...errors.map(({ message }) => message), ...warnings].join("\n");
 
+const programs = CorpusSample.programs();
+
+describe("the sample", () => {
+  it("covers every code a fixture asserts, and every folder with output", () => {
+    expect(CorpusSample.uncovered(programs)).toEqual([]);
+  });
+
+  it("is refused when it is empty, or has nothing for a code or a folder", () => {
+    const partial = programs.filter(
+      ({ path, codes }) =>
+        !codes?.includes("E0424") && !path.startsWith("tests/basics/"),
+    );
+    const missing = expect.arrayContaining(["E0424", "tests/basics"]);
+    expect(CorpusSample.uncovered(partial)).toEqual(missing);
+    expect(CorpusSample.uncovered([])).toEqual(missing);
+  });
+});
+
 describe("a program transpiled again on the server's transpiler", () => {
   let first: IAnswer[] = [];
   let second: IAnswer[] = [];
 
   beforeAll(async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
-    const programs = CorpusSample.programs();
     first = await runEach(programs);
     second = await runEach([...programs].reverse());
     second.reverse();
@@ -132,31 +148,6 @@ describe("a program transpiled again on the server's transpiler", () => {
     expect(missing).toEqual([]);
   });
 
-  it("covers every code a fixture asserts, and every folder with output", () => {
-    const manifest = DiagnosticManifest.collect(SourceModule.rootDir);
-    const codes = new Set(first.flatMap(({ program }) => program.codes ?? []));
-    const uncoveredCodes = manifest.flatMap((entry) =>
-      entry.codes
-        .filter((code) => !codes.has(code))
-        .map((code) => `${entry.fixture}: ${code}`),
-    );
-    expect(uncoveredCodes).toEqual([]);
-
-    const rejected = new Set(manifest.map(({ fixture }) => fixture));
-    const folders = new Set(
-      first
-        .filter(({ program }) => program.codes === null)
-        .map(({ program }) => CorpusSample.folderOf(program.path)),
-    );
-    const uncoveredFixtures = FileScanner.findTestFiles(
-      join(SourceModule.rootDir, "tests"),
-    )
-      .map((path) => SourceModule.relativePath(path))
-      .filter((path) => !rejected.has(path))
-      .filter((path) => !folders.has(CorpusSample.folderOf(path)));
-    expect(uncoveredFixtures).toEqual([]);
-  });
-
   it("has a run of each kind that can leave something behind", () => {
     const uncodedWarnings = first
       .flatMap(({ result }) => result.warnings)
@@ -164,7 +155,9 @@ describe("a program transpiled again on the server's transpiler", () => {
     expect(first.some(({ result }) => result.success)).toBe(true);
     expect(first.some(({ result }) => !result.success)).toBe(true);
     expect(uncodedWarnings).not.toEqual([]);
-    // Stopped before it settled C or C++, with no run before it to inherit from
+    // The first run settles neither C nor C++. In the second round it follows
+    // one that did, so a mode kept from there (#1428) would be a difference
     expect(first[0].mode).toBeUndefined();
+    expect(first[1].mode).toBeDefined();
   });
 });

@@ -46,9 +46,29 @@ class CorpusSample {
       : [CorpusSample.UNCODED];
   }
 
-  /** The folder directly under `tests/` that holds a path, or `tests` itself */
-  static folderOf(path: string): string {
-    return path.split("/").slice(0, -1).slice(0, 2).join("/");
+  /**
+   * The codes that a fixture asserts, and the folders with a fixture that
+   * transpiles, that `programs` has nothing for. Read from the manifest, not
+   * from what `programs()` read, so a mistake there is not repeated here.
+   */
+  static uncovered(programs: readonly ISampledProgram[]): string[] {
+    const manifest = DiagnosticManifest.collect(SourceModule.rootDir);
+    const asserted = manifest.flatMap(({ codes }) =>
+      codes.length > 0 ? codes : [CorpusSample.UNCODED],
+    );
+    const rejected = new Set(manifest.map(({ fixture }) => fixture));
+    const folders = CorpusSample.fixturePaths()
+      .map((path) => SourceModule.relativePath(path))
+      .filter((path) => !rejected.has(path))
+      .map((path) => CorpusSample.folderOf(path));
+    const covered = new Set(
+      programs.flatMap(
+        ({ path, codes }) => codes ?? [CorpusSample.folderOf(path)],
+      ),
+    );
+    return [...new Set([...asserted, ...folders])]
+      .filter((name) => !covered.has(name))
+      .sort((a, b) => a.localeCompare(b));
   }
 
   /**
@@ -58,9 +78,7 @@ class CorpusSample {
    * further, and when the caller reverses the order, after all of them.
    */
   static programs(): ISampledProgram[] {
-    const fixtures = FileScanner.findTestFiles(
-      join(SourceModule.rootDir, "tests"),
-    )
+    const fixtures = CorpusSample.fixturePaths()
       .map((path) => CorpusSample.read(path))
       .sort((a, b) => CorpusSample.byCost(a, b));
     return [
@@ -68,6 +86,15 @@ class CorpusSample {
       ...CorpusSample.largestOfEachFolder(fixtures),
       ...fixtures.filter(({ path }) => path === CorpusSample.WARNS),
     ];
+  }
+
+  private static fixturePaths(): string[] {
+    return FileScanner.findTestFiles(join(SourceModule.rootDir, "tests"));
+  }
+
+  /** The folder directly under `tests/` that holds a path, or `tests` itself */
+  private static folderOf(path: string): string {
+    return path.split("/").slice(0, -1).slice(0, 2).join("/");
   }
 
   private static read(full: string): ISampledProgram {
