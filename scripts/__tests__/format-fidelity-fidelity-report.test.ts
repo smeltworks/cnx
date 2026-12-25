@@ -42,12 +42,12 @@ describe("FidelityReport.outcome", () => {
     const text = errors.join("\n");
 
     expect(ok).toBe(false);
-    expect(text).toContain("12 of 20 programs:");
+    expect(text).toContain("12 of 20 programs fail:");
     expect(text).toContain("wrong 0");
     expect(text).toContain("wrong 4");
     expect(text).not.toContain("wrong 5");
     expect(text).toContain("... and 7 more");
-    expect(text).toContain("1 of 3000 files:");
+    expect(text).toContain("1 of 3000 files fail:");
     expect(text).toContain("a.cnx: wrong");
   });
 
@@ -57,7 +57,7 @@ describe("FidelityReport.outcome", () => {
       files,
     ]).errors.join("\n");
 
-    expect(text).not.toContain("files:");
+    expect(text).not.toContain("files");
     expect(text).not.toContain("more");
   });
 

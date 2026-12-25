@@ -76,36 +76,41 @@ const FAULTS: readonly {
   },
   {
     fault: "another layout for a text with line breaks",
-    format: tidyBut("\n   c", " c", "\nc"),
+    format: tidyBut("\n   c", " c", "  c"),
     what:
       "with a line break in every gap: the program is kept, its layout is not: " +
-      'line 1 is "u8 a <- b +", expected "u8 a <- b + c ; // d"',
+      'line 9: the blanks before `c` are "  "; ' +
+      'with wide blanks in every gap they are " "',
   },
   {
     fault: "another layout for a text without blanks",
     format: tidyBut("b+c", " + ", "+"),
     what:
       "with nothing in every gap: the program is kept, its layout is not: " +
-      'line 1 is "u8 a <- b+c ; // d", expected "u8 a <- b + c ; // d"',
+      'line 1: the blanks before `+` are ""; ' +
+      'with wide blanks in every gap they are " "',
   },
   {
     fault: "another layout for a text with blank lines",
-    format: tidyBut("\n\n\nc", " + ", "\n+ "),
+    format: tidyBut("\n\n\nc", " + ", "  + "),
     what:
       "with a blank line in every gap: the program is kept, its layout is not: " +
-      'line 1 is "u8 a <- b", expected "u8 a <- b + c ; // d"',
+      'line 16: the blanks before `+` are "  "; ' +
+      'with wide blanks in every gap they are " "',
   },
   {
     fault: "a blank line that nobody wrote",
     format: tidyBut("", "// d\n", "// d\n\n"),
-    what: "with wide blanks in every gap: a blank line is added before `// e`",
+    what:
+      "with wide blanks in every gap: the program is kept, its layout is not: " +
+      "line 3: a blank line is added before `// e`",
   },
   {
     fault: "a second blank line below the author's",
     format: tidyBut("", "\n\n", "\n\n\n"),
     what:
-      "with wide blanks in every gap: " +
-      "more than one blank line is left before `// f`",
+      "with wide blanks in every gap: the program is kept, its layout is not: " +
+      "line 5: more than one blank line is left before `// f`",
   },
   {
     fault: "an error",
@@ -177,7 +182,7 @@ describe("FormatJudge.file", () => {
     expect(await judgeOf(tidy).file(committed)).toBeNull();
   });
 
-  it("says when only the layout differs, and where", async () => {
+  it("says when only the layout differs, and where in the file", async () => {
     const problem = await judgeOf(tidyBut("\n   c", " c", "\nc")).file(
       committed,
     );
@@ -186,7 +191,8 @@ describe("FormatJudge.file", () => {
       isProgramKept: true,
       what:
         "with a line break in every gap: the program is kept, its layout is " +
-        'not: line 1 is "u8 a <- b +", expected "u8 a <- b + c ; // d"',
+        `not: line 1: the blanks before \`c\` are ${JSON.stringify("\n")}; ` +
+        'in the file they are " "',
     });
   });
 

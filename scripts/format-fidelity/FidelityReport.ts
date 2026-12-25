@@ -65,7 +65,7 @@ class FidelityReport {
     if (count === 0) return [];
     const hidden = count - FidelityReport.SHOWN;
     return [
-      `${count} of ${part.tried} ${part.name}:`,
+      `${count} of ${part.tried} ${part.name} fail:`,
       ...part.problems.slice(0, FidelityReport.SHOWN),
       ...(hidden > 0 ? [`... and ${hidden} more`] : []),
       "",

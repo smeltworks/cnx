@@ -120,7 +120,8 @@ describe("CommittedFiles", () => {
       file: "odd.cnx",
       what:
         "with a line break in every gap: the program is kept, its layout is " +
-        'not: line 1 is "u8   odd ;", expected "u8 odd ;"',
+        'not: line 1: the blanks before `odd` are "   "; ' +
+        'in the file they are " "',
     },
     {
       file: "lossy.cnx",

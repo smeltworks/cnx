@@ -6,6 +6,9 @@ import TextLayouts from "./TextLayouts";
 
 type TFault = Pick<IFormatProblem, "what" | "isProgramKept">;
 
+/** The text that has to come out, and what says so. */
+type TExpected = { readonly text: string; readonly where: string };
+
 /**
  * Decides whether a formatter keeps a text's program and gives it one layout.
  *
@@ -18,7 +21,8 @@ class FormatJudge {
 
   /** A committed file: it is formatted, so it is what has to come out again. */
   async file(text: string): Promise<IFormatProblem | null> {
-    const problem = await this.judge(text, [TextLayouts.TALL], text);
+    const committed = { text, where: "in the file" };
+    const problem = await this.judge(text, [TextLayouts.TALL], committed);
     if (!problem?.isProgramKept) return problem;
     if ((await this.format(text)) === text) return problem;
     const what = "the file is not formatted: `npm run prettier:fix` formats it";
@@ -36,7 +40,7 @@ class FormatJudge {
   private async judge(
     text: string,
     layouts: readonly ITextLayout[],
-    committed: string | null,
+    committed: TExpected | null,
   ): Promise<IFormatProblem | null> {
     const tokens = SourceTokens.read(text);
     let expected = committed;
@@ -62,7 +66,7 @@ class FormatJudge {
       if (layout === TextLayouts.TALL) {
         FormatJudge.requireMoved(tokens, laidOut);
       }
-      expected ??= output;
+      expected ??= { text: output, where: `with ${layout.name}` };
     }
     return null;
   }
@@ -70,55 +74,63 @@ class FormatJudge {
   private static fault(
     given: readonly ISourceToken[],
     output: string,
-    expected: string | null,
+    expected: TExpected | null,
     layout: ITextLayout,
   ): TFault | null {
-    if (output === expected) return null;
+    if (output === expected?.text) return null;
     const written = SourceTokens.read(output);
     const changed = SourceTokens.difference(given, written);
     if (changed !== null) {
       const what = `the program is changed: ${changed}`;
       return { what, isProgramKept: false };
     }
-    // Of a blank line, the formatter may keep one. Nothing else may differ.
-    const comparable = (each: string): string =>
-      layout === TextLayouts.SPACED ? each.replaceAll(/\n{2,}/g, "\n") : each;
-    const what =
-      FormatJudge.lineFault(
-        comparable(output),
-        comparable(expected ?? output),
-      ) ?? FormatJudge.blankLineFault(given, written);
-    return what === null ? null : { what, isProgramKept: true };
-  }
-
-  /** The first line that is not as expected, or null. */
-  private static lineFault(actual: string, expected: string): string | null {
-    if (actual === expected) return null;
-    const lines = actual.split("\n");
-    const wanted = expected.split("\n");
-    let at = 0;
-    while (lines[at] === wanted[at]) at += 1;
-    const show = (line?: string): string =>
-      line === undefined ? "missing" : JSON.stringify(line);
-    return (
-      "the program is kept, its layout is not: " +
-      `line ${at + 1} is ${show(lines[at])}, expected ${show(wanted[at])}`
-    );
+    const moved =
+      FormatJudge.blankLineFault(given, written) ??
+      FormatJudge.gapFault(given, written, expected, layout);
+    if (moved === null) return null;
+    const what = `the program is kept, its layout is not: ${moved}`;
+    return { what, isProgramKept: true };
   }
 
   /** A blank line nobody wrote, or more than one of the author's, or null. */
   private static blankLineFault(
     given: readonly ISourceToken[],
-    output: readonly ISourceToken[],
+    written: readonly ISourceToken[],
   ): string | null {
-    for (const [index, token] of output.entries()) {
-      const breaks = SourceTokens.lineBreaksBefore(token);
-      const had = SourceTokens.lineBreaksBefore(given[index]);
+    for (const [index, token] of given.entries()) {
+      const breaks = SourceTokens.lineBreaksBefore(written[index]);
       const where = `before ${SourceTokens.name(token)}`;
-      if (breaks > 2) return `more than one blank line is left ${where}`;
-      if (breaks === 2 && had < 2) return `a blank line is added ${where}`;
+      if (breaks > 2) {
+        return `line ${token.line}: more than one blank line is left ${where}`;
+      }
+      if (breaks === 2 && SourceTokens.lineBreaksBefore(token) < 2) {
+        return `line ${token.line}: a blank line is added ${where}`;
+      }
     }
     return null;
+  }
+
+  /** The first blanks that are not as expected, or null. */
+  private static gapFault(
+    given: readonly ISourceToken[],
+    written: readonly ISourceToken[],
+    expected: TExpected | null,
+    layout: ITextLayout,
+  ): string | null {
+    if (expected === null) return null;
+    const wanted = SourceTokens.read(expected.text);
+    // Of a blank line the layout adds, one may stay. Nothing else may differ.
+    const comparable = (gap: string): string =>
+      layout === TextLayouts.SPACED ? gap.replace(/\n+/, "\n") : gap;
+    const at = written.findIndex(
+      ({ gap }, index) => comparable(gap) !== comparable(wanted[index].gap),
+    );
+    if (at === -1) return null;
+    return (
+      `line ${given[at].line}: the blanks before ` +
+      `${SourceTokens.name(given[at])} are ${JSON.stringify(written[at].gap)}; ` +
+      `${expected.where} they are ${JSON.stringify(wanted[at].gap)}`
+    );
   }
 
   /** A gap that was not moved does not show whether the formatter reads it. */
