@@ -6,7 +6,8 @@
  *   CANONICAL    However a text is laid out, one and the same text comes out.
  *                Formatted again, it stays as it is.
  *   COMMENTS     Every token and every comment comes out as it went in, in the
- *                same order, wherever the grammar lets a comment stand.
+ *                same order, wherever the grammar lets a comment stand, but for
+ *                one place that is known to be wrong, the line of a `#define`.
  *   ACCEPTANCE   The formatter takes what the parser takes, and refuses a file
  *                that the parser rejects, with the parser's error.
  *   EXEMPTIONS   Prettier leaves out the files the parser rejects, and nothing
@@ -19,9 +20,9 @@
  * - Short programs, written from the automaton the parser itself runs on. They
  *   hold every gap the grammar has between two parts of a rule, and the gaps on
  *   both sides of every token a rule reads: once as they are, and once for each
- *   sample of what can stand in that gap, a comment or a blank line. In one place
- *   no comment is tried, on the line of a `#define`: `SourceTokens.takesComment`
- *   says why.
+ *   sample of what can stand in that gap, a comment or a blank line. No comment is
+ *   tried on the line of a `#define`: `SourceTokens.takesComment` says what goes
+ *   wrong there, and why it is left.
  *
  * Two things in a layout are the author's to choose, and every layout of this
  * check keeps them: a blank line, and whether a comment is on the line of the
