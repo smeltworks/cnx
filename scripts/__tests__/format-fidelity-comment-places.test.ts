@@ -103,7 +103,8 @@ describe("CommentPlaces.write", () => {
 
     expect(() => CommentPlaces.write(["u8 a;"], kinds)).toThrow(
       "The check itself is broken: no program takes a comment written " +
-        '" /// c1\\n" at rule 1 > 2, rule 3 > 4',
+        `${JSON.stringify(" /// c1\n")} at rule 1 > 2, rule 3 > 4. When two ` +
+        "alternatives accept the same text, the parser takes the first.",
     );
   });
 

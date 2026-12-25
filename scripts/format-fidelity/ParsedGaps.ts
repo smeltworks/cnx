@@ -41,8 +41,12 @@ class ParsedGaps {
         add(parent, invokingState, parser.getCurrentToken().tokenIndex),
       visitTerminal: ({ parent, symbol }) =>
         add(parent as ParserRuleContext, parser.state, symbol.tokenIndex),
-      visitErrorNode: () => {},
-      exitEveryRule: () => {},
+      visitErrorNode: () => {
+        // A program that is rejected has no gaps to tell: it throws below.
+      },
+      exitEveryRule: () => {
+        // The parser is past the rule then, and has told its last gap.
+      },
     });
     parser.program();
     if (parser.numberOfSyntaxErrors === 0) return gaps;

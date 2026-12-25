@@ -41,7 +41,8 @@ class GrammarPrograms {
       if (state instanceof RuleStartState) this.fromStart.set(state, "");
       if (state instanceof RuleStopState) this.toEnd.set(state, "");
     }
-    while (this.shorten());
+    let isShorter = true;
+    while (isShorter) isShorter = this.shorten();
   }
 
   /**

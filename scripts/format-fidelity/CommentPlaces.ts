@@ -1,6 +1,12 @@
+import type IParsedGap from "../types/IParsedGap";
 import type ISourceToken from "../types/ISourceToken";
 import ParsedGaps from "./ParsedGaps";
 import SourceTokens from "./SourceTokens";
+
+/** A gap, with the program it is in. */
+interface IPlace extends IParsedGap {
+  readonly tokens: readonly ISourceToken[];
+}
 
 /**
  * The generated programs again, each with a comment in one gap: every shape of
@@ -29,27 +35,37 @@ class CommentPlaces {
     programs: readonly string[],
     kinds: ReadonlySet<string>,
   ): string[] {
-    const texts = CommentPlaces.SHAPES.map(() => new Map<string, string>());
-    for (const program of programs) {
+    const places = programs.flatMap((program) => {
       const tokens = SourceTokens.read(program);
-      for (const { kind, at } of ParsedGaps.read(program)) {
-        if (!kinds.has(kind))
-          CommentPlaces.fail(`the grammar has no gap ${kind}`);
-        CommentPlaces.SHAPES.forEach((shape, index) => {
-          if (texts[index].has(kind)) return;
-          const text = CommentPlaces.insert(tokens, at, shape);
-          if (text !== null) texts[index].set(kind, text);
-        });
-      }
-    }
-    CommentPlaces.SHAPES.forEach((shape, index) => {
-      const missing = [...kinds].filter((kind) => !texts[index].has(kind));
-      if (missing.length === 0) return;
-      CommentPlaces.fail(
-        `no program takes a comment written ${JSON.stringify(shape)} at ${missing.join(", ")}`,
-      );
+      return ParsedGaps.read(program).map((gap) => ({ ...gap, tokens }));
     });
-    return texts.flatMap((each) => [...each.values()]);
+    const unknown = places.find(({ kind }) => !kinds.has(kind));
+    if (unknown !== undefined) {
+      CommentPlaces.fail(`the grammar has no gap ${unknown.kind}`);
+    }
+    return CommentPlaces.SHAPES.flatMap((shape) =>
+      CommentPlaces.inEveryKind(shape, places, kinds),
+    );
+  }
+
+  private static inEveryKind(
+    shape: string,
+    places: readonly IPlace[],
+    kinds: ReadonlySet<string>,
+  ): string[] {
+    const texts = new Map<string, string>();
+    for (const { kind, at, tokens } of places) {
+      if (texts.has(kind)) continue;
+      const text = CommentPlaces.insert(tokens, at, shape);
+      if (text !== null) texts.set(kind, text);
+    }
+    const missing = [...kinds].filter((kind) => !texts.has(kind));
+    if (missing.length === 0) return [...texts.values()];
+    return CommentPlaces.fail(
+      `no program takes a comment written ${JSON.stringify(shape)} ` +
+        `at ${missing.join(", ")}. When two alternatives accept the same ` +
+        "text, the parser takes the first.",
+    );
   }
 
   /** The text with a comment before one token, or null where none may stand. */
