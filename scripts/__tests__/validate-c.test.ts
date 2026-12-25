@@ -242,6 +242,15 @@ describe("ValidateC", () => {
     },
   );
 
+  // clang-tidy exits 0 when it has only warnings, and they are dropped
+  it("says that it does not report clang-tidy's warnings", async () => {
+    program("plain", PLAIN);
+    await validate(["clang-tidy"]);
+    expect(printed).toContain(
+      "Running clang-tidy on 2 files, for errors only: its warnings are not reported (#1126)...",
+    );
+  });
+
   it("fails a file whose target has no compiler", async () => {
     program("plain", PLAIN);
     program("no-compiler", NO_COMPILER, { c: "int x;\n" });

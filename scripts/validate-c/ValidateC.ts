@@ -90,7 +90,9 @@ class ValidateC {
       );
     }
     if (options.tools.includes("clang-tidy")) {
-      console.log(`Running clang-tidy on ${files.length} files...`);
+      console.log(
+        `Running clang-tidy on ${files.length} files, for errors only: its warnings are not reported (#1126)...`,
+      );
       checks.push(
         ClangTidyControl.run(runner, files, includeDir),
         ...files.map((file) => ClangTidy.run(runner, file, includeDir)),

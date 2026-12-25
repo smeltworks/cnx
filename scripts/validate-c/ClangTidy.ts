@@ -22,6 +22,7 @@ class ClangTidy {
   /**
    * A file that clang-tidy reports an error in is one it could not analyze:
    * with the checks it runs here, only the compiler's own errors are errors.
+   * What its checks find are warnings, and no report has them (#1126).
    *
    * @param includeDir - the corpus's shared include directory. The file's own
    *   directory is searched too.
