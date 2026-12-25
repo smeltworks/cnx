@@ -9,10 +9,17 @@
  *
  * Usage:
  *   npm run validate:c                  # Run all available checks
- *   npx tsx scripts/batch-validate.ts   # Same thing
+ *   npm run validate:c -- --full        # Analyze every file again
+ *   npm run validate:c -- --tool misra  # Run one tool
  *
- * Security: All external tool invocations use execFileSync (not exec)
- * to prevent shell injection. File paths come from filesystem traversal,
+ * The tools run side by side, at most `CNX_JOBS` programs at once in total
+ * (`JobLimit`). Failures are printed in a fixed order, whatever finished first.
+ *
+ * MISRA skips a file whose last analysis was clean when nothing that analysis
+ * depends on has changed (`MisraRun`). With `--full`, or in CI, it skips none.
+ *
+ * Security: All external tool invocations use execFile or execFileSync (not
+ * exec) to prevent shell injection. File paths come from filesystem traversal,
  * not user input.
  */
 
@@ -22,131 +29,69 @@ import {
   mkdtempSync,
   readFileSync,
   readdirSync,
-  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import ExecFailure from "../src/cnx/utils/ExecFailure";
-import IRQ_WRAPPER_GUARDS from "../src/cnx/utils/constants/IRQ_WRAPPER_GUARDS";
-import InterruptMask from "../src/cnx/TRANSPILE/3-Render/codegen/helpers/InterruptMask";
 import MisraBaseline from "./misra-baseline";
 import MisraDump from "./misra-dump";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
 import MisraGuards from "./misra-guards/MisraGuards";
+import IToolFailure from "./types/IToolFailure";
+import JobLimit from "./utils/JobLimit";
+import ProcessPool from "./utils/ProcessPool";
+import CFileArguments from "./validate-c/CFileArguments";
+import CppDetection from "./validate-c/CppDetection";
+import CppcheckInstall from "./validate-c/CppcheckInstall";
+import MisraAnalysis from "./validate-c/MisraAnalysis";
+import MisraKey from "./validate-c/MisraKey";
+import MisraRun from "./validate-c/MisraRun";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const TESTS_DIR = join(ROOT, "tests");
 const INCLUDE_DIR = join(ROOT, "tests/include");
-const CMSIS_DIR = join(ROOT, "vendor/cmsis-core");
+// Beside the transpiler's own caches: git ignores `.cnx/`, and nothing else
+// reads or clears this directory
+const MISRA_CLEAN_RESULTS = join(ROOT, ".cnx/validate-c/misra-clean.json");
 
-/**
- * #1668: a file generated for a Cortex-M target includes `<cmsis_gcc.h>`.
- * ARM's real header, vendored for the target matrix, declares its intrinsics
- * only for architectures that have them, and this analysis runs on the host.
- * So a Cortex file is analyzed as ARMv7E-M code against ARM's own
- * declarations, which declares every intrinsic generated code calls. It
- * replaced a test stub that declared them for every CPU, and whose presence
- * hid 34 MISRA C:2012 Rule 15.6 violations from cppcheck. Analyzing each file
- * for its own target is #1714.
- */
-function cortexArgs(file: string): string[] {
-  return /#include\s*<cmsis_gcc\.h>/.test(readFileSync(file, "utf-8"))
-    ? ["-I", CMSIS_DIR, "-D__ARM_ARCH_7EM__=1", "-D__ARM_FEATURE_LDREX=7"]
-    : [];
-}
+const HOST_DATA_MODEL_ARGS = CFileArguments.hostDataModel();
 
-/**
- * #1713: a header can pick its types from the compiler's data-model macros
- * (`#if __SIZEOF_POINTER__ == 8`), and the transpiler reads it with the
- * target's compiler, which defines them. cppcheck defines none, so it read
- * such a header for a 32-bit model while checking the code against the
- * host's 64-bit one (`uword_t` became `uint32_t`, and `255ULL` a Rule 10.3
- * narrowing). Both passes check the host model (other models are #1714), so
- * they get the host compiler's macros for it.
- *
- * #1147: the memory orders an `__atomic` builtin takes (`__ATOMIC_RELAXED`)
- * are predefined by the compiler too, so they come from the same place.
- */
-function hostDataModelArgs(): string[] {
-  const macros = execFileSync("gcc", ["-dM", "-E", "-x", "c", "/dev/null"], {
-    encoding: "utf-8",
-    stdio: "pipe",
-    timeout: 5000,
-  });
-  return [
-    ...macros.matchAll(
-      /^#define (__SIZEOF_\w+__|__\w+_WIDTH__|__ATOMIC_\w+) (\d+)$/gm,
-    ),
-  ].map((match) => `-D${match[1]}=${match[2]}`);
-}
-
-const HOST_DATA_MODEL_ARGS = hostDataModelArgs();
-
-/**
- * The macros that pick the wrappers' ARM arm, read from the guard itself
- * (`IRQ_WRAPPER_GUARDS.armDefines`): the M profile, which that arm's `#if`
- * requires (ADR-050: PRIMASK is M-profile only). They used to be spelled
- * here as `-D__arm__=1` plus the profile -- and once the guard moved to
- * `__ARM_ARCH_PROFILE`, `__arm__` was read by nothing, so the batch asked
- * for an arm it was not selecting.
- */
-const ARM_ARCH_ARGS: readonly string[] = IRQ_WRAPPER_GUARDS.armDefines;
-
-/**
- * #1147: the critical-section wrappers have an arm for the compilers that can
- * mask interrupts (ARM, AVR) and `#error` for every other one, the host
- * included. A file with them was generated for a target that can, so it is
- * analyzed on its ARM arm, the way a Cortex file is.
- */
-function interruptMaskArgs(file: string): readonly string[] {
-  return readFileSync(file, "utf-8").includes(InterruptMask.NO_ARM_ERROR)
-    ? ARM_ARCH_ARGS
-    : [];
-}
-
-const GNU_ATOMIC_BUILTINS = join(ROOT, "tools/gnu-atomic-builtins.h");
-
-/** A file that calls the `__atomic` builtins gets the compiler's declarations. */
-function atomicBuiltinArgs(file: string): readonly string[] {
-  return readFileSync(file, "utf-8").includes("__atomic_")
-    ? [`--include=${GNU_ATOMIC_BUILTINS}`]
-    : [];
-}
+/** Shared by every tool, so that `CNX_JOBS` limits all of them together */
+const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));
 
 /** Runs one cppcheck batch per set of per-file arguments. */
-function runCppcheckBatches(
+async function runCppcheckBatches(
   tool: string,
   label: string,
   args: readonly string[],
   files: readonly string[],
-): void {
+): Promise<IToolFailure[]> {
   const host: string[] = [];
   const arm: string[] = [];
   for (const file of files) {
-    (interruptMaskArgs(file).length > 0 ? arm : host).push(file);
+    (CFileArguments.interruptMask(file).length > 0 ? arm : host).push(file);
   }
   const batches: [readonly string[], readonly string[]][] = [
     [[], host],
-    [ARM_ARCH_ARGS, arm],
+    [CFileArguments.ARM_ARCH, arm],
   ];
-  for (const [extra, batch] of batches) {
-    if (batch.length === 0) continue;
-    try {
-      execFileSync("cppcheck", [...args, ...extra, ...batch], {
-        encoding: "utf-8",
-        timeout: 300000,
-        stdio: "pipe",
-      });
-    } catch (error: unknown) {
-      const failure = ExecFailure.of(error);
-      const output = failure.stderr || failure.stdout || failure.message;
-      reportFailure(tool, `${batch.length} ${label}`, output);
-    }
-  }
+  const failures = await Promise.all(
+    batches.map(async ([extra, batch]): Promise<IToolFailure[]> => {
+      if (batch.length === 0) return [];
+      const failure = await pool.run(
+        "cppcheck",
+        [...args, ...extra, ...batch],
+        300000,
+      );
+      if (failure === null) return [];
+      const message = failure.stderr || failure.stdout || failure.message;
+      return [{ tool, file: `${batch.length} ${label}`, message }];
+    }),
+  );
+  return failures.flat();
 }
 
 // ============================================================================
@@ -174,6 +119,9 @@ function parseTool(): string {
 }
 
 const selectedTool = parseTool();
+
+/** CI checks everything on its own, so it takes no result from another run */
+const fullRun = process.argv.includes("--full") || Boolean(process.env.CI);
 
 // ============================================================================
 // Tool detection
@@ -223,83 +171,32 @@ if (cFiles.length === 0 && cppFiles.length === 0) {
   process.exit(1);
 }
 
-// ============================================================================
-// C++ detection (simplified from test-utils.ts TestUtils.requiresCpp14)
-//
-// Intentionally simplified — these patterns only determine which cppcheck/
-// clang-tidy mode to use. A false negative (C++ file analyzed as C) causes
-// cppcheck to handle it gracefully, so full transpiler-level detection
-// (constructor patterns, detectCppSyntax) is not needed here.
-// ============================================================================
-
-const CPP_FEATURE_PATTERNS = [
-  /\b(static_cast|reinterpret_cast|const_cast|dynamic_cast)\s*</,
-  /\b(?!string\b)\w+<[^;=<>]+>/,
-  /\w+::\w+/,
-];
-
-const CPP_HEADER_PATTERNS = [
-  /\bclass\s+\w+/,
-  /\bnamespace\s+\w+/,
-  /\btemplate\s*</,
-  /\bpublic\s*:/,
-  /\bprivate\s*:/,
-  /\bprotected\s*:/,
-];
-
-function hasCppFeatures(code: string): boolean {
-  for (const pattern of CPP_FEATURE_PATTERNS) {
-    if (pattern.test(code)) return true;
-  }
-  return false;
-}
-
-function requiresCpp(cFile: string): boolean {
-  try {
-    const code = readFileSync(cFile, "utf-8");
-    if (hasCppFeatures(code)) return true;
-
-    const includePattern = /#include\s+"([^"]+)"/g;
-    let match: RegExpExecArray | null;
-    while ((match = includePattern.exec(code)) !== null) {
-      const headerPath = join(dirname(cFile), match[1]);
-      if (existsSync(headerPath)) {
-        const headerContent = readFileSync(headerPath, "utf-8");
-        if (hasCppFeatures(headerContent)) return true;
-        for (const pattern of CPP_HEADER_PATTERNS) {
-          if (pattern.test(headerContent)) return true;
-        }
-      }
-    }
-    return false;
-  } catch {
-    return false;
-  }
-}
+/** The `.c` files that need C++ mode, decided once for every tool */
+const cppDetected = new Set(
+  cFiles.filter((file) => CppDetection.requiresCpp(file)),
+);
 
 // ============================================================================
 // Validation runners
 // ============================================================================
 
-let failures = 0;
-
-function reportFailure(tool: string, file: string, message: string): void {
-  console.error(`FAIL [${tool}] ${file}`);
-  if (message) {
-    const lines = message.split("\n").slice(0, 5);
+function printFailure(failure: IToolFailure): void {
+  console.error(`FAIL [${failure.tool}] ${failure.file}`);
+  if (failure.message) {
+    const lines = failure.message.split("\n").slice(0, 5);
     for (const line of lines) {
       console.error(`  ${line}`);
     }
   }
-  failures++;
 }
 
 // --- cppcheck (batch mode) ---
-function runCppcheck() {
+async function runCppcheck(): Promise<IToolFailure[]> {
   if (!hasCppcheck) {
     console.log("⊘ cppcheck not available, skipping");
-    return;
+    return [];
   }
+  const batches: Promise<IToolFailure[]>[] = [];
 
   const baseArgs = [
     "--error-exitcode=1",
@@ -324,17 +221,18 @@ function runCppcheck() {
   // Also exclude error test files (*-error.test.c) which intentionally contain
   // invalid code to test transpiler error detection (e.g., shift beyond width)
   const pureCFiles = cFiles.filter(
-    (f) => !requiresCpp(f) && !f.endsWith("-error.test.c"),
+    (f) => !cppDetected.has(f) && !f.endsWith("-error.test.c"),
   );
-  const cppDetectedFiles = cFiles.filter((f) => requiresCpp(f));
 
   if (pureCFiles.length > 0) {
     console.log(`Running cppcheck on ${pureCFiles.length} C files...`);
-    runCppcheckBatches("cppcheck", "C files", baseArgs, pureCFiles);
+    batches.push(
+      runCppcheckBatches("cppcheck", "C files", baseArgs, pureCFiles),
+    );
   }
 
   // C files needing C++ mode + actual C++ files
-  const allCppFiles = [...cppDetectedFiles, ...cppFiles];
+  const allCppFiles = [...cppDetected, ...cppFiles];
   if (allCppFiles.length > 0) {
     console.log(
       `Running cppcheck (C++ mode) on ${allCppFiles.length} files...`,
@@ -349,57 +247,54 @@ function runCppcheck() {
       "--language=c++",
       "--std=c++14",
     ];
-    runCppcheckBatches("cppcheck-cpp", "C++ files", cppArgs, allCppFiles);
+    batches.push(
+      runCppcheckBatches("cppcheck-cpp", "C++ files", cppArgs, allCppFiles),
+    );
   }
+  return (await Promise.all(batches)).flat();
 }
 
 // --- clang-tidy (per-file, no batch mode) ---
 // Enhancement over original: adds -I flags for include resolution, reducing
 // false positives from missing headers (original validateClangTidy lacked these).
-function runClangTidy() {
+async function runClangTidy(): Promise<IToolFailure[]> {
   if (!hasClangTidy) {
     console.log("⊘ clang-tidy not available, skipping");
-    return;
+    return [];
   }
 
   const allFiles = [...cFiles, ...cppFiles];
   console.log(`Running clang-tidy on ${allFiles.length} files...`);
 
-  for (const file of allFiles) {
-    const useCpp = cppFiles.includes(file) || requiresCpp(file);
-    const stdFlag = useCpp ? "-std=c++14" : "-std=c99";
+  const cppSources = new Set([...cppDetected, ...cppFiles]);
+  const failures = await Promise.all(
+    allFiles.map((file) => runClangTidyOn(file, cppSources.has(file))),
+  );
+  return failures.flat();
+}
 
-    try {
-      execFileSync(
-        "clang-tidy",
-        [file, "--", stdFlag, "-I", INCLUDE_DIR, "-I", dirname(file)],
-        { encoding: "utf-8", timeout: 30000, stdio: "pipe" },
-      );
-    } catch (error: unknown) {
-      const failure = ExecFailure.of(error);
-      const output = failure.stderr || failure.stdout || failure.message;
-      const issues = output
-        .split("\n")
-        .filter((line) => line.includes("error:"))
-        .slice(0, 5)
-        .join("\n");
-      // clang-tidy returns non-zero even for warnings; only fail on errors
-      if (issues.includes("error:")) {
-        reportFailure("clang-tidy", file, issues);
-      }
-    }
-  }
+async function runClangTidyOn(
+  file: string,
+  useCpp: boolean,
+): Promise<IToolFailure[]> {
+  const stdFlag = useCpp ? "-std=c++14" : "-std=c99";
+  const failure = await pool.run(
+    "clang-tidy",
+    [file, "--", stdFlag, "-I", INCLUDE_DIR, "-I", dirname(file)],
+    30000,
+  );
+  if (failure === null) return [];
+  const output = failure.stderr || failure.stdout || failure.message;
+  const message = output
+    .split("\n")
+    .filter((line) => line.includes("error:"))
+    .slice(0, 5)
+    .join("\n");
+  // clang-tidy returns non-zero even for warnings; only fail on errors
+  return message === "" ? [] : [{ tool: "clang-tidy", file, message }];
 }
 
 // --- MISRA (per-file, C only) ---
-/** Where a distribution's cppcheck package installs its addons */
-const DISTRO_ADDON_DIRS = [
-  "/usr/lib/x86_64-linux-gnu/cppcheck/addons",
-  "/usr/lib/aarch64-linux-gnu/cppcheck/addons",
-  "/usr/share/cppcheck/addons",
-  "/usr/lib/cppcheck/addons",
-];
-
 // Files excluded from MISRA validation (contain valid exceptions or intentional violations)
 const MISRA_EXCLUDED_FILES = [
   // uri-exception.test.c tests MISRA Amendment 4 URI exception (://);
@@ -407,10 +302,10 @@ const MISRA_EXCLUDED_FILES = [
   "uri-exception.test.c",
 ];
 
-function runMisra() {
+async function runMisra(): Promise<IToolFailure[]> {
   if (!hasCppcheck) {
     console.log("⊘ cppcheck not available (needed for MISRA addon), skipping");
-    return;
+    return [];
   }
 
   // MISRA is C-only; skip files that need C++ compilation
@@ -419,83 +314,33 @@ function runMisra() {
   // invalid code to test transpiler error detection (e.g., shift beyond width)
   const misraFiles = cFiles.filter(
     (f) =>
-      !requiresCpp(f) &&
+      !cppDetected.has(f) &&
       !f.endsWith("-error.test.c") &&
       !MISRA_EXCLUDED_FILES.some((exc) => f.endsWith(exc)),
   );
   console.log(`Running MISRA on ${misraFiles.length} C files...`);
-  checkAddonHasGuardedRules();
-  checkDumpParserReadsThisCppcheck();
-
-  // MisraBaseline owns the cppcheck invocation and the failure decision:
-  //   - buildArgs() enables `--enable=style` so the addon actually reports (#1057)
-  //   - findFailures() fails only on un-baselined rules in cnx-generated code
-  // cppcheck exits 1 on ANY enabled finding (including non-MISRA style noise),
-  // so every match throws; we parse the captured output and decide ourselves.
-  for (const file of misraFiles) {
-    const output = runMisraOn(file);
-    // `--dump` keeps the dump the addon read; it is read once and removed,
-    // so the tree stays clean (#1285)
-    const dumpFile = `${file}.dump`;
-    const dump = existsSync(dumpFile) ? readFileSync(dumpFile, "utf-8") : "";
-    rmSync(dumpFile, { force: true });
-    if (output === null) continue;
-
-    // An `#error` arm stops cppcheck before the addon reads the file, and its
-    // exit status is the same 1, so a file it never analyzed passed (#1147).
-    if (output.includes("[preprocessorErrorDirective]")) {
-      reportFailure("MISRA", file, output);
-      continue;
-    }
-    // The dump check is a named Rule 11.9 guard (MISRA_GUARDS): a file cppcheck
-    // analyzed with no dump is a check that did not run, never a clean one
-    if (dump === "") {
-      reportFailure(
-        "MISRA",
-        file,
-        `cppcheck wrote no ${dumpFile}, so MisraDump checked nothing`,
-      );
-      continue;
-    }
-
-    const misraFailures = MisraBaseline.findFailures([
-      ...MisraBaseline.parseViolations(output),
-      ...MisraDump.findings(dump),
-    ]);
-    if (misraFailures.length > 0) {
-      reportFailure(
-        "MISRA",
-        file,
-        misraFailures
-          .slice(0, 5)
-          .map((violation) => violation.raw)
-          .join("\n"),
-      );
-    }
-  }
+  // The self checks are about this cppcheck and not about a file, so every run
+  // makes them, whatever it skips
+  const failures = await Promise.all([
+    checkAddonHasGuardedRules(),
+    checkDumpParserReadsThisCppcheck(),
+    MisraRun.run(pool, {
+      files: misraFiles,
+      argsFor: misraArgs,
+      storePath: MISRA_CLEAN_RESULTS,
+      sharedKey: MisraKey.shared(),
+      full: fullRun,
+    }),
+  ]);
+  return failures.flat();
 }
 
-/**
- * Where the `cppcheck` on PATH keeps its addons: beside its own install
- * prefix first, so a source build ahead of a distribution package is the one
- * inspected -- the same one `--addon=misra` loads -- then the distributions'
- */
-function misraAddonDirs(): string[] {
-  const dirs: string[] = [];
-  try {
-    const binary = realpathSync(
-      execFileSync("which", ["cppcheck"], { encoding: "utf-8" }).trim(),
-    );
-    const prefix = dirname(dirname(binary));
-    dirs.push(
-      join(prefix, "share", "cppcheck", "addons"),
-      join(prefix, "share", "Cppcheck", "addons"),
-      join(prefix, "lib", "cppcheck", "addons"),
-    );
-  } catch {
-    // No cppcheck on PATH: the addon is then found nowhere, which is reported
-  }
-  return [...dirs, ...DISTRO_ADDON_DIRS];
+/** Every argument cppcheck gets for the MISRA analysis of one file. */
+function misraArgs(file: string): string[] {
+  return MisraBaseline.buildArgs(file, INCLUDE_DIR, [
+    ...HOST_DATA_MODEL_ARGS,
+    ...CFileArguments.forMisra(file),
+  ]);
 }
 
 /**
@@ -504,29 +349,28 @@ function misraAddonDirs(): string[] {
  * the guard registry check runs where cppcheck is not installed, so it is
  * checked here, against the addon this run uses.
  */
-function checkAddonHasGuardedRules() {
-  const dirs = misraAddonDirs();
+function checkAddonHasGuardedRules(): IToolFailure[] {
+  const dirs = CppcheckInstall.addonDirs();
   const addon = dirs
     .map((dir) => join(dir, "misra.py"))
     .find((path) => existsSync(path));
   if (addon === undefined) {
-    reportFailure(
-      "MISRA",
-      "misra.py",
-      `cppcheck's MISRA addon is in none of ${dirs.join(", ")}, so the rules MISRA_GUARDS relies on cannot be checked`,
-    );
-    return;
+    return [
+      {
+        tool: "MISRA",
+        file: "misra.py",
+        message: `cppcheck's MISRA addon is in none of ${dirs.join(", ")}, so the rules MISRA_GUARDS relies on cannot be checked`,
+      },
+    ];
   }
   const source = readFileSync(addon, "utf-8");
-  for (const rule of MisraGuards.addonRules(MISRA_GUARDS)) {
-    if (!source.includes(`def misra_${rule.replace(".", "_")}(`)) {
-      reportFailure(
-        "MISRA",
-        addon,
-        `MISRA_GUARDS names cppcheck as the guard for Rule ${rule}, and this addon has no check for it`,
-      );
-    }
-  }
+  return MisraGuards.addonRules(MISRA_GUARDS)
+    .filter((rule) => !source.includes(`def misra_${rule.replace(".", "_")}(`))
+    .map((rule) => ({
+      tool: "MISRA",
+      file: addon,
+      message: `MISRA_GUARDS names cppcheck as the guard for Rule ${rule}, and this addon has no check for it`,
+    }));
 }
 
 /**
@@ -535,92 +379,52 @@ function checkAddonHasGuardedRules() {
  * splits them differently would make `MisraDump.findings` silently find
  * nothing, so this cppcheck's dump of a known violation must yield exactly it.
  */
-function checkDumpParserReadsThisCppcheck() {
+async function checkDumpParserReadsThisCppcheck(): Promise<IToolFailure[]> {
   const dir = mkdtempSync(join(tmpdir(), "cnx-misra-dump-"));
   try {
     const probe = join(dir, "probe.c");
     writeFileSync(probe, "static int *p = {0};\n", "utf-8");
-    if (runMisraOn(probe) === null) return;
-    const dumpFile = `${probe}.dump`;
-    const dump = existsSync(dumpFile) ? readFileSync(dumpFile, "utf-8") : "";
-    const found = MisraDump.findings(dump).filter((violation) =>
+    const reading = await MisraAnalysis.read(pool, probe, misraArgs(probe));
+    if (reading.failure !== null) return [reading.failure];
+    const found = MisraDump.findings(reading.dump).filter((violation) =>
       MisraDump.RULES.includes(violation.ruleId),
     );
-    if (found.length !== 1) {
-      reportFailure(
-        "MISRA",
-        "dump probe",
-        `MisraDump found ${found.length} Rule 11.9 violations in this cppcheck's dump of \`static int *p = {0};\`, not 1, so it cannot be relied on to find any`,
-      );
-    }
+    if (found.length === 1) return [];
+    return [
+      {
+        tool: "MISRA",
+        file: "dump probe",
+        message: `MisraDump found ${found.length} Rule 11.9 violations in this cppcheck's dump of \`static int *p = {0};\`, not 1, so it cannot be relied on to find any`,
+      },
+    ];
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
 }
 
-/**
- * Run the MISRA addon on one file and return what it printed, or null when
- * cppcheck itself failed (already reported). Exit 0 is no findings at all.
- */
-function runMisraOn(file: string): string | null {
-  try {
-    execFileSync(
-      "cppcheck",
-      MisraBaseline.buildArgs(file, INCLUDE_DIR, [
-        ...HOST_DATA_MODEL_ARGS,
-        ...cortexArgs(file),
-        ...interruptMaskArgs(file),
-        ...atomicBuiltinArgs(file),
-      ]),
-      {
-        encoding: "utf-8",
-        timeout: 60000,
-        stdio: "pipe",
-      },
-    );
-    return "";
-  } catch (error: unknown) {
-    const failure = ExecFailure.of(error);
-    // Exit 1 is the expected "findings present" signal; any other status
-    // means cppcheck itself failed to run, which must not pass silently.
-    if (failure.status !== 1) {
-      reportFailure(
-        "MISRA",
-        file,
-        failure.stderr || failure.stdout || failure.message,
-      );
-      return null;
-    }
-    return `${failure.stdout || ""}\n${failure.stderr || ""}`;
-  }
-}
-
 // --- flawfinder (batch mode) ---
-function runFlawfinder() {
+async function runFlawfinder(): Promise<IToolFailure[]> {
   if (!hasFlawfinder) {
     console.log("⊘ flawfinder not available, skipping");
-    return;
+    return [];
   }
 
   const allFiles = [...cFiles, ...cppFiles];
   console.log(`Running flawfinder on ${allFiles.length} files...`);
 
-  try {
-    execFileSync(
-      "flawfinder",
-      ["--minlevel=3", "--error-level=3", "--dataonly", "--quiet", ...allFiles],
-      { encoding: "utf-8", timeout: 120000, stdio: "pipe" },
-    );
-  } catch (error: unknown) {
-    const failure = ExecFailure.of(error);
-    const output = failure.stdout || failure.stderr || failure.message;
-    const issues = output
-      .split("\n")
-      .filter((line) => line.includes("CWE") || line.trim().length > 0)
-      .slice(0, 10)
-      .join("\n");
-    reportFailure("flawfinder", `${allFiles.length} files`, issues);
-  }
+  const failure = await pool.run(
+    "flawfinder",
+    ["--minlevel=3", "--error-level=3", "--dataonly", "--quiet", ...allFiles],
+    120000,
+  );
+  if (failure === null) return [];
+  const output = failure.stdout || failure.stderr || failure.message;
+  const message = output
+    .split("\n")
+    .filter((line) => line.includes("CWE") || line.trim().length > 0)
+    .slice(0, 10)
+    .join("\n");
+  return [{ tool: "flawfinder", file: `${allFiles.length} files`, message }];
 }
 
 // ============================================================================
@@ -661,10 +465,21 @@ if (selectedTool === "all") {
 }
 console.log();
 
-if (shouldRun("cppcheck")) runCppcheck();
-if (shouldRun("clang-tidy")) runClangTidy();
-if (shouldRun("misra")) runMisra();
-if (shouldRun("flawfinder")) runFlawfinder();
+// All start now and share the pool. Their failures are printed in this order,
+// whichever tool finishes first.
+const checks: Promise<IToolFailure[]>[] = [];
+if (shouldRun("cppcheck")) checks.push(runCppcheck());
+if (shouldRun("clang-tidy")) checks.push(runClangTidy());
+if (shouldRun("misra")) checks.push(runMisra());
+if (shouldRun("flawfinder")) checks.push(runFlawfinder());
+
+let failures = 0;
+for (const check of checks) {
+  for (const failure of await check) {
+    printFailure(failure);
+    failures++;
+  }
+}
 
 console.log();
 if (failures > 0) {
