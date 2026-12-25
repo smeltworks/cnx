@@ -43,18 +43,23 @@ describe("FixtureOccupancy.build", () => {
   });
 
   it("asks the compiler about itself once, however many fixtures it reads", async () => {
-    // Two processes a fixture otherwise, over every marked fixture of the corpus
+    // A process for each fixture that reads a header otherwise, over every
+    // marked fixture of the corpus
     const stubs = new StubCompilers(dir);
     mkdirSync(join(dir, "bin"));
     stubs.aroundGcc(join(dir, "bin", "gcc"), "gcc 13");
     vi.stubEnv("PATH", [join(dir, "bin"), process.env.PATH].join(delimiter));
+    write("sensor.h", "int sensor_read(void);\n");
     const fixtures = ["one", "two", "three"].map((name) =>
-      write(`${name}.test.cnx`, "// test-adr: 057\nu8 x <- 1;\n"),
+      write(
+        `${name}.test.cnx`,
+        '// test-adr: 057\n#include "sensor.h"\nu8 x <- 1;\n',
+      ),
     );
 
     await FixtureOccupancy.build(fixtures, dir);
 
-    expect(stubs.asked()).toEqual(["--version", "-E -Wp,-v -"]);
+    expect(stubs.asked()).toEqual([StubCompilers.SEARCH_LIST]);
   });
 
   it("places an error fixture in the cell its diagnostic resolves to", async () => {

@@ -1,13 +1,16 @@
 import CompilerIdentity from "../cnx/PARSE/1-Discover/CompilerIdentity";
 import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
+import type IAnsweringToolchain from "../cnx/PARSE/2-Parse/preprocessor/types/IAnsweringToolchain";
 import type IToolchain from "../cnx/PARSE/2-Parse/preprocessor/types/IToolchain";
 import type IFileSystem from "../cnx/types/IFileSystem";
 import type IProbeAnswer from "./types/IProbeAnswer";
 
 /**
- * What each compiler answered about itself: its version, and the directories
- * it searches by default. Asking starts a process, so a process that builds
- * many Transpilers creates one of these and hands it to each.
+ * What each compiler answered about itself: its version, the directories it
+ * searches by default, and whether it takes the flag that keeps the paths it
+ * opened. This is the one place that asks. Asking starts a process, so it is
+ * done when a run first needs the answer, and a process that builds many
+ * Transpilers creates one of these and hands it to each.
  *
  * It lives as long as its creator holds it; nothing here is shared by a
  * process that did not ask for it. An answer is given again only while
@@ -33,6 +36,24 @@ class ToolchainProbes {
 
   constructor(private readonly fs: IFileSystem) {}
 
+  /**
+   * `toolchain` for one run, answering from here. The run has one answer to
+   * each question, a failure to answer included, so every header it reads is
+   * read alike, and a compiler that does not answer is not asked once for each.
+   */
+  forRun(toolchain: IToolchain): IAnsweringToolchain {
+    return {
+      ...toolchain,
+      version: ToolchainProbes.once(() => this.versionOf(toolchain.cc) ?? null),
+      defaultIncludePaths: ToolchainProbes.once(() =>
+        this.defaultIncludePaths(toolchain),
+      ),
+      openedPathFlags: ToolchainProbes.once(() =>
+        this.openedPathFlags(toolchain),
+      ),
+    };
+  }
+
   /** The first line `compiler --version` prints, if it runs */
   versionOf(compiler: string): string | undefined {
     const [version] = this.answer(["version", compiler], compiler, () => {
@@ -51,6 +72,31 @@ class ToolchainProbes {
         () => ToolchainDetector.getDefaultIncludePaths(toolchain),
       ),
     ];
+  }
+
+  /** The flags for `IAnsweringToolchain.openedPathFlags`: none for a compiler that rejects them */
+  openedPathFlags(toolchain: IToolchain): string[] {
+    const [flag] = this.answer(
+      ["opened paths", toolchain.cpp],
+      toolchain.cpp,
+      () => {
+        if (ToolchainDetector.takesKeepOpenedPaths(toolchain)) return ["taken"];
+        // One that lists its directories runs, so it is the flag it rejects
+        return this.defaultIncludePaths(toolchain).length > 0
+          ? ["rejected"]
+          : [];
+      },
+    );
+    return flag === "taken" ? [ToolchainDetector.KEEP_OPENED_PATHS] : [];
+  }
+
+  /** What `ask` answers the first call, given to each call after it */
+  private static once<T>(ask: () => T): () => T {
+    let first: { readonly answer: T } | null = null;
+    return () => {
+      first ??= { answer: ask() };
+      return first.answer;
+    };
   }
 
   /** What `ask` answers, or answered before; empty is no answer */

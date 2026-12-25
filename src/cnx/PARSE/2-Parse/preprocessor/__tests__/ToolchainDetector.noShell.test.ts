@@ -4,8 +4,9 @@
  * No shell may parse it. These tests use the real `node:child_process`, so a
  * shell that runs the payload creates the marker file.
  *
- * One control per site: each `describe` reaches exactly one place that starts
- * a process, and reverting that place to a shell command line reddens it.
+ * One control per site: each question is one place that starts a process, and
+ * turning that place into a shell command line reddens its `describe`. Finding
+ * a compiler by its name starts none, and its `describe` holds that too.
  */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execSync } from "node:child_process";
@@ -63,16 +64,18 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
     it.each(PAYLOADS)("bin/%s runs nothing", (fileName) => {
       mkdirSync(join(dir, "bin"));
       const path = join(dir, "bin", fileName);
-      writeFileSync(path, "");
+      writeFileSync(path, "#!/bin/sh\necho asked\n");
       chmodSync(path, 0o755);
 
       const toolchain = TestToolchain.find(
         path,
         NodeFileSystem.instance,
       ).toolchain;
+      const version = ToolchainDetector.versionOf(path);
 
       expect(existsSync(marker)).toBe(false);
       expect(toolchain?.cc).toBe(path);
+      expect(version).toBe("asked");
     });
   });
 
@@ -91,6 +94,21 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
     });
   });
 
+  describe("a toolchain asked whether it takes a flag", () => {
+    it.each(PAYLOADS)("cpp %s runs nothing", (cpp) => {
+      const takes = ToolchainDetector.takesKeepOpenedPaths({
+        name: "gcc",
+        cc: cpp,
+        cxx: cpp,
+        cpp,
+        isCrossCompiler: false,
+      });
+
+      expect(existsSync(marker)).toBe(false);
+      expect(takes).toBe(false);
+    });
+  });
+
   // Controls: the real compiler still resolves and still reports. Without
   // these, a detector that runs nothing at all would pass every test above.
   describe("the host gcc", () => {
@@ -101,7 +119,7 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
       ).toolchain;
 
       expect(toolchain?.cc).toMatch(/\/gcc$/);
-      expect(toolchain?.version).toMatch(/gcc/i);
+      expect(ToolchainDetector.versionOf(toolchain!.cc)).toMatch(/gcc/i);
     });
 
     it("lists the same include paths the shell command line did", () => {
@@ -123,6 +141,12 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
 
       expect(expected.length).toBeGreaterThan(0);
       expect(paths).toEqual(expected);
+    });
+
+    it("takes the flag that keeps the paths it opened", () => {
+      const gcc = TestToolchain.find("gcc", NodeFileSystem.instance).toolchain!;
+
+      expect(ToolchainDetector.takesKeepOpenedPaths(gcc)).toBe(true);
     });
   });
 });

@@ -13,7 +13,8 @@ import {
   resolve,
   sep,
 } from "node:path";
-import IToolchain from "./types/IToolchain";
+import type IAnsweringToolchain from "./types/IAnsweringToolchain";
+import type IToolchain from "./types/IToolchain";
 import IPreprocessResult from "./types/IPreprocessResult";
 import IPreprocessOptions from "./types/IPreprocessOptions";
 import ExecFailure from "../../../utils/ExecFailure";
@@ -80,18 +81,18 @@ const LANGUAGE_OF_EXTENSION: Readonly<Record<string, string>> = {
  */
 const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
 
-/**
- * What a run reads: its input arguments, and the string on stdin if any.
- * `listed` is the input a listing reads: a file named absolute, so that every
- * file the compiler finds is listed absolute and a relative name is one it
- * found nowhere, whatever directory this process runs in.
- */
 /** The most output a header's run may print */
 const HEADER_BUFFER = 50 * 1024 * 1024;
 
 /** A run whose standard error is read: its banners in English */
 const ENGLISH: NodeJS.ProcessEnv = { ...process.env, LC_ALL: "C" };
 
+/**
+ * What a run reads: its input arguments, and the string on stdin if any.
+ * `listed` is the input a listing reads: a file named absolute, so that every
+ * file the compiler finds is listed absolute and a relative name is one it
+ * found nowhere, whatever directory this process runs in.
+ */
 interface IRunInput {
   readonly input: string[];
   readonly listed: string[];
@@ -111,23 +112,7 @@ class Preprocessor implements IHeaderPreprocessor {
   /** The input argument that names standard input */
   private static readonly STDIN = "-";
 
-  /**
-   * gcc's flag to list a header found in a system directory, which every
-   * directory searched for an empty file is (`-idirafter`), as the path it
-   * opened, `..` and all, rather than the file's own shortest path
-   */
-  private static readonly KEEP_OPENED_PATHS = "-fno-canonical-system-headers";
-
-  /** Each compiler's flags for `KEEP_OPENED_PATHS`, by its preprocessor */
-  private readonly openedPathFlags = new Map<
-    string,
-    Promise<readonly string[]>
-  >();
-
-  private readonly toolchain: IToolchain | null;
-
-  /** The directories the toolchain searches by default, which the host asked it for */
-  private readonly defaultIncludePaths: readonly string[];
+  private readonly toolchain: IAnsweringToolchain | null;
 
   private readonly fs: IFileSystem;
 
@@ -141,25 +126,28 @@ class Preprocessor implements IHeaderPreprocessor {
   private readonly writer: IStandInWriter;
 
   /** Each compiler a bare name was found as, when none was chosen */
-  private readonly found: readonly ICompilerCandidate[];
+  private readonly found: () => readonly ICompilerCandidate[];
 
   /**
    * #1713: the host constructs one for the compiler 1.2 chose for the run's
-   * target; `toolchain` is null when that compiler is not installed.
+   * target; `toolchain` is null when that compiler is not installed. It is
+   * constructed for every run, and a run may read no header, so nothing here
+   * asks the compiler anything.
    */
   constructor(
     fs: IFileSystem,
-    toolchain: IToolchain | null,
+    toolchain: IAnsweringToolchain | null,
     settings: {
       readonly headerFreeDirectory: string;
-      /** The directories `toolchain` searches by default; none without one */
-      readonly defaultIncludePaths: readonly string[];
       readonly cache: PreprocessCache<IPreprocessCacheEntry> | null;
       readonly unitCache?: PreprocessCache<IUnitCacheEntry> | null;
       /** How an include a header makes that is found nowhere is read empty */
       readonly writer: IStandInWriter;
-      /** Each compiler the bare name was found as, when none was chosen */
-      readonly found?: readonly ICompilerCandidate[];
+      /**
+       * Each compiler the bare name was found as, when none was chosen. The
+       * call asks each for its version, so only a report of them makes it.
+       */
+      readonly found?: () => readonly ICompilerCandidate[];
     },
   ) {
     this.fs = fs;
@@ -168,8 +156,7 @@ class Preprocessor implements IHeaderPreprocessor {
     this.cache = settings.cache;
     this.unitCache = settings.unitCache ?? null;
     this.writer = settings.writer;
-    this.found = settings.found ?? [];
-    this.defaultIncludePaths = settings.defaultIncludePaths;
+    this.found = settings.found ?? (() => []);
   }
 
   /**
@@ -184,7 +171,7 @@ class Preprocessor implements IHeaderPreprocessor {
   }
 
   compilersFound(): readonly ICompilerCandidate[] {
-    return this.found;
+    return this.found();
   }
 
   /**
@@ -215,22 +202,26 @@ class Preprocessor implements IHeaderPreprocessor {
     unit: IUnitRun,
     read: (content: string) => IFrameworkCalls | string,
   ): Promise<TUnitReading> {
-    if (this.toolchain === null) {
+    const toolchain = this.toolchain;
+    if (toolchain === null) {
       return { kind: "unread", why: "its compiler is not available" };
     }
-    const key = PreprocessCache.keyOf([
-      ...this.identity(this.toolchain),
-      unit.args,
-      unit.directory,
-      unit.file,
-      unit.key,
-    ]);
-    const kept = this.unitCache?.lookup(key) ?? null;
+    const place = this.unitCache && {
+      cache: this.unitCache,
+      key: PreprocessCache.keyOf([
+        ...Preprocessor.identity(toolchain),
+        unit.args,
+        unit.directory,
+        unit.file,
+        unit.key,
+      ]),
+    };
+    const kept = place?.cache.lookup(place.key) ?? null;
     if (kept !== null) return { kind: "read", calls: kept.calls };
     let run: { stdout: string; stderr: string };
     try {
       run = await Preprocessor.spawn(
-        this.toolchain.cpp,
+        toolchain.cpp,
         [...unit.args, "-E", "-v"],
         {
           content: null,
@@ -245,8 +236,8 @@ class Preprocessor implements IHeaderPreprocessor {
     }
     const calls = read(run.stdout);
     if (typeof calls === "string") return { kind: "unread", why: calls };
-    const entry = this.unitEntry(unit, run, calls);
-    if (entry !== null) this.unitCache?.record(key, entry);
+    const entry = place && this.unitEntry(unit, run, calls);
+    if (entry !== null) place?.cache.record(place.key, entry);
     return { kind: "read", calls };
   }
 
@@ -272,12 +263,15 @@ class Preprocessor implements IHeaderPreprocessor {
     };
   }
 
-  /** What tells one compiler's runs from another's, for a cache key */
-  private identity(toolchain: IToolchain): readonly unknown[] {
+  /**
+   * What tells one compiler's runs from another's, for a cache key. It asks
+   * the compiler its version, so only a run that is kept has a key made.
+   */
+  private static identity(toolchain: IAnsweringToolchain): readonly unknown[] {
     return [
       toolchain.name,
       toolchain.cpp,
-      toolchain.version ?? null,
+      toolchain.version(),
       toolchain.target ?? null,
     ];
   }
@@ -357,8 +351,8 @@ class Preprocessor implements IHeaderPreprocessor {
     text: IStringInput | null,
     cached = true,
   ): Promise<IPreprocessResult> {
-    const toolchain = options.toolchain ?? this.toolchain;
-    if (!toolchain) {
+    const toolchain = this.toolchain;
+    if (toolchain === null) {
       return {
         content: "",
         success: false,
@@ -386,7 +380,8 @@ class Preprocessor implements IHeaderPreprocessor {
       listed: language === null ? [resolve(filePath)] : input,
       text,
     };
-    const args = this.argsFor(
+    const args = Preprocessor.argsFor(
+      toolchain,
       text === null ? dirname(filePath) : null,
       options,
     );
@@ -394,7 +389,7 @@ class Preprocessor implements IHeaderPreprocessor {
     let outcome: IPreprocessOutcome;
     if (cache) {
       const key = PreprocessCache.keyOf([
-        ...this.identity(toolchain),
+        ...Preprocessor.identity(toolchain),
         [...args, ...input],
         text?.content ?? null,
       ]);
@@ -419,7 +414,7 @@ class Preprocessor implements IHeaderPreprocessor {
    * cannot be is not recorded: where it would be found is not known.
    */
   private async runRecorded(
-    toolchain: IToolchain,
+    toolchain: IAnsweringToolchain,
     filePath: string,
     options: IPreprocessOptions,
     key: string,
@@ -440,7 +435,7 @@ class Preprocessor implements IHeaderPreprocessor {
       this.reported(
         await this.exec(
           toolchain,
-          [...this.argsFor(own, options), ...run.input],
+          [...Preprocessor.argsFor(toolchain, own, options), ...run.input],
           filePath,
           run.text,
         ),
@@ -448,7 +443,7 @@ class Preprocessor implements IHeaderPreprocessor {
       );
     const known = first.missing.length === 0 || ignored !== null;
     if (known && listed.read.length > 0 && deps !== null) {
-      const search = this.searchPath(own, options);
+      const search = Preprocessor.searchPath(toolchain, own, options);
       cache.record(key, {
         ...outcome,
         deps,
@@ -471,7 +466,7 @@ class Preprocessor implements IHeaderPreprocessor {
    * empty file, when that is what failed it; else as it failed
    */
   private async recovered(
-    toolchain: IToolchain,
+    toolchain: IAnsweringToolchain,
     filePath: string,
     options: IPreprocessOptions,
     run: IRunInput,
@@ -481,7 +476,7 @@ class Preprocessor implements IHeaderPreprocessor {
     const failed = (): Promise<IPreprocessOutcome> =>
       this.exec(
         toolchain,
-        [...this.argsFor(own, options), ...run.input],
+        [...Preprocessor.argsFor(toolchain, own, options), ...run.input],
         filePath,
         run.text,
       );
@@ -505,7 +500,7 @@ class Preprocessor implements IHeaderPreprocessor {
    * empty files is removed once the run is over.
    */
   private async ignoringMissing(
-    toolchain: IToolchain,
+    toolchain: IAnsweringToolchain,
     filePath: string,
     options: IPreprocessOptions,
     run: IRunInput,
@@ -537,7 +532,10 @@ class Preprocessor implements IHeaderPreprocessor {
           const own = run.text === null ? dirname(filePath) : null;
           const outcome = await this.exec(
             toolchain,
-            [...this.argsFor(own, options, standIns), ...run.input],
+            [
+              ...Preprocessor.argsFor(toolchain, own, options, standIns),
+              ...run.input,
+            ],
             filePath,
             run.text,
           );
@@ -581,7 +579,7 @@ class Preprocessor implements IHeaderPreprocessor {
    * string's quoted include finds in the directory cpp runs in (`openedAs`).
    */
   private async listing(
-    toolchain: IToolchain,
+    toolchain: IAnsweringToolchain,
     filePath: string,
     options: IPreprocessOptions,
     run: IRunInput,
@@ -590,12 +588,16 @@ class Preprocessor implements IHeaderPreprocessor {
     const own = run.text === null ? dirname(filePath) : null;
     const standIns = placed.map((standIn) => standIn.searched);
     // A name climbing out of its root must be listed as found through it
-    const keepOpened =
-      placed.length === 0 ? [] : await this.keepOpenedPaths(toolchain);
+    const keepOpened = placed.length === 0 ? [] : toolchain.openedPathFlags();
     const outcome = await this.exec(
       toolchain,
       [
-        ...this.argsFor(own, { ...options, dumpMacros: false }, standIns),
+        ...Preprocessor.argsFor(
+          toolchain,
+          own,
+          { ...options, dumpMacros: false },
+          standIns,
+        ),
         ...keepOpened,
         "-M",
         "-MG",
@@ -623,29 +625,6 @@ class Preprocessor implements IHeaderPreprocessor {
       }
     }
     return { outcome, read, missing };
-  }
-
-  /**
-   * The flags that make `toolchain` list a header found through a directory
-   * searched for an empty file as the path it opened. gcc shortens it, which
-   * would hide a name climbing out of its root to a real file
-   * (`MissingHeaderStandIns.throughRoot`). A compiler that rejects the flag
-   * (clang) lists the path as it opened it already.
-   */
-  private keepOpenedPaths(toolchain: IToolchain): Promise<readonly string[]> {
-    let flags = this.openedPathFlags.get(toolchain.cpp);
-    if (flags === undefined) {
-      flags = this.exec(
-        toolchain,
-        [Preprocessor.KEEP_OPENED_PATHS, "-E", "-x", "c", Preprocessor.STDIN],
-        toolchain.cpp,
-        { filename: "probe.c", content: "" },
-      ).then((probe) =>
-        probe.error === null ? [Preprocessor.KEEP_OPENED_PATHS] : [],
-      );
-      this.openedPathFlags.set(toolchain.cpp, flags);
-    }
-    return flags;
   }
 
   /**
@@ -802,14 +781,15 @@ class Preprocessor implements IHeaderPreprocessor {
    * The preprocessor's arguments, up to its input: `ownDirectory` is the
    * input file's, which a string on standard input has none of
    */
-  private argsFor(
+  private static argsFor(
+    toolchain: IAnsweringToolchain,
     ownDirectory: string | null,
     options: IPreprocessOptions,
     standIns: readonly string[] = [],
   ): string[] {
     const args: string[] = [
       // #1713: the target's own flags, so cpp defines the macros its compiler does
-      ...((options.toolchain ?? this.toolchain)?.flags ?? []),
+      ...(toolchain.flags ?? []),
       "-E", // Preprocess only
       "-P", // Don't generate linemarkers (we'll add them back if needed)
     ];
@@ -831,7 +811,11 @@ class Preprocessor implements IHeaderPreprocessor {
       args.push("-fdirectives-only");
     }
 
-    for (const path of this.searchPath(ownDirectory, options)) {
+    for (const path of Preprocessor.searchPath(
+      toolchain,
+      ownDirectory,
+      options,
+    )) {
       args.push(`-I${path}`);
     }
 
@@ -868,12 +852,13 @@ class Preprocessor implements IHeaderPreprocessor {
    * The directories searched for an include, absolute: cpp reading a string
    * runs from another directory than this process (`cwdFor`)
    */
-  private searchPath(
+  private static searchPath(
+    toolchain: IAnsweringToolchain,
     ownDirectory: string | null,
     options: IPreprocessOptions,
   ): string[] {
     return [
-      ...this.defaultIncludePaths,
+      ...toolchain.defaultIncludePaths(),
       ...(options.includePaths ?? []),
       ...(ownDirectory === null ? [] : [ownDirectory]),
     ].map((dir) => resolve(dir));

@@ -7,7 +7,7 @@ import ToolchainFolderLayouts from "../../../../utils/ToolchainFolderLayouts";
 
 /**
  * A compiler's toolchain as a run finds it: located by 1.1's
- * `CompilerLocation` from the working directory, then read by
+ * `CompilerLocation` from the working directory, then described by
  * `ToolchainDetector`
  */
 class TestToolchain {
@@ -19,7 +19,6 @@ class TestToolchain {
     return ToolchainDetector.of(
       CompilerLocation.of(compiler, process.cwd(), process.env, fs, search),
       fs,
-      ToolchainDetector.versionOf,
     );
   }
 }
