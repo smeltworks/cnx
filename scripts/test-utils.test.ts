@@ -172,16 +172,16 @@ describe("hasNoWarningsMarker", () => {
   });
 });
 
-describe("getExecutablePath", () => {
+describe("getOutputPath", () => {
   it("should return a path in the temp directory", () => {
-    const result = TestUtils.getExecutablePath("/path/to/test.test.cnx");
+    const result = TestUtils.getOutputPath("/path/to/test.test.cnx");
     expect(result).toContain("cnx-test-");
     expect(result).toContain("test");
   });
 
   it("should generate unique paths for the same input", () => {
-    const path1 = TestUtils.getExecutablePath("/path/to/test.test.cnx");
-    const path2 = TestUtils.getExecutablePath("/path/to/test.test.cnx");
+    const path1 = TestUtils.getOutputPath("/path/to/test.test.cnx");
+    const path2 = TestUtils.getOutputPath("/path/to/test.test.cnx");
     expect(path1).not.toBe(path2);
   });
 });

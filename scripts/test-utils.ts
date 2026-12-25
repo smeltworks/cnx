@@ -8,7 +8,13 @@
  * (e.g., validateMisra missing -I flag in one file but not the other).
  */
 
-import { readFileSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  rmSync,
+  unlinkSync,
+} from "node:fs";
 import { join, dirname, basename, relative } from "node:path";
 import { tmpdir } from "node:os";
 import { randomBytes, createHash } from "node:crypto";
@@ -516,10 +522,11 @@ class TestUtils {
   }
 
   /**
-   * Get a unique path for a test executable in the temp directory
+   * Get a unique path in the temp directory for what a compiler makes of a
+   * source file
    */
-  static getExecutablePath(cnxFile: string): string {
-    const testName = basename(cnxFile, ".test.cnx");
+  static getOutputPath(sourceFile: string): string {
+    const testName = basename(sourceFile, ".test.cnx");
     const uniqueId = randomBytes(4).toString("hex");
     return join(tmpdir(), `cnx-test-${testName}-${uniqueId}`);
   }
@@ -620,13 +627,17 @@ class TestUtils {
     const cmsis = toolchain.cmsisCore
       ? ["-I", TargetMatrix.cmsisIncludeDir(PROJECT_ROOT), "-D__PROGRAM_START"]
       : [];
+    // Nobody reads the object. But ccache, which many developers have before
+    // their compilers, cannot keep one that goes to /dev/null, and finds that
+    // out by compiling a second time.
+    const objectPath = TestUtils.getOutputPath(tuFile);
     const run = ToolProcess.run(
       toolchain.driverPrefix + compilerConfig.compiler,
       [
         ...toolchain.archFlags,
         "-c",
         "-o",
-        "/dev/null",
+        objectPath,
         ...(strict ? ["-O3"] : []),
         compilerConfig.stdFlag,
         ...(strict ? ["-Wall", "-Wextra"] : []),
@@ -639,7 +650,12 @@ class TestUtils {
         ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
         tuFile,
       ],
+      // In its direct mode ccache asks only whether the headers it knows have
+      // changed. It would pass a unit that a new header breaks by coming before
+      // one of them. Without that mode it has the unit preprocessed first.
+      { env: { ...process.env, CCACHE_NODIRECT: "1" } },
     );
+    rmSync(objectPath, { force: true });
     if (run.status === 0) return { valid: true };
     const report = CompilerReport.of(run)
       .map((line) => line.replace(tuFile + ":", ""))
@@ -798,7 +814,7 @@ class TestUtils {
     result: IModeResult,
   ): string | null {
     const compilerConfig = TestUtils.getCompilerConfig(mode);
-    const execPath = TestUtils.getExecutablePath(cnxFile);
+    const execPath = TestUtils.getOutputPath(cnxFile);
     const sourceFiles: string[] = [
       entryImpl,
       ...helperImplFiles,

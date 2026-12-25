@@ -455,6 +455,7 @@
     "nexe",
     "nocheck",
     "nodenext",
+    "NODIRECT",
     "nodiscard",
     "noEmit",
     "noescape",
