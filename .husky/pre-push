@@ -16,6 +16,10 @@ if [ ! -x node_modules/.bin/tsx ] || [ ! -f prettier-plugin/dist/index.js ]; the
     exit 1
 fi
 
+# The gate's limits, so that a push leaves the machine usable too.
+. ./scripts/check-limits.sh
+limit_checks || exit 1
+
 # Track overall status
 all_passed=true
 

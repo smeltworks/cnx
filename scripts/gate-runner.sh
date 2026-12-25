@@ -2,11 +2,11 @@
 # How gate.sh runs its checks: at low priority, several at once where that is
 # safe, with every check's output in its own log.
 #
-# Sourced, not run. gate.sh holds the list of checks; this file holds nothing
-# about any one of them, so scripts/__tests__/gate-runner.test.ts can drive it
-# with stub checks.
+# Sourced from the repository root, not run. gate.sh holds the list of checks;
+# this file holds nothing about any one of them, so
+# scripts/__tests__/gate-runner.test.ts can drive it with stub checks.
 #
-#   gate_begin                       lower the priority, settle CNX_JOBS
+#   gate_begin                       take on the limits in check-limits.sh
 #   side_by_side "heading"           checks after this run up to CNX_JOBS at once
 #   one_at_a_time "heading"          checks after this run alone
 #   run_check "job" "name" command   one check, and the CI job that owns it
@@ -39,34 +39,17 @@ STARTED=0
 SLOTS=1
 LOG_DIR=""
 
-# What CNX_JOBS allows. JobLimit.ts is the one reader of the setting, so the
-# gate refuses the same values the checks do.
-job_limit() {
-  node --import tsx --input-type=module -e \
-    'import JobLimit from "./scripts/utils/JobLimit.ts"; console.log(JobLimit.of(process.env.CNX_JOBS));'
-}
+# shellcheck source=scripts/check-limits.sh
+source scripts/check-limits.sh
 
 gate_begin() {
-  # Children inherit it, and disk priority follows from it. renice is not
-  # everywhere, and a gate at normal priority is still a gate.
-  renice -n 19 -p $$ >/dev/null 2>&1 || true
+  limit_checks || exit 1
 
   LOG_DIR="$(mktemp -d)" || exit 1
   trap gate_cleanup EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
   trap 'exit 129' HUP
-
-  local limit
-  if ! limit="$(job_limit 2>"$LOG_DIR/job_limit")"; then
-    grep '^Error' "$LOG_DIR/job_limit" >&2 || cat "$LOG_DIR/job_limit" >&2
-    exit 1
-  fi
-  if [ -z "${CNX_JOBS:-}" ]; then
-    limit=$((limit / 2))
-    [ "$limit" -ge 1 ] || limit=1
-  fi
-  export CNX_JOBS="$limit"
 }
 
 # Runs however the gate ends. The logs go only when they hold nothing anyone
