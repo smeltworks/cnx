@@ -13,7 +13,6 @@ import type IToolFailure from "../types/IToolFailure";
 import CFileArguments from "./CFileArguments";
 import CheckReport from "./CheckReport";
 import CppcheckInstall from "./CppcheckInstall";
-import MisraControl from "./MisraControl";
 import MisraKey from "./MisraKey";
 import MisraRun from "./MisraRun";
 
@@ -34,7 +33,7 @@ const MISRA_EXCLUDED_FILES = [
   "uri-exception.test.c",
 ];
 
-/** The MISRA check: cppcheck's addon over each C file, and over itself. */
+/** The MISRA check: cppcheck's addon over each generated C file. */
 class MisraCheck {
   static async run(
     runner: IProcessRunner,
@@ -55,22 +54,17 @@ class MisraCheck {
     console.log(`Running MISRA on ${toolchains.size} C files...`);
     const argsFor = (file: string, toolchain: IGccToolchain) =>
       MisraCheck.argumentsFor(file, toolchain, options.includeDir);
-    // The self checks are about this cppcheck and not about a file, so every run
-    // makes them, whatever it skips
-    const failures = await Promise.all([
-      MisraCheck.rulesTheAddonLacks(),
-      MisraControl.run(runner, (file) =>
-        argsFor(file, TargetMatrix.hostToolchain()),
-      ),
-      MisraRun.run(runner, {
+    return CheckReport.failed([
+      ...MisraCheck.rulesTheAddonLacks(),
+      ...(await MisraRun.run(runner, {
         files: [...toolchains.keys()],
         argsFor: (file) => argsFor(file, toolchains.get(file)!),
+        argsForControl: (file) => argsFor(file, TargetMatrix.hostToolchain()),
         storePath: options.storePath,
         sharedKey: MisraKey.shared(),
         full: options.full,
-      }),
+      })),
     ]);
-    return CheckReport.failed(failures.flat());
   }
 
   /** Every argument cppcheck gets for the MISRA analysis of one file. */

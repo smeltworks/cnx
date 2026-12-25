@@ -1,6 +1,7 @@
 /**
- * Unit tests for MisraRun: which files a run analyzes, and that a failure is
- * reported by every run. A stand-in plays cppcheck, so they need none.
+ * Unit tests for MisraRun: which files a run analyzes, that a failure is
+ * reported by every run, and that a cppcheck which fails its own check decides
+ * nothing. A stand-in plays cppcheck, so they need none.
  */
 import {
   existsSync,
@@ -20,6 +21,7 @@ import MisraBaseline from "../misra-baseline";
 import MisraRun from "../validate-c/MisraRun";
 import ToolRun from "../validate-c/ToolRun";
 import StandIns from "./StandIns";
+import StandInTools from "./StandInTools";
 
 const VIOLATION = "misra-c2012-17.7";
 const BASELINED = [...MisraBaseline.BASELINE.keys()][0]!;
@@ -35,10 +37,16 @@ describe("MisraRun", () => {
   /** What the dump has of the code. */
   let analysis: string;
   let failWith: Partial<IExecFailure> | null;
+  /** How cppcheck ends for the file of its own check. */
+  let control: (args: readonly string[]) => IExecFailure | null;
+
+  const working = (args: readonly string[]) =>
+    StandInTools.endOf(args, "cppcheck");
 
   const runner: IProcessRunner = {
     run: async (_command, args) => {
       const file = args.at(-1)!;
+      if (!files.includes(file)) return control(args);
       analyzed.push(file);
       during(file);
       const names = dumpNames(file).map(
@@ -65,6 +73,7 @@ describe("MisraRun", () => {
     return MisraRun.run(runner, {
       files,
       argsFor: (file) => ["-I", dir, file],
+      argsForControl: (file) => ["--addon=misra", file],
       storePath: join(dir, "store.json"),
       sharedKey: "shared",
       full: false,
@@ -81,6 +90,7 @@ describe("MisraRun", () => {
     dumpNames = (file) => [file];
     analysis = '<dump cfg="">\n</dump>';
     failWith = null;
+    control = working;
   });
 
   afterEach(() => {
@@ -102,8 +112,8 @@ describe("MisraRun", () => {
     const start = vi.spyOn(runner, "run");
     const everyTool = vi.spyOn(ToolRun, "run");
     await run();
-    expect(everyTool).toHaveBeenCalledTimes(files.length);
-    expect(start).toHaveBeenCalledTimes(files.length);
+    expect(everyTool).toHaveBeenCalledTimes(files.length + 1);
+    expect(start).toHaveBeenCalledTimes(files.length + 1);
   });
 
   it("analyzes only the file that changed", async () => {
@@ -126,6 +136,31 @@ describe("MisraRun", () => {
 
   it("remembers what a full run found clean", async () => {
     await run({ full: true });
+    await run();
+    expect(analyzed).toEqual([]);
+  });
+
+  // Its silence about the files was remembered as clean results, and the next
+  // run, with a cppcheck that works, passed on them (#1811)
+  it("analyzes and remembers nothing when cppcheck fails its own check", async () => {
+    control = () => null;
+    const failures = await run();
+    expect(failures.map((failure) => failure.file)).toEqual([
+      "control",
+      "control",
+    ]);
+    expect(analyzed).toEqual([]);
+    control = working;
+    expect(await run()).toEqual([]);
+    expect(analyzed).toEqual(files);
+  });
+
+  it("does not pass on what it remembers when cppcheck fails its own check", async () => {
+    await run();
+    control = () => null;
+    expect(await run()).toHaveLength(2);
+    // And what it remembers is still there for a cppcheck that works
+    control = working;
     await run();
     expect(analyzed).toEqual([]);
   });
