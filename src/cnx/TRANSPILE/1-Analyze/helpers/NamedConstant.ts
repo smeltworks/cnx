@@ -9,6 +9,7 @@
 
 import BindingSite from "../../../utils/BindingSite";
 import OperandTyper from "../../../utils/OperandTyper";
+import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import WrittenBinding from "./WrittenBinding";
 import type ITypingContext from "../../../types/ITypingContext";
 import type TCSymbol from "../../../types/symbols/c/TCSymbol";
@@ -113,9 +114,19 @@ class NamedConstant {
   ): TNamedByHeader | null {
     const ofKind = (kind: TNamedByHeader["kind"]): TNamedByHeader | undefined =>
       named.find((symbol): symbol is TNamedByHeader => symbol.kind === kind);
-    if (named.some((symbol) => symbol.kind === "variable")) return null;
+    if (named.some(NamedConstant.isVariable)) return null;
     return (
       ofKind("function") ?? ofKind("enum_member") ?? ofKind("enum") ?? null
+    );
+  }
+
+  /** A C++ header's pointer to a function is one too, whatever records it */
+  private static isVariable(symbol: THeaderSymbol): boolean {
+    return (
+      symbol.kind === "variable" ||
+      (symbol.kind === "function" &&
+        symbol.sourceLanguage === ESourceLanguage.Cpp &&
+        symbol.isPointer === true)
     );
   }
 

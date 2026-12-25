@@ -1,0 +1,43 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// A C++ header's pointer to a function is a variable, so it takes a function;
+// E0981 is for the function itself, which `cpp-header-error` holds.
+
+#include "hooks.hpp"
+
+u32 triple(u32 code) {
+    return code * 3;
+}
+
+u32 main() {
+    hook <- triple;
+    u32 plain <- hook(5);
+    if (plain != 15) {
+        return 1;
+    }
+
+    hooks[1] <- triple;
+    u32 element <- hooks[1](6);
+    if (element != 18) {
+        return 2;
+    }
+
+    radio.hook <- triple;
+    u32 spaced <- radio.hook(7);
+    if (spaced != 21) {
+        return 3;
+    }
+
+    port.hook <- triple;
+    u32 member <- port.hook(8);
+    if (member != 24) {
+        return 4;
+    }
+
+    // A static pointer is null until it is written, and stays an element's own
+    if (hooks[0] != C_NULL) {
+        return 5;
+    }
+    return 0;
+}

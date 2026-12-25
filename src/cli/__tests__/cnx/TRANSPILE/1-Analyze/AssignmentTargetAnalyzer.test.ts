@@ -45,7 +45,10 @@ namespace device {
   enum Plain { ONE };
   void reset();
   extern unsigned ticks;
+  extern void (*hook)(void);
 }
+extern void (*hook)(void);
+extern void (*hooks[2])(void);
 class Port {
 public:
   void begin(int baud);
@@ -211,6 +214,10 @@ u32 main() {
     "port.received <- 1;",
     "device.Speed <- 1;",
     "device.unknown <- 1;",
+    // A pointer to a function is a variable that holds one
+    "hook <- next;",
+    "hooks[1] <- next;",
+    "device.hook <- next;",
   ])("is silent on a C++ header's variable: `%s`", (statement) => {
     expect(saysOf(statement, { ...CPP, symbolTable: cppHeader() })).toEqual([]);
   });

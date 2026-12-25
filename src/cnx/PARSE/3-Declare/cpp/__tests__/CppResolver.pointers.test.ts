@@ -63,6 +63,22 @@ describe("CppResolver pointer and const spellings", () => {
     );
   });
 
+  // A call through a pointer to a function is judged by the function, and only
+  // the pointer can be assigned, so the record says which of the two it is
+  it.each([
+    ["uint32_t (*hook)(uint32_t code);", true],
+    ["char* (*hook)(void) = nullptr;", true],
+    ["void (*hook[2])(int);", true],
+    ["uint32_t hook(uint32_t code);", undefined],
+    ["uint32_t (hook)(uint32_t code);", undefined],
+    ["uint32_t* hook(uint32_t code);", undefined],
+    ["void (*hook(int number))(int);", undefined],
+  ])("records whether `%s` declares a pointer", (source, isPointer) => {
+    const hook = functionNamed(source, "hook");
+    expect(hook).toBeDefined();
+    expect(hook?.isPointer).toBe(isPointer);
+  });
+
   it("types a named pointer parameter as a pointer", () => {
     const f = functionNamed(`struct Dev; void f(Dev* d);`, "f");
     expect(f?.parameters?.[0]).toMatchObject({ name: "d", type: "Dev*" });
