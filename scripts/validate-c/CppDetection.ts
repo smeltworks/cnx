@@ -1,11 +1,10 @@
 /**
- * Whether a generated `.c` file needs C++ mode in cppcheck and clang-tidy
- * (simplified from test-utils.ts TestUtils.requiresCpp14).
+ * Whether cppcheck and clang-tidy read a generated `.c` file as C++.
  *
- * Intentionally simplified -- these patterns only determine which cppcheck/
- * clang-tidy mode to use. A false negative (C++ file analyzed as C) causes
- * cppcheck to handle it gracefully, so full transpiler-level detection
- * (constructor patterns, detectCppSyntax) is not needed here.
+ * `TestUtils.requiresCpp14` picks the test runner's compiler, and it takes some
+ * C files for C++ on purpose, because `g++` compiles them too. Here that would
+ * cost a C file its MISRA analysis, so there are fewer patterns. A C++ file
+ * that they miss is read as C, and clang-tidy fails it (#1811).
  */
 
 import { existsSync, readFileSync } from "node:fs";

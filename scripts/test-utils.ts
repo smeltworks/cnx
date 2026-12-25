@@ -1039,7 +1039,7 @@ class TestUtils {
 
   /**
    * The GCC toolchain of a program whose target is an inline description, or
-   * why it has none. The transpiler's report names that target \`inline\` and
+   * why it has none. The transpiler's report names that target `inline` and
    * gives none of its facts, so they are read from the program.
    */
   private static inlineToolchain(

@@ -15,6 +15,12 @@
  * The tools run side by side, at most `CNX_JOBS` programs at once in total
  * (`JobLimit`). Failures are printed in a fixed order, whatever finished first.
  *
+ * Each file is read for the target it was generated for (`GeneratedFiles`), so
+ * the compilers of all targets must be installed. A file that a tool cannot
+ * analyze fails the check. Only a `// test-transpile-only` fixture is exempt:
+ * an error of clang-tidy in its files is printed as a skip
+ * (`CheckReport.unanalyzed`).
+ *
  * MISRA skips a file whose last analysis was clean when nothing that analysis
  * depends on has changed (`MisraRun`). With `--full`, or in CI, it skips none.
  *

@@ -28,12 +28,12 @@ This guide covers the development workflow for contributing to cnx. We use a bra
 - Node.js (v18+)
 - Java (for ANTLR parser generation)
 - The cross toolchains the tests compile every fixture with (a Cortex-M and an
-  AVR, against newlib and avr-libc). `npm test` stops at its preflight without
-  them. The package list is `scripts/cross-toolchain-packages.txt`, which CI
-  installs from too, on Ubuntu 24.04. The release matters: 24.04's `gcc-avr`
-  (7.3.0) gives the atmega328p the 4-byte `long double` that
-  `targets/targets.cnx` records, while 26.04's (14.3.0) gives it 8 bytes, so
-  the preflight's data-model probe fails there.
+  AVR, against newlib and avr-libc). `npm test` and `npm run validate:c` stop at
+  their preflight without them. The package list is
+  `scripts/cross-toolchain-packages.txt`, which CI installs from too, on Ubuntu
+  24.04. The release matters: 24.04's `gcc-avr` (7.3.0) gives the atmega328p the
+  4-byte `long double` that `targets/targets.cnx` records, while 26.04's
+  (14.3.0) gives it 8 bytes, so the preflight's data-model probe fails there.
 
 ```bash
 # Install Java (Ubuntu/Debian)
@@ -56,8 +56,8 @@ npm test
 **Optional (for static analysis):**
 
 ```bash
-# cppcheck - general static analysis
-sudo apt install cppcheck
+# What `npm run validate:c` runs. It names the ones that are not installed.
+sudo apt install cppcheck clang-tidy flawfinder
 
 # rats - security-focused scanner (optional)
 sudo apt install rats
@@ -298,9 +298,15 @@ import ITools from "./types/ITools";
 # Type-check TypeScript
 npm run typecheck
 
-# Validate generated C against MISRA / cppcheck (if applicable)
+# Check the generated C and C++ with cppcheck, clang-tidy, MISRA and flawfinder
 npm run validate:c
 ```
+
+`validate:c` reads each file for the target its program names, and it asks that
+target's compiler what to tell the tools. A file that a tool cannot analyze
+fails the check. The exception is a `// test-transpile-only` fixture, because
+nobody claims that its files compile. When clang-tidy finds an error in one, or
+its target has no compiler, a `SKIP` line names the file and says why.
 
 `validate:c` runs its tools side by side. `CNX_JOBS=2 npm run validate:c` keeps
 it to two programs at a time. Unset, it uses every core. It skips the MISRA
@@ -582,7 +588,7 @@ The GitHub Actions workflow (`.github/workflows/pr-checks.yml`) automatically ru
 4. ✅ **CLI Tests** - `npm run test:cli`
 5. ✅ **Grammar Coverage** - `npm run coverage:grammar:check`
 6. ✅ **Static Analysis** - formatting (`prettier:check`), linting (`oxlint:check`), types (`typecheck`)
-7. ✅ **C Static Analysis** - `npm run validate:c` (cppcheck / MISRA across compiler matrix)
+7. ✅ **C Static Analysis** - `npm run validate:c` (cppcheck, clang-tidy, MISRA and flawfinder, each file for its own target)
 8. ✅ **Bugs Regression** + **Verify Clean** - regression fixtures and no-uncommitted-output guard
 9. ✅ **SonarCloud** - quality gate (coverage, duplication, complexity). A pull request from a **fork** gets no `SONAR_TOKEN`, so this job skips there and `.github/workflows/sonar.yml` scans it after the checks complete (`workflow_run`, #1680); the result arrives as the App's **"SonarCloud Code Analysis"** check
 
