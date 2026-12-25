@@ -137,7 +137,7 @@ describe("the comparison of two rounds", () => {
     expect(changed).toHaveLength(3);
   });
 
-  // JSON has `{}` for either, whatever it holds
+  // JSON writes a Map and a Set as `{}`, whatever they hold
   it.each([
     ["the keys of a Map", (run: number) => new Map([[run, 0]])],
     ["the values of a Map", (run: number) => new Map([[0, run]])],
@@ -273,6 +273,7 @@ describe("a program transpiled again on the server's transpiler", () => {
 
   it("would be named if its second answer were another", async () => {
     const programs = runs.first.map((answer) => answer.program);
+    // The second round asks for the last program first
     const asked = [...runs.first, ...[...runs.first].reverse()];
     let run = -1;
     const { changed } = await RepeatedRuns.of(programs, () => ({
