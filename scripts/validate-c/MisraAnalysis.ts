@@ -13,23 +13,22 @@ import IProcessRunner from "../types/IProcessRunner";
 import ToolRun from "./ToolRun";
 
 /**
- * What cppcheck calls a critical error: it stopped, or its addon did, and the
- * code after that point was not checked. Its exit status is the 1 of any
- * finding, so only the id tells such a file from one with style noise in it.
+ * What tells a file that cppcheck stopped at from one with style notes in it:
+ * the exit status is 1 for both, and whatever stops cppcheck or its addon has
+ * the severity `error`. The code after that point was not checked. A list of
+ * the ids would be a copy of cppcheck's own, which grows with its versions
+ * (#1811).
  *
- * `misra-config` is left out. The addon says it of a single expression whose
- * type it does not know, and checks the rest of the file.
+ * A bug that cppcheck finds is an `error` too, and fails the file here as it
+ * does in cppcheck's own checks.
  */
-const STOPPED = [
-  "cppcheckError",
-  "cppcheckLimit",
-  "instantiationError",
-  "internalAstError",
-  "internalError",
-  "preprocessorErrorDirective",
-  "syntaxError",
-  "unknownMacro",
-];
+const ERROR_LINE = /:\d+:\d+: error: /;
+
+/**
+ * The one error that stops nothing: the addon says it of a single expression
+ * whose type it does not know, and checks the rest of the file.
+ */
+const UNKNOWN_TYPE = "[misra-config]";
 
 class MisraAnalysis {
   /** Analyze one file, with the arguments `MisraBaseline.buildArgs` gave. */
@@ -80,10 +79,12 @@ class MisraAnalysis {
     file: string,
     reading: IAddonReading,
   ): IToolFailure | null {
-    const stops = reading.output
+    const errors = reading.output
       .split("\n")
-      .filter((line) => STOPPED.some((id) => line.includes(`[${id}]`)));
-    if (stops.length > 0) return MisraAnalysis.failure(file, stops.join("\n"));
+      .filter((line) => ERROR_LINE.test(line) && !line.includes(UNKNOWN_TYPE));
+    if (errors.length > 0) {
+      return MisraAnalysis.failure(file, errors.join("\n"));
+    }
     // A `cppcheck-suppress` comment in the file can hide what stopped cppcheck.
     // The dump check, a named Rule 11.9 guard (MISRA_GUARDS), needs one too
     if (!MisraDump.hasAnalysis(reading.dump)) {

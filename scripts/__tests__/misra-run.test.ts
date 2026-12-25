@@ -203,10 +203,9 @@ describe("MisraRun", () => {
     "unknownMacro",
     // The addon itself broke
     "internalError",
-    "internalAstError",
-    "instantiationError",
-    "cppcheckError",
-    "cppcheckLimit",
+    // cppcheck 2.19 stops for these too, and 2.13 does not know them
+    "missingFile",
+    "unhandledChar",
   ])(
     "fails a file cppcheck stopped at with [%s], and says where",
     async (id) => {
