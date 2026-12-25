@@ -16,9 +16,10 @@
  * - What is kept by a name, unless two sampled programs use it differently.
  * - What only a program outside the sample would show. It has every code, every
  *   helper function, every `<stdint.h>` type, every signature of `main` and every
- *   note that opens with a citation, but the rest of the generated code has
- *   nothing to look for it by.
- * - A helper or a note that only C++ code has. Few of the programs settle C++.
+ *   note with a citation, but two notes that open with the same words count as
+ *   one, and the rest of the generated code has nothing to look for it by.
+ * - Most of what only C++ code has. Few of the programs settle C++, and a note
+ *   that a fixture for both languages has only in C++ can be in none of them.
  * - Two runs at the same time, which are `OverlappingRuns.test.ts`'s.
  */
 
@@ -237,16 +238,19 @@ describe("the comparison of two rounds", () => {
 });
 
 describe("the sample", () => {
+  /** A code, a folder, and for each part of a pattern a form that needs it */
   const names = [
     "E0424",
     "tests/basics/",
     "cnx_clamp_bounds_u8",
     "cnx_len",
     "int main(int argc, char *argv[])",
+    // Two fixtures have it. A pattern for the types with a width would lose it
     "uintmax_t",
-    "// ADR-044",
-    "/* MISRA C:2012 Rule 14.3",
-    "/* C11 6.5.15p4, C++ [expr.cond]",
+    "// ADR-044: ",
+    "/* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call",
+    "/* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes ",
+    "/* C11 6.5.15p4, C++ [expr.cond]: each arm of ",
   ];
 
   it("is refused when it is empty", () => {

@@ -42,18 +42,25 @@ class CorpusSample {
   private static readonly ANOTHER_FILE = /\.(?:cnx|config\.json)$/;
 
   /**
-   * What generated code is told apart by: the name of a helper function, the
-   * first word of any other reserved name, as a program's own name can follow it,
-   * the signature of `main`, the name of a `<stdint.h>` type, and the citation a
-   * note opens with. A run that leaves one out because an earlier run wrote it
-   * shows that only in a program that has it.
+   * What generated code is told apart by, in the order below:
+   *
+   * - the name of a helper function;
+   * - the first word of any other reserved name, as a program's own name can
+   *   follow it;
+   * - the signature of `main`;
+   * - the name of a `<stdint.h>` type;
+   * - the citation a note opens with, which others can share, and the lower-case
+   *   words after it, as a program's own name can follow them.
+   *
+   * A run that leaves one out because an earlier run wrote it shows that only in
+   * a program that has it.
    */
   private static readonly FORMS = [
     /\bcnx_\w+(?=\()/g,
     /\bcnx_[a-z]+/g,
     /\bint main\([^)]*\)/g,
     /\bu?int\w*_t\b/g,
-    /\/[*/] (?:ADR-|MISRA |C11 )[^\n]*?(?=: )/g,
+    /\/[*/] (?:ADR-|MISRA |C11 )[^\n]*?: [a-z' ,-]*/g,
   ];
 
   /** Near enough to put the fixtures that cost most to transpile last */
