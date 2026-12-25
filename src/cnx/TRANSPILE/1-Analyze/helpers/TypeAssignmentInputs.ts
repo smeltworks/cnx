@@ -91,8 +91,9 @@ class TypeAssignmentInputs {
    * Whether a value is a header's, or is reached through a header's type cnx
    * does not read or through a subscript C reads: `data[i]` on a `CsiBytes
    * data` (#2497), and what a pointer an array or a header's struct holds
-   * points to (#2498). Or through a C++ class, whose members cnx may not list:
-   * an inherited one, a member template's result
+   * points to (#2498), a member of it included (#1609). Or through a C++
+   * class, whose members cnx may not list: an inherited one, a member
+   * template's result
    */
   private static isTypedByC(
     operand: TExpression,
@@ -105,6 +106,7 @@ class TypeAssignmentInputs {
       (step) =>
         step.before?.unreadHeaderType === true ||
         step.before?.cppClass === true ||
+        step.throughHeaderPointer === true ||
         (step.subscript !== null && OperandTyper.takesCSubscript(step.before)),
     );
   }

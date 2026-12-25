@@ -336,6 +336,7 @@ const handleMemberOp = (
       ),
       typed: step?.before ?? null,
       narrowing: op.narrowing,
+      throughHeaderPointer: step?.throughHeaderPointer === true,
       resolvedIdentifier: tracking.resolvedIdentifier,
       isRegisterChain: tracking.isRegisterChain,
     },
@@ -806,6 +807,8 @@ interface IMemberAccessContext {
   typed: IOperandType | null;
   /** 2.2's decision for a bitmap field read (MISRA 10.3), or null */
   narrowing: TPlannedNarrowing | null;
+  /** The typer's: C reaches the member through a header's pointer (#1609) */
+  throughHeaderPointer: boolean;
   resolvedIdentifier: string | undefined;
   isRegisterChain: boolean;
 }
@@ -1140,13 +1143,14 @@ const tryStructBitmapAccess = (
 };
 
 /**
- * Default member access (dot or :: separator with struct type tracking).
+ * Default member access: `::` on a C++ path, `->` through a header's pointer
+ * (#1609), else `.`, with struct type tracking.
  */
 const generateDefaultAccess = (
   ctx: IMemberAccessContext,
 ): MemberAccessResult => {
-  const separator = ctx.isCppAccessChain ? "::" : ".";
-  return advanceMemberAccess(ctx, separator);
+  if (ctx.isCppAccessChain) return advanceMemberAccess(ctx, "::");
+  return advanceMemberAccess(ctx, ctx.throughHeaderPointer ? "->" : ".");
 };
 
 // ========================================================================

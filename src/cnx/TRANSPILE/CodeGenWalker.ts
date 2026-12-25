@@ -1625,7 +1625,7 @@ class CodeGenWalker {
     return PostfixChainBuilder.build(
       root,
       firstId,
-      this._extractPostfixOperations(postfixOps, parts.rootOp),
+      this._extractPostfixOperations(ctx, postfixOps, parts.rootOp),
       this._buildPostfixChainDeps(firstId, holding, hasGlobal, hasThis),
     );
   }
@@ -4503,16 +4503,23 @@ class CodeGenWalker {
    * Extract postfix operations from parser contexts
    */
   private _extractPostfixOperations(
+    target: TExpression,
     postfixOps: readonly TPostfixOpSyntax[],
     rootOp: TPostfixOpSyntax | null,
   ): IPostfixOperation[] {
-    return postfixOps.map((op) => {
+    // `parts.ops` starts where the typer's steps do, past a root's own name
+    const steps = OperandTyper.chainOf(
+      target,
+      this.host.state.typingContext(),
+    ).steps;
+    return postfixOps.map((op, index) => {
       // A target's text names an element, `arr[i]`: its bits or a slice of it
       // are written by their handler, which renders the target without them
       const expressions = op.kind === "subscript" ? [op.start] : [];
       return {
         memberName: op.kind === "member" ? op.name : null,
         appliesToRoot: op === rootOp,
+        throughHeaderPointer: steps[index]?.throughHeaderPointer === true,
         // #1652: the nodes stay closed over HERE, in the walk. What crosses
         // into the render layer is a count and a function returning strings.
         renderIndexes: () =>
@@ -4545,13 +4552,9 @@ class CodeGenWalker {
       );
 
     return {
-      memberStep: (
-        isFirstOp: boolean,
-        identifierChain: string[],
-        owner: string,
-      ) =>
+      memberStep: (op, identifierChain, owner) =>
         MemberSeparatorResolver.step(
-          isFirstOp,
+          op,
           identifierChain,
           owner,
           separatorCtx,

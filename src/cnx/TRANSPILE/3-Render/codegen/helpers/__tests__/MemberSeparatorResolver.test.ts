@@ -15,11 +15,14 @@ const NOT_HELD: IRootHolding = {
   isStructParam: false,
   forcePointerSemantics: false,
   isPointerLocal: false,
-  isHeaderPointer: false,
   registerLayout: null,
 };
 const STRUCT_PARAM: IRootHolding = { ...NOT_HELD, isStructParam: true };
 const POINTER_LOCAL: IRootHolding = { ...NOT_HELD, isPointerLocal: true };
+
+// Which step of its chain a member is, as the walk of a target answers it
+const ROOT_STEP = { appliesToRoot: true, throughHeaderPointer: false };
+const LATER_STEP = { appliesToRoot: false, throughHeaderPointer: false };
 
 describe("MemberSeparatorResolver", () => {
   // Helper to create mock dependencies
@@ -160,7 +163,7 @@ describe("MemberSeparatorResolver", () => {
 
     it("joins a namespace's member with ::", () => {
       const sep = MemberSeparatorResolver.step(
-        true,
+        ROOT_STEP,
         ["SeaDash", "cfg"],
         "SeaDash",
         createContext(),
@@ -172,7 +175,7 @@ describe("MemberSeparatorResolver", () => {
 
     it("keeps :: through a nested namespace", () => {
       const sep = MemberSeparatorResolver.step(
-        false,
+        LATER_STEP,
         ["SeaDash", "Gauge", "cfg"],
         "SeaDash::Gauge",
         createContext(),
@@ -184,7 +187,7 @@ describe("MemberSeparatorResolver", () => {
 
     it("joins a member of a namespace variable with .", () => {
       const sep = MemberSeparatorResolver.step(
-        false,
+        LATER_STEP,
         ["SeaDash", "Gauge", "cfg", "value"],
         "SeaDash::Gauge::cfg",
         createContext(),
@@ -406,14 +409,14 @@ describe("MemberSeparatorResolver", () => {
   });
 
   describe("step (dispatch)", () => {
-    it("should dispatch to firstStep when isFirstOp is true", () => {
+    it("should dispatch to firstStep for the root's step", () => {
       const deps = createMockDeps({
         isCppScopeSymbol: vi.fn((name: string) => name === "SeaDash"),
       });
       const ctx = createContext();
 
       const sep = MemberSeparatorResolver.step(
-        true, // isFirstOp
+        ROOT_STEP,
         ["SeaDash"],
         "SeaDash",
         ctx,
@@ -423,14 +426,30 @@ describe("MemberSeparatorResolver", () => {
       expect(sep).toEqual({ kind: "access", separator: "::" });
     });
 
-    it("should dispatch to subsequentStep when isFirstOp is false", () => {
+    // #1609: `uart.SR` on a header's `uart_ref uart`, and a later step
+    it.each([
+      ["the root", ROOT_STEP],
+      ["a later step", LATER_STEP],
+    ])("reaches a member of a header's pointer with ->, at %s", (_at, op) => {
+      const sep = MemberSeparatorResolver.step(
+        { ...op, throughHeaderPointer: true },
+        ["uart", "SR"],
+        "uart",
+        createContext(),
+        createMockDeps(),
+      );
+
+      expect(sep).toEqual({ kind: "access", separator: "->" });
+    });
+
+    it("should dispatch to subsequentStep for a later step", () => {
       const deps = createMockDeps({
         isKnownRegister: vi.fn(() => true),
       });
       const ctx = createContext();
 
       const sep = MemberSeparatorResolver.step(
-        false, // not first op
+        LATER_STEP, // not first op
         ["GPIO7", "DR"],
         "GPIO7",
         ctx,
@@ -451,7 +470,13 @@ describe("MemberSeparatorResolver", () => {
         holding: STRUCT_PARAM,
       });
 
-      const sep = MemberSeparatorResolver.step(true, ["obj"], "obj", ctx, deps);
+      const sep = MemberSeparatorResolver.step(
+        ROOT_STEP,
+        ["obj"],
+        "obj",
+        ctx,
+        deps,
+      );
 
       expect(sep).toEqual({ kind: "access", separator: "::" });
       expect(deps.rootMemberSeparator).not.toHaveBeenCalled();

@@ -22,6 +22,7 @@ import BitmapFieldStep from "./BitmapFieldStep";
 import ConstantFold from "./ConstantFold";
 import TTypeUtils from "./TTypeUtils";
 import StringUtils from "./StringUtils";
+import HeaderPlace from "./HeaderPlace";
 import HeaderReading from "./HeaderReading";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import TypeCheckUtils from "./TypeCheckUtils";
@@ -35,6 +36,7 @@ import TypeHead from "./TypeHead";
 import RegisterInstance from "./RegisterInstance";
 import SafeDivisionName from "./SafeDivisionName";
 import type IRegisterMemberSymbol from "../types/symbols/IRegisterMemberSymbol";
+import type IHeaderPlace from "../types/IHeaderPlace";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import ResolvedTarget from "./ResolvedTarget";
 import PROPERTY_NAMES from "./constants/PROPERTY_NAMES";
@@ -504,7 +506,12 @@ class OperandTyper {
     const steps: Array<Omit<IChainStep, "enumField">> = [];
     let current = start.value;
     let bitField = false;
+    let place =
+      start.binding?.kind === "foreign"
+        ? HeaderPlace.ofVariable(start.binding.name, ctx.symbolTable)
+        : null;
     for (const op of start.ops) {
+      place = OperandTyper.headerPlaceOf(current, ctx) ?? place;
       const before = OperandTyper.measuredBy(current, op, ctx);
       const { next, subscript } = OperandTyper.applyOp(
         current,
@@ -523,8 +530,15 @@ class OperandTyper {
           : current.k === "value"
             ? (current.registerMember?.cName ?? null)
             : null;
+      const callee =
+        op.kind === "call" ? OperandTyper.calleeOf(current, ctx) : null;
       steps.push({
         before,
+        ...(op.kind === "member" &&
+          place !== null &&
+          HeaderPlace.isPointer(place, ctx.symbolTable) && {
+            throughHeaderPointer: true,
+          }),
         beforeNamesType: current.k === "type" || current.k === "enumType",
         beforeIsBitField: bitField,
         fieldBits: field,
@@ -541,7 +555,7 @@ class OperandTyper {
           next.k === "value" ? (next.registerMember?.register ?? null) : null,
         subscript,
         after: next.k === "value" ? next.t : null,
-        callee: op.kind === "call" ? OperandTyper.calleeOf(current, ctx) : null,
+        callee,
         member,
         property:
           before !== null &&
@@ -552,6 +566,7 @@ class OperandTyper {
       });
       bitField = OperandTyper.isBitField(current, op, ctx);
       current = next;
+      place = OperandTyper.headerPlaceAfter(place, op, callee, ctx);
     }
     // A field typed by an enum is judged by the steps after it (#2583)
     const typed = steps.map(
@@ -577,6 +592,40 @@ class OperandTyper {
       },
       last: OperandTyper.chainValue(current, ctx),
     };
+  }
+
+  /**
+   * Where a value the typer names stands in a header's object: a header's
+   * struct, wherever it is held, or a variable of a C++ namespace. Null for
+   * any other value, which stands where the steps before it lead.
+   */
+  private static headerPlaceOf(
+    current: TChainValue,
+    ctx: ITypingContext,
+  ): IHeaderPlace | null {
+    if (current.k === "foreignPath") {
+      const name = OperandTyper.foreignPathName(current, ctx);
+      return name === null
+        ? null
+        : HeaderPlace.ofVariable(name, ctx.symbolTable);
+    }
+    if (current.k !== "value") return null;
+    const t = current.t;
+    const type = t.cppClass === true ? (t.typeName ?? null) : t.structTypeName;
+    return type === null ? null : { type, dimensions: t.dimensions.length };
+  }
+
+  /** Where a step leads from `place`: a call, to what the header's function gives */
+  private static headerPlaceAfter(
+    place: IHeaderPlace | null,
+    op: TPostfixOpSyntax,
+    callee: string | null,
+    ctx: ITypingContext,
+  ): IHeaderPlace | null {
+    if (callee !== null) return HeaderPlace.ofResult(callee, ctx.symbolTable);
+    return place === null
+      ? null
+      : HeaderPlace.after(place, op, ctx.symbolTable);
   }
 
   /**

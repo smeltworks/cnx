@@ -7,6 +7,12 @@ import type IFieldBits from "./IFieldBits";
 interface IChainStep {
   /** The prefix the operation applies to */
   readonly before: IOperandType | null;
+  /**
+   * For a `.name` step, the prefix is a pointer a header declares -- a
+   * variable, a field, an element or a function's result -- so C reaches the
+   * member with `->` (`HeaderPlace`, #1609). Absent otherwise
+   */
+  readonly throughHeaderPointer?: true;
   /** For a subscript, what it is (element, slice, bit, bit range) */
   readonly subscript: TSubscriptKind | null;
   /**

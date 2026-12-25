@@ -84,9 +84,8 @@ describe("memberAccessChain.subscriptedRoot", () => {
   const promoted = { ...classParameter, forcePointerSemantics: true };
   const array = { ...promoted, isArray: true };
 
-  const byValue = { isPointerLocal: false, isHeaderPointer: false };
-  const throughPointer = { isPointerLocal: true, isHeaderPointer: false };
-  const headerPointer = { isPointerLocal: true, isHeaderPointer: true };
+  const byValue = { isPointerLocal: false };
+  const throughPointer = { isPointerLocal: true };
 
   it.each<
     [
@@ -107,7 +106,6 @@ describe("memberAccessChain.subscriptedRoot", () => {
       true,
       "(*address)",
     ],
-    ["a header's own pointer", undefined, headerPointer, true, "address"],
     ["a local held by value", undefined, byValue, true, "address"],
     ["a scalar parameter", undefined, byValue, false, "address"],
   ])(
@@ -156,7 +154,6 @@ describe("memberAccessChain.rootHolding", () => {
       isStructParam: true,
       forcePointerSemantics: true,
       isPointerLocal: false,
-      isHeaderPointer: false,
       registerLayout: null,
     });
   });
@@ -168,16 +165,11 @@ describe("memberAccessChain.rootHolding", () => {
     ).toBe(true);
   });
 
-  it("knows a header's own pointer from one cnx holds a value through", () => {
+  // #1609: each step of the chain says it for itself (`throughHeaderPointer`)
+  it("does not hold a header's own pointer as one cnx made", () => {
     const header = { ...local("widget_t", true), isHeaderPointer: true };
-    const holding = memberAccessChain.rootHolding(undefined, header, facts);
-    expect([holding.isPointerLocal, holding.isHeaderPointer]).toEqual([
-      true,
-      true,
-    ]);
     expect(
-      memberAccessChain.rootHolding(undefined, local("widget_t", true), facts)
-        .isHeaderPointer,
+      memberAccessChain.rootHolding(undefined, header, facts).isPointerLocal,
     ).toBe(false);
   });
 
@@ -193,7 +185,6 @@ describe("memberAccessChain.rootHolding", () => {
       isStructParam: false,
       forcePointerSemantics: false,
       isPointerLocal: false,
-      isHeaderPointer: false,
       registerLayout: null,
     });
   });

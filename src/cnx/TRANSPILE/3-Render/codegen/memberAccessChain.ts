@@ -72,7 +72,6 @@ function rootHolding(
       isStructParam: paramInfo.isStruct ?? false,
       forcePointerSemantics: paramInfo.forcePointerSemantics ?? false,
       isPointerLocal: false,
-      isHeaderPointer: false,
       registerLayout: paramInfo.isRegister
         ? (paramInfo.baseType ?? null)
         : null,
@@ -82,9 +81,9 @@ function rootHolding(
     isStructParam: false,
     forcePointerSemantics: false,
     registerLayout: null,
-    isHeaderPointer: rootTypeInfo?.isHeaderPointer === true,
     isPointerLocal:
       rootTypeInfo?.isPointer === true &&
+      rootTypeInfo.isHeaderPointer !== true &&
       facts.isKnownStruct(rootTypeInfo.baseType) &&
       !facts.isHeldThroughPointer(rootTypeInfo.baseType),
   };
@@ -194,8 +193,8 @@ function wholeParamValue(
  * class's own `operator[]` takes the object: `p[1]` on the pointer that holds
  * it would step the pointer. No other root cnx holds through a pointer has a
  * subscript -- a struct and a handle are E0925, a bitmap is E0883 -- and an
- * array parameter is not wrapped. Stepping the pointer is what the subscript
- * of a header's own pointer means.
+ * array parameter is not wrapped. A header's own pointer is not one cnx holds a
+ * value through: its subscript steps it, as C's does.
  */
 function subscriptedRoot(
   name: string,
@@ -203,7 +202,7 @@ function subscriptedRoot(
   holding: IRootHolding,
   cppMode: boolean,
 ): string {
-  return holding.isPointerLocal && !holding.isHeaderPointer
+  return holding.isPointerLocal
     ? `(*${name})`
     : wholeParamValue(name, paramInfo, cppMode);
 }

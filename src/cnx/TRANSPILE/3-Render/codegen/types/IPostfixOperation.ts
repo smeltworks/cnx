@@ -17,6 +17,9 @@ interface IPostfixOperation {
   /** #1994: it is the chain head's `rootOp`, as the read path's is */
   appliesToRoot: boolean;
 
+  /** The typer's: C reaches the member through a header's pointer (#1609) */
+  throughHeaderPointer: boolean;
+
   /**
    * The subscript indexes, rendered on demand.
    *
