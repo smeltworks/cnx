@@ -1002,8 +1002,7 @@ int unit;
     writeFileSync(
       join(tempDir, "standard.h"),
       `#include <stdint.h>
-#if defined(__STRICT_ANSI__) && \\
-    (__STDC_VERSION__ == 199901L || __cplusplus == 201402L)
+#if defined(__STRICT_ANSI__) && (__STDC_VERSION__ == 199901L || __cplusplus == 201402L)
 static inline uint32_t differs(void) { return 0U; }
 #else
 static inline uint32_t differs(void) { return 1U; }

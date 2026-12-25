@@ -51,10 +51,7 @@ describe("batch-validate.ts, with its checks mocked", () => {
     ["is one with --full", ["--full"], undefined, true],
     ["is one in CI", [], "true", true],
   ])("%s", async (_what, options, CI, full) => {
-    process.argv = [
-      ...["node", "batch-validate.ts", "--tool", "misra"],
-      ...options,
-    ];
+    process.argv = ["node", "batch-validate.ts", "--tool", "misra", ...options];
     vi.stubEnv("CI", CI);
     await import("../batch-validate");
     expect(checks.run).toHaveBeenCalledTimes(1);
