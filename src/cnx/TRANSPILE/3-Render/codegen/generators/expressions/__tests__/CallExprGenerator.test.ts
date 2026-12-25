@@ -167,8 +167,7 @@ function planArgument(
 ): IPlannedCallArgument {
   return {
     planned,
-    simpleIdentifier: orchestrator.getSimpleIdentifier(expression),
-    parameter: orchestrator.getParameter(expression),
+    renderBoundName: () => orchestrator.getSimpleIdentifier(expression) ?? "",
     // The planner decides this from the array's declaration; the stub reads
     // the case's declared array the way `declared` reads a name
     render: () => orchestrator.generateExpression(expression),

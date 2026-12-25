@@ -1320,12 +1320,13 @@ class CodeGenWalker {
     return this.renderStringParts(form);
   }
 
-  /** #1969: the parameter a bare-name expression binds to, where it is */
-  private parameterNamed(expr: TExpression): TParameterInfo | undefined {
-    const id = ExpressionShape.simpleIdentifier(expr);
-    return id === null
-      ? undefined
-      : this.planner.parameterAt(id, FilePlanner.positionOf(expr));
+  /** The C name of the parameter an argument is, parenthesized or not */
+  private boundNameOf(expression: TExpression): string {
+    const bound = this.planner.boundArgumentName(
+      ExpressionShape.unparenthesized(expression),
+    );
+    invariant(bound !== null, "a promoted handle is a name");
+    return bound.emitted;
   }
 
   /**
@@ -2935,11 +2936,8 @@ class CodeGenWalker {
   /**
    * A call's arguments, decided (#1445).
    *
-   * Four of the five fields are thunks because exactly ONE render happens
-   * per argument and the generator decides which -- see
-   * `IPlannedCallArgument`. `simpleIdentifier` is eager: it is a pure tree
-   * walk, and Issue #268's pass-through tracking reads it for every argument
-   * before any of them renders.
+   * Each render is a thunk because exactly ONE happens per argument and the
+   * generator decides which -- see `IPlannedCallArgument`.
    */
   private planCallArguments(
     args: readonly TExpression[] | null,
@@ -2957,8 +2955,7 @@ class CodeGenWalker {
     );
     return {
       planned,
-      simpleIdentifier: ExpressionShape.simpleIdentifier(expression),
-      parameter: this.parameterNamed(expression),
+      renderBoundName: () => this.boundNameOf(expression),
       render: () => this.renderExpression(expression),
       renderByReference: () => this.generateFunctionArg(expression, planned),
     };
