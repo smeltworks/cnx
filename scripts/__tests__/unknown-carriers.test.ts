@@ -26,12 +26,10 @@
  * structural duck type, or a generic parameter. Those are not claimed.
  */
 import { describe, it, expect } from "vitest";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const srcRoot = join(repoRoot, "src");
+import SourceModule from "../utils/SourceModule";
+import SourceScan from "./SourceScan";
 
 /** `x: unknown` in a parameter position, and `: unknown[]` anywhere. */
 /**
@@ -118,20 +116,10 @@ const ACCOUNTED: Readonly<Record<string, string>> = {
     "symbols, not nodes — the element type is open because `IVariableSymbol` would close a cycle through `TSymbol`",
 };
 
-function walk(dir: string): string[] {
-  return readdirSync(dir).flatMap((entry) => {
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) {
-      return entry === "__tests__" || entry === "grammar" ? [] : walk(full);
-    }
-    return full.endsWith(".ts") && !full.endsWith(".test.ts") ? [full] : [];
-  });
-}
-
 function occurrences(): string[] {
   const found: string[] = [];
-  for (const file of walk(srcRoot)) {
-    const rel = relative(repoRoot, file);
+  for (const file of SourceScan.sourceFiles()) {
+    const rel = SourceModule.relativePath(file);
     const text = readFileSync(file, "utf-8")
       .replaceAll(/\/\*[\s\S]*?\*\//g, "")
       .replaceAll(/\/\/[^\n]*/g, "");
