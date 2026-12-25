@@ -7,7 +7,7 @@ import type IFrameworkDefinition from "../../../../../cnx/PARSE/2-Parse/types/IF
 import CompileDatabaseHelp from "../../../../../cnx/utils/CompileDatabaseHelp";
 import TestSymbolTable from "../../../../../cnx/TRANSPILE/__tests__/TestSymbolTable";
 import { CharStream, CommonTokenStream } from "antlr4ng";
-import { describe, expect, it, beforeEach, vi } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
 import { CnxLexer } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxLexer";
 import { CnxParser } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import InitializationAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/InitializationAnalyzer";
@@ -23,6 +23,7 @@ import type IProgram from "../../../../../cnx/types/IProgram";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import DefinitionFacts from "../../../../../cnx/TRANSPILE/1-Analyze/DefinitionFacts";
 import VariableParts from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/VariableParts";
+import CallCount from "../../../../../cnx/utils/__testUtils__/CallCount";
 import type IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
 import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
@@ -3420,6 +3421,30 @@ u32 main(u32 i) {
   describe("a large array", () => {
     const COMPARATORS = ["covers", "overlaps", "relativeTo"] as const;
 
+    /**
+     * How many calls the analysis of `code`, which finds no error, makes of
+     * the functions `names` names on `owner`, as `CallCount` counts them
+     */
+    function callsFor<Owner extends object>(
+      code: string,
+      owner: Owner,
+      names: readonly (keyof Owner)[],
+      counts?: (on: Owner) => boolean,
+    ): number {
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      const { result, calls } = CallCount.during(
+        () => analyzeAlone(context, syntax),
+        owner,
+        names,
+        counts,
+      );
+      expect(result).toEqual([]);
+      // A count that saw no call would keep within any bound
+      expect(calls).toBeGreaterThan(0);
+      return calls;
+    }
+
     it("compares each part of a 2048-element array a bounded number of times", () => {
       const code = `u32 main() {
   mut u8[2048] buffer;
@@ -3433,20 +3458,10 @@ u32 main(u32 i) {
   levels[0, 2040] <- [2, 3];
   return slice + buffer[7] + levels[5];
 }`;
-      const context = contextFor(code);
-      const syntax = ProgramLowering.program(parse(code), null);
-      const spies = COMPARATORS.map((name) => vi.spyOn(VariableParts, name));
-      try {
-        analyzeAlone(context, syntax);
-        const calls = spies.reduce(
-          (sum, spy) => sum + spy.mock.calls.length,
-          0,
-        );
-        // Pairwise, the fill alone is 2048 x 2048 comparisons
-        expect(calls).toBeLessThan(20 * 2048);
-      } finally {
-        for (const spy of spies) spy.mockRestore();
-      }
+      // Pairwise, the fill alone is 2048 x 2048 comparisons
+      expect(callsFor(code, VariableParts, COMPARATORS)).toBeLessThan(
+        20 * 2048,
+      );
     });
 
     it("writes a slice of a 65536-element array and joins two paths through it, without a scan of its parts per part", () => {
