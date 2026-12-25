@@ -180,10 +180,11 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // them as the fields of a struct `Registers`, and types `uart[1]` as a
 // subscript of a struct (#1609). Each typedef a declaration lists has its marks
 // too (a handle, a pointer, the struct's tag), where only the first did. A C++
-// header's typedefs of a class with no name are read the same way. A typedef of
-// an array of pointers (`const char *names_t[2]`) holds its sizes, where an
-// entry written before holds the pointer alone.
-const CACHE_VERSION = 54;
+// header's typedefs of a class with no name are read the same way.
+// 55: a typedef of an array of pointers (`const char *names_t[2]`) holds its
+// sizes, and a C++ header's is held at all; an entry written before holds the
+// pointer alone, or no typedef (#1609).
+const CACHE_VERSION = 55;
 
 const TRANSPILER_VERSION = packageJson.version;
 
