@@ -15,22 +15,26 @@
  * never *consumed*, not one consumed and then dropped. Three comment-loss bugs
  * of the second kind reached review before that distinction was clear.
  *
- * Formatting style (asserted by tests/format.test.ts):
+ * Formatting style (asserted by the tests beside this folder):
  * - 4-space indentation
  * - Same-line braces: `void foo() {`
  * - Spaced assignment: `x <- 5`
- * - Author's blank lines preserved, collapsed to at most one
+ * - A blank line is kept where the author left one above a declaration, a
+ *   statement, a member or an item of an initializer, and on either side of a
+ *   comment on its own line. Several of them become one. In a block or an
+ *   initializer, one directly behind the opening bracket is kept only above a
+ *   comment, and one directly above the closing bracket is dropped
+ * - A comment stays on the line of the token before it if the author wrote it
+ *   there, and has a line of its own otherwise. A line comment ends its line
  */
 
-import { ParserRuleContext } from "antlr4ng";
+import { ParserRuleContext, TerminalNode } from "antlr4ng";
 import { AstPath, Doc, ParserOptions, doc } from "prettier";
 
 import { CnxParser } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 
 import ChildCursor from "./childCursor";
 import Cst from "./cst";
-import ICommentAnchor from "./types/ICommentAnchor";
-import ICommentNode from "./types/ICommentNode";
 import TCstNode from "./types/TCstNode";
 
 const {
@@ -42,25 +46,33 @@ const {
   line,
   lineSuffix,
   breakParent,
+  trim,
 } = doc.builders;
 
-type TPrintFn = (path: AstPath<TCstNode>) => Doc;
+/** What a layout tells the child it prints. */
+interface IPrintArguments {
+  /** The layout has started a line for the child, so the child must not. */
+  startsLine: boolean;
+}
+
 type TPath = AstPath<TCstNode>;
+type TPrintFn = (path: TPath, printArguments?: IPrintArguments) => Doc;
 
 /** Modifiers that may precede a type in a declaration, in grammar order. */
-const DECLARATION_MODIFIERS: readonly number[] = [
+const DECLARATION_MODIFIERS: ReadonlySet<number> = new Set([
   CnxParser.RULE_atomicModifier,
   CnxParser.RULE_volatileModifier,
   CnxParser.RULE_constModifier,
   CnxParser.RULE_mutModifier,
   CnxParser.RULE_overflowModifier,
-];
+]);
 
-/**
- * Rules whose text is exactly their tokens run together.
- *
- * Membership counts as "handled" for the rule-coverage gate.
- */
+/** Array dimensions behind a declared name: `name[4][4]`. */
+const NAME_DIMENSIONS: ReadonlySet<number> = new Set([
+  CnxParser.RULE_arrayDimension,
+]);
+
+/** Rules with nothing between their children. */
 const CONCATENATED_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_includeDirective,
   CnxParser.RULE_defineDirective,
@@ -84,23 +96,22 @@ const CONCATENATED_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_globalType,
   CnxParser.RULE_qualifiedType,
   CnxParser.RULE_stringType,
-  // Also just their children run together: `sizeof(T)`, `a.b[i]`, `(expr)`,
-  // `[N]`. Each had its own function with an identical body; the duplication
-  // was copies of one decision. A cast is not one: `(clamp T)x` spaces its
-  // modifier (ADR-044).
+  // `u8[4]`, `a.b[i]`, `(expr)`, `-x`, `f();`. A cast is not one of them:
+  // `(clamp T)x` spaces its modifier (ADR-044).
+  CnxParser.RULE_arrayType,
+  CnxParser.RULE_arrayTypeDimension,
+  CnxParser.RULE_arrayDimension,
   CnxParser.RULE_assignmentTarget,
   CnxParser.RULE_primaryExpression,
+  CnxParser.RULE_postfixExpression,
+  CnxParser.RULE_unaryExpression,
   CnxParser.RULE_sizeofExpression,
-  CnxParser.RULE_arrayDimension,
-  CnxParser.RULE_arrayTypeDimension,
+  CnxParser.RULE_expressionStatement,
 ]);
 
 /**
  * Rules that are a bare choice between alternatives: the layout belongs to
  * whichever alternative was taken, so they delegate to their only child.
- *
- * This is what collapses the precedence cascade -- `expression` down to
- * `primaryExpression` is 16 levels deep for a single literal.
  */
 const DELEGATING_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_preprocessorDirective,
@@ -108,16 +119,16 @@ const DELEGATING_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_statement,
   CnxParser.RULE_expression,
   CnxParser.RULE_forInit,
+  CnxParser.RULE_registerEntry,
   CnxParser.RULE_arrayInitializerElement,
   CnxParser.RULE_templateArgument,
   CnxParser.RULE_type,
   CnxParser.RULE_bitmapFieldType,
-  CnxParser.RULE_arrayType,
-  CnxParser.RULE_postfixExpression,
 ]);
 
-/** Left-associative binary chains, all of the shape `operand (OP operand)*`. */
-const BINARY_CHAIN_RULES: ReadonlySet<number> = new Set([
+/** Rules with a space between all their children. */
+const SPACED_RULES: ReadonlySet<number> = new Set([
+  // Left-associative binary chains, all of the shape `operand (OP operand)*`
   CnxParser.RULE_orExpression,
   CnxParser.RULE_andExpression,
   CnxParser.RULE_equalityExpression,
@@ -128,6 +139,18 @@ const BINARY_CHAIN_RULES: ReadonlySet<number> = new Set([
   CnxParser.RULE_shiftExpression,
   CnxParser.RULE_additiveExpression,
   CnxParser.RULE_multiplicativeExpression,
+  // Members: `private u32 x;`, `0x04 rw u32 DATA`, `rw u32 DATA`, `RED <- 1`
+  CnxParser.RULE_scopeMember,
+  CnxParser.RULE_registerMember,
+  CnxParser.RULE_registerGroupMember,
+  CnxParser.RULE_enumMember,
+  // Statements: `critical { }`, `forever { }`, `case A || B { }`, and what
+  // stands between the semicolons of a `for`, `i <- 0`
+  CnxParser.RULE_criticalStatement,
+  CnxParser.RULE_foreverStatement,
+  CnxParser.RULE_switchCase,
+  CnxParser.RULE_forAssignment,
+  CnxParser.RULE_forUpdate,
 ]);
 
 /** Comma-separated lists that share one layout: `item (',' item)*`. */
@@ -139,100 +162,106 @@ const COMMA_LIST_RULES: ReadonlySet<number> = new Set([
 ]);
 
 // ============================================================================
-// Comments
+// Tokens and their comments
 // ============================================================================
 
-/** Comments that sat after a token on its own line. */
-function printTrailingComments(comments: ICommentNode[]): Doc[] {
-  const parts: Doc[] = [];
-  for (const comment of comments) {
-    if (comment.block) {
-      // A block comment ends where it ends, so it can stay inline.
-      parts.push(" ", comment.value);
-      continue;
-    }
-    // A line comment runs to end of line. `lineSuffix` defers it to whatever
-    // newline the enclosing layout already emits, so the comment terminates
-    // the line without the printer having to add a second one -- emitting a
-    // hardline here as well produced a blank line after every commented
-    // bitmap field, and another on each subsequent run.
-    parts.push(lineSuffix([" ", comment.value]), breakParent);
+/**
+ * Tokens that start a line at the indentation of the statement they continue,
+ * as the comments above them do. Two of them also open an initializer, which
+ * `printInitializer` indents as a whole.
+ */
+const STATEMENT_LEVEL_TOKENS: ReadonlySet<number> = new Set([
+  CnxParser.LBRACE,
+  CnxParser.LBRACKET,
+  CnxParser.IF,
+  CnxParser.ELSE,
+  CnxParser.WHILE,
+]);
+
+/** The same for the tokens alone: a comment above them is indented. */
+const CLOSING_TOKENS: ReadonlySet<number> = new Set([
+  CnxParser.RBRACE,
+  CnxParser.RBRACKET,
+  CnxParser.RPAREN,
+  CnxParser.SEMI,
+  CnxParser.COMMA,
+]);
+
+/** What a layout gives a line of its own: an item, or a comment above one. */
+interface ILine {
+  doc: Doc;
+  blankLineAbove: boolean;
+  startsWithComment: boolean;
+}
+
+/** Break to a line, below a blank one where the author left one. */
+function startLine(current: ILine, separator: Doc): Doc {
+  return [separator, current.blankLineAbove ? hardline : "", current.doc];
+}
+
+/** Lines below each other, the first of which the caller has started. */
+function joinLines(lines: ILine[], separator: Doc): Doc[] {
+  return lines.map((current, index) =>
+    index === 0 ? current.doc : startLine(current, separator),
+  );
+}
+
+/** The comments above a token, each on its own line. */
+function leadingLines(node: TCstNode): ILine[] {
+  return Cst.surroundingsOf(node).leading.map((comment) => ({
+    // `breakParent`: a list that holds such a line is broken over several
+    doc: [comment.value, breakParent],
+    blankLineAbove: comment.blankLineAbove,
+    startsWithComment: true,
+  }));
+}
+
+/**
+ * A token's text and the comments that trail it, on the line where it ends.
+ *
+ * Whatever comes next starts a new line below a line comment, so all that a
+ * layout can have put in between is a space, and `trim` takes it out again.
+ * `lineSuffix` leaves the comment out of the width that decides whether a list
+ * fits its line, and `breakParent` breaks the list that the comment stands in.
+ */
+function printTokenBody(node: TCstNode): Doc[] {
+  // The lexer reads the blanks behind a directive into its text. Printed, each
+  // run would add one more in front of the directive's comment.
+  const parts: Doc[] = [Cst.textOf(node).trimEnd()];
+  for (const comment of Cst.surroundingsOf(node).trailing) {
+    if (comment.block) parts.push(" ", comment.value);
+    else parts.push(lineSuffix([trim, " ", comment.value]), breakParent);
   }
   return parts;
 }
 
 /**
- * The comments leading a token, each on its own line.
+ * Print a token with the comments around it.
  *
- * This is half of the anti-oscillation contract; the parser holds the other.
- * The parser calls a comment trailing exactly when it shares the previous
- * token's line, so rendering a *leading* comment anywhere but the start of a
- * line means the next run reads it as trailing something else and moves it.
- * Giving it its own line makes re-parsing reproduce the classification.
+ * The parser calls a comment trailing exactly when it shares a line with the
+ * token before it, so a leading comment has to start a line, or the next run
+ * reads it as trailing something else and moves it. A line comment ends its
+ * line, so the token behind one starts a line too. In the middle of a statement
+ * nobody else breaks the line; an item of a list gets its line from the layout.
  */
-function printLeadingComments(anchor: ICommentAnchor): Doc[] {
-  if (anchor.before.length === 0) return [];
-  const parts: Doc[] = [];
-  // Nothing to break from at the very start of a file.
-  if (!anchor.atFileStart) parts.push(hardline);
-  for (let index = 0; index < anchor.before.length; index += 1) {
-    const comment = anchor.before[index];
-    if (index > 0) parts.push(hardline);
-    if (comment.precededByBlankLine) parts.push(hardline);
-    parts.push(comment.value);
-  }
-  // The token itself starts the next line.
-  parts.push(hardline);
-  if (anchor.blankLineBeforeToken) parts.push(hardline);
-  return parts;
-}
-
-/**
- * The comments leading a token, laid out as their own lines.
- *
- * A closing brace is the anchor for any comment written just before it, but
- * the brace sits at the enclosing indentation while the comment belongs with
- * the body. Callers that own an indented body render those comments through
- * this and print the brace itself with `printTerminalBody`.
- */
-function printLeadingCommentLines(node: TCstNode): Doc[] {
-  const anchor = Cst.commentsOf(node);
-  if (anchor === undefined || anchor.before.length === 0) return [];
-  const lines: Doc[] = [];
-  for (let index = 0; index < anchor.before.length; index += 1) {
-    const comment = anchor.before[index];
-    if (index > 0) lines.push(hardline);
-    if (comment.precededByBlankLine) lines.push(hardline);
-    lines.push(comment.value);
-  }
-  return lines;
-}
-
-/** A token and its trailing comments, without anything that leads it. */
-function printTerminalBody(node: TCstNode): Doc {
-  const anchor = Cst.commentsOf(node);
-  const text = Cst.isEndOfFile(node) ? "" : Cst.textOf(node);
-  if (anchor === undefined) return text;
-  return [text, ...printTrailingComments(anchor.after)];
-}
-
-/**
- * Print a token, restoring the comments anchored to it.
- *
- * Comments were bound to their token during parsing, so they land exactly where
- * they were written: no formatting pass can migrate one across an operator.
- */
-function printTerminal(node: TCstNode): Doc {
-  const anchor = Cst.commentsOf(node);
-  // EOF carries no text, but may still trail the file's last comments.
-  const text = Cst.isEndOfFile(node) ? "" : Cst.textOf(node);
-  if (anchor === undefined) return text;
-
-  return [
-    ...printLeadingComments(anchor),
-    text,
-    ...printTrailingComments(anchor.after),
+function printToken(node: TerminalNode, startsLine: boolean): Doc[] {
+  const { leading, blankLineAbove } = Cst.surroundingsOf(node);
+  const lines: ILine[] = [
+    ...leadingLines(node),
+    {
+      doc: printTokenBody(node),
+      // In the middle of a statement only a comment has blank lines around it
+      blankLineAbove: blankLineAbove && leading.length > 0,
+      startsWithComment: false,
+    },
   ];
+  if (startsLine || !Cst.needsLine(node)) return joinLines(lines, hardline);
+
+  const started = lines.map((current) => startLine(current, hardline));
+  const tokenType = node.symbol.type;
+  if (STATEMENT_LEVEL_TOKENS.has(tokenType)) return started;
+  if (!CLOSING_TOKENS.has(tokenType)) return [indent(started)];
+  return [indent(started.slice(0, -1)), ...started.slice(-1)];
 }
 
 // ============================================================================
@@ -240,119 +269,91 @@ function printTerminal(node: TCstNode): Doc {
 // ============================================================================
 
 /**
- * Join docs with `separator`, preserving a single blank line wherever the
- * author left one. Collapsing two-or-more to one keeps the output idempotent.
+ * The items up to the closing bracket or the end of the file, a line each.
+ *
+ * A comma is printed with the item before it, not synthesized: a comment such
+ * as `RED <- 0, // implicit` is anchored to the comma, so consuming the comma
+ * without printing it deletes the comment. For the same reason the comma that
+ * the grammar allows behind the last item stays.
  */
-function joinPreservingBlankLines(
-  taken: { doc: Doc; node: TCstNode }[],
-  separator: Doc,
-): Doc[] {
-  const parts: Doc[] = [];
-  for (let index = 0; index < taken.length; index += 1) {
-    // An item whose first token carries leading comments already begins with a
-    // break, and its comment records its own blank line. Adding the separator
-    // too would open a blank line the author never wrote.
-    if (index > 0 && !Cst.hasLeadingComments(taken[index].node)) {
-      parts.push(separator);
-      if (Cst.hasBlankLineBetween(taken[index - 1].node, taken[index].node)) {
-        parts.push(hardline);
-      }
-    }
-    parts.push(taken[index].doc);
+function takeItems(cursor: ChildCursor): ILine[] {
+  const items: ILine[] = [];
+  while (cursor.peekRule() !== null) {
+    const item = cursor.takeItem();
+    const { leading, blankLineAbove } = Cst.surroundingsOf(item.node);
+    items.push({
+      doc: [item.doc, cursor.takeIfText(",") ?? ""],
+      blankLineAbove: leading[0]?.blankLineAbove ?? blankLineAbove,
+      startsWithComment: leading.length > 0,
+    });
   }
-  return parts;
+  return items;
 }
 
 /**
- * `{ body }` with the real brace tokens, collapsing an empty body to `{}`.
+ * An opening bracket, the items behind it, and the closing one.
  *
- * Takes the closing brace as a node rather than a printed doc so the comments
- * anchored to it can be laid out inside the braces, at body indentation, where
- * they were written.
- */
-function printBraced(
-  open: Doc,
-  body: Doc[],
-  closeNode: TCstNode,
-  firstItem?: TCstNode,
-): Doc {
-  const trailingComments = printLeadingCommentLines(closeNode);
-  const close = printTerminalBody(closeNode);
-  const contents = [...body];
-  if (trailingComments.length > 0) {
-    if (contents.length > 0) contents.push(hardline);
-    contents.push(...trailingComments);
-  }
-  if (contents.length === 0) return [open, close];
-  // The first item supplies its own break when it starts with a comment.
-  const opensBody =
-    firstItem !== undefined && Cst.hasLeadingComments(firstItem)
-      ? []
-      : [hardline];
-  return [open, indent([...opensBody, ...contents]), hardline, close];
-}
-
-/** A brace-delimited member list: `'{' member* '}'`. */
-function printMemberBlock(cursor: ChildCursor, memberRule: number): Doc {
-  const open = cursor.take();
-  const members = cursor.takeWhileRule(memberRule);
-  const close = cursor.takeChild();
-  return printBraced(
-    open,
-    joinPreservingBlankLines(members, hardline),
-    close.node,
-    members[0]?.node,
-  );
-}
-
-/**
- * A comma-separated member list inside braces: `'{' m (',' m)* ','? '}'`.
+ * `edge` is the break inside either bracket and `separator` the one between two
+ * items. Where these can be spaces, the list keeps to one line when it fits.
  *
- * The comma tokens are printed, not synthesized. A trailing comment such as
- * `RED <- 0, // implicit` is anchored to the comma, so consuming the comma
- * without printing it deletes the comment.
+ * The comments above the closing bracket were written at the end of the list,
+ * so they are laid out as its last lines. The brackets themselves are not part
+ * of the group: a comment outside them must not break the list.
  */
-function printCommaMemberBlock(cursor: ChildCursor, memberRule: number): Doc {
-  const open = cursor.take();
-  const parts: Doc[] = [];
-  let previous: TCstNode | null = null;
-  let first: TCstNode | undefined;
-  while (cursor.peekRule() === memberRule) {
-    const member = cursor.takeChild();
-    first = first ?? member.node;
-    // As in joinPreservingBlankLines: a member with leading comments already
-    // begins with a break, and its comment records its own blank line
-    if (previous !== null && !Cst.hasLeadingComments(member.node)) {
-      parts.push(hardline);
-      if (Cst.hasBlankLineBetween(previous, member.node)) parts.push(hardline);
-    }
-    parts.push(member.doc);
-    previous = member.node;
-    const comma = cursor.takeIfText(",");
-    if (comma !== null) parts.push(comma);
-  }
+function printBracketed(cursor: ChildCursor, edge: Doc, separator: Doc): Doc {
+  const open = cursor.takeChild();
+  // A line comment behind the bracket ends the line there
+  const shouldBreak = cursor.peekNeedsLine();
+  const items = takeItems(cursor);
   const close = cursor.takeChild();
-  return printBraced(open, parts, close.node, first);
+  const lines = [...items, ...leadingLines(close.node)];
+  if (lines.length === 0) {
+    const { trailing } = Cst.surroundingsOf(open.node);
+    return [open.doc, trailing.length > 0 ? " " : "", close.doc];
+  }
+  const contents = lines.map((current, index) => {
+    if (index > 0) return startLine(current, separator);
+    // Behind the bracket itself only a comment keeps the blank line above it
+    const { startsWithComment, blankLineAbove } = current;
+    return startLine(
+      { ...current, blankLineAbove: startsWithComment && blankLineAbove },
+      edge,
+    );
+  });
+  return [
+    open.doc,
+    group([indent(contents), edge], { shouldBreak }),
+    ...printTokenBody(close.node),
+  ];
 }
 
-/** `keyword body`, e.g. `critical { ... }` and `forever { ... }`. */
-function printKeywordBlock(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  return [keyword, " ", cursor.take()];
+/** `{ ... }` with each item on its own line: `'{' item* '}'`, commas or not. */
+function printBlock(cursor: ChildCursor): Doc {
+  return printBracketed(cursor, hardline, hardline);
 }
 
-/** Trailing array dimensions on a declarator: `name[4][4]`. */
-function printDimensions(cursor: ChildCursor, dimensionRule: number): Doc[] {
-  return cursor.takeWhileRule(dimensionRule).map((taken) => taken.doc);
+/** Every remaining child with nothing between them. */
+function printConcatenated(cursor: ChildCursor): Doc {
+  return cursor.takeRest();
 }
 
-/** `type name dims? ('<-' value)?` — shared by variable and for-loop decls. */
-function printDeclarator(cursor: ChildCursor): Doc[] {
-  const parts: Doc[] = [cursor.take(), " ", cursor.take()];
-  parts.push(...printDimensions(cursor, CnxParser.RULE_arrayDimension));
-  const arrow = cursor.takeIfText("<-");
-  if (arrow !== null) parts.push(" ", arrow, " ", cursor.take());
-  return parts;
+/** Every remaining child with a space between them. */
+function printSpaced(cursor: ChildCursor): Doc {
+  return join(" ", cursor.takeRest());
+}
+
+/** `modifiers type name dimensions`, which every declaration of a name has. */
+function printDeclaredName(cursor: ChildCursor): Doc[] {
+  const modifiers = cursor.takeWhileRule(DECLARATION_MODIFIERS);
+  const type = cursor.take();
+  const name = cursor.take();
+  const dimensions = cursor.takeWhileRule(NAME_DIMENSIONS);
+  return [join(" ", [...modifiers, type, name]), ...dimensions];
+}
+
+/** `keyword (condition)`, which an `if`, a `while` and a `switch` have. */
+function printCondition(cursor: ChildCursor): Doc[] {
+  return [cursor.take(), " ", cursor.take(), cursor.take(), cursor.take()];
 }
 
 // ============================================================================
@@ -360,76 +361,26 @@ function printDeclarator(cursor: ChildCursor): Doc[] {
 // ============================================================================
 
 function printProgram(cursor: ChildCursor): Doc {
-  const declarations = cursor.takeAllButLast(1);
+  const declarations = takeItems(cursor);
+  // Comments after the last declaration anchor to EOF, which has no text to
+  // print: only the lines above it are laid out.
   const endOfFile = cursor.takeChild();
-  // Comments after the last declaration anchor to EOF, which carries no text of
-  // its own. They are laid out as lines here rather than through the token, so
-  // the file's single closing newline is not doubled.
-  const trailing = printLeadingCommentLines(endOfFile.node);
-  const parts = joinPreservingBlankLines(declarations, hardline);
-  if (trailing.length > 0) {
-    if (parts.length > 0) parts.push(hardline);
-    parts.push(...trailing);
-  }
-  return [...parts, hardline];
+  const lines = [...declarations, ...leadingLines(endOfFile.node)];
+  return [...joinLines(lines, hardline), hardline];
 }
 
 // ============================================================================
 // Declarations
 // ============================================================================
 
-function printScopeDeclaration(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const name = cursor.take();
-  return [
-    keyword,
-    " ",
-    name,
-    " ",
-    printMemberBlock(cursor, CnxParser.RULE_scopeMember),
-  ];
-}
-
-function printRegisterDeclaration(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const name = cursor.take();
-  return [
-    keyword,
-    " ",
-    name,
-    " ",
-    printCommaMemberBlock(cursor, CnxParser.RULE_registerEntry),
-  ];
-}
-
-function printRegisterEntry(cursor: ChildCursor): Doc {
-  return cursor.take();
+/** `keyword name { ... }`: a scope, register, struct, enum or bitmap. */
+function printNamedBlock(cursor: ChildCursor): Doc {
+  return [cursor.take(), " ", cursor.take(), " ", printBlock(cursor)];
 }
 
 /** ADR-072: `offset { access type name, ... }`, members sharing one offset */
 function printRegisterGroup(cursor: ChildCursor): Doc {
-  const offset = cursor.take();
-  return [
-    offset,
-    " ",
-    printCommaMemberBlock(cursor, CnxParser.RULE_registerGroupMember),
-  ];
-}
-
-function printRegisterGroupMember(cursor: ChildCursor): Doc {
-  const access = cursor.take();
-  const type = cursor.take();
-  const name = cursor.take();
-  return [access, " ", type, " ", name];
-}
-
-/** ADR-072: `offset access type name`; its comma belongs to the block */
-function printRegisterMember(cursor: ChildCursor): Doc {
-  const offset = cursor.take();
-  const access = cursor.take();
-  const type = cursor.take();
-  const name = cursor.take();
-  return [offset, " ", access, " ", type, " ", name];
+  return [cursor.take(), " ", printBlock(cursor)];
 }
 
 /** `GpioMode MODE0[2]`: the enum a field holds is spaced from its name (#2583) */
@@ -439,78 +390,26 @@ function printBitmapMember(cursor: ChildCursor): Doc {
   return type === null ? rest : [type, " ", rest];
 }
 
-function printStructDeclaration(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const name = cursor.take();
-  return [
-    keyword,
-    " ",
-    name,
-    " ",
-    printMemberBlock(cursor, CnxParser.RULE_structMember),
-  ];
-}
-
-function printStructMember(cursor: ChildCursor): Doc {
-  const parts: Doc[] = [];
-  const modifiers = cursor.takeWhileAnyRule([CnxParser.RULE_overflowModifier]);
-  for (const modifier of modifiers) parts.push(modifier.doc, " ");
-  const type = cursor.take();
-  const name = cursor.take();
-  const dimensions = printDimensions(cursor, CnxParser.RULE_arrayDimension);
-  return [...parts, type, " ", name, ...dimensions, cursor.take()];
-}
-
-function printEnumDeclaration(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const name = cursor.take();
-  return [
-    keyword,
-    " ",
-    name,
-    " ",
-    printCommaMemberBlock(cursor, CnxParser.RULE_enumMember),
-  ];
-}
-
-function printEnumMember(cursor: ChildCursor): Doc {
-  const name = cursor.take();
+/**
+ * A variable, a parameter, a field or a loop's variable: `mut u8 name <- 1;`.
+ *
+ * What is behind the name runs into it, unless it is a value: the semicolon, or
+ * the parentheses of a C++ constructor, `Type name(constArg, ...);` (#375), and
+ * of a register instance, `GpioPort GPIO1(0x401B8000);` (ADR-072).
+ */
+function printDeclaration(cursor: ChildCursor): Doc {
+  const parts = printDeclaredName(cursor);
   const arrow = cursor.takeIfText("<-");
-  if (arrow === null) return name;
-  return [name, " ", arrow, " ", cursor.take()];
-}
-
-function printBitmapDeclaration(cursor: ChildCursor): Doc {
-  const kind = cursor.take();
-  const name = cursor.take();
-  return [
-    kind,
-    " ",
-    name,
-    " ",
-    printCommaMemberBlock(cursor, CnxParser.RULE_bitmapMember),
-  ];
+  if (arrow !== null) parts.push(" ", arrow, " ", cursor.take());
+  return [...parts, printConcatenated(cursor)];
 }
 
 function printFunctionDeclaration(cursor: ChildCursor): Doc {
-  const modifier = cursor.takeIfRule(CnxParser.RULE_overflowModifier);
-  const type = cursor.take();
-  const name = cursor.take();
+  const declared = printDeclaredName(cursor);
   const open = cursor.take();
   const parameters = cursor.takeIfRule(CnxParser.RULE_parameterList);
   const close = cursor.take();
-  const body = cursor.take();
-  return [
-    ...(modifier === null ? [] : [modifier, " "]),
-    type,
-    " ",
-    name,
-    open,
-    parameters ?? "",
-    close,
-    " ",
-    body,
-  ];
+  return [...declared, open, parameters ?? "", close, " ", cursor.take()];
 }
 
 /** `(T)x`, or `(clamp T)x` with ADR-044's modifier spaced from the type */
@@ -529,19 +428,6 @@ function printCastExpression(cursor: ChildCursor): Doc {
   ];
 }
 
-function printParameter(cursor: ChildCursor): Doc {
-  const parts: Doc[] = [];
-  const constModifier = cursor.takeIfRule(CnxParser.RULE_constModifier);
-  if (constModifier !== null) parts.push(constModifier, " ");
-  const mutModifier = cursor.takeIfRule(CnxParser.RULE_mutModifier);
-  if (mutModifier !== null) parts.push(mutModifier, " ");
-  const overflowModifier = cursor.takeIfRule(CnxParser.RULE_overflowModifier);
-  if (overflowModifier !== null) parts.push(overflowModifier, " ");
-  parts.push(cursor.take(), " ", cursor.take());
-  parts.push(...printDimensions(cursor, CnxParser.RULE_arrayDimension));
-  return parts;
-}
-
 /** ADR-044's bounds, `(low, high)`, which the modifier's keyword runs into */
 function printOverflowBounds(cursor: ChildCursor): Doc {
   const open = cursor.take();
@@ -552,52 +438,15 @@ function printOverflowBounds(cursor: ChildCursor): Doc {
   return [open, low, comma, " ", high, close];
 }
 
-function printVariableDeclaration(cursor: ChildCursor): Doc {
-  const modifiers = cursor.takeWhileAnyRule(DECLARATION_MODIFIERS);
-  const parts: Doc[] = [];
-  for (const modifier of modifiers) parts.push(modifier.doc, " ");
-
-  const type = cursor.take();
-  const name = cursor.take();
-  parts.push(type, " ", name);
-
-  // Issue #375: `Type name(constArg, ...)` C++ constructor form, and ADR-072's
-  // register instance `GpioPort GPIO1(0x401B8000);` -- both `( x ) ;`.
-  const open = cursor.takeIfText("(");
-  if (open !== null) {
-    parts.push(open, cursor.take(), cursor.take(), cursor.take());
-    return parts;
-  }
-
-  parts.push(...printDimensions(cursor, CnxParser.RULE_arrayDimension));
-  const arrow = cursor.takeIfText("<-");
-  if (arrow !== null) parts.push(" ", arrow, " ", cursor.take());
-  parts.push(cursor.take());
-  return parts;
-}
-
 // ============================================================================
 // Statements
 // ============================================================================
 
-function printScopeMember(cursor: ChildCursor): Doc {
-  return join(
-    " ",
-    cursor.takeRest().map((taken) => taken.doc),
-  );
-}
-
-function printBlock(cursor: ChildCursor): Doc {
-  return printMemberBlock(cursor, CnxParser.RULE_statement);
-}
-
-function printAssignmentLike(cursor: ChildCursor): Doc {
+function printAssignmentStatement(cursor: ChildCursor): Doc {
   const target = cursor.take();
   const operator = cursor.take();
   const value = cursor.take();
-  const parts: Doc[] = [target, " ", operator, " ", value];
-  if (!cursor.done()) parts.push(cursor.take());
-  return parts;
+  return [target, " ", operator, " ", value, cursor.take()];
 }
 
 function printPostfixOperation(cursor: ChildCursor): Doc {
@@ -615,57 +464,16 @@ function printPostfixOperation(cursor: ChildCursor): Doc {
   return parts;
 }
 
-function printExpressionStatement(cursor: ChildCursor): Doc {
-  return [cursor.take(), cursor.take()];
-}
-
-function printIfStatement(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const open = cursor.take();
-  const condition = cursor.take();
-  const close = cursor.take();
-  const parts: Doc[] = [
-    keyword,
-    " ",
-    open,
-    condition,
-    close,
-    " ",
-    cursor.take(),
-  ];
-  const elseKeyword = cursor.takeIfText("else");
-  if (elseKeyword !== null) parts.push(" ", elseKeyword, " ", cursor.take());
-  return parts;
-}
-
-function printWhileStatement(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const open = cursor.take();
-  const condition = cursor.take();
-  const close = cursor.take();
-  return [keyword, " ", open, condition, close, " ", cursor.take()];
+/** `if (condition) statement else statement`, or `while (condition) ...` */
+function printConditional(cursor: ChildCursor): Doc {
+  return [...printCondition(cursor), " ", printSpaced(cursor)];
 }
 
 function printDoWhileStatement(cursor: ChildCursor): Doc {
-  const doKeyword = cursor.take();
+  const keyword = cursor.take();
   const body = cursor.take();
-  const whileKeyword = cursor.take();
-  const open = cursor.take();
-  const condition = cursor.take();
-  const close = cursor.take();
-  const semicolon = cursor.take();
-  return [
-    doKeyword,
-    " ",
-    body,
-    " ",
-    whileKeyword,
-    " ",
-    open,
-    condition,
-    close,
-    semicolon,
-  ];
+  const condition = printCondition(cursor);
+  return [keyword, " ", body, " ", ...condition, cursor.take()];
 }
 
 function printForStatement(cursor: ChildCursor): Doc {
@@ -694,14 +502,6 @@ function printForStatement(cursor: ChildCursor): Doc {
   ];
 }
 
-function printForVarDecl(cursor: ChildCursor): Doc {
-  const modifiers = cursor.takeWhileAnyRule(DECLARATION_MODIFIERS);
-  const parts: Doc[] = [];
-  for (const modifier of modifiers) parts.push(modifier.doc, " ");
-  parts.push(...printDeclarator(cursor));
-  return parts;
-}
-
 function printReturnStatement(cursor: ChildCursor): Doc {
   const keyword = cursor.take();
   const value = cursor.takeIfRule(CnxParser.RULE_expression);
@@ -712,38 +512,7 @@ function printReturnStatement(cursor: ChildCursor): Doc {
 }
 
 function printSwitchStatement(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const open = cursor.take();
-  const subject = cursor.take();
-  const close = cursor.take();
-  const openBrace = cursor.take();
-  const cases = cursor.takeAllButLast(1);
-  const closeBrace = cursor.takeChild();
-  return [
-    keyword,
-    " ",
-    open,
-    subject,
-    close,
-    " ",
-    printBraced(
-      openBrace,
-      joinPreservingBlankLines(cases, hardline),
-      closeBrace.node,
-      cases[0]?.node,
-    ),
-  ];
-}
-
-function printSwitchCase(cursor: ChildCursor): Doc {
-  const keyword = cursor.take();
-  const parts: Doc[] = [keyword, " "];
-  parts.push(cursor.take());
-  while (cursor.peekText() === "||") {
-    parts.push(" ", cursor.take(), " ", cursor.take());
-  }
-  parts.push(" ", cursor.take());
-  return parts;
+  return [...printCondition(cursor), " ", printBlock(cursor)];
 }
 
 function printDefaultCase(cursor: ChildCursor): Doc {
@@ -766,66 +535,23 @@ function printTernaryExpression(cursor: ChildCursor): Doc {
   if (open === null) return cursor.take();
   const condition = cursor.take();
   const close = cursor.take();
-  const question = cursor.take();
-  const whenTrue = cursor.take();
-  const colon = cursor.take();
-  const whenFalse = cursor.take();
-  return [
-    open,
-    condition,
-    close,
-    " ",
-    question,
-    " ",
-    whenTrue,
-    " ",
-    colon,
-    " ",
-    whenFalse,
-  ];
+  return [open, condition, close, " ", printSpaced(cursor)];
 }
 
-function printBinaryChain(cursor: ChildCursor, node: TCstNode): Doc {
-  const broken = Cst.containsTrailingLineComment(node);
-  const separator: Doc = broken ? indent(hardline) : " ";
-  const parts: Doc[] = [cursor.take()];
-  while (!cursor.done()) {
-    parts.push(" ", cursor.take(), separator, cursor.take());
-  }
-  return parts;
-}
-
-function printUnaryExpression(cursor: ChildCursor): Doc {
-  const first = cursor.take();
-  if (cursor.done()) return first;
-  return [first, cursor.take()];
+/** `{ a: 1 }` or `[1, 2]`, on one line when it fits. */
+function printInitializer(cursor: ChildCursor, edge: Doc): Doc {
+  // One that comments put on a new line is indented with everything in it
+  const isContinuation = cursor.peekNeedsLine();
+  const initializer = printBracketed(cursor, edge, line);
+  return isContinuation ? indent(initializer) : initializer;
 }
 
 function printStructInitializer(cursor: ChildCursor): Doc {
-  // Explicit form carries the type name before the brace; inferred form does not.
-  const name = cursor.peekText() === "{" ? null : cursor.take();
-  const open = cursor.take();
-  const fields = cursor.takeIfRule(CnxParser.RULE_fieldInitializerList);
-  const close = cursor.take();
-  const prefix: Doc[] = name === null ? [] : [name, " "];
-  if (fields === null) return [...prefix, open, close];
-  return group([...prefix, open, indent([line, fields]), line, close]);
+  return printInitializer(cursor, line);
 }
 
 function printFieldInitializerList(cursor: ChildCursor): Doc {
-  const parts: Doc[] = [cursor.take()];
-  while (cursor.peekText() === ",") {
-    const comma = cursor.take();
-    if (cursor.done()) {
-      // The grammar allows a trailing comma. Print it, as the enum and bitmap
-      // layout already does: a comment written after it anchors to that token,
-      // so dropping the comma deletes the comment.
-      parts.push(comma);
-      break;
-    }
-    parts.push(comma, line, cursor.take());
-  }
-  return parts;
+  return joinLines(takeItems(cursor), line);
 }
 
 function printFieldInitializer(cursor: ChildCursor): Doc {
@@ -835,37 +561,16 @@ function printFieldInitializer(cursor: ChildCursor): Doc {
 }
 
 function printArrayInitializer(cursor: ChildCursor): Doc {
-  const open = cursor.take();
-  const first = cursor.take();
-  // Fill-all form (ADR-035): `[0*]`
-  if (cursor.peekText() === "*") {
-    const star = cursor.take();
-    return [open, first, star, cursor.take()];
+  // ADR-035's fill-all form, `[0*]`, holds an expression where a list has items
+  if (cursor.peekRule(1) === CnxParser.RULE_expression) {
+    return printConcatenated(cursor);
   }
-  const elements: Doc[] = [first];
-  while (cursor.peekText() === ",") {
-    const comma = cursor.take();
-    if (cursor.remaining() <= 1) {
-      // Trailing comma: grammatical, and printing it keeps any comment
-      // anchored to it.
-      elements.push(comma);
-      break;
-    }
-    elements.push(comma, line, cursor.take());
-  }
-  const close = cursor.take();
-  return group([open, indent([softline, ...elements]), softline, close]);
+  return printInitializer(cursor, softline);
 }
 
-function printCommaList(cursor: ChildCursor, node: TCstNode): Doc {
-  // A line comment inside the list must end a line, or the next item's comment
-  // is deferred to the same newline and merges into it.
-  const broken = Cst.containsTrailingLineComment(node);
-  const separator: Doc = broken ? indent(hardline) : " ";
+function printCommaList(cursor: ChildCursor): Doc {
   const parts: Doc[] = [cursor.take()];
-  while (!cursor.done()) {
-    parts.push(cursor.take(), separator, cursor.take());
-  }
+  while (!cursor.done()) parts.push(cursor.take(), " ", cursor.take());
   return parts;
 }
 
@@ -901,44 +606,32 @@ function printTemplateType(cursor: ChildCursor): Doc {
 const RULE_LAYOUTS: ReadonlyMap<number, (cursor: ChildCursor) => Doc> = new Map(
   [
     [CnxParser.RULE_program, printProgram],
-    [CnxParser.RULE_scopeDeclaration, printScopeDeclaration],
-    [CnxParser.RULE_scopeMember, printScopeMember],
-    [CnxParser.RULE_registerDeclaration, printRegisterDeclaration],
-    [CnxParser.RULE_registerMember, printRegisterMember],
+    [CnxParser.RULE_scopeDeclaration, printNamedBlock],
+    [CnxParser.RULE_registerDeclaration, printNamedBlock],
     [CnxParser.RULE_bitmapMember, printBitmapMember],
-    [CnxParser.RULE_registerEntry, printRegisterEntry],
     [CnxParser.RULE_registerGroup, printRegisterGroup],
-    [CnxParser.RULE_registerGroupMember, printRegisterGroupMember],
-    [CnxParser.RULE_structDeclaration, printStructDeclaration],
-    [CnxParser.RULE_structMember, printStructMember],
-    [CnxParser.RULE_enumDeclaration, printEnumDeclaration],
-    [CnxParser.RULE_enumMember, printEnumMember],
-    [CnxParser.RULE_bitmapDeclaration, printBitmapDeclaration],
+    [CnxParser.RULE_structDeclaration, printNamedBlock],
+    [CnxParser.RULE_structMember, printDeclaration],
+    [CnxParser.RULE_enumDeclaration, printNamedBlock],
+    [CnxParser.RULE_bitmapDeclaration, printNamedBlock],
     [CnxParser.RULE_functionDeclaration, printFunctionDeclaration],
     [CnxParser.RULE_castExpression, printCastExpression],
-    [CnxParser.RULE_parameter, printParameter],
+    [CnxParser.RULE_parameter, printDeclaration],
     [CnxParser.RULE_overflowBounds, printOverflowBounds],
-    [CnxParser.RULE_variableDeclaration, printVariableDeclaration],
+    [CnxParser.RULE_variableDeclaration, printDeclaration],
     [CnxParser.RULE_block, printBlock],
-    [CnxParser.RULE_criticalStatement, printKeywordBlock],
-    [CnxParser.RULE_foreverStatement, printKeywordBlock],
-    [CnxParser.RULE_assignmentStatement, printAssignmentLike],
-    [CnxParser.RULE_forAssignment, printAssignmentLike],
-    [CnxParser.RULE_forUpdate, printAssignmentLike],
+    [CnxParser.RULE_assignmentStatement, printAssignmentStatement],
     [CnxParser.RULE_postfixTargetOp, printPostfixOperation],
     [CnxParser.RULE_postfixOp, printPostfixOperation],
-    [CnxParser.RULE_expressionStatement, printExpressionStatement],
-    [CnxParser.RULE_ifStatement, printIfStatement],
-    [CnxParser.RULE_whileStatement, printWhileStatement],
+    [CnxParser.RULE_ifStatement, printConditional],
+    [CnxParser.RULE_whileStatement, printConditional],
     [CnxParser.RULE_doWhileStatement, printDoWhileStatement],
     [CnxParser.RULE_forStatement, printForStatement],
-    [CnxParser.RULE_forVarDecl, printForVarDecl],
+    [CnxParser.RULE_forVarDecl, printDeclaration],
     [CnxParser.RULE_returnStatement, printReturnStatement],
     [CnxParser.RULE_switchStatement, printSwitchStatement],
-    [CnxParser.RULE_switchCase, printSwitchCase],
     [CnxParser.RULE_defaultCase, printDefaultCase],
     [CnxParser.RULE_ternaryExpression, printTernaryExpression],
-    [CnxParser.RULE_unaryExpression, printUnaryExpression],
     [CnxParser.RULE_structInitializer, printStructInitializer],
     [CnxParser.RULE_fieldInitializerList, printFieldInitializerList],
     [CnxParser.RULE_fieldInitializer, printFieldInitializer],
@@ -947,22 +640,11 @@ const RULE_LAYOUTS: ReadonlyMap<number, (cursor: ChildCursor) => Doc> = new Map(
   ],
 );
 
-/** Print every remaining child with nothing between them. */
-function printConcatenated(cursor: ChildCursor): Doc {
-  return cursor.takeRest().map((taken) => taken.doc);
-}
-
-function printRule(
-  cursor: ChildCursor,
-  node: TCstNode,
-  ruleIndex: number,
-): Doc {
+function printRule(cursor: ChildCursor, ruleIndex: number): Doc {
   if (CONCATENATED_RULES.has(ruleIndex)) return printConcatenated(cursor);
   if (DELEGATING_RULES.has(ruleIndex)) return printConcatenated(cursor);
-  if (BINARY_CHAIN_RULES.has(ruleIndex)) {
-    return printBinaryChain(cursor, node);
-  }
-  if (COMMA_LIST_RULES.has(ruleIndex)) return printCommaList(cursor, node);
+  if (SPACED_RULES.has(ruleIndex)) return printSpaced(cursor);
+  if (COMMA_LIST_RULES.has(ruleIndex)) return printCommaList(cursor);
 
   const layout = RULE_LAYOUTS.get(ruleIndex);
   if (layout !== undefined) return layout(cursor);
@@ -970,36 +652,38 @@ function printRule(
   // Never silently pass text through: a formatter that guesses at an unknown
   // construct can mangle it. Refusing leaves the file untouched.
   throw new Error(
-    `cnx formatter has no layout for grammar rule '${Cst.ruleNameOf(node) ?? ruleIndex}'`,
+    `cnx formatter has no layout for grammar rule '${Cst.ruleNameOf(ruleIndex)}'`,
   );
 }
 
 function printNode(
   path: TPath,
-  _options: ParserOptions<TCstNode>,
   printChildNode: TPrintFn,
+  startsLine: boolean,
 ): Doc {
   const node = path.node;
-  if (Cst.isTerminal(node)) return printTerminal(node);
+  if (Cst.isTerminal(node)) return printToken(node, startsLine);
 
-  const ruleIndex = Cst.ruleIndexOf(node);
-  if (ruleIndex === null) return "";
-
-  const cursor = ChildCursor.over(node, (index) => {
-    const contextPath = path as AstPath<ParserRuleContext>;
-    return contextPath.call(
-      (childPath) => printChildNode(childPath as TPath),
-      "children",
-      index,
-    );
-  });
-  const result = printRule(cursor, node, ruleIndex);
+  const cursor = ChildCursor.over(
+    node,
+    startsLine,
+    (index, childStartsLine) => {
+      const contextPath = path as AstPath<ParserRuleContext>;
+      return contextPath.call(
+        (childPath) =>
+          printChildNode(childPath as TPath, { startsLine: childStartsLine }),
+        "children",
+        index,
+      );
+    },
+  );
+  const result = printRule(cursor, node.ruleIndex);
 
   if (!cursor.done()) {
     // A layout that leaves children behind has dropped their text and any
     // comments anchored to them. Fail loudly rather than emit a lossy file.
     throw new Error(
-      `cnx formatter left ${cursor.remaining()} child node(s) unprinted in rule '${Cst.ruleNameOf(node) ?? ruleIndex}'`,
+      `cnx formatter left ${cursor.remaining()} child node(s) unprinted in rule '${Cst.ruleNameOf(node.ruleIndex)}'`,
     );
   }
   return result;
@@ -1009,10 +693,11 @@ class CnxPrinter {
   /** Prettier's printer entry point. */
   static print(
     path: TPath,
-    options: ParserOptions<TCstNode>,
+    _options: ParserOptions<TCstNode>,
     printChildNode: TPrintFn,
+    printArguments?: IPrintArguments,
   ): Doc {
-    return printNode(path, options, printChildNode);
+    return printNode(path, printChildNode, printArguments?.startsLine ?? false);
   }
 
   /**
@@ -1026,7 +711,7 @@ class CnxPrinter {
     return new Set<number>([
       ...CONCATENATED_RULES,
       ...DELEGATING_RULES,
-      ...BINARY_CHAIN_RULES,
+      ...SPACED_RULES,
       ...COMMA_LIST_RULES,
       ...RULE_LAYOUTS.keys(),
     ]);

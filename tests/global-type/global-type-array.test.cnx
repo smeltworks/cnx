@@ -1,0 +1,35 @@
+// test-execution
+// Tests: arrays of a global type inside a scope that declares a type of the same
+// name, beside arrays of that one and of strings
+struct Point {
+    u8 x;
+    u8 y;
+}
+
+scope Board {
+    struct Point {
+        u32 height;
+    }
+
+    mut global.Point[2] corners;
+    mut global.Point[2][3] grid;
+    mut this.Point[2][3] peaks;
+    mut string<8>[2][3] names;
+
+    public u32 fill() {
+        corners[1] <- { x: 1, y: 0 };
+        grid[1][2] <- { x: 0, y: 2 };
+        peaks[1][2].height <- 300;
+        names[1][2] <- "peak";
+        u32 length <- names[1][2].value_char_count;
+        return corners[1].x + grid[1][2].y + peaks[1][2].height + length;
+    }
+}
+
+u32 main() {
+    u32 sum <- Board.fill();
+    if (sum != 307) {
+        return 1;
+    }
+    return 0;
+}
