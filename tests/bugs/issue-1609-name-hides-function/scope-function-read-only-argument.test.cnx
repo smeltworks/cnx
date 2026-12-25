@@ -1,0 +1,22 @@
+// test-error
+// #1609 (ADR-057, ADR-071): inside its scope, a bare `take` is the scope's own
+// function, whose parameter is `mut`, and not the C function of that name,
+// which takes a copy. The write to a read-only binding was not reported.
+#include "c-takes.h"
+
+scope Sensor {
+    void take(mut u32 out) {
+        out <- 5;
+    }
+
+    public void run() {
+        u32 frozen <- 0;
+        take(frozen);
+    }
+
+    // CONTROL: C's own, which takes a copy
+    public void runByC() {
+        i32 frozen <- 0;
+        global.take(frozen);
+    }
+}

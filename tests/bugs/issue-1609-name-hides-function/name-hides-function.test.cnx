@@ -1,0 +1,205 @@
+// test-execution
+// test-no-warnings
+// #1609 (ADR-057): a parameter, a local or a scope's variable hides a function
+// of its name, and is the value it declares: a write to one was an internal
+// error, "a walk checks the handover".
+#include "hidden-functions.cnx"
+#include "c-takes.h"
+
+struct Point {
+    u32 x;
+}
+
+u32 seven() {
+    return 7;
+}
+
+u32 Mode() {
+    return 5;
+}
+
+void store(mut u32 out) {
+    out <- 1;
+}
+
+u8 convert(u8 value) {
+    return value;
+}
+
+void fill(mut u32 seven) {
+    seven <- 2;
+}
+
+u32 writesLocal() {
+    mut u32 seven <- 4;
+    seven <- seven + 1;
+    return seven;
+}
+
+u32 writesField() {
+    mut Point seven <- { x: 1 };
+    seven.x <- seven.x + 4;
+    return seven.x;
+}
+
+u32 passesLocal() {
+    mut u32 seven <- 0;
+    fill(seven);
+    return seven;
+}
+
+u32 updatesInHeader() {
+    mut u32 total <- 0;
+    for (mut u32 seven <- 0; seven < 3; seven <- seven + 1) {
+        total +<- seven;
+    }
+    return total;
+}
+
+u32 hidesImported() {
+    mut u32 imported <- 3;
+    imported +<- 1;
+    return imported;
+}
+
+// A callback parameter with the name of a function whose parameter is written
+u8 run(convert store) {
+    return store(5);
+}
+
+scope Meter {
+    mut u32 seven <- 0;
+
+    public void set() {
+        seven <- 9;
+    }
+
+    public u32 get() {
+        return seven;
+    }
+}
+
+// The scope's enum hides the function, at the head of a member access
+scope Lamp {
+    enum Mode {
+        OFF,
+        ON
+    }
+
+    mut Mode now <- Mode.OFF;
+
+    public void turnOn() {
+        now <- Mode.ON;
+    }
+
+    public bool isOn() {
+        return now = Mode.ON;
+    }
+}
+
+// A scope's own function, and a callback parameter, with the name of a
+// header's function: neither is a call of C's, which takes a copy
+scope Sensor {
+    void take(mut u32 out) {
+        out <- 5;
+    }
+
+    public u32 read() {
+        mut u32 value;
+        take(value);
+        return value;
+    }
+
+    public void readByC() {
+        global.take(0);
+    }
+}
+
+u32 taken(store take) {
+    mut u32 value;
+    take(value);
+    return value;
+}
+
+// CONTROL: nothing hides the function in these
+u32 callsIt() {
+    return seven();
+}
+
+u32 through(seven given) {
+    return given();
+}
+
+i32 main() {
+    mut u32 filled <- 0;
+    fill(filled);
+    if (filled != 2) {
+        return 1;
+    }
+    mut u32 got <- writesLocal();
+    if (got != 5) {
+        return 2;
+    }
+    got <- writesField();
+    if (got != 5) {
+        return 3;
+    }
+    got <- passesLocal();
+    if (got != 2) {
+        return 4;
+    }
+    got <- updatesInHeader();
+    if (got != 3) {
+        return 5;
+    }
+    got <- hidesImported();
+    if (got != 4) {
+        return 6;
+    }
+    u8 ran <- run(convert);
+    if (ran != 5) {
+        return 7;
+    }
+    Meter.set();
+    got <- Meter.get();
+    if (got != 9) {
+        return 8;
+    }
+    Lamp.turnOn();
+    bool lit <- Lamp.isOn();
+    if (lit != true) {
+        return 9;
+    }
+
+    got <- Sensor.read();
+    if (got != 5) {
+        return 15;
+    }
+    Sensor.readByC();
+    got <- taken(store);
+    if (got != 1) {
+        return 16;
+    }
+
+    got <- callsIt();
+    if (got != 7) {
+        return 10;
+    }
+    got <- through(seven);
+    if (got != 7) {
+        return 11;
+    }
+    got <- imported();
+    if (got != 8) {
+        return 12;
+    }
+    store(got);
+    if (got != 1) {
+        return 13;
+    }
+    got <- Mode();
+    if (got != 5) {
+        return 14;
+    }
+    return 0;
+}

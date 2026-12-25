@@ -13,7 +13,10 @@
  *
  * ## The order is the decision
  *
- * ADR-057: inside a scope, a bare `f` means the scope's own `f` when one
+ * ADR-057: a bare `f` is the local or the variable `f` where one is visible,
+ * which the program's binder answers (`WrittenBinding`), so it names no
+ * function there: `fill(mut u32 name)` beside a function `name` writes its
+ * parameter. Otherwise, inside a scope, it means the scope's own `f` when one
  * exists, and the global `f` otherwise -- codegen emits `S__f()` for a bare
  * `f()` inside `S` whichever of the two is declared. Before this class, two
  * analyzers held that order independently and one held it backwards: the
@@ -33,6 +36,8 @@ import TypeText from "../../../utils/TypeText";
 import CalleeNameResolver from "./CalleeNameResolver";
 import CCallee from "./CCallee";
 import ScopeCandidates from "./ScopeCandidates";
+import BoundDeclaration from "./BoundDeclaration";
+import WrittenBinding from "./WrittenBinding";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IChainCall from "../types/IChainCall";
 
@@ -92,7 +97,8 @@ class FunctionReference {
 
   /**
    * The function a call chain targets, or null: a foreign function, a call
-   * through a value (`p.handler(5)`), or a name the program does not declare.
+   * through a value (`p.handler(5)`, or `cb(5)` where a function has the
+   * parameter's name too), or a name the program does not declare.
    */
   static ofCallChain(
     chain: TExpression,
@@ -106,7 +112,7 @@ class FunctionReference {
       context.program,
     );
     if (resolved === null) return null;
-    return FunctionReference.lookup(
+    const named = FunctionReference.lookup(
       FunctionReference.candidates(
         resolved.name,
         scopePath,
@@ -115,6 +121,10 @@ class FunctionReference {
       ),
       context,
     );
+    // The binder is asked only once a function was found
+    return named === null || WrittenBinding.reachesValue(chain, context)
+      ? null
+      : named;
   }
 
   /**
@@ -189,6 +199,10 @@ class FunctionReference {
         : { ...chain, ops: chain.ops.slice(0, callAt) };
     const typeName = OperandTyper.typeOf(target, context)?.typeName;
     if (typeName === undefined || typeName === null) return null;
+    // A header's function is typed by its own name, which is no cnx type:
+    // `global.take` is not the `take` of the scope it is called in
+    const binding = WrittenBinding.ofExpression(target, context)?.binding;
+    if (binding?.kind === "foreign" && binding.name === typeName) return null;
     const callee = FunctionReference.ofTypeText(typeName, scopePath, context);
     return callee === null ? null : { callee, named: false };
   }
@@ -196,7 +210,8 @@ class FunctionReference {
   /**
    * The function an expression NAMES without calling it -- `onUp`,
    * `this.handler`, `global.onUp`, `S.handler` -- or null for anything else:
-   * a variable of callback type, a call, a subscript, an expression.
+   * a value, one that has a function's name included, a call, a subscript, an
+   * expression.
    */
   static ofValue(
     expression: TExpression,
@@ -222,15 +237,22 @@ class FunctionReference {
       name = next.resolvedName;
     }
     if (name === "this" || name === "global") return null;
-    return FunctionReference.lookup(
-      FunctionReference.candidates(
-        name,
-        scopePath,
-        base === "global",
-        context.program,
-      ),
-      context,
+    const candidates = FunctionReference.candidates(
+      name,
+      scopePath,
+      base === "global",
+      context.program,
     );
+    const named = FunctionReference.lookup(candidates, context);
+    if (named === null) return null;
+    const binding =
+      WrittenBinding.ofExpression(expression, context)?.binding ?? null;
+    if (BoundDeclaration.of(binding) !== null) return null;
+    // A type binds no value, and the enclosing scope's still hides a file's
+    // function of its name: `Mode.ON`
+    return binding === null && named.fullyQualifiedCName !== candidates[0]
+      ? null
+      : named;
   }
 
   /** The function a declared TYPE names, or null when the type is not one. */

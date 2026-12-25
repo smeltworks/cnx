@@ -3,7 +3,9 @@ import CallReach from "../../../utils/CallReach";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
+import BoundDeclaration from "./BoundDeclaration";
 import WrittenBinding from "./WrittenBinding";
+import type TValueBinding from "../../../types/TValueBinding";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
@@ -127,16 +129,22 @@ class CCallee {
 
   private static namesOf(expr: TPostfix, context: IAnalysisContext): string[] {
     const before = expr.ops.slice(0, -1);
+    const binding = WrittenBinding.ofExpression(expr, context)?.binding ?? null;
     if (expr.primary.kind === "root" && expr.primary.root === "global") {
       const only = before[0];
-      return before.length === 1 && only.kind === "member" ? [only.name] : [];
+      return before.length === 1 && only.kind === "member"
+        ? CCallee.calledName(only.name, binding)
+        : [];
     }
     if (before.length === 0) {
-      return expr.primary.kind === "identifier" ? [expr.primary.name] : [];
+      return expr.primary.kind === "identifier"
+        ? CCallee.calledName(expr.primary.name, binding)
+        : [];
     }
     const names: string[] = [];
     if (
       expr.primary.kind === "identifier" &&
+      BoundDeclaration.of(binding) === null &&
       before.every((op) => op.kind === "member")
     ) {
       // #2116: `hw.f(a)` reads the stored name of the `f` namespace hw declares
@@ -156,6 +164,21 @@ class CCallee {
       if (name !== null) names.push(name);
     }
     return names;
+  }
+
+  /**
+   * The C name a call written with `name` alone calls (ADR-057): a cnx
+   * function's own, so a scope's `read` is not C's `read`; `name` itself for a
+   * header's or an unbound one; none for a value, whose type says what it calls
+   */
+  private static calledName(
+    name: string,
+    binding: TValueBinding | null,
+  ): string[] {
+    if (binding?.kind === "function") {
+      return [binding.symbol.fullyQualifiedCName];
+    }
+    return BoundDeclaration.of(binding) === null ? [name] : [];
   }
 
   /**
