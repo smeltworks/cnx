@@ -85,7 +85,6 @@ function recordSurroundings(tokens: Token[]): void {
       leading,
       trailing: [],
       blankLineAbove,
-      atFileStart: previous === null,
     };
     Cst.surround(token, surroundings);
     previous = surroundings;

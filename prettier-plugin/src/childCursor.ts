@@ -27,12 +27,22 @@ class ChildCursor {
 
   private constructor(
     private readonly children: TCstNode[],
-    private readonly printAt: (index: number) => Doc,
+    private readonly startsLine: boolean,
+    private readonly printAt: (index: number, startsLine: boolean) => Doc,
   ) {}
 
-  /** Build a cursor over `node`'s children. */
-  static over(node: TCstNode, printAt: (index: number) => Doc): ChildCursor {
-    return new ChildCursor(Cst.childrenOf(node), printAt);
+  /**
+   * Build a cursor over `node`'s children.
+   *
+   * `startsLine` says that the node is the first thing on its line, which holds
+   * for its first child too.
+   */
+  static over(
+    node: TCstNode,
+    startsLine: boolean,
+    printAt: (index: number, startsLine: boolean) => Doc,
+  ): ChildCursor {
+    return new ChildCursor(Cst.childrenOf(node), startsLine, printAt);
   }
 
   /** How many children remain unconsumed. */
@@ -45,21 +55,22 @@ class ChildCursor {
     return this.remaining() === 0;
   }
 
-  /** The next child without consuming it. */
-  peek(): TCstNode | undefined {
-    return this.children[this.position];
-  }
-
   /** Source text of the next child, for decisions only — never for output. */
   peekText(): string {
-    const next = this.peek();
+    const next = this.children[this.position];
     return next === undefined ? "" : Cst.textOf(next);
   }
 
-  /** Rule index of the next child, or null for a token or end of children. */
-  peekRule(): number | null {
-    const next = this.peek();
-    return next === undefined ? null : Cst.ruleIndexOf(next);
+  /** Rule index of a child ahead, or null for a token or end of children. */
+  peekRule(ahead = 0): number | null {
+    const child = this.children[this.position + ahead];
+    return child === undefined ? null : Cst.ruleIndexOf(child);
+  }
+
+  /** True when comments put the next child on a line that no layout starts. */
+  peekNeedsLine(): boolean {
+    const next = this.children[this.position];
+    return next !== undefined && !this.atLineStart() && Cst.needsLine(next);
   }
 
   /** Consume and print the next child. */
@@ -69,8 +80,22 @@ class ChildCursor {
 
   /** Consume the next child, returning its doc and its node. */
   takeChild(): ITakenChild {
+    return this.takeNext(this.atLineStart());
+  }
+
+  /** Consume the next child, for a layout that puts it on a line of its own. */
+  takeItem(): ITakenChild {
+    return this.takeNext(true);
+  }
+
+  /** True when the next child is the first thing on its line. */
+  private atLineStart(): boolean {
+    return this.startsLine && this.position === 0;
+  }
+
+  private takeNext(startsLine: boolean): ITakenChild {
     const node = this.children[this.position];
-    const doc = this.printAt(this.position);
+    const doc = this.printAt(this.position, startsLine);
     this.position += 1;
     return { doc, node };
   }
@@ -102,13 +127,6 @@ class ChildCursor {
       if (rule === null || !ruleIndexes.includes(rule)) break;
       taken.push(this.takeChild());
     }
-    return taken;
-  }
-
-  /** Consume every child up to but excluding the last `keep`. */
-  takeAllButLast(keep: number): ITakenChild[] {
-    const taken: ITakenChild[] = [];
-    while (this.remaining() > keep) taken.push(this.takeChild());
     return taken;
   }
 

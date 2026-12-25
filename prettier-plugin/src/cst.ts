@@ -59,11 +59,6 @@ class Cst {
     return token.surroundings;
   }
 
-  /** True for the synthetic end-of-file token, which contributes no text. */
-  static isEndOfFile(node: TCstNode): boolean {
-    return Cst.isTerminal(node) && node.symbol.type === Token.EOF;
-  }
-
   /** Source text: a token's own text, or a context's joined token text. */
   static textOf(node: TCstNode): string {
     return node.getText() ?? "";
@@ -87,8 +82,11 @@ class Cst {
     return node.stop?.stop ?? 0;
   }
 
-  /** True when this node's first token carries leading comments. */
-  static hasLeadingComments(node: TCstNode): boolean {
+  /**
+   * True when comments put this node on a new line, wherever the layout has it:
+   * they lead it from lines of their own.
+   */
+  static needsLine(node: TCstNode): boolean {
     return Cst.surroundingsOf(node).leading.length > 0;
   }
 
