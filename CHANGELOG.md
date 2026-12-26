@@ -40,22 +40,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   type is a typedef's. Store what `choose(3)` returns and check that: `step_t step <- choose(3);`
   was a false E0978 for such a header.
 - **An array with a size in a C function pointer's list is held to what an array parameter is**
-  (#2825). For `void (*fill)(uint8_t bytes[8])`, a read-only array is E0900, a function of another
-  type in the pointer is E0879, and a number, a macro or an array of another size or element type is
-  E0866. A C pointer to another type, or a `void *`, is E0895.
+  (#2825). For `void (*fill)(uint8_t bytes[8])`, a read-only array or a C pointer to `const` is
+  E0900, a ternary of two arrays is E0915, and a function of another type in the pointer is E0879. A
+  number, an enum constant, a macro, an array of another size or element type, and `pointer + 1` are
+  E0866: cnx has no pointer arithmetic (ADR-006). So is a ternary of a pointer and an array where
+  the function writes, and an array that the header declares with a typedef of an array of pointers.
+  A C pointer to another type or to `volatile`, or a `void *`, is E0895.
 - **A `case` label that is a constant is the constant, also when the switch's enum has a member of
   its name** (ADR-025, ADR-057, #2825). With `Kind busy <- Kind.off;`, `case busy` was the case of
   `Kind.busy` and is now the case of `Kind.off`. cnx cannot tell which one the program means, so
   look for such names. A constant that holds no member of the enum is E0424, and one whose member
-  another label names is E0713. `case idle` beside `case Kind.idle` is E0713 too, where the C
-  compiler refused it.
+  another label names is E0713. `case idle` beside `case Kind.idle` is E0713 too (#2067), where the
+  C compiler refused it or cnx counted one member as two (E0714).
 - **A header's enum constant that has the name of a member of a cnx enum is no argument for a
   parameter of that enum** (ADR-017, #2825). `take(busy)` is E0424 and names `Kind.busy`; cnx stopped
   with an internal error.
 - **A parameter of a C function type is not called under a header function's name** (#2825). With
   `typedef uint32_t step_fn(uint32_t value);`, a call of a parameter `step_fn next` was E0422,
   unless the header has a function `next` too: then cnx took it for a call of that one. It is E0422
-  in both cases. Declare the parameter with a typedef of a pointer to the function.
+  in both cases. Declare the parameter with a typedef of a pointer to the function. The same holds
+  for a parameter with a C++ header's type that C++ can call: a `std::function`, a class with an
+  `operator()`, and an alias of a function type or of a pointer to one. cnx calls none of these, nor
+  a typedef of a pointer in a C++ header. Call the value in a function of the header, or give the
+  parameter a cnx function's name as its callback type (ADR-029).
 - **A header function that returns a function pointer is held to its own parameters** (#2825). cnx
   read the parameters of the function it returns, so a value too wide for one of its own (E0868,
   E0869) and a number for a pointer (E0969) passed.
@@ -103,7 +110,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   itself, which the C compiler refused, and a number became the pointer. A number has the parameter's
   type there too: `numbers.whole(-1)` for an `int64_t` passed 4294967295 when the result is a `u32`.
 - **A C pointer from a header is an argument for a header function's array parameter** (ADR-035,
-  #2825), as C has it. `send(pointer)` for `void send(const uint8_t bytes[8])` was a false E0866.
+  #2825), as C has it. `send(pointer)` for `void send(const uint8_t bytes[8])` was a false E0866. So
+  was an array of the size behind a pointer, `send(held.bytes)`, and a ternary of a pointer and such
+  an array where the function only reads it. The value must be a pointer in C: a number, an enum
+  constant and an array of another size are E0866 still, a pointer to another type is E0895, and one
+  to `const` is E0900 where the function may write through it.
 - **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
   behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
   `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. A number that only an unsigned type of
