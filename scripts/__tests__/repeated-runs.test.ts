@@ -384,8 +384,11 @@ describe("a program transpiled again on the server's transpiler", () => {
 
   const E0000 = { line: 1, column: 0, message: "error[E0000]: " };
   it.each([
-    ["error", { errors: [{ ...E0000, severity: "error" as const }] }],
-    ["warning", { warnings: [E0000.message] }],
+    [
+      "error",
+      { errors: [{ ...E0000, severity: "error" as const }], warnings: [] },
+    ],
+    ["warning", { errors: [], warnings: [E0000.message] }],
   ])("would be named for a false %s, if it is rejected", (_kind, answered) => {
     const rejected = runs.first.filter(({ program }) => program.codes !== null);
     const found = runs.first.flatMap((answer) =>
