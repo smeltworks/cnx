@@ -18,9 +18,12 @@ const SHARED_ARGUMENTS = [
   // CppMessage.hpp uses #ifdef __cplusplus with class/struct variants; not a real ODR violation
   "--suppress=ctuOneDefinitionRuleViolation:*CppMessage.hpp*",
   // Generated test code patterns that cppcheck flags as redundant but are
-  // intentional (e.g., `bool a = true; if (a) { ... }` in edge-case tests)
+  // intentional (e.g., `bool a = true; if (a) { ... }` in edge-case tests).
+  // The opposite-inner one is a negative control's impossible branch, which
+  // cppcheck sees once it reads the system headers and parses the function.
   "--suppress=identicalInnerCondition",
   "--suppress=identicalConditionAfterEarlyExit",
+  "--suppress=oppositeInnerCondition",
   // Float clamp macros use ternary guards that cppcheck can't reason through
   "--suppress=floatConversionOverflow",
   "--quiet",
