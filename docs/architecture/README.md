@@ -194,11 +194,11 @@ There are no bare files at either level: an entry point lives inside the root it
   attribution that no decision consults. So no generated CODE differs because of
   instrumentation; a comment and a diagnostic's file:line do.
 
-  `scripts/__tests__/passes-hold-no-mutable-state.test.ts` scans this root **and** the
-  layers, with its three holders listed by name. It used not to scan here at all, which
-  made the exemption geographic: the four mutable statics #1452 relocated into this root
-  left the guard unable to fail on the state that card was about. A list is a thing a
-  reviewer can disagree with; a directory boundary is not.
+  `scripts/__tests__/passes-hold-no-mutable-state.test.ts` scans all of `src/cnx/`, this
+  root and the layers alike, with each holder of state listed by name. It used not to
+  scan here at all, which made the exemption geographic: the four mutable statics #1452
+  relocated into this root left the guard unable to fail on the state that card was
+  about. A list is a thing a reviewer can disagree with; a directory boundary is not.
 
 **An import may not go up and then back down into another root.**
 `../../types/ITranspileError` is legal; `../../lib/types/ITranspileError` is not. Anything
@@ -292,9 +292,8 @@ the plain data survives a JSON round trip.
 `IProgramSyntax` -- includes, directives, declarations, function bodies, and the comments
 above each item -- and `ISourceSyntax.program` carries it. The run takes that artifact from
 `SourceSyntax.of`, which drops the tree before returning; `IParsedFile` (1.2's
-`types/`) adds the tree back only for the tools that read it -- the prettier plugin,
-`format-fidelity`, `grammar-coverage`. Headers are lowered the same way: `HeaderParser`
-returns `ICHeaderSyntax` or `ICppHeaderSyntax`, never a tree (#1991).
+`types/`) adds the tree back only for the tools that read it. Headers are lowered the same
+way: `HeaderParser` returns `ICHeaderSyntax` or `ICppHeaderSyntax`, never a tree (#1991).
 
 A helper that both sides call is written once, over the plain data: `ConstExprLowering`
 lowers a `TExpression`, so 1.3, 2.1 and codegen share one lowering rather than one per

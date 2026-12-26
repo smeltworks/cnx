@@ -55,6 +55,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `-fno-canonical-system-headers`. When the compiler was killed at that moment, cnx took that for a
   "no" for the rest of a `cnx serve` session and in its cache, and could go on accepting a program
   that it should refuse. It now asks again.
+- **The Prettier plugin no longer moves a comment past code or onto another comment's line, and
+  keeps the blank lines between the items of an initializer** (Issue #2118, #2841). Two `//` comments could
+  end up on one line, as when one stood behind a function's parameters and one behind the `{` below,
+  and cnx rejects the result (MISRA C:2012 Rule 3.1). A `//` comment now ends its line wherever it
+  stands, and no longer splits a `BASE + 4 // 20` in front of it. In the middle of an expression, a
+  comment on a line of its own is indented one level more than the statement, and so is the
+  expression below it. `{ /* NO-OP */ }` keeps its last space, and a comment behind `#ifdef`,
+  `#ifndef`, `#else` or `#endif` no longer moves on by a blank with every run.
+- **A `//` comment that ends in a backslash and blanks is rejected** (ADR-043, MISRA C:2012 Rule 3.2,
+  #2841). cnx rejected one that ends in the backslash itself, and copied one with a blank behind it
+  into the generated C. gcc and clang join the next line to both, so that line was lost.
+- **E0426 gives the right reason on the line of the definition** (ADR-030, #2841). In
+  `struct Holder { Later item; } struct Later { u8 value; }` the message said that `Later` holds
+  itself. It now says that `Later` is used before its definition.
 
 ## [0.5.0] - 2026-12-18
 

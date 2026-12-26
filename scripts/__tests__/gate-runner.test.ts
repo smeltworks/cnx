@@ -210,20 +210,21 @@ describe("the gate's runner", () => {
     {
       check: "a check's own child",
       // A level below the process the runner started.
-      script: (pidFile: string) =>
-        `bash -c 'echo $$ >"${pidFile}"; exec sleep 60' & wait`,
+      script: (pidFile: string, endedFile: string) =>
+        `bash -c 'echo $$ >"${pidFile}"; sleep 60; touch "${endedFile}"' & wait`,
       signals: 1,
     },
     {
       check: "a check that ignores the request, though asked to hurry",
       // Ends by itself, so a runner that fails this leaves nothing for long.
-      script: (pidFile: string) =>
-        `trap "" TERM; echo $$ >"${pidFile}"; for _ in $(seq 150); do sleep 0.1; done`,
+      script: (pidFile: string, endedFile: string) =>
+        `trap "" TERM; echo $$ >"${pidFile}"; for _ in $(seq 150); do sleep 0.1; done; touch "${endedFile}"`,
       signals: 2,
     },
   ])("stops $check when it is stopped", async ({ script, signals }) => {
     const pidFile = join(dir, "pid");
-    writeFileSync(join(dir, "check.sh"), script(pidFile));
+    const endedFile = join(dir, "ended");
+    writeFileSync(join(dir, "check.sh"), script(pidFile, endedFile));
     const gate = spawn(
       "bash",
       [
@@ -259,7 +260,10 @@ describe("the gate's runner", () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
     expect(await exited).toBe(143);
-    expect(isThere()).toBe(false);
+    // The system may take a moment to remove a process that was killed, so
+    // this waits for that. One that ended by itself instead says so.
+    await vi.waitUntil(() => !isThere(), { timeout: ToolProcess.TIME_LIMIT });
+    expect(existsSync(endedFile)).toBe(false);
     expect(logDirectories()).toEqual([]);
   });
 });

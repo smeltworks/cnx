@@ -738,10 +738,10 @@ jobs:
   # ============================================================================
   # Issue #1364: the formatter must not change what the code means.
   #
-  # Formats every fixture in the corpus and asserts the transpiler produces
-  # byte-identical output and the same diagnostics from the formatted source, that
-  # every comment survives verbatim, and that formatting is idempotent. This is
-  # what makes reformatting 1000+ committed fixtures a mechanical change.
+  # Lays out every .cnx file git tracks, and short programs written from the
+  # grammar, in ways nobody typed, and formats them. Every token and comment has
+  # to come out as it went in, and one text whatever the blanks were. The header
+  # of scripts/format-fidelity.ts says what is checked here and what elsewhere.
   # ============================================================================
   format-fidelity:
     name: Format Fidelity

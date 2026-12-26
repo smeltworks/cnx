@@ -1,0 +1,13 @@
+// Tests: a comment behind a conditional directive stays one space behind it (#2118)
+#define FAST
+
+#ifdef FAST // the short path
+#define SHORT_PATH
+#else /* the long path */
+#define LONG_PATH
+#endif // FAST
+
+#ifndef DEBUG /// in a release
+#endif /* DEBUG */
+
+void main() {}

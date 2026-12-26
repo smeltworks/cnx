@@ -6,10 +6,9 @@ import type ISourceSyntax from "../../../types/ISourceSyntax";
 /**
  * What 1.2 Parse produces for one file: syntax, and nothing derived from it.
  *
- * The tree and its token stream stay in 1.2 (#1991): the run takes
- * `ISourceSyntax` from `SourceSyntax.of`, and only tools that read the tree
- * itself (the prettier plugin, `format-fidelity`, `grammar-coverage`) hold
- * this.
+ * The tree and its token stream stay in 1.2 (#1991): no later pass of the run
+ * holds this. It takes `ISourceSyntax`, from `SourceSyntax.of`. A tool outside
+ * the run may hold it, for the tree or for anything else here.
  *
  * ## What rides along, and why it is not "derived"
  *
@@ -52,8 +51,7 @@ interface IParsedFile extends ISourceSyntax {
 
   /**
    * Computed on FIRST READ and memoized, not on parse: most callers of
-   * `parse` -- the prettier plugin, `format-fidelity`, `grammar-coverage`,
-   * `FixtureOccupancy` -- take the tree or the errors and never ask. The
+   * `parse` take the tree, the tokens or the errors and never ask. The
    * transpile run reads it once, in `SourceSyntax.of` (#1991).
    */
   readonly comments: ISourceSyntax["comments"];
