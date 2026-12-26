@@ -1,0 +1,36 @@
+// test-execution
+// test-no-warnings
+// #1609: a parameter that is already the pointer C takes, a callback's struct
+// or an opaque handle, is passed to C as its own name. That name was the one its
+// author wrote: `struct area` moves the parameter to `onFlush__area` (ADR-057),
+// so `width_of(area)` named nothing, and `width_of((area))` was an internal
+// error.
+// NEGATIVE CONTROL: a parameter whose name nothing else has keeps it.
+#include "pointer-parameters.h"
+
+mut u32 moved <- 0;
+mut u32 kept <- 0;
+
+void onFlush(area_t area) {
+    u32 plain <- width_of(area);
+    u32 grouped <- width_of((area));
+    moved <- plain + grouped;
+}
+
+void onFlushKept(area_t region) {
+    u32 plain <- width_of(region);
+    u32 grouped <- width_of((region));
+    kept <- plain + grouped;
+}
+
+i32 main() {
+    flush(onFlush);
+    if (moved != 1280) {
+        return 1;
+    }
+    flush(onFlushKept);
+    if (kept != 1280) {
+        return 2;
+    }
+    return 0;
+}

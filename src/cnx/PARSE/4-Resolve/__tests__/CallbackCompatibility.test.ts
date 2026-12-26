@@ -15,13 +15,13 @@ import SymbolTable from "../../3-Declare/SymbolTable";
 import CallbackCompatibility from "../CallbackCompatibility";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
-import type ICTypedefSymbol from "../../../types/symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "../../../types/ICallbackWiring";
 
 /** The callbacks one program uses, its files given in declaration order. */
 function callbacksIn(
   sources: ReadonlyArray<string>,
   symbolTable: SymbolTable,
-): ReadonlyMap<string, ICTypedefSymbol> {
+): ReadonlyMap<string, ICallbackWiring> {
   const registry = new SymbolRegistry();
   const files = sources.map((source, index) =>
     CnxResolver.resolve(
@@ -342,5 +342,68 @@ describe("CallbackCompatibility", () => {
     );
 
     expect(callbacks.get("my_handler")?.name).toBe("OtherCallback");
+  });
+});
+
+/**
+ * #895, #1609: the wiring holds how the typedef takes each parameter, which
+ * 2.2 writes the function by and 2.1 holds its `mut` to
+ */
+describe("CallbackCompatibility: how the typedef takes each parameter", () => {
+  /** How `CB` takes `onNote`, declared as `declared`, each parameter's own */
+  const takes = (
+    declared: string,
+    typedefs: Readonly<Record<string, string>>,
+  ) => {
+    const symbolTable = new SymbolTable();
+    for (const [name, type] of Object.entries(typedefs)) {
+      addCTypedef(symbolTable, name, type);
+    }
+    return callbacksIn(
+      [`${declared} { }\nvoid main() { CB cb <- onNote; }`],
+      symbolTable,
+    )
+      .get("onNote")
+      ?.takes.map((taking) => taking?.by ?? null);
+  };
+
+  it("reads each against the cnx parameter's own type", () => {
+    expect(
+      takes("void onNote(u32 count, mut u32 total, u8[4] data)", {
+        CB: "void (*)(uint32_t, uint32_t *, const uint8_t data[4])",
+      }),
+    ).toEqual(["value", "pointer", "pointer to const"]);
+  });
+
+  // The typedef is followed to the type it declares, a parameter's likewise
+  it("follows an alias of the callback typedef, and of a parameter's type", () => {
+    expect(
+      takes("void onNote(u32 count)", {
+        CB: "point_cb_t",
+        point_cb_t: "void (*)(count_view_t)",
+        count_view_t: "const uint32_t *",
+      }),
+    ).toEqual(["pointer to const"]);
+  });
+
+  it("starts after the buffer a string is returned through (ADR-045)", () => {
+    const filled = { CB: "void (*)(char *out, uint32_t count)" };
+    expect(takes("string<8> onNote(u32 count)", filled)).toEqual(["value"]);
+    // Control: with no buffer, the first parameter is `out`, a pointer
+    expect(takes("void onNote(u32 count)", filled)).toEqual(["pointer"]);
+  });
+
+  it("records none for a C string, which keeps its own C type (ADR-046)", () => {
+    expect(
+      takes("void onNote(cstring text, mut cstring rest, cstring[2] names)", {
+        CB: "void (*)(const char *, const char **, const char *const *)",
+      }),
+    ).toEqual([null, null, null]);
+  });
+
+  it("records none past the typedef's own parameters", () => {
+    expect(
+      takes("void onNote(u32 count, u32 rest)", { CB: "void (*)(uint32_t)" }),
+    ).toEqual(["value", null]);
   });
 });

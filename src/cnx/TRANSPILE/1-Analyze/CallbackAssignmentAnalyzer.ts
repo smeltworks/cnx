@@ -9,11 +9,16 @@
  * - E0940 (ADR-072): a register parameter takes an instance of its register
  *   type, which is no value type.
  * - E0879 (ADR-071): a function wired to a C function-pointer typedef, at
- *   each of its parameters whose `mut` the typedef's pointer contradicts,
- *   since 2.2 writes the function in that typedef's shape (#895).
+ *   each of its parameters whose `mut` the typedef contradicts: its pointer's
+ *   `const`, since 2.2 writes the function in that typedef's shape (#895), or
+ *   a copy, which a write does not reach the caller through (#2146). A
+ *   `cstring` keeps its own C type there (ADR-046), which the check above
+ *   compares.
  */
 
-import type ICTypedefSymbol from "../../types/symbols/c/ICTypedefSymbol";
+import type ICallbackParameterTaking from "../../types/ICallbackParameterTaking";
+import type ICallbackWiring from "../../types/ICallbackWiring";
+import CTypeIdentity from "../../utils/CTypeIdentity";
 import RegisterInstance from "../../utils/RegisterInstance";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import ProgramAccesses from "../../utils/ProgramAccesses";
@@ -25,7 +30,6 @@ import type IRegisterArgument from "./types/IRegisterArgument";
 import ICallbackAssignmentError from "./types/ICallbackAssignmentError";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import SourceOrder from "../../utils/SourceOrder";
-import TypedefParamParser from "../../utils/TypedefParamParser";
 import type ILexicalFrame from "../../types/ILexicalFrame";
 
 class CallbackAssignmentCheck {
@@ -77,6 +81,7 @@ class CallbackAssignmentCheck {
    * pointer parameter is `mut` exactly when the typedef's is not const;
    * otherwise its prototype is `const SensorReading*` beside a
    * `void (*)(SensorReading *)` it is assigned to, and the C does not compile.
+   * A parameter the typedef takes as a copy is never `mut` (#2146).
    */
   public checkCTypedefCallbacks(): void {
     const program = this.context.program;
@@ -96,21 +101,17 @@ class CallbackAssignmentCheck {
     );
   }
 
-  private checkAgainstCTypedef(frame: ILexicalFrame, typedef: ICTypedefSymbol) {
+  private checkAgainstCTypedef(frame: ILexicalFrame, typedef: ICallbackWiring) {
     const parameters = frame.declarations.filter(
       (declaration) => declaration.kind === "parameter",
     );
     parameters.forEach((parameter, index) => {
-      if (TypedefParamParser.isParamPointer(typedef.type, index) !== true) {
-        return;
-      }
-      const typedefConst =
-        TypedefParamParser.isParamConst(typedef.type, index) === true;
-      if (parameter.isConst === typedefConst) return;
+      const takes = this.takenAs(typedef.takes[index]);
+      if (takes === null || parameter.isConst === takes.isReadOnly) return;
       this.found.push({
         code: "E0879",
         span: parameter.span,
-        message: `Function '${frame.functionCName}' signature does not match callback type '${typedef.name}': parameter '${parameter.name}' is ${parameter.isConst ? "read-only" : "`mut`"}, and the type's pointer is ${typedefConst ? "const" : "not const"}`,
+        message: `Function '${frame.functionCName}' signature does not match callback type '${typedef.name}': parameter '${parameter.name}' is ${parameter.isConst ? "read-only" : "`mut`"}, and the type${takes.words}`,
         helpText:
           "A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).",
         ...(parameter.isConst && {
@@ -122,6 +123,27 @@ class CallbackAssignmentCheck {
         }),
       });
     });
+  }
+
+  /**
+   * Whether a parameter's `mut` is what the C typedef forbids, `isReadOnly`, or
+   * what it asks for, and what an E0879 says of it. Null where the typedef does
+   * not decide it, and for a type the run cannot read, which may be a pointer.
+   */
+  private takenAs(
+    taking: ICallbackParameterTaking | null,
+  ): { readonly isReadOnly: boolean; readonly words: string } | null {
+    if (taking === null) return null;
+    if (taking.by === "pointer") {
+      return { isReadOnly: false, words: "'s pointer is not const" };
+    }
+    if (taking.by === "pointer to const") {
+      return { isReadOnly: true, words: "'s pointer is const" };
+    }
+    const isCopy =
+      taking.by === "function" ||
+      (taking.type !== null && CTypeIdentity.isRead(taking.type, this.context));
+    return isCopy ? { isReadOnly: true, words: " takes a copy" } : null;
   }
 }
 

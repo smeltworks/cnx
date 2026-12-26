@@ -7,7 +7,8 @@ interface IRootHolding {
   /**
    * A local #895 made a pointer to a struct: its members take `->` in C and
    * C++. Its whole value is the pointer, which the argument path reads from
-   * its type info, so it is not wrapped the way a parameter is.
+   * its type info, so it is not wrapped the way a parameter is. Not a pointer
+   * a header declares, which each step of the chain says for itself (#1609).
    */
   readonly isPointerLocal: boolean;
   /** ADR-072: the register type a register parameter points to, else null */

@@ -1,0 +1,16 @@
+// test-error
+// #2498: a slice cnx writes has a size it can check. What a C pointer points
+// to has none, so the write is E0858 and not an internal error.
+
+#include "pointer-elements.h"
+
+mut u8[4] buffer;
+
+void fill(u32 value) {
+    // Error: a header's pointer
+    line[0, 4] <- value;
+    // Error: a pointer that an array holds
+    outs[1][0, 4] <- value;
+    // Control: a cnx array has a size
+    buffer[0, 4] <- value;
+}

@@ -63,6 +63,15 @@ class AnonymousStructName {
   }
 
   /**
+   * What a C type writes outside the braces of a struct with no name, where a
+   * `*`, a `(` or a qualifier is the type's own and not a member's (#1609);
+   * the whole text of a type that spells no such struct
+   */
+  static outsideOf(cType: string): string {
+    return AnonymousStructName.of(cType)?.outside ?? cType;
+  }
+
+  /**
    * How a message names a struct: by its name, or for one a header writes
    * with no name, which has only its text, by `holder`, the field or the
    * place holding it

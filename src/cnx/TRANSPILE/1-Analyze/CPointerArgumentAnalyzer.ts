@@ -40,6 +40,7 @@ import BindingSite from "../../utils/BindingSite";
 import invariant from "../../utils/invariant";
 import MutArgument from "./helpers/MutArgument";
 import ArgumentQualifier from "./helpers/ArgumentQualifier";
+import AnonymousStructName from "../../utils/AnonymousStructName";
 import CPointerParameter from "../../utils/CPointerParameter";
 import CHandleArgument from "./helpers/CHandleArgument";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
@@ -291,7 +292,7 @@ class CPointerArgumentCheck {
       return false;
     }
     const cType = CPointerParameter.valueType(typed, typeName);
-    if (this.structIdentity(cType) === this.structIdentity(pointee)) {
+    if (CPointerParameter.pointsToA(cType, pointee, this.context.symbolTable)) {
       return true;
     }
     return pointee === "void" && this.isStruct(typeName);
@@ -605,9 +606,15 @@ class CPointerArgumentCheck {
         helpText,
       };
     }
+    // `const registers_t` would make the pointer const, not what it points to,
+    // and a struct with no name has no other const spelling (#1609)
+    const unnamed =
+      AnonymousStructName.of(CPointerParameter.asRead(parameter).type) !== null;
     return {
       message: `'${arg.written}' is read-only, and parameter ${index + 1} of '${name}' is ${CPointerArgumentCheck.kindOf(parameter)} '${name}' may write through`,
-      helpText: `Declare '${arg.written}' \`mut\`, or declare the C parameter const.`,
+      helpText: unnamed
+        ? `Declare '${arg.written}' \`mut\`.`
+        : `Declare '${arg.written}' \`mut\`, or declare the C parameter const.`,
     };
   }
 
@@ -811,7 +818,7 @@ class CPointerArgumentCheck {
     const argType = this.objectTypeOf(arg);
     if (
       argType === null ||
-      this.structIdentity(argType) === this.structIdentity(pointee) ||
+      CPointerParameter.pointsToA(argType, pointee, this.context.symbolTable) ||
       this.isPointerTo(argType, pointee)
     ) {
       return false;
@@ -1061,11 +1068,6 @@ class CPointerArgumentCheck {
       );
     }
     return this.found.length > before;
-  }
-
-  /** `widget_t` and the `_widget_t` it aliases are one type (#958) */
-  private structIdentity(cType: string): string {
-    return this.context.symbolTable.getStructTagForTypedef(cType) ?? cType;
   }
 }
 

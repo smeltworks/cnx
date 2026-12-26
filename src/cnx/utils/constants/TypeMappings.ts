@@ -1,4 +1,5 @@
 import ISR_TYPE_NAME from "./ISR_TYPE_NAME";
+import NameTable from "../NameTable";
 
 /**
  * cnx to C Type Mappings
@@ -14,7 +15,7 @@ import ISR_TYPE_NAME from "./ISR_TYPE_NAME";
  * - Header generation for extern declarations
  * - Symbol resolution for type conversion
  */
-const CNX_TO_C_TYPE_MAP: Record<string, string> = {
+const CNX_TO_C_TYPE_MAP: Readonly<Record<string, string>> = NameTable.of({
   u8: "uint8_t",
   u16: "uint16_t",
   u32: "uint32_t",
@@ -29,6 +30,6 @@ const CNX_TO_C_TYPE_MAP: Record<string, string> = {
   void: "void",
   ISR: ISR_TYPE_NAME, // ADR-040: Interrupt Service Routine function pointer
   cstring: "const char*", // ADR-046: C string pointer type (nullable, #2311)
-};
+});
 
 export default CNX_TO_C_TYPE_MAP;

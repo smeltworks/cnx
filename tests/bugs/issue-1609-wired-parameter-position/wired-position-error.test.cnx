@@ -1,0 +1,52 @@
+// test-error
+// test-adr: 029
+// #1609: the other half of wired-position.test.cnx. Read at the wrong place,
+// each of the first two matched its C callback type, and the C did not
+// compile: `where` was compared with the buffer the string is returned
+// through, and `ports` with the const before the first `*`. C takes `source`,
+// a pointer to a function, as a copy, so it has no `mut` form (ADR-071): the
+// write to it was lost.
+#include "wired-position.h"
+
+u32 tick() {
+    return 1;
+}
+
+string<8> onMove(mut Point where) {
+    where.x <- 1;
+    return "moved";
+}
+
+void onReplace(mut Dev[2] ports) {
+    ports[0] <- ports[1];
+}
+
+void onClockChange(mut tick source) {
+    source <- tick;
+}
+
+// Controls: each matches, and is not reported
+string<8> onLabel(Point where) {
+    return "label";
+}
+
+void onPorts(Dev[2] ports) {}
+
+void onSwap(mut Dev[2] ports) {
+    ports[0] <- ports[1];
+}
+
+void onClock(tick source) {
+    u32 time <- source();
+}
+
+i32 main() {
+    u32 moved <- hear_label(onMove);
+    hear_ports(onReplace);
+    hear_clock(onClockChange);
+    u32 labelled <- hear_label(onLabel);
+    hear_ports(onPorts);
+    u32 swapped <- hear_swap(onSwap);
+    hear_clock(onClock);
+    return 0;
+}

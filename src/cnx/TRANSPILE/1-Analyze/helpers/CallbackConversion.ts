@@ -8,6 +8,7 @@ import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IBaseAnalysisError from "../types/IBaseAnalysisError";
+import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import type ITypeAssignmentReport from "../types/ITypeAssignmentReport";
 import FunctionReference from "./FunctionReference";
 import FunctionTypeFacts from "./FunctionTypeFacts";
@@ -43,6 +44,23 @@ class CallbackConversion {
         ...CallbackConversion.about(report, context),
       };
     }
+    const parameter = CallbackConversion.cstringParameterMismatch(
+      report,
+      context,
+    );
+    if (parameter !== null) {
+      const what = parameter.isArray ? "an array of cstring" : "a cstring";
+      const rule = parameter.isArray
+        ? "An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071)"
+        : "A cstring is const char*, `mut` or not (ADR-046)";
+      return {
+        code: "E0879",
+        span: report.leaf.span,
+        message: `Function '${report.written}' takes parameter '${parameter.name}' as ${what}, which is ${parameter.own}, and the place it is given to calls it as taking '${parameter.taken}'`,
+        helpText: `${rule}: declare the C function pointer's parameter ${parameter.own}.`,
+        ...CallbackConversion.about(report, context),
+      };
+    }
     const placeType = CallbackConversion.placeType(report);
     // A value of a function type is named by its type, as a function is by
     // its own signature
@@ -62,15 +80,15 @@ class CallbackConversion {
   /**
    * ADR-046 (#2348 review): the `char*` C may write through that a place
    * calls a function returning a `cstring` as returning, which E0879 names;
-   * null for any other pair
+   * null for any other pair. Read off the pair's function facts (#1498) --
+   * the ones `FunctionTypeFacts.matchOf` just judged -- not resolved again
+   * from the value's type.
    */
   private static cstringIntoWritable(
     report: ITypeAssignmentReport,
     context: IAnalysisContext,
   ): string | null {
-    const callback = CallbackConversion.functionValue(report).callbackTypeName;
-    const definer =
-      callback === null ? undefined : context.program.symbolByCName(callback);
+    const definer = report.facts.value.function[0]?.callbackType;
     const returns =
       definer?.kind === "function"
         ? TypeResolver.getTypeName(definer.returnType)
@@ -81,6 +99,27 @@ class CallbackConversion {
       CStringArgument.isWritableCharPointer(called, context)
       ? called
       : null;
+  }
+
+  /**
+   * #1609 (ADR-046, the parameter direction of the rule above): the `cstring`
+   * parameter the place takes another C type for, which E0879 names; null when
+   * there is none. The verdict asks the same question (`FunctionTypeFacts`),
+   * so the message cannot drift from the decision
+   */
+  private static cstringParameterMismatch(
+    report: ITypeAssignmentReport,
+    context: IAnalysisContext,
+  ): ICStringParameterMismatch | null {
+    const place = report.facts.place.function;
+    if (place === null) return null;
+    return (
+      report.facts.value.function
+        .map((own) =>
+          FunctionTypeFacts.cstringParameterMismatch(own, place, context),
+        )
+        .find((parameter) => parameter !== null) ?? null
+    );
   }
 
   static nominalCallback(

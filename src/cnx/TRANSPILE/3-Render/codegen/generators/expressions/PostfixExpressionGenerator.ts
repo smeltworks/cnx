@@ -241,8 +241,18 @@ const generatePostfixExpression = (
   // (already pointer-like, so `buf[idx]` is unaffected), and correctly
   // dereferences a scalar parameter that became a pointer because it's
   // modified elsewhere in the function, so bit access (`v[4]`) reads
-  // through the pointer instead of pointer-indexing past it.
-  const result: string = plan.renderPrimary();
+  // through the pointer instead of pointer-indexing past it. A C++ class held
+  // through a pointer is dereferenced here, by `subscriptedRoot`.
+  const primary = plan.renderPrimary();
+  const result: string =
+    ops[0]?.kind === "subscript"
+      ? memberAccessChain.subscriptedRoot(
+          primary,
+          plan.rootParameter,
+          holding,
+          orchestrator.isCppMode(),
+        )
+      : primary;
 
   const tracking = initializeTrackingState(
     plan.base,
@@ -343,6 +353,7 @@ const handleMemberOp = (
       ),
       typed: step?.before ?? null,
       narrowing: op.narrowing,
+      throughHeaderPointer: step?.throughHeaderPointer === true,
       resolvedIdentifier: tracking.resolvedIdentifier,
       isRegisterChain: tracking.isRegisterChain,
     },
@@ -701,7 +712,12 @@ const memoryLength = (
   const element = OperandTyper.isString(measured)
     ? `${stringBufferChars(measured)}U`
     : `sizeof(${memoryCType(measured, input)})`;
-  return LengthProperty.memoryC(element, measured.dimensions, bits);
+  return LengthProperty.memoryC(
+    element,
+    measured.dimensions,
+    bits,
+    measured.arrayTypedef,
+  );
 };
 
 /** The C type `sizeof` measures: a cnx type as 2.3 declares it, a header's as C spells it */
@@ -808,6 +824,8 @@ interface IMemberAccessContext {
   typed: IOperandType | null;
   /** 2.2's decision for a bitmap field read (MISRA 10.3), or null */
   narrowing: TPlannedNarrowing | null;
+  /** The typer's: C reaches the member through a header's pointer (#1609) */
+  throughHeaderPointer: boolean;
   resolvedIdentifier: string | undefined;
   isRegisterChain: boolean;
 }
@@ -1142,13 +1160,14 @@ const tryStructBitmapAccess = (
 };
 
 /**
- * Default member access (dot or :: separator with struct type tracking).
+ * Default member access: `::` on a C++ path, `->` through a header's pointer
+ * (#1609), else `.`, with struct type tracking.
  */
 const generateDefaultAccess = (
   ctx: IMemberAccessContext,
 ): MemberAccessResult => {
-  const separator = ctx.isCppAccessChain ? "::" : ".";
-  return advanceMemberAccess(ctx, separator);
+  if (ctx.isCppAccessChain) return advanceMemberAccess(ctx, "::");
+  return advanceMemberAccess(ctx, ctx.throughHeaderPointer ? "->" : ".");
 };
 
 // ========================================================================

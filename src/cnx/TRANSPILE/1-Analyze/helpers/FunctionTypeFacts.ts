@@ -6,13 +6,18 @@ import type TExpression from "../../../types/syntax/TExpression";
 import CallbackParameterShape from "../../../utils/CallbackParameterShape";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import CTypeIdentity from "../../../utils/CTypeIdentity";
+import ParameterByValue from "../../../utils/ParameterByValue";
+import ReturnBuffer from "../../../utils/ReturnBuffer";
+import TypedefParamParser from "../../../utils/TypedefParamParser";
 import FunctionOperand from "../../../utils/FunctionOperand";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import ISR_TYPE_NAME from "../../../utils/constants/ISR_TYPE_NAME";
 import invariant from "../../../utils/invariant";
 import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
+import type IFunctionTypePart from "../../../utils/types/IFunctionTypePart";
 import type TTypeMatch from "../../../utils/types/TTypeMatch";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import type ICStringParameterMismatch from "../types/ICStringParameterMismatch";
 import CallbackSignature from "./CallbackSignature";
 import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
@@ -57,35 +62,13 @@ class FunctionTypeFacts {
   }
 
   /**
-   * E0879's question of a value, `leaf`, typed `typed`: whether its function
-   * type is the one `place` takes; null for a value that is no function. A
-   * name a C++ run's overloads share is each of them, and the place's type
-   * picks among them ([over.over]): it matches where one does, and is a
-   * mismatch only where every one is (#2776 review)
-   */
-  static matchOf(
-    leaf: TExpression,
-    typed: IOperandType | null,
-    place: IFunctionTypeFacts,
-    context: IAnalysisContext,
-  ): TTypeMatch | null {
-    const types = FunctionTypeFacts.ofValue(leaf, typed, context);
-    if (types.length === 0) return null;
-    const found = types.map((own) =>
-      FunctionTypeFacts.compare(own, place, context),
-    );
-    if (found.includes("match")) return "match";
-    return found.every((match) => match === "mismatch")
-      ? "mismatch"
-      : "unknown";
-  }
-
-  /**
    * The function types `leaf`, typed `typed`, can be: one for a cnx function
    * or a value of a function type, one per overload for a C function, none
-   * for a value that is no function
+   * for a value that is no function. `TypeAssignmentInputs.valueFacts` asks
+   * it once and stores it on the pair (#1498), so the verdict beside it and
+   * E0879's message both read it instead of deriving it again
    */
-  private static ofValue(
+  static typesOf(
     leaf: TExpression,
     typed: IOperandType | null,
     context: IAnalysisContext,
@@ -102,6 +85,28 @@ class FunctionTypeFacts {
       }));
     }
     return [FunctionTypeFacts.ofCnxValue(leaf, typed, context)];
+  }
+
+  /**
+   * E0879's question of those types: whether one of them is the one `place`
+   * takes; null for a value that is no function. A name a C++ run's overloads
+   * share is each of them, and the place's type picks among them
+   * ([over.over]): it matches where one does, and is a mismatch only where
+   * every one is (#2776 review)
+   */
+  static matchOf(
+    types: ReadonlyArray<IFunctionTypeFacts>,
+    place: IFunctionTypeFacts,
+    context: IAnalysisContext,
+  ): TTypeMatch | null {
+    if (types.length === 0) return null;
+    const found = types.map((own) =>
+      FunctionTypeFacts.compare(own, place, context),
+    );
+    if (found.includes("match")) return "match";
+    return found.every((match) => match === "mismatch")
+      ? "mismatch"
+      : "unknown";
   }
 
   /** The function type of a value of cnx's: a cnx function, or a value of a function type */
@@ -139,15 +144,77 @@ class FunctionTypeFacts {
     }
     if (value.cType === null || place.cType === null) return "unknown";
     if (place.callbackType === null && value.shapedByCTypedef) {
-      // 2.2 writes its parameters in its C typedef's shape, which 2.1 does
-      // not read (#2549), and its result as declared (ADR-046: a `cstring`
-      // returns `const char*`)
+      // 2.2 writes its parameters in its C typedef's shape, which 2.1 does not
+      // read (#2549). Its result and each `cstring` it takes are written as
+      // declared (ADR-046), so those are compared.
       return CTypeIdentity.sameResult(place.cType, value.cType, context) ===
-        "mismatch"
+        "mismatch" ||
+        FunctionTypeFacts.cstringParameterMismatch(value, place, context) !==
+          null
         ? "mismatch"
         : "unknown";
     }
     return CTypeIdentity.sameFunctionType(place.cType, value.cType, context);
+  }
+
+  /**
+   * ADR-046, #1609: the first `cstring` a cnx function takes, or array of
+   * them, whose C type is certainly not the one a C function pointer takes
+   * there. It is written as declared whatever C typedef the function is wired
+   * to, so a `char *`, a `char **` or a value there reached the C compiler,
+   * and the program crashed where that only warned.
+   *
+   * Null where the run cannot read the type the pointer takes, and for the
+   * place of a cnx callback type, whose parameters are compared as declared
+   * (`CallbackSignature`).
+   */
+  static cstringParameterMismatch(
+    value: IFunctionTypeFacts,
+    place: IFunctionTypeFacts,
+    context: IAnalysisContext,
+  ): ICStringParameterMismatch | null {
+    const definer = value.callbackType;
+    if (
+      definer === null ||
+      value.cType === null ||
+      place.cType === null ||
+      place.callbackType !== null
+    ) {
+      return null;
+    }
+    const owns = TypedefParamParser.parameterTypes(value.cType.parameters);
+    const takes = TypedefParamParser.parameterTypes(place.cType.parameters);
+    for (const [index, parameter] of definer.parameters.entries()) {
+      if (!ParameterByValue.keepsDeclaredCType(parameter)) continue;
+      const at = ReturnBuffer.cParameterIndex(definer.returnType, index);
+      const own = owns[at];
+      const taken = takes[at];
+      // A pointer that takes fewer parameters differs in their count (#2549)
+      if (taken === undefined) continue;
+      if (
+        FunctionTypeFacts.takesFunction(taken, context) ||
+        CTypeIdentity.samePart(own, taken, context) === "mismatch"
+      ) {
+        return {
+          name: parameter.name,
+          isArray: parameter.isArray,
+          own: TypedefParamParser.spelled(own),
+          taken: TypedefParamParser.spelled(taken),
+        };
+      }
+    }
+    return null;
+  }
+
+  /** Whether a parameter takes a function, its typedefs followed */
+  private static takesFunction(
+    parameter: IFunctionTypePart,
+    context: IAnalysisContext,
+  ): boolean {
+    return (
+      parameter.isFunctionPointer ||
+      CPointerParameter.takesFunction(parameter.key, context.symbolTable)
+    );
   }
 
   /**

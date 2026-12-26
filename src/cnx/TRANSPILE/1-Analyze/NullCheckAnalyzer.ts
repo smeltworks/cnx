@@ -1080,10 +1080,11 @@ class NullCheckWalk {
   /**
    * #2559 review: an argument a call may write is assigned there, so a check
    * on a place that reads it ends (ArgumentWrite): `bump(i)` for `h_tab[i]`,
-   * `clear(ops)` for `ops.get`. A cnx `mut` parameter takes a C pointer by
-   * reference, and so does a C parameter 2.2 passes its address to:
-   * `unset(&fp)` for a `getter_t*`. Passed as written, C has a copy of the
-   * pointer and cannot set the pointer itself.
+   * `clear(ops)` for `ops.get`. A cnx `mut` parameter takes a C function
+   * pointer by reference, and so does a C parameter 2.2 passes its address to:
+   * `unset(&fp)` for a `getter_t*`. A callee with a copy of the pointer cannot
+   * set the pointer itself: C, passed it as written, and a cnx function, whose
+   * `mut cstring` parameter is one (ADR-046, #1609).
    */
   private endChecksWrittenBy(
     expr: Extract<TExpression, { kind: "postfix" }>,

@@ -18,7 +18,7 @@ This guide covers all cnx language features in detail. For a quick introduction,
 - [Atomic Variables](#atomic-variables-adr-049)
 - [Volatile Variables](#volatile-variables-adr-108)
 - [Critical Sections](#critical-sections-adr-050)
-- [NULL for C Library Interop](#null-for-c-library-interop-adr-047)
+- [NULL for C Library Interop](#null-for-c-library-interop-adr-046)
 - [Startup Allocation](#startup-allocation)
 - [Hardware Testing](#hardware-testing)
 
@@ -522,30 +522,37 @@ void enqueue(uint8_t data) {
 
 **Safety**: `return` inside `critical { }` is a compile error (E0853). A `critical` block on a target where disabling interrupts does not shut out every other execution context (`interrupt_mask: false`: host, esp32) is a compile error too (E0916). Use an `atomic` variable there instead.
 
-### NULL for C Library Interop (ADR-047)
+### NULL for C Library Interop (ADR-046)
 
-Safe interop with C stream functions that can return NULL:
+A cnx value is never NULL. A pointer a C function returns can be, so a program stores it in a variable named with the `c_` prefix and compares that with `C_NULL`:
 
 ```cnx
 #include <stdio.h>
 
 mut string<64> buffer;
 
-void readInput() {
-    // NULL check is REQUIRED - compiler enforces it
-    if (fgets(buffer, buffer.size, stdin) != C_NULL) {
-        printf("Got: %s", buffer);
+void readConfig() {
+    // mut, because fclose takes a FILE* that is not const
+    mut FILE c_file <- fopen("config.txt", "r");
+
+    // The NULL check is REQUIRED - the compiler enforces it
+    if (c_file != C_NULL) {
+        cstring c_line <- fgets(buffer, buffer.size, c_file);
+        if (c_line != C_NULL) {
+            (void)printf("Got: %s", buffer);
+        }
+        (void)fclose(c_file);
     }
 }
 ```
 
 **Constraints:**
 
-- NULL only valid in comparison context (`!= NULL` or `= NULL`)
-- Only whitelisted stream functions: `fgets`, `fputs`, `fgetc`, `fputc`
-- Cannot store C pointer returns in variables
+- The result of a function that can return NULL cannot be ignored (E0901), and a call cannot stand in an `if` condition (E0702), so store it first
+- The variable that stores it has the `c_` prefix (E0905), and no other variable has it (E0906)
+- A `c_` variable needs a `!= C_NULL` check before it is used (E0908)
 - A call through a C function pointer (a header variable, array element or struct field) needs a `!= C_NULL` check first (E0908)
-- `fopen` returns a pointer that may be NULL, so it must be checked (E0901)
+- `C_NULL` is written only in a comparison (E0903), and only against a `c_` variable or a C function pointer (E0907)
 - `malloc` and the rest of the dynamic memory family cannot be imported at all
   (E0902): cnx has no heap, so that code belongs in C or C++
 

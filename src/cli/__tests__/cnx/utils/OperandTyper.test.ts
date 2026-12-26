@@ -1167,6 +1167,32 @@ template <typename T> class Vector { public: T operator[](uint32_t i) const; };`
       );
     });
 
+    // #1609 review: only a header's own variable was left to C++. A class's
+    // value a cnx declaration holds was bit-indexed.
+    describe("on a cnx declaration of a C++ class", () => {
+      const classes = header(
+        `#include <stdint.h>
+class Address { public: operator uint32_t() const; uint8_t operator[](int i) const; };
+typedef Address address_t;
+typedef Address pair_t[2];
+extern Address shared[2];
+extern uint32_t words[2];`,
+        true,
+      );
+
+      it.each([
+        ["a value", "Address a;\nu8 r <- a[1];", "array_element"],
+        ["a typedef of it", "address_t a;\nu8 r <- a[1];", "array_element"],
+        ["a cnx array", "Address[2] a;\nu8 r <- a[1][3];", "array_element"],
+        ["a typedef array", "pair_t a;\nu8 r <- a[1][3];", "array_element"],
+        ["a header's array", "u8 r <- shared[1][3];", "array_element"],
+        // Control: an integer the same header declares keeps its bits
+        ["a header's integers", "bool r <- words[1][3];", "bit_range"],
+      ])("%s", (_why, body, expected) => {
+        expect(subscriptOf(body, classes)).toBe(expected);
+      });
+    });
+
     // #1760 review: the rows above assert the subscript's KIND only, which is
     // how an element with no dimensions came to be typed `char` unnoticed.
     it("types no dimensionless header element as a character", () => {
@@ -1193,6 +1219,37 @@ extern Frame frame;`,
       expect(
         subscriptOf("u32 w <- 16;\nbool r <- w[4];", new SymbolTable()),
       ).toBe("bit_range");
+    });
+
+    // #2498: such an element has no bits cnx sees, so the subscript after it
+    // reads what it points to
+    describe("on an element of an array of C pointers (#2498)", () => {
+      const arrays = header(`#include <stdint.h>
+typedef VENDOR_INT vendor_count_t;
+typedef const uint8_t *bytes_t;
+typedef const uint8_t *pair_t[2];
+extern const uint8_t *lines[2];
+extern bytes_t rows[2];
+extern pair_t pair;
+extern uint32_t words[2];
+extern vendor_count_t counts[2];`);
+
+      it.each([
+        ["a header's array", "u8 r <- lines[1][3];", "array_element"],
+        ["an array of a typedef", "u8 r <- rows[1][3];", "array_element"],
+        ["a typedef of an array", "u8 r <- pair[1][3];", "array_element"],
+        [
+          "a cnx array",
+          "bytes_t[2] mine;\nu8 r <- mine[1][3];",
+          "array_element",
+        ],
+        // Controls: an integer's bits stay bits, one a macro names included
+        ["header integers", "bool r <- words[1][3];", "bit_range"],
+        ["integers a macro names", "bool r <- counts[1][3];", "bit_range"],
+        ["cnx integers", "u32[2] own;\nbool r <- own[1][3];", "bit_range"],
+      ])("%s", (_why, body, expected) => {
+        expect(subscriptOf(body, arrays)).toBe(expected);
+      });
     });
 
     // #2497: a cnx declaration of a header type the typer cannot read, such

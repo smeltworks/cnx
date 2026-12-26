@@ -1,0 +1,38 @@
+// test-execution
+// test-no-warnings
+// #1609: a subscript on a header's own pointer steps the pointer, as C's does.
+// A struct cnx itself holds through a pointer is dereferenced before a
+// subscript (issue-1609-class-subscript), and a header's pointer to a struct is
+// not one of those: `(*first_channel)[1]` does not compile.
+#include "header-pointers.h"
+
+i32 main() {
+    u32 status <- first_channel[1].status;
+    if (status != 3) {
+        return 1;
+    }
+    first_channel[1].data <- 9;
+    u32 written <- channels[1].data;
+    if (written != 9) {
+        return 2;
+    }
+    u32 named <- same_channel[1].data;
+    if (named != 9) {
+        return 3;
+    }
+    u32 field <- main_bank.open[1].status;
+    if (field != 3) {
+        return 4;
+    }
+    u32 word <- word_pointers[0][0];
+    if (word != 8) {
+        return 5;
+    }
+
+    // The pointer's own member
+    u32 own <- first_channel.status;
+    if (own != 1) {
+        return 6;
+    }
+    return 0;
+}

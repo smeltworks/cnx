@@ -1,23 +1,25 @@
+import type ICallbackParameterTaking from "../types/ICallbackParameterTaking";
 import type ICParameterInfo from "../types/symbols/c/ICParameterInfo";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type ITypeAsRead from "../types/symbols/ITypeAsRead";
-import type IResolvedSymbols from "../types/IResolvedSymbols";
+import type IForeignSymbolLookup from "../types/IForeignSymbolLookup";
 import type IOperandType from "../types/IOperandType";
+import AnonymousStructName from "./AnonymousStructName";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import CTypeIdentity from "./CTypeIdentity";
+import ForeignTypeFacts from "./ForeignTypeFacts";
 import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
 import type ICType from "./types/ICType";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import type IFunctionTypePart from "./types/IFunctionTypePart";
 import type TTypeMatch from "./types/TTypeMatch";
+import type TTypedefLookup from "./types/TTypedefLookup";
 
 /** More pointer levels than a typedef chain of any valid header holds */
 const MAX_TYPEDEF_HOPS = 8;
-
-/** What following a C or C++ header's typedefs asks of the symbols */
-type TTypedefLookup = Pick<IResolvedSymbols, "getCSymbol" | "getCppSymbol">;
 
 /** One spelling of a C type on its typedef chain */
 interface ITypeSpelling {
@@ -115,14 +117,41 @@ class CPointerParameter {
   }
 
   /**
+   * Whether a pointer to `pointee` points to an object C types `cType`
+   * (`valueType`): one type, whichever of its names each is given by. The
+   * header's name is read as the value's type was, its typedefs followed
+   * (#1609): a `_widget_t` is a `widget_t` (#958), a `uint8_t` a `byte_t`. A
+   * number the target sizes keeps its own name there, so a `uint64_t` is no
+   * `size_t` (#1978). 2.1's E0895 and E0970 and 2.2's `&` read this one answer.
+   */
+  static pointsToA(
+    cType: string,
+    pointee: string,
+    symbols: IForeignSymbolLookup,
+  ): boolean {
+    if (cType === pointee) return true;
+    const read = ForeignTypeFacts.operandType(pointee, symbols, null);
+    const typeName = read?.typeName ?? read?.cType ?? null;
+    return (
+      read !== null &&
+      typeName !== null &&
+      read.dimensions.length === 0 &&
+      CPointerParameter.valueType(read, typeName) === cType
+    );
+  }
+
+  /**
    * What a parameter of exactly one pointer points to, without qualifiers:
    * `const uint8_t*` is `uint8_t`. Null for anything else.
    */
   static pointee(type: string | undefined): string | null {
     const trimmed = type?.trim() ?? "";
-    const star = trimmed.indexOf("*");
-    if (star < 0 || star !== trimmed.length - 1) return null;
-    return trimmed
+    const unnamed = AnonymousStructName.of(trimmed);
+    const own = unnamed?.outside ?? trimmed;
+    const star = own.indexOf("*");
+    if (star < 0 || star !== own.length - 1) return null;
+    if (unnamed !== null) return unnamed.name;
+    return own
       .slice(0, star)
       .split(/\s+/)
       .filter((word) => word !== "" && word !== "const" && word !== "volatile")
@@ -241,6 +270,49 @@ class CPointerParameter {
     symbols: TTypedefLookup | null,
   ): boolean {
     return CPointerParameter.functionPointedTo(type, symbols) !== null;
+  }
+
+  /**
+   * Whether a parameter of a C type takes a function: a pointer to one
+   * (`isFunctionPointer`), or a function type itself, `Handler` for `typedef
+   * uint8_t Handler(int32_t);`, which C adjusts to that pointer (C11
+   * 6.7.6.3p8)
+   */
+  static takesFunction(type: string, symbols: TTypedefLookup | null): boolean {
+    const walked = CPointerParameter.walk(type, symbols);
+    return walked.depth <= 1 && walked.innermost.function !== null;
+  }
+
+  /**
+   * How a function type's parameter takes a cnx parameter of type `own`, both
+   * as C reads them (`ICallbackParameterTaking`): through a pointer where it
+   * is deeper than `own`, or where `own` is an array's element, since C passes
+   * no array. 1.4 asks it of a wired function (`CallbackCompatibility`).
+   */
+  static taking(
+    parameter: IFunctionTypePart,
+    own: { readonly type: string; readonly isArray: boolean },
+    symbols: TTypedefLookup | null,
+  ): ICallbackParameterTaking {
+    const type = parameter.type;
+    if (
+      parameter.isFunctionPointer ||
+      CPointerParameter.takesFunction(parameter.key, symbols)
+    ) {
+      return { by: "function", type };
+    }
+    const taken = CTypeIdentity.asParameter(
+      type ?? parameter.key,
+      parameter.isConst,
+      symbols,
+    ).levels;
+    const pointee = taken.at(-2);
+    const isPointer =
+      own.isArray ||
+      taken.length >
+        CTypeIdentity.asParameter(own.type, false, symbols).levels.length;
+    if (pointee === undefined || !isPointer) return { by: "value", type };
+    return { by: pointee.isConst ? "pointer to const" : "pointer", type };
   }
 
   /**
@@ -417,12 +489,15 @@ class CPointerParameter {
   }
 
   private static stars(type: string): number {
-    return type.split("*").length - 1;
+    return AnonymousStructName.outsideOf(type).split("*").length - 1;
   }
 
   /** A type without its pointers and qualifiers, its `struct` kept */
   private static withoutPointers(type: string): string {
-    return TypedefChain.unqualified(type.replaceAll("*", " ")).trim();
+    return (
+      AnonymousStructName.of(type)?.name ??
+      TypedefChain.unqualified(type.replaceAll("*", " ")).trim()
+    );
   }
 
   /**
@@ -476,10 +551,7 @@ class CPointerParameter {
   ): boolean {
     return (
       /^(?:struct|union|enum)\s/.test(layers.under) ||
-      CTypeIdentity.resolve(
-        CTypeIdentity.parse(layers.under, false, false),
-        context,
-      ) !== null
+      CTypeIdentity.isRead(layers.under, context)
     );
   }
 
@@ -534,7 +606,9 @@ class CPointerParameter {
         layers.function.parameters,
       );
     }
-    return layers.under.replace(/^(?:struct|union|enum) /, "");
+    return AnonymousStructName.is(layers.under)
+      ? layers.under
+      : layers.under.replace(/^(?:struct|union|enum) /, "");
   }
 
   /**
@@ -545,7 +619,9 @@ class CPointerParameter {
    */
   static storesThroughLast(parameter: TParameter): boolean {
     if (parameter.isFunctionPointer === true) return false;
-    const type = CPointerParameter.asRead(parameter).type;
+    const type = AnonymousStructName.outsideOf(
+      CPointerParameter.asRead(parameter).type,
+    );
     const last = type.lastIndexOf("*");
     const previous = last > 0 ? type.lastIndexOf("*", last - 1) : -1;
     if (previous < 0) return !CPointerParameter.pointsToConst(parameter);
@@ -559,10 +635,13 @@ class CPointerParameter {
   static pointsToConst(parameter: TParameter): boolean {
     if (parameter.isFunctionPointer === true) return true;
     const read = CPointerParameter.asRead(parameter);
-    const star = read.type.indexOf("*");
+    const own = AnonymousStructName.outsideOf(read.type);
     return (
       read.isConst ||
-      read.type.slice(0, Math.max(star, 0)).split(/\s+/).includes("const")
+      own
+        .slice(0, Math.max(own.indexOf("*"), 0))
+        .split(/\s+/)
+        .includes("const")
     );
   }
 
@@ -607,7 +686,12 @@ class CPointerParameter {
     if (CPointerParameter.isPointerElement(parameter)) {
       return parameter.constPointerElement === true;
     }
-    return parameter.isConst || parameter.type.split(/\s+/).includes("const");
+    return (
+      parameter.isConst ||
+      AnonymousStructName.outsideOf(parameter.type)
+        .split(/\s+/)
+        .includes("const")
+    );
   }
 
   /**
@@ -639,8 +723,9 @@ class CPointerParameter {
    * reaches, `const Device* const*`, with a `volatile` on what it points to
    * kept (`const volatile uint8_t*`). Null for a pointer to a function, for
    * a C++ reference, which binds the object it names (`Handler*&`), for an
-   * array, whose `type` is its element's (#1498 review), and for a parameter
-   * that is no pointer.
+   * array, whose `type` is its element's (#1498 review), for a pointer to a
+   * struct with no name, which C has no const spelling of (#1609), and for a
+   * parameter that is no pointer.
    */
   static constSpelled(parameter: TParameter): string | null {
     if (
@@ -651,6 +736,7 @@ class CPointerParameter {
       return null;
     }
     const type = CPointerParameter.asRead(parameter).type;
+    if (AnonymousStructName.of(type) !== null) return null;
     const stars = type.split("*").length - 1;
     if (stars === 0) return null;
     const words = type

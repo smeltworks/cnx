@@ -6,9 +6,9 @@
  * `unsigned int` under x86-64 gcc, and two C types of one width are still two
  * types (C11 6.2.7).
  *
- * A type the run cannot read in full -- a typedef of a function pointer or of
- * an array, a name no lowered header declares (a system header's `time_t`) --
- * is "unknown", never a mismatch. E0879 judges a callback's signature with
+ * A type the run cannot read in full -- a typedef of a function pointer, one
+ * of an array where C adjusts no parameter, a name no lowered header declares
+ * (a system header's `time_t`) -- is "unknown", never a mismatch. E0879 judges a callback's signature with
  * it, and a pointer argument's innermost type is compared with it
  * (`CPointerParameter.innermostMatch`).
  */
@@ -17,13 +17,17 @@ import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
+import AnonymousStructName from "./AnonymousStructName";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
 import type ICType from "./types/ICType";
 import type ICTypeLevel from "./types/ICTypeLevel";
+import type ICTypeRows from "./types/ICTypeRows";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
+import type ITypedefLink from "./types/ITypedefLink";
+import type TTypedefLookup from "./types/TTypedefLookup";
 import type TTypeMatch from "./types/TTypeMatch";
 
 /** The words C's integer type spellings are made of, in any order */
@@ -59,7 +63,9 @@ class CTypeIdentity {
   ): ICType {
     const levels: string[][] = [[]];
     let indirection = "";
-    const tokens = text
+    // A `*` or a qualifier a struct with no name writes is its member's
+    const unnamed = AnonymousStructName.of(text);
+    const tokens = (unnamed?.outside ?? text)
       .replaceAll("*", " * ")
       .replaceAll("&", " & ")
       .split(/\s+/)
@@ -79,10 +85,12 @@ class CTypeIdentity {
     }
     // A word after a `*` that is no qualifier names no type cnx reads, and
     // stays in the base, which the run then cannot name
-    const base = levels
-      .flat()
-      .filter((word) => !C_TYPE_QUALIFIERS.has(word))
-      .join(" ");
+    const base =
+      unnamed?.name ??
+      levels
+        .flat()
+        .filter((word) => !C_TYPE_QUALIFIERS.has(word))
+        .join(" ");
     return {
       base,
       indirection,
@@ -176,15 +184,15 @@ class CTypeIdentity {
         : TypedefParamParser.parameterTypes(list);
     const ones = read(one);
     const others = read(other);
-    const keys = (parts: readonly IFunctionTypePart[]) =>
-      parts.map((part) => part.key).join(",");
-    if (keys(ones) === keys(others)) return "match";
-    // C's `f()` declares no prototype, where C++'s declares no parameter
-    const unprototyped =
-      TypedefParamParser.isUnprototyped(one) ||
-      TypedefParamParser.isUnprototyped(other);
-    if (unprototyped && !context.program.cppMode()) return "unknown";
-    if (ones.length !== others.length) return "mismatch";
+    if (ones.length !== others.length) {
+      // C's `f()` declares no prototype, where C++'s declares no parameter
+      const isUnprototyped =
+        TypedefParamParser.isUnprototyped(one) ||
+        TypedefParamParser.isUnprototyped(other);
+      return isUnprototyped && !context.program.cppMode()
+        ? "unknown"
+        : "mismatch";
+    }
     return CTypeIdentity.combined(
       ones.map((part, index) =>
         CTypeIdentity.samePart(part, others[index], context),
@@ -194,36 +202,56 @@ class CTypeIdentity {
 
   /**
    * Two results, or two parameters, as `TypedefParamParser` reads them. An
-   * ellipsis is a match only for an ellipsis.
+   * ellipsis is a match only for an ellipsis. 2.1 asks it of one parameter of
+   * a function that 2.2 writes in a C typedef's shape, where the rest of the
+   * list is not the declaration's (`FunctionTypeFacts`).
    */
-  private static samePart(
+  static samePart(
     one: IFunctionTypePart,
     other: IFunctionTypePart,
     context: ICTypeContext,
   ): TTypeMatch {
-    if (one.key === other.key) return "match";
+    // A qualifier on an array typedef's name is its elements', not the parameter's
+    const isSpelledAlike = one.key === other.key;
+    const isQualifiedAlike =
+      one.isConst === other.isConst && one.isVolatile === other.isVolatile;
+    if (isSpelledAlike && isQualifiedAlike) return "match";
     if (one.key === "..." || other.key === "...") return "mismatch";
-    if (one.type === null || other.type === null) return "unknown";
-    const resolves = (type: string) =>
-      CTypeIdentity.resolve(
-        CTypeIdentity.parse(type, false, false),
-        context,
-      ) !== null;
-    // An array typedef's own size is not among an array's sizes
-    // (`const mac_t m[2]` is `const uint8_t (*)[6]`), so they cannot be
-    // counted until each element resolves
-    if (
-      (one.isArray || other.isArray) &&
-      !(resolves(one.type) && resolves(other.type))
-    ) {
-      return "unknown";
+    const read = CTypeIdentity.adjusted(one, context);
+    const otherRead = CTypeIdentity.adjusted(other, context);
+    if (read === null || otherRead === null) {
+      return isSpelledAlike ? "match" : "unknown";
     }
-    const rows = CTypeIdentity.sameRows(one.rows, other.rows);
-    if (rows !== "match") return rows;
-    return CTypeIdentity.same(
-      CTypeIdentity.parse(one.type, false, false),
-      CTypeIdentity.parse(other.type, false, false),
+    return CTypeIdentity.combined([
+      CTypeIdentity.sameRows(read.rows, otherRead.rows),
+      CTypeIdentity.equal(read.type, otherRead.type, context)
+        ? "match"
+        : "mismatch",
+    ]);
+  }
+
+  /**
+   * A part as C adjusts it (C11 6.7.6.3p7), its typedefs followed: `mac_t`
+   * (`typedef uint8_t mac_t[6]`) is a `uint8_t*`, and `mac_t m[2]` a pointer
+   * to rows of 6. Null for one the run cannot read in full.
+   */
+  private static adjusted(
+    part: IFunctionTypePart,
+    context: ICTypeContext,
+  ): ICTypeRows | null {
+    if (part.type === null) return null;
+    return CTypeIdentity.follow(
+      {
+        type: CTypeIdentity.parse(
+          part.type,
+          part.isConst,
+          false,
+          part.isVolatile,
+        ),
+        rows: part.rows,
+      },
       context,
+      true,
     );
   }
 
@@ -289,31 +317,137 @@ class CTypeIdentity {
    * `unsigned int` only in the words a reader without the attribute sees.
    */
   static resolve(type: ICType, context: ICTypeContext): ICType | null {
+    const read = CTypeIdentity.follow({ type, rows: [] }, context, false);
+    return read?.type ?? null;
+  }
+
+  /**
+   * `resolve`, with the sizes of the arrays the type points to, which only a
+   * parameter's has: an array typedef's join them (`rowsThrough`)
+   */
+  private static follow(
+    use: ICTypeRows,
+    context: ICTypeContext,
+    isParameter: boolean,
+  ): ICTypeRows | null {
     const seen = new Set<string>();
-    let current = type;
+    let current = use;
     for (;;) {
-      const name = CTypeIdentity.untagged(current.base);
+      const name = CTypeIdentity.untagged(current.type.base);
       if (seen.has(name)) return current;
       seen.add(name);
       if (context.program.headerIntegerType(name) !== null) return current;
       // A C typedef, or a C++ `typedef` or `using` alias (#2777): the one
       // lookup a typedef chain is walked with
-      const typedef = ForeignTypeFacts.foreignSymbol(context.symbolTable, name);
-      if (typedef?.kind !== "type") {
+      const typedef = TypedefChain.link(name, context.symbolTable);
+      if (typedef === null) {
         return CTypeIdentity.isKnownBase(name, context) ? current : null;
       }
-      if (
-        typedef.type === undefined ||
-        typedef.type.includes("(") ||
-        typedef.arrayDimensions?.length
-      ) {
+      if (AnonymousStructName.outsideOf(typedef.type).includes("(")) {
         return null;
       }
-      current = CTypeIdentity.through(
-        current,
-        CTypeIdentity.parse(typedef.type, typedef.isConst === true, false),
-      );
+      const isArray = typedef.arrayDimensions.length > 0;
+      // An unnamed enum or struct has no name but its typedef's
+      if (typedef.type.includes("{")) return isArray ? null : current;
+      if (isArray && !isParameter) return null;
+      const rows = CTypeIdentity.rowsThrough(current, typedef);
+      if (rows === null) return null;
+      current = { type: CTypeIdentity.followed(current.type, typedef), rows };
     }
+  }
+
+  /**
+   * The sizes a parameter's type keeps once a typedef in it is followed: an
+   * array typedef's own after the first where the parameter is that array,
+   * and all of them, inside the ones it has, where it points to one. Null
+   * under two pointers, where `ICTypeRows` holds none.
+   */
+  private static rowsThrough(
+    use: ICTypeRows,
+    typedef: ITypedefLink,
+  ): ICTypeRows["rows"] | null {
+    const sizes = typedef.arrayDimensions;
+    if (sizes.length === 0) return use.rows;
+    if (use.type.indirection === "") return sizes.slice(1);
+    return use.type.indirection === "*" ? [...use.rows, ...sizes] : null;
+  }
+
+  /**
+   * `current` with the typedef its base names followed: one of an array, where
+   * nothing points to it, as the pointer C adjusts a parameter of it to
+   */
+  private static followed(current: ICType, typedef: ITypedefLink): ICType {
+    const next = CTypeIdentity.through(
+      current,
+      CTypeIdentity.declaredBy(typedef),
+    );
+    return typedef.arrayDimensions.length > 0 && current.indirection === ""
+      ? CTypeIdentity.pointerTo(next)
+      : next;
+  }
+
+  /** Whether the run can read what a C type spells, its typedefs followed */
+  static isRead(type: string, context: ICTypeContext): boolean {
+    return (
+      CTypeIdentity.resolve(
+        CTypeIdentity.parse(type, false, false),
+        context,
+      ) !== null
+    );
+  }
+
+  /**
+   * A parameter's type as C reads it, whatever the run can name at its end:
+   * each typedef followed, and an array one of them declares the pointer C
+   * adjusts the parameter to (C11 6.7.6.3p7), so `mac_t` (`typedef uint8_t
+   * mac_t[6]`) is `uint8_t*`. An array under a pointer is as const as its
+   * elements (6.7.3p9), and a typedef of a function, or of a pointer to one,
+   * is not followed.
+   */
+  static asParameter(
+    type: string,
+    isConst: boolean,
+    symbols: TTypedefLookup | null,
+  ): ICType {
+    const seen = new Set<string>();
+    let current = CTypeIdentity.parse(type, isConst, false);
+    while (!seen.has(current.base)) {
+      seen.add(current.base);
+      const typedef = TypedefChain.link(current.base, symbols);
+      if (
+        typedef === null ||
+        AnonymousStructName.outsideOf(typedef.type).includes("(")
+      ) {
+        break;
+      }
+      current = CTypeIdentity.followed(current, typedef);
+    }
+    return current;
+  }
+
+  private static pointerTo(type: ICType): ICType {
+    return {
+      base: type.base,
+      indirection: `${type.indirection}*`,
+      levels: [...type.levels, CTypeIdentity.level([], false, false)],
+    };
+  }
+
+  /**
+   * The type a typedef declares, or an array one's element: `typedef const
+   * char *const name_t` is a `const char* const`
+   */
+  private static declaredBy(typedef: ITypedefLink): ICType {
+    const type = CTypeIdentity.parse(typedef.type, typedef.isConst, false);
+    const last = type.levels.length - 1;
+    return {
+      ...type,
+      levels: type.levels.map((level, index) =>
+        index === last
+          ? { ...level, isConst: level.isConst || typedef.isConstPointer }
+          : level,
+      ),
+    };
   }
 
   /**
@@ -344,7 +478,8 @@ class CTypeIdentity {
   /**
    * A base the run can name: C's own spellings, a `<stdint.h>`-family name
    * the compiler's macros define or cnx's own primitives spell, a C or C++
-   * symbol a lowered header declares, or a cnx type. Anything else came from a header the run did not lower.
+   * symbol a lowered header declares, or a cnx type. Anything else came from a
+   * header the run did not lower, or is an alias whose type 1.2 records none of.
    */
   private static isKnownBase(name: string, context: ICTypeContext) {
     if (name.split(/\s+/).every((word) => INTEGER_WORDS.has(word))) {
@@ -355,11 +490,8 @@ class CTypeIdentity {
     }
     if (Object.values(CNX_TO_C_TYPE_MAP).includes(name)) return true;
     if (context.program.headerIntegerType(name) !== null) return true;
-    if (
-      ForeignTypeFacts.foreignSymbol(context.symbolTable, name) !== undefined
-    ) {
-      return true;
-    }
+    const symbol = ForeignTypeFacts.foreignSymbol(context.symbolTable, name);
+    if (symbol !== undefined) return symbol.kind !== "type";
     if (
       DeclaredTypeFacts.isStruct(context.symbols, context.symbolTable, name)
     ) {
@@ -390,7 +522,9 @@ class CTypeIdentity {
   }
 
   private static untagged(text: string): string {
-    return text.replace(/^(?:struct|enum|union)\s+/, "").trim();
+    return AnonymousStructName.is(text)
+      ? text
+      : text.replace(/^(?:struct|enum|union)\s+/, "").trim();
   }
 
   private static integer(words: readonly string[]): string {

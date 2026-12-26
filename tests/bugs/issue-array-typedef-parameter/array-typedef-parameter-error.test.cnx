@@ -1,0 +1,21 @@
+// test-error
+// The other half of array-typedef-parameter.test.cnx: what is refused where C
+// spells the parameter `uint8_t mac[4]` is refused where a typedef names it.
+// Each of these was accepted, and the C did not compile.
+#include "array-typedefs.h"
+
+i32 main() {
+    // E0900: the callee writes it
+    u8[4] mac <- [1, 2, 3, 4];
+    mac_fill(mac, 5);
+    u8[2][3] grid <- [[1, 2, 3], [4, 5, 6]];
+    grid_mark(grid);
+    cstring[2] names <- ["first", "second"];
+    names_swap(names);
+
+    // Controls: `const mac_t` writes nothing, and a `mut` array may be written
+    u32 total <- mac_sum(mac);
+    mut u8[4] own <- [1, 2, 3, 4];
+    mac_fill(own, 5);
+    return 0;
+}

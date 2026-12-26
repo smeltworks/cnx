@@ -17,12 +17,14 @@ describe("PostfixChainBuilder", () => {
   ): IPostfixOperation => ({
     memberName,
     appliesToRoot,
+    throughHeaderPointer: false,
     renderIndexes: vi.fn(() => []),
   });
 
   const subscriptOp = (...indexes: string[]): IPostfixOperation => ({
     memberName: null,
     appliesToRoot: false,
+    throughHeaderPointer: false,
     renderIndexes: vi.fn(() => indexes),
   });
 
@@ -47,7 +49,11 @@ describe("PostfixChainBuilder", () => {
       const result = PostfixChainBuilder.build("foo", "foo", ops, deps);
 
       expect(result).toBe("foo.bar");
-      expect(deps.memberStep).toHaveBeenCalledWith(true, ["foo", "bar"], "foo");
+      expect(deps.memberStep).toHaveBeenCalledWith(
+        ops[0],
+        ["foo", "bar"],
+        "foo",
+      );
     });
 
     it("reads the root from the op, not from its position (#1994)", () => {
@@ -58,13 +64,13 @@ describe("PostfixChainBuilder", () => {
 
       expect(deps.memberStep).toHaveBeenNthCalledWith(
         1,
-        false,
+        ops[0],
         ["foo", "bar"],
         "foo",
       );
       expect(deps.memberStep).toHaveBeenNthCalledWith(
         2,
-        true,
+        ops[1],
         ["foo", "bar", "baz"],
         "foo.bar",
       );
@@ -81,14 +87,14 @@ describe("PostfixChainBuilder", () => {
       // First call is first op
       expect(deps.memberStep).toHaveBeenNthCalledWith(
         1,
-        true,
+        ops[0],
         ["foo", "bar"],
         "foo",
       );
       // Second call is not first op
       expect(deps.memberStep).toHaveBeenNthCalledWith(
         2,
-        false,
+        ops[1],
         ["foo", "bar", "baz"],
         "foo.bar",
       );
@@ -146,9 +152,9 @@ describe("PostfixChainBuilder", () => {
     it("should use arrow separator for struct params", () => {
       const deps = createMockDeps({
         memberStep: vi.fn(
-          (isFirst: boolean): TMemberStep => ({
+          (op: Pick<IPostfixOperation, "appliesToRoot">): TMemberStep => ({
             kind: "access",
-            separator: isFirst ? "->" : ".",
+            separator: op.appliesToRoot ? "->" : ".",
           }),
         ),
       });

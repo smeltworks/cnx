@@ -218,6 +218,16 @@ Linked fixtures with no derivable context:
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |
 
+## ADR-007 E0925
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | ok        | ok     | ok         | warn        | warn       |
+
 ## ADR-010
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1330,6 +1340,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1562-fn-type-variable-header/fn-type-variable.test.cnx`
 - `bugs/issue-1566-struct-init-all-fields/struct-init-all-fields.test.cnx`
 - `bugs/issue-1568-init-designated-position/init-designated-position.test.cnx`
+- `bugs/issue-1609-wired-parameter-position/wired-position-error.test.cnx`
 - `bugs/issue-2065-function-pointer-field/field-call.test.cnx`
 - `bugs/issue-2065-function-pointer-field/value-rejected.test.cnx`
 - `bugs/issue-2157-array-parameter-list/chained-call.test.cnx`
@@ -3119,7 +3130,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | ok     | ok         | warn        | warn       |
-| top-level function | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | ok          | warn       |
 | scope member       | ok        | ok     | ok         | warn        | warn       |
 | scope method       | ok        | ok     | ok         | warn        | warn       |
 | for header         | ok        | ok     | ok         | warn        | warn       |

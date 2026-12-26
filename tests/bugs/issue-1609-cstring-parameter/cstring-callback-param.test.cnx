@@ -1,0 +1,27 @@
+// test-execution
+// test-no-warnings
+// #1609: a cnx function whose parameter is a `cstring`, given to a C function
+// that takes a pointer to one with a `const char*` parameter. 2.2 writes such
+// a function's parameters in the C typedef's shape (#2549), and a `cstring`'s
+// C type is its own (ADR-046), so it stays `const char*` by value and the body
+// reads the pointer, not a dereference of it. The call from C and the direct
+// call both pass the string.
+#include "cstring-callback-param.h"
+
+mut cstring lastSeen <- "init";
+
+void onNote(cstring msg) {
+    lastSeen <- msg;
+}
+
+i32 main() {
+    hand(onNote);
+    if (lastSeen != "wired") {
+        return 1;
+    }
+    onNote("direct");
+    if (lastSeen != "direct") {
+        return 2;
+    }
+    return 0;
+}

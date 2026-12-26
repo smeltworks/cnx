@@ -22,6 +22,7 @@ import BitmapFieldStep from "./BitmapFieldStep";
 import ConstantFold from "./ConstantFold";
 import TTypeUtils from "./TTypeUtils";
 import StringUtils from "./StringUtils";
+import HeaderPlace from "./HeaderPlace";
 import HeaderReading from "./HeaderReading";
 import type THeaderTypeReader from "../types/THeaderTypeReader";
 import TypeCheckUtils from "./TypeCheckUtils";
@@ -35,6 +36,7 @@ import TypeHead from "./TypeHead";
 import RegisterInstance from "./RegisterInstance";
 import SafeDivisionName from "./SafeDivisionName";
 import type IRegisterMemberSymbol from "../types/symbols/IRegisterMemberSymbol";
+import type IHeaderPlace from "../types/IHeaderPlace";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import ResolvedTarget from "./ResolvedTarget";
 import PROPERTY_NAMES from "./constants/PROPERTY_NAMES";
@@ -531,7 +533,12 @@ class OperandTyper {
     const steps: Array<Omit<IChainStep, "enumField">> = [];
     let current = start.value;
     let bitField = false;
+    let place =
+      start.binding?.kind === "foreign"
+        ? HeaderPlace.ofVariable(start.binding.name, ctx.symbolTable)
+        : null;
     for (const op of start.ops) {
+      place = OperandTyper.headerPlaceOf(current, ctx) ?? place;
       const before = OperandTyper.measuredBy(current, op, ctx);
       const { next, subscript } = OperandTyper.applyOp(
         current,
@@ -539,46 +546,28 @@ class OperandTyper {
         ctx,
         bitField,
       );
-      const member = op.kind === "member" ? op.name : null;
-      const field = bitField
-        ? OperandTyper.fieldBitsOf(steps.at(-1), subscript, ctx)
-        : null;
-      const owner = field === null ? undefined : steps.at(-1);
-      const beforeRegisterMember =
-        owner !== undefined
-          ? owner.beforeRegisterMember
-          : current.k === "value"
-            ? (current.registerMember?.cName ?? null)
-            : null;
+      const fieldStep = bitField ? steps.at(-1) : undefined;
+      const fieldBits = OperandTyper.fieldBitsOf(fieldStep, subscript, ctx);
+      const callee =
+        op.kind === "call" ? OperandTyper.calleeOf(current, ctx) : null;
       steps.push({
         before,
+        ...OperandTyper.memberFacts(before, op, place, ctx),
         beforeNamesType: current.k === "type" || current.k === "enumType",
         beforeIsBitField: bitField,
-        fieldBits: field,
-        beforeRegisterMember,
-        beforeRegister:
-          owner !== undefined
-            ? owner.beforeRegister
-            : current.k === "value"
-              ? (current.registerMember?.register ?? null)
-              : null,
-        registerMember:
-          next.k === "value" ? (next.registerMember?.cName ?? null) : null,
-        register:
-          next.k === "value" ? (next.registerMember?.register ?? null) : null,
+        fieldBits,
+        ...OperandTyper.registerFacts(
+          current,
+          next,
+          fieldBits === null ? undefined : fieldStep,
+        ),
         subscript,
         after: next.k === "value" ? next.t : null,
-        callee: op.kind === "call" ? OperandTyper.calleeOf(current, ctx) : null,
-        member,
-        property:
-          before !== null &&
-          member !== null &&
-          OperandTyper.readsProperty(before, member, ctx)
-            ? member
-            : null,
+        callee,
       });
       bitField = OperandTyper.isBitField(current, op, ctx);
       current = next;
+      place = OperandTyper.headerPlaceAfter(place, op, callee, ctx);
     }
     // A field typed by an enum is judged by the steps after it (#2583)
     const typed = steps.map(
@@ -604,6 +593,89 @@ class OperandTyper {
       },
       last: OperandTyper.chainValue(current, ctx),
     };
+  }
+
+  /**
+   * The member a step names, whether it is a property of the value it follows
+   * (ADR-058), and whether C reaches it through a header's pointer
+   */
+  private static memberFacts(
+    before: IOperandType | null,
+    op: TPostfixOpSyntax,
+    place: IHeaderPlace | null,
+    ctx: ITypingContext,
+  ): Pick<IChainStep, "member" | "property" | "throughHeaderPointer"> {
+    if (op.kind !== "member") return { member: null, property: null };
+    const isProperty =
+      before !== null && OperandTyper.readsProperty(before, op.name, ctx);
+    const isThroughPointer =
+      place !== null && HeaderPlace.isPointer(place, ctx.symbolTable);
+    return {
+      member: op.name,
+      property: isProperty ? op.name : null,
+      ...(isThroughPointer && { throughHeaderPointer: true }),
+    };
+  }
+
+  /**
+   * The register member (ADR-004) a step starts from and the one it gives, by
+   * its C name and its register's. The bits of a bitmap field start where
+   * `fieldStep`, the step that named the field, did.
+   */
+  private static registerFacts(
+    current: TChainValue,
+    next: TChainValue,
+    fieldStep: Omit<IChainStep, "enumField"> | undefined,
+  ): Pick<
+    IChainStep,
+    "beforeRegisterMember" | "beforeRegister" | "registerMember" | "register"
+  > {
+    const from = current.k === "value" ? current.registerMember : null;
+    const to = next.k === "value" ? next.registerMember : null;
+    const before = fieldStep ?? {
+      beforeRegisterMember: from?.cName ?? null,
+      beforeRegister: from?.register ?? null,
+    };
+    return {
+      beforeRegisterMember: before.beforeRegisterMember,
+      beforeRegister: before.beforeRegister,
+      registerMember: to?.cName ?? null,
+      register: to?.register ?? null,
+    };
+  }
+
+  /**
+   * Where a value the typer names stands in a header's object: a header's
+   * struct, wherever it is held, or a variable of a C++ namespace. Null for
+   * any other value, which stands where the steps before it lead.
+   */
+  private static headerPlaceOf(
+    current: TChainValue,
+    ctx: ITypingContext,
+  ): IHeaderPlace | null {
+    if (current.k === "foreignPath") {
+      const name = OperandTyper.foreignPathName(current, ctx);
+      return name === null
+        ? null
+        : HeaderPlace.ofVariable(name, ctx.symbolTable);
+    }
+    if (current.k !== "value") return null;
+    const t = current.t;
+    const type = t.cppClass === true ? (t.typeName ?? null) : t.structTypeName;
+    return type === null ? null : { type, dimensions: t.dimensions.length };
+  }
+
+  /** Where a step leads from `place`: a call, to what the header's function gives */
+  private static headerPlaceAfter(
+    place: IHeaderPlace | null,
+    op: TPostfixOpSyntax,
+    callee: string | null,
+    ctx: ITypingContext,
+  ): IHeaderPlace | null {
+    if (callee !== null) return HeaderPlace.ofResult(callee, ctx.symbolTable);
+    return place === null
+      ? null
+      : HeaderPlace.after(place, op, ctx.symbolTable);
   }
 
   /**
@@ -2571,32 +2643,41 @@ class OperandTyper {
   }
 
   /**
-   * What the classifier is told about a subscripted value.
-   *
-   * ADR-024's "a subscript into a scalar is a bit index" is about integers
-   * whose bits cnx can see, so a C or C++ header's scalar integer is one
-   * (S25). A header's value that is NOT an integer -- a struct, a C++ type
-   * with its own `operator[]` -- is left to C and C++: shown as unknown, so
-   * its subscript stays the element access it always was. So is a cnx value
-   * whose type is a header's the typer cannot read, such as a C pointer
-   * typedef (#2497: `p[i]` was `((p >> i) & 0x1U)`, a bit of a pointer).
+   * What the classifier is told about a subscripted value: null for one whose
+   * subscript C or C++ reads (`takesCSubscript`), an element access
    */
   private static subscriptedShape(
     t: IOperandType | null,
   ): { isArray: boolean; isString: boolean } | null {
-    if (t === null) return null;
-    const isArray = t.dimensions.length > 0;
-    // A header scalar with bits -- an integer, or a float (#1760 review: a
-    // `double`'s subscript was read as an element) -- is bit-indexed as a
-    // cnx one is (ADR-007); anything else there is untyped
-    if (
-      (t.form.kind === "foreign" || t.unreadHeaderType) &&
-      !isArray &&
-      !OperandTyper.hasWritableBits(t)
-    ) {
-      return null;
-    }
-    return { isArray, isString: OperandTyper.isString(t) };
+    if (t === null || OperandTyper.takesCSubscript(t)) return null;
+    return {
+      isArray: t.dimensions.length > 0,
+      isString: OperandTyper.isString(t),
+    };
+  }
+
+  /**
+   * Whether C or C++ says what a subscript of `t` reads, and not cnx: a value
+   * that is no array and has no bits cnx can see, and is a header's own, or
+   * of a header's type cnx does not read (#2497), or a C pointer an array holds
+   * (#2498: `rows[1][i]` was a bit of the pointer), or a C++ class's, whose
+   * `operator[]` it is (`address[1]` was a bit of what the class converts to).
+   *
+   * ADR-024's "a subscript into a scalar is a bit index" is about values whose
+   * bits cnx can see, so a header's integer (S25) or float (#1760 review) is
+   * bit-indexed as a cnx one is (ADR-007). An array's element that is none of
+   * these may be an integer a macro names (`typedef VENDOR_INT count_t`), so
+   * its subscript stays a bit index.
+   */
+  static takesCSubscript(t: IOperandType | null): boolean {
+    if (t === null || t.dimensions.length > 0) return false;
+    if (OperandTyper.hasWritableBits(t)) return false;
+    return (
+      t.form.kind === "foreign" ||
+      t.unreadHeaderType === true ||
+      t.cPointer === true ||
+      t.cppClass === true
+    );
   }
 
   private static subscriptOf(

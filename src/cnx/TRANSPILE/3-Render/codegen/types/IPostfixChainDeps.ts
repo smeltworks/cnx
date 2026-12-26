@@ -1,3 +1,4 @@
+import type IPostfixOperation from "./IPostfixOperation";
 import type TMemberStep from "./TMemberStep";
 /**
  * Dependencies needed for postfix chain building
@@ -10,11 +11,11 @@ interface IPostfixChainDeps {
 
   /** Get separator for member access */
   /**
-   * How the member at the end of `identifierChain` joins `owner`, the C the
-   * chain has rendered so far (#2116)
+   * How the member `op` names, at the end of `identifierChain`, joins `owner`,
+   * the C the chain has rendered so far (#2116)
    */
   memberStep(
-    isFirstOp: boolean,
+    op: Pick<IPostfixOperation, "appliesToRoot" | "throughHeaderPointer">,
     identifierChain: string[],
     owner: string,
   ): TMemberStep;

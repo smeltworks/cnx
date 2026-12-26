@@ -8,6 +8,9 @@ import { describe, it, expect } from "vitest";
 import OperatorOperandAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/OperatorOperandAnalyzer";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import testOperandType from "../../../../../cnx/types/__testUtils__/testOperandType";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import type IOperandType from "../../../../../cnx/types/IOperandType";
@@ -593,7 +596,7 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
         `mut string<8> h <- "ab"; void g() { mut cstring c <- h; cstring e <- h; ${body} }`,
       ).map((e) => [e.code, e.message, e.helpText]);
     const HELP =
-      "ADR-046: a C string is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole, or copy it into a string<N> and take a substring of that.";
+      "ADR-046: a C string is a C pointer, and cnx has no pointer arithmetic (ADR-006). Pass it whole to the C functions that take it.";
 
     it.each([
       ["+", "u32 d <- (u32)(c + 1);"],
@@ -612,15 +615,12 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
     });
 
     it("tells E0810 only the comparisons take one", () => {
-      const { context } = testAnalysisContextFor("", { cppMode: false });
-      const cstring = {
-        typeName: "cstring",
-        dimensions: [],
+      const cstring: IOperandType = {
+        ...testOperandType("cstring"),
         category: "none",
-        form: { kind: "declared" },
-      } as unknown as IOperandType;
+      };
       const admits = (operator: string) =>
-        OperatorOperandAnalyzer.admits(operator, cstring, context);
+        OperatorOperandAnalyzer.admits(operator, cstring);
       expect(["<", ">=", "+", "-", "&", "<<"].map(admits)).toEqual([
         true,
         true,
@@ -631,9 +631,153 @@ describe("OperatorOperandAnalyzer -- operands outside the operator's set", () =>
       ]);
     });
 
+    it("leaves an operator on a C++ class to the class", () => {
+      const address: IOperandType = {
+        ...testOperandType("Address"),
+        category: "none",
+      };
+      const takes = (operand: IOperandType) =>
+        ["+", "&", "<<"].map((operator) =>
+          OperatorOperandAnalyzer.admits(operator, operand),
+        );
+      expect(takes({ ...address, cppClass: true })).toEqual([true, true, true]);
+      // Control: a value with no category is no number
+      expect(takes(address)).toEqual([false, false, false]);
+    });
+
     it("takes one under the comparisons (ADR-045)", () => {
       expect(codes("bool r <- c < e;")).toEqual([]);
       expect(codes("bool r <- c >= e;")).toEqual([]);
+    });
+  });
+
+  // On a value that is no array a subscript is a bit index (ADR-007), and none
+  // of the three has bits to index
+  describe("a subscript on a C string, a handle or a struct (#1609)", () => {
+    /** A header's handle, whose struct it does not define, and a struct of its own */
+    const HEADER = [
+      "typedef struct Port Port;",
+      "Port *port_open(void);",
+      "void port_close(Port *port);",
+      "typedef struct { struct { int x; } inner; } outer_t;",
+      "extern outer_t g_outer;",
+    ].join("\n");
+    const subscripts = (source: string) => {
+      const symbolTable = new SymbolTable();
+      const header = HeaderParser.parseC(HEADER).syntax;
+      symbolTable.addCSymbols(
+        CResolver.resolve(header!, "ports.h", symbolTable).symbols,
+      );
+      const { syntax, context } = testAnalysisContextFor(source, {
+        cppMode: false,
+        symbolTable,
+      });
+      return new OperatorOperandAnalyzer(context).analyzeSubscripts(syntax);
+    };
+    const DECLARED = `struct Pair { u8 low; }
+      scope Display { public struct Config { u8 level; } }
+      Pair whole <- { low: 1 };
+      mut Pair[2] pairs;
+      mut Port port;
+      mut Port[2] ports;
+      cstring text <- "a";
+      mut cstring[2] words;
+      mut u8 flags <- 0;
+      mut u8[4] row;
+      mut string<8> name <- "a";
+      Display.Config config <- { level: 1 };`;
+    const inBody = (body: string) =>
+      subscripts(`${DECLARED} void f() { ${body} }`).map((e) => [
+        e.code,
+        e.message,
+        e.helpText,
+      ]);
+    const CSTRING =
+      "ADR-046: a C string is the pointer, not its characters. Pass it whole to the C functions that take it.";
+    const HANDLE =
+      "ADR-030: no header defines the struct an opaque handle points to, so it has no elements. Pass it whole to the C functions that take it.";
+    const STRUCT =
+      "ADR-007: a struct's members are named, not indexed. Use one of its fields.";
+
+    it.each([
+      [
+        "a C string",
+        "u32 r <- (u32)text[1];",
+        "Subscript 'text[1]' is not valid on a C string: 'text' is a 'cstring'",
+        CSTRING,
+      ],
+      [
+        "an element of an array of them",
+        "u32 r <- (u32)words[0][1];",
+        "Subscript 'words[0][1]' is not valid on a C string: 'words[0]' is a 'cstring'",
+        CSTRING,
+      ],
+      [
+        "a handle",
+        "u32 r <- (u32)port[0];",
+        "Subscript 'port[0]' is not valid on an opaque handle: 'port' is a 'Port'",
+        HANDLE,
+      ],
+      [
+        "a struct",
+        "u32 r <- (u32)whole[0];",
+        "Subscript 'whole[0]' is not valid on a struct: 'whole' is a 'Pair'",
+        STRUCT,
+      ],
+      [
+        "a scope's struct, by its cnx name (#2362)",
+        "u32 r <- (u32)config[0];",
+        "Subscript 'config[0]' is not valid on a struct: 'config' is a 'Display.Config'",
+        STRUCT,
+      ],
+      [
+        "a struct its header gives no name",
+        "u32 r <- (u32)g_outer.inner[0];",
+        "Subscript 'g_outer.inner[0]' is not valid on a struct",
+        STRUCT,
+      ],
+      [
+        "a target",
+        "pairs[1][0, 8] <- 1;",
+        "Subscript 'pairs[1][0, 8]' is not valid on a struct: 'pairs[1]' is a 'Pair'",
+        STRUCT,
+      ],
+      [
+        "the first of two on one value",
+        "u32 r <- (u32)text[0, 8][9];",
+        "Subscript 'text[0, 8]' is not valid on a C string: 'text' is a 'cstring'",
+        CSTRING,
+      ],
+      [
+        "a value read through global.",
+        "u32 r <- (u32)global.text[0];",
+        "Subscript 'global.text[0]' is not valid on a C string: 'global.text' is a 'cstring'",
+        CSTRING,
+      ],
+    ])("rejects one on %s", (_label, body, message, help) => {
+      expect(inBody(body)).toEqual([["E0925", message, help]]);
+    });
+
+    it("reports the chain, about the variable it starts at", () => {
+      const source = `struct Pair { u8 low; } mut Pair[2] pairs;
+void f() { u8 r <- pairs[1][0].low; }`;
+      const [error] = subscripts(source);
+      expect([error.span.line, error.span.column]).toEqual([2, 19]);
+      expect(error.declaredAt).toMatchObject({ line: 1 });
+    });
+
+    it.each([
+      ["an element of an array of structs", "u8 r <- pairs[1].low;"],
+      ["an element of an array of handles", "port_close(ports[0]);"],
+      ["an element of an array of C strings", "words[0] <- words[1];"],
+      ["the whole values", "port_close(port); words[0] <- text;"],
+      ["a bit of an integer", "bool r <- flags[2];"],
+      ["a bit of an element", "row[1][3] <- true;"],
+      ["a bit of a struct's field", "bool r <- whole.low[3];"],
+      ["a character of a string", "char r <- name[0];"],
+      ["a type's name, which is E0897's", "u8 r <- Pair[0];"],
+    ])("leaves %s", (_label, body) => {
+      expect(inBody(body)).toEqual([]);
     });
   });
 

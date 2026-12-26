@@ -178,6 +178,7 @@ extern int n;
     expect(foreignAt("cfgPointer")).toMatchObject({
       baseType: "cfg_t",
       isPointer: true,
+      isHeaderPointer: true,
     });
   });
 
@@ -268,6 +269,8 @@ extern Dev cDevice;`;
       baseType: "Dev",
       isPointer: true,
     });
+    // Cnx holds it so; its type does not say it (#1609)
+    expect(typeAt("shared")).not.toHaveProperty("isHeaderPointer");
   });
 
   it("leaves a C header's global of the handle type as C declared it", () => {

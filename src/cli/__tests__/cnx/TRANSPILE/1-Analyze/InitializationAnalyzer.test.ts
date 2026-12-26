@@ -3009,6 +3009,44 @@ void main() {
           ["E0381", "cells[1]", 13],
         ],
       ],
+      [
+        // #1609 (ADR-046): the parameter is the pointer by value, so the
+        // function rebinds its own copy and defines nothing of its caller's
+        "a C string passed to a `mut cstring` parameter is read",
+        `cstring spare <- "spare";
+void relabel(mut cstring label) {
+  label <- spare;
+}
+void main() {
+  mut cstring text;
+  relabel(text);
+  mut cstring[2] rows;
+  relabel(rows[1]);
+}`,
+        [
+          ["E0381", "text", 7],
+          ["E0381", "rows[1]", 9],
+        ],
+      ],
+      [
+        "control: one with a value, and an array of them its callee fills",
+        `cstring spare <- "spare";
+void relabel(mut cstring label) {
+  label <- spare;
+}
+void fill(mut cstring[2] labels) {
+  labels[0] <- spare;
+  labels[1] <- spare;
+}
+void main() {
+  mut cstring text <- "text";
+  relabel(text);
+  mut cstring[2] rows;
+  fill(rows);
+  relabel(rows[1]);
+}`,
+        [],
+      ],
     ])("%s", (_case, code, expected) => {
       expect(reads(code)).toEqual(expected);
     });

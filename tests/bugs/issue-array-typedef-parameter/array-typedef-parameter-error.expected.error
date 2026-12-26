@@ -1,0 +1,6 @@
+10:13 error[E0900]: 'mac' is read-only, and parameter 1 of 'mac_fill' is an array 'mac_fill' may write through
+       help: Declare 'mac' `mut`, or declare the C parameter const.
+12:14 error[E0900]: 'grid' is read-only, and parameter 1 of 'grid_mark' is an array 'grid_mark' may write through
+       help: Declare 'grid' `mut`, or declare the C parameter const.
+14:15 error[E0900]: 'names' is read-only, and parameter 1 of 'names_swap' is an array 'names_swap' may write through
+       help: Declare 'names' `mut`, or declare the C parameter const.

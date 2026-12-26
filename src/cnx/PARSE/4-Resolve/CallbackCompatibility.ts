@@ -27,9 +27,15 @@
  * at transpile exit 0.
  */
 
+import CPointerParameter from "../../utils/CPointerParameter";
+import ParameterByValue from "../../utils/ParameterByValue";
+import ReturnBuffer from "../../utils/ReturnBuffer";
+import SymbolTypeResolver from "../../utils/TypeResolver";
+import TypedefParamParser from "../../utils/TypedefParamParser";
+import type ICallbackWiring from "../../types/ICallbackWiring";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
-import type ICTypedefSymbol from "../../types/symbols/c/ICTypedefSymbol";
 import type IFileSymbols from "../../types/IFileSymbols";
+import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type TCallbackUse from "../../types/TCallbackUse";
 
 class CallbackCompatibility {
@@ -37,30 +43,65 @@ class CallbackCompatibility {
    * @param files every file's `IFileSymbols`, in declaration order
    * @param symbolTableFor the C and C++ header symbols as a file reads them,
    *   for the typedefs (#2474)
-   * @returns function name to the callback typedef it is used as -- the
-   *   declaration the using file sees, so its definition and every call agree
+   * @returns function name to the callback typedef it is used as, and how
+   *   that takes each of its parameters -- by the declarations the using file
+   *   sees, so its definition and every call agree
    */
   static derive(
     files: ReadonlyArray<IFileSymbols>,
     symbolTableFor: (sourceFile: string) => IResolvedSymbols,
-  ): ReadonlyMap<string, ICTypedefSymbol> {
+  ): ReadonlyMap<string, ICallbackWiring> {
     const programFunctions = CallbackCompatibility.programFunctions(files);
 
     // In declaration order and source order: a later use of a function wins
     // the typedef an earlier one recorded.
-    const callbacks = new Map<string, ICTypedefSymbol>();
+    const callbacks = new Map<string, ICallbackWiring>();
     for (const file of files) {
+      const symbolTable = symbolTableFor(file.sourceFile);
       for (const use of file.callbackUses) {
         const typedef = CallbackCompatibility.callbackTypedefOf(
           use,
-          symbolTableFor(file.sourceFile),
+          symbolTable,
         );
-        if (typedef !== null && programFunctions.has(use.functionName)) {
-          callbacks.set(use.functionName, typedef);
+        const declared = programFunctions.get(use.functionName);
+        if (typedef !== null && declared !== undefined) {
+          callbacks.set(
+            use.functionName,
+            CallbackCompatibility.wiring(declared, typedef, symbolTable),
+          );
         }
       }
     }
     return callbacks;
+  }
+
+  /** How the callback typedef a function is wired to takes its parameters */
+  private static wiring(
+    declared: IFunctionSymbol,
+    typedef: string,
+    symbolTable: IResolvedSymbols,
+  ): ICallbackWiring {
+    const type = CPointerParameter.functionPointedTo(typedef, symbolTable);
+    const takes =
+      type === null ? [] : TypedefParamParser.parameterTypes(type.parameters);
+    return {
+      name: typedef,
+      takes: declared.parameters.map((parameter, index) => {
+        const taken =
+          takes[ReturnBuffer.cParameterIndex(declared.returnType, index)];
+        return taken === undefined ||
+          ParameterByValue.keepsDeclaredCType(parameter)
+          ? null
+          : CPointerParameter.taking(
+              taken,
+              {
+                type: SymbolTypeResolver.getTypeName(parameter.type),
+                isArray: parameter.isArray,
+              },
+              symbolTable,
+            );
+      }),
+    };
   }
 
   /**
@@ -92,12 +133,12 @@ class CallbackCompatibility {
    */
   private static programFunctions(
     files: ReadonlyArray<IFileSymbols>,
-  ): Set<string> {
-    const programFunctions = new Set<string>();
+  ): ReadonlyMap<string, IFunctionSymbol> {
+    const programFunctions = new Map<string, IFunctionSymbol>();
     for (const file of files) {
       for (const symbol of file.symbols) {
         if (symbol.kind === "function") {
-          programFunctions.add(symbol.fullyQualifiedCName);
+          programFunctions.set(symbol.fullyQualifiedCName, symbol);
         }
       }
     }
@@ -105,13 +146,13 @@ class CallbackCompatibility {
   }
 
   /**
-   * The C function-pointer typedef a use assigns its function to, or null
-   * when the use is not a callback position.
+   * The name of the C function-pointer typedef a use assigns its function to,
+   * or null when the use is not a callback position.
    */
   private static callbackTypedefOf(
     use: TCallbackUse,
     symbolTable: IResolvedSymbols,
-  ): ICTypedefSymbol | null {
+  ): string | null {
     // ADR-071's uses say only that a function is a callback, not which typedef
     if (use.kind === "assignment" || use.kind === "type") return null;
     if (use.kind === "initializer") {
@@ -136,12 +177,8 @@ class CallbackCompatibility {
   private static functionPointerTypedef(
     typeName: string,
     symbolTable: IResolvedSymbols,
-  ): ICTypedefSymbol | null {
-    const symbol = symbolTable.getCSymbol(typeName);
-    return symbol?.kind === "type" &&
-      symbolTable.isCFunctionPointerTypedef(typeName)
-      ? symbol
-      : null;
+  ): string | null {
+    return symbolTable.isCFunctionPointerTypedef(typeName) ? typeName : null;
   }
 }
 

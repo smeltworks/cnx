@@ -1,0 +1,9 @@
+// A function another file wires. Its `mut cstring` rebinds the callee's copy.
+mut cstring heardText <- "none";
+cstring replacement <- "replaced";
+
+void relabel(mut cstring text) {
+    heardText <- text;
+    text <- replacement;
+    heardText <- text;
+}

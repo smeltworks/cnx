@@ -233,9 +233,9 @@ class TranspileState {
             }),
       );
     }
-    // ADR-044 (#2602): the body reads a parameter narrowed on entry through
-    // the local it was narrowed into
-    return declaration.narrowedName ?? emitted;
+    // The body uses a parameter given a local on entry through that local: a
+    // bounded one narrowed (ADR-044, #2602), a `mut` C string copied (#2817)
+    return declaration.entryLocalName ?? emitted;
   }
 
   /**
@@ -301,11 +301,11 @@ class TranspileState {
     at: ISourcePosition,
   ): ILocalDeclaration | null {
     const binding = this.bindingAt(null, name, at);
-    // ADR-044 (#2602): after entry, a parameter narrowed on entry is the
-    // `const` local it was narrowed into, read as a value whatever C passed
+    // After entry, a parameter given a local is that local, a plain variable
+    // whatever C passed (ADR-044 #2602, #2817)
     return binding?.kind === "local" &&
       binding.declaration.kind === "parameter" &&
-      binding.declaration.narrowedName === null
+      binding.declaration.entryLocalName === null
       ? binding.declaration
       : null;
   }
@@ -921,33 +921,6 @@ class TranspileState {
    * Convert a TSymbol IVariableSymbol to TTypeInfo for unified type lookups.
    * ADR-055 Phase 7: Works with typed TSymbol instead of ISymbol.
    */
-
-  /**
-   * Issue #895: Get the typedef type string for a C typedef by name.
-   * Used to look up function pointer typedef signatures for callback-compatible functions.
-   *
-   * @param typedefName - Name of the typedef (e.g., "flush_cb_t")
-   * @returns The type string (e.g., "void (*)(widget_t *, const rect_t *, uint8_t *)") or undefined
-   */
-  /**
-   * The C callback typedef TYPE a function is assigned to, or undefined.
-   *
-   * #1545 review: "is this function callback-compatible?" was answered in
-   * three places with three spellings -- the header asked the two steps and
-   * consumed them as truthiness, the body asked them and consumed `!==
-   * undefined`, and the pass-by-value decision asked only `.has()` and never
-   * resolved the typedef at all. The first two disagree on `""`, which
-   * getTypedefType can return because it forwards `symbol.type` unchecked; the
-   * third disagrees whenever the map holds a function whose typedef does not
-   * resolve.
-   *
-   * One home, so the predicate cannot be spelled a fourth way. Whether an
-   * unresolvable typedef should suppress auto-const at all is #1603, and this
-   * is the single place that question now has to be answered.
-   */
-  callbackTypedefTypeFor(functionName: string): string | undefined {
-    return this.program?.callbackCompatibleFunctions().get(functionName)?.type;
-  }
 
   /**
    * The type a header typedef names, a C header's or a C++ one's, by the

@@ -83,6 +83,15 @@ class ReturnBuffer {
       : cTypeName(TypeResolver.getTypeName(element), facts);
   }
 
+  /**
+   * Which C parameter the cnx parameter at `index` of a function returning
+   * `type` is: one later where the buffer the function fills comes first
+   * (`signature`)
+   */
+  static cParameterIndex(type: TType, index: number): number {
+    return ReturnBuffer.dimensionsOf(type) === null ? index : index + 1;
+  }
+
   /** The buffer parameter of a function returning `type`, or null */
   static parameterFor(type: TType, facts: IStructKeywordFacts): string | null {
     const dimensions = ReturnBuffer.dimensionsOf(type);

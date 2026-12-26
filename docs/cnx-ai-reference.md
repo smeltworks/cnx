@@ -382,7 +382,7 @@ u32 add(u32 a, u32 b) {
 
 ## Pass-by-Reference (ADR-006)
 
-**Pass-by-reference semantics, no pointer syntax** — write a `mut` parameter and the caller's variable changes (e.g. `swap` works). Every parameter is read-only unless declared `mut` (ADR-071), and the declaration decides the C form: a `mut` parameter becomes a pointer (`uint32_t* x`; caller passes `&var`); a read-only one is passed **by `const` value** (scalars), as a `const` pointer (structs) or as a `const` array. Literals still can't be passed (see below).
+**Pass-by-reference semantics, no pointer syntax** — write a `mut` parameter and the caller's variable changes (e.g. `swap` works). Every parameter is read-only unless declared `mut` (ADR-071), and the declaration decides the C form: a `mut` parameter becomes a pointer (`uint32_t* x`; caller passes `&var`); a read-only one is passed **by `const` value** (scalars), as a `const` pointer (structs) or as a `const` array. A literal goes only to a read-only parameter (see below).
 
 ```cnx
 void increment(mut u32 x) { // transpiles to: void increment(uint32_t *x)
@@ -402,8 +402,8 @@ void copy(u8[8] src, mut u8[8] dst) {     // src read-only, dst written
 // A read-only STRUCT param is a const pointer:  void f(Msg m) -> void f(const Msg* m)
 ```
 
-**Literals:** a read-only parameter takes a literal as-is; a `mut` one takes it as a
-temporary (`reset(5)` -> `reset(&(uint32_t){5U})`), so the write is lost.
+**Literals:** a read-only parameter takes a literal as-is. A `mut` one takes only a variable:
+`reset(5)` is E0915, since the write would reach nothing.
 
 ```cnx
 u32 LED_PIN <- 13;

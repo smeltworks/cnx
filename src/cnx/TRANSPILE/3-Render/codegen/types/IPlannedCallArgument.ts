@@ -1,18 +1,17 @@
 import type IPlannedArgument from "../../../2-Plan/types/IPlannedArgument";
-import type TParameterInfo from "../../../../types/TParameterInfo";
 /**
  * One argument of a function call, reduced to what the call generator asks of
  * it (#1445 box 3).
  *
- * The generator asks an argument node three things and nothing else: is it a
- * bare identifier, render it, and render it through ADR-006 reference
- * semantics. 2.2 decided everything else, `&` included (#1991). Both renders
- * are deferred, for the reason below.
+ * The generator asks an argument node three things and nothing else: the name
+ * it is bound to, render it, and render it through ADR-006 reference
+ * semantics. 2.2 decided everything else, `&` included (#1991). Each is
+ * deferred, for the reason below.
  *
  * ## Exactly one render happens per argument, and which one is the decision
  *
  * An argument takes one of three mutually exclusive routes: the Issue #937
- * callback-promoted branch returns the identifier and renders NOTHING; a C
+ * callback-promoted branch writes the bound name and renders NOTHING; a C
  * function's argument renders with the target parameter's type expected; a
  * cnx parameter renders either by value or by reference. Rendering the
  * losing route would register that route's includes and `needs*` flags on
@@ -23,20 +22,11 @@ import type TParameterInfo from "../../../../types/TParameterInfo";
  */
 interface IPlannedCallArgument {
   /**
-   * The argument as one bare identifier, or null when it is an expression.
-   *
-   * Eager: it is a pure tree walk with no state behind it, and the Issue #268
-   * pass-through tracking reads it for every argument before any of them
-   * renders.
+   * The C name of the parameter the argument is, for one 2.2 planned as
+   * `promoted-handle`: the name its signature declares, which is not the one
+   * its author wrote where that would hide a file-scope name (ADR-057)
    */
-  readonly simpleIdentifier: string | null;
-
-  /**
-   * #1969: the current function's parameter `simpleIdentifier` binds to where
-   * the argument is written; undefined for any other argument. Eager for the
-   * same reason.
-   */
-  readonly parameter: TParameterInfo | undefined;
+  readonly renderBoundName: () => string;
 
   /**
    * The argument, rendered.
