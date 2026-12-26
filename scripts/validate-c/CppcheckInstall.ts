@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import ToolProcess from "../utils/ToolProcess";
 import ContentHash from "./ContentHash";
 
 /** Where a distribution's cppcheck package installs its addons */
@@ -92,7 +93,7 @@ class CppcheckInstall {
     return execFileSync(name, ["--version"], {
       encoding: "utf-8",
       stdio: "pipe",
-      timeout: 5000,
+      timeout: ToolProcess.TIME_LIMIT,
     });
   }
 

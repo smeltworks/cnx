@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`atomic mut` and `atomic volatile` are allowed** (ADR-049, ADR-064, ADR-071, #2820). `atomic`
+  implies `volatile` and `mut`, and either may now be written beside it as the explicit spelling,
+  as `clamp` may be written where it is the default: `atomic mut u32`, `atomic volatile u32` and
+  `atomic volatile mut u32` each declare exactly what `atomic u32` does and generate the same C.
+  E0889 and E0919, which rejected them, are retired. An `atomic` local or private scope member that
+  nothing writes is still E0899, whose help now asks for a `mut` written beside it to go too.
+
+### Fixed
+
+- **A comment behind a flag `#define` is accepted** (ADR-037, #2839). `#define FAST // debug builds` was
+  E0502, "#define with value", and so was a flag with two blanks behind it. To C neither is a
+  value. A comment or a blank may now follow every directive, and the comment is checked against
+  MISRA C:2012 Rules 3.1 and 3.2 like any other. `#define SIZE 256 // why` and
+  `#define SIZE /* why */ 256` have a value and stay E0502.
+- **`#define SIZE (256)` is E0502, a value, and no longer E0501, a function-like macro** (ADR-037, #2839).
+  A macro takes parameters only where the parenthesis touches its name, as in C, so the advice is
+  now to declare `u32 SIZE <- value;` and not to write an inline function.
+- **E0899 points at a private scope member's name** (ADR-071, #2820). "Never written" on a
+  private scope member was reported at the first token of its declaration (`mut` or `atomic`),
+  while the same error on a local or a parameter is reported at the name. It is now reported at
+  the name for all three.
+- **A `volatile` read-only declaration writes its qualifiers in one order** (#2820). Its
+  definition in the `.c` or `.cpp` wrote `const volatile` and its declaration in the `.h` wrote
+  `volatile const`, and a scope member wrote `volatile const` in the `.c` too. Every declaration
+  now writes `volatile const`: locals, globals, scope members, `for` variables, strings, register
+  members and the header's `extern`. The two orders declare the same type, so no program changes.
+- **`cnx serve` finds a compiler that is installed or upgraded while it runs** (#2824). The server
+  looked for its C compiler once, so a missing one stayed E0516, and an old version stayed in use,
+  until the server was restarted. It now looks again on each request, and asks a compiler about
+  itself only when the compiler's file has changed.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added

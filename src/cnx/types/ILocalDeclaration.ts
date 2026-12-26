@@ -37,6 +37,7 @@ interface ILocalDeclaration {
   readonly arrayDimensionExprs: ReadonlyArray<TConstExpr | null>;
   readonly isConst: boolean;
   readonly isAtomic: boolean;
+  /** `volatile`, written or implied by `atomic` (ADR-049), as 1.2 lowered it */
   readonly isVolatile: boolean;
   /** ADR-044; `clamp` when unspecified, and for a parameter */
   readonly overflowBehavior: TOverflowBehavior;

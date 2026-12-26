@@ -153,6 +153,8 @@ void f(u8 p) {
     const use = at(source, "}");
     expect(program.lexicalDeclarationAt("a.cnx", "a", use)).toMatchObject({
       isAtomic: true,
+      // ADR-049: `atomic` implies `volatile`, stored by 1.2
+      isVolatile: true,
       overflowBehavior: "wrap",
       isConst: false,
     });

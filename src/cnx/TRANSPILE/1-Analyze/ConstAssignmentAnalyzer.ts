@@ -411,7 +411,7 @@ class ConstAssignmentCheck {
     );
     for (const symbol of program.symbolsInFile(this.context.sourceFile)) {
       if (ConstAssignmentCheck.isUnwrittenPrivateMember(symbol, this.written)) {
-        this.reportUnusedMut(symbol.span, symbol.name, symbol.isAtomic);
+        this.reportUnusedMut(symbol.nameSpan, symbol.name, symbol.isAtomic);
       }
     }
   }
@@ -431,7 +431,11 @@ class ConstAssignmentCheck {
     );
   }
 
-  /** An `atomic` is writable without `mut` (#2233), so it is `atomic` that goes */
+  /**
+   * An `atomic` is writable with or without `mut` beside it (ADR-049), so it
+   * is `atomic` that goes, and a `mut` written beside it goes with it: one
+   * round, not a second E0899 asking for the `mut` (#2155 review 8)
+   */
   private reportUnusedMut(
     at: ISourceSpan,
     name: string,
@@ -444,7 +448,7 @@ class ConstAssignmentCheck {
         aboutItsPosition: true,
         message: `'${name}' is never written; remove \`atomic\``,
         helpText:
-          "`atomic` makes a binding writable, and only a value something writes needs a read or write that cannot be torn (ADR-049, ADR-071).",
+          "`atomic` makes a binding writable, and only a value something writes needs a read or write that cannot be torn. Remove `atomic`, and any `mut` written beside it (ADR-049, ADR-071).",
       });
       return;
     }

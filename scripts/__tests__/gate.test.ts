@@ -4,7 +4,6 @@
  * what the list hands to the runner.
  */
 
-import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   cpSync,
@@ -17,18 +16,20 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { delimiter, join } from "node:path";
 import GateRoster from "../gate-roster/GateRoster";
-
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import ScriptRun from "./ScriptRun";
 
 const STUBS: Record<string, string> = {
-  // The harness: says which caches it found, and leaves its own.
-  npm: `[ "$1" = test ] || exit 0
-    found="$(find .cnx tests -type d -name cache | sort | sed 's/^/ /' | tr -d '\\n')"
-    echo "found:$found" >>harness-runs
-    mkdir -p .cnx/cache tests/project/.cnx/cache`,
+  // The checks that transpile say which caches they found, and fill them.
+  npm: `case "$*" in
+      "run build" | test*)
+        found="$(find .cnx tests -type d -name cache | sort | sed 's/^/ /' | tr -d '\\n')"
+        echo "npm $*:$found" >>caches-found ;;
+    esac
+    case "$*" in
+      "run format:fidelity" | test*) mkdir -p .cnx/cache tests/project/.cnx/cache ;;
+    esac`,
   // CNX_JOBS is read for real. The other call is the CLI smoke check's.
   node: `[ "$1" = --import ] && exec "${process.execPath}" "$@"
     touch examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h`,
@@ -48,9 +49,15 @@ describe("scripts/gate.sh", () => {
       "check-limits.sh",
       "utils/JobLimit.ts",
     ]) {
-      cpSync(join(repoRoot, "scripts", script), join(dir, "scripts", script));
+      cpSync(
+        join(ScriptRun.REPO_ROOT, "scripts", script),
+        join(dir, "scripts", script),
+      );
     }
-    symlinkSync(join(repoRoot, "node_modules"), join(dir, "node_modules"));
+    symlinkSync(
+      join(ScriptRun.REPO_ROOT, "node_modules"),
+      join(dir, "node_modules"),
+    );
     writeFileSync(join(dir, "package.json"), '{ "type": "module" }');
     for (const made of [
       "bin",
@@ -66,35 +73,36 @@ describe("scripts/gate.sh", () => {
       chmodSync(join(dir, "bin", command), 0o755);
     }
 
-    const run = spawnSync("bash", ["scripts/gate.sh"], {
+    gate = ScriptRun.of("bash", ["scripts/gate.sh"], {
       cwd: dir,
-      encoding: "utf-8",
       env: {
         ...process.env,
         CNX_JOBS: "4",
         TMPDIR: dir,
         PATH: `${join(dir, "bin")}${delimiter}${process.env.PATH}`,
       },
-      timeout: 25_000,
     });
-    gate = { status: run.status, output: `${run.stdout}${run.stderr}` };
   });
   afterAll(() => {
     rmSync(dir, { recursive: true, force: true });
   });
 
   it("runs every check it lists", () => {
-    const list = readFileSync(join(repoRoot, "scripts", "gate.sh"), "utf-8");
+    const list = readFileSync(
+      join(ScriptRun.REPO_ROOT, "scripts", "gate.sh"),
+      "utf-8",
+    );
     const listed = GateRoster.gateInvocations(list).length;
     expect(gate.output).toContain(`All ${listed} checks passed.`);
     expect(gate.status).toBe(0);
   });
 
-  it("runs the suite with no cache, then again with the one that left", () => {
-    const runs = readFileSync(join(dir, "harness-runs"), "utf-8");
-    expect(runs.trimEnd().split("\n")).toEqual([
-      "found:",
-      "found: .cnx/cache tests/project/.cnx/cache",
+  it("starts without a cache, drops it again before the suite, and re-runs warm", () => {
+    const found = readFileSync(join(dir, "caches-found"), "utf-8");
+    expect(found.trimEnd().split("\n")).toEqual([
+      "npm run build:",
+      "npm test:",
+      "npm test -- --transpile-only: .cnx/cache tests/project/.cnx/cache",
     ]);
   });
 

@@ -62,7 +62,6 @@ import BitmapAccessAnalyzer from "./BitmapAccessAnalyzer";
 import SafeDivisionAnalyzer from "./SafeDivisionAnalyzer";
 import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
-import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
 import OverflowModifierAnalyzer from "./OverflowModifierAnalyzer";
 import BoundedStoreAnalyzer from "./BoundedStoreAnalyzer";
 import BoundedOperationAnalyzer from "./BoundedOperationAnalyzer";
@@ -619,12 +618,6 @@ function runAnalyzers(
     {
       label: "constant array index bounds (ADR-036, E0854)",
       run: () => new ArrayIndexBoundsAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // Before read-only enforcement: `atomic mut` is E0919 once, not E0899
-      // asking for `atomic` to go and then for `mut` (#2155 review 8)
-      label: "declaration modifiers (ADR-049, E0889/E0919)",
-      run: () => new DeclarationModifierAnalyzer().analyze(parsed.program),
     },
     {
       label: "read-only enforcement (ADR-071, E0900/E0899)",

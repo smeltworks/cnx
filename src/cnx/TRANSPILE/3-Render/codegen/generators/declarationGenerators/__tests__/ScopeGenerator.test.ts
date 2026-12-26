@@ -91,7 +91,6 @@ function regular(
     isPointer: false,
     declarationLine: 3,
     declaredAt: undefined,
-    atomic: "",
     volatile: "",
     renderType: () => "uint32_t",
     renderArrayTypeDimensions: () => "",
@@ -242,12 +241,11 @@ describe("ScopeGenerator", () => {
       );
     });
 
-    it.each([
-      ["atomic", { atomic: "volatile " }],
-      ["volatile", { volatile: "volatile " }],
-    ])("carries the %s modifier before the type (Issue #998)", (_l, mods) => {
+    it("carries volatile before the type (Issue #998)", () => {
       const result = generateScope(
-        scope({ members: [member({ variable: regular(mods) })] }),
+        scope({
+          members: [member({ variable: regular({ volatile: "volatile " }) })],
+        }),
         createMockInput(),
         STATE,
         createMockOrchestrator(),
@@ -266,7 +264,7 @@ describe("ScopeGenerator", () => {
               variable: regular({
                 isPrivate: true,
                 isConst: true,
-                atomic: "volatile ",
+                volatile: "volatile ",
               }),
             }),
           ],

@@ -653,47 +653,51 @@ INCLUDE_DIRECTIVE
 
 // ADR-037: Preprocessor directive tokens
 // Order matters: more specific patterns must come first
+//
+// A directive's token ends with its last word. The blanks and comments behind
+// it are read by WS and the comment tokens, as they are on every other line,
+// so no directive has a rule of its own for them.
 
 // Function-like macro (ERROR): #define NAME(
-// Must check for '(' before value pattern
+// The '(' touches the name, as in C: #define NAME (256) has a value instead
 DEFINE_FUNCTION
-    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* [ \t]* '(' ~[\r\n]*
+    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* '(' ~[\r\n]*
     ;
 
 // Define with value (ERROR): #define NAME value
-// Has content after the identifier
+// Has content after the identifier. A comment is a blank to C, not content:
+// #define NAME // why has no value, #define NAME /* why */ 256 has one.
 DEFINE_WITH_VALUE
-    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* [ \t]+ ~[\r\n]+
+    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]*
+      ([ \t] | BLOCK_COMMENT_TEXT)+ (~[ \t\r\n/] | '/' ~[/*\r\n]) ~[\r\n]*
     ;
 
 // Flag-only define (OK): #define NAME
-// Just the identifier, nothing after (except whitespace/newline)
 DEFINE_FLAG
-    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* [ \t]*
+    : '#' [ \t]* 'define' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]*
     ;
 
 // Conditional compilation directives (pass through)
 IFDEF_DIRECTIVE
-    : '#' [ \t]* 'ifdef' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* [ \t]*
+    : '#' [ \t]* 'ifdef' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]*
     ;
 
 IFNDEF_DIRECTIVE
-    : '#' [ \t]* 'ifndef' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]* [ \t]*
+    : '#' [ \t]* 'ifndef' [ \t]+ [a-zA-Z_] [a-zA-Z0-9_]*
     ;
 
 ELSE_DIRECTIVE
-    : '#' [ \t]* 'else' [ \t]*
+    : '#' [ \t]* 'else'
     ;
 
 ENDIF_DIRECTIVE
-    : '#' [ \t]* 'endif' [ \t]*
+    : '#' [ \t]* 'endif'
     ;
 
 // ADR-049: #pragma KEY VALUE...
 // Matches: #pragma target teensy41, #pragma target cortex-m0+,
 //          #pragma word_size 32, #pragma ldrex_strex true
-// One token, so a pragma cannot span lines, and a trailing // comment stays
-// a comment.
+// One token, so a pragma cannot span lines.
 PRAGMA_DIRECTIVE
     : '#' [ \t]* 'pragma' [ \t]+ PRAGMA_KEY ([ \t]+ PRAGMA_VALUE)*
     ;
@@ -890,7 +894,13 @@ LINE_COMMENT
     ;
 
 BLOCK_COMMENT
-    : '/*' .*? '*/' -> channel(HIDDEN)
+    : BLOCK_COMMENT_TEXT -> channel(HIDDEN)
+    ;
+
+// Ends at the first '*/' wherever it is used. '/*' .*? '*/' does so only at the
+// end of a token: inside a longer one it may run on to a later '*/'.
+fragment BLOCK_COMMENT_TEXT
+    : '/*' (~'*' | '*'+ ~[*/])* '*'+ '/'
     ;
 
 // Whitespace

@@ -25,16 +25,30 @@ job_limit() {
     }'
 }
 
-# Where Linux says which threads share a core. Named, so that a test can describe
-# another machine.
+# Where Linux says which threads share a core, and which CPUs this process may run
+# on. Named, so that a test can describe another machine.
 cpu_topology=/sys/devices/system/cpu
+process_status=/proc/self/status
 
-# The physical cores, or nothing when the system does not say. The threads of one
-# core all name the same siblings. sysctl answers on macOS.
+# The CPUs this process may run on, one a line: "0-2,8" is 0, 1, 2 and 8. The list
+# can name CPUs that the machine does not have.
+allowed_cpus() {
+  sed -n 's/^Cpus_allowed_list:[[:space:]]*//p' "$process_status" 2>/dev/null |
+    tr ',' '\n' |
+    while IFS=- read -r first last; do
+      seq "$first" "${last:-$first}"
+    done
+}
+
+# The physical cores this process may run on, or nothing when the system does not
+# say. The threads of one core all name the same siblings. sysctl answers on macOS.
 physical_cores() {
-  # Under `sh -e` a failed assignment ends the shell before sysctl is asked.
-  siblings="$(cat "$cpu_topology"/cpu[0-9]*/topology/thread_siblings_list 2>/dev/null)" ||
-    siblings=""
+  siblings="$(
+    for cpu in $(allowed_cpus); do
+      # A failure of the last one would end the shell under `sh -e`.
+      cat "$cpu_topology/cpu$cpu/topology/thread_siblings_list" 2>/dev/null || true
+    done
+  )"
   if [ -n "$siblings" ]; then
     printf '%s\n' "$siblings" | sort -u | grep -c .
   else
@@ -59,7 +73,7 @@ limit_checks() {
         [ "$checks_cores" -ge 1 ] || checks_cores=1
         ;;
     esac
-    # A process pinned to fewer cores than the machine has keeps to those.
+    # A container's share of the CPUs can be less than the cores it runs on.
     [ "$checks_cores" -ge "$checks_limit" ] || checks_limit="$checks_cores"
   fi
   export CNX_JOBS="$checks_limit"

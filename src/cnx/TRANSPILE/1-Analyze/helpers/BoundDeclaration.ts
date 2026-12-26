@@ -15,6 +15,7 @@ interface IBoundDeclaration {
   readonly isParameter: boolean;
   /** The initializer's text, or null */
   readonly initialValue: string | null;
+  /** `volatile`, written or implied by `atomic` (ADR-049) */
   readonly isVolatile: boolean;
   readonly isAtomic: boolean;
 }

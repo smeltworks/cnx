@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -105,6 +106,24 @@ describe("ToolchainProbes", () => {
   });
 
   it("asks a compiler that was replaced", () => {
+    answers();
+    stubs.answering(cc, "two", 2_000);
+
+    expect(answers()).toEqual(["two", ["/two/include"]]);
+  });
+
+  it("asks a compiler that was replaced by one as old", () => {
+    answers();
+    stubs.answering(cc, "two");
+
+    expect(answers()).toEqual(["two", ["/two/include"]]);
+  });
+
+  it("asks a compiler that was replaced on a disk that keeps no change times", () => {
+    vi.spyOn(fs, "stat").mockImplementation((path) => ({
+      mtimeMs: statSync(path).mtimeMs,
+      ctimeMs: 0,
+    }));
     answers();
     stubs.answering(cc, "two", 2_000);
 
