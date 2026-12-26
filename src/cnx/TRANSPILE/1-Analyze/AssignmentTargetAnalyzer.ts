@@ -87,7 +87,7 @@ class AssignmentTargetAnalyzer {
 
   /** `Color <- 1`, `Color[0, 2] <- 1`, `Motor <- 1`: no member is written */
   private enumOrScope(target: TExpression): TNamed | null {
-    const named = OperandTyper.memberlessName(target, this.context);
+    const named = OperandTyper.enumOrScopeNamed(target, this.context);
     return (
       named && {
         ...named,

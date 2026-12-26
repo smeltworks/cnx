@@ -456,6 +456,7 @@
     "nocheck",
     "nodenext",
     "nodiscard",
+    "noexcept",
     "noEmit",
     "noescape",
     "nojekyll",

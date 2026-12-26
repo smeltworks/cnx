@@ -400,7 +400,7 @@ class OperandTyper {
    * `Color`, `Panel.Mode`, `Motor[0]`; null for any other chain. Its C name,
    * and how many of the chain's operations follow the name.
    */
-  static memberlessName(
+  static enumOrScopeNamed(
     chain: TExpression,
     ctx: ITypingContext,
   ): { kind: "enum" | "scope"; cName: string; opsAfter: number } | null {
