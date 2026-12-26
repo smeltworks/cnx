@@ -100,14 +100,14 @@ class CommentExtractor {
 
   /**
    * MISRA C:2012 Rule 3.2: No line-splice in line comments
-   * Line comments ending with \ cause undefined behavior
+   * Line comments ending with \ cause undefined behavior. So do blanks behind
+   * it: gcc and clang splice the line all the same.
    */
   private validateMisra32(comment: IComment): void {
     // Only applies to line comments (// and ///)
     if (comment.type === ECommentType.Block) return;
 
-    const content = comment.content;
-    if (content.endsWith("\\")) {
+    if (comment.content.trimEnd().endsWith("\\")) {
       this.errors.push({
         rule: "3.2",
         message: String.raw`Line comment ends with '\' which causes line-splice (MISRA C:2012 Rule 3.2)`,

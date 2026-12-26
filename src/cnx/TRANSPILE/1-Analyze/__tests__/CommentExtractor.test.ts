@@ -5,6 +5,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { Token } from "antlr4ng";
 import CommentExtractor from "../CommentExtractor";
+import CnxSourceParser from "../../../PARSE/2-Parse/CnxSourceParser";
 import CommentScanner from "../../../PARSE/2-Parse/CommentScanner";
 import { CnxLexer } from "../../../PARSE/2-Parse/grammar/CnxLexer";
 import ECommentType from "../../../types/ECommentType";
@@ -384,6 +385,17 @@ describe("CommentExtractor", () => {
     });
 
     describe("MISRA Rule 3.2 - line-splice in comments", () => {
+      it.each(["// path C:\\ ", "// path C:\\ \t ", "/// path C:\\ "])(
+        "should detect a backslash with blanks behind it: %j",
+        (text) => {
+          const { comments } = CnxSourceParser.parse(`${text}\nu8 a <- 1;\n`);
+
+          const errors = new CommentExtractor(comments).validate();
+
+          expect(errors.map((error) => error.rule)).toEqual(["3.2"]);
+        },
+      );
+
       it("should detect line ending with backslash in line comment", () => {
         const tokens = [
           createToken({

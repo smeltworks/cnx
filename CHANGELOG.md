@@ -63,6 +63,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   comment on a line of its own is indented one level more than the statement, and so is the
   expression below it. `{ /* NO-OP */ }` keeps its last space, and a comment behind `#ifdef`,
   `#ifndef`, `#else` or `#endif` no longer moves on by a blank with every run.
+- **A `//` comment that ends in a backslash and blanks is rejected** (ADR-043, MISRA C:2012 Rule 3.2,
+  #2841). cnx rejected one that ends in the backslash itself, and copied one with a blank behind it
+  into the generated C. gcc and clang join the next line to both, so that line was lost.
 - **E0426 gives the right reason on the line of the definition** (ADR-030, #2841). In
   `struct Holder { Later item; } struct Later { u8 value; }` the message said that `Later` holds
   itself. It now says that `Later` is used before its definition.
