@@ -19,8 +19,9 @@
  *                    a return, a struct-initializer field (even one passed as
  *                    an argument, or declared in a `for` header)
  *   names none       a comparison operand, a subscript, a call argument, an
- *                    assignment's target, a slice or bit range written to,
- *                    and a `for` header's own declaration and assignments
+ *                    assignment's target (E0981's), a slice or bit range
+ *                    written to, and a `for` header's own declaration and
+ *                    assignments
  *
  * The `for` header's own value is the one row that differs from a statement
  * outside it: #1537 waits on ADR-017 saying whether it names an enum. A field
@@ -49,12 +50,16 @@ import ProgramAccesses from "../../utils/ProgramAccesses";
 import StatementNodes from "../../utils/StatementNodes";
 import OperandTyper from "../../utils/OperandTyper";
 import EnumMemberSuggestion from "./helpers/EnumMemberSuggestion";
+import NamedConstant from "./helpers/NamedConstant";
 import ValuePositions from "./helpers/ValuePositions";
 import IBareEnumMemberError from "./types/IBareEnumMemberError";
 import UndeclaredValueAnalyzer from "./UndeclaredValueAnalyzer";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import type IValuePositions from "../../types/IValuePositions";
 import type IValueSite from "../../types/IValueSite";
+
+const QUALIFY_HELP =
+  "A bare enum member is accepted only where its enum is already named -- a declaration or assignment of that type, a return from a function of that type, a field of that type. Elsewhere, qualify it (ADR-017).";
 
 /** The enum a position names, or null when it names none */
 type TExpected = string | null;
@@ -141,7 +146,9 @@ class BareEnumMemberAnalyzer {
     const found: IBareEnumMemberError[] = [];
     for (const expr of reads) {
       if (expr.kind !== "identifier" || heads.has(expr)) continue;
-      const error = this.check(expr, expected.at(expr));
+      const error =
+        this.check(expr, expected.at(expr)) ??
+        this.headerConstant(expr, valuePositions.sites.get(expr));
       if (error !== null) found.push(error);
     }
     return found.sort(SourceOrder.bySpan);
@@ -153,28 +160,63 @@ class BareEnumMemberAnalyzer {
   }
 
   /**
-   * Whether `identifier` is a bare enum member: some enum declares the name,
-   * and nothing else does -- a local, parameter, const, function or register
-   * of the spelling wins (E0427's predicate). Whether the place it stands in
-   * names its enum is `check`'s.
+   * Whether a bare name, an expression's or a case label's, is an enum's
+   * member: some enum declares the name, and nothing else does -- a local,
+   * parameter, const, function or register of the spelling wins (E0427's
+   * predicate). Whether the place it stands in names its enum is `check`'s.
    */
   static namesBareMember(
-    identifier: TIdentifier,
+    written: Pick<TIdentifier, "name" | "span">,
     context: IAnalysisContext,
   ): boolean {
-    const name = identifier.name;
+    const { name, span } = written;
     if (
       EnumMemberSuggestion.enumsDeclaring(name, context.symbols).length === 0
     ) {
       return false;
     }
-    const scopePath = OperandTyper.scopePathAt(identifier.span, context);
+    const scopePath = OperandTyper.scopePathAt(span, context);
     return !UndeclaredValueAnalyzer.isDeclaredValue(
       name,
-      identifier.span,
+      span,
       scopePath,
       context,
     );
+  }
+
+  /**
+   * A header's enum constant for a cnx enum's parameter, where that enum has
+   * a member of its name: an argument names no enum, so the name is the
+   * header's there, which g++ refuses for the parameter and gcc passes on.
+   */
+  private headerConstant(
+    identifier: TIdentifier,
+    at: IValueSite | undefined,
+  ): IBareEnumMemberError | null {
+    if (at?.site.kind !== "argument") return null;
+    const { name, span } = identifier;
+    const parameterEnum = at.destination?.enumTypeName ?? null;
+    if (
+      parameterEnum === null ||
+      !this.context.symbols.enumMembers.get(parameterEnum)?.has(name)
+    ) {
+      return null;
+    }
+    const binding = this.context.program.bindValue(
+      this.context.sourceFile,
+      null,
+      name,
+      span,
+    );
+    return NamedConstant.isHeaderEnumMember(binding, this.context)
+      ? {
+          code: "E0424",
+          span,
+          declaredAt: this.enumDeclaration(parameterEnum),
+          message: `'${name}' is a header's enum constant here, no member of ${parameterEnum}; did you mean '${parameterEnum}.${name}'?`,
+          helpText: QUALIFY_HELP,
+        }
+      : null;
   }
 
   private check(
@@ -195,8 +237,7 @@ class BareEnumMemberAnalyzer {
       span: identifier.span,
       declaredAt: this.enumDeclaration(declaring[0]),
       message: EnumMemberSuggestion.message(name, declaring),
-      helpText:
-        "A bare enum member is accepted only where its enum is already named -- a declaration or assignment of that type, a return from a function of that type, a field of that type. Elsewhere, qualify it (ADR-017).",
+      helpText: QUALIFY_HELP,
     };
   }
 }

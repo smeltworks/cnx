@@ -178,8 +178,12 @@ class CTypeIdentity {
     other: string,
     context: ICTypeContext,
   ): TTypeMatch {
-    const ones = TypedefParamParser.parameterTypes(one);
-    const others = TypedefParamParser.parameterTypes(other);
+    const read = (list: string) =>
+      TypedefChain.namesVoid(list.trim().slice(1, -1), context.symbolTable)
+        ? [] // `(VOID)`, a vendor header's typedef of `void`, declares none
+        : TypedefParamParser.parameterTypes(list);
+    const ones = read(one);
+    const others = read(other);
     if (ones.length !== others.length) {
       // C's `f()` declares no prototype, where C++'s declares no parameter
       const isUnprototyped =

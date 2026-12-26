@@ -5,9 +5,8 @@
  * denotes a type, and its `null` means "no grammar alternative matched", not
  * "not found". So every position that consumes a name fell back to emitting the
  * raw source text: `CodeGenerator.getTypeName` via `resolved ?? ctx.getText()`
- * (#1312) and `TypeValidator.resolveBareIdentifier` via a `null` that conflates
- * "emit unchanged, it is fine" with "no idea what this is" (#1353). Both exited
- * 0 and emitted C that the C compiler rejects.
+ * (#1312) and a bare value name nothing declares (#1353). Both exited 0 and
+ * emitted C that the C compiler rejects.
  *
  * ## Why two sources of truth, and which one answers which question
  *

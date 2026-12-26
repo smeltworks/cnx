@@ -36,7 +36,6 @@ import ArgumentWrite from "./helpers/ArgumentWrite";
 import type IChainCall from "./types/IChainCall";
 import FunctionReference from "./helpers/FunctionReference";
 import Termination from "./helpers/Termination";
-import OperandTyper from "../../utils/OperandTyper";
 
 /**
  * Metadata for C library functions that can return NULL
@@ -1090,12 +1089,7 @@ class NullCheckWalk {
   private endChecksWrittenBy(
     expr: Extract<TExpression, { kind: "postfix" }>,
   ): void {
-    const scopePath = OperandTyper.scopePathAt(expr.span, this.context);
-    for (const chainCall of FunctionReference.callsIn(
-      expr,
-      scopePath,
-      this.context,
-    )) {
+    for (const chainCall of FunctionReference.callsIn(expr, this.context)) {
       chainCall.call.arguments.forEach((arg, index) => {
         const cnxCallee =
           chainCall.cCallee === null && chainCall.callee !== null;

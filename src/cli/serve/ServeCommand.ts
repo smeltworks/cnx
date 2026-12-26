@@ -11,6 +11,7 @@ import { createInterface, Interface } from "node:readline";
 import JsonRpcHandler from "./JsonRpcHandler";
 import IJsonRpcRequest from "./types/IJsonRpcRequest";
 import IJsonRpcResponse from "./types/IJsonRpcResponse";
+import type IFileConfig from "../types/IFileConfig";
 import ConfigPrinter from "../ConfigPrinter";
 import ConfigLoader from "../ConfigLoader";
 import Transpiler from "../Transpiler";
@@ -265,7 +266,25 @@ class ServeCommand {
 
     const config = ConfigLoader.load(workspacePath);
 
-    ServeCommand.transpiler = new Transpiler(
+    ServeCommand.transpiler = ServeCommand.transpilerFor(config);
+
+    ServeCommand.log(
+      `initialized (cppRequired=${config.cppRequired ?? "unset"}, includeDirs=${(config.include ?? []).length})`,
+    );
+
+    return {
+      success: true,
+      result: { success: true },
+    };
+  }
+
+  /**
+   * The Transpiler a server runs every request on, in a project with this
+   * config. `repeated-runs.test.ts` gets one here too, so what it finds is what
+   * an editor would meet.
+   */
+  static transpilerFor(config: IFileConfig): Transpiler {
+    return new Transpiler(
       {
         input: "",
         // #2101: "" makes the header root the process cwd, so a sideways include's
@@ -280,15 +299,6 @@ class ServeCommand {
       },
       NodeFileSystem.instance,
     );
-
-    ServeCommand.log(
-      `initialized (cppRequired=${config.cppRequired ?? "unset"}, includeDirs=${(config.include ?? []).length})`,
-    );
-
-    return {
-      success: true,
-      result: { success: true },
-    };
   }
 
   /**

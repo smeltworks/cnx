@@ -87,6 +87,30 @@ describe("findFailures", () => {
     const failures = MisraBaseline.findFailures(violations);
     expect(failures.map((v) => v.raw)).toEqual(["y"]);
   });
+
+  it("waives a rule that cppcheck reports by mistake, in that file alone", () => {
+    const fixture = "tests/bugs/issue-header-member-array-of-functions";
+    const file = `/work/cnx/${fixture}/called.test.c`;
+    const failures = MisraBaseline.findFailures([
+      { file, ruleId: "misra-c2012-9.2", raw: "the false alarm" },
+      { file, ruleId: "misra-c2012-9.3", raw: "another rule" },
+      {
+        file: `/work/cnx/${fixture}/rig.test.c`,
+        ruleId: "misra-c2012-9.2",
+        raw: "another file",
+      },
+      {
+        file: "/work/cnx/tests/other/called.test.c",
+        ruleId: "misra-c2012-9.2",
+        raw: "a file of that name elsewhere",
+      },
+    ]);
+    expect(failures.map((violation) => violation.raw)).toEqual([
+      "another rule",
+      "another file",
+      "a file of that name elsewhere",
+    ]);
+  });
 });
 
 describe("BASELINE integrity", () => {

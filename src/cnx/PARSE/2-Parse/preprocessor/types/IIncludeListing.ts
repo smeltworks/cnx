@@ -11,6 +11,12 @@ interface IIncludeListing {
   readonly read: readonly string[];
   /** Each include found nowhere, as its directive spells it */
   readonly missing: readonly string[];
+  /**
+   * False when the compiler did not say how to have the path it opened listed
+   * (`IAnsweringToolchain.openedPathFlags`): `read` may then hold a real file
+   * that a missing name climbed to
+   */
+  readonly openedPathsKnown: boolean;
 }
 
 export default IIncludeListing;

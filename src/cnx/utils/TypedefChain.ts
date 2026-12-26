@@ -49,6 +49,15 @@ class TypedefChain {
     };
   }
 
+  /**
+   * Whether a type is `void`, itself or through its typedefs, as a vendor
+   * header's `typedef void VOID;` spells it
+   */
+  static namesVoid(type: string, symbols: TTypedefLookup | null): boolean {
+    const last = TypedefChain.of(type, symbols).at(-1);
+    return TypedefChain.unqualified(last?.type ?? type) === "void";
+  }
+
   /** A type's spelling without `const` or `volatile` */
   static unqualified(type: string): string {
     return type

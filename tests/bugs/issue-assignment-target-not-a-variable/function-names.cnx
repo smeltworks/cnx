@@ -1,0 +1,11 @@
+#include "function-names-base.cnx"
+
+void advance() {
+    settle();
+}
+
+scope Motor {
+    public void stop() {}
+
+    public mut u32 speed;
+}

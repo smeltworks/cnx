@@ -1,0 +1,4 @@
+8:4 error[E0708]: Return value of non-void function 'area' is discarded
+       help: Use the value, or discard it explicitly: (void) area(...);
+10:4 error[E0708]: Return value of non-void function 'joined' is discarded
+       help: Use the value, or discard it explicitly: (void) joined(...);

@@ -92,10 +92,12 @@ import userCType from "../../utils/userCType";
 import UnnamedPlaces from "./UnnamedPlaces";
 import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
+import ArgumentSites from "../1-Analyze/helpers/ArgumentSites";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
 import ExpressionShape from "../../utils/ExpressionShape";
+import LiteralUtils from "../../utils/LiteralUtils";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
@@ -179,6 +181,9 @@ import type TPlanInputs from "../types/TPlanInputs";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 import BitmapFieldStep from "../../utils/BitmapFieldStep";
 import type IBitmapFieldTarget from "../../types/IBitmapFieldTarget";
+import type IAtomicAccess from "../../types/IAtomicAccess";
+import type IPlannedAtomicLoad from "../../types/IPlannedAtomicLoad";
+import type TAtomicReadSite from "./types/TAtomicReadSite";
 import AtomicOwner from "../../utils/AtomicOwner";
 import AtomicOperandType from "./AtomicOperandType";
 import TypeNameLadder from "../../utils/TypeNameLadder";
@@ -2132,6 +2137,14 @@ class FilePlanner {
       decidedCTypes,
       requirements,
     );
+    const atomicLoads = this.planAtomicLoads(
+      program,
+      unwritten,
+      argumentPlans,
+      headerDeclares,
+      decidedCTypes,
+      requirements,
+    );
     const bitWrites = this.planBitWriteValues(
       program,
       foldedWidths,
@@ -2189,6 +2202,7 @@ class FilePlanner {
       floatBitWrites: floatBits.writes,
       bitmapFieldWrites,
       atomicForms,
+      atomicLoads,
       cTypes: this.planCTypes(
         program,
         unwritten,
@@ -2339,8 +2353,13 @@ class FilePlanner {
       step?.before?.callbackTypeName ?? null,
       input,
     );
+    // A call through a C function pointer names no function: 2.1 judged the
+    // argument by the parameter it stored
+    const pointed =
+      site.pointedParameter &&
+      CallParameter.signatureOf(site.pointedParameter.declared);
     return CallArgumentPassing.of(
-      callbackTypeFunction ?? step?.callee ?? null,
+      callbackTypeFunction ?? step?.callee ?? pointed,
       site.argument,
       input,
       this.queries,
@@ -2427,7 +2446,7 @@ class FilePlanner {
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
     const planned = new Map<TExpression, IPlannedArgument>();
-    for (const [expression, site] of ValuePositions.arguments(
+    for (const [expression, site] of ArgumentSites.of(
       typing.valuePositions.sites,
     )) {
       const passing = this.argumentPassing(site);
@@ -2722,7 +2741,9 @@ class FilePlanner {
       // struct field's names its own, even in an argument (ADR-017)
       let planned: ReturnType<typeof within>;
       if (at.site.kind === "argument") {
-        planned = within(this.argumentExpectedType(at.site), outer, true);
+        planned = at.site.hasNoParameter
+          ? NO_EXPECTED_TYPE
+          : within(this.argumentExpectedType(at.site), outer, true);
       } else {
         const spelled = outer === null ? null : spellSite(at, outer.type);
         planned = within(
@@ -2735,9 +2756,28 @@ class FilePlanner {
       resolved.set(at, planned);
       return planned;
     };
+    const expressions = [...valuePositions.positions.keys()];
+    const negated = new Set(
+      expressions.flatMap((expression) =>
+        expression.kind === "unary" && expression.operator === "-"
+          ? [ExpressionShape.unparenthesized(expression.operand)]
+          : [],
+      ),
+    );
     const planned = new Map<TExpression, IPlannedExpectedType>();
-    for (const expression of valuePositions.positions.keys()) {
-      const expected = resolve(valuePositions.sites.get(expression) ?? null);
+    for (const expression of expressions) {
+      const at = valuePositions.sites.get(expression) ?? null;
+      const unsigned =
+        at?.site.kind === "argument" &&
+        at.site.hasNoParameter &&
+        expression.kind === "literal" &&
+        !negated.has(expression)
+          ? LiteralUtils.unsignedOnlyType(expression.text)
+          : null;
+      const expected =
+        unsigned === null
+          ? resolve(at)
+          : { type: unsigned, suppressBareEnumResolution: false };
       if (expected !== null) planned.set(expression, expected);
     }
     return planned;
@@ -3662,9 +3702,7 @@ class FilePlanner {
       forms.set(value, form);
       built.set(value, capacity);
     }
-    for (const [expression, site] of ValuePositions.arguments(
-      valuePositions.sites,
-    )) {
+    for (const [expression, site] of ArgumentSites.of(valuePositions.sites)) {
       if (built.has(expression)) continue;
       const passing = this.argumentPassing(site);
       if (
@@ -4715,29 +4753,179 @@ class FilePlanner {
           ),
         );
         forms.set(site, atomic);
-        if (atomic === null) continue;
-        if (atomic.form !== "interrupt-mask") {
-          // A retry loop holds the written value in `__operand` (#1807)
-          cTypes.add(atomic.operandCType);
-          cTypes.add(atomic.cType);
-        }
-        if (atomic.form === "ldrex-strex") {
-          requirements.require("cmsis");
-          requirements.noteLdrexStrexLoop();
-        } else if (
-          atomic.form === "compare-exchange" ||
-          atomic.form === "compare-exchange-libatomic"
-        ) {
-          requirements.noteCompareExchangeLoop(
-            atomic.form === "compare-exchange-libatomic",
-          );
-        } else {
-          requirements.require("irq_wrappers");
-          cTypes.add(PRIMASK_C_TYPE);
+        if (atomic !== null) {
+          FilePlanner.requireAtomicForm(atomic, site, cTypes, requirements);
         }
       }
     }
     return forms;
+  }
+
+  /** What the atomic write `atomic` at `site` needs emitted for its form */
+  private static requireAtomicForm(
+    atomic: IPlannedAtomic,
+    site: IAssignmentSyntax,
+    cTypes: Set<string>,
+    requirements: PlannedRequirements,
+  ): void {
+    if (atomic.form !== "interrupt-mask") {
+      // A retry loop holds the written value in `__operand` (#1807)
+      cTypes.add(atomic.operandCType);
+      cTypes.add(atomic.cType);
+    }
+    if (atomic.form === "ldrex-strex") {
+      requirements.require("cmsis");
+      requirements.noteLdrexStrexLoop();
+    } else if (
+      atomic.form === "compare-exchange" ||
+      atomic.form === "compare-exchange-libatomic"
+    ) {
+      requirements.noteCompareExchangeLoop(
+        atomic.form === "compare-exchange-libatomic",
+      );
+      if (atomic.whole) {
+        requirements.noteWideAtomicStore(site.target.span.line);
+      }
+    } else {
+      requirements.require("irq_wrappers");
+      cTypes.add(PRIMASK_C_TYPE);
+    }
+  }
+
+  /**
+   * ADR-049 Q2/Q4 (#1414): each read of a whole atomic value wider than the
+   * target's word, and the helper 2.3 reads it through. A read is where a
+   * chain names the value and then reads it: whole, or to take a bit, a bit
+   * range or a bitmap field of it. An assignment's target is written, not
+   * read (its read-modify-write is `planInterruptSafety`'s), and a property
+   * reads nothing of the value (`.type_bit_length`).
+   */
+  private planAtomicLoads(
+    program: IProgramSyntax,
+    unwritten: IUnwrittenSyntax,
+    argumentPlans: ReadonlyMap<TExpression, IPlannedArgument>,
+    headerDeclares: ReadonlySet<string>,
+    cTypes: Set<string>,
+    requirements: PlannedRequirements,
+  ): ReadonlyMap<TAtomicReadSite, IPlannedAtomicLoad> {
+    const typing = this.state.typingContext();
+    const expressions = FilePlanner.writtenExpressions(program, unwritten);
+    const places = FilePlanner.assignmentSites(program).map(
+      (write) => write.target,
+    );
+    const objectArguments = [...argumentPlans]
+      .filter(([, planned]) => ArgumentForm.passesItsObject(planned))
+      .map(([argument]) => argument);
+    const skipped = FilePlanner.unreadExpressions(
+      [...places, ...objectArguments],
+      expressions,
+    );
+    // A helper reads its C type, so one for a type the .c itself defines --
+    // not its header, nor one it includes -- comes after that definition
+    const definedHere = new Set(
+      [...typing.program.typesDeclaredIn(typing.sourceFile)].filter(
+        (cName) => !headerDeclares.has(cName),
+      ),
+    );
+    const loads = new Map<TAtomicReadSite, IPlannedAtomicLoad>();
+    for (const expression of expressions) {
+      if (skipped.has(expression)) continue;
+      for (const read of FilePlanner.valuesRead(expression, typing)) {
+        const load = this.atomicLoadOf(read.value, typing, definedHere);
+        if (load === null) continue;
+        loads.set(read.site, load);
+        requirements.atomicLoad(load, read.site.span.line);
+        cTypes.add(load.cType);
+        // The saved mask's type (#1927)
+        if (load.masked) cTypes.add(PRIMASK_C_TYPE);
+        AdrProvenance.record(
+          "049",
+          read.site.span.line,
+          undefined,
+          BindingSite.ofChain(expression, typing),
+        );
+      }
+    }
+    return loads;
+  }
+
+  /**
+   * The expressions that read no atomic value of their own: a place -- an
+   * assignment's target, or an argument whose object the callee is handed --
+   * and the name a chain starts with, which the chain reads
+   */
+  private static unreadExpressions(
+    places: readonly TExpression[],
+    expressions: readonly TExpression[],
+  ): Set<TExpression> {
+    return new Set<TExpression>([
+      ...places,
+      ...[...places, ...expressions].flatMap((expression) =>
+        expression.kind === "postfix"
+          ? [ExpressionShape.headOf(expression).primary]
+          : [],
+      ),
+    ]);
+  }
+
+  /**
+   * How `value` is read, when it is an atomic value wider than the target's
+   * word (ADR-049 Q4), or null: its helper, which follows the definition of a
+   * type in `definedHere`, the types the .c itself defines
+   */
+  private atomicLoadOf(
+    value: IOperandType | null,
+    typing: ITypingContext,
+    definedHere: ReadonlySet<string>,
+  ): IPlannedAtomicLoad | null {
+    const access = AtomicOwner.ofValue(value, typing);
+    const form = access === null ? null : this.wideAtomicForm(access);
+    if (access === null || form === null) return null;
+    return {
+      helper: ReservedCnxName.atomicLoadHelper(access.cType),
+      cType: access.cType,
+      masked: form === "interrupt-mask",
+      follows: definedHere.has(access.cType) ? access.cType : null,
+    };
+  }
+
+  /**
+   * The values a name or a chain names and reads, each with where it names
+   * it: a name; a chain's name, read by its first operation; and the value
+   * after each operation, read by the next or by the chain's use. A
+   * property's prefix is not read.
+   */
+  private static valuesRead(
+    expression: TExpression,
+    typing: ITypingContext,
+  ): readonly {
+    readonly site: TAtomicReadSite;
+    readonly value: IOperandType | null;
+  }[] {
+    if (expression.kind === "identifier") {
+      return [
+        { site: expression, value: OperandTyper.typeOf(expression, typing) },
+      ];
+    }
+    if (expression.kind !== "postfix") return [];
+    const head = ExpressionShape.headOf(expression);
+    const steps = OperandTyper.chainOf(expression, typing).steps;
+    const offset = head.opsConsumed;
+    const read = (next: number): boolean => steps[next]?.property == null;
+    const values: { site: TAtomicReadSite; value: IOperandType | null }[] = [];
+    if (head.primary.kind === "identifier" && offset === 0 && read(0)) {
+      values.push({ site: head.primary, value: steps[0]?.before ?? null });
+    }
+    head.ops.forEach((op, i) => {
+      const step = i - offset;
+      if (!read(step + 1)) return;
+      const value =
+        step < 0
+          ? (steps[0]?.before ?? OperandTyper.typeOf(expression, typing))
+          : (steps[step]?.after ?? null);
+      values.push({ site: op, value });
+    });
+    return values;
   }
 
   /**
@@ -4773,7 +4961,9 @@ class FilePlanner {
   ): IPlannedAtomic | null {
     const typing = this.state.typingContext();
     const access = AtomicOwner.ofWrite(site, written, typing, bitmapField);
-    if (access === null) return null;
+    if (access === null) {
+      return this.wholeStoreOf(site, written, bitmapField);
+    }
     AdrProvenance.record(
       "049",
       site.target.span.line,
@@ -4792,6 +4982,7 @@ class FilePlanner {
       ...access,
       form,
       exclusive: form === "ldrex-strex" ? exclusive : null,
+      whole: false,
     };
     // A compound's C applies its operator to `e`, `t += e`
     const operand = WrittenOperand.of(site);
@@ -4825,6 +5016,48 @@ class FilePlanner {
           valueCType,
         ),
     };
+  }
+
+  /**
+   * ADR-049 Q4 (#1414): a plain `<-` of a whole atomic value is atomic where
+   * the target's word cannot hold the value, in the form a read-modify-write
+   * of it takes (`wideAtomicForm`): the value is held in its own type. Null
+   * for any other store.
+   */
+  private wholeStoreOf(
+    site: IAssignmentSyntax,
+    written: IOperandType | null,
+    bitmapField: IBitmapFieldTarget | null,
+  ): IPlannedAtomic | null {
+    const typing = this.state.typingContext();
+    const access = AtomicOwner.ofStore(site, written, typing, bitmapField);
+    const form = access === null ? null : this.wideAtomicForm(access);
+    if (access === null || form === null) return null;
+    AdrProvenance.record(
+      "049",
+      site.target.span.line,
+      undefined,
+      BindingSite.ofChain(site.target, typing),
+    );
+    return {
+      ...access,
+      form,
+      exclusive: null,
+      operandCType: access.cType,
+      whole: true,
+    };
+  }
+
+  /**
+   * ADR-049 Q4 (#1414): how a load or a plain store of an atomic value is
+   * made atomic -- the form a read-modify-write of it takes with no exclusive
+   * access, since none is wider than the word -- or null where the target's
+   * word holds the value, so the plain `volatile` access is one access
+   */
+  private wideAtomicForm(access: IAtomicAccess): TAtomicForm | null {
+    const target = this.state.targetDescription;
+    if (!FilePlanner.widerThanWord(target, access.bits)) return null;
+    return FilePlanner.atomicFormFor(target, false, access.bits);
   }
 
   /**
@@ -4946,6 +5179,10 @@ class FilePlanner {
       wideCompareExchangeSites: requirements.sitesOf(
         "wide_compare_exchange_loop",
       ),
+      atomicLoads: requirements.atomicLoads,
+      wideAtomicLoadSites: requirements.sitesOf("wide_atomic_load"),
+      emittedWideAtomicStore: requirements.emitsWideAtomicStore,
+      wideAtomicStoreSites: requirements.sitesOf("wide_atomic_store"),
     };
   }
 

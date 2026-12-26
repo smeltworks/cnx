@@ -36,6 +36,12 @@ const namesIn = (table: SymbolTable) => ({
   program: { headerIntegerType: () => null },
 });
 
+/** The place an argument for the one parameter of `name` lands in */
+const destinationOf = (name: string, table: SymbolTable, cppMode: boolean) => {
+  const parameter = CallParameter.ofOne(name, 0, table, 1, cppMode);
+  return parameter && CallParameter.destination(parameter, namesIn(table));
+};
+
 // #2205 (ADR-035): an array parameter is the place a whole array lands in, of
 // its sizes; its element is the values it holds, a pointer's pointee `const`
 // kept
@@ -79,32 +85,22 @@ describe("CallParameter.destination", () => {
       isArray: true,
       arrayDimensions: [16],
     });
-    expect(
-      CallParameter.destination("names", 0, namesIn(table), 1, false),
-    ).toEqual({
+    expect(destinationOf("names", table, false)).toEqual({
       baseType: "const char*",
       dimensions: [2],
     });
     // `[]` is a size nothing writes
-    expect(
-      CallParameter.destination("bytes", 0, namesIn(table), 1, false),
-    ).toEqual({
+    expect(destinationOf("bytes", table, false)).toEqual({
       baseType: "uint8_t",
       dimensions: [""],
     });
-    expect(
-      CallParameter.destination("rows", 0, namesIn(table), 1, false),
-    ).toBeUndefined();
-    expect(
-      CallParameter.destination("count", 0, namesIn(table), 1, false),
-    ).toEqual({
+    expect(destinationOf("rows", table, false)).toBeUndefined();
+    expect(destinationOf("count", table, false)).toEqual({
       baseType: "uint32_t",
       dimensions: [],
     });
     // ADR-045: the `char*` C passes it as, which takes a string
-    expect(
-      CallParameter.destination("label", 0, namesIn(table), 1, false),
-    ).toEqual({
+    expect(destinationOf("label", table, false)).toEqual({
       baseType: "char*",
       dimensions: [],
     });
@@ -148,9 +144,7 @@ describe("CallParameter.destination", () => {
       ],
       visibility: "public",
     } as IFunctionSymbol);
-    expect(
-      CallParameter.destination("third", 0, namesIn(table), 1, false),
-    ).toEqual({
+    expect(destinationOf("third", table, false)).toEqual({
       baseType: "u8",
       dimensions: [4],
     });
@@ -286,15 +280,14 @@ describe("CallParameter on a C name declared more than once", () => {
   };
 
   it("reads one prototype in a C run", () => {
-    expect(
-      CallParameter.destination("pick", 0, namesIn(pick()), 1, false),
-    ).toEqual({ baseType: "Widget*", dimensions: [] });
+    expect(destinationOf("pick", pick(), false)).toEqual({
+      baseType: "Widget*",
+      dimensions: [],
+    });
   });
 
   it("reads an overload set in a C++ run, whose parameter C++ picks", () => {
-    expect(
-      CallParameter.destination("pick", 0, namesIn(pick()), 1, true),
-    ).toBeUndefined();
+    expect(destinationOf("pick", pick(), true)).toBeUndefined();
     // 2.2 writes the argument for the first overload's parameter
     expect(CallParameter.declared("pick", 0, pick(), 1, true)).toMatchObject({
       baseType: "Widget*",
@@ -311,8 +304,9 @@ describe("CallParameter on a C name declared more than once", () => {
         isArray: false,
       });
     }
-    expect(
-      CallParameter.destination("once", 0, namesIn(table), 1, true),
-    ).toEqual({ baseType: "Dev*", dimensions: [] });
+    expect(destinationOf("once", table, true)).toEqual({
+      baseType: "Dev*",
+      dimensions: [],
+    });
   });
 });

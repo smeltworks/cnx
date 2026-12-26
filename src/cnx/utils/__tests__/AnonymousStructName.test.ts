@@ -69,6 +69,18 @@ describe("AnonymousStructName.spell", () => {
       "struct { uint32_t flag : 1; void (*notify)(int); union { uint8_t a; }; }",
     );
   });
+
+  it("writes what a function pointer's function returns a pointer to", () => {
+    expect(
+      AnonymousStructName.spell("struct", [
+        member("void", "handler_for", {
+          pointerLevels: [[]],
+          functionPointerParams: "int",
+          returned: { before: "(*", after: ")(char)" },
+        }),
+      ]),
+    ).toBe("struct { void (*(*handler_for)(int))(char); }");
+  });
 });
 
 describe("AnonymousStructName.of", () => {

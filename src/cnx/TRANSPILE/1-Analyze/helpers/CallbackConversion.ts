@@ -1,6 +1,5 @@
 import BindingSite from "../../../utils/BindingSite";
 import CStringArgument from "../../../utils/CStringArgument";
-import OperandTyper from "../../../utils/OperandTyper";
 import TypeResolver from "../../../utils/TypeResolver";
 import invariant from "../../../utils/invariant";
 import type IOperandType from "../../../types/IOperandType";
@@ -197,11 +196,9 @@ class CallbackConversion {
       case "return":
         return `function '${site.function.name}'`;
       case "argument": {
-        const call = FunctionReference.callsIn(
-          site.call,
-          OperandTyper.scopePathAt(site.call.span, context),
-          context,
-        ).find((chainCall) => chainCall.callAt === site.op);
+        const call = FunctionReference.callsIn(site.call, context).find(
+          (chainCall) => chainCall.callAt === site.op,
+        );
         const parameter = call?.callee?.parameters[site.argument];
         if (call !== undefined && parameter !== undefined) {
           return `parameter '${parameter.name}' of function '${call.calledAs}'`;

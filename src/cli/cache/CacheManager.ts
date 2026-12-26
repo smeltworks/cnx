@@ -14,7 +14,7 @@
 
 import { join } from "node:path";
 import CacheKeyGenerator from "./CacheKeyGenerator";
-import JsonCodec from "./JsonCodec";
+import JsonCodec from "../../cnx/utils/JsonCodec";
 import CachedSymbolReader from "./CachedSymbolReader";
 import IStructFieldInfo from "../../cnx/types/symbols/IStructFieldInfo";
 import SymbolTable from "../../cnx/PARSE/3-Declare/SymbolTable";
@@ -173,7 +173,21 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 53: that list and every parameter declarator keep their words apart, so
 // `(*h)(uint32_t code)` holds `(uint32_t code)`; an entry written before holds
 // the two words joined into one, a type no header declares (#1498).
-// 54: a typedef of a pointer to a struct with no tag, or of an array of it,
+// 54: `void (*signal(int number))(int)` is a function that takes a number and
+// returns a pointer; an entry written before holds a variable of that pointer's
+// type in C, and in C++ a function that takes what the returned one takes. An
+// old-style definition holds no prototype, and a list the parser could not
+// read is null; an entry written before holds the definition's names as
+// parameters, and as much of the list as recovery kept. A size in a
+// declarator's parameter list (`(*hook)(uint8_t address[6])`) is none of the
+// declarator's, and a compiler's attribute hides no declaration, anywhere in a
+// C++ header and before a tag or a member in a C one; an entry written before
+// makes `hook` an array of 6, and lacks what such an attribute hid. What is
+// recorded as a function and is a variable (C++'s `(*hook)(void)`, C's
+// `counts[2] PLACED`) says so; an entry written before makes it a function.
+// A C function that returns a `const char*` says it is const; an entry written
+// before says `char*`, and a pointer to such a function took no such function.
+// 55: a typedef of a pointer to a struct with no tag, or of an array of it,
 // is no struct: the struct's members are recorded under the text that spells
 // it, or under the typedef that names it (`Dev` of `*DevPtr, Dev`), whose name
 // the declaration's other typedefs then hold. An entry written before holds
@@ -181,12 +195,12 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // subscript of a struct (#1609). Each typedef a declaration lists has its marks
 // too (a handle, a pointer, the struct's tag), where only the first did. A C++
 // header's typedefs of a class with no name are read the same way.
-// 55: a typedef of an array of pointers (`const char *names_t[2]`) holds its
+// 56: a typedef of an array of pointers (`const char *names_t[2]`) holds its
 // sizes, and a C++ header's is held at all; an entry written before holds the
 // pointer alone, or no typedef (#1609).
-// 56: the constants of an enum that a C++ class with no name defines are held
+// 57: the constants of an enum that a C++ class with no name defines are held
 // as its own; an entry written before holds none (#1609).
-const CACHE_VERSION = 56;
+const CACHE_VERSION = 57;
 
 const TRANSPILER_VERSION = packageJson.version;
 

@@ -30,10 +30,11 @@ class AnonymousStructName {
     const declarator = member.declarator;
     if (declarator === null) return `${member.type};`;
     const pointed = `${"*".repeat(declarator.pointerLevels.length)}${declarator.name ?? ""}`;
+    const { before, after } = declarator.returned ?? { before: "", after: "" };
     const named =
       declarator.functionPointerParams === null
         ? pointed
-        : `(${pointed})(${declarator.functionPointerParams})`;
+        : `${before}(${pointed})(${declarator.functionPointerParams})${after}`;
     const lengths = declarator.arrayDimensions
       .map((length) => `[${length}]`)
       .join("");

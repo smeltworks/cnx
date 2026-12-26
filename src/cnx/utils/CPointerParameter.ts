@@ -11,6 +11,7 @@ import CTypeIdentity from "./CTypeIdentity";
 import ForeignTypeFacts from "./ForeignTypeFacts";
 import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
+import type ICType from "./types/ICType";
 import type ICTypeContext from "./types/ICTypeContext";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
@@ -341,6 +342,47 @@ class CPointerParameter {
       if (pointer !== null) return `${pointer.result} ${pointer.parameters}`;
     }
     return type;
+  }
+
+  /**
+   * The qualifier a pointer of C type `argType` loses when it is passed for a
+   * one-dimensional array `parameter`, which C takes as a pointer to its
+   * element: `const` where the callee may write what the value only reads, a
+   * `const uint8_t*` for `uint8_t bytes[8]`, and `volatile`. Null for a
+   * pointer that loses none, and where the run cannot read both types.
+   */
+  static lostQualifier(
+    argType: string,
+    parameter: TParameter,
+    context: ICTypeContext,
+  ): "const" | "volatile" | null {
+    const read = (type: ICType) => CTypeIdentity.resolve(type, context) ?? type;
+    const value = read(CTypeIdentity.parse(argType, false, false)).levels;
+    const own = CPointerParameter.asRead(parameter);
+    const taken = read(
+      CTypeIdentity.parse(
+        own.type,
+        own.isConst,
+        true,
+        parameter.isVolatile === true,
+      ),
+    ).levels;
+    if (value.length !== taken.length) return null;
+    // A pointer element's own `const` is recorded apart from its type
+    const element = value.length - 2;
+    const lost = (index: number, qualifier: "isConst" | "isVolatile") =>
+      value[index][qualifier] &&
+      !taken[index][qualifier] &&
+      !(
+        qualifier === "isConst" &&
+        index === element &&
+        parameter.constPointerElement === true
+      );
+    const levels = value.slice(0, -1).map((_, index) => index);
+    if (levels.some((index) => lost(index, "isConst"))) return "const";
+    return levels.some((index) => lost(index, "isVolatile"))
+      ? "volatile"
+      : null;
   }
 
   /**

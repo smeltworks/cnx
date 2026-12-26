@@ -1,0 +1,16 @@
+12:29 warning[E0896]: cnx cannot see how 'pointers_store' uses parameter 1, so passing 'pointers_get()' to it is not memory safe
+       help: Consider converting 'pointers_store' to cnx.
+16:32 warning[E0896]: cnx cannot see how 'readers.store' uses parameter 1, so passing 'pointers_get()' to it is not memory safe
+       help: Consider converting 'readers.store' to cnx.
+18:28 warning[E0896]: cnx cannot see how 'pointers_ends' uses parameter 1, so passing 'pointers_read()' to it is not memory safe
+       help: Consider converting 'pointers_ends' to cnx.
+9:36 error[E0900]: 'pointers_box.data' is const uint8_t*, a pointer to const, and parameter 1 of 'pointers_store' is an array 'pointers_store' may write through
+       help: Pass a `mut` array, or declare the C parameter const.
+10:29 error[E0900]: 'pointers_read()' is const uint8_t*, a pointer to const, and parameter 1 of 'pointers_store' is an array 'pointers_store' may write through
+       help: Pass a `mut` array, or declare the C parameter const.
+11:29 error[E0900]: 'pointers_held.eight' is const uint8_t*, a pointer to const, and parameter 1 of 'pointers_store' is an array 'pointers_store' may write through
+       help: Pass a `mut` array, or declare the C parameter const.
+14:32 error[E0900]: 'pointers_box.data' is const uint8_t*, a pointer to const, and parameter 1 of 'readers.store' is an array 'readers.store' may write through
+       help: Pass a `mut` array, or declare the C parameter const.
+15:32 error[E0900]: 'pointers_read()' is const uint8_t*, a pointer to const, and parameter 1 of 'readers.store' is an array 'readers.store' may write through
+       help: Pass a `mut` array, or declare the C parameter const.

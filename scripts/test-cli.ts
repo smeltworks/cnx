@@ -229,6 +229,20 @@ test("no arguments shows help and exits 0", () => {
   assert(result.output.includes("Usage:"), "Should show usage help");
 });
 
+test("an option without its value exits 1 with an error that names it", () => {
+  const result = runCli(["--include"], true);
+  assert(result.exitCode === 1, `Exit code should be 1: ${result.exitCode}`);
+  const [error] = result.stderr.split("\n");
+  assert(
+    error.includes("include"),
+    `The first line should name the option: ${error}`,
+  );
+  assert(
+    !/^\s+at /m.test(result.stderr),
+    `The error should not be a stack trace: ${result.stderr}`,
+  );
+});
+
 // Default output path (alongside input)
 // Note: The CLI writes to input dir then renames to -o path.
 // Using a copy of the input file in /tmp/ avoids affecting tracked files.

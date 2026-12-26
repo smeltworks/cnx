@@ -39,7 +39,6 @@ function planned(
 ): IPlannedSwitch {
   return {
     subject: "state",
-    subjectEnumType: undefined,
     cases: [],
     renderDefaultBody: null,
     ...overrides,
@@ -47,22 +46,9 @@ function planned(
 }
 
 /** Create minimal mock input. */
-function createMockInput(options?: {
-  enumMembers?: Map<string, Map<string, number>>;
-}): IGeneratorInput {
-  const enumMembers = options?.enumMembers ?? new Map();
+function createMockInput(): IGeneratorInput {
   return {
-    symbols: createMockSymbols({
-      enumMembers,
-      // what 3-Declare names each member (ADR-017)
-      memberCNames: new Map(
-        [...enumMembers].map(([enumName, members]) => [
-          enumName,
-          new Map([...members.keys()].map((m) => [m, `${enumName}__${m}`])),
-        ]),
-      ),
-      knownEnums: new Set(enumMembers.keys()),
-    }),
+    symbols: createMockSymbols(),
     symbolTable: null,
     typeRegistry: new Map(),
     functionSignatures: new Map(),
@@ -131,13 +117,8 @@ describe("SwitchGenerator", () => {
         "Motor__State__RUNNING",
       ],
       [
-        "a plain identifier (a const)",
-        { kind: "identifier", name: "MAX_VALUE", resolved: null },
-        "MAX_VALUE",
-      ],
-      [
-        "a rooted const, as the planner wrote it",
-        { kind: "rooted", code: "3U" },
+        "a named label, as the planner wrote it",
+        { kind: "named", code: "3U" },
         "3U",
       ],
       [
@@ -204,52 +185,6 @@ describe("SwitchGenerator", () => {
 
       expect(rendered).not.toContain("ULL");
       expect(rendered).toBe("0xFFFFFFFF");
-    });
-
-    it("resolves an unqualified enum member with its type prefix (Issue #471)", () => {
-      const input = createMockInput({
-        enumMembers: new Map([
-          [
-            "State",
-            new Map([
-              ["IDLE", 0],
-              ["RUNNING", 1],
-            ]),
-          ],
-        ]),
-      });
-
-      const result = generate(
-        planned({
-          subjectEnumType: "State",
-          cases: [
-            switchCase([{ kind: "identifier", name: "IDLE", resolved: null }]),
-          ],
-        }),
-        input,
-      );
-
-      expect(result.code).toContain("case State__IDLE: {");
-    });
-
-    it("leaves an identifier the enum does not declare alone", () => {
-      const input = createMockInput({
-        enumMembers: new Map([["State", new Map([["IDLE", 0]])]]),
-      });
-
-      const result = generate(
-        planned({
-          subjectEnumType: "State",
-          cases: [
-            switchCase([
-              { kind: "identifier", name: "MAX_VALUE", resolved: null },
-            ]),
-          ],
-        }),
-        input,
-      );
-
-      expect(result.code).toContain("case MAX_VALUE: {");
     });
   });
 

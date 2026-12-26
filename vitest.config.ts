@@ -9,9 +9,10 @@ import JobLimit from "./scripts/utils/JobLimit";
  * they wait for every other program. With about four programs waiting for each
  * of 24 threads, six tests took 33 to 68 s.
  *
- * Every test gets this budget, and none sets its own: each list of slow files
- * missed the next one that became slow, which then failed. The cost is that a
- * hang is reported after ten minutes.
+ * Every test gets this budget, and none sets its own but
+ * scripts/__tests__/repeated-runs.test.ts, which transpiles a sample of the
+ * corpus twice: each list of slow files missed the next one that became slow,
+ * which then failed. The cost is that a hang is reported after ten minutes.
  */
 const TEST_BUDGET_MS = 10 * 60 * 1000;
 

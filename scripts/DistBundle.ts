@@ -21,6 +21,7 @@ import {
 } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
+import Installation from "../src/cnx/PARSE/1-Discover/Installation";
 import type IDistBundleState from "./types/IDistBundleState";
 import type TDistBundleAction from "./types/TDistBundleAction";
 
@@ -28,7 +29,12 @@ import type TDistBundleAction from "./types/TDistBundleAction";
  * What decides the bundle's output but is not one of its sources, so the
  * sourcemap does not list it.
  */
-const BUILD_CONFIGURATION = ["scripts/build.ts", "tsconfig.json"];
+const BUILD_CONFIGURATION = [
+  "scripts/build.ts",
+  "scripts/CliBundle.ts",
+  Installation.CATALOG,
+  "tsconfig.json",
+];
 
 class DistBundle {
   /**
@@ -120,8 +126,8 @@ class DistBundle {
 
   /**
    * The bundle is newer than every file it was built from: the sources its
-   * sourcemap lists, `package.json` among them, and the build's own
-   * configuration. A sourcemap that is missing or unreadable, or a listed
+   * sourcemap lists, `package.json` among them, and BUILD_CONFIGURATION. A
+   * sourcemap that is missing or unreadable, or a listed
    * source that no longer exists, makes it stale.
    */
   private static isFresh(projectRoot: string): boolean {

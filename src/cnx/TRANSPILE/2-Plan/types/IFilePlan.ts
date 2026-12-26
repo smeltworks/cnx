@@ -12,6 +12,8 @@ import type IPlannedRegisterAccess from "./IPlannedRegisterAccess";
 import type IEmissionPlan from "../../../types/IEmissionPlan";
 import type TPlannedNarrowing from "./TPlannedNarrowing";
 import type IPlannedAtomic from "../../types/IPlannedAtomic";
+import type IPlannedAtomicLoad from "../../../types/IPlannedAtomicLoad";
+import type TAtomicReadSite from "./TAtomicReadSite";
 import type IBitmapFieldTarget from "../../../types/IBitmapFieldTarget";
 import type IAssignmentSyntax from "../../../types/syntax/IAssignmentSyntax";
 import type IProgramSyntax from "../../../types/syntax/IProgramSyntax";
@@ -187,6 +189,8 @@ interface IFilePlan {
   >;
   /** ADR-049: each assignment, and how it is written atomically (null: it is not atomic) */
   readonly atomicForms: ReadonlyMap<IAssignmentSyntax, IPlannedAtomic | null>;
+  /** ADR-049 (#1414): each read of an atomic value wider than the target's word, and its helper */
+  readonly atomicLoads: ReadonlyMap<TAtomicReadSite, IPlannedAtomicLoad>;
   /** ADR-051: each written `safe_div`/`safe_mod` call, and how it is written */
   readonly safeDivisions: ReadonlyMap<TExpression, IPlannedSafeDivisionCall>;
   /** ADR-044: each written `+ - * / %` chain, and the overflow helpers it calls (null: none) */

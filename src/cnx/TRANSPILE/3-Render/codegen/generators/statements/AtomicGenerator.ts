@@ -12,6 +12,7 @@
 import IGeneratorOutput from "../IGeneratorOutput";
 import TGeneratorEffect from "../TGeneratorEffect";
 import type IPlannedAtomic from "../../../../types/IPlannedAtomic";
+import type IPlannedAtomicLoad from "../../../../../types/IPlannedAtomicLoad";
 import invariant from "../../../../../utils/invariant";
 import COMPOUND_TO_BINARY from "../../../../2-Plan/types/COMPOUND_TO_BINARY";
 import InterruptMask from "../../helpers/InterruptMask";
@@ -140,8 +141,8 @@ function plainViews(cType: string): ICompareExchangeViews {
  *
  * @param value - The value expression, evaluated once before the loop
  * @param innerOp - The new value, computed from `__old` and `__operand`
- * @param libatomic - The type is wider than the target's word (ADR-049
- *   `word_size`), so GCC calls libatomic for it; the comment says so
+ * @param annotation - What the loop makes atomic, and why it is a loop
+ *   (`compareExchangeAnnotation`)
  * @param cType - The C type the atomic value is accessed as
  * @param views - How `__old` and `__new` are declared and accessed: the
  *   value's own type, or an atomic float's bits unions (#2155 review)
@@ -153,14 +154,11 @@ function generateCompareExchangeLoop(
   cType: string,
   innerEffects: readonly TGeneratorEffect[],
   operandType: string = cType,
-  libatomic: boolean = false,
+  annotation: string = compareExchangeAnnotation(false, false),
   views: ICompareExchangeViews = plainViews(cType),
 ): IGeneratorOutput {
-  const wide = libatomic
-    ? " The type is wider than the target's word, so the compiler calls libatomic's __atomic_*_N for it."
-    : "";
   const code = `{
-    /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2).${wide} The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
+    /* ${annotation} */
     ${operandType} ${OPERAND} = ${value};
     ${views.declare("__old")}
     ${views.declare("__new")}
@@ -170,6 +168,30 @@ function generateCompareExchangeLoop(
     } while (!__atomic_compare_exchange(&${target}, &__old${views.exchanged}, &__new${views.exchanged}, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
 }`;
   return { code, effects: [...innerEffects] };
+}
+
+/**
+ * What a compare-exchange retry loop makes atomic, and why it is one: a
+ * read-modify-write (#1789), or a store of a value wider than the target's
+ * word (`whole`, #1414). `libatomic`: the type is wider than the word
+ * (ADR-049 `word_size`), so GCC calls libatomic for it, and the comment says so.
+ */
+function compareExchangeAnnotation(whole: boolean, libatomic: boolean): string {
+  const what = whole
+    ? "ADR-049 / Issue #1414: atomic store of a value wider than the target's word, as a compare-exchange retry loop"
+    : "ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop";
+  const wide = libatomic
+    ? " The type is wider than the target's word, so the compiler calls libatomic's __atomic_*_N for it."
+    : "";
+  return `${what}, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2).${wide} The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807).`;
+}
+
+/** The annotation 2.2's plan for a compare-exchange loop gives it */
+function plannedAnnotation(atomic: IPlannedAtomic): string {
+  return compareExchangeAnnotation(
+    atomic.whole,
+    atomic.form === "compare-exchange-libatomic",
+  );
 }
 
 /**
@@ -264,7 +286,7 @@ function generateAtomicRMW(
     atomic.cType,
     innerResult.effects,
     atomic.operandCType,
-    atomic.form === "compare-exchange-libatomic",
+    plannedAnnotation(atomic),
   );
 }
 
@@ -278,9 +300,14 @@ interface IAtomicFloatViews {
   readonly masked: string;
 }
 
+/** #1414: why a store of a whole value is masked, where the naive form is one plain store */
+const MASKED_STORE_ANNOTATION =
+  "/* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */";
+
 /**
  * ADR-049 (#2200): a bit, bit-range or bitmap-field write to an `atomic`
- * value, in the form 2.2 planned. `newValue` is the value stored, computed
+ * value, or a store of the whole value wider than the target's word (#1414),
+ * in the form 2.2 planned. `newValue` is the value stored, computed
  * from the value read: the target itself inside the masked region, `__old`
  * in a retry loop, which reads the written value once, through `__operand`.
  *
@@ -295,9 +322,15 @@ function generateAtomicStore(
   float: IAtomicFloatViews | null = null,
 ): IGeneratorOutput {
   if (atomic.form === "interrupt-mask") {
-    return InterruptMask.wrap(
+    const masked = InterruptMask.wrap(
       float === null ? `${target} = ${newValue(target, value)};` : float.masked,
     );
+    return atomic.whole
+      ? {
+          code: `${MASKED_STORE_ANNOTATION}\n${masked.code}`,
+          effects: masked.effects,
+        }
+      : masked;
   }
   const inner = newValue(`__old${float?.views.computed ?? ""}`, OPERAND);
   if (atomic.form === "ldrex-strex") {
@@ -314,15 +347,51 @@ function generateAtomicStore(
     atomic.cType,
     [],
     atomic.operandCType,
-    atomic.form === "compare-exchange-libatomic",
+    plannedAnnotation(atomic),
     float?.views,
   );
+}
+
+/**
+ * ADR-049 Q2/Q4 (#1414): the helper an atomic value wider than the target's
+ * word is read through, so a read stays an expression wherever it is written
+ * -- a loop's condition is read again on every iteration, which a statement
+ * before the loop could not do. Masked through the ADR-050 wrappers where
+ * the target can mask interrupts, and the GNU `__atomic_load` builtin, which
+ * GCC makes a libatomic call, where it cannot.
+ */
+function generateAtomicLoadHelper(load: IPlannedAtomicLoad): string[] {
+  const cType = load.cType;
+  const signature = `static inline ${cType} ${load.helper}(const volatile ${cType} *p) {`;
+  if (load.masked) {
+    return [
+      "/* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */",
+      signature,
+      `    ${cType} v;`,
+      ...InterruptMask.wrap("v = *p;")
+        .code.split("\n")
+        .map((line) => `    ${line}`),
+      "    return v;",
+      "}",
+      "",
+    ];
+  }
+  return [
+    "/* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with the GNU __atomic_load builtin, a compiler extension (MISRA C:2012 Rule 1.2), for a target with no interrupt mask; the compiler calls libatomic's __atomic_load_N for it. */",
+    signature,
+    `    ${cType} v;`,
+    "    __atomic_load(p, &v, __ATOMIC_SEQ_CST);",
+    "    return v;",
+    "}",
+    "",
+  ];
 }
 
 // Export all atomic generators
 const atomicGenerators = {
   generateAtomicRMW,
   generateAtomicStore,
+  generateAtomicLoadHelper,
   generateInnerAtomicOp,
   generateLdrexStrexLoop,
   generateCompareExchangeLoop,

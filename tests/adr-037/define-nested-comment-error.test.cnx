@@ -1,0 +1,10 @@
+// test-error
+// test-adr: 043
+// A comment behind a directive is held to MISRA C:2012 Rules 3.1 and 3.2 like
+// any other. The last flag is the control: a URL is no nested comment.
+
+#define FAST // opens /* another
+#define SLOW // joins the next line \
+#define DEBUG // see https://example.com/flags
+
+void setup() {}

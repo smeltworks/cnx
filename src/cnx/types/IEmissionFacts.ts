@@ -1,6 +1,7 @@
 import type IPlannedSafeDivision from "./IPlannedSafeDivision";
 import type IRequirementSite from "./IRequirementSite";
 import type IPlannedOverflowHelper from "./IPlannedOverflowHelper";
+import type IPlannedAtomicLoad from "./IPlannedAtomicLoad";
 
 /**
  * The fully-resolved input to ONE file's emission decisions, gathered at the
@@ -115,6 +116,18 @@ interface IEmissionFacts {
 
   /** Where Render emitted those, for attribution only. */
   readonly wideCompareExchangeSites: readonly IRequirementSite[];
+
+  /** ADR-049 (#1414): the loads of atomic values wider than the word, by helper name */
+  readonly atomicLoads: ReadonlyMap<string, IPlannedAtomicLoad>;
+
+  /** #1414: where a wide atomic value is read through `__atomic_load`, for attribution only */
+  readonly wideAtomicLoadSites: readonly IRequirementSite[];
+
+  /** #1414: a wide atomic value is stored on a target that cannot mask interrupts */
+  readonly emittedWideAtomicStore: boolean;
+
+  /** Where, for attribution only */
+  readonly wideAtomicStoreSites: readonly IRequirementSite[];
 }
 
 export default IEmissionFacts;

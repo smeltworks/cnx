@@ -15,9 +15,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `atomic volatile mut u32` each declare exactly what `atomic u32` does and generate the same C.
   E0889 and E0919, which rejected them, are retired. An `atomic` local or private scope member that
   nothing writes is still E0899, whose help now asks for a `mut` written beside it to go too.
+- **A call with a wrong number of arguments is E0982** (#2825). For a function `add` of two values,
+  `add(1)` is "'add' takes 2 arguments, not 1". With too many arguments cnx stopped with an internal
+  error, and with too few it wrote C that does not compile. E0982 judges calls to cnx functions,
+  calls through a callback or a C function pointer, and a C header's functions when cnx writes C. It
+  is silent where the count is not certain, as past the fixed parameters of a variadic function, for
+  a function declared with `()`, and where a macro may stand for the function or an argument;
+  `docs/error-codes.md` lists every such call.
+- **An assignment to what is no variable is E0981** (#2825): a function, an enum or its member, a
+  scope. `next <- 1;` where `next` is a function stopped cnx with an internal error, and the C
+  compiler refused `Color.RED <- Color.GREEN;`.
+- **An enum member or a function of a C++ header is no argument for a `mut` parameter** (#2825). It
+  is E0915, as cnx's own enum member is. The parameter's write was lost without a word, and g++
+  refused only an enum member passed to a `mut u32`.
+- **A header's enum constant is not compared with a cnx enum** (ADR-017, #2825). `kind = HIGH` is
+  E0434, as `kind = 1` is; the C compiler warned.
+- **An element of a C struct's array of function pointers is held to the rules of a single C
+  function pointer** (ADR-046, #2825). `table.steps[0](1);` needs a check against `C_NULL` first
+  (E0908), its result must be used (E0708), a function assigned to the element must have its type
+  (E0879), and the element is cleared with no number: `table.steps[0] <- 0;` is E0978. The rules for
+  a pointer argument hold as well: E0381, E0899, E0900, E0969 and the warning E0896.
+- **`choose(3)(4);` is E0908 when the header writes the returned pointer's type out** (ADR-046,
+  #2825), as `uint32_t (*choose(uint32_t n))(uint32_t code);` does. It was E0908 already where the
+  type is a typedef's. Store what `choose(3)` returns and check that: `step_t step <- choose(3);`
+  was a false E0978 for such a header.
+- **An array with a size in a C function pointer's list is held to what an array parameter is**
+  (#2825). For `void (*fill)(uint8_t bytes[8])`, a read-only array or a C pointer to `const` is
+  E0900, a ternary of two arrays is E0915, and a function of another type in the pointer is E0879. A
+  number, an enum constant, a macro, an array of another size or element type, and `pointer + 1` are
+  E0866: cnx has no pointer arithmetic (ADR-006). So is a ternary of a pointer and an array where
+  the function writes, and an array that the header declares with a typedef of an array of pointers.
+  A C pointer to another type or to `volatile`, or a `void *`, is E0895.
+- **A `case` label that is a constant is the constant, also when the switch's enum has a member of
+  its name** (ADR-025, ADR-057, #2825). With `Kind busy <- Kind.off;`, `case busy` was the case of
+  `Kind.busy` and is now the case of `Kind.off`. cnx cannot tell which one the program means, so
+  look for such names. A constant that holds no member of the enum is E0424, and one whose member
+  another label names is E0713. `case idle` beside `case Kind.idle` is E0713 too (#2067), where the
+  C compiler refused it or cnx counted one member as two (E0714).
+- **A header's enum constant that has the name of a member of a cnx enum is no argument for a
+  parameter of that enum** (ADR-017, #2825). `take(busy)` is E0424 and names `Kind.busy`; cnx stopped
+  with an internal error.
+- **A parameter of a C function type is not called under a header function's name** (#2825). With
+  `typedef uint32_t step_fn(uint32_t value);`, a call of a parameter `step_fn next` was E0422,
+  unless the header has a function `next` too: then cnx took it for a call of that one. It is E0422
+  in both cases. Declare the parameter with a typedef of a pointer to the function. The same holds
+  for a parameter with a C++ header's type that C++ can call: a `std::function`, a class with an
+  `operator()`, and an alias of a function type or of a pointer to one. cnx calls none of these, nor
+  a typedef of a pointer in a C++ header. Call the value in a function of the header, or give the
+  parameter a cnx function's name as its callback type (ADR-029).
+- **A header function that returns a function pointer is held to its own parameters** (#2825). cnx
+  read the parameters of the function it returns, so a value too wide for one of its own (E0868,
+  E0869) and a number for a pointer (E0969) passed.
+- **A result that a callback returns must be used when a `void` function has the callback's name**
+  (ADR-070, #1821, #2825). `tick(3);` through a parameter `tick` was judged by the function `tick`.
+  So must the result of a C function pointer whose parameter list is a typedef of `void`, `(VOID)`.
+- **A C++ class, function or type behind `__attribute__((...))` or `__declspec(...)` is read**
+  (#2825). cnx skipped such a declaration without a word, and none of its rules applied to it. A C
+  struct, union or enum with an attribute before its tag, or before a member, keeps its members too.
+- **cnx starts faster** (#2840). A launch no longer does work that its program does not need: the target
+  catalog comes already parsed with the package, the help's list of targets is written only when the
+  help is printed, a parser's tables are built when that parser is first used, and a compiler is
+  asked about itself only when a C or C++ header needs the answer. The generated code is the same.
+- **`engines` names the Node.js versions that cnx starts on** (#2840): `^20.19.0 || ^22.12.0 || >=23`. It
+  promised Node 18.20, where cnx 0.5.0 stops at once, because its option parser needs Node 20.
 
 ### Fixed
 
+- **A comment behind a flag `#define` is accepted** (ADR-037, #2839). `#define FAST // debug builds` was
+  E0502, "#define with value", and so was a flag with two blanks behind it. To C neither is a
+  value. A comment or a blank may now follow every directive, and the comment is checked against
+  MISRA C:2012 Rules 3.1 and 3.2 like any other. `#define SIZE 256 // why` and
+  `#define SIZE /* why */ 256` have a value and stay E0502.
+- **`#define SIZE (256)` is E0502, a value, and no longer E0501, a function-like macro** (ADR-037, #2839).
+  A macro takes parameters only where the parenthesis touches its name, as in C, so the advice is
+  now to declare `u32 SIZE <- value;` and not to write an inline function.
 - **E0899 points at a private scope member's name** (ADR-071, #2820). "Never written" on a
   private scope member was reported at the first token of its declaration (`mut` or `atomic`),
   while the same error on a local or a parameter is reported at the name. It is now reported at
@@ -27,10 +98,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `volatile const`, and a scope member wrote `volatile const` in the `.c` too. Every declaration
   now writes `volatile const`: locals, globals, scope members, `for` variables, strings, register
   members and the header's `extern`. The two orders declare the same type, so no program changes.
+- **A local that has the name of a function is the local** (#2825). Writing one stopped cnx with an
+  internal error, and a read of one before it had a value passed. It is E0381 now, as for any other
+  local.
+- **A call goes to what its name is, not to a function of the name** (ADR-057, #1821, #2426, #2825).
+  A scope's `void` function that has the name of a global one with a result was a false E0708. A
+  variable that is no callback and has a function's name can no longer be called: that stopped cnx or
+  wrote C that does not compile, and is E0422, "'tick' names a variable, not a function".
+- **A variable that has the name of an enum member is the variable** (#2825). With a variable `busy`
+  and an enum `Kind` that has a member `busy`, `Kind direct <- busy;` stored the member and not the
+  value of the variable, with no word from cnx or the C compiler. So did an assignment, a `return`, a
+  struct's field, an array's element and an arm of a ternary, in 0.5.0 too. In other places such a
+  name was E0424 or stopped cnx.
+- **A cnx enum's member is not replaced by a C header's constant of its name** (ADR-017, #2825).
+  Inside a scope's function, `Kind kind <- busy;` stored the number of the header's `busy` and not
+  `Kind.busy`, where a C header has an enum constant `busy` too.
+- **More calls through a C function pointer compile** (#2825): one whose parameter is an array with
+  a size, `void (*connected)(const uint8_t address[6])`, or a function, and one with a bracket in a
+  character literal. An array that such a call fills was a false E0381, and its `mut` a false E0899.
+- **A call through a C function pointer passes a variable by its address where the parameter is a
+  pointer** (#2825), as a call by the function's name does. `links.move(at);` passed the struct
+  itself, which the C compiler refused, and a number became the pointer. A number has the parameter's
+  type there too: `numbers.whole(-1)` for an `int64_t` passed 4294967295 when the result is a `u32`.
+- **A C pointer from a header is an argument for a header function's array parameter** (ADR-035,
+  #2825), as C has it. `send(pointer)` for `void send(const uint8_t bytes[8])` was a false E0866. So
+  was an array of the size behind a pointer, `send(held.bytes)`, and a ternary of a pointer and such
+  an array where the function only reads it. The value must be a pointer in C: a number, an enum
+  constant and an array of another size are E0866 still, a pointer to another type is E0895, and one
+  to `const` is E0900 where the function may write through it.
+- **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
+  behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
+  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. A number that only an unsigned type of
+  its width holds keeps its `U`: `4000000000` filled 64 bits on a 32-bit target in a call that stands
+  alone, so an argument behind it was read wrong.
+- **An `#include` that a header continues after a backslash and a blank is found** (#2825), as the
+  compiler finds it.
+- **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015, #2825).
+  In a project with a compile database, cnx preprocesses every file the build compiles and stopped a
+  compiler after 60 seconds. The time in which cnx itself was busy counted too, and a compiler that
+  ended meanwhile could come back with the end of its output missing. The same program then gave
+  E0975 (`its compiler does not finish in 60 seconds`) in one run, E0381 for a variable that has a
+  value in the next, and no error in a third. A compiler is stopped now when it prints nothing for
+  60 seconds in which cnx was listening, or when it still runs after 10 minutes, and what it printed
+  is always read whole. E0975 says which of the two it was, and says so too when the compiler ended
+  but left a program running that keeps its output open; cnx went on after 60 seconds in that case.
+  A file that cannot be read is reported without waiting for the compilers of those behind it.
 - **`cnx serve` finds a compiler that is installed or upgraded while it runs** (#2824). The server
   looked for its C compiler once, so a missing one stayed E0516, and an old version stayed in use,
   until the server was restarted. It now looks again on each request, and asks a compiler about
   itself only when the compiler's file has changed.
+- **An option that lacks its value is named, without a stack trace** (#2840). `cnx --include` printed
+  `Unexpected error: YError` and a stack trace, and `-D` without a value defined nothing and said
+  nothing. Each now prints which option lacks its value, then the help, and exits with 1.
+- **gcc's `-I` gets the hint to use `--include` for every folder** (#2840). cnx read the letters behind it as
+  options, so for some folder names it printed the help or the version and exited with 0. An option
+  that is wrong beside it is now named too.
+- **One failed question to a compiler is not remembered** (#2840). cnx asks a compiler whether it takes
+  `-fno-canonical-system-headers`. When the compiler was killed at that moment, cnx took that for a
+  "no" for the rest of a `cnx serve` session and in its cache, and could go on accepting a program
+  that it should refuse. It now asks again.
+- **The Prettier plugin no longer moves a comment past code or onto another comment's line, and
+  keeps the blank lines between the items of an initializer** (Issue #2118, #2841). Two `//` comments could
+  end up on one line, as when one stood behind a function's parameters and one behind the `{` below,
+  and cnx rejects the result (MISRA C:2012 Rule 3.1). A `//` comment now ends its line wherever it
+  stands, and no longer splits a `BASE + 4 // 20` in front of it. In the middle of an expression, a
+  comment on a line of its own is indented one level more than the statement, and so is the
+  expression below it. `{ /* NO-OP */ }` keeps its last space, and a comment behind `#ifdef`,
+  `#ifndef`, `#else` or `#endif` no longer moves on by a blank with every run.
+- **A `//` comment that ends in a backslash and blanks is rejected** (ADR-043, MISRA C:2012 Rule 3.2,
+  #2841). cnx rejected one that ends in the backslash itself, and copied one with a blank behind it
+  into the generated C. gcc and clang join the next line to both, so that line was lost.
+- **E0426 gives the right reason on the line of the definition** (ADR-030, #2841). In
+  `struct Holder { Later item; } struct Later { u8 value; }` the message said that `Later` holds
+  itself. It now says that `Later` is used before its definition.
 
 ## [0.5.0] - 2026-12-18
 

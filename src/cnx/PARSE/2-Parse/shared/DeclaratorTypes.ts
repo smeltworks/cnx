@@ -1,3 +1,5 @@
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+import PointerLevels from "../../../utils/PointerLevels";
 import type IHeaderDeclaratorSyntax from "../types/IHeaderDeclaratorSyntax";
 import type ICTypeSpecifierSyntax from "../types/ICTypeSpecifierSyntax";
 
@@ -16,55 +18,22 @@ class DeclaratorTypes {
     );
   }
 
-  /** `baseType` with one `*` for each the declarator's pointer spells */
+  /**
+   * `baseType` with one `*` for each the declarator's pointer spells, or the
+   * pointer to a function or an array its function returns: `void (*)(int)`
+   */
   static pointerType(
     baseType: string,
     declarator: IHeaderDeclaratorSyntax | null,
   ): string {
-    return DeclaratorTypes.withPointers(
+    const pointed = DeclaratorTypes.withPointers(
       baseType,
       declarator?.pointerLevels.length ?? 0,
     );
-  }
-
-  /**
-   * A parameter's type: `baseType` with one `*` for each pointer level, and
-   * the qualifiers written after each `*` but the last: `Dev *const *slot`
-   * is `Dev* const*`, which says the callee stores no handle through it.
-   * The last level's are the parameter's own, which its caller passes a copy
-   * of. `levels` holds the qualifiers after each `*`, outermost first.
-   */
-  static withQualifiedPointers(
-    baseType: string,
-    levels: ReadonlyArray<readonly string[]>,
-  ): string {
-    return levels
-      .map((qualifiers, index) => {
-        const kept =
-          index === levels.length - 1 ? [] : DeclaratorTypes.cv(qualifiers);
-        return kept.length === 0 ? "*" : `* ${kept.join(" ")}`;
-      })
-      .reduce((type, level) => type + level, baseType);
-  }
-
-  /**
-   * `const` and `volatile` among a declarator's qualifiers, GCC's spellings
-   * (`__const`, `__volatile__`) as the standard's; `restrict` and the rest
-   * say nothing about a write
-   */
-  static cv(qualifiers: readonly string[]): string[] {
-    return qualifiers
-      .map((qualifier) => DeclaratorTypes.withoutUnderscores(qualifier))
-      .filter((word) => word === "const" || word === "volatile");
-  }
-
-  /** `word` without the underscores GCC puts before and after it */
-  private static withoutUnderscores(word: string): string {
-    let start = 0;
-    let end = word.length;
-    while (start < end && word[start] === "_") start++;
-    while (end > start && word[end - 1] === "_") end--;
-    return word.slice(start, end);
+    const returned = declarator?.returned;
+    return returned
+      ? `${pointed} ${returned.before}${returned.after}`
+      : pointed;
   }
 
   /** `baseType` with `depth` `*`s */
@@ -73,33 +42,18 @@ class DeclaratorTypes {
   }
 
   /**
-   * Whether a declarator's last `*` is `* const`: the pointer it declares is
-   * itself const (`typedef const char* const fixed_name_t`)
-   */
-  static isConstPointer(
-    declarator: Pick<IHeaderDeclaratorSyntax, "pointerLevels">,
-  ): boolean {
-    return DeclaratorTypes.cv(declarator.pointerLevels.at(-1) ?? []).includes(
-      "const",
-    );
-  }
-
-  /**
    * A typedef's type: `declaredType`, but a `const` between two `*`s stays,
-   * as in a parameter's type (`withQualifiedPointers`): `typedef const char
+   * as in a parameter's type (`PointerLevels.typeOf`): `typedef const char
    * *const *names_t` is `char* const*`, and a parameter it types is read
    * through it. The last `*`'s own `const` is the declarator's
-   * (`isConstPointer`).
+   * (`PointerLevels.endInConst`).
    */
   private static typedefType(
     baseType: string,
     declarator: IHeaderDeclaratorSyntax,
   ): string {
     return declarator.functionPointerParams === null
-      ? DeclaratorTypes.withQualifiedPointers(
-          baseType,
-          declarator.pointerLevels,
-        )
+      ? PointerLevels.typeOf(baseType, declarator.pointerLevels)
       : DeclaratorTypes.declaredType(baseType, declarator);
   }
 
@@ -112,10 +66,26 @@ class DeclaratorTypes {
     baseType: string,
     declarator: IHeaderDeclaratorSyntax,
   ): string {
-    if (declarator.functionPointerParams !== null) {
-      return `${DeclaratorTypes.pointerType(baseType, declarator)} (*)(${declarator.functionPointerParams})`;
-    }
-    return DeclaratorTypes.pointerType(baseType, declarator);
+    const type = DeclaratorTypes.pointerType(baseType, declarator);
+    return declarator.functionPointerParams === null
+      ? type
+      : FunctionPointerSpelling.pointerTo({
+          result: type,
+          parameters: `(${declarator.functionPointerParams})`,
+        });
+  }
+
+  /**
+   * Whether a declarator is a function's: its parameter list is its own, where
+   * `(*hook)(uint32_t code)` has the list of what it points to
+   */
+  static declaresFunction(
+    declarator: Pick<
+      IHeaderDeclaratorSyntax,
+      "isFunction" | "functionPointerParams"
+    >,
+  ): boolean {
+    return declarator.isFunction && declarator.functionPointerParams === null;
   }
 
   /**
@@ -138,14 +108,15 @@ class DeclaratorTypes {
     dimensions: ReadonlyArray<number | string>;
     isFunctionType: boolean;
   } {
-    const functionParams = declarator.functionParams;
-    const isFunctionType = functionParams !== null;
+    const isFunctionType = DeclaratorTypes.declaresFunction(declarator);
     // `R (P)`, its list as written, as a function pointer's is
     // (`declaredType`). A list rebuilt from the lowered parameters lost
     // what they do not record: `uint8_t (int32_t values[2])`, whose
-    // parameter C reads as `int32_t*`, was `uint8_t (int32_t)` (#2776)
+    // parameter C reads as `int32_t*`, was `uint8_t (int32_t)` (#2776). C's
+    // `()` leaves the parameters open, as a list the parser could not read
+    // does
     const type = isFunctionType
-      ? `${DeclaratorTypes.pointerType(spelled, declarator)} (${functionParams})`
+      ? `${DeclaratorTypes.pointerType(spelled, declarator)} (${declarator.functionParams ?? ""})`
       : DeclaratorTypes.typedefType(spelled, declarator);
     return {
       type,
@@ -186,18 +157,6 @@ class DeclaratorTypes {
       !declarator.isFunction &&
       declarator.arrayDimensions.length === 0
     );
-  }
-
-  /**
-   * A type with the leading qualifiers its declaration writes before it and
-   * the lowering keeps apart: `const char*` for a `char*` that is `const`
-   */
-  static qualified(
-    type: string,
-    isConst: boolean,
-    isVolatile: boolean,
-  ): string {
-    return `${isConst ? "const " : ""}${isVolatile ? "volatile " : ""}${type}`;
   }
 }
 

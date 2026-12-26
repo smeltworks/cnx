@@ -1,0 +1,39 @@
+// test-error
+// test-adr: 017
+// An argument names no enum, so there a bare name is the header's constant,
+// and that is no value of a cnx enum: the member is qualified, as one whose
+// name no header uses is
+
+#include "states.h"
+#include "machine-kinds.cnx"
+
+u32 rank(MachineKind kind) {
+    if (kind = MachineKind.busy) {
+        return 1;
+    }
+    return 0;
+}
+
+u32 doubled(u32 value) {
+    return value * 2;
+}
+
+scope Motor {
+    public u32 start(MachineKind kind) {
+        return rank(kind);
+    }
+
+    public u32 restart() {
+        return start(busy);
+    }
+}
+
+u32 main() {
+    mut u32 total <- rank(busy);
+    total +<- Motor.start((total = 0) ? busy : MachineKind.idle);
+    total +<- rank(MachineKind.busy);
+    total +<- doubled(busy);
+    MachineKind busy <- MachineKind.idle;
+    total +<- rank(busy);
+    return total;
+}

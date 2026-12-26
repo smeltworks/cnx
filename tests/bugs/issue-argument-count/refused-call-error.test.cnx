@@ -1,0 +1,37 @@
+// test-error
+// test-adr: 030
+// A call that may not be made at all is reported as that, whatever it passes;
+// the count is reported where only the count is wrong
+
+u32 early() {
+    return later();
+}
+
+u32 later(u32 value) {
+    return value;
+}
+
+u32 self(u32 depth) {
+    if (depth = 0) {
+        return 0;
+    }
+    return self();
+}
+
+scope Motor {
+    private u32 hidden(u32 speed) {
+        return speed;
+    }
+
+    public u32 shown() {
+        u32 once <- hidden();
+        return once + Motor.shown(1);
+    }
+}
+
+u32 main() {
+    u32 reached <- Motor.hidden();
+    u32 wrong <- later(1, 2);
+    u32 right <- later(1);
+    return reached + wrong + right;
+}

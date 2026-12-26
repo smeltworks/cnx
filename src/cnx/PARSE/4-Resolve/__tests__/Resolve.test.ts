@@ -95,6 +95,59 @@ describe("Resolve.program", () => {
     expect(program.hidesHeaderName("/p/a.cnx", "OTHER")).toBe(true);
     expect(program.hidesHeaderName("/p/b.cnx", "OTHER")).toBe(false);
   });
+
+  describe("what a macro makes of a count (E0982)", () => {
+    /** The program of two files, the first with these macros, and one header */
+    const programOf = async (dump: string, complete: boolean) => {
+      const graph = {
+        ...testSourceGraph([
+          Discover.inMemoryFile("u32 a <- 0;", "/p/a.cnx"),
+          Discover.inMemoryFile("u32 b <- 0;", "/p/b.cnx"),
+        ]),
+        headerTexts: new Map([
+          ["/p/api.h", "#define TAIL , int second\n#undef TAIL"],
+        ]),
+      };
+      const parsed = await Parse.sources(graph, noHeaderServices);
+      const headerMacroDumps = new Map([
+        [
+          "/p/a.cnx",
+          {
+            dump,
+            headerFiles: new Set<string>(),
+            redefinedNames: new Set<string>(),
+            complete,
+            expandedNames: new Map(),
+          },
+        ],
+      ]);
+      return Resolve.program(
+        Declare.sources({
+          ...parsed,
+          discovery: { ...parsed.discovery, headerMacroDumps },
+        }),
+      ).program;
+    };
+
+    it("an argument's, by the calling file's macros", async () => {
+      const program = await programOf("#define PAIR 1, 2", true);
+      expect(program.macroSplitsArgument("/p/a.cnx", "PAIR")).toBe(true);
+      expect(program.macroSplitsArgument("/p/b.cnx", "PAIR")).toBe(false);
+    });
+
+    it("a header list's, by every macro of the run's headers", async () => {
+      const program = await programOf("#define SYSTEM_TAIL , int third", true);
+      expect(program.macroSplitsList("int first TAIL")).toBe(true);
+      expect(program.macroSplitsList("int first SYSTEM_TAIL")).toBe(true);
+      expect(program.macroSplitsList("int first, int second")).toBe(false);
+    });
+
+    it("any list's, where one file's macros were not all read", async () => {
+      const program = await programOf("", false);
+      expect(program.macroSplitsList("int first, int second")).toBe(true);
+    });
+  });
+
   it("reads a header's macro width and dimension through its including files' macros (#2510)", async () => {
     const headerMacroDumps = new Map([
       [

@@ -1,42 +1,17 @@
 /**
- * TypedefParamParser - Parses C function pointer typedef signatures
- *
- * Extracts parameter types from typedef strings like:
- *   "void (*)(widget_t *, const rect_t *, uint8_t *)"
- *   "void (*)(Point p)"
+ * TypedefParamParser - reads a C function type's text: its result, and its
+ * parameter list, `(widget_t *, const rect_t *area, uint8_t *)`
  *
  * How C takes each parameter, its typedefs followed, is `CPointerParameter`'s
  * answer (`taking`), read from `parameterTypes`.
  */
 
 import ArrayDimensionText from "./ArrayDimensionText";
+import CTokenSource from "./CTokenSource";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
 import C_IDENTIFIER from "./constants/C_IDENTIFIER";
 import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
-/**
- * Parsed parameter info from a typedef.
- */
-interface ITypedefParam {
-  /** Full type string (e.g., "widget_t *", "const rect_t *", "uint8_t *") */
-  type: string;
-  /** Whether this is a pointer type */
-  isPointer: boolean;
-  /** Base type without pointer/const (e.g., "widget_t", "rect_t", "uint8_t") */
-  baseType: string;
-}
-
-/**
- * Parse result for a typedef signature.
- */
-interface ITypedefParseResult {
-  /** Return type */
-  returnType: string;
-  /** Parsed parameters */
-  params: ITypedefParam[];
-  /** Declared `()`: C takes any arguments, where `(void)` takes none */
-  isUnprototyped?: boolean;
-}
 
 /**
  * C type keywords that can trail a multi-word type. A parameter name can never
@@ -56,166 +31,50 @@ const TRAILING_TYPE_KEYWORDS = new Set([
 /** The keywords before a tag: `struct Dev` names the type `Dev` */
 const TAG_KEYWORDS = new Set(["struct", "union", "enum"]);
 
-/**
- * Drop a trailing space-separated parameter name, as /\s+\w+$/ did -- except
- * for a trailing type keyword, which belongs to the type (#1189).
- *
- * Scanned from the end rather than matched, avoiding the super-linear
- * backtracking of /\s+\w+$/ (S8786).
- *
- * The word-character check is load-bearing: \w+ does not match a final token
- * containing anything else, so "int (fn)(void)" -- what a function-pointer
- * parameter looks like once the stars are stripped -- is left alone. Cutting
- * at the last space unconditionally would reduce it to "int".
- */
-function stripTrailingIdentifier(text: string): string {
-  let start = text.length;
-  while (start > 0 && /\w/.test(text[start - 1])) {
-    start -= 1;
-  }
-  if (start === text.length) {
-    return text; // no trailing identifier
-  }
-  // Issue #1189: an unnamed multi-word type ends in a type keyword, not a
-  // parameter name -- `unsigned int` must not become `unsigned`.
-  if (TRAILING_TYPE_KEYWORDS.has(text.slice(start))) {
-    return text;
-  }
-
-  // Consume the whole whitespace run, not just the last space. The caller
-  // normalizes runs to a single space today, but depending on that would make
-  // this correct only by coincidence.
-  let cut = start;
-  while (cut > 0 && /\s/.test(text[cut - 1])) {
-    cut -= 1;
-  }
-  return cut === start ? text : text.slice(0, cut);
-}
-
 class TypedefParamParser {
-  /**
-   * Parse a function pointer typedef type string.
-   *
-   * @param typedefType - The type string, e.g., "void (*)(widget_t *, const rect_t *, uint8_t *)"
-   * @returns Parsed result with return type and parameters, or null if parsing fails
-   */
-  static parse(typedefType: string): ITypedefParseResult | null {
-    // "return_type (*)(param1, param2, ...)", read as every reader reads it
-    const pointer = FunctionPointerSpelling.of(typedefType);
-    if (pointer === null) {
-      return null;
-    }
-    const returnType = pointer.result;
-
-    // Extract params by finding the matching closing paren
-    const paramsStr = TypedefParamParser.extractParenContent(
-      pointer.parameters,
-    );
-    if (paramsStr === null) {
-      return null;
-    }
-
-    // Handle void or empty params
-    if (!paramsStr || paramsStr === "void") {
-      return { returnType, params: [], isUnprototyped: !paramsStr };
-    }
-
-    // Split by comma, handling nested parentheses
-    const paramStrings = TypedefParamParser.splitParams(paramsStr);
-    const params = paramStrings.map((p) => TypedefParamParser.parseParam(p));
-
-    return { returnType, params };
-  }
-
   /**
    * Extract content between matching parentheses, handling arbitrary nesting.
    * @param str - String starting with '('
    * @returns Content between outer parens, or null if no match
    */
   private static extractParenContent(str: string): string | null {
-    if (!str.startsWith("(")) {
-      return null;
-    }
-
-    let depth = 0;
-    for (let i = 0; i < str.length; i++) {
-      if (str[i] === "(") {
-        depth++;
-      } else if (str[i] === ")") {
-        depth--;
-        if (depth === 0) {
-          // Found matching close paren - return content between
-          return str.substring(1, i);
-        }
-      }
-    }
-
-    // No matching close paren found
-    return null;
+    if (!str.startsWith("(")) return null;
+    const close = FunctionPointerSpelling.closing(str, 0);
+    return close < 0 ? null : str.slice(1, close);
   }
 
   /**
-   * Split parameter string by commas, respecting nested parentheses.
+   * A parameter list's parameters as written, split at its commas: none
+   * inside brackets, `void (*cb)(int, int)` or a struct's body, and none
+   * between a C++ template's arguments, `std::pair<int, int>`
    */
-  private static splitParams(paramsStr: string): string[] {
+  static split(list: string): string[] {
+    const code = CTokenSource.blankLiterals(list);
     const params: string[] = [];
-    let current = "";
-    let depth = 0;
-
-    for (const char of paramsStr) {
-      if (char === "(") {
-        depth++;
-        current += char;
-      } else if (char === ")") {
-        depth--;
-        current += char;
-      } else if (char === "," && depth === 0) {
-        params.push(current.trim());
-        current = "";
+    const open: string[] = [];
+    let from = 0;
+    for (let index = 0; index < code.length; index++) {
+      if (code[index] === "," && open.length === 0) {
+        params.push(list.slice(from, index).trim());
+        from = index + 1;
       } else {
-        current += char;
+        TypedefParamParser.follow(code[index], open);
       }
     }
-
-    if (current.trim()) {
-      params.push(current.trim());
-    }
-
-    return params;
+    const last = list.slice(from).trim();
+    return last === "" ? params : [...params, last];
   }
 
   /**
-   * Parse a single parameter type string.
+   * Keep `open`, the brackets a text is inside, past its next character. A
+   * `<` or `>` inside parentheses compares two values: `Row<(4 > 2)>`.
    */
-  private static parseParam(paramStr: string): ITypedefParam {
-    const trimmed = paramStr.trim();
-
-    // Check for pointer
-    const isPointer = trimmed.includes("*");
-
-    // Extract base type (remove const, *, and param name if present)
-    let baseType = trimmed
-      .replaceAll(/\bconst\b/g, "") // Remove const (with word boundary)
-      .replaceAll("*", " ") // Remove pointers: `rect_t*area` is two words
-      .replaceAll(/\s+/g, " ") // Normalize whitespace
-      .trim();
-
-    // Remove trailing param name if present (e.g., "rect_t area" -> "rect_t")
-    // Only remove if there are multiple words (space-separated)
-    if (baseType.includes(" ")) {
-      baseType = stripTrailingIdentifier(baseType);
-    }
-
-    // Handle struct keyword
-    if (baseType.startsWith("struct ")) {
-      baseType = baseType.substring(7);
-    }
-
-    return {
-      type: trimmed,
-      isPointer,
-      baseType,
-    };
+  private static follow(char: string, open: string[]): void {
+    const inTemplate = open.at(-1) === "<";
+    if ("([{".includes(char)) open.push(char);
+    else if (")]}".includes(char)) open.pop();
+    else if (char === "<" && (inTemplate || open.length === 0)) open.push(char);
+    else if (char === ">" && inTemplate) open.pop();
   }
 
   /**
@@ -245,7 +104,7 @@ class TypedefParamParser {
   static parameterTypes(parameters: string): IFunctionTypePart[] {
     const list = TypedefParamParser.extractParenContent(parameters.trim());
     if (list === null || ["", "void"].includes(list.trim())) return [];
-    return TypedefParamParser.splitParams(list).map((parameter) =>
+    return TypedefParamParser.split(list).map((parameter) =>
       TypedefParamParser.parameterPart(parameter),
     );
   }
@@ -385,7 +244,7 @@ class TypedefParamParser {
     );
   }
 
-  private static tokens(text: string): string[] {
+  static tokens(text: string): string[] {
     return text
       .replaceAll("*", " * ")
       .replaceAll("&", " & ")
@@ -432,7 +291,7 @@ class TypedefParamParser {
    * not a type keyword, nor a tag after its `struct`, nor a type after no
    * other word than qualifiers (`const Dev`).
    */
-  private static withoutName(tokens: readonly string[]): readonly string[] {
+  static withoutName(tokens: readonly string[]): readonly string[] {
     const last = tokens.at(-1) ?? "";
     const before = tokens.slice(0, -1);
     if (

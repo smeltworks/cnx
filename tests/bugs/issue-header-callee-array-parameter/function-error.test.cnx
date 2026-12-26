@@ -1,0 +1,27 @@
+// test-error
+// test-adr: 029
+// Through a pointer to it, a header's function takes a function of its
+// parameter's type, as it does called by its name. C makes a pointer of a
+// number, and of a function of any type.
+#include "samples.h"
+
+u32 paired(u32 code, u32 scale) {
+    return code * scale;
+}
+
+u32 doubled(u32 code) {
+    return code * 2;
+}
+
+u32 main() {
+    mut u32 total <- samples_apply(paired, 1);
+    if (samples.apply != C_NULL) {
+        total +<- samples.apply(paired, 1);
+        total +<- samples.apply(7, 1);
+        total +<- samples.apply(doubled, 1);
+    }
+    if (samples.applies[0] != C_NULL) {
+        total +<- samples.applies[0](paired, 1);
+    }
+    return total;
+}

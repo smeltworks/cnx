@@ -1,0 +1,34 @@
+// test-execution
+// Through a C function pointer, a number has the type of the parameter, as in a
+// call that names the function. cnx gave it the type of the call's result, so
+// `-1` became 4294967295 for an `int64_t` and for a `float`.
+#include "numbers.h"
+
+u32 main() {
+    mut u32 got <- numbers_whole(-1);
+    if (got != 1) {
+        return 1;
+    }
+    got <- 0;
+    if (numbers.whole != C_NULL) {
+        got <- numbers.whole(-1);
+    }
+    if (got != 1) {
+        return 2;
+    }
+    got <- 0;
+    if (numbers.real != C_NULL) {
+        got <- numbers.real(-1);
+    }
+    if (got != 1) {
+        return 3;
+    }
+    got <- 0;
+    if (numbers.same != C_NULL) {
+        got <- numbers.same(4000000000);
+    }
+    if (got != 4000000000) {
+        return 4;
+    }
+    return 0;
+}

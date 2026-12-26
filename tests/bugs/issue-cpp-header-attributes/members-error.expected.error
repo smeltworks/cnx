@@ -1,0 +1,4 @@
+9:19 error[E0965]: struct initializer for 'Sample' leaves out 'count'
+       help: Give every field of 'Sample' a value: value, count. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).
+10:21 error[E0965]: struct initializer for 'Message' leaves out 'value'
+       help: Give every field of 'Message' a value: kind, value. A field left out holds zero or a callback's default, and neither is a value the program wrote (ADR-015).

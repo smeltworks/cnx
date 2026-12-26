@@ -1,0 +1,53 @@
+// test-error
+// An enum's member is a constant
+
+enum Color {
+    RED,
+    GREEN
+}
+
+enum Widget {
+    Button,
+    Slider
+}
+
+scope Button {
+    public mut u32 presses;
+}
+
+scope Panel {
+    public enum Mode {
+        ON,
+        OFF
+    }
+
+    public mut Mode mode;
+
+    public void change() {
+        this.Mode.ON <- this.Mode.OFF;
+        Color.RED <- Color.GREEN;
+    }
+}
+
+u32 main() {
+    Color.RED <- Color.GREEN;
+    Color.RED <- 1;
+    Color.RED +<- 1;
+    Color.RED[0] <- true;
+    Color.RED[0, 4] <- 1;
+    RED <- Color.GREEN;
+    RED[0] <- true;
+    Panel.Mode.ON <- Panel.Mode.OFF;
+
+    // Stays silent: a variable, a member and a local of an enum type, and a
+    // local and a scope that share their names with a member
+    Panel.mode <- Panel.Mode.OFF;
+    mut Color chosen <- Color.RED;
+    chosen <- GREEN;
+    mut u32 GREEN <- 1;
+    GREEN <- 2;
+    GREEN[0] <- true;
+    Button.presses <- 1;
+    Panel.change();
+    return GREEN;
+}

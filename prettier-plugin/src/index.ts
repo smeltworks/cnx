@@ -17,7 +17,7 @@ import { Parser, Printer, SupportLanguage } from "prettier";
 import Cst from "./cst";
 import parse from "./parser";
 import CnxPrinter from "./printer";
-import TPrintableNode from "./types/TPrintableNode";
+import TCstNode from "./types/TCstNode";
 
 const languages: SupportLanguage[] = [
   {
@@ -28,16 +28,16 @@ const languages: SupportLanguage[] = [
   },
 ];
 
-const parsers: Record<string, Parser<TPrintableNode>> = {
+const parsers: Record<string, Parser<TCstNode>> = {
   cnx: {
     parse,
     astFormat: "cnx-cst",
-    locStart: (node: TPrintableNode) => Cst.startOffsetOf(node),
-    locEnd: (node: TPrintableNode) => Cst.endOffsetOf(node),
+    locStart: (node: TCstNode) => Cst.startOffsetOf(node),
+    locEnd: (node: TCstNode) => Cst.endOffsetOf(node),
   },
 };
 
-const printers: Record<string, Printer<TPrintableNode>> = {
+const printers: Record<string, Printer<TCstNode>> = {
   "cnx-cst": {
     print: CnxPrinter.print,
 
@@ -56,15 +56,13 @@ const printers: Record<string, Printer<TPrintableNode>> = {
      *
      * It classifies a comment as leading or trailing by looking for newlines in
      * the *current* text, so reflowing a line can flip the verdict on the next
-     * run -- a block comment migrating across a `+` forever. Comments are
-     * instead anchored to their token during parsing and printed from there, so
-     * they never move at all.
+     * run -- a block comment migrating across a `+` forever. The parser
+     * instead records each comment with its token, and the printer puts it back
+     * there, so no comment passes a token.
      */
     canAttachComment: () => false,
   },
 };
-
-const options = {};
 
 /** 4-space indent, matching the project's cnx sources. */
 const defaultOptions = {
@@ -86,6 +84,5 @@ export default {
   languages,
   parsers,
   printers,
-  options,
   defaultOptions,
 };

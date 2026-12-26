@@ -1,0 +1,100 @@
+// test-execution
+// Tests: a line comment in the middle of a statement ends that line, and the
+// statement goes on below it (#2118). Joined, two of them are one comment with a
+// second marker in it, which MISRA C:2012 Rule 3.1 rejects
+u32 BASE <- 16;
+
+enum EOffset {
+    CONTROL <- BASE, // 16
+    DATA <- BASE + 4 // 20
+}
+
+u32 scale(u32 raw) // counts of the converter
+{ // to millivolts
+    return raw * 3;
+}
+
+u32 total(u32 first, // left
+    u32 second, // right
+    u32 third // both
+) {
+    return first + second + third;
+}
+
+scope Motor // one of them
+{ // on one axis
+    u32 LIMIT <- // in steps
+        40 /* per turn */ * 2; // turns
+
+    public u32 allowed(u32 speed) {
+        if (speed < 10 // too slow
+            || speed > LIMIT // too fast
+        ) { // either way
+            return LIMIT;
+        } // stopped
+        else // in range
+        { // unchanged
+            return speed;
+        }
+    }
+}
+
+u32 main() {
+    u32 millivolts <- scale(5 // counts
+    ); // 15
+    if (millivolts != 15) {
+        return 1;
+    }
+
+    u32 all <- total(1, // first
+        // the second one is a sum
+        2 + // an operand
+        3, /* 5 */ // so far
+        4); // 10
+    if (all != 10) {
+        return 2;
+    }
+
+    u32 slow <- Motor.allowed(9);
+    u32 fast <- Motor.allowed(81);
+    u32 fine <- Motor.allowed(80 // the limit itself
+    );
+    if (slow != 80 // raised
+        || fast != 80 // lowered
+        || fine != 80) {
+        return 3;
+    }
+
+    mut u32 sum <- 0;
+    for (mut u32 i <- 0; // from the first
+        i < 4; // to the last
+        i +<- 1 // one by one
+    ) { // four times
+        sum +<- i;
+    }
+    if (sum != 6) {
+        return 4;
+    }
+
+    do { // at least once
+        sum +<- 1;
+    } // and then
+    while (sum < 10); // three times more
+    if (sum != 10) {
+        return 5;
+    }
+
+    EOffset offset <- DATA;
+    switch (offset) { // two of them
+        case EOffset.CONTROL // not this one
+        {
+            return 6;
+        }
+        case EOffset.DATA { // this one
+            sum <- (sum = 10 // still
+            ) ? 0 // as expected
+                : 7; // otherwise
+        }
+    }
+    return sum;
+}

@@ -18,7 +18,7 @@ int main(void) {
     take_same(&handler);
     uint8_t reported = 0U;
     if (handler != nullptr) {
-        reported = handler(1U, "a");
+        reported = handler(1, "a");
     }
     if (reported != 7) {
         return 1;

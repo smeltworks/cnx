@@ -16,7 +16,7 @@ interface IFunctionTypeFacts {
    * The C function type it is, `R (P)`: a cnx callback type's as its `_fp`
    * typedef spells it, a C function's or a C function pointer's as its
    * header does. Null where 2.1 reads none: a C type it cannot follow, and a
-   * C function whose own parameter list is not read (#2294)
+   * C function whose parameter list its header's parser could not read
    */
   readonly cType: IFunctionPointerSpelling | null;
   /**

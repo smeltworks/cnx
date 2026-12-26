@@ -618,7 +618,8 @@ u32 MAX_SIZE <- 100;                // correct
 - `//` line and `/* … */` block comments are preserved in the generated C.
 - `///` triple-slash becomes a **Doxygen** doc comment (`@param`, `@return`, …).
 - **No nested block markers** — a `/*` inside any comment is an error (MISRA 3.1).
-- **No line comment ending in a backslash `\`** (MISRA 3.2).
+- **No line comment ending in a backslash `\`**, with or without blanks behind it
+  (MISRA 3.2): C reads the next line as part of the comment.
 - `://` (e.g. `https://…`) is allowed in comments (MISRA Amendment 4 exception).
 - Comments may appear mid-expression: `x <- 10 /* */ + 20;`.
 
@@ -981,7 +982,7 @@ void readData() {
 - A `c_` variable must be **NULL-checked before use** — using it unguarded is `E0908` (`mut FILE c_file <- fopen(...); (void)fclose(c_file);` ✗ → wrap in `if (c_file != C_NULL) { … }`)
 - A `c_` handle passed to a C function whose pointer parameter is not `const` (as `fclose`'s is not) must be `mut` (E0900)
 - NULL comparison only allowed on `c_`-prefixed variables and C function pointers
-- A call through a C function pointer (a header variable `h_getter`, an array element `h_ops[1]`, a struct field `h_ops.get`) must be **NULL-checked first** — `h_getter()` unguarded is `E0908` → `if (h_getter != C_NULL) { h_getter(); }` (#2559)
+- A call through a C function pointer (a header variable `h_getter`, an array element `h_ops[1]`, a struct field `h_ops.get`, an element of one `h_ops.list[1]`) must be **NULL-checked first** — `h_getter()` unguarded is `E0908` → `if (h_getter != C_NULL) { h_getter(); }` (#2559)
 - A file-scope `c_` variable is NULL-checked in each function that uses it (#2569)
 - `malloc`/`calloc`/`realloc`/`free` FORBIDDEN (ADR-003)
 

@@ -19,7 +19,7 @@ uint8_t readHandler(void) {
     HandlerPointer handler = NULL;
     take_slot(&handler);
     if (handler != NULL) {
-        return handler(1U);
+        return handler(1);
     }
     return 0U;
 }

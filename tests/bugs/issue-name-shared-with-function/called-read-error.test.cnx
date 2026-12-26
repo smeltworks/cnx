@@ -1,0 +1,31 @@
+// test-error
+// test-adr: 015
+// A call defines what the function it reaches defines (ADR-015). `first`, the
+// parameter, is an `onTick`, which defines nothing, so `level` is not defined
+// after `first()`. 2.1 credited the call with what the function `first`
+// defines, and reported nothing. `callFunction`, which calls the function
+// itself, is the control.
+
+mut u32 level;
+
+void first() {
+    level <- 1;
+}
+
+void onTick() {}
+
+u32 callParameter(onTick first) {
+    first();
+    return level;
+}
+
+u32 callFunction() {
+    first();
+    return level;
+}
+
+u32 main() {
+    u32 through <- callParameter(onTick);
+    u32 direct <- callFunction();
+    return through + direct;
+}

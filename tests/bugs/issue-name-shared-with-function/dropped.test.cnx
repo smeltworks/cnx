@@ -1,0 +1,90 @@
+// test-execution
+// test-no-warnings
+// test-adr: 057
+// test-adr: 070
+// A call alone on its line drops nothing where what its name binds to (ADR-057)
+// returns nothing, though another function of that name returns a value: a
+// callback in a parameter, a local, a scope's variable or an ISR, and a scope's
+// own function. E0708 judged each call as the other function's.
+#include "levels.h"
+
+mut u32 count <- 0;
+
+u32 tick() {
+    return 1;
+}
+
+u32 step() {
+    return 2;
+}
+
+void advance() {
+    count +<- 1;
+}
+
+void callParameter(advance tick) {
+    tick();
+}
+
+void callLocal() {
+    advance tick <- advance;
+    tick();
+}
+
+void callInterrupt(ISR tick) {
+    tick();
+}
+
+// A header's function has this name
+void callHeaderName(advance read_level) {
+    read_level();
+}
+
+scope Panel {
+    public advance tick <- advance;
+
+    void step() {
+        count +<- 10;
+    }
+
+    public void run() {
+        tick();
+        this.tick();
+        step();
+        this.step();
+    }
+}
+
+u32 main() {
+    callParameter(advance);
+    if (count != 1) {
+        return 1;
+    }
+    callLocal();
+    if (count != 2) {
+        return 2;
+    }
+    callInterrupt(advance);
+    if (count != 3) {
+        return 3;
+    }
+    callHeaderName(advance);
+    if (count != 4) {
+        return 4;
+    }
+    Panel.run();
+    if (count != 26) {
+        return 5;
+    }
+    Panel.tick();
+    if (count != 27) {
+        return 6;
+    }
+
+    // Controls: here each name is the function's
+    u32 ticked <- tick() + step() + read_level();
+    if (ticked != 8) {
+        return 7;
+    }
+    return 0;
+}

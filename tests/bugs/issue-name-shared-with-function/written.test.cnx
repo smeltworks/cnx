@@ -1,0 +1,180 @@
+// test-execution
+// test-no-warnings
+// test-adr: 057
+// A name is the variable it binds to (ADR-057), though a function has it too.
+// 2.1 took the name on the left of a `<-` for the function, handed over
+// (ADR-015), and stopped with "Internal: a walk checks the handover". Here a
+// local, a parameter, a struct's field, a whole struct, a `for` variable, an
+// array's element, a bit, a compound target, a scope's member and a global
+// each share a function's name. The calls of the functions themselves are the
+// controls.
+
+struct Point {
+    u32 x;
+}
+
+mut u32 level;
+
+u32 next() {
+    return 40;
+}
+
+u32 writeLocal() {
+    mut u32 next <- 0;
+    next <- 1;
+    return next;
+}
+
+u32 writeParameter(mut u32 next) {
+    next <- 2;
+    return next;
+}
+
+u32 writeField() {
+    mut Point next <- { x: 0 };
+    next.x <- 3;
+    return next.x;
+}
+
+u32 writeStruct() {
+    Point other <- { x: 4 };
+    mut Point next <- { x: 0 };
+    next <- other;
+    return next.x;
+}
+
+u32 writeLoop() {
+    mut u32 total <- 0;
+    for (mut u32 next <- 0; next < 4; next +<- 1) {
+        total +<- next;
+    }
+    return total;
+}
+
+u32 writeElement() {
+    mut u32[2] next <- [0*];
+    next[1] <- 5;
+    return next[1];
+}
+
+u32 writeBit() {
+    mut u32 next <- 0;
+    next[3] <- true;
+    return next;
+}
+
+u32 writeCompound() {
+    mut u32 next <- 6;
+    next +<- 1;
+    return next;
+}
+
+u32 writeOutput() {
+    mut u32 next <- 0;
+    bool failed <- safe_div(next, 18, 2, 0);
+    if (failed = true) {
+        return 0;
+    }
+    return next;
+}
+
+scope Panel {
+    mut u32 next <- 0;
+
+    u32 level() {
+        return 41;
+    }
+
+    public u32 writeMember() {
+        next <- 10;
+        return next;
+    }
+
+    public u32 writeQualified() {
+        this.next <- 11;
+        return this.next;
+    }
+
+    public u32 writeLocal() {
+        mut u32 level <- 0;
+        level <- 12;
+        return level;
+    }
+
+    public u32 writeGlobal() {
+        global.level <- 13;
+        return global.level;
+    }
+
+    public u32 callOwn() {
+        return level();
+    }
+}
+
+i32 main() {
+    u32 local <- writeLocal();
+    if (local != 1) {
+        return 1;
+    }
+    mut u32 given <- 0;
+    u32 parameter <- writeParameter(given);
+    if (parameter != 2 || given != 2) {
+        return 2;
+    }
+    u32 field <- writeField();
+    if (field != 3) {
+        return 3;
+    }
+    u32 whole <- writeStruct();
+    if (whole != 4) {
+        return 4;
+    }
+    u32 loop <- writeLoop();
+    if (loop != 6) {
+        return 5;
+    }
+    u32 element <- writeElement();
+    if (element != 5) {
+        return 6;
+    }
+    u32 bit <- writeBit();
+    if (bit != 8) {
+        return 7;
+    }
+    u32 compound <- writeCompound();
+    if (compound != 7) {
+        return 8;
+    }
+    u32 output <- writeOutput();
+    if (output != 9) {
+        return 9;
+    }
+    u32 member <- Panel.writeMember();
+    if (member != 10) {
+        return 10;
+    }
+    u32 qualified <- Panel.writeQualified();
+    if (qualified != 11) {
+        return 11;
+    }
+    u32 scopeLocal <- Panel.writeLocal();
+    if (scopeLocal != 12) {
+        return 12;
+    }
+    u32 globalWritten <- Panel.writeGlobal();
+    if (globalWritten != 13 || level != 13) {
+        return 13;
+    }
+
+    // Controls: where nothing else has the name, it is the function's.
+    u32 function <- next();
+    if (function != 40) {
+        return 14;
+    }
+    u32 scopeFunction <- Panel.callOwn();
+    if (scopeFunction != 41) {
+        return 15;
+    }
+
+    return 0;
+}

@@ -370,6 +370,7 @@ function createMockPostfixExpressionContext(
     rootIdentifier,
     renderPrimary: () => primaryText,
     ops,
+    loadAfter: (_index, text) => text,
   };
 }
 
@@ -691,6 +692,29 @@ describe("PostfixExpressionGenerator", () => {
 
       const result = runPostfix(ctx, input, state, orchestrator);
       expect(result.code).toBe("counter");
+    });
+
+    // ADR-049 (#1414): the value an op names is read through the atomic
+    // load 2.2 planned after that op, and nowhere else
+    it("reads the value after an op through its planned atomic load", () => {
+      const ctx = {
+        ...createMockPostfixExpressionContext("global", [
+          createMockPostfixOp({ identifier: "ticks" }),
+        ]),
+        loadAfter: (index: number, text: string) =>
+          index === 0 ? `cnx_atomic_load_uint64_t(&${text})` : text,
+      };
+      const orchestrator = createMockOrchestrator({
+        generatePrimaryExpr: () => "__GLOBAL_PREFIX__",
+      });
+
+      const result = runPostfix(
+        ctx,
+        createMockInput(),
+        createMockState(),
+        orchestrator,
+      );
+      expect(result.code).toBe("cnx_atomic_load_uint64_t(&ticks)");
     });
 
     it("global.x still reaches the global when a local shadows it (ADR-057)", () => {

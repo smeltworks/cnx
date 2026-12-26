@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 035
+// What a header declares as no pointer is none for an array parameter: C
+// passes a number as an address, and reads past the end of a shorter array.
+// The type is read through a field, an element and a call.
+#include "pointers.h"
+
+u32 main() {
+    mut u32 total <- pointers_ends(POINTERS_SLOTS);
+    total +<- pointers_ends(pointers_held.count);
+    total +<- pointers_ends(pointers_data[0]);
+    total +<- pointers_ends(pointers_held.few);
+    total +<- pointers_ends(pointers_held.eight);
+    if (readers.ends != C_NULL) {
+        total +<- readers.ends(POINTERS_SLOTS);
+        total +<- readers.ends(pointers_held.count);
+        total +<- readers.ends(pointers_data[0]);
+        total +<- readers.ends(pointers_held.few);
+        total +<- readers.ends((total = 0) ? pointers_data : pointers_few);
+        total +<- readers.ends(pointers_data + 1);
+        total +<- readers.ends(pointers_held.eight);
+    }
+    return total;
+}

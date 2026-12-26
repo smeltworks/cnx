@@ -9,6 +9,8 @@ type TDeferredSiteKey =
   | "float_static_assert"
   | "ldrex_strex_loop"
   | "compare_exchange_loop"
-  | "wide_compare_exchange_loop";
+  | "wide_compare_exchange_loop"
+  | "wide_atomic_load"
+  | "wide_atomic_store";
 
 export default TDeferredSiteKey;

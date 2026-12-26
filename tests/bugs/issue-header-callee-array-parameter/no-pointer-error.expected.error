@@ -1,0 +1,12 @@
+9:35 error[E0866]: An array must be given a list, not 'POINTERS_SIZE'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+11:28 error[E0866]: An array must be given a list, not 'pointers_data'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+13:31 error[E0866]: An array must be given a list, not 'POINTERS_SIZE'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+14:31 error[E0866]: An array must be given a list, not 'POINTERS_DATA'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+15:31 error[E0866]: An array of shape [4] is passed for a parameter of shape [8]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+16:31 error[E0866]: An array must be given a list, not '(total = 0) ? pointers_data : POINTERS_SIZE'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).

@@ -26,7 +26,7 @@ class Resolve {
     const macrosUnread = new Set<string>();
     // #1881: each file's macros, of either kind, and every macro any file's
     // C includes define
-    const visibleMacros = new Map<string, ReadonlySet<string>>();
+    const visibleMacros = new Map<string, ReadonlyMap<string, string | null>>();
     // Devin, #2746: what each file's object-like macros do to a struct member
     // one names
     const memberMacros = new Map<string, IMemberMacros>();
@@ -43,7 +43,8 @@ class Resolve {
       if (read.dump === null) continue;
       macros.set(path, HeaderMacros.collect(read.dump));
       macroBodies.push(HeaderMacros.bodies(read.dump));
-      const names = HeaderMacros.names(read.dump);
+      const replacements = HeaderMacros.replacements(read.dump);
+      const names = [...replacements.keys()];
       memberMacros.set(path, {
         effects: HeaderMacros.memberMacros(macroBodies.at(-1)!, names),
         expandedIn: read.expandedNames,
@@ -54,7 +55,7 @@ class Resolve {
         redefinedNames: read.redefinedNames,
         headerFiles: new Set(read.headerFiles),
       });
-      visibleMacros.set(path, new Set(names));
+      visibleMacros.set(path, replacements);
       for (const name of names) macroNames.add(name);
       for (const [name, type] of HeaderMacros.integerTypes(read.dump)) {
         integerTypes.set(name, type);
@@ -183,6 +184,7 @@ class Resolve {
           macros,
           macrosUnread,
           visibleMacros,
+          headerTexts: input.discovery.headerTexts,
           memberMacros,
           macroNames,
           integerTypes,

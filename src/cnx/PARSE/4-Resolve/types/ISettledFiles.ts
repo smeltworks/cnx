@@ -34,6 +34,8 @@ interface ISettledFiles {
   >;
   /** Every const's and enum member's value, settled once for all files */
   readonly constants: ISettledConstants;
+  /** Each cnx enum's width on the target, by C name (ADR-072 ruling 14) */
+  readonly enumBits: ReadonlyMap<string, number>;
   /** ADR-057: whether `sourceFile` can see a scope type (#1724) */
   readonly isScopeTypeVisibleFrom: (
     sourceFile: string,

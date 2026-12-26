@@ -24,6 +24,8 @@
  *     today while failing on any NEW rule class (or any baselined rule once its
  *     issue is fixed and the entry is removed). Remove a rule from BASELINE as
  *     part of resolving its issue to start enforcing it.
+ *   - False alarms: a rule that cppcheck reports for a generated file that
+ *     keeps it is waived by name, in that file alone.
  */
 
 import { dirname } from "node:path";
@@ -80,6 +82,16 @@ const BASELINE = new Map<string, string>([
   ["misra-c2012-10.1", "#1070"],
   ["misra-c2012-14.1", "#1071"],
 ]);
+
+const FALSE_ALARMS = [
+  // cppcheck 2.13 takes a struct's member that is a two-dimensional array of
+  // pointers to functions for one value, and reports the braces of its rows.
+  // Each level of the initializer has its own braces, as the rule asks.
+  {
+    file: "/tests/bugs/issue-header-member-array-of-functions/called.test.c",
+    ruleId: "misra-c2012-9.2",
+  },
+];
 
 // Matches a cppcheck finding line and captures the file path and MISRA rule id:
 //   path/to/file.test.c:12:8: style: misra violation ... [misra-c2012-14.4]
@@ -145,6 +157,14 @@ class MisraBaseline {
     return /\.test\.(c|h)$/.test(file);
   }
 
+  private static isFalseAlarm(violation: IMisraViolation): boolean {
+    return FALSE_ALARMS.some(
+      (alarm) =>
+        alarm.ruleId === violation.ruleId &&
+        violation.file.endsWith(alarm.file),
+    );
+  }
+
   /** Violations that should fail the build: generated code, un-baselined rule. */
   static findFailures(
     violations: readonly IMisraViolation[],
@@ -152,7 +172,8 @@ class MisraBaseline {
     return violations.filter(
       (violation) =>
         MisraBaseline.isGenerated(violation.file) &&
-        !BASELINE.has(violation.ruleId),
+        !BASELINE.has(violation.ruleId) &&
+        !MisraBaseline.isFalseAlarm(violation),
     );
   }
 }

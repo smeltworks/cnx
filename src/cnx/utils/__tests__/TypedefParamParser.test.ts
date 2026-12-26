@@ -6,175 +6,6 @@ import { describe, expect, it } from "vitest";
 import TypedefParamParser from "../TypedefParamParser";
 
 describe("TypedefParamParser", () => {
-  describe("parse", () => {
-    // The base type is derived by dropping a trailing parameter name. These
-    // rows are the corpus that replacement was checked against when it stopped
-    // using /\s+\w+$/ (S8786), kept so the behavior stays pinned -- in
-    // particular that a trailing token which is not a plain identifier is left
-    // alone rather than cut at the last space.
-    it.each([
-      ["a named parameter", "void (*)(rect_t area)", "rect_t"],
-      ["an unnamed parameter", "void (*)(rect_t)", "rect_t"],
-      [
-        "a multi-word type with a name",
-        "void (*)(unsigned int count)",
-        "unsigned int",
-      ],
-      [
-        "a multi-word type with no name",
-        "void (*)(unsigned int)",
-        "unsigned int",
-      ],
-      ["a struct-qualified type", "void (*)(struct foo_t item)", "foo_t"],
-    ])("derives the base type from %s", (_label, signature, expected) => {
-      const result = TypedefParamParser.parse(signature as string);
-
-      expect(result).not.toBeNull();
-      expect(result!.params[0].baseType).toBe(expected);
-    });
-
-    it("should parse simple callback with pointer params", () => {
-      const result = TypedefParamParser.parse(
-        "void (*)(widget_t *, const rect_t *, uint8_t *)",
-      );
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("void");
-      expect(result!.params).toHaveLength(3);
-
-      expect(result!.params[0].isPointer).toBe(true);
-      expect(result!.params[0].baseType).toBe("widget_t");
-
-      expect(result!.params[1].isPointer).toBe(true);
-      expect(result!.params[1].baseType).toBe("rect_t");
-
-      expect(result!.params[2].isPointer).toBe(true);
-      expect(result!.params[2].baseType).toBe("uint8_t");
-    });
-
-    it("should parse callback without spaces (C grammar format)", () => {
-      // This is the actual format from CResolver - getText() may strip spaces
-      const result = TypedefParamParser.parse(
-        "void (*)(widget_t*,const rect_t*,uint8_t*)",
-      );
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("void");
-      expect(result!.params).toHaveLength(3);
-
-      expect(result!.params[0].isPointer).toBe(true);
-      expect(result!.params[0].baseType).toBe("widget_t");
-
-      expect(result!.params[1].isPointer).toBe(true);
-      expect(result!.params[1].baseType).toBe("rect_t");
-
-      expect(result!.params[2].isPointer).toBe(true);
-      expect(result!.params[2].baseType).toBe("uint8_t");
-    });
-
-    it("should parse callback with value params", () => {
-      const result = TypedefParamParser.parse("void (*)(Point p)");
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("void");
-      expect(result!.params).toHaveLength(1);
-
-      expect(result!.params[0].isPointer).toBe(false);
-      expect(result!.params[0].baseType).toBe("Point");
-    });
-
-    it("should parse callback with no params", () => {
-      const result = TypedefParamParser.parse("void (*)(void)");
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("void");
-      expect(result!.params).toHaveLength(0);
-    });
-
-    it("should parse callback with primitive return type", () => {
-      const result = TypedefParamParser.parse("int (*)(int x, int y)");
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("int");
-      expect(result!.params).toHaveLength(2);
-
-      expect(result!.params[0].isPointer).toBe(false);
-      expect(result!.params[0].baseType).toBe("int");
-
-      expect(result!.params[1].isPointer).toBe(false);
-      expect(result!.params[1].baseType).toBe("int");
-    });
-
-    it("should return null for invalid typedef", () => {
-      expect(TypedefParamParser.parse("not a typedef")).toBeNull();
-      expect(TypedefParamParser.parse("void foo()")).toBeNull();
-      expect(TypedefParamParser.parse("")).toBeNull();
-    });
-
-    it("should handle mixed pointer and value params", () => {
-      const result = TypedefParamParser.parse(
-        "void (*)(Point* p, int count, Rect r)",
-      );
-
-      expect(result).not.toBeNull();
-      expect(result!.params).toHaveLength(3);
-
-      expect(result!.params[0].isPointer).toBe(true);
-      expect(result!.params[0].baseType).toBe("Point");
-
-      expect(result!.params[1].isPointer).toBe(false);
-      expect(result!.params[1].baseType).toBe("int");
-
-      expect(result!.params[2].isPointer).toBe(false);
-      expect(result!.params[2].baseType).toBe("Rect");
-    });
-
-    it("should parse callback with nested function pointer param", () => {
-      // Nested function pointer: void (*)(void (*)(int))
-      const result = TypedefParamParser.parse("void (*)(void (*)(int))");
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("void");
-      expect(result!.params).toHaveLength(1);
-
-      // The param is itself a function pointer
-      expect(result!.params[0].type).toBe("void (*)(int)");
-      expect(result!.params[0].isPointer).toBe(true); // Function pointers are pointers
-    });
-
-    it("should parse callback with deeply nested function pointer", () => {
-      // Two levels of nesting: void (*)(void (*)(void (*)(int)))
-      const result = TypedefParamParser.parse(
-        "void (*)(void (*)(void (*)(int)))",
-      );
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("void");
-      expect(result!.params).toHaveLength(1);
-      expect(result!.params[0].type).toBe("void (*)(void (*)(int))");
-    });
-
-    it("should parse callback with mixed nested and regular params", () => {
-      // Mix of nested function pointer and regular params
-      const result = TypedefParamParser.parse(
-        "void (*)(int x, void (*)(int), char* str)",
-      );
-
-      expect(result).not.toBeNull();
-      expect(result!.returnType).toBe("void");
-      expect(result!.params).toHaveLength(3);
-
-      expect(result!.params[0].baseType).toBe("int");
-      expect(result!.params[0].isPointer).toBe(false);
-
-      expect(result!.params[1].type).toBe("void (*)(int)");
-      expect(result!.params[1].isPointer).toBe(true);
-
-      expect(result!.params[2].baseType).toBe("char");
-      expect(result!.params[2].isPointer).toBe(true);
-    });
-  });
-
   // #2774: a function type as C tells function types apart: no names, and
   // no qualifier of a parameter itself, what it points to keeping its own
   describe("functionIdentity", () => {
@@ -414,5 +245,41 @@ describe("TypedefParamParser", () => {
     ])("reads %s: %s", (parameters, unprototyped) => {
       expect(TypedefParamParser.isUnprototyped(parameters)).toBe(unprototyped);
     });
+  });
+});
+
+describe("TypedefParamParser.split", () => {
+  it.each([
+    ["int a, int b", ["int a", "int b"]],
+    ["void (*cb)(int, int), int n", ["void (*cb)(int, int)", "int n"]],
+    ["int a[sizeof(int[2])], int n", ["int a[sizeof(int[2])]", "int n"]],
+    ["struct { int a, b; } *p, int n", ["struct { int a, b; } *p", "int n"]],
+    // C++: a template's arguments are one parameter's
+    ["std::pair<int, int> p, int n", ["std::pair<int, int> p", "int n"]],
+    [
+      "Grid<Row<int, 4>, (4 > 2)> g, int n",
+      ["Grid<Row<int, 4>, (4 > 2)> g", "int n"],
+    ],
+    // A `<` inside brackets compares two values
+    [
+      "uint8_t b[(COUNT < 8) ? 8 : COUNT], int n",
+      ["uint8_t b[(COUNT < 8) ? 8 : COUNT]", "int n"],
+    ],
+    // A bracket in a literal opens and closes nothing
+    ["int a['('], int n", ["int a['(']", "int n"]],
+    ['int a[sizeof "]"], int n', ['int a[sizeof "]"]', "int n"]],
+    ["int a[1'000], int b[2'000]", ["int a[1'000]", "int b[2'000]"]],
+    ["int", ["int"]],
+    ["", []],
+  ])("(%s)", (list, parameters) => {
+    expect(TypedefParamParser.split(list)).toEqual(parameters);
+  });
+
+  it.each([
+    "(std::pair<int, int> p, int n)",
+    "(int a['('], int n)",
+    "(int a[')'], int n)",
+  ])("counts a function type's parameters by it: %s", (parameters) => {
+    expect(TypedefParamParser.parameterTypes(parameters)).toHaveLength(2);
   });
 });

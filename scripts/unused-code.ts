@@ -16,49 +16,15 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
 import ExecFailure from "../src/cnx/utils/ExecFailure";
-import FileScanner from "./utils/FileScanner";
 import UnusedCode from "./unused-code/UnusedCode";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
-
-/**
- * Every TypeScript program in the repo, discovered rather than listed.
- *
- * CI typechecks three -- `tsconfig.json`, `tsconfig.scripts.json` and
- * `prettier-plugin/tsconfig.json` -- and a hand-written copy here was already
- * short the third, so the detector never ran on the plugin at all. That is the
- * file this PR deleted 45 dead lines from (#1580 review).
- *
- * Reading them off disk means a fourth program is covered the day it is added,
- * where a fourth entry in a list is remembered or it is not.
- */
-function projects(): string[] {
-  const found = [
-    ...FileScanner.findFiles(rootDir, ".json").filter((f) =>
-      /(^|[/\\])tsconfig[^/\\]*\.json$/.test(f),
-    ),
-  ]
-    .filter((f) => !f.includes(`${sep}node_modules${sep}`))
-    .map((f) =>
-      f
-        .slice(rootDir.length + 1)
-        .split(sep)
-        .join("/"),
-    )
-    .sort();
-  if (found.length === 0) {
-    throw new Error(
-      "No tsconfig found: the check would silently cover nothing.",
-    );
-  }
-  return found;
-}
 
 function tscOutput(project: string): string {
   let output: string;
@@ -97,7 +63,7 @@ function main(): void {
     }
   ).scripts;
 
-  const findings = projects().flatMap((project) =>
+  const findings = UnusedCode.projects(rootDir).flatMap((project) =>
     UnusedCode.authored(tscOutput(project), scripts),
   );
 

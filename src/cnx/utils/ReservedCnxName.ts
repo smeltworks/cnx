@@ -138,6 +138,15 @@ class ReservedCnxName {
     return `${ReservedCnxName.PREFIX}enum_runs_${enumCName}`;
   }
 
+  /**
+   * ADR-049 (#1414): the load of an atomic value wider than the target's
+   * word, by its C type, `cnx_atomic_load_uint64_t`; a C type of more than
+   * one word (`unsigned long long`) is joined by underscores
+   */
+  static atomicLoadHelper(cType: string): string {
+    return `${ReservedCnxName.PREFIX}atomic_load_${cType.trim().split(/\s+/).join("_")}`;
+  }
+
   /** #2207: the copy every string written from another string goes through, `cnx_string_copy` */
   static readonly STRING_COPY_HELPER = `${ReservedCnxName.PREFIX}string_copy`;
 
