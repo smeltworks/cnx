@@ -16,6 +16,10 @@ struct steps {
 static const struct steps steps = {2, 5};
 #define BOTH first, 9
 
+/* As many arguments as each use passes, none for `SAME()` */
+#define SAME(x) x
+static inline uint32_t idle(void) { return 6; }
+
 /* One argument each: no comma stands outside brackets */
 #define ONE_CAST ((uint32_t)6)
 #define ONE_OF(first, second) ((first) > (second) ? (first) : (second))

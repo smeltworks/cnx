@@ -31,6 +31,11 @@ describe("ExpandedCount.splitsArgument", () => {
       "#define COMMA ','",
       "#define TEXT_OF(x) #x",
       "#define SELF SELF",
+      "#define SAME(x) x",
+      "#define SAME_THROUGH(x) SAME(x)",
+      "#define BOTH(x, y) x y",
+      "#define NEGATED(x) -x",
+      "#define NO_PARAMETER() 5",
     ].join("\n"),
   );
 
@@ -45,6 +50,10 @@ describe("ExpandedCount.splitsArgument", () => {
     "ANY",
     "ANY_INSIDE",
     "NOTHING",
+    // `SAME()` is nothing
+    "SAME",
+    "SAME_THROUGH",
+    "BOTH",
     // cnx reads the comma of a macro it names, not the brackets around it
     "PAIR_INSIDE",
   ])("%s may be more or fewer than one", (name) => {
@@ -63,6 +72,8 @@ describe("ExpandedCount.splitsArgument", () => {
     "COMMA",
     "TEXT_OF",
     "SELF",
+    "NEGATED",
+    "NO_PARAMETER",
   ])("%s is one", (name) => {
     expect(ExpandedCount.splitsArgument(name, macros)).toBe(false);
   });

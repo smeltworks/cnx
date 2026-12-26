@@ -55,5 +55,9 @@ u32 main() {
     if (member != 11) {
         return 8;
     }
+    u32 empty <- idle(SAME());
+    if (empty != 6) {
+        return 9;
+    }
     return 0;
 }

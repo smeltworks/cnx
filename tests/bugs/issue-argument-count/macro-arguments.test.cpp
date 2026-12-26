@@ -81,5 +81,9 @@ int main(void) {
     if (member != 11) {
         return 8U;
     }
+    const uint32_t empty = idle(SAME());
+    if (empty != 6) {
+        return 9U;
+    }
     return 0U;
 }
