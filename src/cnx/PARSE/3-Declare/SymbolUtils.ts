@@ -10,7 +10,7 @@
  * Note: "length" was removed from this list (ADR-058) since .length is now deprecated.
  * Structs can have fields named "length" without conflict.
  */
-const RESERVED_FIELD_NAMES = new Set<string>([]);
+const RESERVED_FIELD_NAMES: ReadonlySet<string> = new Set();
 
 /**
  * Map C/C++ type names to their bit widths.

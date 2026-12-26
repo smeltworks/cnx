@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import ITools from "./types/ITools";
 import ITestOptions from "./types/ITestOptions";
 import IValidationResult from "./types/IValidationResult";
+import type IExpectedDiagnostic from "./types/IExpectedDiagnostic";
 import ITestResult from "./types/ITestResult";
 import type TTestMode from "./types/TTestMode";
 import type IModeResult from "./types/ITestMode";
@@ -33,6 +34,7 @@ import type ITargetXfail from "./types/ITargetXfail";
 import type ITranspileCell from "./types/ITranspileCell";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
+import DiagnosticManifest from "./diagnostics/DiagnosticManifest";
 import ToolProcess from "./utils/ToolProcess";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
@@ -103,6 +105,26 @@ function renderDiagnostic(
   const entry = relative(root, entryPath);
   const where = e.file !== undefined && e.file !== entry ? `${e.file}:` : "";
   return `${where}${e.line}:${e.column} ${e.message}`;
+}
+
+/**
+ * Reads back what `renderDiagnostic` wrote: the diagnostics of an
+ * `.expected.error`, in their order. The help under one has no position of its
+ * own and is left out.
+ */
+function readDiagnostics(snapshot: string): IExpectedDiagnostic[] {
+  return snapshot.split("\n").flatMap((text) => {
+    const start = /^(?:(\S+?):)?(\d+):(\d+)/.exec(text);
+    if (start === null) return [];
+    return [
+      {
+        file: start[1] ?? null,
+        line: Number(start[2]),
+        column: Number(start[3]),
+        codes: DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
+      },
+    ];
+  });
 }
 
 /**
@@ -488,6 +510,13 @@ class TestUtils {
     if (TestUtils.hasCppOnlyMarker(source)) return ["cpp"];
     return ["c", "cpp"]; // Default: both modes
   }
+
+  /** Where a fixture's diagnostics are asserted, if it asserts any */
+  static expectedErrorPath(cnxFile: string): string {
+    return `${cnxFile.replace(/\.test\.cnx$/, "")}.expected.error`;
+  }
+
+  static readDiagnostics = readDiagnostics;
 
   /**
    * Get expected file paths for a given mode
@@ -2014,7 +2043,7 @@ class TestUtils {
     }
 
     const basePath = cnxFile.replace(/\.test\.cnx$/, "");
-    const expectedErrorFile = basePath + ".expected.error";
+    const expectedErrorFile = TestUtils.expectedErrorPath(cnxFile);
 
     // Determine which modes to run (default: BOTH C and C++)
     const modes = TestUtils.getTestModes(source);
