@@ -21,16 +21,21 @@ import AdrProvenance from "../../../../../cnx/instrumentation/AdrProvenance";
  * it (#1866). Production never constructs one without a context, so a test
  * that did was asserting behavior the transpiler cannot have.
  */
-function analyzerFor(
+function analyzerIn(
+  cppMode: boolean,
   source: string,
   symbolTable?: SymbolTable,
-  cppMode = false,
 ) {
   const analysis = testAnalysisContextFor(source, { symbolTable, cppMode });
   return {
     syntax: analysis.syntax,
     analyzer: new FunctionCallAnalyzer(analysis.context),
   };
+}
+
+/** The same in a C run, which most rules here do not depend on */
+function analyzerFor(source: string, symbolTable?: SymbolTable) {
+  return analyzerIn(false, source, symbolTable);
 }
 
 describe("FunctionCallAnalyzer", () => {
@@ -912,14 +917,14 @@ describe("FunctionCallAnalyzer", () => {
       symbolTable.addCppSymbols(
         CppResolver.resolve(declared!, "steps.hpp", symbolTable).symbols,
       );
-      const { syntax, analyzer } = analyzerFor(
+      const { syntax, analyzer } = analyzerIn(
+        true,
         [
           `u32 one(step held) { return held(5); }`,
           `u32 many(step[2] held) { return held(5); }`,
           "u32 plain(u32 held) { return held(5); }",
         ].join("\n"),
         symbolTable,
-        true,
       );
       const errors = analyzer.analyze(syntax);
       expect(errors.map((e) => e.message)).toEqual([
@@ -939,10 +944,10 @@ describe("FunctionCallAnalyzer", () => {
         CResolver.resolve(declared!, "device.h", symbolTable).symbols,
       );
       expect(symbolTable.isPointerTypedef("device_t")).toBe(true);
-      const { syntax, analyzer } = analyzerFor(
+      const { syntax, analyzer } = analyzerIn(
+        true,
         "u32 one(device_t held) { return held(5); }",
         symbolTable,
-        true,
       );
       expect(analyzer.analyze(syntax).map((e) => e.message)).toEqual([
         "'held' names a variable, not a function",
