@@ -1,18 +1,18 @@
-10:11 error[E0422]: 'callables_next' has the type callables_pointer of a C++ header, and cnx calls no variable of such a type
+10:11 error[E0422]: 'callables_next' has the C++ type callables_pointer, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
-14:11 error[E0422]: 'callables_next' has the type callables_type of a C++ header, and cnx calls no variable of such a type
+14:11 error[E0422]: 'callables_next' has the C++ type callables_type, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
-18:11 error[E0422]: 'callables_next' has the type callables_pointer_alias of a C++ header, and cnx calls no variable of such a type
+18:11 error[E0422]: 'callables_next' has the C++ type callables_pointer_alias, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
-22:11 error[E0422]: 'callables_next' has the type callables_type_alias of a C++ header, and cnx calls no variable of such a type
+22:11 error[E0422]: 'callables_next' has the C++ type callables_type_alias, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
-26:11 error[E0422]: 'callables_next' has the type callables_function of a C++ header, and cnx calls no variable of such a type
+26:11 error[E0422]: 'callables_next' has the C++ type callables_function, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
-30:11 error[E0422]: 'callables_next' has the type callables_class of a C++ header, and cnx calls no variable of such a type
+30:11 error[E0422]: 'callables_next' has the C++ type callables_class, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
-34:11 error[E0422]: 'callables_next' has the type callables::pointer of a C++ header, and cnx calls no variable of such a type
+34:11 error[E0422]: 'callables_next' has the C++ type callables::pointer, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
-38:11 error[E0422]: 'callables_next' has the type callables_template<u8> of a C++ header, and cnx calls no variable of such a type
+38:11 error[E0422]: 'callables_next' has the C++ type callables_template<u8>, and cnx calls no variable of such a type
        help: Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).
 42:11 error[E0422]: 'callables_next' names a variable, not a function
 46:11 error[E0422]: 'callables_next' names a variable, not a function

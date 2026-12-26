@@ -911,7 +911,7 @@ describe("FunctionCallAnalyzer", () => {
       ["using step = uint32_t(uint32_t);"],
       ["using step = std::function<uint32_t(uint32_t)>;"],
       ["struct step { uint32_t operator()(uint32_t value) const; };"],
-    ])("names the type of a C++ header in E0422, %s", (header) => {
+    ])("names the C++ type in E0422, %s", (header) => {
       const symbolTable = new SymbolTable();
       const { syntax: declared } = HeaderParser.parseCpp(header);
       symbolTable.addCppSymbols(
@@ -928,14 +928,29 @@ describe("FunctionCallAnalyzer", () => {
       );
       const errors = analyzer.analyze(syntax);
       expect(errors.map((e) => e.message)).toEqual([
-        `'held' has the type step of a C++ header, and cnx calls no variable of such a type`,
+        `'held' has the C++ type step, and cnx calls no variable of such a type`,
         "'held' names a variable, not a function",
         "'held' names a variable, not a function",
       ]);
       expect(errors[0].helpText).not.toContain("typedef");
     });
 
-    it("names no C++ header for a C header's pointer in E0422", () => {
+    // cnx records no template, and a C run has none
+    it.each([
+      [
+        true,
+        "'held' has the C++ type Slot<u8>, and cnx calls no variable of such a type",
+      ],
+      [false, "'held' names a variable, not a function"],
+    ])("judges a template's type by the output mode, C++ %s", (mode, says) => {
+      const { syntax, analyzer } = analyzerIn(
+        mode,
+        "u32 one(Slot<u8> held) { return held(5); }",
+      );
+      expect(analyzer.analyze(syntax).map((e) => e.message)).toEqual([says]);
+    });
+
+    it("names no C++ type for a C header's pointer in E0422", () => {
       const symbolTable = new SymbolTable();
       const { syntax: declared } = HeaderParser.parseC(
         "typedef struct device *device_t;",

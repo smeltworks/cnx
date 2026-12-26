@@ -325,9 +325,9 @@ class FunctionCallAnalyzer {
     if (isArray || !("name" in type)) {
       return { message: `'${calledAs}' names a variable, not a function` };
     }
-    if (this.isCppHeaderType(type)) {
+    if (this.isCppType(type)) {
       return {
-        message: `'${calledAs}' has the type ${type.name} of a C++ header, and cnx calls no variable of such a type`,
+        message: `'${calledAs}' has the C++ type ${type.name}, and cnx calls no variable of such a type`,
         helpText: `Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).`,
       };
     }
@@ -344,15 +344,16 @@ class FunctionCallAnalyzer {
   }
 
   /**
-   * Whether a C++ header declares the type: a name of it, `Callable` or
-   * `radio::Callable`, or a template's, `Slot<u32>`, which 1.3 records under
-   * no name of its own. Of a typedef of a pointer to a function, `typedef
-   * uint32_t (*step_t)(uint32_t);`, it records only that it is a pointer's.
+   * Whether the type is one of C++: a name a C++ header declares, `Callable`
+   * or `radio::Callable`, or a template's in a C++ run, `Slot<u32>`. 1.3
+   * records no template, so whether a header declares it is not known. Of a
+   * typedef of a pointer to a function, `typedef uint32_t
+   * (*step_t)(uint32_t);`, it records only that it is a pointer's.
    */
-  private isCppHeaderType(type: Extract<TType, { name: string }>): boolean {
+  private isCppType(type: Extract<TType, { name: string }>): boolean {
     const symbols = this.context.symbolTable;
     return (
-      type.kind === "external" ||
+      (type.kind === "external" && this.context.program.cppMode()) ||
       (symbols.getCSymbol(type.name) === undefined &&
         (symbols.getCppSymbol(type.name) !== undefined ||
           symbols.isPointerTypedef(type.name)))
