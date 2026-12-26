@@ -41,6 +41,7 @@ import IncludeDiscovery from "../src/cnx/PARSE/1-Discover/IncludeDiscovery";
 import IncludeResolver from "../src/cnx/PARSE/1-Discover/IncludeResolver";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
+import FixtureFiles from "./headers/FixtureFiles";
 import CompileCheck from "./utils/CompileCheck";
 import CompilerEnvironment from "./utils/CompilerEnvironment";
 import FixtureProgram from "./utils/FixtureProgram";
@@ -1339,7 +1340,7 @@ class TestUtils {
     generatedPaths: readonly string[],
   ): string | null {
     const helpers = generatedPaths
-      .map((path) => path.replace(/\.(c|cpp|h|hpp)$/, ".cnx"))
+      .map((path) => FixtureFiles.sourceOf(path, existsSync) ?? path)
       .filter((source) => source !== testFile);
     if (helpers.length === 0) return null;
     const known = new Set(TestUtils.helperClosure(testFile));
