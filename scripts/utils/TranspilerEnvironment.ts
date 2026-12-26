@@ -32,9 +32,11 @@ const OF_THE_DEVELOPER: readonly string[] = [
  * a developer's program. A fixture must give the same result on every machine,
  * so it gets a home folder that holds none of them.
  *
- * It is for the transpiler alone. A compiler that a script starts itself keeps
- * the developer's home folder, where ccache has its cache and its settings. The
- * transpiler only preprocesses, and ccache keeps no result of that.
+ * It is for the transpiler alone. A script that launches the CLI keeps the
+ * developer's home folder for the compilers that it starts itself, because
+ * ccache has its cache and its settings there. The transpiler only
+ * preprocesses, and ccache keeps no result of that. A process that has entered
+ * this environment compiles in it too, with the ccache of this home folder.
  */
 class TranspilerEnvironment {
   /** For a launch of the CLI */

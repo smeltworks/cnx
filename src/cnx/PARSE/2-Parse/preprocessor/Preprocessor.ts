@@ -89,9 +89,6 @@ const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
 /** The most output a header's run may print */
 const HEADER_BUFFER = 50 * 1024 * 1024;
 
-/** A run whose standard error is read: its banners in English */
-const ENGLISH: NodeJS.ProcessEnv = { ...process.env, LC_ALL: "C" };
-
 interface IRunInput {
   readonly input: string[];
   readonly listed: string[];
@@ -235,7 +232,7 @@ class Preprocessor implements IHeaderPreprocessor {
         {
           content: null,
           cwd: unit.directory,
-          env: ENGLISH,
+          env: SearchList.environment(),
           timeout: UnitFailure.TIMEOUT_MILLISECONDS,
         },
         UnitFailure.BUFFER,

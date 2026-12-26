@@ -7,8 +7,17 @@ const END = "End of search list.";
 /** The search list a compiler run with `-v` prints, read from its standard error */
 class SearchList {
   /**
-   * Each directory, as printed, in order. The banners are read in English,
-   * so the run sets `LC_ALL=C`.
+   * The environment of a run whose standard error is read. gcc translates its
+   * banners, and `LC_ALL=C` keeps them in English. Made for each run, from what
+   * this process's environment is then.
+   */
+  static environment(): NodeJS.ProcessEnv {
+    return { ...process.env, LC_ALL: "C" };
+  }
+
+  /**
+   * Each directory, as printed, in order. The banners are read in English, as
+   * a run in `environment` prints them.
    */
   static of(stderr: string): ISearchList {
     const quoted: string[] = [];

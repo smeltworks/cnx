@@ -89,8 +89,7 @@ class ToolchainDetector {
       {
         input: "",
         encoding: "utf-8",
-        // gcc translates the banners parsed below; LC_ALL=C keeps them in English.
-        env: { ...process.env, LC_ALL: "C" },
+        env: SearchList.environment(),
       },
     );
     if (result.error || result.status !== 0) {
