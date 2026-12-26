@@ -1,6 +1,7 @@
 /**
  * Unit tests for CompileCheck: what a compiler has against a file, asked so
- * that no result that ccache kept from an earlier compile gives a wrong answer.
+ * that neither the developer's settings nor a result that ccache kept from an
+ * earlier compile can give the answer.
  *
  * A shell script stands in for the compiler.
  */
@@ -19,6 +20,7 @@ describe("CompileCheck", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     rmSync(folder, { recursive: true, force: true });
   });
 
@@ -52,6 +54,14 @@ describe("CompileCheck", () => {
   it("takes no compile that was stopped for a good one", () => {
     expect(problems("kill -KILL $$")).toEqual(["stopped by SIGKILL"]);
   });
+
+  it.each(["CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH"])(
+    "searches no folder that the developer's %s names",
+    (variable) => {
+      vi.stubEnv(variable, "/of/the/developer");
+      expect(sees(variable, "")).toBe(true);
+    },
+  );
 
   // In that mode a kept result hides a new header that breaks the file, if the
   // header comes before one that the earlier compile read

@@ -92,3 +92,58 @@ describe("a developer's home folder", () => {
     expect(compiled.message).toContain(`error: at home in ${home}`);
   });
 });
+
+/**
+ * GCC searches the folders of three variables for the headers of every file,
+ * for cnx as for the harness. People who install libraries below their home
+ * folder set them.
+ */
+describe("the folders that a developer has GCC search", () => {
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "cnx-developer-search-"));
+    mkdirSync(join(folder, "headers"));
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  const run = (source: string, options: string[]) => {
+    writeFileSync(join(folder, "one.test.cnx"), source);
+    return HarnessRun.of([folder, "--update", ...options], {
+      CPATH: join(folder, "headers"),
+    });
+  };
+
+  it("do not lend a fixture a header", () => {
+    writeFileSync(
+      join(folder, "headers", "sensors.h"),
+      "typedef struct { int id; } Sensor;\n",
+    );
+
+    const result = run(
+      "// test-c-only\n#include <sensors.h>\n\nu32 main() {\n    return 0;\n}\n",
+      ["--transpile-only"],
+    );
+
+    expect(result.output).toContain("Included header not found: <sensors.h>");
+    expect(result.status).toBe(1);
+  });
+
+  it("do not take the place of a header that a program compiles with", () => {
+    writeFileSync(
+      join(folder, "headers", "stdint.h"),
+      '#error "the stdint.h of the developer"\n',
+    );
+
+    const result = run(
+      "// test-c-only\n// test-execution\n#pragma target host\n\nu32 main() {\n    return 0;\n}\n",
+      [],
+    );
+
+    expect(result.output).toContain("host 1 executed");
+    expect(result.status).toBe(0);
+  });
+});

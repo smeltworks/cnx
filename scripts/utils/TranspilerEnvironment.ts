@@ -1,6 +1,7 @@
 import { join } from "node:path";
 
 import CROSS_COMPILER_VARIABLE from "../../src/cnx/types/CROSS_COMPILER_VARIABLE";
+import CompilerEnvironment from "./CompilerEnvironment";
 import SourceModule from "./SourceModule";
 
 /**
@@ -12,6 +13,7 @@ const OWN_HOME = join(SourceModule.rootDir, ".cnx", "home");
 
 /** With these a developer names a folder or a compiler outside the home folder */
 const OF_THE_DEVELOPER: readonly string[] = [
+  ...CompilerEnvironment.SEARCHED,
   CROSS_COMPILER_VARIABLE,
   "ARDUINO_DIRECTORIES_DATA",
   "IDF_TOOLS_PATH",

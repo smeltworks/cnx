@@ -66,7 +66,13 @@ describe("TranspilerEnvironment", () => {
     );
   });
 
-  it.each(variablesRead())("takes no %s from the developer", (name) => {
+  // The last three are GCC's, which cnx starts
+  it.each([
+    ...variablesRead(),
+    "CPATH",
+    "C_INCLUDE_PATH",
+    "CPLUS_INCLUDE_PATH",
+  ])("takes no %s from the developer", (name) => {
     process.env[name] = "/of/the/developer";
 
     expect(TranspilerEnvironment.variables()[name]).not.toBe(

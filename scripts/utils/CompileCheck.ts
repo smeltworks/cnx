@@ -1,3 +1,4 @@
+import CompilerEnvironment from "./CompilerEnvironment";
 import CompilerReport from "./CompilerReport";
 import ToolProcess from "./ToolProcess";
 
@@ -12,7 +13,7 @@ class CompileCheck {
    */
   static problems(compiler: string, args: readonly string[]): string[] {
     const run = ToolProcess.run(compiler, args, {
-      env: { ...process.env, ...CompileCheck.ccache(args) },
+      env: { ...CompilerEnvironment.variables(), ...CompileCheck.ccache(args) },
     });
     return run.status === 0 ? [] : CompilerReport.of(run);
   }

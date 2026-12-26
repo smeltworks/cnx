@@ -41,6 +41,7 @@ import IncludeResolver from "../src/cnx/PARSE/1-Discover/IncludeResolver";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
 import CompileCheck from "./utils/CompileCheck";
+import CompilerEnvironment from "./utils/CompilerEnvironment";
 import FixtureProgram from "./utils/FixtureProgram";
 import ToolProcess from "./utils/ToolProcess";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
@@ -816,13 +817,17 @@ class TestUtils {
       ...helperImplFiles,
       ...TestUtils.findLinkedSourceFiles(cnxFile, source),
     ];
-    const link = ToolProcess.run(compilerConfig.compiler, [
-      compilerConfig.stdFlag,
-      ...TestUtils.fixtureCompileFlags(dirname(entryImpl), rootDir),
-      "-o",
-      execPath,
-      ...sourceFiles,
-    ]);
+    const link = ToolProcess.run(
+      compilerConfig.compiler,
+      [
+        compilerConfig.stdFlag,
+        ...TestUtils.fixtureCompileFlags(dirname(entryImpl), rootDir),
+        "-o",
+        execPath,
+        ...sourceFiles,
+      ],
+      { env: CompilerEnvironment.variables() },
+    );
     if (link.status !== 0) {
       return `${mode.toUpperCase()} compile for execution failed: ${link.end}\n${link.stderr}`.trimEnd();
     }
