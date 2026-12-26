@@ -36,6 +36,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   function assigned to the element must have its type (E0879), and the element is cleared with no
   number: `table.steps[0] <- 0;` is E0978. The rules for a pointer argument hold as well: E0381,
   E0899, E0900, E0969 and the warning E0896.
+- **An array with a size in a C function pointer's list is held to what an array parameter is**
+  (#2825). For `void (*fill)(uint8_t bytes[8])`, a read-only array is E0900, a number is E0866 and a
+  function of another type in the pointer is E0879.
 - **A header function that returns a function pointer is held to its own parameters** (#2825). cnx
   read the parameters of the function it returns, so a value too wide for one of its own (E0868,
   E0869) and a number for a pointer (E0969) passed.
@@ -71,13 +74,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   value of the variable, with no word from cnx or the C compiler. So did an assignment, a `return`, a
   struct's field, an array's element and an arm of a ternary, in 0.5.0 too. In other places such a
   name was E0424 or stopped cnx.
-- **A cnx enum's member is not replaced by a C header's constant of its name** (ADR-017, #2825). With
-  a header that declares `enum state { off, busy }`, `Kind kind <- busy;` and `case busy` took the
-  header's number and not `Kind.busy`.
+- **A cnx enum's member is not replaced by a C header's constant of its name** (ADR-017, #2825).
+  Inside a scope's function, `Kind kind <- busy;` stored the number of the header's `busy` and not
+  `Kind.busy`, where a C header has an enum constant `busy` too.
 - **More calls through a C function pointer compile** (#2825): one whose parameter is an array with
-  a size, `void (*connected)(const uint8_t address[6])`, one with a bracket in a character literal,
-  and one of a C++ header that is declared `noexcept`. An array or a function is passed to such a
-  parameter as to a header function's own.
+  a size, `void (*connected)(const uint8_t address[6])`, or a function, and one with a bracket in a
+  character literal. An array that such a call fills was a false E0381, and its `mut` a false E0899.
 - **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
   behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
   `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each.
