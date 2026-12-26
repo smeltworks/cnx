@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import FixtureProgram from "../utils/FixtureProgram";
+import ToolProcess from "../utils/ToolProcess";
 
 describe("FixtureProgram", () => {
   let folder: string;
@@ -42,8 +43,11 @@ describe("FixtureProgram", () => {
     expect(run("kill -FPE $$").failure).toBe("stopped by SIGFPE");
   });
 
-  it("holds the program to 5 s of CPU time", () => {
-    expect(run("ulimit -S -t").stdout).toBe("5\n");
+  // At a hard limit the system sends SIGKILL, as it does without memory
+  it("holds the program to 5 s of CPU time, by the soft limit alone", () => {
+    const hard = ToolProcess.outputOf("sh", ["-c", "ulimit -H -t"]);
+    expect(hard).not.toBe("5\n");
+    expect(run("ulimit -S -t; ulimit -H -t").stdout).toBe(`5\n${hard}`);
   });
 
   it("says of a program that used it up that it did", () => {
