@@ -36,8 +36,14 @@ Establish context before doing anything else. Discover what tools and convention
 COMMANDS (run in parallel):
   git branch --show-current
   git log --oneline -5
-  gh pr view --json number,title,state,statusCheckRollup,reviewDecision,url
+  gh pr view --json number,title,state,baseRefName,headRefName,headRefOid,statusCheckRollup,reviewDecision,url
   gh pr view --json reviews --jq '.reviews[] | {author: .author.login, state: .state, body: .body}'
+
+STORE (used as PR_NUMBER, BRANCH_NAME, BASE_BRANCH, HEAD_SHA below):
+  PR_NUMBER = <number>
+  BRANCH_NAME = <headRefName>
+  BASE_BRANCH = <baseRefName, usually "main">
+  HEAD_SHA = <headRefOid>
 ```
 
 ```
@@ -47,6 +53,7 @@ IF no PR exists for current branch:
 REPORT:
   PR #<number>: <title>
   URL: <url>
+  Base: <BASE_BRANCH> ← <BRANCH_NAME>
   Review decision: <APPROVED|CHANGES_REQUESTED|REVIEW_REQUIRED>
   Checks: <N passing, N failing, N pending>
 ```
@@ -81,13 +88,14 @@ DISCOVER (check these files — read what exists):
 
   Project instructions:
     - CLAUDE.md → project-specific conventions, commands, quality requirements
+    - AGENTS.md → project instructions (may symlink to CLAUDE.md)
     - .claude/CLAUDE.md → additional instructions
     - CONTRIBUTING.md → contribution guidelines
 
 STORE discovered values for use in later phases:
   SONAR_PROJECT_KEY = <from config or "not configured">
   SONAR_ORG = <from config or "not configured">
-  SONAR_HOST = <sonarcloud.io or custom host>
+  SONAR_HOST = <base URL including scheme, e.g. https://sonarcloud.io or custom host>
   TEST_CMD = <discovered test command>
   COVERAGE_CMD = <discovered coverage command>
   LINT_CMD = <discovered lint command>
@@ -109,14 +117,19 @@ Check for merge conflicts before doing any fix work — a conflicted PR cannot b
 ```
 COMMANDS (run in parallel):
   gh pr view --json mergeable,mergeStateStatus
-  git fetch origin <base_branch>
-  git merge-tree $(git merge-base HEAD origin/<base_branch>) HEAD origin/<base_branch>
+  git fetch origin "$BASE_BRANCH"
+  git merge-tree --write-tree --name-only HEAD "origin/$BASE_BRANCH"
+
+# merge-tree requires Git 2.38+. It exits 1 on conflict and lists the
+# conflicted paths. During resolution, git diff --name-only --diff-filter=U
+# lists the same files from the working tree.
 
 EVALUATE:
   IF mergeable == "CONFLICTING" or mergeStateStatus == "DIRTY":
     1. Identify conflicting files:
-       git diff --name-only --diff-filter=U origin/<base_branch>...HEAD
-       # Or parse the merge-tree output for conflict markers
+       git merge-tree --write-tree --name-only HEAD "origin/$BASE_BRANCH"
+       # Or, once the merge has started:
+       git diff --name-only --diff-filter=U
 
     2. REPORT conflicts to user:
        "⚠ PR has merge conflicts in N file(s):"
@@ -125,18 +138,20 @@ EVALUATE:
     3. ASK user:
        "Merge conflicts must be resolved before the PR can merge."
        Options:
-         1. Rebase onto <base_branch> and resolve conflicts now
+         1. Merge <BASE_BRANCH> and resolve conflicts now
          2. Skip — I'll resolve conflicts manually later
          3. Continue with other checks anyway (conflicts remain)
 
     IF user chooses option 1:
-      git rebase origin/<base_branch>
+      git merge "origin/$BASE_BRANCH"
       Help resolve conflicts file-by-file:
         - Show conflict markers and both sides
         - Suggest resolution based on context
         - WAIT for user approval on each conflict
-      git rebase --continue after each resolution
+      git add <resolved files>
+      git commit  # completes the merge commit
       Verify: git diff --check (no remaining conflict markers)
+      Re-run Phase 4 verification after the merge before pushing
 
     IF user chooses option 2:
       STOP — inform user to re-run /pr-check after resolving conflicts
@@ -154,6 +169,10 @@ EVALUATE:
 ### Phase 1: Review Feedback
 
 Fetch and process ALL review comments — both top-level reviews and inline code comments.
+
+REST returns every review comment and omits thread resolution state. Use GraphQL
+`reviewThreads { isResolved }` or a later reply/commit to decide whether a thread is
+already resolved.
 
 ```
 COMMANDS (run in parallel):
@@ -226,19 +245,29 @@ Check for ALL Sonar issues on the PR — not just quality gate failures. Target 
 #### 2a: Fetch Issues
 
 ```bash
-# Determine the Sonar host (sonarcloud.io or self-hosted)
-# Use SONAR_PROJECT_KEY and SONAR_HOST from Phase 0 discovery
+# Determine the Sonar host (https://sonarcloud.io or self-hosted base URL)
+# Use SONAR_PROJECT_KEY, SONAR_HOST, PR_NUMBER, BRANCH_NAME from Phase 0
+
+AUTH=()
+[ -n "${SONAR_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer ${SONAR_TOKEN}")
 
 # Pull request issues (new code only)
-curl -s "${SONAR_HOST}/api/issues/search?componentKeys=${SONAR_PROJECT_KEY}&pullRequest=${pr_number}&statuses=OPEN,CONFIRMED&ps=100" \
-  | jq '.issues[] | {rule, severity, message, component: (.component | split(":")[1]), line, effort}'
+# -f fails on HTTP errors, so an auth/API error never reads as "zero issues"
+curl -sS -f "${AUTH[@]}" \
+  "${SONAR_HOST}/api/issues/search?componentKeys=${SONAR_PROJECT_KEY}&pullRequest=${PR_NUMBER}&statuses=OPEN,CONFIRMED&ps=100" \
+  -o /tmp/sonar-pr-issues.json
+jq '{total: .paging.total, issues: [.issues[] | {rule, severity, message, component: (.component | split(":")[1]), line, effort}]}' /tmp/sonar-pr-issues.json
 
-# If no PR-specific results, check branch issues
-curl -s "${SONAR_HOST}/api/issues/search?componentKeys=${SONAR_PROJECT_KEY}&branch=${branch_name}&statuses=OPEN,CONFIRMED&ps=100&createdAfter=${branch_creation_date}" \
-  | jq '.issues[] | {rule, severity, message, component: (.component | split(":")[1]), line, effort}'
+# If no PR-specific results, check branch issues since the leak period
+curl -sS -f "${AUTH[@]}" \
+  "${SONAR_HOST}/api/issues/search?componentKeys=${SONAR_PROJECT_KEY}&branch=${BRANCH_NAME}&statuses=OPEN,CONFIRMED&sinceLeakPeriod=true&ps=100" \
+  -o /tmp/sonar-branch-issues.json
+jq '{total: .paging.total, issues: [.issues[] | {rule, severity, message, component: (.component | split(":")[1]), line, effort}]}' /tmp/sonar-branch-issues.json
+
+# If .paging.total > 100, repeat with p=2, 3, ... until every page is fetched
 ```
 
-**Note:** SonarQube on-prem may require authentication tokens. If API calls return 401/403, inform the user and suggest setting `SONAR_TOKEN` or checking access.
+**Note:** If an API call fails (401/403, wrong host, etc.), report the error and fix access before continuing — never treat a failed request as zero issues. For SonarQube on-prem, set `SONAR_TOKEN` or check access.
 
 #### 2b: Categorize and Fix
 
@@ -323,7 +352,7 @@ Review ALL required checks, not just Sonar.
 gh pr checks --json name,state,description,link
 
 # Or via API for more detail
-gh api --paginate repos/{owner}/{repo}/commits/{head_sha}/check-runs \
+gh api --paginate repos/{owner}/{repo}/commits/${HEAD_SHA}/check-runs \
   --jq '.check_runs[] | {name, status, conclusion, output: .output.summary}'
 ```
 
@@ -391,19 +420,34 @@ IF any failing:
 
 ---
 
-### Phase 5: Push and Monitor
+### Phase 5: Sync Base Branch, Push, and Monitor
 
 ```
-AFTER all local checks pass:
-  ASK user: "All local checks pass. Push to update the PR?"
+# ALWAYS merge the latest changes from the base branch (usually main) before
+# pushing — even when Phase 0c reported no conflicts and even if the branch
+# already has a merge commit.
+1. SYNC with the latest base branch:
+   git fetch origin "$BASE_BRANCH"
+   git merge "origin/$BASE_BRANCH"
 
-  IF user approves:
-    git push
-    Wait 30 seconds
-    gh pr checks — report initial CI status
+   IF conflicts:
+     Report the conflicting files to the user and resolve them file-by-file
+     (same process as Phase 0c option 1). Complete the merge commit, then
+     re-run Phase 4 verification before pushing.
 
-  IF user declines:
-    Show summary of changes made, let user decide next steps
+   IF the merge brought in new commits:
+     Re-run Phase 4 verification before pushing — new base changes can break
+     the branch even when the merge is clean.
+
+2. ASK user: "All local checks pass and <BASE_BRANCH> is merged. Push to update the PR?"
+
+3. IF user approves:
+     git push
+     Wait 30 seconds
+     gh pr checks — report initial CI status
+
+4. IF user declines:
+     Show summary of changes made, let user decide next steps
 ```
 
 ---
@@ -455,6 +499,8 @@ IF no Sonar configuration found:
 - **DO NOT** aim for just the quality gate minimum — our standard is higher
 - **DO NOT** skip phases — even if one area looks clean, verify it
 - **DO NOT** push without running full local verification
+- **DO NOT** push without first merging the latest changes from the base branch (`BASE_BRANCH`, usually `main`) into the working branch — sync before every push, even when the PR shows no conflicts
+- **DO NOT** rebase commits that are already pushed — merge the latest base branch instead
 - **DO NOT** skip merge conflict detection — a conflicted PR blocks merging regardless of all other checks passing
 - **DO NOT** ignore coverage on "simple" code — all new code needs tests
 - **DO NOT** add coverage skip comments (`istanbul ignore`, `c8 ignore`, `pragma: no cover`, `#[cfg(not(tarpaulin_include))]`) to dodge coverage
