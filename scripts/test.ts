@@ -32,7 +32,7 @@
  */
 
 import { existsSync, statSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync, fork } from "node:child_process";
 import ITools from "./types/ITools";
@@ -477,13 +477,10 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Determine test path (file or directory)
+  // Determine test path (file or directory). The CLI resolves a path before it
+  // says which files it wrote, and a fixture's own path is compared with those.
   let testPath = join(rootDir, "tests");
-  if (filterPath) {
-    testPath = filterPath.startsWith("/")
-      ? filterPath
-      : join(rootDir, filterPath);
-  }
+  if (filterPath) testPath = resolve(rootDir, filterPath);
 
   // Check if path exists and determine if it's a file or directory
   if (!existsSync(testPath)) {

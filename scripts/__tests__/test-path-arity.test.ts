@@ -1,4 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 
 import HarnessRun from "./HarnessRun";
 
@@ -53,6 +55,41 @@ describe("test harness path arity (#1508 follow-up)", () => {
     const run = runHarness(["--jobs", "4", ONE]);
     expect(run.status).toBe(0);
     expect(run.output).not.toContain("expected at most one test path");
+  });
+});
+
+/**
+ * One fixture has one name in a run: the path that the CLI gives when it says
+ * which files it wrote. A path that was typed in another way made the fixture's
+ * own output that of an unknown helper, and the run failed.
+ */
+describe("an absolute path to one fixture", () => {
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "cnx-test-path-"));
+    writeFileSync(
+      join(folder, "one.test.cnx"),
+      "// test-c-only\nu32 main() {\n    return 0;\n}\n",
+    );
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it.each([
+    { way: "in the shortest way", between: "/" },
+    { way: "with a doubled slash", between: "//" },
+    { way: "by way of another folder", between: "/../FOLDER/" },
+  ])("may be typed $way", ({ between }) => {
+    const path = `${folder}${between}one.test.cnx`;
+    const run = runHarness([
+      path.replace("FOLDER", basename(folder)),
+      "--update",
+    ]);
+    expect(run.output).toMatch(/Passed:\s+1\n/);
+    expect(run.status).toBe(0);
   });
 });
 
