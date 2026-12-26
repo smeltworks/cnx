@@ -8,7 +8,7 @@
  */
 import { describe, it, expect } from "vitest";
 import CachedSymbolReader from "../CachedSymbolReader";
-import JsonCodec from "../JsonCodec";
+import JsonCodec from "../../../cnx/utils/JsonCodec";
 import SymbolTable from "../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../cnx/utils/types/ESourceLanguage";
 import TJsonValue from "../../../cnx/utils/types/TJsonValue";
