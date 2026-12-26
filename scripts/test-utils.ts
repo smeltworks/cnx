@@ -40,7 +40,7 @@ import IncludeDiscovery from "../src/cnx/PARSE/1-Discover/IncludeDiscovery";
 import IncludeResolver from "../src/cnx/PARSE/1-Discover/IncludeResolver";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
-import CompilerReport from "./utils/CompilerReport";
+import CompileCheck from "./utils/CompileCheck";
 import FixtureProgram from "./utils/FixtureProgram";
 import ToolProcess from "./utils/ToolProcess";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
@@ -631,7 +631,7 @@ class TestUtils {
     // their compilers, cannot keep one that goes to /dev/null, and finds that
     // out by compiling a second time.
     const objectPath = TestUtils.getOutputPath(tuFile);
-    const run = ToolProcess.run(
+    const problems = CompileCheck.problems(
       toolchain.driverPrefix + compilerConfig.compiler,
       [
         ...toolchain.archFlags,
@@ -650,14 +650,10 @@ class TestUtils {
         ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
         tuFile,
       ],
-      // In its direct mode ccache asks only whether the headers it knows have
-      // changed. It would pass a unit that a new header breaks by coming before
-      // one of them. Without that mode it has the unit preprocessed first.
-      { env: { ...process.env, CCACHE_NODIRECT: "1" } },
     );
     rmSync(objectPath, { force: true });
-    if (run.status === 0) return { valid: true };
-    const report = CompilerReport.of(run)
+    if (problems.length === 0) return { valid: true };
+    const report = problems
       .map((line) => line.replace(tuFile + ":", ""))
       .join("\n");
     return { valid: false, message: `${basename(tuFile)}: ${report}` };

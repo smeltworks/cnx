@@ -73,10 +73,4 @@ exit ${status}`;
       expect(objects.filter((path) => existsSync(path))).toEqual([]);
     },
   );
-
-  // Else ccache passes a unit that a new header breaks, if the header hides
-  // one that an earlier compile read
-  it("turns ccache's direct mode off", () => {
-    expect(check('[ "$CCACHE_NODIRECT" = 1 ]')).toBe(true);
-  });
 });

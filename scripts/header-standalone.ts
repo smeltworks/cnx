@@ -43,10 +43,9 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
-import CompilerReport from "./utils/CompilerReport";
+import CompileCheck from "./utils/CompileCheck";
 import FileScanner from "./utils/FileScanner";
 import FixtureFiles from "./headers/FixtureFiles";
-import ToolProcess from "./utils/ToolProcess";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const testsDir = join(rootDir, "tests");
@@ -84,14 +83,12 @@ function compileAlone(header: string): IOutcome {
     dirname(header),
     header,
   ];
-  const run = ToolProcess.run(compiler, args);
-  return run.status === 0
-    ? { path: header, compiled: true, error: "" }
-    : {
-        path: header,
-        compiled: false,
-        error: CompilerReport.of(run).join("\n    "),
-      };
+  const problems = CompileCheck.problems(compiler, args);
+  return {
+    path: header,
+    compiled: problems.length === 0,
+    error: problems.join("\n    "),
+  };
 }
 
 function generatedHeaders(): string[] {
