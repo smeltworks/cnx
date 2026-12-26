@@ -36,10 +36,10 @@ its own root, and a config in a directory above it is never read.
 | `compileCommands` | The build's `compile_commands.json` when it is not at the project root, e.g. `build/compile_commands.json` (ADR-010). A named one that is not there is E0973.                                              |
 
 Relative paths in `cnx.config.json` resolve against the directory holding the
-config file. Paths passed as CLI flags (`-o`, `--header-out`, `-I`) resolve
-against the current working directory. So `"headerOut": "include"` names the same
-directory whether you run `cnx` from the project root or from `src/`, while
-`--header-out include` follows your shell.
+config file. Paths passed as CLI flags (`-o`, `--header-out`, `--include`)
+resolve against the current working directory. So `"headerOut": "include"` names
+the same directory whether you run `cnx` from the project root or from `src/`,
+while `--header-out include` follows your shell.
 
 Example (Teensy + a C++ library such as FlexCAN_T4):
 

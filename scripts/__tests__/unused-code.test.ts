@@ -7,6 +7,7 @@
  */
 
 import UnusedCode from "../unused-code/UnusedCode";
+import ScratchRepository from "./ScratchRepository";
 
 /** The real shape: three distinct `-o` roots across four antlr scripts. */
 const SCRIPTS: Record<string, string> = {
@@ -44,6 +45,44 @@ describe("UnusedCode.generatedRoots (#1556)", () => {
     expect(() => UnusedCode.generatedRoots({ antlr: "antlr4ng x.g4" })).toThrow(
       /no `antlr\*` script has an -o/,
     );
+  });
+});
+
+describe("UnusedCode.projects", () => {
+  let repository: ScratchRepository;
+
+  beforeAll(() => {
+    repository = new ScratchRepository({
+      ".gitignore": "out/\n",
+      "tsconfig.json": "{}",
+      "tsconfig.scripts.json": "{}",
+      "plugin/tsconfig.json": "{}",
+      "plugin/tsconfig-reader.ts": "",
+      "plugin/other-tsconfig.json": "{}",
+    });
+    repository.write({
+      "out/clone/tsconfig.json": "{}",
+      ".git/clone/tsconfig.json": "{}",
+    });
+  });
+
+  afterAll(() => repository.remove());
+
+  it("names each program of the repository, and none of a copy inside it", () => {
+    expect(UnusedCode.projects(repository.rootDir)).toEqual([
+      "plugin/tsconfig.json",
+      "tsconfig.json",
+      "tsconfig.scripts.json",
+    ]);
+  });
+
+  it("throws where there is none, since the check would cover nothing", () => {
+    const empty = new ScratchRepository({});
+
+    expect(() => UnusedCode.projects(empty.rootDir)).toThrow(
+      "No tsconfig found",
+    );
+    empty.remove();
   });
 });
 

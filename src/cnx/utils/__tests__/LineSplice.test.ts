@@ -6,45 +6,14 @@ const written = (text: string): string => JSON.stringify(text);
 
 describe("LineSplice", () => {
   // Measured with gcc 13.3, arm-none-eabi-gcc 10.2 and avr-gcc 7.3, and read
-  // in Clang 18's lexer: what each skips between a backslash and a line's end
-  const JOINED = [
-    "\\",
-    "\\ ",
-    "\\\t",
-    "\\\f",
-    "\\\v",
-    "\\\0",
-    "\\ \t \v\f ",
-    "a comment C:\\logs\\ ",
-  ].map((line) => [written(line), line]);
-
-  it.each(JOINED)("joins the next line to %s", (_name, line) => {
-    expect(LineSplice.ends(line)).toBe(true);
-  });
-
-  it.each(
-    [
-      "",
-      " ",
-      "\\n",
-      "\\ n",
-      "C:\\logs is the folder ",
-      // Blank to a reader, and to JavaScript's `trim`, but not to a C compiler
-      "\\\u00A0",
-      "\\ \u00A0",
-      "\\\uFEFF",
-      "\\\u2028",
-    ].map((line) => [written(line), line]),
-  )("ends the line at %s", (_name, line) => {
-    expect(LineSplice.ends(line)).toBe(false);
-  });
-
+  // in Clang 18's lexer: what each skips between a backslash and a line's end.
+  // A no-break space is blank to a reader, and to `trim`, but not to a compiler
   it.each(
     (
       [
         ["\\\n", 2],
         ["\\ \n", 3],
-        ["\\\t \f\v\n", 6],
+        ["\\\t \f\v\0\n", 7],
         ["\\\r\n", 3],
         ["\\ \r\n", 4],
         ["\\\n\n", 2],
@@ -56,9 +25,18 @@ describe("LineSplice", () => {
   });
 
   it.each(
-    ["\\", "\\ ", "\\n", "\\ n\n", "\n", " \n", "\\\r \n", "\\\u00A0\n"].map(
-      (text) => [written(text), text],
-    ),
+    [
+      "\\",
+      "\\ ",
+      "\\n",
+      "\\ n\n",
+      "\n",
+      " \n",
+      "\\\r \n",
+      "\\\u00A0\n",
+      "\\ \uFEFF\n",
+      "\\\u2028\n",
+    ].map((text) => [written(text), text]),
   )("finds no splice at %s", (_name, text) => {
     expect(LineSplice.lengthAt(text, 0)).toBe(0);
   });

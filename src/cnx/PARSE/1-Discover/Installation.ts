@@ -12,21 +12,22 @@ import { fileURLToPath } from "node:url";
 
 import type IFileSystem from "../../types/IFileSystem";
 
-const CATALOG = join("targets", "targets.cnx");
-
 class Installation {
-  /** The target catalog's path (ADR-049); throws if the installation has none */
+  /** The target catalog (ADR-049), from the root of an installation or of this repository */
+  static readonly CATALOG = join("targets", "targets.cnx");
+
+  /** The target catalog's path; throws if the installation has none */
   static catalog(fs: IFileSystem): string {
     let dir = dirname(fileURLToPath(import.meta.url));
     while (true) {
-      const candidate = join(dir, CATALOG);
+      const candidate = join(dir, Installation.CATALOG);
       if (fs.exists(candidate)) {
         return candidate;
       }
       const parent = dirname(dir);
       if (parent === dir) {
         throw new Error(
-          `The target catalog ${CATALOG} was not found above ${fileURLToPath(import.meta.url)}; the compiler installation is broken`,
+          `The target catalog ${Installation.CATALOG} was not found above ${fileURLToPath(import.meta.url)}; the compiler installation is broken`,
         );
       }
       dir = parent;

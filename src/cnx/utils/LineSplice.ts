@@ -11,13 +11,6 @@ const BLANKS = " \t\f\v\0";
  * backslash; both compilers join the lines across blanks as well.
  */
 class LineSplice {
-  /** Whether C joins the next line to `line`, a text without its newline */
-  static ends(line: string): boolean {
-    let end = line.length;
-    while (end > 0 && BLANKS.includes(line[end - 1])) end--;
-    return line[end - 1] === "\\";
-  }
-
   /**
    * How long the splice at `index` is, from its backslash to its newline, or
    * 0 where there is none

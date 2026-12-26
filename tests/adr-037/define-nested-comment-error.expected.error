@@ -1,0 +1,2 @@
+6:22 error[MISRA-3.1]: Nested comment marker '/*' found inside comment (MISRA C:2012 Rule 3.1)
+7:13 error[MISRA-3.2]: Line comment ends with '\' which causes line-splice (MISRA C:2012 Rule 3.2)

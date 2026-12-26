@@ -1,5 +1,6 @@
 /**
- * Unit tests for ToolchainDetector.find, which finds the compiler CNX_CROSS_COMPILER names.
+ * Finding the compiler CNX_CROSS_COMPILER names, which starts no process: the
+ * file at its path is the answer, and what it says about itself is asked later.
  *
  * Cross-compilation targets (e.g. ESP32/xtensa) ship framework headers that
  * only preprocess with the target compiler — host gcc lacks their system
@@ -17,9 +18,12 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-vi.mock("node:child_process", () => ({ execFileSync: vi.fn() }));
+vi.mock("node:child_process", () => ({
+  execFileSync: vi.fn(),
+  spawnSync: vi.fn(),
+}));
 
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import TestFileSystem from "../../../../types/__testUtils__/TestFileSystem";
 import TestToolchain from "./testToolchain";
@@ -36,9 +40,6 @@ describe("ToolchainDetector.find", () => {
 
   it("builds a cross-compiler toolchain from an executable name on PATH", () => {
     process.env.PATH = "/opt/xt/bin";
-    vi.mocked(execFileSync).mockReturnValue(
-      "xtensa-esp32s3-elf-gcc (crosstool-NG) 12.2.0\n",
-    );
 
     const tc = TestToolchain.find(
       "xtensa-esp32s3-elf-gcc",
@@ -49,11 +50,11 @@ describe("ToolchainDetector.find", () => {
     expect(tc!.cpp).toBe("/opt/xt/bin/xtensa-esp32s3-elf-gcc");
     expect(tc!.name).toBe("xtensa-esp32s3-elf-gcc");
     expect(tc!.isCrossCompiler).toBe(true);
+    expect(execFileSync).not.toHaveBeenCalled();
+    expect(spawnSync).not.toHaveBeenCalled();
   });
 
   it("accepts an absolute compiler path directly", () => {
-    vi.mocked(execFileSync).mockReturnValue("gcc 13\n");
-
     const tc = TestToolchain.find(
       "/usr/bin/xtensa-esp32s3-elf-gcc",
       installed("/usr/bin/xtensa-esp32s3-elf-gcc"),
@@ -103,7 +104,6 @@ describe("ToolchainDetector.find on the real filesystem", () => {
   });
 
   it("takes the g++ beside gcc only when it may run", () => {
-    vi.mocked(execFileSync).mockReturnValue("gcc 13\n");
     const gcc = join(dir, "x-gcc");
     const gxx = join(dir, "x-g++");
     writeFileSync(gcc, "");

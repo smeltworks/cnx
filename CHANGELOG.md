@@ -72,12 +72,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A C++ class, function or type behind `__attribute__((...))` or `__declspec(...)` is read**
   (#2825). cnx skipped such a declaration without a word, and none of its rules applied to it. A C
   struct, union or enum with an attribute before its tag, or before a member, keeps its members too.
-- **A line comment that ends in a backslash with blanks behind it is MISRA-3.2** (#2825). The
-  compiler joins the next line to such a comment, as it does when nothing stands behind the
-  backslash.
+- **cnx starts faster** (#2840). A launch no longer does work that its program does not need: the target
+  catalog comes already parsed with the package, the help's list of targets is written only when the
+  help is printed, a parser's tables are built when that parser is first used, and a compiler is
+  asked about itself only when a C or C++ header needs the answer. The generated code is the same.
+- **`engines` names the Node.js versions that cnx starts on** (#2840): `^20.19.0 || ^22.12.0 || >=23`. It
+  promised Node 18.20, where cnx 0.5.0 stops at once, because its option parser needs Node 20.
 
 ### Fixed
 
+- **A comment behind a flag `#define` is accepted** (ADR-037, #2839). `#define FAST // debug builds` was
+  E0502, "#define with value", and so was a flag with two blanks behind it. To C neither is a
+  value. A comment or a blank may now follow every directive, and the comment is checked against
+  MISRA C:2012 Rules 3.1 and 3.2 like any other. `#define SIZE 256 // why` and
+  `#define SIZE /* why */ 256` have a value and stay E0502.
+- **`#define SIZE (256)` is E0502, a value, and no longer E0501, a function-like macro** (ADR-037, #2839).
+  A macro takes parameters only where the parenthesis touches its name, as in C, so the advice is
+  now to declare `u32 SIZE <- value;` and not to write an inline function.
 - **E0899 points at a private scope member's name** (ADR-071, #2820). "Never written" on a
   private scope member was reported at the first token of its declaration (`mut` or `atomic`),
   while the same error on a local or a parameter is reported at the name. It is now reported at
@@ -136,6 +147,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   looked for its C compiler once, so a missing one stayed E0516, and an old version stayed in use,
   until the server was restarted. It now looks again on each request, and asks a compiler about
   itself only when the compiler's file has changed.
+- **An option that lacks its value is named, without a stack trace** (#2840). `cnx --include` printed
+  `Unexpected error: YError` and a stack trace, and `-D` without a value defined nothing and said
+  nothing. Each now prints which option lacks its value, then the help, and exits with 1.
+- **gcc's `-I` gets the hint to use `--include` for every folder** (#2840). cnx read the letters behind it as
+  options, so for some folder names it printed the help or the version and exited with 0. An option
+  that is wrong beside it is now named too.
+- **One failed question to a compiler is not remembered** (#2840). cnx asks a compiler whether it takes
+  `-fno-canonical-system-headers`. When the compiler was killed at that moment, cnx took that for a
+  "no" for the rest of a `cnx serve` session and in its cache, and could go on accepting a program
+  that it should refuse. It now asks again.
+- **The Prettier plugin no longer moves a comment past code or onto another comment's line, and
+  keeps the blank lines between the items of an initializer** (Issue #2118, #2841). Two `//` comments could
+  end up on one line, as when one stood behind a function's parameters and one behind the `{` below,
+  and cnx rejects the result (MISRA C:2012 Rule 3.1). A `//` comment now ends its line wherever it
+  stands, and no longer splits a `BASE + 4 // 20` in front of it. In the middle of an expression, a
+  comment on a line of its own is indented one level more than the statement, and so is the
+  expression below it. `{ /* NO-OP */ }` keeps its last space, and a comment behind `#ifdef`,
+  `#ifndef`, `#else` or `#endif` no longer moves on by a blank with every run.
+- **A `//` comment that ends in a backslash and blanks is rejected** (ADR-043, MISRA C:2012 Rule 3.2,
+  #2841). cnx rejected one that ends in the backslash itself, and copied one with a blank behind it
+  into the generated C. gcc and clang join the next line to both, so that line was lost.
+- **E0426 gives the right reason on the line of the definition** (ADR-030, #2841). In
+  `struct Holder { Later item; } struct Later { u8 value; }` the message said that `Later` holds
+  itself. It now says that `Later` is used before its definition.
 
 ## [0.5.0] - 2026-12-18
 

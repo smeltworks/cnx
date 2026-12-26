@@ -5,8 +5,8 @@
 import { describe, it, expect, vi } from "vitest";
 import { Token } from "antlr4ng";
 import CommentExtractor from "../CommentExtractor";
-import CommentScanner from "../../../PARSE/2-Parse/CommentScanner";
 import CnxSourceParser from "../../../PARSE/2-Parse/CnxSourceParser";
+import CommentScanner from "../../../PARSE/2-Parse/CommentScanner";
 import { CnxLexer } from "../../../PARSE/2-Parse/grammar/CnxLexer";
 import ECommentType from "../../../types/ECommentType";
 
@@ -56,13 +56,6 @@ const createMockStream = (
     }),
   } as unknown as MockStream;
 };
-
-/** The MISRA rules the comments of `source` break, as 1.2 reads them */
-function rulesBrokenBy(source: string): string[] {
-  const { tokenStream } = CnxSourceParser.parse(source);
-  const comments = new CommentScanner(tokenStream).extractAll();
-  return new CommentExtractor(comments).validate().map(({ rule }) => rule);
-}
 
 describe("CommentExtractor", () => {
   // ========================================================================
@@ -392,6 +385,38 @@ describe("CommentExtractor", () => {
     });
 
     describe("MISRA Rule 3.2 - line-splice in comments", () => {
+      it.each([
+        "// path C:\\ ",
+        "// path C:\\\t",
+        "// path C:\\\v",
+        "// path C:\\\f",
+        "// path C:\\\0",
+        "// path C:\\ \t ",
+        "/// path C:\\ ",
+      ])("should detect a backslash with blanks behind it: %j", (text) => {
+        const { comments } = CnxSourceParser.parse(`${text}\nu8 a <- 1;\n`);
+
+        const errors = new CommentExtractor(comments).validate();
+
+        expect(errors.map((error) => error.rule)).toEqual(["3.2"]);
+      });
+
+      it.each([
+        "// path C:\\\u00a0",
+        "// path C:\\\u2003",
+        "// path C:\\\ufeff",
+        "// path C:\\ \u00a0 ",
+        // A doc comment's content is trimmed, and so is this blank
+        "/// path C:\\\u00a0",
+      ])(
+        "should allow another blank behind it, where gcc splices nothing: %j",
+        (text) => {
+          const { comments } = CnxSourceParser.parse(`${text}\nu8 a <- 1;\n`);
+
+          expect(new CommentExtractor(comments).validate()).toEqual([]);
+        },
+      );
+
       it("should detect line ending with backslash in line comment", () => {
         const tokens = [
           createToken({
@@ -440,27 +465,6 @@ describe("CommentExtractor", () => {
 
         expect(errors).toHaveLength(1);
         expect(errors[0].rule).toBe("3.2");
-      });
-
-      // The text a user writes, through the lexer: C joins the next line to
-      // each of these, blanks behind the backslash or none
-      it.each([
-        ["// folder: C:\\logs\\ ", "a blank"],
-        ["// folder: C:\\logs\\\t", "a tab"],
-        ["// folder: C:\\logs\\ \t ", "several"],
-        ["/// folder: C:\\logs\\ ", "a blank, in a doc comment"],
-        ["// folder: C:\\logs\\ \r", "a blank and a carriage return"],
-      ])("rejects %j: a backslash and %s", (comment) => {
-        expect(rulesBrokenBy(`${comment}\nu32 x <- 1;\n`)).toEqual(["3.2"]);
-      });
-
-      it.each([
-        ["// folder: C:\\logs\\ holds them ", "text behind the backslash"],
-        ["// folder: C:\\logs\\\u00A0", "a no-break space"],
-        ["/// folder: C:\\logs\\\u00A0", "the same, in a doc comment"],
-        ["/* folder: C:\\logs\\ \n*/", "a block comment"],
-      ])("accepts %j: %s", (comment) => {
-        expect(rulesBrokenBy(`${comment}\nu32 x <- 1;\n`)).toEqual([]);
       });
 
       it("should not flag block comments for Rule 3.2", () => {

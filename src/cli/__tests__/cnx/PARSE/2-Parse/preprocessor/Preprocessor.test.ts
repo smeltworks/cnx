@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type IFileSystem from "../../../../../../cnx/types/IFileSystem";
 import Installation from "../../../../../../cnx/PARSE/1-Discover/Installation";
-import IToolchain from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IToolchain";
+import type IAnsweringToolchain from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IAnsweringToolchain";
 import type IStandInWriter from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IStandInWriter";
 import Write from "../../../../../../cnx/WRITE/1-Write/Write";
 
@@ -47,26 +47,26 @@ import MockFileSystem from "../../../../MockFileSystem";
 /** #1713: what the host gives each run */
 function settingsFor(fs: IFileSystem): {
   readonly headerFreeDirectory: string;
-  readonly defaultIncludePaths: readonly string[];
   readonly cache: null;
   readonly writer: IStandInWriter;
 } {
   return {
     headerFreeDirectory: Installation.headerFreeDirectory(fs),
-    defaultIncludePaths: [],
     cache: null,
     writer: Write.standInWriter(fs),
   };
 }
 
 describe("Preprocessor", () => {
-  const mockToolchain: IToolchain = {
+  const mockToolchain: IAnsweringToolchain = {
     name: "gcc",
     cc: "/usr/bin/gcc",
     cxx: "/usr/bin/g++",
     cpp: "/usr/bin/gcc",
-    version: "11.4.0",
     isCrossCompiler: false,
+    version: () => "11.4.0",
+    defaultIncludePaths: () => [],
+    openedPathFlags: () => [],
   };
 
   beforeEach(() => {

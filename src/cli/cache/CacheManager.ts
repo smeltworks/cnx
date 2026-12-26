@@ -14,7 +14,7 @@
 
 import { join } from "node:path";
 import CacheKeyGenerator from "./CacheKeyGenerator";
-import JsonCodec from "./JsonCodec";
+import JsonCodec from "../../cnx/utils/JsonCodec";
 import CachedSymbolReader from "./CachedSymbolReader";
 import IStructFieldInfo from "../../cnx/types/symbols/IStructFieldInfo";
 import SymbolTable from "../../cnx/PARSE/3-Declare/SymbolTable";

@@ -1,0 +1,10 @@
+6:0 error[E0502]: #define with value 'SIZE' is not allowed. Use a read-only binding instead: u32 SIZE <- value;
+       help: A `#define` has no type and no scope, so the compiler cannot check its use (ADR-037); a read-only binding has both.
+7:0 error[E0502]: #define with value 'WIDTH' is not allowed. Use a read-only binding instead: u32 WIDTH <- value;
+       help: A `#define` has no type and no scope, so the compiler cannot check its use (ADR-037); a read-only binding has both.
+8:0 error[E0502]: #define with value 'DEPTH' is not allowed. Use a read-only binding instead: u32 DEPTH <- value;
+       help: A `#define` has no type and no scope, so the compiler cannot check its use (ADR-037); a read-only binding has both.
+12:0 error[E0501]: Function-like macro 'SQUARE' is not allowed. Use inline functions instead.
+       help: A macro is textual substitution, so its arguments are evaluated wherever they appear and its operators bind by text (ADR-037); write an `inline` function instead.
+13:0 error[E0502]: #define with value 'SUM' is not allowed. Use a read-only binding instead: u32 SUM <- value;
+       help: A `#define` has no type and no scope, so the compiler cannot check its use (ADR-037); a read-only binding has both.
