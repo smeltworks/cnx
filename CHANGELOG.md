@@ -35,8 +35,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (E0908), its result must be used (E0708), a function assigned to the element must have its type
   (E0879), and the element is cleared with no number: `table.steps[0] <- 0;` is E0978. The rules for
   a pointer argument hold as well: E0381, E0899, E0900, E0969 and the warning E0896.
-- **A call through what a header function returns has no check, and is E0908** (ADR-046, #2825):
-  `choose(3)(4);`.
+- **`choose(3)(4);` is E0908 when the header writes the returned pointer's type out** (ADR-046,
+  #2825), as `uint32_t (*choose(uint32_t n))(uint32_t code);` does. It was E0908 already where the
+  type is a typedef's. Store what `choose(3)` returns and check that: `step_t step <- choose(3);`
+  was a false E0978 for such a header.
 - **An array with a size in a C function pointer's list is held to what an array parameter is**
   (#2825). For `void (*fill)(uint8_t bytes[8])`, a read-only array is E0900, a number is E0866 and a
   function of another type in the pointer is E0879.
