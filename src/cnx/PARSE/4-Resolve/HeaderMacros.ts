@@ -20,6 +20,7 @@ import C_IDENTIFIER from "../../utils/constants/C_IDENTIFIER";
 import TARGET_DESCRIPTION_FIELDS from "../2-Parse/TARGET_DESCRIPTION_FIELDS";
 import type THeaderMacro from "../../types/THeaderMacro";
 import type TMemberMacro from "../../types/TMemberMacro";
+import type IMacroReplacement from "./types/IMacroReplacement";
 
 type TFloatingTypeName = "f32" | "f64" | null;
 
@@ -161,23 +162,23 @@ class HeaderMacros {
 
   /**
    * #1881: every macro a dump defines, object-like or function-like, to the
-   * text that replaces it; null where that is whatever each use passes, as
-   * for one that takes `...`, and for `#define SAME(x) x`
+   * text that replaces it
    */
-  static replacements(dump: string): ReadonlyMap<string, string | null> {
+  static replacements(dump: string): ReadonlyMap<string, IMacroReplacement> {
     return new Map(HeaderMacros.definitions(dump));
   }
 
   /** Each `#define` of `text`, in order: a name, and what replaces it */
-  private static definitions(text: string): [string, string | null][] {
+  private static definitions(text: string): [string, IMacroReplacement][] {
     return [...text.matchAll(ANY_DEFINE)].map(
       ([, name, parameters, replacement]) => [
         name,
-        parameters !== undefined &&
-        (parameters.includes("...") ||
-          HeaderMacros.isOnlyItsParameters(parameters, replacement))
-          ? null
-          : replacement,
+        {
+          text: parameters?.includes("...") ? null : replacement,
+          isOnlyItsArguments:
+            parameters !== undefined &&
+            HeaderMacros.isOnlyItsParameters(parameters, replacement),
+        },
       ],
     );
   }
@@ -201,13 +202,21 @@ class HeaderMacros {
    */
   static everyReplacement(
     texts: Iterable<string>,
-    dumps: Iterable<ReadonlyMap<string, string | null>>,
-  ): ReadonlyMap<string, readonly (string | null)[]> {
-    const every = new Map<string, (string | null)[]>();
-    const learn = (name: string, replacement: string | null): void => {
+    dumps: Iterable<ReadonlyMap<string, IMacroReplacement>>,
+  ): ReadonlyMap<string, readonly IMacroReplacement[]> {
+    const every = new Map<string, IMacroReplacement[]>();
+    const learn = (name: string, replacement: IMacroReplacement): void => {
       const known = every.get(name);
       if (known === undefined) every.set(name, [replacement]);
-      else if (!known.includes(replacement)) known.push(replacement);
+      else if (
+        !known.some(
+          (each) =>
+            each.text === replacement.text &&
+            each.isOnlyItsArguments === replacement.isOnlyItsArguments,
+        )
+      ) {
+        known.push(replacement);
+      }
     };
     for (const text of texts) {
       for (const directive of DirectiveLines.of(text)) {

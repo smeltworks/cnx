@@ -85,5 +85,17 @@ int main(void) {
     if (empty != 6) {
         return 9U;
     }
+    const uint32_t emptyThrough = idle(SAME_THROUGH());
+    if (emptyThrough != 6) {
+        return 10U;
+    }
+    const uint32_t filled = sum(SAME(2U), SAME_THROUGH(3U));
+    if (filled != 5) {
+        return 11U;
+    }
+    const uint32_t passedOn = sum(SAME(PAIR));
+    if (passedOn != 7) {
+        return 12U;
+    }
     return 0U;
 }

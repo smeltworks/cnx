@@ -105,6 +105,7 @@ import type THeaderMacro from "../../types/THeaderMacro";
 import OverflowBounds from "../../utils/OverflowBounds";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type IMemberMacros from "../../types/IMemberMacros";
+import type TMacroArgumentCount from "../../types/TMacroArgumentCount";
 import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 import SettledCallback from "../../utils/SettledCallback";
 
@@ -405,12 +406,14 @@ class Program {
       headerMacro: (sourceFile: string, name: string): THeaderMacro | null =>
         foreign.macros.get(sourceFile)?.get(name) ?? null,
       seesHeaderMacro: settled.fileFacts.seesHeaderMacro,
-      macroSplitsArgument: (sourceFile: string, name: string): boolean => {
+      macroArgumentCount: (
+        sourceFile: string,
+        name: string,
+      ): TMacroArgumentCount => {
         const macros = foreign.visibleMacros.get(sourceFile);
-        return (
-          macros?.has(name) === true &&
-          ExpandedCount.splitsArgument(name, macros)
-        );
+        return macros?.has(name) === true
+          ? ExpandedCount.ofArgument(name, macros)
+          : "one";
       },
       // A macro of a compile that could not be read may stand in any list
       macroSplitsList: (list: string): boolean =>

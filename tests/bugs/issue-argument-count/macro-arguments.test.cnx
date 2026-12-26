@@ -59,5 +59,17 @@ u32 main() {
     if (empty != 6) {
         return 9;
     }
+    u32 emptyThrough <- idle(SAME_THROUGH());
+    if (emptyThrough != 6) {
+        return 10;
+    }
+    u32 filled <- sum(SAME(2), SAME_THROUGH(3));
+    if (filled != 5) {
+        return 11;
+    }
+    u32 passedOn <- sum(SAME(PAIR));
+    if (passedOn != 7) {
+        return 12;
+    }
     return 0;
 }

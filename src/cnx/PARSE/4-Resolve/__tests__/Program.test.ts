@@ -1542,7 +1542,7 @@ scope Gauge {
         "knownEnums",
         "lexicalDeclarationAt",
         "lexicalFrameAt",
-        "macroSplitsArgument",
+        "macroArgumentCount",
         "macroSplitsList",
         "mayBeHeaderName",
         "memberOf",

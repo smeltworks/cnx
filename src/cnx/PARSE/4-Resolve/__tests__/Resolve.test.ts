@@ -131,8 +131,8 @@ describe("Resolve.program", () => {
 
     it("an argument's, by the calling file's macros", async () => {
       const program = await programOf("#define PAIR 1, 2", true);
-      expect(program.macroSplitsArgument("/p/a.cnx", "PAIR")).toBe(true);
-      expect(program.macroSplitsArgument("/p/b.cnx", "PAIR")).toBe(false);
+      expect(program.macroArgumentCount("/p/a.cnx", "PAIR")).toBe("any");
+      expect(program.macroArgumentCount("/p/b.cnx", "PAIR")).toBe("one");
     });
 
     it("a header list's, by every macro of the run's headers", async () => {

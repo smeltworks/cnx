@@ -3,6 +3,7 @@ import type TCppSymbol from "../../../types/symbols/cpp/TCppSymbol";
 import type THeaderMacro from "../../../types/THeaderMacro";
 import type IUnreadBitWidth from "../../../types/IUnreadBitWidth";
 import type IMemberMacros from "../../../types/IMemberMacros";
+import type IMacroReplacement from "./IMacroReplacement";
 
 /**
  * The symbols this program's C and C++ headers declare.
@@ -56,7 +57,7 @@ interface IForeignSymbols {
    */
   readonly visibleMacros: ReadonlyMap<
     string,
-    ReadonlyMap<string, string | null>
+    ReadonlyMap<string, IMacroReplacement>
   >;
 
   /**
