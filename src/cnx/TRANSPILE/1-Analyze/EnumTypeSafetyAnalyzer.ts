@@ -75,6 +75,7 @@ import StatementNodes from "../../utils/StatementNodes";
 import EnumValueResolver from "./EnumValueResolver";
 import FlowTarget from "./helpers/FlowTarget";
 import ArgumentWrite from "./helpers/ArgumentWrite";
+import NamedConstant from "./helpers/NamedConstant";
 import type IUnknownBitmapValue from "./types/IUnknownBitmapValue";
 import BitmapConstants from "./helpers/BitmapConstants";
 import KnownBits from "./helpers/KnownBits";
@@ -92,6 +93,7 @@ import type IAssignmentSyntax from "../../types/syntax/IAssignmentSyntax";
 import type ICompoundWriteSyntax from "../../types/syntax/ICompoundWriteSyntax";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type IVariableDeclarationSyntax from "../../types/syntax/IVariableDeclarationSyntax";
+import type TEnumValueKind from "../../types/TEnumValueKind";
 import type TBinaryExpression from "../../types/syntax/TBinaryExpression";
 import type TExpression from "../../types/syntax/TExpression";
 import SourceOrder from "../../utils/SourceOrder";
@@ -809,13 +811,25 @@ class EnumTypeSafetyCheck {
     this.checkComparison(expr);
   }
 
+  /**
+   * A comparison's operand. A header's enum constant has no type here, yet it
+   * is no value of a cnx enum, a member of the same name included.
+   */
+  private compared(operand: TExpression): TEnumValueKind {
+    const kind = this.values.classify(operand);
+    return kind.kind === "unresolved" &&
+      NamedConstant.of(operand, this.context)?.kind === "enum member"
+      ? { kind: "other" }
+      : kind;
+  }
+
   /** `a = b`, `a != b` and the relational operators */
   private checkComparison(expr: TExpression): void {
     if (expr.kind !== "binary") return;
     if (expr.level !== "equality" && expr.level !== "relational") return;
 
-    const left = this.values.classify(expr.operands[0]);
-    const right = this.values.classify(expr.operands[1]);
+    const left = this.compared(expr.operands[0]);
+    const right = this.compared(expr.operands[1]);
     if (left.kind === "unresolved" || right.kind === "unresolved") return;
     if (left.kind !== "enum" && right.kind !== "enum") return;
     if (

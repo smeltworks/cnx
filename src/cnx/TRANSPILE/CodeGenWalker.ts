@@ -236,6 +236,7 @@ import CodeGenerator from "./3-Render/codegen/CodeGenerator";
 import FilePlanner from "./2-Plan/FilePlanner";
 import type TPlannedLazyTernary from "./2-Plan/types/TPlannedLazyTernary";
 import ParameterPassing from "./2-Plan/ParameterPassing";
+import NamedConstant from "./1-Analyze/helpers/NamedConstant";
 import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 
 /** A syntax node a render-time check can name the line of */
@@ -4811,13 +4812,14 @@ class CodeGenWalker {
    */
   private planSwitch(statement: TSwitchStatement): IPlannedSwitch {
     const subject = this.renderExpression(statement.subject);
-    const subjectEnumType = this.enumTypeOf(statement.subject) ?? undefined;
+    const subjectEnumType = this.enumTypeOf(statement.subject);
     const defaultCase = statement.defaultCase;
     return {
       subject,
-      subjectEnumType,
       cases: statement.cases.map((switchCase) => ({
-        labels: switchCase.labels.map((label) => this.planCaseLabel(label)),
+        labels: switchCase.labels.map((label) =>
+          this.planCaseLabel(label, subjectEnumType),
+        ),
         renderBody: () => this.renderStatements(switchCase.body),
       })),
       renderDefaultBody: defaultCase
@@ -4833,7 +4835,10 @@ class CodeGenWalker {
    * identifier, integer, hex, binary, char. A char literal is its own arm
    * because it is the one that ignores a leading minus.
    */
-  private planCaseLabel(label: TCaseLabelSyntax): TPlannedCaseLabel {
+  private planCaseLabel(
+    label: TCaseLabelSyntax,
+    subjectEnumType: string | null,
+  ): TPlannedCaseLabel {
     switch (label.kind) {
       case "qualified": {
         const typing = this.host.state.typingContext();
@@ -4877,22 +4882,20 @@ class CodeGenWalker {
         return { kind: "qualified", cName: named.fullyQualifiedCName };
       }
       case "identifier": {
-        const resolved = this.resolveCaseConst(
+        const code = this.resolveCaseConst(
           label.root,
           label.name,
           label.span,
           label,
+          subjectEnumType,
         );
-        if (label.root === null) {
-          return { kind: "identifier", name: label.name, resolved };
-        }
         // E0427, E0431 and E0717 (2.1) rejected a rooted label that binds no
         // constant
         invariant(
-          resolved !== null,
+          code !== null,
           `case label '${label.root}.${label.name}' reached codegen unbound`,
         );
-        return { kind: "rooted", code: resolved };
+        return { kind: "named", code };
       }
       case "integer":
       case "hex":
@@ -4913,15 +4916,16 @@ class CodeGenWalker {
    *
    * The value comes from the binding, whatever the spelling: `LIMIT` and
    * `global.LIMIT` naming one file-scope const fold alike. The spelling only
-   * decides the name of a label that does not fold -- a bare one the C name
-   * every bare identifier emits under, or null for an enum member the
-   * generator qualifies; a rooted one the declaration its root binds.
+   * decides the name of a label that does not fold -- a bare one the member of
+   * the switch's enum, or the C name every bare identifier emits under; a
+   * rooted one the declaration its root binds.
    */
   private resolveCaseConst(
     root: TChainRoot,
     name: string,
     at: ISourcePosition,
     label: TCaseLabelSyntax,
+    subjectEnumType: string | null,
   ): string | null {
     const binding = this.host.state.bindingAt(root, name, at);
     const declared = CodeGenWalker.boundCName(binding);
@@ -4951,12 +4955,18 @@ class CodeGenWalker {
     // name, as the value position writes it
     if (root === "global") return declared ?? name;
     if (root !== null) return declared;
-    return TypeValidator.resolveBoundIdentifier(
-      name,
-      binding,
-      at,
-      (typeName: string) => this.host.isKnownStruct(typeName),
-      this.host.state,
+    // What is left names a member, or something a header declares: E0717 (2.1)
+    // rejected every other cnx declaration
+    return (
+      this.enumMemberCName(subjectEnumType, name) ??
+      TypeValidator.resolveBoundIdentifier(
+        name,
+        binding,
+        at,
+        (typeName: string) => this.host.isKnownStruct(typeName),
+        this.host.state,
+      ) ??
+      name
     );
   }
 
@@ -5036,74 +5046,62 @@ class CodeGenWalker {
       );
     }
 
-    // ADR-016: Resolve bare identifier using local -> scope -> global priority
-    const resolved = TypeValidator.resolveBareIdentifier(
+    const { expectedType, suppressBareEnumResolution } = this.host.state;
+    const member = this.enumMemberCName(
+      suppressBareEnumResolution ? null : expectedType,
       id,
+    );
+    const binding = this.host.state.bindingAt(null, id, at);
+    // ADR-017: what a header calls its own enum's constants does not decide
+    // what a cnx enum's member is, where the position names the enum
+    if (
+      member !== null &&
+      NamedConstant.isHeaderEnumMember(binding, this.host.state.typingContext())
+    ) {
+      return member;
+    }
+
+    // ADR-016: Resolve bare identifier using local -> scope -> global priority
+    const declared = TypeValidator.resolveBoundIdentifier(
+      id,
+      binding,
       at,
       (name: string) => this.host.isKnownStruct(name),
       this.host.state,
     );
-    if (resolved !== null) {
-      return this.constOrName(resolved);
-    }
-
-    // Issue #452: Check if identifier is an unqualified enum member reference
-    const enumResolved = this._resolveUnqualifiedEnumMember(id);
-    if (enumResolved !== null) {
-      return enumResolved;
-    }
-
+    if (declared !== null) return this.constOrName(declared);
+    if (member !== null) return member;
+    this.assertNoBareMember(id);
     return id;
   }
 
-  /**
-   * Resolve an unqualified identifier as an enum member
-   * Issue #452: Uses expectedType for type-aware resolution, falls back to searching all enums
-   * @returns The qualified enum member access, or null if not an enum member
-   */
-  private _resolveUnqualifiedEnumMember(id: string): string | null {
-    // Issue #872: MISRA contexts set expectedType for U suffix but suppress enum resolution
-    // Bare enum resolution in function args was never allowed and requires ADR approval to change
-    if (this.host.state.suppressBareEnumResolution) {
-      // Fall through to error handling below - don't resolve bare enums
-    } else if (
-      // Type-aware resolution: check only the expected enum type
-      this.host.state.expectedType &&
-      this.host.state.symbols!.knownEnums.has(this.host.state.expectedType)
-    ) {
-      const members = this.host.state.symbols!.enumMembers.get(
-        this.host.state.expectedType,
-      );
-      if (members?.has(id)) {
-        const cName = this.host.state
-          .symbols!.memberCNames.get(this.host.state.expectedType)
-          ?.get(id);
-        invariant(
-          cName !== undefined,
-          `3-Declare names every member of '${this.host.state.expectedType}' (missing '${id}')`,
-        );
-        return cName;
-      }
-      // Not a member of the expected enum: falls through to the assertion
-      // below. Before #1322 this returned null and the bare name was emitted
-      // into C when another enum declared it.
+  /** The C name of `enumType`'s member `id`; null for any other type or name */
+  private enumMemberCName(enumType: string | null, id: string): string | null {
+    const symbols = this.host.state.symbols!;
+    if (enumType === null || !symbols.enumMembers.get(enumType)?.has(id)) {
+      return null;
     }
+    const cName = symbols.memberCNames.get(enumType)?.get(id);
+    invariant(
+      cName !== undefined,
+      `3-Declare names every member of '${enumType}' (missing '${id}')`,
+    );
+    return cName;
+  }
 
-    // #1322: a bare member with no enum naming its position is E0424 in pass
-    // 2.1 (ADR-017). Reaching here with a match means the emission would put a
-    // bare `RED` into C, so it is asserted rather than guessed at.
-    const matchingEnums: string[] = [];
-    for (const [enumName, members] of this.host.state.symbols!.enumMembers) {
-      if (members.has(id)) {
-        matchingEnums.push(enumName);
-      }
-    }
+  /**
+   * #1322: a bare member with no enum naming its position is E0424 in pass 2.1
+   * (ADR-017). Reaching here with one would put a bare `RED` into C.
+   */
+  private assertNoBareMember(id: string): void {
+    const matchingEnums = [...this.host.state.symbols!.enumMembers]
+      .filter(([, members]) => members.has(id))
+      .map(([enumName]) => enumName);
     invariant(
       matchingEnums.length === 0,
       `a bare enum member is resolved by its position -- E0424 rejects '${id}' ` +
         `(declared by ${matchingEnums.join(", ")}) here in pass 2.1, before this runs`,
     );
-    return null;
   }
 
   /**

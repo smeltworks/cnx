@@ -13,6 +13,7 @@ import OperandTyper from "../../../utils/OperandTyper";
 import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import WrittenBinding from "./WrittenBinding";
 import type ITypingContext from "../../../types/ITypingContext";
+import type TValueBinding from "../../../types/TValueBinding";
 import type TCSymbol from "../../../types/symbols/c/TCSymbol";
 import type TCppSymbol from "../../../types/symbols/cpp/TCppSymbol";
 import type TExpression from "../../../types/syntax/TExpression";
@@ -46,6 +47,22 @@ class NamedConstant {
     );
   }
 
+  /**
+   * Whether a bare name is a member of a header's enum. C holds every such
+   * member in one place with its variables, so the binder finds it as it does
+   * a global. ADR-017 gives a cnx enum's member its own C name: where the
+   * position names the enum, a header that happens to use the member's name
+   * does not change what the source means.
+   */
+  static isHeaderEnumMember(
+    binding: TValueBinding | null,
+    context: ITypingContext,
+  ): boolean {
+    if (binding?.kind !== "foreign") return false;
+    const named = NamedConstant.ofHeader({ ...binding, ops: [] }, context);
+    return named?.kind === "enum member";
+  }
+
   /** A cnx enum's: `Color.RED`, and what a bit of it is written through */
   private static enumMember(
     expr: TExpression,
@@ -72,7 +89,7 @@ class NamedConstant {
    * name an object-like macro replaces before C reads a declaration of it.
    */
   private static ofHeader(
-    target: IWrittenBinding,
+    target: Pick<IWrittenBinding, "name" | "ops">,
     context: ITypingContext,
   ): INamedConstant | null {
     if (context.program.headerMacro(context.sourceFile, target.name) !== null) {
