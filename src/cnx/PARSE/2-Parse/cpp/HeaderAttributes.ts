@@ -11,8 +11,8 @@ import CompilationWords from "../CompilationWords";
 class HeaderAttributes {
   /**
    * Hides each attribute from the parser, as a comment is: C's grammar has a
-   * rule for one, and nothing is recorded from it. One whose brackets do not
-   * close is left as it is.
+   * rule for one, and nothing is recorded from it. One without brackets, or
+   * whose brackets do not close, is left as it is.
    */
   static hide(stream: CommonTokenStream): void {
     stream.fill();
@@ -33,9 +33,10 @@ class HeaderAttributes {
     tokens: readonly Token[],
     index: number,
   ): number {
-    if (!CompilationWords.ATTRIBUTES.has(tokens[index].text ?? "")) {
-      return index;
-    }
+    const isAttribute = CompilationWords.ATTRIBUTES.has(
+      tokens[index].text ?? "",
+    );
+    if (!isAttribute || tokens[index + 1]?.text !== "(") return index;
     let depth = 0;
     for (let at = index + 1; at < tokens.length; at++) {
       if (tokens[at].text === "(") depth++;

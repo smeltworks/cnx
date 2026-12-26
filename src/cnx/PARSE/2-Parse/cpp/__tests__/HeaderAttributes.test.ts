@@ -105,6 +105,9 @@ describe("a C++ header's declaration", () => {
   it.each([
     ["__attribute__((cold)) int slow();", "int slow ( ) ;"],
     ["int slow() __attribute__((cold));", "int slow ( ) ;"],
+    // One without brackets, as a header writes that defines the word as nothing
+    ["int __attribute__ slow(void);", "int __attribute__ slow ( void ) ;"],
+    ["int a __attribute__", "int a __attribute__"],
     // One whose brackets do not close hides nothing behind it
     ["int a __attribute__((x; int b;", "int a __attribute__ ( ( x ; int b ;"],
   ])("is all the parser reads of %s", (header, tokens) => {
