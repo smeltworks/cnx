@@ -77,6 +77,15 @@ ALSO check:
 STORE project conventions for use during review.
 ```
 
+```
+READ the cnx-way skill — it is the authority for every review in this repo:
+  gh api repos/{OWNER}/{REPO}/contents/.claude/skills/cnx-way/SKILL.md --jq '.content' | base64 -d 2>/dev/null
+  (or read .claude/skills/cnx-way/SKILL.md from a local clone)
+
+If the skill cannot be read:
+  STOP and tell the user. A review without the cnx-way test is not a review.
+```
+
 ---
 
 ## Phase 3: Analyze the Diff
@@ -142,6 +151,40 @@ FOR each file in the diff:
      - category: bug | security | design | quality | testing
      - description: clear, actionable feedback
      - suggestion: what to do instead (when applicable)
+```
+
+### The cnx-way gate (applies to every PR, every decision, every change)
+
+This repo **is** cnx. Every decision and every change in the PR must pass the
+cnx-way skill test — not just changes that touch `.cnx` files.
+
+```
+FOR each decision and change in the PR (design choice, code path, type, test,
+workaround, generated artifact, scope decision, skipped item):
+
+  TEST it against every rule in `.claude/skills/cnx-way/SKILL.md`:
+    - the six non-negotiables (fix upstream, no duplicate code paths — and the
+      unit is the decision, compute once then read, nothing under the rug,
+      ADR and the user's word, research first, never merge a new Sonar issue)
+    - the verification discipline (mutation-checked tests, reachable guards,
+      negative controls, verified claims, measured not estimated, enforced
+      everywhere)
+    - generated output is derived, never authored
+    - the "Before you say it is done" checklist
+
+  IF the decision or change fails any rule:
+    RECORD a finding with:
+      - severity: critical | important
+      - category: design | quality | testing
+      - description: names the cnx-way rule it fails and why
+      - suggestion: reference the file + what to do instead
+
+  IF it passes:
+    Keep the finding list clean — do not list passes inline. The summary
+    records the gate result.
+
+The gate is FAIL if any decision or change fails any rule, or if the reviewer
+cannot verify one (unverifiable is not passing — say what could not be checked).
 ```
 
 ### Cross-Reference Analysis (Dual Code Paths)
@@ -307,6 +350,14 @@ COMPOSE summary review body:
 | Moderate | {N} |
 | Nit | {N} |
 
+### cnx-way gate
+**Result:** {PASS | FAIL}
+
+{IF FAIL}: one line per failing rule, naming the rule from
+`.claude/skills/cnx-way/SKILL.md` and the decision or change it fails.
+
+{IF PASS}: every decision and change in this PR passes the cnx-way test.
+
 ### Key Issues
 {List critical and important issues briefly, referencing the inline comments}
 
@@ -414,6 +465,7 @@ DO:
   - Scale review depth to PR size (small PR = deeper review per line)
 
 DO NOT:
+  - Skip the cnx-way gate because the PR "only" touches docs, tests, or config
   - Nitpick formatting that a linter should catch
   - Suggest rewrites of working code for style preference
   - Flag pre-existing issues outside the PR's diff
@@ -425,72 +477,26 @@ DO NOT:
 
 ## Project-Specific Rules
 
-### cnx (`.cnx` files)
+### The cnx-way gate — every PR, no exceptions
 
-If reviewing a PR that touches cnx files, add these checks:
+`.claude/skills/cnx-way/SKILL.md` is the single source of truth for this
+project's standards. Do not duplicate its rules here — they drift.
 
-**Rule 1: Fix it upstream, never work around it**
-- If cnx generates wrong/missing code, rejects valid syntax, or lacks a feature,
-  the fix must go in cnx, not in the consuming project
-- No C/C++ shims, no "de-facto safe" hacks, no avoiding language features
-- If a workaround is needed, the PR must include a bug report with minimal reproduction
+- **Read the skill before reviewing**, regardless of whether the PR touches
+  `.cnx` files.
+- **Every decision and every change in the PR must pass the cnx-way test.**
+  This includes design choices, code paths, types, tests, workarounds, generated
+  artifacts, scope decisions, and anything the PR skipped or left unfixed.
+- **A failing decision or change is a review finding**, not a note. Name the
+  cnx-way rule it fails, and report the gate as FAIL in the summary.
+- **A decision or change the reviewer cannot verify is not a pass.** Say what
+  could not be checked and report the gate as FAIL.
+- **The review verdict is the cnx-way gate result.** A PR that looks clean on
+  bugs and style but fails a cnx-way rule is not clean.
 
-**Rule 2: No duplicate code paths — the unit is the *decision***
-- If changing something in one place requires a corresponding change elsewhere,
-  that is a bug in the architecture, not a new PR
-- Sharing a detection function is NOT enough if each path derives consequences separately
-- Ask: *if this fact changed, how many places would I edit?* If more than one, that is the bug
-
-**Rule 3: Nothing goes under the rug. Fix it or file it. Hard stop.**
-- Anything noticed must be either fixed or filed with a minimal reproduction
-- "Worth noting" is not a state. "I'll mention it in the summary" is not tracking
-- A comment on a related issue is not tracking — it needs its own issue
-
-**Rule 4: Syntax and behavior changes need an ADR and the user's word**
-- ADR says X, code does Y → **bug** — fix the code
-- ADR says X, X is wrong → **design change** → ADR revision + user approval
-- ADR is silent → **ambiguity** → ask, do not assume
-- `docs/decisions/` is the authority — read it before concluding something is a bug
-
-**Rule 5: Verify, do not estimate**
-- Measure; do not estimate — a grep across `.cnx` files suggested ~119 affected fixtures,
-  but prototyping and running the suite gave 67, with **zero** behavioral
-- A test that cannot fail proves nothing — mutation-check every guard, probe, or test
-- A guard you cannot reach is not a guard — check coverage of contexts, not just behavior
-- A measurement needs a control — mutation tables can be contaminated by stale artifacts
-
-**Rule 6: Generated output is derived, never authored**
-- `.c`, `.h`, `.cpp`, `.hpp`, `.expected.*` must never be hand-edited
-- Change the generator and regenerate
-- A conflict-free merge of generated files can produce output no generator would emit
-- After merging, regenerate and run the suite
-- A snapshot mismatch masks execution — re-run after `npm run test:update` before
-  calling a change behavior-preserving
-- Emitted code shaped by a standard carries an explanatory comment naming the standard,
-  the rule, and *why* the naive form would violate it
-
-**Rule 7: Before declaring it done**
-Verify with these commands:
-```bash
-npm run build && npx tsc --noEmit
-npm run unit
-npm run test:q
-npm run test:bugs
-npm run validate:c
-npx knip
-npm run cspell:check && npm run oxlint:check
-```
-
-Then ask:
-- Did you **mutation-check** every test and guard you added?
-- Can the harness **construct** the contexts this code runs in?
-- Would changing one fact require editing **more than one place**?
-- Is **everything** you noticed fixed or filed — not just the bugs?
-- Are there **zero** open Sonar issues on your code?
-- Did you **regenerate** rather than edit or merge any generated file?
-- Did you verify each claim in your commit message?
-- Does anything you wrote agree with the truth only **by coincidence**?
-- If you skipped scope, did you **say so explicitly**?
+When a cnx-way rule is ambiguous for the PR, read `docs/decisions/` (the
+project's ADRs) before deciding, per the skill's ADR rule. Do not edit the ADR
+or resolve an ambiguity alone.
 
 ---
 
