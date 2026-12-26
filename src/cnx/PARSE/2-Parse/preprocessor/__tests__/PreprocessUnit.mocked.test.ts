@@ -18,6 +18,8 @@ vi.mock("node:child_process", async (importOriginal) => ({
       stdin: { on: () => undefined, end: () => undefined },
       stdout: new PassThrough(),
       stderr: new PassThrough(),
+      exitCode: null,
+      signalCode: null,
       kill: (signal: string) => {
         done(
           Object.assign(new Error("Command failed"), {
@@ -36,7 +38,7 @@ vi.mock("node:child_process", async (importOriginal) => ({
 
 const { default: testPreprocessor } = await import("./testPreprocessor");
 
-/** ADR-010, E0975: a file the build compiles whose compiler does not finish */
+/** ADR-010, E0975: a file the build compiles whose compiler falls silent */
 describe("Preprocessor.readUnit with a compiler that prints nothing", () => {
   beforeEach(() => {
     vi.useFakeTimers();

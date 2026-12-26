@@ -10,8 +10,9 @@ class CompilerProcess {
    * shell. It runs in this process's directory, with no input and for as
    * long as it takes, unless `how` says otherwise. Rejects with what it
    * printed until then when it fails, when it prints more than `maxBuffer`
-   * bytes, and, as `killed`, when it was stopped at its limit: how it ended
-   * after that says nothing, since its output is cut off.
+   * bytes, and, as `stopped`, when its limit ended the run: how it ended after
+   * that says nothing, since its output is cut off. One that failed and left a
+   * program holding its output has failed, for its own reason.
    *
    * A process that exits before reading its input closes the pipe first; how
    * it exited is the run's answer, so that write's failure is not.
@@ -32,16 +33,17 @@ class CompilerProcess {
           ...(how?.env === undefined ? {} : { env: how.env }),
         },
         (error, stdout, stderr) => {
-          const stopped = limit?.end() === true;
-          if (error === null && !stopped) {
+          const stopped = limit?.end() ?? null;
+          if (error === null && stopped === null) {
             resolvePromise({ stdout, stderr });
             return;
           }
+          const hasFailed = stopped === "outputHeld" && error !== null;
           reject(
             Object.assign(error ?? new Error("stopped at its limit"), {
               stdout,
               stderr,
-              ...(stopped ? { killed: true } : {}),
+              stopped: hasFailed ? null : stopped,
             }),
           );
         },

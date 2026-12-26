@@ -44,18 +44,32 @@ async function written(file: string): Promise<void> {
 
 /**
  * What a compiler starts, as gcc starts cc1: it holds the compiler's pipes,
- * says when the compiler is gone, and goes on until the test's directory is
+ * says once when the compiler is gone, and goes on until the test's directory
+ * is, or for a minute
  */
 const STARTED = `
   const { existsSync, writeFileSync } = require("node:fs");
   const compiler = Number(process.argv[1]);
   const directory = process.cwd();
   process.stdout.write("part of it", () => writeFileSync("printed", ""));
+  setTimeout(() => process.exit(), 60_000);
+  let isAlone = false;
   setInterval(() => {
     if (!existsSync(directory)) process.exit();
-    if (process.ppid !== compiler && !existsSync("alone")) writeFileSync("alone", "");
+    if (isAlone || process.ppid === compiler) return;
+    isAlone = true;
+    writeFileSync("alone", "");
   }, 5);
 `;
+
+/** A compiler that starts it, and then does `then` with it */
+const starts = (then: string): string =>
+  `const started = require("node:child_process").spawn(
+     process.execPath,
+     ["-e", ${JSON.stringify(STARTED)}, String(process.pid)],
+     { stdio: "inherit" },
+   );
+   ${then}`;
 
 describe("CompilerProcess.run with a limit of silence", () => {
   it("gives what a compiler printed, and leaves no timer behind", async () => {
@@ -69,42 +83,43 @@ describe("CompilerProcess.run with a limit of silence", () => {
   it("rejects with what a compiler printed that fails, and leaves no timer behind", async () => {
     await expect(
       runs(`process.stdout.write("out"); process.exitCode = 3;`),
-    ).rejects.toMatchObject({ code: 3, killed: false, stdout: "out" });
+    ).rejects.toMatchObject({ code: 3, stopped: null, stdout: "out" });
 
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it.each([
     {
-      title: "that goes on",
+      title: "stops a silent compiler",
       then: "",
       step: "printed",
+      failure: { stopped: "silent" },
     },
     {
-      title: "that ended with 0 while what it started goes on",
-      then: ".unref()",
+      title: "gives up what a compiler that ended with 0 left open",
+      then: "started.unref();",
       step: "alone",
+      failure: { stopped: "outputHeld" },
     },
-  ])(
-    "gives up a silent compiler $title, with what it printed",
-    async ({ then, step }) => {
-      const run = runs(
-        `require("node:child_process").spawn(
-           process.execPath,
-           ["-e", ${JSON.stringify(STARTED)}, String(process.pid)],
-           { stdio: "inherit" },
-         )${then};`,
-      );
-      const given = expect(run).rejects.toMatchObject({
-        killed: true,
-        stdout: "part of it",
-      });
-      await written("printed");
-      await written(step);
-
-      vi.advanceTimersByTime(SILENCE * 2);
-
-      await given;
+    {
+      title: "says how a compiler failed that left its output open",
+      then: "started.unref(); process.exitCode = 3;",
+      step: "alone",
+      failure: { code: 3, stopped: null },
     },
-  );
+  ])("$title, with what it printed", async ({ then, step, failure }) => {
+    const run = runs(starts(then));
+    const given = expect(run).rejects.toMatchObject({
+      ...failure,
+      stdout: "part of it",
+    });
+    await written("printed");
+    await written(step);
+
+    vi.advanceTimersByTime(SILENCE * 2);
+
+    await given;
+    // Nothing writes to the directory after this, which `afterEach` removes
+    await written("alone");
+  });
 });

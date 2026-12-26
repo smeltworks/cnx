@@ -31,7 +31,7 @@ interface IHeaderPreprocessor {
    * ADR-015: what `read` makes of a file the build compiles, preprocessed by
    * the build's own arguments from its own directory, adding nothing; or
    * why it cannot be read so (ADR-010, E0975): the compiler is not there,
-   * fails on it, misses a header it includes, or does not finish in time,
+   * fails on it, misses a header it includes, or was stopped at its limit,
    * or `read` says why it can make nothing of the output
    */
   readUnit(

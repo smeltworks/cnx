@@ -8,9 +8,11 @@ const LIMIT = 60_000;
 /** As much silence as one part of the limit */
 const PART = LIMIT / 60;
 
-/** What the limit uses of a compiler's process, without one */
+/** What the limit uses of a compiler's process, without one, while it runs */
 function testCompiler() {
   return {
+    exitCode: null as number | null,
+    signalCode: null as NodeJS.Signals | null,
     kill: vi.fn(() => true),
     stdout: new PassThrough(),
     stderr: new PassThrough(),
@@ -43,7 +45,7 @@ describe("CompilerSilenceLimit", () => {
     expect(compiler.stdout.destroyed).toBe(true);
     expect(compiler.stderr.destroyed).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
-    expect(limit.end()).toBe(true);
+    expect(limit.end()).toBe("silent");
   });
 
   it.each(["stdout", "stderr"] as const)(
@@ -52,15 +54,60 @@ describe("CompilerSilenceLimit", () => {
       const compiler = testCompiler();
       const limit = new CompilerSilenceLimit(compiler, LIMIT);
 
-      vi.advanceTimersByTime(LIMIT - PART);
-      compiler[pipe].write("x");
-      await delivered();
+      for (const _printed of ["once", "again", "a third time"]) {
+        vi.advanceTimersByTime(LIMIT - PART);
+        compiler[pipe].write("x");
+        await delivered();
+      }
       vi.advanceTimersByTime(LIMIT - PART);
       expect(compiler.kill).not.toHaveBeenCalled();
 
       vi.advanceTimersByTime(PART);
       expect(compiler.kill).toHaveBeenCalledTimes(1);
-      expect(limit.end()).toBe(true);
+      expect(limit.end()).toBe("silent");
+    },
+  );
+
+  it("stops a compiler that prints now and then and does not end", async () => {
+    const compiler = testCompiler();
+    const limit = new CompilerSilenceLimit(compiler, LIMIT);
+    const printsFor = async (milliseconds: number): Promise<void> => {
+      for (let passed = 0; passed < milliseconds; passed += LIMIT / 2) {
+        vi.advanceTimersByTime(LIMIT / 2);
+        compiler.stdout.write("x");
+        await delivered();
+      }
+    };
+
+    await printsFor(LIMIT * CompilerSilenceLimit.RUNS - LIMIT / 2);
+    expect(compiler.kill).not.toHaveBeenCalled();
+
+    await printsFor(LIMIT / 2);
+    expect(compiler.kill.mock.calls).toEqual([["SIGKILL"]]);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(limit.end()).toBe("endless");
+  });
+
+  it.each([
+    { ended: { exitCode: 0 } },
+    { ended: { exitCode: 1 } },
+    { ended: { signalCode: "SIGTERM" as const } },
+  ])(
+    "waits as long for a program that holds the output of a compiler that ended ($ended), though it prints",
+    async ({ ended }) => {
+      const compiler = testCompiler();
+      const limit = new CompilerSilenceLimit(compiler, LIMIT);
+
+      vi.advanceTimersByTime(PART);
+      Object.assign(compiler, ended);
+      vi.advanceTimersByTime(LIMIT - PART * 2);
+      compiler.stdout.write("x");
+      await delivered();
+      expect(compiler.stdout.destroyed).toBe(false);
+
+      vi.advanceTimersByTime(PART);
+      expect(compiler.stdout.destroyed).toBe(true);
+      expect(limit.end()).toBe("outputHeld");
     },
   );
 
@@ -68,7 +115,7 @@ describe("CompilerSilenceLimit", () => {
     const compiler = testCompiler();
     const limit = new CompilerSilenceLimit(compiler, LIMIT);
 
-    expect(limit.end()).toBe(false);
+    expect(limit.end()).toBeNull();
 
     expect(vi.getTimerCount()).toBe(0);
     vi.advanceTimersByTime(LIMIT * 2);
@@ -88,6 +135,6 @@ describe("CompilerSilenceLimit", () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(compiler.kill).not.toHaveBeenCalled();
-    expect(limit.end()).toBe(false);
+    expect(limit.end()).toBeNull();
   });
 });
