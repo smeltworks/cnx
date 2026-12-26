@@ -73,7 +73,7 @@ describe("TranspilerEnvironment", () => {
 
   it("is held to every module of cnx that reads the environment", () => {
     const readers = SourceScan.scan(READ).map((hit) => hit.file);
-    expect([...new Set(readers)].sort()).toEqual([
+    const known = [
       // For `~` in a path that the user gives
       "src/cli/PathNormalizer.ts",
       // Whether a unit test imports it
@@ -86,7 +86,8 @@ describe("TranspilerEnvironment", () => {
       "src/cnx/PARSE/1-Discover/IncludeDiscovery.ts",
       "src/cnx/PARSE/1-Discover/PlatformIOIni.ts",
       "src/cnx/utils/ToolchainFolderLayouts.ts",
-    ]);
+    ];
+    expect(new Set(readers)).toEqual(new Set(known));
   });
 
   // The last three are GCC's, which cnx starts

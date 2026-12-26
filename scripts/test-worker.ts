@@ -45,10 +45,9 @@ async function runTest(
   return TestUtils.runTest(cnxFile, updateMode, tools, rootDir, testOptions);
 }
 
-/** What Node says of a message to a parent that is no longer there */
+/** What Node says of a message to a parent that has just ended, and later on */
 const PARENT_HAS_ENDED: readonly (string | null)[] = [
   "EPIPE",
-  "ECONNRESET",
   "ERR_IPC_CHANNEL_CLOSED",
 ];
 

@@ -147,7 +147,8 @@ describe("a run whose workers all die", () => {
   });
 
   it("accounts for every fixture: a result, or its name among those without one", () => {
-    expect([...run.failed, ...run.withoutResult].sort()).toEqual(fixtures(8));
+    const named = [...run.failed, ...run.withoutResult];
+    expect(named.sort((a, b) => a.localeCompare(b))).toEqual(fixtures(8));
     expect(run.failed).not.toEqual([]);
     expect(run.withoutResult).not.toEqual([]);
   });

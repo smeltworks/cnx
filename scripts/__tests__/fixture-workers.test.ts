@@ -97,7 +97,7 @@ describe("FixtureWorkers", () => {
   it("runs every fixture, and leaves no worker behind", async () => {
     const { workers } = await run(["pass-1", "pass-2", "pass-3"], 2);
 
-    expect(taken.sort()).toEqual([
+    expect(taken.sort((a, b) => a.localeCompare(b))).toEqual([
       "pass-1 passed",
       "pass-2 passed",
       "pass-3 passed",

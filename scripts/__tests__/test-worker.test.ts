@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it, beforeAll, vi } from "vitest";
 
 /**
  * The worker's readiness guard.
@@ -26,5 +26,49 @@ describe("test-worker readiness", () => {
     await expect(runTest("anything.test.cnx", false)).rejects.toThrow(
       /harness scheduling fault, not a fixture failure/,
     );
+  });
+});
+
+/** What becomes of a worker whose first answer meets `error` */
+describe("a worker that cannot answer", () => {
+  async function answering(error: Error | null): Promise<unknown[][]> {
+    vi.resetModules();
+    process.send = ((
+      _message: unknown,
+      done: (error: Error | null) => void,
+    ) => {
+      done(error);
+      return true;
+    }) as typeof process.send;
+    const exit = vi.spyOn(process, "exit").mockImplementation((status) => {
+      throw new Error(`exit ${status}`);
+    });
+    try {
+      await import("../test-worker").catch((thrown: Error) => {
+        if (!thrown.message.startsWith("exit ")) throw thrown;
+      });
+      return exit.mock.calls;
+    } finally {
+      exit.mockRestore();
+    }
+  }
+  const failure = (code: string): Error =>
+    Object.assign(new Error(`write ${code}`), { code });
+
+  it.each(["EPIPE", "ERR_IPC_CHANNEL_CLOSED"])(
+    "ends without a word on %s, for its parent has ended",
+    async (code) => {
+      expect(await answering(failure(code))).toEqual([[1]]);
+    },
+  );
+
+  it("says of any other failure what it was", async () => {
+    await expect(answering(failure("ENOBUFS"))).rejects.toThrow(
+      "write ENOBUFS",
+    );
+  });
+
+  it("goes on when its answer has gone out", async () => {
+    expect(await answering(null)).toEqual([]);
   });
 });
