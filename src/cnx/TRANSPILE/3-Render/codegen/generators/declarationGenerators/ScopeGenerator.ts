@@ -48,6 +48,7 @@ import TGeneratorFn from "../TGeneratorFn";
 import TPlannedScopeMember from "../../types/TPlannedScopeMember";
 import TPlannedScopeVariable from "../../types/TPlannedScopeVariable";
 import generateRegister from "./RegisterGenerator";
+import atomicGenerators from "../statements/AtomicGenerator";
 import AdrProvenance from "../../../../../instrumentation/AdrProvenance";
 import DeclaredPointer from "../../../../../utils/DeclaredPointer";
 import generateEnumHeader from "../../../headers/generators/generateEnumHeader";
@@ -106,9 +107,13 @@ function renderTypeDefinitions(
 
   return [
     "",
-    ...plan.typeDefinitions.map((definition) =>
+    ...plan.typeDefinitions.flatMap((definition) => [
       HEADER_TYPE_EMITTERS[definition.kind](definition.cName, typeInput),
-    ),
+      // ADR-049 (#1414): a load helper reads the type, so it comes after it
+      ...definition.loadHelpers.flatMap((load) =>
+        atomicGenerators.generateAtomicLoadHelper(load),
+      ),
+    ]),
   ];
 }
 

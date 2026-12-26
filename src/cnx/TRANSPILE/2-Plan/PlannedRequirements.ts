@@ -6,6 +6,7 @@ import type TDeferredSiteKey from "../../types/TDeferredSiteKey";
 import type TIncludeHeader from "../../types/TIncludeHeader";
 import type IPlannedSafeDivision from "../../types/IPlannedSafeDivision";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
+import type IPlannedAtomicLoad from "../../types/IPlannedAtomicLoad";
 
 /**
  * #1991: what one file's plan requires -- its headers, helpers and deferred
@@ -32,6 +33,8 @@ class PlannedRequirements {
   private enumClampRead = false;
   private readonly enumFieldClampTypes = new Set<string>();
   private readonly enumRunTables = new Map<string, readonly number[]>();
+  private readonly plannedAtomicLoads = new Map<string, IPlannedAtomicLoad>();
+  private wideAtomicStore = false;
   private ldrexStrexLoop = false;
   private compareExchangeLoop = false;
   private wideCompareExchangeLoop = false;
@@ -135,6 +138,38 @@ class PlannedRequirements {
       this.wideCompareExchangeLoop = true;
       this.noteSite("wide_compare_exchange_loop", null);
     }
+  }
+
+  /**
+   * ADR-049 (#1414): a load of an atomic value wider than the target's word,
+   * through its helper. Masked, it needs the IRQ wrappers; otherwise it is a
+   * GNU `__atomic_load`, whose site the requirement carries.
+   */
+  atomicLoad(load: IPlannedAtomicLoad, line: number): void {
+    this.plannedAtomicLoads.set(load.helper, load);
+    if (load.masked) {
+      this.require("irq_wrappers", line);
+    } else {
+      this.noteSite("wide_atomic_load", line);
+    }
+  }
+
+  /**
+   * ADR-049 (#1414): a store wider than the target's word on a target that
+   * cannot mask interrupts: a compare-exchange retry loop, which the
+   * compiler makes through libatomic
+   */
+  noteWideAtomicStore(line: number): void {
+    this.wideAtomicStore = true;
+    this.noteSite("wide_atomic_store", line);
+  }
+
+  get atomicLoads(): ReadonlyMap<string, IPlannedAtomicLoad> {
+    return this.plannedAtomicLoads;
+  }
+
+  get emitsWideAtomicStore(): boolean {
+    return this.wideAtomicStore;
   }
 
   get castHelpers(): ReadonlySet<string> {

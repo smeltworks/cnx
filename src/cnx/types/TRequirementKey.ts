@@ -28,6 +28,8 @@ type TRequirementKey =
   | "atomic-ldrex-cmsis"
   | "atomic-gnu-builtins"
   | "atomic-libatomic"
+  | "atomic-load-libatomic"
+  | "atomic-store-libatomic"
   // --- struct initializers ---
   | "cpp-designated-initializer"
   | "cpp-compound-literal"

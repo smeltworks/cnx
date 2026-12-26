@@ -67,6 +67,9 @@ enum AssignmentKind {
   /** atomic counter +<- 1 (atomic read-modify-write) */
   ATOMIC_RMW,
 
+  /** ticks <- 0 on an atomic u64 wider than the target's word (ADR-049 Q4, #1414) */
+  ATOMIC_STORE,
+
   /** clamp u8 saturated +<- 200, wrap i32 w /<- d: an ADR-044 overflow helper */
   OVERFLOW_HELPER,
 

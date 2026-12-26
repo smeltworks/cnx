@@ -1,0 +1,75 @@
+// test-transpile-only
+// test-adr: 049
+// #1414: esp32 cannot mask interrupts (both cores run), so a u64 and an
+// f64, wider than its 32-bit word, are read through the GNU __atomic_load
+// builtin and stored by a compare-exchange loop, which the compiler makes
+// libatomic calls, in every position a value is read in. Transpile-only: no compiler in the target matrix builds
+// for esp32. The u32 value is the control, a plain volatile access.
+#pragma target esp32
+
+atomic u64 wide <- 0;
+atomic f64 real <- 0.0;
+atomic u32 natural <- 0;
+mut u64 sink <- 0;
+mut u32 narrowSink <- 0;
+
+scope Clock {
+    atomic u64 ticks <- 0;
+
+    public u64 now() {
+        return this.ticks;
+    }
+
+    public void reset() {
+        this.ticks <- 0;
+    }
+
+    public void tick() {
+        this.ticks +<- 1;
+    }
+}
+
+u64 passThrough(u64 value) {
+    return value;
+}
+
+void reads() {
+    sink <- wide + 1;
+    while (wide < 10) {
+        sink +<- 1;
+    }
+    if (real > 1.5) {
+        sink <- 2;
+    }
+    narrowSink <- natural;
+}
+
+void positions(bool flag) {
+    sink <- wide + 1;
+    sink <- passThrough(wide);
+    sink <- (flag = true) ? wide : 0;
+    if (wide > 5) {
+        sink <- 1;
+    }
+    while (wide < 10) {
+        sink +<- 1;
+    }
+    mut u8 count <- 0;
+    for (u64 start <- wide; count < 3; count +<- 1) {
+        sink <- start;
+    }
+    if (wide[40] = true) {
+        sink <- 2;
+    }
+    sink <- wide[30, 4];
+    sink <- global.wide;
+    sink <- Clock.now();
+}
+
+void stores() {
+    wide <- 42;
+    real <- 2.5;
+    natural <- 9;
+    global.wide <- sink;
+    Clock.reset();
+}
