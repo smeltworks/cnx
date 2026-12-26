@@ -120,7 +120,8 @@ describe("the pre-push hook", () => {
       readFileSync(hook, "utf-8").replace("exec", 'echo "in: $GIT_DIR"\nexec'),
     );
     const pushed = run(linked, ["push", "origin", "linked"]);
-    expect(pushed.output).toContain(`in: ${join(work, ".git")}`); // control
+    const named = git(linked, "rev-parse", "--absolute-git-dir");
+    expect(pushed.output.split("\n")).toContain(`in: ${named}`); // control
     expect(pushed.status).toBe(0);
     expect(
       readFileSync(join(linked, ".cnx", "gate-runs"), "utf-8").trim(),

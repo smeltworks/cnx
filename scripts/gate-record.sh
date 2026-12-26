@@ -9,10 +9,16 @@
 
 gate_record=.cnx/gate-passed
 
+# What differs here from the commit that is checked out. Untracked files count
+# even where git is set to hide them: a check reads one like any other file.
+uncommitted_changes() {
+  git status --porcelain --untracked-files=normal
+}
+
 # The commit that is checked out, or nothing when the files here differ from it.
 checked_out_commit() {
   # A git that fails prints nothing either, and that is not a clean tree.
-  uncommitted="$(git status --porcelain)" || return 0
+  uncommitted="$(uncommitted_changes)" || return 0
   [ -z "$uncommitted" ] || return 0
   git rev-parse --verify --quiet HEAD || true
 }

@@ -77,7 +77,7 @@ describe("scripts/gate.sh", () => {
     }
 
     // What the stubs write is ignored, as what a real check writes is.
-    writeFileSync(join(dir, ".gitignore"), "*\n");
+    writeFileSync(join(dir, ".gitignore"), "*\n!forgotten.h\n");
     git("init", "--quiet");
     git("add", "--force", ".gitignore");
     commit("first");
@@ -163,6 +163,22 @@ describe("scripts/gate.sh", () => {
     expect(recorded()).toEqual([git("rev-parse", "HEAD")]);
     expect(runGate("run cspell:check").status).toBe(1);
     expect(recorded()).toEqual([]);
+  });
+
+  it("fails on an untracked file, though git is set to hide those", () => {
+    // Forgotten in a commit, it would be there for the checks and not in what
+    // is pushed.
+    git("config", "status.showUntrackedFiles", "no");
+    writeFileSync(join(dir, "forgotten.h"), "");
+    const run = runGate();
+    const commit = recordFunctions('echo "commit: $(checked_out_commit)"');
+    rmSync(join(dir, "forgotten.h"));
+    git("config", "--unset", "status.showUntrackedFiles");
+
+    expect(run.output).toContain("?? forgotten.h");
+    expect(run.output).toMatch(/1 failed[^]*working tree clean/);
+    expect(run.status).toBe(1);
+    expect(commit.output).toBe("commit: \n");
   });
 
   it.each([

@@ -47,7 +47,7 @@ done
 
 # The gate could only fail, at its last check.
 if [ "$(checked_out_commit)" != "$head" ]; then
-    git status --short
+    uncommitted_changes
     block_push "commit or remove the changes above, so that the gate checks what you push"
 fi
 

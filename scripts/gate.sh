@@ -156,8 +156,9 @@ run_check "Integration Tests" "headers:standalone:check"     npm run headers:sta
 # could not see -- which is how that command came to be wrong twice in ways that
 # cancelled: it counted the function definition and missed this.
 # Last, with nothing beside it: it reports on what every other check left.
+export -f uncommitted_changes # for the check below that runs in a shell of its own
 run_check "Verify Clean" "working tree clean" \
-  bash -c 'DIRTY="$(git status --porcelain)"; [ -z "$DIRTY" ] || { echo "$DIRTY"; echo "-- $(echo "$DIRTY" | wc -l) entries; run: git status"; exit 1; }'
+  bash -c 'DIRTY="$(uncommitted_changes)" || exit 1; [ -z "$DIRTY" ] || { echo "$DIRTY"; echo "-- $(echo "$DIRTY" | wc -l) entries; run: git status"; exit 1; }'
 
 gate_finish || exit 1
 record_gate_pass "$COMMIT"
