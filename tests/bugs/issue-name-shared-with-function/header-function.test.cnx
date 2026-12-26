@@ -1,0 +1,56 @@
+// test-execution
+// test-no-warnings
+// test-adr: 057
+// A name a cnx declaration binds (ADR-057) is not the header's function of
+// that name. 2.1 judged a call of a callback parameter, and of a scope's own
+// function, against the header's: `log_text(4)` was a false E0969, a number
+// for a `const char*`, and `fill(fixed)` a false E0900.
+#include "log-text.h"
+
+u32 onTick(u32 count) {
+    return count + 10;
+}
+
+u32 callParameter(onTick log_text) {
+    return log_text(4);
+}
+
+u32 callReadOnly(onTick fill) {
+    u32 fixed <- 5;
+    return fill(fixed);
+}
+
+scope Panel {
+    u32 log_text(u32 count) {
+        return count + 20;
+    }
+
+    public u32 callOwn() {
+        return log_text(6);
+    }
+
+    public u32 callQualified() {
+        return this.log_text(7);
+    }
+}
+
+i32 main() {
+    u32 parameter <- callParameter(onTick);
+    if (parameter != 14) {
+        return 1;
+    }
+    u32 readOnly <- callReadOnly(onTick);
+    if (readOnly != 15) {
+        return 2;
+    }
+    u32 own <- Panel.callOwn();
+    if (own != 26) {
+        return 3;
+    }
+    u32 qualified <- Panel.callQualified();
+    if (qualified != 27) {
+        return 4;
+    }
+
+    return 0;
+}

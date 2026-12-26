@@ -1,0 +1,4 @@
+7:17 error[E0982]: 'placed_level' takes 1 argument, not 0
+       help: Its header declares which arguments it takes.
+8:4 error[E0982]: 'placed_setup' takes 1 argument, not 2
+       help: Its header declares which arguments it takes.

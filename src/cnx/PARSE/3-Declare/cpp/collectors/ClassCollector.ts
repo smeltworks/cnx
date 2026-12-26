@@ -17,6 +17,7 @@ import ICppFieldInfo from "../../../../types/symbols/cpp/ICppFieldInfo";
 import SymbolTable from "../../SymbolTable";
 import SymbolUtils from "../../SymbolUtils";
 import DeclaratorTypes from "../../../2-Parse/shared/DeclaratorTypes";
+import PointerLevels from "../../../../utils/PointerLevels";
 import EnumCollector from "./EnumCollector";
 import FunctionCollector from "./FunctionCollector";
 import type ISourceSpan from "../../../../types/ISourceSpan";
@@ -405,7 +406,7 @@ class ClassCollector {
 
     // Check if this is a member function -- a pointer to one is a data
     // member, as a C struct's function-pointer field is (#1760 review)
-    if (declarator.isFunction && declarator.functionPointerParams === null) {
+    if (DeclaratorTypes.declaresFunction(declarator)) {
       ctx.memberFunctions.push(
         FunctionCollector.collectMemberFunction(
           ctx.className,
@@ -432,7 +433,7 @@ class ClassCollector {
     ClassCollector._collectDataField(
       fieldName,
       declarator,
-      DeclaratorTypes.qualified(fieldType, member.isConst, member.isVolatile),
+      PointerLevels.qualified(fieldType, member.isConst, member.isVolatile),
       ctx,
     );
   }

@@ -1,0 +1,16 @@
+8:22 error[E0982]: 'scale' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'value', 'factor'.
+9:22 error[E0982]: 'offset' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'value'.
+16:18 error[E0982]: 'scale' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'value', 'factor'.
+17:19 error[E0982]: 'offset' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'value'.
+18:18 error[E0982]: 'speed' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'gear'.
+19:25 error[E0982]: 'ratio' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'teeth'.
+21:17 error[E0982]: 'holder.held' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'value'.
+23:18 error[E0982]: 'callback' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'value'.

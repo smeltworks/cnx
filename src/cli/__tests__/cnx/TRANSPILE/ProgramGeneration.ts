@@ -218,6 +218,7 @@ class ProgramGeneration {
             },
           ],
         ]),
+        headerTexts: new Map(),
         headerMacroDumps: new Map(),
         frameworkCalls: FrameworkCalls.NONE,
         frameworkDefinitions: [],

@@ -49,22 +49,25 @@ class CallArgumentPassing {
   }
 
   /**
-   * Argument `index` of a call to `signatureName`; null when it names none.
+   * Argument `index` of a call to `signature`, a function's name; a call
+   * through a C function pointer names none, and gives the parameter itself,
+   * null where none is declared.
    * `isDirectCall` is false for a call through an ADR-029 callback value,
    * whose `_fp` type is built from the declaration, not from a C typedef.
    * `argumentCount` picks the C++ overloads the call reaches (#2473 review).
    */
   static of(
-    signatureName: string | null,
+    signature: string | IArgumentPassing["param"] | null,
     index: number,
     input: ICallArgumentFacts,
     orchestrator: IPlanQueries,
     isDirectCall: boolean,
     argumentCount: number,
   ): IArgumentPassing {
-    if (signatureName === null) {
-      return { param: undefined, mode: "c", pointer: false };
+    if (typeof signature !== "string") {
+      return { param: signature ?? undefined, mode: "c", pointer: false };
     }
+    const signatureName = signature;
     const resolved = CallExprUtils.resolveTargetParam(
       input.functionSignatures.get(signatureName),
       index,

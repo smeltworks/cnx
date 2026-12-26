@@ -1,0 +1,51 @@
+// test-error
+// An enum's own name and a scope's are no variables, and neither is a member
+// its enum does not have
+enum Color {
+    RED,
+    GREEN
+}
+
+scope Motor {
+    public enum Mode {
+        SLOW,
+        FAST
+    }
+
+    public mut u32 speed;
+    public mut Mode mode;
+
+    public void change() {
+        this.Mode <- 1;
+        global.Motor <- 1;
+        this.Mode.NOPE <- this.Mode.FAST;
+    }
+}
+
+u32 main() {
+    Color <- 1;
+    Color +<- 1;
+    Color[0, 2] <- 1;
+    Color.NOPE <- Color.RED;
+    Color.NOPE[0] <- true;
+    Motor <- 1;
+    Motor[0] <- true;
+    Motor.Mode <- 1;
+    Motor.Mode.NOPE <- Motor.Mode.FAST;
+    for (mut u32 i <- 0; i < 2; Motor <- 1) {
+        i +<- 1;
+    }
+
+    // Stays silent: a scope's variables, and a local that shares its name with
+    // an enum or a scope
+    Motor.speed <- 1;
+    Motor.speed[0, 2] <- 1;
+    Motor.mode <- Motor.Mode.FAST;
+    mut u32 Color <- 1;
+    Color <- 2;
+    Color[0, 2] <- 1;
+    mut u32 Motor <- 1;
+    Motor <- 2;
+    Motor[0] <- true;
+    return Color + Motor;
+}

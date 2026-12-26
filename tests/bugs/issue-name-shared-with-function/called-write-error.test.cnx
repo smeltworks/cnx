@@ -1,0 +1,46 @@
+// test-error
+// test-adr: 071
+// A callback's type says what a call through it writes (ADR-029, ADR-071),
+// though a function has the callback's name. `bump` writes its argument and
+// `watch` does not, so passing a read-only `fixed` through a `bump` named
+// `watch` is E0900. 2.1 judged the call against the function `watch`, and
+// against the scope's own `bump` for a field of the global `bump`'s type, and
+// reported nothing. The calls that write nothing are the controls.
+
+void bump(mut u32 count) {
+    count +<- 1;
+}
+
+void watch(u32 count) {}
+
+struct Writers {
+    bump writer;
+}
+
+void callWriter(bump watch) {
+    u32 fixed <- 3;
+    watch(fixed);
+}
+
+void callWatcher(watch bump) {
+    u32 fixed <- 3;
+    bump(fixed);
+}
+
+scope Panel {
+    void bump(u32 count) {}
+
+    public void callField() {
+        Writers held <- { writer: global.bump };
+        u32 fixed <- 4;
+        held.writer(fixed);
+        bump(fixed);
+    }
+}
+
+u32 main() {
+    callWriter(bump);
+    callWatcher(watch);
+    Panel.callField();
+    return 0;
+}

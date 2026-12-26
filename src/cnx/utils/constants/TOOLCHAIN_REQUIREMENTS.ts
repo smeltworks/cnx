@@ -132,7 +132,7 @@ const TOOLCHAIN_REQUIREMENTS: Record<TRequirementKey, IToolchainRequirement> = {
       '__asm volatile ("MRS %0, primask"), __attribute__((always_inline))',
     // #1146: an atomic read-modify-write masks through the same wrappers
     incurredBy:
-      "a critical block, or an atomic read-modify-write on a target without LDREX/STREX",
+      "a critical block, an atomic read-modify-write on a target without LDREX/STREX, or an atomic load or store wider than the target's word_size",
     probe: /MRS %0, primask/,
     adr: "ADR-050",
     misra: ["1.2", "Dir 4.3", "20.8", "20.9", "20.14"],
@@ -155,7 +155,7 @@ const TOOLCHAIN_REQUIREMENTS: Record<TRequirementKey, IToolchainRequirement> = {
     reason: "noInterrupts()",
     // #1146: an atomic read-modify-write masks through the same wrappers
     incurredBy:
-      "a critical block, or an atomic read-modify-write on a target without LDREX/STREX",
+      "a critical block, an atomic read-modify-write on a target without LDREX/STREX, or an atomic load or store wider than the target's word_size",
     probe: /noInterrupts\(\)/,
     adr: "ADR-050",
     misra: ["Dir 4.9", "20.8", "20.9", "20.14"],
@@ -176,7 +176,7 @@ const TOOLCHAIN_REQUIREMENTS: Record<TRequirementKey, IToolchainRequirement> = {
     reason: "SREG, cli()",
     // #1146: an atomic read-modify-write masks through the same wrappers
     incurredBy:
-      "a critical block, or an atomic read-modify-write on a target without LDREX/STREX",
+      "a critical block, an atomic read-modify-write on a target without LDREX/STREX, or an atomic load or store wider than the target's word_size",
     probe: /return SREG;/,
     adr: "ADR-050",
     misra: ["Dir 4.9", "20.8", "20.9", "20.14"],
@@ -233,6 +233,45 @@ const TOOLCHAIN_REQUIREMENTS: Record<TRequirementKey, IToolchainRequirement> = {
     incurredBy:
       "compound assignment to an atomic variable wider than the target's word_size, on a target without LDREX/STREX or interrupt masking",
     probe: /calls libatomic's __atomic_\*_N/,
+    adr: "ADR-049",
+    misra: ["1.2"],
+  },
+
+  // #1414: ADR-049 Q4 makes a load of an atomic value wider than the
+  // target's word atomic; on a target that cannot mask interrupts it is the
+  // GNU builtin, which GCC makes a libatomic call (u64 on esp32)
+  "atomic-load-libatomic": {
+    key: "atomic-load-libatomic",
+    modes: ["c", "cpp"],
+    feature: "atomic load",
+    standard: "C99",
+    compiler: null,
+    extensions: ["GNU __atomic builtins"],
+    platformLib: "libatomic (or the platform's __atomic_*_N, e.g. ESP-IDF's)",
+    condition: null,
+    reason: "__atomic_load(), a __atomic_load_N() library call",
+    incurredBy:
+      "a read of an atomic variable wider than the target's word_size, on a target without interrupt masking",
+    probe: /__atomic_load\(p, &v, __ATOMIC_SEQ_CST\)/,
+    adr: "ADR-049",
+    misra: ["1.2"],
+  },
+
+  // #1414: and a plain store of one, a compare-exchange retry loop
+  "atomic-store-libatomic": {
+    key: "atomic-store-libatomic",
+    modes: ["c", "cpp"],
+    feature: "atomic store",
+    standard: "C99",
+    compiler: null,
+    extensions: ["GNU __atomic builtins"],
+    platformLib: "libatomic (or the platform's __atomic_*_N, e.g. ESP-IDF's)",
+    condition: null,
+    reason:
+      "a __atomic_compare_exchange() retry loop that stores the value, through libatomic's __atomic_*_N",
+    incurredBy:
+      "a plain store to an atomic variable wider than the target's word_size, on a target without interrupt masking",
+    probe: /atomic store of a value wider than the target's word/,
     adr: "ADR-049",
     misra: ["1.2"],
   },

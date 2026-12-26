@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 015
+// `read-error`, with the functions in included files: `next` one include away
+// and `step` two. Each read is a local's (ADR-057), and E0381 (ADR-015). The
+// handovers in `main` are the controls.
+#include "shared-names.cnx"
+
+u32 take(next handler) {
+    return handler();
+}
+
+u32 readLocal() {
+    u32 next;
+    return next;
+}
+
+u32 readTransitiveLocal() {
+    u32 step;
+    return step;
+}
+
+u32 main() {
+    u32 handed <- take(next);
+    u32 transitive <- take(step);
+    u32 local <- readLocal();
+    u32 last <- readTransitiveLocal();
+    return handed + transitive + local + last;
+}

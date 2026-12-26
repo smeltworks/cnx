@@ -116,9 +116,10 @@ is `E0381` ("use of uninitialized variable 'y'"), and so is reading a field of a
 struct declared without an initializer. A name is defined only once its declaration
 closes, so `u32 k <- k + 1;` is `E0427`.
 
-**Modifier order:** `volatile`, then `mut`, then `clamp` or `wrap`; `atomic` takes no
-`mut` (E0919): `atomic clamp u8`, `volatile mut u32`, `mut wrap u32`. `atomic` already
-makes a binding writable (ADR-071). `mut atomic`, `mut volatile`
+**Modifier order:** `atomic`, then `volatile`, then `mut`, then `clamp` or `wrap`:
+`atomic clamp u8`, `volatile mut u32`, `mut wrap u32`. `atomic` implies `volatile` and `mut`
+(ADR-049, ADR-071), so an `atomic` binding is writable as it stands; either may still be
+written beside it (`atomic mut clamp u8`) and changes nothing. `mut atomic`, `mut volatile`
 and `wrap mut` are parse errors. The message names the misplaced token (`extraneous input 'atomic'`,
 `extraneous input 'mut'`) but never says where it goes.
 
@@ -617,7 +618,8 @@ u32 MAX_SIZE <- 100;                // correct
 - `//` line and `/* … */` block comments are preserved in the generated C.
 - `///` triple-slash becomes a **Doxygen** doc comment (`@param`, `@return`, …).
 - **No nested block markers** — a `/*` inside any comment is an error (MISRA 3.1).
-- **No line comment ending in a backslash `\`** (MISRA 3.2).
+- **No line comment ending in a backslash `\`**, with or without blanks behind it
+  (MISRA 3.2): C reads the next line as part of the comment.
 - `://` (e.g. `https://…`) is allowed in comments (MISRA Amendment 4 exception).
 - Comments may appear mid-expression: `x <- 10 /* */ + 20;`.
 
@@ -705,7 +707,7 @@ u32 val <- counter; // atomic load
 
 Transpiles to LDREX/STREX loops on Cortex-M3+, interrupt-masked regions on Cortex-M0/M0+ and AVR, and GNU `__atomic` compare-exchange loops on host and esp32. A `critical` block on host or esp32 is E0916.
 
-`volatile` is a separate modifier (ADR-064) that stops the compiler caching a variable (C `volatile` semantics) — for memory-mapped/shared flags that aren't lock-free atomics: `volatile u32 status <- 0;`. It is **distinct from `atomic`** (lock-free ISR-safe ops); combining them (`atomic volatile`) is a compile error.
+`volatile` is a separate modifier (ADR-064) that stops the compiler caching a variable (C `volatile` semantics) — for memory-mapped/shared flags that aren't lock-free atomics: `volatile u32 status <- 0;`. It is **distinct from `atomic`** (lock-free ISR-safe ops), which implies it: `atomic volatile` declares an `atomic`, the same as `atomic` alone.
 
 ## Critical Sections (ADR-050)
 
@@ -980,7 +982,7 @@ void readData() {
 - A `c_` variable must be **NULL-checked before use** — using it unguarded is `E0908` (`mut FILE c_file <- fopen(...); (void)fclose(c_file);` ✗ → wrap in `if (c_file != C_NULL) { … }`)
 - A `c_` handle passed to a C function whose pointer parameter is not `const` (as `fclose`'s is not) must be `mut` (E0900)
 - NULL comparison only allowed on `c_`-prefixed variables and C function pointers
-- A call through a C function pointer (a header variable `h_getter`, an array element `h_ops[1]`, a struct field `h_ops.get`) must be **NULL-checked first** — `h_getter()` unguarded is `E0908` → `if (h_getter != C_NULL) { h_getter(); }` (#2559)
+- A call through a C function pointer (a header variable `h_getter`, an array element `h_ops[1]`, a struct field `h_ops.get`, an element of one `h_ops.list[1]`) must be **NULL-checked first** — `h_getter()` unguarded is `E0908` → `if (h_getter != C_NULL) { h_getter(); }` (#2559)
 - A file-scope `c_` variable is NULL-checked in each function that uses it (#2569)
 - `malloc`/`calloc`/`realloc`/`free` FORBIDDEN (ADR-003)
 

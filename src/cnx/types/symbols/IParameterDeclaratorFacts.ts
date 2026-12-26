@@ -35,7 +35,7 @@ interface IParameterDeclaratorFacts {
    * #1498 review: an array parameter's element is a pointer that is itself
    * const, `char *const names[2]`, so the callee writes no element. `type`
    * does not spell it: the qualifiers after a parameter's last `*` are its
-   * own copy's (`withQualifiedPointers`), but an array's are its element's.
+   * own copy's (`PointerLevels.typeOf`), but an array's are its element's.
    */
   readonly constPointerElement?: boolean;
 }

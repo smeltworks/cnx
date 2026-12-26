@@ -1,0 +1,185 @@
+// test-execution
+// test-no-warnings
+// test-adr: 025
+// A bare case label is what the same name is as a value: a const that has the
+// name of a member of the switch's enum is the const, and a C header's enum
+// constant, variable or macro of that name is not
+
+#include "states.h"
+#include "machine-kinds.cnx"
+
+enum Light {
+    dark,
+    dim,
+    bright
+}
+
+Light dim <- Light.bright;
+
+u32 fileConst(Light light) {
+    switch (light) {
+        case dark {
+            return 1;
+        }
+        case dim {
+            return 2;
+        }
+        default {
+            return 3;
+        }
+    }
+}
+
+u32 localConst(Light light) {
+    Light dark <- Light.dim;
+    switch (light) {
+        case dark {
+            return 1;
+        }
+        case bright {
+            return 3;
+        }
+        default {
+            return 2;
+        }
+    }
+}
+
+scope Panel {
+    Light bright <- Light.dark;
+
+    public u32 scopeConst(Light light) {
+        switch (light) {
+            case bright {
+                return 1;
+            }
+            case Light.dim {
+                return 2;
+            }
+            default {
+                return 3;
+            }
+        }
+    }
+}
+
+u32 headerConstant(MachineKind kind) {
+    switch (kind) {
+        case idle {
+            return 1;
+        }
+        case busy {
+            return 2;
+        }
+        case off {
+            return 3;
+        }
+        default(0) {
+            return 4;
+        }
+    }
+}
+
+u32 headerType(state_t state) {
+    switch (state) {
+        case state_ready {
+            return 1;
+        }
+        case busy {
+            return 2;
+        }
+        default {
+            return 3;
+        }
+    }
+}
+
+u32 number(u32 value) {
+    switch (value) {
+        case busy {
+            return 1;
+        }
+        case off {
+            return 2;
+        }
+        default {
+            return 3;
+        }
+    }
+}
+
+enum Mode {
+    paused,
+    running
+}
+
+u32 headerNames(Mode mode) {
+    switch (mode) {
+        case paused {
+            return 1;
+        }
+        case running {
+            return 2;
+        }
+        default(0) {
+            return 3;
+        }
+    }
+}
+
+u32 main() {
+    Light held <- dim;
+    u32 ofFile <- fileConst(held);
+    if (ofFile != 2) {
+        return 1;
+    }
+    u32 ofMember <- fileConst(Light.dim);
+    if (ofMember != 3) {
+        return 2;
+    }
+    u32 ofLocal <- localConst(Light.dim);
+    if (ofLocal != 1) {
+        return 3;
+    }
+    u32 notLocal <- localConst(Light.dark);
+    if (notLocal != 2) {
+        return 4;
+    }
+    u32 ofScope <- Panel.scopeConst(Light.dark);
+    if (ofScope != 1) {
+        return 5;
+    }
+    u32 notScope <- Panel.scopeConst(Light.bright);
+    if (notScope != 3) {
+        return 6;
+    }
+    u32 ofEnum <- headerConstant(MachineKind.busy);
+    if (ofEnum != 2) {
+        return 7;
+    }
+    u32 lastOfEnum <- headerConstant(MachineKind.off);
+    if (lastOfEnum != 3) {
+        return 8;
+    }
+    u32 ofHeader <- headerType(busy);
+    if (ofHeader != 2) {
+        return 9;
+    }
+    u32 ofNumber <- number(3);
+    if (ofNumber != 1) {
+        return 10;
+    }
+    u32 ofOther <- number(9);
+    if (ofOther != 2) {
+        return 11;
+    }
+    u32 ofMacro <- headerNames(Mode.paused);
+    if (ofMacro != 1) {
+        return 12;
+    }
+    u32 ofVariable <- headerNames(Mode.running);
+    if (ofVariable != 2) {
+        return 13;
+    }
+    return 0;
+}

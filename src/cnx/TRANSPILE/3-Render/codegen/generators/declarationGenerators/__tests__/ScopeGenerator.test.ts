@@ -91,7 +91,6 @@ function regular(
     isPointer: false,
     declarationLine: 3,
     declaredAt: undefined,
-    atomic: "",
     volatile: "",
     renderType: () => "uint32_t",
     renderArrayTypeDimensions: () => "",
@@ -173,7 +172,11 @@ describe("ScopeGenerator", () => {
 
     it("emits no type definitions when the file has no symbol info", () => {
       const result = generateScope(
-        scope({ typeDefinitions: [{ kind: "enum", cName: "Driver__EState" }] }),
+        scope({
+          typeDefinitions: [
+            { kind: "enum", cName: "Driver__EState", loadHelpers: [] },
+          ],
+        }),
         createMockInput(false),
         STATE,
         createMockOrchestrator(),
@@ -242,12 +245,11 @@ describe("ScopeGenerator", () => {
       );
     });
 
-    it.each([
-      ["atomic", { atomic: "volatile " }],
-      ["volatile", { volatile: "volatile " }],
-    ])("carries the %s modifier before the type (Issue #998)", (_l, mods) => {
+    it("carries volatile before the type (Issue #998)", () => {
       const result = generateScope(
-        scope({ members: [member({ variable: regular(mods) })] }),
+        scope({
+          members: [member({ variable: regular({ volatile: "volatile " }) })],
+        }),
         createMockInput(),
         STATE,
         createMockOrchestrator(),
@@ -266,7 +268,7 @@ describe("ScopeGenerator", () => {
               variable: regular({
                 isPrivate: true,
                 isConst: true,
-                atomic: "volatile ",
+                volatile: "volatile ",
               }),
             }),
           ],
@@ -622,8 +624,8 @@ describe("ScopeGenerator", () => {
       const result = generateScope(
         scope({
           typeDefinitions: [
-            { kind: "enum", cName: "Driver__EState" },
-            { kind: "struct", cName: "Driver__Config" },
+            { kind: "enum", cName: "Driver__EState", loadHelpers: [] },
+            { kind: "struct", cName: "Driver__Config", loadHelpers: [] },
           ],
         }),
         createMockInput(true),
@@ -639,6 +641,43 @@ describe("ScopeGenerator", () => {
       // The generator reads the table off TranspileState rather than the
       // plan: the generated file's view of it (#2474)
       expect(Object.getPrototypeOf(state.symbolTable)).toBe(symbolTable);
+    });
+
+    // ADR-049 (#1414): C cannot declare an enum ahead of its definition, so a
+    // helper that reads one comes after it, and before the next definition
+    it("writes a load helper after the definition it reads", () => {
+      TestSymbolTable.of(state);
+      const result = generateScope(
+        scope({
+          typeDefinitions: [
+            {
+              kind: "enum",
+              cName: "Driver__EState",
+              loadHelpers: [
+                {
+                  helper: "cnx_atomic_load_Driver__EState",
+                  cType: "Driver__EState",
+                  masked: true,
+                  follows: "Driver__EState",
+                },
+              ],
+            },
+            { kind: "struct", cName: "Driver__Config", loadHelpers: [] },
+          ],
+        }),
+        createMockInput(true),
+        STATE,
+        createMockOrchestrator(),
+      );
+
+      const enumAt = result.code.indexOf("} Driver__EState;");
+      const helperAt = result.code.indexOf(
+        "static inline Driver__EState cnx_atomic_load_Driver__EState(",
+      );
+      const structAt = result.code.indexOf("Driver__Config");
+      expect(enumAt).toBeGreaterThan(-1);
+      expect(helperAt).toBeGreaterThan(enumAt);
+      expect(structAt).toBeGreaterThan(helperAt);
     });
   });
 

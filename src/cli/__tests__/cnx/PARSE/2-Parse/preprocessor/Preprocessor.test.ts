@@ -5,14 +5,12 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import type IFileSystem from "../../../../../../cnx/types/IFileSystem";
 import Installation from "../../../../../../cnx/PARSE/1-Discover/Installation";
-import IToolchain from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IToolchain";
+import type IAnsweringToolchain from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IAnsweringToolchain";
 import type IStandInWriter from "../../../../../../cnx/PARSE/2-Parse/preprocessor/types/IStandInWriter";
 import Write from "../../../../../../cnx/WRITE/1-Write/Write";
 
 // We need to define our mock functions before vi.mock calls
 const mockExec = vi.fn();
-const mockDetect = vi.fn().mockReturnValue(null);
-const mockGetDefaultIncludePaths = vi.fn().mockReturnValue([]);
 
 // #1991: execFile is called as (file, args, options, callback) with the
 // callback's (error, stdout, stderr), and returns the child, whose stdin
@@ -41,17 +39,6 @@ vi.mock("node:child_process", () => ({
   },
 }));
 
-// Mock ToolchainDetector
-vi.mock(
-  "../../../../../../cnx/PARSE/2-Parse/preprocessor/ToolchainDetector",
-  () => ({
-    default: {
-      detect: () => mockDetect(),
-      getDefaultIncludePaths: (t: IToolchain) => mockGetDefaultIncludePaths(t),
-    },
-  }),
-);
-
 // Import after mocks are set up
 import Preprocessor from "../../../../../../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import NodeFileSystem from "../../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
@@ -71,19 +58,19 @@ function settingsFor(fs: IFileSystem): {
 }
 
 describe("Preprocessor", () => {
-  const mockToolchain: IToolchain = {
+  const mockToolchain: IAnsweringToolchain = {
     name: "gcc",
     cc: "/usr/bin/gcc",
     cxx: "/usr/bin/g++",
     cpp: "/usr/bin/gcc",
-    version: "11.4.0",
     isCrossCompiler: false,
+    version: () => "11.4.0",
+    defaultIncludePaths: () => [],
+    openedPathFlags: () => [],
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mockDetect.mockReturnValue(null);
-    mockGetDefaultIncludePaths.mockReturnValue([]);
     mockExec.mockReturnValue({ stdout: "", stderr: "" });
   });
 
@@ -103,8 +90,6 @@ describe("Preprocessor", () => {
     });
 
     it("handles no available toolchain", () => {
-      mockDetect.mockReturnValue(null);
-
       const preprocessor = new Preprocessor(
         NodeFileSystem.instance,
         null,
@@ -126,7 +111,6 @@ describe("Preprocessor", () => {
     });
 
     it("returns false when no toolchain", () => {
-      mockDetect.mockReturnValue(null);
       const preprocessor = new Preprocessor(
         NodeFileSystem.instance,
         null,
@@ -138,7 +122,6 @@ describe("Preprocessor", () => {
 
   describe("preprocess", () => {
     it("returns error when no toolchain available", async () => {
-      mockDetect.mockReturnValue(null);
       const preprocessor = new Preprocessor(
         NodeFileSystem.instance,
         null,

@@ -59,10 +59,11 @@ import StaticInitializerAnalyzer from "./StaticInitializerAnalyzer";
 import ArrayIndexBoundsAnalyzer from "./ArrayIndexBoundsAnalyzer";
 import CallbackAssignmentAnalyzer from "./CallbackAssignmentAnalyzer";
 import BitmapAccessAnalyzer from "./BitmapAccessAnalyzer";
+import ArgumentCountAnalyzer from "./ArgumentCountAnalyzer";
+import AssignmentTargetAnalyzer from "./AssignmentTargetAnalyzer";
 import SafeDivisionAnalyzer from "./SafeDivisionAnalyzer";
 import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
-import DeclarationModifierAnalyzer from "./DeclarationModifierAnalyzer";
 import OverflowModifierAnalyzer from "./OverflowModifierAnalyzer";
 import BoundedStoreAnalyzer from "./BoundedStoreAnalyzer";
 import BoundedOperationAnalyzer from "./BoundedOperationAnalyzer";
@@ -347,6 +348,20 @@ function runAnalyzers(
         ),
     },
     {
+      // Before initialization, which reads what each write defines and holds
+      // each function named as a value to what its handover needs: a function
+      // written is neither
+      label:
+        "assignment targets that are no variable: a function, an enum or its member, a scope (E0981)",
+      run: () => new AssignmentTargetAnalyzer(context).analyze(parsed.program),
+    },
+    {
+      // Before initialization too, which reads what each argument is passed
+      // to, in this file's calls and in those of the files it includes
+      label: "argument counts (E0982)",
+      run: () => new ArgumentCountAnalyzer(context).analyze(parsed.program),
+    },
+    {
       label: "initialization (Rust-style use-before-init)",
       run: () =>
         new InitializationAnalyzer(context, options.definitions).analyze(
@@ -619,12 +634,6 @@ function runAnalyzers(
     {
       label: "constant array index bounds (ADR-036, E0854)",
       run: () => new ArrayIndexBoundsAnalyzer(context).analyze(parsed.program),
-    },
-    {
-      // Before read-only enforcement: `atomic mut` is E0919 once, not E0899
-      // asking for `atomic` to go and then for `mut` (#2155 review 8)
-      label: "declaration modifiers (ADR-049, E0889/E0919)",
-      run: () => new DeclarationModifierAnalyzer().analyze(parsed.program),
     },
     {
       label: "read-only enforcement (ADR-071, E0900/E0899)",

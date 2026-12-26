@@ -92,4 +92,19 @@ describe("MisraDump.findings", () => {
   it("names the rules it checks, for the guard registry", () => {
     expect(MisraDump.RULES).toEqual(["misra-c2012-11.9"]);
   });
+
+  it("lists the files cppcheck read, and nothing else that names a file", () => {
+    const text = [
+      "  <rawtokens>",
+      '    <file index="0" name="tests/a.test.c"/>',
+      '    <file index="1" name="tests/include/a.h"/>',
+      '    <tok fileIndex="0" linenr="1" column="1" str="int"/>',
+      "  </rawtokens>",
+      token("int"),
+    ].join("\n");
+    expect(MisraDump.filesRead(text)).toEqual([
+      "tests/a.test.c",
+      "tests/include/a.h",
+    ]);
+  });
 });

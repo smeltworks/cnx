@@ -1,0 +1,25 @@
+// test-execution
+// test-no-warnings
+// Tests: a C function with a macro behind its parameter list, `void
+// placed_setup(placed_t *config) PLACED;`, takes the parameters the list
+// declares: a struct by its address, an array, and a number it writes.
+#include "placed-functions.h"
+
+u32 main() {
+    mut placed_t config <- { rate: 1, level: 2 };
+    placed_setup(config);
+    if (config.rate != 9) {
+        return 1;
+    }
+    config.level <- placed_level(config.level);
+    if (config.level != 3) {
+        return 2;
+    }
+    mut u8[4] bytes;
+    mut u32 last <- 0;
+    placed_fill(bytes, last);
+    if (last != 4 || bytes[3] != 4) {
+        return 3;
+    }
+    return 0;
+}

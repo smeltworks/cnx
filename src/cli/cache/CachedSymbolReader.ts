@@ -1,4 +1,4 @@
-import JsonCodec from "./JsonCodec";
+import JsonCodec from "../../cnx/utils/JsonCodec";
 import ESourceLanguage from "../../cnx/utils/types/ESourceLanguage";
 import TJsonValue from "../../cnx/utils/types/TJsonValue";
 import TCSymbol from "../../cnx/types/symbols/c/TCSymbol";

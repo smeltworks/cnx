@@ -48,6 +48,18 @@ static inline void __cnx_disable_irq(void) { cli(); }
 #error "cnx: the IRQ wrappers have no arm for this compiler, so a critical section has no lowering (ADR-050)"
 #endif
 
+/* ADR-049 / Issue #1414: an atomic value wider than the target's word is read with interrupts masked, so an interrupt cannot change it between the instructions that read it. */
+static inline uint16_t cnx_atomic_load_uint16_t(const volatile uint16_t *p) {
+    uint16_t v;
+    {
+        uint32_t __primask = __cnx_get_PRIMASK();
+        __cnx_disable_irq();
+        v = *p;
+        __cnx_set_PRIMASK(__primask);
+    }
+    return v;
+}
+
 // ADR-044: Overflow helper functions
 #include <limits.h>
 
@@ -81,5 +93,5 @@ void onTick(void) {
 }
 
 uint16_t readTicks(void) {
-    return ticks;
+    return cnx_atomic_load_uint16_t(&ticks);
 }

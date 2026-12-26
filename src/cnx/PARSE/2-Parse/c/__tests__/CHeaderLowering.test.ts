@@ -381,6 +381,120 @@ describe("CHeaderLowering", () => {
       ]);
     });
 
+    /** What the lowering says a header's first declarator takes */
+    const taken = (source: string) => {
+      const decl = declarations(source)[0];
+      const declarator =
+        decl.kind === "functionDefinition"
+          ? decl.declarator
+          : decl.kind === "declaration" && decl.declarators?.[0];
+      if (!declarator) throw new Error("expected a declarator");
+      return {
+        name: declarator.name,
+        list: declarator.functionPointerParams ?? declarator.functionParams,
+        parameters: declarator.parameters.map(({ name }) => name),
+        isUnprototyped: declarator.isUnprototyped === true,
+      };
+    };
+
+    it.each([
+      // `__typeof__` is a spelling the grammar does not know. Recovery keeps
+      // what stands before it, which reads as a shorter list
+      ["the first parameter", "int f(__typeof__(int) a, int b);", []],
+      ["the last one", "int f(int a, __typeof__(int) b);", ["a"]],
+      [
+        "a definition's",
+        "static int f(int a, __typeof__(int) b) { return a; }",
+        ["a"],
+      ],
+      ["what it skipped in the list", "int f(int a, int b = 3);", ["a", "b"]],
+      // GNU C declares `n` ahead of the list, for the array to name
+      [
+        "what follows a forward declaration",
+        "int f(int n; const int values[n], int n);",
+        ["n"],
+      ],
+      [
+        "a list inside it",
+        "int f(int a, int (*each)(int n; int values[n], int n), int c);",
+        ["a", "each"],
+      ],
+    ])(
+      "reads no list where it could not read %s",
+      (_which, source, parameters) => {
+        expect(taken(source)).toEqual({
+          name: "f",
+          list: null,
+          parameters,
+          isUnprototyped: false,
+        });
+      },
+    );
+
+    it("leaves the list of a pointer it could not read open, as C's `()`", () => {
+      const list = "(int a, __typeof__(int) b)";
+      expect(taken(`extern int (*f)${list};`)).toMatchObject({ list: "" });
+      expect(taken(`typedef int (*f)${list};`)).toMatchObject({ list: "" });
+    });
+
+    it("reads a list that holds an attribute with nothing in it", () => {
+      expect(
+        taken("int f(int a __attribute__(()), int b) __attribute__(());"),
+      ).toMatchObject({ parameters: ["a", "b"], isUnprototyped: false });
+      expect(
+        taken("int f(int a __attribute__(()), int b);").list,
+      ).not.toBeNull();
+    });
+
+    it.each([
+      "int f(a, b) int a; int b; { return a + b; }",
+      "int f(a, b) int a, b; { return a + b; }",
+      // a parameter that is not declared is an `int`
+      "int f(b, a) int a; { return a + b; }",
+      "int f(cfg, count) cfg_t *cfg; int count; { return cfg->rate; }",
+      "int f(cfg) cfg_t cfg; { return cfg.rate; }",
+      "int f(each) int (*each)(int code); { return each(1); }",
+    ])("reads an old-style definition as C's `f()`: %s", (source) => {
+      expect(taken(source)).toEqual({
+        name: "f",
+        list: "",
+        parameters: [],
+        isUnprototyped: true,
+      });
+    });
+
+    it.each([
+      ["a parameter", "int f(int code) PLACED;", "int code", ["code"]],
+      ["none", "int f(void) PLACED;", "void", []],
+      ["an unnamed one", "int f(size_t) PLACED;", "size_t", [""]],
+      ["two unnamed", "int f(size_t, cfg_t) PLACED;", "size_t,cfg_t", ["", ""]],
+      ["a pointer", "void f(cfg_t *cfg) PLACED;", "cfg_t*cfg", ["cfg"]],
+      [
+        "a definition's",
+        "static inline int f(int *out) PLACED { return *out; }",
+        "int*out",
+        ["out"],
+      ],
+    ])(
+      "keeps a prototype with a macro behind it, which declares nothing: %s",
+      (_which, source, list, parameters) => {
+        // The parser reads the macro as an old-style parameter's declaration,
+        // up to the next body
+        expect(
+          taken(`${source}\nstatic inline int g(int a) { return a; }`),
+        ).toEqual({ name: "f", list, parameters, isUnprototyped: false });
+      },
+    );
+
+    it("keeps a definition's prototype", () => {
+      expect(taken("int f(int a, int b) { return a + b; }")).toEqual({
+        name: "f",
+        list: "int a,int b",
+        parameters: ["a", "b"],
+        isUnprototyped: false,
+      });
+    });
+
     it("keeps a const between a parameter's pointers", () => {
       // `const char *const *names`: the callee may not store a `char*` through
       // `names`. The leading `const` is the parameter's `isConst`, and the last
@@ -587,6 +701,57 @@ describe("CHeaderLowering", () => {
     it("leaves declarators null when the declaration has none", () => {
       const decl = declarations(`struct Point { int x; };`)[0];
       expect(decl.kind === "declaration" && decl.declarators).toBeNull();
+    });
+  });
+
+  describe("a compiler's attribute", () => {
+    /** What a header declares, each with its members, wherever it stands */
+    const declared = (source: string): unknown[] =>
+      declarations(source).map((decl) =>
+        decl.kind === "declaration"
+          ? {
+              specifiers: decl.typeSpecifiers.map(({ text }) => text),
+              fields: decl.struct?.fields.map((field) => [
+                field.declarator.name,
+                field.type,
+              ]),
+              members: decl.enum?.members.map(({ name }) => name),
+              names: decl.declarators?.map(({ name }) => name),
+            }
+          : decl.declarator?.name,
+      );
+
+    it.each([
+      ["before a struct's tag", "struct @ M { int a; int b; };"],
+      ["before a struct that has no tag", "typedef struct @ { int a; } M;"],
+      ["before a tag alone", "struct @ M; extern struct @ M m;"],
+      ["before a union's tag", "union @ M { int a; int b; };"],
+      ["before an enum's tag", "enum @ M { LOW, HIGH };"],
+      ["before an enum that has no tag", "typedef enum @ { LOW } M;"],
+      ["before an enum's tag alone", "struct S { enum @ M a; int b; };"],
+      [
+        "before a member with no name",
+        "struct M { @ struct { int a; }; int b; };",
+      ],
+      ["before a member", "struct M { int a; @ int b; int c; };"],
+      ["behind a member", "struct M { int a @; int b; };"],
+      ["behind a struct's body", "struct M { int a; } @;"],
+      ["behind a typedef's name", "typedef struct { int a; } M @;"],
+      ["behind a prototype", "int first(int a) @;"],
+    ])("%s hides nothing of the header", (_where, header) => {
+      const rest = "\nint next(int value);";
+      const plain = declared(header.replaceAll("@", "") + rest);
+
+      expect(plain.at(-1)).toMatchObject({ names: ["next"] });
+      for (const attribute of [
+        "__attribute__((packed))",
+        "__attribute__((packed, aligned(4)))",
+        "__attribute__((packed)) __attribute__((aligned(4)))",
+      ]) {
+        expect(declared(header.replaceAll("@", attribute) + rest)).toEqual(
+          plain,
+        );
+      }
     });
   });
 

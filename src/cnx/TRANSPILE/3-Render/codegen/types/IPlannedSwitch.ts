@@ -11,14 +11,6 @@ interface IPlannedSwitch {
   /** The rendered subject expression. */
   readonly subject: string;
 
-  /**
-   * The subject's enum type, when it has one (Issue #471).
-   *
-   * A bare identifier label is resolved against this enum's members, so a
-   * `case IDLE:` inside `switch (state)` emits `EState_IDLE`.
-   */
-  readonly subjectEnumType: string | undefined;
-
   readonly cases: readonly IPlannedSwitchCase[];
 
   /**

@@ -1,0 +1,35 @@
+// test-execution
+// test-no-warnings
+// A header's variable and function that share their names with an enum's
+// member are the header's
+
+#include "kinds.h"
+#include "shared-kinds.cnx"
+
+u32 main() {
+    header_level <- 5;
+    u32 level <- header_level;
+    if (level != 5) {
+        return 1;
+    }
+    u32 value <- header_read();
+    if (value != 5) {
+        return 2;
+    }
+    if (kept != 2) {
+        return 3;
+    }
+    u32 doubled <- twice(kept);
+    if (doubled != 4) {
+        return 4;
+    }
+    if (Holder.held != 9) {
+        return 5;
+    }
+
+    HeaderKind kind <- HeaderKind.header_level;
+    if (kind != HeaderKind.header_level) {
+        return 6;
+    }
+    return 0;
+}

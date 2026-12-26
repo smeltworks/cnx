@@ -23,17 +23,17 @@ Generated from the transpiler's requirements registry by
 contains, which is why they may read as deviations where a hand-written
 assessment claimed N/A.
 
-| guideline | bears on                                                        | emitted constructs                                                                                                                                                                                          |
-| --------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1       | baseline, float bit indexing, register layout                   | `stdint fixed-width types, // comments, mixed declarations`; `nullptr, static_cast, reinterpret_cast`; `_Static_assert`; `_Static_assert of offsetof`                                                       |
-| 1.2       | interrupt masking, atomic read-modify-write, struct initializer | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `__atomic_load(), __atomic_compare_exchange()`; `__atomic_load_N(), __atomic_compare_exchange_N() library calls`; `(T){ ... } in C++` |
-| 20.8      | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                       |
-| 20.9      | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                       |
-| 20.14     | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                       |
-| 21.6      | overflow panic (--debug)                                        | `fprintf(stderr, ...), abort()`                                                                                                                                                                             |
-| 21.8      | overflow panic (--debug)                                        | `fprintf(stderr, ...), abort()`                                                                                                                                                                             |
-| Dir 4.3   | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`                                                                                                                                        |
-| Dir 4.9   | interrupt masking, atomic read-modify-write                     | `noInterrupts()`; `SREG, cli()`; `__LDREXB/H/W, __STREXB/H/W`                                                                                                                                               |
+| guideline | bears on                                                                                   | emitted constructs                                                                                                                                                                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1       | baseline, float bit indexing, register layout                                              | `stdint fixed-width types, // comments, mixed declarations`; `nullptr, static_cast, reinterpret_cast`; `_Static_assert`; `_Static_assert of offsetof`                                                                                                                                                                                                                |
+| 1.2       | interrupt masking, atomic read-modify-write, atomic load, atomic store, struct initializer | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `__atomic_load(), __atomic_compare_exchange()`; `__atomic_load_N(), __atomic_compare_exchange_N() library calls`; `__atomic_load(), a __atomic_load_N() library call`; `a __atomic_compare_exchange() retry loop that stores the value, through libatomic's __atomic_*_N`; `(T){ ... } in C++` |
+| 20.8      | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                                                                                                                                                                                |
+| 20.9      | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                                                                                                                                                                                |
+| 20.14     | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                                                                                                                                                                                |
+| 21.6      | overflow panic (--debug)                                                                   | `fprintf(stderr, ...), abort()`                                                                                                                                                                                                                                                                                                                                      |
+| 21.8      | overflow panic (--debug)                                                                   | `fprintf(stderr, ...), abort()`                                                                                                                                                                                                                                                                                                                                      |
+| Dir 4.3   | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`                                                                                                                                                                                                                                                                                                 |
+| Dir 4.9   | interrupt masking, atomic read-modify-write                                                | `noInterrupts()`; `SREG, cli()`; `__LDREXB/H/W, __STREXB/H/W`                                                                                                                                                                                                                                                                                                        |
 
 <!-- END GENERATED: toolchain-guidelines -->
 
@@ -72,6 +72,28 @@ The failure decision lives in `scripts/misra-baseline.ts`:
   not fail the build, so the check is green today but fails
   on any **new** rule class. When a rule's issue is fixed, remove its entry from
   `BASELINE` to start enforcing it.
+
+### Files that are skipped
+
+A file whose last analysis was clean is not analyzed again while nothing that
+analysis depends on has changed:
+
+- the file, and every header it can reach through any `#include`. A header that
+  appears earlier in the search counts as a change too;
+- the cppcheck arguments, with the host's data-model macros;
+- the installed cppcheck: its version, addons and library configuration, and
+  the Python that runs the addons;
+- the code that runs cppcheck, judges its findings with `BASELINE`, and
+  remembers the result.
+
+The run prints how many files it analyzes and how many are unchanged. A file
+that fails is never remembered, so every run reports it. A file whose text does
+not say which headers it reads, such as one that includes a macro, is always
+analyzed. The addon and dump checks at the start always run.
+
+The clean results are in `.cnx/validate-c/misra-clean.json`. A missing or
+damaged one only means more analysis. `npm run validate:c -- --full` analyzes
+every file, and so does CI.
 
 <!-- BEGIN GENERATED: misra-guards -->
 

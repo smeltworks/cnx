@@ -23,6 +23,7 @@ class HeaderTestSymbols {
         sourceLanguage: ESourceLanguage.Cnx,
         visibility: "public",
       }),
+      nameSpan: TestSourceSpan.at(1),
       type,
       isConst: false,
       isVolatile: false,

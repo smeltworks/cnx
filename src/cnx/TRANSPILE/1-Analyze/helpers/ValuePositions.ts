@@ -12,7 +12,9 @@ import BitFieldIntegerType from "../../../utils/BitFieldIntegerType";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
+import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
+import HeldCPointer from "./HeldCPointer";
 import CallParameter from "../../../utils/CallParameter";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import StructInitializerType from "./StructInitializerType";
@@ -25,10 +27,10 @@ import type IValuePosition from "../../../types/IValuePosition";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type TValueWindow from "../../../types/TValueWindow";
-import type TValueSite from "../../../types/TValueSite";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
+import type IPassedParameter from "../../../types/IPassedParameter";
 
 const NOWHERE: IValuePosition = {
   typeText: null,
@@ -367,7 +369,13 @@ class ValuePositionWalk {
       } else if (op.kind === "call") {
         const divides = SafeDivision.callOf(chain) !== null;
         op.arguments.forEach((argument, index) => {
-          const parameter = this.parameter(chain, opIndex, index);
+          const pointedParameter = this.pointedParameter(chain, opIndex, index);
+          const parameter = this.parameter(
+            chain,
+            opIndex,
+            index,
+            pointedParameter,
+          );
           this.place(argument, parameter.position, {
             site: {
               kind: "argument",
@@ -375,6 +383,10 @@ class ValuePositionWalk {
               op: opIndex,
               argument: index,
               callee: parameter.callee,
+              hasNoParameter:
+                parameter.callee === null &&
+                this.hasNoParameter(chain, opIndex, index),
+              pointedParameter,
             },
             outer: site,
             destination: parameter.destination,
@@ -389,10 +401,21 @@ class ValuePositionWalk {
     });
   }
 
+  /** Whether a C function's declarations name no parameter for the argument */
+  private hasNoParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): boolean {
+    const callee = CCallee.ofCallAt(chain, callAt, this.context);
+    return callee !== null && CCallee.hasNoParameter(callee, index);
+  }
+
   private parameter(
     chain: TPostfix,
     callAt: number,
     index: number,
+    pointed: IPassedParameter | null,
   ): {
     position: IValuePosition;
     destination: IOperandType | null;
@@ -410,13 +433,10 @@ class ValuePositionWalk {
         callee: null,
       };
     }
-    const callee = FunctionReference.ofCall(
-      chain,
-      OperandTyper.scopePathAt(chain.span, this.context),
-      this.context,
-      callAt,
-    );
-    if (callee === null) return this.foreignParameter(chain, callAt, index);
+    const callee = FunctionReference.ofCall(chain, callAt, this.context);
+    if (callee === null) {
+      return this.foreignParameter(chain, callAt, index, pointed);
+    }
     const param = callee.parameters[index];
     if (param === undefined) {
       return { position: NO_TYPE, destination: null, callee };
@@ -459,32 +479,19 @@ class ValuePositionWalk {
     chain: TPostfix,
     callAt: number,
     index: number,
+    pointed: IPassedParameter | null,
   ): {
     position: IValuePosition;
     destination: IOperandType | null;
     callee: null;
   } {
-    const call = chain.ops[callAt];
-    const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
-    if (name == null || call?.kind !== "call") {
-      return UNTYPED_FOREIGN_PARAMETER;
-    }
-    const argumentCount = call.arguments.length;
-    const table = this.context.symbolTable;
+    const parameter = this.headerParameter(chain, callAt, index, pointed);
+    if (parameter === undefined) return UNTYPED_FOREIGN_PARAMETER;
     // #1498: a pointer to a function takes a function, as a header's
     // function-pointer variable does; named as E0969 names it, and typed as
     // its declaration writes it, which E0879 compares a function with
-    const cppMode = this.context.program.cppMode();
-    if (
-      CallParameter.takesFunction(name, index, table, argumentCount, cppMode)
-    ) {
-      const pointedTo = CallParameter.functionPointedToAt(
-        name,
-        index,
-        table,
-        argumentCount,
-        cppMode,
-      );
+    if (CallParameter.takesFunction(parameter)) {
+      const pointedTo = CallParameter.functionPointedTo(parameter);
       return {
         position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
         destination: ForeignTypeFacts.cFunctionPointerValue(
@@ -495,13 +502,7 @@ class ValuePositionWalk {
         callee: null,
       };
     }
-    const param = CallParameter.destination(
-      name,
-      index,
-      this.context,
-      argumentCount,
-      cppMode,
-    );
+    const param = CallParameter.destination(parameter, this.context);
     if (param === undefined) return UNTYPED_FOREIGN_PARAMETER;
     const destination = ForeignTypeFacts.operandType(
       param.baseType,
@@ -518,6 +519,63 @@ class ValuePositionWalk {
       destination,
       callee: null,
     };
+  }
+
+  /**
+   * The parameter argument `index` of the call at `callAt` is passed for, as
+   * C takes it: of the function the chain names, or of the one a C function
+   * pointer points to, where it takes a whole array or a function. C makes a
+   * pointer of both, and would take a number or a function of another type
+   * for one
+   */
+  private headerParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+    pointed: IPassedParameter | null,
+  ): ReturnType<typeof CallParameter.ofOne> {
+    const call = chain.ops[callAt];
+    if (call?.kind !== "call") return undefined;
+    const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
+    if (name == null) {
+      return pointed !== null &&
+        (pointed.declared.isArray ||
+          CallParameter.takesFunction(pointed.declared))
+        ? pointed.passedFor
+        : undefined;
+    }
+    const declared = CallParameter.ofOne(
+      name,
+      index,
+      this.context.symbolTable,
+      call.arguments.length,
+      this.context.program.cppMode(),
+    );
+    return (
+      declared &&
+      HeldCPointer.parameterFor(declared, call.arguments[index], this.context)
+    );
+  }
+
+  /** `IPassedParameter`, for the argument's site */
+  private pointedParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): IPassedParameter | null {
+    const callee = CCallee.ofCallAt(chain, callAt, this.context);
+    if (callee?.isValue !== true) return null;
+    const declared = CCallee.reachable(callee)[0]?.parameters[index];
+    return declared === undefined
+      ? null
+      : {
+          declared,
+          passedFor: HeldCPointer.parameterFor(
+            declared,
+            callee.arguments[index],
+            this.context,
+          ),
+        };
   }
 
   private fields(
@@ -712,27 +770,6 @@ class ValuePositions {
       "an assignment's value stands at its assignment",
     );
     return at.site.window;
-  }
-
-  /**
-   * Each argument as it is written, with the call site it binds at: a
-   * conditional's arms land at their argument's site too, and are not
-   * arguments themselves. 2.1 decides each one's held C pointer from it and
-   * 2.2 plans each one from it, so both read the same arguments (#2776
-   * review).
-   */
-  static *arguments(
-    sites: ReadonlyMap<TExpression, IValueSite>,
-  ): Generator<[TExpression, Extract<TValueSite, { kind: "argument" }>]> {
-    for (const [expression, at] of sites) {
-      const site = at.site;
-      if (site.kind !== "argument") continue;
-      const call = site.call.ops[site.op];
-      invariant(call?.kind === "call", "an argument site names a call");
-      if (call.arguments[site.argument] === expression) {
-        yield [expression, site];
-      }
-    }
   }
 
   /** `value`'s site; every value the walk reached has one */

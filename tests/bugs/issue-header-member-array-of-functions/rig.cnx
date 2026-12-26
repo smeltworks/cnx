@@ -1,0 +1,12 @@
+// A cnx struct that holds the C struct, for a file that includes this one
+#include "decoders.h"
+
+struct Rig {
+    decoder_t decoder;
+    u32 raw;
+}
+
+Rig standardRig() {
+    Rig rig <- { decoder: decoder_default, raw: 4 };
+    return rig;
+}

@@ -1,0 +1,19 @@
+// test-error
+// Tests: MISRA C:2012 Rule 3.2 - C joins the next line to a comment whose last
+// backslash has only blanks behind it. The formatter drops a space and a tab
+// from a line's end, so each comment here ends in a vertical tab or a form
+// feed, which C skips as well and the formatter keeps.
+
+// A space: C:\logs\ 
+// A tab: C:\logs\	
+// A form feed: C:\logs\
+/// A doc comment: C:\logs\ 
+
+// Silent: C:\logs\ with text behind it
+// Silent: C:\logs\ 
+/* Silent, a block comment: C:\logs\ 
+*/
+
+u32 main() {
+    return 0;
+}

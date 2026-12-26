@@ -37,6 +37,7 @@ import CArgumentWrite from "./helpers/CArgumentWrite";
 import WrittenBinding from "./helpers/WrittenBinding";
 import BoundDeclaration from "./helpers/BoundDeclaration";
 import BindingSite from "../../utils/BindingSite";
+import invariant from "../../utils/invariant";
 import MutArgument from "./helpers/MutArgument";
 import ArgumentQualifier from "./helpers/ArgumentQualifier";
 import CPointerParameter from "../../utils/CPointerParameter";
@@ -67,6 +68,7 @@ import TypeAssignmentInputs from "./helpers/TypeAssignmentInputs";
 import ValuePositions from "./helpers/ValuePositions";
 import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
 import type IAnalysisContext from "./types/IAnalysisContext";
+import type IPassedParameter from "../../types/IPassedParameter";
 import type ICCallee from "./types/ICCallee";
 import type ICCalleeSignature from "./types/ICCalleeSignature";
 
@@ -79,6 +81,7 @@ class CPointerArgumentCheck {
     private readonly context: IAnalysisContext,
     /** Each argument's C pointer, as 2.1 decided it once (`HeldCPointer`) */
     private readonly held: ReadonlyMap<TExpression, IHeldCPointer | null>,
+    private readonly positions: IValuePositions,
   ) {}
 
   public errors(): IBaseAnalysisError[] {
@@ -89,12 +92,7 @@ class CPointerArgumentCheck {
   public checkExpression(expr: TExpression): void {
     if (expr.kind !== "postfix") return;
     // Each call in a chain reaches its own callee (`get_pair(p).a`, #2473)
-    const scopePath = OperandTyper.scopePathAt(expr.span, this.context);
-    for (const chainCall of FunctionReference.callsIn(
-      expr,
-      scopePath,
-      this.context,
-    )) {
+    for (const chainCall of FunctionReference.callsIn(expr, this.context)) {
       if (chainCall.cCallee !== null) this.checkCall(chainCall.cCallee);
     }
   }
@@ -111,7 +109,17 @@ class CPointerArgumentCheck {
         this.checkBuilt(arg, callee, reached, index);
         return;
       }
-      const parameter = only?.parameters[index];
+      const passed = this.passedParameters(callee, reached, index, arg);
+      const declared = only && passed[0]?.declared;
+      const parameter = only && passed[0]?.passedFor;
+      if (
+        declared !== undefined &&
+        parameter !== undefined &&
+        parameter !== declared &&
+        this.rejectsPointerForArray(arg, declared, parameter, index, callee)
+      ) {
+        return;
+      }
       // An object is passed by its address (#1978), E0895 where its type is
       // not the pointee's. A ternary is not one, though its arms may be: C
       // gives it no address. An array parameter takes a whole array, which
@@ -129,7 +137,7 @@ class CPointerArgumentCheck {
       // A value C holds as a pointer is the parameter, or its address is
       // (#2774, #2777): one answer at any spelling of the parameter, asked of
       // every overload the call can reach (#2783)
-      const judged = this.judgedPointerParameters(reached, index);
+      const judged = this.judgedPointerParameters(passed);
       const held = judged === null ? null : HeldCPointer.of(this.held, arg);
       if (
         judged !== null &&
@@ -647,7 +655,8 @@ class CPointerArgumentCheck {
    * A concatenation's part is copied into the string it builds (ADR-045),
    * and lands nowhere as itself.
    */
-  public checkCStringLandings(positions: IValuePositions): void {
+  public checkCStringLandings(): void {
+    const positions = this.positions;
     const parts = new Set(
       [...positions.sites.keys()]
         .filter((value) => value.kind === "binary")
@@ -901,24 +910,49 @@ class CPointerArgumentCheck {
   }
 
   /**
-   * The pointer parameter each overload the call can reach declares for
-   * argument `index`, when every one declares one this rule judges. Null
-   * when any does not -- a pointer to a function, a reference, an array, a
-   * number, a `...` -- since that overload may take the argument in a way
-   * the rule does not read, so it rules nothing out (#2783).
+   * The parameter each declaration the call can reach has for argument
+   * `index`. The function a C function pointer points to has one, which 2.1's
+   * walk stored on the argument's site
    */
-  private judgedPointerParameters(
+  private passedParameters(
+    callee: ICCallee,
     reached: readonly ICCalleeSignature[],
     index: number,
+    arg: TExpression,
+  ): (IPassedParameter | null)[] {
+    if (callee.isValue) {
+      const { site } = ValuePositions.siteOf(this.positions.sites, arg);
+      invariant(site.kind === "argument", "an argument stands at its call");
+      return [site.pointedParameter];
+    }
+    return reached.map((signature) => {
+      const declared = signature.parameters[index];
+      return declared === undefined
+        ? null
+        : {
+            declared,
+            passedFor: HeldCPointer.parameterFor(declared, arg, this.context),
+          };
+    });
+  }
+
+  /**
+   * The pointer parameter each overload the call can reach declares for one
+   * argument (`passedParameters`), when every one declares one this rule
+   * judges. Null when any does not -- a pointer to a function, a reference,
+   * an array, a number, a `...` -- since that overload may take the argument
+   * in a way the rule does not read, so it rules nothing out (#2783).
+   */
+  private judgedPointerParameters(
+    passed: readonly (IPassedParameter | null)[],
   ): ICCalleeSignature["parameters"][number][] | null {
-    const parameters = reached.map((signature) => signature.parameters[index]);
-    const judged = parameters.filter(
-      (parameter): parameter is NonNullable<typeof parameter> =>
-        parameter !== undefined && this.judgesPointer(parameter),
-    );
-    return judged.length > 0 && judged.length === parameters.length
-      ? judged
-      : null;
+    const judged = passed
+      .map((parameter) => parameter?.passedFor)
+      .filter(
+        (parameter): parameter is NonNullable<typeof parameter> =>
+          parameter !== undefined && this.judgesPointer(parameter),
+      );
+    return judged.length > 0 && judged.length === passed.length ? judged : null;
   }
 
   /**
@@ -972,6 +1006,63 @@ class CPointerArgumentCheck {
     return true;
   }
 
+  /**
+   * A C pointer passed for an array parameter, which is `pointer` in C, each
+   * arm of a ternary on its own: E0895 where it points to another type, as
+   * for a pointer parameter, or to a `volatile` one the callee would read as
+   * plain; E0900 where it points to const and the callee may write it. Null
+   * from `lostQualifier` is also a header whose `const` cnx did not read, a
+   * C++ one's, which the C++ compiler refuses.
+   */
+  private rejectsPointerForArray(
+    arg: TExpression,
+    parameter: ICCalleeSignature["parameters"][number],
+    pointer: ICCalleeSignature["parameters"][number],
+    index: number,
+    callee: ICCallee,
+  ): boolean {
+    const before = this.found.length;
+    for (const { value, held } of HeldCPointer.passedForArray(
+      arg,
+      this.context,
+    )) {
+      if (this.rejectsPointer(value, [pointer], held, index, callee.name)) {
+        continue;
+      }
+      const lost = CPointerParameter.lostQualifier(
+        held.cType,
+        parameter,
+        this.context,
+      );
+      if (lost === null) continue;
+      const declaredAt = BindingSite.ofCName(
+        callee.name,
+        this.context,
+        "function",
+      );
+      this.found.push(
+        lost === "const"
+          ? {
+              code: "E0900",
+              span: value.span,
+              message: `'${value.written}' is ${held.cType}, a pointer to const, and parameter ${index + 1} of '${callee.name}' is an array '${callee.name}' may write through`,
+              helpText: `Pass a \`mut\` array, or declare the C parameter const.`,
+              severity: "error",
+              declaredAt,
+            }
+          : {
+              code: "E0895",
+              span: value.span,
+              message: `'${value.written}' is ${held.cType}, a pointer to volatile, and parameter ${index + 1} of '${callee.name}' is an array that is not`,
+              helpText: `Copy the values into an array and pass that, or declare the C parameter volatile.`,
+              severity: "error",
+              declaredAt,
+            },
+      );
+    }
+    return this.found.length > before;
+  }
+
   /** `widget_t` and the `_widget_t` it aliases are one type (#958) */
   private structIdentity(cType: string): string {
     return this.context.symbolTable.getStructTagForTypedef(cType) ?? cType;
@@ -986,8 +1077,8 @@ class CPointerArgumentAnalyzer {
     positions: IValuePositions,
     held: ReadonlyMap<TExpression, IHeldCPointer | null>,
   ): IBaseAnalysisError[] {
-    const check = new CPointerArgumentCheck(this.context, held);
-    check.checkCStringLandings(positions);
+    const check = new CPointerArgumentCheck(this.context, held, positions);
+    check.checkCStringLandings();
     for (const expr of ExpressionNodes.ofProgram(program)) {
       check.checkExpression(expr);
     }

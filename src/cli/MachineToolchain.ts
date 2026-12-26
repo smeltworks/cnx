@@ -7,7 +7,8 @@ import ToolchainFolderLayouts from "../cnx/utils/ToolchainFolderLayouts";
 /**
  * The toolchain of a compiler named on this machine: found where 1.1 finds
  * every compiler (`CompilerLocation`), from where the run starts, and run
- * only as that file. The host constructs each compiler run through this.
+ * only as that file. Finding it starts nothing. The host constructs each
+ * compiler run through this.
  */
 class MachineToolchain {
   static find(compiler: string, fs: IFileSystem): IFoundToolchain {

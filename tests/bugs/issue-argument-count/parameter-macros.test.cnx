@@ -1,0 +1,40 @@
+// test-execution
+// test-no-warnings
+// A macro in a header's own parameter list may be another parameter, all of
+// them, or none. cnx reads the list as the header writes it, so it leaves the
+// count to C.
+
+#include "parameter-macros.h"
+#include "parameter-macros-holder.cnx"
+
+u32 through(tail_joined_t joined) {
+    mut u32 result <- 0;
+    if (joined != C_NULL) {
+        result <- joined(1, 2);
+    }
+    return result;
+}
+
+u32 main() {
+    u32 tail <- tail_joined(1, 2);
+    if (tail != 12) {
+        return 1;
+    }
+    u32 pair <- pair_joined(3, 4);
+    if (pair != 34) {
+        return 2;
+    }
+    u32 none <- none_joined();
+    if (none != 6) {
+        return 3;
+    }
+    u32 value <- through(tail_joined);
+    if (value != 12) {
+        return 4;
+    }
+    u32 counted <- counted_joined(5, 6);
+    if (counted != 56) {
+        return 5;
+    }
+    return 0;
+}

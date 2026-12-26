@@ -1,6 +1,10 @@
 // test-c-only
 // test-execution
 // Tests: Comprehensive enum scenarios - global, scope, cross-scope, loops, atomic (critical is in enum-critical-update)
+// Pinned to the host: on AVR a C enum is a 16-bit int, wider than the word,
+// so the atomic enum is masked there (ADR-049 Q4, #1414) and the output
+// differs. issue-1414-atomic-load-store/wide-atmega328p asserts that form.
+#pragma target host
 
 // === GLOBAL ENUM ===
 enum EGlobalState {

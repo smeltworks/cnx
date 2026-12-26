@@ -7,7 +7,7 @@
  *
  * Unlike parameters (which have complex pass-by-value/reference semantics),
  * variable declarations focus on:
- * - Modifier ordering (extern, const, volatile)
+ * - Modifiers, in the order `VariableModifierBuilder.toPrefix` decides
  * - Type formatting (including string<N> → char[N+1])
  * - Array dimension placement
  */
@@ -19,9 +19,7 @@
 interface IVariableModifiers {
   /** Explicit const modifier */
   isConst: boolean;
-  /** atomic modifier (maps to volatile in C) */
-  isAtomic: boolean;
-  /** Explicit volatile modifier */
+  /** `volatile`, written or implied by `atomic` (ADR-049) */
   isVolatile: boolean;
   /** extern linkage (for headers or top-level const in C++) */
   isExtern: boolean;

@@ -12,6 +12,8 @@ import type IPlannedLinksAtWidth from "./3-Render/codegen/types/IPlannedLinksAtW
 import RegisterInstance from "../utils/RegisterInstance";
 import BindingSite from "../utils/BindingSite";
 import InterruptMask from "./3-Render/codegen/helpers/InterruptMask";
+import atomicGenerators from "./3-Render/codegen/generators/statements/AtomicGenerator";
+import type TAtomicReadSite from "./2-Plan/types/TAtomicReadSite";
 import type IPlannedSafeDivision from "../types/IPlannedSafeDivision";
 import type IPlannedSafeDivisionCall from "./2-Plan/types/IPlannedSafeDivisionCall";
 import type IPlannedArgument from "./2-Plan/types/IPlannedArgument";
@@ -208,6 +210,7 @@ import CTypeIncludes from "./2-Plan/CTypeIncludes";
 import WrittenCTypes from "./3-Render/codegen/helpers/WrittenCTypes";
 import Evaluated from "../utils/Evaluated";
 import invariant from "../utils/invariant";
+import type IPlannedAtomicLoad from "../types/IPlannedAtomicLoad";
 import StringUtils from "../utils/StringUtils";
 
 /** Why a C++ array member's string literal is written as its characters */
@@ -236,6 +239,7 @@ import CodeGenerator from "./3-Render/codegen/CodeGenerator";
 import FilePlanner from "./2-Plan/FilePlanner";
 import type TPlannedLazyTernary from "./2-Plan/types/TPlannedLazyTernary";
 import ParameterPassing from "./2-Plan/ParameterPassing";
+import NamedConstant from "./1-Analyze/helpers/NamedConstant";
 import ValuePositions from "./1-Analyze/helpers/ValuePositions";
 
 /** A syntax node a render-time check can name the line of */
@@ -385,6 +389,31 @@ class CodeGenWalker {
     );
     this.host.applyEffects(result.effects);
     return result.code;
+  }
+
+  /**
+   * ADR-049 (#1414): the atomic load helpers 2.2 placed after the enum
+   * `cName`, which they read -- after it even where the header owns its
+   * definition, since the helper is the `.c`'s own
+   */
+  private atomicLoadHelpersAfter(cName: string): string {
+    const lines = this.loadsFollowing(cName).flatMap((load) =>
+      atomicGenerators.generateAtomicLoadHelper(load),
+    );
+    return lines.length === 0 ? "" : `\n${lines.join("\n")}`;
+  }
+
+  /**
+   * The atomic load helpers 2.2 placed after the type `cName`, which the
+   * caller writes after it -- a top-level enum's declaration, or a scope's
+   * type definitions -- recorded as placed
+   */
+  private loadsFollowing(cName: string): IPlannedAtomicLoad[] {
+    const loads = this.host.state
+      .emissionPlan()
+      .atomicLoads.filter((load) => load.follows === cName);
+    for (const load of loads) this.rendering.atomicLoadHelpers.add(load.helper);
+    return loads;
   }
 
   /**
@@ -951,6 +980,7 @@ class CodeGenWalker {
           : undefined,
       renderPrimary: () => this.renderPrimary(primary),
       ops: plannedOps,
+      loadAfter: (index, text) => this.loadedAtomic(ops[index], text),
       // #1668 (C7): the chain's bound base, from the same typed chain
       base: DeclaredTypeInfo.ofChain(
         chain,
@@ -1813,6 +1843,23 @@ class CodeGenWalker {
     );
   }
 
+  /**
+   * ADR-049 (#1414): `text`, the value a chain names at `site`, read through
+   * the atomic load helper 2.2 planned there; `text` where it planned none
+   */
+  private loadedAtomic(
+    site: TAtomicReadSite | undefined,
+    text: string,
+  ): string {
+    if (site === undefined) return text;
+    const load = CodeGenWalker.decidedAt(
+      this.filePlan.atomicLoads,
+      site,
+      this.rendering.atomicLoads,
+    );
+    return load === null ? text : `${load.helper}(&${text})`;
+  }
+
   private renderPrimary(expr: TExpression): string {
     return this.againstPlannedType(expr, () => this.writePrimary(expr));
   }
@@ -1834,9 +1881,12 @@ class CodeGenWalker {
           ? this._resolveThisKeyword()
           : "__GLOBAL_PREFIX__";
       case "identifier":
-        return this._resolveIdentifierExpression(
-          expr.name,
-          FilePlanner.positionOf(expr),
+        return this.loadedAtomic(
+          expr,
+          this._resolveIdentifierExpression(
+            expr.name,
+            FilePlanner.positionOf(expr),
+          ),
         );
       case "literal":
         return this._generateLiteralExpression(
@@ -1911,6 +1961,8 @@ class CodeGenWalker {
       boundedPartialWrites: new Set(),
       bitmapFieldWrites: new Set(),
       atomicForms: new Set(),
+      atomicLoads: new Set(),
+      atomicLoadHelpers: new Set(),
     };
     this.planner.useParameters(plan.setup.parameters);
     // #1928: the banner and the file result read the planned blocks'
@@ -2178,8 +2230,22 @@ class CodeGenWalker {
       this.rendering.atomicForms,
       "atomic write",
     );
+    CodeGenWalker.assertAllRendered(
+      this.filePlan.atomicLoads.keys(),
+      this.rendering.atomicLoads,
+      "atomic load",
+    );
 
     const emissionPlan = plan.emission;
+    const unplaced = emissionPlan.atomicLoads.find(
+      (load) =>
+        load.follows !== null &&
+        !this.rendering.atomicLoadHelpers.has(load.helper),
+    );
+    invariant(
+      unplaced === undefined,
+      `2.3 wrote each atomic load helper after the type it follows (missed ${unplaced?.helper})`,
+    );
 
     // 2.3 Render: format the plan. These two decide nothing.
     this.addAutoIncludes(output, emissionPlan);
@@ -2360,6 +2426,13 @@ class CodeGenWalker {
       output.push(...InterruptMask.wrappers());
     }
 
+    // ADR-049 (#1414): a masked load calls the wrappers above it. One for a
+    // type this file declares follows that type's declaration instead
+    for (const load of plan.atomicLoads) {
+      if (load.follows !== null) continue;
+      output.push(...atomicGenerators.generateAtomicLoadHelper(load));
+    }
+
     if (plan.isrTypedef) {
       output.push(
         "/* ADR-040: ISR function pointer type */",
@@ -2431,14 +2504,16 @@ class CodeGenWalker {
           structGenerator,
           this.planStruct(declaration),
         );
-      case "enum":
-        return this.invokeSuppressibleDeclaration(
-          enumGenerator,
-          this.declaredCName(
-            this.host.state.currentScopePath,
-            declaration.name,
-          ),
+      case "enum": {
+        const cName = this.declaredCName(
+          this.host.state.currentScopePath,
+          declaration.name,
         );
+        return (
+          this.invokeSuppressibleDeclaration(enumGenerator, cName) +
+          this.atomicLoadHelpersAfter(cName)
+        );
+      }
       case "bitmap":
         return this.invokeSuppressibleDeclaration(
           bitmapGenerator,
@@ -2535,7 +2610,9 @@ class CodeGenWalker {
           declaration.name,
           declaringScopePath,
         );
-        return cName === null ? [] : [{ kind, cName }];
+        return cName === null
+          ? []
+          : [{ kind, cName, loadHelpers: this.loadsFollowing(cName) }];
       }),
     );
   }
@@ -2679,9 +2756,8 @@ class CodeGenWalker {
     if (this.filePlan.inlinedConsts.has(decl)) {
       return { kind: "skipped" };
     }
-    // Issue #998: the one modifier builder, which validates the atomic/volatile
-    // mutual exclusion. Scope variables are file scope, and the initializer does
-    // not affect volatile/atomic handling.
+    // Issue #998: the one modifier builder. Scope variables are file scope,
+    // and the initializer does not affect volatile/atomic handling.
     const modifiers = VariableModifierBuilder.build(
       decl.modifiers,
       false,
@@ -2698,7 +2774,6 @@ class CodeGenWalker {
       declaredAt: this.host.state.declarationOf(
         this.host.state.ownTypeInfo(decl)?.baseType ?? fullName,
       ),
-      atomic: modifiers.atomic,
       volatile: modifiers.volatile,
       renderType: () => this.renderType(decl.type),
       renderArrayTypeDimensions: () =>
@@ -4725,7 +4800,6 @@ class CodeGenWalker {
     const initializer = decl.initializer;
     return {
       const: modifiers.const,
-      atomic: modifiers.atomic,
       volatile: modifiers.volatile,
       typeName,
       emittedName: this.host.state.ownEmittedName(decl),
@@ -4814,13 +4888,14 @@ class CodeGenWalker {
    */
   private planSwitch(statement: TSwitchStatement): IPlannedSwitch {
     const subject = this.renderExpression(statement.subject);
-    const subjectEnumType = this.enumTypeOf(statement.subject) ?? undefined;
+    const subjectEnumType = this.enumTypeOf(statement.subject);
     const defaultCase = statement.defaultCase;
     return {
       subject,
-      subjectEnumType,
       cases: statement.cases.map((switchCase) => ({
-        labels: switchCase.labels.map((label) => this.planCaseLabel(label)),
+        labels: switchCase.labels.map((label) =>
+          this.planCaseLabel(label, subjectEnumType),
+        ),
         renderBody: () => this.renderStatements(switchCase.body),
       })),
       renderDefaultBody: defaultCase
@@ -4836,7 +4911,10 @@ class CodeGenWalker {
    * identifier, integer, hex, binary, char. A char literal is its own arm
    * because it is the one that ignores a leading minus.
    */
-  private planCaseLabel(label: TCaseLabelSyntax): TPlannedCaseLabel {
+  private planCaseLabel(
+    label: TCaseLabelSyntax,
+    subjectEnumType: string | null,
+  ): TPlannedCaseLabel {
     switch (label.kind) {
       case "qualified": {
         const typing = this.host.state.typingContext();
@@ -4880,22 +4958,20 @@ class CodeGenWalker {
         return { kind: "qualified", cName: named.fullyQualifiedCName };
       }
       case "identifier": {
-        const resolved = this.resolveCaseConst(
+        const code = this.resolveCaseConst(
           label.root,
           label.name,
           label.span,
           label,
+          subjectEnumType,
         );
-        if (label.root === null) {
-          return { kind: "identifier", name: label.name, resolved };
-        }
         // E0427, E0431 and E0717 (2.1) rejected a rooted label that binds no
         // constant
         invariant(
-          resolved !== null,
+          code !== null,
           `case label '${label.root}.${label.name}' reached codegen unbound`,
         );
-        return { kind: "rooted", code: resolved };
+        return { kind: "named", code };
       }
       case "integer":
       case "hex":
@@ -4916,15 +4992,16 @@ class CodeGenWalker {
    *
    * The value comes from the binding, whatever the spelling: `LIMIT` and
    * `global.LIMIT` naming one file-scope const fold alike. The spelling only
-   * decides the name of a label that does not fold -- a bare one the C name
-   * every bare identifier emits under, or null for an enum member the
-   * generator qualifies; a rooted one the declaration its root binds.
+   * decides the name of a label that does not fold -- a bare one the member of
+   * the switch's enum, or the C name every bare identifier emits under; a
+   * rooted one the declaration its root binds.
    */
   private resolveCaseConst(
     root: TChainRoot,
     name: string,
     at: ISourcePosition,
     label: TCaseLabelSyntax,
+    subjectEnumType: string | null,
   ): string | null {
     const binding = this.host.state.bindingAt(root, name, at);
     const declared = CodeGenWalker.boundCName(binding);
@@ -4954,12 +5031,18 @@ class CodeGenWalker {
     // name, as the value position writes it
     if (root === "global") return declared ?? name;
     if (root !== null) return declared;
-    return TypeValidator.resolveBoundIdentifier(
-      name,
-      binding,
-      at,
-      (typeName: string) => this.host.isKnownStruct(typeName),
-      this.host.state,
+    // What is left names a member, or something a header declares: E0717 (2.1)
+    // rejected every other cnx declaration
+    return (
+      this.enumMemberCName(subjectEnumType, name) ??
+      TypeValidator.resolveBoundIdentifier(
+        name,
+        binding,
+        at,
+        (typeName: string) => this.host.isKnownStruct(typeName),
+        this.host.state,
+      ) ??
+      name
     );
   }
 
@@ -5039,74 +5122,62 @@ class CodeGenWalker {
       );
     }
 
-    // ADR-016: Resolve bare identifier using local -> scope -> global priority
-    const resolved = TypeValidator.resolveBareIdentifier(
+    const { expectedType, suppressBareEnumResolution } = this.host.state;
+    const member = this.enumMemberCName(
+      suppressBareEnumResolution ? null : expectedType,
       id,
+    );
+    const binding = this.host.state.bindingAt(null, id, at);
+    // ADR-017: what a header calls its own enum's constants does not decide
+    // what a cnx enum's member is, where the position names the enum
+    if (
+      member !== null &&
+      NamedConstant.isHeaderEnumMember(binding, this.host.state.typingContext())
+    ) {
+      return member;
+    }
+
+    // ADR-016: Resolve bare identifier using local -> scope -> global priority
+    const declared = TypeValidator.resolveBoundIdentifier(
+      id,
+      binding,
       at,
       (name: string) => this.host.isKnownStruct(name),
       this.host.state,
     );
-    if (resolved !== null) {
-      return this.constOrName(resolved);
-    }
-
-    // Issue #452: Check if identifier is an unqualified enum member reference
-    const enumResolved = this._resolveUnqualifiedEnumMember(id);
-    if (enumResolved !== null) {
-      return enumResolved;
-    }
-
+    if (declared !== null) return this.constOrName(declared);
+    if (member !== null) return member;
+    this.assertNoBareMember(id);
     return id;
   }
 
-  /**
-   * Resolve an unqualified identifier as an enum member
-   * Issue #452: Uses expectedType for type-aware resolution, falls back to searching all enums
-   * @returns The qualified enum member access, or null if not an enum member
-   */
-  private _resolveUnqualifiedEnumMember(id: string): string | null {
-    // Issue #872: MISRA contexts set expectedType for U suffix but suppress enum resolution
-    // Bare enum resolution in function args was never allowed and requires ADR approval to change
-    if (this.host.state.suppressBareEnumResolution) {
-      // Fall through to error handling below - don't resolve bare enums
-    } else if (
-      // Type-aware resolution: check only the expected enum type
-      this.host.state.expectedType &&
-      this.host.state.symbols!.knownEnums.has(this.host.state.expectedType)
-    ) {
-      const members = this.host.state.symbols!.enumMembers.get(
-        this.host.state.expectedType,
-      );
-      if (members?.has(id)) {
-        const cName = this.host.state
-          .symbols!.memberCNames.get(this.host.state.expectedType)
-          ?.get(id);
-        invariant(
-          cName !== undefined,
-          `3-Declare names every member of '${this.host.state.expectedType}' (missing '${id}')`,
-        );
-        return cName;
-      }
-      // Not a member of the expected enum: falls through to the assertion
-      // below. Before #1322 this returned null and the bare name was emitted
-      // into C when another enum declared it.
+  /** The C name of `enumType`'s member `id`; null for any other type or name */
+  private enumMemberCName(enumType: string | null, id: string): string | null {
+    const symbols = this.host.state.symbols!;
+    if (enumType === null || !symbols.enumMembers.get(enumType)?.has(id)) {
+      return null;
     }
+    const cName = symbols.memberCNames.get(enumType)?.get(id);
+    invariant(
+      cName !== undefined,
+      `3-Declare names every member of '${enumType}' (missing '${id}')`,
+    );
+    return cName;
+  }
 
-    // #1322: a bare member with no enum naming its position is E0424 in pass
-    // 2.1 (ADR-017). Reaching here with a match means the emission would put a
-    // bare `RED` into C, so it is asserted rather than guessed at.
-    const matchingEnums: string[] = [];
-    for (const [enumName, members] of this.host.state.symbols!.enumMembers) {
-      if (members.has(id)) {
-        matchingEnums.push(enumName);
-      }
-    }
+  /**
+   * #1322: a bare member with no enum naming its position is E0424 in pass 2.1
+   * (ADR-017). Reaching here with one would put a bare `RED` into C.
+   */
+  private assertNoBareMember(id: string): void {
+    const matchingEnums = [...this.host.state.symbols!.enumMembers]
+      .filter(([, members]) => members.has(id))
+      .map(([enumName]) => enumName);
     invariant(
       matchingEnums.length === 0,
       `a bare enum member is resolved by its position -- E0424 rejects '${id}' ` +
         `(declared by ${matchingEnums.join(", ")}) here in pass 2.1, before this runs`,
     );
-    return null;
   }
 
   /**

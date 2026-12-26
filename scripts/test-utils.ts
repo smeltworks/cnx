@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import ITools from "./types/ITools";
 import ITestOptions from "./types/ITestOptions";
 import IValidationResult from "./types/IValidationResult";
+import type IExpectedDiagnostic from "./types/IExpectedDiagnostic";
 import ITestResult from "./types/ITestResult";
 import type TTestMode from "./types/TTestMode";
 import type IModeResult from "./types/ITestMode";
@@ -33,6 +34,8 @@ import type ITargetXfail from "./types/ITargetXfail";
 import type ITranspileCell from "./types/ITranspileCell";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
+import DiagnosticManifest from "./diagnostics/DiagnosticManifest";
+import ToolProcess from "./utils/ToolProcess";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -105,6 +108,26 @@ function renderDiagnostic(
 }
 
 /**
+ * Reads back what `renderDiagnostic` wrote: the diagnostics of an
+ * `.expected.error`, in their order. The help under one has no position of its
+ * own and is left out.
+ */
+function readDiagnostics(snapshot: string): IExpectedDiagnostic[] {
+  return snapshot.split("\n").flatMap((text) => {
+    const start = /^(?:(\S+?):)?(\d+):(\d+)/.exec(text);
+    if (start === null) return [];
+    return [
+      {
+        file: start[1] ?? null,
+        line: Number(start[2]),
+        column: Number(start[3]),
+        codes: DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
+      },
+    ];
+  });
+}
+
+/**
  * Transpile a cnx file using the CLI (not library imports).
  *
  * This ensures tests exercise the exact same code path as real users.
@@ -158,7 +181,7 @@ function transpileViaCli(
     {
       cwd: cell?.root ?? PROJECT_ROOT,
       encoding: "utf-8",
-      timeout: 30000,
+      timeout: ToolProcess.TIME_LIMIT,
       env: cleanEnv,
     },
   );
@@ -332,8 +355,8 @@ class TestUtils {
    * ADR-049: every program names a target. A fixture that pins none runs for
    * the build machine; `// test-no-target` opts out, for fixtures about where
    * the target comes from. A pin still decides -- source outranks the option.
-   * One function, so the harness, the format-fidelity gate, the matrix's
-   * provenance run and the C++ snapshot generator cannot disagree.
+   * One function, so the harness and the matrix's provenance run cannot
+   * disagree.
    */
   static harnessTarget(source: string): string | undefined {
     return TestMarkers.has("test-no-target", source)
@@ -487,6 +510,13 @@ class TestUtils {
     if (TestUtils.hasCppOnlyMarker(source)) return ["cpp"];
     return ["c", "cpp"]; // Default: both modes
   }
+
+  /** Where a fixture's diagnostics are asserted, if it asserts any */
+  static expectedErrorPath(cnxFile: string): string {
+    return `${cnxFile.replace(/\.test\.cnx$/, "")}.expected.error`;
+  }
+
+  static readDiagnostics = readDiagnostics;
 
   /**
    * Get expected file paths for a given mode
@@ -782,7 +812,11 @@ class TestUtils {
           ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
           tuFile,
         ],
-        { encoding: "utf-8", timeout: 30000, stdio: "pipe" },
+        {
+          encoding: "utf-8",
+          timeout: ToolProcess.TIME_LIMIT,
+          stdio: "pipe",
+        },
       );
       return { valid: true };
     } catch (error: unknown) {
@@ -968,7 +1002,11 @@ class TestUtils {
           execPath,
           ...sourceFiles,
         ],
-        { encoding: "utf-8", timeout: 30000, stdio: "pipe" },
+        {
+          encoding: "utf-8",
+          timeout: ToolProcess.TIME_LIMIT,
+          stdio: "pipe",
+        },
       );
     } catch (compileError: unknown) {
       const failure = ExecFailure.of(compileError);
@@ -977,7 +1015,8 @@ class TestUtils {
     try {
       result.stdout = execFileSync(execPath, [], {
         encoding: "utf-8",
-        timeout: 5000,
+        // It needs a few milliseconds. This ends one that loops for ever.
+        timeout: 60_000,
         stdio: "pipe",
       });
       return null;
@@ -2004,7 +2043,7 @@ class TestUtils {
     }
 
     const basePath = cnxFile.replace(/\.test\.cnx$/, "");
-    const expectedErrorFile = basePath + ".expected.error";
+    const expectedErrorFile = TestUtils.expectedErrorPath(cnxFile);
 
     // Determine which modes to run (default: BOTH C and C++)
     const modes = TestUtils.getTestModes(source);

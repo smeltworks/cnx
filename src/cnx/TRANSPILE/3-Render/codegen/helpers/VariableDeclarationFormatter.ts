@@ -6,7 +6,7 @@
  * CodeGenerator and HeaderGeneratorUtils.
  *
  * Handles:
- * - Modifier ordering (extern const volatile)
+ * - Modifiers, in the order `VariableModifierBuilder.toPrefix` decides
  * - Type formatting with embedded dimensions (string<N> → char[N+1])
  * - Array dimension placement after variable name
  *
@@ -15,6 +15,7 @@
 
 import ConstQualifier from "../../../../utils/ConstQualifier";
 import type IVariableFormatInput from "../types/IVariableFormatInput";
+import VariableModifierBuilder from "./VariableModifierBuilder";
 
 /** Modifier flags for variable declarations */
 type IVariableModifiers = IVariableFormatInput["modifiers"];
@@ -47,29 +48,17 @@ class VariableDeclarationFormatter {
   }
 
   /**
-   * Build the modifier prefix string with consistent ordering.
-   *
-   * Order: extern volatile const
-   * - Matches the established cnx output format
-   * - atomic maps to volatile, so atomic and volatile are mutually exclusive
-   * - The caller should validate this before calling
+   * The modifier prefix, in the order `VariableModifierBuilder.toPrefix`
+   * decides for every declaration, so the header's `extern` matches its
+   * definition. `volatile` is the symbol's, which an `atomic` one carries
+   * too (ADR-049).
    */
   static buildModifierPrefix(modifiers: IVariableModifiers): string {
-    const parts: string[] = [];
-
-    if (modifiers.isExtern) {
-      parts.push("extern");
-    }
-    // atomic and volatile both map to volatile in C
-    // volatile comes before const to match established format
-    if (modifiers.isAtomic || modifiers.isVolatile) {
-      parts.push("volatile");
-    }
-    if (modifiers.isConst) {
-      parts.push("const");
-    }
-
-    return parts.length > 0 ? parts.join(" ") + " " : "";
+    return VariableModifierBuilder.toPrefix({
+      extern: modifiers.isExtern ? "extern " : "",
+      volatile: modifiers.isVolatile ? "volatile " : "",
+      const: modifiers.isConst ? "const " : "",
+    });
   }
 
   /**

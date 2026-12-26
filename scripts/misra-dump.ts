@@ -18,6 +18,8 @@ type TAttributes = ReadonlyMap<string, string>;
 
 const ELEMENT = /^\s*<(token|var) (.*?)\/?>\s*$/;
 const ATTRIBUTE = /([\w-]+)="([^"]*)"/g;
+/** One file of `<rawtokens>`, which lists all that cppcheck opened. */
+const FILE_READ = /<file index="\d+" name="([^"]*)"\/>/g;
 const INTEGER_ZERO = /^0[uUlL]*$/;
 
 class MisraDump {
@@ -71,6 +73,14 @@ class MisraDump {
       }
     });
     return violations;
+  }
+
+  /**
+   * The files cppcheck read to analyze this one, itself first. A name is as the
+   * dump spells it, so one with an XML escape in it matches no path.
+   */
+  static filesRead(dump: string): string[] {
+    return [...dump.matchAll(FILE_READ)].map((match) => match[1]!);
   }
 
   private static attributes(text: string): TAttributes {

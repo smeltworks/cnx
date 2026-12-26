@@ -396,6 +396,33 @@ class OperandTyper {
   }
 
   /**
+   * The enum or the scope a chain names where a member of it would be:
+   * `Color`, `Panel.Mode`, `Motor[0]`; null for any other chain. Its C name,
+   * and how many of the chain's operations follow the name.
+   */
+  static enumOrScopeNamed(
+    chain: TExpression,
+    ctx: ITypingContext,
+  ): { kind: "enum" | "scope"; cName: string; opsAfter: number } | null {
+    const { value, ops } = OperandTyper.chainStart(chain, ctx);
+    let current = value;
+    let at = 0;
+    while (ops[at]?.kind === "member") {
+      current = OperandTyper.applyOp(current, ops[at], ctx).next;
+      at++;
+    }
+    const opsAfter = ops.length - at;
+    switch (current.k) {
+      case "enumType":
+        return { kind: "enum", cName: current.name, opsAfter };
+      case "scope":
+        return { kind: "scope", cName: current.scopePath, opsAfter };
+      default:
+        return null;
+    }
+  }
+
+  /**
    * ADR-072: the register instance an expression names as a whole --
    * `GPIO1`, `this.PORT`, `Board.PORT` -- by its C name; null for anything
    * else, a member of one included
@@ -1411,7 +1438,7 @@ class OperandTyper {
           ...OperandTyper.fromType(d.type, d.arrayDimensions, ctx),
           overflow: d.overflowBehavior,
           overflowBounds: d.overflowBounds,
-          hasSideEffect: d.isVolatile || d.isAtomic,
+          hasSideEffect: d.isVolatile,
           volatileAccess: d.isVolatile,
           binding,
         };
@@ -1422,7 +1449,7 @@ class OperandTyper {
           ...OperandTyper.fromType(s.type, s.arrayDimensions ?? [], ctx),
           overflow: s.overflowBehavior,
           overflowBounds: s.overflowBounds,
-          hasSideEffect: s.isVolatile || s.isAtomic,
+          hasSideEffect: s.isVolatile,
           volatileAccess: s.isVolatile,
           binding,
         };
@@ -1533,7 +1560,7 @@ class OperandTyper {
   ): IOperandType {
     // A function pointer first: an array of them reads as an array of
     // nothing the walk types (#1498 review: `operation_t[2]` was untyped)
-    const held = OperandTyper.functionPointerTypeValue(
+    const held = ForeignTypeFacts.readFunctionPointer(
       name,
       reading,
       dimensions,
@@ -2404,24 +2431,6 @@ class OperandTyper {
     return reading === null
       ? null
       : OperandTyper.headerOperand(cType, reading, []);
-  }
-
-  /**
-   * #1498: a value of a header's function-pointer type, through as many
-   * typedefs as it takes, holds a function, and a call through it gives
-   * the result its reading records; null for a reading of any other type
-   */
-  private static functionPointerTypeValue(
-    typeName: string,
-    reading: IHeaderTypeReading,
-    dimensions: ReadonlyArray<number | string>,
-  ): IOperandType | null {
-    return reading.call === null
-      ? null
-      : {
-          ...ForeignTypeFacts.cFunctionPointerValue(typeName, dimensions),
-          header: reading,
-        };
   }
 
   /**

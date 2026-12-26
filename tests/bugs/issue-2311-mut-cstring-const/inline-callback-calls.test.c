@@ -27,6 +27,6 @@ int main(void) {
     if (typed != 12) {
         return 3U;
     }
-    (void)g_ops[0U](4);
+    (void)g_ops[0U](4U);
     return 0U;
 }

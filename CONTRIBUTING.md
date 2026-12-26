@@ -25,7 +25,8 @@ This guide covers the development workflow for contributing to cnx. We use a bra
 
 **Required:**
 
-- Node.js (v18+)
+- Node.js, in a version that `engines` in `package.json` accepts. CI runs the
+  one pinned there under `volta`.
 - Java (for ANTLR parser generation)
 - The cross toolchains the tests compile every fixture with (a Cortex-M and an
   AVR, against newlib and avr-libc). `npm test` stops at its preflight without
@@ -301,6 +302,11 @@ npm run typecheck
 # Validate generated C against MISRA / cppcheck (if applicable)
 npm run validate:c
 ```
+
+`validate:c` runs its tools side by side. `CNX_JOBS=2 npm run validate:c` keeps
+it to two programs at a time. Unset, it uses every core. It skips the MISRA
+analysis of files that were clean and have not changed; add `-- --full` to
+analyze them all, as CI does.
 
 ---
 

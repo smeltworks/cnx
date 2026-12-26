@@ -1,0 +1,44 @@
+// test-execution
+// test-no-warnings
+// A macro behind a C variable's declarator makes the header's parser read a
+// function's definition. It is a variable: E0981 and E0915 leave it alone.
+
+#include "placed-counts.h"
+#include "placed-devices.h"
+#include "placed-hook.h"
+
+u32 triple(u32 code) {
+    return code * 3;
+}
+
+void increase(mut u32 count) {
+    count <- count + 1;
+}
+
+u32 main() {
+    counts[1] <- 5;
+    counts[1] +<- 2;
+    if (counts[1] != 7) {
+        return 1;
+    }
+    if (counts[0] != 0) {
+        return 2;
+    }
+
+    increase(counts[0]);
+    if (counts[0] != 1) {
+        return 3;
+    }
+
+    devices[1].rate <- 9;
+    if (devices[1].rate != 9) {
+        return 4;
+    }
+
+    hook <- triple;
+    u32 tripled <- hook(5);
+    if (tripled != 15) {
+        return 5;
+    }
+    return 0;
+}
