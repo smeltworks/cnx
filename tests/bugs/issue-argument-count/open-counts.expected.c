@@ -18,7 +18,7 @@
 uint32_t through(const open_unprototyped_t open) {
     uint32_t result = 0U;
     if (open != NULL) {
-        result = open(1U, 2U);
+        result = open(1, 2);
     }
     return result;
 }

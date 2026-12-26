@@ -376,6 +376,9 @@ class ValuePositionWalk {
               op: opIndex,
               argument: index,
               callee: parameter.callee,
+              hasNoParameter:
+                parameter.callee === null &&
+                this.hasNoParameter(chain, opIndex, index),
             },
             outer: site,
             destination: parameter.destination,
@@ -388,6 +391,16 @@ class ValuePositionWalk {
         });
       }
     });
+  }
+
+  /** Whether a C function's declarations name no parameter for the argument */
+  private hasNoParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): boolean {
+    const callee = CCallee.ofCallAt(chain, callAt, this.context);
+    return callee !== null && CCallee.hasNoParameter(callee, index);
   }
 
   private parameter(

@@ -1,0 +1,30 @@
+// test-c-only
+// test-execution
+// test-no-warnings
+// Tests: what a call passes to a C function that declares no parameter for
+// it: one defined in the old style, a pointer to `f()`, and behind a `...`. A
+// literal is an `int`, as in C, whatever type the call's result lands in.
+#include "old-style.h"
+
+u32 main() {
+    u64 named <- area(1, 2);
+    if (named != 12) {
+        return 1;
+    }
+    if (area_hook != C_NULL) {
+        u64 pointed <- area_hook(3, 4);
+        if (pointed != 34) {
+            return 2;
+        }
+    }
+    u64 filled <- joined(3, 5, 6, 7);
+    if (filled != 567) {
+        return 3;
+    }
+    i16 width <- 8;
+    u64 mixed <- area(width, 9) + doubled(1);
+    if (mixed != 91) {
+        return 4;
+    }
+    return 0;
+}

@@ -12,6 +12,8 @@ interface ICCalleeSignature {
   readonly parameterList: string | null;
   /** Arguments past `parameters` fill the callee's `...` */
   readonly isVariadic: boolean;
+  /** C's `f()`: it does not say which arguments it takes */
+  readonly isUnprototyped: boolean;
   /** What it returns, as the header writes it; null when the header does not say */
   readonly returnType: string | null;
 }

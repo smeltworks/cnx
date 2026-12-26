@@ -86,6 +86,19 @@ class CCallee {
   }
 
   /**
+   * Whether no declaration of the callee has a parameter for argument
+   * `index`: it is one of C's `f()`, or stands behind the parameters of a
+   * function that ends in `...`
+   */
+  static hasNoParameter(callee: ICCallee, index: number): boolean {
+    return callee.signatures.every(
+      (signature) =>
+        (signature.isUnprototyped || signature.isVariadic) &&
+        index >= signature.parameters.length,
+    );
+  }
+
+  /**
    * The C++ name of `method` on what `receiver` is, or null: the stored name
    * of the member the receiver's class declares, found by (class, method)
    * rather than spelled `Class::method` (#2116)
@@ -240,6 +253,7 @@ class CCallee {
         : (symbol.parameters ?? []),
       parameterList: symbol.parameterList,
       isVariadic: symbol.isVariadic === true,
+      isUnprototyped: symbol.isUnprototyped === true,
       returnType: symbol.type ?? null,
     };
   }
@@ -272,6 +286,7 @@ class CCallee {
               parameters: symbol.parameters ?? [],
               parameterList: null,
               isVariadic: symbol.isVariadic === true,
+              isUnprototyped: false,
               returnType: symbol.type ?? null,
             },
           ]
@@ -416,6 +431,7 @@ class CCallee {
     context: IAnalysisContext,
   ): ICCalleeSignature {
     const list = pointer.parameters.slice(1, -1).trim();
+    const isUnprototyped = list === "";
     return {
       parameters: CCallee.declaresNone(list, context)
         ? []
@@ -423,7 +439,8 @@ class CCallee {
       parameterList: list,
       // C's `()` declares no prototype, and takes any arguments
       isVariadic:
-        list === "" || TypedefParamParser.split(list).at(-1) === "...",
+        isUnprototyped || TypedefParamParser.split(list).at(-1) === "...",
+      isUnprototyped,
       returnType: pointer.result,
     };
   }

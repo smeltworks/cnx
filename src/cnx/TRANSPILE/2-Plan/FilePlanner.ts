@@ -2693,7 +2693,9 @@ class FilePlanner {
       // struct field's names its own, even in an argument (ADR-017)
       let planned: ReturnType<typeof within>;
       if (at.site.kind === "argument") {
-        planned = within(this.argumentExpectedType(at.site), outer, true);
+        planned = at.site.hasNoParameter
+          ? NO_EXPECTED_TYPE
+          : within(this.argumentExpectedType(at.site), outer, true);
       } else {
         const spelled = outer === null ? null : spellSite(at, outer.type);
         planned = within(

@@ -49,6 +49,13 @@ type TValueSite =
        * null for a C function, a `safe_div` or a name nothing declares
        */
       readonly callee: IFunctionSymbol | null;
+      /**
+       * No declaration of the C function names a parameter for it: one of C's
+       * `f()`, or behind the parameters of one that ends in `...`. C passes
+       * the value in its own type then (C11 6.5.2.2p6), so no type is set for
+       * it, not even the one the call's result lands in
+       */
+      readonly hasNoParameter: boolean;
     }
   /** An assignment's target, whose indexes are written against no type */
   | { readonly kind: "target" }
