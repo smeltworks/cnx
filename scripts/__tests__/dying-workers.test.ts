@@ -44,6 +44,41 @@ if ((process.argv[1] ?? "").endsWith("test-worker.ts")) {
 }
 `;
 
+/** In a worker: it ends before it has read the harness's own code. */
+const DOES_NOT_START = `
+import { writeSync } from "node:fs";
+if ((process.argv[1] ?? "").endsWith("test-worker.ts")) {
+  writeSync(2, "what the worker says of itself\\n");
+  process.exit(3);
+}
+`;
+
+/**
+ * The harness ends when both of its workers have begun a launch, and each
+ * launch goes on until the harness has ended.
+ */
+const ENDS_BEFORE_ITS_WORKERS = `
+import { existsSync, writeFileSync } from "node:fs";
+const script = process.argv[1] ?? "";
+const wait = (milliseconds) =>
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+if (script.endsWith("index.js")) {
+  writeFileSync("FOLDER/launch-" + /fixture-(\\d)/.exec(process.argv[2])[1], "");
+  for (let waits = 0; waits < 1000 && !existsSync("FOLDER/ended"); waits++) {
+    wait(10);
+  }
+  wait(200);
+}
+if (script.endsWith("scripts/test.ts")) {
+  process.on("exit", () => writeFileSync("FOLDER/ended", ""));
+  setInterval(() => {
+    if ([1, 2].every((launch) => existsSync("FOLDER/launch-" + launch))) {
+      process.exit(1);
+    }
+  }, 10);
+}
+`;
+
 /** In the harness: no worker it starts keeps it waiting. */
 const NOTHING_TO_WAIT_FOR = `
 import childProcess from "node:child_process";
@@ -135,6 +170,31 @@ describe("a run that loses as many workers as it has places", () => {
     expect(run.output).toMatch(/Passed:\s+4\n/);
     expect(run.failed).toHaveLength(2);
     expect(run.withoutResult).toEqual([]);
+    expect(run.status).toBe(1);
+  });
+});
+
+describe("a run whose workers do not start", () => {
+  it("gives the reason, and what the workers said themselves", () => {
+    const run = runWith(2, DOES_NOT_START);
+
+    expect(run.output).toContain(
+      "A worker process was lost: ended with exit status 3\n",
+    );
+    expect(run.output).toContain("what the worker says of itself\n");
+    expect(run.withoutResult).toEqual(fixtures(2));
+    expect(run.status).toBe(1);
+  });
+});
+
+describe("a run that ends while its workers are at work", () => {
+  it("has the last word", () => {
+    const run = runWith(2, ENDS_BEFORE_ITS_WORKERS);
+
+    expect(run.withoutResult).toEqual(fixtures(2));
+    expect(lastLine(run)).toBe(
+      "2 of 2 fixtures have no result, so this run has failed.",
+    );
     expect(run.status).toBe(1);
   });
 });

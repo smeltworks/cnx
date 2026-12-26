@@ -13,6 +13,7 @@ import type TWorkerReply from "./types/TWorkerReply";
 import type TWorkerRequest from "./types/TWorkerRequest";
 
 // Import shared test utilities
+import CaughtError from "../src/cnx/utils/CaughtError";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "./TargetMatrix";
 import TestUtils from "./test-utils";
@@ -44,8 +45,26 @@ async function runTest(
   return TestUtils.runTest(cnxFile, updateMode, tools, rootDir, testOptions);
 }
 
+/** What Node says of a message to a parent that is no longer there */
+const PARENT_HAS_ENDED: readonly (string | null)[] = [
+  "EPIPE",
+  "ECONNRESET",
+  "ERR_IPC_CHANNEL_CLOSED",
+];
+
+/**
+ * Answer the parent. When that has ended before this process, the run is over
+ * and has said what it came to. So this one ends as well, without a word: the
+ * summary stays the last thing that the run prints.
+ */
 function reply(message: TWorkerReply): void {
-  process.send!(message);
+  process.send!(message, (error: Error | null) => {
+    if (error === null) return;
+    if (PARENT_HAS_ENDED.includes(CaughtError.systemCodeOf(error))) {
+      process.exit(1);
+    }
+    throw error;
+  });
 }
 
 // Listen for messages from parent process via IPC. The parent ends this
