@@ -1,6 +1,6 @@
-import ArrayDimensionText from "../../../utils/ArrayDimensionText";
-import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
-import DeclaratorTypes from "./DeclaratorTypes";
+import ArrayDimensionText from "./ArrayDimensionText";
+import FunctionPointerSpelling from "./FunctionPointerSpelling";
+import PointerLevels from "./PointerLevels";
 
 /**
  * What a parameter's declarator says beyond its name and its pointers, read
@@ -60,7 +60,7 @@ class ParameterDeclarator {
       // is 16, so an argument's shape is judged against it (#1498 review)
       arrayDimensions: ArrayDimensionText.parseC(directText.slice(open)),
       // `char *const names[2]`: the callee writes no element (#1498 review)
-      ...(DeclaratorTypes.isConstPointer({ pointerLevels }) && {
+      ...(PointerLevels.endInConst(pointerLevels) && {
         constPointerElement: true as const,
       }),
     };

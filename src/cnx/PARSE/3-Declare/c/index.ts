@@ -12,6 +12,7 @@ import type ICStructSyntax from "../../2-Parse/types/ICStructSyntax";
 import type TCExternalDeclarationSyntax from "../../2-Parse/types/TCExternalDeclarationSyntax";
 import type TCSymbol from "../../../types/symbols/c/TCSymbol";
 import SymbolTable from "../SymbolTable";
+import PointerLevels from "../../../utils/PointerLevels";
 import DeclaratorTypes from "../../2-Parse/shared/DeclaratorTypes";
 import StructCollector from "./collectors/StructCollector";
 import EnumCollector from "./collectors/EnumCollector";
@@ -213,7 +214,7 @@ class CResolver {
             typedef.dimensions,
             ctx.isConst === true,
             typedef.isFunctionType,
-            DeclaratorTypes.isConstPointer(declarator),
+            PointerLevels.endInConst(declarator.pointerLevels),
           ),
         );
       } else if (

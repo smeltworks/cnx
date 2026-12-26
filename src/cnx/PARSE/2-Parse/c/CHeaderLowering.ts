@@ -47,7 +47,8 @@ import SpacedText from "../shared/SpacedText";
 import SyntaxErrors from "../shared/SyntaxErrors";
 import type { ParseTree } from "antlr4ng";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
-import ParameterDeclarator from "../shared/ParameterDeclarator";
+import ParameterDeclarator from "../../../utils/ParameterDeclarator";
+import PointerLevels from "../../../utils/PointerLevels";
 
 /** The specifiers a declaration, a definition or a parameter begins with */
 type TSpecifiers =
@@ -532,10 +533,7 @@ class CHeaderLowering {
     directText: string,
   ): [type: string, isConst: boolean, isArray: boolean] {
     return [
-      DeclaratorTypes.withQualifiedPointers(
-        DeclaratorTypes.baseType(typeSpecifiers),
-        levels,
-      ),
+      PointerLevels.typeOf(DeclaratorTypes.baseType(typeSpecifiers), levels),
       CHeaderLowering.hasQualifier(specifiers, "const"),
       ParameterDeclarator.isArray(directText),
     ];

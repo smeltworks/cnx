@@ -44,7 +44,8 @@ import type IExtractedParameter from "../shared/IExtractedParameter";
 import type ISourceSpan from "../../../types/ISourceSpan";
 import DeclaratorTypes from "../shared/DeclaratorTypes";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
-import ParameterDeclarator from "../shared/ParameterDeclarator";
+import ParameterDeclarator from "../../../utils/ParameterDeclarator";
+import PointerLevels from "../../../utils/PointerLevels";
 import SpacedText from "../shared/SpacedText";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
@@ -145,20 +146,18 @@ class CppHeaderLowering {
       return { type: null, isConst: false, isConstPointer: false };
     }
     const specifiers = typeId.typeSpecifierSeq().typeSpecifier();
-    const levels = {
-      pointerLevels: CppHeaderLowering.pointerLevels(operators),
-    };
+    const levels = CppHeaderLowering.pointerLevels(operators);
     return {
-      type: DeclaratorTypes.withQualifiedPointers(
+      type: PointerLevels.typeOf(
         specifiers
           .flatMap((spec) => CppHeaderLowering.typeSpecifierName(spec) ?? [])
           .join(" "),
-        levels.pointerLevels,
+        levels,
       ),
       isConst: specifiers.some(
         (spec) => spec.trailingTypeSpecifier()?.cvQualifier()?.Const() != null,
       ),
-      isConstPointer: DeclaratorTypes.isConstPointer(levels),
+      isConstPointer: PointerLevels.endInConst(levels),
     };
   }
 
@@ -801,7 +800,7 @@ class CppHeaderLowering {
     const isConst = CppHeaderLowering.hasQualifier(specifiers, "const");
     const parameter = ParameterExtractorUtils.buildParameterInfo(
       declarator,
-      DeclaratorTypes.withQualifiedPointers(baseType, levels),
+      PointerLevels.typeOf(baseType, levels),
       isConst,
       ParameterDeclarator.isArray(directText),
       (candidate: DeclaratorContext) =>
@@ -810,9 +809,7 @@ class CppHeaderLowering {
     // What a reference binds to is const as its last pointer is, and with
     // none, as its type is: `Handler *const &` and `const Sensor &`
     const bindsConst =
-      levels.length === 0
-        ? isConst
-        : DeclaratorTypes.cv(levels.at(-1)!).includes("const");
+      levels.length === 0 ? isConst : PointerLevels.endInConst(levels);
     return {
       ...parameter,
       ...ParameterDeclarator.extras(

@@ -1,4 +1,5 @@
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+import PointerLevels from "../../../utils/PointerLevels";
 import type IHeaderDeclaratorSyntax from "../types/IHeaderDeclaratorSyntax";
 import type ICTypeSpecifierSyntax from "../types/ICTypeSpecifierSyntax";
 
@@ -35,79 +36,24 @@ class DeclaratorTypes {
       : pointed;
   }
 
-  /**
-   * A parameter's type: `baseType` with one `*` for each pointer level, and
-   * the qualifiers written after each `*` but the last: `Dev *const *slot`
-   * is `Dev* const*`, which says the callee stores no handle through it.
-   * The last level's are the parameter's own, which its caller passes a copy
-   * of. `levels` holds the qualifiers after each `*`, outermost first.
-   */
-  static withQualifiedPointers(
-    baseType: string,
-    levels: ReadonlyArray<readonly string[]>,
-  ): string {
-    return levels
-      .map((qualifiers, index) => {
-        const kept =
-          index === levels.length - 1 ? [] : DeclaratorTypes.cv(qualifiers);
-        return kept.length === 0 ? "*" : `* ${kept.join(" ")}`;
-      })
-      .reduce((type, level) => type + level, baseType);
-  }
-
-  /**
-   * `const` and `volatile` among a declarator's qualifiers, GCC's spellings
-   * (`__const`, `__volatile__`) as the standard's; `restrict` and the rest
-   * say nothing about a write
-   */
-  static cv(qualifiers: readonly string[]): string[] {
-    return qualifiers
-      .map((qualifier) => DeclaratorTypes.withoutUnderscores(qualifier))
-      .filter((word) => word === "const" || word === "volatile");
-  }
-
-  /** `word` without the underscores GCC puts before and after it */
-  private static withoutUnderscores(word: string): string {
-    let start = 0;
-    let end = word.length;
-    while (start < end && word[start] === "_") start++;
-    while (end > start && word[end - 1] === "_") end--;
-    return word.slice(start, end);
-  }
-
   /** `baseType` with `depth` `*`s */
   static withPointers(baseType: string, depth: number): string {
     return baseType + "*".repeat(depth);
   }
 
   /**
-   * Whether a declarator's last `*` is `* const`: the pointer it declares is
-   * itself const (`typedef const char* const fixed_name_t`)
-   */
-  static isConstPointer(
-    declarator: Pick<IHeaderDeclaratorSyntax, "pointerLevels">,
-  ): boolean {
-    return DeclaratorTypes.cv(declarator.pointerLevels.at(-1) ?? []).includes(
-      "const",
-    );
-  }
-
-  /**
    * A typedef's type: `declaredType`, but a `const` between two `*`s stays,
-   * as in a parameter's type (`withQualifiedPointers`): `typedef const char
+   * as in a parameter's type (`PointerLevels.typeOf`): `typedef const char
    * *const *names_t` is `char* const*`, and a parameter it types is read
    * through it. The last `*`'s own `const` is the declarator's
-   * (`isConstPointer`).
+   * (`PointerLevels.endInConst`).
    */
   static typedefType(
     baseType: string,
     declarator: IHeaderDeclaratorSyntax,
   ): string {
     return declarator.functionPointerParams === null
-      ? DeclaratorTypes.withQualifiedPointers(
-          baseType,
-          declarator.pointerLevels,
-        )
+      ? PointerLevels.typeOf(baseType, declarator.pointerLevels)
       : DeclaratorTypes.declaredType(baseType, declarator);
   }
 
