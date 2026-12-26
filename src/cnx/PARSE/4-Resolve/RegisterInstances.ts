@@ -29,11 +29,12 @@ class RegisterInstances {
     symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
     environmentOf: (sourceFile: string) => IConstantEnvironment,
     widths: ITargetWidths,
+    enumBits: ReadonlyMap<string, number>,
   ): Map<string, ReadonlyArray<TSymbol>> {
     const types = new Map<string, IRegisterSymbol>();
     const bitmapBitWidth = RegisterInstances.namedTypeBits(
       symbolsByFile,
-      widths,
+      enumBits,
     );
     const taken = RegisterInstances.parameterTypeNames(symbolsByFile);
     const settled = new Map<string, ReadonlyArray<TSymbol>>();
@@ -109,26 +110,41 @@ class RegisterInstances {
   }
 
   /**
-   * Each bitmap's and enum's bit width, by C name: a bitmap member is its
-   * backing integer, an enum member as wide as the target's compiler makes
-   * the enum (ruling 14)
+   * Each enum's bit width, by C name: as wide as the target's compiler makes
+   * the enum (ruling 14). 1.4 settles it once, for a register member's layout
+   * and for every later pass (`IProgram.enumBits`).
    */
-  private static namedTypeBits(
+  static enumBits(
     symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
     targetWidths: ITargetWidths,
   ): Map<string, number> {
     const bits = new Map<string, number>();
     for (const symbols of symbolsByFile.values()) {
       for (const symbol of symbols) {
+        if (symbol.kind !== "enum") continue;
+        const values = [...symbol.members.values()].map(
+          (member) => member.value ?? 0,
+        );
+        const width = RegisterLayout.enumBits(values, targetWidths);
+        if (width !== null) bits.set(symbol.fullyQualifiedCName, width);
+      }
+    }
+    return bits;
+  }
+
+  /**
+   * Each bitmap's and enum's bit width, by C name: a bitmap member is its
+   * backing integer, an enum member the width 1.4 settled for it
+   */
+  private static namedTypeBits(
+    symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
+    enumBits: ReadonlyMap<string, number>,
+  ): Map<string, number> {
+    const bits = new Map<string, number>(enumBits);
+    for (const symbols of symbolsByFile.values()) {
+      for (const symbol of symbols) {
         if (symbol.kind === "bitmap") {
           bits.set(symbol.fullyQualifiedCName, symbol.bitWidth);
-        }
-        if (symbol.kind === "enum") {
-          const values = [...symbol.members.values()].map(
-            (member) => member.value ?? 0,
-          );
-          const enumBits = RegisterLayout.enumBits(values, targetWidths);
-          if (enumBits !== null) bits.set(symbol.fullyQualifiedCName, enumBits);
         }
       }
     }

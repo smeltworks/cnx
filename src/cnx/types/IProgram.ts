@@ -422,6 +422,15 @@ interface IProgram {
   enumMemberValues(enumCName: string): ReadonlyArray<TEnumMemberValue>;
 
   /**
+   * The bits the target's compiler gives the cnx enum with C name
+   * `enumCName` (ADR-072 ruling 14): with short enums the narrowest of 8, 16
+   * or 32 holding every member, otherwise a C int. Null for a name that is
+   * not a cnx enum, or where the target is unknown. ADR-049 Q4 reads it: an
+   * atomic enum wider than the target's word is accessed atomically (#1414).
+   */
+  enumBits(enumCName: string): number | null;
+
+  /**
    * ADR-049: the run's one target, settled from every file's pragmas and the
    * target option. Asking a program built without target inputs is a caller
    * error: only a test builds one, and only a test that never asks.

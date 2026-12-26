@@ -516,6 +516,8 @@ class Program {
         ),
       enumMemberValues: (enumCName: string): ReadonlyArray<TEnumMemberValue> =>
         constants.enums.get(enumCName) ?? [],
+      enumBits: (enumCName: string): number | null =>
+        settled.enumBits.get(enumCName) ?? null,
       target: (): TRunTarget => {
         invariant(
           target,
@@ -768,6 +770,11 @@ class Program {
     );
     // A parameter sized by an earlier one (`u8[a.type_element_count] b`) is the
     // frame's to settle: the header writes the same answer the .c does
+    const targetWidths = RegisterLayout.widthsOf(target);
+    const enumBits = RegisterInstances.enumBits(
+      values.symbolsByFile,
+      targetWidths,
+    );
     const symbolsByFile = RegisterInstances.bind(
       Program.withSettledParameters(
         values.symbolsByFile,
@@ -784,7 +791,8 @@ class Program {
             files: fileFacts,
           }),
         ),
-      RegisterLayout.widthsOf(target),
+      targetWidths,
+      enumBits,
     );
     // ADR-044: each cast's bounds, settled where the cast stands. A
     // declaration's settled with its symbol or its frame, above.
@@ -807,6 +815,7 @@ class Program {
       framesByFile,
       castBoundsByFile,
       constants,
+      enumBits,
       isScopeTypeVisibleFrom,
       fileFacts,
       opaqueTypes,

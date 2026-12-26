@@ -1,4 +1,5 @@
 import type TPlannedScopeMember from "./TPlannedScopeMember";
+import type IPlannedAtomicLoad from "../../../../types/IPlannedAtomicLoad";
 
 /**
  * An ADR-016 scope declaration, reduced to the names it emits and the order it
@@ -47,6 +48,8 @@ interface IPlannedScopeTypeDefinition {
   readonly kind: "enum" | "bitmap" | "struct";
   /** The transpiled C name, already scope-qualified. */
   readonly cName: string;
+  /** ADR-049 (#1414): the atomic load helpers that read it, written after it */
+  readonly loadHelpers: readonly IPlannedAtomicLoad[];
 }
 
 export default IPlannedScope;

@@ -1,5 +1,6 @@
 import type IPlannedSafeDivision from "./IPlannedSafeDivision";
 import type IPlannedOverflowHelper from "./IPlannedOverflowHelper";
+import type IPlannedAtomicLoad from "./IPlannedAtomicLoad";
 import type IPlannedBlock from "./IPlannedBlock";
 import type IRecordedRequirement from "./IRecordedRequirement";
 
@@ -102,6 +103,8 @@ interface IEmissionPlan {
 
   /** ADR-058: runtime integer length helpers, in emission order */
   readonly lengthHelpers: readonly string[];
+  /** ADR-049 (#1414): the atomic load helpers, sorted by name */
+  readonly atomicLoads: readonly IPlannedAtomicLoad[];
 
   /**
    * #1997: the requirements no planned block carries -- the mode baseline, the
