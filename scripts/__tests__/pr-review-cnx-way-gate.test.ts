@@ -35,6 +35,16 @@ const GATE_VERDICT = /\*\*Result:\*\*\s*\{PASS \| FAIL\}/;
 /** The retired conditional scope that exempted non-`.cnx` PRs. */
 const CONDITIONAL_SCOPE = /If reviewing a PR that touches cnx files/;
 
+/** Loading the policy from the target repository is untrusted input. */
+const TARGET_POLICY_FETCH = /contents\/\.claude\/skills\/cnx-way\/SKILL\.md/;
+
+/** The gate is limited to cnx review targets, not every repository. */
+const CNX_TARGET_SCOPE = /smeltworks\/cnx/;
+
+/** Unverifiable items are findings, and cannot coexist with a clean verdict. */
+const UNVERIFIABLE_FINDING = /"Unverifiable: <what could not be checked/;
+const CLEAN_VERDICT_CONDITION = /IF gate result is PASS and no issues found/;
+
 describe("the spellings this file recognizes", () => {
   it("recognizes the cnx-way skill reference", () => {
     expect(WAY_REFERENCE.test("`.claude/skills/cnx-way/SKILL.md`")).toBe(true);
@@ -80,6 +90,19 @@ describe("pr-review applies the cnx-way gate to every PR", () => {
 
   it("does not limit the cnx-way rules to PRs touching .cnx files", () => {
     expect(text(REVIEW_SKILL)).not.toMatch(CONDITIONAL_SCOPE);
+  });
+
+  it("scopes the gate to the cnx repository on a trusted local skill", () => {
+    const review = text(REVIEW_SKILL);
+    expect(review).toMatch(CNX_TARGET_SCOPE);
+    expect(review).not.toMatch(TARGET_POLICY_FETCH);
+    expect(review).toMatch(/Skip the cnx-way gate/);
+  });
+
+  it("records unverifiable items and never pairs FAIL with a clean verdict", () => {
+    const review = text(REVIEW_SKILL);
+    expect(review).toMatch(UNVERIFIABLE_FINDING);
+    expect(review).toMatch(CLEAN_VERDICT_CONDITION);
   });
 
   it("the referenced skill exists and carries the non-negotiables", () => {
