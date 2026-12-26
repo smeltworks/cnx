@@ -108,10 +108,10 @@ class SwitchStatementCheck {
     }
 
     if (this.reportNonConstantLabels(cases)) return;
-    if (this.reportDuplicateCase(cases)) return;
 
     const verdict = this.values.classify(switchExpr);
     const switchEnum = verdict.kind === "enum" ? verdict.typeName : null;
+    if (this.reportDuplicateCase(cases, switchEnum)) return;
     if (this.reportBareMemberLabels(cases, switchEnum)) return;
     if (switchEnum !== null) {
       this.checkExhaustiveness(switchExpr.span, switchEnum, cases, defaultCase);
@@ -172,7 +172,7 @@ class SwitchStatementCheck {
     if (label.kind !== "identifier" || label.root !== null) return false;
     const name = label.name;
     if (switchEnum !== null && symbols.enumMembers.get(switchEnum)?.has(name)) {
-      return false;
+      return this.reportConstOfMembersName(label, switchEnum);
     }
     if (!BareEnumMemberAnalyzer.namesBareMember(label, this.context)) {
       return false;
@@ -187,6 +187,35 @@ class SwitchStatementCheck {
         switchEnum === null
           ? "The switch is not on an enum, so a bare member names nothing here; qualify it, or switch on a value of the enum's type (ADR-017)."
           : `The switch is on ${switchEnum}, which declares no such member; qualify the label with the enum it belongs to (ADR-017).`,
+    });
+    return true;
+  }
+
+  /**
+   * A label that is a const, by ADR-057, and has the name of a member of the
+   * switch's enum. It is written as its value, so one that holds none of the
+   * enum's members is a case no value of the enum has. True when reported.
+   */
+  private reportConstOfMembersName(
+    label: Extract<TCaseLabelSyntax, { kind: "identifier" }>,
+    switchEnum: string,
+  ): boolean {
+    const binding = this.labelBinding(label);
+    const literal = binding === null ? null : this.boundLiteral(binding, label);
+    const members = this.context.symbols.memberCNames.get(switchEnum);
+    if (
+      literal === null ||
+      (literal.kind === "member" &&
+        [...(members?.values() ?? [])].includes(literal.cName))
+    ) {
+      return false;
+    }
+    this.found.push({
+      code: "E0424",
+      span: label.span,
+      declaredAt: BindingSite.of(binding, this.context),
+      message: `'${label.name}' is a const here, and holds no member of ${switchEnum}; did you mean '${switchEnum}.${label.name}'?`,
+      helpText: `The switch is on ${switchEnum}, and a bare label is what its name is in any expression (ADR-025): the const, though ${switchEnum} has a member of the name.`,
     });
     return true;
   }
@@ -421,18 +450,27 @@ class SwitchStatementCheck {
    * `case Point.type_byte_length` is its number too. A label that does not
    * fold is keyed on what it names: a qualified enum member on the member, so
    * `State.IDLE` and `this.State.IDLE` in its scope are one, and a header
-   * macro on its name. A bare enum member (`IDLE`) is keyed on its spelling,
-   * so beside `EMode.IDLE` it is not E0713 yet (#2067).
+   * macro on its name. What is left of the bare names is a member of the
+   * switch's enum, `IDLE`, keyed on the member as `EMode.IDLE` is (#2067),
+   * where the enum has one.
    */
-  private labelKey(label: TCaseLabelSyntax): string {
+  private labelKey(label: TCaseLabelSyntax, switchEnum: string | null): string {
     const length = this.lengthValue(label);
     if (length !== null) return `value:${length}`;
     const constant = this.constKey(label);
     if (constant !== null) return constant;
     const binding = this.labelBinding(label);
-    // `HDR_K` and `global.HDR_K`: one header macro, written by its name.
-    // #2067: a bare enum member binds nothing either, so it lands here keyed
-    // on its spelling, not on the member it names
+    if (
+      label.kind === "identifier" &&
+      label.root === null &&
+      switchEnum !== null
+    ) {
+      const member = this.context.symbols.memberCNames
+        .get(switchEnum)
+        ?.get(label.name);
+      if (member !== undefined) return `member:${member}`;
+    }
+    // `HDR_K` and `global.HDR_K`: one header macro, written by its name
     if (
       label.kind === "identifier" &&
       label.root !== "this" &&
@@ -486,12 +524,15 @@ class SwitchStatementCheck {
   }
 
   /** True when a duplicate was reported, so the later checks are skipped. */
-  private reportDuplicateCase(cases: readonly TSwitchCase[]): boolean {
+  private reportDuplicateCase(
+    cases: readonly TSwitchCase[],
+    switchEnum: string | null,
+  ): boolean {
     const seen = new Set<string>();
     for (const caseCtx of cases) {
       for (const label of caseCtx.labels) {
         const value = SwitchStatementCheck.caseLabelValue(label);
-        const key = this.labelKey(label);
+        const key = this.labelKey(label, switchEnum);
         if (seen.has(key)) {
           this.found.push({
             code: "E0713",
