@@ -33,6 +33,7 @@ import TargetMatrix from "./TargetMatrix";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import type ITargetCell from "./types/ITargetCell";
 import type ITargetXfail from "./types/ITargetXfail";
+import type IToolResult from "./types/IToolResult";
 import type ITranspileCell from "./types/ITranspileCell";
 import FileDiscovery from "../src/cnx/PARSE/1-Discover/FileDiscovery";
 import EFileType from "../src/cnx/PARSE/1-Discover/types/EFileType";
@@ -100,6 +101,16 @@ interface ICliTranspileResult {
   headerPath: string;
 }
 
+/** A fixture transpiled in a cross target's mirror of `tests/`. */
+interface IMirrorTranspile {
+  mirror: string;
+  /** The fixture's copy in the mirror */
+  mirrored: string;
+  /** The folder that holds the mirror, as the project holds `tests/` */
+  root: string;
+  transpile: ICliTranspileResult;
+}
+
 /**
  * How a diagnostic is written into a `.expected.error` snapshot.
  *
@@ -135,12 +146,14 @@ function renderDiagnostic(
  * @param cppMode - Whether to use C++ mode (--cpp flag)
  * @param cell - A cross-target transpile's target and include directory
  *   (#1668); the host transpile passes none
+ * @returns how the CLI ended and what it printed. When it did not end by
+ *   itself, that says nothing about the fixture.
  */
-function transpileViaCli(
+function launchCli(
   cnxFile: string,
   cppMode: boolean,
   cell?: ITranspileCell,
-): ICliTranspileResult {
+): IToolResult {
   // Build CLI args - use PROJECT_ROOT for CLI/includes, but cnxFile is the actual test file path
   // Note: We don't clean up stale files - the CLI overwrites them and they're tracked in git
   const cliArgs = [
@@ -161,12 +174,7 @@ function transpileViaCli(
   // header, and a C-mode fixture meeting one is E0507, as it always was.
   cliArgs.push(cppMode ? "--cpp" : "--no-cpp");
 
-  // The CLI writes next to the source
-  const basePath = cnxFile.replace(/\.cnx$/, "");
-  const codePath = basePath + (cppMode ? ".cpp" : ".c");
-  const headerPath = basePath + (cppMode ? ".hpp" : ".h");
-
-  const result = ToolProcess.run(
+  return ToolProcess.run(
     process.execPath,
     [TestUtils.ensureTranspilerBundle(), ...cliArgs],
     {
@@ -174,13 +182,18 @@ function transpileViaCli(
       env: TranspilerEnvironment.variables(),
     },
   );
-  // A launch that did not end by itself says nothing about the fixture, so no
-  // caller may judge what it left: `--update` would write it as a snapshot
-  if (result.status === null) {
-    throw new Error(
-      `the transpiler did not finish: ${result.end}\n${result.stderr}`.trimEnd(),
-    );
-  }
+}
+
+/** What a launch of the CLI that ended by itself says of `cnxFile`. */
+function readTranspile(
+  result: IToolResult,
+  cnxFile: string,
+  cppMode: boolean,
+): ICliTranspileResult {
+  // The CLI writes next to the source
+  const basePath = cnxFile.replace(/\.cnx$/, "");
+  const codePath = basePath + (cppMode ? ".cpp" : ".c");
+  const headerPath = basePath + (cppMode ? ".hpp" : ".h");
 
   // Parse errors from stderr
   // CLI format: "Error: /path/file.cnx:line:column message" followed by optional indented continuation lines
@@ -317,6 +330,24 @@ function transpileViaCli(
     headerPath: actualHeaderPath,
     target: TestUtils.parseTarget(result.stdout),
   };
+}
+
+/**
+ * Transpile a fixture for this machine. Throws when the CLI did not end by
+ * itself, so that no caller judges what it left: `--update` would write it as a
+ * snapshot.
+ */
+function transpileViaCli(
+  cnxFile: string,
+  cppMode: boolean,
+): ICliTranspileResult {
+  const run = launchCli(cnxFile, cppMode);
+  if (run.status === null) {
+    throw new Error(
+      `the transpiler did not finish: ${run.end}\n${run.stderr}`.trimEnd(),
+    );
+  }
+  return readTranspile(run, cnxFile, cppMode);
 }
 
 class TestUtils {
@@ -899,6 +930,34 @@ class TestUtils {
   }
 
   /**
+   * Transpile a fixture for a cross target, in that target's mirror of
+   * `tests/`. A string says why there is nothing to judge: the mirror is
+   * missing, or the CLI did not end by itself.
+   */
+  private static transpileInMirror(
+    cnxFile: string,
+    cppMode: boolean,
+    target: string,
+    rootDir: string,
+    mirrors: Record<string, string> | undefined,
+  ): IMirrorTranspile | string {
+    const mirror = mirrors?.[target];
+    if (mirror === undefined) {
+      return `no mirror of tests/ for ${target}: the runner creates one per cross target before any fixture runs`;
+    }
+    const mirrored = join(mirror, relative(join(rootDir, "tests"), cnxFile));
+    // The mirror's own root, which its diagnostics are rendered against (#1760
+    // second review: the project root printed `../../tmp/cnx-matrix-…`)
+    const root = dirname(mirror);
+    const run = launchCli(mirrored, cppMode, { target, root });
+    if (run.status === null) {
+      return `transpile for ${target} did not finish: ${run.end}\n${run.stderr}`.trimEnd();
+    }
+    const transpile = readTranspile(run, mirrored, cppMode);
+    return { mirror, mirrored, root, transpile };
+  }
+
+  /**
    * A cross target's cell (#1668 box 15): the fixture transpiled for the
    * target in that target's mirror of \`tests/\`, and every unit it generated
    * compiled with the target's GCC against its real library.
@@ -913,23 +972,18 @@ class TestUtils {
     xfails: readonly ITargetXfail[],
     matrix: TargetMatrix,
   ): ITargetCell {
-    const mirror = mirrors?.[target];
-    if (mirror === undefined) {
-      return {
-        target,
-        mode,
-        outcome: "failed",
-        detail: `no mirror of tests/ for ${target}: the runner creates one per cross target before any fixture runs`,
-      };
-    }
-    const mirrored = join(mirror, relative(join(rootDir, "tests"), cnxFile));
-    // The mirror's own root, as `targetDependentDiagnostics` renders against
-    // (#1760 second review: the project root printed `../../tmp/cnx-matrix-…`)
-    const root = dirname(mirror);
-    const transpile = transpileViaCli(mirrored, mode === "cpp", {
+    const crossed = TestUtils.transpileInMirror(
+      cnxFile,
+      mode === "cpp",
       target,
-      root,
-    });
+      rootDir,
+      mirrors,
+    );
+    // No marker excuses it: it is no failure of the target
+    if (typeof crossed === "string") {
+      return { target, mode, outcome: "failed", detail: crossed };
+    }
+    const { mirror, mirrored, root, transpile } = crossed;
     if (!transpile.success) {
       const errors = transpile.errors
         .map((e) => renderDiagnostic(e, mirrored, root))
@@ -961,7 +1015,7 @@ class TestUtils {
       mode,
       entryImpl,
       transpile.generatedImplPaths.filter((path) => path !== entryImpl),
-      dirname(mirror),
+      root,
       strict,
       xfails,
       matrix,
@@ -1015,16 +1069,18 @@ class TestUtils {
       return null;
     }
     for (const target of TargetMatrix.CROSS) {
-      const mirror = mirrors[target];
-      if (mirror === undefined) {
-        return `no mirror of tests/ for ${target}: the runner creates one per cross target before any fixture runs`;
-      }
-      const mirrored = join(mirror, relative(join(rootDir, "tests"), cnxFile));
-      const root = dirname(mirror);
-      const result = transpileViaCli(mirrored, cppMode, { target, root });
-      const diagnostics = result.success
+      const crossed = TestUtils.transpileInMirror(
+        cnxFile,
+        cppMode,
+        target,
+        rootDir,
+        mirrors,
+      );
+      if (typeof crossed === "string") return crossed;
+      const { mirrored, root, transpile } = crossed;
+      const diagnostics = transpile.success
         ? "(no errors)"
-        : result.errors
+        : transpile.errors
             .map((e) => renderDiagnostic(e, mirrored, root))
             .join("\n");
       if (
