@@ -2,8 +2,9 @@ import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 
 /**
- * Generated files for one target and in one language are of one kind: a tool
- * gets the same arguments for all of them.
+ * Generated files for one target, in one language, with the same project
+ * include folders are of one kind: a tool gets the same arguments for all of
+ * them.
  */
 class FileKinds {
   /** Split files by their kind. No kind is empty. */
@@ -12,7 +13,7 @@ class FileKinds {
   ): readonly (readonly IGeneratedFile[])[] {
     const kinds = new Map<string, IGeneratedFile[]>();
     for (const file of files) {
-      const name = FileKinds.nameOf(file);
+      const name = `${FileKinds.nameOf(file)}\0${file.includeDirs.join("\0")}`;
       const kind = kinds.get(name);
       if (kind === undefined) kinds.set(name, [file]);
       else kind.push(file);

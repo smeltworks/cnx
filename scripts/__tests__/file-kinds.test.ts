@@ -22,4 +22,16 @@ describe("FileKinds", () => {
       ["C for other", ["/b.test.c"]],
     ]);
   });
+
+  it("splits files by the project include folders they need", () => {
+    const kinds = FileKinds.split([
+      StandIns.file("/a.test.c", "one"),
+      StandIns.file("/b.test.c", "one", { includeDirs: ["/vendor"] }),
+      StandIns.file("/c.test.c", "one", { includeDirs: ["/vendor"] }),
+    ]);
+    expect(kinds.map((kind) => kind.map((file) => file.path))).toEqual([
+      ["/a.test.c"],
+      ["/b.test.c", "/c.test.c"],
+    ]);
+  });
 });

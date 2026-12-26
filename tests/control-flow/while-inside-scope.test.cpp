@@ -71,6 +71,6 @@ int main(void) {
     Counter__countToFive();
     globalResult = Counter__getValue();
     Counter__reset();
-    Counter__countWhileCondition(true);
+    Counter__countWhileCondition(!false);
     Accumulator__sumRange(5U);
 }

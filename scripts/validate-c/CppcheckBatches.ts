@@ -28,11 +28,19 @@ const SHARED_ARGUMENTS = [
 
 /** The arguments each language adds, and how the report names the tool. */
 const LANGUAGES: Readonly<
-  Record<TTestMode, { readonly tool: string; readonly args: string[] }>
+  Record<
+    TTestMode,
+    {
+      readonly tool: string;
+      readonly name: "c" | "c++";
+      readonly args: string[];
+    }
+  >
 > = {
-  c: { tool: "cppcheck", args: [] },
+  c: { tool: "cppcheck", name: "c", args: [] },
   cpp: {
     tool: "cppcheck-cpp",
+    name: "c++",
     args: [
       // C++ mode gets an additional ODR suppression: manually-written C/C++ test headers
       // (TestConfig.h, comprehensive-cpp.hpp, etc.) define common struct names that
@@ -63,8 +71,8 @@ class CppcheckBatches {
     runner: IProcessRunner,
     batch: readonly IGeneratedFile[],
   ): Promise<ICheckReport> {
-    const { compiler, language } = batch[0]!;
-    const { tool, args } = LANGUAGES[language];
+    const { compiler, language, includeDirs } = batch[0]!;
+    const { tool, name, args } = LANGUAGES[language];
     const failures = await ToolRun.failures(runner, {
       tool,
       file: `${batch.length} files, ${FileKinds.nameOf(batch[0]!)}`,
@@ -75,6 +83,8 @@ class CppcheckBatches {
         ...args,
         ...CFileArguments.hostDataModel(),
         ...CFileArguments.target(compiler.toolchain),
+        ...CFileArguments.headers(compiler, name),
+        ...includeDirs.flatMap((folder) => ["-I", folder]),
         ...batch.map((file) => file.path),
       ],
     });

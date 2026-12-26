@@ -5,7 +5,6 @@
 
 #include "c-unprototyped-call-arity-other-file-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/lighthouse.c, a C file, calls illuminate() and then revolve() again
 // and again. Another, core/gallery.c, calls illuminate(1) through a
@@ -13,9 +12,7 @@
 // none of that file's calls of illuminate() is credited, but each file's
 // calls are its own, so revolve() runs after core/lighthouse.c's call of
 // illuminate() defines what revolve() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

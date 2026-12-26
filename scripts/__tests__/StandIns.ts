@@ -39,7 +39,8 @@ class StandIns {
         row: { ...ROW, name: part, host_platform: "" },
         toolchain: StandIns.toolchain(part),
       },
-      transpileOnly: false,
+      includeDirs: [],
+      uncompilable: false,
       ...changes,
     };
   }

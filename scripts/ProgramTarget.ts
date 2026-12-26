@@ -64,6 +64,22 @@ class ProgramTarget {
       : ProgramTarget.messages(target.errors);
   }
 
+  /**
+   * The include folders the program in `directory` gets from its project: its
+   * config file's `include` and its compile database's `-I`, resolved by the
+   * same discovery a run uses. Tests compile and analyze a fixture's generated
+   * code with these, as the transpiler did.
+   */
+  static projectIncludeDirs(directory: string): readonly string[] {
+    const config = EffectiveConfig.of(
+      { inputFiles: [], includeDirs: [] },
+      ConfigLoader.load(directory),
+    );
+    const settings = { ...config, outDir: directory, debugMode: false };
+    return RunAnchor.at(directory, null, settings, NodeFileSystem.instance)
+      .includeDirs;
+  }
+
   /** The compiler of that target, or why it has none. */
   static compilerOf(
     entry: string,

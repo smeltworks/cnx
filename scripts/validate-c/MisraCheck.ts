@@ -34,20 +34,36 @@ class MisraCheck {
     options: IMisraCheckOptions,
   ): Promise<ICheckReport> {
     // MISRA C has nothing to say about a C++ file
-    const toolchains = new Map(
+    const details = new Map(
       files
         .filter((file) => file.language === "c")
-        .map((file) => [file.path, file.compiler.toolchain]),
+        .map((file) => [
+          file.path,
+          {
+            toolchain: file.compiler.toolchain,
+            headers: [
+              ...CFileArguments.headers(file.compiler, "c"),
+              ...file.includeDirs.flatMap((folder) => ["-I", folder]),
+            ],
+          },
+        ]),
     );
-    console.log(`Running MISRA on ${toolchains.size} C files...`);
-    const argsFor = (file: string, toolchain: IGccToolchain) =>
-      MisraCheck.argumentsFor(file, toolchain, options.includeDir);
+    console.log(`Running MISRA on ${details.size} C files...`);
+    const argsFor = (
+      file: string,
+      toolchain: IGccToolchain,
+      headers: readonly string[],
+    ) => MisraCheck.argumentsFor(file, toolchain, headers, options.includeDir);
     return CheckReport.failed([
       ...MisraCheck.rulesTheAddonLacks(),
       ...(await MisraRun.run(runner, {
-        files: [...toolchains.keys()],
-        argsFor: (file) => argsFor(file, toolchains.get(file)!),
-        argsForControl: (file) => argsFor(file, TargetMatrix.hostToolchain()),
+        files: [...details.keys()],
+        argsFor: (file) => {
+          const detail = details.get(file)!;
+          return argsFor(file, detail.toolchain, detail.headers);
+        },
+        argsForControl: (file) =>
+          argsFor(file, TargetMatrix.hostToolchain(), []),
         storePath: options.storePath,
         sharedKey: MisraKey.shared(),
         full: options.full,
@@ -59,11 +75,13 @@ class MisraCheck {
   private static argumentsFor(
     file: string,
     toolchain: IGccToolchain,
+    headers: readonly string[],
     includeDir: string,
   ): string[] {
     return MisraBaseline.buildArgs(file, includeDir, [
       ...CFileArguments.hostDataModel(),
       ...CFileArguments.forMisra(file, toolchain),
+      ...headers,
     ]);
   }
 

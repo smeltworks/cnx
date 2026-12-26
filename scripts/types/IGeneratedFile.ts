@@ -12,11 +12,13 @@ interface IGeneratedFile {
   readonly language: TTestMode;
   /** The compiler of the target it was generated for. */
   readonly compiler: ITargetCompiler;
+  /** The project's own include folders, from its config and compile database. */
+  readonly includeDirs: readonly string[];
   /**
-   * Its fixture is `// test-transpile-only`: it cannot compile without
-   * destroying what the fixture tests.
+   * Its fixture is `// test-transpile-only` and `// test-uncompilable`: it
+   * cannot compile without destroying what the fixture tests.
    */
-  readonly transpileOnly: boolean;
+  readonly uncompilable: boolean;
 }
 
 export default IGeneratedFile;

@@ -36,7 +36,7 @@ uint32_t probe(const bool c) {
 }
 
 int main(void) {
-    const uint32_t widths = probe(true);
+    const uint32_t widths = probe(!false);
     if (widths != 40) {
         return 1U;
     }

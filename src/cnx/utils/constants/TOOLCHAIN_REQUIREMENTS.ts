@@ -189,7 +189,7 @@ const TOOLCHAIN_REQUIREMENTS: Record<TRequirementKey, IToolchainRequirement> = {
     standard: "C99",
     compiler: null,
     extensions: [],
-    platformLib: "CMSIS + ARMv7-M",
+    platformLib: "CMSIS + a core with LDREX/STREX",
     condition: null,
     reason: "__LDREXB/H/W, __STREXB/H/W",
     incurredBy:

@@ -17,7 +17,7 @@ const char s[17] = "abc";
 
 const uint32_t limit = 5U;
 
-bool b = false;
+bool b = !true;
 
 uint64_t n = 0ULL;
 

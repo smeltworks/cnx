@@ -14,7 +14,7 @@
 /* Scope: S */
 
 bool S__ready(void) {
-    return true;
+    return !false;
 }
 
 float S__half(void) {

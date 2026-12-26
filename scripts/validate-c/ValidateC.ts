@@ -123,7 +123,7 @@ class ValidateC {
     console.log();
     if (skipped.length > 0) {
       console.log(
-        `${skipped.length} file(s) could not be analyzed and do not fail the check: their fixtures are test-transpile-only`,
+        `${skipped.length} file(s) could not be analyzed and do not fail the check: their fixtures are marked test-transpile-only and test-uncompilable`,
       );
     }
     if (failures.length > 0) {

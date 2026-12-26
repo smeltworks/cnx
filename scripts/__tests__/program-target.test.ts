@@ -211,6 +211,27 @@ describe("ProgramTarget", () => {
     });
   });
 
+  it("finds the include folders its project's config and database name", () => {
+    const entry = write({
+      "main.test.cnx": "void main() { }",
+      "cnx.config.json": '{ "include": ["shared"] }',
+      "shared/a.h": "int a(void);",
+      "vendor/b.h": "int b(void);",
+      "compile_commands.json": JSON.stringify([
+        {
+          directory: ROOT,
+          file: "main.c",
+          arguments: ["gcc", `-I${ROOT}/vendor`, "-c", "main.c"],
+        },
+      ]),
+      "main.c": "int main(void) { return 0; }",
+    });
+    expect(ProgramTarget.projectIncludeDirs(dirname(entry))).toEqual([
+      join(dir, "shared"),
+      join(dir, "vendor"),
+    ]);
+  });
+
   it("says why a program has no compiler", () => {
     const entry = write({ "main.test.cnx": "void main() { }" });
     expect(ProgramTarget.compilerOf(entry, undefined, CATALOG)).toContain(

@@ -1,10 +1,9 @@
 // test-adr: 004
-// test-transpile-only
 #pragma target cortex-m7
 // A register whose address is an expression: a byte-aligned write-only access
 // spells the base the way the register's macro does, a clamp u32 sum
-// (#1991 review). Transpile only: on a 64-bit host the uint32_t sum is cast
-// to a pointer of another size, in the macro and the access alike, as on main.
+// (#1991 review). Pinned to cortex-m7: on a 64-bit host the uint32_t sum is
+// cast to a pointer of another size, in the macro and the access alike.
 
 u32 GPIO_BASE <- 0x40000000;
 

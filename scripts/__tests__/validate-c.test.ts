@@ -215,6 +215,57 @@ describe("ValidateC", () => {
     });
   });
 
+  it.each<TAnalysisTool>(["cppcheck", "clang-tidy", "misra"])(
+    "gives %s the target compiler's header folders",
+    async (tool) => {
+      program("cortex", CORTEX, { c: "int x;\n" });
+      const { callsOf } = await validate([tool]);
+      const calls = callsOf(tool).filter((call) =>
+        filesIn(call).includes("cortex.test.c"),
+      );
+      expect(calls.length).toBeGreaterThan(0);
+      for (const call of calls) {
+        expect(call).toEqual(
+          expect.arrayContaining(["-I", "/headers/of/arm-none-eabi-gcc"]),
+        );
+      }
+    },
+  );
+
+  it("passes each fixture project's include folders to every tool", async () => {
+    writeFileSync(
+      join(corpus, "compile_commands.json"),
+      JSON.stringify([
+        { directory: ".", file: "main.c", command: "cc -I vendor -c main.c" },
+      ]),
+      "utf-8",
+    );
+    writeFileSync(join(corpus, "main.c"), "int main(void) { return 0; }\n");
+    mkdirSync(join(corpus, "vendor"));
+    writeFileSync(
+      join(corpus, "vendor/board.h"),
+      "static inline int board(void) { return 1; }\n",
+    );
+    program(
+      "database",
+      "#pragma target host\n#include <board.h>\nvoid main() { }",
+      {
+        c: "#include <board.h>\nint x;\n",
+        cpp: "#include <board.h>\nint x;\n",
+      },
+    );
+    const { callsOf, passed } = await validate();
+    expect(passed).toBe(true);
+    const vendor = ["-I", join(corpus, "vendor")];
+    for (const tool of ["cppcheck", "clang-tidy", "misra"] as const) {
+      const calls = callsOf(tool).filter((call) => filesIn(call).length > 0);
+      expect(calls.length).toBeGreaterThan(0);
+      for (const call of calls) {
+        expect(call).toEqual(expect.arrayContaining(vendor));
+      }
+    }
+  });
+
   it.each(TOOLS)("fails for what %s finds, and prints it", async (tool) => {
     program("plain", PLAIN);
     program("broken", PLAIN, { c: `${StandInTools.FAULTS[tool]}\n` });
@@ -320,12 +371,16 @@ describe("ValidateC", () => {
 
   it("prints each file it skips, and how many there are", async () => {
     program("plain", PLAIN);
-    program("no-compiler", `// test-transpile-only\n${NO_COMPILER}`, {
-      c: "int x;\n",
-    });
-    program("no-program-compiles-it", `// test-transpile-only\n${PLAIN}`, {
-      c: `${StandInTools.FAULTS["clang-tidy"]}\n`,
-    });
+    program(
+      "no-compiler",
+      `// test-transpile-only\n// test-uncompilable\n${NO_COMPILER}`,
+      { c: "int x;\n" },
+    );
+    program(
+      "no-program-compiles-it",
+      `// test-transpile-only\n// test-uncompilable\n${PLAIN}`,
+      { c: `${StandInTools.FAULTS["clang-tidy"]}\n` },
+    );
     const { passed } = await validate();
     expect(passed).toBe(true);
     expect(printed).toEqual(
@@ -333,9 +388,21 @@ describe("ValidateC", () => {
         `SKIP [target] ${join(corpus, "no-compiler.test.c")}`,
         "  target 'esp32c5' names no toolchain",
         `SKIP [clang-tidy] ${join(corpus, "no-program-compiles-it.test.c")}`,
-        "2 file(s) could not be analyzed and do not fail the check: their fixtures are test-transpile-only",
+        "2 file(s) could not be analyzed and do not fail the check: their fixtures are marked test-transpile-only and test-uncompilable",
       ]),
     );
+  });
+
+  it("fails a transpile-only fixture that can compile", async () => {
+    program("can-compile", `// test-transpile-only\n${PLAIN}`, {
+      c: `${StandInTools.FAULTS["clang-tidy"]}\n`,
+    });
+    const { passed } = await validate(["clang-tidy"]);
+    expect(passed).toBe(false);
+    expect(printed).toContain(
+      `FAIL [clang-tidy] ${join(corpus, "can-compile.test.c")}`,
+    );
+    expect(printed.join("\n")).not.toContain("SKIP [clang-tidy]");
   });
 
   it("starts nothing on a machine without a target's compiler", async () => {

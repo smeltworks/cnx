@@ -110,11 +110,11 @@ int main(void) {
     if (strcmp(lastSeen, "louder") != 0) {
         return 1;
     }
-    choose(spoken, true);
+    choose(spoken, !false);
     if (strcmp(lastSeen, "louder") != 0) {
         return 2;
     }
-    choose(spoken, false);
+    choose(spoken, !true);
     if (strcmp(lastSeen, "ready") != 0) {
         return 3;
     }

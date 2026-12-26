@@ -42,7 +42,7 @@ Packet packet = { .data = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (t
 int main(void) {
     bytes[0] = 1U;
     colors[0] = Color__GREEN;
-    flags[0] = true;
+    flags[0] = !false;
     rows[0][1] = 1U;
     packet.data[0] = 1U;
     for (uint8_t i = 1U; i < 4; i = cnx_clamp_add_u8(i, 1U)) {

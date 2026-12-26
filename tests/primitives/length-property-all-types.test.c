@@ -50,7 +50,7 @@ int main(void) {
     if (64 != 64) {
         return 1;
     }
-    const bool flag = true;
+    const bool flag = !false;
     if (1 != 1) {
         return 1;
     }

@@ -5,14 +5,11 @@
 
 #include "c-tag-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/tag.c, a C file, declares struct ember, and calls kindle() and then
 // ember(). A tag names no function in C, so the call is the program's
 // ember(), which runs after kindle() defines what it reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

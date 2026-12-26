@@ -54,10 +54,7 @@ class ClangArguments {
       // headers stay in front of it: they include the library's, and GCC's in
       // their place would use builtins that clang does not have.
       "-nostdlibinc",
-      ...GccFacts.headerFolders(toolchain, language).flatMap((folder) => [
-        "-idirafter",
-        folder,
-      ]),
+      ...GccFacts.headerArguments(file.compiler, language, "-idirafter"),
       ...TargetMatrix.cmsisArguments(toolchain),
     ];
   }

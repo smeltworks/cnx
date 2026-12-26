@@ -5,7 +5,6 @@
 
 #include "c-hidden-type-and-operators-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/arsenal.c, a C file, declares a local musket that hides a type of its
 // name, and then calls chamber() in `musket & chamber();` and volley() in
@@ -13,9 +12,7 @@
 // a reference, and each `&` and `&&` would mark a declarator. C has no
 // references, so each is an operator's, and chamber() defines what volley()
 // reads before volley() runs (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -37,10 +34,10 @@ uint32_t powder = 0;
 
 bool chamber(void) {
     powder = 0U;
-    return true;
+    return !false;
 }
 
 bool volley(void) {
     powder = cnx_clamp_add_u32(powder, 1U);
-    return true;
+    return !false;
 }

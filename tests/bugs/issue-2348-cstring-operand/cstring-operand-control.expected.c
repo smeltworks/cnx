@@ -15,9 +15,9 @@
 
 const char haystack[33] = "hello world";
 
-bool same = false;
+bool same = !true;
 
-bool earlier = false;
+bool earlier = !true;
 
 int32_t order = 0;
 

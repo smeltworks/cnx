@@ -329,6 +329,10 @@ function transpileViaCli(
 
 class TestUtils {
   private static transpilerBundle: string | undefined;
+  private static readonly fixtureIncludeDirs = new Map<
+    string,
+    readonly string[]
+  >();
 
   /**
    * The transpiler bundle every fixture runs through, built first when
@@ -581,12 +585,18 @@ class TestUtils {
    * was being compiled against an include path its own contract does not use.
    */
   static fixtureCompileFlags(sourceRootDir: string, rootDir: string): string[] {
+    let projectIncludes = TestUtils.fixtureIncludeDirs.get(sourceRootDir);
+    if (projectIncludes === undefined) {
+      projectIncludes = ProgramTarget.projectIncludeDirs(sourceRootDir);
+      TestUtils.fixtureIncludeDirs.set(sourceRootDir, projectIncludes);
+    }
     return [
       "-Wno-main",
       "-I",
       join(rootDir, "tests/include"),
       "-I",
       sourceRootDir,
+      ...projectIncludes.flatMap((folder) => ["-I", folder]),
     ];
   }
 

@@ -63,15 +63,15 @@ file via `scripts/batch-validate.ts`. cppcheck emits all MISRA findings at
 check a silent no-op (issue #1057).
 
 cppcheck reads each file as C99 and for the target it was generated for. That
-target's own compiler says which macros to define for its architecture, and a
-Cortex file gets ARM's CMSIS-Core header. The sizes and widths are the host's
-for every target (#1714).
+target's own compiler says which macros to define for its architecture and
+where its C library headers are, and a Cortex file gets ARM's CMSIS-Core header.
+The sizes and widths are the host's for every target (#1714).
 
 No generated C file is left out in silence:
 
 - a file whose target has no compiler is not analyzed. It fails the check, or is
-  printed as a `SKIP` when its fixture is `// test-transpile-only` and cannot
-  compile without destroying what it tests;
+  printed as a `SKIP` when its fixture cannot compile without destroying what it
+  tests, marked `// test-transpile-only` and `// test-uncompilable`;
 - a file that cppcheck stops at, for a syntax error or an unknown macro, fails
   the check. So does one that it finds no code in. It reads past some broken
   code without a word, such as a missing header or `#endif`. clang-tidy fails

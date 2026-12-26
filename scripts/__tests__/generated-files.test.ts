@@ -2,7 +2,7 @@
  * Unit tests for GeneratedFiles: what is known of each generated file, and
  * that one with no compiler for its target is never passed over in silence.
  */
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -54,7 +54,7 @@ describe("GeneratedFiles", () => {
         path: paths[0],
         language: "c",
         compiler: { row: { name: "cortex-m4" } },
-        transpileOnly: false,
+        uncompilable: false,
       },
       {
         path: paths[1],
@@ -82,12 +82,49 @@ describe("GeneratedFiles", () => {
     expect(names).toEqual(["cortex-m7", TargetMatrix.HOST]);
   });
 
-  it("notes that a fixture is transpile-only", () => {
+  it("marks a fixture with both markers uncompilable", () => {
+    const paths = program(
+      "marked",
+      "// test-transpile-only\n// test-uncompilable\nvoid main() { }",
+      { c: "int x;\n" },
+    );
+    expect(GeneratedFiles.read(paths).files).toMatchObject([
+      { path: paths[0], uncompilable: true },
+    ]);
+  });
+
+  it("does not mark a transpile-only fixture uncompilable by itself", () => {
     const paths = program("marked", "// test-transpile-only\nvoid main() { }", {
       c: "int x;\n",
     });
     expect(GeneratedFiles.read(paths).files).toMatchObject([
-      { path: paths[0], transpileOnly: true },
+      { path: paths[0], uncompilable: false },
+    ]);
+  });
+
+  it("does not excuse a marker without test-transpile-only", () => {
+    const paths = program("marked", "// test-uncompilable\nvoid main() { }", {
+      c: "int x;\n",
+    });
+    expect(GeneratedFiles.read(paths).files).toMatchObject([
+      { path: paths[0], uncompilable: false },
+    ]);
+  });
+
+  it("takes the include folders of the fixture's project", () => {
+    writeFileSync(
+      join(dir, "compile_commands.json"),
+      JSON.stringify([
+        { directory: ".", file: "main.c", command: "cc -I vendor -c main.c" },
+      ]),
+      "utf-8",
+    );
+    writeFileSync(join(dir, "main.c"), "int main(void) { return 0; }\n");
+    mkdirSync(join(dir, "vendor"));
+    writeFileSync(join(dir, "vendor/board.h"), "int board(void);\n");
+    const paths = program("database", "void main() { }", { c: "int x;\n" });
+    expect(GeneratedFiles.read(paths).files).toMatchObject([
+      { path: paths[0], includeDirs: [join(dir, "vendor")] },
     ]);
   });
 
@@ -130,7 +167,12 @@ describe("GeneratedFiles", () => {
   // No GCC the test matrix knows compiles for an esp32c5
   it.each([
     ["fails", "", "failures"],
-    ["skips a transpile-only", "// test-transpile-only\n", "skipped"],
+    ["fails a transpile-only", "// test-transpile-only\n", "failures"],
+    [
+      "skips an uncompilable",
+      "// test-transpile-only\n// test-uncompilable\n",
+      "skipped",
+    ],
   ] as const)("%s file whose target has no compiler", (_what, marker, list) => {
     const paths = program(
       "no-compiler",

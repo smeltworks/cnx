@@ -7,6 +7,7 @@ import { join } from "node:path";
 
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import TargetMatrix from "../TargetMatrix";
+import type ITargetCompiler from "../types/ITargetCompiler";
 import SourceModule from "../utils/SourceModule";
 import GccFacts from "./GccFacts";
 
@@ -63,6 +64,15 @@ class CFileArguments {
         (name) => ARCHITECTURE_MACRO.test(name) && !name.includes("SIZEOF"),
       ),
     ];
+  }
+
+  /**
+   * The target's own C library for cppcheck, where it has one. Without these
+   * folders cppcheck skips a target's headers and silently analyzes the code
+   * that needs them without their declarations.
+   */
+  static headers(compiler: ITargetCompiler, language: "c" | "c++"): string[] {
+    return GccFacts.headerArguments(compiler, language, "-I");
   }
 
   /** Every argument the MISRA analysis of `file` needs for that file. */

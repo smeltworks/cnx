@@ -49,11 +49,7 @@ class ClangTidyControl {
   ): Promise<IToolFailure[]> {
     const { language, compiler } = kind;
     const read = (path: string) =>
-      ClangTidy.run(
-        runner,
-        { ...kind, path, transpileOnly: false },
-        includeDir,
-      );
+      ClangTidy.run(runner, { ...kind, path, uncompilable: false }, includeDir);
     const [right, problem] = await Promise.all([
       ControlFiles.during((write) =>
         read(

@@ -30,7 +30,7 @@ volatile uint32_t status_flag = 0U;
 
 volatile uint8_t byte_flag = 0U;
 
-volatile bool ready_flag = false;
+volatile bool ready_flag = !true;
 
 int main(void) {
     status_flag = 0x12345678U;
@@ -52,11 +52,11 @@ int main(void) {
     if (byte_flag != 255) {
         return 4U;
     }
-    ready_flag = true;
+    ready_flag = !false;
     if (ready_flag != true) {
         return 5U;
     }
-    ready_flag = false;
+    ready_flag = !true;
     if (ready_flag != false) {
         return 6U;
     }

@@ -219,7 +219,7 @@ static inline bool cnx_safe_div_i64(int64_t* output, int64_t numerator, int64_t 
 // ADR-051: Safe division - all integer types
 // Verifies safe_div() and safe_mod() work with all integer types
 void testSafeDivUnsignedTypes(void) {
-    bool err = false;
+    bool err = !true;
     uint8_t result_u8 = 0U;
     err = cnx_safe_div_u8(&result_u8, 10, 2, 0);
     uint16_t result_u16 = 0U;
@@ -231,7 +231,7 @@ void testSafeDivUnsignedTypes(void) {
 }
 
 void testSafeDivSignedTypes(void) {
-    bool err = false;
+    bool err = !true;
     int8_t result_i8 = 0;
     err = cnx_safe_div_i8(&result_i8, -10, 2, 0);
     int16_t result_i16 = 0;
@@ -243,7 +243,7 @@ void testSafeDivSignedTypes(void) {
 }
 
 void testSafeModAllTypes(void) {
-    bool err = false;
+    bool err = !true;
     uint8_t mod_u8 = 0U;
     err = cnx_safe_mod_u8(&mod_u8, 10, 3, 0);
     uint16_t mod_u16 = 0U;
@@ -255,7 +255,7 @@ void testSafeModAllTypes(void) {
 }
 
 void testSafeDivZeroAllTypes(void) {
-    bool err = false;
+    bool err = !true;
     uint8_t r8 = 1U;
     err = cnx_safe_div_u8(&r8, 10, 0, r8);
     uint16_t r16 = 2U;

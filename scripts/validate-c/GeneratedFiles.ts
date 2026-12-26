@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import ProgramTarget from "../ProgramTarget";
+import TestMarkers from "../TestMarkers";
 import TestUtils from "../test-utils";
 import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
@@ -15,7 +17,10 @@ import CheckReport from "./CheckReport";
 interface IProgramFacts {
   /** The compiler of its target, or why it has none. */
   readonly compiler: ITargetCompiler | string;
-  readonly transpileOnly: boolean;
+  /** The project's own include folders, from its config and compile database. */
+  readonly includeDirs: readonly string[];
+  /** It cannot be compiled without destroying what the fixture tests. */
+  readonly uncompilable: boolean;
 }
 
 /**
@@ -52,13 +57,13 @@ class GeneratedFiles {
       const program =
         programs.get(entry) ?? GeneratedFiles.programAt(entry, catalog);
       programs.set(entry, program);
-      const { compiler, transpileOnly } = program;
+      const { compiler, includeDirs, uncompilable } = program;
       if (typeof compiler === "string") {
         const problem = { tool: "target", file: path, message: compiler };
-        reports.push(CheckReport.unanalyzed(problem, transpileOnly));
+        reports.push(CheckReport.unanalyzed(problem, uncompilable));
       } else {
         const language = path.endsWith(".cpp") ? "cpp" : "c";
-        files.push({ path, language, compiler, transpileOnly });
+        files.push({ path, language, compiler, includeDirs, uncompilable });
       }
     }
     return { files, report: CheckReport.join(reports) };
@@ -80,13 +85,16 @@ class GeneratedFiles {
     catalog: ReadonlyMap<string, ITargetDescription>,
   ): IProgramFacts {
     const source = existsSync(entry) ? readFileSync(entry, "utf-8") : "";
+    const transpileOnly = TestUtils.hasTranspileOnlyMarker(source);
     return {
       compiler: ProgramTarget.compilerOf(
         entry,
         TestUtils.harnessTarget(source),
         catalog,
       ),
-      transpileOnly: TestUtils.hasTranspileOnlyMarker(source),
+      includeDirs: ProgramTarget.projectIncludeDirs(dirname(entry)),
+      uncompilable:
+        transpileOnly && TestMarkers.has("test-uncompilable", source),
     };
   }
 }

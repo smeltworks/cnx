@@ -99,7 +99,7 @@ int main(void) {
     if (passed != GpioMode__Alternate) {
         return 2U;
     }
-    const bool wanted = true;
+    const bool wanted = !false;
     const GpioMode chosen = (wanted == true) ? (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U) : GpioMode__Input;
     if (chosen != GpioMode__Alternate) {
         return 3U;

@@ -6,7 +6,6 @@
 #include "namespace-func-call.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: C++ namespace function calls WITHOUT global. prefix (Issue #516)
 // This test verifies that cnx can call C++ namespaced functions
 // without requiring the global. prefix

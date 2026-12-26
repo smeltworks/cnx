@@ -17,7 +17,7 @@ int main(void) {
     const uint32_t a = 0x100U;
     const uint32_t b = 0x1U;
     const uint32_t c = 0x13U;
-    const bool cond = true;
+    const bool cond = !false;
     uint32_t x = 0U;
     x = (x & ~((uint32_t)0xFFU << 0)) | (((a | b) & (uint32_t)0xFFU) << 0);
     if (x != 0x01) {

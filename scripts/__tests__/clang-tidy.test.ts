@@ -116,8 +116,24 @@ describe("ClangTidy", () => {
     });
   });
 
-  it("skips a transpile-only file it reports errors in, and says so", async () => {
-    expect((await run(BROKEN, { transpileOnly: true })).report).toEqual({
+  it("searches the fixture project's include folders too", async () => {
+    const { calls } = await run(null, {
+      includeDirs: ["/project/vendor", "/project/sdk"],
+    });
+    expect(calls[0]).toEqual(
+      expect.arrayContaining([
+        "-I",
+        "/corpus/a",
+        "-I",
+        "/project/vendor",
+        "-I",
+        "/project/sdk",
+      ]),
+    );
+  });
+
+  it("skips an uncompilable file it reports errors in, and says so", async () => {
+    expect((await run(BROKEN, { uncompilable: true })).report).toEqual({
       failures: [],
       skipped: [problem(ERRORS)],
     });
@@ -139,8 +155,8 @@ describe("ClangTidy", () => {
       "Error reading configuration",
     ],
   ])("fails a file it %s", async (_what, how, message) => {
-    for (const transpileOnly of [false, true]) {
-      expect((await run(how, { transpileOnly })).report).toEqual({
+    for (const uncompilable of [false, true]) {
+      expect((await run(how, { uncompilable })).report).toEqual({
         failures: [problem(message)],
         skipped: [],
       });

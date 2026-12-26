@@ -304,15 +304,19 @@ npm run validate:c
 ```
 
 `validate:c` has cppcheck, clang-tidy and MISRA read each file for the target
-its program names, and it asks that target's compiler what to tell them.
-flawfinder reads the text alone.
+its program names, and it asks that target's compiler what to tell them,
+including the target's own C library headers and the fixture project's include
+folders. flawfinder reads the text alone.
 
 A file that a tool says it cannot analyze fails the check. The only exception
 is a fixture that cannot be compiled without destroying what it tests, marked
-`// test-transpile-only`. When clang-tidy finds an error in one, or its target
-has no compiler, a `SKIP` line names the file and says why. The marker is not a
-place to park a stale or broken fixture: if its generated code can compile, fix
-it and remove the marker. clang-tidy's warnings are not reported (#1126).
+both `// test-transpile-only` and `// test-uncompilable` (the harness skips
+compiling the first; the second is what makes validate:c skip it). When both
+markers are present and clang-tidy finds an error in one, or its target has no
+compiler, a `SKIP` line names the file and says why. `test-transpile-only`
+alone is not a place to park a stale or broken fixture: if its generated code
+can compile, fix it and remove the marker. clang-tidy's warnings are not
+reported (#1126).
 
 Every tool also gets files with a known fault on every run, and it fails the
 check when it says nothing about one. A tool that is not installed is named in

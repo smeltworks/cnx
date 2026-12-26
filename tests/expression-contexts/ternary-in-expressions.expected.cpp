@@ -79,12 +79,12 @@ int main(void) {
     arr[2] = 300U;
     arr[3] = 400U;
     arr[4] = 500U;
-    bool cond = true;
+    bool cond = !false;
     result = arr[(cond == true) ? 0U : 4U];
     if (result != 100) {
         return 8U;
     }
-    cond = false;
+    cond = !true;
     result = arr[(cond == true) ? 0U : 4U];
     if (result != 500) {
         return 9U;

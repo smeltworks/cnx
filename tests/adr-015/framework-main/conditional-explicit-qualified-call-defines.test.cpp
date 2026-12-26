@@ -5,7 +5,6 @@
 
 #include "conditional-explicit-qualified-call-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/falconry.cpp calls hood() and then stoop() again and again. Mews's
 // constructor is explicit on a condition that calls a member of Lure by the
@@ -13,9 +12,7 @@
 // which Mews::fly() calls, not the program's: no call in the file but the
 // entry's reaches the program's hood(), so stoop() runs after hood() defines
 // what stoop() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

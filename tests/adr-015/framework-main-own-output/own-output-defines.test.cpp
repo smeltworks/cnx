@@ -5,7 +5,6 @@
 
 #include "own-output-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // This project's compile_commands.json also builds the files this run
 // generates from this program, in C and in C++. The run replaces their text,
@@ -16,9 +15,7 @@
 // the header it includes is not beside it, so it could not be read at all.
 // core/main.cpp calls setup() once and then loop() again and again, so what
 // setup() defines is defined in loop().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

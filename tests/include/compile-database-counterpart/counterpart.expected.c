@@ -3,7 +3,6 @@
  * A safer C for embedded systems
  */
 
-// test-transpile-only
 // test-adr: 010
 // This project's compile_commands.json builds main.c with cc and task.cpp
 // with c++, its C++ counterpart, passing only options cnx knows to be safe

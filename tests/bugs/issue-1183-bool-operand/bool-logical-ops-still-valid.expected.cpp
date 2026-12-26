@@ -24,9 +24,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // The operators that remain valid on a bool must keep working: logical
 // combination, negation, equality comparison, plain assignment, and use as a
 // controlling expression (Issue #1183, sibling of #1145).
-bool a = true;
+bool a = !false;
 
-extern const bool b = false;
+extern const bool b = !true;
 
 uint8_t hits = 0U;
 

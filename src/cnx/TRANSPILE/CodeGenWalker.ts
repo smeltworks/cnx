@@ -327,13 +327,10 @@ class CodeGenWalker {
   }
 
   /**
-   * Lookup map for primitive type zero initializers. `false` needs no record
-   * of its own (#1927): it initializes a `bool` declaration, whose type
-   * `generateType` records.
+   * Lookup map for primitive type zero initializers.
    */
   private static readonly PRIMITIVE_ZERO_VALUES: ReadonlyMap<string, string> =
     new Map([
-      ["bool", "false"],
       ["f32", "0.0f"],
       ["f64", "0.0"],
     ]);
@@ -1768,9 +1765,15 @@ class CodeGenWalker {
       return '""';
     }
 
-    // Primitive types use lookup map
+    // Primitive types use lookup map. A bool's zero goes through the one
+    // literal renderer, whose bool-write spelling satisfies MISRA Rule 10.3.
     if (type.kind === "primitive") {
       const primType = type.name;
+      if (primType === "bool") {
+        return this.host.state.withPlannedExpectedType("bool", false, () =>
+          this._generateLiteralExpression("false", null),
+        );
+      }
       return CodeGenWalker.PRIMITIVE_ZERO_VALUES.get(primType) ?? "0";
     }
 

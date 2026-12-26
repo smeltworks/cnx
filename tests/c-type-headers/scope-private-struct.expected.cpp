@@ -18,5 +18,5 @@ typedef struct Motor__Config {
 } Motor__Config;
 
 bool Motor__ready(void) {
-    return true;
+    return !false;
 }

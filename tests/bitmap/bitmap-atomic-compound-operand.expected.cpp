@@ -86,7 +86,7 @@ int main(void) {
         return 2;
     }
     const uint32_t big = wideAtRunTime(0x101U);
-    const bool chosen = flagAtRunTime(true);
+    const bool chosen = flagAtRunTime(!false);
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint32_t __operand = (chosen == true) ? big : 1;

@@ -103,6 +103,36 @@ describe("CFileArguments", () => {
     ]);
   });
 
+  it("gives cppcheck the target compiler's header folders, and none to the host", () => {
+    StandIns.program(
+      dir,
+      "folders-gcc",
+      `{
+  echo '#include <...> search starts here:'
+  echo ' /headers/folders'
+  echo 'End of search list.'
+} >&2`,
+    );
+    const targetRow = TargetMatrix.allRows().find(
+      (row) => TargetMatrix.cellName(row) !== TargetMatrix.HOST,
+    )!;
+    expect(
+      CFileArguments.headers(
+        { row: targetRow, toolchain: StandIns.toolchain("folders") },
+        "c",
+      ),
+    ).toEqual(["-I", "/headers/folders"]);
+    const hostRow = TargetMatrix.allRows().find(
+      (row) => TargetMatrix.cellName(row) === TargetMatrix.HOST,
+    )!;
+    expect(
+      CFileArguments.headers(
+        { row: hostRow, toolchain: TargetMatrix.hostToolchain() },
+        "c",
+      ),
+    ).toEqual([]);
+  });
+
   it("gives the MISRA analysis the file's target", () => {
     const withHeader = StandIns.toolchain("part", true);
     expect(CFileArguments.forMisra(file("int x;\n"), withHeader)).toEqual(

@@ -5,7 +5,6 @@
 
 #include "c-sizeof-comparison-before-group-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/bindery.c, a C file, calls collate(), this program's, then compares
 // `sizeof folio`, an operand with no parentheses, with a `<` that a `>`
@@ -13,9 +12,7 @@
 // `signatures > MINIMUM_SIGNATURES` expands to `signatures > (1)`. C has no
 // templates, so the `<` only compares, and gild() runs after collate()
 // defines what gild() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

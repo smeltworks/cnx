@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`cortex-m23` is a target** (ADR-049, #1811). The ARMv8-M Baseline core has
+  32-bit words, LDREX/STREX and no BASEPRI, and compiles with
+  `thumbv8m.base-none-eabi` (`cortex-m23`).
+
 ### Changed
 
 - **`atomic mut` and `atomic volatile` are allowed** (ADR-049, ADR-064, ADR-071, #2820). `atomic`
@@ -81,6 +87,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`cnx serve` finds the include folders a CLI run finds** (#1811). Patterns
+  ending in `/**` are expanded recursively, and folders created while the
+  server runs are picked up on the next request.
 - **A comment behind a flag `#define` is accepted** (ADR-037, #2839). `#define FAST // debug builds` was
   E0502, "#define with value", and so was a flag with two blanks behind it. To C neither is a
   value. A comment or a blank may now follow every directive, and the comment is checked against

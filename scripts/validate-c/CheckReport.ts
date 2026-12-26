@@ -15,15 +15,16 @@ class CheckReport {
    * taken for a clean one.
    *
    * The exception is a file of a fixture that cannot be compiled without
-   * destroying what it tests, marked `// test-transpile-only`. The marker does
-   * not excuse a stale or broken fixture that can compile: only this case is
+   * destroying what it tests, marked `// test-transpile-only` and
+   * `// test-uncompilable`. A `test-transpile-only` marker alone does not
+   * excuse a stale or broken fixture that can compile: only this case is
    * skipped, and the skip is printed.
    */
   static unanalyzed(
     problem: IToolFailure,
-    transpileOnly: boolean,
+    uncompilable: boolean,
   ): ICheckReport {
-    return transpileOnly
+    return uncompilable
       ? { failures: [], skipped: [problem] }
       : CheckReport.failed([problem]);
   }

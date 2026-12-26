@@ -24,11 +24,11 @@ uint32_t probe(const bool c) {
 }
 
 int main(void) {
-    const uint32_t a = probe(true);
+    const uint32_t a = probe(!false);
     if (a != 8) {
         return 1U;
     }
-    const uint32_t b = probe(false);
+    const uint32_t b = probe(!true);
     if (b != 32) {
         return 2U;
     }

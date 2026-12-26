@@ -2301,8 +2301,8 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("bool a = true");
-      expect(code).toContain("bool b = false");
+      expect(code).toContain("bool a = !false");
+      expect(code).toContain("bool b = !true");
     });
   });
 
@@ -3823,7 +3823,7 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("bool flag = false");
+      expect(code).toContain("bool flag = !true");
     });
 
     it("should initialize f32 to 0.0f", () => {
@@ -5592,7 +5592,7 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("true");
+      expect(code).toContain("bool flag = !false");
     });
 
     it("should generate false literal", () => {
@@ -5612,7 +5612,7 @@ describe("CodeGenWalker", () => {
         sourcePath: "test.cnx",
       });
 
-      expect(code).toContain("false");
+      expect(code).toContain("bool flag = !true");
     });
   });
 
@@ -6963,7 +6963,7 @@ describe("CodeGenWalker", () => {
           sourcePath: "test.cnx",
         });
 
-        expect(code).toContain("bool flag = false");
+        expect(code).toContain("bool flag = !true");
       });
 
       it("should initialize f32 to 0.0f", () => {
@@ -7785,7 +7785,7 @@ describe("CodeGenWalker", () => {
         });
 
         expect(code).toContain("cfg.timeout = 1000");
-        expect(code).toContain("cfg.enabled = true");
+        expect(code).toContain("cfg.enabled = !false");
       });
 
       it("should allow bare register access from inside scope when NOT shadowed", () => {
@@ -17084,7 +17084,7 @@ describe("CodeGenWalker", () => {
           }
         }
       `);
-      expect(code).toContain("static bool S__copied = true;");
+      expect(code).toContain("static bool S__copied = !false;");
       expect(code).toContain("static EMode S__mode = EMode__RUN;");
     });
   });

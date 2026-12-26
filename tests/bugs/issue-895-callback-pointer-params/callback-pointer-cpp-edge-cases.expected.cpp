@@ -45,12 +45,12 @@ uint32_t readByte(const uint8_t* v) {
 
 int main(void) {
     set_u8cb(readByte);
-    const bool cond = false;
+    const bool cond = !true;
     const uint32_t skipped = (cond == true) ? readByte(&static_cast<const uint8_t&>(makeBox().val)) : 9U;
     if (skipped != 9 || boxCalls != 0) {
         return 1U;
     }
-    const bool taken = true;
+    const bool taken = !false;
     const uint32_t got = (taken == true) ? readByte(&static_cast<const uint8_t&>(makeBox().val)) : 9U;
     if (got != 7 || boxCalls != 1) {
         return 2U;

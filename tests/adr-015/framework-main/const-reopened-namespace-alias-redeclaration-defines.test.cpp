@@ -5,7 +5,6 @@
 
 #include "const-reopened-namespace-alias-redeclaration-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/tinning.cpp declares tin() as its generated header does, the
 // parameter cnx reads only const, and again without the const, which C++
@@ -13,9 +12,7 @@
 // though its definition is reopened, so the uint32_t a use at file scope
 // finds is <stdint.h>'s, not the array abi names alike. Its call tin(1) is
 // the program's, so flux() runs after tin() defines what flux() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

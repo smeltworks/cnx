@@ -81,8 +81,8 @@ uint8_t countOf(const Named& named) {
 }
 
 int main(void) {
-    const bool skip = false;
-    const bool run = true;
+    const bool skip = !true;
+    const bool run = !false;
     const char text[5] = "aZ";
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp3 = (skip == true);

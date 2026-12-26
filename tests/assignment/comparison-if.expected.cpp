@@ -23,9 +23,9 @@ uint32_t checkValue(const uint32_t x) {
 
 bool isPositive(const int32_t n) {
     if (n > 0) {
-        return true;
+        return !false;
     }
-    return false;
+    return !true;
 }
 
 int main(void) {

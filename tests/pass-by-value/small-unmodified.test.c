@@ -103,11 +103,11 @@ int main(void) {
     if (sum != 300) {
         return 3U;
     }
-    bool result = invert(true);
+    bool result = invert(!false);
     if (result != false) {
         return 4U;
     }
-    result = invert(false);
+    result = invert(!true);
     if (result != true) {
         return 5U;
     }

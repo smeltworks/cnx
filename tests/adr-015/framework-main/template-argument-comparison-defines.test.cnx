@@ -1,4 +1,3 @@
-// test-transpile-only
 // test-adr: 015
 // core/humming.cpp calls hum() and then sing() again and again. Choir declares
 // its own hum() with a return type whose template arguments hold a comparison
@@ -6,9 +5,7 @@
 // that holds a `>` there, `Rows<(2 > 1)>`. Its call of hum() is Choir's own,
 // not the program's: no call in the file but the entry's reaches the program's
 // hum(), so sing() runs after hum() defines what sing() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
 mut u32 notes;
 

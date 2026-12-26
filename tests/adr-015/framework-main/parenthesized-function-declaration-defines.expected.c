@@ -5,15 +5,12 @@
 
 #include "parenthesized-function-declaration-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/thatching.cpp calls bundle() and then ridge() again and again. It
 // declares bundle() again with its name in parentheses, as `void
 // (bundle)(void);`, which C++ reads as `void bundle(void);`: the program's own
 // bundle(), so ridge() runs after bundle() defines what ridge() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

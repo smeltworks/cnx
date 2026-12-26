@@ -3,7 +3,6 @@
  * A safer C for embedded systems
  */
 
-// test-transpile-only
 // Tests: a declarator error recovery damages skips only that declarator, not the header's other symbols (#1991 review)
 #include "header-recovery-declarator.h"
 

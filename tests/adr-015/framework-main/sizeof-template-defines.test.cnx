@@ -1,11 +1,8 @@
-// test-transpile-only
 // test-adr: 015
 // core/decanting.cpp takes the size of `(carafe<int>(0))`, a template's call
 // in parentheses, then calls decant(), this program's, so swirl() runs after
 // decant() defines what swirl() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
 mut u32 drams;
 

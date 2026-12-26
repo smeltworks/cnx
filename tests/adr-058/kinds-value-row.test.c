@@ -126,7 +126,7 @@ int main(void) {
     if (32 != 32) {
         return 18U;
     }
-    const bool b = true;
+    const bool b = !false;
     if (1 != 1) {
         return 19U;
     }

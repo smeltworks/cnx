@@ -15,7 +15,7 @@
 // switch label never inline its initializer, so each reads it at run time.
 // The plain private const is the control: it still inlines.
 /* Scope: Ctl */
-static volatile const bool Ctl__OFF = false;
+static volatile const bool Ctl__OFF = !true;
 static volatile const uint8_t Ctl__STATUS = 2U;
 
 uint8_t Ctl__status(void) {

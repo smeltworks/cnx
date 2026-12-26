@@ -88,7 +88,7 @@ volatile uint8_t circle = 20U;
 // known only at run time: a constant step of 250 is E0868 (ADR-044)
 uint8_t big = 250U;
 
-bool on = true;
+bool on = !false;
 
 int main(void) {
     {

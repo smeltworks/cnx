@@ -45,9 +45,9 @@ uint8_t getU8Value(const uint32_t input) {
 // Callback returning bool
 bool checkThreshold(const uint32_t value) {
     if (value > 50) {
-        return true;
+        return !false;
     }
-    return false;
+    return !true;
 }
 
 // Callback returning i32 (signed). #1681: its parameter was `u32`, and

@@ -2,15 +2,19 @@
  * Unit tests for CppcheckBatches: which files share a run, and what each run
  * is told about their target. Stand-ins play cppcheck and the compilers.
  */
-import { mkdtempSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
+import ProcessPool from "../utils/ProcessPool";
 import CppcheckBatches from "../validate-c/CppcheckBatches";
+import ToolRun from "../validate-c/ToolRun";
 import StandIns from "./StandIns";
 
 /** What makes cppcheck exit 1 for a finding, and which ones it looks for. */
@@ -32,7 +36,8 @@ describe("CppcheckBatches", () => {
       standards: call.filter((argument) => argument.startsWith("--std=")),
       counts: call.filter((argument) => /^--(?:enable|error)/.test(argument)),
       macros: call.filter((argument) => argument.startsWith("-D")),
-      files: call.filter((argument) => argument.startsWith("/")),
+      headers: call.filter((argument) => argument.startsWith("/headers/")),
+      files: call.filter((argument) => argument.startsWith("/corpus/")),
     }));
     return { report, runs };
   }
@@ -40,8 +45,20 @@ describe("CppcheckBatches", () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-cppcheck-batches-"));
     StandIns.program(dir, "gcc", 'echo "#define __SIZEOF_INT__ 4"');
-    StandIns.program(dir, "one-gcc", 'echo "#define __ARM_ONE 1"');
-    StandIns.program(dir, "other-gcc", 'echo "#define __AVR_OTHER 2"');
+    const compiler = (
+      define: string,
+      headers: string,
+    ) => `if echo "$*" | grep -q -- '-dM'; then
+  echo "#define ${define}"
+else
+  {
+    echo '#include <...> search starts here:'
+    echo ' /headers/${headers}'
+    echo 'End of search list.'
+  } >&2
+fi`;
+    StandIns.program(dir, "one-gcc", compiler("__ARM_ONE 1", "one"));
+    StandIns.program(dir, "other-gcc", compiler("__AVR_OTHER 2", "other"));
     vi.stubEnv("PATH", `${dir}:${process.env.PATH}`);
   });
 
@@ -65,6 +82,7 @@ describe("CppcheckBatches", () => {
         standards: ["--std=c99"],
         counts: COUNTS,
         macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
+        headers: ["/headers/one"],
         files: ["/corpus/a.test.c", "/corpus/c.test.c"],
       },
       {
@@ -73,6 +91,7 @@ describe("CppcheckBatches", () => {
         standards: ["--std=c99"],
         counts: COUNTS,
         macros: ["-D__SIZEOF_INT__=4", "-D__AVR_OTHER=2"],
+        headers: ["/headers/other"],
         files: ["/corpus/b.test.c"],
       },
       {
@@ -81,6 +100,7 @@ describe("CppcheckBatches", () => {
         standards: ["--std=c++14"],
         counts: COUNTS,
         macros: ["-D__SIZEOF_INT__=4", "-D__ARM_ONE=1"],
+        headers: ["/headers/one"],
         files: ["/corpus/d.test.c", "/corpus/a.test.cpp"],
       },
     ]);
@@ -110,6 +130,47 @@ describe("CppcheckBatches", () => {
       { files: [path] },
     ]);
   });
+
+  // #1811: without the target's header folder cppcheck skips <avr/io.h> and
+  // silently analyzes SREG and cli() as undeclared names
+  it.skipIf(ToolRun.versionOf("cppcheck") === null)(
+    "reads AVR's own headers so SREG and cli() are declarations",
+    async () => {
+      const toolchain = TargetMatrix.toolchainFor("atmega328p");
+      if (typeof toolchain === "string") return;
+      const avrGcc = `${toolchain.driverPrefix}gcc`;
+      if (spawnSync(avrGcc, ["--version"]).status !== 0) return;
+      const row = TargetMatrix.allRows().find(
+        (candidate) => candidate.name === "atmega328p",
+      )!;
+      const probeDir = mkdtempSync(join(tmpdir(), "cnx-avr-cppcheck-"));
+      try {
+        const path = join(probeDir, "probe.test.c");
+        writeFileSync(
+          path,
+          [
+            "#include <avr/io.h>",
+            "#ifndef _AVR_IO_H_",
+            "#error avr/io.h was not read",
+            "#endif",
+            "void f(void) { SREG = 0; }",
+            "",
+          ].join("\n"),
+          "utf-8",
+        );
+        const file = StandIns.file(path, "avr", {
+          compiler: {
+            row,
+            toolchain: toolchain as IGccToolchain,
+          },
+        });
+        const report = await CppcheckBatches.run(new ProcessPool(1), [file]);
+        expect(report).toEqual({ failures: [], skipped: [] });
+      } finally {
+        rmSync(probeDir, { recursive: true, force: true });
+      }
+    },
+  );
 
   it("fails with what a batch printed, and names its target", async () => {
     const files = [

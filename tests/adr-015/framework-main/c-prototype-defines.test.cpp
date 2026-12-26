@@ -5,15 +5,12 @@
 
 #include "c-prototype-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/prototype.c, a C file, declares singe(Grade *grade), which C++ could
 // also read as an object Grade times grade initializes; C has no such
 // initializer, so it declares the function. The file calls sear() and then
 // singe(), so singe() runs after sear() defines what it reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

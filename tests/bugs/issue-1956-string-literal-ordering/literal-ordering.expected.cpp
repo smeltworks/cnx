@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-extern const bool flag = true;
+extern const bool flag = !false;
 
 extern const char first[5] = "a";
 

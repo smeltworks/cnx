@@ -25,7 +25,7 @@ class ClangTidy {
    * What its checks find are warnings, and no report has them (#1126).
    *
    * @param includeDir - the corpus's shared include directory. The file's own
-   *   directory is searched too.
+   *   directory and its project's include folders are searched too.
    */
   static async run(
     runner: IProcessRunner,
@@ -41,6 +41,7 @@ class ClangTidy {
       includeDir,
       "-I",
       dirname(file.path),
+      ...file.includeDirs.flatMap((folder) => ["-I", folder]),
     ]);
     if (end === null) return CheckReport.CLEAN;
 
@@ -53,7 +54,7 @@ class ClangTidy {
     if (unfinished === null && errors !== "") {
       return CheckReport.unanalyzed(
         ClangTidy.problem(file, errors),
-        file.transpileOnly,
+        file.uncompilable,
       );
     }
     // It did not get as far as an error in the file, so the file's marker does

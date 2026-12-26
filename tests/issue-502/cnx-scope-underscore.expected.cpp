@@ -19,7 +19,7 @@
 /* Scope: Sensor */
 
 // Test: cnx nested types must use _ not ::
-Sensor__Reading reading = { .motorState = { .position = 0, .running = false }, .value = 42 };
+Sensor__Reading reading = { .motorState = { .position = 0, .running = !true }, .value = 42 };
 
 int main(void) {
     if (reading.value != 42) {
@@ -32,7 +32,7 @@ int main(void) {
         return 3U;
     }
     reading.motorState.position = 100;
-    reading.motorState.running = true;
+    reading.motorState.running = !false;
     if (reading.motorState.position != 100) {
         return 4U;
     }

@@ -5,16 +5,13 @@
 
 #include "extended-character-variable-condition-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/creamery.cpp calls whip() and then loops while a variable whose name
 // holds a character outside the basic set, an e with an acute accent, and
 // ripen() hold. No declaration gives that name a type, so no declaration
 // starts with it, the `&&` after it is an operator, and the condition calls
 // ripen() after whip(). What whip() defines is defined in ripen().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -40,5 +37,5 @@ void whip(void) {
 
 bool ripen(void) {
     cream = cnx_clamp_add_u32(cream, 1U);
-    return true;
+    return !false;
 }

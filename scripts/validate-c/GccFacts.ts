@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 
 import ToolchainDetector from "../../src/cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import TargetMatrix from "../TargetMatrix";
+import type ITargetCompiler from "../types/ITargetCompiler";
 import ToolProcess from "../utils/ToolProcess";
 
 /** What compilers answered, by the command line that asked. */
@@ -62,6 +64,22 @@ class GccFacts {
         `${[compiler, ...toolchain.archFlags].join(" ")} does not say where its headers are`,
       );
     });
+  }
+
+  /**
+   * The include arguments for a target's own C library, or none for the
+   * build machine. clang and cppcheck both read a target file with these, and
+   * cppcheck does not add them by itself.
+   */
+  static headerArguments(
+    compiler: ITargetCompiler,
+    language: "c" | "c++",
+    flag: "-I" | "-idirafter",
+  ): string[] {
+    if (TargetMatrix.cellName(compiler.row) === TargetMatrix.HOST) return [];
+    return GccFacts.headerFolders(compiler.toolchain, language).flatMap(
+      (folder) => [flag, folder],
+    );
   }
 
   private static once<TAnswer>(

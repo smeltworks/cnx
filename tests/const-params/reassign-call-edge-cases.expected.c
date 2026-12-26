@@ -51,8 +51,8 @@ uint8_t Handler__wrapSetValue(ConstEdge__Config* cfg, const uint32_t val) {
 // Edge case 1: Nested conditionals
 void handleNestedIf(ConstEdge__Config* config) {
     uint8_t errorCode = 0U;
-    const bool a = true;
-    const bool b = true;
+    const bool a = !false;
+    const bool b = !false;
     if (a == true) {
         if (b == true) {
             errorCode = Handler__setValue(config, 10U);
@@ -156,7 +156,7 @@ void handleBareReadOnly(const ConstEdge__Config* config) {
 }
 
 int main(void) {
-    ConstEdge__Config cfg = { .value = 0U, .enabled = false };
+    ConstEdge__Config cfg = { .value = 0U, .enabled = !true };
     cfg.value = 0U;
     handleNestedIf(&cfg);
     if (cfg.value != 10) {

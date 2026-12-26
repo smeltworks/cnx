@@ -27,7 +27,7 @@ uint8_t viaArray(Dev* d) {
 
 int main(void) {
     Dev* none = dev_open();
-    const uint8_t one = pickOne(none, none, true);
+    const uint8_t one = pickOne(none, none, !false);
     const uint8_t two = viaArray(none);
     if (one != 1) {
         return 1U;

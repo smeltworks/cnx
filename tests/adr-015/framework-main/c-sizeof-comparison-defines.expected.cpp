@@ -5,14 +5,11 @@
 
 #include "c-sizeof-comparison-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/mulching.c, a C file, calls mulch(), this program's, then compares
 // `sizeof seedlings`, an operand with no parentheses, with a `<` that no `>`
 // follows, so sow() runs after mulch() defines what sow() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

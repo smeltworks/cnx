@@ -5,7 +5,6 @@
 
 #include "opaque-locals-direct-call.test.h"
 
-// test-transpile-only
 // Issue #895 Bug B: Test direct C function calls (without global. prefix)
 // When calling C functions directly, pointer inference should still work.
 #include "widget.h"
