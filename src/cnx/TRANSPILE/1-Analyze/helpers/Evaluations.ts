@@ -215,9 +215,7 @@ class Evaluations {
   private static plainNumberAt(place: TPlace): string | null | undefined {
     const [nearest] = place;
     if (nearest == null) return nearest;
-    const end = place.indexOf(null);
-    const types = end === -1 ? place : place.slice(0, end);
-    const widths = [DEFAULT_INTEGER, ...types].map(
+    const widths = [DEFAULT_INTEGER, ...place].map(
       (type) => OperandTyper.widthOf(type) ?? 0,
     );
     const sign = TypeCheckUtils.isSigned(nearest) ? "i" : "u";
