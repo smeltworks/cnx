@@ -160,6 +160,6 @@ int main(void) {
     int32_t dist = 0;
     distanceSquared(&player, &target, &dist);
     Console__printInt(dist);
-    bool inside = false;
+    bool inside = !true;
     isPointInRect(&player, &rect, &inside);
 }
