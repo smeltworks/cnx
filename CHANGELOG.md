@@ -19,20 +19,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `add(1)` is "'add' takes 2 arguments, not 1". With too many arguments cnx stopped with an internal
   error, and with too few it wrote C that does not compile. E0982 judges calls to cnx functions,
   calls through a callback or a C function pointer, and a C header's functions when cnx writes C. It
-  is silent where the header leaves the count open: past the fixed parameters of a variadic
-  function, for a function declared with `()`, and where a macro may stand for the function or an
-  argument.
-- **An assignment to a function or to an enum member is E0981** (#2825). `next <- 1;` where `next`
-  is a function and `Color.RED <- Color.GREEN;` have no place to write, and the C compiler refused
-  them.
-- **An element of a C struct's array of function pointers is checked as a single C function pointer
-  is** (ADR-046, #2825). `table.steps[0](1);` needs a check against `C_NULL` first (E0908), its
-  result must be used (E0708), and a function assigned to the element must have its type (E0879).
-- **A header function that returns a function pointer has its parameters and result checked**
-  (#2825). cnx did not read such a declaration to its end, so a value too wide for a parameter
-  (E0869) and a number for a pointer (E0969) passed.
+  is silent where the count is not certain, as past the fixed parameters of a variadic function, for
+  a function declared with `()`, and where a macro may stand for the function or an argument;
+  `docs/error-codes.md` lists every such call.
+- **An assignment to what is no variable is E0981** (#2825): a function, an enum or its member, a
+  scope. `next <- 1;` where `next` is a function stopped cnx with an internal error, and the C
+  compiler refused `Color.RED <- Color.GREEN;`.
+- **An enum member or a function of a C++ header is no argument for a `mut` parameter** (#2825). It
+  is E0915, as cnx's own enum member is. The parameter's write was lost without a word, and g++
+  refused only an enum member passed to a `mut u32`.
+- **A header's enum constant is not compared with a cnx enum** (ADR-017, #2825). `kind = HIGH` is
+  E0434, as `kind = 1` is; the C compiler warned.
+- **An element of a C struct's array of function pointers is held to the rules of a single C
+  function pointer** (ADR-046, #2825), and so is what a header function returns. `table.steps[0](1);`
+  and `choose(3)(4);` need a check against `C_NULL` first (E0908), a result must be used (E0708), a
+  function assigned to the element must have its type (E0879), and the element is cleared with no
+  number: `table.steps[0] <- 0;` is E0978. The rules for a pointer argument hold as well: E0381,
+  E0899, E0900, E0969 and the warning E0896.
+- **A header function that returns a function pointer is held to its own parameters** (#2825). cnx
+  read the parameters of the function it returns, so a value too wide for one of its own (E0868,
+  E0869) and a number for a pointer (E0969) passed.
+- **A result that a callback returns must be used when a `void` function has the callback's name**
+  (ADR-070, #1821, #2825). `tick(3);` through a parameter `tick` was judged by the function `tick`.
 - **A C++ class, function or type behind `__attribute__((...))` or `__declspec(...)` is read**
-  (#2825). cnx skipped such a declaration without a word, and none of its rules applied to it.
+  (#2825). cnx skipped such a declaration without a word, and none of its rules applied to it. A C
+  struct, union or enum with an attribute before its tag, or before a member, keeps its members too.
 - **A line comment that ends in a backslash with blanks behind it is MISRA-3.2** (#2825). The
   compiler joins the next line to such a comment, as it does when nothing stands behind the
   backslash.
@@ -51,12 +62,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A local that has the name of a function is the local** (#2825). Writing one stopped cnx with an
   internal error, and a read of one before it had a value passed. It is E0381 now, as for any other
   local.
+- **A call goes to what its name is, not to a function of the name** (ADR-057, #1821, #2426, #2825).
+  A scope's `void` function that has the name of a global one with a result was a false E0708. A
+  variable that is no callback and has a function's name can no longer be called: that stopped cnx or
+  wrote C that does not compile, and is E0422, "'tick' names a variable, not a function".
 - **A variable that has the name of an enum member is the variable** (#2825). With a variable `busy`
   and an enum `Kind` that has a member `busy`, `Kind direct <- busy;` stored the member and not the
-  value of the variable. In other places such a name was E0424 or stopped cnx.
+  value of the variable, with no word from cnx or the C compiler. So did an assignment, a `return`, a
+  struct's field, an array's element and an arm of a ternary, in 0.5.0 too. In other places such a
+  name was E0424 or stopped cnx.
+- **A cnx enum's member is not replaced by a C header's constant of its name** (ADR-017, #2825). With
+  a header that declares `enum state { off, busy }`, `Kind kind <- busy;` and `case busy` took the
+  header's number and not `Kind.busy`.
 - **More calls through a C function pointer compile** (#2825): one whose parameter is an array with
-  a size, `void (*connected)(const uint8_t address[6])`, and one with a bracket in a character
-  literal.
+  a size, `void (*connected)(const uint8_t address[6])`, one with a bracket in a character literal,
+  and one of a C++ header that is declared `noexcept`. An array or a function is passed to such a
+  parameter as to a header function's own.
+- **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
+  behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
+  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each.
 - **An `#include` that a header continues after a backslash and a blank is found** (#2825), as the
   compiler finds it.
 - **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015, #2825).
@@ -65,7 +89,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   ended meanwhile could come back with the end of its output missing. The same program then gave
   E0975 (`its compiler does not finish in 60 seconds`) in one run, E0381 for a variable that has a
   value in the next, and no error in a third. A compiler is stopped now when it prints nothing for
-  60 seconds in which cnx was listening, and what it printed is always read whole.
+  60 seconds in which cnx was listening, or when it still runs after 10 minutes, and what it printed
+  is always read whole. E0975 says which of the two it was, and says so too when the compiler ended
+  but left a program running that keeps its output open.
 - **`cnx serve` finds a compiler that is installed or upgraded while it runs** (#2824). The server
   looked for its C compiler once, so a missing one stayed E0516, and an old version stayed in use,
   until the server was restarted. It now looks again on each request, and asks a compiler about
