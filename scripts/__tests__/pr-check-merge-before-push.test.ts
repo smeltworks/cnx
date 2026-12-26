@@ -20,12 +20,18 @@ function skill(): string {
 }
 
 const BASE_BRANCH_FROM_PR = /BASE_BRANCH\s*=\s*<baseRefName/;
-const FETCH_BASE = /git fetch origin "\$BASE_BRANCH"/;
-const MERGE_BASE = /git merge "origin\/\$BASE_BRANCH"/;
+const BASE_REPO_FROM_PR = /BASE_REPO\s*=\s*<owner\/repo from PR_URL/;
+const FETCH_BASE =
+  /git fetch "\$BASE_FETCH_URL" "\+refs\/heads\/\$BASE_BRANCH:\$BASE_REF"/;
+const MERGE_BASE = /git merge "\$BASE_REF"/;
 const PUSH = /\bgit push\b/;
+const APPROVAL_GATED =
+  /IF Phase 4 did not pass for CURRENT_SHA[\s\S]*?do not offer to push/;
 const ANTI_PATTERN =
   /\*\*DO NOT\*\* push without first merging the latest changes from the base branch/;
 const REBASE_PUSHED = /\*\*DO NOT\*\* rebase commits that are already pushed/;
+const HTTPS_TOKEN_GUARD =
+  /Refusing to send SONAR_TOKEN over non-HTTPS SONAR_HOST/;
 
 describe("the spellings this file recognizes", () => {
   it("recognizes a base branch read from the PR", () => {
@@ -37,8 +43,10 @@ describe("the spellings this file recognizes", () => {
 });
 
 describe("pr-check merges the latest base branch before every push", () => {
-  it("discovers the base branch from the PR", () => {
-    expect(skill()).toMatch(BASE_BRANCH_FROM_PR);
+  it("discovers the base branch and base repository from the PR", () => {
+    const text = skill();
+    expect(text).toMatch(BASE_BRANCH_FROM_PR);
+    expect(text).toMatch(BASE_REPO_FROM_PR);
   });
 
   it("fetches and merges the base branch before pushing in Phase 5", () => {
@@ -51,6 +59,14 @@ describe("pr-check merges the latest base branch before every push", () => {
     expect(fetchAt).toBeGreaterThan(-1);
     expect(mergeAt).toBeGreaterThan(fetchAt);
     expect(pushAt).toBeGreaterThan(mergeAt);
+  });
+
+  it("gates push approval on a passing Phase 4 for the exact HEAD", () => {
+    expect(skill()).toMatch(APPROVAL_GATED);
+  });
+
+  it("refuses to send a Sonar token over plain HTTP", () => {
+    expect(skill()).toMatch(HTTPS_TOKEN_GUARD);
   });
 
   it("forbids pushing without syncing and forbids rebasing pushed commits", () => {

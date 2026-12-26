@@ -39,8 +39,12 @@ COMMANDS (run in parallel):
   gh pr view --json number,title,state,baseRefName,headRefName,headRefOid,statusCheckRollup,reviewDecision,url
   gh pr view --json reviews --jq '.reviews[] | {author: .author.login, state: .state, body: .body}'
 
-STORE (used as PR_NUMBER, BRANCH_NAME, BASE_BRANCH, HEAD_SHA below):
+STORE (used as PR_NUMBER, PR_URL, BASE_REPO, BRANCH_NAME, BASE_BRANCH, HEAD_SHA below):
   PR_NUMBER = <number>
+  PR_URL = <url>
+  BASE_REPO = <owner/repo from PR_URL — the target repository, not origin on fork PRs>
+  BASE_FETCH_URL = <scheme>://<host from PR_URL>/<BASE_REPO>.git
+  BASE_REF = refs/remotes/pr-check/${BASE_BRANCH}
   BRANCH_NAME = <headRefName>
   BASE_BRANCH = <baseRefName, usually "main">
   HEAD_SHA = <headRefOid>
@@ -117,9 +121,11 @@ Check for merge conflicts before doing any fix work — a conflicted PR cannot b
 ```
 COMMANDS (run in parallel):
   gh pr view --json mergeable,mergeStateStatus
-  git fetch origin "$BASE_BRANCH"
-  git merge-tree --write-tree --name-only HEAD "origin/$BASE_BRANCH"
+  git fetch "$BASE_FETCH_URL" "+refs/heads/$BASE_BRANCH:$BASE_REF"
+  git merge-tree --write-tree --name-only HEAD "$BASE_REF"
 
+# Fetch from the PR's base repository (BASE_REPO), not origin: on a fork PR,
+# origin is the fork and its copy of the base branch may be stale.
 # merge-tree requires Git 2.38+. It exits 1 on conflict and lists the
 # conflicted paths. During resolution, git diff --name-only --diff-filter=U
 # lists the same files from the working tree.
@@ -127,7 +133,7 @@ COMMANDS (run in parallel):
 EVALUATE:
   IF mergeable == "CONFLICTING" or mergeStateStatus == "DIRTY":
     1. Identify conflicting files:
-       git merge-tree --write-tree --name-only HEAD "origin/$BASE_BRANCH"
+       git merge-tree --write-tree --name-only HEAD "$BASE_REF"
        # Or, once the merge has started:
        git diff --name-only --diff-filter=U
 
@@ -143,7 +149,7 @@ EVALUATE:
          3. Continue with other checks anyway (conflicts remain)
 
     IF user chooses option 1:
-      git merge "origin/$BASE_BRANCH"
+      git merge "$BASE_REF"
       Help resolve conflicts file-by-file:
         - Show conflict markers and both sides
         - Suggest resolution based on context
@@ -247,6 +253,12 @@ Check for ALL Sonar issues on the PR — not just quality gate failures. Target 
 ```bash
 # Determine the Sonar host (https://sonarcloud.io or self-hosted base URL)
 # Use SONAR_PROJECT_KEY, SONAR_HOST, PR_NUMBER, BRANCH_NAME from Phase 0
+
+# Refuse to send SONAR_TOKEN over plain HTTP
+if [ -n "${SONAR_TOKEN:-}" ] && [ "${SONAR_HOST#https://}" = "${SONAR_HOST}" ]; then
+  echo "Refusing to send SONAR_TOKEN over non-HTTPS SONAR_HOST" >&2
+  exit 1
+fi
 
 AUTH=()
 [ -n "${SONAR_TOKEN:-}" ] && AUTH=(-H "Authorization: Bearer ${SONAR_TOKEN}")
@@ -412,10 +424,12 @@ REPORT final status:
   ✓/✗ Review feedback (N comments addressed, N flagged)
 
 IF all passing:
+  VERIFIED_SHA = git rev-parse HEAD
   "PR is healthy. Ready for review/merge."
 
 IF any failing:
   List remaining issues with suggested next steps
+  STOP — do not ask to push; fix failures and re-run Phase 4
 ```
 
 ---
@@ -426,9 +440,12 @@ IF any failing:
 # ALWAYS merge the latest changes from the base branch (usually main) before
 # pushing — even when Phase 0c reported no conflicts and even if the branch
 # already has a merge commit.
-1. SYNC with the latest base branch:
-   git fetch origin "$BASE_BRANCH"
-   git merge "origin/$BASE_BRANCH"
+1. SYNC with the latest base branch from the PR's base repository:
+   git fetch "$BASE_FETCH_URL" "+refs/heads/$BASE_BRANCH:$BASE_REF"
+   git merge "$BASE_REF"
+
+   IF fetch or merge fails:
+     STOP — do not push without a successful sync.
 
    IF conflicts:
      Report the conflicting files to the user and resolve them file-by-file
@@ -436,17 +453,22 @@ IF any failing:
      re-run Phase 4 verification before pushing.
 
    IF the merge brought in new commits:
-     Re-run Phase 4 verification before pushing — new base changes can break
-     the branch even when the merge is clean.
+     Re-run Phase 4 verification now — new base changes can break the branch
+     even when the merge is clean.
 
-2. ASK user: "All local checks pass and <BASE_BRANCH> is merged. Push to update the PR?"
+2. REQUIRE a passing Phase 4 for the exact commit being pushed:
+   CURRENT_SHA = git rev-parse HEAD
+   IF Phase 4 did not pass for CURRENT_SHA (including any post-merge re-run):
+     STOP — report the failures; do not offer to push.
 
-3. IF user approves:
+3. ASK user: "All local checks pass for <CURRENT_SHA> and <BASE_BRANCH> from <BASE_REPO> is merged. Push to update the PR?"
+
+4. IF user approves:
      git push
      Wait 30 seconds
      gh pr checks — report initial CI status
 
-4. IF user declines:
+5. IF user declines:
      Show summary of changes made, let user decide next steps
 ```
 
@@ -499,7 +521,10 @@ IF no Sonar configuration found:
 - **DO NOT** aim for just the quality gate minimum — our standard is higher
 - **DO NOT** skip phases — even if one area looks clean, verify it
 - **DO NOT** push without running full local verification
+- **DO NOT** ask to push or push when Phase 4 did not pass for the exact HEAD commit being pushed
 - **DO NOT** push without first merging the latest changes from the base branch (`BASE_BRANCH`, usually `main`) into the working branch — sync before every push, even when the PR shows no conflicts
+- **DO NOT** fetch the base branch from `origin` without checking it is the PR's base repository — a fork's `origin` can be stale
+- **DO NOT** send `SONAR_TOKEN` over a non-HTTPS `SONAR_HOST`
 - **DO NOT** rebase commits that are already pushed — merge the latest base branch instead
 - **DO NOT** skip merge conflict detection — a conflicted PR blocks merging regardless of all other checks passing
 - **DO NOT** ignore coverage on "simple" code — all new code needs tests
