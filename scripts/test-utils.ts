@@ -60,6 +60,15 @@ function includeFolder(root: string): string {
   return join(root, "tests/include");
 }
 
+/** One diagnostic, as the CLI printed it. */
+interface ICliDiagnostic {
+  line: number;
+  column: number;
+  message: string;
+  /** The file it was reported in, when the CLI named one */
+  file?: string;
+}
+
 /**
  * Result from CLI transpilation
  */
@@ -67,7 +76,7 @@ interface ICliTranspileResult {
   success: boolean;
   code: string;
   headerCode: string;
-  errors: Array<{ line: number; column: number; message: string }>;
+  errors: ICliDiagnostic[];
   stderr: string;
   /**
    * Implementation files the CLI reported writing, as absolute paths.
@@ -128,7 +137,7 @@ interface IMirrorTranspile {
  * filename already says.
  */
 function renderDiagnostic(
-  e: { line: number; column: number; message: string; file?: string },
+  e: ICliDiagnostic,
   entryPath: string,
   root: string = PROJECT_ROOT,
 ): string {
@@ -183,6 +192,61 @@ function launchCli(
   );
 }
 
+/**
+ * The diagnostic that begins on `line` of what the CLI printed, or null.
+ *
+ * `Error: /path/file.cnx:line:column message`. #1582 review: the path is
+ * CAPTURED, not merely matched. A diagnostic reported in an included file used
+ * to render as a bare `line:col`, which resolves against the ENTRY -- so a
+ * cross-file snapshot pointed at a real line in the wrong file. `11:4` meant a
+ * comment in one fixture and `return 0;` in its order-swapped twin.
+ *
+ * One with no path in front of it is the entry's own. `file` stays undefined,
+ * and it renders as a bare `line:col`.
+ */
+function diagnosticOn(line: string): ICliDiagnostic | null {
+  const withPath = /^(?:Error|Warning):\s*([^:]+):(\d+):(\d+)\s+(.+)$/.exec(
+    line,
+  );
+  if (withPath) {
+    return {
+      line: parseInt(withPath[2], 10),
+      column: parseInt(withPath[3], 10),
+      message: withPath[4],
+      file: withPath[1],
+    };
+  }
+  const bare = /^(?:Error:\s*)?(\d+):(\d+)\s+(.+)$/.exec(line);
+  if (bare) {
+    return {
+      line: parseInt(bare[1], 10),
+      column: parseInt(bare[2], 10),
+      message: bare[3],
+    };
+  }
+  return null;
+}
+
+/**
+ * The diagnostics that the CLI printed. An indented line continues the message
+ * before it, whether or not that one names its file (#1319: the lines after a
+ * message without a path used to be dropped, in silence).
+ */
+function readDiagnostics(stderr: string): ICliDiagnostic[] {
+  const diagnostics: ICliDiagnostic[] = [];
+  for (const line of stderr.split("\n")) {
+    if (line.trim() === "") continue;
+    const begun = diagnosticOn(line);
+    const last = diagnostics.at(-1);
+    if (begun !== null) {
+      diagnostics.push(begun);
+    } else if (last !== undefined && /^\s/.test(line)) {
+      last.message += `\n${line}`;
+    }
+  }
+  return diagnostics;
+}
+
 /** What a launch of the CLI that ended by itself says of `cnxFile`. */
 function readTranspile(
   result: IToolResult,
@@ -193,91 +257,6 @@ function readTranspile(
   const basePath = cnxFile.replace(/\.cnx$/, "");
   const codePath = basePath + (cppMode ? ".cpp" : ".c");
   const headerPath = basePath + (cppMode ? ".hpp" : ".h");
-
-  // Parse errors from stderr
-  // CLI format: "Error: /path/file.cnx:line:column message" followed by optional indented continuation lines
-  // #1582 review: the path is CAPTURED, not merely matched. A diagnostic
-  // reported in an included file used to render as a bare `line:col`, which
-  // resolves against the ENTRY -- so a cross-file snapshot pointed at a real
-  // line in the wrong file. `11:4` meant a comment in one fixture and
-  // `return 0;` in its order-swapped twin.
-  const errors: Array<{
-    line: number;
-    column: number;
-    message: string;
-    file?: string;
-  }> = [];
-  if (result.stderr) {
-    const lines = result.stderr.split("\n");
-    let currentError: {
-      line: number;
-      column: number;
-      messageParts: string[];
-      file?: string;
-    } | null = null;
-
-    const flush = (): void => {
-      if (currentError) {
-        errors.push({
-          line: currentError.line,
-          column: currentError.column,
-          message: currentError.messageParts.join("\n"),
-          file: currentError.file,
-        });
-      }
-    };
-    for (const line of lines) {
-      // Skip empty lines and "Compilation failed" message
-      if (!line.trim() || line === "Compilation failed") continue;
-
-      // Match: "Error: /path/file.cnx:line:column message"
-      const fullMatch = line.match(
-        /^(?:Error|Warning):\s*([^:]+):(\d+):(\d+)\s+(.+)$/,
-      );
-      if (fullMatch) {
-        // Save previous error if any
-        flush();
-        currentError = {
-          line: parseInt(fullMatch[2], 10),
-          column: parseInt(fullMatch[3], 10),
-          messageParts: [fullMatch[4]],
-          file: fullMatch[1],
-        };
-        continue;
-      }
-
-      // Continuation line (starts with spaces)
-      if (currentError && /^\s+/.test(line)) {
-        currentError.messageParts.push(line);
-        continue;
-      }
-
-      // Fallback: simple "line:column message", i.e. a diagnostic with no
-      // source path in front of it.
-      const simpleMatch = line.match(/^(?:Error:\s*)?(\d+):(\d+)\s+(.+)$/);
-      if (simpleMatch) {
-        flush();
-        // #1319: become the current error rather than pushing immediately. This
-        // branch used to push and null `currentError`, so the continuation
-        // branch above could never fire for a pathless diagnostic and every
-        // line after the first was dropped -- silently, since a fixture
-        // regenerated under that behavior simply never recorded the guidance.
-        // The path-carrying branch has always accumulated; only this one did
-        // not, so the same diagnostic asserted more or less of itself depending
-        // on whether it happened to know its file.
-        // No path in front of it, so the diagnostic is the entry's own and
-        // `file` stays undefined -- which renders exactly as it always has.
-        currentError = {
-          line: parseInt(simpleMatch[1], 10),
-          column: parseInt(simpleMatch[2], 10),
-          messageParts: [simpleMatch[3]],
-        };
-      }
-    }
-
-    // Don't forget the last error
-    flush();
-  }
 
   // Read generated files if they exist
   // Handle CLI auto-detection: if we asked for C but got C++ (due to .hpp includes), use C++ paths
@@ -322,7 +301,7 @@ function readTranspile(
     success: result.status === 0,
     code,
     headerCode,
-    errors,
+    errors: readDiagnostics(result.stderr),
     stderr: result.stderr,
     generatedImplPaths,
     generatedHeaderPaths,
@@ -2423,10 +2402,7 @@ class TestUtils {
     }
 
     const actualErrors = result.errors
-      .map(
-        (e: { line: number; column: number; message: string; file?: string }) =>
-          renderDiagnostic(e, cnxFile),
-      )
+      .map((e) => renderDiagnostic(e, cnxFile))
       .join("\n");
 
     const dependent = TestUtils.targetDependentDiagnostics(
