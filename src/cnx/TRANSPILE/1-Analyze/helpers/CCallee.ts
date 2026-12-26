@@ -17,6 +17,8 @@ import type ICCalleeSignature from "../types/ICCalleeSignature";
 import type ICFunctionSymbol from "../../../types/symbols/c/ICFunctionSymbol";
 
 type TPostfix = Extract<TExpression, { kind: "postfix" }>;
+/** What a callee is read from, 2.2 having all of it too */
+type TCalleeContext = Omit<IAnalysisContext, "includesForeignHeader">;
 
 /**
  * The C (or C++) function a call reaches, and nothing after the call: one
@@ -26,7 +28,7 @@ type TPostfix = Extract<TExpression, { kind: "postfix" }>;
  * pointer check and ADR-071's write tracking ask this one question.
  */
 class CCallee {
-  static of(expr: TExpression, context: IAnalysisContext): ICCallee | null {
+  static of(expr: TExpression, context: TCalleeContext): ICCallee | null {
     if (expr.kind !== "postfix") return null;
     const call = expr.ops.at(-1);
     if (call?.kind !== "call") return null;
@@ -60,7 +62,7 @@ class CCallee {
   static ofCallAt(
     chain: TPostfix,
     callAt: number,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): ICCallee | null {
     return CCallee.of(
       { ...chain, ops: chain.ops.slice(0, callAt + 1) },
@@ -86,6 +88,23 @@ class CCallee {
   }
 
   /**
+   * The parameter argument `index` of the call at `callAt` is passed for,
+   * when the call goes through a C function pointer: of the function the
+   * pointer points to. Undefined for any other call
+   */
+  static pointedParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+    context: TCalleeContext,
+  ): ICCalleeSignature["parameters"][number] | undefined {
+    const callee = CCallee.ofCallAt(chain, callAt, context);
+    return callee?.isValue === true
+      ? CCallee.reachable(callee)[0]?.parameters[index]
+      : undefined;
+  }
+
+  /**
    * Whether no declaration of the callee has a parameter for argument
    * `index`: it is one of C's `f()`, or stands behind the parameters of a
    * function that ends in `...`
@@ -106,7 +125,7 @@ class CCallee {
   static methodName(
     receiver: TExpression,
     method: string,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string | null {
     const typeName = OperandTyper.directTypeName(
       OperandTyper.typeOf(receiver, context),
@@ -127,7 +146,7 @@ class CCallee {
   private static callsMemberTemplate(
     expr: TPostfix,
     count: number,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): boolean {
     const method = expr.ops.at(-2);
     if (method?.kind !== "member") return false;
@@ -148,7 +167,7 @@ class CCallee {
    * The header names a call may reach, the first that is declared being the
    * one it does: a function written as itself, one of a namespace, a method
    */
-  private static namesOf(expr: TPostfix, context: IAnalysisContext): string[] {
+  private static namesOf(expr: TPostfix, context: TCalleeContext): string[] {
     const before = expr.ops.slice(0, -1);
     if (expr.primary.kind === "root" && expr.primary.root === "global") {
       const only = before.length === 1 ? before[0] : undefined;
@@ -175,7 +194,7 @@ class CCallee {
     root: "global" | null,
     name: string,
     at: ISourceSpan,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string[] {
     const binding = context.program.bindValue(
       context.sourceFile,
@@ -190,7 +209,7 @@ class CCallee {
   private static inNamespace(
     namespace: string,
     members: readonly TPostfixOpSyntax[],
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string[] {
     const path = [namespace];
     for (const op of members) {
@@ -208,7 +227,7 @@ class CCallee {
   /** The C++ name of the method a chain ends calling */
   private static methodCalled(
     expr: TPostfix,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string[] {
     const method = expr.ops.at(-2);
     if (method?.kind !== "member") return [];
@@ -228,7 +247,7 @@ class CCallee {
    */
   static cFunctionsOf(
     name: string,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): ICFunctionSymbol[] {
     return CallReach.cOverloads(
       context.symbolTable
@@ -245,7 +264,7 @@ class CCallee {
    */
   static signatureOf(
     symbol: ICFunctionSymbol,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): ICCalleeSignature {
     return {
       parameters: CCallee.declaresNone(symbol.parameterList, context)
@@ -260,7 +279,7 @@ class CCallee {
 
   private static declaresNone(
     parameterList: string | null,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): boolean {
     return (
       parameterList !== null &&
@@ -270,7 +289,7 @@ class CCallee {
 
   private static signaturesOf(
     name: string,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): ICCalleeSignature[] {
     // A C function that takes none records no parameters, `f(void)` and
     // `f()` alike; it is a callee still, of no arguments
@@ -300,7 +319,7 @@ class CCallee {
    */
   private static fieldTypeOf(
     expr: TPostfix,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string | null {
     const field = expr.ops.at(-2);
     if (field?.kind !== "member") return null;
@@ -320,7 +339,7 @@ class CCallee {
    */
   static foreignCall(
     expr: TExpression,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): { type: string; callAt: number; opCount: number } | null {
     const written = WrittenBinding.ofExpression(expr, context);
     if (written?.binding?.kind !== "foreign") return null;
@@ -336,7 +355,7 @@ class CCallee {
   /** The type of the header variable `expr`'s last op calls */
   private static foreignTypeOf(
     expr: TPostfix,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string | null {
     const call = CCallee.foreignCall(expr, context);
     return call !== null && call.callAt === call.opCount - 1 ? call.type : null;
@@ -348,7 +367,7 @@ class CCallee {
    */
   static functionPointerType(
     typeName: string,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string | null {
     return ForeignTypeFacts.functionPointerSpelling(
       typeName,
@@ -364,7 +383,7 @@ class CCallee {
    */
   static isFunctionPointer(
     place: TExpression,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): boolean {
     return CCallee.functionPointerTypeName(place, context) !== null;
   }
@@ -376,7 +395,7 @@ class CCallee {
    */
   static functionPointerTypeName(
     place: TExpression,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): string | null {
     const call: TPostfixOpSyntax = {
       kind: "call",
@@ -400,7 +419,7 @@ class CCallee {
   /** A call through a value whose type is a C function pointer */
   private static typedefSignature(
     expr: TPostfix,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): { name: string; signature: ICCalleeSignature } | null {
     const target: TExpression =
       expr.ops.length === 1
@@ -428,7 +447,7 @@ class CCallee {
   /** What the function a C function pointer points to takes */
   private static pointedSignature(
     pointer: IFunctionPointerSpelling,
-    context: IAnalysisContext,
+    context: TCalleeContext,
   ): ICCalleeSignature {
     const list = pointer.parameters.slice(1, -1).trim();
     const isUnprototyped = list === "";

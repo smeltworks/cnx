@@ -95,6 +95,7 @@ import CArrayDimensions from "../../utils/CArrayDimensions";
 import ArgumentSites from "../1-Analyze/helpers/ArgumentSites";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
+import CCallee from "../1-Analyze/helpers/CCallee";
 import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
 import ExpressionShape from "../../utils/ExpressionShape";
 import LiteralUtils from "../../utils/LiteralUtils";
@@ -2313,13 +2314,32 @@ class FilePlanner {
       input,
     );
     return CallArgumentPassing.of(
-      callbackTypeFunction ?? step?.callee ?? null,
+      callbackTypeFunction ?? step?.callee ?? this.pointedParameter(site),
       site.argument,
       input,
       this.queries,
       callbackTypeFunction === undefined,
       call.arguments.length,
     );
+  }
+
+  /**
+   * The parameter the argument at `site` is passed for when its call goes
+   * through a C function pointer, which names no function: 2.1 judged the
+   * argument by the same one. Null where none is declared
+   */
+  private pointedParameter(
+    site: Extract<TValueSite, { kind: "argument" }>,
+  ): IArgumentPassing["param"] | null {
+    const parameter = CCallee.pointedParameter(
+      site.call,
+      site.op,
+      site.argument,
+      { ...this.state.typingContext(), symbolTable: this.state.symbolTable },
+    );
+    return parameter === undefined
+      ? null
+      : CallParameter.signatureOf(parameter);
   }
 
   /**

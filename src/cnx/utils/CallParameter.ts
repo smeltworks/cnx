@@ -267,7 +267,8 @@ class CallParameter {
       : p;
   }
 
-  private static signatureOf(
+  /** A parameter as a signature records it, a C one's typedefs read */
+  static signatureOf(
     p: TDeclaredParameter,
   ): IFunctionSignature["parameters"][0] {
     // A cnx symbol's type is a TType; a C or C++ one's is its spelling

@@ -551,9 +551,12 @@ class ValuePositionWalk {
     callAt: number,
     index: number,
   ): ReturnType<typeof CallParameter.ofOne> {
-    const callee = CCallee.ofCallAt(chain, callAt, this.context);
-    if (callee?.isValue !== true) return undefined;
-    const parameter = CCallee.reachable(callee)[0]?.parameters[index];
+    const parameter = CCallee.pointedParameter(
+      chain,
+      callAt,
+      index,
+      this.context,
+    );
     return parameter !== undefined &&
       (parameter.isArray || CallParameter.takesFunction(parameter))
       ? parameter
