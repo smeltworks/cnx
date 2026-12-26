@@ -442,17 +442,22 @@ IF any failing:
 # already has a merge commit.
 1. SYNC with the latest base branch from the PR's base repository:
    git fetch "$BASE_FETCH_URL" "+refs/heads/$BASE_BRANCH:$BASE_REF"
-   git merge "$BASE_REF"
 
-   IF fetch or merge fails:
+   IF fetch fails:
      STOP — do not push without a successful sync.
 
-   IF conflicts:
+   git merge "$BASE_REF"
+
+   IF git diff --name-only --diff-filter=U is non-empty:
+     # Merge conflicts: git merge exits nonzero and leaves unmerged files.
      Report the conflicting files to the user and resolve them file-by-file
      (same process as Phase 0c option 1). Complete the merge commit, then
      re-run Phase 4 verification before pushing.
 
-   IF the merge brought in new commits:
+   ELSE IF the merge command failed:
+     STOP — report the merge error; do not push.
+
+   ELSE IF the merge brought in new commits:
      Re-run Phase 4 verification now — new base changes can break the branch
      even when the merge is clean.
 

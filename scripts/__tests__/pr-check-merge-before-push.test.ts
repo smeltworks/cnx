@@ -65,6 +65,14 @@ describe("pr-check merges the latest base branch before every push", () => {
     expect(skill()).toMatch(APPROVAL_GATED);
   });
 
+  it("handles merge conflicts before treating a failed merge as an error", () => {
+    const phase5 = skill().slice(skill().indexOf("### Phase 5:"));
+    const conflictsAt = phase5.indexOf("--diff-filter=U");
+    const mergeErrorAt = phase5.indexOf("the merge command failed");
+    expect(conflictsAt).toBeGreaterThan(-1);
+    expect(mergeErrorAt).toBeGreaterThan(conflictsAt);
+  });
+
   it("refuses to send a Sonar token over plain HTTP", () => {
     expect(skill()).toMatch(HTTPS_TOKEN_GUARD);
   });
