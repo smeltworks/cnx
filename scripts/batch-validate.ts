@@ -240,14 +240,12 @@ async function runClangTidy(): Promise<IToolFailure[]> {
     return [];
   }
 
-  console.log(
-    `Running clang-tidy on ${cFiles.length + cppFiles.length} files...`,
-  );
+  const files = [...cFiles, ...cppFiles];
+  console.log(`Running clang-tidy on ${files.length} files...`);
 
-  const failures = await Promise.all([
-    ...cFiles.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR, false)),
-    ...cppFiles.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR, true)),
-  ]);
+  const failures = await Promise.all(
+    files.map((file) => ClangTidy.run(pool, file, INCLUDE_DIR)),
+  );
   return failures.flat();
 }
 

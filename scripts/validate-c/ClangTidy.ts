@@ -1,6 +1,7 @@
 import { dirname } from "node:path";
 
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import FixtureFiles from "../headers/FixtureFiles";
 import IProcessRunner from "../types/IProcessRunner";
 import IToolFailure from "../types/IToolFailure";
 import ToolRun from "./ToolRun";
@@ -16,9 +17,9 @@ class ClangTidy {
     runner: IProcessRunner,
     file: string,
     includeDir: string,
-    useCpp: boolean,
   ): Promise<IToolFailure[]> {
-    const standard = useCpp ? "-std=c++14" : "-std=c99";
+    const standard =
+      FixtureFiles.modeOf(file) === "cpp" ? "-std=c++14" : "-std=c99";
     return ToolRun.failures(
       runner,
       {

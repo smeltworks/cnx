@@ -10,8 +10,8 @@ import ClangTidy from "../validate-c/ClangTidy";
 
 const FILE = "/corpus/a/a.test.c";
 
-/** Runs it on `FILE`, with a clang-tidy that ends as `end` says. */
-async function run(end: Partial<IExecFailure> | null, useCpp = false) {
+/** Runs it on `file`, with a clang-tidy that ends as `end` says. */
+async function run(end: Partial<IExecFailure> | null, file = FILE) {
   const calls: (readonly string[])[] = [];
   const runner: IProcessRunner = {
     run: async (command, args) => {
@@ -28,7 +28,7 @@ async function run(end: Partial<IExecFailure> | null, useCpp = false) {
           };
     },
   };
-  const failures = await ClangTidy.run(runner, FILE, "/corpus/include", useCpp);
+  const failures = await ClangTidy.run(runner, file, "/corpus/include");
   return { calls, failures };
 }
 
@@ -38,13 +38,13 @@ describe("ClangTidy", () => {
   });
 
   it.each([
-    ["-std=c99", false],
-    ["-std=c++14", true],
-  ])("reads a file with %s", async (standard, useCpp) => {
-    expect((await run(null, useCpp)).calls).toEqual([
+    [FILE, "-std=c99"],
+    ["/corpus/a/a.test.cpp", "-std=c++14"],
+  ])("reads %s with %s", async (file, standard) => {
+    expect((await run(null, file)).calls).toEqual([
       [
         "clang-tidy",
-        FILE,
+        file,
         "--",
         standard,
         "-I",
