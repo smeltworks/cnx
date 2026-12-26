@@ -23,6 +23,7 @@ import type {
 } from "./grammar/CParser";
 import {
   DirectDeclaratorContext,
+  GccAttributeSpecifierContext,
   TypeQualifierContext,
   TypeQualifierListContext,
   TypeSpecifierContext,
@@ -732,7 +733,12 @@ class CHeaderLowering {
       const identifier = enumSpec.Identifier();
       return identifier
         ? ElaboratedTypeName.of(true, identifier.getText())
-        : ElaboratedTypeName.ofAnonymousEnum(enumSpec.getText());
+        : ElaboratedTypeName.ofAnonymousEnum(
+            (enumSpec.children ?? [])
+              .filter((part) => !(part instanceof GccAttributeSpecifierContext))
+              .map((part) => part.getText())
+              .join(""),
+          );
     }
     return typeSpec.getText();
   }

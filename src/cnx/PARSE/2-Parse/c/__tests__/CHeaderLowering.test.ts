@@ -704,6 +704,57 @@ describe("CHeaderLowering", () => {
     });
   });
 
+  describe("a compiler's attribute", () => {
+    /** What a header declares, each with its members, wherever it stands */
+    const declared = (source: string): unknown[] =>
+      declarations(source).map((decl) =>
+        decl.kind === "declaration"
+          ? {
+              specifiers: decl.typeSpecifiers.map(({ text }) => text),
+              fields: decl.struct?.fields.map((field) => [
+                field.declarator.name,
+                field.type,
+              ]),
+              members: decl.enum?.members.map(({ name }) => name),
+              names: decl.declarators?.map(({ name }) => name),
+            }
+          : decl.declarator?.name,
+      );
+
+    it.each([
+      ["before a struct's tag", "struct @ M { int a; int b; };"],
+      ["before a struct that has no tag", "typedef struct @ { int a; } M;"],
+      ["before a tag alone", "struct @ M; extern struct @ M m;"],
+      ["before a union's tag", "union @ M { int a; int b; };"],
+      ["before an enum's tag", "enum @ M { LOW, HIGH };"],
+      ["before an enum that has no tag", "typedef enum @ { LOW } M;"],
+      ["before an enum's tag alone", "struct S { enum @ M a; int b; };"],
+      [
+        "before a member with no name",
+        "struct M { @ struct { int a; }; int b; };",
+      ],
+      ["before a member", "struct M { int a; @ int b; int c; };"],
+      ["behind a member", "struct M { int a @; int b; };"],
+      ["behind a struct's body", "struct M { int a; } @;"],
+      ["behind a typedef's name", "typedef struct { int a; } M @;"],
+      ["behind a prototype", "int first(int a) @;"],
+    ])("%s hides nothing of the header", (_where, header) => {
+      const rest = "\nint next(int value);";
+      const plain = declared(header.replaceAll("@", "") + rest);
+
+      expect(plain.at(-1)).toMatchObject({ names: ["next"] });
+      for (const attribute of [
+        "__attribute__((packed))",
+        "__attribute__((packed, aligned(4)))",
+        "__attribute__((packed)) __attribute__((aligned(4)))",
+      ]) {
+        expect(declared(header.replaceAll("@", attribute) + rest)).toEqual(
+          plain,
+        );
+      }
+    });
+  });
+
   it("gives each enum member its own span", () => {
     const decl = declarations(`enum Color {\n  RED,\n  GREEN\n};`)[0];
     if (decl.kind !== "declaration" || !decl.enum) throw new Error("no enum");
