@@ -107,34 +107,7 @@ class ScopeCollector {
     // and `PublicInterface` excludes kind "scope" from the header regardless.
     mutableScope.visibility = "public";
 
-    // Cast readonly collections to mutable (scope is being populated)
-    const memberVisibility = scope.memberVisibility as unknown as Map<
-      string,
-      TVisibility
-    >;
-    const members = scope.members as unknown as string[];
     const memberSymbols: TSymbol[] = [];
-
-    // #1334: `scope.members` is a shared mutable array on the cached scope, and
-    // `CnxResolver.resolve` USED TO run more than once per file, so every member
-    // was re-pushed on each pass -- measured, a four-block scope grew to
-    // [Point, Mode, fromC, runAll, Point, Mode, fromC]. #1301 removed that pass.
-    //
-    // Like the `declarationSites` dedup above, this one is now UNEXERCISED: a
-    // reopened scope contributes distinct names, and two members sharing a name in
-    // one scope are rejected as E0425 before this list is read. Kept as a ratchet
-    // against a reintroduced second pass, not because anything reaches it today.
-    //
-    // Harmless today only by coincidence: the one real consumer wraps it in a Set
-    // (TSymbolInfoAdapter.ts:395). That is a latent divergence, not a working
-    // path, so the duplication is stopped at the source instead. A scope cannot
-    // legitimately hold two members of one name -- that case is a conflict, and
-    // conflict detection reads the TSymbols, not this array.
-    const addMember = (memberName: string): void => {
-      if (!members.includes(memberName)) {
-        members.push(memberName);
-      }
-    };
 
     for (const member of syntax.members) {
       const declaration = member.declaration;
@@ -144,8 +117,6 @@ class ScopeCollector {
         member.visibility,
         declaration.kind === "function",
       );
-      memberVisibility.set(declaration.name, visibility);
-      addMember(declaration.name);
       memberSymbols.push(
         ScopeCollector.memberSymbol(
           registry,

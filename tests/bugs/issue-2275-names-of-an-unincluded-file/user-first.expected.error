@@ -1,0 +1,7 @@
+tests/bugs/issue-2275-names-of-an-unincluded-file/calls.cnx:5:15 error[E0422]: function 'this.helper' called before definition
+tests/bugs/issue-2275-names-of-an-unincluded-file/calls.cnx:9:15 error[E0422]: function 'helper' called before definition
+tests/bugs/issue-2275-names-of-an-unincluded-file/calls.cnx:14:11 error[E0422]: function 'sharedReading' called before definition
+tests/bugs/issue-2275-names-of-an-unincluded-file/values.cnx:7:20 error[E0427]: 'CTRL' is not defined
+tests/bugs/issue-2275-names-of-an-unincluded-file/values.cnx:11:20 error[E0427]: 'level' is not defined
+tests/bugs/issue-2275-names-of-an-unincluded-file/values.cnx:15:15 error[E0427]: 'LIMIT' is not defined
+tests/bugs/issue-2275-names-of-an-unincluded-file/values.cnx:26:11 error[E0427]: 'Gauge' is not defined

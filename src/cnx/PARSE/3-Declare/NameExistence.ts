@@ -44,7 +44,7 @@
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import type IForeignOrigin from "../../types/IForeignOrigin";
 
-/** #1881: whether the asking file sees a C/C++ symbol (`IProgram.seesForeignSymbol`) */
+/** #1881: whether the asking file sees a C/C++ symbol (`IProgram.seesSymbol`) */
 type TSeesForeign = (symbol: IForeignOrigin) => boolean;
 import ICodeGenSymbols from "../../types/ICodeGenSymbols";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";

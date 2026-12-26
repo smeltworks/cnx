@@ -1,7 +1,6 @@
-import type SymbolRegistry from "../../3-Declare/SymbolRegistry";
 import type ILexicalFrame from "../../../types/ILexicalFrame";
-import type TSymbol from "../../../types/symbols/TSymbol";
 import type IDeclaredForeignValue from "./IDeclaredForeignValue";
+import type ISymbolDeclaration from "./ISymbolDeclaration";
 
 /**
  * What `Program.bindValue` reads to decide what a spelling means.
@@ -15,10 +14,13 @@ import type IDeclaredForeignValue from "./IDeclaredForeignValue";
  */
 interface IBindingFacts {
   readonly framesByFile: ReadonlyMap<string, ILexicalFrame>;
-  readonly symbolsByCName: ReadonlyMap<string, TSymbol>;
-  /** Every symbol by its scope path and name (`Program.identityKey`, #2116). */
-  readonly symbolsByIdentity: ReadonlyMap<string, TSymbol>;
-  readonly registry: SymbolRegistry | null;
+  /** Every declaration of the run, by its C name */
+  readonly symbolsByCName: ReadonlyMap<string, readonly ISymbolDeclaration[]>;
+  /** The same by scope path and name (`Program.identityKey`, #2116). */
+  readonly symbolsByIdentity: ReadonlyMap<
+    string,
+    readonly ISymbolDeclaration[]
+  >;
   readonly foreignNames: ReadonlySet<string>;
   /**
    * #1881: each file's `foreignNames` -- those a header it includes itself

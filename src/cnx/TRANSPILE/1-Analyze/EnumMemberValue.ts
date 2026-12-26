@@ -11,7 +11,7 @@ import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import type TExpression from "../../types/syntax/TExpression";
 import type IOperandType from "../../types/IOperandType";
-import type IProgram from "../../types/IProgram";
+import type TMemberLookup from "../../types/TMemberLookup";
 import type IProgramSyntax from "../../types/syntax/IProgramSyntax";
 import type TDeclarationSyntax from "../../types/syntax/TDeclarationSyntax";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
@@ -30,19 +30,19 @@ class EnumMemberValue {
    */
   private static parts(
     program: IProgramSyntax,
-    declared: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): readonly TEnumPart[] {
     return program.declarations.flatMap((member) =>
-      EnumMemberValue.partsOf(member.declaration, "", declared),
+      EnumMemberValue.partsOf(member.declaration, "", memberOf),
     );
   }
 
   /** Every expression node, outermost first, with its part's enum (see parts) */
   static expressions(
     program: IProgramSyntax,
-    declared: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): readonly TEnumExpression[] {
-    return EnumMemberValue.parts(program, declared).flatMap(
+    return EnumMemberValue.parts(program, memberOf).flatMap(
       ([part, enumBeingDeclared]) =>
         ExpressionNodes.of(part).map(
           (expr): TEnumExpression => [expr, enumBeingDeclared],
@@ -53,7 +53,7 @@ class EnumMemberValue {
   private static partsOf(
     declaration: TDeclarationSyntax,
     scopePath: string,
-    declared: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): readonly TEnumPart[] {
     if (declaration.kind === "scope") {
       const path =
@@ -61,13 +61,12 @@ class EnumMemberValue {
           ? declaration.name
           : `${scopePath}.${declaration.name}`;
       return declaration.members.flatMap((member) =>
-        EnumMemberValue.partsOf(member.declaration, path, declared),
+        EnumMemberValue.partsOf(member.declaration, path, memberOf),
       );
     }
     const enumBeingDeclared =
       declaration.kind === "enum"
-        ? (declared.memberOf(scopePath, declaration.name)
-            ?.fullyQualifiedCName ?? null)
+        ? (memberOf(scopePath, declaration.name)?.fullyQualifiedCName ?? null)
         : null;
     return DeclarationParts.of(declaration).map(
       (part): TEnumPart => [part, enumBeingDeclared],

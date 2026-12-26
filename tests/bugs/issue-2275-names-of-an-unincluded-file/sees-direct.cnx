@@ -1,0 +1,23 @@
+// The same names, with the include: all of them are visible.
+#include "provider.cnx"
+
+scope Dev {
+    public u8 directSum() {
+        u8 called <- this.helper();
+        u8 bare <- helper();
+        return called + bare + this.level + LIMIT;
+    }
+
+    // Never run: the address is a device's
+    public u32 directRegister() {
+        return this.CTRL.DATA;
+    }
+}
+
+// `Dev` is a scope here though first-part.cnx, not included, opens it first
+u8 directOutside() {
+    u8 shared <- sharedReading();
+    u8 read <- Gauge.read();
+    u8 helped <- Dev.helper();
+    return shared + read + helped + Dev.LIMIT;
+}

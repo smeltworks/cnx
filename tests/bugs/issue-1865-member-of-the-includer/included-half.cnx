@@ -1,0 +1,19 @@
+// Includes nothing. `store` is a member of `Meter` only in the file that
+// includes this one, so the two calls to it name nothing here.
+scope Meter {
+    mut u32 total <- 0;
+
+    public void bare(u32 amount) {
+        store(amount);
+    }
+
+    public void qualified(u32 amount) {
+        this.store(amount);
+    }
+
+    // Negative control: this half's own member
+    public u32 add(u32 amount) {
+        total <- total + amount;
+        return total;
+    }
+}

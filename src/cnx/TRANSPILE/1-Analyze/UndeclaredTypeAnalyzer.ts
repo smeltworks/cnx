@@ -185,11 +185,10 @@ class UndeclaredTypeAnalyzer {
     scope: string,
   ): ReadonlySet<TTypeSyntax> {
     const owned = new Set<TTypeSyntax>();
-    const program = this.context.program;
     if (
       declaration.kind === "constructorDeclaration" &&
       RegisterInstance.inScope(
-        program,
+        this.context,
         scope === "" ? null : scope,
         declaration.name,
       )
@@ -225,7 +224,7 @@ class UndeclaredTypeAnalyzer {
         this.context.sourceFile,
         scope,
         typeName,
-      ) ?? this.context.program.memberOf("", typeName);
+      ) ?? this.context.program.memberOf(this.context.sourceFile, "", typeName);
     if (!ownedElsewhere && RegisterInstance.isType(bound)) {
       this.addNotInstanceError(typeName, span);
       return;
@@ -235,7 +234,7 @@ class UndeclaredTypeAnalyzer {
     // recorded under its qualified name. The bare spelling stays acceptable
     // because a scope may also reference a global type.
     const member = scope
-      ? this.context.program.memberOf(scope, typeName)
+      ? this.context.program.memberOf(this.context.sourceFile, scope, typeName)
       : undefined;
     const spellings =
       member === undefined
@@ -269,7 +268,11 @@ class UndeclaredTypeAnalyzer {
     span: ISourceSpan,
     ownedElsewhere = false,
   ): void {
-    const member = this.context.program.memberOf(scope, name);
+    const member = this.context.program.memberOf(
+      this.context.sourceFile,
+      scope,
+      name,
+    );
     if (!ownedElsewhere && RegisterInstance.isType(member)) {
       this.addNotInstanceError(written, span);
       return;
@@ -355,10 +358,7 @@ class UndeclaredTypeAnalyzer {
         this.context.symbols,
         this.context.symbolTable,
         (symbol) =>
-          this.context.program.seesForeignSymbol(
-            this.context.sourceFile,
-            symbol,
-          ),
+          this.context.program.seesSymbol(this.context.sourceFile, symbol),
       ),
     );
   }
@@ -471,10 +471,7 @@ class UndeclaredTypeAnalyzer {
       .find(
         (symbol) =>
           symbol.sourceLanguage !== ESourceLanguage.Cnx &&
-          this.context.program.seesForeignSymbol(
-            this.context.sourceFile,
-            symbol,
-          ),
+          this.context.program.seesSymbol(this.context.sourceFile, symbol),
       );
     if (header === undefined) return;
     this.errors.push({

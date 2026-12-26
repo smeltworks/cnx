@@ -216,12 +216,65 @@ describe("Program", () => {
         { cppMode: false, symbolTable: new SymbolTable() },
       );
 
-      expect(program.memberOf("", "x")).toBe(program.symbolByCName("x"));
-      expect(program.memberOf("Motor", "speed")?.fullyQualifiedCName).toBe(
-        "Motor__speed",
+      expect(program.memberOf("a.cnx", "", "x")).toBe(
+        program.symbolByCName("x"),
       );
+      expect(
+        program.memberOf("a.cnx", "Motor", "speed")?.fullyQualifiedCName,
+      ).toBe("Motor__speed");
       // Negative control: a name declared elsewhere is not a member here.
-      expect(program.memberOf("", "speed")).toBeUndefined();
+      expect(program.memberOf("a.cnx", "", "speed")).toBeUndefined();
+    });
+
+    // #2275, ADR-030: a scope reopened in several files has the members of
+    // those the asking file includes, whichever file the run declares first
+    describe("for a scope two files reopen", () => {
+      const sources: Record<string, string> = {
+        "first.cnx": "scope Motor { public void first() { } }",
+        "later.cnx": "scope Motor { public void later() { } }",
+        "user.cnx": "u32 x <- 1;",
+        "stranger.cnx": "u32 y <- 1;",
+      };
+      const at = { line: 1, column: 11 };
+      const programOf = (files: readonly string[]) =>
+        Program.build(
+          files.map((file) => declare(sources[file], file)),
+          {
+            ...including({ "user.cnx": ["later.cnx"] }),
+            symbolTable: new SymbolTable(),
+            registry,
+          },
+        );
+
+      it.each([
+        ["first.cnx, later.cnx", ["first.cnx", "later.cnx"]],
+        ["later.cnx, first.cnx", ["later.cnx", "first.cnx"]],
+      ])("in the order %s", (_order, parts) => {
+        const program = programOf([...parts, "user.cnx", "stranger.cnx"]);
+
+        expect(program.memberOf("user.cnx", "Motor", "later")).toBeDefined();
+        expect(program.memberOf("user.cnx", "Motor", "first")).toBeUndefined();
+        expect(program.memberOf("stranger.cnx", "Motor", "later")).toBe(
+          undefined,
+        );
+        // The scope itself is visible through any one of its parts
+        expect(program.bindValue("user.cnx", null, "Motor", at)).toEqual({
+          kind: "scope",
+          scopePath: "Motor",
+        });
+        expect(program.bindValue("stranger.cnx", null, "Motor", at)).toBeNull();
+      });
+
+      it("sees a cnx symbol only through the include closure", () => {
+        const program = programOf(["first.cnx", "later.cnx", "user.cnx"]);
+        const later = program.symbolByCName("Motor__later")!;
+        const first = program.symbolByCName("Motor__first")!;
+
+        expect(program.seesSymbol("user.cnx", later)).toBe(true);
+        expect(program.seesSymbol("user.cnx", first)).toBe(false);
+        // A file sees what it declares itself
+        expect(program.seesSymbol("first.cnx", first)).toBe(true);
+      });
     });
   });
 
@@ -1426,9 +1479,9 @@ scope Gauge {
     ].join("\n");
 
     const settledIn = (file: IFileSymbols): ReadonlyArray<TSymbol> => {
-      const symbols = Program.settleFiles([file], {
-        registry,
-      }).symbolsByFile.get(file.sourceFile);
+      const symbols = Program.settleFiles([file], {}).symbolsByFile.get(
+        file.sourceFile,
+      );
       expect(symbols).toBeDefined();
       return symbols!;
     };
@@ -1556,8 +1609,8 @@ scope Gauge {
         "scope",
         "scopePathOf",
         "scopeTypeOf",
-        "seesForeignSymbol",
         "seesHeaderMacro",
+        "seesSymbol",
         "settledConstOf",
         "sourceFiles",
         "symbolByCName",

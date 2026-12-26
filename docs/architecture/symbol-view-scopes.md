@@ -116,6 +116,11 @@ while `knownStructs` and `functionReturnTypes` use the transpiled C name.
 > written, which collided whenever two scopes shared a leaf. The argument above is unchanged
 > by the correction: there are still two key spaces, so the control is still doing the work
 > described here. Only the spelling of the first one moved.
+>
+> **Updated by #2275.** `scopeMembers` and `scopeMemberVisibility` are gone. Both were filled
+> from the scope object, which holds the members of every file that reopens the scope, so
+> neither was per file. A member and its visibility are read from its symbol, through
+> `IProgram.memberOf`, which answers for the asking file.
 
 **The identity control caught six defects in the measurement itself. Every one would have been
 published as a finding.** Two examples: a kind filter of `{struct, typedef}` misses C++ `class`
@@ -179,7 +184,7 @@ unanswerable from what the transpiler keeps.
 > are visible only in a file whose own C includes bring that header in, nested headers included
 > as C inlines them, and never through another `.cnx`'s include. `IFileIncludes.cHeaderPaths`
 > keeps the headers the walk found, and `IHeaderMacroDump.headerFiles` the ones the preprocessor
-> entered, so "can this file see `CAN_message_t`?" is answered by `IProgram.seesForeignSymbol`,
+> entered, so "can this file see `CAN_message_t`?" is answered by `IProgram.seesSymbol`,
 > and a macro by `IProgram.seesHeaderMacro`.
 
 That sharpens #1398. It is not only that the edges exist and nobody joined them — for foreign

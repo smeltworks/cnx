@@ -54,7 +54,6 @@ function setUp(
   state.program = context.program;
   state.symbols = context.symbols;
   state.sourcePath = "test.cnx";
-  state.setScopeMembers("Motor", new Set(["speed", "maxSpeed", "stop"]));
   state.knownFunctions = new Set(["globalFunc", "Motor__stop"]);
   enterScope(state, scopePath);
 
@@ -120,7 +119,7 @@ describe("TypeValidator.resolveBareIdentifier", () => {
     });
 
     it("emits a scope function from its binding, before a same-named global (#1760 review)", () => {
-      // No member list and no function list: only the binder can say the
+      // No function list: only the binder can say the
       // name is the scope's function, where the global const would answer
       const { state, at } = setUp(
         "S",
@@ -133,7 +132,6 @@ scope S {
     }
 }`,
       );
-      state.setScopeMembers("S", new Set());
       state.knownFunctions = new Set();
       expect(
         TypeValidator.resolveBareIdentifier("LIMIT", at(6), () => false, state),

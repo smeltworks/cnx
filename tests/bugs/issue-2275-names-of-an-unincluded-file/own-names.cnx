@@ -1,0 +1,24 @@
+// Includes nothing. provider.cnx's part of `Dev` declares these three names
+// too, but this file does not see it, so each is the file's own global.
+register Bank {
+    0x00 rw u32 WORD,
+}
+
+Bank CTRL(0x60);
+u8 LIMIT <- 70;
+
+u8 helper() {
+    return 30;
+}
+
+scope Dev {
+    public u8 ownSum() {
+        u8 called <- helper();
+        return called + LIMIT;
+    }
+
+    // Never run: the address is a device's
+    public u32 ownRegister() {
+        return CTRL.WORD;
+    }
+}

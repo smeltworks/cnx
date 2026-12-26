@@ -1,4 +1,4 @@
-import type IProgram from "../types/IProgram";
+import type TSymbol from "../types/symbols/TSymbol";
 
 /**
  * The member kinds `bindValue` does not bind, so no position decides them: a
@@ -13,26 +13,16 @@ const POSITION_FREE_KINDS: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * #1643 review: whether `name` is a member of the scope at `scopePath` that
- * the binder has no position for -- a type or a register. A variable or
- * function member is the binder's alone (`bindValue`, by position): `members`
- * has no position, so it would admit a variable whose declaration has not
- * closed. A member whose symbol is missing, or of any other kind, is not one:
- * this fails closed. The one place analysis and emission both decide it, so
- * they cannot read a name differently.
+ * #1643 review: whether a scope's member, as `IProgram.memberOf` finds it for
+ * a file, is one the binder has no position for -- a type or a register. A
+ * variable or function member is the binder's alone (`bindValue`, by
+ * position). No member, or one of any other kind, is not one: this fails
+ * closed. The one place analysis and emission both decide it, so they cannot
+ * read a name differently.
  */
 class PositionFreeScopeMember {
-  static is(
-    members: ReadonlySet<string> | undefined,
-    scopePath: string,
-    name: string,
-    program: Pick<IProgram, "memberOf">,
-  ): boolean {
-    if (!(members?.has(name) ?? false)) {
-      return false;
-    }
-    const kind = program.memberOf(scopePath, name)?.kind;
-    return kind !== undefined && POSITION_FREE_KINDS.has(kind);
+  static is(member: TSymbol | undefined): member is TSymbol {
+    return member !== undefined && POSITION_FREE_KINDS.has(member.kind);
   }
 }
 

@@ -322,14 +322,14 @@ Could generate prototypes at top of `.c` file to allow any order.
 | scope method       | imported transitive     | off      |
 | for header         | imported transitive     | off      |
 | global variable    | exercised from one away | warn     |
-| top-level function | exercised from one away | warn     |
+| top-level function | exercised from one away | error    |
 | scope member       | exercised from one away | warn     |
-| scope method       | exercised from one away | warn     |
+| scope method       | exercised from one away | error    |
 | for header         | exercised from one away | warn     |
 | global variable    | exercised through chain | warn     |
-| top-level function | exercised through chain | warn     |
+| top-level function | exercised through chain | error    |
 | scope member       | exercised through chain | warn     |
-| scope method       | exercised through chain | warn     |
+| scope method       | exercised through chain | error    |
 | for header         | exercised through chain | warn     |
 
 #1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0422 reports a call to a name that is not yet declared, so it cannot occupy one; its cross-file case is the provider side.
@@ -420,14 +420,14 @@ off: E0423 only fires inside a function body; a global or scope member initializ
 | scope method       | imported transitive     | off      |
 | for header         | imported transitive     | off      |
 | global variable    | exercised from one away | warn     |
-| top-level function | exercised from one away | warn     |
+| top-level function | exercised from one away | error    |
 | scope member       | exercised from one away | warn     |
-| scope method       | exercised from one away | warn     |
+| scope method       | exercised from one away | error    |
 | for header         | exercised from one away | warn     |
 | global variable    | exercised through chain | warn     |
-| top-level function | exercised through chain | warn     |
+| top-level function | exercised through chain | error    |
 | scope member       | exercised through chain | warn     |
-| scope method       | exercised through chain | warn     |
+| scope method       | exercised through chain | error    |
 | for header         | exercised through chain | warn     |
 
 #1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0427 reports a value name that nothing declares, so it cannot occupy one; its cross-file case is the provider side.
@@ -502,17 +502,24 @@ made the harness link the include closure.
 Define-before-use is one promise, and a name can be used in three positions, so
 the rule is enforced in three places rather than decided in three places.
 
-| Code  | Reported when                                                               | Asserted by                                                                                                                                                                                                                                                                                                                                                                        |
-| ----- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0422 | A function is called before it is defined, or is defined nowhere visible    | `tests/forward-declarations/call-before-define-error`, `.../bare-undeclared-function-error`, `.../scope-member-undefined-error`, `tests/adr-030/`                                                                                                                                                                                                                                  |
-| E0423 | A function calls itself (MISRA C:2012 Rule 17.2)                            | `tests/forward-declarations/recursive-call-error`, `tests/analysis/self-recursion`, `tests/adr-030/`                                                                                                                                                                                                                                                                               |
-| E0426 | A name in a type position denotes nothing visible in the file that uses it  | `tests/bugs/issue-1312-undefined-type-position/` — same file, sibling, and both include orders; `tests/adr-030/`; `tests/bugs/issue-1458-qualified-define-before-use/` — `this.T`, `global.T` and `Scope.T` used above or inside their definition                                                                                                                                  |
-| E0427 | A name in a value position denotes nothing visible in the file that uses it | `tests/bugs/issue-1353-undeclared-value-position/`, `tests/bugs/issue-1430-e0427-order-dependence/`, `tests/bugs/issue-1582-undeclared-write-target/`, `tests/bugs/issue-1643-self-referential-initializer/`, `tests/bugs/issue-1624-variable-above-declaration/`, `tests/bugs/issue-2019-header-unclosed-name/`, `tests/bugs/issue-1629-case-label-undeclared/`, `tests/adr-030/` |
+| Code  | Reported when                                                               | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----- | --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E0422 | A function is called before it is defined, or is defined nowhere visible    | `tests/forward-declarations/call-before-define-error`, `.../bare-undeclared-function-error`, `.../scope-member-undefined-error`, `tests/bugs/issue-2275-names-of-an-unincluded-file/`, `tests/bugs/issue-1865-member-of-the-includer/`, `tests/adr-030/`                                                                                                                                                                                 |
+| E0423 | A function calls itself (MISRA C:2012 Rule 17.2)                            | `tests/forward-declarations/recursive-call-error`, `tests/analysis/self-recursion`, `tests/adr-030/`                                                                                                                                                                                                                                                                                                                                     |
+| E0426 | A name in a type position denotes nothing visible in the file that uses it  | `tests/bugs/issue-1312-undefined-type-position/` — same file, sibling, and both include orders; `tests/adr-030/`; `tests/bugs/issue-1458-qualified-define-before-use/` — `this.T`, `global.T` and `Scope.T` used above or inside their definition                                                                                                                                                                                        |
+| E0427 | A name in a value position denotes nothing visible in the file that uses it | `tests/bugs/issue-1353-undeclared-value-position/`, `tests/bugs/issue-1430-e0427-order-dependence/`, `tests/bugs/issue-1582-undeclared-write-target/`, `tests/bugs/issue-1643-self-referential-initializer/`, `tests/bugs/issue-1624-variable-above-declaration/`, `tests/bugs/issue-2019-header-unclosed-name/`, `tests/bugs/issue-1629-case-label-undeclared/`, `tests/bugs/issue-2275-names-of-an-unincluded-file/`, `tests/adr-030/` |
 
 **Visibility is answered per file, not per run.** A name declared in a sibling
 that this file never includes is not visible here, and saying so is the whole
 content of the promise — a rule that accepted any name declared anywhere in the
 build would make "before use" unenforceable across files.
+
+A scope reopened in several files (ADR-016) is no exception. In each file it has
+the members of the parts that file declares or includes. A member of any other
+part is not visible there, in every spelling: `item`, `this.item`, `Dev.item`
+and `global.Dev.item`. Nor does it hide a global of its name. The file that
+includes a part sees its members, and the included file does not see those of
+its includer.
 
 **Reading and writing a name ask the same question.** E0427 covers both
 positions a value name can occupy, in every spelling. Treating the write as a

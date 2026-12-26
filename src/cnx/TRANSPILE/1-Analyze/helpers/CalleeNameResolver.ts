@@ -14,7 +14,7 @@
  * function of what the caller can see.
  */
 
-import type IProgram from "../../../types/IProgram";
+import type TMemberLookup from "../../../types/TMemberLookup";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import QualifiedCName from "../../../utils/QualifiedCName";
@@ -41,14 +41,14 @@ class CalleeNameResolver {
     memberName: string,
     currentScopePath: string,
     isScope: (name: string) => boolean,
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): { resolvedName: string | null } | null {
     // this.member -> the current scope's member (only meaningful inside a scope)
     if (resolvedName === "this") {
       return currentScopePath
         ? {
             resolvedName: CalleeNameResolver.declaredCName(
-              program,
+              memberOf,
               currentScopePath,
               memberName,
             ),
@@ -64,7 +64,7 @@ class CalleeNameResolver {
     if (isScope(resolvedName)) {
       return {
         resolvedName: CalleeNameResolver.declaredCName(
-          program,
+          memberOf,
           resolvedName,
           memberName,
         ),
@@ -84,7 +84,7 @@ class CalleeNameResolver {
     baseName: string,
     currentScopePath: string,
     isScope: (name: string) => boolean,
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): ICalleeResolution {
     let resolvedName: string | null = baseName;
     let writtenName = baseName;
@@ -100,7 +100,7 @@ class CalleeNameResolver {
                 op.name,
                 currentScopePath,
                 isScope,
-                program,
+                memberOf,
               );
         if (resolved === null) {
           return { resolvedName, writtenName, foundCall: false, isGlobalCall };
@@ -138,12 +138,12 @@ class CalleeNameResolver {
     name: string,
     currentScopePath: string,
     isGlobalCall: boolean,
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): string | null {
     if (!currentScopePath || isGlobalCall) return null;
     // Already qualified -- there is nothing to fall back from.
     if (QualifiedCName.isQualified(name)) return null;
-    return CalleeNameResolver.declaredCName(program, currentScopePath, name);
+    return CalleeNameResolver.declaredCName(memberOf, currentScopePath, name);
   }
 
   /**
@@ -151,11 +151,11 @@ class CalleeNameResolver {
    * none there: an undeclared callee has no C name (#2116).
    */
   private static declaredCName(
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
     scopePath: string,
     name: string,
   ): string | null {
-    return program.memberOf(scopePath, name)?.fullyQualifiedCName ?? null;
+    return memberOf(scopePath, name)?.fullyQualifiedCName ?? null;
   }
 }
 

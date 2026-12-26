@@ -1,5 +1,6 @@
 import type IPlannedBoundsNarrowing from "./2-Plan/types/IPlannedBoundsNarrowing";
 import WrittenOperand from "../utils/WrittenOperand";
+import VisibleMembers from "../utils/VisibleMembers";
 import type IConstSpelling from "./2-Plan/types/IConstSpelling";
 import UnnamedPlaceSpelling from "./3-Render/codegen/helpers/UnnamedPlaceSpelling";
 import type IPlannedUnnamedPlace from "./2-Plan/types/IPlannedUnnamedPlace";
@@ -1955,7 +1956,7 @@ class CodeGenWalker {
       isKnownRegister: (name: string) =>
         this.host.state.symbols!.knownRegisters.has(name),
       memberCName: (scopePath: string, name: string) =>
-        this.host.state.program?.memberOf(scopePath, name)?.fullyQualifiedCName,
+        this.host.state.memberOf(scopePath, name)?.fullyQualifiedCName,
       registerMemberCName: (registerCName: string, member: string) =>
         this.host.state.symbols!.memberCNames.get(registerCName)?.get(member),
       rootMemberSeparator: (holding: IRootHolding) =>
@@ -2652,7 +2653,7 @@ class CodeGenWalker {
 
   /** The C name 3-Declare gave the member `name` of `scopePath` (#2116) */
   private declaredCName(scopePath: string, name: string): string {
-    const symbol = this.host.state.program?.memberOf(scopePath, name);
+    const symbol = this.host.state.memberOf(scopePath, name);
     invariant(symbol !== undefined, "3-Declare declares every scope member");
     return symbol.fullyQualifiedCName;
   }
@@ -2904,7 +2905,7 @@ class CodeGenWalker {
   /** ADR-072: a register type a parameter takes, as the struct it points to */
   private generateRegisterLayout(scopePath: string, name: string): string {
     const state = this.host.state;
-    const type = state.program?.memberOf(scopePath, name);
+    const type = state.memberOf(scopePath, name);
     if (!RegisterInstance.isType(type) || !type.isParameterLayout) {
       return "";
     }
@@ -2949,7 +2950,11 @@ class CodeGenWalker {
     scopePath: string,
     name: string,
   ): IRegisterSymbol | null {
-    return RegisterInstance.atPath(this.host.state.program, scopePath, name);
+    return RegisterInstance.atPath(
+      (path, member) => this.host.state.memberOf(path, member),
+      scopePath,
+      name,
+    );
   }
 
   /**
@@ -4959,17 +4964,12 @@ class CodeGenWalker {
           label.path[0],
           this.host.state.currentScopePath,
           {
-            memberOf: (scopePath, name) =>
-              typing.program.memberOf(scopePath, name),
+            memberOf: VisibleMembers.of(typing),
             scopeTypeOf: (scopePath, name) =>
               typing.program.scopeTypeOf(typing.sourceFile, scopePath, name),
           },
         );
-        const named = CaseLabelSymbol.of(
-          typing.program,
-          head,
-          label.path.slice(1),
-        );
+        const named = CaseLabelSymbol.of(typing, head, label.path.slice(1));
         invariant(
           named !== undefined,
           `2.1 rejects a case label that names nothing ('${label.path.join(".")}')`,

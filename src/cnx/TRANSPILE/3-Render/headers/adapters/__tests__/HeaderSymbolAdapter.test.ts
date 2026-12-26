@@ -743,10 +743,8 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
-        members: ["init", "setSpeed"],
         functions: [],
         variables: [],
-        memberVisibility: new Map(),
         declarationSites: new Set<string>(),
       };
 
@@ -774,10 +772,8 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
-        members: [],
         functions: [],
         variables: [],
-        memberVisibility: new Map(),
         declarationSites: new Set<string>(),
       };
 

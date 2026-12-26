@@ -56,10 +56,8 @@ class ScopeUtils {
       // `Inner` inside `Outer` is `Outer__Inner` without any site knowing how
       // deep it sits.
       ...ScopeUtils.identityOf({ name, scopePath: parentPath }),
-      members: [],
       functions: [],
       variables: [],
-      memberVisibility: new Map(),
       // #1334: filled by ScopeCollector, one entry per declaring block.
       declarationSites: new Set<string>(),
       sourceFile: "",

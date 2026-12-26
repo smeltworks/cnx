@@ -74,7 +74,7 @@ describe("ScopeCollector", () => {
 
       expect(again.scopeSymbol.declarationSites.size).toBe(1);
       // members is a plain array with no such protection -- guarded at the push.
-      expect(again.scopeSymbol.members).toEqual(["a"]);
+      expect(again.memberSymbols.map((member) => member.name)).toEqual(["a"]);
     });
   });
 
@@ -93,7 +93,7 @@ describe("ScopeCollector", () => {
 
       expect(result.scopeSymbol.kind).toBe("scope");
       expect(result.scopeSymbol.name).toBe("Motor");
-      expect(result.scopeSymbol.members).toEqual([]);
+      expect(result.memberSymbols.map((member) => member.name)).toEqual([]);
       expect(result.scopeSymbol.sourceFile).toBe("test.cnx");
       expect(result.scopeSymbol.sourceLanguage).toBe(ESourceLanguage.Cnx);
       expect(result.scopeSymbol.visibility).toBe("public");
@@ -118,11 +118,20 @@ describe("ScopeCollector", () => {
         "test.cnx",
       );
 
-      expect(result.scopeSymbol.members).toEqual(["init", "update"]);
+      expect(result.memberSymbols.map((member) => member.name)).toEqual([
+        "init",
+        "update",
+      ]);
       // init() is public by default (no modifier)
-      expect(result.scopeSymbol.memberVisibility.get("init")).toBe("public");
+      expect(
+        result.memberSymbols.find((member) => member.name === "init")
+          ?.visibility,
+      ).toBe("public");
       // update() has explicit 'private' keyword
-      expect(result.scopeSymbol.memberVisibility.get("update")).toBe("private");
+      expect(
+        result.memberSymbols.find((member) => member.name === "update")
+          ?.visibility,
+      ).toBe("private");
 
       expect(result.memberSymbols).toHaveLength(2);
 
@@ -158,11 +167,18 @@ describe("ScopeCollector", () => {
         "test.cnx",
       );
 
-      expect(result.scopeSymbol.members).toEqual(["position", "speed"]);
-      expect(result.scopeSymbol.memberVisibility.get("position")).toBe(
-        "private",
-      );
-      expect(result.scopeSymbol.memberVisibility.get("speed")).toBe("public");
+      expect(result.memberSymbols.map((member) => member.name)).toEqual([
+        "position",
+        "speed",
+      ]);
+      expect(
+        result.memberSymbols.find((member) => member.name === "position")
+          ?.visibility,
+      ).toBe("private");
+      expect(
+        result.memberSymbols.find((member) => member.name === "speed")
+          ?.visibility,
+      ).toBe("public");
 
       expect(result.memberSymbols).toHaveLength(2);
 
@@ -196,7 +212,9 @@ describe("ScopeCollector", () => {
         "test.cnx",
       );
 
-      expect(result.scopeSymbol.members).toEqual(["State"]);
+      expect(result.memberSymbols.map((member) => member.name)).toEqual([
+        "State",
+      ]);
 
       // Enum has bare name with scope reference
       const enumSymbol = result.memberSymbols.find((s) => s.name === "State");
@@ -329,7 +347,11 @@ describe("ScopeCollector", () => {
         "test.cnx",
       );
 
-      expect(result.scopeSymbol.members).toEqual(["position", "init", "State"]);
+      expect(result.memberSymbols.map((member) => member.name)).toEqual([
+        "position",
+        "init",
+        "State",
+      ]);
       expect(result.memberSymbols).toHaveLength(3);
 
       // Verify each type was collected correctly with bare names

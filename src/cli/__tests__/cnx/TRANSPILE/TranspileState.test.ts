@@ -58,19 +58,6 @@ describe("TranspileState", () => {
     });
   });
 
-  describe("Scope Member Helpers", () => {
-    it("getScopeMembers returns undefined for unknown scope", () => {
-      expect(state.getScopeMembers("UnknownScope")).toBeUndefined();
-    });
-
-    it("getScopeMembers returns members for known scope", () => {
-      const members = new Set(["member1", "member2"]);
-      state.setScopeMembers("TestScope", members);
-
-      expect(state.getScopeMembers("TestScope")).toBe(members);
-    });
-  });
-
   describe("Type Registration Helpers", () => {
     it("setCurrentScopeByPath resolves a DOTTED PATH to the registered scope", () => {
       // The contract is a path, not a leaf. This proves the API is chain-capable,
@@ -421,8 +408,8 @@ describe("TranspileState", () => {
    */
   /**
    * #1295 and #1304 are two halves of ONE decision: a scope's identity is its
-   * `cnxScopedName`, and the producer (`TSymbolInfoAdapter.processScope`, which
-   * keys `scopeMembers` by it) and the reader (`currentScopePath`) must name the
+   * `cnxScopedName`, and the producer (`TSymbolInfoAdapter`, which
+   * keys `knownScopes` by it) and the reader (`currentScopePath`) must name the
    * same scope OBJECT.
    *
    * They agree by construction rather than by coincidence, because

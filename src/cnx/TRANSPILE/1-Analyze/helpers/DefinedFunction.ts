@@ -1,5 +1,5 @@
 import invariant from "../../../utils/invariant";
-import type IProgram from "../../../types/IProgram";
+import type ITypingContext from "../../../types/ITypingContext";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 import type IProgramMember from "../../../types/syntax/IProgramMember";
@@ -9,11 +9,12 @@ class DefinedFunction {
   static symbolOf(
     member: IProgramMember,
     fn: IFunctionDeclarationSyntax,
-    program: Pick<IProgram, "memberOf" | "scopePathOf">,
+    context: Pick<ITypingContext, "program" | "sourceFile">,
   ): IFunctionSymbol {
+    const { program, sourceFile } = context;
     const scopePath =
       member.scope === null ? "" : program.scopePathOf(member.scope);
-    const symbol = program.memberOf(scopePath, fn.name);
+    const symbol = program.memberOf(sourceFile, scopePath, fn.name);
     invariant(
       symbol?.kind === "function",
       `3-Declare declares every function defined ('${fn.name}')`,

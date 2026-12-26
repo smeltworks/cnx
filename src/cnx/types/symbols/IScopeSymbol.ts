@@ -1,6 +1,5 @@
 import type IBaseSymbol from "./IBaseSymbol";
 import type IFunctionSymbol from "./IFunctionSymbol";
-import type TVisibility from "../TVisibility";
 
 /**
  * Symbol representing a scope (namespace) definition.
@@ -20,9 +19,6 @@ interface IScopeSymbol extends IBaseSymbol {
   /** Discriminator narrowed to "scope" */
   readonly kind: "scope";
 
-  /** List of member names (local names, not transpiled C names) */
-  readonly members: string[];
-
   /** Functions in this scope */
   readonly functions: IFunctionSymbol[];
 
@@ -36,9 +32,6 @@ interface IScopeSymbol extends IBaseSymbol {
    * its roster on exactly this spelling.
    */
   readonly variables: unknown[];
-
-  /** Visibility of each member */
-  readonly memberVisibility: ReadonlyMap<string, TVisibility>;
 
   /**
    * Every block that declares this scope, as `${sourceFile}:${sourceLine}`.

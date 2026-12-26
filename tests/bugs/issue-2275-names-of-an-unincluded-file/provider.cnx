@@ -1,0 +1,28 @@
+// What the files that include this one may name, and no other file may.
+register Port {
+    0x00 rw u32 DATA,
+}
+
+u8 sharedReading() {
+    return 4;
+}
+
+scope Dev {
+    public mut u8 level <- 1;
+    public u8 LIMIT <- 2;
+    public Port CTRL(0x40);
+
+    public u8 helper() {
+        level <- 3;
+        return level;
+    }
+}
+
+scope Gauge {
+    public mut u8 dial <- 5;
+
+    public u8 read() {
+        dial <- 6;
+        return dial;
+    }
+}

@@ -35,9 +35,6 @@ interface IGeneratorState {
 
   // === Postfix Expression State (Issue #644) ===
 
-  /** Scope members by scope name (for this.member lookups) */
-  readonly scopeMembers: ReadonlyMap<string, ReadonlySet<string>>;
-
   /** Main function args parameter name (for args -> argv translation) */
   readonly mainArgsName: string | null;
 

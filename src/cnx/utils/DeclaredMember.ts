@@ -1,4 +1,4 @@
-import type IProgram from "../types/IProgram";
+import type TMemberLookup from "../types/TMemberLookup";
 import invariant from "./invariant";
 
 /**
@@ -8,11 +8,11 @@ import invariant from "./invariant";
  */
 class DeclaredMember {
   static cNameOf(
-    program: Pick<IProgram, "memberOf"> | null,
+    memberOf: TMemberLookup,
     scopePath: string,
     name: string,
   ): string {
-    const declared = program?.memberOf(scopePath, name);
+    const declared = memberOf(scopePath, name);
     invariant(
       declared !== undefined,
       `3-Declare declares every member ('${name}' in '${scopePath}')`,

@@ -103,10 +103,16 @@ interface IProgram {
 
   /**
    * The symbol declared as `name` directly in `scopePath` ("" for file
-   * scope), found by the identity 3-Declare gave it rather than by an encoded
-   * C name (#2116). Read `.fullyQualifiedCName` from the result.
+   * scope) that `sourceFile` can see, found by the identity 3-Declare gave it
+   * rather than by an encoded C name (#2116). Read `.fullyQualifiedCName` from
+   * the result. It asks for the file because a scope may be reopened in a
+   * file this one never includes, whose members are not here (ADR-030, #2275).
    */
-  memberOf(scopePath: string, name: string): TSymbol | undefined;
+  memberOf(
+    sourceFile: string,
+    scopePath: string,
+    name: string,
+  ): TSymbol | undefined;
 
   /** The settled symbols a file declares. */
   symbolsInFile(sourceFile: string): ReadonlyArray<TSymbol>;
@@ -246,10 +252,11 @@ interface IProgram {
   macroSplitsList(list: string): boolean;
 
   /**
-   * #1881: whether `sourceFile` sees a symbol: any cnx one, and a C/C++ one
-   * only when a header the file includes itself declares it.
+   * ADR-030: whether `sourceFile` sees a symbol: a cnx one that it or a file
+   * in its include closure declares (#2275), and a C/C++ one only when a
+   * header the file includes itself declares it (#1881).
    */
-  seesForeignSymbol(sourceFile: string, symbol: IForeignOrigin): boolean;
+  seesSymbol(sourceFile: string, symbol: IForeignOrigin): boolean;
 
   /**
    * #1881: whether `name` is a header's macro or C/C++ declaration that

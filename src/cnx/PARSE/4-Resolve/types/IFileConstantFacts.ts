@@ -15,8 +15,8 @@ interface IFileConstantFacts {
   includesForeignHeader(sourceFile: string): boolean;
   /** `IProgram.seesHeaderMacro` */
   seesHeaderMacro(sourceFile: string, name: string): boolean;
-  /** `IProgram.seesForeignSymbol` */
-  seesForeignSymbol(sourceFile: string, symbol: IForeignOrigin): boolean;
+  /** `IProgram.seesSymbol` */
+  seesSymbol(sourceFile: string, symbol: IForeignOrigin): boolean;
   /** `IProgram.hidesHeaderName` */
   hidesHeaderName(sourceFile: string, name: string): boolean;
   /**

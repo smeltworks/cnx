@@ -318,9 +318,10 @@ function parseWithSymbols(source: string): IParseWithSymbolsResult {
     registry,
   );
   const errors = resolved.parseErrors;
-  const tSymbols = Program.settleFiles([resolved.symbols], {
-    registry,
-  }).symbolsByFile.get(resolved.symbols.sourceFile);
+  const tSymbols = Program.settleFiles(
+    [resolved.symbols],
+    {},
+  ).symbolsByFile.get(resolved.symbols.sourceFile);
   invariant(tSymbols, "1.4 settles every file it is given");
   const symbols = convertTSymbolsToISymbolInfo(tSymbols);
 
