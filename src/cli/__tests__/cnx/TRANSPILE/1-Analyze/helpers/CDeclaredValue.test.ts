@@ -99,6 +99,8 @@ describe("CDeclaredValue.of, a C header's", () => {
     ["an array typedef", "mac", "uint8_t[6]"],
     ["an element of an array typedef", "mac[1]", "uint8_t"],
     ["an array of pointers", "pair", "uint8_t*[2]"],
+    ["a slice of an array of pointers, no pointer", "pair[0, 2]", null],
+    ["a slice behind a pointer", "data[0, 2]", null],
     ["a struct's field of an array typedef", "box.mac", "uint8_t[6]"],
     ["a row of an array field", "box.cells[1]", "volatile uint8_t[8]"],
     ["a field of a struct a tag names", "box.tag.few", "uint8_t[2]"],
