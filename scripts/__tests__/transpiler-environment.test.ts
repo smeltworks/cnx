@@ -3,8 +3,9 @@
  * must not depend on what its developer has installed, so nothing that cnx
  * reads there may lead to a developer's folder or compiler.
  *
- * Which variables those are is asked of cnx's own readers. One that cnx learns
- * to read later fails here until the environment leaves it out.
+ * Which variables those are is asked of cnx's own readers, in `variablesRead`. A
+ * variable that one of them learns to read fails here until the environment
+ * leaves it out, and so does a reader that is not asked.
  */
 
 import { existsSync, readFileSync } from "node:fs";
@@ -20,8 +21,12 @@ import ToolchainFolderLayouts from "../../src/cnx/utils/ToolchainFolderLayouts";
 import SourceModule from "../utils/SourceModule";
 import TrackedFiles from "../utils/TrackedFiles";
 import TranspilerEnvironment from "../utils/TranspilerEnvironment";
+import SourceScan from "./SourceScan";
 
 const PLATFORMS = ["linux", "darwin", "win32"] as const;
+
+/** A value taken from the environment, by any name that cnx has for that */
+const READ = /\b(?:environment|search\.variables|process\.env)(?:\.[A-Z]|\[)/g;
 
 /** Each variable that cnx asks for, where it looks for tools and headers */
 function variablesRead(): string[] {
@@ -64,6 +69,24 @@ describe("TranspilerEnvironment", () => {
     expect(variablesRead()).toEqual(
       expect.arrayContaining(["CNX_CROSS_COMPILER", "HOME", "IDF_TOOLS_PATH"]),
     );
+  });
+
+  it("is held to every module of cnx that reads the environment", () => {
+    const readers = SourceScan.scan(READ).map((hit) => hit.file);
+    expect([...new Set(readers)].sort()).toEqual([
+      // For `~` in a path that the user gives
+      "src/cli/PathNormalizer.ts",
+      // Whether a unit test imports it
+      "src/cli/index.ts",
+      // Where the compilers of this machine are, as every tool finds them
+      "src/cnx/PARSE/1-Discover/CompilerIdentity.ts",
+      "src/cnx/PARSE/1-Discover/CompilerLocation.ts",
+      // `variablesRead` asks these
+      "src/cnx/PARSE/1-Discover/CrossCompilerVariable.ts",
+      "src/cnx/PARSE/1-Discover/IncludeDiscovery.ts",
+      "src/cnx/PARSE/1-Discover/PlatformIOIni.ts",
+      "src/cnx/utils/ToolchainFolderLayouts.ts",
+    ]);
   });
 
   // The last three are GCC's, which cnx starts
