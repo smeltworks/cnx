@@ -6,7 +6,8 @@
  * The scratch repository has a formatter of its own. It puts one blank between
  * two words, or two where the settings ask for a wider indentation, refuses a
  * text with the word `refused` as cnx does, and has a fault for each of the words
- * `odd`, `lossy` and `failing`.
+ * `odd`, `lossy` and `failing`. What it writes for `stuck` is in the check's own
+ * layout already, so the check cannot move it.
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -19,12 +20,15 @@ import ScratchRepository from "./ScratchRepository";
 const errorIn = (text: string): string =>
   CnxSourceParser.parse(text).parseErrors[0].message;
 
+const STUCK = "u8\n   stuck ;\n";
+
 const PLUGIN = String.raw`
 const print = ({ node: { text } }, { tabWidth }) => {
   if (text.includes("refused")) {
     throw new Error(${JSON.stringify(errorIn("u8 refused refused ;"))});
   }
   if (text.includes("failing")) throw new Error("no rule for it");
+  if (text.includes("stuck")) return ${JSON.stringify(STUCK)};
   const odd = /\n\s*odd/.test(text) ? "  odd" : "odd";
   const words = text.trim().split(/\s+/).join(" ".repeat(tabWidth / 2)) + "\n";
   return words.replace("odd", odd).replace("lossy ", "");
@@ -46,6 +50,11 @@ const FILES: Readonly<Record<string, string>> = {
     "renamed/long-ago.cnx",
     "renamed/*.cnx",
     "wrong-anywhere.cnx",
+    // Prettier reads each of these as the name of one file
+    "renamed/blanks-behind.cnx  ",
+    "renamed/windows.cnx\r",
+    "/renamed-at-the-root.cnx",
+    "/renamed/from-the-root.cnx",
     "",
   ].join("\n"),
   "plugin.mjs": PLUGIN,
@@ -56,6 +65,8 @@ const FILES: Readonly<Record<string, string>> = {
   "wrong/written.cnx": "u8 8 ;\n",
   "wrong/failing.cnx": "u8 failing failing ;\n",
   "wrong-unlisted.cnx": "u8 refused refused ;\n",
+  "wrong-reproduced.cnx": "u8 8 ;\n",
+  "stuck.cnx": STUCK,
   "wrong-character.cnx": "u8 ` ;\n",
   "tests/deep/wrong-anywhere.cnx": "u8 refused refused ;\n",
   "odd.cnx": "u8 odd ;\n",
@@ -91,12 +102,17 @@ describe("CommittedFiles", () => {
     const files = new CommittedFiles(repository.rootDir).list();
     const tracked = Object.keys(FILES).filter((file) => file.endsWith(".cnx"));
 
-    // Each once, and the one that only .prettierignore names. A pattern is no
-    // name, nor is a name without a folder, which stands for one in every folder.
-    expect(files).toHaveLength(tracked.length + 1);
-    expect(new Set(files)).toEqual(
-      new Set([...tracked, "renamed/long-ago.cnx"]),
-    );
+    // Each once, and those that only .prettierignore names. A pattern is no
+    // name, nor is a name without a `/`, which stands for one in every folder.
+    const gone = [
+      "renamed/long-ago.cnx",
+      "renamed/blanks-behind.cnx",
+      "renamed/windows.cnx",
+      "renamed-at-the-root.cnx",
+      "renamed/from-the-root.cnx",
+    ];
+    expect(files).toHaveLength(tracked.length + gone.length);
+    expect(new Set(files)).toEqual(new Set([...tracked, ...gone]));
   });
 
   it.each([
@@ -191,18 +207,29 @@ describe("CommittedFiles", () => {
     );
   });
 
-  it.each(["wrong-unlisted.cnx", "wrong-character.cnx"])(
-    "notices that cnx cannot read %s and nobody listed it",
-    async (file) => {
-      const found = await problem(file);
+  it("names the file for which the check itself is broken", async () => {
+    const found = await problem("stuck.cnx");
 
-      expect(found?.isLayoutOnly).toBe(false);
-      expect(found?.message).toContain(
-        `${file}: cnx cannot read this file (line 1: `,
-      );
-      expect(found?.message).toContain(
-        "If it is wrong on purpose, list it in .prettierignore, with the reason.",
-      );
-    },
-  );
+    expect(found?.message).toContain(
+      "stuck.cnx: The check itself is broken: a line break in every gap moves " +
+        "nothing in line 2",
+    );
+  });
+
+  it.each([
+    "wrong-unlisted.cnx",
+    "wrong-character.cnx",
+    // The formatter writes this one back as it is
+    "wrong-reproduced.cnx",
+  ])("notices that cnx cannot read %s and nobody listed it", async (file) => {
+    const found = await problem(file);
+
+    expect(found?.isLayoutOnly).toBe(false);
+    expect(found?.message).toContain(
+      `${file}: cnx cannot read this file (line 1: `,
+    );
+    expect(found?.message).toContain(
+      "If it is wrong on purpose, list it in .prettierignore, with the reason.",
+    );
+  });
 });

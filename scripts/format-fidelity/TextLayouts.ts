@@ -99,9 +99,9 @@ class TextLayouts {
     if (before === undefined || token.type === Token.EOF) return layout.edge;
     const breaks = SourceTokens.lineBreaksBefore(token);
     if (breaks > 1) return layout.blankLine;
-    const isAuthors = before.endsLine || token.isComment;
-    if (isAuthors && breaks === 1) return layout.lineBreak;
-    const gap = isAuthors ? layout.sameLine : layout.free;
+    const endsLine = token.isComment ? breaks === 1 : before.endsLine;
+    if (endsLine) return layout.lineBreak;
+    const gap = token.isComment ? layout.sameLine : layout.free;
     return gap === " " && SourceTokens.canTouch(before, token) ? "" : gap;
   }
 }

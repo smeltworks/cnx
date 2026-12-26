@@ -62,6 +62,18 @@ describe("TextLayouts.write", () => {
     }
   });
 
+  it.each(["#endif u8 a;", "#endif /* why */ u8 a;"])(
+    "moves the code of `%s` to the next line",
+    (text) => {
+      for (const layout of TextLayouts.ALL) {
+        const gaps = gapsOf(text, layout).slice(0, -3);
+        expect(gaps.at(-1)?.split("\n").length, layout.name).toBe(2);
+        // The comment stays where it is
+        expect(gaps.slice(1, -1).join(""), layout.name).not.toContain("\n");
+      }
+    },
+  );
+
   it("leaves one blank, or several, behind what ends its line", () => {
     // They are part of a `//` comment for the lexer, and of a define's value. A
     // formatter has to take off all of them

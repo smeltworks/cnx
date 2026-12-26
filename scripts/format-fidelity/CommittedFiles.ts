@@ -45,33 +45,41 @@ class CommittedFiles {
   }
 
   /**
-   * The lines of `.prettierignore` that name one .cnx file. A name without a
-   * folder is a pattern, as `*.cnx` is: it stands for one in every folder.
+   * The files that a line of `.prettierignore` names, read as Prettier reads it:
+   * blanks at its end count for nothing, and a `/` in front stands for the root.
+   * A name without a `/` is a pattern, as `*.cnx` is: it stands for one in every
+   * folder.
    */
   private exemptedNames(): string[] {
     const path = join(this.rootDir, ".prettierignore");
     if (!existsSync(path)) return [];
     const lines = readFileSync(path, "utf-8").split("\n");
-    return lines.filter((line) => /^[^#!*?[]+\/[^*?[]+\.cnx$/.test(line));
+    return lines
+      .map((line) => line.trimEnd())
+      .filter((line) => /^[^#!*?[]*\/[^*?[]+\.cnx$/.test(line))
+      .map((line) => line.replace(/^\//, ""));
   }
 
   private static async formattedProblem(
     text: string,
     formatter: ConfiguredFormatter,
   ): Promise<IFidelityProblem | null> {
+    // Asked first: a formatter that takes the file too would say nothing of it
+    const rejection = CommittedFiles.rejection(text);
+    if (rejection !== null) {
+      const message =
+        `${CommittedFiles.unreadable(rejection)}. If it is wrong on ` +
+        "purpose, list it in .prettierignore, with the reason.";
+      return { message, isLayoutOnly: false };
+    }
     const judge = new FormatJudge((each) => formatter.format(each));
-    // The judge throws when it cannot read the text
+    // It throws when the check itself is broken, and does not know for which file
     const problem = await judge
       .file(text)
       .catch(({ message }: Error) => ({ what: message, isLayoutOnly: false }));
-    if (problem === null) return null;
-    const rejection = CommittedFiles.rejection(text);
-    const message =
-      rejection === null
-        ? problem.what
-        : `${CommittedFiles.unreadable(rejection)}. If it is wrong on ` +
-          "purpose, list it in .prettierignore, with the reason.";
-    return { message, isLayoutOnly: problem.isLayoutOnly };
+    return (
+      problem && { message: problem.what, isLayoutOnly: problem.isLayoutOnly }
+    );
   }
 
   private static async ignoredProblem(
