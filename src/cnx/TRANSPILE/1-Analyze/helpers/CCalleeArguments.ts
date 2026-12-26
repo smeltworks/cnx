@@ -10,18 +10,13 @@
 import CallReach from "../../../utils/CallReach";
 import OperandTyper from "../../../utils/OperandTyper";
 import TypedefChain from "../../../utils/TypedefChain";
-import type ICFunctionSymbol from "../../../types/symbols/c/ICFunctionSymbol";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
 import type IArgumentRange from "../../../utils/types/IArgumentRange";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type ICCallee from "../types/ICCallee";
 import type ICCalleeSignature from "../types/ICCalleeSignature";
-
-/** What each of a callee's declarations takes, as its header spells it */
-type TDeclaration =
-  | ICFunctionSymbol
-  | Pick<ICCalleeSignature, "parameters" | "parameterList" | "isVariadic">;
+import CCallee from "./CCallee";
 
 class CCalleeArguments {
   /** What each function the callee may be takes; none where none says */
@@ -30,10 +25,7 @@ class CCalleeArguments {
     context: IAnalysisContext,
   ): readonly IArgumentRange[] {
     return CCalleeArguments.declarationsOf(callee, context).map((declared) =>
-      CallReach.range(
-        CCalleeArguments.parametersOf(declared, context),
-        declared.isVariadic === true,
-      ),
+      CallReach.range(declared.parameters, declared.isVariadic),
     );
   }
 
@@ -66,7 +58,7 @@ class CCalleeArguments {
   private static declarationsOf(
     callee: ICCallee,
     context: IAnalysisContext,
-  ): readonly TDeclaration[] {
+  ): readonly ICCalleeSignature[] {
     return callee.isValue
       ? callee.signatures
       : CCalleeArguments.prototypes(callee.name, context);
@@ -82,7 +74,7 @@ class CCalleeArguments {
   private static prototypes(
     name: string,
     context: IAnalysisContext,
-  ): readonly ICFunctionSymbol[] {
+  ): readonly ICCalleeSignature[] {
     if (context.program.cppMode()) return [];
     const prototypes = context.symbolTable
       .getCOverloads(name)
@@ -94,21 +86,7 @@ class CCalleeArguments {
       );
     return prototypes.some((symbol) => symbol.parameterList === null)
       ? []
-      : prototypes;
-  }
-
-  /**
-   * A declaration's parameters: none where its list is `void` alone (C11
-   * 6.7.6.3p10), or a typedef of it, `f(VOID)` in a vendor's header
-   */
-  private static parametersOf(
-    declared: TDeclaration,
-    context: IAnalysisContext,
-  ): ICCalleeSignature["parameters"] {
-    return declared.parameterList !== null &&
-      TypedefChain.namesVoid(declared.parameterList, context.symbolTable)
-      ? []
-      : (declared.parameters ?? []);
+      : prototypes.map((symbol) => CCallee.signatureOf(symbol, context));
   }
 
   /**

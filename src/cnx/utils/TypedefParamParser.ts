@@ -328,7 +328,7 @@ class TypedefParamParser {
     );
   }
 
-  private static tokens(text: string): string[] {
+  static tokens(text: string): string[] {
     return text
       .replaceAll("*", " * ")
       .replaceAll("&", " & ")
@@ -375,7 +375,7 @@ class TypedefParamParser {
    * not a type keyword, nor a tag after its `struct`, nor a type after no
    * other word than qualifiers (`const Dev`).
    */
-  private static withoutName(tokens: readonly string[]): readonly string[] {
+  static withoutName(tokens: readonly string[]): readonly string[] {
     const last = tokens.at(-1) ?? "";
     const before = tokens.slice(0, -1);
     if (

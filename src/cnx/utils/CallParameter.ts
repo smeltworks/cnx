@@ -18,6 +18,9 @@ import type ICppParameterInfo from "../types/symbols/cpp/ICppParameterInfo";
 import type TExpression from "../types/syntax/TExpression";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
 
+/** A parameter as the declaration of a cnx, a C or a C++ callee records it */
+type TDeclaredParameter = IParameterInfo | ICParameterInfo | ICppParameterInfo;
+
 /**
  * The parameter a call passes an argument to, as its callee declares it:
  * read by 2.1's rules and by 2.2's plan of how the argument is written, so
@@ -56,10 +59,8 @@ class CallParameter {
   }
 
   /**
-   * The parameter `index` as a destination a value converts into (ADR-024):
-   * of the one declaration a call reaches, taking a value. None when the
-   * call reaches an overload set, whose parameter C++ picks from the
-   * argument; nor for a reference, which binds the object itself, whose
+   * A parameter (`ofOne`) as a destination a value converts into (ADR-024),
+   * taking a value. None for a reference, which binds the object itself, whose
    * type must be the parameter's (#1764). An array parameter takes a whole
    * array of its shape, as a cnx function's does (ADR-035): C passes its
    * first element's address, and the callee reads it with that shape
@@ -67,26 +68,15 @@ class CallParameter {
    * accepted, and gcc rejected both)
    */
   static destination(
-    funcName: string,
-    index: number,
-    names: ICTypeNames & { readonly symbolTable: IResolvedSymbols },
-    argumentCount: number,
-    cppMode: boolean,
+    p: TDeclaredParameter,
+    names: ICTypeNames,
   ): IParameterDestination | undefined {
-    const p = CallParameter.parameterAt(
-      funcName,
-      index,
-      names.symbolTable,
-      argumentCount,
-      cppMode,
-    );
     // #1498: a function-pointer parameter's `type` is what its function
     // returns (`int32_t (*transform)(int32_t)` is `int32_t`), not its own;
-    // its place is `takesFunction`'s
+    // its place is `functionPointedTo`'s
     if (
-      p === undefined ||
       ("isReference" in p && p.isReference === true) ||
-      CallParameter.isFunctionPointer(p)
+      CallParameter.takesFunction(p)
     ) {
       return undefined;
     }
@@ -164,48 +154,22 @@ class CallParameter {
   static readonly FUNCTION_POINTER_TEXT = "function pointer";
 
   /**
-   * #1498: whether the one declaration a call reaches takes a pointer to a
-   * function at `index`, a C or C++ parameter such as
-   * `int32_t (*transform)(int32_t)`
+   * #1498: whether a parameter takes a pointer to a function, a C or C++
+   * one such as `int32_t (*transform)(int32_t)`
    */
-  static takesFunction(
-    funcName: string,
-    index: number,
-    symbolTable: IResolvedSymbols,
-    argumentCount: number,
-    cppMode: boolean,
-  ): boolean {
-    const p = CallParameter.parameterAt(
-      funcName,
-      index,
-      symbolTable,
-      argumentCount,
-      cppMode,
-    );
-    return p !== undefined && CallParameter.isFunctionPointer(p);
+  static takesFunction(p: TDeclaredParameter): boolean {
+    return "isFunctionPointer" in p && p.isFunctionPointer === true;
   }
 
   /**
    * #1498: the function type a parameter that `takesFunction` points to, as
    * its header declares it: `int32_t (int32_t)` of `int32_t
-   * (*transform)(int32_t)`. Null where no one declaration is reached
+   * (*transform)(int32_t)`. Null where its header does not say
    */
-  static functionPointedToAt(
-    funcName: string,
-    index: number,
-    symbolTable: IResolvedSymbols,
-    argumentCount: number,
-    cppMode: boolean,
+  static functionPointedTo(
+    p: TDeclaredParameter,
   ): IFunctionPointerSpelling | null {
-    const p = CallParameter.parameterAt(
-      funcName,
-      index,
-      symbolTable,
-      argumentCount,
-      cppMode,
-    );
     if (
-      p === undefined ||
       typeof p.type !== "string" ||
       !("functionParameters" in p) ||
       p.functionParameters === undefined
@@ -222,14 +186,18 @@ class CallParameter {
     };
   }
 
-  /** Parameter `index` of the one declaration a call reaches, if one */
-  private static parameterAt(
+  /**
+   * Parameter `index` of the one declaration of `funcName` a call reaches.
+   * None when the call reaches an overload set, whose parameter C++ picks
+   * from the argument
+   */
+  static ofOne(
     funcName: string,
     index: number,
     symbolTable: IResolvedSymbols,
     argumentCount: number,
     cppMode: boolean,
-  ): IParameterInfo | ICParameterInfo | ICppParameterInfo | undefined {
+  ): TDeclaredParameter | undefined {
     const reached = CallParameter.reached(
       funcName,
       symbolTable,
@@ -237,12 +205,6 @@ class CallParameter {
       cppMode,
     );
     return reached.length === 1 ? reached[0][index] : undefined;
-  }
-
-  private static isFunctionPointer(
-    p: IParameterInfo | ICParameterInfo | ICppParameterInfo,
-  ): boolean {
-    return "isFunctionPointer" in p && p.isFunctionPointer === true;
   }
 
   /**
@@ -255,9 +217,7 @@ class CallParameter {
     symbolTable: IResolvedSymbols,
     argumentCount: number,
     cppMode: boolean,
-  ): ReadonlyArray<
-    ReadonlyArray<IParameterInfo | ICParameterInfo | ICppParameterInfo>
-  > {
+  ): ReadonlyArray<ReadonlyArray<TDeclaredParameter>> {
     const declared = symbolTable.getOverloadsByCName(funcName);
     const cFunctions: ReadonlySet<object> = new Set(
       CallReach.cOverloads(
@@ -287,7 +247,7 @@ class CallParameter {
 
   /** An array parameter's sizes, for its signature */
   private static dimensionsOf(
-    p: IParameterInfo | ICParameterInfo | ICppParameterInfo,
+    p: TDeclaredParameter,
   ): Pick<IFunctionSignature["parameters"][0], "arrayDimensions"> {
     return p.arrayDimensions === undefined
       ? {}
@@ -300,9 +260,9 @@ class CallParameter {
    * parameter a value lands in, for `destination` and for E0969's pointer
    * check alike (#2776 review)
    */
-  static asPassed<
-    TParameter extends IParameterInfo | ICParameterInfo | ICppParameterInfo,
-  >(p: TParameter): TParameter {
+  static asPassed<TParameter extends TDeclaredParameter>(
+    p: TParameter,
+  ): TParameter {
     const type = p.type;
     return p.isArray && typeof type === "string"
       ? { ...p, type: `${type}*`, isArray: false, arrayDimensions: undefined }
@@ -310,7 +270,7 @@ class CallParameter {
   }
 
   private static signatureOf(
-    p: IParameterInfo | ICParameterInfo | ICppParameterInfo,
+    p: TDeclaredParameter,
   ): IFunctionSignature["parameters"][0] {
     // A cnx symbol's type is a TType; a C or C++ one's is its spelling
     const paramType = p.type;

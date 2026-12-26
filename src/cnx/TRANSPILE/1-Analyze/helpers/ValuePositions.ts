@@ -12,6 +12,7 @@ import BitFieldIntegerType from "../../../utils/BitFieldIntegerType";
 import SafeDivision from "../../../utils/SafeDivision";
 import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
+import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
 import CallParameter from "../../../utils/CallParameter";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
@@ -459,27 +460,13 @@ class ValuePositionWalk {
     destination: IOperandType | null;
     callee: null;
   } {
-    const call = chain.ops[callAt];
-    const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
-    if (name == null || call?.kind !== "call") {
-      return UNTYPED_FOREIGN_PARAMETER;
-    }
-    const argumentCount = call.arguments.length;
-    const table = this.context.symbolTable;
+    const parameter = this.headerParameter(chain, callAt, index);
+    if (parameter === undefined) return UNTYPED_FOREIGN_PARAMETER;
     // #1498: a pointer to a function takes a function, as a header's
     // function-pointer variable does; named as E0969 names it, and typed as
     // its declaration writes it, which E0879 compares a function with
-    const cppMode = this.context.program.cppMode();
-    if (
-      CallParameter.takesFunction(name, index, table, argumentCount, cppMode)
-    ) {
-      const pointedTo = CallParameter.functionPointedToAt(
-        name,
-        index,
-        table,
-        argumentCount,
-        cppMode,
-      );
+    if (CallParameter.takesFunction(parameter)) {
+      const pointedTo = CallParameter.functionPointedTo(parameter);
       return {
         position: { ...NO_TYPE, typeText: CallParameter.FUNCTION_POINTER_TEXT },
         destination: ForeignTypeFacts.cFunctionPointerValue(
@@ -490,13 +477,7 @@ class ValuePositionWalk {
         callee: null,
       };
     }
-    const param = CallParameter.destination(
-      name,
-      index,
-      this.context,
-      argumentCount,
-      cppMode,
-    );
+    const param = CallParameter.destination(parameter, this.context);
     if (param === undefined) return UNTYPED_FOREIGN_PARAMETER;
     const destination = ForeignTypeFacts.operandType(
       param.baseType,
@@ -513,6 +494,49 @@ class ValuePositionWalk {
       destination,
       callee: null,
     };
+  }
+
+  /**
+   * The parameter argument `index` of the call at `callAt` is passed for, as
+   * its header declares it: of the function the chain names, or of the one a
+   * C function pointer points to
+   */
+  private headerParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): ReturnType<typeof CallParameter.ofOne> {
+    const call = chain.ops[callAt];
+    if (call?.kind !== "call") return undefined;
+    const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
+    return name == null
+      ? this.pointedParameter(chain, callAt, index)
+      : CallParameter.ofOne(
+          name,
+          index,
+          this.context.symbolTable,
+          call.arguments.length,
+          this.context.program.cppMode(),
+        );
+  }
+
+  /**
+   * The same of a C function pointer's call, where the parameter takes a
+   * whole array or a function: C makes a pointer of both, and would take a
+   * number or a function of another type for one
+   */
+  private pointedParameter(
+    chain: TPostfix,
+    callAt: number,
+    index: number,
+  ): ReturnType<typeof CallParameter.ofOne> {
+    const callee = CCallee.ofCallAt(chain, callAt, this.context);
+    if (callee?.isValue !== true) return undefined;
+    const parameter = CCallee.reachable(callee)[0]?.parameters[index];
+    return parameter !== undefined &&
+      (parameter.isArray || CallParameter.takesFunction(parameter))
+      ? parameter
+      : undefined;
   }
 
   private fields(

@@ -1,0 +1,2 @@
+17:17 error[E0879]: Function 'beginAt' signature does not match callback type 'uint32_t (*)(VOID)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
