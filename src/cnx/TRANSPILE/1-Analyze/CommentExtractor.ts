@@ -21,6 +21,18 @@ import ICommentError from "./types/ICommentError";
  * source NAMES.
  */
 class CommentExtractor {
+  /**
+   * What gcc skips between a backslash and the end of its line, which it then
+   * joins to the next one. No other blank is skipped, a no-break space for one.
+   */
+  private static readonly SKIPPED_BLANKS: ReadonlySet<string> = new Set([
+    " ",
+    "\t",
+    "\v",
+    "\f",
+    "\0",
+  ]);
+
   private readonly comments: readonly IComment[];
 
   private errors: ICommentError[] = [];
@@ -86,6 +98,13 @@ class CommentExtractor {
     }
   }
 
+  /** Whether gcc reads the line below as a part of the `//` comment */
+  private static endsInSplice(written: string): boolean {
+    let end = written.length;
+    while (CommentExtractor.SKIPPED_BLANKS.has(written[end - 1])) end -= 1;
+    return written[end - 1] === "\\";
+  }
+
   /** The two-character marker `offset` characters into a comment's content */
   private static markerAt(comment: IComment, offset: number): ISourceSpan {
     const column =
@@ -100,14 +119,14 @@ class CommentExtractor {
 
   /**
    * MISRA C:2012 Rule 3.2: No line-splice in line comments
-   * Line comments ending with \ cause undefined behavior. So do blanks behind
-   * it: gcc and clang splice the line all the same.
+   * Line comments ending with \ cause undefined behavior, and so do those with
+   * blanks behind it (`SKIPPED_BLANKS`).
    */
   private validateMisra32(comment: IComment): void {
     // Only applies to line comments (// and ///)
     if (comment.type === ECommentType.Block) return;
 
-    if (comment.content.trimEnd().endsWith("\\")) {
+    if (CommentExtractor.endsInSplice(comment.raw)) {
       this.errors.push({
         rule: "3.2",
         message: String.raw`Line comment ends with '\' which causes line-splice (MISRA C:2012 Rule 3.2)`,

@@ -385,14 +385,35 @@ describe("CommentExtractor", () => {
     });
 
     describe("MISRA Rule 3.2 - line-splice in comments", () => {
-      it.each(["// path C:\\ ", "// path C:\\ \t ", "/// path C:\\ "])(
-        "should detect a backslash with blanks behind it: %j",
+      it.each([
+        "// path C:\\ ",
+        "// path C:\\\t",
+        "// path C:\\\v",
+        "// path C:\\\f",
+        "// path C:\\\0",
+        "// path C:\\ \t ",
+        "/// path C:\\ ",
+      ])("should detect a backslash with blanks behind it: %j", (text) => {
+        const { comments } = CnxSourceParser.parse(`${text}\nu8 a <- 1;\n`);
+
+        const errors = new CommentExtractor(comments).validate();
+
+        expect(errors.map((error) => error.rule)).toEqual(["3.2"]);
+      });
+
+      it.each([
+        "// path C:\\\u00a0",
+        "// path C:\\\u2003",
+        "// path C:\\\ufeff",
+        "// path C:\\ \u00a0 ",
+        // A doc comment's content is trimmed, and so is this blank
+        "/// path C:\\\u00a0",
+      ])(
+        "should allow another blank behind it, where gcc splices nothing: %j",
         (text) => {
           const { comments } = CnxSourceParser.parse(`${text}\nu8 a <- 1;\n`);
 
-          const errors = new CommentExtractor(comments).validate();
-
-          expect(errors.map((error) => error.rule)).toEqual(["3.2"]);
+          expect(new CommentExtractor(comments).validate()).toEqual([]);
         },
       );
 
