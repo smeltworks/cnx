@@ -18,8 +18,6 @@ async function written(argument: string): Promise<string | undefined> {
     source: [
       "#pragma target host",
       "#include <stdio.h>",
-      "i32 one <- 1;",
-      "i32 below <- -1;",
       "void show(bool flag, u32 count, i32 low, wrap u32 turn) {",
       `    i32 length <- printf("%lld", ${argument});`,
       "    if (length = 0) { return; }",
@@ -44,12 +42,6 @@ describe("a literal that only an unsigned type holds, behind `...`", () => {
       "(flag = true) ? 4000000000 : count",
       "(flag == true) ? 4000000000U : count",
     ],
-    // A signed type, and a value both types hold
-    [
-      "(flag = true) ? 4000000000 : (i32)1",
-      "(flag == true) ? 4000000000U : (int32_t)1",
-    ],
-    ["(flag = true) ? 4000000000 : one", "(flag == true) ? 4000000000U : one"],
     [
       "(i64)((flag = true) ? 4000000000 : 1)",
       "(int64_t)((flag == true) ? 4000000000U : 1)",
@@ -62,14 +54,6 @@ describe("a literal that only an unsigned type holds, behind `...`", () => {
     // `-1` beside it would be 4294967295
     ["(flag = true) ? 4000000000 : -1", "(flag == true) ? 4000000000 : -1"],
     ["(flag = true) ? 4000000000 : low", "(flag == true) ? 4000000000 : low"],
-    [
-      "(flag = true) ? 4000000000 : (i32)-1",
-      "(flag == true) ? 4000000000 : (int32_t)-1",
-    ],
-    [
-      "(flag = true) ? 4000000000 : below",
-      "(flag == true) ? 4000000000 : below",
-    ],
     [
       "(i64)((flag = true) ? 4000000000 : -1)",
       "(int64_t)((flag == true) ? 4000000000 : -1)",

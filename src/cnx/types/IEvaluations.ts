@@ -47,12 +47,6 @@ interface IEvaluations {
    * not here, since E0910 rejects it.
    */
   readonly quotients: ReadonlyMap<TExpression, IBoundedStore>;
-  /**
-   * What each argument no parameter types is made of, folded: a name, a cast
-   * or a literal, the parts of its value that are no operation. `of` holds
-   * the value of each that is one.
-   */
-  readonly untypedArgumentLeaves: ReadonlyMap<TExpression, TConstResult>;
 }
 
 export default IEvaluations;

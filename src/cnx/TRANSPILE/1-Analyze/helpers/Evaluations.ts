@@ -129,30 +129,7 @@ class Evaluations {
       stores: Evaluations.boundedStoresOf(nodes, positions, typing),
       arguments: Evaluations.boundedArgumentsOf(positions, typing),
       quotients: Evaluations.storedQuotientsOf(divisions, typing),
-      untypedArgumentLeaves: Evaluations.untypedArgumentLeavesOf(
-        positions,
-        environment,
-      ),
     };
-  }
-
-  /**
-   * The parts of each argument no parameter types that are no operation,
-   * folded where an operation is (`IEvaluations.untypedArgumentLeaves`)
-   */
-  private static untypedArgumentLeavesOf(
-    positions: IValuePositions,
-    environment: IConstantEnvironment,
-  ): ReadonlyMap<TExpression, TConstResult> {
-    const found = new Map<TExpression, TConstResult>();
-    for (const [value, at] of positions.sites) {
-      if (at.site.kind !== "argument" || !at.site.hasNoParameter) continue;
-      for (const node of OperandTyper.valueNodes(value)) {
-        if (Evaluated.isOperation(node) || found.has(node)) continue;
-        found.set(node, Evaluations.fold(node, environment, WIDEST_SIGNED));
-      }
-    }
-    return found;
   }
 
   /**
@@ -390,7 +367,6 @@ class Evaluations {
       stores: new Map(),
       arguments: new Map(),
       quotients: new Map(),
-      untypedArgumentLeaves: new Map(),
     };
   }
 

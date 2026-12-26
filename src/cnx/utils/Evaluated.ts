@@ -4,7 +4,6 @@ import type IEvaluation from "../types/IEvaluation";
 import type IEvaluations from "../types/IEvaluations";
 import type IBoundedStore from "../types/IBoundedStore";
 import type ITypingContext from "../types/ITypingContext";
-import type TConstResult from "../types/TConstResult";
 import type IAssignmentSyntax from "../types/syntax/IAssignmentSyntax";
 import type TExpression from "../types/syntax/TExpression";
 import type TExpressionOf from "../types/syntax/TExpressionOf";
@@ -106,24 +105,6 @@ class Evaluated {
     ctx: ITypingContext,
   ): ReadonlyMap<TExpression, IBoundedStore> {
     return Evaluated.store(ctx).quotients;
-  }
-
-  /**
-   * The value of a part of an argument no parameter types, an operation or
-   * not, when it is known at compile time
-   */
-  static untypedArgumentPart(
-    expr: TExpression,
-    ctx: ITypingContext,
-  ): TConstResult | null {
-    if (Evaluated.isOperation(expr)) {
-      return Evaluated.operation(expr, ctx).constant;
-    }
-    return Evaluated.decided(
-      Evaluated.store(ctx).untypedArgumentLeaves,
-      expr,
-      "2.1 never folded this part of an argument no parameter types",
-    );
   }
 
   /** Every `safe_div` and `safe_mod` 2.1 evaluated, by its call (`IEvaluations.divisions`) */
