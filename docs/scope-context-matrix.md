@@ -2174,6 +2174,7 @@ Linked fixtures with no derivable context:
 - `adr-044/bounded-define-before-use-storage.test.cnx`
 - `adr-044/bounded-static-macro.test.cnx`
 - `adr-044/bounded-unreadable-size-error.test.cnx`
+- `adr-044/negative-divisor-signed-execution.test.cnx`
 - `bugs/issue-1669-enum-member-values/value-overflow.test.cnx`
 - `bugs/issue-2409-header-arithmetic/header-arithmetic.test.cnx`
 
@@ -2191,11 +2192,11 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | -      | -          | -           | -          |
+| global variable    | ok        | ok     | ok         | -           | -          |
 | top-level function | ok        | ok     | ok         | -           | -          |
-| scope member       | ok        | -      | -          | -           | -          |
-| scope method       | ok        | -      | -          | -           | -          |
-| for header         | -         | -      | -          | -           | -          |
+| scope member       | ok        | ok     | ok         | -           | -          |
+| scope method       | ok        | ok     | ok         | -           | -          |
+| for header         | ok        | ok     | ok         | -           | -          |
 
 ## ADR-044 E0909
 
@@ -2286,6 +2287,16 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | warn   | warn       | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
+
+## ADR-044 negative-divisor
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | ok        | ok     | ok         | warn        | warn       |
 
 ## ADR-045
 

@@ -137,6 +137,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `cnx_clamp_add_i32(low, 4000000000U)`, a wrong value with no message. Numbers that overflow `i32`
   by themselves are E0910. A number beside an unsigned operand is written with its `U`,
   `count & 0xFFU`, as MISRA C:2012 Rule 10.4 asks.
+- **A negative divisor of an unsigned value is an error** (E0868, ADR-044, #2842). With a `u8 small`
+  of 7, `u8 rest <- small % -3;` wrote `small % -3U` and stored 7, not 1, and `count / -3` with a
+  `u32 count` was 0, with no message. It is an error in every position, `safe_div` and `safe_mod`
+  included. Read the value's bits into a signed type first: `i16 dividend <- small[0, 8];`.
 - **An `#include` that a header continues after a backslash and a blank is found** (#2825), as the
   compiler finds it.
 - **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015, #2825).

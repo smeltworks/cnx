@@ -1,0 +1,40 @@
+12:27 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+15:32 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+18:23 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+30:16 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+33:19 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+36:27 error[E0868]: Negative divisor -3 in a division of u8 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i16 dividend <- value[0, 8];
+37:20 error[E0868]: Negative divisor -3 in a division of u8 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i16 dividend <- value[0, 8];
+47:37 error[E0868]: Negative divisor -3 in a division of u8 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i16 dividend <- value[0, 8];
+48:30 error[E0868]: Negative divisor -3 in a division of u8 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i16 dividend <- value[0, 8];
+49:35 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+50:14 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+51:14 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+52:43 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+53:43 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+56:27 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+57:26 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+58:31 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+59:28 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+63:28 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];
+64:30 error[E0868]: Negative divisor -3 in a division of u32 values
+       help: An unsigned type holds no negative values. Divide in a signed type: read the value's bits into one first, as in i64 dividend <- value[0, 32];

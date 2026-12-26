@@ -42,6 +42,8 @@ import type IValuePosition from "../../types/IValuePosition";
 import type IOperandType from "../../types/IOperandType";
 import SourceOrder from "../../utils/SourceOrder";
 import BitFieldIntegerType from "../../utils/BitFieldIntegerType";
+import AdrProvenance from "../../instrumentation/AdrProvenance";
+import SafeDivision from "../../utils/SafeDivision";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import StructConversion from "./helpers/StructConversion";
 
@@ -53,6 +55,9 @@ const FIT_THE_TARGET = "Widen the target type, or narrow the value.";
 /** E0868's advice in an argument no parameter types (ADR-024, ADR-044) */
 const WRITE_ITS_TYPE =
   "No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.";
+
+/** ADR-044's rule table for a divisor's cause of E0868 */
+const NEGATIVE_DIVISOR = "negative-divisor";
 
 /** What a literal operand must fit: the range, the width, or nothing */
 type TLiteralRole = "value" | "bits" | "exempt";
@@ -117,6 +122,7 @@ class IntegerConversionCheck {
     switch (expr.kind) {
       case "postfix":
         this.checkCallArguments(expr);
+        this.checkSafeDivisor(expr);
         return;
       case "structInitializer":
         this.checkFields(expr);
@@ -129,6 +135,7 @@ class IntegerConversionCheck {
           this.checkComparedPointers(expr);
         }
         if (expr.level === "equality") this.checkComparedStructs(expr);
+        if (expr.level === "multiplicative") this.checkDivisors(expr);
         return;
       default:
         return;
@@ -158,6 +165,65 @@ class IntegerConversionCheck {
   private checkElements(expr: TExpressionOf<"arrayInitializer">): void {
     if (expr.fill) this.checkAt(expr.fill);
     for (const element of expr.elements) this.checkAt(element);
+  }
+
+  /**
+   * ADR-044 "Compile time first": a negative divisor of an unsigned division.
+   * No unsigned type holds the divisor or the quotient, so it is judged at
+   * the division, wherever its result lands or is read.
+   */
+  private checkDivisors(level: TBinaryExpression): void {
+    const type = CompositeType.integerNameOf(
+      Evaluated.operation(level, this.context).type,
+    );
+    level.operators.forEach((operator, i) => {
+      if (operator === "*") return;
+      this.checkDivisor(level.operands[i + 1], type, level.operands);
+    });
+  }
+
+  /** The same divisor given to `safe_div` or `safe_mod` (ADR-051) */
+  private checkSafeDivisor(expr: TExpressionOf<"postfix">): void {
+    const call = SafeDivision.callOf(expr);
+    const given = call === null ? null : SafeDivision.argumentsOf(call.args);
+    if (given === null) return;
+    const type = CompositeType.integerNameOf(
+      Evaluated.division(expr, this.context).type,
+    );
+    this.checkDivisor(given.divisor, type, [given.numerator, given.divisor]);
+  }
+
+  private checkDivisor(
+    divisor: TExpression,
+    type: string | null,
+    operands: readonly TExpression[],
+  ): void {
+    if (type === null || !TypeCheckUtils.isUnsigned(type)) return;
+    const known = OperandTyper.constantResultOf(divisor, this.context);
+    if (known.kind !== "value" || known.value >= 0n) return;
+    const declaredAt = BindingSite.ofOperands(operands, this.context);
+    AdrProvenance.record(
+      "044",
+      divisor.span,
+      NEGATIVE_DIVISOR,
+      declaredAt ?? "its-position",
+    );
+    this.found.push({
+      code: "E0868",
+      span: divisor.span,
+      declaredAt,
+      message: `Negative divisor ${known.value} in a division of ${type} values`,
+      helpText: `An unsigned type holds no negative values. ${IntegerConversionCheck.signedDividendOf(type)}`,
+    });
+  }
+
+  /** The signed dividend to write: twice as wide, so it holds each value */
+  private static signedDividendOf(type: string): string {
+    const width = TYPE_WIDTH[type];
+    if (width === 64) {
+      return "No signed type holds every u64 value: where this one is never above the i64 maximum, read its bits into an i64 first, as in i64 dividend <- value[0, 64];";
+    }
+    return `Divide in a signed type: read the value's bits into one first, as in i${width * 2} dividend <- value[0, ${width}];`;
   }
 
   /**
