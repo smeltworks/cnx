@@ -352,7 +352,7 @@ function runAnalyzers(
       // each function named as a value to what its handover needs: a function
       // written is neither
       label:
-        "assignment targets that are no variable: a function or an enum member (E0981)",
+        "assignment targets that are no variable: a function, an enum or its member, a scope (E0981)",
       run: () => new AssignmentTargetAnalyzer(context).analyze(parsed.program),
     },
     {

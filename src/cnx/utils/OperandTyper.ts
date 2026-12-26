@@ -396,6 +396,33 @@ class OperandTyper {
   }
 
   /**
+   * The enum or the scope a chain names where a member of it would be:
+   * `Color`, `Panel.Mode`, `Motor[0]`; null for any other chain. Its C name,
+   * and how many of the chain's operations follow the name.
+   */
+  static memberlessName(
+    chain: TExpression,
+    ctx: ITypingContext,
+  ): { kind: "enum" | "scope"; cName: string; opsAfter: number } | null {
+    const { value, ops } = OperandTyper.chainStart(chain, ctx);
+    let current = value;
+    let at = 0;
+    while (ops[at]?.kind === "member") {
+      current = OperandTyper.applyOp(current, ops[at], ctx).next;
+      at++;
+    }
+    const opsAfter = ops.length - at;
+    switch (current.k) {
+      case "enumType":
+        return { kind: "enum", cName: current.name, opsAfter };
+      case "scope":
+        return { kind: "scope", cName: current.scopePath, opsAfter };
+      default:
+        return null;
+    }
+  }
+
+  /**
    * ADR-072: the register instance an expression names as a whole --
    * `GPIO1`, `this.PORT`, `Board.PORT` -- by its C name; null for anything
    * else, a member of one included

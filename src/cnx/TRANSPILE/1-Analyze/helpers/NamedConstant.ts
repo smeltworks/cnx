@@ -74,13 +74,18 @@ class NamedConstant {
       OperandTyper.typeOf(expr, context),
     ];
     const at = prefixes.findIndex((type) => type?.form.kind === "enumMember");
-    return at === -1
-      ? null
-      : {
-          kind: "enum member",
-          opsAfter: steps.length - at,
-          declaredAt: BindingSite.ofCName(prefixes[at]!.typeName, context),
-        };
+    if (at === -1) return null;
+    const enumName = prefixes[at]!.typeName;
+    const member = steps[at - 1]?.member;
+    const members = context.symbols.enumMembers.get(enumName ?? "");
+    return {
+      kind:
+        typeof member === "string" && members?.has(member) === false
+          ? "missing member"
+          : "enum member",
+      opsAfter: steps.length - at,
+      declaredAt: BindingSite.ofCName(enumName, context),
+    };
   }
 
   /**
