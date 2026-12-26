@@ -135,18 +135,4 @@ describe("TranspilerEnvironment", () => {
     // of that project finds
     expect(outside).toEqual(["scripts/migrate-adr-071.ts"]);
   });
-
-  it("is given to the CLI by a shell script that runs it", () => {
-    const outside = TrackedFiles.list(SourceModule.rootDir, [
-      "scripts/*.sh",
-    ]).filter((path) => {
-      const source = readFileSync(join(SourceModule.rootDir, path), "utf-8");
-      return (
-        /\bbin\/cnx\.js|\bdist\/index\.js/.test(source) &&
-        !source.includes("TranspilerEnvironment.variables()")
-      );
-    });
-
-    expect(outside).toEqual([]);
-  });
 });

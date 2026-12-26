@@ -46,6 +46,7 @@ import CompilerEnvironment from "./utils/CompilerEnvironment";
 import FixtureProgram from "./utils/FixtureProgram";
 import ToolProcess from "./utils/ToolProcess";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
+import TranspilerLaunch from "./utils/TranspilerLaunch";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -174,13 +175,10 @@ function launchCli(
   // header, and a C-mode fixture meeting one is E0507, as it always was.
   cliArgs.push(cppMode ? "--cpp" : "--no-cpp");
 
-  return ToolProcess.run(
-    process.execPath,
-    [TestUtils.ensureTranspilerBundle(), ...cliArgs],
-    {
-      cwd: cell?.root ?? PROJECT_ROOT,
-      env: TranspilerEnvironment.variables(),
-    },
+  return TranspilerLaunch.run(
+    TestUtils.ensureTranspilerBundle(),
+    cliArgs,
+    cell?.root ?? PROJECT_ROOT,
   );
 }
 

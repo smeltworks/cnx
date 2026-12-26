@@ -29,13 +29,15 @@ import { tmpdir } from "node:os";
 import chalk from "chalk";
 
 import CaughtError from "../src/cnx/utils/CaughtError";
-import type IToolOptions from "./types/IToolOptions";
+import type IToolResult from "./types/IToolResult";
+import CompilerEnvironment from "./utils/CompilerEnvironment";
 import FormerName from "./utils/FormerName";
 import ToolProcess from "./utils/ToolProcess";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
+import TranspilerLaunch from "./utils/TranspilerLaunch";
 import packageJson from "../package.json" with { type: "json" };
 
-/** One program that ran to its end, as runToEnd reports it. */
+/** One program that ran to its end, as resultOf reports it. */
 interface ICliResult {
   success: boolean;
   output: string;
@@ -76,22 +78,16 @@ interface IIncludePathOutcome {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const rootDir = join(__dirname, "..");
-const cliPath = join(rootDir, "bin", "cnx.js");
 
 let passed = 0;
 let failed = 0;
 
 /**
- * Run a program to its end. One that did not end by itself has no exit code,
- * so it throws: no test may take it for the error that it expects.
+ * What a program that ran came to. One that did not end by itself has no exit
+ * code, so it throws: no test may take it for the error that it expects.
  */
-function runToEnd(
-  command: string,
-  args: string[],
-  options: IToolOptions,
-): ICliResult {
-  const run = ToolProcess.run(command, args, options);
-  const exitCode = ToolProcess.statusOf([command, ...args].join(" "), run);
+function resultOf(name: string, run: IToolResult): ICliResult {
+  const exitCode = ToolProcess.statusOf(name, run);
   return {
     success: exitCode === 0,
     output: run.stdout,
@@ -108,10 +104,10 @@ function runCliInDir(
   args: string[] = [],
   expectError = false,
 ): ICliResult {
-  const result = runToEnd(process.execPath, [cliPath, ...args], {
-    cwd,
-    env: TranspilerEnvironment.variables(),
-  });
+  const result = resultOf(
+    `cnx ${args.join(" ")}`,
+    TranspilerLaunch.run(TranspilerLaunch.COMMAND, args, cwd),
+  );
   if (!result.success && !expectError) {
     throw new Error(
       `cnx ${args.join(" ")} exited ${result.exitCode}:\n${result.stderr}`,
@@ -167,7 +163,7 @@ function cleanup(files: readonly string[]): void {
 // ============================================================================
 
 console.log(chalk.cyan("cnx CLI Integration Tests"));
-console.log(chalk.dim(`CLI path: ${cliPath}`));
+console.log(chalk.dim(`CLI path: ${TranspilerLaunch.COMMAND}`));
 console.log();
 
 // --version flag
@@ -678,7 +674,7 @@ function onPath(name: string): string {
 
 /** Run `tempDir`'s cnx_build.py for teensy41 with only `pathDirs` on PATH. */
 function runHook(tempDir: string, pathDirs: string[]): ICliResult {
-  return runToEnd(
+  const python = ToolProcess.run(
     onPath("python3"),
     ["-c", PLATFORMIO_STUB, "cnx_build.py", "teensy41"],
     {
@@ -689,6 +685,7 @@ function runHook(tempDir: string, pathDirs: string[]): ICliResult {
       },
     },
   );
+  return resultOf("cnx_build.py", python);
 }
 
 /** Do `work` in the environment of a developer whose home folder is `home`. */
@@ -740,7 +737,7 @@ test("cnx_build.py runs cnx for the environment being built", () => {
   withHookProject(atomicCnx, (tempDir) => {
     const bin = join(tempDir, "bin");
     mkdirSync(bin);
-    symlinkSync(cliPath, join(bin, "cnx"));
+    symlinkSync(TranspilerLaunch.COMMAND, join(bin, "cnx"));
     const result = runHook(tempDir, [bin, dirname(process.execPath)]);
     assert(result.success, `Hook should succeed: ${result.stderr}`);
     assert(
@@ -1474,10 +1471,13 @@ function runIncludePathCase(
     };
   }
 
-  const gcc = runToEnd(
+  const gcc = resultOf(
     "gcc",
-    ["-c", "build/main.c", "-I", "include", "-o", "/dev/null"],
-    { cwd: projectRoot },
+    ToolProcess.run(
+      "gcc",
+      ["-c", "build/main.c", "-I", "include", "-o", "/dev/null"],
+      { cwd: projectRoot, env: CompilerEnvironment.variables() },
+    ),
   );
 
   // Where the header actually landed, relative to --header-out.

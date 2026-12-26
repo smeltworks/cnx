@@ -41,15 +41,7 @@ fi
 # cnx as the tests run it, with a home folder of its own, so that the report
 # does not depend on the Arduino libraries that a developer has installed.
 run_cnx() {
-    (cd "$PROJECT_ROOT" && node --import tsx --input-type=module -e '
-        import { spawnSync } from "node:child_process";
-        import TranspilerEnvironment from "./scripts/utils/TranspilerEnvironment.ts";
-        const run = spawnSync(process.execPath, process.argv.slice(1), {
-            env: TranspilerEnvironment.variables(),
-            stdio: "inherit",
-        });
-        process.exit(run.status ?? 1);
-    ' bin/cnx.js "$@")
+    (cd "$PROJECT_ROOT" && node --import tsx scripts/run-cnx.ts "$@")
 }
 
 # Find all .cnx example files

@@ -20,8 +20,7 @@ import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
 import SourceModule from "./utils/SourceModule";
-import ToolProcess from "./utils/ToolProcess";
-import TranspilerEnvironment from "./utils/TranspilerEnvironment";
+import TranspilerLaunch from "./utils/TranspilerLaunch";
 
 const EXAMPLE = "examples/nucleo-f446re/blink";
 const outputs = [`${EXAMPLE}.c`, `${EXAMPLE}.h`];
@@ -29,10 +28,10 @@ const inProject = (path: string): string => join(SourceModule.rootDir, path);
 
 for (const output of outputs) rmSync(inProject(output), { force: true });
 
-const run = ToolProcess.run(
-  process.execPath,
-  [inProject("dist/index.js"), `${EXAMPLE}.cnx`],
-  { cwd: SourceModule.rootDir, env: TranspilerEnvironment.variables() },
+const run = TranspilerLaunch.run(
+  inProject("dist/index.js"),
+  [`${EXAMPLE}.cnx`],
+  SourceModule.rootDir,
 );
 process.stdout.write(run.stdout);
 process.stderr.write(run.stderr);

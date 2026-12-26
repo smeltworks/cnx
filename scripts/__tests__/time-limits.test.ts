@@ -81,7 +81,6 @@ describe("the time limit of a tool", () => {
       "scripts/measure-header-parse-errors.ts": "execFileSync",
       "scripts/misra-guards.ts": "execFileSync",
       "scripts/release-milestones.ts": "execFileSync",
-      "scripts/static-analysis.sh": "spawnSync",
       "scripts/throw-citations.ts": "execFileSync",
       "scripts/unused-code.ts": "execFileSync",
       "scripts/utils/Depcruise.ts": "execFileSync",
