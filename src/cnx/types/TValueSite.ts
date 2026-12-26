@@ -70,7 +70,10 @@ type TValueSite =
   | { readonly kind: "target" }
   /** A subscript's index */
   | { readonly kind: "index" }
-  /** An equality or relational operand, which no type is set for (#1032) */
+  /**
+   * An equality or relational operand, which no type is set for (#1032), or a
+   * ternary's condition, which only chooses the value that lands
+   */
   | { readonly kind: "comparison" };
 
 export default TValueSite;

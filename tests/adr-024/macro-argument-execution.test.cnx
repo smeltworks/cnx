@@ -10,6 +10,7 @@
 u32 count <- 10;
 u8 small <- 1;
 i32 low <- 4;
+f32 half <- 0.5;
 
 u32 main() {
     u32 plain <- SAME(4000000000);
@@ -63,6 +64,26 @@ u32 main() {
     u32 nested <- read_word(1, count + SAME(SAME(5)));
     if (nested != 15) {
         return 12;
+    }
+    // Each argument is text or a value on its own: 32 bits, and not 64
+    u32 tagged <- TAGGED_SIZE(count, 4000000000);
+    u32 swapped <- SIZE_TAGGED(4000000000, count);
+    if (tagged != 10 || swapped != 10) {
+        return 13;
+    }
+    // The f32 is where the number stands, and not the u32 further out
+    u32 rounded <- (u32)((f32)MAGNITUDE(-3));
+    if (rounded != 3) {
+        return 14;
+    }
+    u32 real <- read_real(1, half * SAME(4000000000));
+    if (real != 2000000000) {
+        return 15;
+    }
+    // Nor does the u32 take the macro's own value here, only bits of it
+    u32 bits <- MAGNITUDE(-3)[0, 8];
+    if (bits != 3) {
+        return 16;
     }
     return 0;
 }

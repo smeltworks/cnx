@@ -15,6 +15,7 @@
 #include "macro-argument.h"
 
 #include <stdint.h>
+#include <limits.h>
 
 // ADR-044: Overflow helper functions
 #include <limits.h>
@@ -41,11 +42,22 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
+/* ADR-024 / Issue #1668: a saturating float-to-integer cast whose operand has a side
+   effect -- a call, or a volatile or atomic read -- calls one of these, so the operand is
+   evaluated once. The inline bounded ternary reads its operand up to three times,
+   repeating the side effect. */
+
+static inline uint32_t cnx_cast_sat_f32_u32(float value) {
+    return ((value) >= ((float)UINT32_MAX) ? (uint32_t)UINT32_MAX : (value) < 0.0f ? (uint32_t)0 : (uint32_t)(value));
+}
+
 const uint32_t count = 10U;
 
 const uint8_t small = 1U;
 
 const int32_t low = 4;
+
+const float half = 0.5;
 
 int main(void) {
     const uint32_t plain = SAME(4000000000U);
@@ -96,6 +108,23 @@ int main(void) {
     const uint32_t nested = read_word(1, cnx_clamp_add_u32(count, SAME(SAME(5U))));
     if (nested != 15) {
         return 12U;
+    }
+    const uint32_t tagged = TAGGED_SIZE(count, 4000000000U);
+    const uint32_t swapped = SIZE_TAGGED(4000000000U, count);
+    if (tagged != 10 || swapped != 10) {
+        return 13U;
+    }
+    const uint32_t rounded = cnx_cast_sat_f32_u32(((float)MAGNITUDE(-3)));
+    if (rounded != 3) {
+        return 14U;
+    }
+    const uint32_t real = read_real(1, half * SAME(4000000000));
+    if (real != 2000000000) {
+        return 15U;
+    }
+    const uint32_t bits = ((MAGNITUDE(-3)) & 0xFFU);
+    if (bits != 3) {
+        return 16U;
     }
     return 0U;
 }

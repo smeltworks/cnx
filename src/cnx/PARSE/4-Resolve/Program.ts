@@ -420,9 +420,11 @@ class Program {
       macroArgumentUse: (
         sourceFile: string,
         name: string,
+        argument: number,
       ): TMacroArgumentUse | null =>
         MacroArgumentUse.of(
           name,
+          argument,
           foreign.visibleMacros.get(sourceFile) ?? new Map(),
         ),
       // A macro of a compile that could not be read may stand in any list

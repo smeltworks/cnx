@@ -227,10 +227,14 @@ interface IProgram {
   macroArgumentCount(sourceFile: string, name: string): TMacroArgumentCount;
 
   /**
-   * What the function-like macro `sourceFile` sees as `name` makes of its
-   * arguments, `TWICE(5)` (ADR-024); null where it sees none
+   * What the function-like macro `sourceFile` sees as `name` makes of the
+   * argument at `argument`, `TWICE(5)` (ADR-024); null where it sees none
    */
-  macroArgumentUse(sourceFile: string, name: string): TMacroArgumentUse | null;
+  macroArgumentUse(
+    sourceFile: string,
+    name: string,
+    argument: number,
+  ): TMacroArgumentUse | null;
 
   /**
    * Whether C may read a header's parameter list, as the header writes it, as

@@ -170,27 +170,38 @@ class HeaderMacros {
 
   /** Each `#define` of `text`, in order: a name, and what replaces it */
   private static definitions(text: string): [string, IMacroReplacement][] {
-    return [...text.matchAll(ANY_DEFINE)].map(
-      ([, name, parameters, replacement]) => [
+    return [...text.matchAll(ANY_DEFINE)].map(([, name, list, replacement]) => {
+      const parameters =
+        list === undefined ? null : HeaderMacros.parameterNames(list);
+      return [
         name,
         {
           text: replacement,
-          isFunctionLike: parameters !== undefined,
-          isVariadic: parameters?.includes("...") === true,
+          parameters,
+          isVariadic: list?.includes("...") === true,
           isOnlyItsArguments:
-            parameters !== undefined &&
+            parameters !== null &&
             HeaderMacros.isOnlyItsParameters(parameters, replacement),
         },
-      ],
-    );
+      ];
+    });
+  }
+
+  /** The names a macro's text has for its parameters; GCC's `rest...` names the last */
+  private static parameterNames(list: string): readonly string[] {
+    return list
+      .split(",")
+      .map((name) => name.trim())
+      .map((name) =>
+        name === "..." ? "__VA_ARGS__" : name.replace("...", "").trim(),
+      );
   }
 
   /** Whether a macro's text holds nothing of its own, so that a use may leave it empty */
   private static isOnlyItsParameters(
-    parameters: string,
+    names: readonly string[],
     replacement: string,
   ): boolean {
-    const names = parameters.split(",").map((name) => name.trim());
     const tokens = replacement.match(/\w+|\S/g);
     return tokens !== null && tokens.every((token) => names.includes(token));
   }

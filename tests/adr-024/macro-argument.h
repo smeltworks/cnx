@@ -13,6 +13,11 @@
 #define PORT_THROUGH(number) PORT(number)
 #define TEXT_LENGTH(number) ((uint32_t)sizeof(#number) - 1U)
 
+/* Text and a value, each its own way, here and through another macro */
+#define TAGGED_SIZE(tag, value) \
+  ((uint32_t)sizeof(#tag) + (uint32_t)sizeof(value))
+#define SIZE_TAGGED(value, tag) TAGGED_SIZE(tag, value)
+
 static const uint32_t port_5 = 50U;
 
 static inline uint32_t doubled(uint32_t value) { return value * 2U; }
@@ -23,6 +28,14 @@ static inline uint32_t read_word(int32_t count, ...) {
   uint32_t word = va_arg(values, uint32_t);
   va_end(values);
   return word;
+}
+
+static inline uint32_t read_real(int32_t count, ...) {
+  va_list values;
+  va_start(values, count);
+  uint32_t whole = (uint32_t)va_arg(values, double);
+  va_end(values);
+  return whole;
 }
 
 #endif

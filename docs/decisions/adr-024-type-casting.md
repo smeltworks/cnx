@@ -296,8 +296,9 @@ comparison.
   C:2012 Rule 10.4), and a negative number there is E0868, because C would
   convert it before the macro reads it. The number keeps 32 bits or the
   place's width, whichever is more, since the macro may narrow what it is
-  passed. A place with no integer type gives it none, and a macro alone behind
-  `...` gives `i32`. A number that names its type, `-3i32`, keeps it. One the
+  passed. A place with no integer type gives it none: beside a float, under a
+  cast to one, or in a macro whose result a member or a subscript reads,
+  `STATUS(-3)[0, 8]`. A macro alone behind `...` gives `i32`. A number that names its type, `-3i32`, keeps it. One the
   macro quotes (`#`) or joins to a name (`##`), itself or through another macro,
   is text: it is written as it stands and takes no type.
 - **With no typed operand at all**, literals are folded at compile time

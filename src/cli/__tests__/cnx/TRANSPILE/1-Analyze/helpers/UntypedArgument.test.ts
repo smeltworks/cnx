@@ -32,7 +32,7 @@ async function answerIn(
       "#include <stdint.h>",
       "#include <stdio.h>",
       "i32 one <- 1;",
-      "void show(bool flag, u32 count, i32 low, u8 small, i64 wide, f32 real) {",
+      "void show(bool flag, u32 count, i32 low, u8 small, i64 wide, f32 real, u32[4] list) {",
       `    ${type} result <- ${around(value)};`,
       "    if (result = 0) { return; }",
       "}",
@@ -138,6 +138,20 @@ describe("a plain number in a macro's argument", () => {
       'INT32_C(printf("%f", real * 5))',
       'INT32_C(printf("%f", real * 5))',
     ],
+    // no integer's type is beside it, so none comes from further out
+    [
+      "u32",
+      "(u32)((f32)INT32_C(-3))",
+      "cnx_cast_sat_f32_u32(((float)INT32_C(-3)))",
+    ],
+    [
+      "u32",
+      "(u32)(real * INT32_C(-3))",
+      "cnx_cast_sat_f32_u32((real * INT32_C(-3)))",
+    ],
+    ["u32", "INT32_C(-3)[0, 8]", "((INT32_C(-3)) & 0xFFU)"],
+    // an index has its own type
+    ["u32", "list[INT32_C(1)]", "list[INT32_C(1U)]"],
     // no integer lands here
     ["f32", "INT32_C(5)", "INT32_C(5)"],
   ])("lands in a %s: %s", async (type, value, code) => {
@@ -150,6 +164,8 @@ describe("a plain number in a macro's argument", () => {
     ["INT32_C(count & 3)", "INT32_C(count & 3U)"],
     ["INT32_C(INT32_C(3) & count)", "INT32_C(INT32_C(3U) & count)"],
     ["UINT32_C(5)", "UINT32_C(5)"],
+    ["real * INT32_C(4000000000)", "real * INT32_C(4000000000)"],
+    ["(f32)INT32_C(4000000000)", "(float)INT32_C(4000000000)"],
   ])("stands behind `...`: %s", async (value, code) => {
     expect(await answer(value)).toBe(code);
   });
@@ -166,6 +182,12 @@ describe("a plain number in a macro's argument", () => {
     const said = await landed(type, value);
     expect(said).toContain("error[E0868]");
     expect(said).toContain(message);
+  });
+
+  it("does not land where the ternary whose condition it is does", async () => {
+    expect(await landed("u32", "(INT32_C(-3)) ? 1 : 0")).toContain(
+      "error[E0702]",
+    );
   });
 
   it.each(["INT32_C(4000000000)", "INT32_C(INT32_C(4000000000))"])(

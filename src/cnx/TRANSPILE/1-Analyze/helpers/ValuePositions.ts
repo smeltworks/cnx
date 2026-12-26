@@ -310,7 +310,11 @@ class ValuePositionWalk {
     if (site) this.sites.set(expr, site);
     switch (expr.kind) {
       case "ternary":
-        this.place(expr.condition, at, site);
+        this.place(expr.condition, at, {
+          site: { kind: "comparison" },
+          outer: site,
+          destination: null,
+        });
         this.place(expr.whenTrue, at, site);
         this.place(expr.whenFalse, at, site);
         return;

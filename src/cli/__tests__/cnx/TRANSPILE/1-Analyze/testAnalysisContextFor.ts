@@ -149,7 +149,7 @@ function testAnalysisContextFor(
                 name,
                 {
                   text: text ?? "",
-                  isFunctionLike: false,
+                  parameters: null,
                   isVariadic: text === null,
                   isOnlyItsArguments: false,
                 },

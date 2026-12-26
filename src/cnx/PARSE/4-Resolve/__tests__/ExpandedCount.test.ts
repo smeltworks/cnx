@@ -123,6 +123,8 @@ describe("ExpandedCount.listReader", () => {
     "int first, REST",
     "LIST(int first, int second)",
     "SAME()",
+    "SAME(void)",
+    "SAME(SAME(void))",
     // Every text a header gives the name counts
     "TWICE",
     "int first SKIPPED",
@@ -140,6 +142,7 @@ describe("ExpandedCount.listReader", () => {
     "DEPTH",
     "BYTES",
     "SAME(int first)",
+    "SAME(void *first)",
     // A macro that is nothing beside a parameter leaves it one
     "NOTHING int first",
     "NONE *first",
@@ -160,7 +163,7 @@ describe("ExpandedCount.listReader", () => {
           [
             {
               text: " , int second",
-              isFunctionLike: false,
+              parameters: null,
               isVariadic: false,
               isOnlyItsArguments: false,
             },

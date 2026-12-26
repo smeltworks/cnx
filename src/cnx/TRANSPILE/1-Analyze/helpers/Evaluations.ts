@@ -56,11 +56,19 @@ const UNPLACED: TEvaluationOrigin = { kind: "standalone" };
 /** Each operation a modifier cast encloses, with the cast (#2732) */
 type TEnclosingCasts = ReadonlyMap<TExpression, TExpressionOf<"cast">>;
 
-/** The integer types beside a call, nearest first, and whether a cast ends them */
+/**
+ * The integer types a macro's value meets, nearest first; null for a type that
+ * is no integer's. Empty where 2.1 knows no type, such as an index's.
+ */
+type TPlace = readonly (string | null)[];
+
+/** The types beside a call, and whether a cast ends them */
 interface ITypesBeside {
-  readonly types: readonly string[];
+  readonly types: TPlace;
   readonly isCast: boolean;
 }
+
+type TArgumentSite = Extract<TValueSite, { kind: "argument" }>;
 
 /** What the type of a macro's place is read from */
 interface ISurroundings {
@@ -193,7 +201,7 @@ class Evaluations {
     return (
       Evaluations.widestOf(value, typing) ??
       Evaluations.plainNumberAt(
-        Evaluations.placeOf(at.site.call, surroundings, typing),
+        Evaluations.placeOf(at.site, surroundings, typing),
       )
     );
   }
@@ -201,12 +209,15 @@ class Evaluations {
   /**
    * The type a plain number has in a macro that stands where `place`'s types
    * are: their sign, since C puts the number there (MISRA C:2012 Rule 10.4),
-   * and at least `i32`'s width, since the macro may narrow what it is passed
+   * and at least `i32`'s width, since the macro may narrow what it is passed.
+   * Null where the nearest type is no integer's
    */
-  private static plainNumberAt(place: readonly string[]): string | undefined {
+  private static plainNumberAt(place: TPlace): string | null | undefined {
     const [nearest] = place;
-    if (nearest === undefined) return undefined;
-    const widths = [DEFAULT_INTEGER, ...place].map(
+    if (nearest == null) return nearest;
+    const end = place.indexOf(null);
+    const types = end === -1 ? place : place.slice(0, end);
+    const widths = [DEFAULT_INTEGER, ...types].map(
       (type) => OperandTyper.widthOf(type) ?? 0,
     );
     const sign = TypeCheckUtils.isSigned(nearest) ? "i" : "u";
@@ -214,16 +225,18 @@ class Evaluations {
   }
 
   /**
-   * The integer types a call's value meets, nearest first: that of the
-   * operands beside it, a cast's around it, and that of the place it lands in
+   * The types the value of a macro's call meets: that of the operands beside
+   * it, a cast's around it, and that of the place it lands in. No integer
+   * takes a value that a member or a subscript reads further, `STATUS(3)[0, 8]`.
    */
   private static placeOf(
-    call: TExpression,
+    site: TArgumentSite,
     surroundings: ISurroundings,
     typing: ITypingContext,
-  ): readonly string[] {
-    const beside = surroundings.beside.get(call);
-    const at = surroundings.sites.get(call);
+  ): TPlace {
+    if (site.op !== site.call.ops.length - 1) return [null];
+    const beside = surroundings.beside.get(site.call);
+    const at = surroundings.sites.get(site.call);
     return [
       ...(beside?.types ?? []),
       ...(beside?.isCast === true || at === undefined
@@ -240,20 +253,21 @@ class Evaluations {
     at: IValueSite,
     surroundings: ISurroundings,
     typing: ITypingContext,
-  ): readonly string[] {
+  ): TPlace {
     const own = CompositeType.integerNameOf(at.destination);
     if (own !== null) return [own];
     if (at.site.kind !== "argument") return [];
     if (at.site.hasNoParameter) return [DEFAULT_INTEGER];
     return Evaluations.macroUseOf(at.site, typing) === "value"
-      ? Evaluations.placeOf(at.site.call, surroundings, typing)
+      ? Evaluations.placeOf(at.site, surroundings, typing)
       : [];
   }
 
   /**
    * By each call that is an operand: the integer type of the operands it is
    * combined with, and the type of a cast around them, which is where their
-   * value lands. `nodes` stand inside out, so the outermost comes last.
+   * value lands; null for a type that is no integer's. `nodes` stand inside
+   * out, so the outermost comes last.
    */
   private static typesBesideCalls(
     nodes: readonly TExpression[],
@@ -266,7 +280,9 @@ class Evaluations {
       const type = isCast
         ? CompositeType.integerNameOf(OperandTyper.typeOf(node, typing))
         : Evaluations.widestOf(node, typing);
-      if (type === null) continue;
+      if (!isCast && type === null && !Evaluations.isTyped(node, typing)) {
+        continue;
+      }
       const value = isCast ? node.operand : node;
       for (const leaf of OperandTyper.valueLeafExpressions(value)) {
         if (leaf === node || leaf.kind !== "postfix") continue;
@@ -287,14 +303,18 @@ class Evaluations {
 
   /** What the header macro an argument is passed to makes of it; null for none */
   private static macroUseOf(
-    site: Extract<TValueSite, { kind: "argument" }>,
+    site: TArgumentSite,
     typing: ITypingContext,
   ): TMacroArgumentUse | null {
     const { primary } = site.call;
     return site.op === 0 &&
       site.callee === null &&
       primary.kind === "identifier"
-      ? typing.program.macroArgumentUse(typing.sourceFile, primary.name)
+      ? typing.program.macroArgumentUse(
+          typing.sourceFile,
+          primary.name,
+          site.argument,
+        )
       : null;
   }
 
@@ -318,12 +338,19 @@ class Evaluations {
   ): string | null {
     const widest = Evaluations.widestOf(value, typing);
     if (widest !== null) return widest;
-    const leaves = OperandTyper.valueLeafExpressions(value);
-    const types = leaves.map((leaf) => OperandTyper.typeOf(leaf, typing));
-    return types.every((type) => (type?.category ?? "none") === "none") &&
-      leaves.some((leaf) => Evaluations.isUntypedInteger(leaf, typing))
+    return !Evaluations.isTyped(value, typing) &&
+      OperandTyper.valueLeafExpressions(value).some((leaf) =>
+        Evaluations.isUntypedInteger(leaf, typing),
+      )
       ? DEFAULT_INTEGER
       : null;
+  }
+
+  /** Whether an operand of the value has a type cnx knows, an integer or not */
+  private static isTyped(value: TExpression, typing: ITypingContext): boolean {
+    return OperandTyper.valueLeaves(value, typing).some(
+      (type) => (type?.category ?? "none") !== "none",
+    );
   }
 
   /** An unsuffixed integer literal, or a header's integer macro */

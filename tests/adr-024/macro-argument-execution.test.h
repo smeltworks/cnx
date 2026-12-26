@@ -16,6 +16,7 @@ extern "C" {
 extern const uint32_t count;
 extern const uint8_t small;
 extern const int32_t low;
+extern const float half;
 
 #ifdef __cplusplus
 }

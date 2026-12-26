@@ -5,25 +5,9 @@
  * taken from it may not be the one C compiles.
  */
 import type TMacroArgumentCount from "../../types/TMacroArgumentCount";
-import CTokenSource from "../../utils/CTokenSource";
 import TypedefParamParser from "../../utils/TypedefParamParser";
+import MacroTokens from "./MacroTokens";
 import type IMacroReplacement from "./types/IMacroReplacement";
-
-/**
- * Each name of a text in group 1, in group 2 each token that parts it or
- * joins two (a bracket, a comma, `##`, `...`), and any other token
- */
-const TOKEN = CTokenSource.anyOf(
-  [
-    CTokenSource.STRING_LITERAL,
-    CTokenSource.CHARACTER_CONSTANT,
-    CTokenSource.PP_NUMBER,
-    CTokenSource.NAME,
-    String.raw`([()[\]{},]|##|\.\.\.)`,
-    String.raw`\S`,
-  ],
-  "g",
-);
 
 /**
  * An argument's counts, and "none": nothing, or the `void` with which a list
@@ -73,7 +57,7 @@ class ExpandedCount {
         .filter((parameter) => parameter !== "...")
         .some((parameter) => {
           const count = ExpandedCount.ofTokens(
-            ExpandedCount.tokens(parameter),
+            MacroTokens.of(parameter),
             replacementsOf,
             counted,
           );
@@ -99,7 +83,7 @@ class ExpandedCount {
     const counts = replacementsOf(name).map((replacement): TCount => {
       if (replacement.isVariadic) return "any";
       if (replacement.isOnlyItsArguments) return "optional";
-      const tokens = ExpandedCount.tokens(replacement.text);
+      const tokens = MacroTokens.of(replacement.text);
       return ExpandedCount.isParted(tokens)
         ? "any"
         : ExpandedCount.ofTokens(tokens, replacementsOf, counted);
@@ -122,9 +106,13 @@ class ExpandedCount {
       if (name === undefined) return "one";
       if (token === "void" && tokens.length === 1) return "none";
       const count = ExpandedCount.ofName(name, replacementsOf, counted);
-      // Only a use that passes something on, `SAME(x)`, is one where it does
+      // Only a use that passes something on, `SAME(x)`, is one where it does:
+      // `SAME()` is nothing, and `SAME(void)` the `void` of an empty list
+      const passed = tokens.slice(index + 1, index + 4).map(([each]) => each);
       const isFilled =
-        tokens[index + 1]?.[0] === "(" && tokens[index + 2]?.[0] !== ")";
+        passed[0] === "(" &&
+        passed[1] !== ")" &&
+        !(passed[1] === "void" && passed[2] === ")");
       return count === "optional" && !isFilled ? "any" : count;
     });
     if (counts.includes("any")) return "any";
@@ -148,10 +136,6 @@ class ExpandedCount {
       if (depth < 0) return true;
     }
     return depth !== 0;
-  }
-
-  private static tokens(text: string): RegExpExecArray[] {
-    return [...text.matchAll(TOKEN)];
   }
 }
 

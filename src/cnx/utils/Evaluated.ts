@@ -109,7 +109,7 @@ class Evaluated {
 
   /**
    * The integer type an argument no parameter types is evaluated at, null for
-   * one a macro takes as text, and undefined for any other argument
+   * a macro's that is written as it stands, and undefined for any other
    * (`IEvaluations.untypedArguments`)
    */
   static untypedArgument(
