@@ -3,6 +3,7 @@
      Regenerate: npm run diagnostics:manifest -->
 
 - `tests/bugs/issue-argument-count/called-in-included-error.test.cnx`: E0982
+- `tests/bugs/issue-argument-count/cpp-field-error.test.cnx`: E0982
 - `tests/bugs/issue-argument-count/function-error.test.cnx`: E0982
 - `tests/bugs/issue-argument-count/function-imported-error.test.cnx`: E0982
 - `tests/bugs/issue-argument-count/header-function-error.test.cnx`: E0982

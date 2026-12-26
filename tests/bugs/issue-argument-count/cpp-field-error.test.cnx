@@ -1,0 +1,14 @@
+// test-cpp-only
+// test-error
+// Tests: C++ reads `()` in the type of a header's pointer as no parameters,
+// where C leaves the count open.
+#include "cpp-field.hpp"
+
+u32 main() {
+    mut u32 result <- 0;
+    if (meter_ops.read != C_NULL) {
+        result <- meter_ops.read(3);
+        result <- meter_ops.read();
+    }
+    return result;
+}

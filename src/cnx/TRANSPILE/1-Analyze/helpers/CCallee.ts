@@ -431,13 +431,13 @@ class CCallee {
     context: IAnalysisContext,
   ): ICCalleeSignature {
     const list = pointer.parameters.slice(1, -1).trim();
-    const isUnprototyped = list === "";
+    // C's `()` declares no prototype, and takes any arguments; C++'s takes none
+    const isUnprototyped = list === "" && !context.program.cppMode();
     return {
       parameters: CCallee.declaresNone(list, context)
         ? []
         : HeaderParameterText.listOf(pointer.parameters),
       parameterList: list,
-      // C's `()` declares no prototype, and takes any arguments
       isVariadic:
         isUnprototyped || TypedefParamParser.split(list).at(-1) === "...",
       isUnprototyped,

@@ -442,6 +442,13 @@ describe("ArgumentCountAnalyzer, a value of a C function-pointer type", () => {
     expect(says(call)).toEqual([]);
   });
 
+  it("counts none for `()` in a C++ run, where C leaves the count open", () => {
+    const tooMany = "E0982 'open' takes 0 arguments, not 1";
+    expect(says("open(1)", CPP)).toEqual([tooMany]);
+    expect(says("open()", CPP)).toEqual([]);
+    expect(says("open(1)")).toEqual([]);
+  });
+
   it.each(["typed", "ops"])(
     "is silent where a macro has the name '%s' that it writes",
     (name) => {
