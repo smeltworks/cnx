@@ -15,6 +15,8 @@ void show(u32 count, u8 small, i32 low, i64 wide) {
     u8 narrowed <- small + LOW_BYTE(0x1234);
     u32 cast <- (u32)SAME(4000000000);
     u32 length <- TEXT_LENGTH(-3);
+    u32 code <- STATUS(-3).code;
+    u32 rounded <- (u32)((f32)MAGNITUDE(-3));
     u32 behind <- read_word(1, count + SAME(4000000000));
 
     // Where a type is given
@@ -26,6 +28,7 @@ void show(u32 count, u8 small, i32 low, i64 wide) {
     u32 passed <- doubled(SAME(-3));
     i32 past <- SAME(4000000000);
     u32 own <- SAME(small + 300);
+    i32 bits <- SAME(-3)[0, 8];
 
     // Behind `...`
     u32 alone <- read_word(1, SAME(4000000000));

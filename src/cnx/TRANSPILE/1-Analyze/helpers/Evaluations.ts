@@ -47,6 +47,9 @@ const WIDEST_SIGNED = "i64";
 /** ADR-044 "Integer Literals": the type of one nothing gives a type */
 const DEFAULT_INTEGER = "i32";
 
+/** What a bit range reads its value as: C masks it with an unsigned number */
+const BITS_READ = "u32";
+
 /**
  * The origin an operation the walk decides carries until the walk has placed
  * every value: `of` then gives it the origin its position gives
@@ -226,15 +229,22 @@ class Evaluations {
 
   /**
    * The types the value of a macro's call meets: that of the operands beside
-   * it, a cast's around it, and that of the place it lands in. No integer
-   * takes a value that a member or a subscript reads further, `STATUS(3)[0, 8]`.
+   * it, a cast's around it, and that of the place it lands in. One
+   * that is read further lands nowhere: a bit range, `STATUS(3)[0, 8]`, takes
+   * an unsigned value, and a member or an element is of no integer.
    */
   private static placeOf(
     site: TArgumentSite,
     surroundings: ISurroundings,
     typing: ITypingContext,
   ): TPlace {
-    if (site.op !== site.call.ops.length - 1) return [null];
+    if (site.op !== site.call.ops.length - 1) {
+      const { steps } = OperandTyper.chainOf(site.call, typing);
+      const { subscript } = steps[site.op + 1];
+      // As a value, a subscript that is no element's reads bits
+      const isWhole = subscript === null || subscript === "array_element";
+      return [isWhole ? null : BITS_READ];
+    }
     const beside = surroundings.beside.get(site.call);
     const types = beside?.types ?? [];
     const at = surroundings.sites.get(site.call);

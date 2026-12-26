@@ -149,7 +149,11 @@ describe("a plain number in a macro's argument", () => {
       "(u32)(real * INT32_C(-3))",
       "cnx_cast_sat_f32_u32((real * INT32_C(-3)))",
     ],
-    ["u32", "INT32_C(-3)[0, 8]", "((INT32_C(-3)) & 0xFFU)"],
+    ["u32", "INT32_C(-3).total", "INT32_C(-3).total"],
+    ["u32", "INT32_C(-3)[1]", "INT32_C(-3)[1U]"],
+    // MISRA C:2012 Rules 10.1 and 10.4: C shifts and masks what a range reads
+    ["u32", "INT32_C(5)[0, 8]", "((INT32_C(5U)) & 0xFFU)"],
+    ["u32", "INT32_C(5)[4, 8]", "((INT32_C(5U) >> 4U) & 0xFFU)"],
     // an index has its own type
     ["u32", "list[INT32_C(1)]", "list[INT32_C(1U)]"],
     // no integer lands here
@@ -176,6 +180,7 @@ describe("a plain number in a macro's argument", () => {
     ["u32", "(u32)INT32_C(-3)", "Negative value -3"],
     ["i32", "INT32_C(4000000000)", "exceeds i32 range"],
     ["u32", "INT32_C(small + 300)", "exceeds u8 range"],
+    ["i32", "INT32_C(-3)[0, 8]", "Negative value -3"],
     // the cast is the place, though the value then lands in a wider one
     ["u64", "(u32)INT32_C(5000000000)", "exceeds u32 range"],
   ])("is E0868 in a %s: %s", async (type, value, message) => {

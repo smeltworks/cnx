@@ -80,10 +80,15 @@ u32 main() {
     if (real != 2000000000) {
         return 15;
     }
-    // Nor does the u32 take the macro's own value here, only bits of it
-    u32 bits <- MAGNITUDE(-3)[0, 8];
-    if (bits != 3) {
+    // Nor does the u32 take the macro's own value here, only its member
+    u32 code <- STATUS(-3).code;
+    if (code != 1) {
         return 16;
+    }
+    // A bit range reads an unsigned value
+    u32 bits <- SAME(0x1234)[4, 8];
+    if (bits != 0x23) {
+        return 17;
     }
     return 0;
 }

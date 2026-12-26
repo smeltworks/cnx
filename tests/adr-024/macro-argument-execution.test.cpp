@@ -122,9 +122,13 @@ int main(void) {
     if (real != 2000000000) {
         return 15U;
     }
-    const uint32_t bits = ((MAGNITUDE(-3)) & 0xFFU);
-    if (bits != 3) {
+    const uint32_t code = STATUS(-3).code;
+    if (code != 1) {
         return 16U;
+    }
+    const uint32_t bits = ((SAME(0x1234U) >> 4U) & 0xFFU);
+    if (bits != 0x23) {
+        return 17U;
     }
     return 0U;
 }

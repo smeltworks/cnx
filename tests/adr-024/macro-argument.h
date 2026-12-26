@@ -18,6 +18,19 @@
   ((uint32_t)sizeof(#tag) + (uint32_t)sizeof(value))
 #define SIZE_TAGGED(value, tag) TAGGED_SIZE(tag, value)
 
+typedef struct {
+  uint32_t code;
+} status_type;
+
+/* 1 for a number below zero, 2 for any other */
+#define STATUS(x) status_of(((x) < 0) ? 1U : 2U)
+
+static inline status_type status_of(uint32_t code) {
+  status_type status;
+  status.code = code;
+  return status;
+}
+
 static const uint32_t port_5 = 50U;
 
 static inline uint32_t doubled(uint32_t value) { return value * 2U; }
