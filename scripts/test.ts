@@ -570,7 +570,7 @@ async function main(): Promise<void> {
     printResult(shortPath(cnxFile), result, quietMode);
     recordTargets(result);
   });
-  // However this process ends, it says what the run came to
+  // When this process ends by itself, it says what the run came to
   process.once("exit", () =>
     printConclusion(account, cnxFiles.length, quietMode),
   );
