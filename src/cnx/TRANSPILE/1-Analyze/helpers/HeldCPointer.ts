@@ -2,15 +2,17 @@ import type IHeldCPointer from "../../../types/IHeldCPointer";
 import type IOperandType from "../../../types/IOperandType";
 import type IValueSite from "../../../types/IValueSite";
 import type TExpression from "../../../types/syntax/TExpression";
+import CallParameter from "../../../utils/CallParameter";
 import CPointerParameter from "../../../utils/CPointerParameter";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import OperandTyper from "../../../utils/OperandTyper";
 import ParameterByValue from "../../../utils/ParameterByValue";
 import invariant from "../../../utils/invariant";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import ArgumentSites from "./ArgumentSites";
 import CHandleArgument from "./CHandleArgument";
+import HeaderVariable from "./HeaderVariable";
 import NumberPointerConversion from "./NumberPointerConversion";
-import ValuePositions from "./ValuePositions";
 
 /**
  * A value C holds as a pointer, and how many pointers deep (#2774, #2777):
@@ -32,11 +34,69 @@ class HeldCPointer {
     context: IAnalysisContext,
   ): ReadonlyMap<TExpression, IHeldCPointer | null> {
     const held = new Map<TExpression, IHeldCPointer | null>();
-    for (const [argument] of ValuePositions.arguments(sites)) {
+    for (const [argument] of ArgumentSites.of(sites)) {
       const value = ExpressionShape.unparenthesized(argument);
       held.set(value, HeldCPointer.decide(value, context));
     }
     return held;
+  }
+
+  /**
+   * The parameter `argument` is passed for, as C takes it. An array parameter
+   * takes a whole array of its shape (ADR-035), and is a pointer to its
+   * element in C (C11 6.7.6.3p7), so a pointer of C's is passed for that
+   * pointer: `const uint8_t* bytes` for `const uint8_t bytes[8]`. One of
+   * rows is a pointer to an array, which cnx compares with no other, and one
+   * that would take the argument's address is no array of it.
+   */
+  static parameterFor<
+    TParameter extends Parameters<typeof CallParameter.asPassed>[0],
+  >(
+    parameter: TParameter,
+    argument: TExpression,
+    context: IAnalysisContext,
+  ): TParameter {
+    if (
+      parameter.arrayDimensions?.length !== 1 ||
+      !CallParameter.takesWholeArray(parameter, context) ||
+      !HeldCPointer.isPointerInC(argument, context)
+    ) {
+      return parameter;
+    }
+    const passed = CallParameter.asPassed(parameter);
+    const held = HeldCPointer.decide(
+      ExpressionShape.unparenthesized(argument),
+      context,
+    );
+    return held !== null &&
+      typeof passed.type === "string" &&
+      CPointerParameter.takesAddressOf(
+        passed.type,
+        held.cType,
+        held.depth,
+        context,
+      )
+      ? parameter
+      : passed;
+  }
+
+  /**
+   * Whether each value `argument` lands as is one C holds as a pointer, or a
+   * header's that cnx reads no type of, a pointer among them: `box->data`,
+   * the result of a `uint8_t *get_data(void)`. C judges the type of those.
+   */
+  private static isPointerInC(
+    argument: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    return NumberPointerConversion.landing(argument).every((value) => {
+      const typed = OperandTyper.typeOf(value, context);
+      return (
+        typed?.cPointer === true ||
+        (typed === null && HeaderVariable.isRootOf(value, context)) ||
+        HeldCPointer.decide(value, context) !== null
+      );
+    });
   }
 
   /** Argument `value`'s, as `ofArguments` decided it */

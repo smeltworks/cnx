@@ -23,25 +23,45 @@ class HeaderVariable {
     context: Pick<ITypingContext, "program" | "sourceFile" | "symbolTable">,
   ): IHeaderVariable | null {
     const head = ExpressionShape.placeHeadOf(value);
-    const identifier = head.identifier;
-    if (identifier === null || head.ops.length !== head.opsConsumed) {
+    if (head.ops.length !== head.opsConsumed) return null;
+    const symbol = HeaderVariable.symbolAt(head, context);
+    if (symbol?.kind !== "variable" || !symbol.type || symbol.isArray) {
       return null;
     }
+    return { name: symbol.name, type: symbol.type };
+  }
+
+  /**
+   * Whether `value` begins at a declaration of a header, whatever follows
+   * its name: `box->data`'s `box`, `get_data()`'s function. A macro is no
+   * declaration.
+   */
+  static isRootOf(
+    value: TExpression,
+    context: Pick<ITypingContext, "program" | "sourceFile" | "symbolTable">,
+  ): boolean {
+    return (
+      HeaderVariable.symbolAt(ExpressionShape.placeHeadOf(value), context) !==
+      undefined
+    );
+  }
+
+  /** What a header declares by the name at the head of a value, if it does */
+  private static symbolAt(
+    head: ReturnType<typeof ExpressionShape.placeHeadOf>,
+    context: Pick<ITypingContext, "program" | "sourceFile" | "symbolTable">,
+  ): ReturnType<typeof ForeignTypeFacts.foreignSymbol> {
+    const identifier = head.identifier;
+    if (identifier === null) return undefined;
     const binding = context.program.bindValue(
       context.sourceFile,
       head.root,
       identifier.name,
       { line: identifier.span.line, column: identifier.span.column },
     );
-    if (binding?.kind !== "foreign") return null;
-    const symbol = ForeignTypeFacts.foreignSymbol(
-      context.symbolTable,
-      binding.name,
-    );
-    if (symbol?.kind !== "variable" || !symbol.type || symbol.isArray) {
-      return null;
-    }
-    return { name: binding.name, type: symbol.type };
+    return binding?.kind === "foreign"
+      ? ForeignTypeFacts.foreignSymbol(context.symbolTable, binding.name)
+      : undefined;
   }
 }
 

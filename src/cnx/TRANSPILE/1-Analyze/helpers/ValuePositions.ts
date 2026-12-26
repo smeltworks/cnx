@@ -14,6 +14,7 @@ import StatementNodes from "../../../utils/StatementNodes";
 import TypeResolver from "../../../utils/TypeResolver";
 import CCallee from "./CCallee";
 import FunctionReference from "./FunctionReference";
+import HeldCPointer from "./HeldCPointer";
 import CallParameter from "../../../utils/CallParameter";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import StructInitializerType from "./StructInitializerType";
@@ -26,7 +27,6 @@ import type IValuePosition from "../../../types/IValuePosition";
 import type IValuePositions from "../../../types/IValuePositions";
 import type IValueSite from "../../../types/IValueSite";
 import type TValueWindow from "../../../types/TValueWindow";
-import type TValueSite from "../../../types/TValueSite";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
@@ -473,8 +473,16 @@ class ValuePositionWalk {
     destination: IOperandType | null;
     callee: null;
   } {
-    const parameter = this.headerParameter(chain, callAt, index);
-    if (parameter === undefined) return UNTYPED_FOREIGN_PARAMETER;
+    const declared = this.headerParameter(chain, callAt, index);
+    const call = chain.ops[callAt];
+    if (declared === undefined || call?.kind !== "call") {
+      return UNTYPED_FOREIGN_PARAMETER;
+    }
+    const parameter = HeldCPointer.parameterFor(
+      declared,
+      call.arguments[index],
+      this.context,
+    );
     // #1498: a pointer to a function takes a function, as a header's
     // function-pointer variable does; named as E0969 names it, and typed as
     // its declaration writes it, which E0879 compares a function with
@@ -744,27 +752,6 @@ class ValuePositions {
       "an assignment's value stands at its assignment",
     );
     return at.site.window;
-  }
-
-  /**
-   * Each argument as it is written, with the call site it binds at: a
-   * conditional's arms land at their argument's site too, and are not
-   * arguments themselves. 2.1 decides each one's held C pointer from it and
-   * 2.2 plans each one from it, so both read the same arguments (#2776
-   * review).
-   */
-  static *arguments(
-    sites: ReadonlyMap<TExpression, IValueSite>,
-  ): Generator<[TExpression, Extract<TValueSite, { kind: "argument" }>]> {
-    for (const [expression, at] of sites) {
-      const site = at.site;
-      if (site.kind !== "argument") continue;
-      const call = site.call.ops[site.op];
-      invariant(call?.kind === "call", "an argument site names a call");
-      if (call.arguments[site.argument] === expression) {
-        yield [expression, site];
-      }
-    }
   }
 
   /** `value`'s site; every value the walk reached has one */

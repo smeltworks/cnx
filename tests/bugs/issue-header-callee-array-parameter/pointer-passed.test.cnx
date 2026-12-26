@@ -1,0 +1,52 @@
+// test-execution
+// test-adr: 035
+// A pointer of a header's is passed for an array parameter, which C takes as
+// a pointer to its element, whether the call names the function or goes
+// through a pointer to it. cnx asked for a list. A whole array still is one.
+#include "pointers.h"
+
+u32 main() {
+    u8[8] own <- [2, 0, 0, 0, 0, 0, 0, 3];
+    mut u32 total <- pointers_ends(own);
+    total +<- pointers_ends(pointers_data);
+    total +<- pointers_ends(pointers_get());
+    total +<- pointers_ends(pointers_box.data);
+    total +<- pointers_ends(pointers_held.data);
+    total +<- pointers_ends(pointers_slots[1]);
+    total +<- pointers_ends((total = 0) ? pointers_data : pointers_get());
+    if (total != 35) {
+        return 1;
+    }
+    total <- pointers_first(pointers_data);
+    total +<- pointers_pick(pointers_slot);
+    total +<- pointers_store(pointers_data, 6);
+    if (total != 11 || pointers_bytes[1] != 6) {
+        return 2;
+    }
+    total <- 0;
+    if (readers.ends != C_NULL) {
+        total +<- readers.ends(own);
+        total +<- readers.ends(pointers_data);
+        total +<- readers.ends(pointers_get());
+        total +<- readers.ends(pointers_box.data);
+        total +<- readers.ends(pointers_held.data);
+        total +<- readers.ends(pointers_slots[1]);
+    }
+    if (total != 30) {
+        return 3;
+    }
+    total <- 0;
+    if (readers.first != C_NULL) {
+        total +<- readers.first(pointers_data);
+    }
+    if (readers.pick != C_NULL) {
+        total +<- readers.pick(pointers_slot);
+    }
+    if (readers.store != C_NULL) {
+        total +<- readers.store(pointers_get(), 7);
+    }
+    if (total != 12 || pointers_bytes[1] != 7) {
+        return 4;
+    }
+    return 0;
+}

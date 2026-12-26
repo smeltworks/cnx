@@ -1,0 +1,10 @@
+8:28 warning[E0896]: cnx cannot see how 'pointers_ends' uses parameter 1, so passing 'pointers_data' to it is not memory safe
+       help: Consider converting 'pointers_ends' to cnx.
+12:31 warning[E0896]: cnx cannot see how 'readers.ends' uses parameter 1, so passing 'pointers_box.data' to it is not memory safe
+       help: Consider converting 'readers.ends' to cnx.
+7:35 error[E0895]: 'pointers_words' is word_t*, and parameter 1 of 'pointers_ends' points to uint8_t
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_words' nor its address is the parameter's const uint8_t*.
+10:31 error[E0895]: 'pointers_words' is word_t*, and parameter 1 of 'readers.ends' points to uint8_t
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_words' nor its address is the parameter's const uint8_t*.
+11:31 error[E0895]: 'pointers_box.words' is word_t*, and parameter 1 of 'readers.ends' points to uint8_t
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_box.words' nor its address is the parameter's const uint8_t*.

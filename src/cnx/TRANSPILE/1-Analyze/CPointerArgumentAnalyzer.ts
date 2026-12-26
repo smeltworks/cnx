@@ -106,7 +106,9 @@ class CPointerArgumentCheck {
         this.checkBuilt(arg, callee, reached, index);
         return;
       }
-      const parameter = only?.parameters[index];
+      const declared = only?.parameters[index];
+      const parameter =
+        declared && HeldCPointer.parameterFor(declared, arg, this.context);
       // An object is passed by its address (#1978), E0895 where its type is
       // not the pointee's. A ternary is not one, though its arms may be: C
       // gives it no address. An array parameter takes a whole array, which
@@ -124,7 +126,7 @@ class CPointerArgumentCheck {
       // A value C holds as a pointer is the parameter, or its address is
       // (#2774, #2777): one answer at any spelling of the parameter, asked of
       // every overload the call can reach (#2783)
-      const judged = this.judgedPointerParameters(reached, index);
+      const judged = this.judgedPointerParameters(reached, index, arg);
       const held = judged === null ? null : HeldCPointer.of(this.held, arg);
       if (
         judged !== null &&
@@ -905,8 +907,14 @@ class CPointerArgumentCheck {
   private judgedPointerParameters(
     reached: readonly ICCalleeSignature[],
     index: number,
+    arg: TExpression,
   ): ICCalleeSignature["parameters"][number][] | null {
-    const parameters = reached.map((signature) => signature.parameters[index]);
+    const parameters = reached.map((signature) => {
+      const parameter = signature.parameters[index];
+      return (
+        parameter && HeldCPointer.parameterFor(parameter, arg, this.context)
+      );
+    });
     const judged = parameters.filter(
       (parameter): parameter is NonNullable<typeof parameter> =>
         parameter !== undefined && this.judgesPointer(parameter),

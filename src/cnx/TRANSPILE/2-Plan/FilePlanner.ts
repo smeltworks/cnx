@@ -92,6 +92,7 @@ import userCType from "../../utils/userCType";
 import UnnamedPlaces from "./UnnamedPlaces";
 import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
+import ArgumentSites from "../1-Analyze/helpers/ArgumentSites";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
@@ -2399,7 +2400,7 @@ class FilePlanner {
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
     const planned = new Map<TExpression, IPlannedArgument>();
-    for (const [expression, site] of ValuePositions.arguments(
+    for (const [expression, site] of ArgumentSites.of(
       typing.valuePositions.sites,
     )) {
       const passing = this.argumentPassing(site);
@@ -3655,9 +3656,7 @@ class FilePlanner {
       forms.set(value, form);
       built.set(value, capacity);
     }
-    for (const [expression, site] of ValuePositions.arguments(
-      valuePositions.sites,
-    )) {
+    for (const [expression, site] of ArgumentSites.of(valuePositions.sites)) {
       if (built.has(expression)) continue;
       const passing = this.argumentPassing(site);
       if (

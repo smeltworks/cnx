@@ -1,0 +1,15 @@
+// test-error
+// A pointer to another type is no argument for an array parameter, by the
+// rule a pointer parameter has: `word_t*` for `const uint8_t bytes[8]`.
+#include "pointers.h"
+
+u32 main() {
+    mut u32 total <- pointers_ends(pointers_words);
+    total +<- pointers_ends(pointers_data);
+    if (readers.ends != C_NULL) {
+        total +<- readers.ends(pointers_words);
+        total +<- readers.ends(pointers_box.words);
+        total +<- readers.ends(pointers_box.data);
+    }
+    return total;
+}
