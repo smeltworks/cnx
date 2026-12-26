@@ -1,6 +1,8 @@
 import type IHeldCPointer from "../../../types/IHeldCPointer";
 import type IOperandType from "../../../types/IOperandType";
 import type IValueSite from "../../../types/IValueSite";
+import type ICParameterInfo from "../../../types/symbols/c/ICParameterInfo";
+import type ICppParameterInfo from "../../../types/symbols/cpp/ICppParameterInfo";
 import type TExpression from "../../../types/syntax/TExpression";
 import CallParameter from "../../../utils/CallParameter";
 import CPointerParameter from "../../../utils/CPointerParameter";
@@ -9,10 +11,16 @@ import OperandTyper from "../../../utils/OperandTyper";
 import ParameterByValue from "../../../utils/ParameterByValue";
 import invariant from "../../../utils/invariant";
 import type IAnalysisContext from "../types/IAnalysisContext";
+import type ICDeclaredValue from "../types/ICDeclaredValue";
 import ArgumentSites from "./ArgumentSites";
 import CHandleArgument from "./CHandleArgument";
+import CDeclaredValue from "./CDeclaredValue";
 import HeaderVariable from "./HeaderVariable";
 import NumberPointerConversion from "./NumberPointerConversion";
+import WrittenBinding from "./WrittenBinding";
+
+/** A parameter a header declares */
+type THeaderParameter = ICParameterInfo | ICppParameterInfo;
 
 /**
  * A value C holds as a pointer, and how many pointers deep (#2774, #2777):
@@ -46,8 +54,10 @@ class HeldCPointer {
    * takes a whole array of its shape (ADR-035), and is a pointer to its
    * element in C (C11 6.7.6.3p7), so a pointer of C's is passed for that
    * pointer: `const uint8_t* bytes` for `const uint8_t bytes[8]`. One of
-   * rows is a pointer to an array, which cnx compares with no other, and one
-   * that would take the argument's address is no array of it.
+   * rows is a pointer to an array, which cnx compares with no other.
+   *
+   * Every value the argument lands as must be one C passes so (`passesFor`).
+   * A whole array, or a ternary of nothing else, is ADR-035's to judge.
    */
   static parameterFor<
     TParameter extends Parameters<typeof CallParameter.asPassed>[0],
@@ -56,46 +66,138 @@ class HeldCPointer {
     argument: TExpression,
     context: IAnalysisContext,
   ): TParameter {
-    if (
-      parameter.arrayDimensions?.length !== 1 ||
-      !CallParameter.takesWholeArray(parameter, context) ||
-      !HeldCPointer.isPointerInC(argument, context)
-    ) {
-      return parameter;
-    }
-    const passed = CallParameter.asPassed(parameter);
-    const held = HeldCPointer.decide(
-      ExpressionShape.unparenthesized(argument),
-      context,
-    );
-    return held !== null &&
-      typeof passed.type === "string" &&
-      CPointerParameter.takesAddressOf(
-        passed.type,
-        held.cType,
-        held.depth,
-        context,
+    return parameter.arrayDimensions?.length === 1 &&
+      HeldCPointer.isHeaders(parameter) &&
+      CallParameter.takesWholeArray(parameter, context) &&
+      OperandTyper.arrayArms(argument, context) === null &&
+      NumberPointerConversion.landing(argument).every((value) =>
+        HeldCPointer.passesFor(value, parameter, context),
       )
-      ? parameter
-      : passed;
+      ? CallParameter.asPassed(parameter)
+      : parameter;
+  }
+
+  /** Whether a parameter is a C or C++ header's, whose type is its spelling */
+  private static isHeaders(
+    parameter: Parameters<typeof CallParameter.asPassed>[0],
+  ): parameter is THeaderParameter {
+    return typeof parameter.type === "string";
   }
 
   /**
-   * Whether each value `argument` lands as is one C holds as a pointer, or a
-   * header's that cnx reads no type of, a pointer among them: `box->data`,
-   * the result of a `uint8_t *get_data(void)`. C judges the type of those.
+   * Whether C passes `value` for an array parameter: a pointer, or an array
+   * of its size and element type. Another pointer is one still, which E0895
+   * judges; one whose address the parameter would take is an element of the
+   * array, and no array. A whole array in a ternary is only read, as in a
+   * ternary of arrays (E0915).
+   *
+   * C passes a number too, as the address it is, so a value cnx reads no type
+   * of is none. A C++ compiler refuses a number, and cnx reads no template's
+   * members, so there `cells.data()` is left to it.
    */
-  private static isPointerInC(
-    argument: TExpression,
+  private static passesFor(
+    value: TExpression,
+    parameter: THeaderParameter,
     context: IAnalysisContext,
   ): boolean {
-    return NumberPointerConversion.landing(argument).every((value) => {
-      const typed = OperandTyper.typeOf(value, context);
-      return (
-        typed?.cPointer === true ||
-        (typed === null && HeaderVariable.isRootOf(value, context)) ||
-        HeldCPointer.decide(value, context) !== null
-      );
+    const pointer = CallParameter.asPassed(parameter).type;
+    const held = HeldCPointer.decide(value, context);
+    if (held !== null) {
+      return HeldCPointer.isNoElement(held, pointer, context);
+    }
+    const declared = CDeclaredValue.of(value, context);
+    if (declared === null) {
+      return HeldCPointer.isLeftToCpp(value, context);
+    }
+    const passed = HeldCPointer.ofDeclared(declared, context);
+    if (passed === null) return false;
+    if (declared.dimensions.length === 0) {
+      return HeldCPointer.isNoElement(passed, pointer, context);
+    }
+    const [length] = declared.dimensions;
+    const size = parameter.arrayDimensions?.[0];
+    return (
+      !(
+        OperandTyper.typeOf(value, context) !== null &&
+        CPointerParameter.writesThrough(parameter)
+      ) &&
+      (typeof length !== "number" ||
+        typeof size !== "number" ||
+        length === size) &&
+      CPointerParameter.depthOf(pointer, context.symbolTable) ===
+        passed.depth &&
+      CPointerParameter.argumentMatch(
+        pointer,
+        passed.cType,
+        passed.depth,
+        context,
+      ) !== "mismatch"
+    );
+  }
+
+  /** Whether an array parameter, a `pointer` in C, would not take its address */
+  private static isNoElement(
+    held: IHeldCPointer,
+    pointer: string,
+    context: IAnalysisContext,
+  ): boolean {
+    return !CPointerParameter.takesAddressOf(
+      pointer,
+      held.cType,
+      held.depth,
+      context,
+    );
+  }
+
+  /** The pointer C passes a declared value as: itself, or an array's first element's */
+  private static ofDeclared(
+    declared: ICDeclaredValue,
+    context: IAnalysisContext,
+  ): IHeldCPointer | null {
+    const cType =
+      declared.dimensions.length === 1 ? `${declared.type}*` : declared.type;
+    return declared.dimensions.length > 1 ||
+      !CDeclaredValue.isPointer(cType, context)
+      ? null
+      : { cType, depth: CPointerParameter.depthOf(cType, context.symbolTable) };
+  }
+
+  /**
+   * Whether only the C++ compiler reads `value`'s type: one the typer leaves
+   * untyped too, reached from a variable, or from anything a header declares
+   * but an enum constant, which is a number
+   */
+  private static isLeftToCpp(
+    value: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    if (
+      !context.program.cppMode() ||
+      OperandTyper.typeOf(value, context) !== null
+    ) {
+      return false;
+    }
+    const header = HeaderVariable.rootOf(value, context);
+    if (header !== undefined) return header.kind !== "enum_member";
+    const root = WrittenBinding.ofExpression(value, context)?.binding ?? null;
+    return root?.kind === "local" || root?.kind === "variable";
+  }
+
+  /**
+   * Each pointer `argument`, passed for an array parameter as `parameterFor`
+   * says, hands C: a ternary's arms, each on its own. None for a value cnx
+   * reads no type of.
+   */
+  static passedForArray(
+    argument: TExpression,
+    context: IAnalysisContext,
+  ): { readonly value: TExpression; readonly held: IHeldCPointer }[] {
+    return NumberPointerConversion.landing(argument).flatMap((value) => {
+      const declared = CDeclaredValue.of(value, context);
+      const held =
+        HeldCPointer.decide(value, context) ??
+        (declared && HeldCPointer.ofDeclared(declared, context));
+      return held === null ? [] : [{ value, held }];
     });
   }
 

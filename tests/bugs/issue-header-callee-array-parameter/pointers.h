@@ -17,18 +17,30 @@ static word_t *pointers_words = &pointers_word;
 static uint8_t *pointers_slots[2] = {pointers_bytes, pointers_bytes};
 static uint8_t **pointers_slot = pointers_slots;
 
+enum { POINTERS_SLOTS = 4 };
+
 typedef struct {
   const uint8_t *data;
   word_t *words;
+  volatile uint8_t *port;
+  uint32_t count;
+  uint8_t few[2];
+  uint8_t eight[8];
 } box_t;
 
-static box_t pointers_box = {pointers_bytes, &pointers_word};
+static box_t pointers_box = {
+    pointers_bytes, &pointers_word, pointers_bytes, 4U, {4U, 1U},
+    {4U, 0U, 0U, 0U, 0U, 0U, 0U, 1U}};
 static const box_t *pointers_held = &pointers_box;
 
 #define POINTERS_SIZE 5
 #define POINTERS_DATA pointers_data
 
 static inline uint8_t *pointers_get(void) { return pointers_bytes; }
+
+static inline const uint8_t *pointers_read(void) { return pointers_bytes; }
+
+static inline word_t *pointers_where(void) { return &pointers_word; }
 
 static inline uint32_t pointers_ends(const uint8_t bytes[8]) {
   return (uint32_t)bytes[0] + bytes[7];

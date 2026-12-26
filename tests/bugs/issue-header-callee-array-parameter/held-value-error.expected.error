@@ -1,0 +1,22 @@
+9:35 error[E0866]: An array must be given a list, not 'POINTERS_SLOTS'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+10:28 error[E0866]: An array must be given a list, not 'pointers_held.count'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+11:28 error[E0866]: An array must be given a list, not 'pointers_data[0]'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+12:28 error[E0866]: An array must be given a list, not 'pointers_held.few'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+15:31 error[E0866]: An array must be given a list, not 'POINTERS_SLOTS'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+16:31 error[E0866]: An array must be given a list, not 'pointers_held.count'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+17:31 error[E0866]: An array must be given a list, not 'pointers_data[0]'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+18:31 error[E0866]: An array must be given a list, not 'pointers_held.few'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+19:31 error[E0866]: An array must be given a list, not '(total = 0) ? pointers_data : pointers_few'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+19:61 error[E0866]: An array of shape [4] is passed for a parameter of shape [8]
+       help: Pass an array of the parameter's shape, or write its elements as a list (ADR-014).
+20:31 error[E0866]: An array must be given a list, not 'pointers_data + 1'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).

@@ -32,18 +32,15 @@ class HeaderVariable {
   }
 
   /**
-   * Whether `value` begins at a declaration of a header, whatever follows
-   * its name: `box->data`'s `box`, `get_data()`'s function. A macro is no
-   * declaration.
+   * What a header declares by the name `value` begins with, whatever follows
+   * it: `box->data`'s `box`, `get_data()`'s function. Undefined for a name of
+   * cnx's own, and for a macro, which is no declaration.
    */
-  static isRootOf(
+  static rootOf(
     value: TExpression,
     context: Pick<ITypingContext, "program" | "sourceFile" | "symbolTable">,
-  ): boolean {
-    return (
-      HeaderVariable.symbolAt(ExpressionShape.placeHeadOf(value), context) !==
-      undefined
-    );
+  ): ReturnType<typeof ForeignTypeFacts.foreignSymbol> {
+    return HeaderVariable.symbolAt(ExpressionShape.placeHeadOf(value), context);
   }
 
   /** What a header declares by the name at the head of a value, if it does */

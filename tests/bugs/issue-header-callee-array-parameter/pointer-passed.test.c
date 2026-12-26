@@ -35,7 +35,10 @@ int main(void) {
     total = cnx_clamp_add_u32(total, pointers_ends(pointers_held->data));
     total = cnx_clamp_add_u32(total, pointers_ends(pointers_slots[1U]));
     total = cnx_clamp_add_u32(total, pointers_ends((total == 0) ? pointers_data : pointers_get()));
-    if (total != 35) {
+    total = cnx_clamp_add_u32(total, pointers_ends(pointers_held->eight));
+    total = cnx_clamp_add_u32(total, pointers_ends((total == 0) ? pointers_data : pointers_bytes));
+    total = cnx_clamp_add_u32(total, pointers_ends(pointers_read()));
+    if (total != 50) {
         return 1U;
     }
     total = pointers_first(pointers_data);
@@ -52,8 +55,10 @@ int main(void) {
         total = cnx_clamp_add_u32(total, readers.ends(pointers_box.data));
         total = cnx_clamp_add_u32(total, readers.ends(pointers_held->data));
         total = cnx_clamp_add_u32(total, readers.ends(pointers_slots[1U]));
+        total = cnx_clamp_add_u32(total, readers.ends(pointers_held->eight));
+        total = cnx_clamp_add_u32(total, readers.ends((total == 0) ? pointers_data : own));
     }
-    if (total != 30) {
+    if (total != 40) {
         return 3U;
     }
     total = 0U;

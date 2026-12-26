@@ -1,14 +1,19 @@
 // test-error
 // A pointer to another type is no argument for an array parameter, by the
-// rule a pointer parameter has: `word_t*` for `const uint8_t bytes[8]`.
+// rule a pointer parameter has: `word_t*` for `const uint8_t bytes[8]`. Nor is
+// one to `volatile`, which the callee would read as plain.
 #include "pointers.h"
 
 u32 main() {
     mut u32 total <- pointers_ends(pointers_words);
     total +<- pointers_ends(pointers_data);
+    total +<- pointers_ends(pointers_where());
+    total +<- pointers_ends(pointers_box.port);
     if (readers.ends != C_NULL) {
         total +<- readers.ends(pointers_words);
         total +<- readers.ends(pointers_box.words);
+        total +<- readers.ends(pointers_where());
+        total +<- readers.ends(pointers_box.port);
         total +<- readers.ends(pointers_box.data);
     }
     return total;

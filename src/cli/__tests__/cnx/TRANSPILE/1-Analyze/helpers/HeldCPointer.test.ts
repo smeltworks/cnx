@@ -12,6 +12,7 @@ import SymbolTable from "../../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import HeldCPointer from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
 import ArgumentSites from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ArgumentSites";
 import ValuePositions from "../../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
+import CPointerParameter from "../../../../../../cnx/utils/CPointerParameter";
 import type IHeldCPointer from "../../../../../../cnx/types/IHeldCPointer";
 import testAnalysisContextFor from "../testAnalysisContextFor";
 
@@ -29,13 +30,25 @@ const HEADER = [
   "SpotRef spot_open(void);",
   "uint8_t twice(int32_t value);",
   "void take(void *any);",
-  "typedef struct { uint8_t *data; int32_t size; } Box;",
+  "enum { SLOTS = 4 };",
+  "typedef const uint8_t *Bytes;",
+  "typedef struct { uint8_t *raw; } Inner;",
+  "typedef struct {",
+  "  uint8_t *data; int32_t size; uint8_t few[2]; uint8_t eight[8];",
+  "  int32_t wide[8]; uint8_t cells[2][8]; uint8_t *(*get)(void); Inner inner;",
+  "  const uint8_t *fixed; volatile uint8_t *port;",
+  "} Box;",
+  "typedef const Box *BoxRef;",
+  "extern BoxRef shared_ref;",
+  "extern Bytes shared_fixed;",
   "extern Box *shared_box;",
   "extern uint8_t *shared_bytes;",
   "extern uint8_t *shared_rows[2];",
   "extern uint8_t **shared_slot;",
   "extern uint8_t shared_array[8];",
   "uint8_t *bytes_get(void);",
+  "const uint8_t *fixed_get(void);",
+  "Box *box_get(void);",
   "void send(const uint8_t bytes[8]);",
   "void open(uint8_t bytes[]);",
   "void name(const char text[8]);",
@@ -179,10 +192,25 @@ describe("HeldCPointer.parameterFor", () => {
     ["a call that gives one", "send(bytes_get());", "uint8_t*", true],
     ["a field behind a pointer", "send(shared_box.data);", "uint8_t*", true],
     ["an element", "send(shared_rows[1]);", "uint8_t*", true],
+    ["an element behind a pointer", "send(shared_slot[1]);", "uint8_t*", true],
+    ["a field through a typedef", "send(shared_ref.data);", "uint8_t*", true],
+    ["a field of a field", "send(shared_box.inner.raw);", "uint8_t*", true],
+    ["a call through a field", "send(shared_box.get());", "uint8_t*", true],
+    ["a field of a call's", "send(box_get().data);", "uint8_t*", true],
+    ["an array behind a pointer", "send(shared_box.eight);", "uint8_t*", true],
+    ["a row behind a pointer", "send(shared_box.cells[1]);", "uint8_t*", true],
+    ["one of any length", "open(shared_box.few);", "uint8_t*", false],
+    ["a pointer to another type", "send(point_open());", "uint8_t*", true],
     ["one in parentheses", "send((shared_bytes));", "uint8_t*", true],
     [
       "a ternary of two",
       "send((count = 1) ? shared_bytes : bytes_get());",
+      "uint8_t*",
+      true,
+    ],
+    [
+      "a ternary with an array of the shape",
+      "send((count = 1) ? shared_bytes : shared_array);",
       "uint8_t*",
       true,
     ],
@@ -207,10 +235,78 @@ describe("HeldCPointer.parameterFor", () => {
     ["a list", "send([0*]);"],
     ["a header function's number", "send(twice(1));"],
     ["a ternary with a number", "send((count = 1) ? shared_bytes : 5);"],
+    ["a header's enum constant", "send(SLOTS);"],
+    ["a number behind a pointer", "send(shared_box.size);"],
+    ["a number a pointer points to", "send(shared_bytes[0]);"],
+    ["a bit of one", "send(shared_bytes[0, 4]);"],
+    ["a short array behind a pointer", "send(shared_box.few);"],
+    ["an array of another type behind one", "send(shared_box.wide);"],
+    ["rows behind a pointer", "send(shared_box.cells);"],
+    ["a struct behind a pointer", "send(shared_box.inner);"],
+    ["a function", "send(bytes_get);"],
+    ["a pointer and an offset", "send(shared_bytes + 1);"],
+    [
+      "a ternary with a short array",
+      "send((count = 1) ? shared_bytes : shared_box.few);",
+    ],
+    [
+      "a ternary with an array, where the callee writes",
+      "open((count = 1) ? shared_bytes : shared_array);",
+    ],
     ["a pointer for rows", "rows(shared_bytes);"],
+    ["one whose address a field would be", "slots(shared_box.data);"],
     ["a pointer whose address would be it", "slots(shared_bytes);"],
     ["a pointer for text, which ADR-045 passes", "name(shared_bytes);"],
   ])("leaves %s the array its header declares", (_what, call) => {
     expect(parameterOf(call).isArray).toBe(true);
+  });
+});
+
+/** The pointers the one argument of `call` hands C, and what each loses */
+function passedBy(call: string) {
+  const { positions, context } = heldIn("u32 count", [call]);
+  const [[argument]] = [...ArgumentSites.of(positions.sites)];
+  const callee = context.symbolTable.getCSymbol(call.split("(")[0]);
+  if (callee?.kind !== "function") throw new Error(`no function for ${call}`);
+  return HeldCPointer.passedForArray(argument, context).map((passed) => [
+    passed.value.written,
+    passed.held.cType,
+    CPointerParameter.lostQualifier(
+      passed.held.cType,
+      callee.parameters![0],
+      context,
+    ),
+  ]);
+}
+
+describe("HeldCPointer.passedForArray", () => {
+  it.each([
+    ["open(shared_bytes);", [["shared_bytes", "uint8_t*", null]]],
+    ["open(shared_fixed);", [["shared_fixed", "Bytes", "const"]]],
+    ["send(shared_fixed);", [["shared_fixed", "Bytes", null]]],
+    ["open(fixed_get());", [["fixed_get()", "const uint8_t*", "const"]]],
+    [
+      "open(shared_box.fixed);",
+      [["shared_box.fixed", "const uint8_t*", "const"]],
+    ],
+    [
+      "open(shared_ref.eight);",
+      [["shared_ref.eight", "const uint8_t*", "const"]],
+    ],
+    ["open(shared_ref.data);", [["shared_ref.data", "uint8_t*", null]]],
+    [
+      "send(shared_box.port);",
+      [["shared_box.port", "volatile uint8_t*", "volatile"]],
+    ],
+    [
+      "open((count = 1) ? shared_bytes : shared_fixed);",
+      [
+        ["shared_bytes", "uint8_t*", null],
+        ["shared_fixed", "Bytes", "const"],
+      ],
+    ],
+    ["slots(shared_slot);", [["shared_slot", "uint8_t**", null]]],
+  ])("reads each pointer %s passes, and what it loses", (call, expected) => {
+    expect(passedBy(call)).toEqual(expected);
   });
 });

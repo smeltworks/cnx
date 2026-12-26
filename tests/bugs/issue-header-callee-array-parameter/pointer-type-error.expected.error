@@ -1,10 +1,18 @@
-8:28 warning[E0896]: cnx cannot see how 'pointers_ends' uses parameter 1, so passing 'pointers_data' to it is not memory safe
+9:28 warning[E0896]: cnx cannot see how 'pointers_ends' uses parameter 1, so passing 'pointers_data' to it is not memory safe
        help: Consider converting 'pointers_ends' to cnx.
-12:31 warning[E0896]: cnx cannot see how 'readers.ends' uses parameter 1, so passing 'pointers_box.data' to it is not memory safe
+17:31 warning[E0896]: cnx cannot see how 'readers.ends' uses parameter 1, so passing 'pointers_box.data' to it is not memory safe
        help: Consider converting 'readers.ends' to cnx.
-7:35 error[E0895]: 'pointers_words' is word_t*, and parameter 1 of 'pointers_ends' points to uint8_t
+8:35 error[E0895]: 'pointers_words' is word_t*, and parameter 1 of 'pointers_ends' points to uint8_t
        help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_words' nor its address is the parameter's const uint8_t*.
-10:31 error[E0895]: 'pointers_words' is word_t*, and parameter 1 of 'readers.ends' points to uint8_t
+10:28 error[E0895]: 'pointers_where()' is word_t*, and parameter 1 of 'pointers_ends' points to uint8_t
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_where()' nor its address is the parameter's const uint8_t*.
+11:28 error[E0895]: 'pointers_box.port' is volatile uint8_t*, a pointer to volatile, and parameter 1 of 'pointers_ends' is an array that is not
+       help: Copy the values into an array and pass that, or declare the C parameter volatile.
+13:31 error[E0895]: 'pointers_words' is word_t*, and parameter 1 of 'readers.ends' points to uint8_t
        help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_words' nor its address is the parameter's const uint8_t*.
-11:31 error[E0895]: 'pointers_box.words' is word_t*, and parameter 1 of 'readers.ends' points to uint8_t
+14:31 error[E0895]: 'pointers_box.words' is word_t*, and parameter 1 of 'readers.ends' points to uint8_t
        help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_box.words' nor its address is the parameter's const uint8_t*.
+15:31 error[E0895]: 'pointers_where()' is word_t*, and parameter 1 of 'readers.ends' points to uint8_t
+       help: A pointer is passed as it is, or by its address to a parameter one pointer deeper; neither 'pointers_where()' nor its address is the parameter's const uint8_t*.
+16:31 error[E0895]: 'pointers_box.port' is volatile uint8_t*, a pointer to volatile, and parameter 1 of 'readers.ends' is an array that is not
+       help: Copy the values into an array and pass that, or declare the C parameter volatile.

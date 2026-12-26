@@ -109,6 +109,14 @@ class CPointerArgumentCheck {
       const declared = only?.parameters[index];
       const parameter =
         declared && HeldCPointer.parameterFor(declared, arg, this.context);
+      if (
+        declared !== undefined &&
+        parameter !== undefined &&
+        parameter !== declared &&
+        this.rejectsPointerForArray(arg, declared, parameter, index, callee)
+      ) {
+        return;
+      }
       // An object is passed by its address (#1978), E0895 where its type is
       // not the pointee's. A ternary is not one, though its arms may be: C
       // gives it no address. An array parameter takes a whole array, which
@@ -973,6 +981,63 @@ class CPointerArgumentCheck {
       severity: "error",
     });
     return true;
+  }
+
+  /**
+   * A C pointer passed for an array parameter, which is `pointer` in C, each
+   * arm of a ternary on its own: E0895 where it points to another type, as
+   * for a pointer parameter, or to a `volatile` one the callee would read as
+   * plain; E0900 where it points to const and the callee may write it. Null
+   * from `lostQualifier` is also a header whose `const` cnx did not read, a
+   * C++ one's, which the C++ compiler refuses.
+   */
+  private rejectsPointerForArray(
+    arg: TExpression,
+    parameter: ICCalleeSignature["parameters"][number],
+    pointer: ICCalleeSignature["parameters"][number],
+    index: number,
+    callee: ICCallee,
+  ): boolean {
+    const before = this.found.length;
+    for (const { value, held } of HeldCPointer.passedForArray(
+      arg,
+      this.context,
+    )) {
+      if (this.rejectsPointer(value, [pointer], held, index, callee.name)) {
+        continue;
+      }
+      const lost = CPointerParameter.lostQualifier(
+        held.cType,
+        parameter,
+        this.context,
+      );
+      if (lost === null) continue;
+      const declaredAt = BindingSite.ofCName(
+        callee.name,
+        this.context,
+        "function",
+      );
+      this.found.push(
+        lost === "const"
+          ? {
+              code: "E0900",
+              span: value.span,
+              message: `'${value.written}' is ${held.cType}, a pointer to const, and parameter ${index + 1} of '${callee.name}' is an array '${callee.name}' may write through`,
+              helpText: `Pass a \`mut\` array, or declare the C parameter const.`,
+              severity: "error",
+              declaredAt,
+            }
+          : {
+              code: "E0895",
+              span: value.span,
+              message: `'${value.written}' is ${held.cType}, a pointer to volatile, and parameter ${index + 1} of '${callee.name}' is an array that is not`,
+              helpText: `Copy the values into an array and pass that, or declare the C parameter volatile.`,
+              severity: "error",
+              declaredAt,
+            },
+      );
+    }
+    return this.found.length > before;
   }
 
   /** `widget_t` and the `_widget_t` it aliases are one type (#958) */

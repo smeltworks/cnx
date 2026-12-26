@@ -1931,6 +1931,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-element-copy-index/declaration-string-copy.test.cnx`
 - `bugs/issue-element-copy-index/return-copy.test.cnx`
 - `bugs/issue-element-copy-index/ternary-arm-copy.test.cnx`
+- `bugs/issue-header-callee-array-parameter/held-value-error.test.cnx`
 - `bugs/issue-header-callee-array-parameter/no-pointer-error.test.cnx`
 - `bugs/issue-header-callee-array-parameter/number-error.test.cnx`
 - `bugs/issue-header-callee-array-parameter/pointer-passed.test.cnx`

@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 071
+// An array parameter that the callee may write takes no pointer to const:
+// a pointer, a field, a call's result, and an array of a const struct. One
+// that only reads its array takes each of them.
+#include "pointers.h"
+
+u32 main() {
+    mut u32 total <- pointers_store(pointers_box.data, 6);
+    total +<- pointers_store(pointers_read(), 6);
+    total +<- pointers_store(pointers_held.eight, 6);
+    total +<- pointers_store(pointers_get(), 6);
+    if (readers.store != C_NULL) {
+        total +<- readers.store(pointers_box.data, 6);
+        total +<- readers.store(pointers_read(), 6);
+        total +<- readers.store(pointers_get(), 6);
+    }
+    total +<- pointers_ends(pointers_read());
+    return total;
+}

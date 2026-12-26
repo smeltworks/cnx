@@ -14,7 +14,10 @@ u32 main() {
     total +<- pointers_ends(pointers_held.data);
     total +<- pointers_ends(pointers_slots[1]);
     total +<- pointers_ends((total = 0) ? pointers_data : pointers_get());
-    if (total != 35) {
+    total +<- pointers_ends(pointers_held.eight);
+    total +<- pointers_ends((total = 0) ? pointers_data : pointers_bytes);
+    total +<- pointers_ends(pointers_read());
+    if (total != 50) {
         return 1;
     }
     total <- pointers_first(pointers_data);
@@ -31,8 +34,10 @@ u32 main() {
         total +<- readers.ends(pointers_box.data);
         total +<- readers.ends(pointers_held.data);
         total +<- readers.ends(pointers_slots[1]);
+        total +<- readers.ends(pointers_held.eight);
+        total +<- readers.ends((total = 0) ? pointers_data : own);
     }
-    if (total != 30) {
+    if (total != 40) {
         return 3;
     }
     total <- 0;
