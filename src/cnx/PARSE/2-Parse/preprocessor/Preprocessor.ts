@@ -237,6 +237,7 @@ class Preprocessor implements IHeaderPreprocessor {
           cwd: unit.directory,
           env: ENGLISH,
           silence: UnitFailure.SILENCE_MILLISECONDS,
+          stop: unit.stop,
         },
         UnitFailure.BUFFER,
       );

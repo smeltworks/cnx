@@ -54,6 +54,15 @@ class CompilerSilenceLimit {
     this.timer = setInterval(() => this.count(), milliseconds / PARTS);
   }
 
+  /** Ends `compiler`, and what cnx hears of its run */
+  static halt(compiler: Pick<TLimited, "kill" | "stderr" | "stdout">): void {
+    // Nothing is sent to a compiler that has ended
+    compiler.kill("SIGKILL");
+    // What it started, as gcc does cc1, goes on and holds the pipes open
+    compiler.stdout?.destroy();
+    compiler.stderr?.destroy();
+  }
+
   /** Ends the count with the run; why the limit stopped it, or null */
   end(): TCompilerStop | null {
     clearInterval(this.timer);
@@ -77,11 +86,7 @@ class CompilerSilenceLimit {
   private stop(why: TCompilerStop): void {
     clearInterval(this.timer);
     this.stopped = why;
-    // Nothing is sent to a compiler that has ended
-    this.compiler.kill("SIGKILL");
-    // What it started, as gcc does cc1, goes on and holds the pipes open
-    this.compiler.stdout?.destroy();
-    this.compiler.stderr?.destroy();
+    CompilerSilenceLimit.halt(this.compiler);
   }
 }
 

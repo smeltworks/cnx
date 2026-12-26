@@ -48,22 +48,33 @@ describe("Preprocessor.readUnit with a compiler that prints nothing", () => {
     vi.useRealTimers();
   });
 
-  it("stops the run after 60 seconds and says so", async () => {
-    const preprocessor = testPreprocessor(undefined, {
+  /** A read of `main.c` that `stop` may end, and what is told when it settles */
+  function reads(stop: AbortSignal) {
+    const settled = vi.fn();
+    const reading = testPreprocessor(undefined, {
       name: "gcc",
       cc: "gcc",
       cxx: "g++",
       cpp: "gcc",
       isCrossCompiler: false,
-    });
-    const settled = vi.fn();
-
-    const reading = preprocessor
+    })
       .readUnit(
-        { args: ["main.c"], directory: "/work", file: "/work/main.c", key: [] },
+        {
+          args: ["main.c"],
+          directory: "/work",
+          file: "/work/main.c",
+          key: [],
+          stop,
+        },
         () => ({ callers: [], unfollowed: [], defined: [] }),
       )
       .finally(settled);
+    return { reading, settled };
+  }
+
+  it("stops the run after 60 seconds and says so", async () => {
+    const { reading, settled } = reads(new AbortController().signal);
+
     await vi.advanceTimersByTimeAsync(59_999);
     expect(settled).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
@@ -76,5 +87,16 @@ describe("Preprocessor.readUnit with a compiler that prints nothing", () => {
     expect(started).toEqual([
       expect.not.objectContaining({ timeout: expect.anything() }),
     ]);
+  });
+
+  it("stops the run at once when nothing asks for what it reads", async () => {
+    const stop = new AbortController();
+    const { reading, settled } = reads(stop.signal);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(settled).not.toHaveBeenCalled();
+
+    stop.abort();
+
+    await expect(reading).resolves.toMatchObject({ kind: "unread" });
   });
 });

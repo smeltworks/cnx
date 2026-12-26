@@ -7,6 +7,8 @@ interface ICompilerRun {
   readonly env?: NodeJS.ProcessEnv;
   /** Milliseconds it may print nothing before it is stopped */
   readonly silence?: number;
+  /** Stops it, when nothing asks what it prints any more */
+  readonly stop?: AbortSignal;
 }
 
 export default ICompilerRun;

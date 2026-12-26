@@ -21,11 +21,14 @@ afterEach(() => {
 });
 
 /** Runs `script` in node, which stands in for a compiler, with a limit */
-function runs(script: string): Promise<{ stdout: string; stderr: string }> {
+function runs(
+  script: string,
+  stop?: AbortSignal,
+): Promise<{ stdout: string; stderr: string }> {
   return CompilerProcess.run(
     process.execPath,
     ["-e", script],
-    { content: null, cwd: directory, silence: SILENCE },
+    { content: null, cwd: directory, silence: SILENCE, stop },
     1024,
   );
 }
@@ -122,4 +125,26 @@ describe("CompilerProcess.run with a limit of silence", () => {
     // Nothing writes to the directory after this, which `afterEach` removes
     await written("alone");
   });
+
+  it.each([
+    { title: "that still runs", then: "", step: "printed" },
+    // Its pipes are open after it, so it ended with 0 and its output is cut off
+    { title: "that ended with 0", then: "started.unref();", step: "alone" },
+  ])(
+    "stops a compiler $title when nothing asks for it any more",
+    async ({ then, step }) => {
+      const stop = new AbortController();
+      const run = runs(starts(then), stop.signal);
+      const given = expect(run).rejects.toMatchObject({ stopped: null });
+      await written("printed");
+      await written(step);
+
+      stop.abort();
+
+      await given;
+      expect(vi.getTimerCount()).toBe(0);
+      // Nothing writes to the directory after this, which `afterEach` removes
+      await written("alone");
+    },
+  );
 });
