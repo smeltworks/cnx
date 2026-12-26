@@ -71,9 +71,7 @@ class UntypedArguments {
     if (expr.kind === "literal") {
       return LiteralUtils.integerValue(expr.text) !== null;
     }
-    const constant = Evaluated.isOperation(expr)
-      ? Evaluated.operation(expr, typing).constant
-      : null;
+    const constant = Evaluated.untypedArgumentPart(expr, typing);
     if (constant?.kind === "value") {
       return constant.value >= 0n && constant.value <= LARGEST[type];
     }
