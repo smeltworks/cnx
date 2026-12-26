@@ -61,5 +61,19 @@ u32 main() {
     if (most != 18446744073709551615u64) {
         return 11;
     }
+    // Beside a negative, C would calculate without a sign for a `U`
+    u64 chosen <- double_word_after(1, (i64)((width = 0) ? 4000000000 : -1));
+    if (chosen != 18446744073709551615u64) {
+        return 13;
+    }
+    // 32 bits do not hold the sum
+    u64 large <- double_word_after(1, (i64)(4000000000 + 4000000000));
+    if (large != 8000000000) {
+        return 14;
+    }
+    u64 opposite <- double_word_after(1, -(4000000000 + 1));
+    if (opposite != 18446744069709551615u64) {
+        return 15;
+    }
     return 0;
 }

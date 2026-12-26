@@ -129,8 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
   behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
   `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. A number that only an unsigned type of
-  its width holds keeps its `U`: `4000000000` filled 64 bits on a 32-bit target in a call that stands
-  alone, so an argument behind it was read wrong.
+  its width holds keeps its `U` where that changes no value: `4000000000` filled 64 bits on a 32-bit
+  target in a call that stands alone, so an argument behind it was read wrong.
 - **An `#include` that a header continues after a backslash and a blank is found** (#2825), as the
   compiler finds it.
 - **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015, #2825).

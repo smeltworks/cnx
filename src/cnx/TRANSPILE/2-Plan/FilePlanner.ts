@@ -63,6 +63,7 @@ import type IPlannedCharacterWrite from "./types/IPlannedCharacterWrite";
 import headerCType from "../../utils/headerCType";
 import HeaderTypeNames from "./HeaderTypeNames";
 import PlanTyping from "./PlanTyping";
+import UntypedArguments from "./UntypedArguments";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
 import type IOperandType from "../../types/IOperandType";
@@ -97,7 +98,6 @@ import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
 import ExpressionShape from "../../utils/ExpressionShape";
-import LiteralUtils from "../../utils/LiteralUtils";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
@@ -2716,23 +2716,17 @@ class FilePlanner {
       return planned;
     };
     const expressions = [...valuePositions.positions.keys()];
-    const negated = new Set(
-      expressions.flatMap((expression) =>
-        expression.kind === "unary" && expression.operator === "-"
-          ? [ExpressionShape.unparenthesized(expression.operand)]
-          : [],
-      ),
+    const unsignedLiterals = UntypedArguments.unsignedLiterals(
+      expressions.filter((expression) => {
+        const site = valuePositions.sites.get(expression)?.site;
+        return site?.kind === "argument" && site.hasNoParameter;
+      }),
+      this.state.typingContext(),
     );
     const planned = new Map<TExpression, IPlannedExpectedType>();
     for (const expression of expressions) {
       const at = valuePositions.sites.get(expression) ?? null;
-      const unsigned =
-        at?.site.kind === "argument" &&
-        at.site.hasNoParameter &&
-        expression.kind === "literal" &&
-        !negated.has(expression)
-          ? LiteralUtils.unsignedOnlyType(expression.text)
-          : null;
+      const unsigned = unsignedLiterals.get(expression) ?? null;
       const expected =
         unsigned === null
           ? resolve(at)

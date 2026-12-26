@@ -85,5 +85,17 @@ int main(void) {
     if (most != 18446744073709551615ULL) {
         return 11U;
     }
+    const uint64_t chosen = double_word_after(1U, (int64_t)((width == 0) ? 4000000000 : -1));
+    if (chosen != 18446744073709551615ULL) {
+        return 13U;
+    }
+    const uint64_t large = double_word_after(1U, (int64_t)(8000000000));
+    if (large != 8000000000) {
+        return 14U;
+    }
+    const uint64_t opposite = double_word_after(1U, -(4000000001));
+    if (opposite != 18446744069709551615ULL) {
+        return 15U;
+    }
     return 0U;
 }
