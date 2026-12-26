@@ -5929,7 +5929,15 @@ export class CParser extends antlr.Parser {
         return CParser.vocabulary;
     }
 
-    private static readonly decisionsToDFA = CParser._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+    // Written by scripts/parser-tables.ts. ANTLR builds these when the module loads.
+    private static __decisionsToDFA: antlr.DFA[];
+    private static get decisionsToDFA(): antlr.DFA[] {
+        if (!CParser.__decisionsToDFA) {
+            CParser.__decisionsToDFA = CParser._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+        }
+
+        return CParser.__decisionsToDFA;
+    }
 }
 
 export class PrimaryExpressionContext extends antlr.ParserRuleContext {

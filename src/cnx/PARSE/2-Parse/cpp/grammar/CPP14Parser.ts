@@ -11958,7 +11958,15 @@ export class CPP14Parser extends antlr.Parser {
         return CPP14Parser.vocabulary;
     }
 
-    private static readonly decisionsToDFA = CPP14Parser._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+    // Written by scripts/parser-tables.ts. ANTLR builds these when the module loads.
+    private static __decisionsToDFA: antlr.DFA[];
+    private static get decisionsToDFA(): antlr.DFA[] {
+        if (!CPP14Parser.__decisionsToDFA) {
+            CPP14Parser.__decisionsToDFA = CPP14Parser._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+        }
+
+        return CPP14Parser.__decisionsToDFA;
+    }
 }
 
 export class TranslationUnitContext extends antlr.ParserRuleContext {

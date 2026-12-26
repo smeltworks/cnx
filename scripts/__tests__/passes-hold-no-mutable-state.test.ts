@@ -43,11 +43,12 @@
  *
  * ## Why the generated grammar is excluded
  *
- * ANTLR writes a `private static __ATN` into every lexer and parser it generates
- * -- a per-class ATN cache, regenerated wholesale by `npm run antlr` and not
- * editable. The exclusion is narrow (generated grammar directories only) and,
- * per the #1556 lesson, its POPULATION IS ASSERTED: an `ignore` that quietly
- * stops matching invents a clean result rather than hiding a dirty one. If the
+ * Every generated lexer and parser holds its tables in two mutable statics,
+ * `__ATN` and `__decisionsToDFA`, filled when the first one is made.
+ * `npm run antlr` writes them again wholesale, and they are not edited by hand.
+ * The exclusion is narrow (generated grammar directories only) and, per the
+ * #1556 lesson, its POPULATION IS ASSERTED: an `ignore` that quietly stops
+ * matching invents a clean result rather than hiding a dirty one. If the
  * grammar moves again -- it moved to `PARSE/2-Parse/` in #1445 -- the control
  * below fails and says so, instead of the exclusion covering nothing.
  */

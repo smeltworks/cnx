@@ -4,7 +4,7 @@
 interface IDistBundleState {
   /** `dist/index.js` exists. */
   exists: boolean;
-  /** It is newer than every `.ts` file under `src/`. Meaningless when it does not exist. */
+  /** It is newer than everything it was built from. Meaningless when it does not exist. */
   fresh: boolean;
   /** This process was forked (`process.send` is set): a harness or vitest worker. */
   isWorker: boolean;

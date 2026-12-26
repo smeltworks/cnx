@@ -3,19 +3,15 @@ import ToolchainDetector from "../cnx/PARSE/2-Parse/preprocessor/ToolchainDetect
 import type IFoundToolchain from "../cnx/PARSE/2-Parse/preprocessor/types/IFoundToolchain";
 import type IFileSystem from "../cnx/types/IFileSystem";
 import ToolchainFolderLayouts from "../cnx/utils/ToolchainFolderLayouts";
-import ToolchainProbes from "./ToolchainProbes";
 
 /**
  * The toolchain of a compiler named on this machine: found where 1.1 finds
  * every compiler (`CompilerLocation`), from where the run starts, and run
- * only as that file. The host constructs each compiler run through this.
+ * only as that file. Finding it starts nothing. The host constructs each
+ * compiler run through this.
  */
 class MachineToolchain {
-  static find(
-    compiler: string,
-    fs: IFileSystem,
-    probes: ToolchainProbes = new ToolchainProbes(fs),
-  ): IFoundToolchain {
+  static find(compiler: string, fs: IFileSystem): IFoundToolchain {
     return ToolchainDetector.of(
       CompilerLocation.of(
         compiler,
@@ -25,7 +21,6 @@ class MachineToolchain {
         ToolchainFolderLayouts.current(),
       ),
       fs,
-      (path) => probes.versionOf(path),
     );
   }
 }

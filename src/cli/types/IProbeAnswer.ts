@@ -2,7 +2,7 @@
 interface IProbeAnswer {
   /** Each file run for it, links followed, with its `IFileStats` */
   readonly files: string;
-  /** The lines it answered with, never none */
+  /** The lines it answered with; none is an answer too */
   readonly lines: readonly string[];
 }
 
