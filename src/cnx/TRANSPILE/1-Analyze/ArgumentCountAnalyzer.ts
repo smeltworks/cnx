@@ -5,12 +5,19 @@
  * argument, and too few wrote C that does not compile. `CalleeArguments` says
  * which calls these are; ADR-051's `safe_div` and `safe_mod` have their own
  * rule (E0884).
+ *
+ * A call that may not be made at all is reported as that instead: recursion
+ * (E0423), a function above its definition (E0422), a scope's private one
+ * (E0436). With another count it would still not be allowed.
  */
 
 import ArgumentCounts from "../../utils/ArgumentCounts";
 import BindingSite from "../../utils/BindingSite";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
+import SourceOrder from "../../utils/SourceOrder";
+import FunctionCallAnalyzer from "./FunctionCallAnalyzer";
+import ScopeAccessAnalyzer from "./ScopeAccessAnalyzer";
 import CalleeArguments from "./helpers/CalleeArguments";
 import FunctionReference from "./helpers/FunctionReference";
 import type IBaseAnalysisError from "./types/IBaseAnalysisError";
@@ -26,11 +33,22 @@ class ArgumentCountAnalyzer {
   constructor(private readonly context: IAnalysisContext) {}
 
   public analyze(program: IProgramSyntax): IBaseAnalysisError[] {
-    return program.members.flatMap((member) =>
+    const wrong = program.members.flatMap((member) =>
       DeclarationParts.of(member.declaration)
         .flatMap(ExpressionNodes.of)
         .flatMap((expr) => this.checkChain(expr)),
     );
+    if (wrong.length === 0) return wrong;
+    const refused = [
+      ...new FunctionCallAnalyzer(this.context).analyze(program),
+      ...new ScopeAccessAnalyzer(this.context).analyze(program),
+    ];
+    // Those rules and the count each report a call at its chain's own span
+    const chains = new Set(refused.map((error) => error.span));
+    return [
+      ...wrong.filter((error) => !chains.has(error.span)),
+      ...refused,
+    ].sort(SourceOrder.bySpan);
   }
 
   private checkChain(expr: TExpression): IBaseAnalysisError[] {
