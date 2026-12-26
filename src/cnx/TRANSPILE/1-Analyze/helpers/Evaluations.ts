@@ -74,6 +74,7 @@ type TArgumentSite = Extract<TValueSite, { kind: "argument" }>;
 interface ISurroundings {
   readonly sites: IValuePositions["sites"];
   readonly beside: ReadonlyMap<TExpression, ITypesBeside>;
+  readonly choosing: ReadonlySet<TExpression>;
 }
 
 /**
@@ -175,6 +176,7 @@ class Evaluations {
     const surroundings = {
       sites: positions.sites,
       beside: Evaluations.typesBesideCalls(nodes, typing),
+      choosing: Evaluations.choosing(nodes, positions.sites),
     };
     const found = new Map<TExpression, string | null>();
     for (const [value, at] of positions.sites) {
@@ -234,13 +236,32 @@ class Evaluations {
   ): TPlace {
     if (site.op !== site.call.ops.length - 1) return [null];
     const beside = surroundings.beside.get(site.call);
+    const types = beside?.types ?? [];
     const at = surroundings.sites.get(site.call);
-    return [
-      ...(beside?.types ?? []),
-      ...(beside?.isCast === true || at === undefined
-        ? []
-        : Evaluations.landingOf(at, surroundings, typing)),
-    ];
+    const landsNowhere =
+      beside?.isCast === true || surroundings.choosing.has(site.call);
+    return landsNowhere || at === undefined
+      ? types
+      : [...types, ...Evaluations.landingOf(at, surroundings, typing)];
+  }
+
+  /**
+   * Each value of a ternary's condition that the walk gives the ternary's own
+   * site: it chooses the value that lands there, and does not land itself
+   */
+  private static choosing(
+    nodes: readonly TExpression[],
+    sites: IValuePositions["sites"],
+  ): ReadonlySet<TExpression> {
+    return new Set(
+      nodes.flatMap((node) =>
+        node.kind === "ternary"
+          ? ExpressionNodes.direct(node.condition).filter(
+              (inner) => sites.get(inner) === sites.get(node),
+            )
+          : [],
+      ),
+    );
   }
 
   /**

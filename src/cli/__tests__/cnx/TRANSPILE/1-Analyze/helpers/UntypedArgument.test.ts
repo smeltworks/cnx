@@ -184,10 +184,12 @@ describe("a plain number in a macro's argument", () => {
     expect(said).toContain(message);
   });
 
-  it("does not land where the ternary whose condition it is does", async () => {
-    expect(await landed("u32", "(INT32_C(-3)) ? 1 : 0")).toContain(
-      "error[E0702]",
-    );
+  it.each([
+    "(INT32_C(-3)) ? 1 : 0",
+    "(flag && INT32_C(-3)) ? 1 : 0",
+    "(!INT32_C(-3)) ? 1 : 0",
+  ])("does not land where a ternary it chooses for does: %s", async (value) => {
+    expect(await landed("u32", value)).toContain("error[E0702]");
   });
 
   it.each(["INT32_C(4000000000)", "INT32_C(INT32_C(4000000000))"])(
