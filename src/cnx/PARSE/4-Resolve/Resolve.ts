@@ -15,6 +15,7 @@ import Program from "./Program";
 import type THeaderMacro from "../../types/THeaderMacro";
 import type IMemberMacros from "../../types/IMemberMacros";
 import type IResolvedProgram from "./types/IResolvedProgram";
+import type IMacroReplacement from "./types/IMacroReplacement";
 
 class Resolve {
   static program(input: IDeclaredSources): IResolvedProgram {
@@ -26,7 +27,10 @@ class Resolve {
     const macrosUnread = new Set<string>();
     // #1881: each file's macros, of either kind, and every macro any file's
     // C includes define
-    const visibleMacros = new Map<string, ReadonlyMap<string, string | null>>();
+    const visibleMacros = new Map<
+      string,
+      ReadonlyMap<string, IMacroReplacement>
+    >();
     // Devin, #2746: what each file's object-like macros do to a struct member
     // one names
     const memberMacros = new Map<string, IMemberMacros>();

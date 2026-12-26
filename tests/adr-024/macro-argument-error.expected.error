@@ -1,0 +1,26 @@
+23:23 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+24:35 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+25:32 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+26:27 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+27:28 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+28:31 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+29:21 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+30:28 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+31:21 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+34:35 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+35:40 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+36:43 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+37:45 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
