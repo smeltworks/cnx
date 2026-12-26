@@ -261,7 +261,7 @@ atomic bool ready <- false;
 - Makes `atomic` a first-class citizen in the language
 - Clear and explicit without being verbose
 
-_(Clarified 2026-10-19, owner ruling on #2233: `atomic` implies ADR-071's `mut`. Only a value something writes can be torn, so an `atomic` nothing writes protects nothing, and these examples declare writable bindings as written. `atomic mut` is E0919, as `atomic volatile` is E0889. An `atomic` local or private scope member nothing writes is ADR-071's E0899, which asks for `atomic` to be removed.)_
+`atomic` is `volatile` plus the guarantee that a read or write cannot be torn, and only a value something writes can be torn, so `atomic` implies both `volatile` and ADR-071's `mut`: these examples declare writable bindings as written. Either implied modifier may also be written out, as `clamp` may be where it is the default: `atomic volatile u32`, `atomic mut u32` and `atomic volatile mut u32` each declare exactly what `atomic u32` does. An `atomic` local or private scope member nothing writes is ADR-071's E0899, which asks for `atomic` to be removed, with any `mut` written beside it.
 
 ### Q2 & Q3: Operation Syntax ✓
 
@@ -711,22 +711,14 @@ The compiler tracks ISR vs main access per-member, not per-scope, so mixed atomi
 
 ## Diagnostics
 
-| Code  | Reported when                                                                                                                              | Asserted by                                                                                                                                                                                                                                                                                                                                                |
-| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0889 | A declaration carries both `atomic` and `volatile`                                                                                         | `tests/adr-049/atomic-volatile-error.test.cnx`, `atomic-volatile-in-scope-member-error.test.cnx`, `atomic-volatile-in-function-error.test.cnx`, `atomic-volatile-in-scope-method-error.test.cnx`, `atomic-volatile-in-for-header-error.test.cnx`, `atomic-modifiers-imported-direct-error.test.cnx`, `atomic-modifiers-imported-transitive-error.test.cnx` |
-| E0919 | A declaration carries both `atomic` and `mut` (#2233)                                                                                      | `tests/adr-049/atomic-mut-error.test.cnx`, `atomic-mut-in-function-error.test.cnx`, `atomic-mut-in-scope-method-error.test.cnx`, `atomic-mut-in-for-header-error.test.cnx`, `atomic-modifiers-imported-direct-error.test.cnx`, `atomic-modifiers-imported-transitive-error.test.cnx`                                                                       |
-| E0510 | A name given as a target, in source or as the target option, is not a known target, including `host` on a machine no catalog row describes | `tests/bugs/issue-1668-targets/unknown-pragma.test.cnx`                                                                                                                                                                                                                                                                                                    |
-| E0511 | Two target declarations in one program describe different platforms, or one names a target and another describes one inline                | `tests/bugs/issue-1668-targets/conflicting-pragmas.test.cnx`, `target-and-inline.test.cnx`                                                                                                                                                                                                                                                                 |
-| E0512 | A pragma's key is neither `target` nor a description field                                                                                 | `tests/bugs/issue-1668-targets/pragma-unknown-key.test.cnx`                                                                                                                                                                                                                                                                                                |
-| E0513 | A pragma's value is wrong in count, kind or range                                                                                          | `tests/bugs/issue-1668-targets/pragma-bad-value.test.cnx`, `inline-bad-values.test.cnx`                                                                                                                                                                                                                                                                    |
-| E0514 | An inline description leaves a field out                                                                                                   | `tests/bugs/issue-1668-targets/inline-incomplete.test.cnx`                                                                                                                                                                                                                                                                                                 |
-| E0515 | Nothing names the program's target: no pragma, no option, no build-system board                                                            | `tests/bugs/issue-1668-targets/target-required/no-target.test.cnx`                                                                                                                                                                                                                                                                                         |
-
-`atomic` is `volatile` plus the guarantee that a read or write cannot be torn,
-so writing both says one of two different things and the author has to be asked
-which. `atomic` also implies `mut` (#2233), so writing both is E0919. Both
-rules are entirely syntactic -- two modifier tokens on one declaration -- so
-they need no type, no scope and no symbols.
+| Code  | Reported when                                                                                                                              | Asserted by                                                                                |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| E0510 | A name given as a target, in source or as the target option, is not a known target, including `host` on a machine no catalog row describes | `tests/bugs/issue-1668-targets/unknown-pragma.test.cnx`                                    |
+| E0511 | Two target declarations in one program describe different platforms, or one names a target and another describes one inline                | `tests/bugs/issue-1668-targets/conflicting-pragmas.test.cnx`, `target-and-inline.test.cnx` |
+| E0512 | A pragma's key is neither `target` nor a description field                                                                                 | `tests/bugs/issue-1668-targets/pragma-unknown-key.test.cnx`                                |
+| E0513 | A pragma's value is wrong in count, kind or range                                                                                          | `tests/bugs/issue-1668-targets/pragma-bad-value.test.cnx`, `inline-bad-values.test.cnx`    |
+| E0514 | An inline description leaves a field out                                                                                                   | `tests/bugs/issue-1668-targets/inline-incomplete.test.cnx`                                 |
+| E0515 | Nothing names the program's target: no pragma, no option, no build-system board                                                            | `tests/bugs/issue-1668-targets/target-required/no-target.test.cnx`                         |
 
 E0510 and E0511 are the two ways a program's one target can fail to exist
 (Q6). E0510 is reported at the naming pragma, or on the entry file when the
@@ -775,83 +767,6 @@ asserted by `atomic-across-include-direct` and
 `atomic-across-include-transitive` (review of #2155).
 
 off: a global's or a scope member's initializer cannot hold a write (`u32 b <- a +<- 1;` is a parse error), so the read-modify-write rule has no cell there.
-
-<!-- MATRIX-SEVERITY code: E0889 -->
-
-| Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- |
-| top-level function | same file               | error    |
-| scope method       | same file               | error    |
-| global variable    | same file               | error    |
-| scope member       | same file               | error    |
-| for header         | same file               | error    |
-| top-level function | imported direct         | off      |
-| scope method       | imported direct         | off      |
-| global variable    | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| for header         | imported direct         | off      |
-| top-level function | imported transitive     | off      |
-| scope method       | imported transitive     | off      |
-| global variable    | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
-| for header         | imported transitive     | off      |
-| global variable    | exercised from one away | warn     |
-| top-level function | exercised from one away | warn     |
-| scope member       | exercised from one away | warn     |
-| scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | warn     |
-| global variable    | exercised through chain | warn     |
-| top-level function | exercised through chain | warn     |
-| scope member       | exercised through chain | warn     |
-| scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     |
-
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0889 rejects a declaration's own `atomic volatile` modifiers, and that declaration is in the file being transpiled, so it cannot occupy one; its cross-file case is the provider side.
-
-The rule reads only the declaration, so it fires in a file that includes others as in one that includes nothing; `atomic-modifiers-imported-direct-error` and `atomic-modifiers-imported-transitive-error` assert it in every context there.
-
-E0889 is asserted on a global by `atomic-volatile-error`, on a scope member by
-`atomic-volatile-in-scope-member-error`, on a local by
-`atomic-volatile-in-function-error` and `atomic-volatile-in-scope-method-error`,
-and on a loop variable by `atomic-volatile-in-for-header-error`.
-
-<!-- MATRIX-SEVERITY code: E0919 -->
-
-| Context            | Relationship            | Severity |
-| ------------------ | ----------------------- | -------- |
-| top-level function | same file               | error    |
-| scope method       | same file               | error    |
-| global variable    | same file               | error    |
-| scope member       | same file               | error    |
-| for header         | same file               | error    |
-| top-level function | imported direct         | off      |
-| scope method       | imported direct         | off      |
-| global variable    | imported direct         | off      |
-| scope member       | imported direct         | off      |
-| for header         | imported direct         | off      |
-| top-level function | imported transitive     | off      |
-| scope method       | imported transitive     | off      |
-| global variable    | imported transitive     | off      |
-| scope member       | imported transitive     | off      |
-| for header         | imported transitive     | off      |
-| global variable    | exercised from one away | warn     |
-| top-level function | exercised from one away | warn     |
-| scope member       | exercised from one away | warn     |
-| scope method       | exercised from one away | warn     |
-| for header         | exercised from one away | warn     |
-| global variable    | exercised through chain | warn     |
-| top-level function | exercised through chain | warn     |
-| scope member       | exercised through chain | warn     |
-| scope method       | exercised through chain | warn     |
-| for header         | exercised through chain | warn     |
-
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0919 rejects a declaration's own `atomic mut` modifiers, and that declaration is in the file being transpiled, so it cannot occupy one; its cross-file case is the provider side.
-
-The rule reads only the declaration, so it fires in a file that includes others as in one that includes nothing; `atomic-modifiers-imported-direct-error` and `atomic-modifiers-imported-transitive-error` assert it in every context there.
-
-E0919 is asserted on a global and a scope member by `atomic-mut-error`, on a
-local by `atomic-mut-in-function-error` and `atomic-mut-in-scope-method-error`,
-and on a loop variable by `atomic-mut-in-for-header-error`.
 
 <!-- MATRIX-SEVERITY code: E0510 -->
 

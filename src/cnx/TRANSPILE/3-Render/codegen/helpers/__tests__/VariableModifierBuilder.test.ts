@@ -10,14 +10,12 @@ describe("VariableModifierBuilder", () => {
     it("returns empty modifiers when no modifiers present", () => {
       const ctx = {
         mut: true,
-        atomic: false,
         volatile: false,
       };
 
       const result = VariableModifierBuilder.build(ctx, true, C_RUN);
 
       expect(result.const).toBe("");
-      expect(result.atomic).toBe("");
       expect(result.volatile).toBe("");
       expect(result.extern).toBe("");
     });
@@ -25,7 +23,6 @@ describe("VariableModifierBuilder", () => {
     it("returns const modifier when present", () => {
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -34,22 +31,9 @@ describe("VariableModifierBuilder", () => {
       expect(result.const).toBe("const ");
     });
 
-    it("returns atomic as volatile when present", () => {
-      const ctx = {
-        mut: true,
-        atomic: true,
-        volatile: false,
-      };
-
-      const result = VariableModifierBuilder.build(ctx, true, C_RUN);
-
-      expect(result.atomic).toBe("volatile ");
-    });
-
     it("returns volatile modifier when present", () => {
       const ctx = {
         mut: true,
-        atomic: false,
         volatile: true,
       };
 
@@ -65,7 +49,6 @@ describe("VariableModifierBuilder", () => {
       // the header and the .c file must not duplicate it.
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -79,7 +62,6 @@ describe("VariableModifierBuilder", () => {
       // extern is needed for cross-file access, even for definitions.
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -90,7 +72,7 @@ describe("VariableModifierBuilder", () => {
     });
 
     it("does not return extern for a read-only pointer, whose const is the pointee's (ADR-071)", () => {
-      const ctx = { mut: false, atomic: false, volatile: false };
+      const ctx = { mut: false, volatile: false };
 
       const result = VariableModifierBuilder.build(ctx, false, CPP_RUN, true);
 
@@ -101,7 +83,6 @@ describe("VariableModifierBuilder", () => {
     it("does not return extern for const inside function body", () => {
       const ctx = {
         mut: false,
-        atomic: false,
         volatile: false,
       };
 
@@ -109,51 +90,26 @@ describe("VariableModifierBuilder", () => {
 
       expect(result.extern).toBe("");
     });
-
-    it("throws error when both atomic and volatile are specified", () => {
-      const ctx = {
-        mut: true,
-        atomic: true,
-        volatile: true,
-      };
-
-      expect(() => VariableModifierBuilder.build(ctx, true, C_RUN)).toThrow(
-        "E0889 rejects this in pass 2.1",
-      );
-    });
-
-    // #1322: "includes line number in error when both modifiers specified" is
-    // deleted, not re-pointed. It asserted that the message carried a POSITION
-    // in its text -- which is exactly what the relocation removes. E0889 has a
-    // real line and column, and the assertion that survives here says only
-    // that the rule ran.
-
-    // #1322: "handles missing start in error case" went with it -- it asserted
-    // the `?? 0` fallback for a context with no position, which existed only
-    // because the message had to name a line. Nothing falls back now.
   });
 
   describe("buildSimple", () => {
-    it("returns const, atomic and volatile modifiers, never extern", () => {
+    it("returns const and volatile, never extern", () => {
       const ctx = {
         mut: false,
-        atomic: true,
-        volatile: false,
+        volatile: true,
       };
 
       const result = VariableModifierBuilder.buildSimple(ctx);
 
       // ADR-071: a read-only binding is C's `const`
       expect(result.const).toBe("const ");
-      expect(result.atomic).toBe("volatile ");
-      expect(result.volatile).toBe("");
+      expect(result.volatile).toBe("volatile ");
       expect(result).not.toHaveProperty("extern");
     });
 
     it("gives a `mut` binding no const", () => {
       const result = VariableModifierBuilder.buildSimple({
         mut: true,
-        atomic: false,
         volatile: false,
       });
 
@@ -165,20 +121,18 @@ describe("VariableModifierBuilder", () => {
     it("combines all modifiers into prefix string", () => {
       const modifiers = {
         const: "const ",
-        atomic: "volatile ",
-        volatile: "",
+        volatile: "volatile ",
         extern: "extern ",
       };
 
       const result = VariableModifierBuilder.toPrefix(modifiers);
 
-      expect(result).toBe("extern const volatile ");
+      expect(result).toBe("extern volatile const ");
     });
 
     it("returns empty string for empty modifiers", () => {
       const modifiers = {
         const: "",
-        atomic: "",
         volatile: "",
         extern: "",
       };

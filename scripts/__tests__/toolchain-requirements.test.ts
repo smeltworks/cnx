@@ -13,11 +13,10 @@ import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import ToolProcess from "../utils/ToolProcess";
+
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const script = join(repoRoot, "scripts", "toolchain-requirements.ts");
-
-/** Spawning `npx tsx` is seconds, not milliseconds; well clear of the 5s default. */
-const SUBPROCESS_TIMEOUT_MS = 60000;
 
 /**
  * Cells in a markdown table row, split the way a renderer does: on pipes that
@@ -35,7 +34,7 @@ function render(): string {
   return execFileSync("npx", ["tsx", script, "console"], {
     cwd: repoRoot,
     encoding: "utf-8",
-    timeout: 60000,
+    timeout: ToolProcess.TIME_LIMIT,
   });
 }
 
@@ -50,15 +49,11 @@ let rendered = "";
 describe("toolchain documentation generator", () => {
   beforeAll(() => {
     rendered = render();
-  }, SUBPROCESS_TIMEOUT_MS);
+  });
 
-  it(
-    "renders deterministically",
-    () => {
-      expect(render()).toBe(rendered);
-    },
-    SUBPROCESS_TIMEOUT_MS,
-  );
+  it("renders deterministically", () => {
+    expect(render()).toBe(rendered);
+  });
 
   it("embeds no timestamp", () => {
     // A timestamp makes every regeneration a diff, which is what stopped
@@ -147,16 +142,12 @@ describe("toolchain documentation generator", () => {
     expect(offenders).toEqual([]);
   });
 
-  it(
-    "check mode passes against the committed documentation",
-    () => {
-      const output = execFileSync("npx", ["tsx", script, "check"], {
-        cwd: repoRoot,
-        encoding: "utf-8",
-        timeout: 60000,
-      });
-      expect(output).toContain("up to date");
-    },
-    SUBPROCESS_TIMEOUT_MS,
-  );
+  it("check mode passes against the committed documentation", () => {
+    const output = execFileSync("npx", ["tsx", script, "check"], {
+      cwd: repoRoot,
+      encoding: "utf-8",
+      timeout: ToolProcess.TIME_LIMIT,
+    });
+    expect(output).toContain("up to date");
+  });
 });

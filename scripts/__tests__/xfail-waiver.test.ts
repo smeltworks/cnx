@@ -58,12 +58,12 @@ describe("a host xfail waives the -Werror compile, not the execution", () => {
     const result = await run(program(WARNING, 0));
     expect(result.passed).toBe(true);
     expect(result.message ?? "").not.toContain("exec skipped");
-  }, 60000);
+  });
 
   it("fails when the program it still runs fails", async () => {
     const result = await run(program(WARNING, 3));
     expect(result.passed).toBe(false);
-  }, 60000);
+  });
 
   it("fails when the cell fails otherwise than the marker quotes", async () => {
     const result = await run(
@@ -73,7 +73,7 @@ describe("a host xfail waives the -Werror compile, not the execution", () => {
     expect(result.message).toContain(
       'expects host to fail with "some other failure"',
     );
-  }, 60000);
+  });
 });
 
 // #1760 second review: a cell nothing compiles passed as "not compiled",
@@ -123,5 +123,5 @@ describe("a cell nothing compiles fails", () => {
     const result = await TestUtils.runTest(file, true, TOOLS, rootDir, {});
     expect(result.passed).toBe(false);
     expect(result.message).toContain("nothing compiles for inline");
-  }, 60000);
+  });
 });

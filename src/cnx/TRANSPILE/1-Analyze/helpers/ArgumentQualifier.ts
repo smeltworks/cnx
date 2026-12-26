@@ -43,6 +43,8 @@ class ArgumentQualifier {
         : null;
     }
     const declaration = BoundDeclaration.of(binding);
+    // Asked before `isVolatile`: an `atomic` declaration is `volatile` too
+    // (ADR-049), and is named for the guarantee it declares
     if (declaration?.isAtomic === true) {
       return { is: "atomic", write: "atomic" };
     }

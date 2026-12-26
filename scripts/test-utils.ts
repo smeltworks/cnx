@@ -35,6 +35,7 @@ import type ITranspileCell from "./types/ITranspileCell";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
 import DiagnosticManifest from "./diagnostics/DiagnosticManifest";
+import ToolProcess from "./utils/ToolProcess";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -180,7 +181,7 @@ function transpileViaCli(
     {
       cwd: cell?.root ?? PROJECT_ROOT,
       encoding: "utf-8",
-      timeout: 30000,
+      timeout: ToolProcess.TIME_LIMIT,
       env: cleanEnv,
     },
   );
@@ -811,7 +812,11 @@ class TestUtils {
           ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
           tuFile,
         ],
-        { encoding: "utf-8", timeout: 30000, stdio: "pipe" },
+        {
+          encoding: "utf-8",
+          timeout: ToolProcess.TIME_LIMIT,
+          stdio: "pipe",
+        },
       );
       return { valid: true };
     } catch (error: unknown) {
@@ -997,7 +1002,11 @@ class TestUtils {
           execPath,
           ...sourceFiles,
         ],
-        { encoding: "utf-8", timeout: 30000, stdio: "pipe" },
+        {
+          encoding: "utf-8",
+          timeout: ToolProcess.TIME_LIMIT,
+          stdio: "pipe",
+        },
       );
     } catch (compileError: unknown) {
       const failure = ExecFailure.of(compileError);
@@ -1006,7 +1015,8 @@ class TestUtils {
     try {
       result.stdout = execFileSync(execPath, [], {
         encoding: "utf-8",
-        timeout: 5000,
+        // It needs a few milliseconds. This ends one that loops for ever.
+        timeout: 60_000,
         stdio: "pipe",
       });
       return null;

@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  statSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
@@ -87,7 +88,7 @@ describe("ToolchainProbes", () => {
 
   it("asks again when the environment changes, and not when it is as it was", () => {
     answers();
-    vi.stubEnv("CPATH", "/added");
+    vi.stubEnv("C_INCLUDE_PATH", "/added");
     answers();
     vi.unstubAllEnvs();
     answers();
@@ -95,7 +96,7 @@ describe("ToolchainProbes", () => {
     expect(stubs.asked()).toHaveLength(4);
   });
 
-  it("asks again from another working directory, which a relative CPATH entry is read from", () => {
+  it("asks again from another working directory, which a relative C_INCLUDE_PATH entry is read from", () => {
     answers();
     vi.spyOn(process, "cwd").mockReturnValue(dir);
     answers();
@@ -104,6 +105,24 @@ describe("ToolchainProbes", () => {
   });
 
   it("asks a compiler that was replaced", () => {
+    answers();
+    stubs.answering(cc, "two", 2_000);
+
+    expect(answers()).toEqual(["two", ["/two/include"]]);
+  });
+
+  it("asks a compiler that was replaced by one as old", () => {
+    answers();
+    stubs.answering(cc, "two");
+
+    expect(answers()).toEqual(["two", ["/two/include"]]);
+  });
+
+  it("asks a compiler that was replaced on a disk that keeps no change times", () => {
+    vi.spyOn(fs, "stat").mockImplementation((path) => ({
+      mtimeMs: statSync(path).mtimeMs,
+      ctimeMs: 0,
+    }));
     answers();
     stubs.answering(cc, "two", 2_000);
 

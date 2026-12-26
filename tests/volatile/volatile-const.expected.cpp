@@ -13,7 +13,7 @@
 // ADR-064: Hardware status register pattern (read-only volatile)
 // Const volatile - can be read but not modified by this code
 // Used for hardware status registers that change externally
-extern const volatile uint32_t hardware_status = 0x0000FFFFU;
+extern volatile const uint32_t hardware_status = 0x0000FFFFU;
 
 int main(void) {
     const uint32_t status = hardware_status;
@@ -36,7 +36,7 @@ int main(void) {
     if (masked != 0x00FF) {
         return 5U;
     }
-    const volatile uint32_t local_status = 42U;
+    volatile const uint32_t local_status = 42U;
     if (local_status != 42) {
         return 6U;
     }

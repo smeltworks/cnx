@@ -9,6 +9,20 @@
 # Runs everything and summarizes rather than stopping at the first failure:
 # when you are chasing green you want the whole list, not one line of it.
 #
+# It runs at the lowest priority and starts at most CNX_JOBS jobs at once, so
+# the machine stays usable. CNX_JOBS defaults to the number of physical
+# cores (scripts/check-limits.sh); `CNX_JOBS=4 npm run test:gate` sets it. The
+# harness, vitest and validate:c read the same setting for their own workers.
+# scripts/gate-runner.sh is the runner; this file is the list.
+#
+# A check goes under `side_by_side` only when it writes nothing another check
+# reads. To place a new one, run it and see what it wrote, ignored files
+# included: `git status` alone does not show those. The transpiler's cache
+# (`.cnx/`) is the one thing checks there share, and it is built for that: a
+# reader that finds a torn or missing entry derives it again. A check goes under
+# `one_at_a_time` when it writes to the tree or to dist/, or when it starts
+# CNX_JOBS workers itself.
+#
 # Every npm script CI runs that this file deliberately does NOT run is listed
 # below, with its reason. `npm run gate:roster:check` reads these lines, so a
 # check added to `pr-checks.yml` and forgotten here fails the lint job rather
@@ -24,75 +38,76 @@
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT" || exit 1
 
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
+source scripts/gate-runner.sh
+gate_begin
 
-FAILED=()
-PASSED=0
-LOG_DIR="$(mktemp -d)"
-trap 'rm -rf "$LOG_DIR"' EXIT
-
-run_check() {
-  local job="$1" name="$2"
-  shift 2
-  local log="$LOG_DIR/${name//[^a-zA-Z0-9]/_}.log"
-  printf '  %-34s ' "$name"
-  if "$@" >"$log" 2>&1; then
-    printf "${GREEN}pass${NC}\n"
-    PASSED=$((PASSED + 1))
-  else
-    printf "${RED}FAIL${NC}\n"
-    FAILED+=("$job|$name|$log")
-  fi
+# The transpiler's cache outlives a gate run, and only a new version of its
+# format or of the package discards it. So after a change to a C or C++ collector
+# a check would see the symbols the old one wrote, while CI starts without a
+# cache. A fixture that is a project of its own keeps its cache under tests/.
+# Only cache/ goes, since other checks may keep results in .cnx/ too.
+drop_transpiler_cache() {
+  rm -rf .cnx/cache &&
+    find tests -type d -path "*/.cnx/cache" -prune -exec rm -rf {} +
 }
+export -f drop_transpiler_cache # for the check below that runs in a shell of its own
+
+# For every check, since format:fidelity and coverage:matrix:check transpile too.
+drop_transpiler_cache || exit 1
 
 echo -e "${BLUE}=== cnx full gate (every CI check that runs locally) ===${NC}"
+echo "At most $CNX_JOBS jobs at once, at low priority. CNX_JOBS changes the number."
 
-echo -e "\n${YELLOW}Static Analysis${NC}"
-run_check "Static Analysis" "prettier:check"             npm run prettier:check
-run_check "Static Analysis" "plugin:test"                npm run plugin:test
-run_check "Static Analysis" "test:hooks"                 npm run test:hooks
-run_check "Static Analysis" "cspell:check"               npm run cspell:check
-run_check "Static Analysis" "oxlint:check"               npm run oxlint:check
-run_check "Static Analysis" "knip"                       npx knip
-run_check "Static Analysis" "depcruise"                  npm run depcruise
-run_check "Static Analysis" "lint:test-location"         npm run lint:test-location
-run_check "Static Analysis" "analyze:duplication"        npm run analyze:duplication
-run_check "Static Analysis" "docs:toolchain:check"       npm run docs:toolchain:check
-run_check "Static Analysis" "docs:misra-guards:check"    npm run docs:misra-guards:check
-run_check "Static Analysis" "coverage:matrix:check"      npm run coverage:matrix:check
-run_check "Static Analysis" "diagnostics:manifest:check" npm run diagnostics:manifest:check
-run_check "Static Analysis" "error-codes:check"          npm run error-codes:check
-run_check "Static Analysis" "docs:throw-citations:check" npm run docs:throw-citations:check
-run_check "Static Analysis" "scope-joins:check"          npm run scope-joins:check
-run_check "Static Analysis" "adr:independence:check"     npm run adr:independence:check
-run_check "Static Analysis" "gh:pagination:check"        npm run gh:pagination:check
-run_check "Static Analysis" "parse-tree:check"           npm run parse-tree:check
-run_check "Static Analysis" "unused-code:check"          npm run unused-code:check
-run_check "Static Analysis" "typedef-const:parity:check" npm run typedef-const:parity:check
-run_check "Static Analysis" "layout:check"               npm run layout:check
-run_check "Static Analysis" "plan-render-state:check"    npm run plan-render-state:check
-run_check "Static Analysis" "gate:roster:check"         npm run gate:roster:check
+# First: prettier:check and format:fidelity load prettier-plugin/dist, and a
+# stale copy would have them check the plugin as it used to be.
+one_at_a_time "Build"
+run_check "Build"             "build"                        npm run build
 
-echo -e "\n${YELLOW}Build${NC}"
-run_check "Build" "build"                                npm run build
-run_check "Build" "typecheck"                            npm run typecheck
-run_check "Build" "typecheck (prettier-plugin)"          npx tsc --noEmit -p prettier-plugin/tsconfig.json
-run_check "Build" "typecheck (scripts)"                   npm run typecheck:scripts
+# The longest first: the group ends when its slowest check does, so a long check
+# that starts late is time added.
+side_by_side "Side by side"
+run_check "Format Fidelity"   "format:fidelity"              npm run format:fidelity
+run_check "Static Analysis"   "coverage:matrix:check"        npm run coverage:matrix:check
+run_check "Static Analysis"   "knip"                         npx knip
+run_check "Static Analysis"   "prettier:check"               npm run prettier:check
+run_check "Static Analysis"   "unused-code:check"            npm run unused-code:check
+run_check "Static Analysis"   "depcruise"                    npm run depcruise
+run_check "Static Analysis"   "parse-tree:check"             npm run parse-tree:check
+run_check "Static Analysis"   "layout:check"                 npm run layout:check
+run_check "Static Analysis"   "cspell:check"                 npm run cspell:check
+run_check "Build"             "typecheck"                    npm run typecheck
+run_check "Build"             "typecheck (scripts)"          npm run typecheck:scripts
+run_check "Static Analysis"   "plan-render-state:check"      npm run plan-render-state:check
+run_check "Grammar Coverage"  "coverage:grammar:check"       npm run coverage:grammar:check -- --threshold 80
+run_check "Static Analysis"   "docs:misra-guards:check"      npm run docs:misra-guards:check
+run_check "Static Analysis"   "plugin:test"                  npm run plugin:test
+run_check "Build"             "typecheck (prettier-plugin)"  npx tsc --noEmit -p prettier-plugin/tsconfig.json
+run_check "Static Analysis"   "analyze:duplication"          npm run analyze:duplication
+run_check "Static Analysis"   "gh:pagination:check"          npm run gh:pagination:check
+run_check "Static Analysis"   "oxlint:check"                 npm run oxlint:check
+run_check "Static Analysis"   "docs:toolchain:check"         npm run docs:toolchain:check
+run_check "Static Analysis"   "diagnostics:manifest:check"   npm run diagnostics:manifest:check
+run_check "Static Analysis"   "docs:throw-citations:check"   npm run docs:throw-citations:check
+run_check "Static Analysis"   "scope-joins:check"            npm run scope-joins:check
+run_check "Static Analysis"   "adr:independence:check"       npm run adr:independence:check
+run_check "Static Analysis"   "typedef-const:parity:check"   npm run typedef-const:parity:check
+run_check "Static Analysis"   "test:hooks"                   npm run test:hooks
+run_check "Static Analysis"   "lint:test-location"           npm run lint:test-location
+run_check "Static Analysis"   "error-codes:check"            npm run error-codes:check
+run_check "Static Analysis"   "gate:roster:check"            npm run gate:roster:check
 
-echo -e "\n${YELLOW}Tests${NC}"
-run_check "Unit Tests"        "unit"                     npm run unit
-run_check "Integration Tests" "test"                     npm test
+one_at_a_time "One at a time"
+run_check "Unit Tests"        "unit"                         npm run unit
+# Cold, as CI's is: the checks above have filled the cache again.
+run_check "Integration Tests" "test" \
+  bash -c 'drop_transpiler_cache && npm test'
 # Issue #1225: the run above populates .cnx/, so this one reads it. A cold
 # cache is all CI used to see, which is how four cache-fidelity bugs reached
 # main green. --transpile-only skips compile/execute: the divergence is in
 # generated text, so transpile plus snapshot comparison catches it in full.
 run_check "Integration Tests" "re-run warm" \
   bash -c 'npm test -- --transpile-only && git diff --exit-code tests/'
-run_check "CLI Tests"         "test:cli"                 npm run test:cli
+run_check "CLI Tests"         "test:cli"                     npm run test:cli
 # Writes into examples/ ON PURPOSE, matching what CI's "Verify transpiler CLI"
 # step does. The committed example output is generated but nothing compared it,
 # so it drifted: a bitmap comment block moved from the .h to the .c and
@@ -112,13 +127,10 @@ run_check "CLI Tests"         "cli smoke" \
 # #2563: deletes dist/ and runs the harness from there. Every other check
 # that runs the harness has a bundle already, as every CI job does. This
 # check leaves a freshly built bundle behind for the checks after it.
-run_check "CLI Tests"         "test:fresh-bundle"        npm run test:fresh-bundle
-run_check "Grammar Coverage"  "coverage:grammar:check"   npm run coverage:grammar:check -- --threshold 80
-run_check "Format Fidelity"   "format:fidelity"          npm run format:fidelity
-
-echo -e "\n${YELLOW}C Static Analysis${NC}"
-run_check "C Static Analysis" "validate:c"               npm run validate:c
-run_check "Integration Tests" "headers:standalone:check"  npm run headers:standalone:check
+run_check "CLI Tests"         "test:fresh-bundle"            npm run test:fresh-bundle
+# After the suite: both read the files it regenerated.
+run_check "C Static Analysis" "validate:c"                   npm run validate:c
+run_check "Integration Tests" "headers:standalone:check"     npm run headers:standalone:check
 
 # Mirrors the Verify Clean job: the suite regenerates .test.c/.test.h, and a
 # generated file that is missing, stale or untracked shows up here. This is what
@@ -128,20 +140,8 @@ run_check "Integration Tests" "headers:standalone:check"  npm run headers:standa
 # pass/fail bookkeeping. Hand-rolled, it was the one check `grep -c '^run_check'`
 # could not see -- which is how that command came to be wrong twice in ways that
 # cancelled: it counted the function definition and missed this.
-echo -e "\n${YELLOW}Verify Clean${NC}"
+# Last, with nothing beside it: it reports on what every other check left.
 run_check "Verify Clean" "working tree clean" \
   bash -c 'DIRTY="$(git status --porcelain)"; [ -z "$DIRTY" ] || { echo "$DIRTY"; echo "-- $(echo "$DIRTY" | wc -l) entries; run: git status"; exit 1; }'
 
-echo ""
-if [ ${#FAILED[@]} -eq 0 ]; then
-  echo -e "${GREEN}All $PASSED checks passed.${NC}"
-  exit 0
-fi
-
-echo -e "${RED}${#FAILED[@]} failed, $PASSED passed:${NC}"
-for entry in "${FAILED[@]}"; do
-  IFS='|' read -r job name log <<< "$entry"
-  echo -e "  ${RED}✗${NC} $name  ${BLUE}(CI job: $job)${NC}"
-  [ -n "$log" ] && [ -f "$log" ] && tail -6 "$log" | sed 's/^/      /'
-done
-exit 1
+gate_finish
