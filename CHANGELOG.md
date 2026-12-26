@@ -128,9 +128,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to `const` is E0900 where the function may write through it.
 - **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
   behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
-  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. A number that only an unsigned type of
-  its width holds keeps its `U`: `4000000000` filled 64 bits on a 32-bit target in a call that stands
-  alone, so an argument behind it was read wrong.
+  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. One that no `i32` holds needs its type
+  (see the next entry).
+- **A plain number in an argument that no parameter types has a type** (ADR-024, ADR-044, #2842). It
+  takes the type of the widest typed operand beside it, or `i32` beside none, and is E0868 where it
+  does not fit. `report("x", 4000000000)` filled 64 bits on a 32-bit target, so an argument behind it
+  was read wrong: write `4000000000u32`. `low + 4000000000` with an `i32 low` wrote
+  `cnx_clamp_add_i32(low, 4000000000U)`, a wrong value with no message. Numbers that overflow `i32`
+  by themselves are E0910. A number beside an unsigned operand is written with its `U`,
+  `count & 0xFFU`, as MISRA C:2012 Rule 10.4 asks.
+- **A plain number in a macro's argument has the sign of the macro's place** (ADR-024, #2842). With
+  `#define MAGNITUDE(x) (((x) < 0) ? (-(x)) : (x))`, `count + MAGNITUDE(-3)` with a `u32 count` wrote
+  `MAGNITUDE(-3U)`, which is 4294967293, and `-3i32` was written so too. The first is E0868 now, and
+  the second is written `-3`. A number past `i32` in a signed place, or alone behind `...`, is E0868:
+  write `4000000000u32`. Behind `...` a number beside an unsigned value gets its `U`.
+- **A number that a macro joins to a name or quotes is written as it stands** (ADR-024, #2842).
+  `u32 x <- UINT32_C(5);` wrote `UINT32_C(5U)`, and `PORT(5)` for `#define PORT(n) port_##n` wrote
+  `PORT(5U)`. The C compiler refused both.
+- **A negative divisor of an unsigned value is an error** (E0868, ADR-044, #2842). With a `u8 small`
+  of 7, `u8 rest <- small % -3;` wrote `small % -3U` and stored 7, not 1, and `count / -3` with a
+  `u32 count` was 0, with no message. It is an error in every position, `safe_div` and `safe_mod`
+  included. Read the value's bits into a signed type first: `i16 dividend <- small[0, 8];`.
 - **An `#include` that a header continues after a backslash and a blank is found** (#2825), as the
   compiler finds it.
 - **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015, #2825).

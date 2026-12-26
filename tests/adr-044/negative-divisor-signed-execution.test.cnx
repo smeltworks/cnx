@@ -1,0 +1,62 @@
+// test-execution
+// test-no-warnings
+// test-adr: 044
+// The form E0868 asks for where an unsigned value is divided by a negative
+// number: its bits are read into a signed type that holds each of its values.
+// The dividends are parameters, so the program divides and cnx does not fold.
+i16 smallQuotient(u8 value) {
+    i16 dividend <- value[0, 8];
+    return dividend / -3;
+}
+
+i16 smallRest(u8 value) {
+    i16 dividend <- value[0, 8];
+    return dividend % -3;
+}
+
+i32 halfQuotient(u16 value) {
+    i32 dividend <- value[0, 16];
+    return dividend / -7;
+}
+
+i64 countQuotient(u32 value) {
+    i64 dividend <- value[0, 32];
+    return dividend / -3;
+}
+
+i64 countRest(u32 value) {
+    i64 dividend <- value[0, 32];
+    return dividend % -3;
+}
+
+i32 inPlace(u8 value) {
+    return (i32)value[0, 8] / -3;
+}
+
+u32 main() {
+    i16 small <- smallQuotient(200);
+    if (small != -66) {
+        return 1;
+    }
+    i16 rest <- smallRest(7);
+    if (rest != 1) {
+        return 2;
+    }
+    i32 half <- halfQuotient(60000);
+    if (half != -8571) {
+        return 3;
+    }
+    i64 count <- countQuotient(4000000000);
+    if (count != -1333333333) {
+        return 4;
+    }
+    i64 left <- countRest(4000000000);
+    if (left != 1) {
+        return 5;
+    }
+    i32 cast <- inPlace(200);
+    if (cast != -66) {
+        return 6;
+    }
+    return 0;
+}

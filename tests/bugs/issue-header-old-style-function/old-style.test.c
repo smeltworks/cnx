@@ -8,7 +8,8 @@
 // test-no-warnings
 // Tests: what a call passes to a C function that declares no parameter for
 // it: one defined in the old style, a pointer to `f()`, and behind a `...`. A
-// literal is an `int`, as in C, whatever type the call's result lands in.
+// literal is an `int`, as in C, whatever type the call's result lands in, and
+// one that no `i32` holds has its type written (ADR-024, ADR-044).
 #include "old-style.h"
 
 #include <stdint.h>
@@ -53,7 +54,7 @@ int main(void) {
     if (mixed != 91) {
         return 4U;
     }
-    const uint32_t word = word_after(1U, 4294967295U);
+    const uint32_t word = word_after(1U, (uint32_t)4294967295U);
     if (word != 4294967295) {
         return 5U;
     }
@@ -65,7 +66,7 @@ int main(void) {
     if (noted_word != 4000000000) {
         return 7U;
     }
-    const uint32_t summed = word_after(1U, cnx_clamp_add_u32(4000000000U, word % 2));
+    const uint32_t summed = word_after(1U, cnx_clamp_add_u32(4000000000U, word % 2U));
     if (summed != 4000000001) {
         return 8U;
     }
@@ -73,17 +74,29 @@ int main(void) {
     if (lowest != 0x80000000) {
         return 9U;
     }
-    const uint64_t below = double_word_after(1U, -4000000000);
+    const uint64_t below = double_word_after(1U, (int64_t)-4000000000);
     if (below != 18446744069709551616ULL) {
         return 10U;
     }
-    const uint64_t grouped = double_word_after(1U, -(4000000000));
+    const uint64_t grouped = double_word_after(1U, (int64_t)(-(4000000000)));
     if (grouped != 18446744069709551616ULL) {
         return 12U;
     }
     const uint64_t most = double_word_after(1U, 18446744073709551615ULL);
     if (most != 18446744073709551615ULL) {
         return 11U;
+    }
+    const uint64_t chosen = double_word_after(1U, (int64_t)((width == 0) ? 4000000000 : -1));
+    if (chosen != 18446744073709551615ULL) {
+        return 13U;
+    }
+    const uint64_t large = double_word_after(1U, (int64_t)(8000000000));
+    if (large != 8000000000) {
+        return 14U;
+    }
+    const uint64_t opposite = double_word_after(1U, (int64_t)(-(4000000001)));
+    if (opposite != 18446744069709551615ULL) {
+        return 15U;
     }
     return 0U;
 }

@@ -1,0 +1,15 @@
+// test-error
+// test-adr: 024
+// E0910 in an argument no parameter types that holds macros alone: a header's
+// integer macro is the literal it stands for, so two of them are added as `i32`.
+// cnx reads a macro's value up to the target's `INT_MAX`, so the target is named.
+#pragma target host
+#include "untyped-argument.h"
+
+u32 main() {
+    // NEGATIVE CONTROL: an `i32` holds the sum
+    u32 fits <- read_word(1, LARGE + THOUSAND);
+    // ASSERTION
+    u32 over <- read_word(1, LARGE + LARGE);
+    return fits + over;
+}
