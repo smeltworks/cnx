@@ -309,7 +309,10 @@ class FunctionCallAnalyzer {
   /**
    * What E0422 says of a called variable. C calls one of a C function type,
    * which a parameter may have, or of a pointer to such a type; cnx calls a
-   * C function only by a typedef that spells the pointer, `R (*)(...)`.
+   * C function only by a typedef that spells the pointer, `R (*)(...)`. C++
+   * calls more: an alias of either, a class with an `operator()`, a
+   * `std::function`. cnx calls no variable of a type a C++ header declares, a
+   * typedef that spells the pointer among them, so none is offered.
    */
   private notCalled(
     calledAs: string,
@@ -319,19 +322,41 @@ class FunctionCallAnalyzer {
       binding.kind === "local" ? binding.declaration : binding.symbol;
     const type = declared.type;
     const isArray = (declared.arrayDimensions ?? []).length > 0;
-    const name = !isArray && "name" in type ? type.name : null;
+    if (isArray || !("name" in type)) {
+      return { message: `'${calledAs}' names a variable, not a function` };
+    }
+    if (this.isCppHeaderType(type)) {
+      return {
+        message: `'${calledAs}' has the type ${type.name} of a C++ header, and cnx calls no variable of such a type`,
+        helpText: `Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).`,
+      };
+    }
     const symbols = this.context.symbolTable;
-    const isFunction =
-      name !== null &&
-      [name, `${name}*`].some((spelled) =>
-        CPointerParameter.isFunctionPointer(spelled, symbols),
-      );
+    const isFunction = [type.name, `${type.name}*`].some((spelled) =>
+      CPointerParameter.isFunctionPointer(spelled, symbols),
+    );
     return isFunction
       ? {
-          message: `'${calledAs}' has the C type ${name}, and cnx calls no value of that type`,
+          message: `'${calledAs}' has the C type ${type.name}, and cnx calls no value of that type`,
           helpText: `Give it a C typedef that spells a pointer to the function, such as \`typedef uint32_t (*callback_t)(uint32_t value);\`, or a cnx function's name as its callback type (ADR-029).`,
         }
       : { message: `'${calledAs}' names a variable, not a function` };
+  }
+
+  /**
+   * Whether a C++ header declares the type: a name of it, `Callable` or
+   * `radio::Callable`, or a template's, `Slot<u32>`, which 1.3 records under
+   * no name of its own. Of a typedef of a pointer to a function, `typedef
+   * uint32_t (*step_t)(uint32_t);`, it records only that it is a pointer's.
+   */
+  private isCppHeaderType(type: Extract<TType, { name: string }>): boolean {
+    const symbols = this.context.symbolTable;
+    return (
+      type.kind === "external" ||
+      (symbols.getCSymbol(type.name) === undefined &&
+        (symbols.getCppSymbol(type.name) !== undefined ||
+          symbols.isPointerTypedef(type.name)))
+    );
   }
 
   /**
