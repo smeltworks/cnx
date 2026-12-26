@@ -18,12 +18,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **A comment behind a flag `#define` is accepted** (ADR-037). `#define FAST // debug builds` was
+- **A comment behind a flag `#define` is accepted** (ADR-037, #2839). `#define FAST // debug builds` was
   E0502, "#define with value", and so was a flag with two blanks behind it. To C neither is a
   value. A comment or a blank may now follow every directive, and the comment is checked against
   MISRA C:2012 Rules 3.1 and 3.2 like any other. `#define SIZE 256 // why` and
   `#define SIZE /* why */ 256` have a value and stay E0502.
-- **`#define SIZE (256)` is E0502, a value, and no longer E0501, a function-like macro** (ADR-037).
+- **`#define SIZE (256)` is E0502, a value, and no longer E0501, a function-like macro** (ADR-037, #2839).
   A macro takes parameters only where the parenthesis touches its name, as in C, so the advice is
   now to declare `u32 SIZE <- value;` and not to write an inline function.
 - **E0899 points at a private scope member's name** (ADR-071, #2820). "Never written" on a
