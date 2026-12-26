@@ -1,0 +1,16 @@
+// test-error
+// test-cpp-only
+// test-adr: 046
+// Such a member is checked before it is called, and called as it is declared.
+#include "hooks.hpp"
+
+u32 main() {
+    mut u32 sum <- hooks.plain(1);
+    sum +<- hooks.quiet(2);
+    sum +<- hooks.asked(3);
+    sum +<- hooks.old(4);
+    if (hooks.quiet != C_NULL) {
+        sum +<- hooks.quiet(5);
+    }
+    return sum;
+}

@@ -95,6 +95,23 @@ describe("CppResolver pointer and const spellings", () => {
     expect(hook?.parameters?.map(({ name }) => name)).toEqual(["code", "step"]);
   });
 
+  // What stands behind a pointer's list says how the function it points to
+  // throws, and is no part of the pointer's type
+  it.each(["", " noexcept", " noexcept(true)", " throw()"])(
+    "types a pointer to a function declared `(uint32_t code)%s`",
+    (behind) => {
+      const symbolTable = new SymbolTable();
+      const header = TestHelpers.parseCpp(
+        `struct Hooks { uint32_t (*run)(uint32_t code)${behind}; };`,
+      );
+      expect(header).not.toBeNull();
+      CppResolver.resolve(header!, "hooks.hpp", symbolTable);
+      expect(symbolTable.getStructFields("Hooks")?.get("run")?.type).toBe(
+        "uint32_t (*)(uint32_t code)",
+      );
+    },
+  );
+
   it("types a named pointer parameter as a pointer", () => {
     const f = functionNamed(`struct Dev; void f(Dev* d);`, "f");
     expect(f?.parameters?.[0]).toMatchObject({ name: "d", type: "Dev*" });

@@ -44,6 +44,7 @@ import type IExtractedParameter from "../shared/IExtractedParameter";
 import type ISourceSpan from "../../../types/ISourceSpan";
 import DeclaratorTypes from "../shared/DeclaratorTypes";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import ParameterDeclarator from "../../../utils/ParameterDeclarator";
 import PointerLevels from "../../../utils/PointerLevels";
 import SpacedText from "../shared/SpacedText";
@@ -573,11 +574,13 @@ class CppHeaderLowering {
       : null;
     if (nested !== null) return nested;
     const paramsAndQuals = noPointer?.parametersAndQualifiers() ?? null;
-    // The list as written, a function's or the one a pointer points to
+    // The list as written, a function's or the one a pointer points to; not
+    // the `const` or `noexcept` that may stand behind its `)`
+    const behindName =
+      paramsAndQuals === null ? null : SpacedText.of(paramsAndQuals);
     const parameterList =
-      paramsAndQuals === null
-        ? null
-        : SpacedText.of(paramsAndQuals).slice(1, -1);
+      behindName?.slice(1, FunctionPointerSpelling.closing(behindName, 0)) ??
+      null;
     const isFunctionPointer =
       parameterList !== null && CppHeaderLowering.isFunctionPointer(noPointer);
     return {
