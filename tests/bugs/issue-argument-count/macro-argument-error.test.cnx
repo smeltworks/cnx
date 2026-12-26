@@ -21,7 +21,13 @@ u32 main() {
     u32 invoked <- add(ONE_OF(1, 2));
     u32 extra <- none(ONE_CAST);
     u32 split <- one(PAIR, 1);
+    // `SAME()` may be nothing and never two, and `SAME(1)` is one
+    u32 fewer <- sum(SAME());
+    u32 single <- sum(SAME(1));
+    u32 filled <- idle(SAME(1));
+    u32 through <- idle(SAME_THROUGH(1));
+    u32 beyond <- sum(SAME(), 2, 3, 4);
 
-    u32 right <- add(ONE_CAST, ONE_OF(1, 2)) + one(ONE_CAST) + add(PAIR);
+    u32 right <- add(ONE_CAST, ONE_OF(1, 2)) + one(ONE_CAST) + add(PAIR) + idle(SAME());
     return right;
 }

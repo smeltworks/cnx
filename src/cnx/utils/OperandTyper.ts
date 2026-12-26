@@ -1963,6 +1963,17 @@ class OperandTyper {
     );
   }
 
+  /**
+   * Whether `expr` names a header's integer macro, which has no category, as
+   * an unsuffixed literal has none (ADR-024). One that C defines as a Boolean
+   * is a bool, not a number.
+   */
+  static isIntegerMacro(expr: TExpression, ctx: ITypingContext): boolean {
+    if (expr.kind !== "identifier") return false;
+    const macro = ctx.program.headerMacro(ctx.sourceFile, expr.name);
+    return macro?.kind === "integer" && macro.isBoolean !== true;
+  }
+
   /** A chain that is a floating or unreadable header macro named alone */
   private static macroStart(
     binding: TValueBinding | null,

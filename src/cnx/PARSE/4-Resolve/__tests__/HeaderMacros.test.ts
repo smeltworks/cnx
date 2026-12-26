@@ -582,26 +582,27 @@ describe("HeaderMacros.replacements", () => {
         "int value;",
       ].join("\n"),
     );
-    expect([...macros].map(([name, text]) => [name, text?.trim()])).toEqual([
-      ["GUARD_H", ""],
-      ["PAIR", "1, 2"],
-      ["GROUPED", "(1, 2)"],
-      ["SCALE", "((x) * (by))"],
-      ["LOG", undefined],
-      ["NAMED", undefined],
-    ]);
-    expect(macros.get("LOG")).toBeNull();
-    expect(macros.get("NAMED")).toBeNull();
+    expect([...macros].map(([name, { text }]) => [name, text?.trim()])).toEqual(
+      [
+        ["GUARD_H", ""],
+        ["PAIR", "1, 2"],
+        ["GROUPED", "(1, 2)"],
+        ["SCALE", "((x) * (by))"],
+        ["LOG", "printf(format, __VA_ARGS__)"],
+        ["NAMED", "items"],
+      ],
+    );
+    expect(macros.get("LOG")?.isVariadic).toBe(true);
+    expect(macros.get("NAMED")?.isVariadic).toBe(true);
+    expect(macros.get("SCALE")?.isVariadic).toBe(false);
   });
 
   it("reads no further than its line for a parameter list that does not end", () => {
     const macros = HeaderMacros.replacements(
       "#define OPEN(first\n#define WIDTH (8)",
     );
-    expect(Object.fromEntries(macros)).toEqual({
-      OPEN: "(first",
-      WIDTH: " (8)",
-    });
+    expect(macros.get("OPEN")?.text).toBe("(first");
+    expect(macros.get("WIDTH")?.text).toBe(" (8)");
   });
 });
 
@@ -609,7 +610,11 @@ describe("HeaderMacros.replacements", () => {
 describe("HeaderMacros.everyReplacement", () => {
   const replacementsOf = (texts: string[], dump = "") =>
     Object.fromEntries(
-      HeaderMacros.everyReplacement(texts, [HeaderMacros.replacements(dump)]),
+      [
+        ...HeaderMacros.everyReplacement(texts, [
+          HeaderMacros.replacements(dump),
+        ]),
+      ].map(([name, each]) => [name, each.map(({ text }) => text)]),
     );
 
   it("reads each text a header gives a name, in any branch and undefined later", () => {
@@ -644,7 +649,7 @@ describe("HeaderMacros.everyReplacement", () => {
       PAIR: [" int first,              int second"],
       NOTHING: ["  "],
       WITH: [" type value"],
-      LIST: [null],
+      LIST: [" __VA_ARGS__"],
     });
   });
 

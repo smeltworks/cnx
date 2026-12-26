@@ -1,0 +1,68 @@
+// test-execution
+// test-no-warnings
+// test-adr: 024
+// ADR-024, positions without a destination: C puts a macro's argument where the
+// macro stands, so a plain number in it has the sign of that place (MISRA C:2012
+// Rule 10.4). It keeps at least 32 bits, since the macro may narrow it. One the
+// macro joins to a name or quotes is written as it stands.
+#include "macro-argument.h"
+
+u32 count <- 10;
+u8 small <- 1;
+i32 low <- 4;
+
+u32 main() {
+    u32 plain <- SAME(4000000000);
+    if (plain != 4000000000) {
+        return 1;
+    }
+    u32 masked <- count & SAME(255);
+    if (masked != 10) {
+        return 2;
+    }
+    // Wider than the u8 it is added to, and right
+    u8 narrowed <- small + LOW_BYTE(0x1234);
+    if (narrowed != 0x35) {
+        return 3;
+    }
+    i32 lowered <- low + SAME(-3);
+    if (lowered != 1) {
+        return 4;
+    }
+    // The type a number names is its own, also where an unsigned value lands
+    u32 magnitude <- MAGNITUDE(-3i32);
+    if (magnitude != 3) {
+        return 5;
+    }
+    u32 port <- PORT(5);
+    u32 through <- PORT_THROUGH(5);
+    if (port != 50 || through != 50) {
+        return 6;
+    }
+    u32 length <- TEXT_LENGTH(123);
+    if (length != 3) {
+        return 7;
+    }
+    u32 passed <- doubled(SAME(21));
+    if (passed != 42) {
+        return 8;
+    }
+    // Behind `...` the place is the argument's, and i32 beside nothing
+    u32 beside <- read_word(1, count & SAME(6));
+    if (beside != 2) {
+        return 9;
+    }
+    u32 wide <- read_word(1, SAME(4000000000u32));
+    if (wide != 4000000000) {
+        return 10;
+    }
+    u32 joined <- read_word(1, PORT(5));
+    if (joined != 50) {
+        return 11;
+    }
+    u32 nested <- read_word(1, count + SAME(SAME(5)));
+    if (nested != 15) {
+        return 12;
+    }
+    return 0;
+}

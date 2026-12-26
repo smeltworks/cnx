@@ -16,6 +16,12 @@ struct steps {
 static const struct steps steps = {2, 5};
 #define BOTH first, 9
 
+/* The argument a use passes, and nothing for `SAME()` */
+#define SAME(x) x
+#define SAME_THROUGH(x) SAME(x)
+static inline uint32_t idle(void) { return 6; }
+static inline uint32_t sum(uint32_t a, uint32_t b) { return a + b; }
+
 /* One argument each: no comma stands outside brackets */
 #define ONE_CAST ((uint32_t)6)
 #define ONE_OF(first, second) ((first) > (second) ? (first) : (second))

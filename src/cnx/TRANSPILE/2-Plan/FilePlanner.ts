@@ -97,7 +97,6 @@ import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
 import ExpressionShape from "../../utils/ExpressionShape";
-import LiteralUtils from "../../utils/LiteralUtils";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
@@ -221,6 +220,10 @@ const NO_EXPECTED_TYPE: IPlannedExpectedType = {
   type: null,
   suppressBareEnumResolution: false,
 };
+
+/** ADR-024: a call starts a destination for its arguments, so none takes this type */
+const insideUntypedArgument = (at: IValueSite): boolean =>
+  at.outer?.site.kind === "argument" && at.outer.site.hasNoParameter;
 
 /**
  * #1991: 2.2 Plan -- every decision 2.3 Render reads for one file, made
@@ -2299,6 +2302,25 @@ class FilePlanner {
       : base;
   }
 
+  /**
+   * What an argument no parameter types is written at: 2.1's type for it, and
+   * undefined where 2.1 has none
+   */
+  private untypedArgument(
+    site: Extract<TValueSite, { kind: "argument" }>,
+  ): IPlannedExpectedType | undefined {
+    const call = site.call.ops[site.op];
+    invariant(call?.kind === "call", "an argument site names a call");
+    const type = Evaluated.untypedArgument(
+      call.arguments[site.argument],
+      this.state.typingContext(),
+    );
+    if (type === undefined) return undefined;
+    return type === null
+      ? NO_EXPECTED_TYPE
+      : { type, suppressBareEnumResolution: true };
+  }
+
   /** A literal that is an `int`, which a C++ overload set takes as it is */
   private takesPlainLiteral(
     argument: TExpression,
@@ -2741,9 +2763,16 @@ class FilePlanner {
       // struct field's names its own, even in an argument (ADR-017)
       let planned: ReturnType<typeof within>;
       if (at.site.kind === "argument") {
-        planned = at.site.hasNoParameter
-          ? NO_EXPECTED_TYPE
-          : within(this.argumentExpectedType(at.site), outer, true);
+        // One no parameter types never takes the type its call lands in
+        const startsItsOwn =
+          at.site.hasNoParameter || insideUntypedArgument(at);
+        planned =
+          this.untypedArgument(at.site) ??
+          within(
+            at.site.hasNoParameter ? null : this.argumentExpectedType(at.site),
+            startsItsOwn ? NO_EXPECTED_TYPE : outer,
+            true,
+          );
       } else {
         const spelled = outer === null ? null : spellSite(at, outer.type);
         planned = within(
@@ -2757,27 +2786,10 @@ class FilePlanner {
       return planned;
     };
     const expressions = [...valuePositions.positions.keys()];
-    const negated = new Set(
-      expressions.flatMap((expression) =>
-        expression.kind === "unary" && expression.operator === "-"
-          ? [ExpressionShape.unparenthesized(expression.operand)]
-          : [],
-      ),
-    );
     const planned = new Map<TExpression, IPlannedExpectedType>();
     for (const expression of expressions) {
       const at = valuePositions.sites.get(expression) ?? null;
-      const unsigned =
-        at?.site.kind === "argument" &&
-        at.site.hasNoParameter &&
-        expression.kind === "literal" &&
-        !negated.has(expression)
-          ? LiteralUtils.unsignedOnlyType(expression.text)
-          : null;
-      const expected =
-        unsigned === null
-          ? resolve(at)
-          : { type: unsigned, suppressBareEnumResolution: false };
+      const expected = resolve(at);
       if (expected !== null) planned.set(expression, expected);
     }
     return planned;

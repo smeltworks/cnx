@@ -47,6 +47,17 @@ interface IEvaluations {
    * not here, since E0910 rejects it.
    */
   readonly quotients: ReadonlyMap<TExpression, IBoundedStore>;
+  /**
+   * ADR-024 "Positions without a destination": the integer type each argument
+   * no parameter types is evaluated at, by the argument: the widest of its
+   * typed operands, or `i32` where it has none (ADR-044). An argument that is
+   * no integer has no entry. One of a function-like macro is judged the same
+   * way, but C puts its plain number where the macro stands, so with no typed
+   * operand it has the sign of that place (MISRA C:2012 Rule 10.4), and no
+   * entry where the place has no integer type. Null for one the macro takes
+   * as text, which is written as it stands (`TMacroArgumentUse`).
+   */
+  readonly untypedArguments: ReadonlyMap<TExpression, string | null>;
 }
 
 export default IEvaluations;

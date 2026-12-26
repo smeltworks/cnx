@@ -19,6 +19,7 @@ import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
 import type IArgumentRange from "../../../utils/types/IArgumentRange";
+import type TMacroArgumentCount from "../../../types/TMacroArgumentCount";
 import type IAnalysisContext from "../types/IAnalysisContext";
 import type IChainCall from "../types/IChainCall";
 
@@ -72,50 +73,70 @@ class CalleeArguments {
 
   /**
    * How many arguments C reads: those written, or more where one of them
-   * names a macro that may hold several. The macro may hold none as well, and
-   * a header's `f()` compiles from `f(NOTHING)`; cnx writes an argument to
-   * its own function for a parameter, so there each written one counts.
+   * names a macro that may hold several. A macro may hold none as well, and a
+   * header's `f()` compiles from `f(NOTHING)` and `f(SAME())`; cnx writes an
+   * argument to its own function for a parameter, so there each written one
+   * counts.
    */
   private static passed(
     chainCall: IChainCall,
     context: IAnalysisContext,
   ): IArgumentRange {
-    const written = chainCall.call.arguments;
-    const mayHoldMore = written.some((arg) =>
-      ExpressionNodes.direct(arg).some((node) =>
-        CalleeArguments.namesSeveral(node, context),
-      ),
-    );
-    if (!mayHoldMore) return { least: written.length, most: written.length };
+    const written = chainCall.call.arguments.length;
+    const counts = chainCall.call.arguments.map((argument) => {
+      const nodes = ExpressionNodes.direct(argument);
+      const filled = nodes.flatMap(CalleeArguments.filledMacro);
+      const named = nodes.map((node) => {
+        const count = CalleeArguments.countOf(node, context);
+        return count === "optional" && filled.includes(node) ? "one" : count;
+      });
+      return (["any", "optional"] as const).find((count) =>
+        named.includes(count),
+      );
+    });
+    const isAny = counts.includes("any");
+    const least = isAny
+      ? 0
+      : written - counts.filter((count) => count === "optional").length;
     return {
-      least: chainCall.cCallee === null ? written.length : 0,
-      most: null,
+      least: chainCall.cCallee === null ? written : least,
+      most: isAny ? null : written,
     };
   }
 
+  /** The `SAME` of `SAME(5)`, a use that passes its macro something */
+  private static filledMacro(node: TExpression): readonly TExpression[] {
+    if (node.kind !== "postfix") return [];
+    const first = node.ops[0];
+    return first?.kind === "call" && first.arguments.length > 0
+      ? [node.primary]
+      : [];
+  }
+
   /**
-   * Whether `node` names a macro C may read as several arguments, a member's
-   * name included, since C replaces that too. Where some of the file's macros
-   * were not read, a name nothing declares may be one, and so may any member.
+   * What C may read `node` as by the macro it names, a member's name
+   * included, since C replaces that too. Where some of the file's macros were
+   * not read, a name nothing declares may be one, and so may any member.
    */
-  private static namesSeveral(
+  private static countOf(
     node: TExpression,
     context: IAnalysisContext,
-  ): boolean {
+  ): TMacroArgumentCount {
     const { program, sourceFile } = context;
     const name = CalleeArguments.bareName(node);
     const members =
       node.kind === "postfix" ? CCalleeArguments.memberNames(node) : [];
     const names = name === null ? members : [name, ...members];
-    if (names.some((each) => program.macroSplitsArgument(sourceFile, each))) {
-      return true;
-    }
-    return (
+    const counts = names.map((each) =>
+      program.macroArgumentCount(sourceFile, each),
+    );
+    const isUnread =
       program.headerMacrosUnread(sourceFile) &&
       (members.some((member) => member !== name) ||
         (name !== null &&
-          program.bindValue(sourceFile, null, name, node.span) === null))
-    );
+          program.bindValue(sourceFile, null, name, node.span) === null));
+    if (isUnread || counts.includes("any")) return "any";
+    return counts.includes("optional") ? "optional" : "one";
   }
 
   /** `x`, or the `x` of `global.x` */

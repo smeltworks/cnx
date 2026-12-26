@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 044
+// E0868, a negative divisor of an unsigned value, across ONE include hop, in
+// each context: the dividend's type is declared in another file.
+#include "negative-divisor-declarations.cnx"
+
+// NEGATIVE CONTROL: the imported dividend is signed
+i32 signedRest <- signedShared % -3;
+
+// file scope and a scope's variable
+u32 fileRest <- dividendShared % -3;
+
+scope Meter {
+    u32 scopeRest <- dividendShared % -3;
+
+    public u32 perMinus() {
+        return countShared / -3 + scopeRest;
+    }
+}
+
+u32 main() {
+    u32 quotient <- countShared / -3;
+    for (mut u32 i <- countShared / -3; i < 9; i +<- 1) {
+        countShared +<- 1;
+    }
+    u32 metered <- Meter.perMinus();
+    return quotient + metered + fileRest;
+}

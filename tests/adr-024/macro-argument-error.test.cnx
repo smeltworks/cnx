@@ -1,0 +1,40 @@
+// test-error
+// test-adr: 024
+// E0868 for a plain number in a macro's argument that the macro's place cannot
+// take: a negative one beside or into an unsigned value, which C would convert
+// (`MAGNITUDE(-3U)` is 4294967293), and one past `i32` in a signed place.
+#include "macro-argument.h"
+
+void show(u32 count, u8 small, i32 low, i64 wide) {
+    // NEGATIVE CONTROLS: the sign fits, the number names its type, the place is
+    // wide enough, or the macro takes the number as text
+    i32 lowered <- low + SAME(-3);
+    u32 named <- MAGNITUDE(-3i32);
+    u32 whole <- SAME(4000000000);
+    i64 held <- wide + SAME(4000000000);
+    u8 narrowed <- small + LOW_BYTE(0x1234);
+    u32 cast <- (u32)SAME(4000000000);
+    u32 length <- TEXT_LENGTH(-3);
+    u32 behind <- read_word(1, count + SAME(4000000000));
+
+    // Where a type is given
+    u32 landed <- SAME(-3);
+    u32 added <- count + MAGNITUDE(-3);
+    u32 deeper <- count + (SAME(-3) * 2);
+    u32 twice <- SAME(SAME(-3));
+    u32 inCast <- (u32)SAME(-3);
+    u32 passed <- doubled(SAME(-3));
+    i32 past <- SAME(4000000000);
+    u32 own <- SAME(small + 300);
+
+    // Behind `...`
+    u32 alone <- read_word(1, SAME(4000000000));
+    u32 inner <- read_word(1, SAME(SAME(4000000000)));
+    u32 below <- read_word(1, count & SAME(-3));
+    u32 besideLow <- read_word(1, low + SAME(4000000000));
+}
+
+u32 main() {
+    show(1, 2, 3, 4);
+    return 0;
+}

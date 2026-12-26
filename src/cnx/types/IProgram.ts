@@ -23,6 +23,8 @@ import type IResolvedSymbols from "./IResolvedSymbols";
 import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IForeignOrigin from "./IForeignOrigin";
 import type IOverflowBounds from "./IOverflowBounds";
+import type TMacroArgumentCount from "./TMacroArgumentCount";
+import type TMacroArgumentUse from "./TMacroArgumentUse";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -218,10 +220,17 @@ interface IProgram {
   seesHeaderMacro(sourceFile: string, name: string): boolean;
 
   /**
-   * Whether `name` is a macro `sourceFile` may name through which C may read
-   * one argument of a call as more or fewer: `#define PAIR 1, 2` (E0982)
+   * How many arguments C may read one argument of a call as where it names
+   * `name`, by the macro `sourceFile` sees under that name: `#define PAIR 1, 2`
+   * (E0982)
    */
-  macroSplitsArgument(sourceFile: string, name: string): boolean;
+  macroArgumentCount(sourceFile: string, name: string): TMacroArgumentCount;
+
+  /**
+   * What the function-like macro `sourceFile` sees as `name` makes of its
+   * arguments, `TWICE(5)` (ADR-024); null where it sees none
+   */
+  macroArgumentUse(sourceFile: string, name: string): TMacroArgumentUse | null;
 
   /**
    * Whether C may read a header's parameter list, as the header writes it, as

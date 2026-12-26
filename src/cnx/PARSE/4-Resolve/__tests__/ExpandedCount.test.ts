@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import ExpandedCount from "../ExpandedCount";
 import HeaderMacros from "../HeaderMacros";
 
-describe("ExpandedCount.splitsArgument", () => {
+describe("ExpandedCount.ofArgument", () => {
   const macros = HeaderMacros.replacements(
     [
       "#define PAIR 1, 2",
@@ -31,6 +31,12 @@ describe("ExpandedCount.splitsArgument", () => {
       "#define COMMA ','",
       "#define TEXT_OF(x) #x",
       "#define SELF SELF",
+      "#define SAME(x) x",
+      "#define SAME_THROUGH(x) SAME(x)",
+      "#define SAME_EMPTY SAME()",
+      "#define BOTH(x, y) x y",
+      "#define NEGATED(x) -x",
+      "#define NO_PARAMETER() 5",
     ].join("\n"),
   );
 
@@ -45,11 +51,20 @@ describe("ExpandedCount.splitsArgument", () => {
     "ANY",
     "ANY_INSIDE",
     "NOTHING",
+    "SAME_EMPTY",
     // cnx reads the comma of a macro it names, not the brackets around it
     "PAIR_INSIDE",
-  ])("%s may be more or fewer than one", (name) => {
-    expect(ExpandedCount.splitsArgument(name, macros)).toBe(true);
+  ])("%s may be any number", (name) => {
+    expect(ExpandedCount.ofArgument(name, macros)).toBe("any");
   });
+
+  // `SAME()` is nothing, and `SAME(5)` is one
+  it.each(["SAME", "SAME_THROUGH", "BOTH"])(
+    "%s is one where a use passes it something",
+    (name) => {
+      expect(ExpandedCount.ofArgument(name, macros)).toBe("optional");
+    },
+  );
 
   it.each([
     "NUMBER",
@@ -63,8 +78,10 @@ describe("ExpandedCount.splitsArgument", () => {
     "COMMA",
     "TEXT_OF",
     "SELF",
+    "NEGATED",
+    "NO_PARAMETER",
   ])("%s is one", (name) => {
-    expect(ExpandedCount.splitsArgument(name, macros)).toBe(false);
+    expect(ExpandedCount.ofArgument(name, macros)).toBe("one");
   });
 });
 
@@ -81,6 +98,7 @@ describe("ExpandedCount.listReader", () => {
     "#define LIST(...) __VA_ARGS__",
     "#define CALLBACK void (*callback)(int code, int value)",
     "#define DEPTH unsigned short",
+    "#define SAME(x) x",
     "#define BYTES unsigned char *",
     "#define TWICE int only",
     "#undef TWICE",
@@ -104,6 +122,7 @@ describe("ExpandedCount.listReader", () => {
     "NOTHING NOTHING",
     "int first, REST",
     "LIST(int first, int second)",
+    "SAME()",
     // Every text a header gives the name counts
     "TWICE",
     "int first SKIPPED",
@@ -120,6 +139,7 @@ describe("ExpandedCount.listReader", () => {
     "const DEPTH depth",
     "DEPTH",
     "BYTES",
+    "SAME(int first)",
     // A macro that is nothing beside a parameter leaves it one
     "NOTHING int first",
     "NONE *first",
@@ -134,7 +154,19 @@ describe("ExpandedCount.listReader", () => {
     let reads = 0;
     const reader = ExpandedCount.listReader(() => {
       reads += 1;
-      return new Map([["TAIL", [" , int second"]]]);
+      return new Map([
+        [
+          "TAIL",
+          [
+            {
+              text: " , int second",
+              isFunctionLike: false,
+              isVariadic: false,
+              isOnlyItsArguments: false,
+            },
+          ],
+        ],
+      ]);
     });
     expect(reader("void") || reader("")).toBe(false);
     expect(reads).toBe(0);

@@ -20,6 +20,7 @@ import C_IDENTIFIER from "../../utils/constants/C_IDENTIFIER";
 import TARGET_DESCRIPTION_FIELDS from "../2-Parse/TARGET_DESCRIPTION_FIELDS";
 import type THeaderMacro from "../../types/THeaderMacro";
 import type TMemberMacro from "../../types/TMemberMacro";
+import type IMacroReplacement from "./types/IMacroReplacement";
 
 type TFloatingTypeName = "f32" | "f64" | null;
 
@@ -37,7 +38,7 @@ type TMacroToken =
  * parameters where it is function-like, and what replaces it
  */
 const ANY_DEFINE =
-  /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:\(([^)\n]*)\))?(.*)$/gm;
+  /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:\(([^)\n]*)\))?(.*)/gm;
 
 /** `#define NAME body`; a function-like macro's `(` follows its name directly */
 const OBJECT_LIKE_DEFINE =
@@ -161,21 +162,37 @@ class HeaderMacros {
 
   /**
    * #1881: every macro a dump defines, object-like or function-like, to the
-   * text that replaces it; null for one that takes `...`, whose text is
-   * whatever each use passes
+   * text that replaces it
    */
-  static replacements(dump: string): ReadonlyMap<string, string | null> {
+  static replacements(dump: string): ReadonlyMap<string, IMacroReplacement> {
     return new Map(HeaderMacros.definitions(dump));
   }
 
   /** Each `#define` of `text`, in order: a name, and what replaces it */
-  private static definitions(text: string): [string, string | null][] {
+  private static definitions(text: string): [string, IMacroReplacement][] {
     return [...text.matchAll(ANY_DEFINE)].map(
       ([, name, parameters, replacement]) => [
         name,
-        parameters?.includes("...") ? null : replacement,
+        {
+          text: replacement,
+          isFunctionLike: parameters !== undefined,
+          isVariadic: parameters?.includes("...") === true,
+          isOnlyItsArguments:
+            parameters !== undefined &&
+            HeaderMacros.isOnlyItsParameters(parameters, replacement),
+        },
       ],
     );
+  }
+
+  /** Whether a macro's text holds nothing of its own, so that a use may leave it empty */
+  private static isOnlyItsParameters(
+    parameters: string,
+    replacement: string,
+  ): boolean {
+    const names = parameters.split(",").map((name) => name.trim());
+    const tokens = replacement.match(/\w+|\S/g);
+    return tokens !== null && tokens.every((token) => names.includes(token));
   }
 
   /**
@@ -187,13 +204,22 @@ class HeaderMacros {
    */
   static everyReplacement(
     texts: Iterable<string>,
-    dumps: Iterable<ReadonlyMap<string, string | null>>,
-  ): ReadonlyMap<string, readonly (string | null)[]> {
-    const every = new Map<string, (string | null)[]>();
-    const learn = (name: string, replacement: string | null): void => {
+    dumps: Iterable<ReadonlyMap<string, IMacroReplacement>>,
+  ): ReadonlyMap<string, readonly IMacroReplacement[]> {
+    const every = new Map<string, IMacroReplacement[]>();
+    const learn = (name: string, replacement: IMacroReplacement): void => {
       const known = every.get(name);
       if (known === undefined) every.set(name, [replacement]);
-      else if (!known.includes(replacement)) known.push(replacement);
+      else if (
+        !known.some(
+          (each) =>
+            each.text === replacement.text &&
+            each.isVariadic === replacement.isVariadic &&
+            each.isOnlyItsArguments === replacement.isOnlyItsArguments,
+        )
+      ) {
+        known.push(replacement);
+      }
     };
     for (const text of texts) {
       for (const directive of DirectiveLines.of(text)) {

@@ -372,9 +372,12 @@ skill rather than ruling on it, so this is the principle applied, not a further 
   `a + 44`. A literal operand of `|` or `^` must fit the target's width, since bits past it
   would be dropped: `u8 a <- b | 0x100` is rejected, `i16 m ^<- 0xAAAA` is not.
 - A literal operand of `&`, or a `/` or `%` divisor, that does not fit the target does not make
-  the result overflow: `b & 0x1FF` keeps only `b`'s bits and `b / 300` is 0. Nothing is
-  rejected: `u8 a <- b & 0x1FF` and `a <- b / 300` compile. A `+`, `-` or `*`
+  the result overflow: `b & 0x1FF` keeps only `b`'s bits and `b / 300` is 0. `u8 a <- b & 0x1FF`
+  and `a <- b / 300` compile; only a negative divisor of an unsigned value is rejected (below). A `+`, `-` or `*`
   inside such an operand is still checked: `a &<- (b + 300)` is rejected.
+- A negative divisor of an unsigned value is E0868 wherever the division stands, `safe_div` and
+  `safe_mod` included: no unsigned type holds the divisor or the quotient, so `count / -3` with
+  `u32 count` is written in a signed type.
 - A literal operand of `+`, `-` or `*` must also fit the type its arithmetic runs at, since the
   clamp acts there. [ADR-024's order of operations](adr-024-type-casting.md#order-of-operations-the-destinations-type-comes-first) decides that type: with `u8 b`,
   `u32 r <- b + 300` adds at `u32` and compiles. A literal in a comparison is ADR-024's too.
@@ -1437,6 +1440,42 @@ warn: the rule can fire inside an included file that another file includes, on a
 error: a constant is stored into a bounded place in a file-scope or scope member's initializer, in a function and in a scope's method, and passed as a function's argument, with the function or the place declared in the same file, in an included file or two include hops away. The rule is one judgment of the value against the place's bounds, whichever file declares the place.
 
 warn: a constant can also be stored in a `for` header, from a file-scope or scope initializer into a place an include declares, and inside an included file that another file includes; no fixture occupies those cells.
+
+`negative-divisor` is E0868 for a negative divisor of an unsigned division.
+
+<!-- MATRIX-SEVERITY rule: negative-divisor -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+error: a division can stand in a function, a scope's method, a `for` header's declaration and an initializer at file scope or in a scope. Its dividend can be declared in the same file, in an included file or two include hops away. The rule is one judgment of the division, whichever file declares the dividend.
+
+warn: the rule can fire inside an included file that another file includes; no fixture occupies those cells.
 
 `bounded-literal-step` is E0868 for a write that stores a bounded place plus or minus a literal whose size is not below the bounds' span.
 

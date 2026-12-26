@@ -139,12 +139,22 @@ function testAnalysisContextFor(
         visibleMacros: new Map([
           [
             TEST_SOURCE,
-            new Map<string, string | null>([
-              ...Object.keys(options.macros ?? {}).map(
-                (name) => [name, ""] as const,
-              ),
-              ...Object.entries(options.replacements ?? {}),
-            ]),
+            new Map(
+              [
+                ...Object.keys(options.macros ?? {}).map(
+                  (name) => [name, ""] as const,
+                ),
+                ...Object.entries(options.replacements ?? {}),
+              ].map(([name, text]) => [
+                name,
+                {
+                  text: text ?? "",
+                  isFunctionLike: false,
+                  isVariadic: text === null,
+                  isOnlyItsArguments: false,
+                },
+              ]),
+            ),
           ],
         ]),
         headerTexts: new Map(Object.entries(options.headerTexts ?? {})),

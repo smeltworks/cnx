@@ -953,8 +953,14 @@ Linked fixtures with no derivable context:
 - `adr-024/c-parameter-int-avr-error.test.cnx`
 - `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
+- `adr-024/macro-argument-error.test.cnx`
+- `adr-024/macro-argument-execution.test.cnx`
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
+- `adr-024/untyped-argument-error.test.cnx`
+- `adr-024/untyped-argument-execution.test.cnx`
+- `adr-024/untyped-argument-macro-error.test.cnx`
+- `adr-024/untyped-argument-template-execution.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-const-dimension.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-dimension.test.cnx`
@@ -1106,7 +1112,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
-| top-level function | ok        | ok     | -          | -           | -          |
+| top-level function | ok        | ok     | ok         | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
@@ -2171,6 +2177,7 @@ Linked fixtures with no derivable context:
 - `adr-044/bounded-define-before-use-storage.test.cnx`
 - `adr-044/bounded-static-macro.test.cnx`
 - `adr-044/bounded-unreadable-size-error.test.cnx`
+- `adr-044/negative-divisor-signed-execution.test.cnx`
 - `bugs/issue-1669-enum-member-values/value-overflow.test.cnx`
 - `bugs/issue-2409-header-arithmetic/header-arithmetic.test.cnx`
 
@@ -2188,11 +2195,11 @@ Linked fixtures with no derivable context:
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
-| global variable    | ok        | -      | -          | -           | -          |
+| global variable    | ok        | ok     | ok         | -           | -          |
 | top-level function | ok        | ok     | ok         | -           | -          |
-| scope member       | ok        | -      | -          | -           | -          |
-| scope method       | ok        | -      | -          | -           | -          |
-| for header         | -         | -      | -          | -           | -          |
+| scope member       | ok        | ok     | ok         | -           | -          |
+| scope method       | ok        | ok     | ok         | -           | -          |
+| for header         | ok        | ok     | ok         | -           | -          |
 
 ## ADR-044 E0909
 
@@ -2283,6 +2290,16 @@ Linked fixtures with no derivable context:
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | warn   | warn       | warn        | warn       |
 | for header         | -         | -      | -          | -           | -          |
+
+## ADR-044 negative-divisor
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | ok        | ok     | ok         | warn        | warn       |
+| top-level function | ok        | ok     | ok         | warn        | warn       |
+| scope member       | ok        | ok     | ok         | warn        | warn       |
+| scope method       | ok        | ok     | ok         | warn        | warn       |
+| for header         | ok        | ok     | ok         | warn        | warn       |
 
 ## ADR-045
 
@@ -3429,10 +3446,10 @@ ADR declares a position table.
 | struct field assignment   | error    | ok (1)   |
 | compound assignment       | error    | ok (3)   |
 | return statement          | error    | ok (3)   |
-| call argument             | error    | ok (7)   |
+| call argument             | error    | ok (11)  |
 | array element initializer | error    | ok (2)   |
 | struct field initializer  | error    | ok (5)   |
-| ternary branch            | error    | ok (1)   |
+| ternary branch            | error    | ok (4)   |
 | cast operand              | warn     | warn     |
 | range write               | warn     | warn     |
 
