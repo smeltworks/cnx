@@ -47,9 +47,8 @@
  * If the grammar moves again -- it moved to `PARSE/2-Parse/` in #1445 -- the
  * control below fails and says so, instead of the exclusion covering nothing.
  *
- * Measured on `19bbc516`: 364 files scanned, 6 hits, all of them `__ATN`.
  * Outside the generated grammar the population is zero, and this file is what
- * keeps it there while #1452 finds homes for the other 3,880 lines.
+ * keeps it there.
  */
 
 import { describe, it, expect } from "vitest";
