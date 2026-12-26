@@ -1,5 +1,5 @@
 // test-error
-// test-adr: 029
+// test-adr: 057
 // C can call a parameter of a function type, and cnx calls a value of a pointer
 // type to a function. The name of the parameter is a header function's too:
 // main took the call for one of that function, and wrote the right C by chance

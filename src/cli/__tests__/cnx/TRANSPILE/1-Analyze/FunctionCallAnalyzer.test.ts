@@ -851,6 +851,48 @@ describe("FunctionCallAnalyzer", () => {
       expect(analyzer.isCFunctionPointerTypedef("myFunc")).toBe(false);
     });
 
+    it("says what a called variable is: of a C function type, or none", () => {
+      const symbolTable = new SymbolTable();
+      for (const { name, type, isFunctionType } of [
+        {
+          name: "step_fn",
+          type: "uint32_t (uint32_t)",
+          isFunctionType: true as const,
+        },
+        { name: "step_ref", type: "step_fn*", isFunctionType: undefined },
+      ]) {
+        symbolTable.addCSymbol({
+          name,
+          kind: "type",
+          sourceLanguage: ESourceLanguage.C,
+          sourceFile: "steps.h",
+          span: TestSourceSpan.at(1),
+          visibility: "public",
+          type,
+          isFunctionType,
+        });
+      }
+      const { syntax, analyzer } = analyzerFor(
+        [
+          "u32 named(step_fn step) { return step(5); }",
+          "u32 reference(step_ref step) { return step(5); }",
+          "u32 plain(u32 step) { return step(5); }",
+        ].join("\n"),
+        symbolTable,
+      );
+      expect(analyzer.analyze(syntax).map((e) => [e.code, e.message])).toEqual([
+        [
+          "E0422",
+          "'step' has the C type step_fn, and cnx calls no value of that type",
+        ],
+        [
+          "E0422",
+          "'step' has the C type step_ref, and cnx calls no value of that type",
+        ],
+        ["E0422", "'step' names a variable, not a function"],
+      ]);
+    });
+
     it("isCFunctionPointerTypedef returns true for function pointer typedef", () => {
       const symbolTable = new SymbolTable();
       symbolTable.addCSymbol({

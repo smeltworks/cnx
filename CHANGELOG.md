@@ -49,8 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   look for such names. A constant that holds no member of the enum is E0424, and one whose member
   another label names is E0713. `case idle` beside `case Kind.idle` is E0713 too, where the C
   compiler refused it.
-- **A header's enum constant is no argument for a cnx enum's parameter** (ADR-017, #2825).
-  `take(busy)` is E0424 and names `Kind.busy`; cnx stopped with an internal error.
+- **A header's enum constant that has the name of a member of a cnx enum is no argument for a
+  parameter of that enum** (ADR-017, #2825). `take(busy)` is E0424 and names `Kind.busy`; cnx stopped
+  with an internal error.
 - **A parameter of a C function type is not called under a header function's name** (#2825). With
   `typedef uint32_t step_fn(uint32_t value);`, a call of a parameter `step_fn next` was E0422,
   unless the header has a function `next` too: then cnx took it for a call of that one. It is E0422
