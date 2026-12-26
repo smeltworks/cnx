@@ -126,6 +126,10 @@ describe("ToolchainDetector.openedPathFlags", () => {
       compiler: "names it in an error of its own",
       line: `echo "error: command ['gcc', '$1', '$2'] failed" >&2; exit 1`,
     },
+    {
+      compiler: "prints its command and rejects another flag",
+      line: `echo "+ gcc $*" >&2; echo "gcc: error: unrecognized command-line option '-mother'" >&2; exit 1`,
+    },
     { compiler: "is not there", line: null },
   ])("is not known for a compiler that $compiler", ({ line }) => {
     expect(answerOf(line)).toBeNull();
