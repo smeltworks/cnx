@@ -132,6 +132,12 @@ describe("a plain number in a macro's argument", () => {
     ["u32", "INT32_C(count & 3)", "INT32_C(count & 3U)"],
     // text
     ["u32", "UINT32_C(5)", "UINT32_C(5)"],
+    // an argument of another call does not take the type this one lands in
+    [
+      "u32",
+      'INT32_C(printf("%f", real * 5))',
+      'INT32_C(printf("%f", real * 5))',
+    ],
     // no integer lands here
     ["f32", "INT32_C(5)", "INT32_C(5)"],
   ])("lands in a %s: %s", async (type, value, code) => {
@@ -154,6 +160,8 @@ describe("a plain number in a macro's argument", () => {
     ["u32", "(u32)INT32_C(-3)", "Negative value -3"],
     ["i32", "INT32_C(4000000000)", "exceeds i32 range"],
     ["u32", "INT32_C(small + 300)", "exceeds u8 range"],
+    // the cast is the place, though the value then lands in a wider one
+    ["u64", "(u32)INT32_C(5000000000)", "exceeds u32 range"],
   ])("is E0868 in a %s: %s", async (type, value, message) => {
     const said = await landed(type, value);
     expect(said).toContain("error[E0868]");

@@ -233,8 +233,8 @@ class Evaluations {
   }
 
   /**
-   * The integer types the place `at` names lands a value in: its own, or for
-   * an argument no parameter types, that argument's
+   * The integer types of the place `at` lands a value in: its own, `i32` for
+   * an argument no parameter types, or for a macro's, the macro's own place
    */
   private static landingOf(
     at: IValueSite,
@@ -243,10 +243,7 @@ class Evaluations {
   ): readonly string[] {
     const own = CompositeType.integerNameOf(at.destination);
     if (own !== null) return [own];
-    const value = Evaluations.argumentAt(at);
-    if (value === null || at.site.kind !== "argument") return [];
-    const widest = Evaluations.widestOf(value, typing);
-    if (widest !== null) return [widest];
+    if (at.site.kind !== "argument") return [];
     if (at.site.hasNoParameter) return [DEFAULT_INTEGER];
     return Evaluations.macroUseOf(at.site, typing) === "value"
       ? Evaluations.placeOf(at.site.call, surroundings, typing)

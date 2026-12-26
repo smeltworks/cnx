@@ -953,11 +953,14 @@ Linked fixtures with no derivable context:
 - `adr-024/c-parameter-int-avr-error.test.cnx`
 - `adr-024/cpp-namespace-alias-arithmetic.test.cnx`
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
+- `adr-024/macro-argument-error.test.cnx`
+- `adr-024/macro-argument-execution.test.cnx`
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
 - `adr-024/untyped-argument-error.test.cnx`
 - `adr-024/untyped-argument-execution.test.cnx`
 - `adr-024/untyped-argument-macro-error.test.cnx`
+- `adr-024/untyped-argument-template-execution.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-const-dimension.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-dimension.test.cnx`
@@ -3443,7 +3446,7 @@ ADR declares a position table.
 | struct field assignment   | error    | ok (1)   |
 | compound assignment       | error    | ok (3)   |
 | return statement          | error    | ok (3)   |
-| call argument             | error    | ok (8)   |
+| call argument             | error    | ok (11)  |
 | array element initializer | error    | ok (2)   |
 | struct field initializer  | error    | ok (5)   |
 | ternary branch            | error    | ok (4)   |
