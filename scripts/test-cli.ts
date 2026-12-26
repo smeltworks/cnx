@@ -91,16 +91,12 @@ function runToEnd(
   options: IToolOptions,
 ): ICliResult {
   const run = ToolProcess.run(command, args, options);
-  if (run.status === null) {
-    throw new Error(
-      `${[command, ...args].join(" ")}: ${run.end}\n${run.stderr}`,
-    );
-  }
+  const exitCode = ToolProcess.statusOf([command, ...args].join(" "), run);
   return {
-    success: run.status === 0,
+    success: exitCode === 0,
     output: run.stdout,
     stderr: run.stderr,
-    exitCode: run.status,
+    exitCode,
   };
 }
 

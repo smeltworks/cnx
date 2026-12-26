@@ -102,6 +102,21 @@ describe("ToolProcess", () => {
     expect(run.stdout).toBe("/\nthis\n");
   });
 
+  describe("statusOf", () => {
+    it("is the exit status of a tool that ended by itself", () => {
+      expect(ToolProcess.statusOf("the tool", shell("exit 0"))).toBe(0);
+      expect(ToolProcess.statusOf("the tool", shell("exit 3"))).toBe(3);
+    });
+
+    // Else a test that expects a tool to fail passes when it is killed
+    it("throws for one that did not, with its name and what it said", () => {
+      const run = shell("echo half >&2; kill -KILL $$");
+      expect(() => ToolProcess.statusOf("the tool", run)).toThrow(
+        "the tool did not finish: stopped by SIGKILL\nhalf",
+      );
+    });
+  });
+
   describe("outputOf", () => {
     it("gives what a tool printed", () => {
       expect(ToolProcess.outputOf("echo", ["1.2.3"])).toBe("1.2.3\n");

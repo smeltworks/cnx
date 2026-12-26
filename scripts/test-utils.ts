@@ -342,11 +342,7 @@ function transpileViaCli(
   cppMode: boolean,
 ): ICliTranspileResult {
   const run = launchCli(cnxFile, cppMode);
-  if (run.status === null) {
-    throw new Error(
-      `the transpiler did not finish: ${run.end}\n${run.stderr}`.trimEnd(),
-    );
-  }
+  ToolProcess.statusOf("the transpiler", run);
   return readTranspile(run, cnxFile, cppMode);
 }
 
@@ -860,7 +856,7 @@ class TestUtils {
       { env: CompilerEnvironment.variables() },
     );
     if (link.status !== 0) {
-      return `${mode.toUpperCase()} compile for execution failed: ${link.end}\n${link.stderr}`.trimEnd();
+      return `${mode.toUpperCase()} compile for execution failed: ${ToolProcess.reasonOf(link)}`;
     }
     try {
       const run = FixtureProgram.run(execPath);
@@ -951,7 +947,7 @@ class TestUtils {
     const root = dirname(mirror);
     const run = launchCli(mirrored, cppMode, { target, root });
     if (run.status === null) {
-      return `transpile for ${target} did not finish: ${run.end}\n${run.stderr}`.trimEnd();
+      return `transpile for ${target} did not finish: ${ToolProcess.reasonOf(run)}`;
     }
     const transpile = readTranspile(run, mirrored, cppMode);
     return { mirror, mirrored, root, transpile };

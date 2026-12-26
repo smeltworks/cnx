@@ -67,7 +67,7 @@ function shortPath(cnxFile: string): string {
 /** Why gcc cannot compile what the fixtures generate, or null when it can. */
 function problemOfGcc(): string | null {
   const run = ToolProcess.run("gcc", ["--version"]);
-  return run.status === 0 ? null : `${run.end}\n${run.stderr}`.trimEnd();
+  return run.status === 0 ? null : ToolProcess.reasonOf(run);
 }
 
 /**

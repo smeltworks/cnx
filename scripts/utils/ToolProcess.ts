@@ -64,10 +64,28 @@ class ToolProcess {
     const run = ToolProcess.run(command, args, options);
     if (run.status !== 0) {
       throw new Error(
-        `${[command, ...args].join(" ")}: ${run.end}\n${run.stderr}`.trimEnd(),
+        `${[command, ...args].join(" ")}: ${ToolProcess.reasonOf(run)}`,
       );
     }
     return run.stdout;
+  }
+
+  /**
+   * The exit status of a tool that ended by itself. Throws for one that did
+   * not: a caller that expects a failure must not take that for it.
+   *
+   * @param name - what the message calls the tool
+   */
+  static statusOf(name: string, run: IToolResult): number {
+    if (run.status === null) {
+      throw new Error(`${name} did not finish: ${ToolProcess.reasonOf(run)}`);
+    }
+    return run.status;
+  }
+
+  /** Why a tool gave no good result: how it ended, and what it said of it */
+  static reasonOf(run: IToolResult): string {
+    return `${run.end}\n${run.stderr}`.trimEnd();
   }
 }
 
