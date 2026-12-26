@@ -31,6 +31,7 @@ import CaughtError from "../src/cnx/utils/CaughtError";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
 import TargetMatrix from "./TargetMatrix";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
+import type ICliDiagnostic from "./types/ICliDiagnostic";
 import type ITargetCell from "./types/ITargetCell";
 import type ITargetXfail from "./types/ITargetXfail";
 import type IToolResult from "./types/IToolResult";
@@ -42,6 +43,7 @@ import IncludeResolver from "../src/cnx/PARSE/1-Discover/IncludeResolver";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
 import FixtureFiles from "./headers/FixtureFiles";
+import CliDiagnostics from "./utils/CliDiagnostics";
 import CompileCheck from "./utils/CompileCheck";
 import CompilerEnvironment from "./utils/CompilerEnvironment";
 import FixtureProgram from "./utils/FixtureProgram";
@@ -58,15 +60,6 @@ const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
  */
 function includeFolder(root: string): string {
   return join(root, "tests/include");
-}
-
-/** One diagnostic, as the CLI printed it. */
-interface ICliDiagnostic {
-  line: number;
-  column: number;
-  message: string;
-  /** The file it was reported in, when the CLI named one */
-  file?: string;
 }
 
 /**
@@ -192,61 +185,6 @@ function launchCli(
   );
 }
 
-/**
- * The diagnostic that begins on `line` of what the CLI printed, or null.
- *
- * `Error: /path/file.cnx:line:column message`. #1582 review: the path is
- * CAPTURED, not merely matched. A diagnostic reported in an included file used
- * to render as a bare `line:col`, which resolves against the ENTRY -- so a
- * cross-file snapshot pointed at a real line in the wrong file. `11:4` meant a
- * comment in one fixture and `return 0;` in its order-swapped twin.
- *
- * One with no path in front of it is the entry's own. `file` stays undefined,
- * and it renders as a bare `line:col`.
- */
-function diagnosticOn(line: string): ICliDiagnostic | null {
-  const withPath = /^(?:Error|Warning):\s*([^:]+):(\d+):(\d+)\s+(.+)$/.exec(
-    line,
-  );
-  if (withPath) {
-    return {
-      line: parseInt(withPath[2], 10),
-      column: parseInt(withPath[3], 10),
-      message: withPath[4],
-      file: withPath[1],
-    };
-  }
-  const bare = /^(?:Error:\s*)?(\d+):(\d+)\s+(.+)$/.exec(line);
-  if (bare) {
-    return {
-      line: parseInt(bare[1], 10),
-      column: parseInt(bare[2], 10),
-      message: bare[3],
-    };
-  }
-  return null;
-}
-
-/**
- * The diagnostics that the CLI printed. An indented line continues the message
- * before it, whether or not that one names its file (#1319: the lines after a
- * message without a path used to be dropped, in silence).
- */
-function readDiagnostics(stderr: string): ICliDiagnostic[] {
-  const diagnostics: ICliDiagnostic[] = [];
-  for (const line of stderr.split("\n")) {
-    if (line.trim() === "") continue;
-    const begun = diagnosticOn(line);
-    const last = diagnostics.at(-1);
-    if (begun !== null) {
-      diagnostics.push(begun);
-    } else if (last !== undefined && /^\s/.test(line)) {
-      last.message += `\n${line}`;
-    }
-  }
-  return diagnostics;
-}
-
 /** What a launch of the CLI that ended by itself says of `cnxFile`. */
 function readTranspile(
   result: IToolResult,
@@ -301,7 +239,7 @@ function readTranspile(
     success: result.status === 0,
     code,
     headerCode,
-    errors: readDiagnostics(result.stderr),
+    errors: CliDiagnostics.of(result.stderr),
     stderr: result.stderr,
     generatedImplPaths,
     generatedHeaderPaths,
