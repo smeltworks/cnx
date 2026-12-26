@@ -280,6 +280,13 @@ a single utility module and yields seven errors under `reachable`, since everyth
 
 **MISRA rule details**: `cppcheck --addon=misra -I tests/include <file.c>` shows specific rule violations (batch-validate only shows file names)
 
+**MISRA wins, over a reviewer and over consistency with other output** (owner ruling,
+2026-12-26). Before changing a literal's suffix, a cast or a type because a review asks for it,
+read the ADR that owns the position, and run the MISRA check on the C from before and after.
+
+**A green `validate:c` says nothing about a rule in `BASELINE`** (`scripts/misra-baseline.ts`).
+Rule 10.4 is there (#858), so a new violation of it passes. Compare the generated C yourself.
+
 **Transpiler failures**: `npx tsx src/cli/index.ts` prints `Error:` (capital E) and exits non-zero —
 detect with the exit code. `grep -q error` silently misses every diagnostic.
 
@@ -319,21 +326,7 @@ definition, while missing the `Verify Clean` check that open-coded its own pass/
 bookkeeping. **A guard that passes by coincidence is worse than one that fails, because nothing
 ever prompts anyone to look** — which is the whole argument for deriving the claim rather than
 asserting it. `scripts/gate.sh` runs all of them, reports each against the CI job that owns it,
-and does **not** stop at the first failure. When a check fails, every log is kept and the
-summary prints where each failing check's is (#1617).
-
-**`CNX_JOBS` is the one limit on how many jobs run at once.** `npm test`, `npm run unit`
-and `npm run validate:c` start at most that many workers. The gate and the pre-push hook set
-it to the number of physical cores unless you set it (`CNX_JOBS=4 npm run test:gate`), and
-run at the lowest priority; `scripts/check-limits.sh` decides both. Anywhere else, unset
-leaves each check to use the whole machine. `--jobs` on `npm test` wins over it.
-
-**The gate has two groups.** Checks under `side_by_side` in `scripts/gate.sh` run up to
-`CNX_JOBS` at once; checks under `one_at_a_time` run alone. A new check goes in the first
-group only if it writes nothing another check reads, ignored files included. If you are not
-sure, put it in the second: a wrong place there costs time, and in the first it costs a
-failure that comes and goes. `scripts/gate-runner.sh` is the runner, and
-`scripts/__tests__/gate-runner.test.ts` drives it with stub checks.
+and does **not** stop at the first failure.
 
 **`npx tsc --noEmit` is the ROOT tsconfig, which excludes `scripts/`.**
 `npm run typecheck:scripts` (`tsconfig.scripts.json`) is a separate CI check, so "tsc is
@@ -342,9 +335,11 @@ of a moved module resolves to `unknown` rather than erroring at the import line,
 surfaces far away: one move produced six `TS18046: 'a' is of type 'unknown'` in a sort
 comparator.
 
+**`CNX_JOBS` limits how many jobs run at once.** The header of `scripts/gate.sh` says how, and
+which group a new check goes in.
+
 **Run the gate ALONE, from a committed tree.** Two of its checks assert over the
-working directory (`re-run warm` runs `git diff --exit-code tests/`, and `working tree clean`
-is the last), so a second gate
+working directory (`re-run warm` and `working tree clean`), so a second gate
 running beside it — or any uncommitted change — fails them for reasons that read exactly like
 real defects: #1511 nearly went hunting for a warm-cache divergence that was its own
 concurrent run. A process search for `gate.sh` also matches the command asking, so filter on
