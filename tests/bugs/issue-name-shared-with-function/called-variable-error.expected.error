@@ -1,0 +1,9 @@
+13:11 error[E0422]: 'tick' names a variable, not a function
+18:4 error[E0422]: 'tick' names a variable, not a function
+19:10 error[E0422]: 'tick' names a variable, not a function
+24:11 error[E0422]: 'tick' names a variable, not a function
+29:11 error[E0422]: 'own' names a variable, not a function
+37:15 error[E0422]: 'tick' names a variable, not a function
+37:24 error[E0422]: 'this.tick' names a variable, not a function
+44:20 error[E0422]: 'Motor.tick' names a variable, not a function
+44:35 error[E0422]: 'unnamed' names a variable, not a function

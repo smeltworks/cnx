@@ -14,6 +14,7 @@ import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
+import ExpressionShape from "../../utils/ExpressionShape";
 import type TType from "../../types/TType";
 import TTypeUtils from "../../utils/TTypeUtils";
 import IFunctionCallError from "./types/IFunctionCallError";
@@ -86,6 +87,7 @@ class FunctionCallWalk {
     const baseName = CalleeNameResolver.baseName(expr.primary);
     if (!baseName) return;
     if (this.analyzer.callsCallableValue(expr)) return;
+    if (this.analyzer.rejectsVariable(expr)) return;
     const target = CalleeNameResolver.resolveCallTarget(
       expr.ops,
       baseName,
@@ -272,6 +274,31 @@ class FunctionCallAnalyzer {
       !binding.symbol.isArray &&
       this.isCallableType(binding.symbol.type)
     );
+  }
+
+  /**
+   * E0422 where the call's name binds to a variable, of a type that cannot be
+   * called: the caller asked `callsCallableValue` first. A function of that
+   * name is another declaration, which the variable hides (ADR-057, #2426).
+   */
+  public rejectsVariable(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+  ): boolean {
+    const written = WrittenBinding.ofExpression(expr, this.context);
+    const binding = written?.binding ?? null;
+    const isVariable =
+      binding?.kind === "local" || binding?.kind === "variable";
+    if (!isVariable || written?.ops[0]?.kind !== "call") return false;
+    const callAt = expr.ops.findIndex((op) => op.kind === "call");
+    const calledAs = ExpressionShape.writtenThrough(expr, callAt);
+    this.errors.push({
+      code: "E0422",
+      functionName: calledAs,
+      span: expr.span,
+      declaredAt: BindingSite.of(binding, this.context),
+      message: `'${calledAs}' names a variable, not a function`,
+    });
+    return true;
   }
 
   /**
