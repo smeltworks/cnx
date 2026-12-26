@@ -291,15 +291,15 @@ comparison.
   multiply runs there, and the range takes 16 of its bits as a `u16`.
 - **A plain number in a function-like macro's argument**, beside no typed
   operand there, has the sign of the place the macro stands in: of the operands
-  the macro is combined with, or else of the destination its value lands in.
-  C puts the number in that place, so an unsigned one takes a `U` (MISRA
-  C:2012 Rule 10.4), and a negative number there is E0868, because C would
-  convert it before the macro reads it. The number keeps 32 bits or the
-  place's width, whichever is more, since the macro may narrow what it is
-  passed. A place with no integer type gives it none: beside a float, under a
-  cast to one, or in a macro whose result a member reads, `STATUS(-3).code`. A
-  bit range of the macro's result is an unsigned place, `STATUS(3)[0, 8]`. A
-  macro alone behind `...` gives `i32`. A number that names its type, `-3i32`, keeps it. One the
+  the macro is combined with, or else of the destination its value lands in. C
+  puts the number in that place, so an unsigned one takes a `U` (MISRA C:2012
+  Rule 10.4), and a negative number there is E0868, because C would convert it
+  before the macro reads it. The number keeps 32 bits or the place's width,
+  whichever is more, since the macro may narrow what it is passed. A place with
+  no integer type gives it none: beside a float, under a cast to one, or in a
+  macro whose result a member reads, `STATUS(-3).code`. A bit range of the
+  macro's result is an unsigned place, `STATUS(3)[0, 8]`. A macro alone behind
+  `...` gives `i32`. A number that names its type, `-3i32`, keeps it. One the
   macro quotes (`#`) or joins to a name (`##`), itself or through another macro,
   is text: it is written as it stands and takes no type.
 - **With no typed operand at all**, literals are folded at compile time

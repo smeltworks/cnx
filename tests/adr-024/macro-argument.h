@@ -13,9 +13,10 @@
 #define PORT_THROUGH(number) PORT(number)
 #define TEXT_LENGTH(number) ((uint32_t)sizeof(#number) - 1U)
 
-/* Text and a value, each its own way, here and through another macro */
+/* Text and a value, each its own way, here and through another macro. The
+ * complement of 4000000000 is above zero in 32 unsigned bits alone */
 #define TAGGED_SIZE(tag, value) \
-  ((uint32_t)sizeof(#tag) + (uint32_t)sizeof(value))
+  ((uint32_t)sizeof(#tag) + ((~(value) > 0U) ? 4U : 8U))
 #define SIZE_TAGGED(value, tag) TAGGED_SIZE(tag, value)
 
 typedef struct {

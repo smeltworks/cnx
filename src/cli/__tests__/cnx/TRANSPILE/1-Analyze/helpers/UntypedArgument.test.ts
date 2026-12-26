@@ -149,6 +149,9 @@ describe("a plain number in a macro's argument", () => {
       "(u32)(real * INT32_C(-3))",
       "cnx_cast_sat_f32_u32((real * INT32_C(-3)))",
     ],
+    // The operand beside it gives the sign, the wider destination the width
+    ["u64", "count + INT32_C(5)", "cnx_clamp_add_u32(count, INT32_C(5ULL))"],
+    ["u64", "count + 5", "cnx_clamp_add_u32(count, 5ULL)"],
     ["u32", "INT32_C(-3).total", "INT32_C(-3).total"],
     ["u32", "INT32_C(-3)[1]", "INT32_C(-3)[1U]"],
     // MISRA C:2012 Rules 10.1 and 10.4: C shifts and masks what a range reads
