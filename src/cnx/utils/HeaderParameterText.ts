@@ -110,7 +110,7 @@ class HeaderParameterText {
   /** `done` of `(*done)(uint32_t code)`; empty for `(*)(uint32_t code)` */
   private static nestedName(direct: string): string {
     const held = direct.slice(1, FunctionPointerSpelling.closing(direct, 0));
-    return /([A-Za-z_]\w*)$/.exec(held.split(/[[(]/)[0].trim())?.[1] ?? "";
+    return held.split(/[[(]/)[0].trim().split(/\W/).at(-1) ?? "";
   }
 }
 
