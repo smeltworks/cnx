@@ -11,12 +11,14 @@ interface IStep {
   name?: string;
   uses?: string;
   if?: string;
+  run?: string;
 }
 
 interface IJob {
   if?: string;
   "runs-on"?: string;
   needs?: string | string[];
+  "continue-on-error"?: boolean;
   steps?: IStep[];
 }
 
@@ -225,5 +227,20 @@ describe("pr-checks.yml gives a GitHub-hosted run the cross toolchains", () => {
     );
 
     expect(dead).toEqual([]);
+  });
+});
+
+describe("pr-checks.yml makes C static analysis block a merge", () => {
+  it("does not mark c-validation continue-on-error", () => {
+    expect(workflow.jobs["c-validation"]?.["continue-on-error"]).not.toBe(true);
+  });
+
+  it("fails all-checks-passed when c-validation fails", () => {
+    const verify = (workflow.jobs["all-checks-passed"]?.steps ?? []).find(
+      (step) => step.name === "Verify all jobs succeeded",
+    );
+    expect(verify?.run).toContain(
+      '[ "${{ needs.c-validation.result }}" != "success" ] && echo "❌ C Static Analysis" && FAILED=1',
+    );
   });
 });

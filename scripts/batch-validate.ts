@@ -20,11 +20,13 @@
  * for (`GeneratedFiles`), so the compilers of all targets must be installed.
  * flawfinder reads the text alone.
  *
- * A file that a tool says it cannot analyze fails the check. Only a
- * `// test-transpile-only` fixture is exempt (`CheckReport.unanalyzed`): an
- * error of clang-tidy in its files, or a target with no compiler, is printed as
- * a skip. Every tool also gets files with a known fault, and it fails the check
- * when it says nothing about one (`KnownFaults`, `MisraControl`).
+ * A file that a tool says it cannot analyze fails the check. Only a fixture
+ * that cannot be compiled without destroying what it tests, marked
+ * `// test-transpile-only`, is exempt (`CheckReport.unanalyzed`): an error of
+ * clang-tidy in its files, or a target with no compiler, is printed as a skip.
+ * The marker is not a way to keep a stale fixture: one that can compile must
+ * be fixed and analyzed. Every tool also gets files with a known fault, and it
+ * fails the check when it says nothing about one (`KnownFaults`, `MisraControl`).
  *
  * MISRA skips a file whose last analysis was clean when nothing that analysis
  * depends on has changed (`MisraRun`). With `--full`, or in CI, it skips none.

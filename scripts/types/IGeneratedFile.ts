@@ -12,7 +12,10 @@ interface IGeneratedFile {
   readonly language: TTestMode;
   /** The compiler of the target it was generated for. */
   readonly compiler: ITargetCompiler;
-  /** Its fixture is `// test-transpile-only`: nobody claims that it compiles. */
+  /**
+   * Its fixture is `// test-transpile-only`: it cannot compile without
+   * destroying what the fixture tests.
+   */
   readonly transpileOnly: boolean;
 }
 

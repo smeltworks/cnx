@@ -4,7 +4,7 @@ import type IToolFailure from "./IToolFailure";
 interface ICheckReport {
   /** What fails it. */
   readonly failures: readonly IToolFailure[];
-  /** The files it could not analyze and that nobody claims it can. */
+  /** The files it could not analyze whose fixture cannot compile. */
   readonly skipped: readonly IToolFailure[];
 }
 

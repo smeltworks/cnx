@@ -5,7 +5,6 @@
 
 #include "if-macro-not-zero.test.hpp"
 
-// test-transpile-only
 // Issue #945: Transpiler preprocessor doesn't evaluate #if MACRO != 0
 //
 // When a C header guards functions with #if MACRO != 0, the transpiler
@@ -15,12 +14,11 @@
 //   #define FEATURE_LABEL 1
 //
 // Therefore create_label() should be visible to the transpiler.
-// Currently fails: The transpiler doesn't evaluate the #if FEATURE_LABEL != 0 condition.
 #include "conditional_features.h"
 
 #include <stdint.h>
 
 void test(void) {
     const uint32_t x = always_available();
-    const widget_t* label = create_label(null);
+    const widget_t* label = create_label();
 }

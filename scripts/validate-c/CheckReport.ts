@@ -14,9 +14,10 @@ class CheckReport {
    * A file that could not be analyzed. It fails the check, so that it is never
    * taken for a clean one.
    *
-   * The exception is a file of a `// test-transpile-only` fixture. The marker
-   * says that nobody claims the file compiles, so it is skipped, and the skip
-   * is printed.
+   * The exception is a file of a fixture that cannot be compiled without
+   * destroying what it tests, marked `// test-transpile-only`. The marker does
+   * not excuse a stale or broken fixture that can compile: only this case is
+   * skipped, and the skip is printed.
    */
   static unanalyzed(
     problem: IToolFailure,

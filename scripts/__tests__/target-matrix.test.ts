@@ -77,12 +77,31 @@ describe("TargetMatrix.compilerFor", () => {
     });
   });
 
-  it("names none when no catalog row shares an inline description's facts", () => {
-    // LDREX without BASEPRI: an ARMv8-M Baseline core, which no row describes
+  it("gives an inline LDREX without BASEPRI the Cortex-M23 row", () => {
+    // ARMv8-M Baseline: LDREX/STREX, no BASEPRI
     const description = {
       ...catalog.get("cortex-m0")!,
       name: "inline",
       ldrex_strex: true,
+    };
+    expect(
+      TargetMatrix.compilerFor(settled("inline", description), catalog),
+    ).toMatchObject({
+      row: { name: "cortex-m23", basepri: false, ldrex_strex: true },
+      toolchain: {
+        driverPrefix: "arm-none-eabi-",
+        archFlags: ["-mthumb", "-mcpu=cortex-m23"],
+      },
+    });
+  });
+
+  it("names none when no catalog row shares an inline description's facts", () => {
+    // No catalog row combines BASEPRI with no LDREX/STREX
+    const description = {
+      ...catalog.get("cortex-m0")!,
+      name: "inline",
+      ldrex_strex: false,
+      basepri: true,
     };
     expect(
       TargetMatrix.compilerFor(settled("inline", description), catalog),
@@ -189,6 +208,7 @@ describe("TargetMatrix.catalogRows", () => {
       TargetResolver.byName("host", NodeFileSystem.instance)!.name,
     );
     expect(names).toContain("cortex-m0+");
+    expect(names).toContain("cortex-m23");
     expect(names).toContain("atmega328p");
     // `avr` and `arduino-uno` are aliases of the atmega328p row
     expect(names.filter((name) => name === "atmega328p")).toHaveLength(1);

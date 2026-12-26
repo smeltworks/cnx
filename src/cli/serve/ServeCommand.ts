@@ -288,8 +288,10 @@ class ServeCommand {
 
   /**
    * The Transpiler a server runs every request on, in a project with this
-   * config. `repeated-runs.test.ts` gets one here too, so what it finds is what
-   * an editor would meet.
+   * config.
+   *
+   * @public test seam: `repeated-runs.test.ts` gets one here too, so what it
+   * finds is what an editor would meet
    */
   static transpilerFor(config: IFileConfig): Transpiler {
     return ServeCommand._transpiler(EffectiveConfig.of({}, config));
