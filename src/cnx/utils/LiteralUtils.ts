@@ -182,22 +182,6 @@ class LiteralUtils {
   }
 
   /**
-   * The unsigned type of an integer literal whose value the signed type of
-   * its width does not hold: `u32` for `4000000000`, `u64` for one past an
-   * `i64`. Null for every other literal, which C types as cnx reads it.
-   *
-   * C gives a decimal literal no unsigned type. Without its `U` the first is
-   * a `long long` on a 32-bit target, and takes 64 bits where a call passes
-   * it as it stands (C11 6.4.4.1p5).
-   */
-  static unsignedOnlyType(text: string): "u32" | "u64" | null {
-    const value = LiteralUtils.integerValue(text);
-    if (value === null) return null;
-    if (value >= 2 ** 63) return "u64";
-    return value >= 2 ** 31 && value < 2 ** 32 ? "u32" : null;
-  }
-
-  /**
    * ADR-052: a slice source with no fixed essential category of its own -- a
    * bare literal (`int`), or one with no direct type (a negative literal, a
    * composite, a ternary) -- is typed to the slice it is written into. A

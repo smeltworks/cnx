@@ -3,7 +3,8 @@
 // test-no-warnings
 // Tests: what a call passes to a C function that declares no parameter for
 // it: one defined in the old style, a pointer to `f()`, and behind a `...`. A
-// literal is an `int`, as in C, whatever type the call's result lands in.
+// literal is an `int`, as in C, whatever type the call's result lands in, and
+// one that no `i32` holds has its type written (ADR-024, ADR-044).
 #include "old-style.h"
 
 u32 main() {
@@ -26,8 +27,7 @@ u32 main() {
     if (mixed != 91) {
         return 4;
     }
-    // One that 32 bits hold and an `int` does not is unsigned
-    u32 word <- word_after(1, 4294967295);
+    u32 word <- word_after(1, (u32)4294967295);
     if (word != 4294967295) {
         return 5;
     }
@@ -35,10 +35,11 @@ u32 main() {
     if (typed != 4294967295) {
         return 6;
     }
-    note_word(1, 4000000000);
+    note_word(1, 4000000000u32);
     if (noted_word != 4000000000) {
         return 7;
     }
+    // A number beside a `u32` is one
     u32 summed <- word_after(1, 4000000000 + word % 2);
     if (summed != 4000000001) {
         return 8;
@@ -47,19 +48,31 @@ u32 main() {
     if (lowest != 0x80000000) {
         return 9;
     }
-    // C's own type for one below that has 64 bits
-    u64 below <- double_word_after(1, -4000000000);
+    u64 below <- double_word_after(1, (i64)-4000000000);
     if (below != 18446744069709551616u64) {
         return 10;
     }
-    u64 grouped <- double_word_after(1, -(4000000000));
+    u64 grouped <- double_word_after(1, (i64)(-(4000000000)));
     if (grouped != 18446744069709551616u64) {
         return 12;
     }
-    // One that 64 bits hold and an `i64` does not is unsigned too
-    u64 most <- double_word_after(1, 18446744073709551615);
+    u64 most <- double_word_after(1, 18446744073709551615u64);
     if (most != 18446744073709551615u64) {
         return 11;
+    }
+    // The cast types both: C would calculate without a sign for a `U`
+    u64 chosen <- double_word_after(1, (i64)((width = 0) ? 4000000000 : -1));
+    if (chosen != 18446744073709551615u64) {
+        return 13;
+    }
+    // 32 bits do not hold the sum
+    u64 large <- double_word_after(1, (i64)(4000000000 + 4000000000));
+    if (large != 8000000000) {
+        return 14;
+    }
+    u64 opposite <- double_word_after(1, (i64)(-(4000000000 + 1)));
+    if (opposite != 18446744069709551615u64) {
+        return 15;
     }
     return 0;
 }

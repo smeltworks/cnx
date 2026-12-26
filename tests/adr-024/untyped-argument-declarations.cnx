@@ -1,0 +1,4 @@
+// Helper (not a test): the typed operands that the cross-file fixtures set
+// beside a plain number behind `...`. The number takes its type from here.
+u32 unsignedShared <- 7;
+i32 signedShared <- 7;

@@ -1,0 +1,69 @@
+// test-execution
+// test-no-warnings
+// test-adr: 024
+// ADR-024, positions without a destination: an argument behind `...` is
+// evaluated on its own. A plain number in it takes the type of the widest typed
+// operand beside it, so MISRA C:2012 Rule 10.4 holds: no `U` meets a signed
+// number, and no number without one meets an unsigned value.
+#include "untyped-argument.h"
+
+u32 total <- 4000000000;
+i64 wide <- -5;
+
+u32 pick(bool flag) {
+    return read_word(1, (flag = true) ? total : 1);
+}
+
+u32 pickLarge(bool flag, u32 other) {
+    return read_word(1, (flag = true) ? 4000000000 : other);
+}
+
+i64 pickWide(bool flag) {
+    return read_double_word(1, (flag = true) ? 4000000000 : wide);
+}
+
+i64 pickCast(bool flag) {
+    return read_double_word(1, (i64)((flag = true) ? 4000000000 : -1));
+}
+
+u32 main() {
+    u32 first <- pick(true);
+    u32 second <- pick(false);
+    if (first != 4000000000 || second != 1) {
+        return 1;
+    }
+    u32 large <- pickLarge(true, 7);
+    u32 other <- pickLarge(false, 7);
+    if (large != 4000000000 || other != 7) {
+        return 2;
+    }
+    i64 positive <- pickWide(true);
+    i64 negative <- pickWide(false);
+    if (positive != 4000000000 || negative != -5) {
+        return 3;
+    }
+    i64 cast <- pickCast(true);
+    i64 below <- pickCast(false);
+    if (cast != 4000000000 || below != -1) {
+        return 4;
+    }
+    u32 masked <- read_word(1, total & 0xFFFF);
+    if (masked != 10240) {
+        return 5;
+    }
+    u32 written <- read_word(1, 4000000000u32);
+    if (written != 4000000000) {
+        return 6;
+    }
+    // A macro's plain number has the sign of the macro's place: `2U`
+    u32 nested <- read_word(1, total - TWICE(2));
+    if (nested != 3999999996) {
+        return 7;
+    }
+    // C gives a macro alone the type of its own text
+    u32 macro <- read_word(1, TYPED_LIMIT);
+    if (macro != 4000000000) {
+        return 8;
+    }
+    return 0;
+}

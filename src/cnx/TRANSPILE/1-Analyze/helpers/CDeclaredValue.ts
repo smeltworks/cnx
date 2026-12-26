@@ -98,7 +98,7 @@ class CDeclaredValue {
     context: IAnalysisContext,
   ): ICDeclaredValue {
     // A C++ reference is the object it names
-    const spelled = type.trim().replace(/\s*&+$/, "");
+    const spelled = type.trim().replace(/&&?$/, "").trimEnd();
     const [typedef] = TypedefChain.of(spelled, context.symbolTable);
     if (typedef === undefined || typedef.arrayDimensions.length === 0) {
       return { type: spelled, dimensions };
