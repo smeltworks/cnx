@@ -450,10 +450,15 @@ u32 x <- 5;`;
         "#ifdef FAST #endif u8 a;",
         "#ifdef FAST\n#endif\nu8 a;\n",
       ],
+      [
+        "code behind a comment on the line of a directive",
+        "#ifdef FAST\n#endif /* why */ u8 a;",
+        "#ifdef FAST\n#endif /* why */\nu8 a;\n",
+      ],
       ["a scope without members", "scope Motor{\n}", "scope Motor {}\n"],
       ["a struct without members", "struct Marker{\n}", "struct Marker {}\n"],
       [
-        "dimensions behind the name of a member",
+        "two dimensions behind the name of a member",
         "struct Grid {\n    u8 cells[2] [3] ;\n}",
         "struct Grid {\n    u8 cells[2][3];\n}\n",
       ],
