@@ -101,6 +101,8 @@ import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
 import StringOperand from "../../utils/StringOperand";
+import ValidTypeAssignment from "../../utils/ValidTypeAssignment";
+import ArrayTypedefShape from "../../utils/ArrayTypedefShape";
 import VariableDeclarations from "../../utils/VariableDeclarations";
 import MutArgument from "../1-Analyze/helpers/MutArgument";
 import CPointerParameter from "../../utils/CPointerParameter";
@@ -162,6 +164,7 @@ import type IPlannedOverflowChain from "./types/IPlannedOverflowChain";
 import type IPlannedLinkReduction from "./types/IPlannedLinkReduction";
 import OverflowHelper from "./OverflowHelper";
 import BoundsNarrowing from "./BoundsNarrowing";
+import EntryLocals from "./EntryLocals";
 import type IPlannedOverflowHelper from "../../types/IPlannedOverflowHelper";
 import type IPlannedBoundsNarrowing from "./types/IPlannedBoundsNarrowing";
 import type IPlannedSafeDivisionCall from "./types/IPlannedSafeDivisionCall";
@@ -2000,7 +2003,7 @@ class FilePlanner {
       types,
     );
     const wholeArrayWrites = this.planWholeArrayWrites(valuePositions);
-    const wholeArrayArguments = FilePlanner.planWholeArrayArguments(
+    const wholeArrayArguments = this.planWholeArrayArguments(
       valuePositions,
       decidedCTypes,
     );
@@ -2043,7 +2046,7 @@ class FilePlanner {
       valuePositions,
       inPlaceCalls,
     );
-    const narrowedStrings = FilePlanner.planNarrowedStrings(
+    const narrowedStrings = this.planNarrowedStrings(
       boundedStores.arrays,
       valuePositions,
       this.state.typingContext(),
@@ -2114,7 +2117,7 @@ class FilePlanner {
       decidedCTypes,
       requirements,
     );
-    const entryNarrowings = BoundsNarrowing.onEntry(
+    const entryLocals = EntryLocals.of(
       program.members.flatMap(({ declaration }) =>
         declaration.kind === "function" ? [declaration] : [],
       ),
@@ -2193,7 +2196,7 @@ class FilePlanner {
       boundedArrayStores: boundedStores.arrays,
       narrowedStrings,
       characterListStrings,
-      entryNarrowings,
+      entryLocals,
       boundedPartialWrites,
       compoundBitmapClamps,
       wholeBitmapOperations: wholeBitmap.operations,
@@ -2288,11 +2291,14 @@ class FilePlanner {
     if (!base) return null;
     const call = site.call.ops[site.op];
     invariant(call?.kind === "call", "an argument site names a call");
-    return passing.mode === "reference" &&
-      this.getLvalueType(
-        ExpressionShape.unparenthesized(call.arguments[site.argument]),
-      ) !== null
-      ? null
+    const argument = ExpressionShape.unparenthesized(
+      call.arguments[site.argument],
+    );
+    if (passing.mode === "reference") {
+      return this.getLvalueType(argument) === null ? base : null;
+    }
+    return this.takesPlainLiteral(argument, site, call.arguments.length)
+      ? "int"
       : base;
   }
 
@@ -2309,6 +2315,29 @@ class FilePlanner {
     return type === null
       ? NO_EXPECTED_TYPE
       : { type, suppressBareEnumResolution: true };
+  }
+
+  /** A literal that is an `int`, which a C++ overload set takes as it is */
+  private takesPlainLiteral(
+    argument: TExpression,
+    site: Extract<TValueSite, { kind: "argument" }>,
+    argumentCount: number,
+  ): boolean {
+    const typing = this.state.typingContext();
+    const type = OperandTyper.typeOf(argument, typing);
+    const callee = this.callStepAt(site)?.callee ?? null;
+    return (
+      type !== null &&
+      ValidTypeAssignment.isIntegerLiteral(type) &&
+      PlanTyping.holdsPlainInts(argument, typing) &&
+      callee !== null &&
+      CallParameter.takesPlainLiteral(
+        callee,
+        site.argument,
+        { ...typing, symbolTable: this.state.symbolTable },
+        argumentCount,
+      )
+    );
   }
 
   /** The step of the call at `site` in its chain */
@@ -3772,7 +3801,7 @@ class FilePlanner {
       );
       planned.set(
         value,
-        FilePlanner.wholeArrayShape(
+        this.wholeArrayShape(
           position.typeText,
           at.destination?.cType ?? null,
           position.dimensions,
@@ -3790,7 +3819,7 @@ class FilePlanner {
    * each narrowed, where a declaration or a struct field takes it. An
    * assignment and a `return` plan their own whole-array write.
    */
-  private static planNarrowedStrings(
+  private planNarrowedStrings(
     narrowed: ReadonlyMap<TExpression, IPlannedBoundsNarrowing>,
     valuePositions: IValuePositions,
     typing: ITypingContext,
@@ -3811,7 +3840,7 @@ class FilePlanner {
       );
       planned.set(
         value,
-        FilePlanner.wholeArrayShape(
+        this.wholeArrayShape(
           array.typeName,
           array.cType,
           array.dimensions,
@@ -3853,7 +3882,7 @@ class FilePlanner {
       );
       planned.set(
         site,
-        FilePlanner.wholeArrayShape(
+        this.wholeArrayShape(
           position?.typeText ?? typeName,
           written.cType,
           dimensions,
@@ -3872,7 +3901,7 @@ class FilePlanner {
    * parameter, and the temporary of the parameter's shape it is passed as.
    * 2.1's E0866 has counted it against the parameter.
    */
-  private static planWholeArrayArguments(
+  private planWholeArrayArguments(
     valuePositions: IValuePositions,
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedWholeArrayWrite> {
@@ -3889,10 +3918,14 @@ class FilePlanner {
       }
       const element = TypeText.withoutDimensions(position.typeText);
       if (!ExpressionShape.givesWholeArray(expression, element)) continue;
-      const shape = FilePlanner.wholeArrayShape(
-        position.typeText,
+      // C has no name for the element of a typedef's array of a struct with
+      // none, so the typedef is the element of what is written before it
+      // (#1609)
+      const typedef = at.destination?.arrayTypedef;
+      const shape = this.wholeArrayShape(
+        typedef?.name ?? position.typeText,
         null,
-        position.dimensions,
+        ArrayTypedefShape.writtenBefore(position.dimensions, typedef),
         expression,
         false,
       );
@@ -4017,7 +4050,7 @@ class FilePlanner {
    * an assignment target and a parameter share; `cType` is a header's own
    * spelling of an unfixed-width element
    */
-  private static wholeArrayShape(
+  private wholeArrayShape(
     typeText: string,
     cType: string | null,
     dimensions: ReadonlyArray<number | string>,
@@ -4037,7 +4070,7 @@ class FilePlanner {
       };
     }
     return {
-      elementCType: cType ?? TYPE_MAP[element] ?? element,
+      elementCType: cType ?? cTypeName(element, this.state.symbolTable),
       dimensions,
       fromList: value.kind === "arrayInitializer",
       fromArray: ExpressionShape.isArrayValue(value),

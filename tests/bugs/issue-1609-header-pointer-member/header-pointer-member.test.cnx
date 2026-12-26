@@ -1,0 +1,96 @@
+// test-execution
+// test-no-warnings
+// #1609: C reaches a member through a pointer with `->`. Only a header's own
+// variable spelled `T *` was read as one; through a pointer typedef, and after
+// a field, an element or a call that gives a pointer, the member was written
+// `uart.status`, which C rejects. CONTROL: `box.inside` and `channel`, structs
+// held by value.
+#include "header-pointer-member.h"
+
+scope Port {
+    u32 read() {
+        global.uart.data <- 6;
+        return uart.data;
+    }
+}
+
+u32 heldId(box_t holder) {
+    return holder.held.id;
+}
+
+i32 main() {
+    // Through a pointer typedef, read and written
+    u32 status <- uart.status;
+    if (status != 1) {
+        return 1;
+    }
+    uart.data <- 9;
+    uart.data +<- 1;
+    u32 data <- uart.data;
+    if (data != 10) {
+        return 2;
+    }
+    uart.tail[1] <- 5;
+    u8 tail <- uart.tail[1];
+    if (tail != 5) {
+        return 3;
+    }
+    u32 fromScope <- Port.read();
+    if (fromScope != 6) {
+        return 4;
+    }
+
+    // After a field, and an element of a field, that holds a pointer
+    u32 far <- head.next.next.id;
+    if (far != 3) {
+        return 5;
+    }
+    u32 other <- head.others[0].others[1].id;
+    if (other != 3) {
+        return 6;
+    }
+    head.next.id <- 20;
+    head.others[1].id <- 30;
+    u32 nextId <- second.id;
+    u32 otherId <- third.id;
+    if (nextId != 20 || otherId != 30) {
+        return 7;
+    }
+
+    // An element of an array of pointers, and of a typedef of one
+    u32 element <- both[1].id;
+    if (element != 30) {
+        return 8;
+    }
+    pair[0].id <- 21;
+    u32 written <- both[0].id;
+    if (written != 21) {
+        return 9;
+    }
+
+    // What a call gives, and a struct a cnx declaration holds
+    u32 called <- get_node().next.id;
+    if (called != 30) {
+        return 10;
+    }
+    box_t mine <- get_box();
+    u32 held <- mine.held.next.id;
+    if (held != 30) {
+        return 11;
+    }
+    u32 passed <- heldId(box);
+    if (passed != 21) {
+        return 12;
+    }
+
+    // CONTROL
+    u32 inside <- box.inside.data;
+    if (inside != 5) {
+        return 13;
+    }
+    u32 byValue <- channel.data;
+    if (byValue != 6) {
+        return 14;
+    }
+    return 0;
+}

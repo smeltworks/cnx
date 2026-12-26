@@ -1,8 +1,10 @@
+import NameTable from "../../../utils/NameTable";
+
 /**
  * Maps cnx types to wider C types for clamp helper operands
  * Issue #94: Prevents silent truncation when operand exceeds target type range
  */
-const WIDER_TYPE_MAP: Record<string, string> = {
+const WIDER_TYPE_MAP: Readonly<Record<string, string>> = NameTable.of({
   u8: "uint32_t",
   u16: "uint32_t",
   u32: "uint64_t",
@@ -11,6 +13,6 @@ const WIDER_TYPE_MAP: Record<string, string> = {
   i16: "int32_t",
   i32: "int64_t",
   i64: "int64_t", // Already widest
-};
+});
 
 export default WIDER_TYPE_MAP;

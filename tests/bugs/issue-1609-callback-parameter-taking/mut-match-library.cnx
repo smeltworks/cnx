@@ -1,0 +1,13 @@
+// mut-match-imported-error.test.cnx wires these; the report is here
+#include "callback-parameters.h"
+
+mut u32 heldCount <- 0;
+
+void onImported(mut u32 count) {
+    count <- count + 1;
+}
+
+// Control: the read-only form, wired to the same type
+void onImportedCopy(u32 count) {
+    heldCount <- count;
+}

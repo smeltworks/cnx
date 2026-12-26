@@ -1,0 +1,76 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// #1609: what a C++ class's member gives, where cnx lists no type for the
+// member, is C++'s to type. A header's own object was left to it; one a cnx
+// declaration holds was an internal error: "2.1 types every cnx value that
+// lands in a place". CONTROL: `listed` and `count`, whose types cnx reads.
+#include "counter.hpp"
+
+struct Meter {
+    Counter counter;
+    Plain[2] plains;
+}
+
+mut Meter meter;
+
+u32 passed(Counter counter) {
+    return counter.inherited();
+}
+
+u32 deducedOf(Counter counter) {
+    u32 got <- counter.deduced();
+    return got;
+}
+
+i32 main() {
+    Counter counter;
+    u32 inherited <- counter.inherited();
+    if (inherited != 7) {
+        return 1;
+    }
+    u32 step <- counter.step;
+    if (step != 3) {
+        return 2;
+    }
+    u32 deduced <- counter.deduced();
+    if (deduced != 6) {
+        return 3;
+    }
+    u32 same <- counter.same(step);
+    if (same != 3) {
+        return 4;
+    }
+    u32 fromParameter <- passed(counter);
+    if (fromParameter != 7) {
+        return 5;
+    }
+    u32 fromReturn <- deducedOf(counter);
+    if (fromReturn != 6) {
+        return 6;
+    }
+
+    // Held by a struct, and by an array
+    u32 fromField <- meter.counter.inherited();
+    if (fromField != 7) {
+        return 7;
+    }
+    u32 fromElement <- meter.plains[1].inherited();
+    if (fromElement != 7) {
+        return 8;
+    }
+    u32 listedElement <- meter.plains[1].listed();
+    if (listedElement != 9) {
+        return 9;
+    }
+
+    u32 listed <- counter.listed();
+    if (listed != 5) {
+        return 10;
+    }
+    u32 count <- counter.count;
+    if (count != 5) {
+        return 11;
+    }
+    return 0;
+}

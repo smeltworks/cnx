@@ -157,7 +157,7 @@ function createMockOrchestrator(overrides?: {
     planCallArguments: vi.fn(
       (ctx: { expression: () => { getText: () => string }[] } | null) =>
         ctx?.expression().map((expression) => ({
-          simpleIdentifier: expression.getText(),
+          renderBoundName: () => expression.getText(),
           render: () => expression.getText(),
           renderByReference: () => `&${expression.getText()}`,
         })) ?? null,
@@ -334,8 +334,7 @@ function createMockPostfixOp(options?: {
     // generator stopped asking for it.
     planArguments: () =>
       options?.argumentList?.expression().map((expression) => ({
-        simpleIdentifier: expression.getText(),
-        parameter: undefined,
+        renderBoundName: () => expression.getText(),
         render: () => expression.getText(),
         renderByReference: () => `&${expression.getText()}`,
         planned: options?.plannedArgument ?? {
@@ -661,7 +660,6 @@ describe("PostfixExpressionGenerator", () => {
               isArray: false,
               isStruct: true,
               isConst: false,
-              isCallback: false,
               isString: false,
               ...overrides,
             },
@@ -1295,7 +1293,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: true,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],
@@ -1324,7 +1321,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: true,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],
@@ -1848,7 +1844,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: false,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],

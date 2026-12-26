@@ -48,7 +48,7 @@ class DeclaratorTypes {
    * through it. The last `*`'s own `const` is the declarator's
    * (`PointerLevels.endInConst`).
    */
-  static typedefType(
+  private static typedefType(
     baseType: string,
     declarator: IHeaderDeclaratorSyntax,
   ): string {
@@ -90,8 +90,10 @@ class DeclaratorTypes {
 
   /**
    * What a typedef declarator names, in a C header and a C++ one alike: its
-   * declared type, and the array dimensions it adds when that type is the
-   * spelled one (`typedef uint8_t Buf[4];`). A function typedef names the
+   * declared type, and the array dimensions it adds: `typedef uint8_t Buf[4];`
+   * is an array, and so is `typedef const char *names_t[2];`, of pointers
+   * (#1609). The brackets in a function's or a function pointer's declarator
+   * are its parameters' and add none. A function typedef names the
    * function type, `uint8_t (int)`, never the type its function returns:
    * read as `uint8_t`, `Fn f <- 300` was a u8 out of range (#1213).
    * `isFunctionType` is that decision, read from the declarator: a reader
@@ -118,9 +120,43 @@ class DeclaratorTypes {
       : DeclaratorTypes.typedefType(spelled, declarator);
     return {
       type,
-      dimensions: type === spelled ? [...declarator.arrayDimensions] : [],
+      dimensions:
+        isFunctionType || declarator.functionPointerParams !== null
+          ? []
+          : [...declarator.arrayDimensions],
       isFunctionType,
     };
+  }
+
+  /**
+   * The declarator that names the struct or class a typedef defines with no
+   * name: the first that declares that very type (C++ [dcl.typedef]/9), `Dev`
+   * in `typedef struct { ... } *DevPtr, Dev;`. Null where each declares a
+   * pointer to it, an array of it or a function returning it, so that nothing
+   * names it: `typedef struct { ... } *Registers;`.
+   */
+  static namingDeclarator(
+    declarators: readonly IHeaderDeclaratorSyntax[] | null,
+  ): IHeaderDeclaratorSyntax | null {
+    return (
+      declarators?.find(
+        (declarator) =>
+          declarator.name !== null &&
+          DeclaratorTypes.declaresSpecifiedType(declarator),
+      ) ?? null
+    );
+  }
+
+  /**
+   * Whether a declarator declares the very type its declaration's specifiers
+   * spell, and not a pointer to it, an array of it or a function returning it
+   */
+  static declaresSpecifiedType(declarator: IHeaderDeclaratorSyntax): boolean {
+    return (
+      !declarator.hasPointer &&
+      !declarator.isFunction &&
+      declarator.arrayDimensions.length === 0
+    );
   }
 }
 

@@ -1,3 +1,4 @@
+import type IArrayTypedef from "../types/IArrayTypedef";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import UnreadBitWidth from "./UnreadBitWidth";
 import AnonymousStructName from "./AnonymousStructName";
@@ -22,7 +23,12 @@ import FunctionPointerSpelling from "./FunctionPointerSpelling";
 /** What a C spelling says of an operand: its name, category and width */
 type TForeignElement = Pick<
   IOperandType,
-  "typeName" | "category" | "bitWidth" | "structTypeName" | "handleTypeName"
+  | "typeName"
+  | "category"
+  | "bitWidth"
+  | "structTypeName"
+  | "handleTypeName"
+  | "cppClass"
 >;
 
 /** An integer whose width its spelling fixes: `uint8_t`, `int_least16_t` */
@@ -132,12 +138,14 @@ class ForeignTypeFacts {
     const type = ForeignTypeFacts.variableType(symbolTable, name, target);
     const symbol = ForeignTypeFacts.foreignSymbol(symbolTable, name);
     if (type === null || symbol?.kind !== "variable") return undefined;
+    const isPointer = symbol.type.endsWith("*");
     return {
       baseType: type,
       bitWidth: TYPE_WIDTH[type] ?? 0,
       isArray: symbol.isArray || false,
       isConst: symbol.isConst || false,
-      isPointer: symbol.type.endsWith("*"),
+      isPointer,
+      isHeaderPointer: isPointer,
     };
   }
 
@@ -286,6 +294,9 @@ class ForeignTypeFacts {
     return {
       element,
       dimensions: walked?.dimensions ?? [],
+      ...(walked?.arrayTypedef !== undefined && {
+        arrayTypedef: walked.arrayTypedef,
+      }),
       volatile: walked?.volatile ?? false,
       spelling: walked?.spelling ?? null,
       named: walked?.named ?? null,
@@ -474,7 +485,12 @@ class ForeignTypeFacts {
   private static operandOf(
     walked: Pick<
       IHeaderTypeReading,
-      "element" | "dimensions" | "volatile" | "spelling" | "pointer"
+      | "element"
+      | "dimensions"
+      | "arrayTypedef"
+      | "volatile"
+      | "spelling"
+      | "pointer"
     > | null,
     dimensions: ReadonlyArray<number | string>,
   ): IOperandType | null {
@@ -508,6 +524,9 @@ class ForeignTypeFacts {
       form: { kind: "foreign", indeterminate: false },
       binding: null,
       ...(walked?.pointer === true && { cPointer: true }),
+      ...(walked?.arrayTypedef !== undefined && {
+        arrayTypedef: walked.arrayTypedef,
+      }),
     };
   }
 
@@ -592,7 +611,13 @@ class ForeignTypeFacts {
     info: IStructFieldInfo,
     walked: Pick<
       IHeaderTypeReading,
-      "element" | "dimensions" | "volatile" | "spelling" | "named" | "pointer"
+      | "element"
+      | "dimensions"
+      | "arrayTypedef"
+      | "volatile"
+      | "spelling"
+      | "named"
+      | "pointer"
     > | null,
   ): IOperandType | null {
     if (!info.type) return null;
@@ -899,6 +924,8 @@ class ForeignTypeFacts {
   ): {
     element: TForeignElement | null;
     dimensions: Array<number | string>;
+    /** The typedef that makes an array of a struct with no name (#1609) */
+    arrayTypedef?: IArrayTypedef;
     volatile: boolean;
     /**
      * The spelling that named an integer or float element, typedefs followed
@@ -912,16 +939,34 @@ class ForeignTypeFacts {
     /** Whether the walk ended at a pointer or a reference (#1498 review) */
     pointer: boolean;
   } | null {
-    const anonymous = ForeignTypeFacts.anonymousStruct(cType, lookup);
-    if (anonymous !== undefined) return anonymous;
     const dimensions: Array<number | string> = [];
-    // Read before `spellingOf` strips it: a `volatile` at any hop -- the
-    // declaration's, or a typedef's -- makes each read a side effect
-    let volatile = ForeignTypeFacts.isVolatile(cType);
-    let type = ForeignTypeFacts.spellingOf(cType);
+    let volatile = false;
+    let spelled = cType;
     // An anonymous enum is named by the typedef that names it
-    let typedefName = type;
+    let typedefName = ForeignTypeFacts.spellingOf(cType);
     for (let hop = 0; hop < ForeignTypeFacts.MAX_TYPEDEF_HOPS; hop += 1) {
+      // Asked first, and at each hop: a typedef too can point to a struct with
+      // no name, or make an array of one (#1609), and the `*` or `volatile` of
+      // one of its members is not the type's
+      const anonymous = ForeignTypeFacts.anonymousStruct(spelled, lookup);
+      if (anonymous !== null) {
+        return {
+          ...anonymous,
+          dimensions,
+          volatile: volatile || anonymous.volatile,
+          ...(anonymous.element !== null &&
+            dimensions.length > 0 && {
+              arrayTypedef: {
+                name: ForeignTypeFacts.spellingOf(cType),
+                dimensions,
+              },
+            }),
+        };
+      }
+      // Read before `spellingOf` strips it: a `volatile` at any hop -- the
+      // declaration's, or a typedef's -- makes each read a side effect
+      volatile ||= ForeignTypeFacts.isVolatile(spelled);
+      const type = ForeignTypeFacts.spellingOf(spelled);
       const step = ForeignTypeFacts.typedefHop(
         type,
         typedefName,
@@ -947,20 +992,11 @@ class ForeignTypeFacts {
       }
       dimensions.push(...step.dimensions);
       typedefName = type;
-      volatile ||= ForeignTypeFacts.isVolatile(step.aliases);
-      type = ForeignTypeFacts.spellingOf(step.aliases);
+      spelled = step.aliases;
     }
     return null;
   }
 
-  /**
-   * A struct or union a header nests with no name, `struct { uint8_t a; }`:
-   * named by that text, which its members are recorded under (ADR-015), and
-   * qualified only by what stands outside its braces, since a qualifier or a
-   * `*` inside them is a member's. Undefined where the spelling writes no
-   * such struct, so the walk reads it as any other; null where it points to
-   * one, or to one whose members were not recorded.
-   */
   /**
    * Where a typedef walk ends, at a hop it does not follow: the element
    * `type` names, a type no value has, or a pointer, whose target cnx does
@@ -999,12 +1035,19 @@ class ForeignTypeFacts {
     };
   }
 
+  /**
+   * A struct or union a header writes with no name, `struct { uint8_t a; }`:
+   * named by that text, which its members are recorded under (ADR-015), and
+   * qualified only by what stands outside its braces, since a qualifier or a
+   * `*` inside them is a member's. Null where the spelling writes no such
+   * struct, so the walk reads it as any other.
+   */
   private static anonymousStruct(
     cType: string,
     lookup: IForeignSymbolLookup,
-  ): ReturnType<typeof ForeignTypeFacts.elementOf> | undefined {
+  ): ReturnType<typeof ForeignTypeFacts.elementOf> {
     const spelled = AnonymousStructName.of(cType);
-    if (spelled === null) return undefined;
+    if (spelled === null) return null;
     const outside = spelled.outside;
     const volatile = ForeignTypeFacts.isVolatile(outside);
     if (outside.includes("*") || outside.includes("&")) {
@@ -1018,7 +1061,6 @@ class ForeignTypeFacts {
         pointer: true,
       };
     }
-    if (!ForeignTypeFacts.isStruct(lookup, spelled.name)) return null;
     return {
       element: ForeignTypeFacts.structElement(spelled.name, lookup),
       dimensions: [],
@@ -1063,7 +1105,10 @@ class ForeignTypeFacts {
       };
     }
     const tag = type.replace(/^struct /, "");
-    if (ForeignTypeFacts.isStruct(lookup, tag)) {
+    if (
+      ForeignTypeFacts.isStruct(lookup, tag) ||
+      ForeignTypeFacts.isCppClass(lookup, tag)
+    ) {
       return { element: ForeignTypeFacts.structElement(tag, lookup) };
     }
     const typedef = ForeignTypeFacts.foreignSymbol(lookup, type);
@@ -1087,8 +1132,7 @@ class ForeignTypeFacts {
     name: string,
     lookup: IForeignSymbolLookup,
   ): TForeignElement {
-    const cpp = lookup.getCppSymbol(name);
-    const cppClass = cpp?.kind === "class" || cpp?.kind === "struct";
+    const cppClass = ForeignTypeFacts.isCppClass(lookup, name);
     const fields = lookup.getStructFields(name) !== undefined;
     return {
       typeName: name,
@@ -1096,7 +1140,17 @@ class ForeignTypeFacts {
       bitWidth: null,
       structTypeName: fields && !cppClass ? name : null,
       handleTypeName: ForeignTypeFacts.isHandleType(name, lookup) ? name : null,
+      ...(cppClass && { cppClass: true }),
     };
+  }
+
+  /** A class, or a struct, that a C++ header declares, listing data or not */
+  private static isCppClass(
+    lookup: IForeignSymbolLookup,
+    type: string,
+  ): boolean {
+    const kind = lookup.getCppSymbol(type)?.kind;
+    return kind === "class" || kind === "struct";
   }
 
   private static isEnum(lookup: IForeignSymbolLookup, type: string): boolean {

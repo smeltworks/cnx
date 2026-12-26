@@ -1,4 +1,5 @@
 import TYPE_WIDTH from "../../types/TYPE_WIDTH";
+import NameTable from "../../utils/NameTable";
 import INTEGER_TYPES from "../../types/INTEGER_TYPES";
 import FLOAT_TYPES from "../../types/FLOAT_TYPES";
 
@@ -28,10 +29,7 @@ class CastRequirement {
    * what C's integer promotion produces, so a comparison against a promoted
    * operand needs it and nothing else does.
    */
-  private static readonly WIDTH: Record<string, number> = {
-    ...TYPE_WIDTH,
-    int: 32,
-  };
+  private static readonly WIDTH = NameTable.of({ ...TYPE_WIDTH, int: 32 });
 
   /**
    * True when converting `sourceType` to `targetType` must be written as an

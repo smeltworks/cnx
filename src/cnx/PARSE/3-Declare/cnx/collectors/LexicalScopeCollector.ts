@@ -124,7 +124,7 @@ class FrameWalker {
         initializerFields: null,
         constValue: null,
         emittedName: null,
-        narrowedName: null,
+        entryLocalName: null,
         nameMoves: [],
       });
     });
@@ -239,7 +239,7 @@ class FrameWalker {
       initializerFields: facts.initializerFields,
       constValue: null,
       emittedName: null,
-      narrowedName: null,
+      entryLocalName: null,
       nameMoves: [],
     });
   }

@@ -34,6 +34,18 @@ describe("CallbackTypedefFormatter", () => {
       );
     });
 
+    // #1609 (ADR-046): a `cstring` is `const char*` already, and a second
+    // `const` is a warning in C and an error in C++
+    it.each([
+      ["C", false],
+      ["C++", true],
+    ])("writes one const on a read-only C string in %s", (_mode, isCppMode) => {
+      const params = [{ type: "const char*", isStruct: false, isConst: true }];
+      expect(
+        CallbackTypedefFormatter.formatParameterList(params, isCppMode),
+      ).toBe("const char*");
+    });
+
     it("writes a C function type as a const pointer to it, in C and C++ (ADR-071)", () => {
       const readOnly = [
         {

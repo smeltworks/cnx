@@ -1,0 +1,4 @@
+17:18 error[E0925]: Subscript 'text[1]' is not valid on a C string: 'text' is a 'cstring'
+       help: ADR-046: a C string is the pointer, not its characters. Pass it whole to the C functions that take it.
+18:13 error[E0925]: Subscript 'text[0, 2]' is not valid on a C string: 'text' is a 'cstring'
+       help: ADR-046: a C string is the pointer, not its characters. Pass it whole to the C functions that take it.

@@ -60,8 +60,7 @@ const _generateCFunctionArg = (arg: IPlannedCallArgument): string => {
     "2.2 planned how 2.3 writes every argument to a C function",
   );
   if (cForm === "promoted-handle") {
-    invariant(arg.simpleIdentifier !== null, "a promoted handle is a name");
-    return wrapWithCppEnumCast(arg.simpleIdentifier, arg);
+    return wrapWithCppEnumCast(arg.renderBoundName(), arg);
   }
   const code = renderPassed(arg);
   return wrapWithCppEnumCast(cForm === "address-of" ? `&${code}` : code, arg);

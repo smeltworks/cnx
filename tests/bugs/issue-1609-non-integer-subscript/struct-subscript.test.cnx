@@ -1,0 +1,33 @@
+// test-error
+// test-adr: 007
+// #1609: `local[0]` on a struct was read as ADR-007's bit index of a scalar,
+// and emitted `((local) & 0x1U)`, which is not C for a struct. A struct's
+// members are named, not indexed: E0925. An element of an array of structs is
+// a struct too, and so is a variable of an included file's struct (#2531).
+// NEGATIVE CONTROLS: a field, an array element's field, and a `u8`'s own bit.
+#include "shape-holder.cnx"
+
+struct Point {
+    u8 x;
+}
+
+mut Shared imported;
+
+i32 main() {
+    Point local <- { x: 1 };
+    mut Point[2] box;
+    u8 flag <- 3;
+    mut u8 v <- 0;
+    box[0].x <- 1;
+    imported.lean <- 1;
+    v <- local[0];
+    v <- box[0][0];
+    v <- imported[0];
+    v <- local.x;
+    v <- box[0].x;
+    v <- flag[2];
+    if (v != 0) {
+        return 1;
+    }
+    return 0;
+}

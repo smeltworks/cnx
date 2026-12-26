@@ -105,6 +105,12 @@ The range works on everything except one bit (owner ruling, 2026-09-27, #1757). 
 a 1-bit bitmap field, a `char` and what a one-bit subscript yields take no subscript of any
 length (E0856, below).
 
+**A struct takes no subscript of any length, and neither does an opaque handle**, whose struct no
+header defines (ADR-030). Each is E0925. A struct's members are named, not indexed
+([ADR-014](adr-014-structs.md#member-access)), and a struct no header defines has no elements to
+count. A C string takes none either
+([ADR-046](adr-046-nullable-c-interop.md#operators-on-a-c-string)).
+
 **A compound operator** (`+<-` and the others) takes an array subscript of length 1, which is
 one element (ADR-036). On a bit subscript of any length, on an array subscript longer than 1 and
 on a string, it is E0857. A whole array is [ADR-035](adr-035-array-initializers.md)'s case.
@@ -353,8 +359,9 @@ rather than a write into the next field. A runtime index is not checked.
 
 ### Implemented: subscript depth (E0856, Issue #1106)
 
-A neighboring check does exist: a subscript written on a value that takes none is
-**E0856**. What each subscript yields decides what the next one may be (§1): on an array,
+A neighboring check does exist: one subscript more than a value takes is **E0856**. A
+subscript on a value that never takes one, such as a struct, is E0925 (§1). What each
+subscript yields decides what the next one may be (§1): on an array,
 a length of 1 yields the element and a longer length an array of that length; on an
 integer or a float, a subscript yields bits; and a `bool`, a `char`, a 1-bit field and
 what a one-bit subscript yields take no subscript of any length. So `flags[4][3]` and
@@ -415,7 +422,8 @@ A C struct's bit-field is measured the same way, by its declared width: in
 and `cs.three[1]` reads one bit.
 
 A `char` takes no subscript either. A bit index shifts and masks, and ADR-045 forbids
-both on a character (MISRA C:2012 Rule 10.1), so `name[1][2]` on a `char[4]` is E0856.
+both on a character (MISRA C:2012 Rule 10.1), so `name[1][2]` on a `char[4]` or a
+`string<4>` is E0856.
 Cast the character to an integer type to read its bits, which makes the intent explicit
 (owner ruling, Issue #1114 review):
 
@@ -600,10 +608,10 @@ lowerings were rejected along the way:
 
 ## Bit access
 
-Each subscript is judged on what the one before it yielded (§1), and a subscript written
-on a value that takes none is E0856. On a one-dimensional integer array, `a[i][b]` reads
-bit `b` of an element, so a third subscript, `a[i][b][c]`, is written on one bit; the
-spelling the author usually wanted is the bit range `a[i][b, n]`.
+Each subscript is judged on what the one before it yielded (§1). On a one-dimensional
+integer array, `a[i][b]` reads bit `b` of an element, so a third subscript, `a[i][b][c]`, is
+written on one bit and is E0856; the spelling the author usually wanted is the bit range
+`a[i][b, n]`.
 
 Reading a float's bits copies the float into a union (the generated C under Float Bit
 Indexing): a pointer cast between the float and an integer would break MISRA C:2012 Rule
@@ -937,6 +945,46 @@ The imported columns are `error` for both function contexts because the rules ar
 checked against the buffer's DECLARATION, which may live in another file. That
 is not a hypothetical: resolving the target through the current file alone made
 an out-of-bounds slice on an imported buffer pass the check entirely.
+
+<!-- MATRIX-SEVERITY code: E0925 -->
+
+| Context            | Relationship            | Severity |
+| ------------------ | ----------------------- | -------- |
+| global variable    | same file               | error    |
+| top-level function | same file               | error    |
+| scope member       | same file               | error    |
+| scope method       | same file               | error    |
+| for header         | same file               | error    |
+| global variable    | imported direct         | error    |
+| top-level function | imported direct         | error    |
+| scope member       | imported direct         | error    |
+| scope method       | imported direct         | error    |
+| for header         | imported direct         | error    |
+| global variable    | imported transitive     | error    |
+| top-level function | imported transitive     | error    |
+| scope member       | imported transitive     | error    |
+| scope method       | imported transitive     | error    |
+| for header         | imported transitive     | error    |
+| global variable    | exercised from one away | warn     |
+| top-level function | exercised from one away | warn     |
+| scope member       | exercised from one away | warn     |
+| scope method       | exercised from one away | warn     |
+| for header         | exercised from one away | warn     |
+| global variable    | exercised through chain | warn     |
+| top-level function | exercised through chain | warn     |
+| scope member       | exercised through chain | warn     |
+| scope method       | exercised through chain | warn     |
+| for header         | exercised through chain | warn     |
+
+A subscript is an expression, so one can be written on a struct in every context an E0856 can. The
+imported columns are `error` because the subscripted struct may be declared in another file.
+
+## Open Questions
+
+### Bits of an enum value
+
+Whether a subscript can read or write a bit of an enum value is not decided. A bitmap field typed by
+an enum has [ADR-034](adr-034-bit-fields.md)'s rules.
 
 ## References
 

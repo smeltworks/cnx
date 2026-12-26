@@ -54,10 +54,47 @@ describe("BitAccessAnalyzer (E0856)", () => {
     ).toEqual([]);
   });
 
-  it("says nothing about a base whose type is not bit-indexable", () => {
-    // A string is a char array with its own rules and a bitmap is E0883's.
+  // ADR-045: a string takes one subscript of its own, for its character, and a
+  // character has no bits to index (#2357)
+  it.each([
+    [
+      "a string",
+      "bool b <- s[0][1];",
+      "too many subscripts on 's': it is a 'string<8>', so it allows at most 1",
+      "0 for the array dimensions plus one for the character and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)s[0])[bit]' (ADR-045).",
+    ],
+    [
+      "an array of strings",
+      "names[1][0][1] <- true;",
+      "too many subscripts on 'names': it is a 1-dimensional 'string<8>' array, so it allows at most 2",
+      "1 for the array dimension plus one for the character and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)names[1][0])[bit]' (ADR-045).",
+    ],
+  ])(
+    "rejects a subscript on a character of %s",
+    (_what, body, message, help) => {
+      const found = errors(
+        `mut string<8> s <- "hi"; mut string<8>[2] names; void f() { ${body} }`,
+      );
+      expect(found.map((e) => [e.code, e.message, e.helpText])).toEqual([
+        ["E0856", message, help],
+      ]);
+    },
+  );
+
+  it.each([
+    ["a character", "char c <- s[0];"],
+    ["a written character", "s[0] <- 'a';"],
+    ["a character of an array's string", "names[1][0] <- 'a';"],
+    ["the bits of a cast character", "bool b <- ((u8)s[0])[1];"],
+    // A `string<3>`, which takes a subscript itself (ADR-007 §1)
+    ["a character of a substring", "s[0, 3][1] <- 'a';"],
+    // E0883's
+    ["a bitmap", "flags[0] <- true;"],
+  ])("leaves %s", (_what, body) => {
     expect(
-      errors('void f() {\n    string<8> s <- "hi";\n    u8 c <- s[0][1];\n}'),
+      errors(
+        `bitmap8 Flags { Ready, Rest[7] } mut Flags flags; mut string<8> s <- "hi"; mut string<8>[2] names; void f() { ${body} }`,
+      ),
     ).toEqual([]);
   });
 });

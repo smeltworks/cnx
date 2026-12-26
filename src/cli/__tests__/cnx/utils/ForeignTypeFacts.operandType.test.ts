@@ -113,3 +113,46 @@ describe("ForeignTypeFacts.operandType: volatile", () => {
     ).toBe(expected);
   });
 });
+
+// #1609: a typedef can name a struct a header writes with no name, which its
+// text names. A member's `volatile` or `*` is not the value's.
+describe("ForeignTypeFacts.operandType: a typedef of a struct with no name", () => {
+  const POINT = "struct { volatile int sr; const char *name; }";
+  const table = new SymbolTable();
+  const typedef = (name: string, type: string, arrayDimensions?: number[]) =>
+    table.addCSymbol({
+      sourceFile: "points.h",
+      span: { line: 1, column: 0, endLine: 1, endColumn: 1 },
+      sourceLanguage: ESourceLanguage.C,
+      visibility: "public",
+      kind: "type",
+      name,
+      type,
+      arrayDimensions,
+    });
+  typedef("Points", POINT, [3]);
+  typedef("Grid", "Points", [2]);
+  typedef("VolatilePoints", `volatile ${POINT}`, [3]);
+  typedef("PointRef", `${POINT}*`);
+  table.registerCStructFields(
+    POINT,
+    new Map([["sr", { name: "sr", type: "volatile int" }]]),
+    "points.h",
+  );
+
+  it.each([
+    ["Points", [3], false],
+    ["Grid", [2, 3], false],
+    ["VolatilePoints", [3], true],
+  ])("reads %s as an array of the struct", (name, dimensions, isVolatile) => {
+    expect(ForeignTypeFacts.operandType(name, table, null)).toMatchObject({
+      structTypeName: POINT,
+      dimensions,
+      volatileAccess: isVolatile,
+    });
+  });
+
+  it("leaves a pointer to it untyped", () => {
+    expect(ForeignTypeFacts.operandType("PointRef", table, null)).toBeNull();
+  });
+});

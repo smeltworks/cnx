@@ -40,7 +40,7 @@ class PostfixChainBuilder {
           result,
           op.memberName,
           identifierChain,
-          op.appliesToRoot,
+          op,
           deps,
         );
         identifierChain.push(op.memberName);
@@ -59,11 +59,11 @@ class PostfixChainBuilder {
     result: string,
     memberName: string,
     identifierChain: string[],
-    isFirstOp: boolean,
+    op: IPostfixOperation,
     deps: IPostfixChainDeps,
   ): string {
     const chainWithMember = [...identifierChain, memberName];
-    const step = deps.memberStep(isFirstOp, chainWithMember, result);
+    const step = deps.memberStep(op, chainWithMember, result);
     return MemberSeparatorResolver.join(result, step, memberName);
   }
 

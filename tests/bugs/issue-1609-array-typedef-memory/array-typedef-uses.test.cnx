@@ -1,0 +1,165 @@
+// test-execution
+// test-no-warnings
+// #1609: `typedef struct { ... } sensors_t[3];` names an array, and nothing
+// names its element, so the typedef is the one name C has for the type. Its
+// memory is measured by it, and a list given for a parameter of it is written
+// as it: a second spelling of the struct is another type in C, and in C++ is
+// no type a `sizeof` can define.
+#include "sensors.h"
+
+u32 bytesOf(sensors_t sensors) {
+    return sensors.memory_byte_length + sensors[0].level;
+}
+
+u32 elementBytesOf(sensors_t sensors) {
+    return sensors[1].memory_byte_length + sensors[1].level;
+}
+
+u32 rowsBytesOf(sensors_t[2] rows) {
+    return rows.memory_byte_length + rows[0][2].level;
+}
+
+u32 rowBitsOf(sensors_t[2] rows) {
+    return rows[1].memory_bit_length + rows[1][0].level;
+}
+
+u32 gainOf(sensors_t sensors) {
+    return sensors[2].gain;
+}
+
+u32 rowGainOf(sensors_t[2] rows) {
+    return rows[1][2].gain;
+}
+
+// A member that is an array too: its brackets are not the typedef's
+u8 lastByteOf(frames_t frames) {
+    return frames[1].data[3];
+}
+
+// CONTROL: a struct its typedef names
+u32 namedBytesOf(sensor_t[3] sensors) {
+    return sensors.memory_byte_length + sensors[0].level;
+}
+
+u32 namedGainOf(sensor_t[3] sensors) {
+    return sensors[2].gain;
+}
+
+i32 main() {
+    u32 whole <- sensors_size();
+    u32 each <- sensor_size();
+    sensors_t first <- [
+        { level: 1, gain: 10 },
+        { level: 2, gain: 20 },
+        { level: 3, gain: 30 }
+    ];
+    sensors_t[2] rows <- [
+        [
+            { level: 1, gain: 11 },
+            { level: 2, gain: 21 },
+            { level: 3, gain: 31 }
+        ],
+        [{ level: 4, gain: 41 }, { level: 5, gain: 51 }, { level: 6, gain: 61 }]
+    ];
+    sensor_t[3] named <- [
+        { level: 1, gain: 12 },
+        { level: 2, gain: 22 },
+        { level: 3, gain: 32 }
+    ];
+    mut u8[sensors_t.memory_byte_length] raw <- [0*];
+
+    // C's memory of the typedef, of one element of it and of an array of it,
+    // each with a `level` added
+    mut u32 got <- bytesOf(first);
+    if (got != whole + 1) {
+        return 1;
+    }
+    got <- elementBytesOf(first);
+    if (got != each + 2) {
+        return 2;
+    }
+    got <- rowsBytesOf(rows);
+    if (got != whole * 2 + 3) {
+        return 3;
+    }
+    got <- rowBitsOf(rows);
+    if (got != whole * 8 + 4) {
+        return 4;
+    }
+    got <- first.memory_byte_length;
+    if (got != whole) {
+        return 5;
+    }
+    raw[whole - 1] <- 7;
+    if (raw[whole - 1] != 7) {
+        return 6;
+    }
+    got <- raw.memory_byte_length;
+    if (got != whole) {
+        return 7;
+    }
+    got <- namedBytesOf(named);
+    if (got != whole + 1) {
+        return 8;
+    }
+
+    // A list for a parameter of it, of a cnx function and of a C one
+    got <- gainOf([
+        { level: 1, gain: 13 },
+        { level: 2, gain: 23 },
+        { level: 3, gain: 33 }
+    ]);
+    if (got != 33) {
+        return 9;
+    }
+    got <- rowGainOf([
+        [
+            { level: 1, gain: 14 },
+            { level: 2, gain: 24 },
+            { level: 3, gain: 34 }
+        ],
+        [{ level: 4, gain: 44 }, { level: 5, gain: 54 }, { level: 6, gain: 64 }]
+    ]);
+    if (got != 64) {
+        return 10;
+    }
+    u8 last <- lastByteOf([
+        { data: [1, 2, 3, 4], count: 4 },
+        { data: [5, 6, 7, 8], count: 4 }
+    ]);
+    if (last != 8) {
+        return 11;
+    }
+    got <- last_gain([
+        { level: 1, gain: 15 },
+        { level: 2, gain: 25 },
+        { level: 3, gain: 35 }
+    ]);
+    if (got != 35) {
+        return 12;
+    }
+    got <- namedGainOf([
+        { level: 1, gain: 16 },
+        { level: 2, gain: 26 },
+        { level: 3, gain: 36 }
+    ]);
+    if (got != 36) {
+        return 13;
+    }
+
+    // One of them copied, whole and by an element
+    mut sensors_t copied <- [
+        { level: 0, gain: 0 },
+        { level: 0, gain: 0 },
+        { level: 0, gain: 0 }
+    ];
+    copied <- first;
+    if (copied[2].gain != 30) {
+        return 14;
+    }
+    copied[2] <- first[0];
+    if (copied[2].gain != 10) {
+        return 15;
+    }
+    return 0;
+}

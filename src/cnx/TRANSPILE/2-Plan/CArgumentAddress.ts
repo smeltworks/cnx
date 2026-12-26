@@ -93,9 +93,9 @@ class CArgumentAddress {
    * uint8_t*); a scalar object of the pointee's type -- a variable, a field,
    * an element, a header's variable -- is passed by its address (#1978:
    * `const u8 b` to `const uint8_t*` was `b`, a pointer made from an
-   * integer), compared as C spells its type, so a header's `size_t` takes
-   * `&` for a `size_t*` and a `u64` does not. A typedef'd pointer type
-   * matches: `handle_t` takes `&` for a `handle_t*`.
+   * integer), compared as C spells its type (`CPointerParameter.pointsToA`),
+   * so a header's `size_t` takes `&` for a `size_t*` and a `u64` does not. A
+   * typedef'd pointer type matches: `handle_t` takes `&` for a `handle_t*`.
    */
   private static parameterTakesAddress(
     paramType: string,
@@ -109,7 +109,12 @@ class CArgumentAddress {
       queries.isFloatType(argType) ||
       ParameterByValue.isKnownPrimitiveType(argType)
     ) {
-      return argCType === CPointerParameter.pointee(paramType);
+      const pointee = CPointerParameter.pointee(paramType);
+      return (
+        argCType !== null &&
+        pointee !== null &&
+        CPointerParameter.pointsToA(argCType, pointee, context.symbolTable)
+      );
     }
     return CPointerParameter.takesAddressOf(paramType, argType, 0, context);
   }

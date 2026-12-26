@@ -4,6 +4,7 @@ import CallParameter from "../CallParameter";
 import TTypeUtils from "../TTypeUtils";
 import ESourceLanguage from "../types/ESourceLanguage";
 import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
+import TestCTypeContext from "../__testUtils__/testCTypeContext";
 import TestSymbolUtils from "../../PARSE/3-Declare/cnx/__tests__/testSymbolUtils";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
@@ -147,6 +148,51 @@ describe("CallParameter.destination", () => {
       baseType: "u8",
       dimensions: [4],
     });
+  });
+});
+
+// #1609: `begin(5U)` fits neither `begin(uint8_t)` nor `begin(int)` exactly,
+// which C++ calls ambiguous, where the `int` that `5` is names the second
+describe("CallParameter.takesPlainLiteral", () => {
+  const takes = (types: readonly string[], cppMode: boolean): boolean => {
+    const table = new SymbolTable();
+    for (const type of types) {
+      cFunction(table, "begin", `${type} v`, {
+        name: "v",
+        type,
+        isConst: false,
+        isArray: false,
+      });
+    }
+    const base = TestCTypeContext.of(table);
+    return CallParameter.takesPlainLiteral(
+      "begin",
+      0,
+      {
+        ...base,
+        symbolTable: table,
+        program: { ...base.program, cppMode: () => cppMode },
+      },
+      1,
+    );
+  };
+
+  it.each([
+    [["uint8_t", "int"], true],
+    [["int", "uint8_t"], true],
+    [["uint8_t", "uint16_t", "int"], true],
+    // Each fits the suffixed literal exactly, or nothing fits either
+    [["uint8_t", "int", "unsigned int"], false],
+    [["uint8_t", "uint16_t"], false],
+    // One function is no overload set
+    [["uint8_t"], false],
+    [["int"], false],
+  ])("%j: %s", (types, plain) => {
+    expect(takes(types, true)).toBe(plain);
+  });
+
+  it("is false in C, which overloads nothing", () => {
+    expect(takes(["uint8_t", "int"], false)).toBe(false);
   });
 });
 

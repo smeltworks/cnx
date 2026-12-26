@@ -1,0 +1,4 @@
+// Helper (not a test): a struct type for a file that includes this one (#1609)
+struct Shared {
+    u8 lean;
+}

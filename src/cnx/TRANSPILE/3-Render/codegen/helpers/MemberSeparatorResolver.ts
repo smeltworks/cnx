@@ -7,7 +7,8 @@
  * - register field access joins into one identifier
  *   (GPIO7.DR_SET -> GPIO7__DR_SET)
  * - `.` for struct member access (point.x -> point.x)
- * - `->` for struct parameter member access in C mode
+ * - `->` for struct parameter member access in C mode, and through a pointer a
+ *   header declares (#1609)
  * - `::` for C++ namespace/class access
  *
  * The decision is a `TMemberStep`, not a separator string. A scope or register
@@ -20,6 +21,7 @@
 import ISeparatorContext from "../types/ISeparatorContext";
 import IMemberSeparatorDeps from "../types/IMemberSeparatorDeps";
 import invariant from "../../../../utils/invariant";
+import type IPostfixOperation from "../types/IPostfixOperation";
 import type IRootHolding from "../types/IRootHolding";
 import type TMemberStep from "../types/TMemberStep";
 
@@ -42,6 +44,10 @@ class MemberSeparatorResolver {
   private static readonly ACCESS_DOT: TMemberStep = {
     kind: "access",
     separator: ".",
+  };
+  private static readonly ACCESS_ARROW: TMemberStep = {
+    kind: "access",
+    separator: "->",
   };
   private static readonly ACCESS_CPP: TMemberStep = {
     kind: "access",
@@ -183,10 +189,11 @@ class MemberSeparatorResolver {
   }
 
   /**
-   * How a member access operation joins, by its position in the chain
+   * How a member access operation joins: through a pointer a header declares,
+   * as the typer found on its step, else by its position in the chain
    */
   static step(
-    isFirstOp: boolean,
+    op: Pick<IPostfixOperation, "appliesToRoot" | "throughHeaderPointer">,
     identifierChain: string[],
     owner: string,
     ctx: ISeparatorContext,
@@ -195,7 +202,8 @@ class MemberSeparatorResolver {
     if (MemberSeparatorResolver.continuesCppPath(owner, deps)) {
       return MemberSeparatorResolver.ACCESS_CPP;
     }
-    if (isFirstOp) {
+    if (op.throughHeaderPointer) return MemberSeparatorResolver.ACCESS_ARROW;
+    if (op.appliesToRoot) {
       return MemberSeparatorResolver.firstStep(
         identifierChain,
         owner,

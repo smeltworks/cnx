@@ -79,6 +79,17 @@ function at(source: string, needle: string, nth = 1) {
   };
 }
 
+/** The local `name`, as `source` last writes it, is used through, if any */
+function entryLocalOf(
+  program: IProgram,
+  source: string,
+  name: string,
+): string | null {
+  const last = at(source, name, source.split(name).length - 1);
+  const binding = program.bindValue("a.cnx", null, name, last);
+  return binding?.kind === "local" ? binding.declaration.entryLocalName : null;
+}
+
 function kinds(frame: ILexicalFrame): unknown {
   return {
     kind: frame.kind,
@@ -345,30 +356,50 @@ void f(clamp(0, 100) u8 percent, mut clamp(0, 100) u8 written, u8 plain, clamp(0
     u8 m <- percent + written + plain + digits[0] + local + count;
 }`;
       const program = build({ "a.cnx": source });
-      const narrowedAt = (name: string): string | null => {
-        const binding = program.bindValue(
-          "a.cnx",
-          null,
-          name,
-          // its last occurrence, the read in the body
-          at(source, name, source.split(name).length - 1),
-        );
-        return binding?.kind === "local"
-          ? binding.declaration.narrowedName
-          : null;
-      };
-      expect(narrowedAt("percent")).toBe("cnx_narrowed_percent");
+      const localOf = (name: string) => entryLocalOf(program, source, name);
+      expect(localOf("percent")).toBe("cnx_narrowed_percent");
       // a moved parameter's narrowed local follows its C name
-      expect(narrowedAt("count")).toBe("cnx_narrowed_f__count");
+      expect(localOf("count")).toBe("cnx_narrowed_f__count");
       // passed by address, unbounded, an array, or no parameter at all
-      expect(narrowedAt("written")).toBeNull();
-      expect(narrowedAt("plain")).toBeNull();
-      expect(narrowedAt("digits")).toBeNull();
-      expect(narrowedAt("local")).toBeNull();
+      expect(localOf("written")).toBeNull();
+      expect(localOf("plain")).toBeNull();
+      expect(localOf("digits")).toBeNull();
+      expect(localOf("local")).toBeNull();
       // the signature keeps the parameter's own C name
       expect(emittedAt(program, source, "percent", "percent +", 1)).toBe(
         "percent",
       );
+    });
+
+    it("names the local a `mut` C string parameter is copied into (#2817)", () => {
+      const source = `cstring label <- "label";
+mut cstring seen <- "none";
+void onTick(u32 by) {
+}
+void f(mut cstring name, mut cstring label, cstring read, mut cstring[2] names, mut u32 count, mut onTick handler) {
+    seen <- name;
+    seen <- label;
+    seen <- read;
+    seen <- names[0];
+    count <- 2;
+    handler(count);
+}
+scope Console {
+    void show(mut cstring text) {
+        seen <- text;
+    }
+}`;
+      const program = build({ "a.cnx": source });
+      const localOf = (name: string) => entryLocalOf(program, source, name);
+      expect(localOf("name")).toBe("cnx_copied_name");
+      expect(localOf("label")).toBe("cnx_copied_f__label");
+      // 1.3 leaves this one's type to 1.4, since a scope could declare it
+      expect(localOf("text")).toBe("cnx_copied_text");
+      // read-only, an array, and two that are no C string
+      expect(localOf("read")).toBeNull();
+      expect(localOf("names")).toBeNull();
+      expect(localOf("count")).toBeNull();
+      expect(localOf("handler")).toBeNull();
     });
 
     it("ends a block's rename with the block (#1953)", () => {

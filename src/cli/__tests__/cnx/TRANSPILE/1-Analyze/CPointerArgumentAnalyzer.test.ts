@@ -5,6 +5,7 @@ import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
+import headerTable from "./headerTable";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/ValuePositions";
 import HeldCPointer from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/HeldCPointer";
@@ -138,27 +139,129 @@ describe("CPointerArgumentAnalyzer on an array parameter given a value (#2205)",
 
 describe("CPointerArgumentAnalyzer through `global.` (#2103)", () => {
   it("takes a typedef and the struct tag it aliases as one type (#958)", () => {
-    const symbolTable = new SymbolTable();
-    symbolTable.registerStructTagAlias("_widget_t", "widget_t");
-    symbolTable.addCSymbol({
-      name: "poke",
-      kind: "function",
-      sourceLanguage: ESourceLanguage.C,
-      sourceFile: "c.h",
-      span: TestSourceSpan.at(1),
-      visibility: "public",
-      type: "void",
-      parameters: [
-        { name: "w", type: "widget_t *", isConst: false, isArray: false },
-      ],
-      parameterList: "widget_t * w",
-    });
+    const symbolTable = headerTable(
+      "c",
+      "typedef struct _widget_t { int v; } widget_t; void poke(widget_t *w);",
+    );
     const { syntax, context } = testAnalysisContextFor(
       "void t(mut _widget_t w) {\n    global.poke(w);\n}",
       { symbolTable, cppMode: false },
     );
     expect(analyzed(syntax, context).map((e) => e.code)).toEqual(["E0896"]);
   });
+
+  // #1609: a type goes by its tag and by every typedef of it, in a C header and
+  // a C++ one. Only a C typedef of a struct's own tag was known, so a `byte_t`
+  // value was no `byte_t`. E0896 is the call accepted, with its warning.
+  it.each([
+    ["a struct by its tag", "typedef struct s { int x; } Dev;", "Dev", "E0896"],
+    [
+      "a struct by a typedef of its typedef",
+      "typedef struct { int x; } First; typedef First Dev;",
+      "First",
+      "E0896",
+    ],
+    [
+      "an enum by a typedef of its typedef",
+      "typedef enum { A } First; typedef First Dev;",
+      "First",
+      "E0896",
+    ],
+    ["a number by its typedef", "typedef uint8_t Dev;", "Dev", "E0896"],
+    ["a number by its own name", "typedef uint8_t Dev;", "uint8_t", "E0896"],
+    [
+      "an array of it",
+      "typedef struct { int x; } First; typedef First Dev[2];",
+      "First",
+      "E0895",
+    ],
+    [
+      "another struct of the same shape",
+      "typedef struct { int x; } First; typedef struct { int x; } Dev;",
+      "First",
+      "E0895",
+    ],
+    [
+      "a number of a type the target sizes (#1978)",
+      "typedef unsigned long Dev;",
+      "uint64_t",
+      "E0895",
+    ],
+  ])("judges %s", (_what, types, valueType, code) => {
+    const header = `${types} extern ${valueType} value; void take(const Dev *p);`;
+    for (const language of ["c", "cpp"] as const) {
+      const { syntax, context } = testAnalysisContextFor(
+        "void t() {\n    take(value);\n}",
+        {
+          symbolTable: headerTable(language, header),
+          cppMode: language === "cpp",
+        },
+      );
+      expect(
+        analyzed(syntax, context).map((e) => e.code),
+        language,
+      ).toEqual([code]);
+    }
+  });
+
+  /** The codes a call reports, its header's parameters settled as 1.4 settles them */
+  const settledCodes = (
+    language: "c" | "cpp",
+    header: string,
+    source: string,
+  ): string[] => {
+    const symbolTable = headerTable(language, header);
+    symbolTable.settleParameterTypedefs();
+    const { syntax, context } = testAnalysisContextFor(source, {
+      symbolTable,
+      cppMode: language === "cpp",
+    });
+    return analyzed(syntax, context).map((e) => e.code);
+  };
+
+  // #1609: a member's `*`, `const` or `(` was read as the pointer's own, so
+  // an element was no such struct (E0895), or a write through it went unseen
+  describe.each([
+    "int x;",
+    "volatile int x;",
+    "const int x; int y;",
+    "const char *name;",
+    "void (*start)(void);",
+  ])("on a pointer to a struct with no name, of { %s }", (members) => {
+    const header = `typedef struct { ${members} } Devs[2], *Ref; extern Devs value; void take(Ref p);`;
+
+    it.each([
+      [
+        "an element of its array",
+        "void t() {\n    take(value[1]);\n}",
+        "E0896",
+      ],
+      [
+        "a read-only pointer to it",
+        "void t(Ref device) {\n    take(device);\n}",
+        "E0900",
+      ],
+    ])("judges %s", (_what, source, code) => {
+      expect(settledCodes("c", header, source)).toEqual([code]);
+      expect(settledCodes("cpp", header, source)).toEqual([code]);
+    });
+  });
+
+  it.each([
+    ["First", "E0895"],
+    ["Second", "E0896"],
+  ])(
+    "tells two structs with no name apart by their members: %s",
+    (type, code) => {
+      expect(
+        settledCodes(
+          "c",
+          "typedef struct { int x; } *First; typedef struct { int y; } *Second; void take(Second p);",
+          `void t(mut ${type} device) {\n    take(device);\n}`,
+        ),
+      ).toEqual([code]);
+    },
+  );
 
   it("checks `global.f(a)` as it checks `f(a)`", () => {
     expect(at(["u8 c <- 1;", "global.take(c);"])).toEqual([

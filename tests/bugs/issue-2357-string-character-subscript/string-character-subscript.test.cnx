@@ -1,0 +1,28 @@
+// test-error
+// test-adr: 007
+// #2357: a string takes one subscript of its own, for its character (ADR-045),
+// and a character has no bits to index (ADR-007, MISRA C:2012 Rule 10.1). A
+// second subscript was accepted: a write emitted `name[0][1] = ...`, which is
+// not C, and a read shifted and masked the character.
+// NEGATIVE CONTROLS: a character read and written, in a string, a field and an
+// array, and the bits of a character cast to an integer.
+#include "held-names.cnx"
+
+mut string<8> name <- "ready";
+mut string<8>[2] names <- ["ab", "cd"];
+
+i32 main() {
+    name[0][1] <- 'a';
+    held.name[0][1] <- 'a';
+    held.names[1][0][1] <- true;
+    bool ranged <- name[0][0, 1];
+    bool second <- names[1][0][1];
+
+    name[0] <- 'a';
+    names[1][0] <- 'b';
+    held.name[0] <- 'c';
+    held.names[1][0] <- 'd';
+    string<1> first <- names[1][0];
+    bool high <- ((u8)name[0])[1];
+    return 0;
+}

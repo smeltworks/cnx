@@ -359,6 +359,9 @@ and is valid there: `Timing_delay(500)` compiles to `Timing_delay(500U)`
 arguments, for the reasons below; the compiler enforces it only where a write
 would be lost.
 
+How a `cstring` parameter is passed is stated in
+[ADR-046](adr-046-nullable-c-interop.md#a-c-strings-c-type).
+
 ### Why Magic Numbers Are Harmful
 
 Passing raw literals (magic numbers) is a well-documented anti-pattern:

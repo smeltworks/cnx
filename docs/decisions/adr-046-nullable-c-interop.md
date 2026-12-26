@@ -29,11 +29,11 @@ The `c_` prefix signals to both compiler and reader: "this variable holds a C po
 
 ### Core Rules
 
-1. Variables storing nullable C pointer returns must use the `c_` prefix
+1. Variables storing nullable C pointer returns must use the `c_` prefix (E0905)
 2. NULL comparisons are allowed only for `c_` prefixed variables and C function
-   pointers (#2559)
+   pointers (E0907)
 3. cnx native types (`string`, `u32`, arrays, structs) remain non-nullable
-4. Compiler enforces correct prefix usage and NULL checks before use
+4. Compiler enforces correct prefix usage and NULL checks before use (E0908)
 
 ### Valid Code
 
@@ -62,7 +62,7 @@ string<64> buffer <- "";  // Never null, and defined before any read (ADR-015)
 | C function returning int/value   | No               |
 | C struct with pointer members    | Yes              |
 | C struct with only value members | No               |
-| cnx native types                 | No (forbidden)   |
+| cnx native types                 | No (E0906)       |
 
 ### Struct Member Access
 
@@ -152,14 +152,16 @@ Three more rules decide where such a check holds (#2559 review):
    and a `switch` with no `default` have a path that runs no branch (ADR-067),
    so the state before them is one of those paths.
 2. **A call that may write an argument ends the check on what it writes.**
-   Passing a name to a cnx `mut` parameter, which takes it by reference
-   (ADR-071), ends every check on a place that reads that name: `bump(i)` ends
+   Passing a name to a cnx `mut` parameter that takes it by reference
+   (ADR-071) ends every check on a place that reads that name: `bump(i)` ends
    the check on `h_ops[i]`. A C callee ends a check on a place it is passed the
    address of and can store through: `unset(fp)` for a `getter_t *` parameter
    is `unset(&fp)` in C, and `close(c_f)` for a `FILE **` is `close(&c_f)`. A
-   C pointer passed to C as written is a copy, so C cannot set the pointer
-   itself and the check holds. A call's arguments are read before it writes
-   any, so `record(h_ops[i](), i)` checks `h_ops[i]` before `i` changes.
+   C pointer passed to C as written is a copy, and so is a `cstring` passed to
+   a cnx `mut` parameter ([A C String's C Type](#a-c-strings-c-type)), so the
+   callee cannot set the pointer itself and the check holds. A call's arguments
+   are read before it writes any, so `record(h_ops[i](), i)` checks `h_ops[i]`
+   before `i` changes.
 3. **A call's result never holds a check.** A place that holds a call is a new
    value each time it is evaluated: a call's result's field
    (`make_ops().get()`) and an element a call indexes (`h_ops[idx()]()`) are
@@ -220,11 +222,15 @@ Dev opened <- dev_open(); // OK: a handle from C
 
 A `cstring` is a C pointer, and cnx has no pointer arithmetic (ADR-006), so
 no arithmetic, bitwise or shift operator takes one, nor a prefix `-` or `~`,
-nor a compound assignment (owner ruling, #2348). Each is E0925. Until then
-`c_pos + 1` was accepted at exit 0 and emitted as C pointer arithmetic.
+nor a compound assignment. Each is E0925.
 
-A C string is compared with `NULL`, compared and ordered by content (ADR-045),
-passed whole to a C function, and reassigned from a call:
+A `cstring` is the pointer, not its characters, so a subscript of any length on
+one is E0925 too. A `cstring[N]` is indexed down to an element
+([ADR-036](adr-036-multidimensional-arrays.md#nested-types)), and that element
+is a `cstring`.
+
+A C string is compared with `C_NULL`, compared and ordered by content
+(ADR-045), passed whole to a C function, and reassigned from a call:
 
 ```cnx
 mut cstring c_pos <- strstr(haystack, "lo");
@@ -232,29 +238,28 @@ if (c_pos != C_NULL) {
     i32 order <- strcmp(c_pos, "lo");   // OK: passed whole
     u32 next <- (u32)(c_pos + 1);       // ERROR E0925: '+' is not valid on a C string
     c_pos +<- 1;                        // ERROR E0925
+    u8 lead <- (u8)c_pos[0];            // ERROR E0925: a C string takes no subscript
 }
 c_pos <- strstr(haystack, "he");        // OK: reassigned from a call
 ```
 
-To reach a part of it, copy it into a `string<N>` and take a substring.
+To reach a part of it, copy it into a `string<N>` and take a substring (ADR-045).
 
 ### A C String's C Type
 
-A `cstring` is emitted as `const char*`, `mut` or not (#2311). Its characters
-are C's: a string literal, or what `strstr` returns for a read-only string.
-`mut` lets the pointer be reassigned; it never lets cnx write the characters,
-because no cnx form writes through a `cstring`. A read-only `cstring` adds no
-second `const`. Nor can a `cstring` land where C may write its characters.
-Where it lands is decided once, from the C type of the place, not from how
-the write is spelled (#2348 review): a declaration, an element of an
-initializer, a field, an element, a parameter, an assignment's target of any
-shape, or a return. A place whose type is a `char*` that is not const -- or a
-typedef of one, `typedef char* text_ptr` -- is E0900, and so is a C argument
-the callee may write through otherwise (`void*`, `...`). A function returning
-`cstring` given where C calls one returning `char*` -- through a
-function-pointer typedef or one written inline, as a field, a parameter or a
-variable -- is E0879. Each is read through the headers of the file that puts
-the value there.
+A `cstring` is emitted as `const char*`, `mut` or not. Its characters are C's:
+a string literal, or what `strstr` returns for a read-only string. `mut` lets
+the pointer be reassigned; it never lets cnx write the characters, because no
+cnx form writes through a `cstring`. A read-only `cstring` adds no second
+`const`.
+
+A `cstring` cannot land where C may write its characters. Where it lands is
+decided once, from the C type of the place, not from how the write is spelled:
+a declaration, an element of an initializer, a field, an element, a parameter,
+an assignment's target of any shape, or a return. A place whose type is a
+`char*` that is not const, or a typedef of one (`typedef char* text_ptr`), is
+E0900, and so is a C argument the callee may write through otherwise (`void*`,
+`...`).
 
 ```cnx
 mut cstring label <- "a";                   // const char* label = "a";
@@ -265,23 +270,37 @@ cstring c_he <- strstr(haystack, "he");     // const char* c_he = strstr(...)
 texts_upper(c_at);                          // ERROR E0900: texts_upper takes char*
 ```
 
-Until then a `mut cstring` was `char*`. ISO C++ rejects a string literal
-there, and `strstr` on a `const char[]` returns `const char*` in C++, so both
-failed to compile under `-Werror` while the transpiler exited 0.
+A `cstring` parameter is `const char*` too, passed by value, `mut` or not,
+because the pointer is the value. The function holds its own copy of the
+pointer, so assigning to a `mut cstring` parameter changes that copy and never
+the caller's variable:
 
-## Error Codes
+```cnx
+cstring louder <- "louder";
 
-| Code  | Message                                           |
-| ----- | ------------------------------------------------- |
-| E0925 | An operator other than a comparison on a C string |
-| E0905 | Missing `c_` prefix for nullable C type           |
-| E0906 | Invalid `c_` prefix on non-nullable type          |
-| E0907 | NULL comparison on non-nullable variable          |
-| E0908 | Missing NULL check before use                     |
-| E0949 | `NULL` written where cnx spells it `C_NULL`       |
-| E0969 | `0` where a C pointer goes (ADR-024)              |
+// in C: void shout(const char* name)
+void shout(mut cstring name) {
+    name <- louder; // the function's own copy
+}
+```
 
-### Retired Error Codes
+The call reads its argument ([ADR-015](adr-015-null-state.md#across-function-calls))
+and writes nothing back to it. An array of C strings is passed by reference, as
+every array is ([ADR-006](adr-006-simplified-references.md)): a `cstring[2]`
+parameter is `const char* const*`, and a `mut cstring[2]` one, `const char**`,
+writes the caller's elements.
+
+A cnx function given to a C function pointer
+([ADR-029](adr-029-function-pointers.md)) has these C types: `const char*` for a
+`cstring` parameter, `mut` or not, the two above for an array of them, and
+`const char*` for a `cstring` result. A C function pointer with another type in
+that place (a `char*`, a `char**`, a pointer to another type, or a type that is
+not a pointer) is E0879.
+
+Both rules read the C type through the headers of the file that puts the value
+there, and follow its typedefs: a typedef of `const char*` is `const char*`.
+
+## Retired Error Codes
 
 - E0901 → Replaced by E0908 (more general)
 - E0902 → Retained, and re-scoped: the stream and lookup functions this ADR

@@ -25,7 +25,7 @@
  * not declaring them on `IProgram`.
  */
 
-import type ICTypedefSymbol from "../../types/symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "../../types/ICallbackWiring";
 import LexicalFrames from "./LexicalFrames";
 import type ILexicalFrame from "../../types/ILexicalFrame";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
@@ -228,10 +228,6 @@ class Program {
     const functionParamLists = new Map(
       files.flatMap((file) => [...file.parameterLists]),
     );
-    const callbackCompatibleFunctions = CallbackCompatibility.derive(
-      files,
-      symbolTableFor,
-    );
     const callbackFunctions = CallbackCompatibility.usedAsCallback(files);
 
     // #2036: settling is its own step, which a caller with no run reads
@@ -257,6 +253,15 @@ class Program {
     const constants = settled.constants;
     const framesByFile = settled.framesByFile;
     const symbolsByFile = settled.symbolsByFile;
+    // Of the settled symbols: how a callback typedef takes a parameter is
+    // read against the parameter's own type (#1609)
+    const callbackCompatibleFunctions = CallbackCompatibility.derive(
+      files.map((file) => ({
+        ...file,
+        symbols: symbolsByFile.get(file.sourceFile) ?? [],
+      })),
+      symbolTableFor,
+    );
     const overflowBoundsByFile = Program.indexOverflowBounds(
       symbolsByFile,
       framesByFile,
@@ -422,7 +427,7 @@ class Program {
         visibleByFile.get(sourceFile),
       passByValueParams: (): ReadonlyMap<string, ReadonlySet<string>> =>
         passByValueParams,
-      callbackCompatibleFunctions: (): ReadonlyMap<string, ICTypedefSymbol> =>
+      callbackCompatibleFunctions: (): ReadonlyMap<string, ICallbackWiring> =>
         callbackCompatibleFunctions,
       callbackFunctions: (): ReadonlySet<string> => callbackFunctions,
       nominalCallbackTypes: (): ReadonlySet<string> => nominalCallbackTypes,
@@ -956,17 +961,13 @@ class Program {
   }
 
   /**
-   * Which parameters may be passed by value (ADR-006).
+   * Which parameters of each function are scalars that are read-only, which
+   * ADR-006 passes by value, or `mut`, which it passes by pointer (ADR-071
+   * Q6): `isReadOnly` says which. The declaration decides it, so it is settled
+   * once here, and a call from another file reads the same answer.
    *
-   * A FACT, not a preference: a parameter is eligible when it is a small
-   * primitive, is not an array, and nothing modifies it — and "nothing modifies
-   * it" is only answerable across the whole call chain, which routinely crosses
-   * files. That is why it is derived here and not where the signature is
-   * printed.
-   *
-   * Keyed by transpiled C name, the identity the symbol already carries, so this
-   * agrees with the modification facts by construction rather than by spelling
-   * the qualification a second time (#1139).
+   * Keyed by transpiled C name, the identity the symbol already carries
+   * (#1139).
    */
   private static deriveScalarParams(
     symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,

@@ -2,6 +2,7 @@ import type IArgumentPassing from "../../../../../2-Plan/types/IArgumentPassing"
 import CArgumentAddress from "../../../../../2-Plan/CArgumentAddress";
 import type ICArgumentFacts from "../../../../../2-Plan/types/ICArgumentFacts";
 import type ICallArgumentFacts from "../../../../../2-Plan/types/ICallArgumentFacts";
+import type ICallbackWiring from "../../../../../../types/ICallbackWiring";
 import ForeignTypeFacts from "../../../../../../utils/ForeignTypeFacts";
 import CNX_TO_C_TYPE_MAP from "../../../../../../utils/constants/TypeMappings";
 import CPointerParameter from "../../../../../../utils/CPointerParameter";
@@ -167,8 +168,7 @@ function planArgument(
 ): IPlannedCallArgument {
   return {
     planned,
-    simpleIdentifier: orchestrator.getSimpleIdentifier(expression),
-    parameter: orchestrator.getParameter(expression),
+    renderBoundName: () => orchestrator.getSimpleIdentifier(expression) ?? "",
     // The planner decides this from the array's declaration; the stub reads
     // the case's declared array the way `declared` reads a name
     render: () => orchestrator.generateExpression(expression),
@@ -205,7 +205,6 @@ function createMockInput(
     ),
     isKnownStruct: (name: string) =>
       mockOrchestrator?.isKnownStruct(name) ?? false,
-    callbackTypedefTypeFor: () => undefined,
     ...input,
   } as unknown as IGeneratorInput & ICallArgumentFacts;
   return facts;
@@ -313,6 +312,7 @@ function stubProgram(
         : {
             kind: "function",
             name,
+            returnType: { kind: "primitive", primitive: "void" },
             parameters: stubParameters(name, signatures(), symbolTable()),
           },
     passByValueParams: () => ({
@@ -329,8 +329,22 @@ function stubProgram(
     knownEnums: () => mockOrchestrator?.getKnownEnums() ?? new Set<string>(),
     // no case names a C++ namespaced type
     symbolTable: () => undefined,
-    callbackCompatibleFunctions: () => new Set<string>(),
+    callbackCompatibleFunctions: () => new Map<string, ICallbackWiring>(),
   };
+}
+
+/** Wires `functionName` to a C callback typedef that takes its `VPt` by value */
+function wireByValue(input: ICallArgumentFacts, functionName: string): void {
+  const wiring: ICallbackWiring = {
+    name: "point_cb_t",
+    takes: [{ by: "value", type: "VPt" }],
+  };
+  Object.assign(input, {
+    program: {
+      ...input.program,
+      callbackCompatibleFunctions: () => new Map([[functionName, wiring]]),
+    },
+  });
 }
 
 function createMockState(): IGeneratorState {
@@ -653,7 +667,6 @@ describe("CallExprGenerator", () => {
         isArray: false,
         isStruct: false,
         isConst: false,
-        isCallback: false,
         isString: false,
         forcePointerSemantics: true, // Callback-promoted param
       });
@@ -716,7 +729,6 @@ describe("CallExprGenerator", () => {
           isArray: false,
           isStruct: false,
           isConst: true,
-          isCallback: false,
           isString: false,
           ...(isCFunctionType ? { isCFunctionType } : {}),
         });
@@ -951,7 +963,7 @@ describe("CallExprGenerator", () => {
         ],
       ]);
       const input = createMockInput({ functionSignatures: sigs });
-      input.callbackTypedefTypeFor = () => "uint32_t (*)(VPt p)";
+      wireByValue(input, "onPoint");
       const orchestrator = createMockOrchestrator({
         isCnxFunction: vi.fn(() => true),
         isKnownStruct: vi.fn(() => true),
@@ -982,7 +994,7 @@ describe("CallExprGenerator", () => {
         ],
       ]);
       const input = createMockInput({ functionSignatures: sigs });
-      input.callbackTypedefTypeFor = () => "void (*)(VPt p)";
+      wireByValue(input, "bump");
       const orchestrator = createMockOrchestrator({
         isCnxFunction: vi.fn(() => true),
         isKnownStruct: vi.fn(() => true),

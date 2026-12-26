@@ -75,19 +75,39 @@ class TypeAssignmentInputs {
   }
 
   /**
-   * Whether C types `leaf`, which cnx reads no type of: a header's value, or
-   * a value reached through a header's type cnx does not read -- an element
-   * of a pointer typedef (#2497), `data[i]` on a `CsiBytes data`
+   * Whether C types `leaf`, which cnx reads no type of: what it is, or what
+   * its `-`, `~` or shift works on, is a value C types
    */
   private static readsHeaderValue(
     leaf: TExpression,
     context: IAnalysisContext,
   ): boolean {
-    if (OperandTyper.rootOfTarget(leaf, context)?.kind === "foreign") {
+    return OperandTyper.valueLeafExpressions(leaf).some((operand) =>
+      TypeAssignmentInputs.isTypedByC(operand, context),
+    );
+  }
+
+  /**
+   * Whether a value is a header's, or is reached through a header's type cnx
+   * does not read or through a subscript C reads: `data[i]` on a `CsiBytes
+   * data` (#2497), and what a pointer an array or a header's struct holds
+   * points to (#2498), a member of it included (#1609). Or through a C++
+   * class, whose members cnx may not list: an inherited one, a member
+   * template's result
+   */
+  private static isTypedByC(
+    operand: TExpression,
+    context: IAnalysisContext,
+  ): boolean {
+    if (OperandTyper.rootOfTarget(operand, context)?.kind === "foreign") {
       return true;
     }
-    return OperandTyper.chainOf(leaf, context).steps.some(
-      (step) => step.before?.unreadHeaderType === true,
+    return OperandTyper.chainOf(operand, context).steps.some(
+      (step) =>
+        step.before?.unreadHeaderType === true ||
+        step.before?.cppClass === true ||
+        step.throughHeaderPointer === true ||
+        (step.subscript !== null && OperandTyper.takesCSubscript(step.before)),
     );
   }
 
@@ -160,12 +180,16 @@ class TypeAssignmentInputs {
     context: IAnalysisContext,
   ): { value: TTypeAssignmentValue; facts: ITypeAssignmentPair } {
     const value = TypeAssignmentInputs.value(leaf, context);
+    // The value's facts first: the function types it can be are derived here
+    // once, and the verdict beside them reads that answer rather than
+    // deriving it a second time (#1498)
+    const valueFacts = TypeAssignmentInputs.valueFacts(leaf, value, context);
     return {
       value,
       facts: {
-        value: TypeAssignmentInputs.valueFacts(leaf, value, context),
+        value: valueFacts,
         place,
-        signature: TypeAssignmentInputs.signature(leaf, value, place, context),
+        signature: TypeAssignmentInputs.signature(valueFacts, place, context),
       },
     };
   }
@@ -175,25 +199,19 @@ class TypeAssignmentInputs {
    * (`FunctionTypeFacts`); null where the value or the place is no function
    */
   private static signature(
-    leaf: TExpression,
-    value: TTypeAssignmentValue,
+    value: IValueFacts,
     place: IPlaceFacts,
     context: IAnalysisContext,
   ): TTypeMatch | null {
     if (place.function === null) return null;
-    return FunctionTypeFacts.matchOf(
-      leaf,
-      value.kind === "typed" ? value.type : null,
-      place.function,
-      context,
-    );
+    return FunctionTypeFacts.matchOf(value.function, place.function, context);
   }
 
   /**
    * What 2.1 knows of a value besides its type: the struct it is, the C
-   * pointer it holds, the number it is, and whether it is a string, each
-   * as the rule that owns it answers (`StructConversion`,
-   * `NumberPointerConversion`)
+   * pointer it holds, the number it is, whether it is a string, and the
+   * function types it can be, each as the rule that owns it answers
+   * (`StructConversion`, `NumberPointerConversion`, `FunctionTypeFacts`)
    */
   static valueFacts(
     leaf: TExpression,
@@ -210,6 +228,7 @@ class TypeAssignmentInputs {
       isString: OperandTyper.isStringValue(leaf, context),
       enumValue: TypeAssignmentInputs.enumValue(leaf, typed, context),
       nominalCallback: FunctionTypeFacts.isNominal(typed, context),
+      function: FunctionTypeFacts.typesOf(leaf, typed, context),
     };
   }
 

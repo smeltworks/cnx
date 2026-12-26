@@ -21,7 +21,7 @@ class TypeText {
    * `Color`. A text with no `[` is returned unchanged.
    */
   static withoutDimensions(typeText: string): string {
-    const open = typeText.indexOf("[");
+    const open = typeText.indexOf("[", TypeText.afterMembers(typeText));
     return open < 0 ? typeText : typeText.slice(0, open);
   }
 
@@ -32,7 +32,7 @@ class TypeText {
   static dimensionCount(typeText: string): number {
     let count = 0;
     let depth = 0;
-    for (const character of typeText) {
+    for (const character of typeText.slice(TypeText.afterMembers(typeText))) {
       if (character === "[") {
         if (depth === 0) count += 1;
         depth += 1;
@@ -41,6 +41,14 @@ class TypeText {
       }
     }
     return count;
+  }
+
+  /**
+   * Where a type's own dimensions can start: past the members of a struct
+   * with no name, whose brackets are theirs (#1609)
+   */
+  private static afterMembers(typeText: string): number {
+    return typeText.lastIndexOf("}") + 1;
   }
 }
 

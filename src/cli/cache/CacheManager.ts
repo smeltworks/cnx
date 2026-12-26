@@ -187,7 +187,20 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // `counts[2] PLACED`) says so; an entry written before makes it a function.
 // A C function that returns a `const char*` says it is const; an entry written
 // before says `char*`, and a pointer to such a function took no such function.
-const CACHE_VERSION = 54;
+// 55: a typedef of a pointer to a struct with no tag, or of an array of it,
+// is no struct: the struct's members are recorded under the text that spells
+// it, or under the typedef that names it (`Dev` of `*DevPtr, Dev`), whose name
+// the declaration's other typedefs then hold. An entry written before holds
+// them as the fields of a struct `Registers`, and types `uart[1]` as a
+// subscript of a struct (#1609). Each typedef a declaration lists has its marks
+// too (a handle, a pointer, the struct's tag), where only the first did. A C++
+// header's typedefs of a class with no name are read the same way.
+// 56: a typedef of an array of pointers (`const char *names_t[2]`) holds its
+// sizes, and a C++ header's is held at all; an entry written before holds the
+// pointer alone, or no typedef (#1609).
+// 57: the constants of an enum that a C++ class with no name defines are held
+// as its own; an entry written before holds none (#1609).
+const CACHE_VERSION = 57;
 
 const TRANSPILER_VERSION = packageJson.version;
 

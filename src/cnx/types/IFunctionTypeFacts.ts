@@ -22,7 +22,8 @@ interface IFunctionTypeFacts {
   /**
    * A cnx function named as a value, which 2.2 writes in the shape of a C
    * typedef it is wired to (#895): its C type is not the one its declaration
-   * spells, so only another cnx callback type is compared with it (#2549)
+   * spells, except its result and each `cstring` it takes (ADR-046), so those
+   * alone are compared with a C function pointer's (#2549)
    */
   readonly shapedByCTypedef: boolean;
 }

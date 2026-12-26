@@ -170,7 +170,7 @@ class StructLiteralCheck {
       message:
         "Cannot write a struct value here: its struct type has no name, so nothing can spell it",
       helpText:
-        "No value can have a struct type a header writes with no name, unless it is a member of one whose type has a name. Give the struct a tag or a typedef in its header (ADR-014).",
+        "No value can have a struct type a header writes with no name, unless it is a member of one whose type has a name. Give the struct a tag, or a typedef that names the struct itself, in its header (ADR-014).",
     });
     return true;
   }
@@ -218,8 +218,8 @@ class StructLiteralCheck {
       message: `Cannot write a ${what} to '${written}': its struct type has no name, and no place enclosing it has one`,
       helpText:
         what === "list"
-          ? `Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each element's fields ('${written}[0].<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).`
-          : `Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each field ('${written}.<field> <- value;'), or give the struct a tag or a typedef in its header (ADR-014).`,
+          ? `Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each element's fields ('${written}[0].<field> <- value;'), or give the struct a tag, or a typedef that names the struct itself, in its header (ADR-014).`
+          : `Nothing can spell a struct type a header writes with no name, except as a member of one whose type has a name. Write each field ('${written}.<field> <- value;'), or give the struct a tag, or a typedef that names the struct itself, in its header (ADR-014).`,
     });
     return true;
   }

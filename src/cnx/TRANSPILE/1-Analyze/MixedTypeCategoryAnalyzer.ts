@@ -277,8 +277,8 @@ class MixedCategoryCheck {
     right: IOperandType | null,
   ): boolean {
     return (
-      !OperatorOperandAnalyzer.admits(operator, left, this.context) ||
-      !OperatorOperandAnalyzer.admits(operator, right, this.context)
+      !OperatorOperandAnalyzer.admits(operator, left) ||
+      !OperatorOperandAnalyzer.admits(operator, right)
     );
   }
 

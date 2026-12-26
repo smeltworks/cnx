@@ -1,0 +1,42 @@
+// test-execution
+// test-no-warnings
+// #1609: a C pointer parameter takes an object of the type it points to, by
+// whichever name each of them goes: `byte_t` is the `uint8_t` it names, and
+// `probe_t` the `sensor_t`. Compared by the names alone, each call here was
+// E0895, `byte_of(plain)` for a `byte_t plain` included.
+#include "pointee-names.h"
+
+i32 main() {
+    byte_t plain <- 3;
+    u32 plainValue <- byte_of(plain);
+    if (plainValue != 3) {
+        return 1;
+    }
+    u8 counted <- 4;
+    u32 countedValue <- byte_of(counted);
+    if (countedValue != 4) {
+        return 2;
+    }
+    mut u8[2] bytes <- [1, 2];
+    store_byte(bytes[1]);
+    if (bytes[1] != 9) {
+        return 3;
+    }
+
+    sensor_t[2] sensors <- [{ level: 5 }, { level: 6 }];
+    u32 first <- level_of(sensors[0]);
+    if (first != 5) {
+        return 4;
+    }
+    u32 second <- second_level(sensors);
+    if (second != 6) {
+        return 5;
+    }
+
+    mode_type_t mode <- MODE_ON;
+    u32 on <- is_on(mode);
+    if (on != 1) {
+        return 6;
+    }
+    return 0;
+}

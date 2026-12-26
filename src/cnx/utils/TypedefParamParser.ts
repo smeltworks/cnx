@@ -1,11 +1,9 @@
 /**
- * TypedefParamParser - Parses C function pointer typedef signatures
+ * TypedefParamParser - reads a C function type's text: its result, and its
+ * parameter list, `(widget_t *, const rect_t *area, uint8_t *)`
  *
- * Extracts parameter types from typedef strings like:
- *   "void (*)(widget_t *, const rect_t *, uint8_t *)"
- *   "void (*)(Point p)"
- *
- * Used by Issue #895 to determine if callback params should be pointers or values.
+ * How C takes each parameter, its typedefs followed, is `CPointerParameter`'s
+ * answer (`taking`), read from `parameterTypes`.
  */
 
 import ArrayDimensionText from "./ArrayDimensionText";
@@ -14,31 +12,6 @@ import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
 import C_IDENTIFIER from "./constants/C_IDENTIFIER";
 import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
-/**
- * Parsed parameter info from a typedef.
- */
-interface ITypedefParam {
-  /** Full type string (e.g., "widget_t *", "const rect_t *", "uint8_t *") */
-  type: string;
-  /** Whether this is a pointer type */
-  isPointer: boolean;
-  /** Whether this has const qualifier */
-  isConst: boolean;
-  /** Base type without pointer/const (e.g., "widget_t", "rect_t", "uint8_t") */
-  baseType: string;
-}
-
-/**
- * Parse result for a typedef signature.
- */
-interface ITypedefParseResult {
-  /** Return type */
-  returnType: string;
-  /** Parsed parameters */
-  params: ITypedefParam[];
-  /** Declared `()`: C takes any arguments, where `(void)` takes none */
-  isUnprototyped?: boolean;
-}
 
 /**
  * C type keywords that can trail a multi-word type. A parameter name can never
@@ -58,76 +31,7 @@ const TRAILING_TYPE_KEYWORDS = new Set([
 /** The keywords before a tag: `struct Dev` names the type `Dev` */
 const TAG_KEYWORDS = new Set(["struct", "union", "enum"]);
 
-/**
- * Drop a trailing space-separated parameter name, as /\s+\w+$/ did -- except
- * for a trailing type keyword, which belongs to the type (#1189).
- *
- * Scanned from the end rather than matched, avoiding the super-linear
- * backtracking of /\s+\w+$/ (S8786).
- *
- * The word-character check is load-bearing: \w+ does not match a final token
- * containing anything else, so "int (fn)(void)" -- what a function-pointer
- * parameter looks like once the stars are stripped -- is left alone. Cutting
- * at the last space unconditionally would reduce it to "int".
- */
-function stripTrailingIdentifier(text: string): string {
-  let start = text.length;
-  while (start > 0 && /\w/.test(text[start - 1])) {
-    start -= 1;
-  }
-  if (start === text.length) {
-    return text; // no trailing identifier
-  }
-  // Issue #1189: an unnamed multi-word type ends in a type keyword, not a
-  // parameter name -- `unsigned int` must not become `unsigned`.
-  if (TRAILING_TYPE_KEYWORDS.has(text.slice(start))) {
-    return text;
-  }
-
-  // Consume the whole whitespace run, not just the last space. The caller
-  // normalizes runs to a single space today, but depending on that would make
-  // this correct only by coincidence.
-  let cut = start;
-  while (cut > 0 && /\s/.test(text[cut - 1])) {
-    cut -= 1;
-  }
-  return cut === start ? text : text.slice(0, cut);
-}
-
 class TypedefParamParser {
-  /**
-   * Parse a function pointer typedef type string.
-   *
-   * @param typedefType - The type string, e.g., "void (*)(widget_t *, const rect_t *, uint8_t *)"
-   * @returns Parsed result with return type and parameters, or null if parsing fails
-   */
-  static parse(typedefType: string): ITypedefParseResult | null {
-    // "return_type (*)(param1, param2, ...)", read as every reader reads it
-    const pointer = FunctionPointerSpelling.of(typedefType);
-    if (pointer === null) {
-      return null;
-    }
-    const returnType = pointer.result;
-
-    // Extract params by finding the matching closing paren
-    const paramsStr = TypedefParamParser.extractParenContent(
-      pointer.parameters,
-    );
-    if (paramsStr === null) {
-      return null;
-    }
-
-    // Handle void or empty params
-    if (!paramsStr || paramsStr === "void") {
-      return { returnType, params: [], isUnprototyped: !paramsStr };
-    }
-
-    const paramStrings = TypedefParamParser.split(paramsStr);
-    const params = paramStrings.map((p) => TypedefParamParser.parseParam(p));
-
-    return { returnType, params };
-  }
-
   /**
    * Extract content between matching parentheses, handling arbitrary nesting.
    * @param str - String starting with '('
@@ -174,50 +78,6 @@ class TypedefParamParser {
   }
 
   /**
-   * Parse a single parameter type string.
-   */
-  private static parseParam(paramStr: string): ITypedefParam {
-    const trimmed = paramStr.trim();
-
-    // Check for pointer
-    const isPointer = trimmed.includes("*");
-
-    // The recorders keep a parameter's words apart (`const rect_t*`), so
-    // `constraint_t` is not const (#2063). A pointer's is the pointee's, before
-    // its first `*`: `uint8_t* const buf` is a const pointer to writable bytes
-    // (#2348 review).
-    const pointee = isPointer
-      ? trimmed.slice(0, trimmed.indexOf("*"))
-      : trimmed;
-    const isConst = /\bconst\b/.test(pointee);
-
-    // Extract base type (remove const, *, and param name if present)
-    let baseType = trimmed
-      .replaceAll(/\bconst\b/g, "") // Remove const (with word boundary)
-      .replaceAll("*", " ") // Remove pointers: `rect_t*area` is two words
-      .replaceAll(/\s+/g, " ") // Normalize whitespace
-      .trim();
-
-    // Remove trailing param name if present (e.g., "rect_t area" -> "rect_t")
-    // Only remove if there are multiple words (space-separated)
-    if (baseType.includes(" ")) {
-      baseType = stripTrailingIdentifier(baseType);
-    }
-
-    // Handle struct keyword
-    if (baseType.startsWith("struct ")) {
-      baseType = baseType.substring(7);
-    }
-
-    return {
-      type: trimmed,
-      isPointer,
-      isConst,
-      baseType,
-    };
-  }
-
-  /**
    * #2774: the function type `result parameters` in one spelling,
    * `uint8_t(int32_t,const char*)`, its parameters as `parameterTypes`
    * reads them: `uint8_t` with `(int32_t code, const char *text)` is that
@@ -253,7 +113,10 @@ class TypedefParamParser {
   static resultType(result: string): IFunctionTypePart {
     return /[[(]/.test(result)
       ? TypedefParamParser.unreadPart(result)
-      : TypedefParamParser.plainPart(TypedefParamParser.typeKey(result, false));
+      : TypedefParamParser.plainPart(
+          TypedefParamParser.typeKey(result, false),
+          [],
+        );
   }
 
   /** Whether a parameter list is C's `()`, which declares no prototype */
@@ -262,12 +125,31 @@ class TypedefParamParser {
     return list?.trim() === "";
   }
 
+  /**
+   * A part as C writes a type with no name, for a message: `void (*)(void)`,
+   * and an array's rows under the pointer C adjusts it to, `const char (*)[8]`.
+   * Its own qualifiers stay, since an array typedef's are its elements'.
+   */
+  static spelled(part: IFunctionTypePart): string {
+    if (part.isFunctionPointer) {
+      const declarator = part.key.indexOf("(");
+      const parameters = part.key.indexOf(")", declarator) + 1;
+      return `${part.key.slice(0, declarator).trimEnd()} (*)${part.key.slice(parameters)}`;
+    }
+    const type = (part.type ?? part.key).replaceAll("*const", "* const");
+    return part.rows.length === 0
+      ? `${part.isConst ? "const " : ""}${part.isVolatile ? "volatile " : ""}${type}`
+      : `${type.slice(0, -1)} (*)${TypedefParamParser.sizes(part.rows)}`;
+  }
+
   /** One parameter of a list, as `parameterTypes` reads it */
   private static parameterPart(text: string): IFunctionTypePart {
     const open = text.search(/[[(]/);
     if (open < 0) {
+      const type = TypedefParamParser.typeKey(text, true);
       return TypedefParamParser.plainPart(
-        TypedefParamParser.typeKey(text, true),
+        type,
+        type.includes("*") ? [] : TypedefParamParser.tokens(text),
       );
     }
     // `const uint8_t grid[4][8]` is a `const uint8_t (*)[8]`
@@ -284,8 +166,20 @@ class TypedefParamParser {
       : TypedefParamParser.arrayPart(text.slice(0, open), rows);
   }
 
-  private static plainPart(type: string): IFunctionTypePart {
-    return { key: type, type, rows: [], isArray: false };
+  /** A part no array or function declares, `own` the words of its own type */
+  private static plainPart(
+    type: string,
+    own: readonly string[],
+  ): IFunctionTypePart {
+    return {
+      key: type,
+      type,
+      rows: [],
+      isArray: false,
+      isConst: own.includes("const"),
+      isVolatile: own.includes("volatile"),
+      isFunctionPointer: false,
+    };
   }
 
   /** A pointer to an array's element, the sizes after its first kept */
@@ -298,8 +192,19 @@ class TypedefParamParser {
     );
     // The element's qualifiers are what the pointer points to, so they stay
     const type = TypedefParamParser.levelsKey([...unnamed, "*"]);
-    const sizes = rows.map((size) => `[${String(size).trim()}]`).join("");
-    return { key: `${type}${sizes}`, type, rows, isArray: true };
+    return {
+      key: `${type}${TypedefParamParser.sizes(rows)}`,
+      type,
+      rows,
+      isArray: true,
+      isConst: false,
+      isVolatile: false,
+      isFunctionPointer: false,
+    };
+  }
+
+  private static sizes(rows: ReadonlyArray<number | string>): string {
+    return rows.map((size) => `[${String(size).trim()}]`).join("");
   }
 
   /** A declarator cnx reads no type from: its text, its spaces in one form */
@@ -312,7 +217,18 @@ class TypedefParamParser {
       .join("*")
       .replaceAll(/\s+/g, " ")
       .trim();
-    return { key, type: null, rows: [], isArray: false };
+    return {
+      key,
+      type: null,
+      rows: [],
+      isArray: false,
+      isConst: false,
+      isVolatile: false,
+      isFunctionPointer:
+        FunctionPointerSpelling.declaratorParameters(
+          text.slice(text.indexOf("(")),
+        ) !== null,
+    };
   }
 
   /**
@@ -391,59 +307,6 @@ class TypedefParamParser {
         token !== "*" && token !== "&" && !C_TYPE_QUALIFIERS.has(token),
     );
     return typed ? before : tokens;
-  }
-
-  /**
-   * Get the parameter info at a given index, or null if not found.
-   */
-  private static getParamAt(
-    typedefType: string,
-    paramIndex: number,
-  ): ITypedefParam | null {
-    const parsed = TypedefParamParser.parse(typedefType);
-    if (!parsed || paramIndex >= parsed.params.length) {
-      return null;
-    }
-    return parsed.params[paramIndex];
-  }
-
-  /**
-   * Does the typedef DECLARE this parameter as a pointer?
-   *
-   * #1450: a fact read off a parsed typedef, not a choice -- which is why the
-   * name is `isParamPointer` and not `shouldBePointer`. The old spelling read as
-   * a decision the render pass was making, and the whole point of the box-4 scan
-   * is that a `needs`/`should` name is where a decision hides. This one answers
-   * from the C header's own text; nothing here elects anything.
-   *
-   * @param typedefType - The typedef type string
-   * @param paramIndex - The parameter index (0-based)
-   * @returns true for a pointer, false for a value, null when the typedef is
-   *   silent -- tri-state, because "the typedef does not say" is not "no"
-   */
-  static isParamPointer(
-    typedefType: string,
-    paramIndex: number,
-  ): boolean | null {
-    return (
-      TypedefParamParser.getParamAt(typedefType, paramIndex)?.isPointer ?? null
-    );
-  }
-
-  /**
-   * Does the typedef DECLARE this parameter const?
-   *
-   * The `const` counterpart of `isParamPointer`, and a fact for the same
-   * reason -- see its note on the rename.
-   *
-   * @param typedefType - The typedef type string
-   * @param paramIndex - The parameter index (0-based)
-   * @returns true for const, false otherwise, null when the typedef is silent
-   */
-  static isParamConst(typedefType: string, paramIndex: number): boolean | null {
-    return (
-      TypedefParamParser.getParamAt(typedefType, paramIndex)?.isConst ?? null
-    );
   }
 }
 

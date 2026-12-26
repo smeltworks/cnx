@@ -1,0 +1,51 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// #1609: the C++ header reader, on the declarations a C header may write too.
+// `gauge_t` and `gauge_s` were two types to E0895, and every typedef that a
+// struct with no tag declares was the struct itself: the element count of a
+// `device_trio_t` was lost, and `trio[2].id` was a member of a bool.
+#include "pointee-names-cpp.hpp"
+
+u32 lastOf(device_trio_t trio) {
+    return trio[2].id;
+}
+
+i32 main() {
+    gauge_t gauge <- { level: 3 };
+    u32 level <- gauge_level(gauge);
+    if (level != 3) {
+        return 1;
+    }
+
+    device_ref_t devices <- first_device();
+    u32 pointed <- device_id(devices);
+    if (pointed != 7) {
+        return 2;
+    }
+    if (devices[1].id != 8) {
+        return 3;
+    }
+
+    device_alias_t single <- { name: "one", id: 9 };
+    u32 aliased <- device_id(single);
+    if (aliased != 9) {
+        return 4;
+    }
+
+    mut device_trio_t trio <- [
+        { name: "a", id: 1 },
+        { name: "b", id: 2 },
+        { name: "c", id: 3 }
+    ];
+    trio[2].id <- 6;
+    u32 last <- lastOf(trio);
+    if (last != 6) {
+        return 5;
+    }
+    u32 count <- trio.type_element_count;
+    if (count != 3) {
+        return 6;
+    }
+    return 0;
+}

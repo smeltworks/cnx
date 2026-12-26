@@ -608,20 +608,21 @@ describe("ServeCommand", () => {
   });
 
   describe("unknown method", () => {
-    it("returns method not found error", async () => {
-      const response = await sendRequest({
-        id: 9,
-        method: "unknownMethod",
-      });
+    // #1609: every object has a `toString`, and it is no method of the server's
+    it.each(["unknownMethod", "toString"])(
+      "does not find %s",
+      async (method) => {
+        const response = await sendRequest({ id: 9, method });
 
-      expect(response).toMatchObject({
-        id: 9,
-        error: {
-          code: JsonRpcHandler.ERROR_METHOD_NOT_FOUND,
-          message: "Method not found: unknownMethod",
-        },
-      });
-    });
+        expect(response).toMatchObject({
+          id: 9,
+          error: {
+            code: JsonRpcHandler.ERROR_METHOD_NOT_FOUND,
+            message: `Method not found: ${method}`,
+          },
+        });
+      },
+    );
   });
 
   describe("empty lines", () => {

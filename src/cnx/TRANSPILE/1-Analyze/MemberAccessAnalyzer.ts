@@ -95,8 +95,7 @@ class MemberAccessAnalyzer {
       return true;
     }
     // A C++ class or struct has members though it declares only methods
-    const cpp = this.context.symbolTable.getCppSymbol(t.typeName);
-    if (cpp?.kind === "class" || cpp?.kind === "struct") return true;
+    if (t.cppClass === true) return true;
     // #2531: as the file that declared the value reads its type
     return (
       HeaderReading.of(t, t.typeName, OperandTyper.headerReader(this.context))
@@ -109,8 +108,7 @@ class MemberAccessAnalyzer {
     const before = step.before;
     if (before === null) return "value";
     const cName = before.typeName ?? before.bitmapTypeName ?? "value";
-    const name =
-      this.context.program.symbolByCName(cName)?.cnxScopedName ?? cName;
+    const name = RegisterInstance.cnxNameOf(this.context.program, cName);
     return before.dimensions.length > 0
       ? `${name}${before.dimensions.map((d) => `[${d}]`).join("")}`
       : name;

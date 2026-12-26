@@ -5,6 +5,7 @@ import ValuePositions from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/Value
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
 import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import headerTable from "./headerTable";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TestSourceSpan from "../../../../../cnx/types/__testUtils__/testSourceSpan";
@@ -274,6 +275,8 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     "uint16_t legacyCount();",
     "typedef uint8_t mac_t[6];",
     "void onMacs(const mac_t m[4]);",
+    "typedef uint8_t quad_t[4];",
+    "void onQuads(const quad_t m[4]);",
     "uint32_t (*clockSource(void))(void);",
     "uint32_t (*clockSourceAt(uint8_t hour))(void);",
     "uint32_t unreadClock(__typeof__(int) hour);",
@@ -460,8 +463,12 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     ]);
   });
 
-  it("leaves an array typedef's element open: its own dimensions are not counted", () => {
-    expect(run("grid: onMacs", ARM, false)).toEqual([]);
+  // `const mac_t m[4]` is `const uint8_t (*)[6]` where the slot's is `(*)[4]`
+  it("counts an array typedef's own dimensions, after the parameter's", () => {
+    expect(run("grid: onMacs", ARM, false)).toEqual([
+      "E0879 Function 'onMacs' signature does not match callback type 'gridSink'",
+    ]);
+    expect(run("grid: onQuads", ARM, false)).toEqual([]);
   });
 
   it("leaves a result that is a pointer to a function open, not the parameters (#2294)", () => {
@@ -669,5 +676,143 @@ describe("TypeAssignmentAnalyzer, a pointer to a function of an unread type", ()
         ValuePositions.of(syntax, context),
       ),
     ).toEqual([]);
+  });
+});
+
+/**
+ * ADR-046, #1609: a cnx function is written in the shape of the C typedef it
+ * is wired to, except a `cstring` it takes and an array of them, which keep
+ * the C type of their declaration. That type is compared with the typedef's,
+ * so a type that is certainly another is E0879, naming the parameter. The
+ * parameters beside it are compared by no rule here (#2549).
+ */
+describe("TypeAssignmentAnalyzer, a cstring parameter wired to a C function-pointer typedef (#1609)", () => {
+  /** What is reported for a function `declared` so, given to `void (*)(taken)` */
+  const wired = (declared: string, taken: string) => {
+    const header = [
+      "typedef const char *text_t;",
+      "typedef const char letter_t;",
+      "typedef char line_t[16];",
+      "typedef const char *names_t[2];",
+      `typedef void (*log_cb_t)(${taken});`,
+      "void subscribe(log_cb_t handler);",
+    ].join("\n");
+    const { syntax, context } = testAnalysisContextFor(
+      `${declared}\nvoid t() {\n    subscribe(onLog);\n}`,
+      { symbolTable: headerTable("c", header), cppMode: false },
+    );
+    return new TypeAssignmentAnalyzer(context).analyze(
+      syntax,
+      ValuePositions.of(syntax, context),
+    );
+  };
+  const messages = (declared: string, taken: string) =>
+    wired(declared, taken).map((e) => `${e.code} ${e.message}`);
+  const reads = (type: string) => `void onLog(${type} msg) { }`;
+
+  const cString = ["a cstring", "const char*"] as const;
+  const readOnlyArray = ["an array of cstring", "const char* const*"] as const;
+  const mutArray = ["an array of cstring", "const char**"] as const;
+
+  it.each([
+    ["cstring", "const char *text"],
+    ["mut cstring", "const char *text"],
+    ["cstring", "const char *const text"],
+    ["cstring", "const char text[16]"],
+    ["cstring", "text_t text"],
+    ["mut cstring", "const text_t text"],
+    ["cstring", "letter_t *text"],
+    ["cstring[2]", "const char *const *texts"],
+    ["cstring[2]", "const char *const texts[2]"],
+    ["cstring[2]", "const text_t *texts"],
+    ["mut cstring[2]", "const char **texts"],
+    ["mut cstring[2]", "const char *texts[2]"],
+    ["mut cstring[2]", "text_t *texts"],
+    // A typedef of an array is the pointer C adjusts the parameter to
+    ["cstring", "const line_t text"],
+    ["mut cstring[2]", "names_t texts"],
+    ["cstring[2]", "const names_t texts"],
+  ])("takes a %s where C passes %s", (declared, taken) => {
+    expect(messages(reads(declared), taken)).toEqual([]);
+  });
+
+  it.each([
+    ["cstring", cString, "char *text", "char*"],
+    ["mut cstring", cString, "char *text", "char*"],
+    ["cstring", cString, "char **texts", "char**"],
+    ["cstring", cString, "int *count", "int*"],
+    ["cstring", cString, "char text[4]", "char*"],
+    ["cstring", cString, "char letter", "char"],
+    ["cstring", cString, "const volatile char *text", "const volatile char*"],
+    ["cstring", cString, "const unsigned char *text", "const unsigned char*"],
+    ["cstring", cString, "const char (*rows)[8]", "const char (*)[8]"],
+    ["cstring", cString, "const char *const *texts", "const char* const*"],
+    ["cstring", cString, "void (*done)(void)", "void (*)(void)"],
+    ["cstring[2]", readOnlyArray, "const char *text", "const char*"],
+    ["cstring[2]", readOnlyArray, "const char **texts", "const char**"],
+    ["mut cstring[2]", mutArray, "text_t text", "text_t"],
+    ["mut cstring[2]", mutArray, "const char *const *t", "const char* const*"],
+    ["cstring", cString, "line_t text", "line_t"],
+    ["cstring[2]", readOnlyArray, "names_t texts", "names_t"],
+  ])("reports a %s, %j, where C passes %s", (declared, own, taken, spelled) => {
+    expect(messages(reads(declared), taken)).toEqual([
+      `E0879 Function 'onLog' takes parameter 'msg' as ${own[0]}, which is ${own[1]}, ` +
+        `and the place it is given to calls it as taking '${spelled}'`,
+    ]);
+  });
+
+  it("leaves a type no header of the run declares to C", () => {
+    expect(messages(reads("cstring"), "vendor_text_t text")).toEqual([]);
+  });
+
+  // ADR-045: the buffer a string or an array is returned through comes first
+  it("compares the parameter after the buffer of a returned string", () => {
+    const named = 'string<8> onLog(cstring msg) { return "a"; }';
+    expect(messages(named, "char *out, const char *text")).toEqual([]);
+    expect(messages(named, "char *out, char *text")).toEqual([
+      "E0879 Function 'onLog' takes parameter 'msg' as a cstring, which is const char*, " +
+        "and the place it is given to calls it as taking 'char*'",
+    ]);
+  });
+
+  it("names the parameter that differs, and not one beside it", () => {
+    const two = "void onLog(cstring first, cstring second) { }";
+    const [found] = messages(two, "const char *first, char *second");
+    expect(found).toContain("takes parameter 'second' as a cstring");
+    // #2549: a parameter of another type is compared by no rule here
+    expect(
+      messages("void onLog(u32 count, cstring msg) { }", "char c, text_t t"),
+    ).toEqual([]);
+  });
+
+  it("says what to declare, for a cstring and for an array of them", () => {
+    expect(wired(reads("cstring"), "char *text")[0].helpText).toBe(
+      "A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.",
+    );
+    expect(wired(reads("cstring[2]"), "char **texts")[0].helpText).toBe(
+      "An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.",
+    );
+  });
+
+  // A place of a cnx callback type holds a function of the declaration's own
+  // shape, so the message is the signature's
+  it("leaves the place of a cnx callback type to its signature", () => {
+    const { syntax, context } = testAnalysisContextFor(
+      [
+        "void onText(cstring msg) { }",
+        "void onCount(u32 count) { }",
+        "void t() {",
+        "    onCount slot <- onText;",
+        "}",
+      ].join("\n"),
+      { cppMode: false },
+    );
+    expect(
+      new TypeAssignmentAnalyzer(context)
+        .analyze(syntax, ValuePositions.of(syntax, context))
+        .map((e) => e.message),
+    ).toEqual([
+      "Function 'onText' signature does not match callback type 'onCount'",
+    ]);
   });
 });

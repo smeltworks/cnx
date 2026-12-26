@@ -82,7 +82,12 @@ class CallbackTypedefFormatter {
     parameter: ICallbackTypedefParameter,
     isCppMode: boolean,
   ): string {
-    const constModifier = parameter.isConst ? "const " : "";
+    // #1609: as the prototype writes it -- a `cstring` is `const char*`
+    // already, and a second `const` is a type C++ rejects
+    const constModifier = ConstQualifier.prefix(
+      parameter.type,
+      parameter.isConst === true,
+    );
 
     // ADR-030: an opaque handle is a pointer in every mode, exactly as
     // `ParameterSignatureBuilder` spells the prototype -- and for an array,

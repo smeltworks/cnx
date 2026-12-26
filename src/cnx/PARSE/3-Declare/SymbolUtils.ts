@@ -2,6 +2,7 @@
  * Shared utilities for C and C++ symbol collectors.
  * Used by the C collectors in logic/symbols/c/ and C++ collectors in logic/symbols/cpp/.
  */
+import NameTable from "../../utils/NameTable";
 
 /**
  * Reserved field names that conflict with cnx built-in properties.
@@ -12,6 +13,45 @@
  */
 const RESERVED_FIELD_NAMES: ReadonlySet<string> = new Set();
 
+/** Bit widths of the C and C++ types an enum is commonly backed by */
+const TYPE_WIDTHS = NameTable.of({
+  // stdint.h types
+  uint8_t: 8,
+  int8_t: 8,
+  uint16_t: 16,
+  int16_t: 16,
+  uint32_t: 32,
+  int32_t: 32,
+  uint64_t: 64,
+  int64_t: 64,
+  // Standard C types (common sizes)
+  char: 8,
+  "signed char": 8,
+  "unsigned char": 8,
+  short: 16,
+  "short int": 16,
+  "signed short": 16,
+  "signed short int": 16,
+  "unsigned short": 16,
+  "unsigned short int": 16,
+  int: 32,
+  "signed int": 32,
+  unsigned: 32,
+  "unsigned int": 32,
+  long: 32,
+  "long int": 32,
+  "signed long": 32,
+  "signed long int": 32,
+  "unsigned long": 32,
+  "unsigned long int": 32,
+  "long long": 64,
+  "long long int": 64,
+  "signed long long": 64,
+  "signed long long int": 64,
+  "unsigned long long": 64,
+  "unsigned long long int": 64,
+});
+
 /**
  * Map C/C++ type names to their bit widths.
  * Supports stdint.h types and standard C types commonly used as enum backing types.
@@ -20,44 +60,7 @@ const RESERVED_FIELD_NAMES: ReadonlySet<string> = new Set();
  * @returns Bit width (8, 16, 32, 64) or 0 if unknown
  */
 function getTypeWidth(typeName: string): number {
-  const typeWidths: Record<string, number> = {
-    // stdint.h types
-    uint8_t: 8,
-    int8_t: 8,
-    uint16_t: 16,
-    int16_t: 16,
-    uint32_t: 32,
-    int32_t: 32,
-    uint64_t: 64,
-    int64_t: 64,
-    // Standard C types (common sizes)
-    char: 8,
-    "signed char": 8,
-    "unsigned char": 8,
-    short: 16,
-    "short int": 16,
-    "signed short": 16,
-    "signed short int": 16,
-    "unsigned short": 16,
-    "unsigned short int": 16,
-    int: 32,
-    "signed int": 32,
-    unsigned: 32,
-    "unsigned int": 32,
-    long: 32,
-    "long int": 32,
-    "signed long": 32,
-    "signed long int": 32,
-    "unsigned long": 32,
-    "unsigned long int": 32,
-    "long long": 64,
-    "long long int": 64,
-    "signed long long": 64,
-    "signed long long int": 64,
-    "unsigned long long": 64,
-    "unsigned long long int": 64,
-  };
-  return typeWidths[typeName] ?? 0;
+  return TYPE_WIDTHS[typeName] ?? 0;
 }
 
 /**

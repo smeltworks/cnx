@@ -1,0 +1,9 @@
+// Types named as what every object of the transpiler's own language has
+struct toString {
+    u32 count;
+}
+
+enum constructor {
+    FIRST,
+    SECOND
+}

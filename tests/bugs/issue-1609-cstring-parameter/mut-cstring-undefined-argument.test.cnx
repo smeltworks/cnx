@@ -1,0 +1,53 @@
+// test-error
+// #1609: a call reads what it passes to a `mut cstring` parameter. The
+// parameter is the pointer by value (ADR-046), so the function rebinds only
+// its own copy and leaves its caller's variable undefined. The call was taken
+// to define it, and reading the variable afterward read a null pointer.
+// `definedArguments` holds what must stay silent: an argument that has a value,
+// and a `mut` parameter the function does write through, an array of C strings
+// among them.
+#include "mut-cstring-library.cnx"
+
+mut u32 lastCount <- 0;
+
+void retitle(mut cstring title) {
+    title <- fallback;
+    lastLabel <- title;
+}
+
+void fillRows(mut cstring[2] rows) {
+    rows[0] <- fallback;
+    rows[1] <- fallback;
+}
+
+void count(mut u32 total) {
+    total <- 4;
+}
+
+void undefinedArguments() {
+    mut cstring local;
+    retitle(local);
+    mut cstring included;
+    relabel(included);
+    mut cstring[2] rows;
+    rows[0] <- fallback;
+    retitle(rows[1]);
+}
+
+void definedArguments() {
+    mut cstring label <- "ready";
+    retitle(label);
+    relabel(label);
+    mut cstring[2] rows;
+    fillRows(rows);
+    retitle(rows[1]);
+    mut u32 total;
+    count(total);
+    lastCount <- total;
+}
+
+i32 main() {
+    undefinedArguments();
+    definedArguments();
+    return 0;
+}

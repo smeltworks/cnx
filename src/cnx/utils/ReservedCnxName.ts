@@ -69,6 +69,15 @@ class ReservedCnxName {
   }
 
   /**
+   * MISRA C:2012 Rule 17.8 (#2817): the local a `mut` C string parameter is
+   * copied into on entry, e.g. `cnx_copied_name`. No other family's second
+   * word is `copied`.
+   */
+  static copiedParameter(parameterCName: string): string {
+    return `${ReservedCnxName.PREFIX}copied_${parameterCName}`;
+  }
+
+  /**
    * ADR-044 (#1790): an overflow helper of either family, `cnx_wrap_div_i32`.
    *
    * The clamp family already conformed before ADR-063 part 2; both families
