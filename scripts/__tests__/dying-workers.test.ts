@@ -55,7 +55,7 @@ if ((process.argv[1] ?? "").endsWith("test-worker.ts")) {
 
 /**
  * The harness ends when both of its workers have begun a launch, and each
- * launch goes on until the harness has ended.
+ * launch goes on until the harness has ended, or for two minutes at most.
  */
 const ENDS_BEFORE_ITS_WORKERS = `
 import { existsSync, writeFileSync } from "node:fs";
@@ -64,7 +64,7 @@ const wait = (milliseconds) =>
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
 if (script.endsWith("index.js")) {
   writeFileSync("FOLDER/launch-" + /fixture-(\\d)/.exec(process.argv[2])[1], "");
-  for (let waits = 0; waits < 1000 && !existsSync("FOLDER/ended"); waits++) {
+  for (let waits = 0; waits < 12000 && !existsSync("FOLDER/ended"); waits++) {
     wait(10);
   }
   wait(200);
