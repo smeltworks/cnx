@@ -134,6 +134,15 @@ describe("AssignmentTargetAnalyzer (E0981)", () => {
       "Panel.Mode.ON <- Panel.Mode.OFF;",
       "'Panel.Mode.ON' names an enum member, not a variable",
     ],
+    [
+      "Color.BLUE <- 1;",
+      "'Color.BLUE' names a member its enum does not have, not a variable",
+    ],
+    ["Color <- 1;", "'Color' names an enum, not a variable"],
+    ["Color[0, 2] <- 1;", "'Color' names an enum, not a variable"],
+    ["Panel.Mode <- 1;", "'Panel.Mode' names an enum, not a variable"],
+    ["Panel <- 1;", "'Panel' names a scope, not a variable"],
+    ["Panel[0] <- true;", "'Panel' names a scope, not a variable"],
   ])("rejects `%s`", (statement, message) => {
     expect(saysOf(statement, C)).toEqual([`E0981 ${message}`]);
   });
@@ -155,6 +164,8 @@ describe("AssignmentTargetAnalyzer (E0981)", () => {
 u32 main() {
     next <- 1;
     Color.RED <- Color.GREEN;
+    Color <- 1;
+    Panel <- 1;
     return 0;
 }`,
       { cppMode: false },
@@ -163,12 +174,16 @@ u32 main() {
     expect(found.map(({ helpText }) => helpText?.slice(0, 40))).toEqual([
       "A function is called, not assigned. To c",
       "An enum member is a constant (ADR-017). ",
+      "An enum is a type (ADR-017). Assign to a",
+      "A scope holds variables and functions (A",
     ]);
     expect(
       found.map(({ span, declaredAt }) => [span.line, declaredAt?.line]),
     ).toEqual([
       [19, 2],
       [20, 4],
+      [21, 4],
+      [22, 12],
     ]);
   });
 
