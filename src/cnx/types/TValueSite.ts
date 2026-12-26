@@ -53,7 +53,8 @@ type TValueSite =
        * No declaration of the C function names a parameter for it: one of C's
        * `f()`, or behind the parameters of one that ends in `...`. C passes
        * the value in its own type then (C11 6.5.2.2p6), so no type is set for
-       * it, not even the one the call's result lands in
+       * it, not even the one the call's result lands in. A literal that only
+       * an unsigned type holds keeps that one
        */
       readonly hasNoParameter: boolean;
     }

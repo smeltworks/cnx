@@ -26,5 +26,40 @@ u32 main() {
     if (mixed != 91) {
         return 4;
     }
+    // One that 32 bits hold and an `int` does not is unsigned
+    u32 word <- word_after(1, 4294967295);
+    if (word != 4294967295) {
+        return 5;
+    }
+    u64 typed <- word_after(1, 4294967295u32);
+    if (typed != 4294967295) {
+        return 6;
+    }
+    note_word(1, 4000000000);
+    if (noted_word != 4000000000) {
+        return 7;
+    }
+    u32 summed <- word_after(1, 4000000000 + word % 2);
+    if (summed != 4000000001) {
+        return 8;
+    }
+    u32 lowest <- word_after(1, -2147483648);
+    if (lowest != 0x80000000) {
+        return 9;
+    }
+    // C's own type for one below that has 64 bits
+    u64 below <- double_word_after(1, -4000000000);
+    if (below != 18446744069709551616u64) {
+        return 10;
+    }
+    u64 grouped <- double_word_after(1, -(4000000000));
+    if (grouped != 18446744069709551616u64) {
+        return 12;
+    }
+    // One that 64 bits hold and an `i64` does not is unsigned too
+    u64 most <- double_word_after(1, 18446744073709551615);
+    if (most != 18446744073709551615u64) {
+        return 11;
+    }
     return 0;
 }

@@ -12,6 +12,7 @@
 #include "old-style.h"
 
 #include <stdint.h>
+#include <limits.h>
 #include <stddef.h>
 
 // ADR-044: Overflow helper functions
@@ -21,6 +22,11 @@
    Narrowing it first would let an out-of-range operand truncate INTO range and defeat
    the check: cnx_clamp_add_u8(0, 256) must saturate to 255, but (uint8_t)256 is 0, so a
    uint8_t parameter would return 0 -- the opposite of saturation. */
+
+static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
+    if (b > (uint64_t)(UINT32_MAX - a)) return UINT32_MAX;
+    return (uint32_t)(a + (uint32_t)b);
+}
 
 static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
     if (b > (uint64_t)(UINT64_MAX - a)) return UINT64_MAX;
@@ -46,6 +52,38 @@ int main(void) {
     const uint64_t mixed = cnx_clamp_add_u64(area(width, 9), doubled(1ULL));
     if (mixed != 91) {
         return 4U;
+    }
+    const uint32_t word = word_after(1U, 4294967295U);
+    if (word != 4294967295) {
+        return 5U;
+    }
+    const uint64_t typed = word_after(1U, 4294967295U);
+    if (typed != 4294967295) {
+        return 6U;
+    }
+    note_word(1U, 4000000000U);
+    if (noted_word != 4000000000) {
+        return 7U;
+    }
+    const uint32_t summed = word_after(1U, cnx_clamp_add_u32(4000000000U, word % 2));
+    if (summed != 4000000001) {
+        return 8U;
+    }
+    const uint32_t lowest = word_after(1U, (int32_t)INT32_MIN);
+    if (lowest != 0x80000000) {
+        return 9U;
+    }
+    const uint64_t below = double_word_after(1U, -4000000000);
+    if (below != 18446744069709551616ULL) {
+        return 10U;
+    }
+    const uint64_t grouped = double_word_after(1U, -(4000000000));
+    if (grouped != 18446744069709551616ULL) {
+        return 12U;
+    }
+    const uint64_t most = double_word_after(1U, 18446744073709551615ULL);
+    if (most != 18446744073709551615ULL) {
+        return 11U;
     }
     return 0U;
 }

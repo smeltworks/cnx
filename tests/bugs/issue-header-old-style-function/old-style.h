@@ -27,6 +27,34 @@ static inline uint64_t joined(uint32_t count, ...) {
   return total;
 }
 
+/* It reads 32 bits. On a 32-bit target `4294967295` is a `long long` in C, and
+   fills 64: this returns the right number only when the literal has its `U` */
+static inline uint32_t word_after(uint32_t count, ...) {
+  va_list values;
+  va_start(values, count);
+  uint32_t word = va_arg(values, uint32_t);
+  va_end(values);
+  return word;
+}
+
+static uint32_t noted_word = 0U;
+
+static inline void note_word(uint32_t count, ...) {
+  va_list values;
+  va_start(values, count);
+  noted_word = va_arg(values, uint32_t);
+  va_end(values);
+}
+
+/* It reads 64 bits */
+static inline uint64_t double_word_after(uint32_t count, ...) {
+  va_list values;
+  va_start(values, count);
+  uint64_t word = va_arg(values, uint64_t);
+  va_end(values);
+  return word;
+}
+
 /* A parameter with a type sets its argument's */
 static inline uint64_t doubled(uint64_t value) { return value * 2U; }
 
