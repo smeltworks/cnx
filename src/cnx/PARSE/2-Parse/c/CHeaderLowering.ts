@@ -67,6 +67,12 @@ interface ISpecifiers {
   )[];
 }
 
+/** What C's `int f()` says of its parameters */
+const UNPROTOTYPED: Pick<
+  IHeaderDeclaratorSyntax,
+  "functionParams" | "parameters" | "isUnprototyped"
+> = { functionParams: "", parameters: [], isUnprototyped: true };
+
 class CHeaderLowering {
   static header(
     tree: CompilationUnitContext,
@@ -97,6 +103,8 @@ class CHeaderLowering {
     const declarationSpecifiers = functionDefinition.declarationSpecifiers();
     const declarator = functionDefinition.declarator();
     const lowered = declarator ? CHeaderLowering.declarator(declarator) : null;
+    const behindList =
+      functionDefinition.declarationList()?.declaration() ?? [];
     return {
       kind: "functionDefinition",
       span: ParserUtils.getSpan(functionDefinition),
@@ -104,8 +112,8 @@ class CHeaderLowering {
         ? CHeaderLowering.typeSpecifiers(declarationSpecifiers)
         : [],
       declarator:
-        lowered !== null && functionDefinition.declarationList() !== null
-          ? CHeaderLowering.oldStyle(lowered)
+        lowered !== null && CHeaderLowering.isOldStyle(lowered, behindList)
+          ? { ...lowered, ...UNPROTOTYPED }
           : lowered,
     };
   }
@@ -113,19 +121,19 @@ class CHeaderLowering {
   /**
    * `int add(a, b) int a; int b; { ... }`, C's definition with no prototype:
    * the list names its parameters and types none, and a call is not checked
-   * against them, so it declares what `int add()` does. A list the parser
-   * could not read leaves a tree of the same shape, and stays unread.
+   * against them, so it declares what `int add()` does. What stands behind
+   * the list declares those names. The parser reads the macro of
+   * `int add(int a) PLACED;` as such a declaration too, and it declares none
+   * of them. A list the parser could not read stays unread.
    */
-  private static oldStyle(
+  private static isOldStyle(
     declarator: IHeaderDeclaratorSyntax,
-  ): IHeaderDeclaratorSyntax {
-    if (declarator.functionParams === null) return declarator;
-    return {
-      ...declarator,
-      functionParams: "",
-      parameters: [],
-      isUnprototyped: true,
-    };
+    behindList: readonly DeclarationContext[],
+  ): boolean {
+    if (!declarator.functionParams || behindList.length === 0) return false;
+    const names = declarator.functionParams.split(",");
+    const declared = SpacedText.of(behindList[0]).split(/\W+/);
+    return names.some((name) => declared.includes(name));
   }
 
   private static declaration(
