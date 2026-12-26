@@ -9,6 +9,8 @@ type TCExternalDeclarationSyntax =
   | {
       readonly kind: "functionDefinition";
       readonly span: ISourceSpan;
+      readonly isVolatile: boolean;
+      readonly isConst: boolean;
       readonly typeSpecifiers: readonly ICTypeSpecifierSyntax[];
       readonly declarator: IHeaderDeclaratorSyntax | null;
     }

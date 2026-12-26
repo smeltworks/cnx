@@ -87,6 +87,29 @@ describe("CResolver - Function Definitions", () => {
     }
   });
 
+  // The type a call gives is `type`; the qualifiers are the function's own
+  it.each([
+    ["const char *f(void);", "char*", "const char*"],
+    ["const char *f(void) { return 0; }", "char*", "const char*"],
+    ["volatile int *f(void);", "int*", "volatile int*"],
+    ["volatile int *f(void) { return 0; }", "int*", "volatile int*"],
+    ["char const *f(void);", "char*", "const char*"],
+    ["char *f(void);", "char*", undefined],
+    ["char *f(const char *text) { return 0; }", "char*", undefined],
+  ])("records what %s returns", (declaration, type, qualifiedType) => {
+    const result = CResolver.resolve(
+      TestHelpers.parseC(declaration)!,
+      "test.h",
+    );
+
+    expect(result.symbols[0]).toMatchObject({ kind: "function", type });
+    expect(
+      "qualifiedType" in result.symbols[0]
+        ? result.symbols[0].qualifiedType
+        : undefined,
+    ).toBe(qualifiedType);
+  });
+
   it("collects multiple function definitions", () => {
     const tree = TestHelpers.parseC(`
       void init() { }

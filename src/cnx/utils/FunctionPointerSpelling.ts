@@ -74,7 +74,10 @@ class FunctionPointerSpelling {
   ): IFunctionPointerSpelling | null {
     return symbol.parameterList === null
       ? null
-      : { result: symbol.type, parameters: `(${symbol.parameterList})` };
+      : {
+          result: symbol.qualifiedType ?? symbol.type,
+          parameters: `(${symbol.parameterList})`,
+        };
   }
 
   /**

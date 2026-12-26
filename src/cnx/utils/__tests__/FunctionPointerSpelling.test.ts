@@ -105,6 +105,15 @@ describe("FunctionPointerSpelling.ofCFunction", () => {
     });
   });
 
+  it("spells the qualifiers its header writes before the result", () => {
+    expect(
+      FunctionPointerSpelling.ofCFunction({
+        ...cFunction("char*", "void"),
+        qualifiedType: "const char*",
+      }),
+    ).toEqual({ result: "const char*", parameters: "(void)" });
+  });
+
   it("reads none of a function whose list its header's parser could not read", () => {
     expect(
       FunctionPointerSpelling.ofCFunction(cFunction("uint32_t", null)),

@@ -226,8 +226,7 @@ class CResolver {
             name,
             baseType,
             declarator,
-            ctx.sourceFile,
-            ctx.span,
+            ctx,
           ),
         );
       } else {

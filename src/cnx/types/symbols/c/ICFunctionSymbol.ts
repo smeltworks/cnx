@@ -11,6 +11,13 @@ interface ICFunctionSymbol extends ICBaseSymbol {
   /** Return type as string */
   readonly type: string;
 
+  /**
+   * `type` with the qualifiers its declaration writes first, `const char*` for
+   * a `char*`: part of the function's own type (`FunctionPointerSpelling`).
+   * Absent where it writes none
+   */
+  readonly qualifiedType?: string;
+
   /** Function parameters */
   readonly parameters?: ReadonlyArray<ICParameterInfo>;
 

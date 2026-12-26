@@ -122,18 +122,6 @@ class DeclaratorTypes {
       isFunctionType,
     };
   }
-
-  /**
-   * A type with the leading qualifiers its declaration writes before it and
-   * the lowering keeps apart: `const char*` for a `char*` that is `const`
-   */
-  static qualified(
-    type: string,
-    isConst: boolean,
-    isVolatile: boolean,
-  ): string {
-    return `${isConst ? "const " : ""}${isVolatile ? "volatile " : ""}${type}`;
-  }
 }
 
 export default DeclaratorTypes;

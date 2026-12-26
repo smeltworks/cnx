@@ -3,6 +3,7 @@ import CPointerParameter from "./CPointerParameter";
 import CStringArgument from "./CStringArgument";
 import ExpressionShape from "./ExpressionShape";
 import OperandTyper from "./OperandTyper";
+import PointerLevels from "./PointerLevels";
 import TypeResolver from "./TypeResolver";
 import ESourceLanguage from "./types/ESourceLanguage";
 import type ICTypeNames from "./types/ICTypeNames";
@@ -176,12 +177,9 @@ class CallParameter {
     ) {
       return null;
     }
-    // 1.3 keeps a leading `const` apart: the result's, `const char*`
+    // 1.3 keeps leading qualifiers apart: the result's, `const char*`
     return {
-      result: CPointerParameter.spelledWithConst({
-        type: p.type,
-        isConst: p.isConst,
-      }),
+      result: PointerLevels.qualified(p.type, p.isConst, p.isVolatile === true),
       parameters: p.functionParameters,
     };
   }

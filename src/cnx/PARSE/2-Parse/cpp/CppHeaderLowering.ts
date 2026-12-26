@@ -42,7 +42,6 @@ import type TCppMemberSyntax from "../types/TCppMemberSyntax";
 import type TCppTypeSpecifierSyntax from "../types/TCppTypeSpecifierSyntax";
 import type IExtractedParameter from "../shared/IExtractedParameter";
 import type ISourceSpan from "../../../types/ISourceSpan";
-import DeclaratorTypes from "../shared/DeclaratorTypes";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
 import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
 import ParameterDeclarator from "../../../utils/ParameterDeclarator";
@@ -532,7 +531,7 @@ class CppHeaderLowering {
     member: TCppMemberSyntax,
   ): IAnonymousMemberSpelling[] {
     if (member.kind !== "declaration") return [];
-    const type = DeclaratorTypes.qualified(
+    const type = PointerLevels.qualified(
       member.fieldType,
       member.isConst,
       member.isVolatile,

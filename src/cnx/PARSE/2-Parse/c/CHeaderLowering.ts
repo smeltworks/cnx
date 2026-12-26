@@ -109,6 +109,12 @@ class CHeaderLowering {
     return {
       kind: "functionDefinition",
       span: ParserUtils.getSpan(functionDefinition),
+      isVolatile:
+        declarationSpecifiers !== null &&
+        CHeaderLowering.hasQualifier(declarationSpecifiers, "volatile"),
+      isConst:
+        declarationSpecifiers !== null &&
+        CHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
       typeSpecifiers: declarationSpecifiers
         ? CHeaderLowering.typeSpecifiers(declarationSpecifiers)
         : [],

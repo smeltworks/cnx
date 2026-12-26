@@ -185,6 +185,8 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // makes `hook` an array of 6, and lacks what such an attribute hid. What is
 // recorded as a function and is a variable (C++'s `(*hook)(void)`, C's
 // `counts[2] PLACED`) says so; an entry written before makes it a function.
+// A C function that returns a `const char*` says it is const; an entry written
+// before says `char*`, and a pointer to such a function took no such function.
 const CACHE_VERSION = 54;
 
 const TRANSPILER_VERSION = packageJson.version;
