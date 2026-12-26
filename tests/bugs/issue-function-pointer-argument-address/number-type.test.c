@@ -19,14 +19,14 @@ int main(void) {
     }
     got = 0U;
     if (numbers.whole != NULL) {
-        got = numbers.whole(-1U);
+        got = numbers.whole(-1);
     }
     if (got != 1) {
         return 2U;
     }
     got = 0U;
     if (numbers.real != NULL) {
-        got = numbers.real(-1U);
+        got = numbers.real(-1);
     }
     if (got != 1) {
         return 3U;

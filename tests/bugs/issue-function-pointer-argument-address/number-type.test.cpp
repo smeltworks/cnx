@@ -18,14 +18,14 @@ int main(void) {
     }
     got = 0U;
     if (numbers.whole != nullptr) {
-        got = numbers.whole(-1U);
+        got = numbers.whole(-1);
     }
     if (got != 1) {
         return 2U;
     }
     got = 0U;
     if (numbers.real != nullptr) {
-        got = numbers.real(-1U);
+        got = numbers.real(-1);
     }
     if (got != 1) {
         return 3U;

@@ -23,30 +23,30 @@ int main(void) {
         return 1U;
     }
     if (links.move != NULL) {
-        links.move(at);
+        links.move(&at);
     }
     if (links_hook != NULL) {
-        links_hook(at);
+        links_hook(&at);
     }
     if (at.x != 4) {
         return 2U;
     }
     if (links.count != NULL) {
-        links.count(total);
+        links.count(&total);
     }
     if (links_hooks[1U] != NULL) {
-        links_hooks[1U](total);
+        links_hooks[1U](&total);
     }
     if (total != 6) {
         return 3U;
     }
     spot_t spots[2] = {{ .x = 1 }, { .x = 5 }};
     if (links.move != NULL) {
-        links.move(spots[1U]);
+        links.move(&spots[1U]);
     }
     total = 0U;
     if (links.read != NULL) {
-        total = links.read(spots[1U]);
+        total = links.read(&spots[1U]);
     }
     if (total != 6) {
         return 4U;
@@ -58,7 +58,7 @@ int main(void) {
         return 5U;
     }
     if (links.next != NULL) {
-        links.next(device);
+        links.next(&device);
     }
     if (links.speed != NULL) {
         total = links.speed(device);
