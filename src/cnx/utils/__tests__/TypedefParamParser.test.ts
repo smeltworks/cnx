@@ -444,6 +444,11 @@ describe("TypedefParamParser.split", () => {
       "Grid<Row<int, 4>, (4 > 2)> g, int n",
       ["Grid<Row<int, 4>, (4 > 2)> g", "int n"],
     ],
+    // A `<` inside brackets compares two values
+    [
+      "uint8_t b[(COUNT < 8) ? 8 : COUNT], int n",
+      ["uint8_t b[(COUNT < 8) ? 8 : COUNT]", "int n"],
+    ],
     // A bracket in a literal opens and closes nothing
     ["int a['('], int n", ["int a['(']", "int n"]],
     ['int a[sizeof "]"], int n', ['int a[sizeof "]"]', "int n"]],
