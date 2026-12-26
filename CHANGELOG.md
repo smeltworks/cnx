@@ -31,11 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A header's enum constant is not compared with a cnx enum** (ADR-017, #2825). `kind = HIGH` is
   E0434, as `kind = 1` is; the C compiler warned.
 - **An element of a C struct's array of function pointers is held to the rules of a single C
-  function pointer** (ADR-046, #2825), and so is what a header function returns. `table.steps[0](1);`
-  and `choose(3)(4);` need a check against `C_NULL` first (E0908), a result must be used (E0708), a
-  function assigned to the element must have its type (E0879), and the element is cleared with no
-  number: `table.steps[0] <- 0;` is E0978. The rules for a pointer argument hold as well: E0381,
-  E0899, E0900, E0969 and the warning E0896.
+  function pointer** (ADR-046, #2825). `table.steps[0](1);` needs a check against `C_NULL` first
+  (E0908), its result must be used (E0708), a function assigned to the element must have its type
+  (E0879), and the element is cleared with no number: `table.steps[0] <- 0;` is E0978. The rules for
+  a pointer argument hold as well: E0381, E0899, E0900, E0969 and the warning E0896.
+- **A call through what a header function returns has no check, and is E0908** (ADR-046, #2825):
+  `choose(3)(4);`.
 - **An array with a size in a C function pointer's list is held to what an array parameter is**
   (#2825). For `void (*fill)(uint8_t bytes[8])`, a read-only array is E0900, a number is E0866 and a
   function of another type in the pointer is E0879.
@@ -82,7 +83,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   character literal. An array that such a call fills was a false E0381, and its `mut` a false E0899.
 - **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
   behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
-  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each.
+  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. A number that only an unsigned type of
+  its width holds keeps its `U`: `4000000000` filled 64 bits on a 32-bit target in a call that stands
+  alone, so an argument behind it was read wrong.
 - **An `#include` that a header continues after a backslash and a blank is found** (#2825), as the
   compiler finds it.
 - **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015, #2825).
