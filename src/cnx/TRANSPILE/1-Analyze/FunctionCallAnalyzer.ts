@@ -31,6 +31,8 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import invariant from "../../utils/invariant";
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import CCallee from "./helpers/CCallee";
+import CPointerParameter from "../../utils/CPointerParameter";
+import type TValueBinding from "../../types/TValueBinding";
 import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 
 /**
@@ -286,9 +288,12 @@ class FunctionCallAnalyzer {
   ): boolean {
     const written = WrittenBinding.ofExpression(expr, this.context);
     const binding = written?.binding ?? null;
-    const isVariable =
-      binding?.kind === "local" || binding?.kind === "variable";
-    if (!isVariable || written?.ops[0]?.kind !== "call") return false;
+    if (
+      (binding?.kind !== "local" && binding?.kind !== "variable") ||
+      written?.ops[0]?.kind !== "call"
+    ) {
+      return false;
+    }
     const callAt = expr.ops.findIndex((op) => op.kind === "call");
     const calledAs = ExpressionShape.writtenThrough(expr, callAt);
     this.errors.push({
@@ -296,9 +301,37 @@ class FunctionCallAnalyzer {
       functionName: calledAs,
       span: expr.span,
       declaredAt: BindingSite.of(binding, this.context),
-      message: `'${calledAs}' names a variable, not a function`,
+      ...this.notCalled(calledAs, binding),
     });
     return true;
+  }
+
+  /**
+   * What E0422 says of a called variable. C calls one of a C function type,
+   * which a parameter may have, or of a pointer to such a type; cnx calls a
+   * C function only by a typedef that spells the pointer, `R (*)(...)`.
+   */
+  private notCalled(
+    calledAs: string,
+    binding: Extract<TValueBinding, { kind: "local" | "variable" }>,
+  ): Pick<IFunctionCallError, "message" | "helpText"> {
+    const declared =
+      binding.kind === "local" ? binding.declaration : binding.symbol;
+    const type = declared.type;
+    const isArray = (declared.arrayDimensions ?? []).length > 0;
+    const name = !isArray && "name" in type ? type.name : null;
+    const symbols = this.context.symbolTable;
+    const isFunction =
+      name !== null &&
+      [name, `${name}*`].some((spelled) =>
+        CPointerParameter.isFunctionPointer(spelled, symbols),
+      );
+    return isFunction
+      ? {
+          message: `'${calledAs}' has the C type ${name}, and cnx calls no value of that type`,
+          helpText: `Give it a C typedef that spells a pointer to the function, such as \`typedef uint32_t (*callback_t)(uint32_t value);\`, or a cnx function's name as its callback type (ADR-029).`,
+        }
+      : { message: `'${calledAs}' names a variable, not a function` };
   }
 
   /**
