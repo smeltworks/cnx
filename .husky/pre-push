@@ -1,25 +1,16 @@
 #!/usr/bin/env sh
 
-# Pre-push hook: runs the quality checks before pushing. The first one that
-# fails blocks the push, so those after it are not run: some take many minutes,
-# and `npm run test:gate` is what reports every failure.
+# Pre-push hook: a push goes through when the gate has passed on what it sends.
+#
+# It names no check, because scripts/gate.sh is the one list (#1704). After a
+# passed `npm run test:gate` a push takes no time. Without one, the gate runs
+# here and stops at the first check that fails.
 
-echo "## Quality Check Results"
-echo ""
+# git tells a hook its repository in GIT_DIR, and every git command a check
+# starts would obey that over the directory it runs in.
+unset $(git rev-parse --local-env-vars)
 
-# #2563: a checkout that `npm ci` never ran in (a fresh clone or worktree)
-# fails the checks below for reasons none of them names: prettier cannot find
-# its plugin, knip lists every tool as an unlisted binary, and the tests run
-# without a bundle. Stop here, in seconds, and say what to run.
-if [ ! -x node_modules/.bin/tsx ] || [ ! -f prettier-plugin/dist/index.js ]; then
-    echo "❌ This checkout is not installed (no node_modules/.bin/tsx or prettier-plugin/dist/index.js)."
-    echo "   Run: npm ci"
-    exit 1
-fi
-
-# The gate's limits, so that a push leaves the machine usable too.
-. ./scripts/check-limits.sh
-limit_checks || exit 1
+. ./scripts/gate-record.sh
 
 # Say why, and end the push.
 block_push() {
@@ -28,56 +19,39 @@ block_push() {
     exit 1
 }
 
-# Run a check and report its result.
-run_check() {
-    local name="$1"
-    shift
+head="$(git rev-parse HEAD)"
+run_gate=no
 
-    local output
-    if output=$("$@" 2>&1); then
-        echo "✅ $name passed"
+# git writes one line for each ref it is about to push.
+while read -r local_ref local_object _; do
+    # All zeros: the push deletes the ref, and sends nothing.
+    case "$local_object" in
+        *[!0]*) ;;
+        *) continue ;;
+    esac
+
+    commit="$(git rev-parse --verify --quiet "$local_object^{commit}")" ||
+        block_push "$local_ref is not a commit, so the gate cannot run on it"
+    if gate_has_passed "$commit"; then
+        echo "✅ The gate has passed on $local_ref"
+    elif [ "$commit" = "$head" ]; then
+        run_gate=yes
     else
-        echo "❌ $name failed"
-        # Show what actually failed. Discarding it turned a one-line diagnosis
-        # into a multi-session bisect more than once -- see #1225, where the
-        # entire signal a developer got was "❌ Tests failed".
-        # printf, not echo: husky runs this under sh, and dash's echo
-        # interprets backslash escapes -- which would mangle a Windows path or
-        # a literal \n in the very output whose point is being readable.
-        printf '%s\n' "$output" | tail -20 | sed 's/^/    /'
-        block_push "$name failed"
+        # The gate checks the files that are here, which are not the ones pushed.
+        block_push "the gate has not passed on $local_ref, which is not checked out.
+   Check it out and run: npm run test:gate"
     fi
-}
+done
 
-# Run all quality checks
-run_check "Prettier formatting check" npm run prettier:check
-run_check "Spelling check" npm run cspell:check
-run_check "oxlint check" npm run oxlint:check
-run_check "Dead code check" npx knip
-run_check "Parser generation" npm run antlr
-run_check "TypeScript type check" npm run typecheck
-run_check "Tests" npm run test:q
-run_check "Unit tests" npm run unit
-run_check "CLI integration tests" npm run test:cli
-run_check "CLI smoke test" node bin/cnx.js --version
-run_check "Grammar coverage check" npm run coverage:grammar:check
+[ "$run_gate" = yes ] || exit 0
 
-# Check for uncommitted changes after build/test
-# This catches generated files that weren't committed
-echo ""
-echo "Checking for uncommitted changes..."
-if [ -n "$(git status --porcelain)" ]; then
-    echo "❌ Uncommitted changes detected after build/test!"
-    echo ""
-    echo "The following files have changes or are untracked:"
-    git status --porcelain
-    echo ""
-    echo "This usually means generated files need to be committed."
-    echo "Run 'npm run antlr' and 'npm test' locally, then commit the changes."
-    echo "If expected output changed, run 'npm run test:update' first."
-    block_push "Uncommitted changes"
+# The gate could only fail, at its last check.
+if [ "$(checked_out_commit)" != "$head" ]; then
+    uncommitted_changes
+    block_push "commit or remove the changes above, so that the gate checks what you push"
 fi
-echo "✅ No uncommitted changes"
 
-echo ""
-echo "✅ All quality checks passed - proceeding with push"
+echo "The gate has not passed on $head yet, so it runs now."
+echo "If the server closes the connection meanwhile, push again: a pass is remembered."
+./scripts/gate.sh --stop-at-first-failure || block_push "the gate failed"
+gate_has_passed "$head" || block_push "the gate did not record a pass on $head"
