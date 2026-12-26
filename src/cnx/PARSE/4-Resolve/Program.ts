@@ -25,7 +25,7 @@
  * not declaring them on `IProgram`.
  */
 
-import type ICTypedefSymbol from "../../types/symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "../../types/ICallbackWiring";
 import LexicalFrames from "./LexicalFrames";
 import type ILexicalFrame from "../../types/ILexicalFrame";
 import type ILocalDeclaration from "../../types/ILocalDeclaration";
@@ -33,6 +33,8 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import type TChainRoot from "../../types/TChainRoot";
 import type TValueBinding from "../../types/TValueBinding";
 import ResolvedTarget from "../../utils/ResolvedTarget";
+import ExpandedCount from "./ExpandedCount";
+import HeaderMacros from "./HeaderMacros";
 import HeaderTypeReadings from "./HeaderTypeReadings";
 import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import HeaderReading from "../../utils/HeaderReading";
@@ -154,6 +156,7 @@ const NO_FOREIGN: IForeignSymbols = {
   macros: new Map(),
   macrosUnread: EMPTY_NAMES,
   visibleMacros: new Map(),
+  headerTexts: new Map(),
   memberMacros: new Map(),
   macroNames: EMPTY_NAMES,
   integerTypes: new Map<string, string>(),
@@ -225,10 +228,6 @@ class Program {
     const functionParamLists = new Map(
       files.flatMap((file) => [...file.parameterLists]),
     );
-    const callbackCompatibleFunctions = CallbackCompatibility.derive(
-      files,
-      symbolTableFor,
-    );
     const callbackFunctions = CallbackCompatibility.usedAsCallback(files);
 
     // #2036: settling is its own step, which a caller with no run reads
@@ -236,6 +235,12 @@ class Program {
     // they were settled against, never a second copy of either.
     const settled = Program.settleFiles(files, inputs, symbolTableFor);
     const foreign = settled.foreign;
+    const splitsList = ExpandedCount.listReader(() =>
+      HeaderMacros.everyReplacement(
+        foreign.headerTexts.values(),
+        foreign.visibleMacros.values(),
+      ),
+    );
     const visibility = settled.visibility;
     const visibleFiles = settled.visibleFiles;
     const isScopeTypeVisibleFrom = settled.isScopeTypeVisibleFrom;
@@ -248,6 +253,15 @@ class Program {
     const constants = settled.constants;
     const framesByFile = settled.framesByFile;
     const symbolsByFile = settled.symbolsByFile;
+    // Of the settled symbols: how a callback typedef takes a parameter is
+    // read against the parameter's own type (#1609)
+    const callbackCompatibleFunctions = CallbackCompatibility.derive(
+      files.map((file) => ({
+        ...file,
+        symbols: symbolsByFile.get(file.sourceFile) ?? [],
+      })),
+      symbolTableFor,
+    );
     const overflowBoundsByFile = Program.indexOverflowBounds(
       symbolsByFile,
       framesByFile,
@@ -391,6 +405,16 @@ class Program {
       headerMacro: (sourceFile: string, name: string): THeaderMacro | null =>
         foreign.macros.get(sourceFile)?.get(name) ?? null,
       seesHeaderMacro: settled.fileFacts.seesHeaderMacro,
+      macroSplitsArgument: (sourceFile: string, name: string): boolean => {
+        const macros = foreign.visibleMacros.get(sourceFile);
+        return (
+          macros?.has(name) === true &&
+          ExpandedCount.splitsArgument(name, macros)
+        );
+      },
+      // A macro of a compile that could not be read may stand in any list
+      macroSplitsList: (list: string): boolean =>
+        foreign.macrosUnread.size > 0 || splitsList(list),
       seesForeignSymbol: settled.fileFacts.seesForeignSymbol,
       hidesHeaderName: settled.fileFacts.hidesHeaderName,
       headerMacrosUnread: (sourceFile: string): boolean =>
@@ -403,7 +427,7 @@ class Program {
         visibleByFile.get(sourceFile),
       passByValueParams: (): ReadonlyMap<string, ReadonlySet<string>> =>
         passByValueParams,
-      callbackCompatibleFunctions: (): ReadonlyMap<string, ICTypedefSymbol> =>
+      callbackCompatibleFunctions: (): ReadonlyMap<string, ICallbackWiring> =>
         callbackCompatibleFunctions,
       callbackFunctions: (): ReadonlySet<string> => callbackFunctions,
       nominalCallbackTypes: (): ReadonlySet<string> => nominalCallbackTypes,
@@ -497,6 +521,8 @@ class Program {
         ),
       enumMemberValues: (enumCName: string): ReadonlyArray<TEnumMemberValue> =>
         constants.enums.get(enumCName) ?? [],
+      enumBits: (enumCName: string): number | null =>
+        settled.enumBits.get(enumCName) ?? null,
       target: (): TRunTarget => {
         invariant(
           target,
@@ -749,6 +775,11 @@ class Program {
     );
     // A parameter sized by an earlier one (`u8[a.type_element_count] b`) is the
     // frame's to settle: the header writes the same answer the .c does
+    const targetWidths = RegisterLayout.widthsOf(target);
+    const enumBits = RegisterInstances.enumBits(
+      values.symbolsByFile,
+      targetWidths,
+    );
     const symbolsByFile = RegisterInstances.bind(
       Program.withSettledParameters(
         values.symbolsByFile,
@@ -765,7 +796,8 @@ class Program {
             files: fileFacts,
           }),
         ),
-      RegisterLayout.widthsOf(target),
+      targetWidths,
+      enumBits,
     );
     // ADR-044: each cast's bounds, settled where the cast stands. A
     // declaration's settled with its symbol or its frame, above.
@@ -788,6 +820,7 @@ class Program {
       framesByFile,
       castBoundsByFile,
       constants,
+      enumBits,
       isScopeTypeVisibleFrom,
       fileFacts,
       opaqueTypes,
@@ -928,17 +961,13 @@ class Program {
   }
 
   /**
-   * Which parameters may be passed by value (ADR-006).
+   * Which parameters of each function are scalars that are read-only, which
+   * ADR-006 passes by value, or `mut`, which it passes by pointer (ADR-071
+   * Q6): `isReadOnly` says which. The declaration decides it, so it is settled
+   * once here, and a call from another file reads the same answer.
    *
-   * A FACT, not a preference: a parameter is eligible when it is a small
-   * primitive, is not an array, and nothing modifies it — and "nothing modifies
-   * it" is only answerable across the whole call chain, which routinely crosses
-   * files. That is why it is derived here and not where the signature is
-   * printed.
-   *
-   * Keyed by transpiled C name, the identity the symbol already carries, so this
-   * agrees with the modification facts by construction rather than by spelling
-   * the qualification a second time (#1139).
+   * Keyed by transpiled C name, the identity the symbol already carries
+   * (#1139).
    */
   private static deriveScalarParams(
     symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,

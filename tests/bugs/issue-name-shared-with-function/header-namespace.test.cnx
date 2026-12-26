@@ -1,0 +1,25 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// test-adr: 057
+// A local (ADR-057) named like a header's namespace: `hardware.send(4)` calls
+// the local's callback field, not `hardware::send`. 2.1 judged it against the
+// namespace's function, a false E0969.
+#include "hardware.hpp"
+
+u32 onSend(u32 count) {
+    return count + 10;
+}
+
+struct Handlers {
+    onSend send;
+}
+
+i32 main() {
+    Handlers hardware <- { send: onSend };
+    u32 sent <- hardware.send(4);
+    if (sent != 14) {
+        return 1;
+    }
+    return 0;
+}

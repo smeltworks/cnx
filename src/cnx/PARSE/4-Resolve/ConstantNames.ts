@@ -344,6 +344,7 @@ class ConstantNames {
               element,
               current.dimensions,
               name.unit === "bit_length",
+              current.arrayTypedef,
             ),
           };
     }
@@ -528,7 +529,7 @@ class ConstantNames {
     if (step !== ELEMENT_STEP)
       return ConstantNames.fieldOf(current, step, walk);
     return current.dimensions.length > 0
-      ? { type: current.type, dimensions: current.dimensions.slice(1) }
+      ? { ...current, dimensions: current.dimensions.slice(1) }
       : null;
   }
 

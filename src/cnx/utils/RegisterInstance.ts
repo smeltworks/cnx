@@ -48,7 +48,10 @@ class RegisterInstance {
     return info === undefined ? undefined : RegisterLayout.pathOf(info);
   }
 
-  /** ADR-072: a register type's name as cnx spells it (`Board.Port`) */
+  /**
+   * A type's name as cnx spells it (`Board.Port`, `Display.Config`), from its
+   * C name; one no cnx symbol has, a header's, stays as it is
+   */
   static cnxNameOf(
     program: IProgram | null | undefined,
     cName: string,

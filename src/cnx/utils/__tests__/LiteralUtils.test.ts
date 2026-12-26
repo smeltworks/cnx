@@ -315,4 +315,23 @@ describe("LiteralUtils", () => {
       expect(LiteralUtils.integerValue(text)).toBe(value);
     });
   });
+
+  describe("unsignedOnlyType", () => {
+    it.each([
+      ["0", null],
+      ["2147483647", null],
+      ["2147483648", "u32"],
+      ["4000000000u32", "u32"],
+      ["0xEE6B2800", "u32"],
+      ["4294967295", "u32"],
+      ["4294967296", null],
+      ["5000000000", null],
+      ["18446744073709551615", "u64"],
+      ["010", null],
+      ["1.5", null],
+      ["true", null],
+    ])("types %j as %j", (text, type) => {
+      expect(LiteralUtils.unsignedOnlyType(text)).toBe(type);
+    });
+  });
 });

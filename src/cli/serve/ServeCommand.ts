@@ -22,6 +22,7 @@ import parseWithSymbols from "../../lib/parseWithSymbols";
 import parseCHeader from "../../lib/parseCHeader";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import CaughtError from "../../cnx/utils/CaughtError";
+import NameTable from "../../cnx/utils/NameTable";
 
 /**
  * What a method handler returns. Only transpile awaits anything
@@ -74,7 +75,7 @@ class ServeCommand {
   /**
    * Method handlers registry
    */
-  private static readonly methods: Record<string, MethodHandler> = {
+  private static readonly methods = NameTable.of<MethodHandler>({
     getVersion: ServeCommand.handleGetVersion,
     initialize: ServeCommand.handleInitialize,
     transpile: ServeCommand._withSourceValidation(
@@ -87,7 +88,7 @@ class ServeCommand {
       ServeCommand._handleParseCHeader,
     ),
     shutdown: ServeCommand.handleShutdown,
-  };
+  });
 
   /**
    * Run the JSON-RPC server
@@ -285,10 +286,18 @@ class ServeCommand {
     };
   }
 
-  /** Answer requests with a new pipeline from here on. */
-  private static _startTranspiler(config: ICliConfig): Transpiler {
-    ServeCommand.includeDirs = config.includeDirs;
-    ServeCommand.transpiler = new Transpiler(
+  /**
+   * The Transpiler a server runs every request on, in a project with this
+   * config. `repeated-runs.test.ts` gets one here too, so what it finds is what
+   * an editor would meet.
+   */
+  static transpilerFor(config: IFileConfig): Transpiler {
+    return ServeCommand._transpiler(EffectiveConfig.of({}, config));
+  }
+
+  /** The one place a Transpiler is made, from the config its run is given. */
+  private static _transpiler(config: ICliConfig): Transpiler {
+    return new Transpiler(
       {
         input: "",
         // #2101: "" makes the header root the process cwd, so a sideways include's
@@ -303,6 +312,12 @@ class ServeCommand {
       },
       NodeFileSystem.instance,
     );
+  }
+
+  /** Answer requests with a new pipeline from here on. */
+  private static _startTranspiler(config: ICliConfig): Transpiler {
+    ServeCommand.includeDirs = config.includeDirs;
+    ServeCommand.transpiler = ServeCommand._transpiler(config);
     return ServeCommand.transpiler;
   }
 

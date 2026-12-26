@@ -1,0 +1,13 @@
+// A file that holds a value of a header's type. A file that includes it can
+// call the value, and sees neither the header nor its macros.
+
+#include "parameter-macros.h"
+
+struct Joiner {
+    tail_joined_t joined;
+}
+
+Joiner tailJoiner() {
+    Joiner joiner <- { joined: tail_joined };
+    return joiner;
+}

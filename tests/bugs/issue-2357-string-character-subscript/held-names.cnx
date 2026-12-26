@@ -1,0 +1,7 @@
+// Helper (not a test): strings a file that includes this one subscripts (#2357)
+struct Held {
+    string<8> name;
+    string<8>[2] names;
+}
+
+mut Held held <- { name: "ab", names: ["cd", "ef"] };

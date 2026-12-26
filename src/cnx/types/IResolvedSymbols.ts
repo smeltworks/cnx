@@ -77,7 +77,6 @@ interface IResolvedSymbols {
   getStructDeclaration(structName: string): TCSymbol | TCppSymbol | null;
   getAllOpaqueTypes(): string[];
   getAllTypedefToTag(): Array<[string, string]>;
-  getStructTagForTypedef(typedefName: string): string | undefined;
   getAllStructTagsWithBodies(): string[];
   getEnumBitWidth(enumName: string): number | undefined;
   getAllEnumBitWidths(): Map<string, number>;

@@ -1,0 +1,20 @@
+#include "counted-base.cnx"
+
+u32 scale(u32 value, u32 factor) {
+    return value * factor;
+}
+
+struct Holder {
+    offset held;
+}
+
+scope Motor {
+    public u32 speed(u32 gear) {
+        return gear;
+    }
+
+    public Holder holder() {
+        Holder holder <- { held: offset };
+        return holder;
+    }
+}

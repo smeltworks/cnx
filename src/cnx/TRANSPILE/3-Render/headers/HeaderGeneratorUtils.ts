@@ -620,7 +620,6 @@ class HeaderGeneratorUtils {
         ),
         modifiers: {
           isConst: sym.isConst ?? false,
-          isAtomic: sym.isAtomic ?? false,
           isVolatile: sym.isVolatile ?? false,
           isExtern: true, // Headers always use extern
         },

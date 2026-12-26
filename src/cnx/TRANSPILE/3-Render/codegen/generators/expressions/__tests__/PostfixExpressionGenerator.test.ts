@@ -157,7 +157,7 @@ function createMockOrchestrator(overrides?: {
     planCallArguments: vi.fn(
       (ctx: { expression: () => { getText: () => string }[] } | null) =>
         ctx?.expression().map((expression) => ({
-          simpleIdentifier: expression.getText(),
+          renderBoundName: () => expression.getText(),
           render: () => expression.getText(),
           renderByReference: () => `&${expression.getText()}`,
         })) ?? null,
@@ -334,8 +334,7 @@ function createMockPostfixOp(options?: {
     // generator stopped asking for it.
     planArguments: () =>
       options?.argumentList?.expression().map((expression) => ({
-        simpleIdentifier: expression.getText(),
-        parameter: undefined,
+        renderBoundName: () => expression.getText(),
         render: () => expression.getText(),
         renderByReference: () => `&${expression.getText()}`,
         planned: options?.plannedArgument ?? {
@@ -371,6 +370,7 @@ function createMockPostfixExpressionContext(
     rootIdentifier,
     renderPrimary: () => primaryText,
     ops,
+    loadAfter: (_index, text) => text,
   };
 }
 
@@ -660,7 +660,6 @@ describe("PostfixExpressionGenerator", () => {
               isArray: false,
               isStruct: true,
               isConst: false,
-              isCallback: false,
               isString: false,
               ...overrides,
             },
@@ -693,6 +692,29 @@ describe("PostfixExpressionGenerator", () => {
 
       const result = runPostfix(ctx, input, state, orchestrator);
       expect(result.code).toBe("counter");
+    });
+
+    // ADR-049 (#1414): the value an op names is read through the atomic
+    // load 2.2 planned after that op, and nowhere else
+    it("reads the value after an op through its planned atomic load", () => {
+      const ctx = {
+        ...createMockPostfixExpressionContext("global", [
+          createMockPostfixOp({ identifier: "ticks" }),
+        ]),
+        loadAfter: (index: number, text: string) =>
+          index === 0 ? `cnx_atomic_load_uint64_t(&${text})` : text,
+      };
+      const orchestrator = createMockOrchestrator({
+        generatePrimaryExpr: () => "__GLOBAL_PREFIX__",
+      });
+
+      const result = runPostfix(
+        ctx,
+        createMockInput(),
+        createMockState(),
+        orchestrator,
+      );
+      expect(result.code).toBe("cnx_atomic_load_uint64_t(&ticks)");
     });
 
     it("global.x still reaches the global when a local shadows it (ADR-057)", () => {
@@ -1271,7 +1293,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: true,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],
@@ -1300,7 +1321,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: true,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],
@@ -1824,7 +1844,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: false,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],

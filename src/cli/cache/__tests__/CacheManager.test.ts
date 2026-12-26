@@ -14,7 +14,7 @@ import {
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import CacheManager from "../CacheManager";
-import JsonCodec from "../JsonCodec";
+import JsonCodec from "../../../cnx/utils/JsonCodec";
 import CachedSymbolReader from "../CachedSymbolReader";
 import TJsonValue from "../../../cnx/utils/types/TJsonValue";
 import TCSymbol from "../../../cnx/types/symbols/c/TCSymbol";

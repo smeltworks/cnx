@@ -8,16 +8,29 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import ProcessPool from "../utils/ProcessPool";
+import ToolProcess from "../utils/ToolProcess";
 
 const NODE = process.execPath;
-const TIMEOUT = 20000;
+const TIMEOUT = ToolProcess.TIME_LIMIT;
 
-/** A program that notes when it ran, and for how long. */
+/**
+ * A program that notes when it ran, and for how long. It waits until as many
+ * have started as may run side by side, so a loaded machine cannot keep them
+ * apart: only a pool that never starts the next one can.
+ */
 const NOTE_RUN = `
+  const { readdirSync, writeFileSync } = require("node:fs");
+  const [, dir, name, together] = process.argv;
   const start = Date.now();
-  setTimeout(() => {
-    require("node:fs").writeFileSync(
-      process.argv[1],
+  writeFileSync(dir + "/" + name + ".started", "");
+  let looks = 0;
+  const timer = setInterval(() => {
+    looks += 1;
+    const started = readdirSync(dir).filter((file) => file.endsWith(".started"));
+    if (started.length < Number(together) && looks < 300) return;
+    clearInterval(timer);
+    writeFileSync(
+      dir + "/" + name + ".json",
       JSON.stringify([start, Date.now()]),
     );
   }, 100);
@@ -48,13 +61,18 @@ describe("ProcessPool", () => {
     const pool = new ProcessPool(limit);
     await Promise.all(
       Array.from({ length: 6 }, (_, index) =>
-        pool.run(NODE, ["-e", NOTE_RUN, join(dir, `${index}.json`)], TIMEOUT),
+        pool.run(NODE, ["-e", NOTE_RUN, dir, `${index}`, `${limit}`], TIMEOUT),
       ),
     );
-    return readdirSync(dir).map(
-      (name) =>
-        JSON.parse(readFileSync(join(dir, name), "utf-8")) as [number, number],
-    );
+    return readdirSync(dir)
+      .filter((file) => file.endsWith(".json"))
+      .map(
+        (file) =>
+          JSON.parse(readFileSync(join(dir, file), "utf-8")) as [
+            number,
+            number,
+          ],
+      );
   }
 
   it("runs one program at a time under a limit of 1", async () => {
@@ -66,8 +84,7 @@ describe("ProcessPool", () => {
   it("runs programs side by side, and never more than the limit", async () => {
     const runs = await runsUnder(3);
     expect(runs).toHaveLength(6);
-    expect(mostAtOnce(runs)).toBeGreaterThan(1);
-    expect(mostAtOnce(runs)).toBeLessThanOrEqual(3);
+    expect(mostAtOnce(runs)).toBe(3);
   });
 
   it("returns null for exit 0", async () => {

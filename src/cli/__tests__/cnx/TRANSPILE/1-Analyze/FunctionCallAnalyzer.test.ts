@@ -4,6 +4,9 @@
  */
 import { describe, it, expect } from "vitest";
 import FunctionCallAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/FunctionCallAnalyzer";
+import HeaderParser from "../../../../../cnx/PARSE/2-Parse/HeaderParser";
+import CResolver from "../../../../../cnx/PARSE/3-Declare/c/index";
+import CppResolver from "../../../../../cnx/PARSE/3-Declare/cpp/index";
 import SymbolTable from "../../../../../cnx/PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../../../../../cnx/utils/types/ESourceLanguage";
 import TTypeUtils from "../../../../../cnx/utils/TTypeUtils";
@@ -18,15 +21,21 @@ import AdrProvenance from "../../../../../cnx/instrumentation/AdrProvenance";
  * it (#1866). Production never constructs one without a context, so a test
  * that did was asserting behavior the transpiler cannot have.
  */
-function analyzerFor(source: string, symbolTable?: SymbolTable) {
-  const analysis = testAnalysisContextFor(source, {
-    symbolTable,
-    cppMode: false,
-  });
+function analyzerIn(
+  cppMode: boolean,
+  source: string,
+  symbolTable?: SymbolTable,
+) {
+  const analysis = testAnalysisContextFor(source, { symbolTable, cppMode });
   return {
     syntax: analysis.syntax,
     analyzer: new FunctionCallAnalyzer(analysis.context),
   };
+}
+
+/** The same in a C run, which most rules here do not depend on */
+function analyzerFor(source: string, symbolTable?: SymbolTable) {
+  return analyzerIn(false, source, symbolTable);
 }
 
 describe("FunctionCallAnalyzer", () => {
@@ -849,6 +858,115 @@ describe("FunctionCallAnalyzer", () => {
       const { analyzer } = analyzerFor("", symbolTable);
 
       expect(analyzer.isCFunctionPointerTypedef("myFunc")).toBe(false);
+    });
+
+    it("says what a called variable is: of a C function type, or none", () => {
+      const symbolTable = new SymbolTable();
+      for (const { name, type, isFunctionType } of [
+        {
+          name: "step_fn",
+          type: "uint32_t (uint32_t)",
+          isFunctionType: true as const,
+        },
+        { name: "step_ref", type: "step_fn*", isFunctionType: undefined },
+      ]) {
+        symbolTable.addCSymbol({
+          name,
+          kind: "type",
+          sourceLanguage: ESourceLanguage.C,
+          sourceFile: "steps.h",
+          span: TestSourceSpan.at(1),
+          visibility: "public",
+          type,
+          isFunctionType,
+        });
+      }
+      const { syntax, analyzer } = analyzerFor(
+        [
+          "u32 named(step_fn step) { return step(5); }",
+          "u32 reference(step_ref step) { return step(5); }",
+          "u32 plain(u32 step) { return step(5); }",
+        ].join("\n"),
+        symbolTable,
+      );
+      expect(analyzer.analyze(syntax).map((e) => [e.code, e.message])).toEqual([
+        [
+          "E0422",
+          "'step' has the C type step_fn, and cnx calls no value of that type",
+        ],
+        [
+          "E0422",
+          "'step' has the C type step_ref, and cnx calls no value of that type",
+        ],
+        ["E0422", "'step' names a variable, not a function"],
+      ]);
+    });
+
+    // C++ calls more than C does, and cnx calls no variable of any such type.
+    // The typedef that a C header's message offers is refused in a C++ one
+    it.each([
+      ["typedef uint32_t (*step)(uint32_t);"],
+      ["typedef uint32_t step(uint32_t);"],
+      ["using step = uint32_t (*)(uint32_t);"],
+      ["using step = uint32_t(uint32_t);"],
+      ["using step = std::function<uint32_t(uint32_t)>;"],
+      ["struct step { uint32_t operator()(uint32_t value) const; };"],
+    ])("names the C++ type in E0422, %s", (header) => {
+      const symbolTable = new SymbolTable();
+      const { syntax: declared } = HeaderParser.parseCpp(header);
+      symbolTable.addCppSymbols(
+        CppResolver.resolve(declared!, "steps.hpp", symbolTable).symbols,
+      );
+      const { syntax, analyzer } = analyzerIn(
+        true,
+        [
+          `u32 one(step held) { return held(5); }`,
+          `u32 many(step[2] held) { return held(5); }`,
+          "u32 plain(u32 held) { return held(5); }",
+        ].join("\n"),
+        symbolTable,
+      );
+      const errors = analyzer.analyze(syntax);
+      expect(errors.map((e) => e.message)).toEqual([
+        `'held' has the C++ type step, and cnx calls no variable of such a type`,
+        "'held' names a variable, not a function",
+        "'held' names a variable, not a function",
+      ]);
+      expect(errors[0].helpText).not.toContain("typedef");
+    });
+
+    // cnx records no template, and a C run has none
+    it.each([
+      [
+        true,
+        "'held' has the C++ type Slot<u8>, and cnx calls no variable of such a type",
+      ],
+      [false, "'held' names a variable, not a function"],
+    ])("judges a template's type by the output mode, C++ %s", (mode, says) => {
+      const { syntax, analyzer } = analyzerIn(
+        mode,
+        "u32 one(Slot<u8> held) { return held(5); }",
+      );
+      expect(analyzer.analyze(syntax).map((e) => e.message)).toEqual([says]);
+    });
+
+    it("names no C++ type for a C header's pointer in E0422", () => {
+      const symbolTable = new SymbolTable();
+      const { syntax: declared } = HeaderParser.parseC(
+        "typedef struct device *device_t;",
+      );
+      symbolTable.addCSymbols(
+        CResolver.resolve(declared!, "device.h", symbolTable).symbols,
+      );
+      expect(symbolTable.isPointerTypedef("device_t")).toBe(true);
+      const { syntax, analyzer } = analyzerIn(
+        true,
+        "u32 one(device_t held) { return held(5); }",
+        symbolTable,
+      );
+      expect(analyzer.analyze(syntax).map((e) => e.message)).toEqual([
+        "'held' names a variable, not a function",
+      ]);
     });
 
     it("isCFunctionPointerTypedef returns true for function pointer typedef", () => {

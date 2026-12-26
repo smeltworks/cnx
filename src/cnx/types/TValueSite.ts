@@ -4,6 +4,7 @@ import type IVariableDeclarationSyntax from "./syntax/IVariableDeclarationSyntax
 import type TValueWindow from "./TValueWindow";
 import type TExpressionOf from "./syntax/TExpressionOf";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
+import type IPassedParameter from "./IPassedParameter";
 
 /**
  * The syntax that sets the type a value is rendered against (#1991). 2.1's
@@ -49,6 +50,21 @@ type TValueSite =
        * null for a C function, a `safe_div` or a name nothing declares
        */
       readonly callee: IFunctionSymbol | null;
+      /**
+       * No declaration of the C function names a parameter for it: one of C's
+       * `f()`, or behind the parameters of one that ends in `...`. C passes
+       * the value in its own type then (C11 6.5.2.2p6), so no type is set for
+       * it, not even the one the call's result lands in. A literal that only
+       * an unsigned type holds keeps that one
+       */
+      readonly hasNoParameter: boolean;
+      /**
+       * The parameter it is passed for when the call goes through a C
+       * function pointer, which names no function; null for any other call,
+       * and where the pointed-to function declares none for it. Decided once,
+       * by 2.1's walk: 2.1 judges the argument by it and 2.2 plans it
+       */
+      readonly pointedParameter: IPassedParameter | null;
     }
   /** An assignment's target, whose indexes are written against no type */
   | { readonly kind: "target" }

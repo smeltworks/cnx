@@ -22,29 +22,9 @@ import IGeneratorState from "../IGeneratorState";
 import IGeneratorOutput from "../IGeneratorOutput";
 import IOrchestrator from "../IOrchestrator";
 import TGeneratorFn from "../TGeneratorFn";
-import invariant from "../../../../../utils/invariant";
 import type IPlannedSwitch from "../../types/IPlannedSwitch";
 import type IPlannedSwitchCase from "../../types/IPlannedSwitchCase";
 import type TPlannedCaseLabel from "../../types/TPlannedCaseLabel";
-
-/**
- * Issue #471: resolve an unqualified identifier as a member of the switch's
- * enum. Returns the prefixed member, or null when it is not one.
- */
-function tryResolveEnumMember(
-  id: string,
-  switchEnumType: string,
-  symbols: IGeneratorInput["symbols"],
-): string | null {
-  if (!symbols) return null;
-  if (!symbols.enumMembers.get(switchEnumType)?.has(id)) return null;
-  const cName = symbols.memberCNames.get(switchEnumType)?.get(id);
-  invariant(
-    cName !== undefined,
-    `3-Declare names every member of '${switchEnumType}' (missing '${id}')`,
-  );
-  return cName;
-}
 
 /**
  * Render a binary literal as hex, for cleaner C output.
@@ -62,29 +42,13 @@ function renderBinaryLiteral(text: string, negative: boolean): string {
 /**
  * Render one case label.
  *
- * A pure function of the plan and the symbols -- no orchestrator, no effects.
+ * A pure function of the plan -- no symbols, no orchestrator, no effects.
  */
-function renderCaseLabel(
-  label: TPlannedCaseLabel,
-  subjectEnumType: string | undefined,
-  input: IGeneratorInput,
-): string {
+function renderCaseLabel(label: TPlannedCaseLabel): string {
   switch (label.kind) {
     case "qualified":
       return label.cName;
-    case "identifier":
-      // Issue #471: an unqualified member of the switch's enum takes its
-      // type prefix. #1322: a bare member the enum does NOT declare is E0424
-      // in pass 2.1 (ADR-017); what reaches here otherwise is a const label.
-      // #1739: a const label is written as any use of the const is
-      return (
-        (subjectEnumType
-          ? tryResolveEnumMember(label.name, subjectEnumType, input.symbols)
-          : null) ??
-        label.resolved ??
-        label.name
-      );
-    case "rooted":
+    case "named":
       return label.code;
     case "numeric":
       return label.negative ? `-${label.text}` : label.text;
@@ -126,14 +90,12 @@ function renderBlockBody(
  */
 function renderCase(
   planned: IPlannedSwitchCase,
-  subjectEnumType: string | undefined,
-  input: IGeneratorInput,
   orchestrator: IOrchestrator,
 ): string {
   const lines: string[] = [];
 
   planned.labels.forEach((label, index) => {
-    const code = renderCaseLabel(label, subjectEnumType, input);
+    const code = renderCaseLabel(label);
     const isLast = index === planned.labels.length - 1;
     lines.push(orchestrator.indent(`case ${code}:${isLast ? " {" : ""}`));
   });
@@ -150,16 +112,14 @@ function renderCase(
  */
 const generateSwitch: TGeneratorFn<IPlannedSwitch> = (
   planned: IPlannedSwitch,
-  input: IGeneratorInput,
+  _input: IGeneratorInput,
   _state: IGeneratorState,
   orchestrator: IOrchestrator,
 ): IGeneratorOutput => {
   const lines: string[] = [`switch (${planned.subject}) {`];
 
   for (const switchCase of planned.cases) {
-    lines.push(
-      renderCase(switchCase, planned.subjectEnumType, input, orchestrator),
-    );
+    lines.push(renderCase(switchCase, orchestrator));
   }
 
   if (planned.renderDefaultBody) {

@@ -5,6 +5,13 @@
 
 #include "enum-all-scenarios.test.h"
 
+// test-c-only
+// test-execution
+// Tests: Comprehensive enum scenarios - global, scope, cross-scope, loops, atomic (critical is in enum-critical-update)
+// Pinned to the host: on AVR a C enum is a 16-bit int, wider than the word,
+// so the atomic enum is masked there (ADR-049 Q4, #1414) and the output
+// differs. issue-1414-atomic-load-store/wide-atmega328p asserts that form.
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -21,9 +28,6 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-// test-c-only
-// test-execution
-// Tests: Comprehensive enum scenarios - global, scope, cross-scope, loops, atomic (critical is in enum-critical-update)
 // === GLOBAL ENUM ===
 // === GLOBAL ENUM VARIABLE ===
 const EGlobalState globalState = EGlobalState__IDLE;

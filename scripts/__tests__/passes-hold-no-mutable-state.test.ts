@@ -1,5 +1,5 @@
 /**
- * #1452 box 4: no module under the pass roots holds mutable state.
+ * #1452 box 4: no module of the language core holds mutable state.
  *
  * The box reads *"no module reachable from the pipeline holds mutable cross-pass
  * state"*. It had been argued on the card and never measured, which is the whole
@@ -7,150 +7,94 @@
  * exist) is to relocate `CodeGenState.ts` into a pass directory, and that would
  * place 64 mutable statics INSIDE a pass root while box 1 ticked and nothing in
  * the repository noticed. depcruise cannot see it -- it keys on paths, not on
- * whether a module holds state -- so the property has no guard at all.
+ * whether a module holds state -- so the property had no guard at all.
  *
- * That is the inverse of the shape this repo keeps meeting. #1143, #1297 and
- * #1556 are guards that could not fail; this is a property with nothing even
- * claiming to watch it. The card is about to move 3,880 lines, and the failure
- * it must not have is the state arriving somewhere else intact.
+ * It matters outside the passes too: `cnx serve` answers every request in one
+ * process, and what a module holds is still there for the next one.
  *
- * ## What it measures, and what it deliberately does not
+ * ## What it reads as state
  *
- * A mutable static class member is the shape `CodeGenState` is built from, and
- * a module-scope `let` is the same thing without a class around it. Both are
- * caught. Three shapes are NOT, each for a reason:
+ * - A static class member that is not `readonly`, the shape `CodeGenState` was
+ *   built from, and a module-scope `let` or `var`, the same slot without a class
+ *   around it.
+ * - A `static readonly` bound to a new `Map`, `Set`, `WeakMap`, `WeakSet` or
+ *   `Array`: the binding cannot be reassigned, and what it holds can still be
+ *   written.
+ * - Either a `static readonly` or a module-scope `const` bound to a container
+ *   that is made empty, as `[]`, `{}`, `new Map()` and `new Map([])` are. A lookup
+ *   table is made with what it holds, so one that starts with nothing is there to
+ *   be written.
  *
- * - **`static readonly`** -- a binding that cannot be reassigned. Excluded by
- *   the pattern, and asserted below.
- * - **Module-scope `const` bound to a container** (`const FLOAT_TYPES = new
- *   Set([...])`). Measured before excluding: 20 of them exist under the pass
- *   roots today and every one is a constant lookup table built from literals at
- *   module load -- `VOID_RETURNING`, `NULLABLE_C_FUNCTIONS`, `RESERVED_FIELD_NAMES`,
- *   most already typed `ReadonlySet`. None is written by one pass and read by
- *   another, which is what box 4 forbids. Catching them would be
- *   over-enforcement, and the card would have to argue its way past its own guard.
- * - **State reached through an instance** a module happens to hold. That is the
- *   transitive shape, and `scripts/__tests__/artifact-lifetime.test.ts` is where
- *   it is pinned. This file is name-keyed, like its neighbors, and catches the
- *   declaration rather than the capability.
+ * A container of a type that the compiler refuses to write through, such as
+ * `ReadonlyMap` or `readonly string[]`, is not state, and neither is a scalar.
+ *
+ * ## What it does not see
+ *
+ * - A container made with its entries that something writes to later, when it is
+ *   a module-scope `const` (`const FLOAT_TYPES = new Set([...])`) or a literal.
+ *   The core is full of lookup tables like these, and many could be written.
+ * - A container that is made in another way, by `Object.create(null)` for one.
+ * - State inside an instance or a closure that a module keeps. A regular
+ *   expression with the flag `g` is one: its `lastIndex` outlives a `test`.
+ * - What the host keeps between runs, above all in the fields of `Transpiler`.
+ *
+ * `repeated-runs.test.ts` sees some of what this cannot, whatever holds it, and
+ * says there what it misses in turn.
  *
  * ## Why the generated grammar is excluded
  *
- * Six real mutable statics exist under the pass roots and all six are
- * `private static __ATN: antlr.ATN` in ANTLR-generated lexers and parsers -- a
- * per-class ATN cache the tool emits, regenerated wholesale by `npm run antlr`
- * and not editable. The exclusion is narrow (generated grammar directories
- * only) and, per the #1556 lesson, its POPULATION IS ASSERTED: an `ignore` that
- * quietly stops matching invents a clean result rather than hiding a dirty one.
- * If the grammar moves again -- it moved to `PARSE/2-Parse/` in #1445 -- the
- * control below fails and says so, instead of the exclusion covering nothing.
- *
- * Measured on `19bbc516`: 364 files scanned, 6 hits, all of them `__ATN`.
- * Outside the generated grammar the population is zero, and this file is what
- * keeps it there while #1452 finds homes for the other 3,880 lines.
+ * Every generated lexer and parser holds its tables in two mutable statics,
+ * `__ATN` and `__decisionsToDFA`, filled when the first one is made.
+ * `npm run antlr` writes them again wholesale, and they are not edited by hand.
+ * The exclusion is narrow (generated grammar directories only) and, per the
+ * #1556 lesson, its POPULATION IS ASSERTED: an `ignore` that quietly stops
+ * matching invents a clean result rather than hiding a dirty one. If the
+ * grammar moves again -- it moved to `PARSE/2-Parse/` in #1445 -- the control
+ * below fails and says so, instead of the exclusion covering nothing.
  */
 
-import { describe, it, expect } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
-const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import { format } from "prettier";
+import {
+  Node,
+  Project,
+  SyntaxKind,
+  VariableDeclarationKind,
+  type PropertyDeclaration,
+  type TypeNode,
+  type VariableDeclaration,
+} from "ts-morph";
+import { describe, expect, it } from "vitest";
+
+import FileScanner from "../utils/FileScanner";
+import SourceModule from "../utils/SourceModule";
 
 /**
- * The pass roots, and deliberately NOT `layer-rules.test.ts`'s `LAYER_ROOTS`.
+ * The passes, what they share, and instrumentation: all of `src/cnx/`.
  *
- * That list includes `^src/cnx/types/` and `^src/cnx/instrumentation/`, because a
- * depcruise layering claim can be made about a shared root. Box 4 is a claim
- * about the PASSES -- and instrumentation is scanned below with its holders
- * named -- so sharing one list would be false sharing, not deduplication.
- *
- * The `WRITE/` layer joined with #1443: 3.1 Write had existed since #1653 and is a
- * pass, but this list predated it, so a mutable static in `Write` was outside
- * every root this guard scans.
+ * This was a list of the pass directories, and the list went stale twice. The
+ * `WRITE/` layer was a pass before it was on it, and #1452 moved four statics
+ * into `src/cnx/instrumentation/`, which was on no list, so the guard could not
+ * fail on the state that card was about. `src/cnx/utils/` was never on it, and a
+ * cache there is asked by every pass.
  */
-const PASS_ROOTS = ["src/cnx/PARSE", "src/cnx/TRANSPILE", "src/cnx/WRITE"];
+const CORE = "src/cnx/";
 
 /**
- * Scanned alongside the pass roots, with its three holders listed below.
- *
- * The `instrumentation/` root did not exist when this file was written, and #1452
- * created it -- so the four mutable statics this card RELOCATED there sat
- * outside every root this guard scans. The box-4 guard could not fail on the
- * state the box is about, which is the shape the header above spends its length
- * arguing against, arriving through a new directory rather than a new field.
- *
- * Adding the root does not forbid them: `docs/architecture/README.md` admits
- * instrumentation as the one root that may hold mutable state, and that
- * decision stands. It makes the exemption a LIST rather than a geography. A
- * comment in `ToolchainRequirements` (deleted under #1991, its sites now a
- * 2.2 value) already said "do not read its presence in
- * this root as a precedent"; a comment is not a gate, and a fifth static added
- * here now fails this file instead of relying on the next reader having read
- * that sentence.
+ * What holds state today, and why each one may. The scan finds these and
+ * nothing else, so one that is gone fails here too.
  */
-const INSTRUMENTATION_ROOT = "src/cnx/instrumentation";
-
-/**
- * The four, each named with what it accumulates.
- *
- * An observation OF the run, which nothing downstream branches on -- that is
- * the admission test for this root. A holder that fails it does not belong here
- * whatever directory it sits in, and the list is where that gets argued.
- */
-const INSTRUMENTATION_HOLDERS = [
-  "src/cnx/instrumentation/AdrProvenance.ts:59",
-  "src/cnx/instrumentation/AdrProvenance.ts:60",
+const HOLDERS = [
+  // The handler of each kind of assignment, registered while the modules load
+  "src/cnx/TRANSPILE/3-Render/codegen/assignment/handlers/index.ts: AssignmentHandlerRegistry.handlers",
+  // An observation OF the run, which nothing downstream branches on. That is
+  // the admission test for instrumentation, which `docs/architecture/README.md`
+  // names as the one root that may hold state; being in that directory is not.
+  "src/cnx/instrumentation/AdrProvenance.ts: AdrProvenance.sites",
+  "src/cnx/instrumentation/AdrProvenance.ts: AdrProvenance.currentSourcePath",
 ];
-
-/**
- * A mutable static class member.
- *
- * Anchored on the member name so a method cannot match: `static foo()` and the
- * generic `static of<K extends T>(` are both followed by `(` or `<`, never by
- * `:` or `=`. An earlier hand-rolled probe for this card got that wrong twice --
- * it required a two-space indent, so it missed all six four-space `__ATN`
- * declarations and reported zero, and when widened it piped through a bare
- * `[:=]` match that fired on the `:` inside `<K extends TSymbolKindCnx>` and
- * reported nineteen. Neither number was real. The anchoring is the fix.
- */
-const MUTABLE_STATIC =
-  /^\s*(?:public|private|protected)?\s*static\s+(?!readonly\b)(?:#?[A-Za-z_$][\w$]*)\s*[:=]/;
-
-/**
- * `static readonly` bound to a MUTABLE container -- the binding cannot be
- * reassigned, and `.set()` on it is still process-global state.
- *
- * `readonly` is exempted above on the grounds that the slot cannot change, and
- * for a scalar that is the whole story. For a `Map` it is not: `private static
- * readonly cache = new Map()` written with `.set()` is the same shape as the 92
- * statics #1452 removed, and the exemption waved it through. Verified: adding
- * that line to an analyzer passed 9/9, and the same line without `readonly`
- * failed.
- *
- * A `Readonly*` annotation is accepted, because the compiler then refuses the
- * write -- which is the property `readonly` was being credited with.
- *
- * The lookahead is `(?!\s*Readonly)` rather than `\s*(?!Readonly)`: with the
- * whitespace outside it, backtracking matched `\s*` as ZERO characters and
- * tested the lookahead against `" ReadonlyMap"`, which does not start with
- * `Readonly`, so the annotation that makes the container safe was what let it
- * through. Both directions are pinned below.
- */
-const MUTABLE_READONLY_CONTAINER =
-  /^\s*(?:public|private|protected)?\s*static\s+readonly\s+(?:#?[A-Za-z_$][\w$]*)\s*(?::(?!\s*Readonly)[^=]*)?=\s*new\s+(?:Map|Set|WeakMap|WeakSet|Array)\b/;
-
-/**
- * The two that exist today, both filled once at module load and never written
- * again. Named rather than pattern-exempted: a third one should have to be
- * argued for here.
- */
-const CONTAINER_HOLDERS = [
-  "src/cnx/TRANSPILE/3-Render/codegen/assignment/handlers/index.ts",
-];
-
-/** A module-scope `let` -- the same mutable slot without a class around it. */
-const MODULE_LET = /^let\s+[A-Za-z_$]/;
 
 /** Generated by `npm run antlr`; regenerated wholesale, never hand-edited. */
 const GENERATED_GRAMMAR = /\/grammar\//;
@@ -164,134 +108,260 @@ const SCOPE_CREATION = /\.getOrCreateScope\s*\(/;
 /** The pass that authors the scope graph, and the only one that may grow it. */
 const DECLARE_PASS = "src/cnx/PARSE/3-Declare/";
 
-function sourceFiles(dir: string): string[] {
-  const found: string[] = [];
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      if (entry.name !== "__tests__") found.push(...sourceFiles(full));
-    } else if (entry.name.endsWith(".ts")) {
-      found.push(full);
-    }
-  }
-  return found;
+/** Every module of the core, by its path in the repository. */
+function coreModules(): string[] {
+  return FileScanner.findFiles(join(SourceModule.rootDir, CORE), ".ts")
+    .filter((path) => SourceModule.isModule(path))
+    .map((path) => SourceModule.relativePath(path));
 }
 
-/** Every `path:line` under the pass roots whose line declares mutable state. */
-function holders(includeGenerated: boolean): string[] {
-  const found: string[] = [];
-  for (const root of [...PASS_ROOTS, INSTRUMENTATION_ROOT]) {
-    for (const path of sourceFiles(join(rootDir, root))) {
-      const relative = path.slice(rootDir.length + 1);
-      if (!includeGenerated && GENERATED_GRAMMAR.test(relative)) continue;
+const read = (path: string): string =>
+  readFileSync(join(SourceModule.rootDir, path), "utf-8");
 
-      readFileSync(path, "utf-8")
-        .split("\n")
-        .forEach((line, index) => {
-          const container =
-            MUTABLE_READONLY_CONTAINER.test(line) &&
-            !CONTAINER_HOLDERS.includes(relative);
-          if (MUTABLE_STATIC.test(line) || MODULE_LET.test(line) || container) {
-            found.push(`${relative}:${index + 1}`);
-          }
-        });
+const parser = new Project({ useInMemoryFileSystem: true });
+
+/**
+ * A container type with nothing that writes. `Readonly<Map<K, V>>` is not one:
+ * `Readonly` leaves the method `set` in place.
+ */
+const READ_ONLY = /^(?:Readonly(?:Map|Set|Array|<Record)\b|readonly\b|const$)/;
+
+/** Whether a type is `READ_ONLY`, itself or through an alias in the same file. */
+function isReadOnly(type: TypeNode | undefined): boolean {
+  if (type === undefined) return false;
+  const text = type.getText();
+  return (
+    READ_ONLY.test(text) ||
+    isReadOnly(type.getSourceFile().getTypeAlias(text)?.getTypeNode())
+  );
+}
+
+/** Whether a declaration binds a container that can be written, made `how`. */
+function bindsContainer(
+  declaration: PropertyDeclaration | VariableDeclaration,
+  how: "empty" | "anyhow",
+): boolean {
+  if (isReadOnly(declaration.getTypeNode())) return false;
+  let value: Node | undefined = declaration.getInitializer();
+  while (Node.isAsExpression(value) || Node.isSatisfiesExpression(value)) {
+    // `satisfies` checks a type, and leaves the value the one it has
+    if (Node.isAsExpression(value) && isReadOnly(value.getTypeNode())) {
+      return false;
     }
+    value = value.getExpression();
   }
-  return found;
+  if (Node.isArrayLiteralExpression(value)) {
+    return value.getElements().length === 0;
+  }
+  if (Node.isObjectLiteralExpression(value)) {
+    return value.getProperties().length === 0;
+  }
+  if (!Node.isNewExpression(value)) return false;
+  const kind = value.getExpression().getText();
+  const given = value
+    .getArguments()
+    .map((argument) => argument.getText())
+    .join(", ");
+  // `new Array([])` holds that list
+  const isEmpty = given === "" || (given === "[]" && kind !== "Array");
+  return (
+    /^(?:Weak)?(?:Map|Set)$|^Array$/.test(kind) && (how === "anyhow" || isEmpty)
+  );
+}
+
+/** The names a module's text declares mutable state under, in their order. */
+function stateIn(text: string): string[] {
+  const file = parser.createSourceFile("module.ts", text, { overwrite: true });
+  const variables = file.getVariableStatements().flatMap((statement) =>
+    statement
+      .getDeclarations()
+      .filter(
+        (variable) =>
+          statement.getDeclarationKind() !== VariableDeclarationKind.Const ||
+          bindsContainer(variable, "empty"),
+      )
+      .map((variable) => variable.getName()),
+  );
+  const statics = file
+    .getDescendantsOfKind(SyntaxKind.PropertyDeclaration)
+    .filter(
+      (property) =>
+        property.isStatic() &&
+        (!property.isReadonly() || bindsContainer(property, "anyhow")),
+    )
+    .map((property) => {
+      const holder = property.getParentIfKind(SyntaxKind.ClassDeclaration);
+      return `${holder?.getName() ?? "(a class)"}.${property.getName()}`;
+    });
+  return [...variables, ...statics];
+}
+
+/** Every `path: name` of mutable state that these modules declare. */
+function holders(modules: readonly string[]): string[] {
+  return modules.flatMap((path) =>
+    stateIn(read(path)).map((name) => `${path}: ${name}`),
+  );
 }
 
 /**
- * Every `path:line` under the pass roots that CREATES a scope in the run's
- * registry, outside the pass that authors it.
+ * Every `path:line` of the core that CREATES a scope in the run's registry,
+ * outside the pass that authors it.
  *
- * Name-keyed like the helpers above, and for the same reason: the shape is a
- * declaration, not a capability.
+ * Name-keyed, because the shape is a call, not a capability.
  */
 function scopeCreators(): string[] {
-  const found: string[] = [];
-  for (const root of PASS_ROOTS) {
-    for (const path of sourceFiles(join(rootDir, root))) {
-      const relative = path.slice(rootDir.length + 1);
-      if (relative.startsWith(DECLARE_PASS)) continue;
-
-      readFileSync(path, "utf-8")
+  return coreModules()
+    .filter((path) => !path.startsWith(DECLARE_PASS))
+    .flatMap((path) =>
+      read(path)
         .split("\n")
-        .forEach((line, index) => {
-          if (SCOPE_CREATION.test(line)) {
-            found.push(`${relative}:${index + 1}`);
-          }
-        });
-    }
-  }
-  return found;
+        .flatMap((line, index) =>
+          SCOPE_CREATION.test(line) ? [`${path}:${index + 1}`] : [],
+        ),
+    );
 }
 
-describe("the passes hold no mutable state (#1452 box 4)", () => {
-  it("names no module under a pass root that holds mutable state", () => {
-    expect(holders(false)).toEqual(INSTRUMENTATION_HOLDERS);
+describe("the core holds no mutable state (#1452 box 4)", () => {
+  const modules = coreModules();
+  const generated = modules.filter((path) => GENERATED_GRAMMAR.test(path));
+  const authored = modules.filter((path) => !GENERATED_GRAMMAR.test(path));
+
+  it("names no module that holds mutable state, but for the holders listed", () => {
+    expect(new Set(holders(authored))).toEqual(new Set(HOLDERS));
   });
 
-  it("still reaches the instrumentation holders it exempts", () => {
-    // Population control for the exemption itself. An allowlist that stops
-    // matching reads exactly like a clean tree -- it would make the assertion
-    // above pass for the wrong reason, which is the defect this arm was added
-    // to fix rather than to repeat one level down.
-    expect(
-      holders(false).filter((site) => site.startsWith(INSTRUMENTATION_ROOT)),
-    ).toEqual(INSTRUMENTATION_HOLDERS);
-  });
-
-  it("scans the pass roots at all", () => {
-    // Population control. An empty scan satisfies the assertion above and reads
-    // exactly like a clean tree -- the failure `unknown-carriers.test.ts`
-    // shipped with, where a live population on one arm of a disjunction
-    // satisfied the control while the arm that mattered matched nothing.
-    const scanned = PASS_ROOTS.flatMap((root) =>
-      sourceFiles(join(rootDir, root)),
-    );
-
-    expect(scanned.length).toBeGreaterThan(100);
-  });
+  it.each(["PARSE", "TRANSPILE", "WRITE", "types", "utils"])(
+    "scans %s",
+    (directory) => {
+      // Population control. An empty scan finds what a clean tree does.
+      const scanned = authored.filter((path) =>
+        path.startsWith(`${CORE}${directory}/`),
+      );
+      expect(scanned).not.toEqual([]);
+    },
+  );
 
   it("still has something to exclude in the generated grammar", () => {
-    // The exclusion's own control. Six `private static __ATN` declarations sit
-    // in the generated lexers and parsers; if the grammar moves again and
+    // The exclusion's own control. If the grammar moves again and
     // `GENERATED_GRAMMAR` stops matching, THIS fails rather than the exclusion
     // silently covering nothing. #1556: an `ignore` pointing at a path that no
     // longer exists removes files from the graph and invents a clean result.
-    const generatedOnly = holders(true).filter((entry) =>
-      GENERATED_GRAMMAR.test(entry),
+    const caches = generated.filter((path) =>
+      read(path).includes("private static __ATN"),
     );
-
-    expect(generatedOnly.length).toBeGreaterThan(0);
+    expect(caches).not.toEqual([]);
   });
 
-  it("detects a mutable static, in each spelling it can wear", () => {
-    // Per-arm control. `MUTABLE_STATIC` is the arm with no live site once the
-    // generated grammar is excluded, so without this it is asserted by nothing.
-    expect(MUTABLE_STATIC.test("  static cache = new Map();")).toBe(true);
-    // Per-direction control for the container arm: a mutable container is
-    // flagged, a `Readonly*`-annotated one is not, and a readonly SCALAR is not.
-    expect(
-      MUTABLE_READONLY_CONTAINER.test(
-        "  private static readonly cache: Map<string, string> = new Map();",
-      ),
-    ).toBe(true);
-    expect(
-      MUTABLE_READONLY_CONTAINER.test(
-        "  private static readonly B: ReadonlyMap<string, string> = new Map(",
-      ),
-    ).toBe(false);
-    expect(
-      MUTABLE_READONLY_CONTAINER.test("  private static readonly N = 5;"),
-    ).toBe(false);
-    expect(
-      MUTABLE_STATIC.test("  private static cache: Map<string, string>;"),
-    ).toBe(true);
-    expect(MUTABLE_STATIC.test("    private static __ATN: antlr.ATN;")).toBe(
-      true,
+  it.each([
+    ["a static", "static count = 0;"],
+    [
+      "a static with no value yet",
+      "private static cache: Map<string, string>;",
+    ],
+    ["what ANTLR writes", "private static __ATN: antlr.ATN;"],
+    ["a private name", "static #held = 0;"],
+    ["a Map", "static readonly held = new Map<string, string>();"],
+    [
+      "a Map made with its entries",
+      'static readonly held = new Map([["a", 1]]);',
+    ],
+    ["a Set", "private static readonly held = new Set<string>();"],
+    ["an Array", "static readonly held = new Array<string>();"],
+    ["an empty array", "static readonly held: string[] = [];"],
+    ["an empty object", "static readonly held: Record<string, string> = {};"],
+    [
+      "a value of a function type",
+      "static readonly held: Map<string, () => void> = new Map();",
+    ],
+    ["a cast", "static readonly held = new Map() as Map<string, string>;"],
+    [
+      "a Readonly Map, which still has its set",
+      "static readonly held: Readonly<Map<string, string>> = new Map();",
+    ],
+    [
+      "a Map that satisfies a type without a set",
+      "static readonly held = new Map() satisfies ReadonlyMap<string, string>;",
+    ],
+  ])("catches %s in a class", (_kind, member) => {
+    expect(stateIn(`class Holder { ${member} }`)).toHaveLength(1);
+  });
+
+  it.each([
+    ["a let", "let current = null;"],
+    ["a var", "var current = null;"],
+    ["an empty Map", "const held = new Map<string, string>();"],
+    ["an empty Set", "export const held = new Set<string>();"],
+    [
+      "an empty WeakMap",
+      "const held: WeakMap<object, string> = new WeakMap();",
+    ],
+    ["an empty Array", "const held = new Array<string>();"],
+    ["a Set given an empty list", "const held = new Set<string>([]);"],
+    ["an empty array", "const held: string[] = [];"],
+    ["an empty object", "const held: Record<string, string> = {};"],
+    [
+      "an alias of a type that can be written",
+      "type THeld = Map<string, string>; const held: THeld = new Map();",
+    ],
+  ])("catches %s at module scope", (_kind, statement) => {
+    expect(stateIn(statement)).toHaveLength(1);
+  });
+
+  it.each([
+    ["the class", "class Holder { static readonly NAME = MAP; }"],
+    ["module scope", "const NAME = MAP;"],
+  ])("catches a container Prettier wraps, in %s", async (_where, form) => {
+    // Prettier puts a long declaration on several lines, and a scan that goes
+    // line by line sees no container on any of them. Prettier writes this case
+    // itself, so that it stays the form that `src/` gets.
+    const long = "Map<string, ReadonlyMap<string, ReadonlySet<string>>>";
+    const text = await format(
+      form
+        .replace("NAME", `declaredNamesByFunctionAndFile: ${long}`)
+        .replace("MAP", "new Map()"),
+      { parser: "typescript" },
     );
-    expect(MUTABLE_STATIC.test("  public static count = 0;")).toBe(true);
+    expect(text).toMatch(/\n.*new Map\(\);/);
+    expect(text).not.toMatch(/(?:readonly|const) .*new Map/);
+    expect(stateIn(text)).toHaveLength(1);
+  });
+
+  it.each([
+    ["a scalar", "class Holder { static readonly LIMIT = 5; }"],
+    ["a field", "class Holder { private readonly cache = new Map(); }"],
+    [
+      "a method",
+      "class Holder { static of<K extends TKind>(kind: K): void {} }",
+    ],
+    [
+      "an accessor",
+      "class Holder { public static get _ATN(): ATN { return x; } }",
+    ],
+    [
+      "a table in a class",
+      'class Holder { static readonly held: ReadonlyMap<string, string> = new Map([["a", "b"]]); }',
+    ],
+    [
+      "an empty one that cannot be written",
+      "const NONE: ReadonlyMap<string, string> = new Map();",
+    ],
+    [
+      "an empty array that cannot be written",
+      "const NONE: readonly string[] = [];",
+    ],
+    ["an empty tuple", "const NONE = [] as const;"],
+    [
+      "an alias of a type that cannot be written",
+      "type TNone = ReadonlyMap<string, string>; const NONE: TNone = new Map();",
+    ],
+    ["a lookup table", 'const FLOAT_TYPES = new Set(["f32"]);'],
+    ["an Array that holds an empty list", "const ROWS = new Array([]);"],
+    [
+      "a local",
+      "function run(): void { let count = 0; const seen = new Set(); }",
+    ],
+  ])("lets %s pass", (_kind, text) => {
+    expect(stateIn(text)).toEqual([]);
   });
 
   it("no pass after 1.3 Declare creates a scope", () => {
@@ -313,38 +383,10 @@ describe("the passes hold no mutable state (#1452 box 4)", () => {
     // Population control. Without it, a renamed method or a registry that
     // stopped offering creation at all would leave the assertion above passing
     // on an empty search -- the #1556 shape, a guard that cannot fail.
-    const declarePath = join(rootDir, DECLARE_PASS);
-    const creations = sourceFiles(declarePath).filter((path) =>
-      readFileSync(path, "utf-8")
-        .split("\n")
-        .some((line) => SCOPE_CREATION.test(line)),
+    const creations = authored.filter(
+      (path) =>
+        path.startsWith(DECLARE_PASS) && SCOPE_CREATION.test(read(path)),
     );
-
-    expect(creations.length).toBeGreaterThan(0);
-  });
-
-  it("detects a module-scope let", () => {
-    expect(MODULE_LET.test("let current = null;")).toBe(true);
-  });
-
-  it("ignores what is not a mutable slot", () => {
-    // The over-enforcement control. Each of these exists under the pass roots
-    // today, and flagging any one of them would make this guard unsatisfiable.
-    expect(MUTABLE_STATIC.test("  static readonly NAMES = new Set();")).toBe(
-      false,
-    );
-    expect(MUTABLE_STATIC.test("  private cache = new Map();")).toBe(false);
-    expect(MUTABLE_STATIC.test("  static resolve(tree: Tree): void {")).toBe(
-      false,
-    );
-    expect(MUTABLE_STATIC.test("  static of<K extends TSymbolKindCnx>(")).toBe(
-      false,
-    );
-    expect(MUTABLE_STATIC.test("  public static get _ATN(): antlr.ATN {")).toBe(
-      false,
-    );
-    expect(MODULE_LET.test('const FLOAT_TYPES = new Set(["f32"]);')).toBe(
-      false,
-    );
+    expect(creations).not.toEqual([]);
   });
 });

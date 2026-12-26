@@ -1,0 +1,27 @@
+// test-error
+// A header macro whose expansion is one argument counts as one, whether or not
+// cnx can type it. One that may hold several leaves the count to C.
+
+#include "argument-macros.h"
+
+u32 none() {
+    return 1;
+}
+
+u32 one(u32 a) {
+    return a;
+}
+
+u32 add(u32 a, u32 b) {
+    return a + b;
+}
+
+u32 main() {
+    u32 unread <- add(ONE_CAST);
+    u32 invoked <- add(ONE_OF(1, 2));
+    u32 extra <- none(ONE_CAST);
+    u32 split <- one(PAIR, 1);
+
+    u32 right <- add(ONE_CAST, ONE_OF(1, 2)) + one(ONE_CAST) + add(PAIR);
+    return right;
+}

@@ -15,10 +15,13 @@ function findFiles(dir: string, suffix: string): string[] {
   const files: string[] = [];
 
   function walk(currentDir: string): void {
-    for (const entry of readdirSync(currentDir, { withFileTypes: true })) {
+    const entries = readdirSync(currentDir, { withFileTypes: true });
+
+    for (const entry of entries) {
       const fullPath = join(currentDir, entry.name);
-      // Only a link has to be looked up. `validate:c` writes files here and
-      // removes them again, and looking up one that is gone would stop the scan
+      // Only a link is asked what it leads to. A stat per file fails on one
+      // deleted since the directory was read, and the transpiler's cache
+      // (`.cnx/`) sits in the tree and drops entries while other checks scan.
       const isDirectory = entry.isSymbolicLink()
         ? statSync(fullPath).isDirectory()
         : entry.isDirectory();

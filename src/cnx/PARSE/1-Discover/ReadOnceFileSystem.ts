@@ -1,3 +1,4 @@
+import type IFileStats from "../../types/IFileStats";
 import type IFileSystem from "../../types/IFileSystem";
 import invariant from "../../utils/invariant";
 
@@ -49,7 +50,7 @@ class ReadOnceFileSystem implements IFileSystem {
     return this.host.readdir(path);
   }
 
-  stat(path: string): { mtimeMs: number } {
+  stat(path: string): IFileStats {
     return this.host.stat(path);
   }
 

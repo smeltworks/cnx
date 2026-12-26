@@ -1,3 +1,5 @@
+import type IArrayTypedef from "../../types/IArrayTypedef";
+
 /**
  * A C or C++ function's parameter as the place an argument lands in (#2326,
  * #1498): the type it holds, as 2.1 reads it, and an array parameter's sizes
@@ -7,6 +9,8 @@ interface IParameterDestination {
   readonly baseType: string;
   /** An array parameter's sizes, outermost first (`[]` is `""`); none for any other */
   readonly dimensions: ReadonlyArray<number | string>;
+  /** The typedef that names an array of a struct with no name (#1609) */
+  readonly arrayTypedef?: IArrayTypedef;
 }
 
 export default IParameterDestination;

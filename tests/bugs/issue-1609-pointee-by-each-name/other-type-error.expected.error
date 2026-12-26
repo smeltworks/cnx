@@ -1,0 +1,8 @@
+12:15 warning[E0896]: cnx cannot see how 'read_probe' uses parameter 1, so passing 'sensor' to it is not memory safe
+       help: Consider converting 'read_probe' to cnx.
+13:15 warning[E0896]: cnx cannot see how 'read_ticks' uses parameter 1, so passing 'counted' to it is not memory safe
+       help: Consider converting 'read_ticks' to cnx.
+14:15 error[E0895]: 'valve' is valve_t, and parameter 1 of 'read_probe' points to probe_t
+       help: A C pointer parameter takes an object of the type it points to; pass a probe_t, or an array of them.
+15:15 error[E0895]: 'ticks' is uint64_t, and parameter 1 of 'read_ticks' points to ticks_t
+       help: A C pointer parameter takes an object of the type it points to; pass a ticks_t, or an array of them.

@@ -21,7 +21,7 @@ interface IPlannedParameter {
   /** The cnx type name -- `u32`, `string<32>`, `Point`, `Motor__State`. */
   readonly typeName: string;
 
-  /** The mapped C type. */
+  /** The mapped C type; a callback's `_fp` typedef. */
   readonly mappedType: string;
 
   /** #1984: 1.4 settled the parameter's type as a callback (ADR-029) */
@@ -31,11 +31,9 @@ interface IPlannedParameter {
    * The array dimensions, rendered on demand, or null when the parameter is
    * not an array.
    *
-   * A thunk, because a parameter whose type is a callback returns before any
-   * dimension is needed, and rendering one is not free: a dimension that is
-   * not a compile-time constant goes through expression generation, which can
-   * queue a pending temp declaration. The node-walking version got that order
-   * for free by only reaching the dimensions inside the array branch.
+   * A thunk, because rendering one is not free: a dimension that is not a
+   * compile-time constant goes through expression generation, which can queue
+   * a pending temp declaration, so only the array branch renders them.
    */
   readonly renderDimensions: (() => readonly string[]) | null;
 

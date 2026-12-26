@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 007
+// #1609 / ADR-046: a subscript on a `cstring` was read as ADR-007's bit index
+// and lowered to `((text) & 0x1U)`, C's `&` on a `const char*`. A C string is
+// the pointer, not its characters, so it is E0925.
+// NEGATIVE CONTROLS: a bit of a `u32`, a character of a `string<8>` (ADR-045),
+// and an element of an array of C strings (ADR-036).
+i32 main() {
+    cstring text <- "ready";
+    string<8> name <- "ready";
+    cstring[2] words <- ["a", "bb"];
+    mut u32 local <- 5;
+    u8 at <- 1;
+    cstring pick <- words[at];
+    local <- local[0];
+    local <- (u32)name[0];
+    local <- (u32)text[1];
+    local <- text[0, 2];
+    return 0;
+}

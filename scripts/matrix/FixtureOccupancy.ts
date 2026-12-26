@@ -12,6 +12,8 @@ import { relative, resolve } from "node:path";
 
 import { ProgramContext } from "../../src/cnx/PARSE/2-Parse/grammar/CnxParser";
 import CnxSourceParser from "../../src/cnx/PARSE/2-Parse/CnxSourceParser";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import ToolchainProbes from "../../src/cli/ToolchainProbes";
 import FixtureContext from "./FixtureContext";
 import FixturePosition from "./FixturePosition";
 import MatrixCell from "./MatrixCell";
@@ -46,25 +48,22 @@ import TMatrixContext from "../types/TMatrixContext";
  *
  * #1620: positions are grouped by the code each line asserts, so a cell is
  * occupied for that code alone. A line asserting no code (a parse error) is
- * grouped under `null` and speaks for the ADR's own matrix, as before.
+ * grouped under `UNCODED` and speaks for the ADR's own matrix, as before.
  */
 function diagnosticPositions(
   expectedErrorPath: string,
-): Map<string | null, ISourcePosition[]> {
-  const byCode = new Map<string | null, ISourcePosition[]>();
+): Map<string, ISourcePosition[]> {
+  const byCode = new Map<string, ISourcePosition[]>();
   if (!existsSync(expectedErrorPath)) return byCode;
 
   const content = readFileSync(expectedErrorPath, "utf-8");
-  for (const text of content.split("\n")) {
-    const match = /^(?:(\S+?):)?(\d+):(\d+)/.exec(text);
-    if (match === null) continue;
-    const line = Number(match[2]);
-    const column = Number(match[3]);
-    const sourcePath = match[1] === undefined ? undefined : resolve(match[1]);
+  for (const { file, line, column, codes } of TestUtils.readDiagnostics(
+    content,
+  )) {
+    const sourcePath = file === null ? undefined : resolve(file);
     if (line === 1 && column === 0) continue;
 
-    const codes = DiagnosticManifest.parseCodes(text);
-    for (const code of codes.length > 0 ? codes : [null]) {
+    for (const code of codes) {
       const positions = byCode.get(code) ?? [];
       addPosition(positions, { line, column, sourcePath });
       byCode.set(code, positions);
@@ -155,7 +154,7 @@ function reportedAt(
   run: IFixtureRun,
   fixture: string,
   position: ISourcePosition,
-  code: string | null,
+  code: string,
 ): ITranspileError | undefined {
   return run.errors.find(
     (error) =>
@@ -164,7 +163,7 @@ function reportedAt(
       resolve(error.sourcePath) === fixture &&
       error.line === position.line &&
       error.column === position.column &&
-      (code === null ||
+      (code === DiagnosticManifest.UNCODED ||
         DiagnosticManifest.parseCodes(error.message).includes(code)),
   );
 }
@@ -258,14 +257,15 @@ function recordFixture(
   // #1241: a diagnostic's position is ADR-agnostic -- a fixture's `.expected.error`
   // speaks for every ADR it is tagged with. Provenance is not: it records WHICH
   // rule fired where, so contexts are resolved per ADR rather than once per file.
-  const expectedError = fixturePath.replace(/\.test\.cnx$/, ".expected.error");
-  const diagnostics = diagnosticPositions(expectedError);
+  const diagnostics = diagnosticPositions(
+    TestUtils.expectedErrorPath(fixturePath),
+  );
   const { tree } = CnxSourceParser.parse(source);
   const treeOf = treeCache(fixture, tree);
 
   const locateDiagnostics = (
     positions: readonly ISourcePosition[],
-    code: string | null,
+    code: string,
   ): ILocatedPosition[] => {
     if (run === null) return [];
     return positions.flatMap((position) => {
@@ -283,15 +283,16 @@ function recordFixture(
     });
   };
 
+  const uncoded = DiagnosticManifest.UNCODED;
   for (const adr of adrs) {
     // #1731 review: a rule with its own table is occupied only by provenance
     // recorded for that rule. #1620: a coded diagnostic occupies only its
     // code's matrix -- never the ADR's own, nor another code's.
     const matrices = new Map<string, ILocatedPosition[]>([
-      [adr, locateDiagnostics(diagnostics.get(null) ?? [], null)],
+      [adr, locateDiagnostics(diagnostics.get(uncoded) ?? [], uncoded)],
     ]);
     for (const [code, codePositions] of diagnostics) {
-      if (code === null) continue;
+      if (code === uncoded) continue;
       const codeId = MatrixRule.id(adr, code);
       matrices.set(codeId, locateDiagnostics(codePositions, code));
       const matrix = positionCells.get(codeId) ?? new Map<string, string[]>();
@@ -347,6 +348,7 @@ async function build(
   const withoutContext = new Map<string, string[]>();
   const positionCells = new Map<string, Map<string, string[]>>();
 
+  const probes = new ToolchainProbes(NodeFileSystem.instance);
   for (const fixturePath of fixturePaths) {
     // #1241: only tagged fixtures are transpiled -- provenance is the expensive
     // input, and an untagged fixture contributes to no ADR's occupancy anyway.
@@ -357,7 +359,7 @@ async function build(
       continue;
     }
     const run = TestUtils.findAdrReferences(source).length
-      ? await FixtureRun.of(fixturePath, searchPaths)
+      ? await FixtureRun.of(fixturePath, searchPaths, probes)
       : null;
 
     recordFixture(

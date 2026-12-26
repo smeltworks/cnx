@@ -1,6 +1,6 @@
 /**
  * TypeValidator.resolveBareIdentifier: the C name a bare identifier emits
- * under, or null to leave it as written.
+ * under, or null when nothing declares it.
  *
  * #1668 (C7): which declaration a value name means is the binder's, at the
  * reference, so each case is a real declared program and a position in it
@@ -18,7 +18,7 @@ import enterScope from "../../../../../cnx/TRANSPILE/__tests__/enterScope";
 import testAnalysisContextFor from "../1-Analyze/testAnalysisContextFor";
 import type ISourcePosition from "../../../../../cnx/utils/types/ISourcePosition";
 
-const SOURCE = `u32 globalCounter <- 0;
+const SOURCE = `u32 globalCounter <- 0; enum State { IDLE }
 void globalFunc() { }
 scope Motor {
     u32 speed <- 0;
@@ -95,8 +95,8 @@ const resolve = (
 
 describe("TypeValidator.resolveBareIdentifier", () => {
   describe("inside a scope", () => {
-    it("returns null for a local variable (no transformation needed)", () => {
-      expect(resolve("localVar", "Motor", 9)).toBeNull();
+    it("names a local variable as written", () => {
+      expect(resolve("localVar", "Motor", 9)).toBe("localVar");
     });
 
     it("resolves a scope member to its C name", () => {
@@ -196,12 +196,37 @@ scope Motor {
   });
 
   describe("outside a scope", () => {
-    it("returns null for a local variable", () => {
-      expect(resolve("localVar", null, 18)).toBeNull();
-    });
+    it.each(["localVar", "globalCounter", "globalFunc", "Motor"])(
+      "names %s, a declaration, as written",
+      (name) => {
+        expect(resolve(name, null, 18)).toBe(name);
+      },
+    );
 
-    it("returns null for a global variable (no transformation)", () => {
-      expect(resolve("globalCounter", null, 18)).toBeNull();
+    it("returns null for an enum's member, and for a name a scope declares", () => {
+      expect(resolve("IDLE", null, 18)).toBeNull();
+      expect(resolve("speed", null, 18)).toBeNull();
     });
   });
+
+  it.each(["total", "count", "Motor"])(
+    "names '%s', though an enum has a member of its name",
+    (name) => {
+      const { state, at } = setUp(
+        null,
+        `enum Kind { total, count, Motor }
+mut u32 total <- 0;
+scope Motor {
+    public mut u32 speed;
+}
+void outside() {
+    mut u32 count <- 0;
+    count <- 1;
+}`,
+      );
+      expect(
+        TypeValidator.resolveBareIdentifier(name, at(8), () => false, state),
+      ).toBe(name);
+    },
+  );
 });

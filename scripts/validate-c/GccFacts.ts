@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 
 import ToolchainDetector from "../../src/cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import ToolProcess from "../utils/ToolProcess";
 
 /** What compilers answered, by the command line that asked. */
 type TAnswers<TAnswer> = Map<string, TAnswer>;
@@ -25,7 +26,7 @@ class GccFacts {
       const printed = execFileSync(compiler, [...flags, "/dev/null"], {
         encoding: "utf-8",
         stdio: "pipe",
-        timeout: 30000,
+        timeout: ToolProcess.TIME_LIMIT,
       });
       return new Map(
         [...printed.matchAll(/^#define (\w+) (.*)$/gm)].map((match) => [

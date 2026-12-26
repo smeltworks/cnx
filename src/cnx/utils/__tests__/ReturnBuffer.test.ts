@@ -28,6 +28,17 @@ describe("ReturnBuffer (#1209)", () => {
     expect(ReturnBuffer.dimensionsOf(type)).toBe(dimensions);
   });
 
+  it("puts the buffer before the parameters the function declares", () => {
+    for (const type of [label, bytes, names]) {
+      expect(ReturnBuffer.cParameterIndex(type, 0)).toBe(1);
+      expect(ReturnBuffer.cParameterIndex(type, 2)).toBe(3);
+    }
+    expect(ReturnBuffer.cParameterIndex(u8, 0)).toBe(0);
+    expect(
+      ReturnBuffer.cParameterIndex({ kind: "primitive", primitive: "void" }, 2),
+    ).toBe(2);
+  });
+
   it("returns a scalar by value", () => {
     expect(ReturnBuffer.dimensionsOf(u8)).toBeNull();
     expect(ReturnBuffer.parameterFor(u8, facts)).toBeNull();

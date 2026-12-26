@@ -94,7 +94,11 @@ const MISRA_GUARDS: ReadonlyMap<string, readonly TMisraGuard[]> = new Map<
   ["17.5", [issue(2320)]],
   ["17.6", [cppcheck]],
   ["17.7", [cppcheck, diagnostic("E0708")]],
-  ["17.8", [cppcheck]],
+  // Rule 17.8 has no entry, because its row is Partial: a rebound `mut` opaque
+  // handle (#2817) and a `mut` parameter of a C header's typedef (#2138) are
+  // still assigned in place. It is not baselined, so `validate:c` fails on the
+  // first generated file that assigns a parameter. Add the cppcheck guard when
+  // the row claims the rule again.
   ["18.1", [issue(2321)]],
   ["18.2", [issue(2322)]],
   ["18.3", [issue(2323)]],

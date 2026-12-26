@@ -1,0 +1,24 @@
+20:8 error[E0981]: 'draw' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+21:8 error[E0981]: 'this.draw' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+22:8 error[E0981]: 'global.next' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+35:4 error[E0981]: 'next' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+36:4 error[E0981]: 'next' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+37:4 error[E0981]: 'next' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+38:4 error[E0981]: 'next' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+39:4 error[E0981]: 'next' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+40:4 error[E0981]: 'Panel.redraw' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+41:4 error[E0981]: 'main' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+42:9 error[E0981]: 'next' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+42:39 error[E0981]: 'other' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).

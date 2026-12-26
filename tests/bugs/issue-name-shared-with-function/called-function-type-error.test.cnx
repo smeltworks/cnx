@@ -1,0 +1,41 @@
+// test-error
+// test-adr: 057
+// C can call a parameter of a function type, and cnx calls a value of a pointer
+// type to a function. The name of the parameter is a header function's too:
+// main took the call for one of that function, and wrote the right C by chance
+#include "steps.h"
+
+u32 shared(step_fn steps_next) {
+    return steps_next(5);
+}
+
+u32 named(step_fn step) {
+    return step(5);
+}
+
+u32 reference(step_ref step) {
+    return step(5);
+}
+
+u32 plain(u32 step) {
+    return step(5);
+}
+
+u32 listed() {
+    step_ptr[2] steps <- [steps_twice, steps_next];
+    return steps(5);
+}
+
+u32 pointer(step_ptr step) {
+    if (step != C_NULL) {
+        return step(5);
+    }
+    return 0;
+}
+
+u32 main() {
+    mut u32 total <- shared(steps_twice);
+    total +<- named(steps_twice);
+    total +<- pointer(steps_twice);
+    return total + plain(1) + listed();
+}

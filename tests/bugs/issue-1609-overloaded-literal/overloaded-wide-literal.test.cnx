@@ -1,0 +1,27 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// #1609: a literal past `int` is no `int`: with no suffix `4294967296` is a
+// `long` where that has 64 bits, and `widest(long)` took what `widest(unsigned
+// long)`, the overload cnx writes the suffix for, is to take.
+#pragma target host
+
+#include "wide.hpp"
+
+i32 main() {
+    u32 large <- widest(4294967296);
+    if (large != 1) {
+        return 1;
+    }
+
+    // CONTROLS: the largest `int`, and one an operation of `int`s makes
+    u32 edge <- widest(2147483647);
+    if (edge != 3) {
+        return 2;
+    }
+    u32 added <- widest(2 + 3);
+    if (added != 3) {
+        return 3;
+    }
+    return 0;
+}

@@ -202,21 +202,17 @@ while `atomic` additionally asserts the access is indivisible. C has one spellin
 the first and nothing for the second, so the difference is enforced before the C
 exists rather than carried into it.
 
-Applying both is a **compile error**, not a redundancy that collapses:
+Writing both is allowed and declares an `atomic`. `atomic` already implies `volatile`, so a
+`volatile` beside it is the explicit spelling of what `atomic` gives, as `clamp` may be written
+where it is the default (ADR-049):
 
 ```cnx
-atomic volatile u32 shared <- 0;
+atomic volatile u32 shared <- 0;   // the same declaration as `atomic u32 shared`
 ```
 
-```
-Error: Cannot use both 'atomic' and 'volatile' modifiers. Use 'atomic' for
-ISR-shared variables (includes volatile + atomicity), or 'volatile' for hardware
-registers and delay loops.
-```
-
-Rejecting it keeps the source honest about which guarantee was wanted. Accepting it
-would produce C indistinguishable from either modifier alone, so the reader of the
-generated artifact could no longer tell which one the author meant.
+The stronger guarantee is the one declared: a declaration that names `atomic` is atomic whatever
+else it names, so the source still says which guarantee was wanted, and the generated C is what
+`atomic` alone produces, with one `volatile`.
 
 ---
 

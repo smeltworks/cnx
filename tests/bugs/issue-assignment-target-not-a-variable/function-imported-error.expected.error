@@ -1,0 +1,10 @@
+8:8 error[E0981]: 'advance' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+9:8 error[E0981]: 'global.settle' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+10:8 error[E0981]: 'Motor.stop' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+15:4 error[E0981]: 'settle' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).
+16:4 error[E0981]: 'Motor.stop' names a function, not a variable
+       help: A function is called, not assigned. To choose a function while the program runs, assign it to a `mut` variable of a callback type (ADR-029).

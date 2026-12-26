@@ -1,0 +1,8 @@
+20:18 error[E0982]: 'add' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'a', 'b'.
+21:19 error[E0982]: 'add' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'a', 'b'.
+22:17 error[E0982]: 'none' takes 0 arguments, not 1
+       help: It has no parameters, so call it with no arguments.
+23:17 error[E0982]: 'one' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'a'.

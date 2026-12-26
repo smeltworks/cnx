@@ -1,0 +1,42 @@
+// test-execution
+// test-no-warnings
+// A header's function that returns a pointer to a function, as C's `signal`
+// does, is a function: it is called, its result is kept, and it stands for
+// itself where a pointer to such a function is taken.
+
+#include "handlers.h"
+
+u32 called(u32 number) {
+    mut u32 result <- 0;
+    handler_t handler <- install_handler(number, handle_double);
+    if (handler != C_NULL) {
+        result <- handler(10);
+    }
+    return result;
+}
+
+u32 main() {
+    u32 first <- called(1);
+    if (first != 20) {
+        return 1;
+    }
+    u32 second <- called(2);
+    if (second != 30) {
+        return 2;
+    }
+
+    u32 handed <- install_with(install_handler, 1);
+    if (handed != 20) {
+        return 3;
+    }
+
+    handler_table_t table <- { install: install_handler };
+    mut u32 kept <- 0;
+    if (table.install != C_NULL) {
+        kept <- install_with(table.install, 2);
+    }
+    if (kept != 30) {
+        return 4;
+    }
+    return 0;
+}

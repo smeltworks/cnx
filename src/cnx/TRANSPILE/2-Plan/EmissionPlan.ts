@@ -116,6 +116,9 @@ class EmissionPlan {
       lengthHelpers: [...facts.lengthHelpers].sort((a, b) =>
         a.localeCompare(b),
       ),
+      atomicLoads: [...facts.atomicLoads.values()].sort((a, b) =>
+        a.helper.localeCompare(b.helper),
+      ),
       formRequirements: EmissionPlan.decideFormRequirements(facts),
     };
 
@@ -202,6 +205,19 @@ class EmissionPlan {
       decided.push({
         key: "atomic-libatomic",
         sites: [...facts.wideCompareExchangeSites],
+      });
+    }
+    // #1414: a masked load or store costs the IRQ wrappers, recorded with them
+    if ([...facts.atomicLoads.values()].some((load) => !load.masked)) {
+      decided.push({
+        key: "atomic-load-libatomic",
+        sites: [...facts.wideAtomicLoadSites],
+      });
+    }
+    if (facts.emittedWideAtomicStore) {
+      decided.push({
+        key: "atomic-store-libatomic",
+        sites: [...facts.wideAtomicStoreSites],
       });
     }
     return decided;

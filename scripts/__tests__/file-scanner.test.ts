@@ -1,55 +1,47 @@
 /**
- * Unit tests for FileScanner: it finds files at any depth, and it is not
- * stopped by a file that another program removes meanwhile.
+ * The walk every tree-scanning check shares. Checks run side by side in the
+ * gate, and the transpiler's cache drops files while another check scans.
  */
+
 import {
+  chmodSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
-  statSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-
 import FileScanner from "../utils/FileScanner";
-
-vi.mock("node:fs", async (importOriginal) => {
-  const fs = await importOriginal<typeof import("node:fs")>();
-  return { ...fs, statSync: vi.fn(fs.statSync) };
-});
 
 describe("FileScanner", () => {
   let dir: string;
-
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-file-scanner-"));
-    mkdirSync(join(dir, "deep/er"), { recursive: true });
-    for (const name of ["a.test.c", "a.test.cpp", "deep/er/b.test.c"]) {
-      writeFileSync(join(dir, name), "", "utf-8");
-    }
+    mkdirSync(join(dir, "inner"));
+    writeFileSync(join(dir, "inner", "a.h"), "");
+    writeFileSync(join(dir, "inner", "a.c"), "");
   });
-
   afterEach(() => {
-    vi.clearAllMocks();
+    chmodSync(join(dir, "inner"), 0o755);
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it("finds the files with an ending at any depth, and through a linked folder", () => {
-    symlinkSync(join(dir, "deep"), join(dir, "linked"));
-    expect(FileScanner.findFiles(dir, ".test.c")).toEqual([
-      join(dir, "a.test.c"),
-      join(dir, "deep/er/b.test.c"),
-      join(dir, "linked/er/b.test.c"),
+  it("follows a link to a directory", () => {
+    symlinkSync(join(dir, "inner"), join(dir, "link"));
+    expect(FileScanner.findFiles(dir, ".h").sort()).toEqual([
+      join(dir, "inner", "a.h"),
+      join(dir, "link", "a.h"),
     ]);
   });
 
-  // `validate:c` writes a dump beside each C file and removes it again. A scan
-  // of the same folder listed one, looked it up when it was gone, and stopped.
-  it("looks up no file that it lists", () => {
-    FileScanner.findFiles(dir, ".test.c");
-    expect(statSync).not.toHaveBeenCalled();
+  it("does not stat the files it lists, which may be gone by then", () => {
+    // A directory that can be read but not entered: listing works and a stat
+    // of anything in it fails, as it does for a file deleted in between.
+    chmodSync(join(dir, "inner"), 0o444);
+    expect(FileScanner.findFiles(dir, ".h")).toEqual([
+      join(dir, "inner", "a.h"),
+    ]);
   });
 });

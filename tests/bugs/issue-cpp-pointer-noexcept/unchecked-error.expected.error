@@ -1,0 +1,8 @@
+8:19 error[E0908]: Nullable variable 'hooks.plain' used without NULL check
+       help: Check for NULL before use: if (hooks.plain != C_NULL) { ... }
+9:12 error[E0908]: Nullable variable 'hooks.quiet' used without NULL check
+       help: Check for NULL before use: if (hooks.quiet != C_NULL) { ... }
+10:12 error[E0908]: Nullable variable 'hooks.asked' used without NULL check
+       help: Check for NULL before use: if (hooks.asked != C_NULL) { ... }
+11:12 error[E0908]: Nullable variable 'hooks.old' used without NULL check
+       help: Check for NULL before use: if (hooks.old != C_NULL) { ... }

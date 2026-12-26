@@ -250,6 +250,26 @@ describe("2.2 narrows every store into a bounded place", () => {
     expect(code).not.toContain("cnx_narrowed_");
   });
 
+  // #2817: a `mut` C string's local comes from the same plan, under a comment
+  // of its own
+  it("a bounded parameter is narrowed beside a `mut` C string that is copied", async () => {
+    const code = await generate(
+      `${PLACES}\ncstring louder <- "louder";\nvoid onNote(mut cstring unread) {\n}\nmut onNote handler <- onNote;\nvoid f(mut cstring name, clamp(0, 100) u8 given) {\n    percentage <- given;\n    name <- louder;\n}\n`,
+    );
+    expect(code).toContain(
+      [
+        "narrowed copy. */",
+        "    const uint8_t cnx_narrowed_given = cnx_clamp_bounds_u8(given, 0U, 100U);",
+        "    /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */",
+        "    const char* cnx_copied_name = name;",
+        "    percentage = cnx_narrowed_given;",
+        "    cnx_copied_name = louder;",
+      ].join("\n"),
+    );
+    // one its body never names is given no local
+    expect(code).not.toContain("cnx_copied_unread");
+  });
+
   it("a signed bound at the type's minimum is spelled with its limit macro", async () => {
     const code = await generate(
       "mut clamp(-128, 0) i8 low <- 0;\nvoid f(i8 v) {\n    low <- v;\n}\n",

@@ -37,6 +37,7 @@
  * between initializers and bodies, which renames temps in the emitted C.
  */
 import ConstQualifier from "../../../../../utils/ConstQualifier";
+import VariableModifierBuilder from "../../helpers/VariableModifierBuilder";
 import SettledCallback from "../../../../../utils/SettledCallback";
 import IGeneratorInput from "../IGeneratorInput";
 import IGeneratorState from "../IGeneratorState";
@@ -47,6 +48,7 @@ import TGeneratorFn from "../TGeneratorFn";
 import TPlannedScopeMember from "../../types/TPlannedScopeMember";
 import TPlannedScopeVariable from "../../types/TPlannedScopeVariable";
 import generateRegister from "./RegisterGenerator";
+import atomicGenerators from "../statements/AtomicGenerator";
 import AdrProvenance from "../../../../../instrumentation/AdrProvenance";
 import DeclaredPointer from "../../../../../utils/DeclaredPointer";
 import generateEnumHeader from "../../../headers/generators/generateEnumHeader";
@@ -105,9 +107,13 @@ function renderTypeDefinitions(
 
   return [
     "",
-    ...plan.typeDefinitions.map((definition) =>
+    ...plan.typeDefinitions.flatMap((definition) => [
       HEADER_TYPE_EMITTERS[definition.kind](definition.cName, typeInput),
-    ),
+      // ADR-049 (#1414): a load helper reads the type, so it comes after it
+      ...definition.loadHelpers.flatMap((load) =>
+        atomicGenerators.generateAtomicLoadHelper(load),
+      ),
+    ]),
   ];
 }
 
@@ -178,12 +184,15 @@ function renderRegularVariable(
     // generated names this used to fill was a second store of that fact.
   }
 
-  // Issue #998: modifiers come from the one builder, which validates the
-  // atomic/volatile mutual exclusion. For scope variables: static for private,
-  // no modifier for public; then volatile, then const.
+  // Issue #998: modifiers come from the one builder. For scope variables:
+  // static for private, no modifier for public; then the qualifiers, in the
+  // order every declaration writes them.
   const staticPrefix = plan.isPrivate ? "static " : "";
-  const volatilePrefix = plan.atomic || plan.volatile;
-  const constPrefix = ConstQualifier.prefix(type, plan.isConst);
+  const qualifiers = VariableModifierBuilder.toPrefix({
+    extern: "",
+    volatile: plan.volatile,
+    const: ConstQualifier.prefix(type, plan.isConst),
+  });
 
   // ADR-015's zero, or the null pointer for a scalar declared as one (#948,
   // #958, #996, #1610): 2.2 decided which, so the initializer is the plan's.
@@ -193,7 +202,7 @@ function renderRegularVariable(
   const notes = plan.note + (queued === "" ? "" : queued + "\n");
 
   // Build declaration with all dimensions
-  let decl = `${notes}${staticPrefix}${volatilePrefix}${constPrefix}${type} ${plan.fullName}`;
+  let decl = `${notes}${staticPrefix}${qualifiers}${type} ${plan.fullName}`;
   decl += plan.renderArrayTypeDimensions();
 
   if (plan.renderCStyleDimensions) {

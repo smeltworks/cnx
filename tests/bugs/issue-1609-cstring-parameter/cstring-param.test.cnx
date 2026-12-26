@@ -1,0 +1,49 @@
+// test-execution
+// test-no-warnings
+// #1609: a `cstring` parameter is `const char*` passed by value, `mut` or not
+// (ADR-046, #2311): the pointer is the value, so a rebind in the callee
+// replaces only the callee's copy. It was emitted `const char**` and the
+// call passed the string's address instead -- gcc accepted that with only a
+// compatibility warning and the program segfaulted, and C++ emitted
+// `const char*&`. The variable call, the `mut` variable call and the literal
+// call are all the value, and only the callee's own copy is rebound: `spoken`
+// keeps its text after `shout`. A function's parameter should not be modified
+// (MISRA C:2012 Rule 17.8), so `shout` copies it into a local on entry and
+// rebinds the local (#2817).
+mut cstring lastSeen <- "init";
+cstring louder <- "louder";
+
+void note(cstring label) {
+    lastSeen <- label;
+}
+
+void shout(mut cstring name) {
+    lastSeen <- name;
+    name <- louder;
+    lastSeen <- name;
+}
+
+i32 main() {
+    cstring word <- "ready";
+    mut cstring spoken <- "ready";
+    note(word);
+    if (lastSeen != word) {
+        return 1;
+    }
+    shout(spoken);
+    if (lastSeen != "louder") {
+        return 2;
+    }
+    if (spoken != "ready") {
+        return 5;
+    }
+    note(spoken);
+    if (lastSeen != spoken) {
+        return 3;
+    }
+    note("go");
+    if (lastSeen != "go") {
+        return 4;
+    }
+    return 0;
+}

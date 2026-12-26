@@ -62,6 +62,10 @@ function testAnalysisContextFor(
     overrides?: Partial<IAnalysisContext>;
     /** The test file's header macros, as its C includes' `-dM` dump gives them */
     macros?: Record<string, THeaderMacro>;
+    /** What replaces each macro the test file may name, of either kind */
+    replacements?: Record<string, string | null>;
+    /** Each header's text (by path), as 1.1 would have read it */
+    headerTexts?: Record<string, string>;
     /**
      * #1619: the C type the header compiler gives each `<stdint.h>` name, as
      * its `__UINT32_TYPE__`-style macros give them
@@ -133,8 +137,17 @@ function testAnalysisContextFor(
         ]),
         macrosUnread: new Set<string>(),
         visibleMacros: new Map([
-          [TEST_SOURCE, new Set(Object.keys(options.macros ?? {}))],
+          [
+            TEST_SOURCE,
+            new Map<string, string | null>([
+              ...Object.keys(options.macros ?? {}).map(
+                (name) => [name, ""] as const,
+              ),
+              ...Object.entries(options.replacements ?? {}),
+            ]),
+          ],
         ]),
+        headerTexts: new Map(Object.entries(options.headerTexts ?? {})),
         memberMacros: new Map(),
         macroNames: new Set(Object.keys(options.macros ?? {})),
         integerTypes: new Map(Object.entries(options.integerTypes ?? {})),

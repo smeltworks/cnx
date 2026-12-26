@@ -2,8 +2,13 @@ import OperandTyper from "../../../utils/OperandTyper";
 import CallReach from "../../../utils/CallReach";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import ForeignTypeFacts from "../../../utils/ForeignTypeFacts";
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+import HeaderParameterText from "../../../utils/HeaderParameterText";
+import TypedefChain from "../../../utils/TypedefChain";
 import TypedefParamParser from "../../../utils/TypedefParamParser";
 import WrittenBinding from "./WrittenBinding";
+import type IFunctionPointerSpelling from "../../../utils/types/IFunctionPointerSpelling";
+import type ISourceSpan from "../../../types/ISourceSpan";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import type IAnalysisContext from "../types/IAnalysisContext";
@@ -34,7 +39,7 @@ class CCallee {
       }
       const signatures = CCallee.signaturesOf(name, context);
       if (signatures.length > 0) {
-        return { name, arguments: call.arguments, signatures };
+        return { name, isValue: false, arguments: call.arguments, signatures };
       }
     }
     const typedef = CCallee.typedefSignature(expr, context);
@@ -42,6 +47,7 @@ class CCallee {
       ? null
       : {
           name: typedef.name,
+          isValue: true,
           arguments: call.arguments,
           signatures: [typedef.signature],
         };
@@ -76,6 +82,19 @@ class CCallee {
         signature.isVariadic,
         callee.arguments.length,
       ),
+    );
+  }
+
+  /**
+   * Whether no declaration of the callee has a parameter for argument
+   * `index`: it is one of C's `f()`, or stands behind the parameters of a
+   * function that ends in `...`
+   */
+  static hasNoParameter(callee: ICCallee, index: number): boolean {
+    return callee.signatures.every(
+      (signature) =>
+        (signature.isUnprototyped || signature.isVariadic) &&
+        index >= signature.parameters.length,
     );
   }
 
@@ -125,37 +144,80 @@ class CCallee {
     );
   }
 
+  /**
+   * The header names a call may reach, the first that is declared being the
+   * one it does: a function written as itself, one of a namespace, a method
+   */
   private static namesOf(expr: TPostfix, context: IAnalysisContext): string[] {
     const before = expr.ops.slice(0, -1);
     if (expr.primary.kind === "root" && expr.primary.root === "global") {
-      const only = before[0];
-      return before.length === 1 && only.kind === "member" ? [only.name] : [];
+      const only = before.length === 1 ? before[0] : undefined;
+      return only?.kind === "member"
+        ? CCallee.asHeaders("global", only.name, expr.span, context)
+        : [];
     }
-    if (before.length === 0) {
-      return expr.primary.kind === "identifier" ? [expr.primary.name] : [];
+    const head =
+      expr.primary.kind === "identifier"
+        ? CCallee.asHeaders(null, expr.primary.name, expr.span, context)
+        : [];
+    if (before.length === 0) return head;
+    return [
+      ...head.flatMap((name) => CCallee.inNamespace(name, before, context)),
+      ...CCallee.methodCalled(expr, context),
+    ];
+  }
+
+  /**
+   * `name`, where it can be a header's at `at`; none where a cnx declaration
+   * has the name there, which hides the header's (ADR-057)
+   */
+  private static asHeaders(
+    root: "global" | null,
+    name: string,
+    at: ISourceSpan,
+    context: IAnalysisContext,
+  ): string[] {
+    const binding = context.program.bindValue(
+      context.sourceFile,
+      root,
+      name,
+      at,
+    );
+    return WrittenBinding.isForeign(binding) ? [name] : [];
+  }
+
+  /** #2116: `hw.f(a)` reads the stored name of the `f` namespace `hw` declares */
+  private static inNamespace(
+    namespace: string,
+    members: readonly TPostfixOpSyntax[],
+    context: IAnalysisContext,
+  ): string[] {
+    const path = [namespace];
+    for (const op of members) {
+      if (op.kind !== "member") return [];
+      path.push(op.name);
     }
-    const names: string[] = [];
-    if (
-      expr.primary.kind === "identifier" &&
-      before.every((op) => op.kind === "member")
-    ) {
-      // #2116: `hw.f(a)` reads the stored name of the `f` namespace hw declares
-      const named = ForeignTypeFacts.cppPath(context.symbolTable, undefined, [
-        expr.primary.name,
-        ...before.map((op) => (op.kind === "member" ? op.name : "")),
-      ])[0];
-      if (named !== undefined) names.push(named.name);
-    }
-    const method = before.at(-1);
-    if (method?.kind === "member") {
-      const name = CCallee.methodName(
-        { ...expr, ops: expr.ops.slice(0, -2) },
-        method.name,
-        context,
-      );
-      if (name !== null) names.push(name);
-    }
-    return names;
+    const declared = ForeignTypeFacts.cppPath(
+      context.symbolTable,
+      undefined,
+      path,
+    )[0];
+    return declared === undefined ? [] : [declared.name];
+  }
+
+  /** The C++ name of the method a chain ends calling */
+  private static methodCalled(
+    expr: TPostfix,
+    context: IAnalysisContext,
+  ): string[] {
+    const method = expr.ops.at(-2);
+    if (method?.kind !== "member") return [];
+    const name = CCallee.methodName(
+      { ...expr, ops: expr.ops.slice(0, -2) },
+      method.name,
+      context,
+    );
+    return name === null ? [] : [name];
   }
 
   /**
@@ -176,6 +238,36 @@ class CCallee {
     );
   }
 
+  /**
+   * What a header's declaration of a C function takes. It has no parameters
+   * where its list is `void` alone (C11 6.7.6.3p10), or a typedef of it,
+   * `f(VOID)` in a vendor's header.
+   */
+  static signatureOf(
+    symbol: ICFunctionSymbol,
+    context: IAnalysisContext,
+  ): ICCalleeSignature {
+    return {
+      parameters: CCallee.declaresNone(symbol.parameterList, context)
+        ? []
+        : (symbol.parameters ?? []),
+      parameterList: symbol.parameterList,
+      isVariadic: symbol.isVariadic === true,
+      isUnprototyped: symbol.isUnprototyped === true,
+      returnType: symbol.type ?? null,
+    };
+  }
+
+  private static declaresNone(
+    parameterList: string | null,
+    context: IAnalysisContext,
+  ): boolean {
+    return (
+      parameterList !== null &&
+      TypedefChain.namesVoid(parameterList, context.symbolTable)
+    );
+  }
+
   private static signaturesOf(
     name: string,
     context: IAnalysisContext,
@@ -184,11 +276,7 @@ class CCallee {
     // `f()` alike; it is a callee still, of no arguments
     const c = CCallee.cFunctionsOf(name, context);
     if (c.length > 0) {
-      return c.map((symbol) => ({
-        parameters: symbol.parameters ?? [],
-        isVariadic: symbol.isVariadic === true,
-        returnType: symbol.type ?? null,
-      }));
+      return c.map((symbol) => CCallee.signatureOf(symbol, context));
     }
     // A C++ method declared `()` takes no arguments, and records none
     return context.symbolTable.getCppOverloads(name).flatMap((symbol) =>
@@ -196,26 +284,14 @@ class CCallee {
         ? [
             {
               parameters: symbol.parameters ?? [],
+              parameterList: null,
               isVariadic: symbol.isVariadic === true,
+              isUnprototyped: false,
               returnType: symbol.type ?? null,
             },
           ]
         : [],
     );
-  }
-
-  /**
-   * `const uint8_t*` from a typedef parameter's text: its words up to the last
-   * `*`. `char const*` is `const char*`: a `const` before the first `*`, on
-   * either side of the type, makes the characters read-only.
-   */
-  private static pointerType(text: string): string {
-    const head = text.slice(0, text.lastIndexOf("*") + 1);
-    const stars = (head.match(/\*/g) ?? []).length;
-    const words = head.slice(0, head.indexOf("*")).trim().split(/\s+/);
-    const isConst = words.includes("const");
-    const base = words.filter((word) => word !== "const").join(" ");
-    return `${isConst ? "const " : ""}${base}${"*".repeat(stars)}`;
   }
 
   /**
@@ -336,37 +412,36 @@ class CCallee {
       CCallee.fieldTypeOf(expr, context);
     if (typeName === undefined || typeName === null) return null;
     const pointerType = CCallee.functionPointerType(typeName, context);
-    const parsed =
-      pointerType === null ? null : TypedefParamParser.parse(pointerType);
-    if (parsed === null) return null;
-    const declared = parsed.params.filter(
-      (param) =>
-        param.baseType !== "..." &&
-        !(param.baseType === "void" && !param.isPointer),
-    );
+    const pointer =
+      pointerType === null ? null : FunctionPointerSpelling.of(pointerType);
+    if (pointer === null) return null;
     return {
       // an inline type is no name to report: name the callee as written
       name:
         pointerType === typeName
           ? ExpressionShape.writtenThrough(expr, expr.ops.length - 1)
           : typeName,
-      signature: {
-        returnType: parsed.returnType,
-        parameters: declared.map((param, index) => ({
-          name: `${index + 1}`,
-          // The text up to the last `*` (`uint8_t*buf` is how the grammar
-          // spells `uint8_t *buf`), so a parameter's name is never its type
-          type: param.isPointer
-            ? CCallee.pointerType(param.type)
-            : param.baseType,
-          isConst: false,
-          isArray: false,
-        })),
-        isVariadic:
-          parsed.isUnprototyped === true ||
-          (declared.length !== parsed.params.length &&
-            parsed.params.some((param) => param.baseType === "...")),
-      },
+      signature: CCallee.pointedSignature(pointer, context),
+    };
+  }
+
+  /** What the function a C function pointer points to takes */
+  private static pointedSignature(
+    pointer: IFunctionPointerSpelling,
+    context: IAnalysisContext,
+  ): ICCalleeSignature {
+    const list = pointer.parameters.slice(1, -1).trim();
+    const isUnprototyped = list === "";
+    return {
+      parameters: CCallee.declaresNone(list, context)
+        ? []
+        : HeaderParameterText.listOf(pointer.parameters),
+      parameterList: list,
+      // C's `()` declares no prototype, and takes any arguments
+      isVariadic:
+        isUnprototyped || TypedefParamParser.split(list).at(-1) === "...",
+      isUnprototyped,
+      returnType: pointer.result,
     };
   }
 }

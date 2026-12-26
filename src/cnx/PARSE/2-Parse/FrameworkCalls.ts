@@ -18,9 +18,11 @@ const AT_ONCE = 8;
 /**
  * What a file's reading gives, as the cache keys it: change it whenever
  * what is read of a file changes (`FrameworkCallScan`, `FrameworkBody`, the
- * flows), so a run does not take an older reading for a new one
+ * flows), so a run does not take an older reading for a new one. The
+ * readings before 3 may be of a compiler's output that was cut off
+ * (`CompilerSilenceLimit`)
  */
-const READING = 2;
+const READING = 3;
 
 /**
  * ADR-015: what the C and C++ files the build compiles call of the program's
@@ -54,8 +56,8 @@ class FrameworkCalls {
       return { kind: "read", calls: FrameworkCalls.NONE, definitions: [] };
     }
     const reader = new FrameworkCalls(names, services);
-    const reads = await FrameworkCalls.inTurn(sources, (source) =>
-      reader.readOne(source),
+    const reads = await FrameworkCalls.inTurn(sources, (source, stop) =>
+      reader.readOne(source, stop),
     );
     const callers: IFrameworkCaller[] = [];
     // Each name's first file, in the database's order
@@ -106,26 +108,40 @@ class FrameworkCalls {
     this.mention = new RegExp(String.raw`(?:${[...names].join("|")})(?![\w$])`);
   }
 
-  /** `read` of each of `items`, `AT_ONCE` at a time, in their order */
-  private static async inTurn<T, R>(
-    items: readonly T[],
-    read: (item: T) => Promise<R>,
-  ): Promise<R[]> {
-    const results: R[] = [];
+  /**
+   * `read` of each of `sources`, `AT_ONCE` at a time, in their order, up to
+   * the first that cannot be read. Nothing asks for one behind it, so its
+   * compiler is stopped, however long it would take; each before it is read
+   * to its end, since it may be the first itself.
+   */
+  private static async inTurn(
+    sources: readonly ICompileSource[],
+    read: (source: ICompileSource, stop: AbortSignal) => Promise<TUnitReading>,
+  ): Promise<TUnitReading[]> {
+    const stops = sources.map(() => new AbortController());
+    const readings: TUnitReading[] = [];
     let next = 0;
+    let end = sources.length;
     const reading = async (): Promise<void> => {
-      while (next < items.length) {
+      while (next < end) {
         const index = next++;
-        results[index] = await read(items[index]);
+        const one = await read(sources[index], stops[index].signal);
+        readings[index] = one;
+        if (one.kind === "read" || index >= end) continue;
+        end = index;
+        for (const behind of stops.slice(index + 1)) behind.abort();
       }
     };
-    const readers = Math.min(AT_ONCE, items.length);
+    const readers = Math.min(AT_ONCE, sources.length);
     await Promise.all(Array.from({ length: readers }, reading));
-    return results;
+    return readings.slice(0, end + 1);
   }
 
   /** What `source` calls and uses, or why it cannot be read as the build reads it */
-  private async readOne(source: ICompileSource): Promise<TUnitReading> {
+  private async readOne(
+    source: ICompileSource,
+    stop: AbortSignal,
+  ): Promise<TUnitReading> {
     const text = source.text;
     const driver = source.driver;
     const args = source.args;
@@ -139,6 +155,7 @@ class FrameworkCalls {
         directory: source.directory,
         file: source.file,
         key: [...this.key, driver],
+        stop,
       },
       (content) => this.scan(source, { text, driver }, content),
     );

@@ -97,6 +97,28 @@ class CompilerIdentity {
   }
 
   /**
+   * The files that answer when the compiler at `path` is run: the one it
+   * leads to and, when that is a dispatcher, the compiler it runs for
+   * the name `path` ends in. A dispatcher's own file stays as it is when
+   * the compiler under it is upgraded, so what a compiler said about
+   * itself holds only while every one of these is unchanged.
+   */
+  static filesRun(
+    path: string,
+    environment: TEnvironment,
+    fs: IFileSystem,
+  ): string[] {
+    const file = CompilerIdentity.canonical(fs, path);
+    if (!CompilerIdentity.dispatchesOnName(file)) return [file];
+    const driver = CompilerIdentity.effectiveDriver(
+      basename(path),
+      environment,
+      fs,
+    );
+    return driver === null ? [file] : [file, driver];
+  }
+
+  /**
    * Whether one name-dispatcher run under two invoked names runs one
    * compiler: each invoked name is looked up the way ccache looks it
    * up -- its own search path, links resolving back to ccache skipped

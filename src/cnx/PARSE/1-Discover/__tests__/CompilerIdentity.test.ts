@@ -26,7 +26,7 @@ const fsWith = (paths: string[]): IFileSystem =>
     isDirectory: () => false,
     isFile: (path: string) => paths.includes(path),
     readdir: () => [],
-    stat: () => ({ mtimeMs: 0 }),
+    stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
   });
 
 describe("CompilerIdentity.sameBinary", () => {
@@ -425,5 +425,51 @@ describe("CompilerIdentity.sameBinary", () => {
         fs,
       ),
     ).toBe(true);
+  });
+});
+
+describe("CompilerIdentity.filesRun", () => {
+  /** Debian's: `gcc` first on the PATH as a link to ccache, over two compilers */
+  const debian = withExecutables({
+    exists: (path: string) =>
+      ["/usr/lib/ccache/gcc", "/usr/bin/gcc", "/opt/gcc/gcc"].includes(path),
+    realpath: (path: string) =>
+      new Map([
+        ["/usr/lib/ccache/gcc", "/usr/bin/ccache"],
+        ["/usr/bin/gcc", "/usr/bin/x86_64-linux-gnu-gcc-13"],
+      ]).get(path) ?? path,
+  });
+  const PATH = "/usr/lib/ccache:/usr/bin";
+
+  it("is the file a compiler's links lead to", () => {
+    expect(CompilerIdentity.filesRun("/usr/bin/gcc", { PATH }, debian)).toEqual(
+      ["/usr/bin/x86_64-linux-gnu-gcc-13"],
+    );
+  });
+
+  it("is ccache and the compiler it runs, under a ccache link", () => {
+    expect(
+      CompilerIdentity.filesRun("/usr/lib/ccache/gcc", { PATH }, debian),
+    ).toEqual(["/usr/bin/ccache", "/usr/bin/x86_64-linux-gnu-gcc-13"]);
+  });
+
+  it("finds that compiler on CCACHE_PATH, where ccache looks first", () => {
+    expect(
+      CompilerIdentity.filesRun(
+        "/usr/lib/ccache/gcc",
+        { PATH, CCACHE_PATH: "/opt/gcc" },
+        debian,
+      ),
+    ).toEqual(["/usr/bin/ccache", "/opt/gcc/gcc"]);
+  });
+
+  it("is ccache alone when it finds no compiler to run", () => {
+    expect(
+      CompilerIdentity.filesRun(
+        "/usr/lib/ccache/gcc",
+        { PATH: "/usr/lib/ccache" },
+        debian,
+      ),
+    ).toEqual(["/usr/bin/ccache"]);
   });
 });

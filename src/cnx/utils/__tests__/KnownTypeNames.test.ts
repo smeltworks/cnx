@@ -21,7 +21,8 @@ describe("KnownTypeNames.isKnown", () => {
     },
   );
 
-  it.each(["time_t", "FILE", "Cfg", "strings", "string<>", ""])(
+  // `constructor`: a name every object has (#1609)
+  it.each(["time_t", "FILE", "Cfg", "strings", "string<>", "", "constructor"])(
     "does not know %s",
     (name) => {
       expect(KnownTypeNames.isKnown(name)).toBe(false);

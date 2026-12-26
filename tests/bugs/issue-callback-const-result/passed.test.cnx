@@ -1,0 +1,57 @@
+// test-execution
+// A header's function that returns a `const char*`, a `const` struct's pointer
+// or a `volatile` one is of the type that says so, wherever it is given: to a
+// function, through a pointer to it, or to a place of a C function type. cnx
+// lost the `const` and called the two types different.
+#include "names.h"
+
+u32 main() {
+    u32 label <- use_label(names_label);
+    if (label != 1) {
+        return 1;
+    }
+    u32 buffer <- use_buffer(names_buffer);
+    if (buffer != 1) {
+        return 2;
+    }
+    u32 spot <- use_spot(names_spot);
+    if (spot != 4) {
+        return 3;
+    }
+    u32 cell <- use_register(names_register);
+    if (cell != 5) {
+        return 4;
+    }
+    mut u32 through <- 0;
+    if (names.label != C_NULL) {
+        through +<- names.label(names_label);
+    }
+    if (names.buffer != C_NULL) {
+        through +<- names.buffer(names_buffer);
+    }
+    if (names.spot != C_NULL) {
+        through +<- names.spot(names_spot);
+    }
+    if (names.cell != C_NULL) {
+        through +<- names.cell(names_register);
+    }
+    if (names.labels[1] != C_NULL) {
+        through +<- names.labels[1](names_label);
+    }
+    if (names_hook != C_NULL) {
+        through +<- names_hook(names_label);
+    }
+    if (through != 13) {
+        return 5;
+    }
+    names.held <- names_label;
+    label_fn local <- names_label;
+    through <- 0;
+    if (names.label != C_NULL) {
+        through <- names.label(local);
+    }
+    if (through != 1) {
+        return 6;
+    }
+    return 0;
+}

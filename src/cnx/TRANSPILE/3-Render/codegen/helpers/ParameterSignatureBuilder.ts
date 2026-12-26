@@ -31,11 +31,6 @@ class ParameterSignatureBuilder {
       return `${param.mappedType}* ${param.name}`;
     }
 
-    // Callback parameters: just typedef name and param name
-    if (param.isCallback && param.callbackTypedefName) {
-      return `${param.callbackTypedefName} ${param.name}`;
-    }
-
     // Array parameters with dimensions
     if (
       param.isArray &&
@@ -45,7 +40,7 @@ class ParameterSignatureBuilder {
       return this._buildArrayParam(param);
     }
 
-    // Pass-by-value parameters (ISR, float, enum, small primitives)
+    // Pass-by-value parameters (ISR, callback, float, enum, small primitives)
     if (param.isPassByValue) {
       return this._buildPassByValueParam(param);
     }
@@ -106,14 +101,14 @@ class ParameterSignatureBuilder {
 
   /**
    * Build pass-by-value parameter signature.
-   * Used for: ISR, f32, f64, enums, small unmodified primitives.
-   * Example: float value, ISR handler, Status s
+   * Used for: ISR, callbacks, f32, f64, enums, small unmodified primitives.
+   * Example: float value, ISR handler, onTick_fp handler, Status s
    */
   private static _buildPassByValueParam(param: IParameterInput): string {
     const isConst = ParameterConst.isWritten(
       param.isConst,
       param.baseType,
-      false,
+      param.isCallback,
     );
     // A parameter of a C function type is a pointer to the function, and is
     // written as one: cppcheck's Rule 8.2 check reads `Handler handler` as a

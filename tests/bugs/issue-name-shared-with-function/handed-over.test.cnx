@@ -1,0 +1,38 @@
+// test-execution
+// test-no-warnings
+// test-adr: 015
+// A local's name is no handover of the function that shares it (ADR-057), so
+// what the function reads need not be defined there (ADR-015). It was a false
+// E0381: "'tick', handed over here, reads 'level' before it is defined". The
+// controls hand the function itself over, `global.tick`, once `level` is
+// defined; in brackets it is still one handover.
+
+mut u32 level;
+
+u32 tick() {
+    return level;
+}
+
+u32 take(tick handler) {
+    return handler();
+}
+
+i32 main() {
+    u32 tick <- 3;
+    u32 copy <- tick;
+    if (copy != 3) {
+        return 1;
+    }
+
+    level <- 7;
+    u32 handed <- take(global.tick);
+    if (handed != 7) {
+        return 2;
+    }
+    u32 bracketed <- take((global.tick));
+    if (bracketed != 7) {
+        return 3;
+    }
+
+    return 0;
+}

@@ -1,0 +1,4 @@
+10:13 error[E0969]: '4' is an integer, passed for parameter 1 of 'log_text' (const char*); cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.
+17:24 error[E0969]: '5' is an integer, passed for parameter 1 of 'log_text' (const char*); cnx makes no pointer from a number
+       help: A number converts to no pointer (ADR-024). Pass an object of the type the pointer points to, or a handle a C function returned.

@@ -117,6 +117,94 @@ interface IPostfixContext {
 // ========================================================================
 
 /**
+ * One operation of a chain, applied to the value `tracking` holds so far
+ */
+function generatePostfixOp(
+  op: TPlannedPostfixOp,
+  tracking: ITrackingState,
+  postfixCtx: IPostfixContext,
+): void {
+  const rootIdentifier = postfixCtx.rootIdentifier;
+  const input = postfixCtx.input;
+  const state = postfixCtx.state;
+  const orchestrator = postfixCtx.orchestrator;
+  const effects = postfixCtx.effects;
+  if (op.kind === "member") {
+    handleMemberOp(op, tracking, postfixCtx);
+  } else if (op.kind === "subscript") {
+    const subscriptResult = generateSubscriptAccess(
+      {
+        base: tracking.base,
+        result: tracking.result,
+        subscript: op,
+        rootIdentifier,
+        resolvedIdentifier: tracking.resolvedIdentifier,
+        subscriptDepth: tracking.subscriptDepth,
+        isRegisterChain: tracking.isRegisterChain,
+      },
+      input,
+      state,
+      orchestrator,
+    );
+
+    tracking.result = subscriptResult.result;
+    tracking.subscriptDepth =
+      subscriptResult.subscriptDepth ?? tracking.subscriptDepth;
+  } else {
+    // #1508: ADR-010's promise -- a declaration reached through an `#include`
+    // is callable exactly where a local one is -- firing, observably, at a
+    // position. Recorded at the CALL rather than at the directive: an
+    // `#include` is grammatical only before the first declaration, so it sits
+    // in no scope, function or variable and the matrix's context axis has
+    // nothing to ask it. The use site is enclosed by a declaration like any
+    // other expression, which is what makes the cell derivable at all.
+    if (orchestrator.state.isCrossFileDeclaration(tracking.result)) {
+      AdrProvenance.record(
+        "010",
+        op.line,
+        undefined,
+        orchestrator.state.declarationOf(tracking.result),
+      );
+    }
+    // #1790 review: a safe_div/safe_mod that divides through ADR-044's
+    // overflow helper, as 2.2 planned it
+    if (op.safeDivisionHelper?.inner != null) {
+      AdrProvenance.record("044", op.line);
+    }
+    const temporary =
+      op.returnBuffer === null || op.into !== null
+        ? null
+        : orchestrator.nextTempName();
+    const buffer = op.into ?? temporary;
+    const callResult = generateFunctionCall(
+      tracking.result,
+      // #1445: the plan is built by the orchestrator -- this is the only
+      // dispatcher, and keeping the derivation there is what lets the call
+      // generator name no parse type.
+      op.planArguments(),
+      state,
+      op.safeDivisionHelper === null
+        ? null
+        : {
+            name: op.safeDivisionHelper.name,
+            bounds: op.renderSafeDivisionBounds(),
+          },
+      buffer,
+    );
+    applyAccessEffects(callResult.effects, effects);
+    tracking.result = callResult.code;
+    // #1209: the call fills a temporary before its statement, and the
+    // expression reads the temporary
+    if (temporary !== null && op.returnBuffer !== null) {
+      orchestrator.addPendingTempDeclaration(ReturnBuffer.TEMPORARY_COMMENT);
+      orchestrator.addPendingTempDeclaration(op.returnBuffer(temporary));
+      orchestrator.addPendingTempDeclaration(`${callResult.code};`);
+      tracking.result = temporary;
+    }
+  }
+}
+
+/**
  * Generate C code for a postfix expression.
  *
  * A postfix expression consists of a primary expression followed by
@@ -153,8 +241,18 @@ const generatePostfixExpression = (
   // (already pointer-like, so `buf[idx]` is unaffected), and correctly
   // dereferences a scalar parameter that became a pointer because it's
   // modified elsewhere in the function, so bit access (`v[4]`) reads
-  // through the pointer instead of pointer-indexing past it.
-  const result: string = plan.renderPrimary();
+  // through the pointer instead of pointer-indexing past it. A C++ class held
+  // through a pointer is dereferenced here, by `subscriptedRoot`.
+  const primary = plan.renderPrimary();
+  const result: string =
+    ops[0]?.kind === "subscript"
+      ? memberAccessChain.subscriptedRoot(
+          primary,
+          plan.rootParameter,
+          holding,
+          orchestrator.isCppMode(),
+        )
+      : primary;
 
   const tracking = initializeTrackingState(
     plan.base,
@@ -173,80 +271,9 @@ const generatePostfixExpression = (
     effects,
   };
 
-  for (const op of ops) {
-    if (op.kind === "member") {
-      handleMemberOp(op, tracking, postfixCtx);
-    } else if (op.kind === "subscript") {
-      const subscriptResult = generateSubscriptAccess(
-        {
-          base: tracking.base,
-          result: tracking.result,
-          subscript: op,
-          rootIdentifier,
-          resolvedIdentifier: tracking.resolvedIdentifier,
-          subscriptDepth: tracking.subscriptDepth,
-          isRegisterChain: tracking.isRegisterChain,
-        },
-        input,
-        state,
-        orchestrator,
-      );
-
-      tracking.result = subscriptResult.result;
-      tracking.subscriptDepth =
-        subscriptResult.subscriptDepth ?? tracking.subscriptDepth;
-    } else {
-      // #1508: ADR-010's promise -- a declaration reached through an `#include`
-      // is callable exactly where a local one is -- firing, observably, at a
-      // position. Recorded at the CALL rather than at the directive: an
-      // `#include` is grammatical only before the first declaration, so it sits
-      // in no scope, function or variable and the matrix's context axis has
-      // nothing to ask it. The use site is enclosed by a declaration like any
-      // other expression, which is what makes the cell derivable at all.
-      if (orchestrator.state.isCrossFileDeclaration(tracking.result)) {
-        AdrProvenance.record(
-          "010",
-          op.line,
-          undefined,
-          orchestrator.state.declarationOf(tracking.result),
-        );
-      }
-      // #1790 review: a safe_div/safe_mod that divides through ADR-044's
-      // overflow helper, as 2.2 planned it
-      if (op.safeDivisionHelper?.inner != null) {
-        AdrProvenance.record("044", op.line);
-      }
-      const temporary =
-        op.returnBuffer === null || op.into !== null
-          ? null
-          : orchestrator.nextTempName();
-      const buffer = op.into ?? temporary;
-      const callResult = generateFunctionCall(
-        tracking.result,
-        // #1445: the plan is built by the orchestrator -- this is the only
-        // dispatcher, and keeping the derivation there is what lets the call
-        // generator name no parse type.
-        op.planArguments(),
-        state,
-        op.safeDivisionHelper === null
-          ? null
-          : {
-              name: op.safeDivisionHelper.name,
-              bounds: op.renderSafeDivisionBounds(),
-            },
-        buffer,
-      );
-      applyAccessEffects(callResult.effects, effects);
-      tracking.result = callResult.code;
-      // #1209: the call fills a temporary before its statement, and the
-      // expression reads the temporary
-      if (temporary !== null && op.returnBuffer !== null) {
-        orchestrator.addPendingTempDeclaration(ReturnBuffer.TEMPORARY_COMMENT);
-        orchestrator.addPendingTempDeclaration(op.returnBuffer(temporary));
-        orchestrator.addPendingTempDeclaration(`${callResult.code};`);
-        tracking.result = temporary;
-      }
-    }
+  for (const [index, op] of ops.entries()) {
+    generatePostfixOp(op, tracking, postfixCtx);
+    tracking.result = plan.loadAfter(index, tracking.result);
   }
 
   // ADR-006: a struct or bitmap parameter used as a whole value is
@@ -326,6 +353,7 @@ const handleMemberOp = (
       ),
       typed: step?.before ?? null,
       narrowing: op.narrowing,
+      throughHeaderPointer: step?.throughHeaderPointer === true,
       resolvedIdentifier: tracking.resolvedIdentifier,
       isRegisterChain: tracking.isRegisterChain,
     },
@@ -684,7 +712,12 @@ const memoryLength = (
   const element = OperandTyper.isString(measured)
     ? `${stringBufferChars(measured)}U`
     : `sizeof(${memoryCType(measured, input)})`;
-  return LengthProperty.memoryC(element, measured.dimensions, bits);
+  return LengthProperty.memoryC(
+    element,
+    measured.dimensions,
+    bits,
+    measured.arrayTypedef,
+  );
 };
 
 /** The C type `sizeof` measures: a cnx type as 2.3 declares it, a header's as C spells it */
@@ -791,6 +824,8 @@ interface IMemberAccessContext {
   typed: IOperandType | null;
   /** 2.2's decision for a bitmap field read (MISRA 10.3), or null */
   narrowing: TPlannedNarrowing | null;
+  /** The typer's: C reaches the member through a header's pointer (#1609) */
+  throughHeaderPointer: boolean;
   resolvedIdentifier: string | undefined;
   isRegisterChain: boolean;
 }
@@ -1125,13 +1160,14 @@ const tryStructBitmapAccess = (
 };
 
 /**
- * Default member access (dot or :: separator with struct type tracking).
+ * Default member access: `::` on a C++ path, `->` through a header's pointer
+ * (#1609), else `.`, with struct type tracking.
  */
 const generateDefaultAccess = (
   ctx: IMemberAccessContext,
 ): MemberAccessResult => {
-  const separator = ctx.isCppAccessChain ? "::" : ".";
-  return advanceMemberAccess(ctx, separator);
+  if (ctx.isCppAccessChain) return advanceMemberAccess(ctx, "::");
+  return advanceMemberAccess(ctx, ctx.throughHeaderPointer ? "->" : ".");
 };
 
 // ========================================================================

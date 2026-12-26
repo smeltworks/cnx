@@ -128,6 +128,9 @@ u32 add(u32 a, u32 b) {
 void bump(mut u32 v) {
     v +<- 1;
 }
+// A call passes one argument for each parameter
+// u32 sum <- add(1);       // ERROR E0982: 'add' takes 2 arguments, not 1
+// bump <- 1;               // ERROR E0981: bump is a function, not a variable
 
 // A non-void function must return a value on EVERY path (E0704), or it's a
 // compile error. An `if` needs an `else`, a `switch` needs a `default`, and a
@@ -672,8 +675,8 @@ setPin(GPIO7, 3);               // a Uart instance here is E0940
 // 15. ATOMIC & CRITICAL SECTIONS
 // =============================================================================
 
-// Atomic variables - ISR-safe. `atomic` already makes a binding writable,
-// so it takes no `mut` (`atomic mut` is E0919).
+// Atomic variables - ISR-safe. `atomic` already makes a binding writable
+// (and volatile), so it needs no `mut`; `atomic mut` is allowed and the same.
 atomic u32 counter <- 0;
 
 void increment() {
@@ -701,7 +704,7 @@ f32 PI <- 3.14159;
 
 // #define only for flags (conditional compilation)
 #define ARDUINO
-#define DEBUG
+#define DEBUG // a comment is not a value
 
 // #pragma target is at the top of this file: a directive comes before any
 // declaration

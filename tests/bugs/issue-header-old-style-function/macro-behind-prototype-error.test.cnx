@@ -1,0 +1,10 @@
+// test-error
+// Its arguments are checked as any prototype's are.
+#include "placed-functions.h"
+
+u32 main() {
+    placed_t config <- { rate: 1, level: 2 };
+    u32 level <- placed_level();
+    placed_setup(config, 1);
+    return level;
+}

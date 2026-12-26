@@ -161,16 +161,21 @@ uint8_t echo(const uint8_t percent) {
 }
 ```
 
-1.4 names the local with the parameter's C name (`ILocalDeclaration.narrowedName`, through
+1.4 names the local with the parameter's C name (`ILocalDeclaration.entryLocalName`, through
 `ReservedCnxName.narrowedParameter`), so 2.2 and 2.3 both read one answer:
 `TranspileState.localCName` returns it for every read of the parameter, and the parameter binding
 stops being one (`parameterDeclarationAt` skips it), so a read is the plain local whatever C
 passed. A parameter a C callback typedef makes a pointer (#895) is dereferenced once, in the
-entry statement. 2.2 plans the entry statement (`BoundsNarrowing.onEntry`, `IFilePlan.entryNarrowings`)
+entry statement. 2.2 plans the entry statement (`EntryLocals.of`, `IFilePlan.entryLocals`)
 only where the body reads the parameter, so no local goes unused, and a store of the parameter
 trusts its bounds.
 
-`cnx_narrowed_` is a new family of ADR-063's reserved names. ADR-063's table lists the others.
+The same mechanism gives a `mut` C string parameter a local. ADR-046 passes the pointer by value,
+so a write to it stays in the function, and MISRA C:2012 Rule 17.8 forbids writing the parameter:
+it is copied into `cnx_copied_<name>`, which the body uses and may write.
+
+`cnx_narrowed_` and `cnx_copied_` are families of ADR-063's reserved `cnx_` prefix, and
+`ReservedCnxName` builds every name that has it.
 
 A constant argument is judged at the call instead (E0868). 2.1's value walk gives each argument
 the parameter's type, bounds included, and the cnx function the call reaches, resolved once

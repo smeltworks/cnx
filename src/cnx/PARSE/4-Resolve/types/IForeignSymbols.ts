@@ -50,10 +50,21 @@ interface IForeignSymbols {
   readonly macrosUnread: ReadonlySet<string>;
 
   /**
-   * #1881: each cnx file's macros it may name, object-like or function-like:
-   * those its own C includes define themselves, or `-D` defines.
+   * #1881: each cnx file's macros it may name, object-like or function-like,
+   * to the text that replaces each (`HeaderMacros.replacements`): those its
+   * own C includes define themselves, or `-D` defines.
    */
-  readonly visibleMacros: ReadonlyMap<string, ReadonlySet<string>>;
+  readonly visibleMacros: ReadonlyMap<
+    string,
+    ReadonlyMap<string, string | null>
+  >;
+
+  /**
+   * Each header's text (by path) as 1.1 read it: every macro one of them
+   * defines, whichever branch its `#define` stands in, and whether a later
+   * line `#undef`s it (`HeaderMacros.everyReplacement`)
+   */
+  readonly headerTexts: ReadonlyMap<string, string>;
 
   /**
    * Devin, #2746: what each cnx file's object-like macros do to a struct

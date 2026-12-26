@@ -1,0 +1,8 @@
+9:11 error[E0422]: 'steps_next' has the C type step_fn, and cnx calls no value of that type
+       help: Give it a C typedef that spells a pointer to the function, such as `typedef uint32_t (*callback_t)(uint32_t value);`, or a cnx function's name as its callback type (ADR-029).
+13:11 error[E0422]: 'step' has the C type step_fn, and cnx calls no value of that type
+       help: Give it a C typedef that spells a pointer to the function, such as `typedef uint32_t (*callback_t)(uint32_t value);`, or a cnx function's name as its callback type (ADR-029).
+17:11 error[E0422]: 'step' has the C type step_ref, and cnx calls no value of that type
+       help: Give it a C typedef that spells a pointer to the function, such as `typedef uint32_t (*callback_t)(uint32_t value);`, or a cnx function's name as its callback type (ADR-029).
+21:11 error[E0422]: 'step' names a variable, not a function
+26:11 error[E0422]: 'steps' names a variable, not a function

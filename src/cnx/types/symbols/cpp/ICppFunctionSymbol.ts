@@ -17,6 +17,12 @@ interface ICppFunctionSymbol extends ICppBaseSymbol {
   /** Its parameter list ends in `...` */
   readonly isVariadic?: boolean;
 
+  /**
+   * It is a variable that points to a function, `uint32_t (*hook)(uint32_t)`,
+   * recorded as the function a call through it reaches
+   */
+  readonly isVariable?: boolean;
+
   /** Whether this is a declaration vs definition */
   readonly isDeclaration?: boolean;
 

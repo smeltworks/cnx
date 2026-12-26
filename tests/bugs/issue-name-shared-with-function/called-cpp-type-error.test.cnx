@@ -1,0 +1,56 @@
+// test-error
+// test-cpp-only
+// test-adr: 057
+// C++ calls a parameter of each of these types, and cnx calls none of them. The
+// name of the parameter is a header function's too: main took the call for one
+// of that function. No typedef is offered: cnx refuses the pointer's own here
+#include "callables.hpp"
+
+u32 pointer(callables_pointer callables_next) {
+    return callables_next(5);
+}
+
+u32 functionType(callables_type callables_next) {
+    return callables_next(5);
+}
+
+u32 pointerAlias(callables_pointer_alias callables_next) {
+    return callables_next(5);
+}
+
+u32 typeAlias(callables_type_alias callables_next) {
+    return callables_next(5);
+}
+
+u32 standard(callables_function callables_next) {
+    return callables_next(5);
+}
+
+u32 classed(callables_class callables_next) {
+    return callables_next(5);
+}
+
+u32 spaced(callables.pointer callables_next) {
+    return callables_next(5);
+}
+
+u32 templated(callables_template<u8> callables_next) {
+    return callables_next(5);
+}
+
+u32 plain(u32 callables_next) {
+    return callables_next(5);
+}
+
+u32 listed(callables_class[2] callables_next) {
+    return callables_next(5);
+}
+
+u32 double(u32 value) {
+    return value * 2;
+}
+
+// Both ways the help names are accepted
+u32 called(double held, callables_class value) {
+    return held(5) + callables_call(value, 5);
+}

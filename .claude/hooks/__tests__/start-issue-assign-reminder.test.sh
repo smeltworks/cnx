@@ -25,8 +25,10 @@ run_hook() {
 expect_fire() {
   local prompt="$1" want="$2" out
   out=$(run_hook "$prompt")
-  if printf '%s' "$out" | grep -q "issue #${want} as work to start" \
-     && printf '%s' "$out" | grep -q -- "--add-assignee jlaustill"; then
+  # Not `printf | grep -q`: grep leaves at the first match, printf then dies of
+  # SIGPIPE while it still writes, and pipefail turns the match into a failure.
+  if grep -q "issue #${want} as work to start" <<<"$out" \
+     && grep -q -- "--add-assignee jlaustill" <<<"$out"; then
     pass=$((pass + 1))
     printf '  ok      fires on #%s: %s\n' "$want" "$prompt"
   else

@@ -19,6 +19,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname, relative, basename } from "node:path";
 import { fileURLToPath } from "node:url";
+import ToolchainProbes from "../../src/cli/ToolchainProbes";
 import Transpiler from "../../src/cli/Transpiler";
 import FileScanner from "../utils/FileScanner";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
@@ -60,6 +61,8 @@ function compileCheck(
 }
 
 describe("examples transpile and compile cleanly (Issue #1048)", () => {
+  const probes = new ToolchainProbes(NodeFileSystem.instance);
+
   it("finds example .cnx files to check", () => {
     expect(examples.length).toBeGreaterThan(0);
   });
@@ -80,6 +83,7 @@ describe("examples transpile and compile cleanly (Issue #1048)", () => {
           target: "host",
         },
         NodeFileSystem.instance,
+        probes,
       );
 
       const result = await pipeline.transpile({ kind: "files" });

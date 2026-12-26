@@ -844,5 +844,13 @@ export class CPP14Lexer extends antlr.Lexer {
         return CPP14Lexer.vocabulary;
     }
 
-    private static readonly decisionsToDFA = CPP14Lexer._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+    // Written by scripts/parser-tables.ts. ANTLR builds these when the module loads.
+    private static __decisionsToDFA: antlr.DFA[];
+    private static get decisionsToDFA(): antlr.DFA[] {
+        if (!CPP14Lexer.__decisionsToDFA) {
+            CPP14Lexer.__decisionsToDFA = CPP14Lexer._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+        }
+
+        return CPP14Lexer.__decisionsToDFA;
+    }
 }

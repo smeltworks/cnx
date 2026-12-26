@@ -1,0 +1,4 @@
+11:9 error[E0858]: Cannot determine the size of 'line' at compile time
+       help: A sliced buffer needs a dimension that folds at compile time, so the span can be checked.
+13:12 error[E0858]: Cannot determine the size of 'outs[1]' at compile time
+       help: A sliced buffer needs a dimension that folds at compile time, so the span can be checked.

@@ -1,0 +1,32 @@
+// test-execution
+// #1609: a cnx function whose parameter is a `cstring`, WIRED to a C callback
+// typedef that takes `const char*`. 2.2 writes a wired function's parameters
+// in the typedef's shape (#2549, #895) -- except a `cstring`, whose C type is
+// its own (ADR-046, #2311): the parameter is `const char*` by value, and its
+// body uses the pointer itself, not a dereference of a reference to it.
+#include "cstring-callback-param.h"
+
+mut cstring lastSeen <- "init";
+
+void onNote(cstring msg) {
+    lastSeen <- msg;
+}
+
+void wire() {
+    note_cb_t handler <- onNote;
+    if (handler != C_NULL) {
+        handler("wired");
+    }
+}
+
+i32 main() {
+    wire();
+    if (lastSeen != "wired") {
+        return 1;
+    }
+    onNote("direct");
+    if (lastSeen != "direct") {
+        return 2;
+    }
+    return 0;
+}

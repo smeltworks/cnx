@@ -10,7 +10,6 @@ import type TranspileState from "../TranspileState";
 interface IParameterTypeInfo {
   typeName: string;
   isStruct: boolean;
-  isCallback: boolean;
   isString: boolean;
 }
 
@@ -101,7 +100,6 @@ class ParameterInfoPlanner {
       isArray,
       isStruct,
       isConst,
-      isCallback: typeInfo.isCallback,
       isString: typeInfo.isString,
       isCallbackPointerPrimitive,
       // Issue #895/#958: Force pointer semantics for callback-compatible and typedef struct params
@@ -122,11 +120,10 @@ class ParameterInfoPlanner {
    * asymmetry is load-bearing, so it is preserved rather than folded in.
    *
    * #1285: one ladder for the NAME, then ONE derivation of its consequences.
-   * Previously each of the six branches decided isStruct/isCallback for
-   * itself, so `isCallback` was hardcoded false in the scoped, qualified and
-   * global branches, and `arrayType().userType()` skipped the ADR-057
-   * qualification that the bare `userType()` branch applied -- `Mode[4] p`
-   * and `Mode p` in the same scope resolved to different names.
+   * Previously each of the six branches decided isStruct for itself, and
+   * `arrayType().userType()` skipped the ADR-057 qualification that the bare
+   * `userType()` branch applied -- `Mode[4] p` and `Mode p` in the same scope
+   * resolved to different names.
    *
    * #1445: that ladder is `TypeNameLadder`'s, asked once by the planner, so this
    * reads its answer rather than being a fourth caller of it. What is left is
@@ -140,7 +137,6 @@ class ParameterInfoPlanner {
       return {
         typeName: type.isArray ? (type.stringTypeText ?? "string") : "string",
         isStruct: false,
-        isCallback: false,
         isString: true,
       };
     }
@@ -149,7 +145,6 @@ class ParameterInfoPlanner {
       return {
         typeName: type.primitiveName,
         isStruct: false,
-        isCallback: false,
         isString: false,
       };
     }
@@ -163,7 +158,6 @@ class ParameterInfoPlanner {
       return {
         typeName: type.text,
         isStruct: false,
-        isCallback: false,
         isString: false,
       };
     }
@@ -171,7 +165,6 @@ class ParameterInfoPlanner {
     return {
       typeName,
       isStruct: callbacks.isKnownStruct(typeName),
-      isCallback: type.isCallback,
       isString: false,
     };
   }

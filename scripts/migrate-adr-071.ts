@@ -31,6 +31,7 @@ import {
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
+import ToolchainProbes from "../src/cli/ToolchainProbes";
 import Transpiler from "../src/cli/Transpiler";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type ITranspileError from "../src/cnx/types/ITranspileError";
@@ -105,6 +106,7 @@ class MigrateAdr071 {
     const migrated = files.filter((f) => !MigrateAdr071.assertsErrors(f));
     const changed = new Set<string>();
     const outDir = mkdtempSync(join(tmpdir(), "migrate-adr-071-"));
+    const probes = new ToolchainProbes(NodeFileSystem.instance);
     let pending: string[] = [];
     const failing: Array<{ file: string; error: string }> = [];
     try {
@@ -112,7 +114,12 @@ class MigrateAdr071 {
         const edits = new Map<string, TEdit[]>();
         failing.length = 0;
         for (const file of migrated) {
-          const found = await MigrateAdr071.errorsOf(file, includeDirs, outDir);
+          const found = await MigrateAdr071.errorsOf(
+            file,
+            includeDirs,
+            outDir,
+            probes,
+          );
           for (const { error, file: inFile } of found) {
             MigrateAdr071.collect(error, inFile, edits);
           }
@@ -158,6 +165,7 @@ class MigrateAdr071 {
     file: string,
     includeDirs: readonly string[],
     outDir: string,
+    probes: ToolchainProbes,
   ): Promise<Array<{ error: ITranspileError; file: string }>> {
     const transpiler = new Transpiler(
       {
@@ -169,6 +177,7 @@ class MigrateAdr071 {
         target: "host",
       },
       NodeFileSystem.instance,
+      probes,
     );
     const result = await transpiler.transpile({ kind: "files" });
     return [

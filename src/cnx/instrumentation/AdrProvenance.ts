@@ -42,15 +42,11 @@
  * carried between passes. Nothing downstream branches on it.
  *
  * That exemption is stated, not incidental. `passes-hold-no-mutable-state.test.ts`
- * scans the layers and not this root because instrumentation is not a pass, and
- * the line it rests on is enforced: `instrumentation-cannot-import-a-layer`
+ * lists both statics by name, so a third one fails it, and the line the
+ * exemption rests on is enforced: `instrumentation-cannot-import-a-layer`
  * (`reachable: true`) stops this module reaching back into the thing it reports
  * on. Mutation-checked -- an import of a 1-Analyze module produces twelve
  * violations naming this file.
- *
- * The sibling arrives with the rest of #1452: the toolchain-requirement
- * accumulator, still inside `CodeGenState` today, is the same kind of fact and
- * belongs here too.
  */
 import type IRecordedAdrSite from "../types/IRecordedAdrSite";
 import type ISourceSite from "../types/ISourceSite";

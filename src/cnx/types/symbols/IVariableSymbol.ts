@@ -1,5 +1,6 @@
 import type IWrittenField from "../IWrittenField";
 import type IBaseSymbol from "./IBaseSymbol";
+import type ISourceSpan from "../ISourceSpan";
 import type TType from "../TType";
 import type TOverflowBehavior from "../TOverflowBehavior";
 import type TConstExpr from "../TConstExpr";
@@ -12,6 +13,13 @@ interface IVariableSymbol extends IBaseSymbol {
   /** Discriminator narrowed to "variable" */
   readonly kind: "variable";
 
+  /**
+   * Where the variable's name is written. `span` starts at the declaration's
+   * first token; a diagnostic about the binding itself, such as E0899's
+   * "never written", points here, as it does for a local or a parameter.
+   */
+  readonly nameSpan: ISourceSpan;
+
   /** Variable type */
   readonly type: TType;
 
@@ -22,7 +30,8 @@ interface IVariableSymbol extends IBaseSymbol {
   readonly isAtomic: boolean;
 
   /**
-   * Whether this variable carries an explicit `volatile` modifier.
+   * Whether this variable is `volatile`: written, or implied by `atomic`
+   * (ADR-049), as 1.2 lowered it.
    *
    * Resolved here, once, so the `.c` definition and the `.h` declaration cannot
    * disagree: the header used to hardcode this false, which is a "conflicting

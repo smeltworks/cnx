@@ -1,0 +1,59 @@
+// test-execution
+// A header macro may hold several arguments, so a call that names one and
+// writes too few is C's to count: it compiles as it is written.
+
+#include "argument-macros.h"
+
+u32 add(u32 a, u32 b) {
+    return a + b;
+}
+
+scope Panel {
+    public u32 area(u32 width, u32 height) {
+        return width * height;
+    }
+
+    public u32 fixed() {
+        return this.area(PAIR);
+    }
+}
+
+u32 through(add callback) {
+    return callback(PAIR);
+}
+
+u32 main() {
+    u32 pair <- add(PAIR);
+    if (pair != 7) {
+        return 1;
+    }
+    u32 alias <- add(PAIR_ALIAS);
+    if (alias != 7) {
+        return 2;
+    }
+    u32 written <- add(PAIR_WITH(6));
+    if (written != 11) {
+        return 3;
+    }
+    u32 rooted <- Panel.area(global.PAIR);
+    if (rooted != 12) {
+        return 4;
+    }
+    u32 fixed <- Panel.fixed();
+    if (fixed != 12) {
+        return 5;
+    }
+    u32 called <- through(add);
+    if (called != 7) {
+        return 6;
+    }
+    u32 two <- add(ONE_CAST, ONE_OF(1, 2));
+    if (two != 8) {
+        return 7;
+    }
+    u32 member <- add(steps.BOTH);
+    if (member != 11) {
+        return 8;
+    }
+    return 0;
+}

@@ -1,0 +1,40 @@
+// test-execution
+// A C struct, union or enum with an attribute before its tag, or before a
+// member, keeps its members and what the header declares after it
+#include "message.h"
+
+u32 main() {
+    Header header <- { kind: 1, value: 70000 };
+    if (header.kind != 1) {
+        return 1;
+    }
+    if (header.value != 70000) {
+        return 2;
+    }
+
+    mut Payload payload <- { kind: 2, value: 80000 };
+    payload.value +<- 1;
+    if (payload.kind != 2) {
+        return 3;
+    }
+    if (payload.value != 80001) {
+        return 4;
+    }
+
+    mut Register cell <- { word: 5 };
+    cell.word <- 9;
+    if (cell.word != 9) {
+        return 5;
+    }
+
+    // Controls: an attribute behind the declarator, and the rest of the header
+    Sample sample <- { count: 7 };
+    if (sample.count != 7) {
+        return 6;
+    }
+    u32 twice <- doubled(LEVEL_HIGH);
+    if (twice != 12) {
+        return 7;
+    }
+    return 0;
+}

@@ -83,6 +83,7 @@ function rootHolding(
     registerLayout: null,
     isPointerLocal:
       rootTypeInfo?.isPointer === true &&
+      rootTypeInfo.isHeaderPointer !== true &&
       facts.isKnownStruct(rootTypeInfo.baseType) &&
       !facts.isHeldThroughPointer(rootTypeInfo.baseType),
   };
@@ -187,10 +188,30 @@ function wholeParamValue(
   });
 }
 
+/**
+ * A held root as the object a chain's first subscript is written on. A C++
+ * class's own `operator[]` takes the object: `p[1]` on the pointer that holds
+ * it would step the pointer. No other root cnx holds through a pointer has a
+ * subscript -- a struct and a handle are E0925, a bitmap is E0883 -- and an
+ * array parameter is not wrapped. A header's own pointer is not one cnx holds a
+ * value through: its subscript steps it, as C's does.
+ */
+function subscriptedRoot(
+  name: string,
+  paramInfo: Parameters<typeof wholeParamValue>[1],
+  holding: IRootHolding,
+  cppMode: boolean,
+): string {
+  return holding.isPointerLocal
+    ? `(*${name})`
+    : wholeParamValue(name, paramInfo, cppMode);
+}
+
 export default {
   isPointer,
   getStructParamSeparator,
   wholeParamValue,
+  subscriptedRoot,
   rootHolding,
   rootMemberSeparator,
 };

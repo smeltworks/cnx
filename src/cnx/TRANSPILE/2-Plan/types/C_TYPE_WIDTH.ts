@@ -1,8 +1,10 @@
+import NameTable from "../../../utils/NameTable";
+
 /**
  * Maps C standard types to their bit widths
  * Used for type resolution from C headers
  */
-const C_TYPE_WIDTH: Record<string, number> = {
+const C_TYPE_WIDTH: Readonly<Record<string, number>> = NameTable.of({
   uint8_t: 8,
   int8_t: 8,
   uint16_t: 16,
@@ -26,6 +28,6 @@ const C_TYPE_WIDTH: Record<string, number> = {
   "unsigned long": 32,
   "long long": 64,
   "unsigned long long": 64,
-};
+});
 
 export default C_TYPE_WIDTH;

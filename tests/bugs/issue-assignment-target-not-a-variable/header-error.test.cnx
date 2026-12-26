@@ -1,0 +1,37 @@
+// test-error
+// A header's function and a C enum's constant are no variables either
+
+#include "device-events.h"
+
+enum Counter {
+    idle_count,
+    current_count
+}
+
+scope Device {
+    public void change() {
+        on_event <- on_other;
+        global.on_event <- global.on_other;
+    }
+}
+
+u32 main() {
+    on_event <- on_other;
+    on_event <- 1;
+    event_state <- 1;
+    LEVEL_LOW <- LEVEL_HIGH;
+    LEVEL_LOW +<- 1;
+    LEVEL_LOW[0] <- true;
+    FIRST_CHANNEL <- 2;
+    global.LEVEL_HIGH <- LEVEL_LOW;
+
+    // Stays silent: a header's variables, and macros C expands to one, though
+    // an enum has a member of the name
+    event_count <- 1;
+    event_level <- LEVEL_HIGH;
+    settings.rate <- 9600;
+    current_count <- 2;
+    hidden_event <- 3;
+    on_event();
+    return 0;
+}

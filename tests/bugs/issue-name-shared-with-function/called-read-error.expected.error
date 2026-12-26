@@ -1,0 +1,2 @@
+28:19 error[E0381]: call to 'callParameter' reads 'level' before it is defined
+       help: 'callParameter' reads 'level' at called-read-error.test.cnx:19:11; define it before this call, or give it an initializer where it is declared

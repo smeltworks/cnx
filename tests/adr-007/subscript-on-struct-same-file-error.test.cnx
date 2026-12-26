@@ -1,0 +1,37 @@
+// test-error
+// test-adr: 007
+// #1609: a struct in the file that declares it takes no subscript (E0925), in every context
+// one can be written -- matrix cells: same file. A subscript there used to be
+// read as a bit index of the whole struct, which is not C.
+
+struct Pair {
+    u8 low;
+    u8 high;
+}
+
+Pair pair <- { low: 1, high: 2 };
+mut Pair[2] pairs;
+
+// global variable
+u8 pairGlobal <- pair[0];
+
+scope Probe {
+    // scope member
+    u8 pairMember <- pair[0, 8];
+
+    // scope method
+    public void go() {
+        pairs[1][0] <- true;
+    }
+}
+
+// top-level function, and the `for` header's declaration inside it
+void main() {
+    u8 low <- pairs[0][0].low;
+    for (mut u8 i <- pair[0]; i < 3; i +<- 1) {}
+    // NEGATIVE CONTROL -- a field, an element, an element's field, a field's bit
+    u8 field <- pair.low;
+    pairs[1] <- pair;
+    pairs[1].high <- field;
+    bool bit <- pair.low[3];
+}

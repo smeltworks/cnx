@@ -1,0 +1,191 @@
+// test-execution
+// test-no-warnings
+// #1609: a function wired to a C callback type is written as that type takes
+// each parameter (#895). Only a `*` in the type's own text was read as a
+// pointer, so where C takes one by a typedef, an array or an alias of the
+// callback type, the function was written by value, and the C did not compile.
+// `onTask` and `onTick` are the controls: the pointer there is the value.
+#include "callback-parameters.h"
+
+mut u32 seen <- 0;
+
+void onCount(mut u32 count) {
+    count <- count + 1;
+}
+
+void onCountView(u32 count) {
+    seen <- count;
+}
+
+void onCountAlias(u32 count) {
+    seen <- count;
+}
+
+void onSample(mut Sample sample) {
+    sample.low <- sample.high;
+}
+
+void onSampleView(Sample sample) {
+    seen <- sample.high;
+}
+
+void onQuad(mut u8[4] data) {
+    data[1] <- data[3];
+}
+
+void onQuadView(u8[4] data) {
+    seen <- data[1];
+}
+
+void onViewQuad(u8[4] data) {
+    seen <- data[1];
+}
+
+void onArray(mut u8[4] data) {
+    data[1] <- data[3];
+}
+
+void onArrayView(u8[4] data) {
+    seen <- data[1];
+}
+
+void onRows(mut u8[2][4] rows) {
+    rows[1][2] <- rows[0][3];
+}
+
+void onLabels(cstring[2] labels) {
+    seen <- letters(labels[1]);
+}
+
+void onBytes(bytes_t data) {
+    seen <- byte_at(data, 1);
+}
+
+void onTask(task_t task) {
+    seen <- task_number(task);
+}
+
+u32 tick() {
+    return 15;
+}
+
+void onTick(tick source) {
+    seen <- source();
+}
+
+void onSlot(mut tick slot) {
+    slot <- tick;
+}
+
+i32 main() {
+    // Through a typedef of the pointer
+    u32 counted <- hear_count(onCount);
+    if (counted != 5) {
+        return 1;
+    }
+    see_count(onCountView);
+    if (seen != 5) {
+        return 2;
+    }
+    see_alias(onCountAlias);
+    if (seen != 6) {
+        return 3;
+    }
+    u32 sampled <- hear_sample(onSample);
+    if (sampled != 8) {
+        return 4;
+    }
+    see_sample(onSampleView);
+    if (seen != 10) {
+        return 5;
+    }
+
+    // As an array, spelled or a typedef's
+    u32 quad <- hear_quad(onQuad);
+    if (quad != 4) {
+        return 6;
+    }
+    see_quad(onQuadView);
+    if (seen != 6) {
+        return 7;
+    }
+    see_view_quad(onViewQuad);
+    if (seen != 7) {
+        return 8;
+    }
+    u32 array <- hear_array(onArray);
+    if (array != 4) {
+        return 9;
+    }
+    see_array(onArrayView);
+    if (seen != 8) {
+        return 10;
+    }
+    u32 rows <- hear_rows(onRows);
+    if (rows != 4) {
+        return 11;
+    }
+    see_labels(onLabels);
+    if (seen != 5) {
+        return 12;
+    }
+
+    // The pointer is the parameter's own type
+    see_bytes(onBytes);
+    if (seen != 12) {
+        return 13;
+    }
+    see_task(onTask);
+    if (seen != 13) {
+        return 14;
+    }
+    see_tick(onTick);
+    if (seen != 14) {
+        return 15;
+    }
+    u32 ticked <- hear_slot(onSlot);
+    if (ticked != 15) {
+        return 16;
+    }
+
+    // cnx calls each as it was written
+    mut u32 count <- 20;
+    onCount(count);
+    if (count != 21) {
+        return 17;
+    }
+    onCountView(count);
+    if (seen != 21) {
+        return 18;
+    }
+    onCountView(22);
+    if (seen != 22) {
+        return 19;
+    }
+    mut Sample sample <- { low: 1, high: 23 };
+    onSample(sample);
+    if (sample.low != 23) {
+        return 20;
+    }
+    onSampleView(sample);
+    if (seen != 23) {
+        return 21;
+    }
+    mut u8[4] data <- [1, 24, 3, 25];
+    onArrayView(data);
+    if (seen != 24) {
+        return 22;
+    }
+    onArray(data);
+    if (data[1] != 25) {
+        return 23;
+    }
+    mut tick slot <- tick;
+    onSlot(slot);
+    u32 slotted <- slot();
+    if (slotted != 15) {
+        return 24;
+    }
+
+    return 0;
+}

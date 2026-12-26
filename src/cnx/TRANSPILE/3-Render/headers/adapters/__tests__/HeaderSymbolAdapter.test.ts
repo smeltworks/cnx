@@ -48,6 +48,7 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createPrimitive("u32"),
         isConst: false,
         isAtomic: false,
@@ -76,10 +77,12 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(5),
         type: TTypeUtils.createPrimitive("f32"),
         isConst: false,
+        // ADR-049: 1.2 stores the `volatile` an `atomic` implies
         isAtomic: true,
-        isVolatile: false,
+        isVolatile: true,
         overflowBehavior: "clamp",
         overflowBounds: null,
         isArray: false,
@@ -89,7 +92,7 @@ describe("HeaderSymbolAdapter", () => {
 
       expect(result.name).toBe("Motor__speed");
       expect(result.type).toBe("f32");
-      expect(result.isAtomic).toBe(true);
+      expect(result.isVolatile).toBe(true);
       expect(result.parent).toBe("Motor");
     });
 
@@ -104,6 +107,7 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createPrimitive("u8"),
         isConst: false,
         isAtomic: false,
@@ -131,6 +135,7 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createPrimitive("u32"),
         isConst: true,
         isAtomic: false,
@@ -169,6 +174,7 @@ describe("HeaderSymbolAdapter", () => {
             sourceLanguage: ESourceLanguage.Cnx,
             visibility: "public",
           }),
+          nameSpan: TestSourceSpan.at(1),
           type: TTypeUtils.createExternal(typeName),
           isConst: false,
           isAtomic: false,
@@ -465,6 +471,7 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createCallback("tickSource"),
         isConst: false,
         isAtomic: false,
@@ -797,6 +804,7 @@ describe("HeaderSymbolAdapter", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createPrimitive("u8"),
         isConst: false,
         isAtomic: false,
@@ -825,6 +833,7 @@ describe("HeaderSymbolAdapter", () => {
           sourceFile: "test.cnx",
         }),
         span: TestSourceSpan.at(1),
+        nameSpan: TestSourceSpan.at(1),
         sourceLanguage: ESourceLanguage.Cnx,
         visibility: "public",
         type: TTypeUtils.createPrimitive("u8"),
@@ -857,6 +866,7 @@ describe("HeaderSymbolAdapter", () => {
           sourceFile: "test.cnx",
         }),
         span: TestSourceSpan.at(1),
+        nameSpan: TestSourceSpan.at(1),
         sourceLanguage: ESourceLanguage.Cnx,
         visibility: "public",
         type: TTypeUtils.createPrimitive("u8"),

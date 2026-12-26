@@ -37,6 +37,7 @@ interface ILocalDeclaration {
   readonly arrayDimensionExprs: ReadonlyArray<TConstExpr | null>;
   readonly isConst: boolean;
   readonly isAtomic: boolean;
+  /** `volatile`, written or implied by `atomic` (ADR-049), as 1.2 lowered it */
   readonly isVolatile: boolean;
   /** ADR-044; `clamp` when unspecified, and for a parameter */
   readonly overflowBehavior: TOverflowBehavior;
@@ -76,12 +77,15 @@ interface ILocalDeclaration {
    */
   readonly emittedName: string | null;
   /**
-   * ADR-044 (#2602): a bounded parameter passed by value is narrowed on
-   * entry into a `const` local, and the body reads that local: its C name,
-   * settled by 1.4 with `emittedName`. The signature and the header keep
-   * `emittedName`. Null for anything else, and before 1.4 settles it.
+   * The local a parameter is given on entry, which the body uses instead of
+   * it: its C name, settled by 1.4 with `emittedName`. A bounded parameter
+   * passed by value is narrowed into a `const` one (ADR-044, #2602). A `mut`
+   * C string, whose pointer is the value (ADR-046), is copied into one the
+   * body may write, since a parameter should not be modified (MISRA C:2012
+   * Rule 17.8, #2817). The signature and the header keep `emittedName`. Null
+   * for anything else, and before 1.4 settles it.
    */
-  readonly narrowedName: string | null;
+  readonly entryLocalName: string | null;
   /**
    * #1643 review: why `emittedName` is not `name`, settled with it -- empty
    * when it is, and before 1.4 settles it

@@ -215,11 +215,11 @@ describe("ConstAssignmentAnalyzer (E0899, ADR-071 Decision 6)", () => {
       "}",
     ].join("\n");
     const found = errors(source);
-    expect(found.map((e) => `${e.code}@${e.span.line}`).sort()).toEqual([
-      "E0899@1",
-      "E0899@2",
-      "E0899@5",
-    ]);
+    // Each at the binding's name: the private member's as much as the local's
+    // and the parameter's, not at the `mut` its declaration starts with
+    expect(
+      found.map((e) => `${e.code}@${e.span.line}:${e.span.column}`).sort(),
+    ).toEqual(["E0899@1:18", "E0899@2:12", "E0899@5:11"]);
     expect(found.map((e) => e.message)).toContain(
       "'v' is never written; remove `mut`",
     );
@@ -239,6 +239,26 @@ describe("ConstAssignmentAnalyzer (E0899, ADR-071 Decision 6)", () => {
       "}",
     ].join("\n");
     expect(errors(source)).toEqual([]);
+  });
+
+  // ADR-071 asks for a `mut` argument by the parameter's declaration alone, so
+  // a `mut cstring` asks too, though it rebinds only the function's own copy
+  // (ADR-046, #1609)
+  it("takes a `mut cstring` parameter as any other `mut` one", () => {
+    const source = [
+      'cstring spare <- "spare";',
+      "void relabel(mut cstring label) {",
+      "    label <- spare;",
+      "}",
+      "void f() {",
+      '    mut cstring spoken <- "spoken";',
+      "    relabel(spoken);",
+      '    cstring fixed <- "fixed";',
+      "    relabel(fixed);",
+      '    relabel("literal");',
+      "}",
+    ].join("\n");
+    expect(at(source)).toEqual(["E0900@9", "E0915@10"]);
   });
 
   it("counts an argument to a function it cannot see as written", () => {

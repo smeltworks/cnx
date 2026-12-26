@@ -25,7 +25,8 @@ This guide covers the development workflow for contributing to cnx. We use a bra
 
 **Required:**
 
-- Node.js (v18+)
+- Node.js, in a version that `engines` in `package.json` accepts. CI runs the
+  one pinned there under `volta`.
 - Java (for ANTLR parser generation)
 - The cross toolchains the tests compile every fixture with (a Cortex-M and an
   AVR, against newlib and avr-libc). `npm test` and `npm run validate:c` stop at
@@ -351,6 +352,10 @@ npm test -- tests/postfix-chains/
 
 # Run single test file
 npm test -- tests/postfix-chains/basic-chaining.test.cnx
+
+# Start at most 4 jobs at once. npm run unit and npm run test:gate read
+# CNX_JOBS too. Unset, npm test uses every core.
+CNX_JOBS=4 npm test
 
 # Regenerate .expected.* snapshots after an intentional codegen change
 npm run test:update                      # every snapshot, tests/bugs/ included

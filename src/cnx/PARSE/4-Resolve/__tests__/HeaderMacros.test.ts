@@ -568,3 +568,89 @@ describe("HeaderMacros.memberMacros (Devin, #2746)", () => {
     });
   });
 });
+
+describe("HeaderMacros.replacements", () => {
+  it("reads every macro, object-like or function-like, to what replaces it", () => {
+    const macros = HeaderMacros.replacements(
+      [
+        "#define GUARD_H",
+        "#define PAIR 1, 2",
+        "#define GROUPED (1, 2)",
+        "#define SCALE(x, by) ((x) * (by))",
+        "#define LOG(format, ...) printf(format, __VA_ARGS__)",
+        "#define NAMED(items...) items",
+        "int value;",
+      ].join("\n"),
+    );
+    expect([...macros].map(([name, text]) => [name, text?.trim()])).toEqual([
+      ["GUARD_H", ""],
+      ["PAIR", "1, 2"],
+      ["GROUPED", "(1, 2)"],
+      ["SCALE", "((x) * (by))"],
+      ["LOG", undefined],
+      ["NAMED", undefined],
+    ]);
+    expect(macros.get("LOG")).toBeNull();
+    expect(macros.get("NAMED")).toBeNull();
+  });
+
+  it("reads no further than its line for a parameter list that does not end", () => {
+    const macros = HeaderMacros.replacements(
+      "#define OPEN(first\n#define WIDTH (8)",
+    );
+    expect(Object.fromEntries(macros)).toEqual({
+      OPEN: "(first",
+      WIDTH: " (8)",
+    });
+  });
+});
+
+// E0982: what a header's parameter list may name, wherever C reads it
+describe("HeaderMacros.everyReplacement", () => {
+  const replacementsOf = (texts: string[], dump = "") =>
+    Object.fromEntries(
+      HeaderMacros.everyReplacement(texts, [HeaderMacros.replacements(dump)]),
+    );
+
+  it("reads each text a header gives a name, in any branch and undefined later", () => {
+    expect(
+      replacementsOf([
+        [
+          "#ifdef __cplusplus",
+          "#define TAIL , int second",
+          "#else",
+          "#define TAIL",
+          "#endif",
+          "#undef TAIL",
+        ].join("\n"),
+        "#define TAIL , int other",
+      ]),
+    ).toEqual({ TAIL: [" , int second", "", " , int other"] });
+  });
+
+  it("reads a definition as C does: spliced, commented, function-like, variadic", () => {
+    expect(
+      replacementsOf([
+        [
+          "#define PAIR int first, \\",
+          "             int second",
+          "#define NOTHING /* no parameter */",
+          "#define WITH(type) type value",
+          "#define LIST(...) __VA_ARGS__",
+          "/* #define HIDDEN 1 */",
+        ].join("\n"),
+      ]),
+    ).toEqual({
+      PAIR: [" int first,              int second"],
+      NOTHING: ["  "],
+      WITH: [" type value"],
+      LIST: [null],
+    });
+  });
+
+  it("adds what a system header or `-D` defines, once", () => {
+    expect(
+      replacementsOf(["#define SAME 1"], "#define SAME 1\n#define SYSTEM 2"),
+    ).toEqual({ SAME: [" 1"], SYSTEM: [" 2"] });
+  });
+});

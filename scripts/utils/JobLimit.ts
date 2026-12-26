@@ -3,8 +3,9 @@
  *
  * `CNX_JOBS` is the one setting: the integration harness, vitest and the C
  * validation tools all read it here, so a developer sets one number and every
- * check keeps to it. Unset, a check uses every core it may run on. `gate.sh`
- * sets it to a smaller number, so that a gate leaves the machine usable.
+ * check keeps to it. Unset, a check uses every core it may run on. The gate and
+ * the pre-push hook then set it to one job per physical core
+ * (`scripts/check-limits.sh`), so that they leave the machine usable.
  */
 
 import { availableParallelism } from "node:os";

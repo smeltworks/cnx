@@ -1,0 +1,65 @@
+// test-execution
+// test-no-warnings
+// test-adr: 057
+// `written`, with the functions in included files: `next` one include away
+// and `step` two. A local, a parameter and a scope's member of either name
+// are the variables they bind to (ADR-057). The calls are the controls.
+#include "shared-names.cnx"
+
+u32 writeLocal() {
+    mut u32 next <- 0;
+    next <- 1;
+    return next;
+}
+
+u32 writeTransitiveLocal() {
+    mut u32 step <- 0;
+    step <- 2;
+    return step;
+}
+
+u32 writeParameter(mut u32 step) {
+    step <- 3;
+    return step;
+}
+
+scope Panel {
+    mut u32 next <- 0;
+
+    public u32 writeMember() {
+        next <- 4;
+        return next;
+    }
+}
+
+i32 main() {
+    u32 local <- writeLocal();
+    if (local != 1) {
+        return 1;
+    }
+    u32 transitive <- writeTransitiveLocal();
+    if (transitive != 2) {
+        return 2;
+    }
+    mut u32 given <- 0;
+    u32 parameter <- writeParameter(given);
+    if (parameter != 3 || given != 3) {
+        return 3;
+    }
+    u32 member <- Panel.writeMember();
+    if (member != 4) {
+        return 4;
+    }
+
+    // Controls: the functions, called where nothing else has their names.
+    u32 direct <- next();
+    if (direct != 40) {
+        return 5;
+    }
+    u32 imported <- step();
+    if (imported != 41) {
+        return 6;
+    }
+
+    return 0;
+}
