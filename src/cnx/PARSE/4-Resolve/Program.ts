@@ -35,6 +35,7 @@ import type TValueBinding from "../../types/TValueBinding";
 import ResolvedTarget from "../../utils/ResolvedTarget";
 import ExpandedCount from "./ExpandedCount";
 import HeaderMacros from "./HeaderMacros";
+import MacroArgumentUse from "./MacroArgumentUse";
 import HeaderTypeReadings from "./HeaderTypeReadings";
 import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import HeaderReading from "../../utils/HeaderReading";
@@ -106,6 +107,7 @@ import OverflowBounds from "../../utils/OverflowBounds";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type IMemberMacros from "../../types/IMemberMacros";
 import type TMacroArgumentCount from "../../types/TMacroArgumentCount";
+import type TMacroArgumentUse from "../../types/TMacroArgumentUse";
 import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 import SettledCallback from "../../utils/SettledCallback";
 
@@ -415,6 +417,14 @@ class Program {
           ? ExpandedCount.ofArgument(name, macros)
           : "one";
       },
+      macroArgumentUse: (
+        sourceFile: string,
+        name: string,
+      ): TMacroArgumentUse | null =>
+        MacroArgumentUse.of(
+          name,
+          foreign.visibleMacros.get(sourceFile) ?? new Map(),
+        ),
       // A macro of a compile that could not be read may stand in any list
       macroSplitsList: (list: string): boolean =>
         foreign.macrosUnread.size > 0 || splitsList(list),

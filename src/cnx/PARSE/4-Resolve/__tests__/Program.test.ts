@@ -1543,6 +1543,7 @@ scope Gauge {
         "lexicalDeclarationAt",
         "lexicalFrameAt",
         "macroArgumentCount",
+        "macroArgumentUse",
         "macroSplitsList",
         "mayBeHeaderName",
         "memberOf",

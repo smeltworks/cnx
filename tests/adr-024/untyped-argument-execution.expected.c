@@ -79,7 +79,7 @@ int main(void) {
     if (written != 4000000000) {
         return 6U;
     }
-    const uint32_t nested = read_word(1, cnx_clamp_sub_u32(total, TWICE(2)));
+    const uint32_t nested = read_word(1, cnx_clamp_sub_u32(total, TWICE(2U)));
     if (nested != 3999999996) {
         return 7U;
     }

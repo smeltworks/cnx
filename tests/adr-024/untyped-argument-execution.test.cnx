@@ -55,7 +55,7 @@ u32 main() {
     if (written != 4000000000) {
         return 6;
     }
-    // A call starts a destination of its own: `2` does not take the `u32`
+    // A macro's plain number has the sign of the macro's place: `2U`
     u32 nested <- read_word(1, total - TWICE(2));
     if (nested != 3999999996) {
         return 7;

@@ -147,7 +147,12 @@ function testAnalysisContextFor(
                 ...Object.entries(options.replacements ?? {}),
               ].map(([name, text]) => [
                 name,
-                { text, isOnlyItsArguments: false },
+                {
+                  text: text ?? "",
+                  isFunctionLike: false,
+                  isVariadic: text === null,
+                  isOnlyItsArguments: false,
+                },
               ]),
             ),
           ],

@@ -588,12 +588,13 @@ describe("HeaderMacros.replacements", () => {
         ["PAIR", "1, 2"],
         ["GROUPED", "(1, 2)"],
         ["SCALE", "((x) * (by))"],
-        ["LOG", undefined],
-        ["NAMED", undefined],
+        ["LOG", "printf(format, __VA_ARGS__)"],
+        ["NAMED", "items"],
       ],
     );
-    expect(macros.get("LOG")?.text).toBeNull();
-    expect(macros.get("NAMED")?.text).toBeNull();
+    expect(macros.get("LOG")?.isVariadic).toBe(true);
+    expect(macros.get("NAMED")?.isVariadic).toBe(true);
+    expect(macros.get("SCALE")?.isVariadic).toBe(false);
   });
 
   it("reads no further than its line for a parameter list that does not end", () => {
@@ -648,7 +649,7 @@ describe("HeaderMacros.everyReplacement", () => {
       PAIR: [" int first,              int second"],
       NOTHING: ["  "],
       WITH: [" type value"],
-      LIST: [null],
+      LIST: [" __VA_ARGS__"],
     });
   });
 

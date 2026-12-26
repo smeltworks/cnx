@@ -296,7 +296,9 @@ class IntegerConversionCheck {
    */
   private checkUntypedArgument(value: TExpression): void {
     const type = Evaluated.untypedArgument(value, this.context);
-    if (type !== null) this.check(type, value, undefined, WRITE_ITS_TYPE);
+    if (typeof type === "string") {
+      this.check(type, value, undefined, WRITE_ITS_TYPE);
+    }
   }
 
   /**

@@ -174,7 +174,9 @@ class HeaderMacros {
       ([, name, parameters, replacement]) => [
         name,
         {
-          text: parameters?.includes("...") ? null : replacement,
+          text: replacement,
+          isFunctionLike: parameters !== undefined,
+          isVariadic: parameters?.includes("...") === true,
           isOnlyItsArguments:
             parameters !== undefined &&
             HeaderMacros.isOnlyItsParameters(parameters, replacement),
@@ -212,6 +214,7 @@ class HeaderMacros {
         !known.some(
           (each) =>
             each.text === replacement.text &&
+            each.isVariadic === replacement.isVariadic &&
             each.isOnlyItsArguments === replacement.isOnlyItsArguments,
         )
       ) {

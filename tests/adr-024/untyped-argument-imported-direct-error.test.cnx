@@ -18,5 +18,8 @@ u32 main() {
     // ASSERTION
     u32 over <- read_word(1, signedShared + 4000000000);
     u32 scoped <- Reader.read(true);
-    return fits + over + scoped;
+    // And in a macro's argument, whose place has the imported type
+    u32 holds <- read_word(1, unsignedShared + TWICE(4000000000));
+    u32 below <- unsignedShared + TWICE(-3);
+    return fits + over + scoped + holds + below;
 }

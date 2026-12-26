@@ -2,3 +2,5 @@
        help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
 19:29 error[E0910]: Value overflows i32 at compile time: the arithmetic would clamp or wrap (ADR-044)
        help: Do the arithmetic at a width that holds the result, for example by casting the operands to a wider type
+23:40 error[E0868]: Negative value -3 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.

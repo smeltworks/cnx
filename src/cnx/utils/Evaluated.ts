@@ -107,12 +107,16 @@ class Evaluated {
     return Evaluated.store(ctx).quotients;
   }
 
-  /** The integer type an argument no parameter types is evaluated at (`IEvaluations.untypedArguments`) */
+  /**
+   * The integer type an argument no parameter types is evaluated at, null for
+   * one a macro takes as text, and undefined for any other argument
+   * (`IEvaluations.untypedArguments`)
+   */
   static untypedArgument(
     argument: TExpression,
     ctx: ITypingContext,
-  ): string | null {
-    return Evaluated.store(ctx).untypedArguments.get(argument) ?? null;
+  ): string | null | undefined {
+    return Evaluated.store(ctx).untypedArguments.get(argument);
   }
 
   /** Every `safe_div` and `safe_mod` 2.1 evaluated, by its call (`IEvaluations.divisions`) */

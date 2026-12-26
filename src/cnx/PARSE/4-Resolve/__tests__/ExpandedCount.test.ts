@@ -155,7 +155,17 @@ describe("ExpandedCount.listReader", () => {
     const reader = ExpandedCount.listReader(() => {
       reads += 1;
       return new Map([
-        ["TAIL", [{ text: " , int second", isOnlyItsArguments: false }]],
+        [
+          "TAIL",
+          [
+            {
+              text: " , int second",
+              isFunctionLike: false,
+              isVariadic: false,
+              isOnlyItsArguments: false,
+            },
+          ],
+        ],
       ]);
     });
     expect(reader("void") || reader("")).toBe(false);

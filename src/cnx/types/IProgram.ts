@@ -24,6 +24,7 @@ import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IForeignOrigin from "./IForeignOrigin";
 import type IOverflowBounds from "./IOverflowBounds";
 import type TMacroArgumentCount from "./TMacroArgumentCount";
+import type TMacroArgumentUse from "./TMacroArgumentUse";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -224,6 +225,12 @@ interface IProgram {
    * (E0982)
    */
   macroArgumentCount(sourceFile: string, name: string): TMacroArgumentCount;
+
+  /**
+   * What the function-like macro `sourceFile` sees as `name` makes of its
+   * arguments, `TWICE(5)` (ADR-024); null where it sees none
+   */
+  macroArgumentUse(sourceFile: string, name: string): TMacroArgumentUse | null;
 
   /**
    * Whether C may read a header's parameter list, as the header writes it, as

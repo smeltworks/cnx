@@ -2302,16 +2302,20 @@ class FilePlanner {
       : base;
   }
 
-  /** What an argument no parameter types is written at: 2.1's type for it */
+  /**
+   * What an argument no parameter types is written at: 2.1's type for it, and
+   * undefined where 2.1 has none
+   */
   private untypedArgument(
     site: Extract<TValueSite, { kind: "argument" }>,
-  ): IPlannedExpectedType | null {
+  ): IPlannedExpectedType | undefined {
     const call = site.call.ops[site.op];
     invariant(call?.kind === "call", "an argument site names a call");
     const type = Evaluated.untypedArgument(
       call.arguments[site.argument],
       this.state.typingContext(),
     );
+    if (type === undefined) return undefined;
     return type === null
       ? NO_EXPECTED_TYPE
       : { type, suppressBareEnumResolution: true };
@@ -2759,13 +2763,16 @@ class FilePlanner {
       // struct field's names its own, even in an argument (ADR-017)
       let planned: ReturnType<typeof within>;
       if (at.site.kind === "argument") {
-        planned = at.site.hasNoParameter
-          ? this.untypedArgument(at.site)
-          : within(
-              this.argumentExpectedType(at.site),
-              insideUntypedArgument(at) ? NO_EXPECTED_TYPE : outer,
-              true,
-            );
+        // One no parameter types never takes the type its call lands in
+        const startsItsOwn =
+          at.site.hasNoParameter || insideUntypedArgument(at);
+        planned =
+          this.untypedArgument(at.site) ??
+          within(
+            at.site.hasNoParameter ? null : this.argumentExpectedType(at.site),
+            startsItsOwn ? NO_EXPECTED_TYPE : outer,
+            true,
+          );
       } else {
         const spelled = outer === null ? null : spellSite(at, outer.type);
         planned = within(

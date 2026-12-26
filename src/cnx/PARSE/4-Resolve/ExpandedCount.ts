@@ -97,7 +97,7 @@ class ExpandedCount {
     if (known !== undefined) return known;
     counted.set(name, "one");
     const counts = replacementsOf(name).map((replacement): TCount => {
-      if (replacement.text === null) return "any";
+      if (replacement.isVariadic) return "any";
       if (replacement.isOnlyItsArguments) return "optional";
       const tokens = ExpandedCount.tokens(replacement.text);
       return ExpandedCount.isParted(tokens)

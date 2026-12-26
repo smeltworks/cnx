@@ -289,6 +289,17 @@ comparison.
   from the argument: of an overload set, or of a template's type parameter. In
   `u16 r <- (x32 * x64)[0, 16]`, the base `x32 * x64` meets at `u64`, the
   multiply runs there, and the range takes 16 of its bits as a `u16`.
+- **A plain number in a function-like macro's argument**, beside no typed
+  operand there, has the sign of the place the macro stands in: of the operands
+  the macro is combined with, or else of the destination its value lands in.
+  C puts the number in that place, so an unsigned one takes a `U` (MISRA
+  C:2012 Rule 10.4), and a negative number there is E0868, because C would
+  convert it before the macro reads it. The number keeps 32 bits or the
+  place's width, whichever is more, since the macro may narrow what it is
+  passed. A place with no integer type gives it none, and a macro alone behind
+  `...` gives `i32`. A number that names its type, `-3i32`, keeps it. One the
+  macro quotes (`#`) or joins to a name (`##`), itself or through another macro,
+  is text: it is written as it stands and takes no type.
 - **With no typed operand at all**, literals are folded at compile time
   ([ADR-044](adr-044-primitive-types.md#values-fixed-at-compile-time)), and a bit
   range has the type ADR-007 gives it alone.
@@ -300,6 +311,11 @@ void noDestination(u8 a, u16 w, u32 x32, u64 x64, i8 s) {
     u16 low <- (x32 * x64)[0, 16]; // multiplied at u64, then 16 bits as a u16
     bool above <- x32[0, 8] > s; // the byte as an i8: 0xFF is -1, not above 5
     bool wide <- x32[0, 16] > a; // ERROR E0869: 16 bits into u8
+
+    // From a header: #define MAGNITUDE(x) (((x) < 0) ? (-(x)) : (x))
+    u32 five <- x32 + MAGNITUDE(5); // written MAGNITUDE(5U)
+    u32 three <- x32 + MAGNITUDE(-3); // ERROR E0868: -3 stands beside a u32
+    u32 named <- MAGNITUDE(-3i32); // the number's own type: 3
 }
 ```
 

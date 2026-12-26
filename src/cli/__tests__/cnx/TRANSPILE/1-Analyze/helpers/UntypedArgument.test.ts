@@ -9,7 +9,18 @@ import Transpiler from "../../../../../Transpiler";
 import NodeFileSystem from "../../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
 /** What cnx says about `argument` behind `printf`'s format, or writes for it */
-async function answer(argument: string): Promise<string> {
+const answer = (argument: string): Promise<string> =>
+  answerIn("i32", (value) => `printf("%lld", ${value})`, argument);
+
+/** What cnx says about `value` as a variable's, or writes for it */
+const landed = (type: string, value: string): Promise<string> =>
+  answerIn(type, (written) => written, value);
+
+async function answerIn(
+  type: string,
+  around: (value: string) => string,
+  value: string,
+): Promise<string> {
   const transpiler = new Transpiler(
     { input: "", outDir: "", noCache: true },
     NodeFileSystem.instance,
@@ -18,11 +29,12 @@ async function answer(argument: string): Promise<string> {
     kind: "source",
     source: [
       "#pragma target host",
+      "#include <stdint.h>",
       "#include <stdio.h>",
       "i32 one <- 1;",
       "void show(bool flag, u32 count, i32 low, u8 small, i64 wide, f32 real) {",
-      `    i32 length <- printf("%lld", ${argument});`,
-      "    if (length = 0) { return; }",
+      `    ${type} result <- ${around(value)};`,
+      "    if (result = 0) { return; }",
       "}",
       "",
     ].join("\n"),
@@ -30,7 +42,9 @@ async function answer(argument: string): Promise<string> {
   const [error] = result.errors;
   if (error !== undefined) return error.message;
   const code = result.files[0]?.code ?? "";
-  return /printf\("%lld", (.*)\);/.exec(code)?.[1] ?? "not written";
+  const written = / result = (.*);/.exec(code)?.[1] ?? "not written";
+  const [before, after] = around("|").split("|");
+  return written.slice(before.length, written.length - after.length);
 }
 
 describe("a plain number in an argument no parameter types", () => {
@@ -97,4 +111,59 @@ describe("a plain number in an argument no parameter types", () => {
   it("is E0910 where the numbers alone overflow", async () => {
     expect(await answer("2147483647 + 1")).toContain("error[E0910]");
   });
+});
+
+// glibc and newlib: `#define INT32_C(c) c`, and `#define UINT32_C(c) c ## U`
+describe("a plain number in a macro's argument", () => {
+  it.each([
+    // MISRA C:2012 Rule 10.4: C puts the number where the macro stands
+    ["u32", "count & INT32_C(255)", "count & INT32_C(255U)"],
+    ["u32", "INT32_C(4000000000)", "INT32_C(4000000000U)"],
+    ["i32", "low & INT32_C(3)", "low & INT32_C(3)"],
+    ["u32", "(count & INT32_C(3)) | 1", "(count & INT32_C(3U)) | 1U"],
+    ["u32", "INT32_C(INT32_C(5))", "INT32_C(INT32_C(5U))"],
+    // a cast is where the value it encloses lands
+    ["i32", "(i32)INT32_C(5)", "(int32_t)INT32_C(5)"],
+    // the macro may narrow what it is passed
+    ["u8", "small & INT32_C(300)", "small & INT32_C(300U)"],
+    ["i64", "wide & INT32_C(4000000000)", "wide & INT32_C(4000000000)"],
+    // a type the number names, or that stands beside it, is its own
+    ["u32", "INT32_C(-3i32)", "INT32_C(-3)"],
+    ["u32", "INT32_C(count & 3)", "INT32_C(count & 3U)"],
+    // text
+    ["u32", "UINT32_C(5)", "UINT32_C(5)"],
+    // no integer lands here
+    ["f32", "INT32_C(5)", "INT32_C(5)"],
+  ])("lands in a %s: %s", async (type, value, code) => {
+    expect(await landed(type, value)).toBe(code);
+  });
+
+  it.each([
+    ["count & INT32_C(255)", "count & INT32_C(255U)"],
+    ["INT32_C(5)", "INT32_C(5)"],
+    ["INT32_C(count & 3)", "INT32_C(count & 3U)"],
+    ["INT32_C(INT32_C(3) & count)", "INT32_C(INT32_C(3U) & count)"],
+    ["UINT32_C(5)", "UINT32_C(5)"],
+  ])("stands behind `...`: %s", async (value, code) => {
+    expect(await answer(value)).toBe(code);
+  });
+
+  it.each([
+    ["u32", "INT32_C(-3)", "Negative value -3"],
+    ["u32", "count & INT32_C(-3)", "Negative value -3"],
+    ["u32", "(u32)INT32_C(-3)", "Negative value -3"],
+    ["i32", "INT32_C(4000000000)", "exceeds i32 range"],
+    ["u32", "INT32_C(small + 300)", "exceeds u8 range"],
+  ])("is E0868 in a %s: %s", async (type, value, message) => {
+    const said = await landed(type, value);
+    expect(said).toContain("error[E0868]");
+    expect(said).toContain(message);
+  });
+
+  it.each(["INT32_C(4000000000)", "INT32_C(INT32_C(4000000000))"])(
+    "is E0868 past i32 behind `...`: %s",
+    async (value) => {
+      expect(await answer(value)).toContain("exceeds i32 range");
+    },
+  );
 });
