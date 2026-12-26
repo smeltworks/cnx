@@ -15,6 +15,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `atomic volatile mut u32` each declare exactly what `atomic u32` does and generate the same C.
   E0889 and E0919, which rejected them, are retired. An `atomic` local or private scope member that
   nothing writes is still E0899, whose help now asks for a `mut` written beside it to go too.
+- **cnx starts faster.** A launch no longer does work that its program does not need: the target
+  catalog comes already parsed with the package, the help's list of targets is written only when the
+  help is printed, a parser's tables are built when that parser is first used, and a compiler is
+  asked about itself only when a C or C++ header needs the answer. The generated code is the same.
+- **`engines` names the Node.js versions that cnx starts on**: `^20.19.0 || ^22.12.0 || >=23`. It
+  promised Node 18.20, where cnx 0.5.0 stops at once, because its option parser needs Node 20.
 
 ### Fixed
 
@@ -39,6 +45,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   looked for its C compiler once, so a missing one stayed E0516, and an old version stayed in use,
   until the server was restarted. It now looks again on each request, and asks a compiler about
   itself only when the compiler's file has changed.
+- **An option that lacks its value is named, without a stack trace.** `cnx --include` printed
+  `Unexpected error: YError` and a stack trace, and `-D` without a value defined nothing and said
+  nothing. Each now prints which option lacks its value, then the help, and exits with 1.
+- **gcc's `-I` gets the hint to use `--include` for every folder.** cnx read the letters behind it as
+  options, so for some folder names it printed the help or the version and exited with 0. An option
+  that is wrong beside it is now named too.
+- **One failed question to a compiler is not remembered.** cnx asks a compiler whether it takes
+  `-fno-canonical-system-headers`. When the compiler was killed at that moment, cnx took that for a
+  "no" for the rest of a `cnx serve` session and in its cache, and could go on accepting a program
+  that it should refuse. It now asks again.
 
 ## [0.5.0] - 2026-12-18
 
