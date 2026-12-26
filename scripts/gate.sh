@@ -7,7 +7,11 @@
 # `docs:throw-citations:check`. This is that missing alias.
 #
 # Runs everything and summarizes rather than stopping at the first failure:
-# when you are chasing green you want the whole list, not one line of it.
+# when you are chasing green you want the whole list, not one line of it. A push
+# needs only yes or no, so the pre-push hook passes --stop-at-first-failure.
+#
+# The hook has no list of its own (#1704). A pass is recorded for the commit it
+# ran on (scripts/gate-record.sh), and pushing that commit runs nothing again.
 #
 # It runs at the lowest priority and starts at most CNX_JOBS jobs at once, so
 # the machine stays usable. CNX_JOBS defaults to the number of physical
@@ -23,14 +27,11 @@
 # `one_at_a_time` when it writes to the tree or to dist/, or when it starts
 # CNX_JOBS workers itself.
 #
-# Every npm script CI runs that this file deliberately does NOT run is listed
-# below, with its reason. `npm run gate:roster:check` reads these lines, so a
-# check added to `pr-checks.yml` and forgotten here fails the lint job rather
-# than going unnoticed -- which is how `headers:standalone:check` sat outside
-# the roster.
-#
-# not-in-gate: antlr:all  regenerates the parser; CI runs it in `build`, and the
-#              working-tree check below catches a stale one
+# This file runs every npm script CI runs. One it deliberately did not run would
+# be listed here, as `not-in-gate:`, the script and the reason.
+# `npm run gate:roster:check` reads those lines, so a check added to
+# `pr-checks.yml` and forgotten here fails the lint job rather than going
+# unnoticed -- which is how `headers:standalone:check` sat outside the roster.
 #
 # Sonar and Deploy Coverage need tokens and run no npm script, so they are not
 # npm scripts to exclude -- they never enter the comparison.
@@ -38,8 +39,19 @@
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT" || exit 1
 
+# #2563: in a checkout that `npm ci` never ran in, every check fails for a reason
+# that does not name this one.
+if [ ! -x node_modules/.bin/tsx ]; then
+  echo "This checkout is not installed (no node_modules/.bin/tsx). Run: npm ci" >&2
+  exit 1
+fi
+
 source scripts/gate-runner.sh
-gate_begin
+source scripts/gate-record.sh
+gate_begin "$@"
+
+COMMIT="$(checked_out_commit)"
+forget_gate_pass "$COMMIT"
 
 # The transpiler's cache outlives a gate run, and only a new version of its
 # format or of the package discards it. So after a change to a C or C++ collector
@@ -61,6 +73,9 @@ echo "At most $CNX_JOBS jobs at once, at low priority. CNX_JOBS changes the numb
 # First: prettier:check and format:fidelity load prettier-plugin/dist, and a
 # stale copy would have them check the plugin as it used to be.
 one_at_a_time "Build"
+# Writes the parser in place, so `working tree clean` below catches one that is
+# older than its grammar. Before the build, which bundles it.
+run_check "Build"             "antlr:all"                    npm run antlr:all
 run_check "Build"             "build"                        npm run build
 
 # The longest first: the group ends when its slowest check does, so a long check
@@ -78,7 +93,7 @@ run_check "Static Analysis"   "cspell:check"                 npm run cspell:chec
 run_check "Build"             "typecheck"                    npm run typecheck
 run_check "Build"             "typecheck (scripts)"          npm run typecheck:scripts
 run_check "Static Analysis"   "plan-render-state:check"      npm run plan-render-state:check
-run_check "Grammar Coverage"  "coverage:grammar:check"       npm run coverage:grammar:check -- --threshold 80
+run_check "Grammar Coverage"  "coverage:grammar:check"       npm run coverage:grammar:check
 run_check "Static Analysis"   "docs:misra-guards:check"      npm run docs:misra-guards:check
 run_check "Static Analysis"   "plugin:test"                  npm run plugin:test
 run_check "Build"             "typecheck (prettier-plugin)"  npx tsc --noEmit -p prettier-plugin/tsconfig.json
@@ -144,4 +159,5 @@ run_check "Integration Tests" "headers:standalone:check"     npm run headers:sta
 run_check "Verify Clean" "working tree clean" \
   bash -c 'DIRTY="$(git status --porcelain)"; [ -z "$DIRTY" ] || { echo "$DIRTY"; echo "-- $(echo "$DIRTY" | wc -l) entries; run: git status"; exit 1; }'
 
-gate_finish
+gate_finish || exit 1
+record_gate_pass "$COMMIT"

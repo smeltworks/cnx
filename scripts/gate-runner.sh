@@ -6,11 +6,13 @@
 # this file holds nothing about any one of them, so
 # scripts/__tests__/gate-runner.test.ts can drive it with stub checks.
 #
-#   gate_begin                       take on the limits in check-limits.sh
+#   gate_begin                       take on the limits in check-limits.sh; with
+#                                    --stop-at-first-failure, end at the first
+#                                    check that fails instead of running them all
 #   side_by_side "heading"           checks after this run up to CNX_JOBS at once
 #   one_at_a_time "heading"          checks after this run alone
 #   run_check "job" "name" command   one check, and the CI job that owns it
-#   gate_finish                      wait, print the summary, exit 0 or 1
+#   gate_finish                      wait, print the summary, return 0 or 1
 #
 # Switching between side_by_side and one_at_a_time waits for every check already
 # started, so a check that runs alone never overlaps another.
@@ -38,11 +40,20 @@ RUNNING_LOGS=()
 STARTED=0
 SLOTS=1
 LOG_DIR=""
+STOP_AT_FIRST_FAILURE=no
 
 # shellcheck source=scripts/check-limits.sh
 source scripts/check-limits.sh
 
 gate_begin() {
+  case "$*" in
+    "") ;;
+    --stop-at-first-failure) STOP_AT_FIRST_FAILURE=yes ;;
+    *)
+      echo "The gate has one option, --stop-at-first-failure, not '$*'" >&2
+      exit 1
+      ;;
+  esac
   limit_checks || exit 1
 
   LOG_DIR="$(mktemp -d)" || exit 1
@@ -175,6 +186,12 @@ report_finished() {
   RUNNING_JOBS=(${jobs[@]+"${jobs[@]}"})
   RUNNING_NAMES=(${names[@]+"${names[@]}"})
   RUNNING_LOGS=(${logs[@]+"${logs[@]}"})
+
+  if [ "$STOP_AT_FIRST_FAILURE" = yes ] && [ ${#FAILED_NAMES[@]} -gt 0 ]; then
+    summarize
+    echo "The checks after it did not finish. For the whole list: npm run test:gate"
+    exit 1 # gate_cleanup stops the checks still running
+  fi
 }
 
 report() {
@@ -194,11 +211,15 @@ report() {
 
 gate_finish() {
   wait_for_running_below 1
+  summarize
+}
+
+summarize() {
   local total="$((SECONDS / 60))m$((SECONDS % 60))s" index
   echo ""
   if [ ${#FAILED_NAMES[@]} -eq 0 ]; then
     echo -e "${GREEN}All $PASSED checks passed.${NC} ($total)"
-    exit 0
+    return 0
   fi
 
   echo -e "${RED}${#FAILED_NAMES[@]} failed, $PASSED passed:${NC} ($total)"
@@ -207,5 +228,5 @@ gate_finish() {
     echo "      full output: ${FAILED_LOGS[$index]}"
     tail -6 "${FAILED_LOGS[$index]}" | sed 's/^/      /'
   done
-  exit 1
+  return 1
 }

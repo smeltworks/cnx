@@ -4,8 +4,8 @@
  * size in a scratch repository's index, so it fails if the buffer goes back
  * to the default.
  *
- * It also runs the way the pre-push hook runs it: with `GIT_DIR` exported.
- * The first version of this test did not, and under the hook its scratch
+ * It also runs the way a git hook runs it: with `GIT_DIR` exported. The first
+ * version of this test did not, and under the pre-push hook its scratch
  * `git init` and `update-index` wrote 6000 entries into this repository's
  * index and `core.bare = true` into its config. `GIT_DIR` names a second
  * scratch repository here, never this one, so a regression lands there.

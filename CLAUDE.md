@@ -301,8 +301,8 @@ update step: an `--update` inside it could not fail on a mismatch. `npm run test
 regenerates every snapshot, `tests/bugs/` included (#1142); `npm run test:bugs:update` narrows
 it to the regression fixtures.
 
-**`test:all` is four checks of thirty-nine — run `npm run test:gate` before pushing.**
-`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-five more with no local
+**`test:all` is four checks of forty — run `npm run test:gate` before pushing.**
+`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-six more with no local
 alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `test:hooks`,
 `cspell:check`, `oxlint:check`, `knip`, `depcruise`, `lint:test-location`,
 `analyze:duplication`, `docs:toolchain:check`, `docs:misra-guards:check`, `coverage:matrix:check`,
@@ -312,7 +312,7 @@ alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `te
 `gate:roster:check`), plus `typecheck`, `typecheck` for
 `prettier-plugin`, `typecheck` for `scripts` (`typecheck:scripts`), `test:cli`, `cli smoke`,
 `test:fresh-bundle`,
-`coverage:grammar:check`, `format:fidelity`, `headers:standalone:check`, `re-run warm`, and the
+`coverage:grammar:check`, `antlr:all`, `format:fidelity`, `headers:standalone:check`, `re-run warm`, and the
 `working tree clean` check that `Verify Clean` performs.
 
 **This roster is no longer maintained by hand.** `npm run gate:roster:check` derives it: it
@@ -335,6 +335,11 @@ of a moved module resolves to `unknown` rather than erroring at the import line,
 surfaces far away: one move produced six `TS18046: 'a' is of type 'unknown'` in a sort
 comparator.
 
+**The push reads the gate's answer (#1704).** A passed gate records its commit in `.cnx/gate-passed/`,
+and the pre-push hook lets that commit through at once. For any other commit it runs the gate, up to
+the first failure. The hook names no check, so a new one goes in `gate.sh` alone. A new commit, a
+merge of `main` included, needs a new run.
+
 **`CNX_JOBS` limits how many jobs run at once.** The header of `scripts/gate.sh` says how, and
 which group a new check goes in.
 
@@ -347,7 +352,7 @@ an elapsed time above a few seconds. **Never pipe it**: `npm run test:gate | tai
 `tail`'s status, not the gate's. Redirect to a file and capture `$?`, or read the printed
 `All N checks passed` line.
 
-The one npm script CI runs that the gate deliberately skips (`antlr:all`) is listed in `gate.sh`'s header
+The gate skips no npm script that CI runs. One it had to skip would be listed in `gate.sh`'s header
 as a `# not-in-gate:` line with its reason, and `gate:roster:check` fails on any script that
 is neither run nor listed — in either direction, so an exclusion CI stopped running also fails. Sonar and Deploy Coverage need tokens and run no npm script, so they
 never enter the comparison. A green `test:all` says nothing about any of
