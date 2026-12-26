@@ -51,6 +51,13 @@ describe("CompileCheck", () => {
     ]);
   });
 
+  it("gives the first of them when the compiler says a lot", () => {
+    const line = "unit.c:1:1: error: no such type";
+    expect(problems(`yes "${line}" | head -c 2097152 >&2; exit 1`)).toEqual(
+      Array.from({ length: 5 }, () => line),
+    );
+  });
+
   it("takes no compile that was stopped for a good one", () => {
     expect(problems("kill -KILL $$")).toEqual(["stopped by SIGKILL"]);
   });

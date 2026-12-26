@@ -4,6 +4,8 @@ interface IProcessEnd {
   error?: Error;
   /** The time limit that stopped it, in milliseconds */
   timeLimit?: number;
+  /** The limit on what it may print that stopped it, in bytes */
+  outputLimit?: number;
   /** The signal that ended it */
   signal?: string | null;
   /** The exit status, when it ended by itself */

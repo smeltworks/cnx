@@ -1,6 +1,6 @@
 /**
- * Unit tests for ToolProcess: one time limit for every tool that a script
- * starts, and how a tool that did not end by itself is reported.
+ * Unit tests for ToolProcess: the limits that every tool it starts has, and how
+ * a tool that did not end by itself is reported.
  *
  * The programs are real ones. The limit is recorded on its way to Node and
  * replaced by a short one, so that a test need not wait for half an hour.
@@ -62,6 +62,19 @@ describe("ToolProcess", () => {
     expect(run.end).toBe("stopped at its time limit of 1800 s");
   });
 
+  // Node keeps 1 MiB unless it is told otherwise, and stops what prints more
+  it("keeps the output of a tool that prints a lot", () => {
+    const run = ToolProcess.run("head", ["-c", "2097152", "/dev/zero"]);
+    expect(run.status).toBe(0);
+    expect(run.stdout).toHaveLength(2 * 1024 * 1024);
+  });
+
+  it("says of a tool that never stops printing that it was the output", () => {
+    const run = ToolProcess.run("yes", []);
+    expect(run.status).toBeNull();
+    expect(run.end).toBe("stopped at its output limit of 64 MiB");
+  });
+
   it("names the signal that ended a tool", () => {
     expect(shell("kill -KILL $$")).toMatchObject({
       status: null,
@@ -92,6 +105,16 @@ describe("ToolProcess", () => {
   describe("outputOf", () => {
     it("gives what a tool printed", () => {
       expect(ToolProcess.outputOf("echo", ["1.2.3"])).toBe("1.2.3\n");
+    });
+
+    it("runs the tool where and as it is told", () => {
+      const environment = { PATH: process.env.PATH, ONLY: "this" };
+      expect(
+        ToolProcess.outputOf("sh", ["-c", 'pwd; echo "$ONLY"'], {
+          cwd: "/",
+          env: environment,
+        }),
+      ).toBe("/\nthis\n");
     });
 
     it("throws for a tool that failed, with its command and what it said", () => {

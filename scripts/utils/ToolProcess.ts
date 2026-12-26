@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 
 import CaughtError from "../../src/cnx/utils/CaughtError";
+import type IProcessEnd from "../types/IProcessEnd";
 import type IToolOptions from "../types/IToolOptions";
 import type IToolResult from "../types/IToolResult";
 import ProcessEnd from "./ProcessEnd";
@@ -17,6 +18,14 @@ class ToolProcess {
    */
   static readonly TIME_LIMIT = 30 * 60 * 1000;
 
+  /**
+   * How much a tool may print, in bytes. Node keeps 1 MiB unless it is told
+   * otherwise, and stops a tool that prints more. A listing of the project's
+   * files is longer than that (#2580), and so are the errors of a compiler that
+   * finds hundreds in one file.
+   */
+  static readonly OUTPUT_LIMIT = 64 * 1024 * 1024;
+
   static run(
     command: string,
     args: readonly string[],
@@ -26,24 +35,34 @@ class ToolProcess {
       ...options,
       encoding: "utf-8",
       timeout: ToolProcess.TIME_LIMIT,
+      maxBuffer: ToolProcess.OUTPUT_LIMIT,
     });
     const code = CaughtError.systemCodeOf(run.error);
     return {
       // A tool that was stopped may still exit with a status of its own
       status: run.error === undefined ? run.status : null,
       signal: run.signal,
-      end: ProcessEnd.describe(
-        code === "ETIMEDOUT" ? { timeLimit: ToolProcess.TIME_LIMIT } : run,
-      ),
+      end: ProcessEnd.describe(ToolProcess.limitReached(code) ?? run),
       isMissing: code === "ENOENT",
       stdout: run.stdout ?? "",
       stderr: run.stderr ?? "",
     };
   }
 
+  /** The limit of the two above that stopped a tool, if one did */
+  private static limitReached(code: string | null): IProcessEnd | null {
+    if (code === "ETIMEDOUT") return { timeLimit: ToolProcess.TIME_LIMIT };
+    if (code === "ENOBUFS") return { outputLimit: ToolProcess.OUTPUT_LIMIT };
+    return null;
+  }
+
   /** What a tool prints when it does its work. Throws when it does not. */
-  static outputOf(command: string, args: readonly string[]): string {
-    const run = ToolProcess.run(command, args);
+  static outputOf(
+    command: string,
+    args: readonly string[],
+    options: IToolOptions = {},
+  ): string {
+    const run = ToolProcess.run(command, args, options);
     if (run.status !== 0) {
       throw new Error(
         `${[command, ...args].join(" ")}: ${run.end}\n${run.stderr}`.trimEnd(),

@@ -14,6 +14,9 @@ class ProcessEnd {
     if (end.timeLimit !== undefined) {
       return `stopped at its time limit of ${end.timeLimit / 1000} s`;
     }
+    if (end.outputLimit !== undefined) {
+      return `stopped at its output limit of ${end.outputLimit / 1024 ** 2} MiB`;
+    }
     if (end.signal) return `stopped by ${end.signal}`;
     return `ended with exit status ${end.status}`;
   }

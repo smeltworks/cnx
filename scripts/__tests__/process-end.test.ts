@@ -21,6 +21,10 @@ describe("ProcessEnd.describe", () => {
       words: "stopped at its time limit of 1800 s",
     },
     {
+      end: { status: null, signal: "SIGTERM", outputLimit: 64 * 1024 * 1024 },
+      words: "stopped at its output limit of 64 MiB",
+    },
+    {
       end: { status: null, signal: null, error: new Error("spawn x ENOENT") },
       words: "spawn x ENOENT",
     },
