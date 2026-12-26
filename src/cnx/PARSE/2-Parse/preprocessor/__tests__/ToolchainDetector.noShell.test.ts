@@ -98,13 +98,16 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
 
   describe("a toolchain asked whether it takes a flag", () => {
     it.each(PAYLOADS)("cpp %s runs nothing", (cpp) => {
-      const flags = ToolchainDetector.openedPathFlags({
-        name: "gcc",
-        cc: cpp,
-        cxx: cpp,
-        cpp,
-        isCrossCompiler: false,
-      });
+      const flags = ToolchainDetector.openedPathFlags(
+        {
+          name: "gcc",
+          cc: cpp,
+          cxx: cpp,
+          cpp,
+          isCrossCompiler: false,
+        },
+        null,
+      );
 
       expect(existsSync(marker)).toBe(false);
       expect(flags).toBeNull();
@@ -148,7 +151,7 @@ describe("ToolchainDetector starts no shell (#1827)", () => {
     it("takes the flag that keeps the paths it opened", () => {
       const gcc = TestToolchain.find("gcc", NodeFileSystem.instance).toolchain!;
 
-      expect(ToolchainDetector.openedPathFlags(gcc)).toEqual([
+      expect(ToolchainDetector.openedPathFlags(gcc, null)).toEqual([
         "-fno-canonical-system-headers",
       ]);
     });

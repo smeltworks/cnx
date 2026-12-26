@@ -213,8 +213,8 @@ describe("ToolchainProbes", () => {
     ]);
 
     for (let asked = 0; asked < 2; asked++) {
-      expect(probes.openedPathFlags(toolchainAt(cc))).toEqual([flag]);
-      expect(probes.openedPathFlags(toolchainAt(clang))).toEqual([]);
+      expect(probes.openedPathFlags(toolchainAt(cc), null)).toEqual([flag]);
+      expect(probes.openedPathFlags(toolchainAt(clang), null)).toEqual([]);
     }
 
     expect(stubs.asked()).toEqual([StubCompilers.OPENED_PATHS]);
@@ -232,13 +232,41 @@ describe("ToolchainProbes", () => {
       `if [ ! -e "${works}" ] && ${fails}; then exit 1; fi`,
       `exec "${mended}" "$@"`,
     ]);
-    expect(probes.openedPathFlags(toolchainAt(cc))).toBeNull();
+    expect(probes.openedPathFlags(toolchainAt(cc), null)).toBeNull();
 
     writeFileSync(works, "");
 
-    expect(probes.openedPathFlags(toolchainAt(cc))).toEqual([
+    expect(probes.openedPathFlags(toolchainAt(cc), null)).toEqual([
       "-fno-canonical-system-headers",
     ]);
+  });
+
+  it("remembers that answer for the directory the compiler ran in", () => {
+    // A wrapper that chooses the compiler by the directory it is started in
+    const taking = join(dir, "taking");
+    const refusing = join(dir, "refusing");
+    mkdirSync(taking);
+    mkdirSync(refusing);
+    StubCompilers.script(cc, [
+      `echo "$(basename "$(pwd -P)")" >> "${dir}/ran-in"`,
+      `[ "$(basename "$(pwd -P)")" = taking ] && exit 0`,
+      `echo "clang: error: unknown argument: '$1'" >&2`,
+      "exit 1",
+    ]);
+    const askers = [
+      (directory: string) => probes.openedPathFlags(toolchainAt(cc), directory),
+      probes.forRun(toolchainAt(cc)).openedPathFlags,
+    ];
+
+    for (const ask of askers) {
+      expect(ask(taking)).toEqual(["-fno-canonical-system-headers"]);
+      expect(ask(refusing)).toEqual([]);
+      expect(ask(taking)).toEqual(["-fno-canonical-system-headers"]);
+    }
+
+    expect(readFileSync(join(dir, "ran-in"), "utf-8")).toBe(
+      "taking\nrefusing\n",
+    );
   });
 
   it("starts nothing for a run until the run asks, and gives it one answer", () => {

@@ -112,17 +112,19 @@ class ToolchainDetector {
    * already. Null when the compiler did not say: it failed without saying that
    * it rejects the flag, or the system killed it. A rejection in words not known
    * here is null too, which costs only time: the header is read without the flag
-   * either way, but the compiler is asked again.
+   * either way, but the compiler is asked again. It runs in `directory`, or in
+   * this process's own for null.
    */
-  static openedPathFlags(toolchain: IToolchain): readonly string[] | null {
+  static openedPathFlags(
+    toolchain: IToolchain,
+    directory: string | null,
+  ): readonly string[] | null {
     const flag = ToolchainDetector.KEEP_OPENED_PATHS;
-    const result = ToolchainDetector.onEmptyInput(toolchain.cpp, [
-      flag,
-      "-E",
-      "-x",
-      "c",
-      "-",
-    ]);
+    const result = ToolchainDetector.onEmptyInput(
+      toolchain.cpp,
+      [flag, "-E", "-x", "c", "-"],
+      directory,
+    );
     if (result.status === 0) return [flag];
     const rejected =
       result.status !== null &&
@@ -138,8 +140,10 @@ class ToolchainDetector {
   private static onEmptyInput(
     compiler: string,
     args: readonly string[],
+    directory: string | null = null,
   ): SpawnSyncReturns<string> {
     return spawnSync(compiler, args, {
+      ...(directory === null ? {} : { cwd: directory }),
       input: "",
       encoding: "utf-8",
       env: { ...process.env, LC_ALL: "C" },

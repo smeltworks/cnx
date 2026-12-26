@@ -18,9 +18,13 @@ interface IAnsweringToolchain extends IToolchain {
    * for an empty file as the path it opened. gcc shortens it, which would hide
    * a name climbing out of its root to a real file
    * (`MissingHeaderStandIns.throughRoot`). None when it lists that path as it
-   * is, and null when it did not say which it does.
+   * is, and null when it did not say which it does. It is asked in the
+   * directory it will run in, null for this process's own: a wrapper may choose
+   * the compiler by that.
    */
-  readonly openedPathFlags: () => readonly string[] | null;
+  readonly openedPathFlags: (
+    directory: string | null,
+  ) => readonly string[] | null;
 }
 
 export default IAnsweringToolchain;

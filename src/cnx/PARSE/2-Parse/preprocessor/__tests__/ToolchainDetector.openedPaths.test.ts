@@ -39,13 +39,16 @@ describe("ToolchainDetector.openedPathFlags", () => {
       writeFileSync(cpp, `#!/bin/sh\n${line}\n`);
       chmodSync(cpp, 0o755);
     }
-    return ToolchainDetector.openedPathFlags({
-      name: "gcc",
-      cc: cpp,
-      cxx: cpp,
-      cpp,
-      isCrossCompiler: false,
-    });
+    return ToolchainDetector.openedPathFlags(
+      {
+        name: "gcc",
+        cc: cpp,
+        cxx: cpp,
+        cpp,
+        isCrossCompiler: false,
+      },
+      null,
+    );
   }
 
   it("is the flag for a compiler that takes it", () => {
@@ -100,7 +103,7 @@ describe("ToolchainDetector.openedPathFlags", () => {
   });
 
   it.skipIf(clang === null)("is none for the machine's clang", () => {
-    expect(ToolchainDetector.openedPathFlags(clang!)).toEqual([]);
+    expect(ToolchainDetector.openedPathFlags(clang!, null)).toEqual([]);
   });
 
   it.each([

@@ -591,7 +591,9 @@ class Preprocessor implements IHeaderPreprocessor {
     const own = run.text === null ? dirname(filePath) : null;
     const standIns = placed.map((standIn) => standIn.searched);
     // A name climbing out of its root must be listed as found through it
-    const keepOpened = placed.length === 0 ? [] : toolchain.openedPathFlags();
+    const cwd = this.cwdFor(run.text);
+    const keepOpened =
+      placed.length === 0 ? [] : toolchain.openedPathFlags(cwd);
     const outcome = await this.exec(
       toolchain,
       [
@@ -611,7 +613,6 @@ class Preprocessor implements IHeaderPreprocessor {
       filePath,
       run.text,
     );
-    const cwd = this.cwdFor(run.text);
     const read: string[] = [];
     const missing: string[] = [];
     for (const name of Preprocessor.listedOf(outcome.stdout)) {

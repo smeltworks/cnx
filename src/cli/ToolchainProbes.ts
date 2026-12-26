@@ -16,7 +16,7 @@ import type IProbeAnswer from "./types/IProbeAnswer";
  * process that did not ask for it. An answer is given again only while
  * nothing it depends on has changed:
  *
- * - the question: the compiler's path, its flags, the working directory
+ * - the question: the compiler's path, its flags, the directory it runs in
  *   (a relative `C_INCLUDE_PATH` entry is read from it) and the whole
  *   environment. The compiler is handed all of it, and a wrapper may read any
  *   variable, so a list of the ones gcc documents would be a guess;
@@ -50,8 +50,8 @@ class ToolchainProbes {
       defaultIncludePaths: ToolchainProbes.once(() =>
         this.defaultIncludePaths(toolchain),
       ),
-      openedPathFlags: ToolchainProbes.once(() =>
-        this.openedPathFlags(toolchain),
+      openedPathFlags: ToolchainProbes.oncePerDirectory((directory) =>
+        this.openedPathFlags(toolchain, directory),
       ),
     };
   }
@@ -79,28 +79,51 @@ class ToolchainProbes {
   }
 
   /** What `IAnsweringToolchain.openedPathFlags` answers for `toolchain` */
-  openedPathFlags(toolchain: IToolchain): readonly string[] | null {
-    return this.answer(["opened paths", toolchain.cpp], toolchain.cpp, () =>
-      ToolchainDetector.openedPathFlags(toolchain),
+  openedPathFlags(
+    toolchain: IToolchain,
+    directory: string | null,
+  ): readonly string[] | null {
+    return this.answer(
+      ["opened paths", toolchain.cpp],
+      toolchain.cpp,
+      () => ToolchainDetector.openedPathFlags(toolchain, directory),
+      directory,
     );
   }
 
   /** What `ask` answers the first call, given to each call after it */
   private static once<T>(ask: () => T): () => T {
-    let first: { readonly answer: T } | null = null;
-    return () => {
-      first ??= { answer: ask() };
-      return first.answer;
+    const answer = ToolchainProbes.oncePerDirectory(ask);
+    return () => answer(null);
+  }
+
+  /** What `ask` answers the first call for a directory, given to each after it */
+  private static oncePerDirectory<T>(
+    ask: (directory: string | null) => T,
+  ): (directory: string | null) => T {
+    const first = new Map<string | null, { readonly answer: T }>();
+    return (directory) => {
+      const known = first.get(directory) ?? { answer: ask(directory) };
+      first.set(directory, known);
+      return known.answer;
     };
   }
 
-  /** What `ask` answers, or answered before; null is no answer */
+  /**
+   * What `ask` answers, or answered before; null is no answer. The compiler
+   * runs in `directory`, or in this process's own for null.
+   */
   private answer(
     question: readonly string[],
     compiler: string,
     ask: () => readonly string[] | null,
+    directory: string | null = null,
   ): readonly string[] | null {
-    const key = JSON.stringify([question, process.cwd(), process.env]);
+    const key = JSON.stringify([
+      question,
+      directory ?? process.cwd(),
+      process.env,
+    ]);
     // Read before asking: a compiler replaced meanwhile no longer matches it
     const files = this.filesOf(compiler);
     const known = this.answers.get(key);
