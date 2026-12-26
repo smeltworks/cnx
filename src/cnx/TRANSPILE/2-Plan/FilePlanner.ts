@@ -63,7 +63,6 @@ import type IPlannedCharacterWrite from "./types/IPlannedCharacterWrite";
 import headerCType from "../../utils/headerCType";
 import HeaderTypeNames from "./HeaderTypeNames";
 import PlanTyping from "./PlanTyping";
-import UntypedArguments from "./UntypedArguments";
 import CompositeType from "../../utils/CompositeType";
 import Evaluated from "../../utils/Evaluated";
 import type IOperandType from "../../types/IOperandType";
@@ -218,6 +217,10 @@ const NO_EXPECTED_TYPE: IPlannedExpectedType = {
   type: null,
   suppressBareEnumResolution: false,
 };
+
+/** ADR-024: a call starts a destination for its arguments, so none takes this type */
+const insideUntypedArgument = (at: IValueSite): boolean =>
+  at.outer?.site.kind === "argument" && at.outer.site.hasNoParameter;
 
 /**
  * #1991: 2.2 Plan -- every decision 2.3 Render reads for one file, made
@@ -2293,6 +2296,21 @@ class FilePlanner {
       : base;
   }
 
+  /** What an argument no parameter types is written at: 2.1's type for it */
+  private untypedArgument(
+    site: Extract<TValueSite, { kind: "argument" }>,
+  ): IPlannedExpectedType | null {
+    const call = site.call.ops[site.op];
+    invariant(call?.kind === "call", "an argument site names a call");
+    const type = Evaluated.untypedArgument(
+      call.arguments[site.argument],
+      this.state.typingContext(),
+    );
+    return type === null
+      ? NO_EXPECTED_TYPE
+      : { type, suppressBareEnumResolution: true };
+  }
+
   /** The step of the call at `site` in its chain */
   private callStepAt(
     site: Extract<TValueSite, { kind: "argument" }>,
@@ -2713,8 +2731,12 @@ class FilePlanner {
       let planned: ReturnType<typeof within>;
       if (at.site.kind === "argument") {
         planned = at.site.hasNoParameter
-          ? NO_EXPECTED_TYPE
-          : within(this.argumentExpectedType(at.site), outer, true);
+          ? this.untypedArgument(at.site)
+          : within(
+              this.argumentExpectedType(at.site),
+              insideUntypedArgument(at) ? NO_EXPECTED_TYPE : outer,
+              true,
+            );
       } else {
         const spelled = outer === null ? null : spellSite(at, outer.type);
         planned = within(
@@ -2728,21 +2750,10 @@ class FilePlanner {
       return planned;
     };
     const expressions = [...valuePositions.positions.keys()];
-    const unsignedLiterals = UntypedArguments.unsignedLiterals(
-      expressions.filter((expression) => {
-        const site = valuePositions.sites.get(expression)?.site;
-        return site?.kind === "argument" && site.hasNoParameter;
-      }),
-      this.state.typingContext(),
-    );
     const planned = new Map<TExpression, IPlannedExpectedType>();
     for (const expression of expressions) {
       const at = valuePositions.sites.get(expression) ?? null;
-      const unsigned = unsignedLiterals.get(expression) ?? null;
-      const expected =
-        unsigned === null
-          ? resolve(at)
-          : { type: unsigned, suppressBareEnumResolution: false };
+      const expected = resolve(at);
       if (expected !== null) planned.set(expression, expected);
     }
     return planned;

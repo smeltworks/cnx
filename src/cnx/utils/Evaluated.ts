@@ -107,6 +107,14 @@ class Evaluated {
     return Evaluated.store(ctx).quotients;
   }
 
+  /** The integer type an argument no parameter types is evaluated at (`IEvaluations.untypedArguments`) */
+  static untypedArgument(
+    argument: TExpression,
+    ctx: ITypingContext,
+  ): string | null {
+    return Evaluated.store(ctx).untypedArguments.get(argument) ?? null;
+  }
+
   /** Every `safe_div` and `safe_mod` 2.1 evaluated, by its call (`IEvaluations.divisions`) */
   static divisions(ctx: ITypingContext): ReadonlyMap<TExpression, IEvaluation> {
     return Evaluated.store(ctx).divisions;

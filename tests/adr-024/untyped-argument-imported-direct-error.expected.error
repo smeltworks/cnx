@@ -1,0 +1,4 @@
+11:44 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+19:29 error[E0910]: Value overflows i32 at compile time: the arithmetic would clamp or wrap (ADR-044)
+       help: Do the arithmetic at a width that holds the result, for example by casting the operands to a wider type

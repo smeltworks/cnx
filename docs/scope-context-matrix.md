@@ -945,6 +945,9 @@ Linked fixtures with no derivable context:
 - `adr-024/cpp-typedef-arithmetic.test.cnx`
 - `adr-024/struct-array-copy-error.test.cnx`
 - `adr-024/struct-conversion-class.test.cnx`
+- `adr-024/untyped-argument-error.test.cnx`
+- `adr-024/untyped-argument-execution.test.cnx`
+- `adr-024/untyped-argument-macro-error.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-bit-width.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-const-dimension.test.cnx`
 - `bugs/issue-1268-qualified-zero-const/float-cast-dimension.test.cnx`
@@ -1096,7 +1099,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
-| top-level function | ok        | ok     | -          | -           | -          |
+| top-level function | ok        | ok     | ok         | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
@@ -3418,10 +3421,10 @@ ADR declares a position table.
 | struct field assignment   | error    | ok (1)   |
 | compound assignment       | error    | ok (3)   |
 | return statement          | error    | ok (3)   |
-| call argument             | error    | ok (7)   |
+| call argument             | error    | ok (8)   |
 | array element initializer | error    | ok (2)   |
 | struct field initializer  | error    | ok (5)   |
-| ternary branch            | error    | ok (1)   |
+| ternary branch            | error    | ok (4)   |
 | cast operand              | warn     | warn     |
 | range write               | warn     | warn     |
 

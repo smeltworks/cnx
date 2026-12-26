@@ -1,0 +1,30 @@
+21:30 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+22:36 error[E0868]: Value 0xDEADBEEF exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+23:47 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+24:39 error[E0868]: Value -4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+25:30 error[E0910]: Value overflows i32 at compile time: the arithmetic would clamp or wrap (ADR-044)
+       help: Do the arithmetic at a width that holds the result, for example by casting the operands to a wider type
+26:46 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+27:61 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+28:44 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+31:47 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+32:46 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+33:49 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+34:38 error[E0868]: Value 4000000000 exceeds i32 range (-2147483648 to 2147483647)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+35:39 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.
+36:54 error[E0868]: Negative value -1 cannot be assigned to unsigned type u32
+       help: An unsigned type holds no negative values; use a signed type such as i32.
+37:40 error[E0868]: Value 1000 exceeds u8 range (0 to 255)
+       help: No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.

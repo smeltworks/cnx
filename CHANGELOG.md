@@ -128,9 +128,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to `const` is E0900 where the function may write through it.
 - **A number that no parameter of a C function is declared for keeps C's own type** (#2825): one
   behind `...`, or one given to a function declared with `()`. `u64 sum <- total(2, 1, 5);` wrote
-  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. A number that only an unsigned type of
-  its width holds keeps its `U` where that changes no value: `4000000000` filled 64 bits on a 32-bit
-  target in a call that stands alone, so an argument behind it was read wrong.
+  `total(2, 1ULL, 5ULL)`, and `total` reads an `int` for each. One that no `i32` holds needs its type
+  (see the next entry).
+- **A plain number in an argument that no parameter types has a type** (ADR-024, ADR-044, #2842). It
+  takes the type of the widest typed operand beside it, or `i32` beside none, and is E0868 where it
+  does not fit. `report("x", 4000000000)` filled 64 bits on a 32-bit target, so an argument behind it
+  was read wrong: write `4000000000u32`. `low + 4000000000` with an `i32 low` wrote
+  `cnx_clamp_add_i32(low, 4000000000U)`, a wrong value with no message. Numbers that overflow `i32`
+  by themselves are E0910. A number beside an unsigned operand is written with its `U`,
+  `count & 0xFFU`, as MISRA C:2012 Rule 10.4 asks.
 - **An `#include` that a header continues after a backslash and a blank is found** (#2825), as the
   compiler finds it.
 - **A slow or busy computer no longer gets errors for a right program** (ADR-010, ADR-015, #2825).

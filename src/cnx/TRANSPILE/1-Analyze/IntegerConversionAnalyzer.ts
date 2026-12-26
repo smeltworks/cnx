@@ -47,6 +47,13 @@ import StructConversion from "./helpers/StructConversion";
 
 const INTEGER_LITERAL = /^-?(?:\d+|0[xX][0-9a-fA-F]+|0[bB][01]+)$/;
 
+/** E0868's advice where a target sets the type */
+const FIT_THE_TARGET = "Widen the target type, or narrow the value.";
+
+/** E0868's advice in an argument no parameter types (ADR-024, ADR-044) */
+const WRITE_ITS_TYPE =
+  "No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.";
+
 /** What a literal operand must fit: the range, the width, or nothing */
 type TLiteralRole = "value" | "bits" | "exempt";
 
@@ -210,10 +217,20 @@ class IntegerConversionCheck {
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
     const type = this.landingAt(value);
-    if (type === null) return;
-    if (TypeCheckUtils.isInteger(type)) {
+    if (type === null) {
+      this.checkUntypedArgument(value);
+    } else if (TypeCheckUtils.isInteger(type)) {
       this.check(type, value, declaredAt);
     }
+  }
+
+  /**
+   * ADR-024 "Positions without a destination": a literal of an argument no
+   * parameter types takes the type 2.1 evaluates it at, and must fit it
+   */
+  private checkUntypedArgument(value: TExpression): void {
+    const type = Evaluated.untypedArgument(value, this.context);
+    if (type !== null) this.check(type, value, undefined, WRITE_ITS_TYPE);
   }
 
   /**
@@ -279,6 +296,7 @@ class IntegerConversionCheck {
     value: TExpression,
     role: TLiteralRole,
     declaredAt: ISourceSite | undefined,
+    helpText: string,
   ): void {
     const roles = new Map<TExpression, TLiteralRole>([[value, role]]);
     // The range a `+ - *` literal must fit: the narrower of the target and
@@ -324,7 +342,13 @@ class IntegerConversionCheck {
       if (leafRole === "bits") {
         this.checkBits(target, text, leaf, declaredAt);
       } else {
-        this.checkLiteral(ranges.get(leaf) ?? target, text, leaf, declaredAt);
+        this.checkLiteral(
+          ranges.get(leaf) ?? target,
+          text,
+          leaf,
+          declaredAt,
+          helpText,
+        );
       }
     }
   }
@@ -512,19 +536,20 @@ class IntegerConversionCheck {
     target: string,
     value: TExpression,
     declaredAt: ISourceSite | undefined,
+    helpText: string = FIT_THE_TARGET,
   ): void {
     const text = IntegerConversionCheck.integerLiteralText(value);
     if (text !== null) {
-      this.checkLiteral(target, text, value, declaredAt);
+      this.checkLiteral(target, text, value, declaredAt, helpText);
       return;
     }
     const ternary = IntegerConversionCheck.ternaryOf(value);
     if (ternary !== null) {
-      this.check(target, ternary.whenTrue, declaredAt);
-      this.check(target, ternary.whenFalse, declaredAt);
+      this.check(target, ternary.whenTrue, declaredAt, helpText);
+      this.check(target, ternary.whenFalse, declaredAt, helpText);
       return;
     }
-    this.checkLiteralLeaves(target, value, "value", declaredAt);
+    this.checkLiteralLeaves(target, value, "value", declaredAt, helpText);
   }
 
   /** The ternary a value is, past its parentheses: each arm lands (ADR-022) */
@@ -551,6 +576,7 @@ class IntegerConversionCheck {
     text: string,
     at: TExpression,
     declaredAt: ISourceSite | undefined,
+    helpText: string,
   ): void {
     const value = IntegerConversionCheck.literalValue(text);
 
@@ -573,7 +599,7 @@ class IntegerConversionCheck {
         span: at.span,
         declaredAt,
         message: `Value ${text} exceeds ${target} range (${min} to ${max})`,
-        helpText: "Widen the target type, or narrow the value.",
+        helpText,
       });
     }
   }

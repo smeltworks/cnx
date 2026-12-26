@@ -147,11 +147,7 @@ class TypeAssignmentInputs {
     if (OperandTyper.chainOf(leaf, context).steps.at(-1)?.property) {
       return "length";
     }
-    if (leaf.kind !== "identifier") return null;
-    const macro = context.program.headerMacro(context.sourceFile, leaf.name);
-    return macro?.kind === "integer" && macro.isBoolean !== true
-      ? "integerMacro"
-      : null;
+    return OperandTyper.isIntegerMacro(leaf, context) ? "integerMacro" : null;
   }
 
   /**

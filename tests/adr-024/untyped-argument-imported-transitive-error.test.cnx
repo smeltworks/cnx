@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 024
+// E0868 across TWO include hops: a plain number behind `...` takes the type
+// of the operand beside it, which another file declares. A check that finds no
+// type for that operand takes `i32`, and refuses the first line too.
+#include "untyped-argument.h"
+#include "untyped-argument-relay.cnx"
+
+scope Reader {
+    public u32 read(bool flag) {
+        return read_word(1, (flag = true) ? 4000000000 : signedShared);
+    }
+}
+
+u32 main() {
+    // NEGATIVE CONTROL: the imported type holds it
+    u32 fits <- read_word(1, unsignedShared + 4000000000);
+    // ASSERTION
+    u32 over <- read_word(1, signedShared + 4000000000);
+    u32 scoped <- Reader.read(true);
+    return fits + over + scoped;
+}

@@ -8,6 +8,7 @@ import Evaluated from "../../../utils/Evaluated";
 import ExpressionNodes from "../../../utils/ExpressionNodes";
 import OperandTyper from "../../../utils/OperandTyper";
 import OverflowBehaviorUtils from "../../../utils/OverflowBehaviorUtils";
+import ValidTypeAssignment from "../../../utils/ValidTypeAssignment";
 import OverflowBounds from "../../../utils/OverflowBounds";
 import OverflowOperation from "../../../utils/OverflowOperation";
 import SafeDivision from "../../../utils/SafeDivision";
@@ -40,6 +41,9 @@ import type TExpressionOf from "../../../types/syntax/TExpressionOf";
  * of #1754 folds it at the evaluation's type.
  */
 const WIDEST_SIGNED = "i64";
+
+/** ADR-044 "Integer Literals": the type of one nothing gives a type */
+const DEFAULT_INTEGER = "i32";
 
 /**
  * The origin an operation the walk decides carries until the walk has placed
@@ -129,7 +133,58 @@ class Evaluations {
       stores: Evaluations.boundedStoresOf(nodes, positions, typing),
       arguments: Evaluations.boundedArgumentsOf(positions, typing),
       quotients: Evaluations.storedQuotientsOf(divisions, typing),
+      untypedArguments: Evaluations.untypedArgumentsOf(positions, typing),
     };
+  }
+
+  /**
+   * ADR-024 "Positions without a destination": the type each argument no
+   * parameter types is evaluated at (`IEvaluations.untypedArguments`)
+   */
+  private static untypedArgumentsOf(
+    positions: IValuePositions,
+    typing: ITypingContext,
+  ): ReadonlyMap<TExpression, string> {
+    const found = new Map<TExpression, string>();
+    for (const [value, at] of positions.sites) {
+      if (at.site.kind !== "argument" || !at.site.hasNoParameter) continue;
+      const call = at.site.call.ops[at.site.op];
+      invariant(call.kind === "call", "an argument's site names its call");
+      if (call.arguments[at.site.argument] !== value) continue;
+      const type = Evaluations.typeOnItsOwn(value, typing);
+      if (type !== null) found.set(value, type);
+    }
+    return found;
+  }
+
+  /**
+   * The integer type of a value nothing else types: the widest of its typed
+   * operands, or `i32` for a number beside none (ADR-044 "Integer Literals").
+   * An operand cnx cannot type, such as a function-like macro's result, is
+   * none. Null for a value that is no integer.
+   */
+  private static typeOnItsOwn(
+    value: TExpression,
+    typing: ITypingContext,
+  ): string | null {
+    const leaves = OperandTyper.valueLeafExpressions(value);
+    const types = leaves.map((leaf) => OperandTyper.typeOf(leaf, typing));
+    const widest = CompositeType.integerOf(types);
+    if (widest !== null) return widest;
+    return types.every((type) => (type?.category ?? "none") === "none") &&
+      leaves.some((leaf) => Evaluations.isUntypedInteger(leaf, typing))
+      ? DEFAULT_INTEGER
+      : null;
+  }
+
+  /** An unsuffixed integer literal, or a header's integer macro */
+  private static isUntypedInteger(
+    leaf: TExpression,
+    typing: ITypingContext,
+  ): boolean {
+    if (OperandTyper.isIntegerMacro(leaf, typing)) return true;
+    const type = OperandTyper.typeOf(leaf, typing);
+    return type !== null && ValidTypeAssignment.isIntegerLiteral(type);
   }
 
   /**
@@ -367,6 +422,7 @@ class Evaluations {
       stores: new Map(),
       arguments: new Map(),
       quotients: new Map(),
+      untypedArguments: new Map(),
     };
   }
 
