@@ -1,0 +1,12 @@
+23:4 error[E0708]: Return value of non-void function 'advance' is discarded
+       help: Use the value, or discard it explicitly: (void) advance(...);
+32:8 error[E0708]: Return value of non-void function 'Panel__step' is discarded
+       help: Use the value, or discard it explicitly: (void) Panel__step(...);
+33:8 error[E0708]: Return value of non-void function 'Panel__step' is discarded
+       help: Use the value, or discard it explicitly: (void) Panel__step(...);
+42:4 error[E0708]: Return value of non-void function 'tick' is discarded
+       help: Use the value, or discard it explicitly: (void) tick(...);
+43:4 error[E0708]: Return value of non-void function 'tick' is discarded
+       help: Use the value, or discard it explicitly: (void) tick(...);
+44:4 error[E0708]: Return value of non-void function 'read_level' is discarded
+       help: Use the value, or discard it explicitly: (void) read_level(...);

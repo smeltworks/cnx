@@ -35,10 +35,9 @@ import TypeResolver from "../../utils/TypeResolver";
 import TypedefChain from "../../utils/TypedefChain";
 import StatementNodes from "../../utils/StatementNodes";
 import StdlibFunctions from "./StdlibFunctions";
-import CalleeNameResolver from "./helpers/CalleeNameResolver";
+import WrittenBinding from "./helpers/WrittenBinding";
+import type ICCallee from "./types/ICCallee";
 import IReturnValueUseError from "./types/IReturnValueUseError";
-import type IResolvedSymbols from "../../types/IResolvedSymbols";
-import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import type IAnalysisContext from "./types/IAnalysisContext";
 import BindingSite from "../../utils/BindingSite";
 import type ISourceSite from "../../types/ISourceSite";
@@ -65,159 +64,87 @@ class ReturnValueUseAnalyzer {
   }
 
   /**
-   * The name to report, or null when this call has no value to discard.
-   *
-   * ADR-057: a bare `read()` inside a scope means `this.read()`, but return
-   * types are keyed by transpiled C name -- so the bare spelling misses the
-   * lookup the qualified one hits, and the discard would be accepted on the
-   * form CLAUDE.md makes house style. Retry against the scope-qualified
-   * candidate before concluding there is nothing to check.
+   * The function whose value an expression statement discards, if any: what
+   * the last call of its chain reaches. `make().op()` discards what `op`
+   * returns, not `make` (#2473), and `tick()` calls the variable `tick` where
+   * one hides the function of that name (ADR-057), so the callee is the one
+   * `FunctionReference` found, never one looked up by its spelling.
    */
-  static nonVoidCallee(
-    resolved: { name: string; isGlobalCall: boolean },
-    currentScopePath: string,
-    context: IAnalysisContext,
-  ): string | null {
-    if (ReturnValueUseAnalyzer.returnsAValue(resolved.name, context)) {
-      return resolved.name;
-    }
-
-    const fallback = CalleeNameResolver.scopeQualifiedCandidate(
-      resolved.name,
-      currentScopePath,
-      resolved.isGlobalCall,
-      context.program,
-    );
-    if (fallback && ReturnValueUseAnalyzer.returnsAValue(fallback, context)) {
-      return fallback;
-    }
-
-    return null;
-  }
-
-  /**
-   * True only when cnx can see a non-void return type for `name`.
-   * Unresolvable names answer false: outside the rule's domain, not exempt.
-   */
-  static returnsAValue(name: string, context: IAnalysisContext): boolean {
-    const builtin = StdlibFunctions.builtinReturnType(name);
-    if (builtin !== null) {
-      return builtin !== "void";
-    }
-
-    const declared = context.symbols.functionReturnTypes.get(name);
-    if (declared !== undefined) {
-      return declared !== "void";
-    }
-
-    // Functions declared in included C/C++ headers reach the analyzer through
-    // the symbol table rather than through CodeGenState.symbols, which only
-    // merges .cnx includes. ADR-070 rejects blanket-exempting external C
-    // precisely because these returns ARE visible -- just by a different route.
-    const external = ReturnValueUseAnalyzer.externalReturnType(
-      name,
-      context.symbolTable,
-    );
-    if (external !== null) {
-      return !TypedefChain.namesVoid(external, context.symbolTable);
-    }
-
-    if (StdlibFunctions.isKnown(name)) {
-      return !StdlibFunctions.returnsVoid(name);
-    }
-
-    return false;
-  }
-
-  /**
-   * Return type of a function declared in an included C/C++ header.
-   *
-   * C symbols carry their types as plain strings and live in a different part
-   * of the symbol table from cnx symbols (`getCSymbol`, not the TSymbol
-   * index), so they need their own lookup. ADR-070 rejects blanket-exempting
-   * external C precisely because these returns are visible -- they just arrive
-   * by a different route than CodeGenState.symbols, which merges only .cnx
-   * includes.
-   */
-  static externalReturnType(
-    name: string,
-    symbolTable: IResolvedSymbols,
-  ): string | null {
-    // .hpp symbols land in a separate index from .h ones; ICppFunctionSymbol
-    // is structurally identical, so one lookup covers both.
-    //
-    // #1456: the `?.` on the table AND on both methods is gone. Neither can be
-    // absent -- `IResolvedSymbols` declares both -- so the optional call was a guard
-    // that could not fire, and it would have turned a genuinely missing method
-    // into `null`, which reads here as "this function returns nothing" rather
-    // than as an error.
-    const sym = symbolTable.getCSymbol(name) ?? symbolTable.getCppSymbol(name);
-    if (sym?.kind !== "function") return null;
-    return sym.type ?? null;
-  }
-
-  /** The non-void function an expression statement discards, if any */
   private static discardedCallee(
     expr: TExpression,
-    scopePath: string,
     context: IAnalysisContext,
   ): { name: string; declaredAt: ISourceSite | undefined } | null {
     if (ReturnValueUseAnalyzer.isVoidCast(expr)) return null;
     const call = ReturnValueUseAnalyzer.asBareCall(expr);
     if (call?.kind !== "postfix") return null;
-    const lastCall = call.ops.length - 1;
-    if (lastCall === call.ops.findIndex((op) => op.kind === "call")) {
-      const resolved = CalleeNameResolver.resolveDetailed(
-        call,
-        scopePath,
-        (name) => DeclaredTypeFacts.isScope(context.symbols, name),
-        context.program,
-      );
-      const name =
-        resolved === null
-          ? null
-          : ReturnValueUseAnalyzer.nonVoidCallee(resolved, scopePath, context);
-      if (name !== null) {
-        return {
-          name,
-          declaredAt: ReturnValueUseAnalyzer.declarationOf(name, context),
-        };
-      }
+    const last = FunctionReference.callsIn(call, context).at(-1);
+    if (last === undefined) return null;
+    if (last.callee !== null) {
+      return TypeResolver.getTypeName(last.callee.returnType) === "void"
+        ? null
+        : {
+            name: last.named ? last.callee.fullyQualifiedCName : last.calledAs,
+            declaredAt: BindingSite.ofSymbol(last.callee),
+          };
     }
-    // `make().op()` discards what `op` returns, not `make` (#2473), and a
-    // call through a value (`o.op()`, `cb()`) what its callback type returns
-    return ReturnValueUseAnalyzer.discardedThroughValue(call, context);
+    if (last.cCallee !== null) {
+      return ReturnValueUseAnalyzer.returnsAValue(last.cCallee, context)
+        ? {
+            name: last.calledAs,
+            declaredAt: last.cCallee.isValue
+              ? undefined
+              : ReturnValueUseAnalyzer.declarationOf(
+                  last.cCallee.name,
+                  context,
+                ),
+          }
+        : null;
+    }
+    const library = ReturnValueUseAnalyzer.libraryFunction(call, context);
+    return library === null ? null : { name: library, declaredAt: undefined };
   }
 
   /**
-   * The call that ends a chain, judged by what it calls through: a cnx
-   * callback type, or a C function-pointer typedef or C++ method, whose
-   * header says what it returns (ADR-070)
+   * Whether a C function, a C++ method or a C function pointer returns a value,
+   * as its header says: of the declarations a call with these arguments may
+   * reach, or of all of them where it reaches none
    */
-  private static discardedThroughValue(
-    chain: TExpressionOf<"postfix">,
+  private static returnsAValue(
+    callee: ICCallee,
     context: IAnalysisContext,
-  ): { name: string; declaredAt: ISourceSite | undefined } | null {
-    const last = FunctionReference.callsIn(chain, context).at(-1);
-    if (last === undefined) return null;
-    if (last.cCallee !== null) {
-      const callable = CCallee.reachable(last.cCallee);
-      const returnsAValue = callable.every(
-        (signature) =>
-          signature.returnType !== null &&
-          !TypedefChain.namesVoid(signature.returnType, context.symbolTable),
-      );
-      return callable.length > 0 && returnsAValue
-        ? { name: last.calledAs, declaredAt: undefined }
-        : null;
+  ): boolean {
+    const reached = CCallee.reachable(callee);
+    return (reached.length > 0 ? reached : callee.signatures).every(
+      (signature) =>
+        signature.returnType !== null &&
+        !TypedefChain.namesVoid(signature.returnType, context.symbolTable),
+    );
+  }
+
+  /**
+   * The function `f(...)` calls where no declaration cnx has read names it, one
+   * of cnx's own (`safe_div`) or of C's library, and it returns a value. A
+   * name nothing knows is outside the rule's domain, not exempt.
+   */
+  private static libraryFunction(
+    call: TExpressionOf<"postfix">,
+    context: IAnalysisContext,
+  ): string | null {
+    const written = WrittenBinding.ofExpression(call, context);
+    if (
+      written === null ||
+      !WrittenBinding.isForeign(written.binding) ||
+      written.ops.length !== 1
+    ) {
+      return null;
     }
-    if (last.callee === null) return null;
-    return TypeResolver.getTypeName(last.callee.returnType) === "void"
-      ? null
-      : {
-          name: last.calledAs,
-          declaredAt: BindingSite.ofSymbol(last.callee),
-        };
+    const builtin = StdlibFunctions.builtinReturnType(written.name);
+    const returnsAValue =
+      builtin === null
+        ? StdlibFunctions.isKnown(written.name) &&
+          !StdlibFunctions.returnsVoid(written.name)
+        : builtin !== "void";
+    return returnsAValue ? written.name : null;
   }
 
   /**
@@ -238,12 +165,11 @@ class ReturnValueUseAnalyzer {
     context: IAnalysisContext,
   ): IReturnValueUseError[] {
     const errors: IReturnValueUseError[] = [];
-    for (const { declaration, scope } of program.members) {
+    for (const { declaration } of program.members) {
       for (const statement of StatementNodes.in(declaration)) {
         if (statement.kind !== "expression") continue;
         const discarded = ReturnValueUseAnalyzer.discardedCallee(
           statement.expression,
-          scope ?? "",
           context,
         );
         if (discarded === null) continue;

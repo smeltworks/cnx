@@ -1,17 +1,13 @@
 /**
- * Resolves the qualified name of the function a postfix expression calls.
+ * Resolves the qualified name of the function a postfix expression calls, as
+ * its spelling gives it, for ADR-030's define-before-use rule
+ * (FunctionCallAnalyzer): the callee may be defined nowhere, and the error
+ * names it as it is written. A rule about what the callee takes or returns
+ * asks `FunctionReference`, which binds the name (ADR-057).
  *
- * "What function does this call target?" is one decision, and it is asked by
- * more than one analyzer: FunctionCallAnalyzer (ADR-030 define-before-use) and
- * ReturnValueUseAnalyzer (ADR-070 / E0708). It is deliberately owned here
- * rather than implemented per-caller.
- *
- * This matters more than it looks. ADR-016 makes `this` and `global` their own
- * tokens, and each qualifier resolves differently (`this.m` -> CurrentScope__m,
- * `global.m` -> m, `Scope.m` -> Scope__m). Two implementations of that would
- * agree only for as long as nobody touched either -- and a caller that resolved
- * a name differently would silently enforce its rule on a different function
- * than the one being called.
+ * ADR-016 makes `this` and `global` their own tokens, and each qualifier
+ * resolves differently (`this.m` -> CurrentScope__m, `global.m` -> m,
+ * `Scope.m` -> Scope__m).
  *
  * Callers supply their own context (enclosing scope, known scope names) rather
  * than this module reaching for global state, so the resolution is a pure
@@ -128,45 +124,13 @@ class CalleeNameResolver {
   }
 
   /**
-   * Full resolution for a postfix expression, keeping `isGlobalCall`.
-   *
-   * Callers that look a name up need that flag: an unqualified name inside a
-   * scope may mean the scope's member (ADR-057), but an explicitly
-   * `global.`-qualified one never does. Dropping it would make the two
-   * indistinguishable at the lookup.
-   */
-  static resolveDetailed(
-    postfix: TExpression,
-    currentScopePath: string,
-    isScope: (name: string) => boolean,
-    program: Pick<IProgram, "memberOf">,
-  ): { name: string; isGlobalCall: boolean } | null {
-    if (postfix.kind !== "postfix") return null;
-    const base = CalleeNameResolver.baseName(postfix.primary);
-    if (base === null) return null;
-
-    const result = CalleeNameResolver.resolveCallTarget(
-      postfix.ops,
-      base,
-      currentScopePath,
-      isScope,
-      program,
-    );
-    if (!result.foundCall || result.resolvedName === null) return null;
-    if (result.resolvedName === "this" || result.resolvedName === "global") {
-      return null;
-    }
-    return { name: result.resolvedName, isGlobalCall: result.isGlobalCall };
-  }
-
-  /**
    * ADR-057: inside a scope, a bare `read()` may mean `this.read()`. The name
    * a caller should retry its lookup against, or null when the fallback does
    * not apply.
    *
    * This is the *decision* -- "when does an unqualified name mean a scope
    * member" -- and it is shared deliberately. Each caller then applies it to
-   * its own index (defined functions, return types), but none of them re-derives
+   * its own index (defined functions, a written type), but none of them re-derives
    * when the fallback is allowed. `global.`-qualified calls are excluded because
    * `global.` explicitly means the global scope.
    */
