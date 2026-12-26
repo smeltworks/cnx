@@ -197,6 +197,18 @@ class HeaderMacros {
       );
   }
 
+  /** Whether two definitions leave a parameter list the same number (`ExpandedCount`) */
+  private static readsAlike(
+    one: IMacroReplacement,
+    other: IMacroReplacement,
+  ): boolean {
+    return (
+      one.text === other.text &&
+      one.isVariadic === other.isVariadic &&
+      one.isOnlyItsArguments === other.isOnlyItsArguments
+    );
+  }
+
   /** Whether a macro's text holds nothing of its own, so that a use may leave it empty */
   private static isOnlyItsParameters(
     names: readonly string[],
@@ -222,12 +234,7 @@ class HeaderMacros {
       const known = every.get(name);
       if (known === undefined) every.set(name, [replacement]);
       else if (
-        !known.some(
-          (each) =>
-            each.text === replacement.text &&
-            each.isVariadic === replacement.isVariadic &&
-            each.isOnlyItsArguments === replacement.isOnlyItsArguments,
-        )
+        !known.some((each) => HeaderMacros.readsAlike(each, replacement))
       ) {
         known.push(replacement);
       }

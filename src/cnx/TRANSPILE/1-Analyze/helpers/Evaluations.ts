@@ -294,14 +294,9 @@ class Evaluations {
   ): ISurroundings["beside"] {
     const beside = new Map<TExpression, ITypesBeside>();
     for (const node of nodes) {
+      const type = Evaluations.typeGivenBy(node, typing);
+      if (type === undefined) continue;
       const isCast = node.kind === "cast";
-      if (!isCast && !Evaluated.isOperation(node)) continue;
-      const type = isCast
-        ? CompositeType.integerNameOf(OperandTyper.typeOf(node, typing))
-        : Evaluations.widestOf(node, typing);
-      if (!isCast && type === null && !Evaluations.isTyped(node, typing)) {
-        continue;
-      }
       const value = isCast ? node.operand : node;
       for (const leaf of OperandTyper.valueLeafExpressions(value)) {
         if (leaf === node || leaf.kind !== "postfix") continue;
@@ -310,6 +305,22 @@ class Evaluations {
       }
     }
     return beside;
+  }
+
+  /**
+   * The type a cast or an operation gives the plain numbers in it, null for one
+   * that is no integer's; undefined for a node that gives none
+   */
+  private static typeGivenBy(
+    node: TExpression,
+    typing: ITypingContext,
+  ): string | null | undefined {
+    if (node.kind === "cast") {
+      return CompositeType.integerNameOf(OperandTyper.typeOf(node, typing));
+    }
+    return Evaluated.isOperation(node) && Evaluations.isTyped(node, typing)
+      ? Evaluations.widestOf(node, typing)
+      : undefined;
   }
 
   /** The argument a site places, or null for a site of another kind */
