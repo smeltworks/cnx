@@ -1,0 +1,16 @@
+// test-error
+// Such an element takes the arguments its type declares.
+#include "decoders.h"
+
+u32 main() {
+    mut u32 total <- 0;
+    if (decoder_default.decode[0] != C_NULL) {
+        total +<- decoder_default.decode[0]();
+        total +<- decoder_default.decode[0](1);
+    }
+    if (decoder_default.grid[0][1] != C_NULL) {
+        total +<- decoder_default.grid[0][1](1, 2);
+        total +<- decoder_default.grid[0][1](1);
+    }
+    return total;
+}

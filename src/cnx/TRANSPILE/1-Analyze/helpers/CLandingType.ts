@@ -231,11 +231,9 @@ class CLandingType {
     context: IAnalysisContext,
   ): ICCallee | null {
     return (
-      FunctionReference.callsIn(
-        call,
-        OperandTyper.scopePathAt(call.span, context),
-        context,
-      ).find((chainCall) => chainCall.callAt === op)?.cCallee ?? null
+      FunctionReference.callsIn(call, context).find(
+        (chainCall) => chainCall.callAt === op,
+      )?.cCallee ?? null
     );
   }
 }

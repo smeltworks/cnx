@@ -14,6 +14,7 @@ import type TMemberDeclaration from "../../types/syntax/TMemberDeclaration";
 import type TSyntaxPart from "../../types/syntax/TSyntaxPart";
 import DeclarationParts from "../../utils/DeclarationParts";
 import ExpressionNodes from "../../utils/ExpressionNodes";
+import ExpressionShape from "../../utils/ExpressionShape";
 import type TType from "../../types/TType";
 import TTypeUtils from "../../utils/TTypeUtils";
 import IFunctionCallError from "./types/IFunctionCallError";
@@ -30,6 +31,8 @@ import type TSymbol from "../../types/symbols/TSymbol";
 import invariant from "../../utils/invariant";
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import CCallee from "./helpers/CCallee";
+import CPointerParameter from "../../utils/CPointerParameter";
+import type TValueBinding from "../../types/TValueBinding";
 import ISR_TYPE_NAME from "../../utils/constants/ISR_TYPE_NAME";
 
 /**
@@ -86,6 +89,7 @@ class FunctionCallWalk {
     const baseName = CalleeNameResolver.baseName(expr.primary);
     if (!baseName) return;
     if (this.analyzer.callsCallableValue(expr)) return;
+    if (this.analyzer.rejectsVariable(expr)) return;
     const target = CalleeNameResolver.resolveCallTarget(
       expr.ops,
       baseName,
@@ -271,6 +275,88 @@ class FunctionCallAnalyzer {
       binding?.kind === "variable" &&
       !binding.symbol.isArray &&
       this.isCallableType(binding.symbol.type)
+    );
+  }
+
+  /**
+   * E0422 where the call's name binds to a variable, of a type that cannot be
+   * called: the caller asked `callsCallableValue` first. A function of that
+   * name is another declaration, which the variable hides (ADR-057, #2426).
+   */
+  public rejectsVariable(
+    expr: Extract<TExpression, { kind: "postfix" }>,
+  ): boolean {
+    const written = WrittenBinding.ofExpression(expr, this.context);
+    const binding = written?.binding ?? null;
+    if (
+      (binding?.kind !== "local" && binding?.kind !== "variable") ||
+      written?.ops[0]?.kind !== "call"
+    ) {
+      return false;
+    }
+    const callAt = expr.ops.findIndex((op) => op.kind === "call");
+    const calledAs = ExpressionShape.writtenThrough(expr, callAt);
+    this.errors.push({
+      code: "E0422",
+      functionName: calledAs,
+      span: expr.span,
+      declaredAt: BindingSite.of(binding, this.context),
+      ...this.notCalled(calledAs, binding),
+    });
+    return true;
+  }
+
+  /**
+   * What E0422 says of a called variable. C calls one of a C function type,
+   * which a parameter may have, or of a pointer to such a type; cnx calls a
+   * C function only by a typedef that spells the pointer, `R (*)(...)`. C++
+   * calls more: an alias of either, a class with an `operator()`, a
+   * `std::function`. cnx calls no variable of a type a C++ header declares, a
+   * typedef that spells the pointer among them, so none is offered.
+   */
+  private notCalled(
+    calledAs: string,
+    binding: Extract<TValueBinding, { kind: "local" | "variable" }>,
+  ): Pick<IFunctionCallError, "message" | "helpText"> {
+    const declared =
+      binding.kind === "local" ? binding.declaration : binding.symbol;
+    const type = declared.type;
+    const isArray = (declared.arrayDimensions ?? []).length > 0;
+    if (isArray || !("name" in type)) {
+      return { message: `'${calledAs}' names a variable, not a function` };
+    }
+    if (this.isCppType(type)) {
+      return {
+        message: `'${calledAs}' has the C++ type ${type.name}, and cnx calls no variable of such a type`,
+        helpText: `Write a function in the C++ header that takes the value and calls it, and call that function. A parameter that takes a cnx function can have a cnx function's name as its callback type (ADR-029).`,
+      };
+    }
+    const symbols = this.context.symbolTable;
+    const isFunction = [type.name, `${type.name}*`].some((spelled) =>
+      CPointerParameter.isFunctionPointer(spelled, symbols),
+    );
+    return isFunction
+      ? {
+          message: `'${calledAs}' has the C type ${type.name}, and cnx calls no value of that type`,
+          helpText: `Give it a C typedef that spells a pointer to the function, such as \`typedef uint32_t (*callback_t)(uint32_t value);\`, or a cnx function's name as its callback type (ADR-029).`,
+        }
+      : { message: `'${calledAs}' names a variable, not a function` };
+  }
+
+  /**
+   * Whether the type is one of C++: a name a C++ header declares, `Callable`
+   * or `radio::Callable`, or a template's in a C++ run, `Slot<u32>`. 1.3
+   * records no template, so whether a header declares it is not known. Of a
+   * typedef of a pointer to a function, `typedef uint32_t
+   * (*step_t)(uint32_t);`, it records only that it is a pointer's.
+   */
+  private isCppType(type: Extract<TType, { name: string }>): boolean {
+    const symbols = this.context.symbolTable;
+    return (
+      (type.kind === "external" && this.context.program.cppMode()) ||
+      (symbols.getCSymbol(type.name) === undefined &&
+        (symbols.getCppSymbol(type.name) !== undefined ||
+          symbols.isPointerTypedef(type.name)))
     );
   }
 

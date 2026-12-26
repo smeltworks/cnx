@@ -63,6 +63,55 @@ describe("CppResolver pointer and const spellings", () => {
     );
   });
 
+  // A call through a pointer to a function is judged by the function, and only
+  // the pointer can be assigned, so the record says which is a variable
+  it.each([
+    ["uint32_t (*hook)(uint32_t code);", true],
+    ["char* (*hook)(void) = nullptr;", true],
+    ["void (*hook[2])(int);", true],
+    // Brackets that only group change nothing, as in a C header
+    ["uint32_t ((*hook))(uint32_t code);", true],
+    ["void (((*hook[2])))(int);", true],
+    ["uint32_t ((*hook)(uint32_t code));", true],
+    ["uint32_t ((hook))(uint32_t code);", undefined],
+    ["uint32_t hook(uint32_t code);", undefined],
+    ["uint32_t (hook)(uint32_t code);", undefined],
+    ["uint32_t* hook(uint32_t code);", undefined],
+    ["void (*hook(int number))(int);", undefined],
+  ])("records whether `%s` declares a variable", (source, isVariable) => {
+    const hook = functionNamed(source, "hook");
+    expect(hook).toBeDefined();
+    expect(hook?.isVariable).toBe(isVariable);
+  });
+
+  // C++ has no function that returns a function, so a list behind a list is
+  // what the pointer starts with
+  it("reads a pointer's initializer in parentheses as none of its lists", () => {
+    const hook = functionNamed(
+      `uint32_t (*hook)(uint32_t code, int step)(start);`,
+      "hook",
+    );
+    expect(hook?.isVariable).toBe(true);
+    expect(hook?.parameters?.map(({ name }) => name)).toEqual(["code", "step"]);
+  });
+
+  // What stands behind a pointer's list says how the function it points to
+  // throws, and is no part of the pointer's type
+  it.each(["", " noexcept", " noexcept(true)", " throw()"])(
+    "types a pointer to a function declared `(uint32_t code)%s`",
+    (behind) => {
+      const symbolTable = new SymbolTable();
+      const header = TestHelpers.parseCpp(
+        `struct Hooks { uint32_t (*run)(uint32_t code)${behind}; };`,
+      );
+      expect(header).not.toBeNull();
+      CppResolver.resolve(header!, "hooks.hpp", symbolTable);
+      expect(symbolTable.getStructFields("Hooks")?.get("run")?.type).toBe(
+        "uint32_t (*)(uint32_t code)",
+      );
+    },
+  );
+
   it("types a named pointer parameter as a pointer", () => {
     const f = functionNamed(`struct Dev; void f(Dev* d);`, "f");
     expect(f?.parameters?.[0]).toMatchObject({ name: "d", type: "Dev*" });

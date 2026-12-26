@@ -1,0 +1,29 @@
+// test-error
+// The function called stands in an included file, or in one that file includes
+
+#include "counted.cnx"
+
+scope Panel {
+    public u32 show() {
+        u32 direct <- scale(1);
+        u32 rooted <- global.offset(1, 2);
+        u32 right <- scale(1, 2) + global.offset(1);
+        return direct + rooted + right;
+    }
+}
+
+u32 main() {
+    u32 direct <- scale(1);
+    u32 reached <- offset();
+    u32 member <- Motor.speed(1, 2);
+    u32 reachedMember <- Gear.ratio();
+    Holder holder <- Motor.holder();
+    u32 field <- holder.held();
+    offset callback <- offset;
+    u32 called <- callback(1, 2);
+
+    u32 right <- scale(1, 2) + offset(1) + Motor.speed(1) + Gear.ratio(1);
+    u32 rightField <- holder.held(1) + callback(1);
+    u32 shown <- Panel.show();
+    return right;
+}

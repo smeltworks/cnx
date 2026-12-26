@@ -59,6 +59,8 @@ import StaticInitializerAnalyzer from "./StaticInitializerAnalyzer";
 import ArrayIndexBoundsAnalyzer from "./ArrayIndexBoundsAnalyzer";
 import CallbackAssignmentAnalyzer from "./CallbackAssignmentAnalyzer";
 import BitmapAccessAnalyzer from "./BitmapAccessAnalyzer";
+import ArgumentCountAnalyzer from "./ArgumentCountAnalyzer";
+import AssignmentTargetAnalyzer from "./AssignmentTargetAnalyzer";
 import SafeDivisionAnalyzer from "./SafeDivisionAnalyzer";
 import CPointerArgumentAnalyzer from "./CPointerArgumentAnalyzer";
 import BitAccessAnalyzer from "./BitAccessAnalyzer";
@@ -344,6 +346,20 @@ function runAnalyzers(
         new DeclaredFieldsAnalyzer(context, positions()).analyze(
           parsed.program,
         ),
+    },
+    {
+      // Before initialization, which reads what each write defines and holds
+      // each function named as a value to what its handover needs: a function
+      // written is neither
+      label:
+        "assignment targets that are no variable: a function, an enum or its member, a scope (E0981)",
+      run: () => new AssignmentTargetAnalyzer(context).analyze(parsed.program),
+    },
+    {
+      // Before initialization too, which reads what each argument is passed
+      // to, in this file's calls and in those of the files it includes
+      label: "argument counts (E0982)",
+      run: () => new ArgumentCountAnalyzer(context).analyze(parsed.program),
     },
     {
       label: "initialization (Rust-style use-before-init)",

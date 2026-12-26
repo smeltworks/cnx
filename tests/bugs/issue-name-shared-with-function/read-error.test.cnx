@@ -1,0 +1,35 @@
+// test-error
+// test-adr: 015
+// A name reads the variable it binds to (ADR-057), so a read before that
+// variable is defined is E0381 (ADR-015), though a function has the name too.
+// 2.1 took the read for the function, handed over, and reported nothing. The
+// handover in `main`, where nothing else has the name, is the control: a
+// function named as a value is not read.
+
+u32 next() {
+    return 40;
+}
+
+u32 take(next handler) {
+    return handler();
+}
+
+u32 readLocal() {
+    u32 next;
+    return next;
+}
+
+scope Panel {
+    mut u32 next;
+
+    public u32 readMember() {
+        return next;
+    }
+}
+
+u32 main() {
+    u32 handed <- take(next);
+    u32 local <- readLocal();
+    u32 member <- Panel.readMember();
+    return handed + local + member;
+}

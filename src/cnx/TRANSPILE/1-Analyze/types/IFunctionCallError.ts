@@ -2,7 +2,7 @@
  * Error reported about a function CALL, once the callee has been resolved.
  *
  * Error codes:
- * - E0422: called before definition (ADR-030)
+ * - E0422: called before definition (ADR-030), or a variable that is no callback
  * - E0423: recursive call (MISRA C:2012 Rule 17.2)
  * - E0902: importing a dynamic memory function from C/C++ (ADR-003)
  *

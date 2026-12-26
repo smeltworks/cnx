@@ -18,6 +18,7 @@ import VariableCollector from "./collectors/VariableCollector";
 import type ICppHeaderSyntax from "../../2-Parse/types/ICppHeaderSyntax";
 import type ICppClassSyntax from "../../2-Parse/types/ICppClassSyntax";
 import type IHeaderDeclaratorSyntax from "../../2-Parse/types/IHeaderDeclaratorSyntax";
+import PointerLevels from "../../../utils/PointerLevels";
 import DeclaratorTypes from "../../2-Parse/shared/DeclaratorTypes";
 import type TCppDeclarationSyntax from "../../2-Parse/types/TCppDeclarationSyntax";
 import type ISourceSpan from "../../../types/ISourceSpan";
@@ -157,7 +158,7 @@ class CppResolver {
         [],
         false,
         decl.isConst,
-        DeclaratorTypes.isConstPointer(declarator),
+        PointerLevels.endInConst(declarator.pointerLevels),
       ),
     );
   }

@@ -1,0 +1,6 @@
+tests/bugs/issue-argument-count/miscounted.cnx:13:8 error[E0982]: 'advance' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'value', 'by'.
+tests/bugs/issue-argument-count/miscounted.cnx:14:23 error[E0982]: 'twice' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'value'.
+8:15 error[E0982]: 'twice' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'value'.

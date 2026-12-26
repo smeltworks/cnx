@@ -1,0 +1,77 @@
+// test-execution
+// test-c-only
+// test-no-warnings
+// Where a C header leaves the number of arguments open, a call is C's to
+// count, and each of these compiles.
+
+#include "open-counts.h"
+
+u32 through(open_unprototyped_t open) {
+    mut u32 result <- 0;
+    if (open != C_NULL) {
+        result <- open(1, 2);
+    }
+    return result;
+}
+
+u32 fieldPair() {
+    mut u32 result <- 0;
+    if (open_ops.combine != C_NULL) {
+        result <- open_ops.combine(OPEN_PAIR);
+    }
+    return result;
+}
+
+u32 openField(u32 first, u32 second) {
+    mut u32 result <- 0;
+    if (open_ops.any != C_NULL) {
+        result <- open_ops.any(first, second);
+    }
+    return result;
+}
+
+u32 main() {
+    u32 three <- 3;
+    u32 four <- 4;
+    u32 total <- open_total(2, three, four);
+    if (total != 7) {
+        return 1;
+    }
+    u32 noneCounted <- open_total(0);
+    if (noneCounted != 0) {
+        return 2;
+    }
+    u32 oldStyle <- open_old(three, four);
+    if (oldStyle != 34) {
+        return 3;
+    }
+    u32 hidden <- open_hidden(1);
+    if (hidden != 123) {
+        return 4;
+    }
+    u32 renamed <- open_renamed(5);
+    if (renamed != 5) {
+        return 5;
+    }
+    u32 pair <- open_two(OPEN_PAIR);
+    if (pair != 34) {
+        return 6;
+    }
+    u32 nothing <- open_none(OPEN_NOTHING);
+    if (nothing != 6) {
+        return 7;
+    }
+    u32 paired <- fieldPair();
+    if (paired != 34) {
+        return 8;
+    }
+    u32 any <- openField(three, four);
+    if (any != 34) {
+        return 9;
+    }
+    u32 openValue <- through(open_two);
+    if (openValue != 12) {
+        return 10;
+    }
+    return 0;
+}

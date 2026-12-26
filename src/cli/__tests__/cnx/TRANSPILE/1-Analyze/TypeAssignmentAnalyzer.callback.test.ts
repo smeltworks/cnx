@@ -275,6 +275,8 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     "typedef uint8_t mac_t[6];",
     "void onMacs(const mac_t m[4]);",
     "uint32_t (*clockSource(void))(void);",
+    "uint32_t (*clockSourceAt(uint8_t hour))(void);",
+    "uint32_t unreadClock(__typeof__(int) hour);",
   ];
 
   const run = (
@@ -462,8 +464,15 @@ describe("TypeAssignmentAnalyzer, a function a C header declares into a callback
     expect(run("grid: onMacs", ARM, false)).toEqual([]);
   });
 
-  it("leaves a function that returns a function pointer open: its own list is not read (#2294)", () => {
+  it("leaves a result that is a pointer to a function open, not the parameters (#2294)", () => {
     expect(run("tick: clockSource", ARM, false)).toEqual([]);
+    expect(run("tick: clockSourceAt", ARM, false)).toEqual([
+      "E0879 Function 'clockSourceAt' signature does not match callback type 'tickSource'",
+    ]);
+  });
+
+  it("leaves a function open whose parameter list the parser could not read", () => {
+    expect(run("tick: unreadClock", ARM, false)).toEqual([]);
   });
 });
 

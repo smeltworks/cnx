@@ -1,0 +1,18 @@
+// test-error
+// A function of the C library's own headers, which the target's compiler
+// finds. avr-libc makes `abs` a macro, whose count is the macro's own.
+#pragma target host
+
+#include <stdlib.h>
+
+i32 distance(i32 a, i32 b) {
+    return abs(a, b);
+}
+
+i32 nearest(i32 a, i32 b) {
+    return abs(a - b);
+}
+
+i32 main() {
+    return distance(1, 2) + nearest(1, 2);
+}

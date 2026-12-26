@@ -15,15 +15,28 @@ interface IHeaderDeclaratorSyntax {
    * `* const *` is `[["const"], []]`. How many `*`s it spells is its length.
    */
   readonly pointerLevels: ReadonlyArray<readonly string[]>;
-  /** A function pointer's parameter list as written, else null */
+  /**
+   * A function pointer's parameter list as written, else null; "", C's list
+   * that says nothing, where the parser could not read all of it
+   */
   readonly functionPointerParams: string | null;
   /**
    * A function's own parameter list as written, else null: `int32_t
    * values[2]` for `typedef uint8_t Handler(int32_t values[2])`. A function
    * type is spelled from it, as a function pointer's is from
-   * `functionPointerParams`.
+   * `functionPointerParams`. Null for a function too where a C header's
+   * parser could not read all of the list; `parameters` then holds those it
+   * read before the text it did not know.
    */
   readonly functionParams: string | null;
+  /**
+   * What stands around the declarator of a function, or of a pointer to one,
+   * that returns a pointer to a function or an array: `(*` and `)(int)` in
+   * `void (*signal(int number))(int)`, whose result is a `void (*)(int)`.
+   * Its name, its lists and its parameters are those inside. Absent for
+   * every other declarator.
+   */
+  readonly returned?: { readonly before: string; readonly after: string };
   readonly parameters: readonly IExtractedParameter[];
   /** Its parameter list ends in `...` */
   readonly isVariadic: boolean;

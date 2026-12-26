@@ -1,0 +1,35 @@
+// test-cpp-only
+// test-execution
+// test-adr: 046
+// Tests: a member of a C++ header that points to a `noexcept` function is a
+// pointer to a function: it is checked against C_NULL and called.
+#include "hooks.hpp"
+
+u32 total(Hooks from) {
+    mut u32 sum <- 0;
+    if (from.plain != C_NULL) {
+        sum +<- from.plain(1);
+    }
+    if (from.quiet != C_NULL) {
+        sum +<- from.quiet(2);
+    }
+    if (from.asked != C_NULL) {
+        sum +<- from.asked(3);
+    }
+    if (from.old != C_NULL) {
+        sum +<- from.old(4);
+    }
+    return sum;
+}
+
+u32 main() {
+    u32 all <- total(hooks);
+    if (all != 14) {
+        return 1;
+    }
+    u32 none <- total(no_hooks);
+    if (none != 0) {
+        return 2;
+    }
+    return 0;
+}

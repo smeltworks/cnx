@@ -19,6 +19,7 @@
 import { basename } from "node:path";
 import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import type IFrameworkDefinition from "../../PARSE/2-Parse/types/IFrameworkDefinition";
+import ArgumentCounts from "../../utils/ArgumentCounts";
 import CompileDatabaseHelp from "../../utils/CompileDatabaseHelp";
 import LengthProperty from "../../utils/LengthProperty";
 import LengthSubject from "../../utils/LengthSubject";
@@ -872,9 +873,8 @@ class InitializationAnalyzer {
 
   public callsOf(chain: TExpression): Map<TPostfixOpSyntax, IChainCall> {
     if (chain.kind !== "postfix") return new Map();
-    const scopePath = OperandTyper.scopePathAt(chain.span, this.context);
     return new Map(
-      FunctionReference.callsIn(chain, scopePath, this.context).map((call) => [
+      FunctionReference.callsIn(chain, this.context).map((call) => [
         call.call,
         call,
       ]),
@@ -2263,13 +2263,8 @@ class InitializationAnalyzer {
       case "private":
         return `'${name}' is private to its file, so the call reaches another function by its name`;
       case "arity":
-        return `the call passes ${InitializationAnalyzer.argumentCount(call.arguments)}, and '${name}' takes ${InitializationAnalyzer.argumentCount(call.callee.parameters.length)}`;
+        return `the call passes ${ArgumentCounts.inWords(call.arguments)}, and '${name}' takes ${ArgumentCounts.inWords(call.callee.parameters.length)}`;
     }
-  }
-
-  /** `count` arguments, in words */
-  private static argumentCount(count: number): string {
-    return count === 1 ? "1 argument" : `${count} arguments`;
   }
 
   private static helpOf(

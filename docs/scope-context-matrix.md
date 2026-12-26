@@ -635,6 +635,7 @@ Linked fixtures with no derivable context:
 - `adr-015/framework-main/variable-and-call-condition-defines.test.cnx`
 - `adr-015/struct-written-field-by-field.test.cnx`
 - `adr-015/union-member-defines.test.cnx`
+- `bugs/issue-name-shared-with-function/handed-over.test.cnx`
 
 ## ADR-015 E0381
 
@@ -793,6 +794,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1669-enum-member-values/value-self-later.test.cnx`
 - `bugs/issue-1669-enum-member-values/value-variable.test.cnx`
 - `bugs/issue-1971-enum-field-zero-enumerator/enum-field-defaults.test.cnx`
+- `bugs/issue-name-shared-with-enum-member/header-constant.test.cnx`
 - `enum/enum-error-negative.test.cnx`
 
 ## ADR-017 E0424
@@ -1203,6 +1205,16 @@ Linked fixtures with no derivable context:
 
 - `bugs/issue-2052-scope-enum-case-label/scope-enum-case-label.test.cnx`
 
+## ADR-025 E0424
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
 ## ADR-025 E0711
 
 | Context            | same file | direct | transitive | from 1 away | thru chain |
@@ -1326,6 +1338,11 @@ Linked fixtures with no derivable context:
 - `bugs/issue-2544-function-into-c-typedef-variable/assigned.test.cnx`
 - `bugs/issue-2781-c-function-into-c-typedef/c-function.test.cnx`
 - `bugs/issue-2781-c-function-into-c-typedef/cpp-overloads.test.cnx`
+- `bugs/issue-header-callee-array-parameter/called.test.cnx`
+- `bugs/issue-header-callee-array-parameter/cpp-header-member.test.cnx`
+- `bugs/issue-header-callee-array-parameter/passed.test.cnx`
+- `bugs/issue-header-member-array-of-functions/called-imported.test.cnx`
+- `bugs/issue-header-member-array-of-functions/called.test.cnx`
 
 ## ADR-029 E0359
 
@@ -1460,6 +1477,36 @@ Linked fixtures with no derivable context:
 | top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-030 E0435
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-030 E0436
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-030 E0982
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-034
@@ -1884,6 +1931,10 @@ Linked fixtures with no derivable context:
 - `bugs/issue-element-copy-index/declaration-string-copy.test.cnx`
 - `bugs/issue-element-copy-index/return-copy.test.cnx`
 - `bugs/issue-element-copy-index/ternary-arm-copy.test.cnx`
+- `bugs/issue-header-callee-array-parameter/held-value-error.test.cnx`
+- `bugs/issue-header-callee-array-parameter/no-pointer-error.test.cnx`
+- `bugs/issue-header-callee-array-parameter/number-error.test.cnx`
+- `bugs/issue-header-callee-array-parameter/pointer-passed.test.cnx`
 
 ## ADR-035 E0862
 
@@ -2457,6 +2508,8 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
+- `bugs/issue-cpp-pointer-noexcept/called.test.cnx`
+- `bugs/issue-cpp-pointer-noexcept/unchecked-error.test.cnx`
 - `null-check/c-prefix-without-value.test.cnx`
 - `null-check/e0906-without-value-error.test.cnx`
 - `null-check/e0908-digit-after-prefix-error.test.cnx`
@@ -2479,6 +2532,16 @@ Linked fixtures with no derivable context:
 | top-level function | -         | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | -           | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-046 E0969
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | -         | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | -         | ok     | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-046 E0979
@@ -2733,7 +2796,7 @@ Linked fixtures with no derivable context:
 | Context            | same file | direct | transitive | from 1 away | thru chain |
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | -         | -      | -          | -           | -          |
-| top-level function | -         | -      | -          | -           | -          |
+| top-level function | ok        | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | ok        | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
@@ -2756,6 +2819,16 @@ Linked fixtures with no derivable context:
 | top-level function | -         | -      | -          | -           | -          |
 | scope member       | -         | -      | -          | -           | -          |
 | scope method       | -         | -      | -          | ok          | -          |
+| for header         | -         | -      | -          | -           | -          |
+
+## ADR-057 E0708
+
+| Context            | same file | direct | transitive | from 1 away | thru chain |
+| ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
+| global variable    | -         | -      | -          | -           | -          |
+| top-level function | ok        | ok     | -          | -           | -          |
+| scope member       | -         | -      | -          | -           | -          |
+| scope method       | ok        | -      | -          | -           | -          |
 | for header         | -         | -      | -          | -           | -          |
 
 ## ADR-057 E0810
@@ -2997,8 +3070,7 @@ Linked fixtures with no derivable context:
 
 Linked fixtures with no derivable context:
 
-- `bugs/issue-2473-chained-callback-mut-argument/cpp-member-template-discarded-error.test.cnx`
-- `bugs/issue-2473-chained-callback-mut-argument/cpp-overload-discarded-error.test.cnx`
+- `bugs/issue-name-shared-with-function/dropped.test.cnx`
 
 ## ADR-070 E0708
 

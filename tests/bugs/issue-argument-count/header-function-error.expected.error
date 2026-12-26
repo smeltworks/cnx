@@ -1,0 +1,28 @@
+16:21 error[E0982]: 'meter_sum' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.
+23:19 error[E0982]: 'meter_read' takes 0 arguments, not 1
+       help: It has no parameters, so call it with no arguments.
+24:19 error[E0982]: 'meter_id' takes 0 arguments, not 1
+       help: It has no parameters, so call it with no arguments.
+25:18 error[E0982]: 'meter_sum' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.
+26:18 error[E0982]: 'global.meter_sum' takes 2 arguments, not 3
+       help: Its header declares which arguments it takes.
+27:16 error[E0982]: 'meter_log' takes at least 1 argument, not 0
+       help: Its header declares which arguments it takes.
+28:28 error[E0982]: 'meter_read' takes 0 arguments, not 1
+       help: It has no parameters, so call it with no arguments.
+29:32 error[E0982]: 'meter_combiner' takes 1 argument, not 2
+       help: Its header declares which arguments it takes.
+40:18 error[E0982]: 'combine' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.
+49:18 error[E0982]: 'gauge.combine' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.
+53:18 error[E0982]: 'gauge.steps[0]' takes 2 arguments, not 3
+       help: Its header declares which arguments it takes.
+57:18 error[E0982]: 'meter_ops.combine' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.
+58:18 error[E0982]: 'meter_ops.read' takes 0 arguments, not 1
+       help: It has no parameters, so call it with no arguments.
+62:18 error[E0982]: 'meter_hook' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.

@@ -10,10 +10,10 @@
 
 import ExpressionShape from "../../../utils/ExpressionShape";
 import OperandTyper from "../../../utils/OperandTyper";
+import NamedConstant from "./NamedConstant";
 import WrittenBinding from "./WrittenBinding";
 import type ITypingContext from "../../../types/ITypingContext";
 import type TExpression from "../../../types/syntax/TExpression";
-import type IWrittenBinding from "../types/IWrittenBinding";
 
 class MutArgument {
   static isWritable(arg: TExpression, context: ITypingContext): boolean {
@@ -21,15 +21,15 @@ class MutArgument {
     if (target === null || target.ops.some((op) => op.kind === "call")) {
       return false;
     }
-    if (!MutArgument.namesObject(target, context)) return false;
+    if (NamedConstant.of(arg, context) !== null) return false;
+    if (MutArgument.headerMacro(arg, context) !== null) return false;
     const chain = OperandTyper.chainOf(
       ExpressionShape.unparenthesized(arg),
       context,
     );
     if (chain.endsOnBitField) return false;
     if (chain.steps.some((step) => step.property !== null)) return false;
-    const form = OperandTyper.typeOf(arg, context)?.form.kind;
-    return form !== "enumMember" && form !== "bitRange";
+    return OperandTyper.typeOf(arg, context)?.form.kind !== "bitRange";
   }
 
   /**
@@ -38,29 +38,12 @@ class MutArgument {
    */
   static headerMacro(arg: TExpression, context: ITypingContext): string | null {
     const target = WrittenBinding.ofExpression(arg, context);
-    if (target === null || !MutArgument.isForeign(target)) return null;
+    if (target === null || !WrittenBinding.isForeign(target.binding)) {
+      return null;
+    }
     return context.program.headerMacro(context.sourceFile, target.name) === null
       ? null
       : target.name;
-  }
-
-  /** Not a cnx declaration: a header's name, or one nothing declares */
-  private static isForeign(target: IWrittenBinding): boolean {
-    return target.binding === null || target.binding.kind === "foreign";
-  }
-
-  /** A cnx declaration that is not a function, or a header's variable */
-  private static namesObject(
-    target: IWrittenBinding,
-    context: ITypingContext,
-  ): boolean {
-    if (target.binding?.kind === "function") return false;
-    if (!MutArgument.isForeign(target)) return true;
-    if (context.program.headerMacro(context.sourceFile, target.name) !== null) {
-      return false;
-    }
-    const symbol = context.symbolTable.getCSymbol(target.name);
-    return symbol?.kind !== "enum_member" && symbol?.kind !== "function";
   }
 }
 

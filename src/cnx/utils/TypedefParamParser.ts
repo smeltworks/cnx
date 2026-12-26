@@ -9,6 +9,7 @@
  */
 
 import ArrayDimensionText from "./ArrayDimensionText";
+import CTokenSource from "./CTokenSource";
 import FunctionPointerSpelling from "./FunctionPointerSpelling";
 import type IFunctionTypePart from "./types/IFunctionTypePart";
 import C_IDENTIFIER from "./constants/C_IDENTIFIER";
@@ -121,8 +122,7 @@ class TypedefParamParser {
       return { returnType, params: [], isUnprototyped: !paramsStr };
     }
 
-    // Split by comma, handling nested parentheses
-    const paramStrings = TypedefParamParser.splitParams(paramsStr);
+    const paramStrings = TypedefParamParser.split(paramsStr);
     const params = paramStrings.map((p) => TypedefParamParser.parseParam(p));
 
     return { returnType, params };
@@ -134,55 +134,43 @@ class TypedefParamParser {
    * @returns Content between outer parens, or null if no match
    */
   private static extractParenContent(str: string): string | null {
-    if (!str.startsWith("(")) {
-      return null;
-    }
-
-    let depth = 0;
-    for (let i = 0; i < str.length; i++) {
-      if (str[i] === "(") {
-        depth++;
-      } else if (str[i] === ")") {
-        depth--;
-        if (depth === 0) {
-          // Found matching close paren - return content between
-          return str.substring(1, i);
-        }
-      }
-    }
-
-    // No matching close paren found
-    return null;
+    if (!str.startsWith("(")) return null;
+    const close = FunctionPointerSpelling.closing(str, 0);
+    return close < 0 ? null : str.slice(1, close);
   }
 
   /**
-   * Split parameter string by commas, respecting nested parentheses.
+   * A parameter list's parameters as written, split at its commas: none
+   * inside brackets, `void (*cb)(int, int)` or a struct's body, and none
+   * between a C++ template's arguments, `std::pair<int, int>`
    */
-  private static splitParams(paramsStr: string): string[] {
+  static split(list: string): string[] {
+    const code = CTokenSource.blankLiterals(list);
     const params: string[] = [];
-    let current = "";
-    let depth = 0;
-
-    for (const char of paramsStr) {
-      if (char === "(") {
-        depth++;
-        current += char;
-      } else if (char === ")") {
-        depth--;
-        current += char;
-      } else if (char === "," && depth === 0) {
-        params.push(current.trim());
-        current = "";
+    const open: string[] = [];
+    let from = 0;
+    for (let index = 0; index < code.length; index++) {
+      if (code[index] === "," && open.length === 0) {
+        params.push(list.slice(from, index).trim());
+        from = index + 1;
       } else {
-        current += char;
+        TypedefParamParser.follow(code[index], open);
       }
     }
+    const last = list.slice(from).trim();
+    return last === "" ? params : [...params, last];
+  }
 
-    if (current.trim()) {
-      params.push(current.trim());
-    }
-
-    return params;
+  /**
+   * Keep `open`, the brackets a text is inside, past its next character. A
+   * `<` or `>` inside parentheses compares two values: `Row<(4 > 2)>`.
+   */
+  private static follow(char: string, open: string[]): void {
+    const inTemplate = open.at(-1) === "<";
+    if ("([{".includes(char)) open.push(char);
+    else if (")]}".includes(char)) open.pop();
+    else if (char === "<" && (inTemplate || open.length === 0)) open.push(char);
+    else if (char === ">" && inTemplate) open.pop();
   }
 
   /**
@@ -256,7 +244,7 @@ class TypedefParamParser {
   static parameterTypes(parameters: string): IFunctionTypePart[] {
     const list = TypedefParamParser.extractParenContent(parameters.trim());
     if (list === null || ["", "void"].includes(list.trim())) return [];
-    return TypedefParamParser.splitParams(list).map((parameter) =>
+    return TypedefParamParser.split(list).map((parameter) =>
       TypedefParamParser.parameterPart(parameter),
     );
   }
@@ -340,7 +328,7 @@ class TypedefParamParser {
     );
   }
 
-  private static tokens(text: string): string[] {
+  static tokens(text: string): string[] {
     return text
       .replaceAll("*", " * ")
       .replaceAll("&", " & ")
@@ -387,7 +375,7 @@ class TypedefParamParser {
    * not a type keyword, nor a tag after its `struct`, nor a type after no
    * other word than qualifiers (`const Dev`).
    */
-  private static withoutName(tokens: readonly string[]): readonly string[] {
+  static withoutName(tokens: readonly string[]): readonly string[] {
     const last = tokens.at(-1) ?? "";
     const before = tokens.slice(0, -1);
     if (

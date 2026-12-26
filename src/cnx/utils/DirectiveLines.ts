@@ -1,4 +1,5 @@
 import type IDirectiveLine from "../types/IDirectiveLine";
+import LineSplice from "./LineSplice";
 
 /** The mark an editor may write before a file's first character */
 const BYTE_ORDER_MARK = "\uFEFF";
@@ -118,7 +119,7 @@ class DirectiveLines {
       if (character === '"' || character === "'") {
         const from = cursor.index;
         DirectiveLines._literal(text, cursor);
-        body += DirectiveLines._unspliced(text.slice(from, cursor.index));
+        body += LineSplice.joined(text.slice(from, cursor.index));
         continue;
       }
       body += character;
@@ -145,18 +146,11 @@ class DirectiveLines {
     text: string,
     cursor: { index: number; line: number },
   ): boolean {
-    if (text[cursor.index] !== "\\") return false;
-    const length = DirectiveLines._newlineLength(text, cursor.index + 1);
+    const length = LineSplice.lengthAt(text, cursor.index);
     if (length === 0) return false;
-    cursor.index += 1 + length;
+    cursor.index += length;
     cursor.line += 1;
     return true;
-  }
-
-  /** 1 for `\n`, 2 for `\r\n`, 0 for anything else */
-  private static _newlineLength(text: string, index: number): number {
-    if (text[index] === "\n") return 1;
-    return text.startsWith("\r\n", index) ? 2 : 0;
   }
 
   /**
@@ -238,11 +232,6 @@ class DirectiveLines {
         if (!DirectiveLines._splice(text, cursor)) cursor.index += 1;
       }
     }
-  }
-
-  /** `text` with every backslash-newline removed */
-  private static _unspliced(text: string): string {
-    return text.replace(/\\\r?\n/g, "");
   }
 
   private static _isSpace(character: string): boolean {

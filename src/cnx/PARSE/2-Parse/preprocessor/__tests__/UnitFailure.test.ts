@@ -26,10 +26,17 @@ describe("UnitFailure.why", () => {
     );
   });
 
-  it("says the run did not finish when it was stopped for its time", () => {
+  it.each([
+    ["silent", "its compiler prints nothing for 60 seconds"],
+    ["endless", "its compiler does not end in 10 minutes"],
+    [
+      "outputHeld",
+      "its compiler ended, but a program it started keeps its output open",
+    ],
+  ])("says why the limit stopped the run: %s", (stopped, why) => {
     expect(
-      UnitFailure.why(failure({ killed: true, signal: "SIGKILL", code: null })),
-    ).toBe("its compiler does not finish in 60 seconds");
+      UnitFailure.why(failure({ stopped, signal: "SIGKILL", code: null })),
+    ).toBe(why);
   });
 
   it("says the compiler printed too much", () => {

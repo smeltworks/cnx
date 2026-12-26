@@ -1,0 +1,131 @@
+// test-execution
+// test-no-warnings
+// A name that binds to a declaration is that declaration, whatever enum has a
+// member of its spelling (ADR-057). Reading each of these stopped the
+// transpiler with an internal error.
+
+enum Kind {
+    limit,
+    local,
+    total,
+    count,
+    point,
+    index,
+    bytes,
+    Panel,
+    helper,
+    Color,
+    Slot
+}
+
+enum Color {
+    RED,
+    GREEN
+}
+
+struct Slot {
+    u32 value;
+}
+
+mut u32 total <- 3;
+u32 limit <- 4;
+
+u32 helper(u32 count) {
+    return count + 1;
+}
+
+scope Panel {
+    public mut u32 presses <- 5;
+    mut u32 count <- 6;
+
+    public u32 sum(u32 local) {
+        u32 point <- 1;
+        count <- count + 1;
+        return local + point + count + total;
+    }
+}
+
+// A const names its value as a case label too
+u32 labelOf(u32 number) {
+    switch (number) {
+        case limit {
+            return 2;
+        }
+        default {
+            return 3;
+        }
+    }
+}
+
+u32 main() {
+    u32 local <- 1;
+    if (local != 1) {
+        return 1;
+    }
+    u32 copied <- local;
+    if (copied != 1) {
+        return 2;
+    }
+
+    total <- total + 1;
+    if (total != 4) {
+        return 3;
+    }
+
+    Slot point <- { value: 7 };
+    if (point.value != 7) {
+        return 4;
+    }
+
+    mut u32 summed <- 0;
+    for (mut u32 index <- 0; index < 3; index +<- 1) {
+        summed +<- index;
+    }
+    if (summed != 3) {
+        return 5;
+    }
+
+    u8[2] bytes <- [8, 9];
+    if (bytes[1] != 9) {
+        return 6;
+    }
+
+    if (Panel.presses != 5) {
+        return 7;
+    }
+    u32 sum <- Panel.sum(local);
+    if (sum != 13) {
+        return 8;
+    }
+
+    u32 helped <- helper(local);
+    if (helped != 2) {
+        return 9;
+    }
+    helper held <- helper;
+    u32 called <- held(2);
+    if (called != 3) {
+        return 10;
+    }
+
+    Color color <- Color.GREEN;
+    if (color != Color.GREEN) {
+        return 11;
+    }
+    u32 size <- Slot.type_byte_length;
+    if (size != 4) {
+        return 12;
+    }
+
+    // Unchanged: a bare member where an enum's type is expected
+    Kind kind <- index;
+    if (kind != Kind.index) {
+        return 13;
+    }
+
+    u32 constLabel <- labelOf(4);
+    if (constLabel != 2) {
+        return 14;
+    }
+    return 0;
+}

@@ -1,0 +1,11 @@
+// test-error
+// The members behind the attribute are known, so a name the struct lacks is
+// told from one it has
+#include "message.h"
+
+u32 main() {
+    Header header <- { kind: 1, value: 2 };
+    u32 value <- header.value;
+    u32 missing <- header.missing;
+    return value + missing;
+}

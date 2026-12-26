@@ -92,10 +92,12 @@ import userCType from "../../utils/userCType";
 import UnnamedPlaces from "./UnnamedPlaces";
 import type IPlannedUnnamedPlace from "./types/IPlannedUnnamedPlace";
 import CArrayDimensions from "../../utils/CArrayDimensions";
+import ArgumentSites from "../1-Analyze/helpers/ArgumentSites";
 import ValuePositions from "../1-Analyze/helpers/ValuePositions";
 import HeaderVariable from "../1-Analyze/helpers/HeaderVariable";
 import HeldCPointer from "../1-Analyze/helpers/HeldCPointer";
 import ExpressionShape from "../../utils/ExpressionShape";
+import LiteralUtils from "../../utils/LiteralUtils";
 import DeclaredTypeFacts from "../../utils/DeclaredTypeFacts";
 import CallParameter from "../../utils/CallParameter";
 import ReturnBuffer from "../../utils/ReturnBuffer";
@@ -2310,8 +2312,13 @@ class FilePlanner {
       step?.before?.callbackTypeName ?? null,
       input,
     );
+    // A call through a C function pointer names no function: 2.1 judged the
+    // argument by the parameter it stored
+    const pointed =
+      site.pointedParameter &&
+      CallParameter.signatureOf(site.pointedParameter.declared);
     return CallArgumentPassing.of(
-      callbackTypeFunction ?? step?.callee ?? null,
+      callbackTypeFunction ?? step?.callee ?? pointed,
       site.argument,
       input,
       this.queries,
@@ -2398,7 +2405,7 @@ class FilePlanner {
     cTypes: Set<string>,
   ): ReadonlyMap<TExpression, IPlannedArgument> {
     const planned = new Map<TExpression, IPlannedArgument>();
-    for (const [expression, site] of ValuePositions.arguments(
+    for (const [expression, site] of ArgumentSites.of(
       typing.valuePositions.sites,
     )) {
       const passing = this.argumentPassing(site);
@@ -2693,7 +2700,9 @@ class FilePlanner {
       // struct field's names its own, even in an argument (ADR-017)
       let planned: ReturnType<typeof within>;
       if (at.site.kind === "argument") {
-        planned = within(this.argumentExpectedType(at.site), outer, true);
+        planned = at.site.hasNoParameter
+          ? NO_EXPECTED_TYPE
+          : within(this.argumentExpectedType(at.site), outer, true);
       } else {
         const spelled = outer === null ? null : spellSite(at, outer.type);
         planned = within(
@@ -2706,9 +2715,28 @@ class FilePlanner {
       resolved.set(at, planned);
       return planned;
     };
+    const expressions = [...valuePositions.positions.keys()];
+    const negated = new Set(
+      expressions.flatMap((expression) =>
+        expression.kind === "unary" && expression.operator === "-"
+          ? [ExpressionShape.unparenthesized(expression.operand)]
+          : [],
+      ),
+    );
     const planned = new Map<TExpression, IPlannedExpectedType>();
-    for (const expression of valuePositions.positions.keys()) {
-      const expected = resolve(valuePositions.sites.get(expression) ?? null);
+    for (const expression of expressions) {
+      const at = valuePositions.sites.get(expression) ?? null;
+      const unsigned =
+        at?.site.kind === "argument" &&
+        at.site.hasNoParameter &&
+        expression.kind === "literal" &&
+        !negated.has(expression)
+          ? LiteralUtils.unsignedOnlyType(expression.text)
+          : null;
+      const expected =
+        unsigned === null
+          ? resolve(at)
+          : { type: unsigned, suppressBareEnumResolution: false };
       if (expected !== null) planned.set(expression, expected);
     }
     return planned;
@@ -3633,9 +3661,7 @@ class FilePlanner {
       forms.set(value, form);
       built.set(value, capacity);
     }
-    for (const [expression, site] of ValuePositions.arguments(
-      valuePositions.sites,
-    )) {
+    for (const [expression, site] of ArgumentSites.of(valuePositions.sites)) {
       if (built.has(expression)) continue;
       const passing = this.argumentPassing(site);
       if (

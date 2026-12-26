@@ -1,0 +1,75 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// Tests: what a call through a C header's pointer to a function passes. The
+// function takes it as a function that is called by its name does: an array
+// that it writes, with no value before the call, one of a computed size, rows,
+// a cnx function, and nothing where the list is a typedef of void.
+#include "samples.h"
+
+u32 doubled(u32 code) {
+    return code * 2;
+}
+
+u32 filled() {
+    mut u8[8] bytes;
+    mut u32 got <- 0;
+    if (samples.fills[1] != C_NULL) {
+        got <- samples.fills[1](bytes, 1);
+    } else {
+        bytes <- [0*];
+    }
+    return got + bytes[7];
+}
+
+u32 main() {
+    u32 element <- filled();
+    if (element != 9) {
+        return 1;
+    }
+    mut u8[8] bytes <- [0*];
+    if (samples.fill != C_NULL) {
+        u32 first <- samples.fill(bytes, 2);
+        if (first != 2 || bytes[7] != 9) {
+            return 2;
+        }
+    }
+    if (samples_hook != C_NULL) {
+        u32 first <- samples_hook(bytes, 3);
+        if (first != 3 || bytes[7] != 10) {
+            return 3;
+        }
+    }
+    if (samples.sum != C_NULL) {
+        u32 total <- samples.sum(bytes);
+        if (total != 52) {
+            return 4;
+        }
+    }
+    u8[2][4] rows <- [[1, 2, 3, 4], [5, 6, 7, 8]];
+    if (samples.rows != C_NULL) {
+        u32 last <- samples.rows(rows, 2);
+        if (last != 8) {
+            return 5;
+        }
+    }
+    if (samples.apply != C_NULL) {
+        u32 changed <- samples.apply(doubled, 21);
+        if (changed != 42) {
+            return 6;
+        }
+    }
+    if (samples.applies[1] != C_NULL) {
+        u32 changed <- samples.applies[1](doubled, 4);
+        if (changed != 8) {
+            return 7;
+        }
+    }
+    if (samples.start != C_NULL) {
+        u32 started <- samples.start();
+        if (started != 9) {
+            return 8;
+        }
+    }
+    return 0;
+}

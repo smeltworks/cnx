@@ -58,6 +58,7 @@ function build(
         macros: new Map(),
         macrosUnread: new Set<string>(),
         visibleMacros: new Map(),
+        headerTexts: new Map(),
         memberMacros: new Map(),
         macroNames: new Set<string>(),
         integerTypes: new Map<string, string>(),

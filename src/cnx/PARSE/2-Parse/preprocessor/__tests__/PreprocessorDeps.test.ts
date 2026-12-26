@@ -136,7 +136,13 @@ describe.skipIf(!available)("a kept run is its compiler's", () => {
     cache: PreprocessCache<IUnitCacheEntry> | null,
   ): Promise<void> {
     const reading = await testPreprocessor(fs, compiler, null, cache).readUnit(
-      { args: ["main.c"], directory: dir, file: join(dir, "main.c"), key: [] },
+      {
+        args: ["main.c"],
+        directory: dir,
+        file: join(dir, "main.c"),
+        key: [],
+        stop: new AbortController().signal,
+      },
       () => ({ callers: [], unfollowed: [], defined: [] }),
     );
     expect(reading.kind).toBe("read");

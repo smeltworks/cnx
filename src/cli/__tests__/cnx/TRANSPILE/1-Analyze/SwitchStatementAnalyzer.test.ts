@@ -457,6 +457,59 @@ describe("SwitchStatementAnalyzer", () => {
     });
   });
 
+  describe("a const label with the name of a member of the switch's enum", () => {
+    const pick = (declared: string, labels: string) =>
+      errors(
+        `enum Kind { idle, busy, off }\n${declared}\nu32 pick(Kind kind) {\n    switch (kind) {\n${labels}\n        default { return 3; }\n    }\n}`,
+      ).map((e) => [e.code, e.span.line, e.message]);
+    const clause = (label: string) => `        case ${label} { return 1; }`;
+
+    it.each([
+      ["a number", "u32 busy <- 7;"],
+      ["a member of another enum", "enum Lamp { on }\nLamp busy <- Lamp.on;"],
+    ])("is E0424 when it holds %s", (_what, declared) => {
+      const line = declared.split("\n").length + 4;
+      expect(pick(declared, clause("busy"))).toEqual([
+        [
+          "E0424",
+          line,
+          "'busy' is a const here, and holds no member of Kind; did you mean 'Kind.busy'?",
+        ],
+      ]);
+    });
+
+    it.each(["off", "Kind.off"])(
+      "is E0713 beside `%s`, the member it holds",
+      (member) => {
+        expect(
+          pick(
+            "Kind busy <- Kind.off;",
+            `${clause("busy")}\n${clause(member)}`,
+          ),
+        ).toEqual([
+          ["E0713", 6, `Duplicate case value '${member}' in switch statement`],
+        ]);
+      },
+    );
+
+    it("stands beside the member it has the name of", () => {
+      expect(
+        pick(
+          "Kind busy <- Kind.off;",
+          `${clause("busy")}\n${clause("Kind.busy")}\n${clause("idle")}`,
+        ),
+      ).toEqual([]);
+    });
+
+    it("compares a bare member with a qualified one (#2067)", () => {
+      expect(
+        pick("", `${clause("idle")}\n${clause("Kind.idle")}`).map(
+          ([code, line]) => [code, line],
+        ),
+      ).toEqual([["E0713", 6]]);
+    });
+  });
+
   describe("a label must be a constant (E0717, #2051)", () => {
     const pick = (label: string) =>
       errors(

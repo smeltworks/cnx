@@ -38,6 +38,67 @@ const param = (type: string, isConst = false) => ({
   isArray: false,
 });
 
+describe("CPointerParameter.lostQualifier", () => {
+  const array = (type: string, more: object = {}) => ({
+    ...param(type),
+    isArray: true,
+    arrayDimensions: [8],
+    ...more,
+  });
+  const context = TestCTypeContext.of(typedefs());
+
+  it.each([
+    [
+      "const, where the callee may write",
+      "const uint8_t*",
+      array("uint8_t"),
+      "const",
+    ],
+    ["a typedef's const", "text_t", array("char"), "const"],
+    ["volatile", "volatile uint8_t*", array("uint8_t"), "volatile"],
+    [
+      "none that the callee keeps",
+      "const uint8_t*",
+      array("uint8_t", { isConst: true }),
+      null,
+    ],
+    [
+      "none that the callee adds",
+      "uint8_t*",
+      array("uint8_t", { isConst: true }),
+      null,
+    ],
+    [
+      "none that the callee keeps volatile",
+      "volatile uint8_t*",
+      array("uint8_t", { isVolatile: true }),
+      null,
+    ],
+    [
+      "the const of the pointers in an array",
+      "uint8_t* const*",
+      array("uint8_t*"),
+      "const",
+    ],
+    [
+      "none of pointers an array keeps const",
+      "uint8_t* const*",
+      array("uint8_t*", { constPointerElement: true }),
+      null,
+    ],
+    [
+      "none between types cnx does not compare",
+      "const uint8_t**",
+      array("uint8_t"),
+      null,
+    ],
+  ])("loses %s: %s", (_what, value, parameter, expected) => {
+    expect(CPointerParameter.lostQualifier(value, parameter, context)).toBe(
+      expected,
+    );
+  });
+});
+
 describe("CPointerParameter (#1977)", () => {
   it("reads what a one-pointer parameter points to, without qualifiers", () => {
     expect(CPointerParameter.pointee("const uint8_t*")).toBe("uint8_t");

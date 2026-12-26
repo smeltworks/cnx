@@ -1,5 +1,6 @@
 import type ICFunctionSymbol from "../types/symbols/c/ICFunctionSymbol";
 import type IFunctionPointerSpelling from "./types/IFunctionPointerSpelling";
+import CTokenSource from "./CTokenSource";
 import ParenthesizedPointer from "./ParenthesizedPointer";
 
 /** A C declarator of a pointer to a function, `R (*name)(P)`, in its parts */
@@ -8,6 +9,9 @@ interface IDeclaratorParts {
   readonly name: string;
   readonly parameters: string;
 }
+
+const OPENING = "([{";
+const CLOSING = ")]}";
 
 /**
  * FunctionPointerSpelling - the one reading of C text that spells a pointer
@@ -30,7 +34,8 @@ class FunctionPointerSpelling {
   /** The function pointer `type` spells; null for any other spelling */
   static of(type: string): IFunctionPointerSpelling | null {
     const parts = FunctionPointerSpelling.partsOf(type);
-    if (parts === null || parts.name !== "" || parts.result === "") {
+    // `(*)(int)` and `(*(*)(int))(char)` name no type the result begins with
+    if (parts === null || parts.name !== "" || /^(?:\(|$)/.test(parts.result)) {
       return null;
     }
     return { result: parts.result, parameters: parts.parameters };
@@ -46,10 +51,11 @@ class FunctionPointerSpelling {
   static ofFunctionType(type: string): IFunctionPointerSpelling | null {
     const text = type.trim();
     if (!text.endsWith(")")) return null;
+    const code = CTokenSource.blankLiterals(text);
     let depth = 0;
-    for (let index = text.length - 1; index >= 0; index--) {
-      if (text[index] === ")") depth++;
-      if (text[index] === "(") depth--;
+    for (let index = code.length - 1; index >= 0; index--) {
+      if (code[index] === ")") depth++;
+      if (code[index] === "(") depth--;
       if (depth === 0) {
         const result = text.slice(0, index).trim();
         return result === "" ? null : { result, parameters: text.slice(index) };
@@ -60,20 +66,31 @@ class FunctionPointerSpelling {
 
   /**
    * #2786: a C function's type, `R (P)`, as its header writes it, its
-   * parameter list as written; null where its declarator nests and its own
-   * list is not read
+   * parameter list as written; null where the header's parser could not read
+   * all of the list
    */
   static ofCFunction(
     symbol: ICFunctionSymbol,
   ): IFunctionPointerSpelling | null {
     return symbol.parameterList === null
       ? null
-      : { result: symbol.type, parameters: `(${symbol.parameterList})` };
+      : {
+          result: symbol.qualifiedType ?? symbol.type,
+          parameters: `(${symbol.parameterList})`,
+        };
   }
 
-  /** The C type of a pointer to a function of this type, `R (*)(P)` */
+  /**
+   * The C type of a pointer to a function of this type, `R (*)(P)`. It stands
+   * where a name of type `R` would: a pointer to a function that takes `P`
+   * and returns a `void (*)(char)` is a `void (*(*)(P))(char)`.
+   */
   static pointerTo(type: IFunctionPointerSpelling): string {
-    return `${type.result} (*)${type.parameters}`;
+    const pointer = `(*)${type.parameters}`;
+    const place = FunctionPointerSpelling.namePlace(type.result);
+    return place === null
+      ? `${type.result} ${pointer}`
+      : type.result.slice(0, place) + pointer + type.result.slice(place);
   }
 
   /**
@@ -95,38 +112,86 @@ class FunctionPointerSpelling {
 
   /**
    * `R (*name)(P)` in its parts, any of `R` and `name` empty; null for text
-   * that spells no pointer to a function
+   * that spells no pointer to a function. In `void (*(*name)(P))(char)` the
+   * list beside the name is the pointer's, and what stands around it is its
+   * result, `void (*)(char)`.
    */
   private static partsOf(text: string): IDeclaratorParts | null {
-    // The `(*` that opens the declarator: a `*` before it is the result's,
-    // `char* (*)(void)` (#2543: the first `*` was taken, so a function
-    // pointer returning a pointer was no function pointer)
-    let open = text.indexOf("(");
-    while (
-      open >= 0 &&
-      !text
-        .slice(open + 1)
-        .trimStart()
-        .startsWith("*")
-    ) {
-      open = text.indexOf("(", open + 1);
+    const declarator = FunctionPointerSpelling.declaratorIn(text);
+    if (declarator === null) return null;
+    const before = text.slice(0, declarator.open);
+    const held = text.slice(declarator.open + 1, declarator.close).trim();
+    const after = text.slice(declarator.close + 1).trim();
+    const inner = FunctionPointerSpelling.partsOf(held);
+    if (inner !== null) {
+      return /^[([]/.test(after)
+        ? { ...inner, result: `${before}(${inner.result})${after}`.trim() }
+        : null;
     }
-    const star = open < 0 ? -1 : text.indexOf("*", open);
-    const close = star < 0 ? -1 : text.indexOf(")", star);
-    if (open < 0 || close < 0) return null;
-    const parameters = text.slice(close + 1).trim();
     if (
-      text.slice(open + 1, star).trim() !== "" ||
-      !parameters.startsWith("(") ||
-      !parameters.endsWith(")")
+      !after.startsWith("(") ||
+      FunctionPointerSpelling.closing(after, 0) !== after.length - 1
     ) {
       return null;
     }
     return {
-      result: text.slice(0, open).trim(),
-      name: text.slice(star + 1, close).trim(),
-      parameters,
+      result: before.trim(),
+      name: held.slice(1).trim(),
+      parameters: after,
     };
+  }
+
+  /**
+   * Where a name of this type would stand, `void (*HERE)(char)`; null for a
+   * type a name follows
+   */
+  private static namePlace(type: string): number | null {
+    const declarator = FunctionPointerSpelling.declaratorIn(type);
+    if (declarator === null) return null;
+    const { open, close } = declarator;
+    const inner = FunctionPointerSpelling.namePlace(
+      type.slice(open + 1, close),
+    );
+    return inner === null ? close : open + 1 + inner;
+  }
+
+  /**
+   * The parentheses of a type's pointer declarator, `(*...)`: the first that
+   * hold a `*` first and stand in no other brackets. A `*` before them is the
+   * result's, `char* (*)(void)` (#2543), and one inside other brackets a
+   * parameter's or a member's, `void (int (*)(int))`.
+   */
+  private static declaratorIn(
+    text: string,
+  ): { readonly open: number; readonly close: number } | null {
+    let index = 0;
+    while (index < text.length) {
+      if (!OPENING.includes(text[index])) {
+        index += 1;
+        continue;
+      }
+      const close = FunctionPointerSpelling.closing(text, index);
+      if (close < 0) return null;
+      const holdsPointer = text
+        .slice(index + 1)
+        .trimStart()
+        .startsWith("*");
+      if (text[index] === "(" && holdsPointer) return { open: index, close };
+      index = close + 1;
+    }
+    return null;
+  }
+
+  /** Where the bracket at `open` of a C text closes, or -1 */
+  static closing(text: string, open: number): number {
+    const code = CTokenSource.blankLiterals(text);
+    let depth = 0;
+    for (let index = open; index < code.length; index++) {
+      if (OPENING.includes(code[index])) depth++;
+      if (CLOSING.includes(code[index])) depth--;
+      if (depth === 0) return index;
+    }
+    return -1;
   }
 }
 

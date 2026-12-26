@@ -218,6 +218,21 @@ interface IProgram {
   seesHeaderMacro(sourceFile: string, name: string): boolean;
 
   /**
+   * Whether `name` is a macro `sourceFile` may name through which C may read
+   * one argument of a call as more or fewer: `#define PAIR 1, 2` (E0982)
+   */
+  macroSplitsArgument(sourceFile: string, name: string): boolean;
+
+  /**
+   * Whether C may read a header's parameter list, as the header writes it, as
+   * another number of parameters than it spells: `int first TAIL` under
+   * `#define TAIL , int second` (E0982). It is asked of the run's headers, not
+   * of one file's: a value of a header's type reaches a file that includes
+   * neither the type's header nor its macros'.
+   */
+  macroSplitsList(list: string): boolean;
+
+  /**
    * #1881: whether `sourceFile` sees a symbol: any cnx one, and a C/C++ one
    * only when a header the file includes itself declares it.
    */

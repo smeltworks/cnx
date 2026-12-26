@@ -226,13 +226,8 @@ class ConstAssignmentCheck {
     if (firstCall < 0) return;
     this.checkSafeDivisionOutput(expr);
     this.checkMethodReceiver(expr);
-    const scopePath = OperandTyper.scopePathAt(expr.span, this.context);
     // Each call in a chain has its own callee (`make().op(x)`, #2473)
-    for (const chainCall of FunctionReference.callsIn(
-      expr,
-      scopePath,
-      this.context,
-    )) {
+    for (const chainCall of FunctionReference.callsIn(expr, this.context)) {
       if (chainCall.cCallee !== null) {
         // Its read-only arguments are E0900's too, which CPointerArgumentAnalyzer reports
         this.noteCPointerWrites(chainCall, chainCall.cCallee);

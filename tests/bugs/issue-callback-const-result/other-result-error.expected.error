@@ -1,0 +1,10 @@
+8:31 error[E0879]: Function 'names_buffer' signature does not match callback type 'const char* (*)(void)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+9:25 error[E0879]: Function 'names_label' signature does not match callback type 'char* (*)(void)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+12:30 error[E0879]: Function 'names_buffer' signature does not match callback type 'const char* (*)(void)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+15:31 error[E0879]: Function 'names_label' signature does not match callback type 'char* (*)(void)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
+18:18 error[E0879]: Function 'names_buffer' signature does not match callback type 'const char* (*)(void)'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

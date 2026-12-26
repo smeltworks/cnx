@@ -42,9 +42,10 @@ import type TCppMemberSyntax from "../types/TCppMemberSyntax";
 import type TCppTypeSpecifierSyntax from "../types/TCppTypeSpecifierSyntax";
 import type IExtractedParameter from "../shared/IExtractedParameter";
 import type ISourceSpan from "../../../types/ISourceSpan";
-import DeclaratorTypes from "../shared/DeclaratorTypes";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
-import ParameterDeclarator from "../shared/ParameterDeclarator";
+import FunctionPointerSpelling from "../../../utils/FunctionPointerSpelling";
+import ParameterDeclarator from "../../../utils/ParameterDeclarator";
+import PointerLevels from "../../../utils/PointerLevels";
 import SpacedText from "../shared/SpacedText";
 import ParameterExtractorUtils from "../shared/ParameterExtractorUtils";
 import ArrayDimensionText from "../../../utils/ArrayDimensionText";
@@ -145,20 +146,18 @@ class CppHeaderLowering {
       return { type: null, isConst: false, isConstPointer: false };
     }
     const specifiers = typeId.typeSpecifierSeq().typeSpecifier();
-    const levels = {
-      pointerLevels: CppHeaderLowering.pointerLevels(operators),
-    };
+    const levels = CppHeaderLowering.pointerLevels(operators);
     return {
-      type: DeclaratorTypes.withQualifiedPointers(
+      type: PointerLevels.typeOf(
         specifiers
           .flatMap((spec) => CppHeaderLowering.typeSpecifierName(spec) ?? [])
           .join(" "),
-        levels.pointerLevels,
+        levels,
       ),
       isConst: specifiers.some(
         (spec) => spec.trailingTypeSpecifier()?.cvQualifier()?.Const() != null,
       ),
-      isConstPointer: DeclaratorTypes.isConstPointer(levels),
+      isConstPointer: PointerLevels.endInConst(levels),
     };
   }
 
@@ -532,7 +531,7 @@ class CppHeaderLowering {
     member: TCppMemberSyntax,
   ): IAnonymousMemberSpelling[] {
     if (member.kind !== "declaration") return [];
-    const type = DeclaratorTypes.qualified(
+    const type = PointerLevels.qualified(
       member.fieldType,
       member.isConst,
       member.isVolatile,
@@ -558,16 +557,31 @@ class CppHeaderLowering {
   private static declarator(
     declarator: DeclaratorContext,
   ): IHeaderDeclaratorSyntax {
-    const pointer = declarator.pointerDeclarator();
-    const noPointer = CppHeaderLowering.noPointer(declarator);
+    return CppHeaderLowering.pointedDeclarator(
+      declarator.pointerDeclarator(),
+      CppHeaderLowering.noPointer(declarator),
+    );
+  }
+
+  /** What `pointer`'s operators and `noPointer` after them declare */
+  private static pointedDeclarator(
+    pointer: PointerDeclaratorContext | null,
+    noPointer: NoPointerDeclaratorContext | null,
+  ): IHeaderDeclaratorSyntax {
+    const nested = noPointer
+      ? CppHeaderLowering.nestedFunction(pointer, noPointer)
+      : null;
+    if (nested !== null) return nested;
     const paramsAndQuals = noPointer?.parametersAndQualifiers() ?? null;
-    // The list as written, a function's or the one a pointer points to
+    // The list as written, a function's or the one a pointer points to; not
+    // the `const` or `noexcept` that may stand behind its `)`
+    const behindName =
+      paramsAndQuals === null ? null : SpacedText.of(paramsAndQuals);
     const parameterList =
-      paramsAndQuals === null
-        ? null
-        : SpacedText.of(paramsAndQuals).slice(1, -1);
+      behindName?.slice(1, FunctionPointerSpelling.closing(behindName, 0)) ??
+      null;
     const isFunctionPointer =
-      parameterList !== null && CppHeaderLowering.isFunctionPointer(declarator);
+      parameterList !== null && CppHeaderLowering.isFunctionPointer(noPointer);
     return {
       name: noPointer ? CppHeaderLowering.noPointerName(noPointer) : null,
       isFunction: paramsAndQuals !== null,
@@ -583,19 +597,86 @@ class CppHeaderLowering {
         null,
       isConstMember:
         paramsAndQuals?.cvqualifierseq()?.getText().includes("const") ?? false,
-      arrayDimensions: noPointer
-        ? ArrayDimensionText.parseC(noPointer.getText())
-        : [],
+      arrayDimensions: CppHeaderLowering.sizesOf(
+        paramsAndQuals === null
+          ? noPointer
+          : (noPointer?.noPointerDeclarator() ?? null),
+      ),
     };
   }
 
+  /** The sizes of a declarator's arrays, read as the C lowering reads them */
+  private static sizesOf(
+    beforeList: NoPointerDeclaratorContext | null,
+  ): (number | string)[] {
+    return ArrayDimensionText.parseC(beforeList?.getText() ?? "");
+  }
+
+  /**
+   * A function whose name and list stand in parentheses, as the C lowering
+   * reads one: `void (*signal(int number))(int)` is the function `signal`,
+   * and what stands around the parentheses is what it returns; `int
+   * (read_value(int))` groups it alone. Null where they hold no function and
+   * no pointer to one.
+   */
+  private static nestedFunction(
+    pointer: PointerDeclaratorContext | null,
+    noPointer: NoPointerDeclaratorContext,
+  ): IHeaderDeclaratorSyntax | null {
+    let base = noPointer;
+    for (
+      let next = base.noPointerDeclarator();
+      next !== null;
+      next = base.noPointerDeclarator()
+    ) {
+      base = next;
+    }
+    const held = base.pointerDeclarator();
+    if (held === null) return null;
+    const inner = CppHeaderLowering.pointedDeclarator(
+      held,
+      held.noPointerDeclarator(),
+    );
+    if (!inner.isFunction) return null;
+    const outer = CppHeaderLowering.pointerLevels(
+      pointer?.pointerOperator() ?? [],
+    );
+    if (base === noPointer) {
+      return {
+        ...inner,
+        hasPointer: inner.hasPointer || outer.length > 0,
+        pointerLevels: [...outer, ...inner.pointerLevels],
+      };
+    }
+    const operators = held.pointerOperator().map(SpacedText.of).join("");
+    const suffix = SpacedText.of(noPointer).slice(SpacedText.of(base).length);
+    return {
+      ...inner,
+      hasPointer: true,
+      pointerLevels: outer,
+      returned: {
+        before: `(${operators}${inner.returned?.before ?? ""}`,
+        after: `${inner.returned?.after ?? ""})${suffix}`,
+      },
+    };
+  }
+
+  /**
+   * A declarator behind its pointer operators. C++ has no function that returns
+   * a function, so a list behind a list is no part of it: `(same)` in `uint32_t
+   * (*hook)(uint32_t code)(same)` is what the pointer starts with.
+   */
   private static noPointer(
     declarator: DeclaratorContext,
   ): NoPointerDeclaratorContext | null {
-    return (
+    const written =
       declarator.pointerDeclarator()?.noPointerDeclarator() ??
-      declarator.noPointerDeclarator()
-    );
+      declarator.noPointerDeclarator();
+    const inner = written?.noPointerDeclarator() ?? null;
+    return written?.parametersAndQualifiers() != null &&
+      inner?.parametersAndQualifiers() != null
+      ? inner
+      : written;
   }
 
   private static declaratorName(declarator: DeclaratorContext): string | null {
@@ -634,16 +715,19 @@ class CppHeaderLowering {
   /**
    * A pointer to a function, `(*readLevel)()`: its parameters apply to a
    * parenthesized pointer declarator, where a function's apply to its name
-   * (#1760 review).
+   * (#1760 review). Parentheses that only group it change nothing, as the C
+   * lowering reads them: `((*readLevel))()`.
    */
-  private static isFunctionPointer(declarator: DeclaratorContext): boolean {
-    const outer = declarator.pointerDeclarator()?.noPointerDeclarator();
-    const inner = outer?.noPointerDeclarator()?.pointerDeclarator();
-    return (
-      outer?.parametersAndQualifiers() != null &&
-      inner != null &&
-      CppHeaderLowering.starCount(inner.pointerOperator()) > 0
-    );
+  private static isFunctionPointer(
+    outer: NoPointerDeclaratorContext | null,
+  ): boolean {
+    if (outer?.parametersAndQualifiers() == null) return false;
+    let held = outer.noPointerDeclarator()?.pointerDeclarator() ?? null;
+    while (held !== null) {
+      if (CppHeaderLowering.starCount(held.pointerOperator()) > 0) return true;
+      held = held.noPointerDeclarator().pointerDeclarator();
+    }
+    return false;
   }
 
   /** How many of a declarator's pointer operators are `*`, not `&` */
@@ -718,7 +802,7 @@ class CppHeaderLowering {
     const isConst = CppHeaderLowering.hasQualifier(specifiers, "const");
     const parameter = ParameterExtractorUtils.buildParameterInfo(
       declarator,
-      DeclaratorTypes.withQualifiedPointers(baseType, levels),
+      PointerLevels.typeOf(baseType, levels),
       isConst,
       ParameterDeclarator.isArray(directText),
       (candidate: DeclaratorContext) =>
@@ -727,9 +811,7 @@ class CppHeaderLowering {
     // What a reference binds to is const as its last pointer is, and with
     // none, as its type is: `Handler *const &` and `const Sensor &`
     const bindsConst =
-      levels.length === 0
-        ? isConst
-        : DeclaratorTypes.cv(levels.at(-1)!).includes("const");
+      levels.length === 0 ? isConst : PointerLevels.endInConst(levels);
     return {
       ...parameter,
       ...ParameterDeclarator.extras(

@@ -1,0 +1,37 @@
+// test-execution
+// test-cpp-only
+// test-no-warnings
+// Tests: a C++ header's declarations are read whole where a compiler's
+// attribute is written on them: a packed struct, a field, a class with a
+// deprecated method, a typedef of void and a function.
+#include "device.hpp"
+
+u32 main() {
+    Message message <- { kind: 1, value: 7 };
+    if (message.value != 7) {
+        return 1;
+    }
+    Sample sample <- { value: 3, count: 4 };
+    if (sample.count != 4) {
+        return 2;
+    }
+    u32 members <- Sample.type_element_count;
+    if (members != 2) {
+        return 3;
+    }
+    device.begin(9600);
+    u32 started <- device.speed();
+    if (started != 9600) {
+        return 4;
+    }
+    halt();
+    u32 halted <- device.speed();
+    if (halted != 0) {
+        return 5;
+    }
+    u32 twice <- doubled(21, 1);
+    if (twice != 42) {
+        return 6;
+    }
+    return 0;
+}

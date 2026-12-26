@@ -1,0 +1,2 @@
+6:21 error[E0908]: Nullable variable 'decoder_default.named[0]' used without NULL check
+       help: Check for NULL before use: if (decoder_default.named[0] != C_NULL) { ... }

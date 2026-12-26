@@ -1,0 +1,16 @@
+#include "shared-kinds-base.cnx"
+
+enum HeaderKind {
+    header_idle,
+    header_level,
+    header_read,
+    header_first
+}
+
+HeaderKind header_first <- HeaderKind.header_idle;
+
+mut u32 kept <- 2;
+
+u32 twice(u32 v) {
+    return v * 2;
+}

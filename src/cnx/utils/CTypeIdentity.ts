@@ -15,6 +15,7 @@
 import CallbackParameterShape from "./CallbackParameterShape";
 import DeclaredTypeFacts from "./DeclaredTypeFacts";
 import ForeignTypeFacts from "./ForeignTypeFacts";
+import TypedefChain from "./TypedefChain";
 import TypedefParamParser from "./TypedefParamParser";
 import CNX_TO_C_TYPE_MAP from "./constants/TypeMappings";
 import C_TYPE_QUALIFIERS from "./constants/C_TYPE_QUALIFIERS";
@@ -169,8 +170,12 @@ class CTypeIdentity {
     other: string,
     context: ICTypeContext,
   ): TTypeMatch {
-    const ones = TypedefParamParser.parameterTypes(one);
-    const others = TypedefParamParser.parameterTypes(other);
+    const read = (list: string) =>
+      TypedefChain.namesVoid(list.trim().slice(1, -1), context.symbolTable)
+        ? [] // `(VOID)`, a vendor header's typedef of `void`, declares none
+        : TypedefParamParser.parameterTypes(list);
+    const ones = read(one);
+    const others = read(other);
     const keys = (parts: readonly IFunctionTypePart[]) =>
       parts.map((part) => part.key).join(",");
     if (keys(ones) === keys(others)) return "match";

@@ -173,7 +173,21 @@ import Write from "../../cnx/WRITE/1-Write/Write";
 // 53: that list and every parameter declarator keep their words apart, so
 // `(*h)(uint32_t code)` holds `(uint32_t code)`; an entry written before holds
 // the two words joined into one, a type no header declares (#1498).
-const CACHE_VERSION = 53;
+// 54: `void (*signal(int number))(int)` is a function that takes a number and
+// returns a pointer; an entry written before holds a variable of that pointer's
+// type in C, and in C++ a function that takes what the returned one takes. An
+// old-style definition holds no prototype, and a list the parser could not
+// read is null; an entry written before holds the definition's names as
+// parameters, and as much of the list as recovery kept. A size in a
+// declarator's parameter list (`(*hook)(uint8_t address[6])`) is none of the
+// declarator's, and a compiler's attribute hides no declaration, anywhere in a
+// C++ header and before a tag or a member in a C one; an entry written before
+// makes `hook` an array of 6, and lacks what such an attribute hid. What is
+// recorded as a function and is a variable (C++'s `(*hook)(void)`, C's
+// `counts[2] PLACED`) says so; an entry written before makes it a function.
+// A C function that returns a `const char*` says it is const; an entry written
+// before says `char*`, and a pointer to such a function took no such function.
+const CACHE_VERSION = 54;
 
 const TRANSPILER_VERSION = packageJson.version;
 

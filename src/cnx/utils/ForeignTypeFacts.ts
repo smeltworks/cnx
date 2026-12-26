@@ -401,18 +401,36 @@ class ForeignTypeFacts {
    * types a field this file's headers declare
    */
   static readField(field: IHeaderFieldReading): IOperandType | null {
-    // #1498: a function-pointer field holds a function, as `operandType`
-    // types every other header function pointer; its type is its own
-    if (field.call !== null) {
-      return ForeignTypeFacts.cFunctionPointerValue(
+    return (
+      ForeignTypeFacts.readFunctionPointer(
         field.info.type,
+        field.type,
         field.info.arrayDimensions ?? [],
-      );
-    }
-    return ForeignTypeFacts.withReading(
-      ForeignTypeFacts.fieldValue(field.info, field.type),
-      field.type,
+      ) ??
+      ForeignTypeFacts.withReading(
+        ForeignTypeFacts.fieldValue(field.info, field.type),
+        field.type,
+      )
     );
+  }
+
+  /**
+   * #1498: a value of a header's function-pointer type, through as many
+   * typedefs as it takes, or an array of them, holds a function, and a call
+   * through it gives the result its reading records; null for a reading of
+   * any other type
+   */
+  static readFunctionPointer(
+    typeName: string,
+    reading: IHeaderTypeReading,
+    dimensions: ReadonlyArray<number | string>,
+  ): IOperandType | null {
+    return reading.call === null
+      ? null
+      : {
+          ...ForeignTypeFacts.cFunctionPointerValue(typeName, dimensions),
+          header: reading,
+        };
   }
 
   /**

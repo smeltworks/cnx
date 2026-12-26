@@ -33,6 +33,8 @@ import type ISourceSpan from "../../types/ISourceSpan";
 import type TChainRoot from "../../types/TChainRoot";
 import type TValueBinding from "../../types/TValueBinding";
 import ResolvedTarget from "../../utils/ResolvedTarget";
+import ExpandedCount from "./ExpandedCount";
+import HeaderMacros from "./HeaderMacros";
 import HeaderTypeReadings from "./HeaderTypeReadings";
 import type THeaderTypeReader from "../../types/THeaderTypeReader";
 import HeaderReading from "../../utils/HeaderReading";
@@ -154,6 +156,7 @@ const NO_FOREIGN: IForeignSymbols = {
   macros: new Map(),
   macrosUnread: EMPTY_NAMES,
   visibleMacros: new Map(),
+  headerTexts: new Map(),
   memberMacros: new Map(),
   macroNames: EMPTY_NAMES,
   integerTypes: new Map<string, string>(),
@@ -236,6 +239,12 @@ class Program {
     // they were settled against, never a second copy of either.
     const settled = Program.settleFiles(files, inputs, symbolTableFor);
     const foreign = settled.foreign;
+    const splitsList = ExpandedCount.listReader(() =>
+      HeaderMacros.everyReplacement(
+        foreign.headerTexts.values(),
+        foreign.visibleMacros.values(),
+      ),
+    );
     const visibility = settled.visibility;
     const visibleFiles = settled.visibleFiles;
     const isScopeTypeVisibleFrom = settled.isScopeTypeVisibleFrom;
@@ -391,6 +400,16 @@ class Program {
       headerMacro: (sourceFile: string, name: string): THeaderMacro | null =>
         foreign.macros.get(sourceFile)?.get(name) ?? null,
       seesHeaderMacro: settled.fileFacts.seesHeaderMacro,
+      macroSplitsArgument: (sourceFile: string, name: string): boolean => {
+        const macros = foreign.visibleMacros.get(sourceFile);
+        return (
+          macros?.has(name) === true &&
+          ExpandedCount.splitsArgument(name, macros)
+        );
+      },
+      // A macro of a compile that could not be read may stand in any list
+      macroSplitsList: (list: string): boolean =>
+        foreign.macrosUnread.size > 0 || splitsList(list),
       seesForeignSymbol: settled.fileFacts.seesForeignSymbol,
       hidesHeaderName: settled.fileFacts.hidesHeaderName,
       headerMacrosUnread: (sourceFile: string): boolean =>

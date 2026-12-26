@@ -12,6 +12,7 @@
 - `tests/analysis/identifier-trailing-underscore.test.cnx`: E0201
 - `tests/analysis/misra-3-1-nested-block-comment.test.cnx`: MISRA-3.1
 - `tests/analysis/misra-3-1-nested-line-comment.test.cnx`: MISRA-3.1
+- `tests/analysis/misra-3-2-line-splice-blanks.test.cnx`: MISRA-3.2
 - `tests/analysis/misra-3-2-line-splice.test.cnx`: MISRA-3.2
 - `tests/analysis/modulo-by-zero.test.cnx`: E0802
 - `tests/analysis/non-string-to-string.test.cnx`: E0923

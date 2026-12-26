@@ -17,6 +17,7 @@ import type ICppHeaderSyntax from "./types/ICppHeaderSyntax";
 import type ICHeaderSyntax from "./types/ICHeaderSyntax";
 import { CPP14Lexer } from "./cpp/grammar/CPP14Lexer";
 import { CPP14Parser } from "./cpp/grammar/CPP14Parser";
+import HeaderAttributes from "./cpp/HeaderAttributes";
 import EHeaderLanguage from "../1-Discover/types/EHeaderLanguage";
 import type IHeaderSource from "../1-Discover/types/IHeaderSource";
 import type TParsedHeader from "./types/TParsedHeader";
@@ -166,6 +167,7 @@ class HeaderParser {
       // Suppressed by measurement, not assumption -- see the doc comment.
       lexer.removeErrorListeners();
       parser.removeErrorListeners();
+      HeaderAttributes.hide(tokenStream);
 
       return {
         syntax: {
