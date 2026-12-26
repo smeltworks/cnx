@@ -30,6 +30,7 @@ import type TValueWindow from "../../../types/TValueWindow";
 import type IOperandType from "../../../types/IOperandType";
 import type IFunctionDeclarationSyntax from "../../../types/syntax/IFunctionDeclarationSyntax";
 import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
+import type IPassedParameter from "../../../types/IPassedParameter";
 
 const NOWHERE: IValuePosition = {
   typeText: null,
@@ -368,7 +369,13 @@ class ValuePositionWalk {
       } else if (op.kind === "call") {
         const divides = SafeDivision.callOf(chain) !== null;
         op.arguments.forEach((argument, index) => {
-          const parameter = this.parameter(chain, opIndex, index);
+          const pointedParameter = this.pointedParameter(chain, opIndex, index);
+          const parameter = this.parameter(
+            chain,
+            opIndex,
+            index,
+            pointedParameter,
+          );
           this.place(argument, parameter.position, {
             site: {
               kind: "argument",
@@ -379,6 +386,7 @@ class ValuePositionWalk {
               hasNoParameter:
                 parameter.callee === null &&
                 this.hasNoParameter(chain, opIndex, index),
+              pointedParameter,
             },
             outer: site,
             destination: parameter.destination,
@@ -407,6 +415,7 @@ class ValuePositionWalk {
     chain: TPostfix,
     callAt: number,
     index: number,
+    pointed: IPassedParameter | null,
   ): {
     position: IValuePosition;
     destination: IOperandType | null;
@@ -425,7 +434,9 @@ class ValuePositionWalk {
       };
     }
     const callee = FunctionReference.ofCall(chain, callAt, this.context);
-    if (callee === null) return this.foreignParameter(chain, callAt, index);
+    if (callee === null) {
+      return this.foreignParameter(chain, callAt, index, pointed);
+    }
     const param = callee.parameters[index];
     if (param === undefined) {
       return { position: NO_TYPE, destination: null, callee };
@@ -468,21 +479,14 @@ class ValuePositionWalk {
     chain: TPostfix,
     callAt: number,
     index: number,
+    pointed: IPassedParameter | null,
   ): {
     position: IValuePosition;
     destination: IOperandType | null;
     callee: null;
   } {
-    const declared = this.headerParameter(chain, callAt, index);
-    const call = chain.ops[callAt];
-    if (declared === undefined || call?.kind !== "call") {
-      return UNTYPED_FOREIGN_PARAMETER;
-    }
-    const parameter = HeldCPointer.parameterFor(
-      declared,
-      call.arguments[index],
-      this.context,
-    );
+    const parameter = this.headerParameter(chain, callAt, index, pointed);
+    if (parameter === undefined) return UNTYPED_FOREIGN_PARAMETER;
     // #1498: a pointer to a function takes a function, as a header's
     // function-pointer variable does; named as E0969 names it, and typed as
     // its declaration writes it, which E0879 compares a function with
@@ -519,48 +523,59 @@ class ValuePositionWalk {
 
   /**
    * The parameter argument `index` of the call at `callAt` is passed for, as
-   * its header declares it: of the function the chain names, or of the one a
-   * C function pointer points to
+   * C takes it: of the function the chain names, or of the one a C function
+   * pointer points to, where it takes a whole array or a function. C makes a
+   * pointer of both, and would take a number or a function of another type
+   * for one
    */
   private headerParameter(
     chain: TPostfix,
     callAt: number,
     index: number,
+    pointed: IPassedParameter | null,
   ): ReturnType<typeof CallParameter.ofOne> {
     const call = chain.ops[callAt];
     if (call?.kind !== "call") return undefined;
     const name = CallParameter.stepAt(chain, callAt, this.context)?.callee;
-    return name == null
-      ? this.pointedParameter(chain, callAt, index)
-      : CallParameter.ofOne(
-          name,
-          index,
-          this.context.symbolTable,
-          call.arguments.length,
-          this.context.program.cppMode(),
-        );
+    if (name == null) {
+      return pointed !== null &&
+        (pointed.declared.isArray ||
+          CallParameter.takesFunction(pointed.declared))
+        ? pointed.passedFor
+        : undefined;
+    }
+    const declared = CallParameter.ofOne(
+      name,
+      index,
+      this.context.symbolTable,
+      call.arguments.length,
+      this.context.program.cppMode(),
+    );
+    return (
+      declared &&
+      HeldCPointer.parameterFor(declared, call.arguments[index], this.context)
+    );
   }
 
-  /**
-   * The same of a C function pointer's call, where the parameter takes a
-   * whole array or a function: C makes a pointer of both, and would take a
-   * number or a function of another type for one
-   */
+  /** `IPassedParameter`, for the argument's site */
   private pointedParameter(
     chain: TPostfix,
     callAt: number,
     index: number,
-  ): ReturnType<typeof CallParameter.ofOne> {
-    const parameter = CCallee.pointedParameter(
-      chain,
-      callAt,
-      index,
-      this.context,
-    );
-    return parameter !== undefined &&
-      (parameter.isArray || CallParameter.takesFunction(parameter))
-      ? parameter
-      : undefined;
+  ): IPassedParameter | null {
+    const callee = CCallee.ofCallAt(chain, callAt, this.context);
+    if (callee?.isValue !== true) return null;
+    const declared = CCallee.reachable(callee)[0]?.parameters[index];
+    return declared === undefined
+      ? null
+      : {
+          declared,
+          passedFor: HeldCPointer.parameterFor(
+            declared,
+            callee.arguments[index],
+            this.context,
+          ),
+        };
   }
 
   private fields(
