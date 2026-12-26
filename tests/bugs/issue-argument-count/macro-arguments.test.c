@@ -77,5 +77,9 @@ int main(void) {
     if (two != 8) {
         return 7U;
     }
+    const uint32_t member = add(steps.BOTH);
+    if (member != 11) {
+        return 8U;
+    }
     return 0U;
 }

@@ -51,5 +51,9 @@ u32 main() {
     if (two != 8) {
         return 7;
     }
+    u32 member <- add(steps.BOTH);
+    if (member != 11) {
+        return 8;
+    }
     return 0;
 }

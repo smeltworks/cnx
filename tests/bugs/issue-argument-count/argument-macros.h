@@ -8,6 +8,14 @@
 #define PAIR_ALIAS PAIR
 #define PAIR_WITH(second) 5, (second)
 
+/* A member's name is replaced too: `steps.BOTH` is `steps.first, 9` */
+struct steps {
+    uint32_t first;
+    uint32_t BOTH;
+};
+static const struct steps steps = {2, 5};
+#define BOTH first, 9
+
 /* One argument each: no comma stands outside brackets */
 #define ONE_CAST ((uint32_t)6)
 #define ONE_OF(first, second) ((first) > (second) ? (first) : (second))

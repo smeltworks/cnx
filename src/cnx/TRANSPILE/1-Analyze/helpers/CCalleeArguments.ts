@@ -101,12 +101,17 @@ class CCalleeArguments {
     const { program, sourceFile } = context;
     const names = [
       ...(path.primary.kind === "identifier" ? [path.primary.name] : []),
-      ...path.ops.flatMap((op) => (op.kind === "member" ? [op.name] : [])),
+      ...CCalleeArguments.memberNames(path),
     ];
     return (
       program.headerMacrosUnread(sourceFile) ||
       names.some((name) => program.seesHeaderMacro(sourceFile, name))
     );
+  }
+
+  /** The names a chain writes behind its first one: `b` and `c` in `a.b.c` */
+  static memberNames(chain: TExpressionOf<"postfix">): readonly string[] {
+    return chain.ops.flatMap((op) => (op.kind === "member" ? [op.name] : []));
   }
 
   /**

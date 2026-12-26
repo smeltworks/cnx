@@ -181,6 +181,37 @@ describe("ArgumentCountAnalyzer", () => {
       expect(saysOfCall(call, macros)).toEqual([`E0982 ${message}`]);
     });
 
+    it("may be a member's name, which C replaces too", () => {
+      const member = (text: string): string[] =>
+        saysOf("void main(Steps steps) { two(steps.step); }", {
+          ...C,
+          replacements: { step: text },
+        });
+      expect(member(" step, 2")).toEqual([]);
+      expect(member(" step")).toEqual(["E0982 'two' takes 2 arguments, not 1"]);
+    });
+
+    it("may be any member, where some macros were not read", () => {
+      const member = (isUnread: boolean): string[] =>
+        saysWhere(
+          `${DECLARED}\nvoid main(Steps steps) { two(steps.step); }`,
+          C,
+          { headerMacrosUnread: () => isUnread },
+        );
+      expect(member(true)).toEqual([]);
+      expect(member(false)).toEqual(["'two' takes 2 arguments, not 1"]);
+    });
+
+    it("is not a declared `global.` name for that, where some were not read", () => {
+      expect(
+        saysWhere(
+          `${DECLARED}\nu32 total <- 1;\nvoid main() { two(global.total); }`,
+          C,
+          { headerMacrosUnread: () => true },
+        ),
+      ).toEqual(["'two' takes 2 arguments, not 1"]);
+    });
+
     it("may be any name nothing declares, where some macros were not read", () => {
       const unread = (isUnread: boolean): string[] =>
         saysWhere(

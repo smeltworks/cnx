@@ -94,9 +94,9 @@ class CalleeArguments {
   }
 
   /**
-   * Whether `node` names a macro C may read as several arguments, or a name
-   * nothing declares where some of the file's macros were not read, which may
-   * be one
+   * Whether `node` names a macro C may read as several arguments, a member's
+   * name included, since C replaces that too. Where some of the file's macros
+   * were not read, a name nothing declares may be one, and so may any member.
    */
   private static namesSeveral(
     node: TExpression,
@@ -104,11 +104,17 @@ class CalleeArguments {
   ): boolean {
     const { program, sourceFile } = context;
     const name = CalleeArguments.bareName(node);
-    if (name === null) return false;
+    const members =
+      node.kind === "postfix" ? CCalleeArguments.memberNames(node) : [];
+    const names = name === null ? members : [name, ...members];
+    if (names.some((each) => program.macroSplitsArgument(sourceFile, each))) {
+      return true;
+    }
     return (
-      program.macroSplitsArgument(sourceFile, name) ||
-      (program.headerMacrosUnread(sourceFile) &&
-        program.bindValue(sourceFile, null, name, node.span) === null)
+      program.headerMacrosUnread(sourceFile) &&
+      (members.some((member) => member !== name) ||
+        (name !== null &&
+          program.bindValue(sourceFile, null, name, node.span) === null))
     );
   }
 
