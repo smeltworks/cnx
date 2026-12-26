@@ -1,15 +1,14 @@
-#!/bin/sh
+#!/bin/bash
 # How much of the machine the checks may take: the lowest priority, and one job
 # per physical core unless CNX_JOBS names a number. Decided here once, for the
-# gate and for the pre-push hook.
+# gate, which the pre-push hook runs too.
 #
 # The priority is what keeps the machine usable: a program at normal priority
 # gets nearly all of a core it shares with a check. It does nothing for a program
 # whose core has a check on its other thread, so the jobs stop at one per core.
 #
 # Sourced, from the root of an installed checkout, because reading CNX_JOBS needs
-# tsx. POSIX sh, because husky runs the hook as `sh -e`, and that sh is dash on
-# Debian and Ubuntu.
+# tsx.
 
 # What CNX_JOBS allows, or every available core when it is unset. JobLimit.ts is
 # the one reader of the setting, so a value that a check would refuse is refused
@@ -45,14 +44,13 @@ allowed_cpus() {
 physical_cores() {
   siblings="$(
     for cpu in $(allowed_cpus); do
-      # A failure of the last one would end the shell under `sh -e`.
-      cat "$cpu_topology/cpu$cpu/topology/thread_siblings_list" 2>/dev/null || true
+      cat "$cpu_topology/cpu$cpu/topology/thread_siblings_list" 2>/dev/null
     done
   )"
   if [ -n "$siblings" ]; then
     printf '%s\n' "$siblings" | sort -u | grep -c .
   else
-    sysctl -n hw.physicalcpu 2>/dev/null || true
+    sysctl -n hw.physicalcpu 2>/dev/null
   fi
 }
 

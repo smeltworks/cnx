@@ -1,10 +1,8 @@
 /**
- * How many jobs the gate and the pre-push hook allow when CNX_JOBS is unset: one
- * per physical core, and never more than the process may run on.
+ * How many jobs the gate allows when CNX_JOBS is unset: one per physical core,
+ * and never more than the process may run on.
  *
- * Each machine is described the way Linux describes one. Both shells that source
- * the file are asked: husky's `sh -e`, which is dash on Debian and Ubuntu, and
- * the gate's bash.
+ * Each machine is described the way Linux describes one.
  */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -100,10 +98,7 @@ const MACHINES: IMachine[] = [
   },
 ];
 
-describe.each([
-  { shell: "sh", options: ["-e"] },
-  { shell: "bash", options: [] },
-])("the default number of jobs, in $shell", ({ shell, options }) => {
+describe("the default number of jobs", () => {
   let dir: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-check-limits-"));
@@ -138,7 +133,7 @@ describe.each([
         unset CNX_JOBS
         limit_checks
         echo "jobs: $CNX_JOBS"`;
-      const run = ScriptRun.of(shell, [...options, "-c", script]);
+      const run = ScriptRun.of("bash", ["-c", script]);
       expect(run.output).toBe(`jobs: ${jobs}\n`);
     },
   );

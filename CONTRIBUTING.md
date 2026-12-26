@@ -91,6 +91,8 @@ npm run oxlint:check
 npm run typecheck
 ```
 
+**Before a push**, run `npm run test:gate` on your committed work. When it passes it records the commit, and `git push` goes straight through. If you push a commit the gate has not passed on, the pre-push hook runs the gate then, and stops at the first check that fails.
+
 **Bypassing hooks:** Don't use `git commit --no-verify` unless absolutely necessary - this skips formatting and will cause CI failures.
 
 ---

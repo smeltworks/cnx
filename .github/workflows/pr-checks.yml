@@ -733,7 +733,7 @@ jobs:
           name: build-output
 
       - name: Check grammar coverage
-        run: npm run coverage:grammar:check -- --threshold 80
+        run: npm run coverage:grammar:check
 
   # ============================================================================
   # Issue #1364: the formatter must not change what the code means.

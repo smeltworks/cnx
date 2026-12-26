@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 /** A gate over stub checks, writing its logs under `dir`. */
-function gateScript(checks: string): string {
+function gateScript(checks: string, option = ""): string {
   // `stub` records its start and its end, so a test can read what overlapped.
   return `
     source scripts/gate-runner.sh
@@ -38,7 +38,7 @@ function gateScript(checks: string): string {
       echo "start $1" >>"${dir}/events"; sleep "$2"
       echo "output of $1"; echo "end $1" >>"${dir}/events"; return "$3"
     }
-    gate_begin
+    gate_begin ${option}
     ${checks}
     gate_finish`;
 }
@@ -53,8 +53,9 @@ function environment(jobs: string | undefined): NodeJS.ProcessEnv {
 function runGate(
   checks: string,
   jobs?: string,
+  option?: string,
 ): { status: number | null; output: string } {
-  return ScriptRun.of("bash", ["-c", gateScript(checks)], {
+  return ScriptRun.of("bash", ["-c", gateScript(checks, option)], {
     env: environment(jobs),
   });
 }
@@ -142,6 +143,40 @@ describe("the gate's runner", () => {
     expect(run.output).toMatch(/pooled .*\(CI job: Lint Job\)/);
     expect(run.output).toMatch(/exclusive .*\(CI job: Build Job\)/);
     expect(events()).toContain("end last");
+  });
+
+  it("ends at the first failure when asked, and stops what still runs", () => {
+    const run = runGate(
+      `side_by_side "group"
+       run_check "J" "long" bash -c 'sleep 20; echo "end long" >>"${dir}/events"'
+       run_check "J" "broken" stub broken 0.3 1
+       run_check "J" "waiting" stub waiting 0 0
+       one_at_a_time "group"
+       run_check "J" "last" stub last 0 0`,
+      "2",
+      "--stop-at-first-failure",
+    );
+    expect(run.status).toBe(1);
+    expect(run.output).toContain("1 failed, 0 passed:");
+    expect(run.output).toContain("output of broken");
+    expect(events()).toEqual(["start broken", "end broken"]);
+  });
+
+  it("passes when nothing fails, though asked to end at the first failure", () => {
+    const run = runGate(
+      `side_by_side "group"\n${SIX_CHECKS}`,
+      "3",
+      "--stop-at-first-failure",
+    );
+    expect(run.output).toContain("All 6 checks passed.");
+    expect(run.status).toBe(0);
+  });
+
+  it("refuses an option it does not have, before running anything", () => {
+    const run = runGate(SIX_CHECKS, "3", "--stop-at-first-failures");
+    expect(run.output).toContain("The gate has one option");
+    expect(run.status).toBe(1);
+    expect(existsSync(join(dir, "events"))).toBe(false);
   });
 
   it("keeps a failing check's whole log and says where it is (#1617)", () => {
