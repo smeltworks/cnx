@@ -44,7 +44,19 @@ describe("CppcheckBatches", () => {
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-cppcheck-batches-"));
-    StandIns.program(dir, "gcc", 'echo "#define __SIZEOF_INT__ 4"');
+    StandIns.program(
+      dir,
+      "gcc",
+      `if echo "$*" | grep -q -- '-dM'; then
+  echo '#define __SIZEOF_INT__ 4'
+else
+  {
+    echo '#include <...> search starts here:'
+    echo ' /headers/host'
+    echo 'End of search list.'
+  } >&2
+fi`,
+    );
     const compiler = (
       define: string,
       headers: string,
@@ -132,7 +144,11 @@ fi`;
   });
 
   // #1811: without the target's header folder cppcheck skips <avr/io.h> and
-  // silently analyzes SREG and cli() as undeclared names
+  // silently analyzes SREG and cli() as undeclared names. The canary uses a
+  // syntax error under the header's guard: the missing header leaves the guard
+  // undefined and cppcheck sees the error, while a header it read defines the
+  // guard and skips it. `#error` is no canary: cppcheck ignored it under
+  // `#ifndef` even with the header missing.
   it.skipIf(ToolRun.versionOf("cppcheck") === null)(
     "reads AVR's own headers so SREG and cli() are declarations",
     async () => {
@@ -151,7 +167,7 @@ fi`;
           [
             "#include <avr/io.h>",
             "#ifndef _AVR_IO_H_",
-            "#error avr/io.h was not read",
+            "int broken = ;",
             "#endif",
             "void f(void) { SREG = 0; }",
             "",
@@ -166,6 +182,48 @@ fi`;
         });
         const report = await CppcheckBatches.run(new ProcessPool(1), [file]);
         expect(report).toEqual({ failures: [], skipped: [] });
+      } finally {
+        rmSync(probeDir, { recursive: true, force: true });
+      }
+    },
+  );
+
+  it.skipIf(ToolRun.versionOf("cppcheck") === null)(
+    "reads the host's own headers, for C and C++",
+    async () => {
+      const host = TargetMatrix.allRows().find(
+        (candidate) => TargetMatrix.cellName(candidate) === TargetMatrix.HOST,
+      );
+      if (host === undefined) return;
+      // The stand-in gcc above has no real search paths: ask the real host
+      // compiler, so cppcheck is given the folders the build machine uses.
+      vi.stubEnv("PATH", process.env.PATH!.replace(`${dir}:`, ""));
+      const probeDir = mkdtempSync(join(tmpdir(), "cnx-host-cppcheck-"));
+      try {
+        for (const language of ["c", "cpp"] as const) {
+          const path = join(probeDir, `probe.test.${language}`);
+          writeFileSync(
+            path,
+            [
+              "#include <string.h>",
+              "#ifndef _STRING_H",
+              "int broken = ;",
+              "#endif",
+              "void f(void) { }",
+              "",
+            ].join("\n"),
+            "utf-8",
+          );
+          const file = StandIns.file(path, "host", {
+            language,
+            compiler: {
+              row: host,
+              toolchain: TargetMatrix.hostToolchain(),
+            },
+          });
+          const report = await CppcheckBatches.run(new ProcessPool(1), [file]);
+          expect(report).toEqual({ failures: [], skipped: [] });
+        }
       } finally {
         rmSync(probeDir, { recursive: true, force: true });
       }

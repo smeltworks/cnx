@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 
 import ToolchainDetector from "../../src/cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
-import TargetMatrix from "../TargetMatrix";
 import type ITargetCompiler from "../types/ITargetCompiler";
 import ToolProcess from "../utils/ToolProcess";
 
@@ -67,16 +66,15 @@ class GccFacts {
   }
 
   /**
-   * The include arguments for a target's own C library, or none for the
-   * build machine. clang and cppcheck both read a target file with these, and
-   * cppcheck does not add them by itself.
+   * The include arguments for a compiler's own C library. clang gets them for a
+   * cross target only (its host search paths are its own); cppcheck gets them
+   * for every target, the host included, because it does not add them itself.
    */
   static headerArguments(
     compiler: ITargetCompiler,
     language: "c" | "c++",
     flag: "-I" | "-idirafter",
   ): string[] {
-    if (TargetMatrix.cellName(compiler.row) === TargetMatrix.HOST) return [];
     return GccFacts.headerFolders(compiler.toolchain, language).flatMap(
       (folder) => [flag, folder],
     );

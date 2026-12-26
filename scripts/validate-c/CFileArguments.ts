@@ -67,8 +67,8 @@ class CFileArguments {
   }
 
   /**
-   * The target's own C library for cppcheck, where it has one. Without these
-   * folders cppcheck skips a target's headers and silently analyzes the code
+   * The compiler's own C library headers for cppcheck, host included. Without
+   * these folders cppcheck skips system headers and silently analyzes the code
    * that needs them without their declarations.
    */
   static headers(compiler: ITargetCompiler, language: "c" | "c++"): string[] {

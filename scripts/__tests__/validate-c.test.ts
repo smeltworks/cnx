@@ -232,6 +232,21 @@ describe("ValidateC", () => {
     },
   );
 
+  it.each<TAnalysisTool>(["cppcheck", "misra"])(
+    "gives %s the host compiler's header folders",
+    async (tool) => {
+      program("plain", PLAIN, { c: "int x;\n" });
+      const { callsOf } = await validate([tool]);
+      const calls = callsOf(tool).filter((call) =>
+        filesIn(call).includes("plain.test.c"),
+      );
+      expect(calls.length).toBeGreaterThan(0);
+      for (const call of calls) {
+        expect(call).toEqual(expect.arrayContaining(["-I", "/headers/of/gcc"]));
+      }
+    },
+  );
+
   it("passes each fixture project's include folders to every tool", async () => {
     writeFileSync(
       join(corpus, "compile_commands.json"),

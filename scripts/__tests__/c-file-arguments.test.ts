@@ -45,7 +45,25 @@ describe("CFileArguments", () => {
       "part-gcc",
       `echo "$@" >> "${dir}/calls"\ncat "${dir}/predefined"`,
     );
-    StandIns.program(dir, "gcc", `cat "${dir}/predefined"`);
+    StandIns.program(
+      dir,
+      "gcc",
+      `if echo "$*" | grep -q -- '-dM'; then
+  cat "${dir}/predefined"
+elif echo "$*" | grep -q -- '-x c++'; then
+  {
+    echo '#include <...> search starts here:'
+    echo ' /headers/host-cxx'
+    echo 'End of search list.'
+  } >&2
+else
+  {
+    echo '#include <...> search starts here:'
+    echo ' /headers/host-c'
+    echo 'End of search list.'
+  } >&2
+fi`,
+    );
     writeFileSync(join(dir, "predefined"), PREDEFINED, "utf-8");
     vi.stubEnv("PATH", `${dir}:${process.env.PATH}`);
   });
@@ -103,7 +121,7 @@ describe("CFileArguments", () => {
     ]);
   });
 
-  it("gives cppcheck the target compiler's header folders, and none to the host", () => {
+  it("gives cppcheck the compiler's header folders for C and C++, host included", () => {
     StandIns.program(
       dir,
       "folders-gcc",
@@ -125,12 +143,15 @@ describe("CFileArguments", () => {
     const hostRow = TargetMatrix.allRows().find(
       (row) => TargetMatrix.cellName(row) === TargetMatrix.HOST,
     )!;
-    expect(
-      CFileArguments.headers(
-        { row: hostRow, toolchain: TargetMatrix.hostToolchain() },
-        "c",
-      ),
-    ).toEqual([]);
+    const host = { row: hostRow, toolchain: TargetMatrix.hostToolchain() };
+    expect(CFileArguments.headers(host, "c")).toEqual([
+      "-I",
+      "/headers/host-c",
+    ]);
+    expect(CFileArguments.headers(host, "c++")).toEqual([
+      "-I",
+      "/headers/host-cxx",
+    ]);
   });
 
   it("gives the MISRA analysis the file's target", () => {
