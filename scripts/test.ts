@@ -34,7 +34,7 @@
 import { existsSync, statSync } from "node:fs";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execFileSync, fork } from "node:child_process";
+import { fork } from "node:child_process";
 import ITools from "./types/ITools";
 import ITestOptions from "./types/ITestOptions";
 import ITestResult from "./types/ITestResult";
@@ -52,6 +52,7 @@ import FileScanner from "./utils/FileScanner";
 import JobLimit from "./utils/JobLimit";
 import RunAccount from "./utils/RunAccount";
 import TestOutcome from "./utils/TestOutcome";
+import ToolProcess from "./utils/ToolProcess";
 import chalk from "chalk";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -63,26 +64,10 @@ function shortPath(cnxFile: string): string {
   return cnxFile.replace(rootDir + "/", "");
 }
 
-/**
- * Check if validation tools are available
- *
- * Static analysis tools (cppcheck, clang-tidy, MISRA, flawfinder) run as a
- * separate batch step via `npm run validate:c` / scripts/batch-validate.ts.
- */
-function checkValidationTools(): ITools {
-  const tools: ITools = {
-    gcc: false,
-    matrix: new TargetMatrix(NodeFileSystem.instance),
-  };
-
-  try {
-    execFileSync("gcc", ["--version"], { encoding: "utf-8", stdio: "pipe" });
-    tools.gcc = true;
-  } catch {
-    // gcc not available
-  }
-
-  return tools;
+/** Why gcc cannot compile what the fixtures generate, or null when it can. */
+function problemOfGcc(): string | null {
+  const run = ToolProcess.run("gcc", ["--version"]);
+  return run.status === 0 ? null : `${run.end}\n${run.stderr}`.trimEnd();
 }
 
 /**
@@ -499,13 +484,18 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  // Always check for validation tools (validation is mandatory)
-  const tools = checkValidationTools();
+  const gccProblem = problemOfGcc();
+  const tools: ITools = {
+    gcc: gccProblem === null,
+    matrix: new TargetMatrix(NodeFileSystem.instance),
+  };
 
   // Require at least GCC for compilation check (unless transpile-only mode)
-  if (!tools.gcc && !transpileOnly) {
+  if (gccProblem !== null && !transpileOnly) {
     console.error(
-      chalk.red("Error: gcc is required for C compilation validation"),
+      chalk.red(
+        `Error: gcc is required for C compilation validation: ${gccProblem}`,
+      ),
     );
     process.exit(1);
   }

@@ -3,9 +3,10 @@ import type IProcessEnd from "../types/IProcessEnd";
 /**
  * How a program ended, in words.
  *
- * Every check that starts a program says it here. A program that its time
- * limit stopped, one that crashed and one that never started have no exit
- * status, and a message built from the status alone then says nothing.
+ * A program that a limit stopped, one that crashed and one that never started
+ * have no exit status, and a message built from the status alone then says
+ * nothing. What `ToolProcess` and `ProcessPool` start, and the harness's
+ * workers, are described here.
  */
 class ProcessEnd {
   /** In one line: Node's own message repeats the command with every file. */

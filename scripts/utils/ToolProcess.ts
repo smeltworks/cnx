@@ -9,12 +9,11 @@ import ProcessEnd from "./ProcessEnd";
 /** Starts a tool and waits for its end. `ProcessPool` runs many at a time. */
 class ToolProcess {
   /**
-   * How long any tool that a script starts may run, in milliseconds. A tool
-   * that is stopped fails its check, so only one that hangs may reach this,
-   * and a machine that is slow or busy must not. The longest run, cppcheck
-   * over 1,700 files, takes about a minute alone on a fast core. Slower
-   * machines need several times that, and run it beside other tools at a low
-   * priority.
+   * How long a tool that is started here may run, in milliseconds. One that is
+   * stopped fails its check, so only a tool that hangs may reach this, and a
+   * machine that is slow or busy must not. The longest run, cppcheck over 1,700
+   * files, takes about a minute alone on a fast core. Slower machines need
+   * several times that, and run it beside other tools at a low priority.
    */
   static readonly TIME_LIMIT = 30 * 60 * 1000;
 
