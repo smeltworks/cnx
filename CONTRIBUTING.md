@@ -369,8 +369,9 @@ are a second program, and each test's errors must equal its `.expected.error`.
 Because the tests are one program, a name at file scope belongs to one test.
 Give a global, a function, a type or a scope a name that no other test has:
 `runBasicChaining`, not `run`. The few tests that cannot share a program, such
-as one that needs its own `main`, are listed with the reason in
-`tests/alone.txt`, and each is a small program of its own.
+as one that needs its own `main` or one whose generated code is not compiled
+(`// test-transpile-only`), are listed with the reason in `tests/alone.txt`,
+and each is a small program of its own.
 
 ### Test Commands
 

@@ -198,8 +198,10 @@ When in doubt: **ASK.** Syntax changes require ADR discussion and user approval.
 | ANTLR regenerate       | `npm run antlr`                                           |
 
 **cnx as the tests run it**: `npx tsx scripts/run-cnx.ts <file.cnx> --target host`, after `npm run build`.
-The "Local transpiler" command also finds the libraries and compilers that you have installed, and
-the tests do not, so a header can be found by hand and missing in a fixture.
+The tests run the same cnx. Only its home folder differs: the tests give it an empty one
+(`.cnx/home`), so a fixture has the same result on every machine. The "Local transpiler" command
+runs with your home folder, where cnx also finds the Arduino and PlatformIO libraries and compilers
+that you have installed. So a header can be found by hand and be missing in a fixture.
 
 **GitHub CLI**: `gh issue view` may fail — use `gh api repos/smeltworks/cnx/issues/<number>` instead. `gh pr edit` fails here on a Projects-classic GraphQL deprecation — use `gh api -X PATCH repos/smeltworks/cnx/pulls/<n> -F body=@<file>`, then re-read the body to confirm; it errors on stderr, so an `&&` chain hides it and the body silently keeps its old text. The project board (`/issue-check`
 Phase 1d) needs `gh auth refresh -s read:project`; **writing** a board field needs
@@ -745,7 +747,7 @@ one `main` that calls each test's run function. For each target, in C and in C++
 compiles what cnx wrote and runs the host's program. The `// test-error` tests are a second program,
 checked in each test's first language. A name at file scope therefore belongs to one test: a global,
 function, type or scope needs a name no other test has. A test that cannot share a program is listed
-with its reason in `scripts/runner/alone.txt` and is a program of its own.
+with its reason in `tests/alone.txt` and is a program of its own.
 
 The generated files are below `.cnx/tests/<program>/` and are not committed. An `#include` in an
 `.expected.*` file is spelled from that folder. A run of every test lists what it generated in
