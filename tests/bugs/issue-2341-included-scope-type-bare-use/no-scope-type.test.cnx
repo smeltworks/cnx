@@ -1,17 +1,17 @@
 // test-error
-// Issue #2341 control: scope S has no T of its own, so bare `T` inside it binds
-// to the global `T` (ADR-057), and that is declared below the use -- E0426
+// Issue #2341 control: scope S has no T of its own, so bare `TNo` inside it binds
+// to the global `TNo` (ADR-057), and that is declared below the use -- E0426
 // (ADR-030: define before use). Pins the arm `global-below` does not reach.
-scope S {
+scope SNo {
     public struct H {
-        T t;
+        TNo t;
     }
 }
 
-struct T {
+struct TNo {
     u32 y;
 }
 
-u32 main() {
+u32 entryNo() {
     return 0;
 }

@@ -14,19 +14,20 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char* louder;
-extern const char* lastSeen;
-extern const char* label;
+extern const char* louderEntryCopy;
+extern const char* lastSeenEntryCopy;
+extern const char* labelEntryCopy;
 
 /* Function prototypes */
-void hide(const char* hide__label);
-void choose(const char* name, const bool loud);
+void hide(const char* hide__labelEntryCopy);
+void chooseEntryCopy(const char* name, const bool loud);
 uint32_t retarget(const char* name);
-void forward(const char* name);
+void forwardEntryCopy(const char* name);
 void shadow(const char* name);
-void Console__show(const char* text);
-void note(const char* text);
-void grow(uint32_t& count);
+void ConsoleEntryCopy__show(const char* text);
+void noteEntryCopy(const char* text);
+void growEntryCopy(uint32_t& count);
+uint32_t runEntryCopy(void);
 
 #ifdef __cplusplus
 }

@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsChain
  *   A: bit 0
  *   B: bit 1
  *   Mode: bits 2-4 (3 bits)
@@ -22,29 +22,30 @@ extern "C" {
  *   D: bit 6
  *   E: bit 7
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsChain;
 
 /* Struct definitions */
-typedef struct Holder {
-    Flags fl;
-    Flags fls[2];
-} Holder;
+typedef struct HolderChain {
+    FlagsChain fl;
+    FlagsChain fls[2];
+} HolderChain;
 
 /* External variables */
-extern Holder gs;
-extern Holder gss[2];
-extern Flags shadowed;
-extern Flags Sc__pfl;
-extern Holder Sc__ps;
+extern HolderChain gsChain;
+extern HolderChain gssChain[2];
+extern FlagsChain shadowedChain;
+extern FlagsChain ScChain__pfl;
+extern HolderChain ScChain__ps;
 
 /* Function prototypes */
-void Sc__setC(void);
-bool Sc__getC(void);
-void Sc__setA(void);
-bool Sc__getA(void);
-void viaParam(Holder* h);
-void viaParamArray(Holder hs[2]);
+void ScChain__setC(void);
+bool ScChain__getC(void);
+void ScChain__setA(void);
+bool ScChain__getA(void);
+void viaParamChain(HolderChain* h);
+void viaParamArray(HolderChain hs[2]);
 uint8_t writeShadow(void);
+uint32_t runChain(void);
 
 #ifdef __cplusplus
 }

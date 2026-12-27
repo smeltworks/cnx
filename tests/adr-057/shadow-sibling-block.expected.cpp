@@ -14,22 +14,22 @@
 // asked a per-function set of local names, so every later use in the
 // function took the block local's renamed C name -- `main__x = 3U;` outside
 // the block that declared it, which C rejects, with the transpile exiting 0.
-uint32_t x = 5U;
+uint32_t xSibling = 5U;
 
-int main(void) {
+uint32_t runSibling(void) {
     {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `main__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-        uint8_t main__x = 1U;
-        main__x = 2U;
-        if (main__x != 2) {
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xSibling` emitted as `runSibling__xSibling` (a plain `xSibling` would hide the file-scope `xSibling` for the rest of its scope, so `global.xSibling` would reach the local). */
+        uint8_t runSibling__xSibling = 1U;
+        runSibling__xSibling = 2U;
+        if (runSibling__xSibling != 2) {
             return 1U;
         }
     }
-    x = 3U;
-    if (x != 3) {
+    xSibling = 3U;
+    if (xSibling != 3) {
         return 2U;
     }
-    if (x != 3) {
+    if (xSibling != 3) {
         return 3U;
     }
     return 0U;

@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*make_fp)(uint8_t cnx_return[4], const uint8_t);
-typedef void (*name_fp)(char cnx_return[9]);
+typedef void (*makeCallbackReturn_fp)(uint8_t cnx_return[4], const uint8_t);
+typedef void (*nameCallbackReturn_fp)(char cnx_return[9]);
 
 /* Struct definitions */
 typedef struct Maker {
-    make_fp build;
-    name_fp label;
+    makeCallbackReturn_fp build;
+    nameCallbackReturn_fp label;
 } Maker;
 
 /* Function prototypes */
-void make(uint8_t cnx_return[4], const uint8_t seed);
-void name(char cnx_return[9]);
+void makeCallbackReturn(uint8_t cnx_return[4], const uint8_t seed);
+void nameCallbackReturn(char cnx_return[9]);
+uint32_t runCallbackReturn(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 Maker Maker_init(void);
 

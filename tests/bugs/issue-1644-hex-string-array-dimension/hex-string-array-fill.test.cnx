@@ -42,7 +42,7 @@
 //
 // NEGATIVE CONTROLS. `dec` and `decPlain` are the spelling that always worked:
 // a fix that widened the const path by breaking the decimal one fails here.
-u32 main() {
+u32 runHexString() {
     u32 COUNT <- 4;
 
     string<8>[0x4] hex <- ["ab"*];

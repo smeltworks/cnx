@@ -78,11 +78,11 @@ static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
 }
 
 // Edge case 1: an atomic nothing in this file writes is still writable
-// (#2233): its extern is `extern volatile uint32_t CONFIG;`, with no const
-volatile uint32_t CONFIG = 42U;
+// (#2233): its extern is `extern volatile uint32_t CONFIGEdge;`, with no const
+volatile uint32_t CONFIGEdge = 42U;
 
 // Edge case 2: atomic 2D array
-volatile uint8_t matrix[4][4] = {0};
+volatile uint8_t matrixEdge[4][4] = {0};
 
 // Edge case 3: atomic i64 (signed 64-bit)
 volatile int64_t bigSignedCounter = 0;
@@ -97,13 +97,13 @@ volatile char statusMessage[17] = "";
 volatile TStatus currentStatus = {0};
 
 // Edge case 7: atomic with wrap (multiple modifiers)
-volatile uint16_t sequence = 0U;
+volatile uint16_t sequenceEdge = 0U;
 
 // Edge case 8: atomic with clamp (saturation)
-volatile int8_t temperature = 0;
+volatile int8_t temperatureEdge = 0;
 
-int main(void) {
-    matrix[0][0] = 1U;
+void entryEdge(void) {
+    matrixEdge[0][0] = 1U;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -121,9 +121,9 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint16_t __operand = 1U;
         do {
-            uint16_t __old = __LDREXH(&sequence);
+            uint16_t __old = __LDREXH(&sequenceEdge);
             uint16_t __new = __old + __operand;
-            if (__STREXH(__new, &sequence) == 0) {
+            if (__STREXH(__new, &sequenceEdge) == 0) {
                 break;
             }
         } while (1);
@@ -132,9 +132,9 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         int32_t __operand = 10;
         do {
-            int8_t __old = (int8_t)__LDREXB((volatile uint8_t *)&temperature);
+            int8_t __old = (int8_t)__LDREXB((volatile uint8_t *)&temperatureEdge);
             int8_t __new = cnx_clamp_add_i8(__old, __operand);
-            if (__STREXB((uint8_t)__new, (volatile uint8_t *)&temperature) == 0) {
+            if (__STREXB((uint8_t)__new, (volatile uint8_t *)&temperatureEdge) == 0) {
                 break;
             }
         } while (1);

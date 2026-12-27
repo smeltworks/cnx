@@ -5,34 +5,34 @@
 // method and a `for` header declaration. A ternary is an expression, so its
 // condition is a controlling expression wherever the ternary sits.
 
-bool flag <- true;
-u32 nContexts <- 1;
+bool flagControlling <- true;
+u32 nControlling <- 1;
 
-bool isReadyContexts() {
+bool isReadyControlling() {
     return true;
 }
 
 // NEGATIVE CONTROL -- explicit comparisons with no call, in the same contexts.
-u32 okGlobalContexts <- (flag = true) ? 1 : 0;
+u32 okGlobalControlling <- (flagControlling = true) ? 1 : 0;
 
 // ASSERTION 1 -- global variable initializer (E0701).
-u32 globalBareContexts <- (flag) ? 1 : 0;
+u32 globalBareControlling <- (flagControlling) ? 1 : 0;
 
 // ASSERTION 2 -- global variable initializer (E0702).
-u32 globalCallContexts <- (isReadyContexts() = true) ? 1 : 0;
+u32 globalCallControlling <- (isReadyControlling() = true) ? 1 : 0;
 
-void loopContexts() {
+void loopControlling() {
     // ASSERTION 3 -- `for` header declaration (E0701).
-    for (u32 i <- (flag) ? 1 : 0; i < 3; i +<- 1) {
-        nContexts <- i;
+    for (u32 i <- (flagControlling) ? 1 : 0; i < 3; i +<- 1) {
+        nControlling <- i;
     }
     // ASSERTION 4 -- `for` header declaration (E0702).
-    for (u32 j <- (isReadyContexts() = true) ? 1 : 0; j < 3; j +<- 1) {
-        nContexts <- j;
+    for (u32 j <- (isReadyControlling() = true) ? 1 : 0; j < 3; j +<- 1) {
+        nControlling <- j;
     }
 }
 
-scope BoardContexts {
+scope BoardControlling {
     bool ready <- true;
 
     u32 okMember <- (this.ready = true) ? 1 : 0;
@@ -41,12 +41,12 @@ scope BoardContexts {
     u32 memberBare <- (this.ready) ? 1 : 0;
 
     // ASSERTION 6 -- scope member initializer (E0702).
-    u32 memberCall <- (isReadyContexts() = true) ? 1 : 0;
+    u32 memberCall <- (isReadyControlling() = true) ? 1 : 0;
 
     // ASSERTION 7 -- scope method (E0701).
     public void run() {
         if (this.ready) {
-            nContexts <- 2;
+            nControlling <- 2;
         }
     }
 }

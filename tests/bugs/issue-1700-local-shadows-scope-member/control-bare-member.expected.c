@@ -25,21 +25,21 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // binds the member (ADR-057), and saturates at the member's u8.
 // The member is set at run time: a sum of values known at compile time
 // that overflows is E0910, not a clamp (ADR-044, #1618).
-/* Scope: S */
-static uint8_t S__x = 0U;
+/* Scope: SControlBare */
+static uint8_t SControlBare__x = 0U;
 
-void S__set(const uint8_t v) {
-    S__x = v;
+void SControlBare__set(const uint8_t v) {
+    SControlBare__x = v;
 }
 
-uint8_t S__f(void) {
-    const uint8_t y = cnx_clamp_add_u8(S__x, S__x);
+uint8_t SControlBare__f(void) {
+    const uint8_t y = cnx_clamp_add_u8(SControlBare__x, SControlBare__x);
     return y;
 }
 
-int main(void) {
-    S__set(200U);
-    const uint8_t r = S__f();
+uint32_t runControlBare(void) {
+    SControlBare__set(200U);
+    const uint8_t r = SControlBare__f();
     if (r != 255) {
         return 1U;
     }

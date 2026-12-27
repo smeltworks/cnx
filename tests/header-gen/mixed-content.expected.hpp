@@ -14,25 +14,26 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EStatus__STATUS_IDLE = 0,
-    EStatus__STATUS_RUNNING = 1,
-    EStatus__STATUS_ERROR = 2
-} EStatus;
+    EStatusContent__STATUS_IDLE = 0,
+    EStatusContent__STATUS_RUNNING = 1,
+    EStatusContent__STATUS_ERROR = 2
+} EStatusContent;
 
 /* Struct definitions */
 typedef struct HeaderMixed__Config {
     uint32_t timeout;
     uint8_t retries;
-    EStatus status;
+    EStatusContent status;
 } HeaderMixed__Config;
 
 /* External variables */
-extern HeaderMixed__Config globalConfig;
+extern HeaderMixed__Config globalConfigContent;
 
 /* Function prototypes */
 void initConfig(void);
-EStatus getStatus(void);
-void setStatus(const EStatus newStatus);
+EStatusContent getStatusContent(void);
+void setStatusContent(const EStatusContent newStatus);
+void entryContent(void);
 
 #ifdef __cplusplus
 }

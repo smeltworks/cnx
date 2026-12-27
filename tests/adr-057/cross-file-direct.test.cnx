@@ -10,7 +10,7 @@
 
 #include "cross-file-provider.cnx"
 
-scope Gauge {
+scope GaugeCross {
     mut u32 total <- 0;
     u32 step <- 2;
 
@@ -40,32 +40,32 @@ scope Gauge {
 // A top-level function with a shadowing local: ADR-057 with no enclosing scope,
 // in a fixture that reaches another file. `shadow-outside-any-scope` covers this
 // same-file; the include boundary is a separate matrix column.
-u32 spare <- 40;
+u32 spareCross <- 40;
 
-u32 detached() {
-    u32 spare <- 6;
-    return spare;
+u32 detachedCross() {
+    u32 spareCross <- 6;
+    return spareCross;
 }
 
-u32 main() {
-    Sensor.refresh();
-    u32 sensorValue <- Sensor.value();
+u32 runCross() {
+    SensorProvider.refresh();
+    u32 sensorValue <- SensorProvider.value();
     if (sensorValue != 10) {
         return 1;
     }
 
-    Gauge.accumulate();
-    Gauge.accumulate();
-    u32 gaugeTotal <- Gauge.readTotal();
+    GaugeCross.accumulate();
+    GaugeCross.accumulate();
+    u32 gaugeTotal <- GaugeCross.readTotal();
     if (gaugeTotal != 4) {
         return 2;
     }
 
-    u32 detachedValue <- detached();
+    u32 detachedValue <- detachedCross();
     if (detachedValue != 6) {
         return 3;
     }
-    if (spare != 40) {
+    if (spareCross != 40) {
         return 4;
     }
 

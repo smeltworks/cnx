@@ -12,23 +12,23 @@
 // #1737: a nested struct's array member passed to an array parameter decays
 // to a pointer -- fill(o.inner.data), never &o.inner.data. The member's type
 // is Inner.data, not Outer's own same-named u8 field.
-Outer o = { .inner = { .data = {0U, 0U, 0U, 0U, 0U, 0U} }, .data = 0U };
+OuterNestedArg oNestedArg = { .inner = { .data = {0U, 0U, 0U, 0U, 0U, 0U} }, .data = 0U };
 
-void fill(uint8_t buf[6]) {
+void fillNestedArg(uint8_t buf[6]) {
     buf[0] = 1U;
     buf[5] = 6U;
 }
 
-int main(void) {
-    fill(o.inner.data);
-    if (o.inner.data[0U] != 1) {
-        return 1;
+uint32_t runNestedArg(void) {
+    fillNestedArg(oNestedArg.inner.data);
+    if (oNestedArg.inner.data[0U] != 1) {
+        return 1U;
     }
-    if (o.inner.data[5U] != 6) {
-        return 2;
+    if (oNestedArg.inner.data[5U] != 6) {
+        return 2U;
     }
-    if (o.data != 0) {
-        return 3;
+    if (oNestedArg.data != 0) {
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

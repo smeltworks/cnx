@@ -1,9 +1,9 @@
 // test-error
 // Negative control for the subscript-typing fixtures beside this one: a
 // string's element IS a character, which `*` does not take (E0925, #1191).
-f32 k <- 2.0;
-string<4> s <- "ab";
+f32 kElement <- 2.0;
+string<4> sElement <- "ab";
 
-void f() {
-    f32 z <- s[0] * k;
+void fElement() {
+    f32 z <- sElement[0] * kElement;
 }

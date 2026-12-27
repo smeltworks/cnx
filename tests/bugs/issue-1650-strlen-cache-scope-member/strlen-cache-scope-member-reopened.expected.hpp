@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Cfg__check(void);
+uint32_t CfgCfg__check(void);
+uint32_t runReopened(void);
 
 #ifdef __cplusplus
 }

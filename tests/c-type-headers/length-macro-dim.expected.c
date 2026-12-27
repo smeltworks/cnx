@@ -9,11 +9,11 @@
 // writes in uint32_t (#1760). The array and its type are included, so the
 // product's cast is the file's only fixed-width type, and 2.2 must plan it
 // for the file to include <stdint.h>.
-#include "macro-dims.h"
+#include "../../../../tests/c-type-headers/macro-dims.h"
 #include "imported-values.h"
 
 #include <stdint.h>
 
-void bytes(void) {
-    big = ((uint32_t)(BUF_COUNT) * 1U);
+void bytesMacro(void) {
+    bigValues = ((uint32_t)(BUF_COUNT) * 1U);
 }

@@ -1,4 +1,4 @@
-7:9 error[E0427]: 'nopeGlobal' is not defined
+7:14 error[E0427]: 'nopeGlobal' is not defined
 11:13 error[E0427]: 'nopeLocal' is not defined
 12:18 error[E0427]: 'nopeFor' is not defined
 18:13 error[E0427]: 'nopeMember' is not defined

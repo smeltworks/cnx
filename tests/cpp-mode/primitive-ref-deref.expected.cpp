@@ -24,20 +24,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Bug #558: Primitive parameter reassigned should not use pointer dereference in C++ mode
 // When a primitive is reassigned, it becomes a reference (uint32_t&)
 // The body should use 'val' directly, not '(*val)'
-/* Scope: Test */
+/* Scope: TestRef */
 
-uint32_t Test__helper(const uint32_t x) {
+uint32_t TestRef__helper(const uint32_t x) {
     return cnx_clamp_add_u32(x, 1U);
 }
 
-uint32_t Test__process(uint32_t& val) {
-    val = Test__helper(val);
+uint32_t TestRef__process(uint32_t& val) {
+    val = TestRef__helper(val);
     return val;
 }
 
-int main(void) {
+uint32_t entryRef(void) {
     uint32_t input = 5U;
-    const uint32_t result = Test__process(input);
+    const uint32_t result = TestRef__process(input);
     if (result != 6) {
         return 1U;
     }

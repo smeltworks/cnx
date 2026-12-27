@@ -5,7 +5,7 @@
 // under -Werror and by default in GCC 14.
 #include "buf_source.h"
 
-u32 main() {
+u32 runCalleeSubscript() {
     u8 x <- get_buf()[2];
     if (x != 30) {
         return 1;

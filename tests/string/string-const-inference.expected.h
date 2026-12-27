@@ -11,8 +11,8 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char VERSION[6];
-extern const char APP_NAME[6];
+extern const char VERSIONInference[6];
+extern const char APP_NAMEInference[6];
 
 #ifdef __cplusplus
 }

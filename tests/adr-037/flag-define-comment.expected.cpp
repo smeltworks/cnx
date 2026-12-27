@@ -39,7 +39,7 @@
 #include <stdint.h>
 
 // LINE_COMMENT
-extern const uint32_t counter = 1U;
+extern const uint32_t counterFlag = 1U;
 
-void setup(void) {
+void setupFlag(void) {
 }

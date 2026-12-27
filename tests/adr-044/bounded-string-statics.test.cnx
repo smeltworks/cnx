@@ -6,16 +6,16 @@
 // set's, so it cannot check that each lies inside the bounds, and no static
 // initializer can narrow them at run time: a file-scope variable, a struct
 // field and a scope member.
-// NEGATIVE CONTROLS: `PLAIN`, a `u8[4]` with no bounds, takes its string, and
+// NEGATIVE CONTROLS: `PLAINStatics`, a `u8[4]` with no bounds, takes its string, and
 // `LETTERS`, a bounded array given a list of integers, is checked at compile
 // time and passes.
-struct Label {
+struct LabelStatics {
     clamp(65, 90) u8[4] letters;
 }
 
 clamp(32, 126) u8[4] TEXT <- "hi";
-Label LABEL <- { letters: "AB" };
-u8[4] PLAIN <- "hi";
+LabelStatics LABEL <- { letters: "AB" };
+u8[4] PLAINStatics <- "hi";
 clamp(65, 90) u8[4] LETTERS <- [65, 66, 67, 68];
 
 scope Banner {

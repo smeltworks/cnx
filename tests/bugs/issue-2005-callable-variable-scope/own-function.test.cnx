@@ -1,36 +1,36 @@
 // test-execution
 // test-adr: 029
 // #2005 control: each function declares its own callable, so both calls bind.
-scope Timing {
+scope TimingOwn {
     public u32 Config() {
         return 7;
     }
 }
 
-void tick() {}
+void tickOwn() {}
 
-void a() {
-    ISR handler <- tick;
+void aOwn() {
+    ISR handler <- tickOwn;
     handler();
 }
 
-void b() {
-    ISR handler <- tick;
+void bOwn() {
+    ISR handler <- tickOwn;
     handler();
 }
 
-u32 c(Timing.Config cb) {
+u32 cOwn(TimingOwn.Config cb) {
     return cb();
 }
 
-u32 d(Timing.Config cb) {
+u32 dOwn(TimingOwn.Config cb) {
     return cb();
 }
 
-u32 main() {
-    a();
-    b();
-    u32 sum <- c(Timing.Config) + d(Timing.Config);
+u32 runOwn() {
+    aOwn();
+    bOwn();
+    u32 sum <- cOwn(TimingOwn.Config) + dOwn(TimingOwn.Config);
     if (sum != 14) {
         return 1;
     }

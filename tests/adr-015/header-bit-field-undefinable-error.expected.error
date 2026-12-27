@@ -1,4 +1,4 @@
-12:0 error[E0966]: read-only 'bare' has no initializer, and 'SReg' cannot be fully defined: 'level' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in undefinable_bit_fields.h
+12:0 error[E0966]: read-only 'bareUndefinable' has no initializer, and 'SReg' cannot be fully defined: 'level' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in undefinable_bit_fields.h
        help: Fix the header: until then no initializer can give 'SReg' every field, and no write can (ADR-015).
 20:17 error[E0965]: 'SReg' cannot be fully defined: 'level' is a bit-field cnx cannot write (E0944); declare it signed int or unsigned int in undefinable_bit_fields.h
        help: Fix the header: until then no initializer can give 'SReg' every field, and no write can (ADR-015). The initializer leaves out 'level'.

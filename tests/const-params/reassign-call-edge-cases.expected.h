@@ -14,29 +14,30 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct ConstEdge__Config {
+typedef struct ConstEdgeCases__Config {
     uint32_t value;
     bool enabled;
-} ConstEdge__Config;
+} ConstEdgeCases__Config;
 
 /* Function prototypes */
-uint8_t Handler__setValue(ConstEdge__Config* cfg, const uint32_t val);
-uint8_t Handler__setSecond(const uint32_t dummy, ConstEdge__Config* cfg);
-uint32_t Handler__getValue(const ConstEdge__Config* cfg);
-uint8_t Handler__wrapSetValue(ConstEdge__Config* cfg, const uint32_t val);
-void handleNestedIf(ConstEdge__Config* config);
-void handleSwitch(ConstEdge__Config* config);
-void handleDoWhile(ConstEdge__Config* config);
-uint8_t Processor__helper(ConstEdge__Config* cfg);
-void Processor__process(ConstEdge__Config* config);
-void handleSecondParam(ConstEdge__Config* config);
-void handleNestedCall(const ConstEdge__Config* config);
-void handleTransitive(ConstEdge__Config* config);
-void handleMultipleReassign(ConstEdge__Config* config);
-void handleCompoundAssign(const ConstEdge__Config* config);
-void handleCompoundModify(ConstEdge__Config* config);
-void handleBareCall(ConstEdge__Config* config);
-void handleBareReadOnly(const ConstEdge__Config* config);
+uint8_t HandlerCases__setValue(ConstEdgeCases__Config* cfg, const uint32_t val);
+uint8_t HandlerCases__setSecond(const uint32_t dummy, ConstEdgeCases__Config* cfg);
+uint32_t HandlerCases__getValue(const ConstEdgeCases__Config* cfg);
+uint8_t HandlerCases__wrapSetValue(ConstEdgeCases__Config* cfg, const uint32_t val);
+void handleNestedIf(ConstEdgeCases__Config* config);
+void handleSwitch(ConstEdgeCases__Config* config);
+void handleDoWhile(ConstEdgeCases__Config* config);
+uint8_t ProcessorCases__helper(ConstEdgeCases__Config* cfg);
+void ProcessorCases__process(ConstEdgeCases__Config* config);
+void handleSecondParam(ConstEdgeCases__Config* config);
+void handleNestedCall(const ConstEdgeCases__Config* config);
+void handleTransitive(ConstEdgeCases__Config* config);
+void handleMultipleReassign(ConstEdgeCases__Config* config);
+void handleCompoundAssign(const ConstEdgeCases__Config* config);
+void handleCompoundModify(ConstEdgeCases__Config* config);
+void handleBareCall(ConstEdgeCases__Config* config);
+void handleBareReadOnly(const ConstEdgeCases__Config* config);
+uint32_t runCases(void);
 
 #ifdef __cplusplus
 }

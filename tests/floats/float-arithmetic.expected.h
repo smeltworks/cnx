@@ -11,13 +11,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern float result_f32;
-extern double result_f64;
+extern float result_f32FloatArithmetic;
+extern double result_f64FloatArithmetic;
 
 /* Function prototypes */
 void test_f32_arithmetic(void);
 void test_f64_arithmetic(void);
 void test_complex_expressions(void);
+void entryFloatArithmetic(void);
 
 #ifdef __cplusplus
 }

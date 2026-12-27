@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 bool Keys__isA(void);
+void entryInlined(void);
 
 #ifdef __cplusplus
 }

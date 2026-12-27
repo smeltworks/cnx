@@ -3,11 +3,11 @@
 // where it is referenced. M's initializer N * 2 reads the scope's N (10), not
 // the file-scope N (4), at both places.
 
-u32 N <- 4;
+u32 NConstShadows <- 4;
 
-scope S {
-    u32 N <- 10;
-    u32 M <- N * 2;
+scope SConstShadows {
+    u32 NConstShadows <- 10;
+    u32 M <- NConstShadows * 2;
     u8[M] buf;
 
     public u32 size() {
@@ -19,9 +19,9 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 size <- S.size();
-    u32 elements <- S.elements();
+u32 runConstShadows() {
+    u32 size <- SConstShadows.size();
+    u32 elements <- SConstShadows.elements();
     if (size != 20) {
         return 1;
     }

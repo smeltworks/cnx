@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void addToValue(int32_t& value, const int32_t amount);
-void subtractFromValue(int32_t& value, const int32_t amount);
-void multiplyValue(int32_t& value, const int32_t factor);
+void addToValueVia(int32_t& value, const int32_t amount);
+void subtractFromValueVia(int32_t& value, const int32_t amount);
+void multiplyValueVia(int32_t& value, const int32_t factor);
+int32_t entryVia(void);
 
 #ifdef __cplusplus
 }

@@ -12,14 +12,14 @@
 // ADR-032: Nested Struct Assignment Test
 // Tests: assignment to nested struct members
 // Initialize
-Line segment = { .start = { .x = 0, .y = 0 }, .end = { .x = 100, .y = 100 } };
+LineAssignment segmentAssignment = { .start = { .x = 0, .y = 0 }, .end = { .x = 100, .y = 100 } };
 
 void moveEndPoint(void) {
-    segment.end.x = 200;
-    segment.end.y = 200;
+    segmentAssignment.end.x = 200;
+    segmentAssignment.end.y = 200;
 }
 
 void setStartPoint(const int32_t newX, const int32_t newY) {
-    segment.start.x = newX;
-    segment.start.y = newY;
+    segmentAssignment.start.x = newX;
+    segmentAssignment.start.y = newY;
 }

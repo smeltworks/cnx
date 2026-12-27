@@ -14,12 +14,12 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Plain {
+typedef struct PlainNot {
     uint32_t count;
-} Plain;
+} PlainNot;
 
 /* Function prototypes */
-uint32_t readPlain(const Plain& p);
+uint32_t readPlain(const PlainNot& p);
 
 #ifdef __cplusplus
 }

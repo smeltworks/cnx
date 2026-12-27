@@ -3,8 +3,8 @@
 // a handle -- a `Dev*` -- whose address an out-parameter takes.
 #include "devout.h"
 
-mut Dev shared;
+mut Dev sharedHand;
 
-scope Rack {
+scope RackHand {
     public mut Dev unit;
 }

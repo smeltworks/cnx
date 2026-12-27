@@ -3,7 +3,7 @@
 // a signed operand mixes essential type categories (E0810), for a string's
 // count and an integer's alike.
 
-u32 main() {
+u32 entrySigned() {
     string<16> str <- "abc";
     u32 w <- 7;
     i32 s <- -5;

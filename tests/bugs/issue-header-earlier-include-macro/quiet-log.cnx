@@ -3,6 +3,6 @@
 #include "lib/no-log-config.h"
 #include "lib/log-sink.h"
 
-u8 quiet_level() {
+u8 quiet_levelQuiet() {
     return 0;
 }

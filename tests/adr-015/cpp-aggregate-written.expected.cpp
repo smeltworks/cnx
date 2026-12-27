@@ -5,16 +5,18 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "cpp-aggregate-written.test.hpp"
+
 // test-cpp-only
 // test-execution
 // test-adr: 015
 // ADR-015: a C++ aggregate is defined by a complete initializer, or by a
 // write of each field before it is read.
-#include "lib/aggregates.hpp"
+#include "../../../../tests/adr-015/lib/aggregates.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runWritten(void) {
     const Agg given = { .a = 3, .b = 4 };
     Agg written = {};
     written.b = 6;

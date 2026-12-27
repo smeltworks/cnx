@@ -3,35 +3,35 @@
 // rejected with E0701 because the brackets made the operand look like a bare
 // value. All five productions that carry a controlling expression appear, so
 // a fix that reached only one of them leaves this fixture failing.
-mut u8 n <- 3;
-bool ready <- true;
-mut u8 hits <- 0;
+mut u8 nComparisons <- 3;
+bool readyComparisons <- true;
+mut u8 hitsComparisons <- 0;
 
-void main() {
-    if ((n < 5) && (n > 1)) {
-        hits +<- 1;
+void entryComparisons() {
+    if ((nComparisons < 5) && (nComparisons > 1)) {
+        hitsComparisons +<- 1;
     }
-    if ((n = 0) || (n >= 32)) {
-        hits +<- 1;
+    if ((nComparisons = 0) || (nComparisons >= 32)) {
+        hitsComparisons +<- 1;
     }
-    if ((n < 5)) {
-        hits +<- 1;
+    if ((nComparisons < 5)) {
+        hitsComparisons +<- 1;
     }
-    if (((n < 5) && (n > 1))) {
-        hits +<- 1;
+    if (((nComparisons < 5) && (nComparisons > 1))) {
+        hitsComparisons +<- 1;
     }
-    if ((ready = true) && (n != 0)) {
-        hits +<- 1;
+    if ((readyComparisons = true) && (nComparisons != 0)) {
+        hitsComparisons +<- 1;
     }
-    while ((n > 0) && (hits < 10)) {
-        n -<- 1;
+    while ((nComparisons > 0) && (hitsComparisons < 10)) {
+        nComparisons -<- 1;
     }
     do {
-        n +<- 1;
-    } while ((n < 3));
+        nComparisons +<- 1;
+    } while ((nComparisons < 3));
     for (mut u8 i <- 0; (i < 3); i +<- 1) {
-        hits +<- 1;
+        hitsComparisons +<- 1;
     }
-    u8 picked <- ((n > 1)) ? 1 : 0;
-    hits +<- picked;
+    u8 picked <- ((nComparisons > 1)) ? 1 : 0;
+    hitsComparisons +<- picked;
 }

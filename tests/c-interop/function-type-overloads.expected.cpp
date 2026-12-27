@@ -15,7 +15,7 @@
 // A C++ typedef is followed as a C one is: `HandlerAlias **` and
 // `struct sensor_tag **` take the address of a `Handler` and a `Sensor`, and
 // `typedef struct gauge_tag { ... } Gauge;` names `gauge_tag`, not `int`.
-#include "function-type-overloads.hpp"
+#include "../../../tests/c-interop/function-type-overloads.hpp"
 
 #include <stdint.h>
 

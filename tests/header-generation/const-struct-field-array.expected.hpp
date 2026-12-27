@@ -24,12 +24,15 @@ typedef struct TData {
 } TData;
 
 /* External variables */
-extern const uint8_t BUFFER_SIZE;
-extern const uint8_t ROWS;
+extern const uint8_t BUFFER_SIZEConstField;
+extern const uint8_t ROWSConstField;
 extern const uint8_t COLS;
-extern const uint8_t HEX_SIZE;
-extern const uint8_t BIN_SIZE;
-extern TData data;
+extern const uint8_t HEX_SIZEConstField;
+extern const uint8_t BIN_SIZEConstField;
+extern TData dataConstField;
+
+/* Function prototypes */
+void entryConstField(void);
 
 #ifdef __cplusplus
 }

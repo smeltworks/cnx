@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t label;
+extern const uint32_t labelShadowedLocal;
+
+/* Function prototypes */
+uint32_t runShadowedLocal(void);
 
 #ifdef __cplusplus
 }

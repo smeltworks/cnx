@@ -31,51 +31,51 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Gauge */
-static uint32_t Gauge__total = 0U;
-static uint32_t Gauge__primed = 3U;
+/* Scope: GaugeCross */
+static uint32_t GaugeCross__total = 0U;
+static uint32_t GaugeCross__primed = 3U;
 
-uint32_t Gauge__bump(void) {
+uint32_t GaugeCross__bump(void) {
     return 2U;
 }
 
-void Gauge__accumulate(void) {
-    Gauge__total = cnx_clamp_add_u32(Gauge__total, Gauge__bump());
-    Gauge__primed = Gauge__total;
+void GaugeCross__accumulate(void) {
+    GaugeCross__total = cnx_clamp_add_u32(GaugeCross__total, GaugeCross__bump());
+    GaugeCross__primed = GaugeCross__total;
 }
 
-uint32_t Gauge__readTotal(void) {
-    return Gauge__total;
+uint32_t GaugeCross__readTotal(void) {
+    return GaugeCross__total;
 }
 
 // A top-level function with a shadowing local: ADR-057 with no enclosing scope,
 // in a fixture that reaches another file. `shadow-outside-any-scope` covers this
 // same-file; the include boundary is a separate matrix column.
-extern const uint32_t spare = 40U;
+extern const uint32_t spareCross = 40U;
 
-uint32_t detached(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `spare` emitted as `detached__spare` (a plain `spare` would hide the file-scope `spare` for the rest of its scope, so `global.spare` would reach the local). */
-    const uint32_t detached__spare = 6U;
-    return detached__spare;
+uint32_t detachedCross(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `spareCross` emitted as `detachedCross__spareCross` (a plain `spareCross` would hide the file-scope `spareCross` for the rest of its scope, so `global.spareCross` would reach the local). */
+    const uint32_t detachedCross__spareCross = 6U;
+    return detachedCross__spareCross;
 }
 
-int main(void) {
-    Sensor__refresh();
-    const uint32_t sensorValue = Sensor__value();
+uint32_t runCross(void) {
+    SensorProvider__refresh();
+    const uint32_t sensorValue = SensorProvider__value();
     if (sensorValue != 10) {
         return 1U;
     }
-    Gauge__accumulate();
-    Gauge__accumulate();
-    const uint32_t gaugeTotal = Gauge__readTotal();
+    GaugeCross__accumulate();
+    GaugeCross__accumulate();
+    const uint32_t gaugeTotal = GaugeCross__readTotal();
     if (gaugeTotal != 4) {
         return 2U;
     }
-    const uint32_t detachedValue = detached();
+    const uint32_t detachedValue = detachedCross();
     if (detachedValue != 6) {
         return 3U;
     }
-    if (spare != 40) {
+    if (spareCross != 40) {
         return 4U;
     }
     return 0U;

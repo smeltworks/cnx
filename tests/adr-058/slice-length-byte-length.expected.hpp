@@ -14,8 +14,11 @@ extern "C" {
 
 /* External variables */
 extern uint8_t bufArray[8];
-extern const uint32_t magic;
+extern const uint32_t magicSlice;
 extern const uint8_t bitsSized[32];
+
+/* Function prototypes */
+uint32_t runSlice(void);
 
 #ifdef __cplusplus
 }

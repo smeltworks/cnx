@@ -7,62 +7,62 @@
 // read E0909 allows there), a function, a scope method and a for header. A
 // struct is read whole, so a read of any field is E0381 until its bounded
 // field is written too (ADR-015).
-mut wrap(10, 20) u8 circle;
-mut clamp(0, 19) u8 channel;
-mut wrap(10, 20) u8 ring <- 12;
-mut wrap(10, 20) u8 written;
+mut wrap(10, 20) u8 circleDefine;
+mut clamp(0, 19) u8 channelDefine;
+mut wrap(10, 20) u8 ringDefine <- 12;
+mut wrap(10, 20) u8 writtenDefine;
 
-struct Slot {
+struct SlotDefine {
     clamp(1, 8) u8 width;
     u8 tag;
 }
 
 // Read-only and declared bare, so never written. A read-only struct cannot
 // be declared so (E0966): it is given every field where it is declared.
-wrap(10, 20) u8 fixedLevel;
-Slot fullSlot <- { width: 2, tag: 3 };
-u8 copiedLevel <- fixedLevel;
-Slot copiedFull <- fullSlot;
+wrap(10, 20) u8 fixedLevelDefine;
+SlotDefine fullSlot <- { width: 2, tag: 3 };
+u8 copiedLevelDefine <- fixedLevelDefine;
+SlotDefine copiedFullDefine <- fullSlot;
 
-enum Mode {
+enum ModeDefine {
     FAST,
     SLOW
 }
 
-struct Rack {
-    Slot[2] spare;
+struct RackDefine {
+    SlotDefine[2] spare;
     u8 count;
 }
 
-u8 keep(Slot s) {
+u8 keepDefine(SlotDefine s) {
     return s.tag;
 }
 
-void fill(mut wrap(10, 20) u8 place) {
+void fillDefine(mut wrap(10, 20) u8 place) {
     place <- 15;
 }
 
-void init() {
-    circle <- 15;
+void initDefine() {
+    circleDefine <- 15;
 }
 
-u8 tick() {
-    u8 now <- circle;
-    u8 c <- channel;
-    u8 next <- ring;
-    written <- 11;
-    u8 after <- written;
+u8 tickDefine() {
+    u8 now <- circleDefine;
+    u8 c <- channelDefine;
+    u8 next <- ringDefine;
+    writtenDefine <- 11;
+    u8 after <- writtenDefine;
     return now + c + next + after;
 }
 
-u8 use() {
-    mut Slot slot;
+u8 useDefine() {
+    mut SlotDefine slot;
     slot.tag <- 3;
     u8 t <- slot.tag;
     u8 w <- slot.width;
-    u8 kept <- keep(slot);
-    Slot full <- { width: 2, tag: 4 };
-    u8 fine <- keep(full);
+    u8 kept <- keepDefine(slot);
+    SlotDefine full <- { width: 2, tag: 4 };
+    u8 fine <- keepDefine(full);
     return t + w + kept + fine;
 }
 
@@ -101,31 +101,31 @@ u8 branches(u8 pick) {
     return total + both + either + every + some;
 }
 
-u8 onEnum(Mode mode) {
+u8 onEnumDefine(ModeDefine mode) {
     mut wrap(10, 20) u8 named;
     switch (mode) {
-        case Mode.FAST {
+        case ModeDefine.FAST {
             named <- 11;
         }
-        case Mode.SLOW {
+        case ModeDefine.SLOW {
             named <- 12;
         }
     }
     return named;
 }
 
-void passed() {
-    fill(circle);
+void passedDefine() {
+    fillDefine(circleDefine);
 }
 
-scope Gauge {
+scope GaugeDefine {
     public mut wrap(100, 200) u16 level;
     public wrap(100, 200) u16 primed <- 150;
-    public u8 inner <- fixedLevel;
-    public Slot innerFull <- fullSlot;
+    public u8 inner <- fixedLevelDefine;
+    public SlotDefine innerFull <- fullSlot;
 
     u8 read() {
-        return channel;
+        return channelDefine;
     }
 
     u16 viaThis() {
@@ -138,16 +138,16 @@ scope Gauge {
 }
 
 u16 spellings() {
-    u16 scoped <- Gauge.level + Gauge.primed;
-    return global.circle + global.ring + scoped;
+    u16 scoped <- GaugeDefine.level + GaugeDefine.primed;
+    return global.circleDefine + global.ringDefine + scoped;
 }
 
-u8 elements() {
-    mut Slot[2] slots;
+u8 elementsDefine() {
+    mut SlotDefine[2] slots;
     slots[0].tag <- 1;
     slots[1].tag <- 2;
-    Slot[2] filled <- [{ width: 1, tag: 1 }, { width: 2, tag: 2 }];
-    mut Rack rack;
+    SlotDefine[2] filled <- [{ width: 1, tag: 1 }, { width: 2, tag: 2 }];
+    mut RackDefine rack;
     rack.spare[0].tag <- 1;
     rack.spare[1].tag <- 2;
     rack.count <- 1;
@@ -156,30 +156,30 @@ u8 elements() {
 }
 
 u8 elementWrites() {
-    mut Slot[2] slots;
+    mut SlotDefine[2] slots;
     slots[0].tag <- 1;
     slots[1].tag <- 2;
-    mut Slot[2] whole;
+    mut SlotDefine[2] whole;
     slots[0].width <- 3;
     slots[1] <- { width: 1, tag: 1 };
     whole <- [{ width: 1, tag: 1 }*];
     return slots[1].width + whole[1].width;
 }
 
-u8 counted() {
+u8 countedDefine() {
     mut u8 total <- 0;
-    for (mut u8 i <- circle; i < 30; i +<- 1) {
+    for (mut u8 i <- circleDefine; i < 30; i +<- 1) {
         total +<- 1;
     }
     return total;
 }
 
-void late() {
-    circle <- 16;
+void lateDefine() {
+    circleDefine <- 16;
 }
 
 // A bounded for-header variable with no initializer is read at its condition
-u8 headerCounter() {
+u8 headerCounterDefine() {
     mut u8 total <- 0;
     for (mut clamp(1, 8) u8 k; k < 5; total +<- 1) {
         k <- 2;
@@ -229,7 +229,7 @@ u8 oneArmDivides(bool flag, u8 numerator, u8 divisor) {
 // NEGATIVE CONTROL -- a switch every case of which returns ends the loop's
 // body, so its condition is not read again
 u8 switchEndsLoop(u8 pick) {
-    mut Slot slot <- { width: 5, tag: 1 };
+    mut SlotDefine slot <- { width: 5, tag: 1 };
     while (slot.width < 6) {
         slot <- { width: 7, tag: 3 };
         switch (pick) {

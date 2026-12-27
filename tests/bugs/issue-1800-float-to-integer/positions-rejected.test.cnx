@@ -4,16 +4,16 @@
 // C's implicit conversion, undefined for NaN and past the target's range.
 // Each is E0891 now, as a declaration is. The controls stay silent: the
 // explicit cast at each position, and a float into a float parameter.
-struct Pair {
+struct PairRejected {
     u32 a;
     f32 b;
 }
 
-void take(u32 n) {}
+void takeRejected(u32 n) {}
 
-void takeFloat(f32 x) {}
+void takeFloatRejected(f32 x) {}
 
-u32 give(f32 x) {
+u32 giveRejected(f32 x) {
     return x;
 }
 
@@ -21,14 +21,14 @@ u32 giveCast(f32 x) {
     return (u32)x;
 }
 
-void positions(f32 k) {
-    take(k);
-    Pair p <- { a: k, b: k };
+void positionsRejected(f32 k) {
+    takeRejected(k);
+    PairRejected p <- { a: k, b: k };
     u32[2] list <- [k, 1];
     u32[2] filled <- [k*];
 
-    take((u32)k);
-    takeFloat(k);
-    Pair q <- { a: (u32)k, b: k };
+    takeRejected((u32)k);
+    takeFloatRejected(k);
+    PairRejected q <- { a: (u32)k, b: k };
     u32[2] castList <- [(u32)k, 1];
 }

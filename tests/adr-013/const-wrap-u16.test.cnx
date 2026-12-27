@@ -5,7 +5,7 @@ wrap u16 MAX_COUNTER <- 65535;
 
 wrap u16 START_VALUE <- 1000;
 
-u32 main() {
+u32 runWrap() {
 
     // Test 1: Read const wrap into local
     u16 maxCnt <- MAX_COUNTER;

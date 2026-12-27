@@ -10,15 +10,15 @@
 // so C reads nothing of cpp-api-in-cpp.h. A header's language is judged on
 // the text C meets (#1542 ruling 4), so the class it declares under C++ does
 // not make this a C++ run.
-#include "lib/c-only-api-config.h"
-#include "lib/cpp-api-in-cpp.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-api-config.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-api-in-cpp.h"
 
 #include <stdint.h>
 
-uint8_t seen = 1U;
+uint8_t seenConfigHides = 1U;
 
-int main(void) {
-    if (seen != 1) {
+uint32_t runConfigHides(void) {
+    if (seenConfigHides != 1) {
         return 1U;
     }
     return 0U;

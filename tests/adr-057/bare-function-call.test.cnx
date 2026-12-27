@@ -2,7 +2,7 @@
 // test-execution
 // test-adr: 057
 
-scope Calculator {
+scope CalculatorFunction {
     mut u32 result <- 0;
 
     void reset() {
@@ -24,9 +24,9 @@ scope Calculator {
     }
 }
 
-u32 main() {
-    Calculator.compute();
-    u32 result <- Calculator.getResult();
+u32 runFunction() {
+    CalculatorFunction.compute();
+    u32 result <- CalculatorFunction.getResult();
     if (result != 20) {
         return 1;
     }

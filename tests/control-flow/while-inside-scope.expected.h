@@ -14,15 +14,16 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t globalResult;
+extern uint32_t globalResultWhile;
 
 /* Function prototypes */
-void Counter__countToFive(void);
-void Counter__countWhileCondition(const bool shouldCount);
-uint32_t Counter__getValue(void);
-void Counter__reset(void);
+void CounterWhile__countToFive(void);
+void CounterWhile__countWhileCondition(const bool shouldCount);
+uint32_t CounterWhile__getValue(void);
+void CounterWhile__reset(void);
 void Accumulator__sumRange(const uint32_t limit);
 uint32_t Accumulator__getSum(void);
+void entryWhile(void);
 
 #ifdef __cplusplus
 }

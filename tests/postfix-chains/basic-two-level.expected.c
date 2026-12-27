@@ -11,21 +11,21 @@
 
 // Postfix Chain Test: Basic 2-level chains
 // Tests: struct.member, array[index], register.field combinations
-Point points[4] = {0};
+PointLevel pointsLevel[4] = {0};
 
-Line lines[2] = {0};
+LineLevel lines[2] = {0};
 
-int main(void) {
+void entryLevel(void) {
     lines[0].start.x = 10;
     lines[0].start.y = 20;
     lines[0].end.x = 30;
     lines[0].end.y = 40;
     const int32_t x1 = lines[0U].start.x;
     const int32_t y1 = lines[0U].start.y;
-    points[0].x = 5;
-    points[0].y = 15;
-    const int32_t px = points[0U].x;
-    GPIO__DR = (GPIO__DR & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
-    const bool bit = ((((GPIO__DR >> 5U) & 0x1U)) != 0U);
-    GPIO__DR_SET = ((uint32_t)1U << 7);
+    pointsLevel[0].x = 5;
+    pointsLevel[0].y = 15;
+    const int32_t px = pointsLevel[0U].x;
+    GPIOLevel__DR = (GPIOLevel__DR & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
+    const bool bit = ((((GPIOLevel__DR >> 5U) & 0x1U)) != 0U);
+    GPIOLevel__DR_SET = ((uint32_t)1U << 7);
 }

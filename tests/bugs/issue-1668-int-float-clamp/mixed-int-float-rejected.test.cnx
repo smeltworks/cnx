@@ -6,7 +6,7 @@
 // truncated the float: `i * 2.5` evaluated to 6.0.
 // The functions after the flagged ones are negative controls and must stay silent.
 
-f32 SCALE <- 2.5;
+f32 SCALEInt <- 2.5;
 
 f32 localTimesLiteral() {
     u32 i <- 3;
@@ -28,7 +28,7 @@ f32 floatOperandFirst(f32 k) {
 
 f32 signedPlusConst() {
     i32 i <- 3;
-    f32 x <- i + SCALE;
+    f32 x <- i + SCALEInt;
     return x;
 }
 
@@ -48,8 +48,8 @@ f32 integerLiteralWithFloat(f32 k) {
     return x;
 }
 
-f32 floatOnly(f32 k) {
-    f32 x <- k * SCALE;
+f32 floatOnlyInt(f32 k) {
+    f32 x <- k * SCALEInt;
     return x;
 }
 

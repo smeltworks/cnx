@@ -7,28 +7,28 @@
 // the top-level-function and scope-method contexts.
 #include "relay.cnx"
 
-scope Writer {
+scope WriterCrossScope {
     public void relabel() {
-        Store.label <- "method";
+        StoreLeaf.label <- "method";
     }
 }
 
-u32 main() {
-    Store.label <- "hello";
-    if (Store.label != "hello") {
+u32 runCrossScope() {
+    StoreLeaf.label <- "hello";
+    if (StoreLeaf.label != "hello") {
         return 1;
     }
-    Store.tags[1] <- "tag";
-    if (Store.tags[1] != "tag") {
+    StoreLeaf.tags[1] <- "tag";
+    if (StoreLeaf.tags[1] != "tag") {
         return 2;
     }
-    Store.structField.member <- "fld";
-    if (Store.structField.member != "fld") {
+    StoreLeaf.structField.member <- "fld";
+    if (StoreLeaf.structField.member != "fld") {
         return 3;
     }
 
-    Writer.relabel();
-    if (Store.label != "method") {
+    WriterCrossScope.relabel();
+    if (StoreLeaf.label != "method") {
         return 4;
     }
     return 0;

@@ -16,30 +16,30 @@
 // which gcc rejects -- and turned the element write into a bit write too.
 // Fixed on #1668's branch: the target's final subscript is the typer's kind
 // (C12b), and a bit write's base is rendered by the target's own renderer.
-/* Scope: S */
-static Cfg S__local = { .data = {0U, 0U, 0U, 0U}, .flags = 0U };
+/* Scope: SThis */
+static CfgThis SThis__local = { .data = {0U, 0U, 0U, 0U}, .flags = 0U };
 
-void S__run(void) {
-    S__local.flags = (S__local.flags & ~((uint32_t)1U << 4)) | ((uint32_t)1U << 4);
-    S__local.data[1] = 3U;
+void SThis__run(void) {
+    SThis__local.flags = (SThis__local.flags & ~((uint32_t)1U << 4)) | ((uint32_t)1U << 4);
+    SThis__local.data[1] = 3U;
 }
 
-bool S__flag(void) {
-    const bool v = ((((S__local.flags >> 4U) & 0x1U)) != 0U);
+bool SThis__flag(void) {
+    const bool v = ((((SThis__local.flags >> 4U) & 0x1U)) != 0U);
     return v;
 }
 
-uint8_t S__element(void) {
-    return S__local.data[1U];
+uint8_t SThis__element(void) {
+    return SThis__local.data[1U];
 }
 
-int main(void) {
-    S__run();
-    const bool f = S__flag();
+uint32_t runThis(void) {
+    SThis__run();
+    const bool f = SThis__flag();
     if (f != true) {
         return 1U;
     }
-    const uint8_t e = S__element();
+    const uint8_t e = SThis__element();
     if (e != 3) {
         return 2U;
     }

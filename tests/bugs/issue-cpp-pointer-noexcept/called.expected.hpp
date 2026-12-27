@@ -7,14 +7,15 @@
  */
 
 #include <stdint.h>
-#include "hooks.hpp"
+#include "../../../../../tests/bugs/issue-cpp-pointer-noexcept/hooks.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t total(const Hooks& from);
+uint32_t totalCalled(const Hooks& from);
+uint32_t runCalled(void);
 
 #ifdef __cplusplus
 }

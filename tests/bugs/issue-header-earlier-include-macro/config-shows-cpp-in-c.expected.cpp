@@ -10,27 +10,27 @@
 // cpp-only-hide-config.h hides ShownInC from C++ alone. The text C meets holds
 // a class, so the run is C++ (#1542 ruling 4) and emits C++, though the C++
 // unit reads nothing of shown-in-c.h but C. Its count_fn is a C callback
-// type, so a local holds onCount as one and calling it is a callback call.
+// type, so a local holds onCountShows as one and calling it is a callback call.
 // A C run is E0507, as a C compile meets the class.
-#include "lib/cpp-only-hide-config.h"
-#include "lib/shown-in-c.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-only-hide-config.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/shown-in-c.h"
 
 #include <stdint.h>
 
-uint32_t counted = 0U;
+uint32_t countedShows = 0U;
 
-void onCount(const uint32_t value) {
-    counted = value;
+void onCountShows(const uint32_t value) {
+    countedShows = value;
 }
 
-int main(void) {
-    const count_fn f = onCount;
+uint32_t runShows(void) {
+    const count_fn f = onCountShows;
     f(3U);
-    if (counted != 3) {
+    if (countedShows != 3) {
         return 1U;
     }
     apply_count(f);
-    if (counted != 7) {
+    if (countedShows != 7) {
         return 2U;
     }
     return 0U;

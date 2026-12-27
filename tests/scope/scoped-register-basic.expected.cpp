@@ -13,6 +13,6 @@
 
 
 
-int main(void) {
+void entryScopedBasic(void) {
     Teensy4__GPIO7__DR_SET = 8U;
 }

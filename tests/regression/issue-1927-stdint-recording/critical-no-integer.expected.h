@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern bool ready;
+extern bool readyCriticalNo;
+
+/* Function prototypes */
+void entryCriticalNo(void);
 
 #ifdef __cplusplus
 }

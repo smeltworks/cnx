@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include "sizes.h"
+#include "../../../../../tests/bugs/issue-1498-array-elements/sizes.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t first(const uint8_t buffer[N]);
-uint8_t second(const uint8_t buffer[4]);
+uint8_t firstUnfolded(const uint8_t buffer[N]);
+uint8_t secondUnfolded(const uint8_t buffer[4]);
+uint32_t runUnfolded(void);
 
 #ifdef __cplusplus
 }

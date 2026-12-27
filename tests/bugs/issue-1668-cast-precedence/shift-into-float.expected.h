@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-float doubled(const uint32_t x);
-float halved(const uint32_t x);
-float plain(const uint32_t x);
+float doubledShiftInto(const uint32_t x);
+float halvedShiftInto(const uint32_t x);
+float plainShiftInto(const uint32_t x);
+uint32_t runShiftInto(void);
 
 #ifdef __cplusplus
 }

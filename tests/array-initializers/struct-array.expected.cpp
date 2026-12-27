@@ -12,7 +12,7 @@
 // ADR-035: Struct Array Initialization Test
 // Tests: array of structs with initializers
 // Array of structs with explicit size
-extern const Command commands[3] = {{ .code = 0x01U, .len = 4U }, { .code = 0x02U, .len = 8U }, { .code = 0x03U, .len = 2U }};
+extern const CommandStruct commands[3] = {{ .code = 0x01U, .len = 4U }, { .code = 0x02U, .len = 8U }, { .code = 0x03U, .len = 2U }};
 
 // Array of structs with size inference
-extern const Command moreCommands[2] = {{ .code = 0x10U, .len = 1U }, { .code = 0x20U, .len = 2U }};
+extern const CommandStruct moreCommands[2] = {{ .code = 0x10U, .len = 1U }, { .code = 0x20U, .len = 2U }};

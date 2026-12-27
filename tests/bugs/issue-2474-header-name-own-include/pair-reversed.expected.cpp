@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "pair-reversed.test.hpp"
+
 // test-execution
 // Issue #2474 review: a-pair.h declares Pair a struct of two bytes, and
 // b-pair.h a u32. Each file's Pair.type_byte_length reads its own header's
@@ -12,12 +14,12 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t a = pairBytesA();
+uint32_t runReversed(void) {
+    const uint32_t a = pairBytesAPair();
     if (a != 2) {
         return 1U;
     }
-    const uint32_t b = pairBytesB();
+    const uint32_t b = pairBytesBPairB();
     if (b != 4) {
         return 2U;
     }

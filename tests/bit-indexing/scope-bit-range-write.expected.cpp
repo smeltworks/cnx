@@ -10,42 +10,42 @@
 // test-execution
 // Issue #954: Bit-index write on scope variables not lowered to C
 // Tests: scope variable LHS bit-write should use read-modify-write pattern
-/* Scope: Sensor */
-static uint16_t Sensor__value = 0;
+/* Scope: SensorScopeWrite */
+static uint16_t SensorScopeWrite__value = 0;
 
-void Sensor__setLowByte(const uint8_t byte) {
-    Sensor__value = (uint16_t)((Sensor__value & ~(0xFFU << 0)) | ((byte & 0xFFU) << 0));
+void SensorScopeWrite__setLowByte(const uint8_t byte) {
+    SensorScopeWrite__value = (uint16_t)((SensorScopeWrite__value & ~(0xFFU << 0)) | ((byte & 0xFFU) << 0));
 }
 
-void Sensor__setHighNibble(const uint8_t nibble) {
-    Sensor__value = (uint16_t)((Sensor__value & ~(0xFU << 12)) | ((nibble & 0xFU) << 12));
+void SensorScopeWrite__setHighNibble(const uint8_t nibble) {
+    SensorScopeWrite__value = (uint16_t)((SensorScopeWrite__value & ~(0xFU << 12)) | ((nibble & 0xFU) << 12));
 }
 
-uint16_t Sensor__getValue(void) {
-    return Sensor__value;
+uint16_t SensorScopeWrite__getValue(void) {
+    return SensorScopeWrite__value;
 }
 
-void Sensor__reset(const uint16_t v) {
-    Sensor__value = v;
+void SensorScopeWrite__reset(const uint16_t v) {
+    SensorScopeWrite__value = v;
 }
 
-int main(void) {
+uint32_t runScopeWrite(void) {
     uint16_t result = 0;
-    Sensor__reset(0xF000U);
-    Sensor__setLowByte(0xABU);
-    result = Sensor__getValue();
+    SensorScopeWrite__reset(0xF000U);
+    SensorScopeWrite__setLowByte(0xABU);
+    result = SensorScopeWrite__getValue();
     if (result != 0xF0AB) {
         return 1U;
     }
-    Sensor__reset(0x0FFFU);
-    Sensor__setHighNibble(0x05U);
-    result = Sensor__getValue();
+    SensorScopeWrite__reset(0x0FFFU);
+    SensorScopeWrite__setHighNibble(0x05U);
+    result = SensorScopeWrite__getValue();
     if (result != 0x5FFF) {
         return 2U;
     }
-    Sensor__reset(0x1234U);
-    Sensor__setLowByte(0xFFU);
-    result = Sensor__getValue();
+    SensorScopeWrite__reset(0x1234U);
+    SensorScopeWrite__setLowByte(0xFFU);
+    result = SensorScopeWrite__getValue();
     if (result != 0x12FF) {
         return 3U;
     }

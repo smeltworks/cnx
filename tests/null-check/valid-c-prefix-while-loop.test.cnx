@@ -3,15 +3,15 @@
 // The while condition provides the C_NULL check, and reassignment is allowed.
 #include <stdio.h>
 
-mut string<64> buffer;
+mut string<64> bufferPrefix;
 
 void testWhileLoop() {
     // Use cstring for C pointer returns
-    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+    mut cstring c_line <- fgets(bufferPrefix, bufferPrefix.size, stdin);
 
     // While loop condition provides C_NULL check
     while (c_line != C_NULL) {
         (void)printf("Read: %s", c_line); // OK - checked by while condition
-        c_line <- fgets(buffer, buffer.size, stdin); // Reassignment allowed
+        c_line <- fgets(bufferPrefix, bufferPrefix.size, stdin); // Reassignment allowed
     }
 }

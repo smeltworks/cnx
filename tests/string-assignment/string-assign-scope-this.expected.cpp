@@ -27,32 +27,32 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-adr: 045
 // Issue #139: Test this.member string assignment in scopes (ADR-016)
-/* Scope: Logger */
-char Logger__message[65] = "";
+/* Scope: LoggerAssignScope */
+char LoggerAssignScope__message[65] = "";
 
-void Logger__setMessage(void) {
-    cnx_string_copy(Logger__message, "Hello from scope", 64U);
+void LoggerAssignScope__setMessage(void) {
+    cnx_string_copy(LoggerAssignScope__message, "Hello from scope", 64U);
 }
 
-void Logger__clear(void) {
-    cnx_string_copy(Logger__message, "", 64U);
+void LoggerAssignScope__clear(void) {
+    cnx_string_copy(LoggerAssignScope__message, "", 64U);
 }
 
-void Logger__setCustom(void) {
-    cnx_string_copy(Logger__message, "Custom", 64U);
+void LoggerAssignScope__setCustom(void) {
+    cnx_string_copy(LoggerAssignScope__message, "Custom", 64U);
 }
 
-int main(void) {
-    Logger__setMessage();
-    if ((uint32_t) strlen(Logger__message) != 16) {
+uint32_t runAssignScope(void) {
+    LoggerAssignScope__setMessage();
+    if ((uint32_t) strlen(LoggerAssignScope__message) != 16) {
         return 1U;
     }
-    Logger__clear();
-    if ((uint32_t) strlen(Logger__message) != 0) {
+    LoggerAssignScope__clear();
+    if ((uint32_t) strlen(LoggerAssignScope__message) != 0) {
         return 2U;
     }
-    Logger__setCustom();
-    if ((uint32_t) strlen(Logger__message) != 6) {
+    LoggerAssignScope__setCustom();
+    if ((uint32_t) strlen(LoggerAssignScope__message) != 6) {
         return 3U;
     }
     return 0U;

@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char* label;
-extern const char haystack[17];
+extern const char* labelMutConst;
+extern const char haystackMutConst[17];
 
 /* Function prototypes */
-void Board__rename(void);
-uint64_t Board__tagLength(void);
-uint64_t Board__nameLength(void);
+void BoardMutConst__rename(void);
+uint64_t BoardMutConst__tagLength(void);
+uint64_t BoardMutConst__nameLength(void);
+uint32_t runMutConst(void);
 
 #ifdef __cplusplus
 }

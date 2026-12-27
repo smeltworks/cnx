@@ -1,6 +1,6 @@
 // cnx alternative to cnx-alt-helper-cpp.hpp
 // Used to test E0504 error detection for .hpp files
 
-struct CppAltHelper {
+struct CppAltHelperAlt {
     i32 value;
 }

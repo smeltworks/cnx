@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t globalFlags;
-extern const uint8_t flags;
+extern const uint8_t globalFlagsTest2;
+extern const uint8_t flagsTest2;
 
 /* Function prototypes */
-void Control__setFlag(void);
-uint8_t Control__getFlags(void);
+void ControlTest2__setFlag(void);
+uint8_t ControlTest2__getFlags(void);
+uint32_t runTest2(void);
 
 #ifdef __cplusplus
 }

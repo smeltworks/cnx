@@ -1,11 +1,11 @@
 // test-error
 // Tests: a bare enum member written to an array slice is E0424, not an internal error (#1991 review)
-enum State {
+enum StateTarget {
     IDLE,
     RUNNING
 }
 
-void main() {
-    mut State[4] arr <- [State.IDLE*];
+void entryTarget() {
+    mut StateTarget[4] arr <- [StateTarget.IDLE*];
     arr[0, 2] <- RUNNING;
 }

@@ -20,13 +20,14 @@ uint32_t doubleU32(const uint32_t val);
 uint64_t doubleU64(const uint64_t val);
 int8_t negateI8(const int8_t val);
 int16_t negateI16(const int16_t val);
-int32_t negateI32(const int32_t val);
+int32_t negateI32Primitive(const int32_t val);
 int64_t negateI64(const int64_t val);
 bool flipBool(const bool val);
 void incrementU8(uint8_t& val);
-void incrementU32(uint32_t& val);
+void incrementU32Primitive(uint32_t& val);
 void incrementI32(int32_t& val);
 void toggleBool(bool& val);
+uint32_t runPrimitive(void);
 
 #ifdef __cplusplus
 }

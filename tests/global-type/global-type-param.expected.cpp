@@ -11,9 +11,9 @@
 // Tests: global.EnumType as function parameter type inside scope
 // Issue #478: global.EnumType not recognized as type reference inside scope
 // Define enum in same file to avoid cross-file header conflicts
-/* Scope: Processor */
+/* Scope: ProcessorGlobalParam */
 
-int32_t Processor__process(const EPriority priority) {
+int32_t ProcessorGlobalParam__process(const EPriorityGlobalParam priority) {
     if (static_cast<int32_t>(priority) == 0) {
         return 10;
     }
@@ -23,16 +23,16 @@ int32_t Processor__process(const EPriority priority) {
     return 30;
 }
 
-int main(void) {
-    int32_t result = Processor__process(EPriority__LOW);
+uint32_t runGlobalParam(void) {
+    int32_t result = ProcessorGlobalParam__process(EPriorityGlobalParam__LOW);
     if (result != 10) {
         return 1U;
     }
-    result = Processor__process(EPriority__MEDIUM);
+    result = ProcessorGlobalParam__process(EPriorityGlobalParam__MEDIUM);
     if (result != 20) {
         return 2U;
     }
-    result = Processor__process(EPriority__HIGH);
+    result = ProcessorGlobalParam__process(EPriorityGlobalParam__HIGH);
     if (result != 30) {
         return 3U;
     }

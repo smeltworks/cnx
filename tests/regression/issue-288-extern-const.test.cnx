@@ -28,7 +28,7 @@ scope ExternConstTest {
     }
 }
 
-u32 main() {
+u32 runExternConst() {
     // Test 1: Check STATUS_OK value
     if (ExternConstTest.STATUS_OK != 0) {
         return 1;

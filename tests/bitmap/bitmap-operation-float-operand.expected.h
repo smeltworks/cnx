@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Byte
+/* Bitmap: ByteOperation
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Byte;
+typedef uint8_t ByteOperation;
 
 /* Function prototypes */
 double floatAtRunTime(const double value);
-uint8_t atRunTime(const uint8_t value);
+uint8_t atRunTimeOperation(const uint8_t value);
+uint32_t runOperation(void);
 
 #ifdef __cplusplus
 }

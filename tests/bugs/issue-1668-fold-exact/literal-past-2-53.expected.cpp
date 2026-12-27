@@ -31,38 +31,38 @@ static inline uint64_t cnx_clamp_sub_u64(uint64_t a, uint64_t b) {
 // that read it as one gave 2^53: D folded to 0 (a false E0800), and s was
 // emitted as 0. C computes both as 1. The safe-range lines are controls
 // that still fold: E sizes `one`, and small is emitted as 1.
-extern const uint64_t BIG = 9007199254740993ULL;
+extern const uint64_t BIGLiteralPast = 9007199254740993ULL;
 
-extern const uint64_t SMALL = 9007199254740991ULL;
+extern const uint64_t SMALLLiteralPast = 9007199254740991ULL;
 
-uint64_t divide(const uint64_t x) {
-    const uint64_t D = cnx_clamp_sub_u64(BIG, 9007199254740992ULL);
+uint64_t divideLiteralPast(const uint64_t x) {
+    const uint64_t D = cnx_clamp_sub_u64(BIGLiteralPast, 9007199254740992ULL);
     return x / D;
 }
 
 uint64_t divideSmall(const uint64_t x) {
-    const uint64_t E = cnx_clamp_sub_u64(SMALL, 9007199254740990ULL);
+    const uint64_t E = cnx_clamp_sub_u64(SMALLLiteralPast, 9007199254740990ULL);
     uint8_t one[1] = {0U};
     one[0] = 1U;
     return cnx_clamp_mul_u64(x / E, one[0U]);
 }
 
-int main(void) {
+uint32_t runLiteralPast(void) {
     const int64_t s = 9007199254740993 - 9007199254740992;
     const int64_t small = 1;
-    const uint64_t q = divide(7ULL);
+    const uint64_t q = divideLiteralPast(7ULL);
     const uint64_t qs = divideSmall(9ULL);
     if (q != 7) {
-        return 1;
+        return 1U;
     }
     if (s != 1) {
-        return 2;
+        return 2U;
     }
     if (small != 1) {
-        return 3;
+        return 3U;
     }
     if (qs != 9) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

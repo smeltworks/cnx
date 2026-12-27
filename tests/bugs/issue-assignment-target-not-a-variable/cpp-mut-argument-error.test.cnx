@@ -5,17 +5,17 @@
 
 #include "device-events.hpp"
 
-void advance(mut u32 value) {
+void advanceCppMut(mut u32 value) {
     value <- value + 1;
 }
 
-u32 main() {
-    advance(device.Speed.SLOW);
-    advance(device.IDLE);
+u32 entryCppMut() {
+    advanceCppMut(device.Speed.SLOW);
+    advanceCppMut(device.IDLE);
 
     // Stays silent: a namespace's variable, a class's and an object's member
-    advance(device.ticks);
-    advance(Port.polled);
-    advance(port.received);
+    advanceCppMut(device.ticks);
+    advanceCppMut(Port.polled);
+    advanceCppMut(port.received);
     return 0;
 }

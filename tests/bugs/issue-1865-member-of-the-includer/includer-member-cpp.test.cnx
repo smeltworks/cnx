@@ -4,7 +4,7 @@
 // #1865: includer-member.test.cnx in C++ mode, which rejects the same calls.
 #include "included-half.cnx"
 
-scope Meter {
+scope MeterIncluded {
     public void store(u32 amount) {
         total <- amount;
     }

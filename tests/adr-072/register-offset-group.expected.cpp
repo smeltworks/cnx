@@ -12,13 +12,14 @@
 
 // ADR-072: members the hardware reaches through one offset are written as one
 // group, each keeping its own access mode, as a 16550 UART's RBR/THR/DLL.
-void send(const uint8_t b) {
-    UART0__THR = b;
+void sendGroup(const uint8_t b) {
+    UART0Group__THR = b;
 }
 
 uint8_t receive(void) {
-    return UART0__RBR;
+    return UART0Group__RBR;
 }
 
-int main(void) {
+uint32_t runGroup(void) {
+    return 0U;
 }

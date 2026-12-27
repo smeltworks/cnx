@@ -24,22 +24,22 @@
 // different handler either: `GLOBAL_REGISTER_BIT` routed to a handler that
 // skips the MMIO byte-aligned-write optimization, so the two spellings of one
 // write to a write-only register emitted different C.
-/* Scope: Driver */
+/* Scope: DriverRegister */
 
-void Driver__bareByteAligned(void) {
+void DriverRegister__bareByteAligned(void) {
     *((volatile uint8_t*)(0x40020009U)) = (255U);
 }
 
-void Driver__globalByteAligned(void) {
+void DriverRegister__globalByteAligned(void) {
     *((volatile uint8_t*)(0x40020009U)) = (255U);
 }
 
-void Driver__bareReadModifyWrite(void) {
-    PORT__Mode = (PORT__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
-    PORT__Mode = (PORT__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
+void DriverRegister__bareReadModifyWrite(void) {
+    PORTRegister__Mode = (PORTRegister__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
+    PORTRegister__Mode = (PORTRegister__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
 }
 
-void Driver__globalReadModifyWrite(void) {
-    PORT__Mode = (PORT__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
-    PORT__Mode = (PORT__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
+void DriverRegister__globalReadModifyWrite(void) {
+    PORTRegister__Mode = (PORTRegister__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
+    PORTRegister__Mode = (PORTRegister__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
 }

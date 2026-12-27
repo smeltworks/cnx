@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Reading {
+typedef struct ReadingImplementation {
     uint32_t value;
-} Reading;
+} ReadingImplementation;
 
 /* Function prototypes */
-Reading sample(const uint32_t raw);
+ReadingImplementation sampleImplementation(const uint32_t raw);
 
 #ifdef __cplusplus
 }

@@ -14,11 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t shared[5];
+extern const uint8_t sharedCrossTransitive[5];
 
 /* Function prototypes */
-uint32_t Store__slotCount(void);
-uint32_t Store__scratchCount(void);
+uint32_t StoreCrossTransitive__slotCount(void);
+uint32_t StoreCrossTransitive__scratchCount(void);
+uint32_t runCrossTransitive(void);
 
 #ifdef __cplusplus
 }

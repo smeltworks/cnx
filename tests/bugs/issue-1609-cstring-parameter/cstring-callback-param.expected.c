@@ -13,25 +13,25 @@
 // C type is its own (ADR-046), so it stays `const char*` by value and the body
 // reads the pointer, not a dereference of it. The call from C and the direct
 // call both pass the string.
-#include "cstring-callback-param.h"
+#include "../../../../../tests/bugs/issue-1609-cstring-parameter/cstring-callback-param.h"
 
 #include <stdint.h>
 #include <string.h>
 
-const char* lastSeen = "init";
+const char* lastSeenCallbackParam = "init";
 
-void onNote(const char* msg) {
-    lastSeen = msg;
+void onNoteCallbackParam(const char* msg) {
+    lastSeenCallbackParam = msg;
 }
 
-int main(void) {
-    hand(onNote);
-    if (strcmp(lastSeen, "wired") != 0) {
-        return 1;
+uint32_t runCallbackParam(void) {
+    hand(onNoteCallbackParam);
+    if (strcmp(lastSeenCallbackParam, "wired") != 0) {
+        return 1U;
     }
-    onNote("direct");
-    if (strcmp(lastSeen, "direct") != 0) {
-        return 2;
+    onNoteCallbackParam("direct");
+    if (strcmp(lastSeenCallbackParam, "direct") != 0) {
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

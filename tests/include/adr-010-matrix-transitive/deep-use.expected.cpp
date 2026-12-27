@@ -21,17 +21,17 @@
 
 #include <stdint.h>
 
-DeepReading gDeep = {};
+DeepReadingLib gDeep = {};
 
 /* Scope: DeepConsumer */
-static const DeepReading DeepConsumer__cached = { .value = 0U };
+static const DeepReadingLib DeepConsumer__cached = { .value = 0U };
 
 uint32_t DeepConsumer__read(void) {
-    return deepValue();
+    return deepValueLib();
 }
 
-int main(void) {
-    gDeep.value = viaDeep();
+uint32_t runDeep(void) {
+    gDeep.value = viaDeepMid();
     if (gDeep.value != 9) {
         return 1U;
     }

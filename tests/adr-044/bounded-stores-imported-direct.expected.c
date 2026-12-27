@@ -9,15 +9,15 @@
 // test-adr: 044
 // ADR-044 "Bounded `clamp` and `wrap`" (#2602): every store into a bounded
 // place is narrowed into the place's own bounds, here places declared in a
-// file one include away. This file's own `digit` is `wrap(0, 9)`, so a
+// file one include away. This file's own `digitStoresDirect` is `wrap(0, 9)`, so a
 // store narrowed by the wrong place's bounds returns another value: 150
-// stored into `clamp(0, 100) sharedLevel` is 100, into `digit` 0, into an
-// element of `wrap(10, 20) sharedRing` 18 (10 + 140 mod 11), and into a
+// stored into `clamp(0, 100) sharedLevelAdr` is 100, into `digitStoresDirect` 0, into an
+// element of `wrap(10, 20) sharedRingAdr` 18 (10 + 140 mod 11), and into a
 // `clamp(0, 100)` field of an included struct 100, as an initializer and as
-// an assignment. `percentOf` returns 100 for 150: its `return` narrows. 150
+// an assignment. `percentOfAdr` returns 100 for 150: its `return` narrows. 150
 // arrives as a parameter, so it is known only at run time (a constant would
 // be E0868).
-// NEGATIVE CONTROL: `digit` read into `sharedLevel` is inside its bounds and
+// NEGATIVE CONTROL: `digitStoresDirect` read into `sharedLevelAdr` is inside its bounds and
 // stays 0.
 #include "adr-044-bounded.h"
 
@@ -57,45 +57,45 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t digit = 0U;
+uint8_t digitStoresDirect = 0U;
 
-uint32_t stores(const uint8_t raw) {
-    sharedLevel = cnx_clamp_bounds_u8(raw, 0U, 100U);
-    if (sharedLevel != 100) {
+uint32_t storesStoresDirect(const uint8_t rawArray) {
+    sharedLevelAdr = cnx_clamp_bounds_u8(rawArray, 0U, 100U);
+    if (sharedLevelAdr != 100) {
         return 1U;
     }
-    digit = cnx_wrap_bounds_u8(raw, 0U, 9U);
-    if (digit != 0) {
+    digitStoresDirect = cnx_wrap_bounds_u8(rawArray, 0U, 9U);
+    if (digitStoresDirect != 0) {
         return 2U;
     }
-    sharedRing[1] = cnx_wrap_bounds_u8(raw, 10U, 20U);
-    if (sharedRing[1U] != 18) {
+    sharedRingAdr[1] = cnx_wrap_bounds_u8(rawArray, 10U, 20U);
+    if (sharedRingAdr[1U] != 18) {
         return 3U;
     }
-    const Dial dial = { .level = cnx_clamp_bounds_u8(raw, 0U, 100U) };
-    if (dial.level != 100) {
+    const DialAdr dial = { .levelNegations = cnx_clamp_bounds_u8(rawArray, 0U, 100U) };
+    if (dial.levelNegations != 100) {
         return 4U;
     }
-    Dial moving = { .level = 0U };
-    moving.level = cnx_clamp_bounds_u8(raw, 0U, 100U);
-    if (moving.level != 100) {
+    DialAdr moving = { .levelNegations = 0U };
+    moving.levelNegations = cnx_clamp_bounds_u8(rawArray, 0U, 100U);
+    if (moving.levelNegations != 100) {
         return 5U;
     }
-    const uint8_t percent = percentOf(raw);
+    const uint8_t percent = percentOfAdr(rawArray);
     if (percent != 100) {
         return 6U;
     }
-    digit = cnx_wrap_bounds_u8(sharedLevel, 0U, 9U);
-    if (digit != 0) {
+    digitStoresDirect = cnx_wrap_bounds_u8(sharedLevelAdr, 0U, 9U);
+    if (digitStoresDirect != 0) {
         return 7U;
     }
-    sharedLevel = digit;
-    if (sharedLevel != 0) {
+    sharedLevelAdr = digitStoresDirect;
+    if (sharedLevelAdr != 0) {
         return 8U;
     }
     return 0U;
 }
 
-int main(void) {
-    return stores(150U);
+uint32_t runStoresDirect(void) {
+    return storesStoresDirect(150U);
 }

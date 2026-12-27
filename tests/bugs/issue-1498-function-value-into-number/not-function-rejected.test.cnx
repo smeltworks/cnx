@@ -4,25 +4,25 @@
 // enum's member, a variable that is not a callback, or a list of callbacks
 // in a callback slot is no function. The controls stay silent: a function
 // of the slot's own type, and a variable of it.
-enum Mode {
+enum ModeNot {
     IDLE,
     RUN
 }
 
-u32 handler() {
+u32 handlerNot() {
     return 1;
 }
 
-void call(handler h) {}
+void callNot(handlerNot h) {}
 
-void slots() {
+void slotsNot() {
     mut u32 count <- 4;
-    handler fromNumber <- 5;
-    handler fromEnum <- Mode.RUN;
-    handler fromVariable <- count;
-    call(count);
+    handlerNot fromNumber <- 5;
+    handlerNot fromEnum <- ModeNot.RUN;
+    handlerNot fromVariable <- count;
+    callNot(count);
 
-    handler good <- handler;
-    handler copy <- good;
-    call(copy);
+    handlerNot good <- handlerNot;
+    handlerNot copy <- good;
+    callNot(copy);
 }

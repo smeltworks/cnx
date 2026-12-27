@@ -5,7 +5,7 @@
 
 #include "CopyConstructible.hpp"
 
-i32 main() {
+u32 runConstruction() {
     // Source instance
     CopyConstructible src <- { id: 100, data: 200 };
 

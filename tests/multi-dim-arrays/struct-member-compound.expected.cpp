@@ -41,37 +41,37 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 
 // Test: Compound assignment on struct member arrays
 // Verifies fix for line 4114 in CodeGenerator.ts
-Buffer buf = {};
+BufferStructCompound bufStructCompound = {};
 
-int main(void) {
+int32_t entryStructCompound(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp0[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 8U; cnx_tmp1++) {
-        buf.data[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        bufStructCompound.data[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const int32_t cnx_tmp2[4] = {0};
     for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 4U; cnx_tmp3++) {
-        buf.counts[cnx_tmp3] = cnx_tmp2[cnx_tmp3];
+        bufStructCompound.counts[cnx_tmp3] = cnx_tmp2[cnx_tmp3];
     }
-    buf.data[0] = 50U;
-    buf.data[1] = 100U;
-    buf.counts[0] = 1000;
-    buf.counts[1] = 500;
-    buf.data[0] = cnx_clamp_add_u8(buf.data[0], 10U);
-    buf.data[1] = cnx_clamp_sub_u8(buf.data[1], 25U);
-    buf.counts[0] = cnx_clamp_add_i32(buf.counts[0], 500);
-    buf.counts[1] = cnx_clamp_sub_i32(buf.counts[1], 200);
-    if (buf.data[0U] != 60) {
+    bufStructCompound.data[0] = 50U;
+    bufStructCompound.data[1] = 100U;
+    bufStructCompound.counts[0] = 1000;
+    bufStructCompound.counts[1] = 500;
+    bufStructCompound.data[0] = cnx_clamp_add_u8(bufStructCompound.data[0], 10U);
+    bufStructCompound.data[1] = cnx_clamp_sub_u8(bufStructCompound.data[1], 25U);
+    bufStructCompound.counts[0] = cnx_clamp_add_i32(bufStructCompound.counts[0], 500);
+    bufStructCompound.counts[1] = cnx_clamp_sub_i32(bufStructCompound.counts[1], 200);
+    if (bufStructCompound.data[0U] != 60) {
         return 1;
     }
-    if (buf.data[1U] != 75) {
+    if (bufStructCompound.data[1U] != 75) {
         return 1;
     }
-    if (buf.counts[0U] != 1500) {
+    if (bufStructCompound.counts[0U] != 1500) {
         return 1;
     }
-    if (buf.counts[1U] != 300) {
+    if (bufStructCompound.counts[1U] != 300) {
         return 1;
     }
     return 0;

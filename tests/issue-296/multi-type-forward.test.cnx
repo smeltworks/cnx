@@ -6,35 +6,35 @@
 #include <multi-type-forward-types.cnx>
 
 scope DeviceManager {
-    mut DeviceConfig config;
-    mut DeviceStatus status;
+    mut DeviceConfigMulti config;
+    mut DeviceStatusMulti status;
 
-    public void configure(DeviceConfig newConfig) {
+    public void configure(DeviceConfigMulti newConfig) {
         this.config <- newConfig;
     }
 
-    public DeviceConfig getConfig() {
+    public DeviceConfigMulti getConfig() {
         return this.config;
     }
 
-    public void setStatus(DeviceStatus newStatus) {
+    public void setStatus(DeviceStatusMulti newStatus) {
         this.status <- newStatus;
     }
 
-    public DeviceStatus getStatus() {
+    public DeviceStatusMulti getStatus() {
         return this.status;
     }
 
-    public EDeviceState getState() {
+    public EDeviceStateMulti getState() {
         return this.status.state;
     }
 }
 
-u32 main() {
-    DeviceConfig cfg <- { baudRate: 115200, address: 0x42 };
+u32 runMultiType() {
+    DeviceConfigMulti cfg <- { baudRate: 115200, address: 0x42 };
     DeviceManager.configure(cfg);
 
-    DeviceConfig retrievedCfg <- DeviceManager.getConfig();
+    DeviceConfigMulti retrievedCfg <- DeviceManager.getConfig();
     if (retrievedCfg.baudRate != 115200) {
         return 1;
     }
@@ -42,15 +42,15 @@ u32 main() {
         return 2;
     }
 
-    DeviceStatus stat <- {
-        state: EDeviceState.STATE_ACTIVE,
+    DeviceStatusMulti stat <- {
+        state: EDeviceStateMulti.STATE_ACTIVE,
         errorCount: 0,
         connected: true
     };
     DeviceManager.setStatus(stat);
 
-    DeviceStatus retrievedStat <- DeviceManager.getStatus();
-    if (retrievedStat.state != EDeviceState.STATE_ACTIVE) {
+    DeviceStatusMulti retrievedStat <- DeviceManager.getStatus();
+    if (retrievedStat.state != EDeviceStateMulti.STATE_ACTIVE) {
         return 3;
     }
     if (retrievedStat.errorCount != 0) {
@@ -60,8 +60,8 @@ u32 main() {
         return 5;
     }
 
-    EDeviceState state <- DeviceManager.getState();
-    if (state != EDeviceState.STATE_ACTIVE) {
+    EDeviceStateMulti state <- DeviceManager.getState();
+    if (state != EDeviceStateMulti.STATE_ACTIVE) {
         return 6;
     }
 

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i64-compound-assign.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -45,7 +47,7 @@ static inline int64_t cnx_clamp_sub_i64(int64_t a, int64_t b) {
 // Validates: 8 compound operators (+<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-)
 // Note: Shift operators (<<<-, >><-) are rejected on signed types per MISRA C:2012 Rule 10.1
 // Coverage: Issue #22 - Complete compound assignment operator coverage
-int main(void) {
+uint32_t runI64Assign(void) {
     int64_t val = 1000000000000;
     val = cnx_clamp_add_i64(val, 500000000000);
     if (val != 1500000000000) {

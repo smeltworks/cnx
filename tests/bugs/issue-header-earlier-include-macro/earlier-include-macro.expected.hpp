@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[8];
-extern uint8_t made[6];
-extern uint8_t frames[8];
-extern uint8_t logs[4];
+extern uint8_t copyEarlierInclude[8];
+extern uint8_t madeEarlierInclude[6];
+extern uint8_t framesEarlierInclude[8];
+extern uint8_t logsEarlierInclude[4];
+
+/* Function prototypes */
+uint32_t runEarlierInclude(void);
 
 #ifdef __cplusplus
 }

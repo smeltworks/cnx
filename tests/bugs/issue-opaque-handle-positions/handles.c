@@ -22,5 +22,5 @@ Dev* sharedPair[2] = {0};
 Dev* Rack__unit = NULL;
 
 void Rack__attach(void) {
-    Rack__unit = dev_create();
+    Rack__unit = device_create();
 }

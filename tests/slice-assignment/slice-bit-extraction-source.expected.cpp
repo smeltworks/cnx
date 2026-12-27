@@ -13,7 +13,7 @@
 // buf[0,4] <- b[0,32] leaked the u8 element type as expectedType into the source
 // expression, generating (uint8_t)((b) & 0xFFFFFFFFU) and writing only the low
 // byte (78 00 00 00). The full 32 bits must be written little-endian.
-uint32_t runSliceBitExtractionSource(void) {
+uint32_t runExtraction(void) {
     uint8_t buf[8] = {};
     const uint32_t b = 0x12345678U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */

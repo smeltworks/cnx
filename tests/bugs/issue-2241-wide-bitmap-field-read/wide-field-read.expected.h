@@ -40,14 +40,15 @@ typedef uint32_t Halves;
 typedef uint32_t EnumWide;
 
 /* External variables */
-extern Whole w;
-extern Near n;
-extern Halves h;
-extern EnumWide e;
+extern Whole wWideField;
+extern Near nWideField;
+extern Halves hWideField;
+extern EnumWide eWideField;
 
 /* Function prototypes */
-uint32_t readAll(const Whole* value);
+uint32_t readAllWideField(const Whole* value);
 uint32_t readRest(Near* value);
+uint32_t runWideField(void);
 
 #ifdef __cplusplus
 }

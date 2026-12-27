@@ -15,35 +15,38 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1
-} EColor;
+    EColorNamedConst__RED = 0,
+    EColorNamedConst__GREEN = 1
+} EColorNamedConst;
 
 /* Struct definitions */
-typedef struct P {
+typedef struct PNamedConst {
     uint32_t x;
     uint8_t y;
-} P;
+} PNamedConst;
 
 /* External variables */
-extern const uint8_t CH;
-extern const uint8_t first;
+extern const uint8_t CHNamedConst;
+extern const uint8_t firstNamedConst;
 extern const uint32_t FROM_MACRO;
-extern const uint32_t fromMacro;
-extern const uint8_t S__CH;
-extern const uint32_t S__LIMIT;
-extern const uint32_t S__COUNT;
-extern const EColor S__COLOR;
+extern const uint32_t fromMacroNamedConst;
+extern const uint8_t SNamedConst__CHNamedConst;
+extern const uint32_t SNamedConst__LIMIT;
+extern const uint32_t SNamedConst__COUNT;
+extern const EColorNamedConst SNamedConst__COLOR;
 extern const uint8_t scoped;
 extern const uint32_t scopedMacro;
 extern const uint32_t scopedSum;
 extern const uint8_t provided;
-extern const uint32_t A;
-extern const uint32_t mixed;
-extern const uint32_t sized;
-extern const EColor K;
-extern const EColor color;
-extern const EColor scopedColor;
+extern const uint32_t ANamedConst;
+extern const uint32_t mixedNamedConst;
+extern const uint32_t sizedNamedConst;
+extern const EColorNamedConst KNamedConst;
+extern const EColorNamedConst colorNamedConst;
+extern const EColorNamedConst scopedColor;
+
+/* Function prototypes */
+uint32_t runNamedConst(void);
 
 #ifdef __cplusplus
 }

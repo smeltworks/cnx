@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-compound-update.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -31,7 +33,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Coverage: Section 7.4 - for loop with compound update
 // Tests: for loops using compound assignment operators in update
-int main(void) {
+uint32_t runCompoundUpdate(void) {
     uint32_t sum = 0U;
     uint32_t i = 0U;
     sum = 0U;

@@ -7,11 +7,11 @@
 // a cnx function, and nothing where the list is a typedef of void.
 #include "samples.h"
 
-u32 doubled(u32 code) {
+u32 doubledPas(u32 code) {
     return code * 2;
 }
 
-u32 filled() {
+u32 filledPas() {
     mut u8[8] bytes;
     mut u32 got <- 0;
     if (samples.fills[1] != C_NULL) {
@@ -22,8 +22,8 @@ u32 filled() {
     return got + bytes[7];
 }
 
-u32 main() {
-    u32 element <- filled();
+u32 runPas() {
+    u32 element <- filledPas();
     if (element != 9) {
         return 1;
     }
@@ -54,13 +54,13 @@ u32 main() {
         }
     }
     if (samples.apply != C_NULL) {
-        u32 changed <- samples.apply(doubled, 21);
+        u32 changed <- samples.apply(doubledPas, 21);
         if (changed != 42) {
             return 6;
         }
     }
     if (samples.applies[1] != C_NULL) {
-        u32 changed <- samples.applies[1](doubled, 4);
+        u32 changed <- samples.applies[1](doubledPas, 4);
         if (changed != 8) {
             return 7;
         }

@@ -48,33 +48,33 @@ uint16_t LengthTest__getLengthPlusOffset(void) {
     return cnx_clamp_add_u16(LengthTest__offset, LengthTest__length);
 }
 
-int main(void) {
+uint32_t runLengthVariable(void) {
     uint8_t resultLen = LengthTest__getLength();
     if (resultLen != 0) {
-        return 1;
+        return 1U;
     }
     LengthTest__setLength(42U);
     resultLen = LengthTest__getLength();
     if (resultLen != 42) {
-        return 2;
+        return 2U;
     }
     uint16_t resultOffset = LengthTest__getOffset();
     if (resultOffset != 0) {
-        return 3;
+        return 3U;
     }
     LengthTest__setOffset(100U);
     resultOffset = LengthTest__getOffset();
     if (resultOffset != 100) {
-        return 4;
+        return 4U;
     }
     const uint16_t resultSum = LengthTest__getLengthPlusOffset();
     if (resultSum != 142) {
-        return 5;
+        return 5U;
     }
     LengthTest__setLength(255U);
     resultLen = LengthTest__getLength();
     if (resultLen != 255) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

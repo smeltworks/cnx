@@ -1,17 +1,17 @@
 // test-error
 // test-adr: 057
-// #2001: `global.count <- 2` writes the file-scope `count`, so it does not
+// #2001: `global.countGlobal <- 2` writes the file-scope `countGlobal`, so it does not
 // initialize the scope member of the same name
-u32 count <- 1;
+u32 countGlobal <- 1;
 
-scope S {
-    u32 count;
+scope SGlobal {
+    u32 countGlobal;
 
     public void f() {
-        global.count <- 2;
+        global.countGlobal <- 2;
     }
 
     public u32 g() {
-        return count;
+        return countGlobal;
     }
 }

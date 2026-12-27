@@ -14,7 +14,7 @@
 
 u8 _msg_len <- 42;
 
-u32 count() {
+u32 countStrlen() {
     string<16> msg <- "hello";
     mut u32 total <- 0;
 
@@ -25,8 +25,8 @@ u32 count() {
     return total;
 }
 
-u32 main() {
-    u32 total <- count();
+u32 runStrlen() {
+    u32 total <- countStrlen();
 
     if (total != 47) {
         return 1;

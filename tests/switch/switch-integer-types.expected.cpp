@@ -11,25 +11,25 @@
 // ADR-025: Switch statement test for all integer types
 // Tests: u8, u16, u32, u64, i8, i16, i32, i64 switch expressions
 // Coverage: Section 7 (Control Flow) - switch with all integer types
-uint32_t result = 0;
+uint32_t resultIntegerTypes = 0;
 
 // === UNSIGNED TYPE HELPERS ===
 void testSwitchU8(const uint8_t val) {
     switch (val) {
         case 0: {
-            result = 100U;
+            resultIntegerTypes = 100U;
             break;
         }
         case 10: {
-            result = 110U;
+            resultIntegerTypes = 110U;
             break;
         }
         case 255: {
-            result = 355U;
+            resultIntegerTypes = 355U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
@@ -38,19 +38,19 @@ void testSwitchU8(const uint8_t val) {
 void testSwitchU16(const uint16_t val) {
     switch (val) {
         case 0: {
-            result = 200U;
+            resultIntegerTypes = 200U;
             break;
         }
         case 1000: {
-            result = 1200U;
+            resultIntegerTypes = 1200U;
             break;
         }
         case 65535: {
-            result = 65735U;
+            resultIntegerTypes = 65735U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
@@ -59,15 +59,15 @@ void testSwitchU16(const uint16_t val) {
 void testSwitchU32(const uint32_t val) {
     switch (val) {
         case 0: {
-            result = 300U;
+            resultIntegerTypes = 300U;
             break;
         }
         case 1000000: {
-            result = 1000300U;
+            resultIntegerTypes = 1000300U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
@@ -76,15 +76,15 @@ void testSwitchU32(const uint32_t val) {
 void testSwitchU64(const uint64_t val) {
     switch (val) {
         case 0: {
-            result = 400U;
+            resultIntegerTypes = 400U;
             break;
         }
         case 1000000000000: {
-            result = 401U;
+            resultIntegerTypes = 401U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
@@ -96,19 +96,19 @@ void testSwitchU64(const uint64_t val) {
 void testSwitchI8(const int8_t val) {
     switch (val) {
         case 0: {
-            result = 500U;
+            resultIntegerTypes = 500U;
             break;
         }
         case 50: {
-            result = 501U;
+            resultIntegerTypes = 501U;
             break;
         }
         case 127: {
-            result = 502U;
+            resultIntegerTypes = 502U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
@@ -117,19 +117,19 @@ void testSwitchI8(const int8_t val) {
 void testSwitchI16(const int16_t val) {
     switch (val) {
         case 0: {
-            result = 600U;
+            resultIntegerTypes = 600U;
             break;
         }
         case 5000: {
-            result = 601U;
+            resultIntegerTypes = 601U;
             break;
         }
         case 32767: {
-            result = 602U;
+            resultIntegerTypes = 602U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
@@ -138,19 +138,19 @@ void testSwitchI16(const int16_t val) {
 void testSwitchI32(const int32_t val) {
     switch (val) {
         case 0: {
-            result = 700U;
+            resultIntegerTypes = 700U;
             break;
         }
         case 1000000: {
-            result = 701U;
+            resultIntegerTypes = 701U;
             break;
         }
         case 2000000: {
-            result = 702U;
+            resultIntegerTypes = 702U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
@@ -159,43 +159,43 @@ void testSwitchI32(const int32_t val) {
 void testSwitchI64(const int64_t val) {
     switch (val) {
         case 0: {
-            result = 800U;
+            resultIntegerTypes = 800U;
             break;
         }
         case 5000000000: {
-            result = 801U;
+            resultIntegerTypes = 801U;
             break;
         }
         case 9000000000: {
-            result = 802U;
+            resultIntegerTypes = 802U;
             break;
         }
         default: {
-            result = 999U;
+            resultIntegerTypes = 999U;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runIntegerTypes(void) {
     const uint8_t u8_zero = 0U;
     const uint8_t u8_ten = 10U;
     const uint8_t u8_max = 255U;
     const uint8_t u8_other = 50U;
     testSwitchU8(u8_zero);
-    if (result != 100) {
+    if (resultIntegerTypes != 100) {
         return 1U;
     }
     testSwitchU8(u8_ten);
-    if (result != 110) {
+    if (resultIntegerTypes != 110) {
         return 2U;
     }
     testSwitchU8(u8_max);
-    if (result != 355) {
+    if (resultIntegerTypes != 355) {
         return 3U;
     }
     testSwitchU8(u8_other);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 4U;
     }
     const uint16_t u16_zero = 0U;
@@ -203,49 +203,49 @@ int main(void) {
     const uint16_t u16_max = 65535U;
     const uint16_t u16_other = 5000U;
     testSwitchU16(u16_zero);
-    if (result != 200) {
+    if (resultIntegerTypes != 200) {
         return 5U;
     }
     testSwitchU16(u16_mid);
-    if (result != 1200) {
+    if (resultIntegerTypes != 1200) {
         return 6U;
     }
     testSwitchU16(u16_max);
-    if (result != 65735) {
+    if (resultIntegerTypes != 65735) {
         return 7U;
     }
     testSwitchU16(u16_other);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 8U;
     }
     const uint32_t u32_zero = 0U;
     const uint32_t u32_mid = 1000000U;
     const uint32_t u32_other = 12345U;
     testSwitchU32(u32_zero);
-    if (result != 300) {
+    if (resultIntegerTypes != 300) {
         return 9U;
     }
     testSwitchU32(u32_mid);
-    if (result != 1000300) {
+    if (resultIntegerTypes != 1000300) {
         return 10U;
     }
     testSwitchU32(u32_other);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 11U;
     }
     const uint64_t u64_zero = 0ULL;
     const uint64_t u64_large = 1000000000000ULL;
     const uint64_t u64_other = 9999ULL;
     testSwitchU64(u64_zero);
-    if (result != 400) {
+    if (resultIntegerTypes != 400) {
         return 12U;
     }
     testSwitchU64(u64_large);
-    if (result != 401) {
+    if (resultIntegerTypes != 401) {
         return 13U;
     }
     testSwitchU64(u64_other);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 14U;
     }
     const int8_t i8_zero = 0;
@@ -253,19 +253,19 @@ int main(void) {
     const int8_t i8_max = 127;
     const int8_t i8_neg = -50;
     testSwitchI8(i8_zero);
-    if (result != 500) {
+    if (resultIntegerTypes != 500) {
         return 15U;
     }
     testSwitchI8(i8_mid);
-    if (result != 501) {
+    if (resultIntegerTypes != 501) {
         return 16U;
     }
     testSwitchI8(i8_max);
-    if (result != 502) {
+    if (resultIntegerTypes != 502) {
         return 17U;
     }
     testSwitchI8(i8_neg);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 18U;
     }
     const int16_t i16_zero = 0;
@@ -273,19 +273,19 @@ int main(void) {
     const int16_t i16_max = 32767;
     const int16_t i16_neg = -5000;
     testSwitchI16(i16_zero);
-    if (result != 600) {
+    if (resultIntegerTypes != 600) {
         return 19U;
     }
     testSwitchI16(i16_mid);
-    if (result != 601) {
+    if (resultIntegerTypes != 601) {
         return 20U;
     }
     testSwitchI16(i16_max);
-    if (result != 602) {
+    if (resultIntegerTypes != 602) {
         return 21U;
     }
     testSwitchI16(i16_neg);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 22U;
     }
     const int32_t i32_zero = 0;
@@ -293,19 +293,19 @@ int main(void) {
     const int32_t i32_high = 2000000;
     const int32_t i32_neg = -1000000;
     testSwitchI32(i32_zero);
-    if (result != 700) {
+    if (resultIntegerTypes != 700) {
         return 23U;
     }
     testSwitchI32(i32_mid);
-    if (result != 701) {
+    if (resultIntegerTypes != 701) {
         return 24U;
     }
     testSwitchI32(i32_high);
-    if (result != 702) {
+    if (resultIntegerTypes != 702) {
         return 25U;
     }
     testSwitchI32(i32_neg);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 26U;
     }
     const int64_t i64_zero = 0;
@@ -313,19 +313,19 @@ int main(void) {
     const int64_t i64_high = 9000000000;
     const int64_t i64_neg = -5000000000;
     testSwitchI64(i64_zero);
-    if (result != 800) {
+    if (resultIntegerTypes != 800) {
         return 27U;
     }
     testSwitchI64(i64_mid);
-    if (result != 801) {
+    if (resultIntegerTypes != 801) {
         return 28U;
     }
     testSwitchI64(i64_high);
-    if (result != 802) {
+    if (resultIntegerTypes != 802) {
         return 29U;
     }
     testSwitchI64(i64_neg);
-    if (result != 999) {
+    if (resultIntegerTypes != 999) {
         return 30U;
     }
     return 0U;

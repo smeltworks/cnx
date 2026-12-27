@@ -1,16 +1,16 @@
 // test-execution
 // ADR-013: Const f32 variable
 // Tests: const f32 declaration and read access
-f32 PI <- 3.14159;
+f32 PIF32Variable <- 3.14159;
 
 f32 GRAVITY <- 9.81;
 
-f32 ZERO <- 0.0;
+f32 ZEROF32Variable <- 0.0;
 
-u32 main() {
+u32 runF32Variable() {
 
     // Test 1: Read const into local variable
-    f32 pi <- PI;
+    f32 pi <- PIF32Variable;
     if (pi < 3.14) {
         return 1;
     }
@@ -28,13 +28,13 @@ u32 main() {
     }
 
     // Test 3: Read zero const
-    f32 zero <- ZERO;
+    f32 zero <- ZEROF32Variable;
     if (zero != 0.0) {
         return 5;
     }
 
     // Test 4: Use const in arithmetic
-    f32 circumference <- 2.0 * PI * 10.0;
+    f32 circumference <- 2.0 * PIF32Variable * 10.0;
     if (circumference < 62.0) {
         return 6;
     }
@@ -43,7 +43,7 @@ u32 main() {
     }
 
     // Test 5: Use const in comparison
-    if (ZERO >= GRAVITY) {
+    if (ZEROF32Variable >= GRAVITY) {
         return 8;
     }
 

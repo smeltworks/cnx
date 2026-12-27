@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t wrapPasses(void);
-uint8_t stepped(void);
+uint8_t wrapPassesWrapControl(void);
+uint8_t steppedWrapControl(void);
+uint32_t runWrapControl(void);
 
 #ifdef __cplusplus
 }

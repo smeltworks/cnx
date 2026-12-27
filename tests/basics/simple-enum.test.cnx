@@ -2,59 +2,59 @@
 // Tests: Basic enum definition and usage
 // Demonstrates: enum declaration, values, assignment, comparison
 
-enum Status {
+enum StatusSimpleEnum {
     IDLE, // 0 (implicit)
     RUNNING, // 1
     PAUSED, // 2
     STOPPED // 3
 }
 
-enum Priority {
+enum PrioritySimpleEnum {
     LOW <- 1,
     MEDIUM <- 5,
     HIGH <- 10,
     CRITICAL <- 100
 }
 
-u32 main() {
+u32 runSimpleEnum() {
     // Enum variable declaration
-    mut Status s <- Status.IDLE;
+    mut StatusSimpleEnum s <- StatusSimpleEnum.IDLE;
 
     // Enum comparison
-    if (s != Status.IDLE) {
+    if (s != StatusSimpleEnum.IDLE) {
         return 1;
     }
 
     // Enum assignment
-    s <- Status.RUNNING;
-    if (s != Status.RUNNING) {
+    s <- StatusSimpleEnum.RUNNING;
+    if (s != StatusSimpleEnum.RUNNING) {
         return 2;
     }
 
     // Enum with explicit values
-    Priority p <- Priority.HIGH;
-    if (p != Priority.HIGH) {
+    PrioritySimpleEnum p <- PrioritySimpleEnum.HIGH;
+    if (p != PrioritySimpleEnum.HIGH) {
         return 3;
     }
 
     // Compare different enum values
-    if (Status.IDLE = Status.RUNNING) {
+    if (StatusSimpleEnum.IDLE = StatusSimpleEnum.RUNNING) {
         return 4;
     }
-    if (Priority.LOW = Priority.HIGH) {
+    if (PrioritySimpleEnum.LOW = PrioritySimpleEnum.HIGH) {
         return 5;
     }
 
     // Enum in conditional
-    s <- Status.PAUSED;
-    bool isPaused <- (s = Status.PAUSED);
+    s <- StatusSimpleEnum.PAUSED;
+    bool isPaused <- (s = StatusSimpleEnum.PAUSED);
     if (isPaused != true) {
         return 6;
     }
 
     // Multiple enum variables
-    Status s1 <- Status.IDLE;
-    Status s2 <- Status.STOPPED;
+    StatusSimpleEnum s1 <- StatusSimpleEnum.IDLE;
+    StatusSimpleEnum s2 <- StatusSimpleEnum.STOPPED;
     if (s1 = s2) {
         return 7;
     }

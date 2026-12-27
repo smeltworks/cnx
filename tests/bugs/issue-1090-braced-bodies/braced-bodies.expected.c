@@ -23,7 +23,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // #1090 negative control: braced bodies, and an `else if` chain (the one
 // unbraced `else` body allowed), are not E0716.
-uint32_t classify(const uint32_t v) {
+uint32_t classifyBraced(const uint32_t v) {
     uint32_t r = 0U;
     if (v == 0) {
         r = 1U;
@@ -35,10 +35,10 @@ uint32_t classify(const uint32_t v) {
     return r;
 }
 
-int main(void) {
+uint32_t runBraced(void) {
     uint32_t total = 0U;
     for (uint32_t i = 0U; i < 3; i = cnx_clamp_add_u32(i, 1U)) {
-        total = cnx_clamp_add_u32(total, classify(i));
+        total = cnx_clamp_add_u32(total, classifyBraced(i));
     }
     while (total < 7) {
         total = cnx_clamp_add_u32(total, 1U);

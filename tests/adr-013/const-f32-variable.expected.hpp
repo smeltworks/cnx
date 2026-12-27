@@ -6,14 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const float PI;
+extern const float PIF32Variable;
 extern const float GRAVITY;
-extern const float ZERO;
+extern const float ZEROF32Variable;
+
+/* Function prototypes */
+uint32_t runF32Variable(void);
 
 #ifdef __cplusplus
 }

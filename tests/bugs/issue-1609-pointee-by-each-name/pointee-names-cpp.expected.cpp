@@ -14,7 +14,7 @@
 // `gauge_t` and `gauge_s` were two types to E0895, and every typedef that a
 // struct with no tag declares was the struct itself: the element count of a
 // `device_trio_t` was lost, and `trio[2].id` was a member of a bool.
-#include "pointee-names-cpp.hpp"
+#include "../../../tests/bugs/issue-1609-pointee-by-each-name/pointee-names-cpp.hpp"
 
 #include <stdint.h>
 

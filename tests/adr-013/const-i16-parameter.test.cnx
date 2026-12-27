@@ -12,7 +12,7 @@ i16 absConstI16(i16 value) {
     return value;
 }
 
-u32 main() {
+u32 runI16Parameter() {
 
     // Test 1: Read positive const parameter
     i16 result <- readConstI16(10000);

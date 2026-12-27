@@ -31,7 +31,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // The counter is a `u32` because a narrower one is cast back after integer
 // promotion (MISRA C:2012 Rule 10.3) on the statement path, which the header
 // now shares.
-uint8_t wrapPasses(void) {
+uint8_t wrapPassesNoControl(void) {
     uint8_t n = 0U;
     const uint32_t start = 4294967290U;
     const uint32_t step = 10U;
@@ -60,8 +60,8 @@ uint8_t floatPasses(void) {
     return n;
 }
 
-int main(void) {
-    const uint8_t wraps = wrapPasses();
+uint32_t runNoControl(void) {
+    const uint8_t wraps = wrapPassesNoControl();
     if (wraps != 1) {
         return 1U;
     }

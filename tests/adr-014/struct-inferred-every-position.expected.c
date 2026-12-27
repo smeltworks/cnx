@@ -11,7 +11,7 @@
 // ADR-014: a struct literal takes its type from the position it stands in.
 //
 // #1322: this file was the negative-control half of `struct-redundant-type-error`,
-// which asserted E0356 on a WRITTEN type (`Point { x: 0 }`). That grammar
+// which asserted E0356 on a WRITTEN type (`PointInferred { x: 0 }`). That grammar
 // alternative is removed -- it was never valid cnx, because every position
 // that consumes a value already declares a type -- so the controls are now the
 // whole fixture, and they COMPILE rather than sitting inside an error fixture
@@ -31,26 +31,26 @@
 // Both were found by writing THIS fixture. The error fixture these controls came
 // from never reached codegen, so neither defect was visible to it -- which is the
 // argument for a control that compiles rather than one that merely stays silent.
-void takes(const Point* p) {
+void takesInferred(const PointInferred* p) {
 }
 
-const Point ORIGIN = { .x = 0, .y = 0 };
+const PointInferred ORIGINInferred = { .x = 0, .y = 0 };
 
-const Point atFileScope = { .x = 1, .y = 1 };
+const PointInferred atFileScopeInferred = { .x = 1, .y = 1 };
 
-Point returned(void) {
-    return (Point){ .x = 8, .y = 8 };
+PointInferred returnedInferred(void) {
+    return (PointInferred){ .x = 8, .y = 8 };
 }
 
-/* Scope: Shapes */
-static const Point Shapes__okMember = { .x = 0, .y = 0 };
+/* Scope: ShapesInferred */
+static const PointInferred ShapesInferred__okMember = { .x = 0, .y = 0 };
 
-void Shapes__wire(void) {
-    const Point ok = { .x = 1, .y = 1 };
+void ShapesInferred__wire(void) {
+    const PointInferred ok = { .x = 1, .y = 1 };
 }
 
-void controls(void) {
-    Point local = { .x = 2, .y = 2 };
-    local = (Point){ .x = 3, .y = 3 };
-    const Box b = { .corner = { .x = 4, .y = 4 } };
+void controlsInferred(void) {
+    PointInferred local = { .x = 2, .y = 2 };
+    local = (PointInferred){ .x = 3, .y = 3 };
+    const BoxInferred b = { .corner = { .x = 4, .y = 4 } };
 }

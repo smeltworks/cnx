@@ -17,12 +17,12 @@
 //   "The auto-const information is synchronized to symbol metadata so header
 //    files (.h) match implementation files (.c)"
 //
-// Before the fix, `onLog` emitted `const char*` in the .c (the string path
+// Before the fix, `onLogAuto` emitted `const char*` in the .c (the string path
 // applied auto-const) and `char*` in the .h (the header path suppressed it),
 // so the definition contradicted its own prototype:
 //
-//   error: conflicting types for 'onLog'; have 'void(const char *)'
-//   note: previous declaration of 'onLog' with type 'void(char *)'
+//   error: conflicting types for 'onLogAuto'; have 'void(const char *)'
+//   note: previous declaration of 'onLogAuto' with type 'void(char *)'
 //
 // Why this fixture compiles rather than only snapshotting: the .c/.h split is
 // a hard error, but `onLogConst` below is the half that is only a WARNING
@@ -33,18 +33,18 @@
 // the MUTABLE typedef. That is the developer's escape hatch and cnx emits
 // it faithfully -- which makes it a C type error by construction, so it cannot
 // live in a fixture that must compile. `onLogConst` covers the const output.
-#include "log_api.h"
+#include "../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
 
 #include <stdint.h>
 #include <string.h>
 
-uint8_t witness = 0U;
+uint8_t witnessAuto = 0U;
 
 // A. Callback-compatible, parameter never modified, typedef takes `char *`.
 //    MUST NOT get auto-const.
-void onLog(char* msg) {
+void onLogAuto(char* msg) {
     if (msg[0U] == 'h') {
-        witness = 1U;
+        witnessAuto = 1U;
     }
 }
 
@@ -54,7 +54,7 @@ void onLog(char* msg) {
 //    which would be over-enforcement rather than a fix.
 void plainRead(const char* text) {
     if (text[0U] == 'h') {
-        witness = 2U;
+        witnessAuto = 2U;
     }
 }
 
@@ -62,27 +62,27 @@ void plainRead(const char* text) {
 //    MUST get const -- from the TYPEDEF, not from auto-const. This is the half
 //    the header path dropped: the .h emitted `char*` because the symbol branch
 //    carried no forceConst, so the two files disagreed in the opposite
-//    direction from `onLog`.
+//    direction from `onLogAuto`.
 void onLogConst(const char* msg) {
     if (strcmp(msg, "hi") == 0) {
-        witness = 3U;
+        witnessAuto = 3U;
     }
 }
 
-int main(void) {
-    witness = 0U;
-    register_log_handler(onLog);
-    if (witness != 1) {
+uint32_t runAuto(void) {
+    witnessAuto = 0U;
+    register_log_handler(onLogAuto);
+    if (witnessAuto != 1) {
         return 1U;
     }
-    witness = 0U;
+    witnessAuto = 0U;
     plainRead("hi");
-    if (witness != 2) {
+    if (witnessAuto != 2) {
         return 2U;
     }
-    witness = 0U;
+    witnessAuto = 0U;
     register_const_log_handler(onLogConst);
-    if (witness != 3) {
+    if (witnessAuto != 3) {
         return 3U;
     }
     return 0U;

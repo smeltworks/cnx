@@ -8,7 +8,7 @@
 // test-execution
 // test-adr: 057
 // #1290 across an include: the shadowed global is declared in an included
-// file, so the parameter's C name must still move for `global.limit` to
+// file, so the parameter's C name must still move for `global.limitShared` to
 // reach it.
 #include "shared-globals.h"
 
@@ -27,15 +27,15 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Gate */
+/* Scope: GateShadowsIncluded */
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `limit` emitted as `Gate__check__limit` (a plain `limit` would hide the file-scope `limit` for the rest of its scope, so `global.limit` would reach the local). */
-uint32_t Gate__check(const uint32_t Gate__check__limit) {
-    return cnx_clamp_add_u32(Gate__check__limit, limit);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `limitShared` emitted as `GateShadowsIncluded__check__limitShared` (a plain `limitShared` would hide the file-scope `limitShared` for the rest of its scope, so `global.limitShared` would reach the local). */
+uint32_t GateShadowsIncluded__check(const uint32_t GateShadowsIncluded__check__limitShared) {
+    return cnx_clamp_add_u32(GateShadowsIncluded__check__limitShared, limitShared);
 }
 
-int main(void) {
-    const uint32_t r1 = Gate__check(100U);
+uint32_t runShadowsIncluded(void) {
+    const uint32_t r1 = GateShadowsIncluded__check(100U);
     if (r1 != 111) {
         return 1U;
     }

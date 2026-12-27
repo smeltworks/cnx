@@ -7,51 +7,51 @@
 // the walk typed with no evaluations.
 //
 // CONTROL: the same index read rather than written gives the same element.
-struct Pick {
+struct PickTarget {
     u8 idx;
 }
 
-mut u8[16] ring <- [0*];
-mut u8 head <- 0;
-mut Pick first;
-Pick second <- { idx: 0 };
-mut bool flag <- true;
-mut u8 i <- 1;
+mut u8[16] ringTarget <- [0*];
+mut u8 headTarget <- 0;
+mut PickTarget firstTarget;
+PickTarget secondTarget <- { idx: 0 };
+mut bool flagTarget <- true;
+mut u8 iTarget <- 1;
 mut u8 j <- 2;
-mut u8[4] table <- [0*];
+mut u8[4] tableTarget <- [0*];
 mut u8[4] lookup <- [0*];
 
-u32 main() {
+u32 runTarget() {
     // A masked ring-buffer index: a bit range of a sum
-    ring[(head + 1)[0, 4]] <- 7;
-    if (ring[1] != 7) {
+    ringTarget[(headTarget + 1)[0, 4]] <- 7;
+    if (ringTarget[1] != 7) {
         return 1;
     }
     // The same target, compound
-    ring[(head + 1)[0, 4]] +<- 1;
-    if (ring[1] != 8) {
+    ringTarget[(headTarget + 1)[0, 4]] +<- 1;
+    if (ringTarget[1] != 8) {
         return 2;
     }
     // CONTROL: read through the same index
-    u8 seen <- ring[(head + 1)[0, 4]];
+    u8 seen <- ringTarget[(headTarget + 1)[0, 4]];
     if (seen != 8) {
         return 3;
     }
     // A field of a selected struct
-    first.idx <- 1;
-    table[((flag = true) ? first : second).idx] <- 7;
-    if (table[1] != 7) {
+    firstTarget.idx <- 1;
+    tableTarget[((flagTarget = true) ? firstTarget : secondTarget).idx] <- 7;
+    if (tableTarget[1] != 7) {
         return 4;
     }
     // An element of a selected array
     lookup[2] <- 3;
-    table[((flag = true) ? lookup : table)[2]] <- 5;
-    if (table[3] != 5) {
+    tableTarget[((flagTarget = true) ? lookup : tableTarget)[2]] <- 5;
+    if (tableTarget[3] != 5) {
         return 5;
     }
     // A bit range of a sum of two variables
-    table[(i + j)[0, 2]] <- 9;
-    if (table[3] != 9) {
+    tableTarget[(iTarget + j)[0, 2]] <- 9;
+    if (tableTarget[3] != 9) {
         return 6;
     }
     return 0;

@@ -7,34 +7,34 @@
 // is a statement, so it reaches the two function-body contexts; the whole,
 // bit, range and compound forms are each asserted once.
 
-register StatusBlock {
+register StatusBlockWrite {
     0x00 ro u32 FLAGS,
     0x04 rw u32 CTRL,
 }
 
-StatusBlock STATUS_REG(0x40000000);
+StatusBlockWrite STATUS_REGWrite(0x40000000);
 
 // NEGATIVE CONTROL -- reading the ro member, and writing the rw one in every
 // form the assertions below use.
-u32 okAccess() {
-    STATUS_REG.CTRL <- 0xFF;
-    STATUS_REG.CTRL[3] <- true;
-    STATUS_REG.CTRL[0, 4] <- 5;
-    STATUS_REG.CTRL |<- 1;
-    return STATUS_REG.FLAGS;
+u32 okAccessWrite() {
+    STATUS_REGWrite.CTRL <- 0xFF;
+    STATUS_REGWrite.CTRL[3] <- true;
+    STATUS_REGWrite.CTRL[0, 4] <- 5;
+    STATUS_REGWrite.CTRL |<- 1;
+    return STATUS_REGWrite.FLAGS;
 }
 
 // ASSERTION 1 -- top-level function, whole member.
-void main() {
-    STATUS_REG.FLAGS <- 0xFF; // ERROR: cannot assign to read-only
+void entryWrite() {
+    STATUS_REGWrite.FLAGS <- 0xFF; // ERROR: cannot assign to read-only
 }
 
-scope Board {
+scope BoardWrite {
     // ASSERTION 2 -- scope method: a bit, a range and a compound assignment
     // are writes too.
     public void write() {
-        global.STATUS_REG.FLAGS[3] <- true;
-        global.STATUS_REG.FLAGS[0, 4] <- 5;
-        global.STATUS_REG.FLAGS |<- 1;
+        global.STATUS_REGWrite.FLAGS[3] <- true;
+        global.STATUS_REGWrite.FLAGS[0, 4] <- 5;
+        global.STATUS_REGWrite.FLAGS |<- 1;
     }
 }

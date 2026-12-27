@@ -4,7 +4,7 @@
 // ADR-072: a scope's register type that only a parameter takes is still
 // written as its struct, with the headers its member types need.
 
-scope Board {
+scope BoardScopedLayout {
     register Port {
         0x00 rw u32 DR,
         0x08 rw u32 ODR,
@@ -15,4 +15,6 @@ scope Board {
     }
 }
 
-void main() {}
+u32 runScopedLayout() {
+    return 0;
+}

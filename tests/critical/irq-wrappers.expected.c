@@ -60,21 +60,21 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Test: Critical blocks should use __cnx_ wrappers instead of direct intrinsic calls
 // This avoids macro collisions with platform headers (e.g., Teensy's imxrt.h)
 // See GitHub issue #473
-uint8_t buffer[64] = {0};
+uint8_t bufferIrq[64] = {0};
 
-uint32_t writeIdx = 0U;
+uint32_t writeIdxIrq = 0U;
 
-void enqueue(const uint8_t data) {
+void enqueueIrq(const uint8_t data) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        buffer[writeIdx] = data;
-        writeIdx = cnx_clamp_add_u32(writeIdx, 1U);
+        bufferIrq[writeIdxIrq] = data;
+        writeIdxIrq = cnx_clamp_add_u32(writeIdxIrq, 1U);
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-int main(void) {
-    enqueue(42U);
+uint32_t entryIrq(void) {
+    enqueueIrq(42U);
     return 0U;
 }

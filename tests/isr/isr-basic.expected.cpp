@@ -14,7 +14,7 @@ void uartHandler(void) {
 }
 
 // Use ISR as parameter type
-void registerHandler(ISR handler) {
+void registerHandlerBasic(ISR handler) {
 }
 
 // Use ISR as struct field

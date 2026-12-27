@@ -8,7 +8,7 @@ void onConstraint(mut constraint_t c) {
     c.v <- 1;
 }
 
-u32 main() {
+u32 runPrefix() {
     global.register_cb(onConstraint);
     mut constraint_t c;
     c.v <- 0;

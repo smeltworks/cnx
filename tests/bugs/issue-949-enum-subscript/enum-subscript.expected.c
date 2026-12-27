@@ -9,33 +9,33 @@
 
 // test-execution
 // Bug #949: E0852 incorrectly rejects enum type as array subscript index
-TValue values[4] = {{ .data = 0U }, { .data = 0U }, { .data = 0U }, { .data = 0U }};
+TValue valuesEnumSubscript[4] = {{ .data = 0U }, { .data = 0U }, { .data = 0U }, { .data = 0U }};
 
-/* Scope: Test */
+/* Scope: TestEnumSubscript */
 
-uint32_t Test__getValue(const EColor color) {
-    return values[color].data;
+uint32_t TestEnumSubscript__getValue(const EColorEnumSubscript color) {
+    return valuesEnumSubscript[color].data;
 }
 
-void Test__setValue(const EColor color, const uint32_t val) {
-    values[color].data = val;
+void TestEnumSubscript__setValue(const EColorEnumSubscript color, const uint32_t val) {
+    valuesEnumSubscript[color].data = val;
 }
 
-int main(void) {
-    Test__setValue(EColor__GREEN, 42U);
-    const uint32_t result = Test__getValue(EColor__GREEN);
+uint32_t runEnumSubscript(void) {
+    TestEnumSubscript__setValue(EColorEnumSubscript__GREEN, 42U);
+    const uint32_t result = TestEnumSubscript__getValue(EColorEnumSubscript__GREEN);
     if (result != 42) {
-        return 1;
+        return 1U;
     }
-    Test__setValue(EColor__RED, 10U);
-    const uint32_t redVal = Test__getValue(EColor__RED);
+    TestEnumSubscript__setValue(EColorEnumSubscript__RED, 10U);
+    const uint32_t redVal = TestEnumSubscript__getValue(EColorEnumSubscript__RED);
     if (redVal != 10) {
-        return 2;
+        return 2U;
     }
-    Test__setValue(EColor__BLUE, 99U);
-    const uint32_t blueVal = Test__getValue(EColor__BLUE);
+    TestEnumSubscript__setValue(EColorEnumSubscript__BLUE, 99U);
+    const uint32_t blueVal = TestEnumSubscript__getValue(EColorEnumSubscript__BLUE);
     if (blueVal != 99) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

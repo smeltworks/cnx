@@ -8,25 +8,25 @@
 #include "enum-declarations.cnx"
 
 // NEGATIVE CONTROL -- the imported enum compared to its own members.
-bool okGlobal <- (Shared.A = Shared.B);
+bool okGlobalCompareDirect <- (SharedEnum.A = SharedEnum.B);
 
-scope Ok {
-    bool okMember <- (Shared.B = Shared.A);
+scope OkCompareDirect {
+    bool okMember <- (SharedEnum.B = SharedEnum.A);
 
     public bool okMethod() {
-        Shared s <- Shared.A;
-        return s = Shared.B;
+        SharedEnum s <- SharedEnum.A;
+        return s = SharedEnum.B;
     }
 }
 
 // THE ASSERTIONS -- one per context.
-bool badGlobal <- (Shared.A = 1);
+bool badGlobalCompareDirect <- (SharedEnum.A = 1);
 
-scope Bad {
-    bool badMember <- (Shared.B = 0);
+scope BadCompareDirect {
+    bool badMember <- (SharedEnum.B = 0);
 
     public bool badMethod() {
-        Shared s <- Shared.A;
+        SharedEnum s <- SharedEnum.A;
         return s = 1;
     }
 }

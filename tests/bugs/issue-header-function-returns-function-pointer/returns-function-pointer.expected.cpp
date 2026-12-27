@@ -12,11 +12,11 @@
 // A header's function that returns a pointer to a function, as C's `signal`
 // does, is a function: it is called, its result is kept, and it stands for
 // itself where a pointer to such a function is taken.
-#include "handlers.h"
+#include "../../../../../tests/bugs/issue-header-function-returns-function-pointer/handlers.h"
 
 #include <stdint.h>
 
-uint32_t called(const uint32_t number) {
+uint32_t calledReturns(const uint32_t number) {
     uint32_t result = 0U;
     const handler_t handler = install_handler(number, handle_double);
     if (handler != nullptr) {
@@ -25,12 +25,12 @@ uint32_t called(const uint32_t number) {
     return result;
 }
 
-int main(void) {
-    const uint32_t first = called(1U);
+uint32_t runReturns(void) {
+    const uint32_t first = calledReturns(1U);
     if (first != 20) {
         return 1U;
     }
-    const uint32_t second = called(2U);
+    const uint32_t second = calledReturns(2U);
     if (second != 30) {
         return 2U;
     }

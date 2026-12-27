@@ -8,12 +8,12 @@
 
 #include "lib/passing-types.h"
 
-enum Mode {
+enum ModeEveryShape {
     OFF,
     ON
 }
 
-struct Pair {
+struct PairEveryShape {
     u32 a;
     u32 b;
 }
@@ -24,7 +24,7 @@ u32 readScalar(u32 n) {
 }
 
 // a `mut` scalar: by pointer
-void bump(mut u32 n) {
+void bumpEveryShape(mut u32 n) {
     n <- n + 1;
 }
 
@@ -35,14 +35,14 @@ u32 readFloat(f32 x) {
     return 0;
 }
 
-u32 readMode(Mode m) {
-    if (m = Mode.ON) {
+u32 readModeEveryShape(ModeEveryShape m) {
+    if (m = ModeEveryShape.ON) {
         return 1;
     }
     return 0;
 }
 
-u32 readFlag(bool f) {
+u32 readFlagEveryShape(bool f) {
     if (f = true) {
         return 1;
     }
@@ -50,29 +50,29 @@ u32 readFlag(bool f) {
 }
 
 // a struct: by pointer, read-only or `mut`
-u32 sumPair(Pair p) {
+u32 sumPair(PairEveryShape p) {
     return p.a + p.b;
 }
 
-void setPair(mut Pair p) {
+void setPair(mut PairEveryShape p) {
     p.a <- 7;
 }
 
-u32 lengthOf(string<16> s) {
+u32 lengthOfEveryShape(string<16> s) {
     return s.value_char_count;
 }
 
-u32 firstOf(u8[4] arr) {
+u32 firstOfEveryShape(u8[4] arr) {
     return arr[0];
 }
 
 // an external typedef: by value
-u32 readTicks(ticks_t t) {
+u32 readTicksEveryShape(ticks_t t) {
     return t + 2;
 }
 
 // ADR-029: a callback-typed parameter is a function pointer, by value
-u32 apply(readScalar f, u32 n) {
+u32 applyEveryShape(readScalar f, u32 n) {
     return f(n);
 }
 
@@ -81,7 +81,7 @@ u32 onPoint(CPt p) {
     return p.x + p.y;
 }
 
-u32 main() {
+u32 runEveryShape() {
     global.set_cpt_cb(onPoint);
 
     u32 r1 <- readScalar(4);
@@ -90,7 +90,7 @@ u32 main() {
     }
 
     mut u32 k <- 1;
-    bump(k);
+    bumpEveryShape(k);
     if (k != 2) {
         return 2;
     }
@@ -100,17 +100,17 @@ u32 main() {
         return 3;
     }
 
-    u32 r3 <- readMode(Mode.ON);
+    u32 r3 <- readModeEveryShape(ModeEveryShape.ON);
     if (r3 != 1) {
         return 4;
     }
 
-    u32 r4 <- readFlag(true);
+    u32 r4 <- readFlagEveryShape(true);
     if (r4 != 1) {
         return 5;
     }
 
-    mut Pair p <- { a: 1, b: 2 };
+    mut PairEveryShape p <- { a: 1, b: 2 };
     u32 r5 <- sumPair(p);
     if (r5 != 3) {
         return 6;
@@ -122,24 +122,24 @@ u32 main() {
     }
 
     string<16> s <- "hello";
-    u32 r6 <- lengthOf(s);
+    u32 r6 <- lengthOfEveryShape(s);
     if (r6 != 5) {
         return 8;
     }
 
     u8[4] arr <- [9, 8, 7, 6];
-    u32 r7 <- firstOf(arr);
+    u32 r7 <- firstOfEveryShape(arr);
     if (r7 != 9) {
         return 9;
     }
 
     ticks_t t <- 3;
-    u32 r8 <- readTicks(t);
+    u32 r8 <- readTicksEveryShape(t);
     if (r8 != 5) {
         return 10;
     }
 
-    u32 r9 <- apply(readScalar, 9);
+    u32 r9 <- applyEveryShape(readScalar, 9);
     if (r9 != 10) {
         return 11;
     }

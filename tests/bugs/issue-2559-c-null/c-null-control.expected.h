@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char haystack[17];
+extern const char haystackCNull[17];
+
+/* Function prototypes */
+uint32_t runCNull(void);
 
 #ifdef __cplusplus
 }

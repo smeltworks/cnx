@@ -6,7 +6,7 @@
 
 #include "open-counts.h"
 
-u32 through(open_unprototyped_t open) {
+u32 throughOpen(open_unprototyped_t open) {
     mut u32 result <- 0;
     if (open != C_NULL) {
         result <- open(1, 2);
@@ -30,7 +30,7 @@ u32 openField(u32 first, u32 second) {
     return result;
 }
 
-u32 main() {
+u32 runOpen() {
     u32 three <- 3;
     u32 four <- 4;
     u32 total <- open_total(2, three, four);
@@ -69,7 +69,7 @@ u32 main() {
     if (any != 34) {
         return 9;
     }
-    u32 openValue <- through(open_two);
+    u32 openValue <- throughOpen(open_two);
     if (openValue != 12) {
         return 10;
     }

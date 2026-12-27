@@ -26,8 +26,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // position. Only a declaration that introduces a TYPE may do that
 // (TYPE_FORMING_KINDS: enum, struct, bitmap, and function via ADR-029).
 //
-// Here `Motor.Config` is a u32 variable and `Config` is a global struct. Inside
-// Motor, the bare name `Config` at a TYPE position must resolve to the global
+// Here `MotorVariable.ConfigVariable` is a u32 variable and `ConfigVariable` is a global struct. Inside
+// Motor, the bare name `ConfigVariable` at a TYPE position must resolve to the global
 // struct; at a VALUE position it must resolve to the scope variable. One name,
 // two answers, decided by what the name is being used AS.
 //
@@ -36,18 +36,18 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // variable would capture the name -- passed the entire corpus: 1119 integration,
 // 124 bug fixtures and 6642 unit tests. The rule was stated in ADR-057 and in
 // TYPE_FORMING_KINDS' docblock, and enforced by nothing.
-/* Scope: Motor */
-static uint32_t Motor__Config = 0;
+/* Scope: MotorVariable */
+static uint32_t MotorVariable__ConfigVariable = 0;
 
-uint32_t Motor__run(void) {
-    Config settings = {};
+uint32_t MotorVariable__run(void) {
+    ConfigVariable settings = {};
     settings.speed = 7U;
-    Motor__Config = 2U;
-    return cnx_clamp_add_u32(settings.speed, Motor__Config);
+    MotorVariable__ConfigVariable = 2U;
+    return cnx_clamp_add_u32(settings.speed, MotorVariable__ConfigVariable);
 }
 
-int main(void) {
-    const uint32_t result = Motor__run();
+uint32_t runVariable(void) {
+    const uint32_t result = MotorVariable__run();
     if (result != 9) {
         return 1U;
     }

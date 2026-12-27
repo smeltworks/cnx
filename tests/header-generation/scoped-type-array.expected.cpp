@@ -11,18 +11,18 @@
 
 // Test: Scoped type arrays in struct fields (Issue #1038)
 // Tests this.Type[N] and Scope.Type[N] syntax
-/* Scope: Container */
+/* Scope: ContainerScopedType */
 
 // Test qualified type array from outside scope
-/* Scope: User */
+/* Scope: UserScopedType */
 
-Container__Collection collection = {};
+ContainerScopedType__Collection collection = {};
 
-User__Data userData = {};
+UserScopedType__Data userData = {};
 
-int main(void) {
+void entryScopedType(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const Container__Item cnx_tmp0[4] = {{ .value = 0, .flags = 0U }, { .value = 0, .flags = 0U }, { .value = 0, .flags = 0U }, { .value = 0, .flags = 0U }};
+    const ContainerScopedType__Item cnx_tmp0[4] = {{ .value = 0, .flags = 0U }, { .value = 0, .flags = 0U }, { .value = 0, .flags = 0U }, { .value = 0, .flags = 0U }};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
         collection.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }

@@ -25,28 +25,28 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // Tests: single-file version of struct member enum assignment
 /* Scope: SingleFileEnum */
 
-const uint8_t COUNT = 4U;
+const uint8_t COUNTSingleStruct = 4U;
 
-SingleFileEnum__Config config = { .items = { { .assigned = MyEnum__A }, { .assigned = MyEnum__A }, { .assigned = MyEnum__A }, { .assigned = MyEnum__A } } };
+SingleFileEnum__Config configSingleStruct = { .items = { { .assigned = MyEnumSingleStruct__A }, { .assigned = MyEnumSingleStruct__A }, { .assigned = MyEnumSingleStruct__A }, { .assigned = MyEnumSingleStruct__A } } };
 
-int main(void) {
+uint32_t runSingleStruct(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const SingleFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }, { .assigned = MyEnum__A, .padding = 0U }};
+    const SingleFileEnum__TItem cnx_tmp0[4] = {{ .assigned = MyEnumSingleStruct__A, .padding = 0U }, { .assigned = MyEnumSingleStruct__A, .padding = 0U }, { .assigned = MyEnumSingleStruct__A, .padding = 0U }, { .assigned = MyEnumSingleStruct__A, .padding = 0U }};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-        config.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        configSingleStruct.items[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
-    config.items[0].assigned = MyEnum__A;
-    config.items[1].assigned = MyEnum__B;
-    config.items[2].assigned = MyEnum__NONE;
-    config.items[3].assigned = MyEnum__A;
-    const MyEnum val = config.items[0U].assigned;
-    if (val != MyEnum__A) {
+    configSingleStruct.items[0].assigned = MyEnumSingleStruct__A;
+    configSingleStruct.items[1].assigned = MyEnumSingleStruct__B;
+    configSingleStruct.items[2].assigned = MyEnumSingleStruct__NONE;
+    configSingleStruct.items[3].assigned = MyEnumSingleStruct__A;
+    const MyEnumSingleStruct val = configSingleStruct.items[0U].assigned;
+    if (val != MyEnumSingleStruct__A) {
         return 1U;
     }
     uint8_t countAssigned = 0U;
-    for (uint8_t i = 0U; i < COUNT; i = cnx_clamp_add_u8(i, 1U)) {
-        const MyEnum current = config.items[i].assigned;
-        if (current != MyEnum__NONE) {
+    for (uint8_t i = 0U; i < COUNTSingleStruct; i = cnx_clamp_add_u8(i, 1U)) {
+        const MyEnumSingleStruct current = configSingleStruct.items[i].assigned;
+        if (current != MyEnumSingleStruct__NONE) {
             countAssigned = cnx_clamp_add_u8(countAssigned, 1U);
         }
     }

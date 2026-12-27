@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char s[9];
+extern char sEscape[9];
+
+/* Function prototypes */
+uint32_t runEscape(void);
 
 #ifdef __cplusplus
 }

@@ -19,31 +19,31 @@
 // The cache needs two `.value_char_count` reads; one read was already right.
 //
 // Negative controls: the member read ONCE (no cache, correct before the fix)
-// and a file-scope string read twice (cached as `strlen(title)`, which worked
+// and a file-scope string read twice (cached as `strlen(titleStrlenMember)`, which worked
 // and must keep working).
-const char title[9] = "xyz";
+const char titleStrlenMember[9] = "xyz";
 
-/* Scope: Cfg */
-const char Cfg__label[9] = "ab";
+/* Scope: CfgStrlenMember */
+const char CfgStrlenMember__label[9] = "ab";
 
-uint32_t Cfg__check(void) {
-    uint32_t cnx_len_label = (uint32_t) strlen(Cfg__label);
+uint32_t CfgStrlenMember__check(void) {
+    uint32_t cnx_len_label = (uint32_t) strlen(CfgStrlenMember__label);
     if (cnx_len_label != 2 || cnx_len_label < 1) {
         return 1U;
     }
-    if ((uint32_t) strlen(Cfg__label) != 2) {
+    if ((uint32_t) strlen(CfgStrlenMember__label) != 2) {
         return 2U;
     }
     return 0U;
 }
 
-int main(void) {
-    const uint32_t result = Cfg__check();
+uint32_t runStrlenMember(void) {
+    const uint32_t result = CfgStrlenMember__check();
     if (result != 0) {
         return result;
     }
-    uint32_t cnx_len_title = (uint32_t) strlen(title);
-    if (cnx_len_title != 3 || cnx_len_title < 1) {
+    uint32_t cnx_len_titleStrlenMember = (uint32_t) strlen(titleStrlenMember);
+    if (cnx_len_titleStrlenMember != 3 || cnx_len_titleStrlenMember < 1) {
         return 3U;
     }
     return 0U;

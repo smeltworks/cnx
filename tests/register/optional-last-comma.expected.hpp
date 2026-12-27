@@ -15,16 +15,19 @@ extern "C" {
 #define Leds__DATA (*(volatile uint32_t*)(0x40000000U))
 #define Leds__MASK (*(volatile uint32_t*)(0x40000004U))
 
-/* Register: Guard @ 0x40000800U */
-#define Guard__FEED (*(volatile uint32_t*)(0x40000800U))
+/* Register: GuardOptional @ 0x40000800U */
+#define GuardOptional__FEED (*(volatile uint32_t*)(0x40000800U))
 
-/* Register: Console @ 0x40001000U */
-#define Console__RECEIVED (*(volatile uint8_t const *)(0x40001000U))
-#define Console__SENT (*(volatile uint8_t*)(0x40001000U))
-#define Console__LINE (*(volatile uint8_t const *)(0x40001004U))
-#define Console__CONTROL (*(volatile uint8_t*)(0x40001004U))
-#define Console__SPEED (*(volatile uint8_t*)(0x40001008U))
-#define Console__PARITY (*(volatile uint8_t*)(0x4000100CU))
+/* Register: ConsoleOptional @ 0x40001000U */
+#define ConsoleOptional__RECEIVED (*(volatile uint8_t const *)(0x40001000U))
+#define ConsoleOptional__SENT (*(volatile uint8_t*)(0x40001000U))
+#define ConsoleOptional__LINE (*(volatile uint8_t const *)(0x40001004U))
+#define ConsoleOptional__CONTROL (*(volatile uint8_t*)(0x40001004U))
+#define ConsoleOptional__SPEED (*(volatile uint8_t*)(0x40001008U))
+#define ConsoleOptional__PARITY (*(volatile uint8_t*)(0x4000100CU))
+
+/* Function prototypes */
+void entryOptional(void);
 
 #ifdef __cplusplus
 }

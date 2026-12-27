@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 float fromBytesLE(const uint8_t b0, const uint8_t b1, const uint8_t b2, const uint8_t b3);
+uint32_t runIndexing(void);
 
 #ifdef __cplusplus
 }

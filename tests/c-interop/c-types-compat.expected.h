@@ -14,15 +14,18 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t byte;
-extern const uint16_t word;
-extern const uint32_t dword;
-extern const int8_t sbyte;
-extern const int16_t sword;
-extern const int32_t sdword;
-extern const float single;
+extern const uint8_t byteCompat;
+extern const uint16_t wordCompat;
+extern const uint32_t dwordCompat;
+extern const int8_t sbyteCompat;
+extern const int16_t swordCompat;
+extern const int32_t sdwordCompat;
+extern const float singleCompat;
 extern const double double_val;
-extern const bool flag;
+extern const bool flagCompat;
+
+/* Function prototypes */
+uint32_t runCompat(void);
 
 #ifdef __cplusplus
 }

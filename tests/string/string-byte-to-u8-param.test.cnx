@@ -4,7 +4,7 @@
 // Verifies passing buf[0] to u8 parameter generates correct types
 // (was generating char* instead of uint8_t*)
 
-scope ByteProcessor {
+scope ByteProcessorByteU8 {
     // Function that takes a u8 byte and XORs it with a value
     u32 processByte(u32 crc, u8 byte) {
         return crc ^ byte;
@@ -25,9 +25,9 @@ scope ByteProcessor {
     }
 }
 
-u32 main() {
+u32 runByteU8() {
     // Expected: 0 ^ 0x41 ^ 0x42 ^ 0x43 ^ 0x44 = 0x04
-    u32 result <- ByteProcessor.processBuffer();
+    u32 result <- ByteProcessorByteU8.processBuffer();
     if (result != 0x04) {
         return 1;
     }

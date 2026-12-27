@@ -5,12 +5,12 @@
 // passed to a string<N> parameter
 #include "config.cnx"
 
-u32 lengthOf(string<8> s) {
+u32 lengthOfStructString(string<8> s) {
     return s.value_char_count;
 }
 
-i32 main() {
-    mut Config cfg;
+u32 runStructString() {
+    mut ConfigStringConfig cfg;
     cfg.name <- "remote";
     cfg.tags[0] <- "";
     cfg.tags[1] <- "ab";
@@ -19,7 +19,7 @@ i32 main() {
     if (cfg.name != "remote") {
         return 1;
     }
-    u32 length <- lengthOf(cfg.name);
+    u32 length <- lengthOfStructString(cfg.name);
     if (length != 6) {
         return 2;
     }

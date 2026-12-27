@@ -7,7 +7,7 @@
 // is the case #1472 fixed and MUST stay silent; `broken` calls a name declared
 // nowhere and MUST still be flagged. Only the second appears in
 // `.expected.error`, so losing the diagnostic fails this fixture.
-scope Motor {
+scope MotorUndefined {
     public u32 ticks <- 0;
 
     public void onTick(u32 ms) {

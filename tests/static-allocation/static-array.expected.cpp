@@ -27,7 +27,7 @@ uint8_t rxBuffer[256] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U,
 
 extern const uint8_t txBuffer[128] = {};
 
-void fillBuffer(void) {
+void fillBufferStaticArray(void) {
     uint32_t i = 0U;
     while (i < 256) {
         rxBuffer[i] = 0xAAU;
@@ -35,8 +35,8 @@ void fillBuffer(void) {
     }
 }
 
-int main(void) {
-    fillBuffer();
+uint32_t runStaticArray(void) {
+    fillBufferStaticArray();
     if (rxBuffer[0U] == 0xAA && rxBuffer[255U] == 0xAA) {
         return 0U;
     }

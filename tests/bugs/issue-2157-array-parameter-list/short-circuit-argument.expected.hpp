@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsCircuit;
 
 /* Function prototypes */
-uint8_t bump(void);
+uint8_t bumpCircuit(void);
 uint32_t sumTwo(const uint8_t b[2]);
-uint32_t probe(const uint32_t i);
+uint32_t probeCircuit(const uint32_t i);
+uint32_t runCircuit(void);
 
 #ifdef __cplusplus
 }

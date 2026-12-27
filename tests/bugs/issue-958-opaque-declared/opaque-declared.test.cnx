@@ -8,7 +8,7 @@
 
 mut widget_t gw;
 
-void f() {
+void fOpaque() {
     mut widget_t w;
     w <- widget_create();
     widget_use(w);

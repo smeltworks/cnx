@@ -5,7 +5,7 @@
 // said 32 (the typer's, from the target).
 #include "prop.h"
 
-void measure() {
+void measureDouble() {
     u32 variable <- gd.type_bit_length;
     u32 field <- gds.f.type_bit_length;
 }

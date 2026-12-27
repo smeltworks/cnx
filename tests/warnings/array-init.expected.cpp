@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "array-init.test.hpp"
+
 #include <stdint.h>
 
 // test-no-warnings
@@ -10,7 +12,7 @@
 // Tests: Array initialization should not trigger GCC warnings
 // Validates: Array initializers with various types are warning-free
 // Coverage: Integer arrays, partial init, zero init
-int main(void) {
+uint32_t runIni(void) {
     const uint32_t full[4] = {10U, 20U, 30U, 40U};
     if (full[0U] != 10) {
         return 1U;

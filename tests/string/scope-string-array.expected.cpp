@@ -12,30 +12,30 @@
 // test-no-warnings
 // #1569: a scope's string<N>[M] variable is declared char Lab__tags[2][9],
 // each element a string<8>, not char Lab__tags[2]; an unsized const one too
-/* Scope: Lab */
-static const char Lab__tags[2][9] = {"alpha", "seven c"};
-static const char Lab__codes[2][5] = {"ab", "xyz"};
+/* Scope: LabScopeString */
+static const char LabScopeString__tags[2][9] = {"alpha", "seven c"};
+static const char LabScopeString__codes[2][5] = {"ab", "xyz"};
 
-uint32_t Lab__codeLength(const uint32_t i) {
-    return (uint32_t) strlen(Lab__codes[i]);
+uint32_t LabScopeString__codeLength(const uint32_t i) {
+    return (uint32_t) strlen(LabScopeString__codes[i]);
 }
 
-uint32_t Lab__lengthOf(const uint32_t i) {
-    return (uint32_t) strlen(Lab__tags[i]);
+uint32_t LabScopeString__lengthOf(const uint32_t i) {
+    return (uint32_t) strlen(LabScopeString__tags[i]);
 }
 
-int main(void) {
-    const uint32_t first = Lab__lengthOf(0U);
-    const uint32_t second = Lab__lengthOf(1U);
+uint32_t runScopeString(void) {
+    const uint32_t first = LabScopeString__lengthOf(0U);
+    const uint32_t second = LabScopeString__lengthOf(1U);
     if (first != 5) {
-        return 1;
+        return 1U;
     }
     if (second != 7) {
-        return 2;
+        return 2U;
     }
-    const uint32_t code = Lab__codeLength(1U);
+    const uint32_t code = LabScopeString__codeLength(1U);
     if (code != 3) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

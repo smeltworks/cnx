@@ -25,18 +25,18 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 // Tests bitmap declaration, field access, and code generation
 // 8-bit bitmap with various field widths
 // Variable declaration
-MotorFlags flags = 0;
+MotorFlagsBasic flagsBasic = 0;
 
-int main(void) {
-    flags = (uint8_t)((flags & ~(1U << 0)) | (1U << 0));
-    flags = (uint8_t)((flags & ~(1U << 1)) | (0U << 1));
-    flags = (uint8_t)((flags & ~(1U << 2)) | (1U << 2));
-    flags = (uint8_t)((flags & ~(0x7U << 3)) | (5U << 3));
-    const bool isRunning = ((((flags >> 0) & 0x1U)) != 0U);
-    const bool hasFault = ((((flags >> 2) & 0x1U)) != 0U);
-    const uint8_t mode = (uint8_t)((flags >> 3) & 0x7U);
-    if (((flags >> 0) & 0x1U) == true) {
-        flags = (uint8_t)((flags & ~(0x7U << 3)) | (3U << 3));
+void entryBasic(void) {
+    flagsBasic = (uint8_t)((flagsBasic & ~(1U << 0)) | (1U << 0));
+    flagsBasic = (uint8_t)((flagsBasic & ~(1U << 1)) | (0U << 1));
+    flagsBasic = (uint8_t)((flagsBasic & ~(1U << 2)) | (1U << 2));
+    flagsBasic = (uint8_t)((flagsBasic & ~(0x7U << 3)) | (5U << 3));
+    const bool isRunning = ((((flagsBasic >> 0) & 0x1U)) != 0U);
+    const bool hasFault = ((((flagsBasic >> 2) & 0x1U)) != 0U);
+    const uint8_t mode = (uint8_t)((flagsBasic >> 3) & 0x7U);
+    if (((flagsBasic >> 0) & 0x1U) == true) {
+        flagsBasic = (uint8_t)((flagsBasic & ~(0x7U << 3)) | (3U << 3));
     }
-    const uint8_t doubleMode = cnx_clamp_mul_u8((uint8_t)((flags >> 3) & 0x7U), 2U);
+    const uint8_t doubleMode = cnx_clamp_mul_u8((uint8_t)((flagsBasic >> 3) & 0x7U), 2U);
 }

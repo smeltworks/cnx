@@ -3,7 +3,7 @@
 // #1373: a = b = c is (a = b) = c, a bool compared with a string; it emitted strcmp(a, b) and dropped c
 #pragma target host
 
-i32 main() {
+i32 entryStringEquality() {
     string<8> a <- "x";
     string<8> b <- "x";
     string<8> c <- "y";

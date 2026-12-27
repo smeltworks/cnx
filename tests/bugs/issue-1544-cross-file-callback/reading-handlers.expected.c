@@ -11,39 +11,39 @@
 // emitted signature is held constant, so a difference in the generated
 // prototypes can only come from the file the wiring sits in.
 //
-//   onEventCrossFile  wired in the ENTRY file  -- must keep the typedef shape
-//   onEventSameFile   wired HERE               -- must keep the typedef shape
-//   neverWired        wired nowhere            -- must take ordinary rules
+//   onEventCrossFileReading  wired in the ENTRY file  -- must keep the typedef shape
+//   onEventSameFileReading   wired HERE               -- must keep the typedef shape
+//   neverWiredReading        wired nowhere            -- must take ordinary rules
 //
 // The pairing is what makes the fixture unfakeable in both directions. A fix
-// that recognises nothing leaves onEventSameFile wrong; a fix that recognises
-// everything strips the `const` neverWired must keep.
-#include "sensor_api.h"
+// that recognises nothing leaves onEventSameFileReading wrong; a fix that recognises
+// everything strips the `const` neverWiredReading must keep.
+#include "../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
 
 #include <stdint.h>
 
-uint16_t global_witness = 0U;
+uint16_t global_witnessReading = 0U;
 
 // THE DEFECT: wired in the entry file, so #1544 does not recognise it here and
 // #268 auto-const gives `const SensorReading*` -- which does not match
 // ReadingHandler.
-void onEventCrossFile(SensorReading* reading) {
-    global_witness = reading->value;
+void onEventCrossFileReading(SensorReading* reading) {
+    global_witnessReading = reading->value;
 }
 
 // PAIRED CASE: identical body, wired in THIS file, so it is recognised today
 // and keeps `SensorReading*`. A fix that recognises nothing fails here.
-void onEventSameFile(SensorReading* reading) {
-    global_witness = reading->value;
+void onEventSameFileReading(SensorReading* reading) {
+    global_witnessReading = reading->value;
 }
 
 // NEGATIVE CONTROL: identical body, never used as a callback anywhere, so
 // ordinary cnx parameter rules apply and the `const` must STAY. A fix that
 // marks every function callback-compatible fails here.
-void neverWired(const SensorReading* reading) {
-    global_witness = reading->value;
+void neverWiredReading(const SensorReading* reading) {
+    global_witnessReading = reading->value;
 }
 
-void wireLocally(void) {
-    register_reading_handler(onEventSameFile);
+void wireLocallyReading(void) {
+    register_reading_handler(onEventSameFileReading);
 }

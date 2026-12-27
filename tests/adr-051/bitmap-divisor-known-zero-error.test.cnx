@@ -6,39 +6,39 @@
 // know it: `x & 0x00` is 0 whatever x holds, and a bitmap const is read by
 // the known-bits fold only. In a static, in a function, as a compound's
 // operand, and into a bitmap with an enum-typed field, where the quotient
-// is not E0909. `(WIDE | 0)` with a `u16 WIDE` of 0x100 is 0 once reduced to
+// is not E0909. `(WIDEBitmap | 0)` with a `u16 WIDEBitmap` of 0x100 is 0 once reduced to
 // the 8 bits of the bitmap, where its own value is 0x100.
 // NEGATIVE CONTROL: `x | 0x01` is never 0, and `b / 0x100` divides by
 // 0x100; neither is an error.
 
-enum Mode {
+enum ModeBitmap {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlBitmap {
+    ModeBitmap MODE[2],
     COUNT[6]
 }
 
-bitmap8 Byte {
+bitmap8 ByteBitmap {
     LOW[4],
     HIGH[4]
 }
 
-Byte NOTHING <- 0x00;
-u16 WIDE <- 0x100;
-Byte STATIC_BYTE <- 0x05 / NOTHING;
-Control STATIC_CONTROL <- 0x05 / NOTHING;
+ByteBitmap NOTHING <- 0x00;
+u16 WIDEBitmap <- 0x100;
+ByteBitmap STATIC_BYTE <- 0x05 / NOTHING;
+ControlBitmap STATIC_CONTROLBitmap <- 0x05 / NOTHING;
 
-void divide(mut Byte b, mut Control c, u8 x) {
+void divideBitmap(mut ByteBitmap b, mut ControlBitmap c, u8 x) {
     b <- 0x05 / (x & 0x00);
     b <- b % (x & 0x00);
     c <- c / (x & 0x00);
     b /<- x & 0x00;
     b %<- x & 0x00;
-    b <- 0x05 / (WIDE | 0);
+    b <- 0x05 / (WIDEBitmap | 0);
     // NEGATIVE CONTROL
     b <- b / (x | 0x01);
     b /<- 0x100;

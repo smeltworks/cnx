@@ -13,24 +13,24 @@
 // the property), while a global reached the header as the cnx name
 // `src__element_count`. Both now fold by the one rule render reads too.
 //
-// `sized` is itself sized by a const, so its property settles only after its
+// `sizedDimensions` is itself sized by a const, so its property settles only after its
 // own dimension has: the global case needs 1.4's dimensions to settle to a
-// fixpoint. `cfg.data` reaches the property through a struct field.
-const uint32_t N = 4U;
+// fixpoint. `cfgDimensions.data` reaches the property through a struct field.
+const uint32_t NDimensions = 4U;
 
-const uint8_t src[3] = {0};
+const uint8_t srcDimensions[3] = {0};
 
-const uint8_t sized[4] = {0};
+const uint8_t sizedDimensions[4] = {0};
 
-const Config cfg = { .data = {0U, 0U, 0U, 0U, 0U, 0U} };
+const ConfigDimensions cfgDimensions = { .data = {0U, 0U, 0U, 0U, 0U, 0U} };
 
 const uint8_t byCount[3] = {0};
 
-const uint16_t byBytes[4] = {0};
+const uint16_t byBytesDimensions[4] = {0};
 
 const uint8_t byField[6] = {0};
 
-int main(void) {
+uint32_t runDimensions(void) {
     const uint8_t local[3] = {0};
     const uint8_t localField[12] = {0};
     if (3 != 3) {

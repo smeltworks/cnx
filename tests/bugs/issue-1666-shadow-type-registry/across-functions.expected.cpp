@@ -9,29 +9,29 @@
 
 // test-execution
 // #1666: a local that shadows a global does not change the global's type.
-// `first()`'s `u8 x` overwrote the flat type registry's `x`, so
-// `x.type_bit_length` in `second()` -- the global `u32 x` -- emitted 8. The local
+// `firstFunctions()`'s `u8 xFunctions` overwrote the flat type registry's `xFunctions`, so
+// `xFunctions.type_bit_length` in `secondFunctions()` -- the global `u32 xFunctions` -- emitted 8. The local
 // is still emitted as `first__x`.
-extern const uint32_t x = 0U;
+extern const uint32_t xFunctions = 0U;
 
-uint32_t first(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `first__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    const uint8_t first__x = 1U;
-    const uint32_t v = first__x;
+uint32_t firstFunctions(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xFunctions` emitted as `firstFunctions__xFunctions` (a plain `xFunctions` would hide the file-scope `xFunctions` for the rest of its scope, so `global.xFunctions` would reach the local). */
+    const uint8_t firstFunctions__xFunctions = 1U;
+    const uint32_t v = firstFunctions__xFunctions;
     return v;
 }
 
-uint32_t second(void) {
+uint32_t secondFunctions(void) {
     const uint32_t n = 32;
     return n;
 }
 
-int main(void) {
-    const uint32_t local = first();
+uint32_t runFunctions(void) {
+    const uint32_t local = firstFunctions();
     if (local != 1) {
         return 1U;
     }
-    const uint32_t width = second();
+    const uint32_t width = secondFunctions();
     if (width != 32) {
         return 2U;
     }

@@ -14,18 +14,18 @@ u32 vhandler(VPt p) {
     return p.x + p.y;
 }
 
-u32 other(VPt p) {
+u32 otherBy(VPt p) {
     return p.x * p.y;
 }
 
-u32 fire(vhandler cb) {
+u32 fireBy(vhandler cb) {
     VPt a <- { x: 3, y: 4 };
     u32 byVariable <- cb(a);
     u32 byLiteral <- cb({ x: 5, y: 6 });
     return byVariable + byLiteral;
 }
 
-u32 main() {
+u32 runBy() {
     global.set_vcb(vhandler);
 
     // A literal argument to a by-value callback parameter
@@ -42,7 +42,7 @@ u32 main() {
     }
 
     // Through a callback value: other(3,4) + other(5,6) = 12 + 30
-    u32 f <- fire(other);
+    u32 f <- fireBy(otherBy);
     if (f != 42) {
         return 3;
     }

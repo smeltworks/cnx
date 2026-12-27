@@ -2,6 +2,6 @@
 // visible here -- and only here.
 #include "hw.h"
 
-void resetAll() {
+void resetAllHw() {
     hw_reset();
 }

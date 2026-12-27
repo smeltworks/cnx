@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t steps(void);
-uint32_t passes(void);
+uint32_t stepsCounter(void);
+uint32_t passesCounter(void);
+uint32_t runCounter(void);
 
 #ifdef __cplusplus
 }

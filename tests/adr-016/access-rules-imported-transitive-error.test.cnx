@@ -8,29 +8,29 @@
 
 // E0435: Gate reopened here, reaching its own member through its own name, in
 // a member's initializer and in a method.
-scope Gate {
-    u32 selfMember <- Gate.width;
+scope GateLib {
+    u32 selfMemberFar <- GateLib.width;
 
-    u32 selfMethod() {
-        return Gate.width;
+    u32 selfMethodFar() {
+        return GateLib.width;
     }
 }
 
 // E0436: Gate's private member reached from another scope's member and method,
 // and from a file-scope initializer.
-scope Reader {
-    u32 member <- Gate.code;
+scope ReaderAccessTransitive {
+    u32 member <- GateLib.code;
 
     u32 method() {
-        return Gate.code;
+        return GateLib.code;
     }
 }
 
-u32 fromFile <- Gate.code;
+u32 fromFileAccessTransitive <- GateLib.code;
 
 // E0437: a scope member shadows the imported global enum, which is then
 // reached bare, in a member's initializer and in a method.
-scope Painter {
+scope PainterAccessTransitive {
     u32 EShade <- 1;
     u32 member <- EShade.DARK;
 
@@ -41,14 +41,14 @@ scope Painter {
 
 // NEGATIVE CONTROLS -- `this.` for the scope's own member, a public member
 // from outside, and `global.` past the shadow.
-scope Fine {
+scope FineAccessTransitive {
     u32 own <- 2;
     u32 viaThisOk <- this.own;
-    u32 publicOk <- Gate.width;
+    u32 publicOk <- GateLib.width;
     u32 EShade <- 5;
     u32 shadeOk <- (u32)global.EShade.DARK;
 }
 
-u32 main() {
-    return Gate.width;
+u32 entryAccessTransitive() {
+    return GateLib.width;
 }

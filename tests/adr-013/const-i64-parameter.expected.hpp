@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 int64_t readConstI64(const int64_t value);
 int64_t absConstI64(const int64_t value);
+uint32_t runI64Parameter(void);
 
 #ifdef __cplusplus
 }

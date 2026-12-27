@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-struct-named.test.hpp"
+
 // test-execution
 // test-coverage: 31-use-c-struct-named
 // Tests: Using non-typedef'd C structs (Issue #196 Bug 3)
@@ -13,7 +15,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runStructNamed(void) {
     struct NamedPoint pt = {};
     pt.x = 100;
     pt.y = 200;

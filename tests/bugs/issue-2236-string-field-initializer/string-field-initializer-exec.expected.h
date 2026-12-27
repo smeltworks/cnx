@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgStringExec {
     char name[9];
     uint8_t id;
-} Cfg;
-typedef struct Outer {
-    Cfg cfg;
+} CfgStringExec;
+typedef struct OuterStringExec {
+    CfgStringExec cfg;
     char tag[5];
-} Outer;
+} OuterStringExec;
 
 /* Function prototypes */
-uint8_t use(const Cfg* c);
-Cfg make(const char* s);
+uint8_t useStringExec(const CfgStringExec* c);
+CfgStringExec makeStringExec(const char* s);
+uint32_t runStringExec(void);
 
 #ifdef __cplusplus
 }

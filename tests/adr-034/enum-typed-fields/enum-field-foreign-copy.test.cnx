@@ -11,18 +11,18 @@
 // NEGATIVE CONTROL: a cnx variable copied into another is not clamped
 // again, and holds what was written, Run.
 
-enum Mode {
+enum ModeForeign {
     Idle,
     Run,
     Fault
 }
 
 bitmap8 Control {
-    Mode MODE[2],
+    ModeForeign MODE[2],
     COUNT[6]
 }
 
-u32 main() {
+u32 runForeign() {
     Control fromCall <- readControl();
     u8 callBits <- fromCall;
     if (callBits != 0x02) {

@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t N;
-extern const uint32_t i;
-extern const uint32_t D;
+extern const uint32_t NNon;
+extern const uint32_t iNon;
+extern const uint32_t DNon;
 
 /* Function prototypes */
-uint8_t viaParameter(const uint32_t viaParameter__N);
-uint8_t viaLocal(void);
+uint8_t viaParameterNon(const uint32_t viaParameterNon__NNon);
+uint8_t viaLocalNon(void);
 uint8_t viaFor(void);
 uint32_t viaRuntimeConst(const uint32_t a);
 float viaFloatConst(void);
+uint32_t runNon(void);
 
 #ifdef __cplusplus
 }

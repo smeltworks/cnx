@@ -8,16 +8,16 @@
 // test-cpp-only
 // Tests: C++ class array initialization uses {} instead of {0}
 // Bug: CppClass[4] items generated = {0} which fails for C++ classes
-#include "cpp-class-array-init.h"
+#include "../../../../tests/array-initializers/cpp-class-array-init.h"
 
 #include <stdint.h>
 
 // cnx style array of C++ class (should generate = {})
-extern const CppTestClass items[4] = {};
+extern const CppTestClass itemsCppClass[4] = {};
 
 // cnx style array of primitive (should still generate = {0})
-extern const uint32_t counters[8] = {};
+extern const uint32_t countersCppClass[8] = {};
 
-int main(void) {
+void entryCppClass(void) {
     const uint8_t dummy = 0U;
 }

@@ -4,13 +4,13 @@
 // ADR-072, E0897: a register type names a layout, not a value at an address,
 // so its members are reached only through an instance, in every spelling.
 
-register GpioPort {
+register GpioPortTypeAs {
     0x00 rw u32 DR,
 }
 
-GpioPort GPIO1(0x401B8000);
+GpioPortTypeAs GPIO1TypeAs(0x401B8000);
 
-scope Board {
+scope BoardTypeAs {
     public register Port {
         0x00 rw u32 DR,
     }
@@ -25,9 +25,9 @@ scope Board {
     }
 }
 
-void main() {
+void entryTypeAs() {
     // Negative control: an instance reaches its member
-    GPIO1.DR <- 1;
-    GpioPort.DR <- 1;
-    Board.Port.DR <- 1;
+    GPIO1TypeAs.DR <- 1;
+    GpioPortTypeAs.DR <- 1;
+    BoardTypeAs.Port.DR <- 1;
 }

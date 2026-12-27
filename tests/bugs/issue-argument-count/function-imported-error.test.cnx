@@ -3,27 +3,27 @@
 
 #include "counted.cnx"
 
-scope Panel {
+scope PanelFunctionImported {
     public u32 show() {
-        u32 direct <- scale(1);
-        u32 rooted <- global.offset(1, 2);
-        u32 right <- scale(1, 2) + global.offset(1);
+        u32 direct <- scaleCounted(1);
+        u32 rooted <- global.offsetBase(1, 2);
+        u32 right <- scaleCounted(1, 2) + global.offsetBase(1);
         return direct + rooted + right;
     }
 }
 
-u32 main() {
-    u32 direct <- scale(1);
-    u32 reached <- offset();
-    u32 member <- Motor.speed(1, 2);
-    u32 reachedMember <- Gear.ratio();
-    Holder holder <- Motor.holder();
+u32 entryFunctionImported() {
+    u32 direct <- scaleCounted(1);
+    u32 reached <- offsetBase();
+    u32 member <- MotorCounted.speed(1, 2);
+    u32 reachedMember <- GearBase.ratio();
+    HolderCounted holder <- MotorCounted.holder();
     u32 field <- holder.held();
-    offset callback <- offset;
+    offsetBase callback <- offsetBase;
     u32 called <- callback(1, 2);
 
-    u32 right <- scale(1, 2) + offset(1) + Motor.speed(1) + Gear.ratio(1);
+    u32 right <- scaleCounted(1, 2) + offsetBase(1) + MotorCounted.speed(1) + GearBase.ratio(1);
     u32 rightField <- holder.held(1) + callback(1);
-    u32 shown <- Panel.show();
+    u32 shown <- PanelFunctionImported.show();
     return right;
 }

@@ -14,7 +14,7 @@
 #include "can/config.cnx"
 #include "uart/config.cnx"
 
-u32 main() {
+u32 runBasename() {
     u8 canRate <- CanConfig.bitRate();
     u8 uartRate <- UartConfig.baudRate();
 

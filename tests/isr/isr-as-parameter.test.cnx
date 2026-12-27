@@ -40,7 +40,7 @@ void executeParamBoth(ISR first, ISR second) {
     second();
 }
 
-u32 main() {
+u32 runAsParameter() {
 
     // Test 1: Pass paramHandler1 as parameter and invoke
     paramCallCount <- 0;

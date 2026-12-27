@@ -3,7 +3,7 @@
 // `(void)`.
 #include "decoders.h"
 
-u32 main() {
+u32 entryDisc() {
     if (decoder_default.decode[0] != C_NULL) {
         decoder_default.decode[0](1);
         (void)decoder_default.decode[0](1);

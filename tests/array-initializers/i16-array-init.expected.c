@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i16-array-init.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -28,7 +30,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: i16 as array element type
 // Coverage: Section 1.2 i16 array element type
-int main(void) {
+uint32_t runI16Array(void) {
     const int16_t values[5] = {-32768, -1000, 0, 1000, 32767};
     if (values[0U] != -32768) {
         return 1U;

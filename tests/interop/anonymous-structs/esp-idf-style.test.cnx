@@ -7,7 +7,7 @@
 #pragma target host
 #include "anon_types.h"
 
-i32 main() {
+u32 runEsp() {
     // Test 1: ESP-IDF style with bitfields
     PanelConfig panel <- {
         clk_src: 1,

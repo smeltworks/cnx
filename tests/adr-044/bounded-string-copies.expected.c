@@ -51,14 +51,14 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // - Into `clamp(65, 90)` letters, "aZ" is 90 ('a' is 97), 90, 65 and 65.
 // - Into `wrap(0, 9)` digits, "12" is 9 ('1' is 49), 0 ('2' is 50) and 0.
 // NEGATIVE CONTROL: `plain`, a `u8[4]` with no bounds, keeps 97 and its zero.
-Label Label_init(void) {
-    Label value = { .letters = { 65U, 65U, 65U, 65U } };
+LabelCopies LabelCopies_init(void) {
+    LabelCopies value = { .letters = { 65U, 65U, 65U, 65U } };
     return value;
 }
 
 uint8_t upper[4] = {65U, 65U, 65U, 65U};
 
-uint8_t digits[3] = {0U, 0U, 0U};
+uint8_t digitsCopies[3] = {0U, 0U, 0U};
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
 void shouted(uint8_t cnx_return[4]) {
@@ -70,7 +70,7 @@ void shouted(uint8_t cnx_return[4]) {
     return;
 }
 
-int main(void) {
+uint32_t runCopies(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp2[4] = "aZ";
     for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 4U; cnx_tmp3++) {
@@ -91,12 +91,12 @@ int main(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp4[3] = "12";
     for (uint32_t cnx_tmp5 = 0U; cnx_tmp5 < 3U; cnx_tmp5++) {
-        digits[cnx_tmp5] = cnx_wrap_bounds_u8(cnx_tmp4[cnx_tmp5], 0U, 9U);
+        digitsCopies[cnx_tmp5] = cnx_wrap_bounds_u8(cnx_tmp4[cnx_tmp5], 0U, 9U);
     }
-    if (digits[0U] != 9) {
+    if (digitsCopies[0U] != 9) {
         return 5U;
     }
-    if (digits[1U] != 0) {
+    if (digitsCopies[1U] != 0) {
         return 6U;
     }
     /* ADR-044 / Issue #2602: a string given a bounded array fills a temporary, copied in a character at a time, each narrowed into the bounds. */
@@ -112,13 +112,13 @@ int main(void) {
     if (declared[3U] != 65) {
         return 8U;
     }
-    Label cnx_tmp8 = { .letters = { 0 } };
+    LabelCopies cnx_tmp8 = { .letters = { 0 } };
     /* ADR-044 / Issue #2602: a string given a bounded array fills a temporary, copied in a character at a time, each narrowed into the bounds. */
     const uint8_t cnx_tmp9[4] = "aZ";
     for (uint32_t cnx_tmp10 = 0U; cnx_tmp10 < 4U; cnx_tmp10++) {
         cnx_tmp8.letters[cnx_tmp10] = cnx_clamp_bounds_u8(cnx_tmp9[cnx_tmp10], 65U, 90U);
     }
-    const Label label = cnx_tmp8;
+    const LabelCopies label = cnx_tmp8;
     if (label.letters[0U] != 90) {
         return 9U;
     }

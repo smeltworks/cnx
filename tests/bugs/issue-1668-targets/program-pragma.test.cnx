@@ -5,5 +5,5 @@
 #include "pragma-free-atomic.cnx"
 
 void tick() {
-    helperIncrement();
+    helperIncrementFree();
 }

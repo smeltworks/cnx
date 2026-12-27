@@ -33,6 +33,9 @@ extern "C" {
 #define SHIFT_RIGHT_PORT__DATA (*(volatile uint32_t*)(0x40000024U))
 #define SHIFT_RIGHT_PORT__TX (*(volatile uint32_t*)(0x40000028U))
 
+/* Function prototypes */
+void entryOperator(void);
+
 #ifdef __cplusplus
 }
 #endif

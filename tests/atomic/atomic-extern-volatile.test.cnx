@@ -3,24 +3,24 @@
 // Bug #468: atomic/volatile qualifier missing from extern declarations in header
 #pragma target teensy41
 
-struct TReading {
+struct TReadingVolatile {
     i16 value;
     bool valid;
 }
 
 // Global atomic variables should generate volatile extern declarations
-atomic TReading[4] readings;
-atomic u32 counter <- 0;
-atomic u8 flags <- 0;
+atomic TReadingVolatile[4] readingsVolatile;
+atomic u32 counterVolatile <- 0;
+atomic u8 flagsVolatile <- 0;
 
-scope Manager {
+scope ManagerVolatile {
     public void test() {
-        global.readings[0].valid <- true;
-        global.counter +<- 1;
-        global.flags <- 0xFF;
+        global.readingsVolatile[0].valid <- true;
+        global.counterVolatile +<- 1;
+        global.flagsVolatile <- 0xFF;
     }
 }
 
-void main() {
-    Manager.test();
+void entryVolatile() {
+    ManagerVolatile.test();
 }

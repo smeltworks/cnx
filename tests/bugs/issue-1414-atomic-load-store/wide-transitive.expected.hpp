@@ -14,12 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint64_t sink;
+extern uint64_t sinkWideTransitive;
 
 /* Function prototypes */
-void readShared(void);
-uint64_t Reader__read(void);
-void Reader__write(void);
+void readSharedWideTransitive(void);
+uint64_t ReaderWideTransitive__read(void);
+void ReaderWideTransitive__write(void);
 
 #ifdef __cplusplus
 }

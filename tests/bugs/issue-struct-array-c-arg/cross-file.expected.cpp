@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file.test.hpp"
+
 // test-execution
 // test-no-warnings
 // test-link: pts_impl.c
@@ -13,32 +15,32 @@
 // where a `CPoint*` belongs.
 //
 // Control: one element of the same array is a value, passed by address.
-#include "pts.h"
+#include "../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
 #include "shared_pts.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    pts_bump2(sharedPts);
-    if (sharedPts[0U].x != 1) {
-        return 1;
+uint32_t runStructCross(void) {
+    pts_bump2(sharedPtsShared);
+    if (sharedPtsShared[0U].x != 1) {
+        return 1U;
     }
-    if (sharedPts[1U].x != 2) {
-        return 2;
+    if (sharedPtsShared[1U].x != 2) {
+        return 2U;
     }
-    pts_bump2(Rack__slots);
-    if (Rack__slots[0U].x != 1) {
-        return 3;
+    pts_bump2(RackShared__slots);
+    if (RackShared__slots[0U].x != 1) {
+        return 3U;
     }
-    if (Rack__slots[1U].x != 2) {
-        return 4;
+    if (RackShared__slots[1U].x != 2) {
+        return 4U;
     }
-    pts_bump1(&sharedPts[1U]);
-    if (sharedPts[0U].x != 1) {
-        return 5;
+    pts_bump1(&sharedPtsShared[1U]);
+    if (sharedPtsShared[0U].x != 1) {
+        return 5U;
     }
-    if (sharedPts[1U].x != 3) {
-        return 6;
+    if (sharedPtsShared[1U].x != 3) {
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

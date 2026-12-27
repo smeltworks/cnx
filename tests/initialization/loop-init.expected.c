@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "loop-init.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -26,7 +28,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // test-coverage: 26-loop-init
 // test-execution
 // Tests: Variable initialization inside loops
-int main(void) {
+uint32_t runLoopInit(void) {
     uint32_t sum = 0U;
     for (uint32_t i = 0U; i < 5; i = cnx_clamp_add_u32(i, 1U)) {
         sum = cnx_clamp_add_u32(sum, i);

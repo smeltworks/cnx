@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Pins
+/* Bitmap: PinsFieldBit
  *   A: bit 0
  *   B: bit 1
  *   C: bit 2
@@ -21,13 +21,14 @@ extern "C" {
  *   Mode: bits 4-6 (3 bits)
  *   R7: bit 7
  */
-typedef uint8_t Pins;
+typedef uint8_t PinsFieldBit;
 
 /* External variables */
-extern Pins p;
+extern PinsFieldBit pFieldBit;
 
 /* Function prototypes */
 void setBit(const uint8_t i);
+uint32_t runFieldBit(void);
 
 #ifdef __cplusplus
 }

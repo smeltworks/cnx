@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "unnamed-struct-typedefs.h"
+#include "../../../../../tests/bugs/issue-1609-non-integer-subscript/unnamed-struct-typedefs.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +16,7 @@ extern "C" {
 /* Function prototypes */
 uint32_t statusOf(const uart_regs_t regs);
 uint32_t levelOf(const sensors_t sensors);
+uint32_t runTypedefs(void);
 
 #ifdef __cplusplus
 }

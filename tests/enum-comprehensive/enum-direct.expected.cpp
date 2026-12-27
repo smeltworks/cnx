@@ -9,11 +9,11 @@
 
 // test-execution
 // Tests: Direct enum assignment (no method call)
-/* Scope: Motor */
+/* Scope: MotorEnumDirect */
 
-int main(void) {
-    const Motor__EMode motorMode = Motor__EMode__OFF;
-    if (motorMode != Motor__EMode__OFF) {
+uint32_t runEnumDirect(void) {
+    const MotorEnumDirect__EMode motorMode = MotorEnumDirect__EMode__OFF;
+    if (motorMode != MotorEnumDirect__EMode__OFF) {
         return 1U;
     }
     return 0U;

@@ -10,10 +10,10 @@
 #include "access-relay.cnx"
 
 // NEGATIVE CONTROL -- the PUBLIC member of the same imported scope.
-u32 okPublic() {
-    return Config.BAUD;
+u32 okPublicPrivateTransitive() {
+    return ConfigDeclarations.BAUD;
 }
 
-u32 main() {
-    return Config.SECRET_BAUD;
+u32 entryPrivateTransitive() {
+    return ConfigDeclarations.SECRET_BAUD;
 }

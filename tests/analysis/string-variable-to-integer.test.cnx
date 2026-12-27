@@ -2,20 +2,20 @@
 // Tests: a string<N> value does not land in an integer either: a declaration,
 // an assignment, an argument, a return and an element are all rejected
 
-u32 take(u32 v) {
+u32 takeVariableInteger(u32 v) {
     return v;
 }
 
-string<8> s <- "ok";
+string<8> sVariableInteger <- "ok";
 
-u32 give() {
-    return s;
+u32 giveVariableInteger() {
+    return sVariableInteger;
 }
 
-void main() {
-    u32 x <- s;
-    x <- s;
-    u32 y <- take(s);
+void entryVariableInteger() {
+    u32 x <- sVariableInteger;
+    x <- sVariableInteger;
+    u32 y <- takeVariableInteger(sVariableInteger);
     u8[4] a <- [0*];
-    a[0] <- s;
+    a[0] <- sVariableInteger;
 }

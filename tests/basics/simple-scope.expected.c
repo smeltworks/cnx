@@ -38,23 +38,23 @@ static inline int32_t cnx_clamp_mul_i32(int32_t a, int64_t b) {
 // Tests: Basic scope (module) definition
 // Demonstrates: scope keyword, public functions, state encapsulation
 // Simple counter scope
-/* Scope: Counter */
-static uint32_t Counter__value = 0;
+/* Scope: CounterSimpleScope */
+static uint32_t CounterSimpleScope__value = 0;
 
-void Counter__reset(void) {
-    Counter__value = 0U;
+void CounterSimpleScope__reset(void) {
+    CounterSimpleScope__value = 0U;
 }
 
-void Counter__increment(void) {
-    Counter__value = cnx_clamp_add_u32(Counter__value, 1U);
+void CounterSimpleScope__increment(void) {
+    CounterSimpleScope__value = cnx_clamp_add_u32(CounterSimpleScope__value, 1U);
 }
 
-void Counter__add(const uint32_t amount) {
-    Counter__value = cnx_clamp_add_u32(Counter__value, amount);
+void CounterSimpleScope__add(const uint32_t amount) {
+    CounterSimpleScope__value = cnx_clamp_add_u32(CounterSimpleScope__value, amount);
 }
 
-uint32_t Counter__get(void) {
-    return Counter__value;
+uint32_t CounterSimpleScope__get(void) {
+    return CounterSimpleScope__value;
 }
 
 // Scope with initialization
@@ -73,30 +73,30 @@ int32_t Temperature__getFahrenheit(void) {
     return cnx_clamp_add_i32((cnx_clamp_mul_i32(Temperature__celsius, 9) / 5), 32);
 }
 
-int main(void) {
-    Counter__reset();
-    uint32_t val = Counter__get();
+uint32_t runSimpleScope(void) {
+    CounterSimpleScope__reset();
+    uint32_t val = CounterSimpleScope__get();
     if (val != 0) {
         return 1U;
     }
-    Counter__increment();
-    val = Counter__get();
+    CounterSimpleScope__increment();
+    val = CounterSimpleScope__get();
     if (val != 1) {
         return 2U;
     }
-    Counter__increment();
-    Counter__increment();
-    val = Counter__get();
+    CounterSimpleScope__increment();
+    CounterSimpleScope__increment();
+    val = CounterSimpleScope__get();
     if (val != 3) {
         return 3U;
     }
-    Counter__add(10U);
-    val = Counter__get();
+    CounterSimpleScope__add(10U);
+    val = CounterSimpleScope__get();
     if (val != 13) {
         return 4U;
     }
-    Counter__reset();
-    val = Counter__get();
+    CounterSimpleScope__reset();
+    val = CounterSimpleScope__get();
     if (val != 0) {
         return 5U;
     }

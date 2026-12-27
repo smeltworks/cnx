@@ -38,18 +38,18 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 /* Scope: SimpleStruct */
 
 // Function that reads struct fields (pass-by-reference, ADR-006)
-int32_t getPointX(const Point* p) {
+int32_t getPointX(const PointSimpleStruct* p) {
     return p->x;
 }
 
 // Function that modifies struct (pass-by-reference modifies original)
-void setPointOrigin(Point* p) {
+void setPointOrigin(PointSimpleStruct* p) {
     p->x = 0;
     p->y = 0;
 }
 
 // Function that uses struct values
-int32_t manhattanDistance(const Point* p) {
+int32_t manhattanDistance(const PointSimpleStruct* p) {
     int32_t absX = p->x;
     if (absX < 0) {
         absX = cnx_clamp_sub_i32(0, absX);
@@ -61,15 +61,15 @@ int32_t manhattanDistance(const Point* p) {
     return cnx_clamp_add_i32(absX, absY);
 }
 
-int main(void) {
-    const Point origin = { .x = 0, .y = 0 };
+uint32_t runSimpleStruct(void) {
+    const PointSimpleStruct origin = { .x = 0, .y = 0 };
     if (origin.x != 0) {
         return 1U;
     }
     if (origin.y != 0) {
         return 2U;
     }
-    Point p1 = {0};
+    PointSimpleStruct p1 = {0};
     p1.x = 10;
     p1.y = 20;
     if (p1.x != 10) {
@@ -78,7 +78,7 @@ int main(void) {
     if (p1.y != 20) {
         return 4U;
     }
-    const Point p2 = { .x = 5, .y = -3 };
+    const PointSimpleStruct p2 = { .x = 5, .y = -3 };
     if (p2.x != 5) {
         return 5U;
     }
@@ -89,7 +89,7 @@ int main(void) {
     if (xVal != 5) {
         return 7U;
     }
-    Point p3 = { .x = 100, .y = 200 };
+    PointSimpleStruct p3 = { .x = 100, .y = 200 };
     setPointOrigin(&p3);
     if (p3.x != 0) {
         return 8U;
@@ -97,7 +97,7 @@ int main(void) {
     if (p3.y != 0) {
         return 9U;
     }
-    const Point p4 = { .x = -3, .y = 4 };
+    const PointSimpleStruct p4 = { .x = -3, .y = 4 };
     const int32_t dist = manhattanDistance(&p4);
     if (dist != 7) {
         return 10U;

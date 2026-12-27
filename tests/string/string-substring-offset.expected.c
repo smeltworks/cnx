@@ -25,7 +25,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 }
 
 // ADR-045: Test substring with offset
-void test(void) {
+void testOffset(void) {
     const char source[65] = "Hello, World!";
     char world[7] = "";
     cnx_string_copy(world, source + 7, 6U);

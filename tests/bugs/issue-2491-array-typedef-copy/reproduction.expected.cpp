@@ -6,19 +6,19 @@
 #include "reproduction.test.hpp"
 
 // test-adr: 035
-// #2491: the issue's reproduction. `const hw_bytes_t copy = pattern;` was
+// #2491: the issue's reproduction. `const hw_bytes_t copy = patternReproduction;` was
 // rejected by C as an invalid initializer. Nothing else in this file writes
 // a <stdint.h> type, so the copy's loop index is the only one that needs it.
-#include "hw.h"
+#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #include <stdint.h>
 
-extern const hw_bytes_t pattern = {1U, 2U, 3U, 4U};
+extern const hw_bytes_t patternReproduction = {1U, 2U, 3U, 4U};
 
-void f(void) {
+void fReproduction(void) {
     hw_bytes_t copy = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
-        copy[cnx_tmp0] = pattern[cnx_tmp0];
+        copy[cnx_tmp0] = patternReproduction[cnx_tmp0];
     }
 }

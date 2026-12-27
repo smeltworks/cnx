@@ -1,10 +1,10 @@
-// This file sees the global `N` and not `S.N`, which only a sibling declares,
-// so its bare `N` is the global: `loc` has 8 elements (#1760 second review).
+// This file sees the global `NN` and not `SMemb.NN`, which only a sibling declares,
+// so its bare `NN` is the global: `loc` has 8 elements (#1760 second review).
 #include "global-n.cnx"
 
-scope S {
+scope SMemb {
     public u32 sized() {
-        mut u8[N] loc <- [0*];
+        mut u8[NN] loc <- [0*];
         loc[7] <- 7;
         return loc[7];
     }

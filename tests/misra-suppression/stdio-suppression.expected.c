@@ -10,5 +10,5 @@
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
 
-void test(void) {
+void testStdio(void) {
 }

@@ -14,14 +14,15 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1,
-    Color__BLUE = 2
-} Color;
+    ColorSwitch__RED = 0,
+    ColorSwitch__GREEN = 1,
+    ColorSwitch__BLUE = 2
+} ColorSwitch;
 
 /* Function prototypes */
-uint32_t colorToValue(const Color c);
+uint32_t colorToValue(const ColorSwitch c);
 uint32_t dayType(const uint32_t day);
+uint32_t runSwitch(void);
 
 #ifdef __cplusplus
 }

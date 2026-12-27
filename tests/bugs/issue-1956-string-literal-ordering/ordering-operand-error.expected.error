@@ -1,6 +1,6 @@
-11:19 error[E0929]: 'n' is a u32, not a string
+11:34 error[E0929]: 'nOrderingOperand' is a u32, not a string
        help: ADR-045: '<', '>', '<=' and '>=' order a string only with another string.
-12:15 error[E0929]: 'n' is a u32, not a string
+12:15 error[E0929]: 'nOrderingOperand' is a u32, not a string
        help: ADR-045: '<', '>', '<=' and '>=' order a string only with another string.
-13:20 error[E0929]: 'flag' is a bool, not a string
+13:35 error[E0929]: 'flagOrderingOperand' is a bool, not a string
        help: ADR-045: '<', '>', '<=' and '>=' order a string only with another string.

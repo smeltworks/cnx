@@ -3,21 +3,21 @@
 // operand typer says and 2.1 already accepts. The assignment classifier asked
 // the ROOT's type instead, saw an array with a two-index subscript, and
 // called it a slice, so a valid program failed with an internal error at 1:0.
-mut u8[4] row <- [0*];
-mut u8[3][3] matrix <- [[0*]*];
+mut u8[4] rowElementBit <- [0*];
+mut u8[3][3] matrixElementBit <- [[0*]*];
 
-u32 main() {
+u32 runElementBit() {
     // ASSERTION: the low nibble of a 1-D array's element
-    row[2] <- 0xF0;
-    row[2][0, 4] <- 6;
-    u8 r <- row[2];
+    rowElementBit[2] <- 0xF0;
+    rowElementBit[2][0, 4] <- 6;
+    u8 r <- rowElementBit[2];
     if (r != 0xF6) {
         return 1;
     }
 
     // ASSERTION: the high nibble of a 2-D array's element
-    matrix[1][2][4, 4] <- 5;
-    u8 m <- matrix[1][2];
+    matrixElementBit[1][2][4, 4] <- 5;
+    u8 m <- matrixElementBit[1][2];
     if (m != 0x50) {
         return 2;
     }
@@ -30,11 +30,11 @@ u32 main() {
     }
 
     // NEGATIVE CONTROL: the neighbouring elements are untouched
-    u8 n <- row[1];
+    u8 n <- rowElementBit[1];
     if (n != 0) {
         return 4;
     }
-    u8 p <- matrix[1][1];
+    u8 p <- matrixElementBit[1][1];
     if (p != 0) {
         return 5;
     }

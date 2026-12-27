@@ -1,6 +1,6 @@
 // Helper file with type definitions
 // This file will be included by other tests
-struct Point {
+struct PointTypes {
     i32 x;
     i32 y;
 }

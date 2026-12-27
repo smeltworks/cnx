@@ -8,7 +8,7 @@ void okExactFit() {
     string<10> fits <- source[0, 10];
 }
 
-void test() {
+void testDest() {
     string<64> source <- "Hello, World!";
     string<5> tooSmall <- source[0, 10];
 }

@@ -3,7 +3,7 @@
 // Tests: clamp modifier with compound multiplication (*<-)
 // Validates multiplication overflow clamps to type max
 // ADR-044: Per-variable overflow semantics
-u32 main() {
+u32 runMul() {
     // === U8 CLAMP MULTIPLICATION (max 255) ===
 
     // Test 1: Basic overflow - product exceeds max

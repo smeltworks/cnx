@@ -2,7 +2,7 @@
 // Tests this.SysTick.CTRL.ENABLE <- false pattern
 #pragma target stm32f4
 
-scope Timer {
+scope TimerAssignment {
     bitmap8 ControlBits {
         ENABLE, // bit 0
         TICKINT, // bit 1
@@ -31,6 +31,6 @@ scope Timer {
     }
 }
 
-void main() {
-    Timer.init();
+void entryAssignment() {
+    TimerAssignment.init();
 }

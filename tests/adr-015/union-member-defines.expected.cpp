@@ -5,25 +5,27 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "union-member-defines.test.hpp"
+
 // test-execution
 // test-adr: 015
 // ADR-015: a C union's members share one storage, so the union is one part:
 // a write of any member defines it, and an initializer that names one member
 // gives it its value (no E0965).
-#include "lib/pair-header.h"
+#include "../../../../tests/adr-015/lib/pair-header.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runUnion(void) {
     const HeaderValue given = { .whole = 7 };
     HeaderValue written = {};
     written.bits = 3U;
     const uint32_t bits = written.bits;
     if (given.whole != 7) {
-        return 1;
+        return 1U;
     }
     if (bits != 3) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

@@ -2,7 +2,7 @@
 // Tests: Advanced logical operator patterns
 // Coverage: Section 6.1-6.3 for standalone expressions, chaining, and negation
 // cppcheck-suppress knownConditionTrueFalse
-u32 main() {
+u32 runLogical() {
     // === AND (&&) as standalone expression ===
     bool t <- true;
     bool f <- false;

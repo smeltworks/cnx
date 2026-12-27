@@ -21,7 +21,7 @@ u32 sumRow(u32[2][3] arr, u32 row) {
     return arr[row][0] + arr[row][1] + arr[row][2];
 }
 
-u32 main() {
+u32 runDim() {
     mut u32[2][3] matrix;
 
     // Initialize all elements

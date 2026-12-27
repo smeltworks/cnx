@@ -15,6 +15,9 @@ extern "C" {
 #define EXTI__IMR (*(volatile uint32_t*)(0x40013C00U))
 #define EXTI__PR (*(volatile uint32_t*)(0x40013C14U))
 
+/* Function prototypes */
+void entryVendor(void);
+
 #ifdef __cplusplus
 }
 #endif

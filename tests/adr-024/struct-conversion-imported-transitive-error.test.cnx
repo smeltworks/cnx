@@ -7,27 +7,27 @@
 #include "struct-conversion-relay.cnx"
 
 // NEGATIVE CONTROL -- a struct of its own type.
-Spot home <- { x: 0, y: 0 };
-Spot copy <- home;
+Spot homeStructTransitive <- { x: 0, y: 0 };
+Spot copyStructTransitive <- homeStructTransitive;
 
 // ASSERTION -- global variable context.
-Spot origin <- 0;
+Spot originStructTransitive <- 0;
 
-scope Board {
+scope BoardStructTransitive {
     // ASSERTION -- scope member context.
     Spot corner <- 5;
 
     public u32 width() {
         // ASSERTION -- scope method context.
-        u32 w <- home;
+        u32 w <- homeStructTransitive;
         return w;
     }
 }
 
-u32 main() {
+u32 entryStructTransitive() {
     // ASSERTION -- top-level function context.
-    Place other <- home;
+    Place other <- homeStructTransitive;
     // ASSERTION -- for header context.
-    for (u32 index <- home; index < 3; index +<- 1) {}
+    for (u32 index <- homeStructTransitive; index < 3; index +<- 1) {}
     return 0;
 }

@@ -12,7 +12,7 @@
 // volatile-user.cnx includes volatile-state.h, so its table holds 4; the
 // build's last declaration of table, 8, used to answer for it too.
 #include "lib/volatile-user.h"
-#include "lib/plain-state.h"
+#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/plain-state.h"
 
 #include <stdint.h>
 
@@ -29,23 +29,23 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-void bump(uint32_t* n) {
+void bumpOwnInclude(uint32_t* n) {
     (*n) = cnx_clamp_add_u32((*n), 1U);
 }
 
-int main(void) {
-    bump(&state);
+uint32_t runOwnInclude(void) {
+    bumpOwnInclude(&state);
     if (state != 1) {
         return 1U;
     }
     if (8 != 8) {
         return 2U;
     }
-    const uint32_t other = volatileState();
+    const uint32_t other = volatileStateVolatile();
     if (other != 0) {
         return 3U;
     }
-    const uint32_t otherCount = volatileTableCount();
+    const uint32_t otherCount = volatileTableCountVolatile();
     if (otherCount != 4) {
         return 4U;
     }

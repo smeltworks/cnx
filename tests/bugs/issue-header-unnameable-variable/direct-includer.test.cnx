@@ -5,6 +5,6 @@
 // file that exists. The header declares nothing for the variable.
 #include "settings.cnx"
 
-u32 main() {
+u32 runIncluder() {
     return 0;
 }

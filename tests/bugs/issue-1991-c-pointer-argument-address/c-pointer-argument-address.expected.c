@@ -3,28 +3,30 @@
  * A safer C for embedded systems
  */
 
+#include "c-pointer-argument-address.test.h"
+
 // test-execution
 // #1991: 2.2 decides whether an argument to a C function takes `&` for the
 // pointer parameter the header declares, and 2.3 writes that answer.
-#include "counter.h"
+#include "../../../../../tests/bugs/issue-1991-c-pointer-argument-address/counter.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runAddress(void) {
     uint32_t a = 1U;
     bump(&a);
     if (a != 2) {
-        return 1;
+        return 1U;
     }
     Tally t = { .total = 0U };
     add_to(&t, 5U);
     if (t.total != 5) {
-        return 2;
+        return 2U;
     }
     const uint32_t values[3] = {1U, 2U, 3U};
     const uint32_t all = sum_all(values, 3);
     if (all != 6) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

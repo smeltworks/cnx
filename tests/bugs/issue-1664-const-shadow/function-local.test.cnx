@@ -1,30 +1,30 @@
 // test-execution
-// #1664 box 7: a const is bound where it is used. `first()` declares a local
-// `const N <- 2`; `second()` sizes an array by the GLOBAL `N`, 8. The render
+// #1664 box 7: a const is bound where it is used. `firstFunctionLocal()` declares a local
+// `const NFunctionLocal <- 2`; `secondFunctionLocal()` sizes an array by the GLOBAL `NFunctionLocal`, 8. The render
 // walk wrote the local into one flat map and never restored the global, so
-// `second()` emitted `uint8_t buf[2]` and wrote past it.
-u32 N <- 8;
+// `secondFunctionLocal()` emitted `uint8_t buf[2]` and wrote past it.
+u32 NFunctionLocal <- 8;
 
-u32 first() {
-    u32 N <- 2;
-    u32 x <- N;
+u32 firstFunctionLocal() {
+    u32 NFunctionLocal <- 2;
+    u32 x <- NFunctionLocal;
     return x;
 }
 
-u32 second() {
-    mut u8[N] buf;
+u32 secondFunctionLocal() {
+    mut u8[NFunctionLocal] buf;
     buf[7] <- 7;
     u32 n <- buf.type_element_count;
     u32 last <- buf[7];
     return n + last;
 }
 
-u32 main() {
-    u32 local <- first();
+u32 runFunctionLocal() {
+    u32 local <- firstFunctionLocal();
     if (local != 2) {
         return 1;
     }
-    u32 n <- second();
+    u32 n <- secondFunctionLocal();
     if (n != 15) {
         return 2;
     }

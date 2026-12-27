@@ -54,7 +54,7 @@ void test_array_init(void) {
     const double pi = precise[0U];
 }
 
-int main(void) {
+void entryArrays(void) {
     test_f32_array();
     test_f64_array();
     test_array_init();

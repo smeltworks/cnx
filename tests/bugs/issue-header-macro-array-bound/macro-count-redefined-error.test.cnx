@@ -4,8 +4,8 @@
 // not guess: spots.type_element_count stays unknown.
 #include "lib/respelled.h"
 
-mut u8[spots.type_element_count] copy;
+mut u8[spots.type_element_count] copyRedefined;
 
-void main() {
-    copy[0] <- 1;
+void entryRedefined() {
+    copyRedefined[0] <- 1;
 }

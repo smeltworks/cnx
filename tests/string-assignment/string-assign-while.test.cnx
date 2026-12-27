@@ -1,16 +1,16 @@
 // test-execution
 // Issue #139: Test string assignment inside while loop
-mut string<16> current <- "";
+mut string<16> currentAssignWhile <- "";
 
-u32 main() {
+u32 runAssignWhile() {
     mut u32 count <- 0;
 
     // Assignment inside while loop
     while (count < 3) {
-        current <- "Loop";
+        currentAssignWhile <- "Loop";
         count +<- 1;
     }
-    if (current.value_char_count != 4) {
+    if (currentAssignWhile.value_char_count != 4) {
         return 1;
     }
 
@@ -18,13 +18,13 @@ u32 main() {
     count <- 0;
     while (count < 2) {
         if (count = 0) {
-            current <- "First";
+            currentAssignWhile <- "First";
         } else {
-            current <- "Second";
+            currentAssignWhile <- "Second";
         }
         count +<- 1;
     }
-    if (current.value_char_count != 6) {
+    if (currentAssignWhile.value_char_count != 6) {
         return 2;
     }
 

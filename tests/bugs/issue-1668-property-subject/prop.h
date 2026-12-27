@@ -14,7 +14,7 @@ extern double gd;
 double gd;
 extern dbl_s gds;
 dbl_s gds;
-extern uint8_t gbuf[4];
-uint8_t gbuf[4];
+extern uint8_t propertyBuffer[4];
+uint8_t propertyBuffer[4];
 
 #endif

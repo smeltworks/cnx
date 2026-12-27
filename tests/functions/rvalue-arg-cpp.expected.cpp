@@ -12,7 +12,7 @@
 //
 // This test includes a C++ header (typed enum) to force g++ compilation.
 // The compound literal syntax &(uint8_t){...} is invalid in C++.
-#include "rvalue-arg-cpp.h"
+#include "../../../../tests/functions/rvalue-arg-cpp.h"
 
 #include <stdint.h>
 
@@ -29,21 +29,21 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint32_t process(const uint32_t crc, const uint8_t byte) {
+uint32_t processRvalueArg(const uint32_t crc, const uint8_t byte) {
     return crc ^ byte;
 }
 
-int main(void) {
+uint32_t runRvalueArg(void) {
     const uint32_t value = 0x12345678U;
     uint32_t crc = 0U;
-    crc = process(crc, static_cast<uint8_t>(((value) & 0xFFU)));
+    crc = processRvalueArg(crc, static_cast<uint8_t>(((value) & 0xFFU)));
     if (crc != 0x78) {
         return 1U;
     }
     const uint8_t a = 10U;
     const uint8_t b = 5U;
     crc = 0U;
-    crc = process(crc, cnx_clamp_add_u8(a, b));
+    crc = processRvalueArg(crc, cnx_clamp_add_u8(a, b));
     if (crc != 15) {
         return 2U;
     }

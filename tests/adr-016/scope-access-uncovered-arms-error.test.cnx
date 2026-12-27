@@ -7,13 +7,13 @@
 // variable rather than a scope member. E0436 from a file-scope INITIALIZER --
 // a reference to a scope's member can stand anywhere a value can.
 
-register GpioPort {
+register GpioPortUncovered {
     0x00 rw u32 DR,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortUncovered GPIOUncovered(0x40000000);
 
-scope Vault {
+scope VaultUncovered {
     i32 secret <- 7;
     public struct Shape {
         u32 w;
@@ -26,22 +26,22 @@ scope Vault {
         s.w <- 1;
     }
     public void okGlobalRegister() {
-        u32 GPIO <- 1;
-        global.GPIO.DR <- GPIO;
+        u32 GPIOUncovered <- 1;
+        global.GPIOUncovered.DR <- GPIOUncovered;
     }
 
     // ASSERTION -- E0435 in a TYPE position.
     public void ownType() {
-        mut Vault.Shape s;
+        mut VaultUncovered.Shape s;
         s.w <- 2;
     }
 
     // ASSERTION -- E0437, the register shadowed by a local variable.
     public void localShadow() {
-        u32 GPIO <- 1;
-        GPIO.DR <- GPIO;
+        u32 GPIOUncovered <- 1;
+        GPIOUncovered.DR <- GPIOUncovered;
     }
 }
 
 // ASSERTION -- E0436 from a file-scope initializer (global variable context).
-i32 leaked <- Vault.secret;
+i32 leaked <- VaultUncovered.secret;

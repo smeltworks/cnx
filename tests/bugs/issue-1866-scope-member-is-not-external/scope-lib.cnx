@@ -1,5 +1,5 @@
-// Helper for the #1866 cross-file fixtures: `go` exists only as `Lib.go`.
-scope Lib {
+// Helper for the #1866 cross-file fixtures: `go` exists only as `LibScope.go`.
+scope LibScope {
     public void go() {
         u32 x <- 1;
     }

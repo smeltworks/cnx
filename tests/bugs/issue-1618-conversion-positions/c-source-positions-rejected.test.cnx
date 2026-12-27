@@ -7,9 +7,9 @@
 // silent: the bit extraction at each position.
 #include "wide64.h"
 
-void take(u32 v) {}
+void takeC(u32 v) {}
 
-u32 give() {
+u32 giveC() {
     return global.cWide();
 }
 
@@ -17,18 +17,18 @@ u32 giveSigned() {
     return global.cSigned();
 }
 
-u32 giveBits() {
+u32 giveBitsC() {
     return global.cWide()[0, 32];
 }
 
-void positions() {
+void positionsC() {
     u32 d <- global.cWide();
     mut u32 a <- 0;
     a <- global.cWide();
-    take(global.cWide());
-    take(global.cSigned());
+    takeC(global.cWide());
+    takeC(global.cSigned());
 
-    take(global.cWide()[0, 32]);
+    takeC(global.cWide()[0, 32]);
     (void)d;
     (void)a;
 }

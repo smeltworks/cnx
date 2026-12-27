@@ -8,28 +8,28 @@
 // declaration, a field, a two-dimensional array, and a function's bounded
 // result. The values arrive as parameters, so they are known only at run
 // time.
-// - `raw` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
+// - `rawArray` holds 11, 12, 3 and 19; into `wrap(0, 9)` elements they are 1,
 //   2, 3 and 9.
-// - `pair` holds 21 and 9; into `sharedRing` (`wrap(10, 20)`, one include
+// - `pairArray` holds 21 and 9; into `sharedRingAdr` (`wrap(10, 20)`, one include
 //   away) they are 10 and 20.
-// - `filled(15)` returns four 15s; into `wrap(0, 9)` elements each is 5.
-// NEGATIVE CONTROLS: `same`, whose elements carry the same bounds, is copied
+// - `filledArray(15)` returns four 15s; into `wrap(0, 9)` elements each is 5.
+// NEGATIVE CONTROLS: `sameArray`, whose elements carry the same bounds, is copied
 // as it is, and `plain`, a `u8[4]` with no bounds, keeps 11.
 #include "adr-044-bounded.cnx"
 
-struct Pad {
+struct PadArray {
     wrap(0, 9) u8[4] keys;
 }
 
-mut u8[4] raw <- [0*];
-mut u8[2] pair <- [0*];
-mut wrap(0, 9) u8[4] digits <- [0*];
-mut wrap(0, 9) u8[4] same <- [7*];
+mut u8[4] rawArray <- [0*];
+mut u8[2] pairArray <- [0*];
+mut wrap(0, 9) u8[4] digitsArray <- [0*];
+mut wrap(0, 9) u8[4] sameArray <- [7*];
 mut u8[2][2] rawGrid <- [[0*], [0*]];
-mut wrap(0, 9) u8[2][2] grid <- [[0*], [0*]];
-mut Pad pad <- { keys: [0*] };
+mut wrap(0, 9) u8[2][2] gridArray <- [[0*], [0*]];
+mut PadArray padArray <- { keys: [0*] };
 
-u8[4] filled(u8 v) {
+u8[4] filledArray(u8 v) {
     return [v, v, v, v];
 }
 
@@ -37,67 +37,67 @@ wrap(0, 9) u8[4] boundedCopy(u8[4] values) {
     return values;
 }
 
-u32 copies(u8 a, u8 b, u8 c, u8 d, bool pick) {
-    raw[0] <- a;
-    raw[1] <- b;
-    raw[2] <- c;
-    raw[3] <- d;
-    digits <- raw;
-    if (digits[0] != 1) {
+u32 copiesArray(u8 a, u8 b, u8 c, u8 d, bool pick) {
+    rawArray[0] <- a;
+    rawArray[1] <- b;
+    rawArray[2] <- c;
+    rawArray[3] <- d;
+    digitsArray <- rawArray;
+    if (digitsArray[0] != 1) {
         return 1;
     }
-    if (digits[3] != 9) {
+    if (digitsArray[3] != 9) {
         return 2;
     }
-    pair[0] <- 21 + a - a;
-    pair[1] <- c + 6;
-    sharedRing <- pair;
-    if (sharedRing[0] != 10) {
+    pairArray[0] <- 21 + a - a;
+    pairArray[1] <- c + 6;
+    sharedRingAdr <- pairArray;
+    if (sharedRingAdr[0] != 10) {
         return 3;
     }
-    if (sharedRing[1] != 20) {
+    if (sharedRingAdr[1] != 20) {
         return 4;
     }
-    digits <- filled(b + 3);
-    if (digits[2] != 5) {
+    digitsArray <- filledArray(b + 3);
+    if (digitsArray[2] != 5) {
         return 5;
     }
-    digits <- (pick = true) ? raw : same;
-    if (digits[1] != 2) {
+    digitsArray <- (pick = true) ? rawArray : sameArray;
+    if (digitsArray[1] != 2) {
         return 6;
     }
-    wrap(0, 9) u8[4] local <- raw;
+    wrap(0, 9) u8[4] local <- rawArray;
     if (local[0] != 1) {
         return 7;
     }
-    wrap(0, 9) u8[4] fromCall <- filled(b + 3);
+    wrap(0, 9) u8[4] fromCall <- filledArray(b + 3);
     if (fromCall[3] != 5) {
         return 8;
     }
-    wrap(0, 9) u8[4] returned <- boundedCopy(raw);
+    wrap(0, 9) u8[4] returned <- boundedCopy(rawArray);
     if (returned[3] != 9) {
         return 9;
     }
     rawGrid[1][0] <- a;
-    grid <- rawGrid;
-    if (grid[1][0] != 1) {
+    gridArray <- rawGrid;
+    if (gridArray[1][0] != 1) {
         return 10;
     }
-    pad.keys <- raw;
-    if (pad.keys[1] != 2) {
+    padArray.keys <- rawArray;
+    if (padArray.keys[1] != 2) {
         return 11;
     }
-    digits <- same;
-    if (digits[0] != 7) {
+    digitsArray <- sameArray;
+    if (digitsArray[0] != 7) {
         return 12;
     }
-    u8[4] plain <- raw;
+    u8[4] plain <- rawArray;
     if (plain[0] != 11) {
         return 13;
     }
     return 0;
 }
 
-u32 main() {
-    return copies(11, 12, 3, 19, true);
+u32 runArray() {
+    return copiesArray(11, 12, 3, 19, true);
 }

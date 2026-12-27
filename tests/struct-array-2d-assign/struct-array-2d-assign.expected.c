@@ -27,38 +27,38 @@ static inline int16_t cnx_clamp_add_i16(int16_t a, int32_t b) {
 // Tests: 2D struct array member assignment through global prefix (Issue #387)
 /* Scope: StructArr2D */
 
-StructArr2D__TReading readings[4][4] = {{{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}};
+StructArr2D__TReading readingsArrayAssign[4][4] = {{{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}};
 
-/* Scope: Test */
+/* Scope: TestArrayAssign */
 
-uint32_t Test__run(void) {
-    readings[0][0].value = 100;
-    if (readings[0U][0U].value != 100) {
+uint32_t TestArrayAssign__run(void) {
+    readingsArrayAssign[0][0].value = 100;
+    if (readingsArrayAssign[0U][0U].value != 100) {
         return 1U;
     }
-    readings[0][0].timestamp = 12345U;
-    if (readings[0U][0U].timestamp != 12345) {
+    readingsArrayAssign[0][0].timestamp = 12345U;
+    if (readingsArrayAssign[0U][0U].timestamp != 12345) {
         return 2U;
     }
-    readings[0][0].valid = !false;
-    if (readings[0U][0U].valid != true) {
+    readingsArrayAssign[0][0].valid = !false;
+    if (readingsArrayAssign[0U][0U].valid != true) {
         return 3U;
     }
-    readings[1][2].value = 200;
-    if (readings[1U][2U].value != 200) {
+    readingsArrayAssign[1][2].value = 200;
+    if (readingsArrayAssign[1U][2U].value != 200) {
         return 4U;
     }
-    readings[3][3].value = 999;
-    if (readings[3U][3U].value != 999) {
+    readingsArrayAssign[3][3].value = 999;
+    if (readingsArrayAssign[3U][3U].value != 999) {
         return 5U;
     }
-    readings[0][0].value = cnx_clamp_add_i16(readings[0][0].value, 50);
-    if (readings[0U][0U].value != 150) {
+    readingsArrayAssign[0][0].value = cnx_clamp_add_i16(readingsArrayAssign[0][0].value, 50);
+    if (readingsArrayAssign[0U][0U].value != 150) {
         return 6U;
     }
     return 0U;
 }
 
-int main(void) {
-    return Test__run();
+uint32_t runArrayAssign(void) {
+    return TestArrayAssign__run();
 }

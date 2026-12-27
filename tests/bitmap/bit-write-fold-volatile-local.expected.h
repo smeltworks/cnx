@@ -14,18 +14,21 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: F
+/* Bitmap: FVolatile
  *   A: bit 0
  *   B: bit 1
  *   C: bit 2
  *   Rest: bits 3-7 (5 bits)
  */
-typedef uint8_t F;
+typedef uint8_t FVolatile;
 
 /* External variables */
 extern volatile const uint8_t V;
 extern volatile const bool VB;
-extern const bool ON;
+extern const bool ONVolatile;
+
+/* Function prototypes */
+uint32_t runVolatile(void);
 
 #ifdef __cplusplus
 }

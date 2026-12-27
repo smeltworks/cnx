@@ -6,15 +6,15 @@
 #include "test.test.h"
 
 // test-no-warnings
-#include "fake_lib.h"
+#include "../../../../../tests/bugs/issue-948-forward-decl-scope-var/fake_lib.h"
 
 #include <stddef.h>
 
-/* Scope: MyScope */
+/* Scope: MyScopeTest */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static widget_t* MyScope__w = NULL;
+static widget_t* MyScopeTest__w = NULL;
 
-void MyScope__init(void) {
-    MyScope__w = widget_create();
-    widget_set_value(MyScope__w, 42);
+void MyScopeTest__init(void) {
+    MyScopeTest__w = widget_create();
+    widget_set_value(MyScopeTest__w, 42);
 }

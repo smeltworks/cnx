@@ -14,25 +14,26 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Job {
-    MachineKind kind;
+typedef struct JobHead {
+    MachineKindMachine kind;
     uint32_t rank;
-} Job;
+} JobHead;
 
 /* External variables */
-extern const MachineKind first;
-extern MachineKind latest;
-extern MachineKind Motor__seen;
+extern const MachineKindMachine firstHead;
+extern MachineKindMachine latestHead;
+extern MachineKindMachine MotorHead__seen;
 
 /* Function prototypes */
-MachineKind picked(void);
-uint32_t rankOf(const Job& job);
-uint32_t doubled(const uint32_t value);
-MachineKind Motor__current(void);
-MachineKind Motor__kept(void);
-void Motor__note(void);
+MachineKindMachine pickedHead(void);
+uint32_t rankOf(const JobHead& job);
+uint32_t doubledHead(const uint32_t value);
+MachineKindMachine MotorHead__current(void);
+MachineKindMachine MotorHead__kept(void);
+void MotorHead__note(void);
+uint32_t runHead(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Job Job_init(void);
+JobHead JobHead_init(void);
 
 #ifdef __cplusplus
 }

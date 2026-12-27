@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t called(const uint32_t number);
+uint32_t calledReturns(const uint32_t number);
+uint32_t runReturns(void);
 
 #ifdef __cplusplus
 }

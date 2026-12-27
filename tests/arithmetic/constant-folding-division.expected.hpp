@@ -16,15 +16,18 @@ extern "C" {
 extern const uint32_t literal_result1;
 extern const uint32_t literal_result2;
 extern const uint32_t literal_result3;
-extern const uint32_t x;
+extern const uint32_t xFolding;
 extern const uint8_t bytes_for_u32;
-extern const uint64_t y;
+extern const uint64_t yFolding;
 extern const uint8_t bytes_for_u64;
-extern const uint16_t z;
+extern const uint16_t zFolding;
 extern const uint8_t bytes_for_u16;
 extern const uint32_t mult_result;
 extern const uint32_t add_result;
 extern const uint32_t sub_result;
+
+/* Function prototypes */
+void entryFolding(void);
 
 #ifdef __cplusplus
 }

@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t buffer[16];
-extern int32_t values[4];
+extern uint8_t bufferArrayZero[16];
+extern int32_t valuesArrayZero[4];
+
+/* Function prototypes */
+uint32_t runArrayZero(void);
 
 #ifdef __cplusplus
 }

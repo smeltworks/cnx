@@ -23,22 +23,22 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // test-execution
 // #2010 / #1019: a scope member initialized only in a `for` header counts as
 // assigned in the scope, so another function reading it is not E0381.
-/* Scope: S */
-static uint32_t S__count = 0;
+/* Scope: SScopeFor */
+static uint32_t SScopeFor__count = 0;
 
-void S__set(void) {
+void SScopeFor__set(void) {
     uint32_t limit = 3U;
-    for (S__count = 0U; limit > 0; limit = cnx_clamp_sub_u32(limit, 1U)) {
+    for (SScopeFor__count = 0U; limit > 0; limit = cnx_clamp_sub_u32(limit, 1U)) {
     }
 }
 
-uint32_t S__get(void) {
-    return S__count;
+uint32_t SScopeFor__get(void) {
+    return SScopeFor__count;
 }
 
-int main(void) {
-    S__set();
-    const uint32_t got = S__get();
+uint32_t runScopeFor(void) {
+    SScopeFor__set();
+    const uint32_t got = SScopeFor__get();
     if (got != 0) {
         return 1U;
     }

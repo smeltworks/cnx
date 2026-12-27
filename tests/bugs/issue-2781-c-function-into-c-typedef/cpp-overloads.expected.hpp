@@ -11,8 +11,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void passed(void);
-void declared(void);
+void passedOverloads(void);
+void declaredOverloads(void);
 
 #ifdef __cplusplus
 }

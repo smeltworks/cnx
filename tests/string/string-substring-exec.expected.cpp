@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-substring-exec.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -25,68 +27,68 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // ADR-045: Validate substring extraction at runtime
 // Issue #140 fixed: Single-character substring source[i] now generates valid C
-int main(void) {
+uint32_t runSubstringExec(void) {
     const char source[65] = "Hello, World!";
     char hello[6] = "";
     cnx_string_copy(hello, source + 0, 5U);
     if ((uint32_t) strlen(hello) != 5) {
-        return 1;
+        return 1U;
     }
     if (strcmp(hello, "Hello") != 0) {
-        return 2;
+        return 2U;
     }
     if (5 != 5) {
-        return 3;
+        return 3U;
     }
     char world[7] = "";
     cnx_string_copy(world, source + 7, 6U);
     if ((uint32_t) strlen(world) != 6) {
-        return 4;
+        return 4U;
     }
     if (strcmp(world, "World!") != 0) {
-        return 5;
+        return 5U;
     }
     char h[2] = "";
     cnx_string_copy(h, source + 0, 1U);
     if ((uint32_t) strlen(h) != 1) {
-        return 6;
+        return 6U;
     }
     if (strcmp(h, "H") != 0) {
-        return 7;
+        return 7U;
     }
     char comma[2] = "";
     cnx_string_copy(comma, source + 5, 1U);
     if (strcmp(comma, ",") != 0) {
-        return 8;
+        return 8U;
     }
     char middle[6] = "";
     cnx_string_copy(middle, source + 3, 5U);
     if ((uint32_t) strlen(middle) != 5) {
-        return 9;
+        return 9U;
     }
     if (strcmp(middle, "lo, W") != 0) {
-        return 10;
+        return 10U;
     }
     char full[14] = "";
     cnx_string_copy(full, source + 0, 13U);
     if ((uint32_t) strlen(full) != 13) {
-        return 11;
+        return 11U;
     }
     if (strcmp(full, "Hello, World!") != 0) {
-        return 12;
+        return 12U;
     }
     char two[3] = "";
     cnx_string_copy(two, source + 0, 2U);
     if ((uint32_t) strlen(two) != 2) {
-        return 13;
+        return 13U;
     }
     if (strcmp(two, "He") != 0) {
-        return 14;
+        return 14U;
     }
     char last[2] = "";
     cnx_string_copy(last, source + 12, 1U);
     if (strcmp(last, "!") != 0) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

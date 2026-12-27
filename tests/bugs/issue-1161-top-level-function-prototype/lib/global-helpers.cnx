@@ -6,14 +6,14 @@
 // a warning under C99, an error under -Werror=implicit-function-declaration and
 // under GCC 14 / C23 defaults. Neither `public` nor `private` parses at top
 // level -- scopes are how cnx expresses privacy.
-struct Point {
+struct PointGlobal {
     u8 value;
 }
 
-u8 readStructField(Point point) {
+u8 readStructFieldGlobal(PointGlobal point) {
     return point.value;
 }
 
-u8 addOne(u8 x) {
+u8 addOneGlobal(u8 x) {
     return x + 1;
 }

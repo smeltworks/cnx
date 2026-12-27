@@ -7,19 +7,20 @@
  */
 
 #include <stdint.h>
-#include "func-return-member-cpp.h"
+#include "../../../../tests/functions/func-return-member-cpp.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern DeviceConfig globalConfig;
+extern DeviceConfig globalConfigFunc;
 
 /* Function prototypes */
 DeviceConfig getConfig(void);
-uint32_t process(const uint32_t crc, const uint8_t byte);
+uint32_t processFunc(const uint32_t crc, const uint8_t byte);
 uint32_t testFuncReturnMember(void);
+uint32_t runFunc(void);
 
 #ifdef __cplusplus
 }

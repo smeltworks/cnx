@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-const-width.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
@@ -10,7 +12,7 @@
 // the mask exactly like a literal width, instead of emitting a runtime
 // ((1U << W) - 1). The runtime form is UB at full width (1U << 32 / 1U << 64)
 // and wrong for >32-bit widths, so a full-width extraction returns 0 here.
-int main(void) {
+uint32_t runRange(void) {
     const uint32_t b = 0x12345678U;
     const uint32_t full = ((b) & 0xFFFFFFFFU);
     if (full != 0x12345678) {

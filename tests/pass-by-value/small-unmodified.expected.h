@@ -14,15 +14,16 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t getLowByte(const uint16_t value);
-uint8_t getHighByte(const uint16_t value);
-uint32_t addTwo(const uint32_t a, const uint32_t b);
+uint8_t getLowByteUnmodified(const uint16_t value);
+uint8_t getHighByteUnmodified(const uint16_t value);
+uint32_t addTwoUnmodified(const uint32_t a, const uint32_t b);
 bool invert(const bool flag);
-void increment(uint32_t* x);
-void doubleValue(uint16_t* val);
+void incrementUnmodified(uint32_t* x);
+void doubleValueUnmodified(uint16_t* val);
 void incrementWrapper(uint32_t* x);
 uint32_t addAndIncrement(uint32_t* a, const uint32_t b);
 void modifyInSwitch(uint32_t* x, const uint32_t mode);
+uint32_t runUnmodified(void);
 
 #ifdef __cplusplus
 }

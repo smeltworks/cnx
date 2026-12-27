@@ -46,7 +46,7 @@ bool bothPositive(i32 a, i32 b) {
     return result;
 }
 
-u32 main() {
+u32 runConditions() {
     // while with a relational condition
     u32 iterations <- countDownWhile(5);
     if (iterations != 5) {

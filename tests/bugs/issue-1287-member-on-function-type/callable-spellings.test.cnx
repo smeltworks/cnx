@@ -7,7 +7,7 @@
 // and with struct and mut arguments.
 #include "fn-type-lib.cnx"
 
-struct Point {
+struct PointCallable {
     u32 x;
 }
 
@@ -15,12 +15,12 @@ u32 tick2() {
     return 3;
 }
 
-scope Timing {
+scope TimingCallable {
     public u32 Config() {
         return 7;
     }
 
-    public u32 Measure(Point p) {
+    public u32 Measure(PointCallable p) {
         return p.x;
     }
 
@@ -48,7 +48,7 @@ scope Timing {
     }
 
     public u32 viaStructArgument(this.Measure m) {
-        Point p <- { x: 5 };
+        PointCallable p <- { x: 5 };
         return m(p);
     }
 
@@ -59,29 +59,29 @@ scope Timing {
     }
 }
 
-Timing.Config g <- Timing.Config;
+TimingCallable.Config gCallable <- TimingCallable.Config;
 
-u32 viaScopeType(Timing.Config settings) {
+u32 viaScopeType(TimingCallable.Config settings) {
     return settings();
 }
 
-u32 viaIncludedScopeType(Clock.Now n) {
+u32 viaIncludedScopeType(ClockLib.Now n) {
     return n();
 }
 
-u32 viaGlobal() {
-    return g();
+u32 viaGlobalCallable() {
+    return gCallable();
 }
 
-u32 main() {
-    u32 viaScope <- viaScopeType(Timing.Config);
-    u32 viaIncluded <- viaIncludedScopeType(Clock.Now);
-    u32 viaGlobalValue <- viaGlobal();
-    u32 viaLocal <- Timing.viaThisLocal();
-    u32 viaMember <- Timing.viaMember();
-    u32 viaGlobalType <- Timing.viaGlobalType(tick2);
-    u32 viaStruct <- Timing.viaStructArgument(Timing.Measure);
-    u32 viaMut <- Timing.viaMutArgument(Timing.Bump);
+u32 runCallable() {
+    u32 viaScope <- viaScopeType(TimingCallable.Config);
+    u32 viaIncluded <- viaIncludedScopeType(ClockLib.Now);
+    u32 viaGlobalValue <- viaGlobalCallable();
+    u32 viaLocal <- TimingCallable.viaThisLocal();
+    u32 viaMember <- TimingCallable.viaMember();
+    u32 viaGlobalType <- TimingCallable.viaGlobalType(tick2);
+    u32 viaStruct <- TimingCallable.viaStructArgument(TimingCallable.Measure);
+    u32 viaMut <- TimingCallable.viaMutArgument(TimingCallable.Bump);
     if (viaScope != 7) {
         return 1;
     }

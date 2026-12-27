@@ -8,9 +8,9 @@
 #include <string.h>
 
 // ADR-045: Test string comparison with literal
-const char name[65] = "Alice";
+const char nameLiteral[65] = "Alice";
 
-void test(void) {
-    if (strcmp(name, "Alice") == 0) {
+void testLiteral(void) {
+    if (strcmp(nameLiteral, "Alice") == 0) {
     }
 }

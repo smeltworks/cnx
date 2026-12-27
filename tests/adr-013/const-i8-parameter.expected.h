@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 int8_t readConstI8(const int8_t value);
 int8_t negateConstI8(const int8_t value);
+uint32_t runI8Parameter(void);
 
 #ifdef __cplusplus
 }

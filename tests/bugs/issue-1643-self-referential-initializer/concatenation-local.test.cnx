@@ -5,7 +5,7 @@
 // naming the variable it declares names nothing yet -- E0427 (ADR-030). Each
 // control names a different variable of the same type and stays silent.
 
-u8 main() {
+u8 entryConcatenation() {
     string<32> r <- "abc";
     string<32> t <- r + ""; // control
     string<32> s <- s + "x"; // ERROR: reads itself

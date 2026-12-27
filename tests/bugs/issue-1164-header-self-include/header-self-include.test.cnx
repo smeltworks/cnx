@@ -11,25 +11,25 @@
 // definition in the .c lost its visible declaration (MISRA C:2012 Rule 8.4),
 // and the .c redefined the struct inline: one source of truth emitting two
 // definitions that stayed consistent only by luck.
-struct Point {
+struct PointSelf {
     i32 x;
     i32 y;
 }
 
-Point ORIGIN <- { x: 0, y: 0 };
-Point UNIT <- { x: 1, y: 1 };
+PointSelf ORIGINSelf <- { x: 0, y: 0 };
+PointSelf UNITSelf <- { x: 1, y: 1 };
 
-u32 main() {
-    if (ORIGIN.x != 0) {
+u32 runSelf() {
+    if (ORIGINSelf.x != 0) {
         return 1;
     }
-    if (ORIGIN.y != 0) {
+    if (ORIGINSelf.y != 0) {
         return 2;
     }
-    if (UNIT.x != 1) {
+    if (UNITSelf.x != 1) {
         return 3;
     }
-    if (UNIT.y != 1) {
+    if (UNITSelf.y != 1) {
         return 4;
     }
     return 0;

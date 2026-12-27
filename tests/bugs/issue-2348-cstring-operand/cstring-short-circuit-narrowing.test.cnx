@@ -7,11 +7,11 @@
 #pragma target host
 #include <string.h>
 
-string<32> haystack <- "hello hello";
+string<32> haystackNarrowing <- "hello hello";
 
 u32 lengthAfterGuard() {
-    cstring c_a <- strstr(haystack, "lo");
-    cstring c_b <- strstr(haystack, "he");
+    cstring c_a <- strstr(haystackNarrowing, "lo");
+    cstring c_b <- strstr(haystackNarrowing, "he");
     if (c_a = C_NULL || c_b = C_NULL) {
         return 0;
     }
@@ -19,17 +19,17 @@ u32 lengthAfterGuard() {
 }
 
 u32 lengthAfterSpelledGuard() {
-    cstring c_a <- strstr(haystack, "lo");
-    cstring c_b <- strstr(haystack, "he");
+    cstring c_a <- strstr(haystackNarrowing, "lo");
+    cstring c_b <- strstr(haystackNarrowing, "he");
     if ((c_a != C_NULL && c_b != C_NULL) = false) {
         return 0;
     }
     return (u32)(strlen(c_a) + strlen(c_b));
 }
 
-u32 main() {
-    cstring c_pos <- strstr(haystack, "lo");
-    cstring c_he <- strstr(haystack, "he");
+u32 runNarrowing() {
+    cstring c_pos <- strstr(haystackNarrowing, "lo");
+    cstring c_he <- strstr(haystackNarrowing, "he");
     bool hasText <- c_pos != C_NULL && strlen(c_pos) > 0;
     if (hasText = false) {
         return 1;

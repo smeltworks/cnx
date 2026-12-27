@@ -11,9 +11,12 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x40000000U))
-#define GPIO__PSR (*(volatile uint32_t const *)(0x40000008U))
+/* Register: GPIORegisterBasic @ 0x40000000U */
+#define GPIORegisterBasic__DR (*(volatile uint32_t*)(0x40000000U))
+#define GPIORegisterBasic__PSR (*(volatile uint32_t const *)(0x40000008U))
+
+/* Function prototypes */
+void entryRegisterBasic(void);
 
 #ifdef __cplusplus
 }

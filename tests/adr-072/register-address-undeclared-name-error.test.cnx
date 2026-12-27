@@ -4,19 +4,19 @@
 // ADR-072: a one-name address that binds nothing is E0427, as the same name
 // inside an expression is, not E0931's "not a compile-time constant".
 
-register GpioPort {
+register GpioPortUndeclared {
     0x00 rw u32 DR,
 }
 
 // Negative control: a constant declared above
-u32 EARLY <- 0x40000000;
-GpioPort G1(EARLY);
+u32 EARLYUndeclared <- 0x40000000;
+GpioPortUndeclared G1(EARLYUndeclared);
 
-GpioPort G2(MISSING);
-GpioPort G3(LATER);
+GpioPortUndeclared G2(MISSING);
+GpioPortUndeclared G3(LATERUndeclared);
 
-u32 LATER <- 0x40001000;
+u32 LATERUndeclared <- 0x40001000;
 
-void main() {
+void entryUndeclared() {
     G1.DR <- 1;
 }

@@ -13,29 +13,30 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*handlerType_fp)(uint32_t*);
+typedef void (*handlerTypeParenthesized_fp)(uint32_t*);
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigParenthesized {
     uint32_t total;
-} Config;
-typedef struct Inner {
-    handlerType_fp cb;
-} Inner;
-typedef struct Holder {
-    Inner inner;
-} Holder;
+} ConfigParenthesized;
+typedef struct InnerParenthesized {
+    handlerTypeParenthesized_fp cb;
+} InnerParenthesized;
+typedef struct HolderParenthesized {
+    InnerParenthesized inner;
+} HolderParenthesized;
 
 /* Function prototypes */
-void handlerType(uint32_t* v);
-void target(uint32_t* v);
-uint32_t readIt(const uint32_t value);
+void handlerTypeParenthesized(uint32_t* v);
+void targetParenthesized(uint32_t* v);
+uint32_t readItParenthesized(const uint32_t value);
 void addTo(uint32_t* sum, const uint32_t amount);
-void Motor__run(void);
-uint32_t Motor__totalNow(void);
+void MotorParenthesized__run(void);
+uint32_t MotorParenthesized__totalNow(void);
+uint32_t runParenthesized(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Inner Inner_init(void);
-Holder Holder_init(void);
+InnerParenthesized InnerParenthesized_init(void);
+HolderParenthesized HolderParenthesized_init(void);
 
 #ifdef __cplusplus
 }

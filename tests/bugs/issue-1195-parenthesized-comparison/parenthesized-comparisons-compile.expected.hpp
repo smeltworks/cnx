@@ -14,9 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t n;
-extern const bool ready;
-extern uint8_t hits;
+extern uint8_t nComparisons;
+extern const bool readyComparisons;
+extern uint8_t hitsComparisons;
+
+/* Function prototypes */
+void entryComparisons(void);
 
 #ifdef __cplusplus
 }

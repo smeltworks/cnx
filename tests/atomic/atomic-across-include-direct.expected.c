@@ -19,16 +19,16 @@
 #include <stdbool.h>
 #include <cmsis_gcc.h>
 
-/* Scope: Worker */
+/* Scope: WorkerAcross */
 
-void Worker__tick(void) {
+void WorkerAcross__tick(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&sharedCount);
+            uint32_t __old = __LDREXW(&sharedCountAtomic);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &sharedCount) == 0) {
+            if (__STREXW(__new, &sharedCountAtomic) == 0) {
                 break;
             }
         } while (1);
@@ -37,9 +37,9 @@ void Worker__tick(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = !false;
         do {
-            uint32_t __old = __LDREXW(&sharedCount);
+            uint32_t __old = __LDREXW(&sharedCountAtomic);
             uint32_t __new = (__old & ~((uint32_t)1U << 1)) | ((uint32_t)(__operand ? 1U : 0U) << 1);
-            if (__STREXW(__new, &sharedCount) == 0) {
+            if (__STREXW(__new, &sharedCountAtomic) == 0) {
                 break;
             }
         } while (1);
@@ -48,23 +48,23 @@ void Worker__tick(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = !false;
         do {
-            uint8_t __old = __LDREXB(&sharedFlags);
+            uint8_t __old = __LDREXB(&sharedFlagsAtomic);
             uint8_t __new = (uint8_t)((__old & ~(1U << 1)) | ((__operand ? 1U : 0U) << 1));
-            if (__STREXB(__new, &sharedFlags) == 0) {
+            if (__STREXB(__new, &sharedFlagsAtomic) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
+void entryAcross(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&sharedCount);
+            uint32_t __old = __LDREXW(&sharedCountAtomic);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &sharedCount) == 0) {
+            if (__STREXW(__new, &sharedCountAtomic) == 0) {
                 break;
             }
         } while (1);
@@ -73,9 +73,9 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 5U;
         do {
-            uint32_t __old = __LDREXW(&sharedCount);
+            uint32_t __old = __LDREXW(&sharedCountAtomic);
             uint32_t __new = (__old & ~((uint32_t)0x7U << 4)) | ((__operand & (uint32_t)0x7U) << 4);
-            if (__STREXW(__new, &sharedCount) == 0) {
+            if (__STREXW(__new, &sharedCountAtomic) == 0) {
                 break;
             }
         } while (1);
@@ -84,12 +84,12 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = 5U;
         do {
-            uint8_t __old = __LDREXB(&sharedFlags);
+            uint8_t __old = __LDREXB(&sharedFlagsAtomic);
             uint8_t __new = (uint8_t)((__old & ~(0x7U << 2)) | ((__operand & 0x7U) << 2));
-            if (__STREXB(__new, &sharedFlags) == 0) {
+            if (__STREXB(__new, &sharedFlagsAtomic) == 0) {
                 break;
             }
         } while (1);
     }
-    Worker__tick();
+    WorkerAcross__tick();
 }

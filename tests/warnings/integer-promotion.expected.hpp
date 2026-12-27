@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t mulAtU8(const uint8_t c, const uint8_t d);
+uint32_t runPromotion(void);
 
 #ifdef __cplusplus
 }

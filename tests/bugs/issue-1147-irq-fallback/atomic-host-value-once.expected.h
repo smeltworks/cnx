@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint32_t counter;
-extern uint32_t calls;
+extern volatile uint32_t counterOnce;
+extern uint32_t callsOnce;
 
 /* Function prototypes */
-uint32_t step(void);
+uint32_t stepOnce(void);
+uint32_t runOnce(void);
 
 #ifdef __cplusplus
 }

@@ -3,7 +3,7 @@
 
 #include <Utils.cnx>
 
-scope App {
+scope AppApp {
     public u32 test() {
         // Test that we can call Utils functions without symbol conflicts
         mut u8 result <- global.Utils.add(5);

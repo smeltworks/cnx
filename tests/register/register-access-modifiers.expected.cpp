@@ -10,9 +10,9 @@
 
 // ADR-004: Register access modifiers test
 // Tests: rw (read-write), ro (read-only), wo (write-only) modifiers
-int main(void) {
-    PERIPH__CTRL = 0x01U;
-    const uint32_t ctrl = PERIPH__CTRL;
-    const uint32_t status = PERIPH__STATUS;
-    PERIPH__CMD = 0xABU;
+void entryAccessModifiers(void) {
+    PERIPHAccessModifiers__CTRL = 0x01U;
+    const uint32_t ctrl = PERIPHAccessModifiers__CTRL;
+    const uint32_t status = PERIPHAccessModifiers__STATUS;
+    PERIPHAccessModifiers__CMD = 0xABU;
 }

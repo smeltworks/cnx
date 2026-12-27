@@ -4,8 +4,8 @@
 // TWO include hop(s) -- the `string<4>` the literal must fit is the imported field.
 #include "string-field-relay.cnx"
 
-Cfg atFileScope <- { label: "toolong" };
+CfgStruct atFileScopeTransitive <- { label: "toolong" };
 
-scope Holder {
-    Cfg member <- { label: "toolong" };
+scope HolderTransitive {
+    CfgStruct member <- { label: "toolong" };
 }

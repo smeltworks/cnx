@@ -12,7 +12,7 @@
 // prototype while the typedef kept `const T*`: `const const char*` for a
 // cstring element and `const Dev*` for a handle, which gcc 14 and g++ reject
 // where the function initializes a field or a local of its own type.
-#include "c-handles.h"
+#include "../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-handles.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -44,13 +44,13 @@ uint32_t namesFound(const char* const names[2]) {
 void onDevices(Dev* const devices[2]) {
 }
 
-Registry Registry_init(void) {
-    Registry value = { .names = namesFound, .devices = onDevices };
+RegistryCallbackArray RegistryCallbackArray_init(void) {
+    RegistryCallbackArray value = { .names = namesFound, .devices = onDevices };
     return value;
 }
 
-int main(void) {
-    const Registry registry = { .names = namesFound, .devices = onDevices };
+uint32_t runCallbackArray(void) {
+    const RegistryCallbackArray registry = { .names = namesFound, .devices = onDevices };
     const namesFound_fp local = namesFound;
     const char* given[2] = {"ab", "cde"};
     const uint32_t viaField = registry.names(given);

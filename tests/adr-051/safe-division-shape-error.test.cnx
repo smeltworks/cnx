@@ -4,11 +4,11 @@
 // to receive the result. Until #1322 these were codegen throws reporting `1:0`
 // and no fixture asserted either of them.
 
-u32 K <- 5;
+u32 KSafe <- 5;
 
-void helper() {}
+void helperSafe() {}
 
-void main() {
+void entrySafe() {
     mut u32 q <- 0;
     mut u32 r <- 0;
     mut bool err <- false;
@@ -29,5 +29,5 @@ void main() {
 
     // ASSERTION 4 -- a declared name that is not a variable. An UNDECLARED
     // name is E0427's to report, not this rule's, so it is not asserted here.
-    err <- safe_div(helper, 10, 2, 0);
+    err <- safe_div(helperSafe, 10, 2, 0);
 }

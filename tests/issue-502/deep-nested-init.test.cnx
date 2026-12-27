@@ -3,13 +3,15 @@
 
 #include "SeaDash.hpp"
 
-struct Inner {
+struct InnerDeep {
     SeaDash.Parse.ParseResult result;
 }
 
-struct Outer {
-    Inner inner;
+struct OuterDeep {
+    InnerDeep inner;
 }
 
 // Deep nesting: Outer -> Inner -> ParseResult
-Outer o <- { inner: { result: { data: [0*], count: 0, success: false } } };
+OuterDeep oDeep <- {
+    inner: { result: { data: [0*], count: 0, success: false } }
+};

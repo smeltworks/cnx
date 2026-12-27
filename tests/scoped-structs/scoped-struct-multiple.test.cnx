@@ -43,7 +43,7 @@ scope DataManager {
     }
 }
 
-u32 main() {
+u32 runStructMultiple() {
     // Test 1: Set cursor
     DataManager.setCursor(10, 20);
     if (DataManager.cursor.x != 10) {

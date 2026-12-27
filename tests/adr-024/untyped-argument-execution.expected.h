@@ -14,14 +14,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t total;
-extern const int64_t wide;
+extern const uint32_t totalExecution;
+extern const int64_t wideExecution;
 
 /* Function prototypes */
-uint32_t pick(const bool flag);
+uint32_t pickExecution(const bool flag);
 uint32_t pickLarge(const bool flag, const uint32_t other);
 int64_t pickWide(const bool flag);
 int64_t pickCast(const bool flag);
+uint32_t runExecution(void);
 
 #ifdef __cplusplus
 }

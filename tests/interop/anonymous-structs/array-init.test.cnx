@@ -3,7 +3,7 @@
 // Test: Array of structs with anonymous members
 #include "anon_types.h"
 
-i32 main() {
+u32 runArr() {
     // Test 1: Array of structs with anonymous struct fields
     SimpleConfig[3] configs <- [
         { value: 1, flags: { flag_a: 1, flag_b: 0, reserved: 0 } },

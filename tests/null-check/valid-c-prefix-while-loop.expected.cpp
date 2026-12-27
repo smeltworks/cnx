@@ -13,12 +13,12 @@
 
 #include <string.h>
 
-char buffer[65] = "";
+char bufferPrefix[65] = "";
 
 void testWhileLoop(void) {
-    const char* c_line = fgets(buffer, 65, stdin);
+    const char* c_line = fgets(bufferPrefix, 65, stdin);
     while (c_line != nullptr) {
         static_cast<void>(printf("Read: %s", c_line));
-        c_line = fgets(buffer, 65, stdin);
+        c_line = fgets(bufferPrefix, 65, stdin);
     }
 }

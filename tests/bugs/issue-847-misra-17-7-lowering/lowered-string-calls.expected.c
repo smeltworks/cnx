@@ -28,14 +28,14 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // #847 / ADR-070 Case 1: calls the TRANSPILER emits for string lowering must be
 // explicitly (void)-cast to satisfy MISRA C:2012 Rule 17.7. The author never
 // wrote these calls, so the cast is codegen -- not a language change (Case 2).
-char greeting[17] = "";
+char greetingLowered[17] = "";
 
-char names[2][17] = {0};
+char namesLowered[2][17] = {0};
 
 void assignSimple(void) {
-    cnx_string_copy(greeting, "hello", 16U);
+    cnx_string_copy(greetingLowered, "hello", 16U);
 }
 
 void assignArrayElement(void) {
-    cnx_string_copy(names[0], "world", 16U);
+    cnx_string_copy(namesLowered[0], "world", 16U);
 }

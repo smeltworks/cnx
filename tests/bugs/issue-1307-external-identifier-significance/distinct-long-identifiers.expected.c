@@ -36,19 +36,19 @@ uint8_t TemperatureSensorController__sumOffsets(void) {
 // A global whose name shares its first 31 characters with nothing.
 const uint8_t ambientTemperatureCorrectionFactor = 3U;
 
-int main(void) {
+uint32_t runDistinct(void) {
     const uint8_t total = TemperatureSensorController__sumOffsets();
     if (total != 16) {
-        return 1;
+        return 1U;
     }
     if (TemperatureSensorController__calibrationOffsetValue != 7) {
-        return 2;
+        return 2U;
     }
     if (TemperatureSensorController__diagnosticOffsetValue != 9) {
-        return 3;
+        return 3U;
     }
     if (ambientTemperatureCorrectionFactor != 3) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

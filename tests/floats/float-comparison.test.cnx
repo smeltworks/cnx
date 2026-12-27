@@ -1,5 +1,5 @@
 // Test all float comparison operations
-mut bool result;
+mut bool resultFloatComparison;
 
 void test_f32_comparison() {
     f32 a <- 10.5;
@@ -7,30 +7,30 @@ void test_f32_comparison() {
     f32 c <- 10.5;
 
     // Equality
-    result <- (a = c);
-    result <- (a = b);
+    resultFloatComparison <- (a = c);
+    resultFloatComparison <- (a = b);
 
     // Not equal
-    result <- (a != b);
-    result <- (a != c);
+    resultFloatComparison <- (a != b);
+    resultFloatComparison <- (a != c);
 
     // Less than
-    result <- (b < a);
-    result <- (a < b);
+    resultFloatComparison <- (b < a);
+    resultFloatComparison <- (a < b);
 
     // Greater than
-    result <- (a > b);
-    result <- (b > a);
+    resultFloatComparison <- (a > b);
+    resultFloatComparison <- (b > a);
 
     // Less than or equal
-    result <- (b <= a);
-    result <- (a <= c);
-    result <- (a <= b);
+    resultFloatComparison <- (b <= a);
+    resultFloatComparison <- (a <= c);
+    resultFloatComparison <- (a <= b);
 
     // Greater than or equal
-    result <- (a >= b);
-    result <- (a >= c);
-    result <- (b >= a);
+    resultFloatComparison <- (a >= b);
+    resultFloatComparison <- (a >= c);
+    resultFloatComparison <- (b >= a);
 }
 
 void test_f64_comparison() {
@@ -39,50 +39,50 @@ void test_f64_comparison() {
     f64 z <- 100.25;
 
     // Equality
-    result <- (x = z);
-    result <- (x = y);
+    resultFloatComparison <- (x = z);
+    resultFloatComparison <- (x = y);
 
     // Not equal
-    result <- (x != y);
-    result <- (x != z);
+    resultFloatComparison <- (x != y);
+    resultFloatComparison <- (x != z);
 
     // Less than
-    result <- (y < x);
-    result <- (x < y);
+    resultFloatComparison <- (y < x);
+    resultFloatComparison <- (x < y);
 
     // Greater than
-    result <- (x > y);
-    result <- (y > x);
+    resultFloatComparison <- (x > y);
+    resultFloatComparison <- (y > x);
 
     // Less than or equal
-    result <- (y <= x);
-    result <- (x <= z);
+    resultFloatComparison <- (y <= x);
+    resultFloatComparison <- (x <= z);
 
     // Greater than or equal
-    result <- (x >= y);
-    result <- (x >= z);
+    resultFloatComparison <- (x >= y);
+    resultFloatComparison <- (x >= z);
 }
 
 void test_literal_comparison() {
     f32 a <- 3.14;
 
-    result <- (a = 3.14);
-    result <- (a != 3.14);
-    result <- (a < 10.0);
-    result <- (a > 1.0);
-    result <- (a <= 3.14);
-    result <- (a >= 3.14);
+    resultFloatComparison <- (a = 3.14);
+    resultFloatComparison <- (a != 3.14);
+    resultFloatComparison <- (a < 10.0);
+    resultFloatComparison <- (a > 1.0);
+    resultFloatComparison <- (a <= 3.14);
+    resultFloatComparison <- (a >= 3.14);
 }
 
 void test_in_control_flow() {
     mut f32 temp <- 25.5;
 
     if (temp > 30.0) {
-        result <- true;
+        resultFloatComparison <- true;
     }
 
     if (temp <= 25.5) {
-        result <- true;
+        resultFloatComparison <- true;
     }
 
     while (temp < 100.0) {
@@ -93,7 +93,7 @@ void test_in_control_flow() {
     }
 }
 
-void main() {
+void entryFloatComparison() {
     test_f32_comparison();
     test_f64_comparison();
     test_literal_comparison();

@@ -2,23 +2,23 @@
 // MISRA C:2012 Rule 12.2 (E0873) in the arms codegen did not reach, probed
 // before #1322: the compound forms `<<<-` / `>><-` never met the check, so
 // `a <<<- 9` on a u8 emitted `a = (uint8_t)(a << 9U)` at exit 0; and a
-// named const amount was never evaluated, so `a << N` with `const u8 N <- 9`
+// named const amount was never evaluated, so `a << NUncoveredArms` with `const u8 NUncoveredArms <- 9`
 // was accepted. Both are the same undefined behavior as the literal form.
 
-struct Data {
+struct DataUncoveredArms {
     u8 value;
 }
 
-u8 N <- 9;
+u8 NUncoveredArms <- 9;
 u8 OK_AMOUNT <- 7;
 
 // NEGATIVE CONTROLS -- everything the rule must stay silent on: an amount
 // below the width in every form, a runtime amount, and a literal left operand
 // (no declared width).
-void controls(u8 p, u8 s) {
+void controlsUncoveredArms(u8 p, u8 s) {
     u8 a <- 1;
     u8[4] arr <- [1, 2, 3, 4];
-    Data d <- { value: 1 };
+    DataUncoveredArms d <- { value: 1 };
     a <<<- 7;
     d.value >><- 2;
     arr[1] <<<- OK_AMOUNT;
@@ -27,26 +27,26 @@ void controls(u8 p, u8 s) {
     u8 f <- p << OK_AMOUNT;
 }
 
-void main() {
+void entryUncoveredArms() {
     u8 a <- 1;
     u8[4] arr <- [1, 2, 3, 4];
-    Data d <- { value: 1 };
+    DataUncoveredArms d <- { value: 1 };
     // ASSERTIONS 1-3 -- compound forms on a variable, a struct member and an
     // array element.
     a <<<- 9;
     d.value >><- 9;
     arr[1] <<<- 9;
     // ASSERTION 4 -- a named const amount.
-    u8 b <- a << N;
+    u8 b <- a << NUncoveredArms;
     // ASSERTION 5 -- a parameter-typed operand through the const.
-    u8 c <- arr[0] << N;
+    u8 c <- arr[0] << NUncoveredArms;
     // ASSERTION 6 -- a composite left operand has the composite's width
     // (ADR-044): `(a + 1)` is `cnx_clamp_add_u8(a, 1U)`, essentially u8. This
     // was a negative control while a composite had no type (#1668 review).
     u8 e <- (a + 1) << 9;
 }
 
-scope Board {
+scope BoardUncoveredArms {
     u8 m <- 1;
     u8 STEP <- 12;
 
@@ -64,7 +64,7 @@ scope Board {
 // table happened to key there, so one of these two functions gets the other
 // scope's amount. `this.AMOUNT` would pass either way -- an explicit root
 // states where to look and admits one candidate.
-scope Narrow {
+scope NarrowUncoveredArms {
     u8 AMOUNT <- 7;
 
     // CONTROL -- 7 fits a u8.
@@ -73,7 +73,7 @@ scope Narrow {
     }
 }
 
-scope Wide {
+scope WideUncoveredArms {
     u8 AMOUNT <- 40;
 
     // ASSERTION -- 40 does not fit a u32, and is only knowable as 40 if the

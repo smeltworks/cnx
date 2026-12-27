@@ -10,41 +10,41 @@
 // callback-typed parameter dereferences what the typedef wants as a pointer
 // (#1561), and a file-scope variable of a function-as-type gets one type in the
 // .c and another in the .h (#1562). Either would be pinned here instead.
-struct Sample {
+struct SampleLib {
     u8 value;
 }
 
-mut u8 witness <- 0;
+mut u8 witnessLib <- 0;
 
-// Body READS but never modifies `s`, so #268 auto-const gives `const Sample*`.
-void record(Sample s) {
-    witness <- s.value;
+// Body READS but never modifies `s`, so #268 auto-const gives `const SampleLib*`.
+void recordLib(SampleLib s) {
+    witnessLib <- s.value;
 }
 
 // NEGATIVE CONTROL: body DOES modify `s`, so auto-const must NOT apply and
 // both files must emit the non-const form. A fix that simply made every
-// typedef parameter const would pass `record` and fail this one.
-void mutate(mut Sample s) {
+// typedef parameter const would pass `recordLib` and fail this one.
+void mutateLib(mut SampleLib s) {
     s.value <- 7;
 }
 
-// The SECOND TYPE SHAPE, same file and no include. `record`/`mutate` are both
+// The SECOND TYPE SHAPE, same file and no include. `recordLib`/`mutateLib` are both
 // struct-shaped, and a struct and a `string<N>` reach the typedef's `const`
 // through different branches of the one formatter -- so a struct-only fixture
 // leaves the `string<N>` branch unwatched. It was: this parameter's typedef
 // disagreed with its own prototype in a single file, `(char*)` against
 // `(const char*)`, at transpile exit 0.
-void describeLocal(string<8> label) {
-    witness <- (u8)label[0];
+void describeLocalLib(string<8> label) {
+    witnessLib <- (u8)label[0];
 }
 
-struct LocalHandlers {
-    record onRecord;
-    mutate onMutate;
-    describeLocal onDescribeLocal;
+struct LocalHandlersLib {
+    recordLib onRecord;
+    mutateLib onMutate;
+    describeLocalLib onDescribeLocal;
     u8 tag;
 }
 
-u8 localTag(LocalHandlers handlers) {
+u8 localTagLib(LocalHandlersLib handlers) {
     return handlers.tag;
 }

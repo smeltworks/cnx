@@ -2,8 +2,8 @@
 // Tests .type_bit_length property for float types (ADR-058)
 // f32 = 32 bits, f64 = 64 bits
 
-f32 globalF32 <- 3.14;
-f64 globalF64 <- 3.14159265359;
+f32 globalF32FloatBit <- 3.14;
+f64 globalF64FloatBit <- 3.14159265359;
 
 scope FloatBitLen {
     public struct TestStruct {
@@ -12,14 +12,14 @@ scope FloatBitLen {
     }
 }
 
-i32 main() {
+u32 runFloatBit() {
     // Test f32 bit_length = 32
-    if (globalF32.type_bit_length != 32) {
+    if (globalF32FloatBit.type_bit_length != 32) {
         return 1;
     }
 
     // Test f64 bit_length = 64
-    if (globalF64.type_bit_length != 64) {
+    if (globalF64FloatBit.type_bit_length != 64) {
         return 2;
     }
 

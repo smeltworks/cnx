@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t N;
-extern const uint8_t S__buf[4];
+extern const uint32_t NAboveArray;
+extern const uint8_t SAboveArray__buf[4];
 
 /* Function prototypes */
-uint32_t S__own(void);
+uint32_t SAboveArray__own(void);
+uint32_t runAboveArray(void);
 
 #ifdef __cplusplus
 }

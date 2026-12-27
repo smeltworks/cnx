@@ -8,8 +8,8 @@
 // to C at exit 0.
 #include "c-slots.h"
 
-void run() {
-    mut Dev d <- dev_open();
+void runHandleSlot() {
+    mut Dev d <- fit_open();
     take_dev(d);
     take_dev_slot(d);
     take_widget(d);

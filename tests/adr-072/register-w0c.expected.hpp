@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: TimStatus
+/* Bitmap: TimStatusW0c
  *   UIF: bit 0
  *   CC1IF: bit 1
  *   CC2IF: bit 2
@@ -22,7 +22,7 @@ extern "C" {
  *   ERR: bits 4-7 (4 bits)
  *   Reserved: bits 8-31 (24 bits)
  */
-typedef uint32_t TimStatus;
+typedef uint32_t TimStatusW0c;
 /* Bitmap: SmallStatus
  *   READY: bit 0
  *   FAULT: bit 1
@@ -39,15 +39,15 @@ typedef uint8_t SmallStatus;
 typedef uint32_t WideStatus;
 
 /* Registers (ADR-072) */
-typedef struct Tim {
+typedef struct TimW0c {
     volatile uint32_t CR1;
     uint8_t RESERVED__0x04[12];
-    volatile TimStatus SR;
+    volatile TimStatusW0c SR;
     volatile uint32_t RAW;
     volatile uint16_t HALF;
     volatile uint8_t BYTE;
     volatile SmallStatus SMALL;
-    volatile TimStatus ICR;
+    volatile TimStatusW0c ICR;
     volatile uint32_t DR;
     union {
         volatile uint32_t GROUPED;
@@ -55,31 +55,32 @@ typedef struct Tim {
     } AT__0x24;
     volatile uint32_t RAW2;
     volatile WideStatus WIDE;
-} Tim;
+} TimW0c;
 
-/* Register: TIM2 @ 0x40000000U */
-#define TIM2__CR1 (*(volatile uint32_t*)(0x40000000U))
-#define TIM2__SR (*(volatile TimStatus*)(0x40000010U))
-#define TIM2__RAW (*(volatile uint32_t*)(0x40000014U))
-#define TIM2__HALF (*(volatile uint16_t*)(0x40000018U))
-#define TIM2__BYTE (*(volatile uint8_t*)(0x4000001AU))
-#define TIM2__SMALL (*(volatile SmallStatus*)(0x4000001BU))
-#define TIM2__ICR (*(volatile TimStatus*)(0x4000001CU))
-#define TIM2__DR (*(volatile uint32_t*)(0x40000020U))
-#define TIM2__GROUPED (*(volatile uint32_t*)(0x40000024U))
-#define TIM2__GROUPED_READ (*(volatile uint32_t const *)(0x40000024U))
-#define TIM2__RAW2 (*(volatile uint32_t*)(0x40000028U))
-#define TIM2__WIDE (*(volatile WideStatus*)(0x4000002CU))
+/* Register: TIM2W0c @ 0x40000000U */
+#define TIM2W0c__CR1 (*(volatile uint32_t*)(0x40000000U))
+#define TIM2W0c__SR (*(volatile TimStatusW0c*)(0x40000010U))
+#define TIM2W0c__RAW (*(volatile uint32_t*)(0x40000014U))
+#define TIM2W0c__HALF (*(volatile uint16_t*)(0x40000018U))
+#define TIM2W0c__BYTE (*(volatile uint8_t*)(0x4000001AU))
+#define TIM2W0c__SMALL (*(volatile SmallStatus*)(0x4000001BU))
+#define TIM2W0c__ICR (*(volatile TimStatusW0c*)(0x4000001CU))
+#define TIM2W0c__DR (*(volatile uint32_t*)(0x40000020U))
+#define TIM2W0c__GROUPED (*(volatile uint32_t*)(0x40000024U))
+#define TIM2W0c__GROUPED_READ (*(volatile uint32_t const *)(0x40000024U))
+#define TIM2W0c__RAW2 (*(volatile uint32_t*)(0x40000028U))
+#define TIM2W0c__WIDE (*(volatile WideStatus*)(0x4000002CU))
 
 /* Function prototypes */
-void Timer__clear(void);
-void clearThrough(Tim* t, const bool keep);
+void TimerW0c__clear(void);
+void clearThroughW0c(TimW0c* t, const bool keep);
 void narrowerSources(const uint8_t v);
 uint8_t fieldWidth(void);
 void signedSources(const int8_t s);
 void runtimeWidths(const uint8_t v, const uint8_t width);
 void narrowRuntimeWidths(const uint8_t width);
 void compositeSources(const uint8_t a, const uint8_t b);
+void entryW0c(void);
 
 #ifdef __cplusplus
 }

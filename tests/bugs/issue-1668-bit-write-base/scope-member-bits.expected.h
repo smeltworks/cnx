@@ -13,21 +13,22 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct P {
+typedef struct PScopeBits {
     uint8_t bits;
     uint8_t arr[2];
     uint16_t ws[2];
-} P;
+} PScopeBits;
 
 /* External variables */
-extern P Cfg__cfg;
+extern PScopeBits CfgScopeBits__cfg;
 
 /* Function prototypes */
-void Sc__viaThis(void);
-void Sc__viaBareMember(void);
-uint16_t Sc__ws(const uint32_t i);
-uint8_t Sc__arr(const uint32_t i);
-void viaParameter(P* p);
+void ScScopeBits__viaThis(void);
+void ScScopeBits__viaBareMember(void);
+uint16_t ScScopeBits__ws(const uint32_t i);
+uint8_t ScScopeBits__arr(const uint32_t i);
+void viaParameterScopeBits(PScopeBits* p);
+uint32_t runScopeBits(void);
 
 #ifdef __cplusplus
 }

@@ -6,7 +6,7 @@
 // `#include "units.h"` is `lib/units.h`, not the `units.h` here.
 #include "lib/sensor.h"
 
-i32 main() {
+u32 runAngleExecution() {
     u8 offset <- calibration_offset();
     u8 scale <- units_scale();
     if (offset != 2) {

@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -14,20 +15,21 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EGlobalState__IDLE = 0,
-    EGlobalState__RUNNING = 1,
-    EGlobalState__STOPPED = 2
-} EGlobalState;
+    EGlobalStateEnumBasic__IDLE = 0,
+    EGlobalStateEnumBasic__RUNNING = 1,
+    EGlobalStateEnumBasic__STOPPED = 2
+} EGlobalStateEnumBasic;
 typedef enum {
-    Motor__EMode__OFF = 0,
-    Motor__EMode__LOW = 1,
-    Motor__EMode__HIGH = 2
-} Motor__EMode;
+    MotorEnumBasic__EMode__OFF = 0,
+    MotorEnumBasic__EMode__LOW = 1,
+    MotorEnumBasic__EMode__HIGH = 2
+} MotorEnumBasic__EMode;
 
 /* Function prototypes */
-Motor__EMode Motor__getMode(void);
-void Motor__setMode(const Motor__EMode newMode);
-bool Motor__isOff(void);
+MotorEnumBasic__EMode MotorEnumBasic__getMode(void);
+void MotorEnumBasic__setMode(const MotorEnumBasic__EMode newMode);
+bool MotorEnumBasic__isOff(void);
+uint32_t runEnumBasic(void);
 
 #ifdef __cplusplus
 }

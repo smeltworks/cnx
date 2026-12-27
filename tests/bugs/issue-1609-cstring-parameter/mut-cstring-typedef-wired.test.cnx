@@ -7,24 +7,24 @@
 // address, lost its `&`.
 #include "mut-cstring-typedef-wired.h"
 
-cstring louder <- "louder";
-mut cstring lastSeen <- "init";
+cstring louderTypedefWired <- "louder";
+mut cstring lastSeenTypedefWired <- "init";
 mut cstring lastRebound <- "init";
-mut char letter <- 'x';
+mut char letterTypedefWired <- 'x';
 
 void onFrozen(mut cstring msg) {
-    lastSeen <- msg;
-    msg <- louder;
+    lastSeenTypedefWired <- msg;
+    msg <- louderTypedefWired;
     lastRebound <- msg;
 }
 
 void onPlain(cstring msg) {
-    letter <- first_letter(msg);
+    letterTypedefWired <- first_letter(msg);
 }
 
-i32 main() {
+u32 runTypedefWired() {
     hear_frozen(onFrozen);
-    if (lastSeen != "frozen") {
+    if (lastSeenTypedefWired != "frozen") {
         return 1;
     }
     if (lastRebound != "louder") {
@@ -32,11 +32,11 @@ i32 main() {
     }
     mut cstring word <- "direct";
     onFrozen(word);
-    if (lastSeen != "direct") {
+    if (lastSeenTypedefWired != "direct") {
         return 3;
     }
     hear_plain(onPlain);
-    if (letter != 'p') {
+    if (letterTypedefWired != 'p') {
         return 4;
     }
     return 0;

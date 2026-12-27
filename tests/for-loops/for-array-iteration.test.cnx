@@ -1,6 +1,6 @@
 // For loop tests: Array iteration with .length
 // Tests: using array .length property for loop bounds
-void main() {
+void entryIteration() {
     mut u8[16] buffer;
     buffer[0] <- 0; // Initialize for use-before-init check
 

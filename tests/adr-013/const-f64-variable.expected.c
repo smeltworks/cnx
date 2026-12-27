@@ -12,11 +12,11 @@
 // Tests: const f64 declaration and read access
 const double PI_PRECISE = 3.14159265358979;
 
-const double E = 2.71828182845905;
+const double EF64Variable = 2.71828182845905;
 
-const double ZERO = 0.0;
+const double ZEROF64Variable = 0.0;
 
-int main(void) {
+uint32_t runF64Variable(void) {
     const double pi = PI_PRECISE;
     if (pi < 3.141592) {
         return 1U;
@@ -24,14 +24,14 @@ int main(void) {
     if (pi > 3.141593) {
         return 2U;
     }
-    const double e = E;
+    const double e = EF64Variable;
     if (e < 2.718281) {
         return 3U;
     }
     if (e > 2.718282) {
         return 4U;
     }
-    const double zero = ZERO;
+    const double zero = ZEROF64Variable;
     if (zero != 0.0) {
         return 5U;
     }
@@ -42,7 +42,7 @@ int main(void) {
     if (area > 78.6) {
         return 7U;
     }
-    if (E >= PI_PRECISE) {
+    if (EF64Variable >= PI_PRECISE) {
         return 8U;
     }
     return 0U;

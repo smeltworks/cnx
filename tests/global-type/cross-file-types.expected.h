@@ -14,16 +14,16 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EPriority__LOW = 0,
-    EPriority__MEDIUM = 1,
-    EPriority__HIGH = 2
-} EPriority;
+    EPriorityTypes__LOW = 0,
+    EPriorityTypes__MEDIUM = 1,
+    EPriorityTypes__HIGH = 2
+} EPriorityTypes;
 
 /* Struct definitions */
-typedef struct Vec2 {
+typedef struct Vec2Types {
     int32_t x;
     int32_t y;
-} Vec2;
+} Vec2Types;
 
 #ifdef __cplusplus
 }

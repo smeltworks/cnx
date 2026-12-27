@@ -4,19 +4,19 @@
 // Tests: C++ casts are generated when cppMode is enabled (Issue #267)
 #include "cpp-cast-mode.hpp"
 
-enum Priority {
+enum PriorityMode {
     LOW <- 1,
     HIGH <- 10
 }
 
-u32 main() {
+u32 runMode() {
     // Test enum to integer cast - should generate static_cast in C++ mode
-    u32 val <- (u32)Priority.LOW;
+    u32 val <- (u32)PriorityMode.LOW;
     if (val != 1) {
         return 1;
     }
 
-    u32 highVal <- (u32)Priority.HIGH;
+    u32 highVal <- (u32)PriorityMode.HIGH;
     if (highVal != 10) {
         return 2;
     }

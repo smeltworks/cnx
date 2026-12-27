@@ -8,9 +8,9 @@
 #include <stdint.h>
 
 // Bug: switch on array element rejected as "boolean type"
-/* Scope: Test */
+/* Scope: TestSwitch */
 
-void Test__working(void) {
+void TestSwitch__working(void) {
     const uint8_t x = 1U;
     switch (x) {
         case 1: {
@@ -22,7 +22,7 @@ void Test__working(void) {
     }
 }
 
-void Test__failing(void) {
+void TestSwitch__failing(void) {
     const uint8_t data[4] = {1U, 2U, 3U, 4U};
     switch (data[0U]) {
         case 1: {

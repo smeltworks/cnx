@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern bool result;
+extern bool resultFloatComparison;
 
 /* Function prototypes */
 void test_f32_comparison(void);
 void test_f64_comparison(void);
 void test_literal_comparison(void);
 void test_in_control_flow(void);
+void entryFloatComparison(void);
 
 #ifdef __cplusplus
 }

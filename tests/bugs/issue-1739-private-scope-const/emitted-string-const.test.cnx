@@ -1,7 +1,7 @@
 // test-execution
 // Tests: a private const with no value to inline -- a string -- is emitted as
 // its object and named where it is used
-scope S {
+scope SEmitted {
     string<8> NAME <- "abc";
 
     public u32 length() {
@@ -9,8 +9,8 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 n <- S.length();
+u32 runEmitted() {
+    u32 n <- SEmitted.length();
     if (n != 3) {
         return 1;
     }

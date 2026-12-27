@@ -2,13 +2,13 @@
 // ADR-013: Const bool variable
 // Tests: const bool declaration and read access
 
-bool FEATURE_ENABLED <- true;
+bool FEATURE_ENABLEDBoolVariable <- true;
 bool DEBUG_MODE <- false;
 
-u32 main() {
+u32 runBoolVariable() {
 
     // Test 1: Read true const into local variable
-    bool enabled <- FEATURE_ENABLED;
+    bool enabled <- FEATURE_ENABLEDBoolVariable;
     if (enabled = false) {
         return 1;
     }
@@ -20,7 +20,7 @@ u32 main() {
     }
 
     // Test 3: Use const in conditional
-    if (FEATURE_ENABLED = false) {
+    if (FEATURE_ENABLEDBoolVariable = false) {
         return 3;
     }
     if (DEBUG_MODE = true) {
@@ -28,13 +28,13 @@ u32 main() {
     }
 
     // Test 4: Use const in logical expression
-    bool result <- FEATURE_ENABLED && !DEBUG_MODE;
+    bool result <- FEATURE_ENABLEDBoolVariable && !DEBUG_MODE;
     if (result = false) {
         return 5;
     }
 
     // Test 5: Use const in ternary
-    u32 value <- (FEATURE_ENABLED = true) ? 100 : 0;
+    u32 value <- (FEATURE_ENABLEDBoolVariable = true) ? 100 : 0;
     if (value != 100) {
         return 6;
     }

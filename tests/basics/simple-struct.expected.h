@@ -14,10 +14,10 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointSimpleStruct {
     int32_t x;
     int32_t y;
-} Point;
+} PointSimpleStruct;
 typedef struct SimpleStruct__Sensor {
     uint16_t id;
     float temperature;
@@ -25,9 +25,10 @@ typedef struct SimpleStruct__Sensor {
 } SimpleStruct__Sensor;
 
 /* Function prototypes */
-int32_t getPointX(const Point* p);
-void setPointOrigin(Point* p);
-int32_t manhattanDistance(const Point* p);
+int32_t getPointX(const PointSimpleStruct* p);
+void setPointOrigin(PointSimpleStruct* p);
+int32_t manhattanDistance(const PointSimpleStruct* p);
+uint32_t runSimpleStruct(void);
 
 #ifdef __cplusplus
 }

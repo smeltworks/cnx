@@ -15,20 +15,20 @@
 /* Scope: ArrayChain */
 
 // 2D array of structs
-ArrayChain__Entity grid[4][4] = {{{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}, {{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}, {{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}, {{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}};
+ArrayChain__Entity gridArrayStruct[4][4] = {{{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}, {{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}, {{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}, {{ .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }, { .transform = { .position = { .x = 0.0, .y = 0.0, .z = 0.0 }, .rotation = { .x = 0.0, .y = 0.0, .z = 0.0 }, .scale = { .x = 0.0, .y = 0.0, .z = 0.0 } }, .id = 0U, .flags = 0U }}};
 
 // Array of struct containing arrays
 ArrayChain__Mesh meshes[3] = {{ .vertices = {{ .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }}, .indices = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} }, { .vertices = {{ .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }}, .indices = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} }, { .vertices = {{ .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }, { .x = 0.0, .y = 0.0, .z = 0.0 }}, .indices = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} }};
 
-int main(void) {
-    grid[0][0].transform.position.x = 1.0;
-    grid[0][0].transform.position.y = 2.0;
-    grid[0][0].transform.position.z = 3.0;
-    grid[1][2].transform.rotation.x = 0.0;
-    grid[1][2].transform.rotation.y = 90.0;
-    grid[1][2].transform.rotation.z = 0.0;
-    const float px = grid[0U][0U].transform.position.x;
-    const float ry = grid[1U][2U].transform.rotation.y;
+void entryArrayStruct(void) {
+    gridArrayStruct[0][0].transform.position.x = 1.0;
+    gridArrayStruct[0][0].transform.position.y = 2.0;
+    gridArrayStruct[0][0].transform.position.z = 3.0;
+    gridArrayStruct[1][2].transform.rotation.x = 0.0;
+    gridArrayStruct[1][2].transform.rotation.y = 90.0;
+    gridArrayStruct[1][2].transform.rotation.z = 0.0;
+    const float px = gridArrayStruct[0U][0U].transform.position.x;
+    const float ry = gridArrayStruct[1U][2U].transform.rotation.y;
     meshes[0].vertices[0].x = 0.0;
     meshes[0].vertices[0].y = 0.0;
     meshes[0].vertices[0].z = 0.0;
@@ -37,17 +37,17 @@ int main(void) {
     meshes[0].vertices[7].z = 1.0;
     const float vx = meshes[0U].vertices[0U].x;
     const float vz = meshes[0U].vertices[7U].z;
-    grid[2][3].flags = 0xFFU;
-    grid[2][3].flags = (uint8_t)((grid[2][3].flags & ~(1U << 0)) | (1U << 0));
-    grid[2][3].flags = (uint8_t)((grid[2][3].flags & ~(1U << 7)) | (0U << 7));
-    const bool bit0 = ((((grid[2U][3U].flags) & 0x1U)) != 0U);
-    const bool bit7 = ((((grid[2U][3U].flags >> 7U) & 0x1U)) != 0U);
+    gridArrayStruct[2][3].flags = 0xFFU;
+    gridArrayStruct[2][3].flags = (uint8_t)((gridArrayStruct[2][3].flags & ~(1U << 0)) | (1U << 0));
+    gridArrayStruct[2][3].flags = (uint8_t)((gridArrayStruct[2][3].flags & ~(1U << 7)) | (0U << 7));
+    const bool bit0 = ((((gridArrayStruct[2U][3U].flags) & 0x1U)) != 0U);
+    const bool bit7 = ((((gridArrayStruct[2U][3U].flags >> 7U) & 0x1U)) != 0U);
     meshes[1].indices[0] = 0U;
     meshes[1].indices[11] = 7U;
     const uint32_t idx = meshes[1U].indices[0U];
-    grid[0][1].transform.scale.x = 1.0;
-    grid[0][1].transform.scale.x *= 2.0;
-    const float sx = grid[0U][1U].transform.scale.x;
-    grid[3][3].id = 999U;
-    const uint32_t entityId = grid[3U][3U].id;
+    gridArrayStruct[0][1].transform.scale.x = 1.0;
+    gridArrayStruct[0][1].transform.scale.x *= 2.0;
+    const float sx = gridArrayStruct[0U][1U].transform.scale.x;
+    gridArrayStruct[3][3].id = 999U;
+    const uint32_t entityId = gridArrayStruct[3U][3U].id;
 }

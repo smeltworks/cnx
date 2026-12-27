@@ -14,11 +14,11 @@ void writeFirst(mut u8[8] data, u8 value) {
 }
 
 // Function that reads and writes array elements
-void copyElement(u8[4] src, mut u8[4] dst, u32 index) {
+void copyElementAssignment(u8[4] src, mut u8[4] dst, u32 index) {
     dst[index] <- src[index];
 }
 
-u32 main() {
+u32 runAssignment() {
     // Test 1: Write to array element via function
     mut u8[8] buffer;
     buffer[0] <- 0;
@@ -54,7 +54,7 @@ u32 main() {
     dest[3] <- 0;
 
     source[2] <- 200;
-    copyElement(source, dest, 2);
+    copyElementAssignment(source, dest, 2);
     if (dest[2] != 200) {
         return 4;
     }

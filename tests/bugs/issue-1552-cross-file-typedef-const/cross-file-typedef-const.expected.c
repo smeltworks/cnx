@@ -12,17 +12,17 @@
 // translation unit held two incompatible definitions of one typedef name and
 // gcc rejected it with `error: conflicting types` -- at transpile exit 0.
 //
-// `record` only reads its parameter, so the declaring file emits
+// `recordLib` only reads its parameter, so the declaring file emits
 // `const Sample*`; the using file had no access to that body's modification
-// facts and emitted `Sample*`. `mutate` is the negative control: its body DOES
+// facts and emitted `Sample*`. `mutateLib` is the negative control: its body DOES
 // modify, so BOTH files must keep the non-const form -- the two directions
 // together are what rule out "make every typedef parameter const".
-#include <typedef-const-lib.h>
+#include <bugs/issue-1552-cross-file-typedef-const/typedef-const-lib.h>
 
 #include <stdint.h>
 
 CrossFileHandlers CrossFileHandlers_init(void) {
-    CrossFileHandlers value = { .onRecord = record, .onMutate = mutate };
+    CrossFileHandlers value = { .onRecord = recordLib, .onMutate = mutateLib };
     return value;
 }
 
@@ -30,6 +30,6 @@ uint8_t crossFileTag(const CrossFileHandlers* handlers) {
     return handlers->tag;
 }
 
-int main(void) {
+uint32_t entryCrossTypedef(void) {
     return 0U;
 }

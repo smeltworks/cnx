@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t sumUntilLimit(const uint32_t limit);
+uint32_t runComparison(void);
 
 #ifdef __cplusplus
 }

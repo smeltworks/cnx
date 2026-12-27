@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "array-typedef-parameter.test.hpp"
+
 // test-execution
 // test-no-warnings
 // A C function whose parameter is typed by an array typedef writes through it
@@ -10,36 +12,36 @@
 // a `mut` array passed there was E0899, as nothing wrote it, and one that was
 // not `mut` was passed as const to a pointer that is not, so the function could
 // not be called at all.
-#include "array-typedefs.h"
+#include "../../../../../tests/bugs/issue-array-typedef-parameter/array-typedefs.h"
 
 #include <stdint.h>
 #include <string.h>
 
-int main(void) {
+uint32_t runTypedefParameter(void) {
     uint8_t mac[4] = {1U, 2U, 3U, 4U};
     mac_fill(mac, 5U);
     if (mac[3U] != 5) {
-        return 1;
+        return 1U;
     }
     const uint8_t fixed[4] = {1U, 2U, 3U, 4U};
     const uint32_t total = mac_sum(fixed);
     if (total != 10) {
-        return 2;
+        return 2U;
     }
     uint8_t grid[2][3] = {{1U, 2U, 3U}, {4U, 5U, 6U}};
     grid_mark(grid);
     if (grid[1U][2U] != 9) {
-        return 3;
+        return 3U;
     }
     uint8_t macs[2][4] = {{1U, 2U, 3U, 4U}, {5U, 6U, 7U, 8U}};
     macs_mark(macs);
     if (macs[1U][3U] != 7) {
-        return 4;
+        return 4U;
     }
     const char* names[2] = {"first", "second"};
     names_swap(names);
     if (strcmp(names[0U], "second") != 0) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

@@ -5,9 +5,9 @@
 
 #include "lib/ports.cnx"
 
-GpioPort GPIO2(0x401BC000);
+GpioPortPorts GPIO2Instance(0x401BC000);
 
-void main() {
-    GPIO1.DR <- 1;
-    GPIO2.DR <- GPIO1.PSR;
+void entryInstance() {
+    GPIO1Ports.DR <- 1;
+    GPIO2Instance.DR <- GPIO1Ports.PSR;
 }

@@ -11,37 +11,37 @@
 // caller supplies, inside the scope and out of it. Nothing else the header
 // declares names `hw_bytes_t`, so the header names only the element, and
 // includes <stdint.h> for it without declaring it again.
-#include "hw.h"
+#include "../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 
 #include <stdint.h>
 
-/* Scope: Sensor */
-static const hw_bytes_t Sensor__latest = {1U, 2U, 3U, 4U};
+/* Scope: SensorScopeReturn */
+static const hw_bytes_t SensorScopeReturn__latest = {1U, 2U, 3U, 4U};
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void Sensor__read(uint8_t cnx_return[4]) {
+void SensorScopeReturn__read(uint8_t cnx_return[4]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
-        cnx_return[cnx_tmp0] = Sensor__latest[cnx_tmp0];
+        cnx_return[cnx_tmp0] = SensorScopeReturn__latest[cnx_tmp0];
     }
     return;
 }
 
-uint8_t Sensor__firstInside(void) {
+uint8_t SensorScopeReturn__firstInside(void) {
     hw_bytes_t got = {};
-    Sensor__read(got);
+    SensorScopeReturn__read(got);
     return got[0U];
 }
 
-int main(void) {
+uint32_t runScopeReturn(void) {
     hw_bytes_t outside = {};
-    Sensor__read(outside);
+    SensorScopeReturn__read(outside);
     if (outside[3U] != 4) {
-        return 1;
+        return 1U;
     }
-    const uint8_t inside = Sensor__firstInside();
+    const uint8_t inside = SensorScopeReturn__firstInside();
     if (inside != 1) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

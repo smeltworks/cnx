@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char nested[33];
+extern char nestedAssignNested[33];
 
 /* Function prototypes */
 void deepNest(const uint32_t depth);
 void mixedNest(const uint32_t count);
+uint32_t runAssignNested(void);
 
 #ifdef __cplusplus
 }

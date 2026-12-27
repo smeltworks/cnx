@@ -2,26 +2,26 @@
 // Tests: switch on array element subscript (bug fix)
 // Verifies that switch(array[index]) correctly resolves as element type, not bool
 
-mut u32 result;
+mut u32 resultArraySubscript;
 
 void handleByArray(u8[4] data, u8 idx) {
     switch (data[idx]) {
         case 1 {
-            result <- 10;
+            resultArraySubscript <- 10;
         }
         case 2 {
-            result <- 20;
+            resultArraySubscript <- 20;
         }
         case 3 {
-            result <- 30;
+            resultArraySubscript <- 30;
         }
         default {
-            result <- 99;
+            resultArraySubscript <- 99;
         }
     }
 }
 
-u32 main() {
+u32 runArraySubscript() {
     u8[4] arr <- [1, 2, 3, 4];
     u8 idx0 <- 0;
     u8 idx1 <- 1;
@@ -29,22 +29,22 @@ u32 main() {
     u8 idx3 <- 3;
 
     handleByArray(arr, idx0);
-    if (result != 10) {
+    if (resultArraySubscript != 10) {
         return 1;
     }
 
     handleByArray(arr, idx1);
-    if (result != 20) {
+    if (resultArraySubscript != 20) {
         return 2;
     }
 
     handleByArray(arr, idx2);
-    if (result != 30) {
+    if (resultArraySubscript != 30) {
         return 3;
     }
 
     handleByArray(arr, idx3);
-    if (result != 99) {
+    if (resultArraySubscript != 99) {
         return 4;
     }
 

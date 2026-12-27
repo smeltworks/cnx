@@ -2,7 +2,7 @@
 // Test: Compound assignment with scope-local (this.) patterns
 // Tests lines 4336 and 4338 in CodeGenerator.ts
 
-scope Counter {
+scope CounterScopeAssign {
     mut i32 value <- 100;
     mut i32[4] values;
 
@@ -17,7 +17,7 @@ scope Counter {
         this.values[0] +<- 25; // Should be: Counter_values[0] += 25
     }
 
-    public i32 test() {
+    public u32 test() {
         this.increment();
         this.incrementArray();
 
@@ -35,6 +35,6 @@ scope Counter {
     }
 }
 
-i32 main() {
-    return Counter.test();
+u32 runScopeAssign() {
+    return CounterScopeAssign.test();
 }

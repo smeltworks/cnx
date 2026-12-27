@@ -5,9 +5,9 @@
 // bare reads the outer one, in cnx and in the C. Each case returns a
 // distinct code if the C reads the new, uninitialized local instead.
 
-u32 g <- 10;
+u32 gOuterBare <- 10;
 
-scope S {
+scope SOuterBare {
     u32 a <- 20;
 
     public u32 bump() {
@@ -16,22 +16,22 @@ scope S {
     }
 }
 
-u32 fromGlobal() {
-    u32 g <- g + 1;
-    return g;
+u32 fromGlobalOuterBare() {
+    u32 gOuterBare <- gOuterBare + 1;
+    return gOuterBare;
 }
 
-u8 main() {
-    u32 fromG <- fromGlobal();
+u32 runOuterBare() {
+    u32 fromG <- fromGlobalOuterBare();
     if (fromG != 11) {
         return 1;
     }
-    u32 fromA <- S.bump();
+    u32 fromA <- SOuterBare.bump();
     if (fromA != 21) {
         return 2;
     }
     // NEGATIVE CONTROL -- the outer declarations are unchanged
-    if (g != 10) {
+    if (gOuterBare != 10) {
         return 3;
     }
     return 0;

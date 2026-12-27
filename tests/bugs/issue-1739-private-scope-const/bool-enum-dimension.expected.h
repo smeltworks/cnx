@@ -15,16 +15,19 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EMode__IDLE = 0,
-    EMode__RUN = 1,
-    EMode__STOP = 2
-} EMode;
+    EModeEnumDimension__IDLE = 0,
+    EModeEnumDimension__RUN = 1,
+    EModeEnumDimension__STOP = 2
+} EModeEnumDimension;
 
 /* External variables */
 extern const bool FLAG;
-extern const EMode MODE;
+extern const EModeEnumDimension MODEEnumDimension;
 extern const uint8_t flagged[1];
 extern const uint8_t moded[2];
+
+/* Function prototypes */
+uint32_t runEnumDimension(void);
 
 #ifdef __cplusplus
 }

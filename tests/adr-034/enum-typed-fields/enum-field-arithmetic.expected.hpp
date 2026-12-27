@@ -14,32 +14,33 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeArithmetic__Idle = 0,
+    ModeArithmetic__Run = 1,
+    ModeArithmetic__Fault = 2
+} ModeArithmetic;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlArithmetic
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Middle
+typedef uint8_t ControlArithmetic;
+/* Bitmap: MiddleArithmetic
  *   LOW: bits 0-1 (2 bits)
  *   MODE: bits 2-3 (2 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Middle;
-/* Bitmap: Big
+typedef uint8_t MiddleArithmetic;
+/* Bitmap: BigArithmetic
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-23 (22 bits)
  */
-typedef uint32_t Big;
+typedef uint32_t BigArithmetic;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint32_t wideAtRunTime(const uint32_t value);
+uint8_t atRunTimeArithmetic(const uint8_t value);
+uint32_t wideAtRunTimeArithmetic(const uint32_t value);
+uint32_t runArithmetic(void);
 
 #ifdef __cplusplus
 }

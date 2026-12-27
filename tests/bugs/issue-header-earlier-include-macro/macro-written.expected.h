@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[5];
+extern uint8_t copyMacroWritten[5];
+
+/* Function prototypes */
+uint32_t runMacroWritten(void);
 
 #ifdef __cplusplus
 }

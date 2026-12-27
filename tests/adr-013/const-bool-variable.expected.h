@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -13,8 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const bool FEATURE_ENABLED;
+extern const bool FEATURE_ENABLEDBoolVariable;
 extern const bool DEBUG_MODE;
+
+/* Function prototypes */
+uint32_t runBoolVariable(void);
 
 #ifdef __cplusplus
 }

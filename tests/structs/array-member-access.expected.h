@@ -13,13 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Item {
+typedef struct ItemMemberAccess {
     uint32_t value;
     uint8_t flags;
-} Item;
-typedef struct Container {
-    Item items[3];
-} Container;
+} ItemMemberAccess;
+typedef struct ContainerMemberAccess {
+    ItemMemberAccess items[3];
+} ContainerMemberAccess;
+
+/* Function prototypes */
+uint32_t runMemberAccess(void);
 
 #ifdef __cplusplus
 }

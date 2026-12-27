@@ -8,19 +8,19 @@
 #include "literal-relay.cnx"
 
 // NEGATIVE CONTROL -- the boundary each assertion is one past.
-u8 exactlyFull <- 255;
+u8 exactlyFullLiteralTransitive <- 255;
 
 // ASSERTION -- global variable context.
-u8 atFileScope <- 256;
+u8 atFileScopeLiteralTransitive <- 256;
 
-void f() {
+void fLiteralTransitive() {
     // NEGATIVE CONTROL -- the imported target's own maximum.
     byteShared <- 255;
     // ASSERTION -- top-level function context.
     byteShared <- 256;
 }
 
-scope S {
+scope SLiteralTransitive {
     // ASSERTION -- scope member context.
     u8 member <- 256;
 

@@ -9,7 +9,7 @@
 //           compiler must reason about cnx_clamp_add_u32's value range instead
 //           of constant-folding the indices away.
 
-mut u8[513] buffer <- [0*];
+mut u8[513] bufferGcc <- [0*];
 
 // Issue #231 shape. Every index below derives from the clamp helper, so GCC's
 // value-range propagation has to prove the writes are in bounds.
@@ -23,14 +23,14 @@ void writeChunk(u32 start, u32 step, u8 value) {
     mut clamp u32 offset <- start;
     offset +<- step;
     if (offset <= 509) {
-        buffer[offset] <- value;
-        buffer[offset + 1] <- value;
-        buffer[offset + 2] <- value;
-        buffer[offset + 3] <- value;
+        bufferGcc[offset] <- value;
+        bufferGcc[offset + 1] <- value;
+        bufferGcc[offset + 2] <- value;
+        bufferGcc[offset + 3] <- value;
     }
 }
 
-u32 main() {
+u32 runGcc() {
     // --- clamp arithmetic still behaves correctly (original coverage) ---
     mut clamp u32 index <- 100;
     index +<- 50; // Uses cnx_clamp_add_u32
@@ -86,20 +86,20 @@ u32 main() {
 
     // --- Issue #231 shape: clamp-derived buffer indexing ---
     writeChunk(100, 7, 0x41);
-    if (buffer[107] != 0x41) {
+    if (bufferGcc[107] != 0x41) {
         return 10;
     }
-    if (buffer[110] != 0x41) {
+    if (bufferGcc[110] != 0x41) {
         return 11;
     }
-    if (buffer[111] != 0) {
+    if (bufferGcc[111] != 0) {
         return 12;
     }
 
     // A clamped offset that saturates must not write anywhere: the guard
     // rejects it, which is exactly the bound GCC has to prove.
     writeChunk(4294967290, 100, 0x42);
-    if (buffer[107] != 0x41) {
+    if (bufferGcc[107] != 0x41) {
         return 13;
     }
 

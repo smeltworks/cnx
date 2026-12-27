@@ -4,7 +4,7 @@
 // run-time value is narrowed into them, a value inside them already is
 // written as it is, and the cast counts as an operand with those bounds.
 
-clamp(0, 100) u8 percentOf(u8 raw) {
+clamp(0, 100) u8 percentOfCasts(u8 raw) {
     return (clamp(0, 100) u8)raw;
 }
 
@@ -31,13 +31,13 @@ clamp(0, 100) u16 widenedInside(u8 x) {
     return (u16)level;
 }
 
-i32 main() {
+u32 runCasts() {
     // narrowed into the bounds, and not again by the bounded result
-    u8 high <- percentOf(150);
+    u8 high <- percentOfCasts(150);
     if (high != 100) {
         return 1;
     }
-    u8 inside <- percentOf(42);
+    u8 inside <- percentOfCasts(42);
     if (inside != 42) {
         return 2;
     }

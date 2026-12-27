@@ -6,7 +6,8 @@
  * Header file for cross-language interoperability
  */
 
-#include "api.h"
+#include <stdint.h>
+#include "../../../../../tests/bugs/issue-2063-callback-const-prefix/api.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,6 +15,7 @@ extern "C" {
 
 /* Function prototypes */
 void onConstraint(constraint_t* c);
+uint32_t runPrefix(void);
 
 #ifdef __cplusplus
 }

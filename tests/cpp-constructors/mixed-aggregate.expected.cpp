@@ -5,26 +5,28 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "mixed-aggregate.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Issue #924: Mixed aggregate and non-aggregate types
 // Aggregate types can use designated initializers, non-aggregates cannot
-#include "DefaultConstructible.hpp"
-#include "AggregateType.hpp"
+#include "../../../../tests/cpp-constructors/DefaultConstructible.hpp"
+#include "../../../../tests/cpp-constructors/AggregateType.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runAggregate(void) {
     DefaultConstructible nonAgg = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     nonAgg.value = 42;
     nonAgg.name = "test";
     const AggregateType agg = { .value = 99, .label = "agg" };
     if (nonAgg.value != 42) {
-        return 1;
+        return 1U;
     }
     if (agg.value != 99) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

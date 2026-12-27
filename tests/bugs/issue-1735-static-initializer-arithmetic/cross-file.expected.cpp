@@ -15,20 +15,20 @@
 
 #include <stdint.h>
 
-extern const uint32_t copied = 7U;
+extern const uint32_t copiedFil = 7U;
 
-extern const uint32_t sum = 8U;
+extern const uint32_t sumFil = 8U;
 
 extern const uint8_t smalls[2] = {5U, 10U};
 
-/* Scope: Holder */
-const uint32_t Holder__doubled = 14U;
+/* Scope: HolderFil */
+const uint32_t HolderFil__doubled = 14U;
 
-int main(void) {
-    if (copied != 7) {
+uint32_t runFil(void) {
+    if (copiedFil != 7) {
         return 1U;
     }
-    if (sum != 8) {
+    if (sumFil != 8) {
         return 2U;
     }
     if (smalls[0U] != 5) {
@@ -37,7 +37,7 @@ int main(void) {
     if (smalls[1U] != 10) {
         return 4U;
     }
-    if (Holder__doubled != 14) {
+    if (HolderFil__doubled != 14) {
         return 5U;
     }
     return 0U;

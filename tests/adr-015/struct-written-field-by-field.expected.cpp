@@ -29,19 +29,19 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // and may be read, copied and passed: the owner's `p`, a nested struct, an
 // array element, both arms of an if, and a global a called function writes
 // whole.
-Pair shared = {};
+PairStruct sharedStruct = {};
 
-void fill(void) {
-    shared.a = 5U;
-    shared.b = 6U;
+void fillStruct(void) {
+    sharedStruct.a = 5U;
+    sharedStruct.b = 6U;
 }
 
-uint8_t sum(const Pair& p) {
+uint8_t sumStruct(const PairStruct& p) {
     return cnx_clamp_add_u8(p.a, p.b);
 }
 
-int main(void) {
-    Pair p = {};
+uint32_t runStruct(void) {
+    PairStruct p = {};
     p.a = 1U;
     p.b = 2U;
     const uint8_t pCopyA = p.a;
@@ -52,35 +52,35 @@ int main(void) {
     if (pCopyB != 2) {
         return 2U;
     }
-    Outer o = {};
+    OuterStruct o = {};
     o.inner.a = 3U;
     o.inner.b = 4U;
     o.n = 7U;
-    const Outer copied = o;
-    const uint8_t innerSum = sum(copied.inner);
+    const OuterStruct copied = o;
+    const uint8_t innerSum = sumStruct(copied.inner);
     if (innerSum != 7) {
         return 3U;
     }
-    Pair list[2] = {};
+    PairStruct list[2] = {};
     list[0].a = 1U;
     list[0].b = 1U;
-    list[1] = (Pair){ .a = 2U, .b = 2U };
+    list[1] = (PairStruct){ .a = 2U, .b = 2U };
     if (cnx_clamp_add_u8(list[1U].a, list[0U].b) != 3) {
         return 4U;
     }
-    Pair chosen = {};
+    PairStruct chosen = {};
     if (o.n == 7) {
         chosen.a = 8U;
         chosen.b = 9U;
     } else {
-        chosen = (Pair){ .a = 0U, .b = 0U };
+        chosen = (PairStruct){ .a = 0U, .b = 0U };
     }
-    const uint8_t chosenSum = sum(chosen);
+    const uint8_t chosenSum = sumStruct(chosen);
     if (chosenSum != 17) {
         return 5U;
     }
-    fill();
-    const uint8_t sharedSum = sum(shared);
+    fillStruct();
+    const uint8_t sharedSum = sumStruct(sharedStruct);
     if (sharedSum != 11) {
         return 6U;
     }

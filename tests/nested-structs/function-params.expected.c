@@ -39,23 +39,23 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 // ADR-032: Nested Structs with Function Parameters
 // Tests: passing and accessing nested struct members via function params
 // Access nested members from struct parameter (ADR-006: pass by reference)
-int32_t getWidth(const Rectangle* rect) {
+int32_t getWidth(const RectangleFunction* rect) {
     return cnx_clamp_sub_i32(rect->bottomRight.x, rect->topLeft.x);
 }
 
-int32_t getHeight(const Rectangle* rect) {
+int32_t getHeight(const RectangleFunction* rect) {
     return cnx_clamp_sub_i32(rect->bottomRight.y, rect->topLeft.y);
 }
 
 // Calculate area using nested access
-int32_t getArea(const Rectangle* rect) {
+int32_t getArea(const RectangleFunction* rect) {
     const int32_t w = cnx_clamp_sub_i32(rect->bottomRight.x, rect->topLeft.x);
     const int32_t h = cnx_clamp_sub_i32(rect->bottomRight.y, rect->topLeft.y);
     return cnx_clamp_mul_i32(w, h);
 }
 
 // Modify nested members through parameter
-void moveRect(Rectangle* rect, const int32_t dx, const int32_t dy) {
+void moveRect(RectangleFunction* rect, const int32_t dx, const int32_t dy) {
     rect->topLeft.x = cnx_clamp_add_i32(rect->topLeft.x, dx);
     rect->topLeft.y = cnx_clamp_add_i32(rect->topLeft.y, dy);
     rect->bottomRight.x = cnx_clamp_add_i32(rect->bottomRight.x, dx);
@@ -63,4 +63,4 @@ void moveRect(Rectangle* rect, const int32_t dx, const int32_t dy) {
 }
 
 // Test instance
-const Rectangle bounds = { .topLeft = { .x = 10, .y = 20 }, .bottomRight = { .x = 60, .y = 70 } };
+const RectangleFunction boundsFunction = { .topLeft = { .x = 10, .y = 20 }, .bottomRight = { .x = 60, .y = 70 } };

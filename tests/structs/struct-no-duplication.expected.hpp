@@ -19,7 +19,8 @@ typedef struct MyData {
 } MyData;
 
 /* Function prototypes */
-uint8_t Handler__process(const MyData& data);
+uint8_t HandlerNoDuplication__process(const MyData& data);
+uint32_t runNoDuplication(void);
 
 #ifdef __cplusplus
 }

@@ -13,14 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pixel {
+typedef struct PixelVariableIndex {
     uint8_t r;
     uint8_t g;
     uint8_t b;
-} Pixel;
+} PixelVariableIndex;
 
 /* External variables */
-extern Pixel image[4][4];
+extern PixelVariableIndex image[4][4];
+
+/* Function prototypes */
+uint32_t runVariableIndex(void);
 
 #ifdef __cplusplus
 }

@@ -11,22 +11,22 @@
 // test-c-only
 // Tests .type_byte_length property for enum type (ADR-058)
 // Enums are 4 bytes (32 bits) by default
-const Color globalColor = Color__Red;
+const ColorEnumByte globalColorEnumByte = ColorEnumByte__Red;
 
 /* Scope: EnumByteLen */
 
-int main(void) {
+uint32_t runEnumByte(void) {
     if (1 != 1) {
-        return 1;
+        return 1U;
     }
-    const State localState = State__IDLE;
+    const StateEnumByte localState = StateEnumByte__IDLE;
     if (1 != 1) {
-        return 2;
+        return 2U;
     }
-    EnumByteLen__TestStruct ts = { .state = State__IDLE };
-    ts.state = State__RUNNING;
+    EnumByteLen__TestStruct ts = { .state = StateEnumByte__IDLE };
+    ts.state = StateEnumByte__RUNNING;
     if (1 != 1) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

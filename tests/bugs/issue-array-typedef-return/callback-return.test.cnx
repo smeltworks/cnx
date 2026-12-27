@@ -6,23 +6,23 @@
 // returning an array, which C rejects.
 #include "hw.h"
 
-hw_bytes_t give() {
+hw_bytes_t giveRetu() {
     hw_bytes_t b <- [1, 2, 3, 4];
     return b;
 }
 
-struct Holder {
-    give source;
+struct HolderRetu {
+    giveRetu source;
 }
 
-u8 firstOf(Holder h) {
+u8 firstOfRetu(HolderRetu h) {
     hw_bytes_t got <- h.source();
     return got[0];
 }
 
-i32 main() {
-    Holder h <- { source: give };
-    u8 first <- firstOf(h);
+u32 runRetu() {
+    HolderRetu h <- { source: giveRetu };
+    u8 first <- firstOfRetu(h);
     if (first != 1) {
         return 1;
     }

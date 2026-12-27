@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t thrice(const uint32_t v);
+uint32_t thriceAssi(const uint32_t v);
+uint32_t runAssi(void);
 
 #ifdef __cplusplus
 }

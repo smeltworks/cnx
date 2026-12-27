@@ -6,22 +6,22 @@
 #include "macro-array-local.test.h"
 
 // test-execution
-#include "fake_lib.h"
+#include "../../../../../tests/bugs/issue-981-macro-array-local/fake_lib.h"
 
 #include <stdint.h>
 
-/* Scope: Test */
+/* Scope: TestMacroArray */
 
-uint8_t Test__from_local(const uint8_t idx) {
+uint8_t TestMacroArray__from_local(const uint8_t idx) {
     msg_t msg = {0};
     fill_msg(&msg);
     return msg.data[idx];
 }
 
-int main(void) {
-    const uint8_t result = Test__from_local(5U);
+uint32_t runMacroArray(void) {
+    const uint8_t result = TestMacroArray__from_local(5U);
     if (result != 6) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -11,7 +11,7 @@ scope Teensy4 {
     public GpioPort GPIO7(0x42004000);
 }
 
-void main() {
+void entryScopedBasic() {
     // Access scoped register
     Teensy4.GPIO7.DR_SET <- 8;
 }

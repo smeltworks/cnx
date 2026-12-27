@@ -8,27 +8,27 @@
 // enum-field-gap.test.cnx reads an enum that starts at 1 and has a gap
 // after it.
 
-enum Priority {
+enum PriorityFrom {
     Low <- 1,
     Medium <- 2,
     High <- 3
 }
 
-bitmap8 Task {
-    Priority PRIORITY[2],
+bitmap8 TaskFrom {
+    PriorityFrom PRIORITY[2],
     COUNT[6]
 }
 
-u32 main() {
-    mut Task task <- 0x01;
+u32 runFrom() {
+    mut TaskFrom task <- 0x01;
     task.COUNT <- 5;
-    Priority unset <- task.PRIORITY;
-    if (unset != Priority.Low) {
+    PriorityFrom unset <- task.PRIORITY;
+    if (unset != PriorityFrom.Low) {
         return 1;
     }
-    task.PRIORITY <- Priority.High;
-    Priority high <- task.PRIORITY;
-    if (high != Priority.High) {
+    task.PRIORITY <- PriorityFrom.High;
+    PriorityFrom high <- task.PRIORITY;
+    if (high != PriorityFrom.High) {
         return 2;
     }
     if (task.COUNT != 5) {

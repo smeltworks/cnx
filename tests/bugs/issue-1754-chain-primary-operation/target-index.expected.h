@@ -14,20 +14,23 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pick {
+typedef struct PickTarget {
     uint8_t idx;
-} Pick;
+} PickTarget;
 
 /* External variables */
-extern uint8_t ring[16];
-extern uint8_t head;
-extern Pick first;
-extern const Pick second;
-extern bool flag;
-extern uint8_t i;
+extern uint8_t ringTarget[16];
+extern uint8_t headTarget;
+extern PickTarget firstTarget;
+extern const PickTarget secondTarget;
+extern bool flagTarget;
+extern uint8_t iTarget;
 extern uint8_t j;
-extern uint8_t table[4];
+extern uint8_t tableTarget[4];
 extern uint8_t lookup[4];
+
+/* Function prototypes */
+uint32_t runTarget(void);
 
 #ifdef __cplusplus
 }

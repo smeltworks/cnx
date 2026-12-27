@@ -3,47 +3,47 @@
 // Tests: [value*] fills all elements with the specified value
 // Validates that all array elements are properly initialized
 // Zero fill
-mut u8[100] buffer <- [0*];
+mut u8[100] bufferFillAll <- [0*];
 
 // Fill with other values
-mut u8[50] ones <- [1*];
+mut u8[50] onesFillAll <- [1*];
 
-u16[10] magic <- [0xDEAD*];
+u16[10] magicFillAll <- [0xDEAD*];
 
 i32[5] negatives <- [-1*];
 
-u32 main() {
+u32 runFillAll() {
 
     // Test zero fill - check first, middle, and last elements
-    if (buffer[0] != 0) {
+    if (bufferFillAll[0] != 0) {
         return 1;
     }
-    if (buffer[49] != 0) {
+    if (bufferFillAll[49] != 0) {
         return 2;
     }
-    if (buffer[99] != 0) {
+    if (bufferFillAll[99] != 0) {
         return 3;
     }
 
     // Test ones fill - check first, middle, and last elements
-    if (ones[0] != 1) {
+    if (onesFillAll[0] != 1) {
         return 4;
     }
-    if (ones[24] != 1) {
+    if (onesFillAll[24] != 1) {
         return 5;
     }
-    if (ones[49] != 1) {
+    if (onesFillAll[49] != 1) {
         return 6;
     }
 
     // Test magic value fill (0xDEAD = 57005)
-    if (magic[0] != 0xDEAD) {
+    if (magicFillAll[0] != 0xDEAD) {
         return 7;
     }
-    if (magic[5] != 0xDEAD) {
+    if (magicFillAll[5] != 0xDEAD) {
         return 8;
     }
-    if (magic[9] != 0xDEAD) {
+    if (magicFillAll[9] != 0xDEAD) {
         return 9;
     }
 
@@ -59,25 +59,25 @@ u32 main() {
     }
 
     // Test modification after fill
-    buffer[50] <- 42;
-    if (buffer[50] != 42) {
+    bufferFillAll[50] <- 42;
+    if (bufferFillAll[50] != 42) {
         return 13;
     }
-    if (buffer[49] != 0) {
+    if (bufferFillAll[49] != 0) {
         return 14; // Adjacent unchanged
     }
-    if (buffer[51] != 0) {
+    if (bufferFillAll[51] != 0) {
         return 15; // Adjacent unchanged
     }
 
-    ones[25] <- 255;
-    if (ones[25] != 255) {
+    onesFillAll[25] <- 255;
+    if (onesFillAll[25] != 255) {
         return 16;
     }
-    if (ones[24] != 1) {
+    if (onesFillAll[24] != 1) {
         return 17; // Adjacent unchanged
     }
-    if (ones[26] != 1) {
+    if (onesFillAll[26] != 1) {
         return 18; // Adjacent unchanged
     }
 

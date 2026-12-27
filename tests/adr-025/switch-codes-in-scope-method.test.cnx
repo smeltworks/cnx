@@ -4,7 +4,7 @@
 // file. A switch is a statement, so a scope METHOD is the second and last
 // context it can appear in.
 
-scope Valve {
+scope ValveMethod {
     // NEGATIVE CONTROL -- a switch on an integer with two clauses, in the same
     // context as the assertions below.
     public void okInteger(u8 v) {

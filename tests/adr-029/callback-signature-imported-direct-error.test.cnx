@@ -2,20 +2,20 @@
 // test-adr: 029
 // ADR-029 E0879 across ONE include hop inside a scope: the imported function
 // 'mismatched' differs in return type from the imported callback type
-// 'onDown', as a scope member's initializer and in a scope method.
+// 'onDownDeclarations', as a scope member's initializer and in a scope method.
 
 #include "callback-declarations.cnx"
 
-scope Board {
+scope BoardSignatureDirect {
     // NEGATIVE CONTROL -- matching signature: silent.
-    onDown okMember <- plain;
+    onDownDeclarations okMember <- plainDeclarations;
 
     // ASSERTION 1 -- scope member initializer.
-    onDown badMember <- mismatched;
+    onDownDeclarations badMember <- mismatchedDeclarations;
 
     // ASSERTION 2 -- scope method.
     public void go() {
-        mut Handler h;
-        h.down <- mismatched;
+        mut HandlerDeclarations h;
+        h.down <- mismatchedDeclarations;
     }
 }

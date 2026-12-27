@@ -15,77 +15,77 @@
 // .type_byte_length are its fields' sizes together, without C padding (ADR-058
 // resolved question 7). C stores P in 8 bytes on x86-64; its .type_byte_length is 5.
 // ADR-058's ### Struct Examples block, as written there
-SensorReading reading = {};
+SensorReadingLength readingLength = {};
 
-extern const uint32_t bits = 88U;
+extern const uint32_t bitsLength = 88U;
 
-extern const uint32_t bytes = 11U;
+extern const uint32_t bytesLength = 11U;
 
-extern const uint32_t fields = 4U;
+extern const uint32_t fieldsLength = 4U;
 
-SensorReading readings[100] = {};
+SensorReadingLength readingsLength[100] = {};
 
-P p = {};
+PLength pLength = {};
 
-P ps[3] = {};
+PLength psLength[3] = {};
 
-Nested n = {};
+Nested nLength = {};
 
 // #1175: a dimension sized by a property is the number the property reads as
-extern const uint8_t sized[5] = {};
+extern const uint8_t sizedLength[5] = {};
 
 // A string field's symbol carries its C buffer as a last dimension; read
 // as the typer reads it, its .type_byte_length is 8 here too, not 8 x 8
 extern const uint8_t sizedByString[7] = {};
 
-int main(void) {
+uint32_t runLength(void) {
     if (40 != 40) {
-        return 1;
+        return 1U;
     }
     if (5 != 5) {
-        return 2;
+        return 2U;
     }
     if (2 != 2) {
-        return 3;
+        return 3U;
     }
     if (145 != 145) {
-        return 4;
+        return 4U;
     }
     if (19 != 19) {
-        return 5;
+        return 5U;
     }
     if (4 != 4) {
-        return 6;
+        return 6U;
     }
     if (5 != 5) {
-        return 7;
+        return 7U;
     }
     if (15 != 15) {
-        return 8;
+        return 8U;
     }
     if (3 != 3) {
-        return 9;
+        return 9U;
     }
     if (5 != 5) {
-        return 10;
+        return 10U;
     }
     if (5 != 5) {
-        return 11;
+        return 11U;
     }
     if (7 != 7) {
-        return 12;
+        return 12U;
     }
-    if (bits != 88) {
-        return 13;
+    if (bitsLength != 88) {
+        return 13U;
     }
-    if (bytes != 11) {
-        return 14;
+    if (bytesLength != 11) {
+        return 14U;
     }
-    if (fields != 4) {
-        return 15;
+    if (fieldsLength != 4) {
+        return 15U;
     }
     if (1100 != 1100) {
-        return 16;
+        return 16U;
     }
-    return 0;
+    return 0U;
 }

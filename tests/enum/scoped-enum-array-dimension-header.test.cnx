@@ -13,13 +13,13 @@
 // `Motor__State__COUNT`, and the header did not compile. The `this.` spelling
 // was worse: `this__State__COUNT`, with `this` joined in as a name component.
 
-enum Global {
+enum GlobalDimensionHeader {
     A,
     B,
     COUNT
 }
 
-scope Motor {
+scope MotorDimensionHeader {
     enum State {
         IDLE,
         RUN,
@@ -30,30 +30,30 @@ scope Motor {
     public mut u8[State.COUNT] fromScope;
 
     // top-level enum referenced from inside a scope -> Global__COUNT (no prefix)
-    public mut u8[Global.COUNT] fromGlobal;
+    public mut u8[GlobalDimensionHeader.COUNT] fromGlobal;
 
     // explicit this. -> Motor__State__COUNT, and `this` must not become a component
     public mut u8[this.State.COUNT] viaThis;
 }
 
-u32 main() {
-    Motor.fromScope[0] <- 11;
-    Motor.fromGlobal[0] <- 22;
-    Motor.viaThis[0] <- 33;
+u32 runDimensionHeader() {
+    MotorDimensionHeader.fromScope[0] <- 11;
+    MotorDimensionHeader.fromGlobal[0] <- 22;
+    MotorDimensionHeader.viaThis[0] <- 33;
 
-    if (Motor.fromScope[0] != 11) {
+    if (MotorDimensionHeader.fromScope[0] != 11) {
         return 1;
     }
-    if (Motor.fromGlobal[0] != 22) {
+    if (MotorDimensionHeader.fromGlobal[0] != 22) {
         return 2;
     }
-    if (Motor.viaThis[0] != 33) {
+    if (MotorDimensionHeader.viaThis[0] != 33) {
         return 3;
     }
 
     // State.COUNT is 2 (IDLE=0, RUN=1, COUNT=2), so index 1 is the last valid slot
-    Motor.fromScope[1] <- 44;
-    if (Motor.fromScope[1] != 44) {
+    MotorDimensionHeader.fromScope[1] <- 44;
+    if (MotorDimensionHeader.fromScope[1] != 44) {
         return 4;
     }
 

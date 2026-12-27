@@ -13,17 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointAssignment {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Line {
-    Point start;
-    Point end;
-} Line;
+} PointAssignment;
+typedef struct LineAssignment {
+    PointAssignment start;
+    PointAssignment end;
+} LineAssignment;
 
 /* External variables */
-extern Line segment;
+extern LineAssignment segmentAssignment;
 
 /* Function prototypes */
 void moveEndPoint(void);

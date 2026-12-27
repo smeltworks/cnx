@@ -23,7 +23,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // Global variable with comment
-const uint32_t counter = 0U;
+const uint32_t counterComments = 0U;
 
 /* Block comment
  * spanning multiple lines
@@ -32,6 +32,6 @@ const uint32_t counter = 0U;
 const uint32_t maxValue = 100U;
 
 // Function with inline comment
-uint32_t increment(const uint32_t value) {
+uint32_t incrementComments(const uint32_t value) {
     return cnx_clamp_add_u32(value, 1U);
 }

@@ -6,7 +6,7 @@
 
 ExternalStruct globalExt <- { data: [0*], count: 0 };
 
-scope Test {
+scope TestExternal {
     // Access array field on global external struct via global. prefix
     public u8 getFromGlobal() {
         return global.globalExt.data[1];

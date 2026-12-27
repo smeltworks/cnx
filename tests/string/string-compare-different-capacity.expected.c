@@ -3,66 +3,68 @@
  * A safer C for embedded systems
  */
 
+#include "string-compare-different-capacity.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
 // test-execution
 // ADR-045: Test comparison between strings with different capacities
 // Validates: capacity doesn't affect content comparison
-int main(void) {
+uint32_t runDifferent(void) {
     const char small[17] = "Hello";
     const char medium[65] = "Hello";
     const char large[257] = "Hello";
     if (strcmp(small, medium) != 0) {
-        return 1;
+        return 1U;
     }
     if (strcmp(medium, large) != 0) {
-        return 2;
+        return 2U;
     }
     if (strcmp(small, large) != 0) {
-        return 3;
+        return 3U;
     }
     if (strcmp(small, "Hello") != 0) {
-        return 4;
+        return 4U;
     }
     if (strcmp(medium, "Hello") != 0) {
-        return 5;
+        return 5U;
     }
     if (strcmp(large, "Hello") != 0) {
-        return 6;
+        return 6U;
     }
     const char emptySmall[9] = "";
     const char emptyLarge[129] = "";
     if (strcmp(emptySmall, emptyLarge) != 0) {
-        return 7;
+        return 7U;
     }
     if (strcmp(emptySmall, "") != 0) {
-        return 8;
+        return 8U;
     }
     if (strcmp(emptyLarge, "") != 0) {
-        return 9;
+        return 9U;
     }
     const char alice[33] = "Alice";
     const char bob[65] = "Bob";
     if (strcmp(alice, bob) == 0) {
-        return 10;
+        return 10U;
     }
     if (strcmp(alice, bob) == 0) {
-        return 11;
+        return 11U;
     }
     const char longSmall[33] = "The quick brown fox";
     const char longLarge[129] = "The quick brown fox";
     if (strcmp(longSmall, longLarge) != 0) {
-        return 12;
+        return 12U;
     }
     if ((uint32_t) strlen(longSmall) != (uint32_t) strlen(longLarge)) {
-        return 13;
+        return 13U;
     }
     if ((uint32_t) strlen(small) != (uint32_t) strlen(medium)) {
-        return 14;
+        return 14U;
     }
     if ((uint32_t) strlen(medium) != (uint32_t) strlen(large)) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

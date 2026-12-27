@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t y;
+extern uint32_t yAbovePrivate;
 
 /* Function prototypes */
-void S__set(void);
-uint8_t S__member(void);
+void SAbovePrivate__set(void);
+uint8_t SAbovePrivate__member(void);
+uint32_t runAbovePrivate(void);
 
 #ifdef __cplusplus
 }

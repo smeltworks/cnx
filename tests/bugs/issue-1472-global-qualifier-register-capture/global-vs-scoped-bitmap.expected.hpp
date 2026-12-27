@@ -13,22 +13,25 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsVs
  *   Ready: bit 0
  *   Reserved: bits 1-7 (7 bits)
  */
-typedef uint8_t Flags;
-/* Bitmap: Chip__Flags
+typedef uint8_t FlagsVs;
+/* Bitmap: ChipVs__FlagsVs
  *   Padding: bits 0-8 (9 bits)
  *   Busy: bit 9
  *   Reserved: bits 10-15 (6 bits)
  */
-typedef uint16_t Chip__Flags;
+typedef uint16_t ChipVs__FlagsVs;
 
 /* Registers (ADR-072) */
-/* Register: Chip__CTRL @ 0x40000000U */
-#define Chip__CTRL__GLOBAL_STATUS (*(volatile Flags*)(0x40000000U))
-#define Chip__CTRL__LOCAL_STATUS (*(volatile Chip__Flags*)(0x40000004U))
+/* Register: ChipVs__CTRL @ 0x40000000U */
+#define ChipVs__CTRL__GLOBAL_STATUS (*(volatile FlagsVs*)(0x40000000U))
+#define ChipVs__CTRL__LOCAL_STATUS (*(volatile ChipVs__FlagsVs*)(0x40000004U))
+
+/* Function prototypes */
+void entryVs(void);
 
 #ifdef __cplusplus
 }

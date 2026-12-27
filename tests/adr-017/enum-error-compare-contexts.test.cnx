@@ -5,36 +5,36 @@
 // method -- matrix cells: same file. A comparison is an expression, so the
 // rule must hold wherever an expression can stand.
 
-enum State {
+enum StateCompare {
     IDLE,
     RUNNING
 }
-enum Power {
+enum PowerCompare {
     OFF,
     ON
 }
 
 // NEGATIVE CONTROL -- each enum compared to its own members, in the same
 // three contexts. A rule that keyed on "two enums exist" would reject these.
-bool okGlobal <- (State.IDLE = State.RUNNING);
+bool okGlobalCompare <- (StateCompare.IDLE = StateCompare.RUNNING);
 
-scope Ok {
-    bool okMember <- (Power.OFF = Power.ON);
+scope OkCompare {
+    bool okMember <- (PowerCompare.OFF = PowerCompare.ON);
 
     public bool okMethod() {
-        State s <- State.IDLE;
-        return s = State.RUNNING;
+        StateCompare s <- StateCompare.IDLE;
+        return s = StateCompare.RUNNING;
     }
 }
 
 // THE ASSERTIONS -- one per context.
-bool badGlobal <- (State.IDLE = Power.ON);
+bool badGlobalCompare <- (StateCompare.IDLE = PowerCompare.ON);
 
-scope Bad {
-    bool badMember <- (State.RUNNING = Power.OFF);
+scope BadCompare {
+    bool badMember <- (StateCompare.RUNNING = PowerCompare.OFF);
 
     public bool badMethod() {
-        State s <- State.IDLE;
-        return s = Power.ON;
+        StateCompare s <- StateCompare.IDLE;
+        return s = PowerCompare.ON;
     }
 }

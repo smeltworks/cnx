@@ -32,88 +32,88 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Counter */
-static volatile uint32_t Counter__value = 0U;
-static volatile uint8_t Counter__overflowCount = 0U;
+/* Scope: CounterAtomicScope */
+static volatile uint32_t CounterAtomicScope__value = 0U;
+static volatile uint8_t CounterAtomicScope__overflowCount = 0U;
 
-void Counter__increment(void) {
+void CounterAtomicScope__increment(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&Counter__value);
+            uint32_t __old = __LDREXW(&CounterAtomicScope__value);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &Counter__value) == 0) {
+            if (__STREXW(__new, &CounterAtomicScope__value) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-void Counter__incrementBy(const uint32_t delta) {
+void CounterAtomicScope__incrementBy(const uint32_t delta) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = delta;
         do {
-            uint32_t __old = __LDREXW(&Counter__value);
+            uint32_t __old = __LDREXW(&CounterAtomicScope__value);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &Counter__value) == 0) {
+            if (__STREXW(__new, &CounterAtomicScope__value) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-void Counter__reset(void) {
-    Counter__value = 0U;
-    Counter__overflowCount = 0U;
+void CounterAtomicScope__reset(void) {
+    CounterAtomicScope__value = 0U;
+    CounterAtomicScope__overflowCount = 0U;
 }
 
-uint32_t Counter__get(void) {
-    return Counter__value;
+uint32_t CounterAtomicScope__get(void) {
+    return CounterAtomicScope__value;
 }
 
-/* Scope: Timer */
-static volatile uint32_t Timer__ticks = 0U;
-static volatile uint16_t Timer__period = 1000U;
+/* Scope: TimerAtomicScope */
+static volatile uint32_t TimerAtomicScope__ticks = 0U;
+static volatile uint16_t TimerAtomicScope__period = 1000U;
 
-void Timer__tick(void) {
+void TimerAtomicScope__tick(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&Timer__ticks);
+            uint32_t __old = __LDREXW(&TimerAtomicScope__ticks);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &Timer__ticks) == 0) {
+            if (__STREXW(__new, &TimerAtomicScope__ticks) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-void Timer__setPeriod(const uint16_t p) {
-    Timer__period = p;
+void TimerAtomicScope__setPeriod(const uint16_t p) {
+    TimerAtomicScope__period = p;
 }
 
-void Timer__adjustPeriod(const uint16_t delta) {
+void TimerAtomicScope__adjustPeriod(const uint16_t delta) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = delta;
         do {
-            uint16_t __old = __LDREXH(&Timer__period);
+            uint16_t __old = __LDREXH(&TimerAtomicScope__period);
             uint16_t __new = cnx_clamp_add_u16(__old, __operand);
-            if (__STREXH(__new, &Timer__period) == 0) {
+            if (__STREXH(__new, &TimerAtomicScope__period) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
-    Counter__increment();
-    Counter__incrementBy(10U);
-    Counter__reset();
-    Timer__tick();
-    Timer__setPeriod(500U);
-    Timer__adjustPeriod(100U);
+void entryAtomicScope(void) {
+    CounterAtomicScope__increment();
+    CounterAtomicScope__incrementBy(10U);
+    CounterAtomicScope__reset();
+    TimerAtomicScope__tick();
+    TimerAtomicScope__setPeriod(500U);
+    TimerAtomicScope__adjustPeriod(100U);
 }

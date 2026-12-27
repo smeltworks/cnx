@@ -14,18 +14,19 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Lib__Mode__ALPHA = 1,
-    Lib__Mode__BETA = 2
-} Lib__Mode;
+    LibSameReopen__Mode__ALPHA = 1,
+    LibSameReopen__Mode__BETA = 2
+} LibSameReopen__Mode;
 
 /* Struct definitions */
-typedef struct Lib__Point {
+typedef struct LibSameReopen__Point {
     uint32_t x;
     uint32_t y;
-} Lib__Point;
+} LibSameReopen__Point;
 
 /* Function prototypes */
-uint32_t Lib__useBoth(void);
+uint32_t LibSameReopen__useBoth(void);
+uint32_t runSameReopen(void);
 
 #ifdef __cplusplus
 }

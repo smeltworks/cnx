@@ -50,174 +50,174 @@ static inline bool cnx_safe_div_u32(uint32_t* output, uint32_t numerator, uint64
 // array's element, a bit, a compound target, a scope's member and a global
 // each share a function's name. The calls of the functions themselves are the
 // controls.
-uint32_t level = 0;
+uint32_t levelWrit = 0;
 
-uint32_t next(void) {
+uint32_t nextWrit(void) {
     return 40U;
 }
 
-uint32_t writeLocal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeLocal__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    uint32_t writeLocal__next = 0U;
-    writeLocal__next = 1U;
-    return writeLocal__next;
+uint32_t writeLocalWrit(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeLocalWrit__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    uint32_t writeLocalWrit__nextWrit = 0U;
+    writeLocalWrit__nextWrit = 1U;
+    return writeLocalWrit__nextWrit;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeParameter__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-uint32_t writeParameter(uint32_t* writeParameter__next) {
-    (*writeParameter__next) = 2U;
-    return (*writeParameter__next);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeParameterWrit__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+uint32_t writeParameterWrit(uint32_t* writeParameterWrit__nextWrit) {
+    (*writeParameterWrit__nextWrit) = 2U;
+    return (*writeParameterWrit__nextWrit);
 }
 
-uint32_t writeField(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeField__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    Point writeField__next = { .x = 0U };
-    writeField__next.x = 3U;
-    return writeField__next.x;
+uint32_t writeFieldWrit(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeFieldWrit__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    PointWrit writeFieldWrit__nextWrit = { .x = 0U };
+    writeFieldWrit__nextWrit.x = 3U;
+    return writeFieldWrit__nextWrit.x;
 }
 
 uint32_t writeStruct(void) {
-    const Point other = { .x = 4U };
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeStruct__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    Point writeStruct__next = { .x = 0U };
-    writeStruct__next = other;
-    return writeStruct__next.x;
+    const PointWrit other = { .x = 4U };
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeStruct__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    PointWrit writeStruct__nextWrit = { .x = 0U };
+    writeStruct__nextWrit = other;
+    return writeStruct__nextWrit.x;
 }
 
 uint32_t writeLoop(void) {
     uint32_t total = 0U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeLoop__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    for (uint32_t writeLoop__next = 0U; writeLoop__next < 4; writeLoop__next = cnx_clamp_add_u32(writeLoop__next, 1U)) {
-        total = cnx_clamp_add_u32(total, writeLoop__next);
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeLoop__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    for (uint32_t writeLoop__nextWrit = 0U; writeLoop__nextWrit < 4; writeLoop__nextWrit = cnx_clamp_add_u32(writeLoop__nextWrit, 1U)) {
+        total = cnx_clamp_add_u32(total, writeLoop__nextWrit);
     }
     return total;
 }
 
 uint32_t writeElement(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeElement__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    uint32_t writeElement__next[2] = {0U, 0U};
-    writeElement__next[1] = 5U;
-    return writeElement__next[1U];
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeElement__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    uint32_t writeElement__nextWrit[2] = {0U, 0U};
+    writeElement__nextWrit[1] = 5U;
+    return writeElement__nextWrit[1U];
 }
 
 uint32_t writeBit(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeBit__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    uint32_t writeBit__next = 0U;
-    writeBit__next = (writeBit__next & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
-    return writeBit__next;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeBit__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    uint32_t writeBit__nextWrit = 0U;
+    writeBit__nextWrit = (writeBit__nextWrit & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
+    return writeBit__nextWrit;
 }
 
 uint32_t writeCompound(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeCompound__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    uint32_t writeCompound__next = 6U;
-    writeCompound__next = cnx_clamp_add_u32(writeCompound__next, 1U);
-    return writeCompound__next;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeCompound__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    uint32_t writeCompound__nextWrit = 6U;
+    writeCompound__nextWrit = cnx_clamp_add_u32(writeCompound__nextWrit, 1U);
+    return writeCompound__nextWrit;
 }
 
-uint32_t writeOutput(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `next` emitted as `writeOutput__next` (a plain `next` would hide the file-scope `next` for the rest of its scope, so `global.next` would reach the local). */
-    uint32_t writeOutput__next = 0U;
-    const bool failed = cnx_safe_div_u32(&writeOutput__next, 18, 2, 0);
+uint32_t writeOutputWrit(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `nextWrit` emitted as `writeOutputWrit__nextWrit` (a plain `nextWrit` would hide the file-scope `nextWrit` for the rest of its scope, so `global.nextWrit` would reach the local). */
+    uint32_t writeOutputWrit__nextWrit = 0U;
+    const bool failed = cnx_safe_div_u32(&writeOutputWrit__nextWrit, 18, 2, 0);
     if (failed == true) {
         return 0U;
     }
-    return writeOutput__next;
+    return writeOutputWrit__nextWrit;
 }
 
-/* Scope: Panel */
-static uint32_t Panel__next = 0U;
+/* Scope: PanelWrit */
+static uint32_t PanelWrit__nextWrit = 0U;
 
-uint32_t Panel__level(void) {
+uint32_t PanelWrit__levelWrit(void) {
     return 41U;
 }
 
-uint32_t Panel__writeMember(void) {
-    Panel__next = 10U;
-    return Panel__next;
+uint32_t PanelWrit__writeMember(void) {
+    PanelWrit__nextWrit = 10U;
+    return PanelWrit__nextWrit;
 }
 
-uint32_t Panel__writeQualified(void) {
-    Panel__next = 11U;
-    return Panel__next;
+uint32_t PanelWrit__writeQualified(void) {
+    PanelWrit__nextWrit = 11U;
+    return PanelWrit__nextWrit;
 }
 
-uint32_t Panel__writeLocal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `level` emitted as `Panel__writeLocal__level` (a plain `level` would hide the file-scope `level` for the rest of its scope, so `global.level` would reach the local). */
-    uint32_t Panel__writeLocal__level = 0U;
-    Panel__writeLocal__level = 12U;
-    return Panel__writeLocal__level;
+uint32_t PanelWrit__writeLocalWrit(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `levelWrit` emitted as `PanelWrit__writeLocalWrit__levelWrit` (a plain `levelWrit` would hide the file-scope `levelWrit` for the rest of its scope, so `global.levelWrit` would reach the local). */
+    uint32_t PanelWrit__writeLocalWrit__levelWrit = 0U;
+    PanelWrit__writeLocalWrit__levelWrit = 12U;
+    return PanelWrit__writeLocalWrit__levelWrit;
 }
 
-uint32_t Panel__writeGlobal(void) {
-    level = 13U;
-    return level;
+uint32_t PanelWrit__writeGlobal(void) {
+    levelWrit = 13U;
+    return levelWrit;
 }
 
-uint32_t Panel__callOwn(void) {
-    return Panel__level();
+uint32_t PanelWrit__callOwn(void) {
+    return PanelWrit__levelWrit();
 }
 
-int main(void) {
-    const uint32_t local = writeLocal();
+uint32_t runWrit(void) {
+    const uint32_t local = writeLocalWrit();
     if (local != 1) {
-        return 1;
+        return 1U;
     }
     uint32_t given = 0U;
-    const uint32_t parameter = writeParameter(&given);
+    const uint32_t parameter = writeParameterWrit(&given);
     if (parameter != 2 || given != 2) {
-        return 2;
+        return 2U;
     }
-    const uint32_t field = writeField();
+    const uint32_t field = writeFieldWrit();
     if (field != 3) {
-        return 3;
+        return 3U;
     }
     const uint32_t whole = writeStruct();
     if (whole != 4) {
-        return 4;
+        return 4U;
     }
     const uint32_t loop = writeLoop();
     if (loop != 6) {
-        return 5;
+        return 5U;
     }
     const uint32_t element = writeElement();
     if (element != 5) {
-        return 6;
+        return 6U;
     }
     const uint32_t bit = writeBit();
     if (bit != 8) {
-        return 7;
+        return 7U;
     }
     const uint32_t compound = writeCompound();
     if (compound != 7) {
-        return 8;
+        return 8U;
     }
-    const uint32_t output = writeOutput();
+    const uint32_t output = writeOutputWrit();
     if (output != 9) {
-        return 9;
+        return 9U;
     }
-    const uint32_t member = Panel__writeMember();
+    const uint32_t member = PanelWrit__writeMember();
     if (member != 10) {
-        return 10;
+        return 10U;
     }
-    const uint32_t qualified = Panel__writeQualified();
+    const uint32_t qualified = PanelWrit__writeQualified();
     if (qualified != 11) {
-        return 11;
+        return 11U;
     }
-    const uint32_t scopeLocal = Panel__writeLocal();
+    const uint32_t scopeLocal = PanelWrit__writeLocalWrit();
     if (scopeLocal != 12) {
-        return 12;
+        return 12U;
     }
-    const uint32_t globalWritten = Panel__writeGlobal();
-    if (globalWritten != 13 || level != 13) {
-        return 13;
+    const uint32_t globalWritten = PanelWrit__writeGlobal();
+    if (globalWritten != 13 || levelWrit != 13) {
+        return 13U;
     }
-    const uint32_t function = next();
+    const uint32_t function = nextWrit();
     if (function != 40) {
-        return 14;
+        return 14U;
     }
-    const uint32_t scopeFunction = Panel__callOwn();
+    const uint32_t scopeFunction = PanelWrit__callOwn();
     if (scopeFunction != 41) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

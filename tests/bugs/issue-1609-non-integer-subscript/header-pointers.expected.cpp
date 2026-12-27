@@ -3,41 +3,43 @@
  * A safer C for embedded systems
  */
 
+#include "header-pointers.test.hpp"
+
 // test-execution
 // test-no-warnings
 // #1609: a subscript on a header's own pointer steps the pointer, as C's does.
 // A struct cnx itself holds through a pointer is dereferenced before a
 // subscript (issue-1609-class-subscript), and a header's pointer to a struct is
 // not one of those: `(*first_channel)[1]` does not compile.
-#include "header-pointers.h"
+#include "../../../../../tests/bugs/issue-1609-non-integer-subscript/header-pointers.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runPointers(void) {
     const uint32_t status = first_channel[1U].status;
     if (status != 3) {
-        return 1;
+        return 1U;
     }
     first_channel[1].data = 9;
     const uint32_t written = channels[1U].data;
     if (written != 9) {
-        return 2;
+        return 2U;
     }
     const uint32_t named = same_channel[1U].data;
     if (named != 9) {
-        return 3;
+        return 3U;
     }
     const uint32_t field = main_bank.open[1U].status;
     if (field != 3) {
-        return 4;
+        return 4U;
     }
     const uint32_t word = word_pointers[0U][0U];
     if (word != 8) {
-        return 5;
+        return 5U;
     }
     const uint32_t own = first_channel->status;
     if (own != 1) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

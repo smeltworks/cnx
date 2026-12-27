@@ -6,7 +6,7 @@
 // includes. The helper's own bare abs is the negative control: it stays legal.
 #include "stdlib-through-cnx-include-helper.cnx"
 
-i32 main() {
+i32 entryStdlibThrough() {
     i32 magnitude <- abs(-3);
     i32 expected <- helperMagnitude();
     if (magnitude != expected) {

@@ -172,7 +172,7 @@ scope Combos {
     }
 }
 
-void main() {
+void entryCombos() {
 
     // Test reading const clamp values
     (void)Combos.getMaxBrightness();

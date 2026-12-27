@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "i8-comparison.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Test i8 comparison operations
 // Coverage: Section 3.1-3.6 for i8 type
-int main(void) {
+uint32_t runI8Comparison(void) {
     const int8_t a = 50;
     const int8_t b = 30;
     const int8_t c = 50;

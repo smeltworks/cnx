@@ -7,15 +7,15 @@
 // NEGATIVE CONTROLS stay silent: a `wrap u8` result, and a `void` function
 // with no modifier.
 
-wrap void reset() {}
+wrap void resetVoid() {}
 
-wrap u8 next() {
+wrap u8 nextVoid() {
     return 1;
 }
 
-void plain() {}
+void plainVoid() {}
 
-scope Sensor {
+scope SensorVoid {
     public clamp void poll() {}
 
     public clamp u16 read() {
@@ -23,4 +23,4 @@ scope Sensor {
     }
 }
 
-void main() {}
+void entryVoid() {}

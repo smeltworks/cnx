@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "array-struct-member-cpp.h"
+#include "../../../tests/functions/array-struct-member-cpp.h"
 
 #ifdef __cplusplus
 extern "C" {

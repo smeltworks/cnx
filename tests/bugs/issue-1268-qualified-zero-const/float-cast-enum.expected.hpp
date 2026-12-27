@@ -6,16 +6,21 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Level__LOW = 2,
-    Level__NEXT = 3,
-    Level__HIGH = 7
-} Level;
+    LevelFloatEnum__LOW = 2,
+    LevelFloatEnum__NEXT = 3,
+    LevelFloatEnum__HIGH = 7
+} LevelFloatEnum;
+
+/* Function prototypes */
+uint32_t runFloatEnum(void);
 
 #ifdef __cplusplus
 }

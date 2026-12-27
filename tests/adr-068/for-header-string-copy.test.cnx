@@ -3,11 +3,11 @@
 // #2234: a string copy is one cnx_string_copy call (#2207), so a for header
 // holds it, in the init and in the update alike: a literal, a string variable,
 // a ternary, through a struct field and through an array element.
-struct Packet {
+struct PacketFor {
     string<8> name;
 }
 
-u32 main() {
+u32 runFor() {
     mut u8 n <- 0;
     mut string<8> s <- "";
     string<4> other <- "zz";
@@ -39,7 +39,7 @@ u32 main() {
     }
 
     // a struct field target
-    mut Packet p <- { name: "" };
+    mut PacketFor p <- { name: "" };
     n <- 0;
     for (p.name <- "fld"; n < 2; p.name <- "end") {
         n +<- 1;

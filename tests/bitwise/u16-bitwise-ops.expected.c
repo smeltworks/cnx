@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u16-bitwise-ops.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 5.1-u16-and, 5.2-u16-or, 5.3-u16-xor, 5.4-u16-not
 // test-execution
 // Test u16 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for u16 type
-int main(void) {
+uint32_t runU16Bitwise(void) {
     const uint16_t a = 0xFF00U;
     const uint16_t b = 0xAAAAU;
     const uint16_t and_result = a & b;

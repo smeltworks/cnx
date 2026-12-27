@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void fillBuffer(uint8_t buf[8]);
-uint8_t readFirst(const uint8_t data[8]);
+void fillBufferParamCpp(uint8_t buf[8]);
+uint8_t readFirstParamCpp(const uint8_t data[8]);
 uint8_t readSecond(const uint8_t data[4]);
 uint8_t sumFirstTwo(uint8_t buf[8], const uint8_t ref[4]);
+uint32_t runParamCpp(void);
 
 #ifdef __cplusplus
 }

@@ -7,24 +7,24 @@
 
 #include "header-bit-field-width.h"
 
-mut WReg r;
+mut WReg rWidthNarrowing;
 
-void main() {
+void entryWidthNarrowing() {
     u8 v <- 9;
     // Every field is written before one is read (ADR-015)
-    r.sum <- 0;
-    r.five <- 0;
-    r.rest <- 0;
-    r.lit <- 0;
-    r.paren <- 0;
-    r.wide <- v[0, 7];
+    rWidthNarrowing.sum <- 0;
+    rWidthNarrowing.five <- 0;
+    rWidthNarrowing.rest <- 0;
+    rWidthNarrowing.lit <- 0;
+    rWidthNarrowing.paren <- 0;
+    rWidthNarrowing.wide <- v[0, 7];
     // NEGATIVE CONTROLS -- each stays silent.
-    r.mode <- v[0, 3];
-    u8 m <- r.wide;
-    u8 n <- r.wide[0, 3];
+    rWidthNarrowing.mode <- v[0, 3];
+    u8 m <- rWidthNarrowing.wide;
+    u8 n <- rWidthNarrowing.wide[0, 3];
 
     // ASSERTIONS
-    r.mode <- v;
-    r.sum <- r.wide;
-    r.mode <- 'a';
+    rWidthNarrowing.mode <- v;
+    rWidthNarrowing.sum <- rWidthNarrowing.wide;
+    rWidthNarrowing.mode <- 'a';
 }

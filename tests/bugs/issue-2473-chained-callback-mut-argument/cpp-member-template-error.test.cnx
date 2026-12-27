@@ -8,7 +8,7 @@
 
 mut Tw tw;
 
-void main() {
+void entryTemplate() {
     // NEGATIVE CONTROLS -- each stays silent.
     mut u32 good <- 0;
     tw.set(good);

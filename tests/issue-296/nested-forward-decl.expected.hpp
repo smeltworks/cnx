@@ -6,17 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
-#include <nested-forward-decl-types.hpp>
+#include <issue-296/nested-forward-decl-types.hpp>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void Collision__setBounds(const BoundingBox& newBounds);
-BoundingBox Collision__getBounds(void);
-bool Collision__contains(const Vector2D& point);
+void Collision__setBounds(const BoundingBoxNested& newBounds);
+BoundingBoxNested Collision__getBounds(void);
+bool Collision__contains(const Vector2DNested& point);
+uint32_t runDecl(void);
 
 #ifdef __cplusplus
 }

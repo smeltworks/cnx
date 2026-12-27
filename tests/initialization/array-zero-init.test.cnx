@@ -2,26 +2,26 @@
 // ADR-015: Array zero storage
 // Tests: an array with no initializer is stored as zero; a loop that writes
 // every element, or a write of the whole array, defines it before any read
-mut u8[16] buffer;
+mut u8[16] bufferArrayZero;
 
-mut i32[4] values;
+mut i32[4] valuesArrayZero;
 
-u32 main() {
+u32 runArrayZero() {
     for (mut u32 i <- 0; i < 16; i +<- 1) {
-        buffer[i] <- 3;
+        bufferArrayZero[i] <- 3;
     }
-    values <- [1, 2, 3, 4];
+    valuesArrayZero <- [1, 2, 3, 4];
 
     // A read at a run-time index needs every element defined
     mut u32 j <- 0;
     while (j < 16) {
-        if (buffer[j] != 3) {
+        if (bufferArrayZero[j] != 3) {
             return 1;
         }
         j +<- 1;
     }
 
-    if (values[0] = 1 && values[1] = 2 && values[2] = 3 && values[3] = 4) {
+    if (valuesArrayZero[0] = 1 && valuesArrayZero[1] = 2 && valuesArrayZero[2] = 3 && valuesArrayZero[3] = 4) {
         return 0;
     }
     return 2;

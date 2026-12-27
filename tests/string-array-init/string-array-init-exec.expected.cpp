@@ -27,59 +27,59 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // C-style allowed for string arrays (grammar limitation)
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-extern const char LABELS[3][11] = {"One", "Two", "Three"};
+extern const char LABELSInitExec[3][11] = {"One", "Two", "Three"};
 
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-extern const char colors[4][9] = {"Red", "Green", "Blue", "Yellow"};
+extern const char colorsInitExec[4][9] = {"Red", "Green", "Blue", "Yellow"};
 
-int main(void) {
+uint32_t runInitExec(void) {
     if (3 != 3) {
         return 1U;
     }
     if (4 != 4) {
         return 2U;
     }
-    if (strcmp(LABELS[0U], "One") != 0) {
+    if (strcmp(LABELSInitExec[0U], "One") != 0) {
         return 3U;
     }
-    if (strcmp(LABELS[1U], "Two") != 0) {
+    if (strcmp(LABELSInitExec[1U], "Two") != 0) {
         return 4U;
     }
-    if (strcmp(LABELS[2U], "Three") != 0) {
+    if (strcmp(LABELSInitExec[2U], "Three") != 0) {
         return 5U;
     }
-    if ((uint32_t) strlen(LABELS[0U]) != 3) {
+    if ((uint32_t) strlen(LABELSInitExec[0U]) != 3) {
         return 6U;
     }
-    if ((uint32_t) strlen(LABELS[1U]) != 3) {
+    if ((uint32_t) strlen(LABELSInitExec[1U]) != 3) {
         return 7U;
     }
-    if ((uint32_t) strlen(LABELS[2U]) != 5) {
+    if ((uint32_t) strlen(LABELSInitExec[2U]) != 5) {
         return 8U;
     }
-    if (strcmp(colors[0U], "Red") != 0) {
+    if (strcmp(colorsInitExec[0U], "Red") != 0) {
         return 9U;
     }
-    if (strcmp(colors[1U], "Green") != 0) {
+    if (strcmp(colorsInitExec[1U], "Green") != 0) {
         return 10U;
     }
-    if (strcmp(colors[2U], "Blue") != 0) {
+    if (strcmp(colorsInitExec[2U], "Blue") != 0) {
         return 11U;
     }
-    if (strcmp(colors[3U], "Yellow") != 0) {
+    if (strcmp(colorsInitExec[3U], "Yellow") != 0) {
         return 12U;
     }
-    if ((uint32_t) strlen(colors[0U]) != 3) {
+    if ((uint32_t) strlen(colorsInitExec[0U]) != 3) {
         return 13U;
     }
-    if ((uint32_t) strlen(colors[1U]) != 5) {
+    if ((uint32_t) strlen(colorsInitExec[1U]) != 5) {
         return 14U;
     }
-    if ((uint32_t) strlen(colors[2U]) != 4) {
+    if ((uint32_t) strlen(colorsInitExec[2U]) != 4) {
         return 15U;
     }
-    if ((uint32_t) strlen(colors[3U]) != 6) {
+    if ((uint32_t) strlen(colorsInitExec[3U]) != 6) {
         return 16U;
     }
     if (10 != 10) {
@@ -91,7 +91,7 @@ int main(void) {
     uint32_t totalLen = 0U;
     uint32_t i = 0U;
     while (i < 3) {
-        totalLen = cnx_clamp_add_u32(totalLen, (uint32_t) strlen(LABELS[i]));
+        totalLen = cnx_clamp_add_u32(totalLen, (uint32_t) strlen(LABELSInitExec[i]));
         i = cnx_clamp_add_u32(i, 1U);
     }
     if (totalLen != 11) {

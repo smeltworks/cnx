@@ -14,29 +14,29 @@
 // the global of that name -- the member is not defined yet (ADR-030) -- and
 // the C writes and reads the global too. Returns a distinct code if the C
 // touches the member instead.
-uint32_t y = 5U;
+uint32_t yAbove = 5U;
 
-/* Scope: S */
+/* Scope: SAbove */
 
-void S__set(void) {
-    y = 300U;
+void SAbove__set(void) {
+    yAbove = 300U;
 }
 
-uint32_t S__get(void) {
-    return y;
+uint32_t SAbove__get(void) {
+    return yAbove;
 }
-const uint8_t S__y = 1U;
+const uint8_t SAbove__yAbove = 1U;
 
-int main(void) {
-    S__set();
-    if (y != 300) {
+uint32_t runAbove(void) {
+    SAbove__set();
+    if (yAbove != 300) {
         return 1U;
     }
-    const uint32_t got = S__get();
+    const uint32_t got = SAbove__get();
     if (got != 300) {
         return 2U;
     }
-    if (S__y != 1) {
+    if (SAbove__yAbove != 1) {
         return 3U;
     }
     return 0U;

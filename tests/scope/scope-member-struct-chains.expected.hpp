@@ -13,27 +13,28 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsChains
  *   A: bit 0
  *   B: bit 1
  *   C: bits 2-7 (6 bits)
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsChains;
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgChains {
     uint8_t arr[4];
     uint32_t word;
     char name[17];
-    Flags f;
-} Cfg;
+    FlagsChains f;
+} CfgChains;
 
 /* External variables */
-extern Cfg S__cfg;
+extern CfgChains SChains__cfg;
 
 /* Function prototypes */
-void S__init(void);
-uint32_t S__inside(void);
+void SChains__init(void);
+uint32_t SChains__inside(void);
+uint32_t runChains(void);
 
 #ifdef __cplusplus
 }

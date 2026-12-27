@@ -6,22 +6,22 @@ scope CompoundBug {
     }
 }
 
-mut CompoundBug.Counter[2] counters;
+mut CompoundBug.Counter[2] countersBug;
 
-i32 main() {
+i32 entryBug() {
     // Initialize
-    counters[0].value <- 100;
-    counters[1].value <- 200;
+    countersBug[0].value <- 100;
+    countersBug[1].value <- 200;
 
     // Compound assignments
-    counters[0].value +<- 10; // counters[0].value += 10 (result: 110)
-    counters[1].value -<- 50; // counters[1].value -= 50 (result: 150)
+    countersBug[0].value +<- 10; // counters[0].value += 10 (result: 110)
+    countersBug[1].value -<- 50; // counters[1].value -= 50 (result: 150)
 
     // Verify
-    if (counters[0].value != 110) {
+    if (countersBug[0].value != 110) {
         return 1;
     }
-    if (counters[1].value != 150) {
+    if (countersBug[1].value != 150) {
         return 1;
     }
 

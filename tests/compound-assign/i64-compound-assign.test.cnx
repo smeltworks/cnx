@@ -3,7 +3,7 @@
 // Validates: 8 compound operators (+<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-)
 // Note: Shift operators (<<<-, >><-) are rejected on signed types per MISRA C:2012 Rule 10.1
 // Coverage: Issue #22 - Complete compound assignment operator coverage
-u32 main() {
+u32 runI64Assign() {
     // ===== ADDITION (+<-) =====
     mut i64 val <- 1000000000000;
     val +<- 500000000000; // pos + pos

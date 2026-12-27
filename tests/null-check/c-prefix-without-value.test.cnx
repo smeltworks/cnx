@@ -8,7 +8,7 @@
 // (ADR-015), which c-prefix-without-value-read-error asserts.
 #include <stdio.h>
 
-mut FILE c_shared;
+mut FILE c_sharedWithout;
 
 scope Log {
     mut FILE c_file;
@@ -23,16 +23,16 @@ scope Log {
     }
 }
 
-u32 main() {
+u32 runWithout() {
     mut FILE c_local;
     c_local <- global.fopen("/nonexistent/cnx-local.txt", "r");
     if (c_local != C_NULL) {
         (void)global.fclose(c_local);
         return 4;
     }
-    c_shared <- global.fopen("/nonexistent/cnx-shared.txt", "r");
-    if (c_shared != C_NULL) {
-        (void)global.fclose(c_shared);
+    c_sharedWithout <- global.fopen("/nonexistent/cnx-shared.txt", "r");
+    if (c_sharedWithout != C_NULL) {
+        (void)global.fclose(c_sharedWithout);
         return 6;
     }
     u32 opened <- Log.open();

@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t S__take(const char* s);
-uint32_t S__run(void);
+uint32_t SBuild__take(const char* s);
+uint32_t SBuild__run(void);
+uint32_t runBuild(void);
 
 #ifdef __cplusplus
 }

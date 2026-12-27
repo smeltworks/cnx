@@ -6,7 +6,7 @@
 
 #include "handlers.h"
 
-u32 called(u32 number) {
+u32 calledReturns(u32 number) {
     mut u32 result <- 0;
     handler_t handler <- install_handler(number, handle_double);
     if (handler != C_NULL) {
@@ -15,12 +15,12 @@ u32 called(u32 number) {
     return result;
 }
 
-u32 main() {
-    u32 first <- called(1);
+u32 runReturns() {
+    u32 first <- calledReturns(1);
     if (first != 20) {
         return 1;
     }
-    u32 second <- called(2);
+    u32 second <- calledReturns(2);
     if (second != 30) {
         return 2;
     }

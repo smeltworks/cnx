@@ -3,7 +3,7 @@
 // Tests: Unsuffixed hex literals with type inference
 // Validates that 0x... literals work correctly when type is inferred from context
 
-u32 main() {
+u32 runHexLiterals() {
     // ===== Basic hex to various types =====
 
     // Test hex to u8

@@ -15,21 +15,22 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1
-} Color;
+    ColorLiteral__RED = 0,
+    ColorLiteral__GREEN = 1
+} ColorLiteral;
 
 /* Struct definitions */
-typedef struct Tagged {
-    Color c;
+typedef struct TaggedLiteral {
+    ColorLiteral c;
     uint32_t n;
-} Tagged;
+} TaggedLiteral;
 
 /* Function prototypes */
-bool isGreen(const Tagged& t);
-uint32_t weight(const Tagged& t);
+bool isGreen(const TaggedLiteral& t);
+uint32_t weightLiteral(const TaggedLiteral& t);
+uint32_t runLiteral(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Tagged Tagged_init(void);
+TaggedLiteral TaggedLiteral_init(void);
 
 #ifdef __cplusplus
 }

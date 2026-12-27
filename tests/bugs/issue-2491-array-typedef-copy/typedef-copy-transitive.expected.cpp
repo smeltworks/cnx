@@ -9,23 +9,23 @@
 // test-adr: 035
 // #2491: the typedef named two includes away, through hw-relay.h, is copied
 // element by element as it is one include away.
-#include "hw-relay.h"
+#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw-relay.h"
 
 #include <stdint.h>
 
-extern const hw_bytes_t pattern = {1U, 2U, 3U, 4U};
+extern const hw_bytes_t patternTypedefTransitive = {1U, 2U, 3U, 4U};
 
-int main(void) {
+uint32_t runTypedefTransitive(void) {
     hw_bytes_t copy = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
-        copy[cnx_tmp0] = pattern[cnx_tmp0];
+        copy[cnx_tmp0] = patternTypedefTransitive[cnx_tmp0];
     }
     if (copy[0U] != 1) {
-        return 1;
+        return 1U;
     }
     if (copy[3U] != 4) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

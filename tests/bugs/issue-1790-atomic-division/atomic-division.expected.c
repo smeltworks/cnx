@@ -13,7 +13,7 @@
 // write does. Pinned to host because an atomic's lowering is the target's.
 // A header macro divisor is held in the helper's wider `b`, not the atomic's
 // type: `BIG` (300) narrowed into an i8 divided by 44 (#2413).
-#include "atomic_macros.h"
+#include "../../../../../tests/bugs/issue-1790-atomic-division/atomic_macros.h"
 
 
 #include <stdint.h>
@@ -62,38 +62,38 @@ static inline int8_t cnx_clamp_mod_i8(int8_t a, int32_t b) {
     return (int8_t)(a % (int8_t)b);
 }
 
-volatile int32_t shared = 0;
+volatile int32_t sharedAtomicDivision = 0;
 
 volatile int8_t shared8 = 0;
 
 int32_t atomicQuotient(const int32_t n, const int32_t d) {
-    shared = n;
+    sharedAtomicDivision = n;
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         int64_t __operand = d;
         int32_t __old;
         int32_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedAtomicDivision, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_div_i32(__old, __operand);
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedAtomicDivision, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    return shared;
+    return sharedAtomicDivision;
 }
 
 int32_t atomicRemainder(const int32_t n, const int32_t d) {
-    shared = n;
+    sharedAtomicDivision = n;
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         int64_t __operand = d;
         int32_t __old;
         int32_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedAtomicDivision, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_mod_i32(__old, __operand);
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedAtomicDivision, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    return shared;
+    return sharedAtomicDivision;
 }
 
 int8_t atomicQuotientBig(const int8_t n) {
@@ -126,7 +126,7 @@ int8_t atomicRemainderBig(const int8_t n) {
     return shared8;
 }
 
-int main(void) {
+uint32_t runAtomicDivision(void) {
     const int32_t q = atomicQuotient(-2147483648, -1);
     if (q != 2147483647) {
         return 1U;

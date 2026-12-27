@@ -5,10 +5,10 @@
 // store another pointer in it.
 #include "writable-typedef.h"
 
-void change(row_ref_t row) {
+void changeWritable(row_ref_t row) {
     replace_first(row);
 }
 
-void main() {
+void entryWritable() {
     put("fixed");
 }

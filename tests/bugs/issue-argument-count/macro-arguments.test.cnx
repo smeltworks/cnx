@@ -4,11 +4,11 @@
 
 #include "argument-macros.h"
 
-u32 add(u32 a, u32 b) {
+u32 addMacroArguments(u32 a, u32 b) {
     return a + b;
 }
 
-scope Panel {
+scope PanelMacroArguments {
     public u32 area(u32 width, u32 height) {
         return width * height;
     }
@@ -18,40 +18,40 @@ scope Panel {
     }
 }
 
-u32 through(add callback) {
+u32 throughMacroArguments(addMacroArguments callback) {
     return callback(PAIR);
 }
 
-u32 main() {
-    u32 pair <- add(PAIR);
+u32 runMacroArguments() {
+    u32 pair <- addMacroArguments(PAIR);
     if (pair != 7) {
         return 1;
     }
-    u32 alias <- add(PAIR_ALIAS);
+    u32 alias <- addMacroArguments(PAIR_ALIAS);
     if (alias != 7) {
         return 2;
     }
-    u32 written <- add(PAIR_WITH(6));
+    u32 written <- addMacroArguments(PAIR_WITH(6));
     if (written != 11) {
         return 3;
     }
-    u32 rooted <- Panel.area(global.PAIR);
+    u32 rooted <- PanelMacroArguments.area(global.PAIR);
     if (rooted != 12) {
         return 4;
     }
-    u32 fixed <- Panel.fixed();
+    u32 fixed <- PanelMacroArguments.fixed();
     if (fixed != 12) {
         return 5;
     }
-    u32 called <- through(add);
+    u32 called <- throughMacroArguments(addMacroArguments);
     if (called != 7) {
         return 6;
     }
-    u32 two <- add(ONE_CAST, ONE_OF(1, 2));
+    u32 two <- addMacroArguments(ONE_CAST, ONE_OF(1, 2));
     if (two != 8) {
         return 7;
     }
-    u32 member <- add(steps.BOTH);
+    u32 member <- addMacroArguments(steps.BOTH);
     if (member != 11) {
         return 8;
     }

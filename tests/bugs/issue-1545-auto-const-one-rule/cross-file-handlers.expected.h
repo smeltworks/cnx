@@ -13,11 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t xwitness;
+extern uint8_t xwitnessHandlers;
 
 /* Function prototypes */
-void xOnLog(char* msg);
-void xPlainRead(const char* text);
+void xOnLogHandlers(char* msg);
+void xPlainReadHandlers(const char* text);
 
 #ifdef __cplusplus
 }

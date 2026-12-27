@@ -4,26 +4,26 @@
 // This test verifies the generated C is clean and readable
 // The expected.c file should be human-readable C code
 
-struct Point {
+struct PointGenerated {
     i32 x;
     i32 y;
 }
 
-Point addPoints(Point a, Point b) {
-    mut Point result;
+PointGenerated addPoints(PointGenerated a, PointGenerated b) {
+    mut PointGenerated result;
     result.x <- a.x + b.x;
     result.y <- a.y + b.y;
     return result;
 }
 
-void main() {
-    mut Point p1;
+void entryGenerated() {
+    mut PointGenerated p1;
     p1.x <- 10;
     p1.y <- 20;
 
-    mut Point p2;
+    mut PointGenerated p2;
     p2.x <- 5;
     p2.y <- 15;
 
-    Point sum <- addPoints(p1, p2);
+    PointGenerated sum <- addPoints(p1, p2);
 }

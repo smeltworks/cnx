@@ -61,18 +61,18 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Tests: multiple variables protected in one critical section
 uint32_t readIdx = 0U;
 
-uint32_t writeIdx = 0U;
+uint32_t writeIdxMulti = 0U;
 
-uint8_t buffer[64] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+uint8_t bufferMulti[64] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
-void transfer(void) {
+void transferMulti(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        const uint8_t data = buffer[readIdx];
+        const uint8_t data = bufferMulti[readIdx];
         readIdx = cnx_clamp_add_u32(readIdx, 1U);
-        buffer[writeIdx] = data;
-        writeIdx = cnx_clamp_add_u32(writeIdx, 1U);
+        bufferMulti[writeIdxMulti] = data;
+        writeIdxMulti = cnx_clamp_add_u32(writeIdxMulti, 1U);
         __cnx_set_PRIMASK(__primask);
     }
 }

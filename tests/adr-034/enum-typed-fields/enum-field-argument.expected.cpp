@@ -52,7 +52,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeField[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -76,42 +76,42 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // parameter's `const` reference to the clamped value, and C passes the
 // address of a copy of it (#2622). A call result, an operator's result, a
 // conditional and a scope method's argument are each clamped. Before,
-// `asByte(atRunTime(0x07))` bound the reference to 0x07, MODE holding 3, no
+// `asByte(atRunTimeField(0x07))` bound the reference to 0x07, MODE holding 3, no
 // Mode, and C passed the integer as a pointer.
 // NEGATIVE CONTROL: a bitmap's own value is passed as it is.
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeField(const uint8_t value) {
     return value;
 }
 
-uint8_t asByte(const Control& c) {
+uint8_t asByte(const ControlField& c) {
     const uint8_t b = c;
     return b;
 }
 
-/* Scope: Box */
+/* Scope: BoxField */
 
-uint8_t Box__take(const Control& c) {
+uint8_t BoxField__take(const ControlField& c) {
     const uint8_t b = c;
     return b;
 }
 
-int main(void) {
-    const uint8_t got = asByte(cnx_clamp_enum_field_u8(atRunTime(0x07U), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
+uint32_t runField(void) {
+    const uint8_t got = asByte(cnx_clamp_enum_field_u8(atRunTimeField(0x07U), 0x3U, 0U, cnx_enum_runs_ModeField, 2U));
     if (got != 0x06) {
         return 1U;
     }
-    const Control c = cnx_clamp_enum_field_u8(atRunTime(0x06U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
-    const uint8_t sum = asByte(cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
+    const ControlField c = cnx_clamp_enum_field_u8(atRunTimeField(0x06U), 0x3U, 0U, cnx_enum_runs_ModeField, 2U);
+    const uint8_t sum = asByte(cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 1), 0x3U, 0U, cnx_enum_runs_ModeField, 2U));
     if (sum != 0x06) {
         return 2U;
     }
-    const bool flag = atRunTime(1U) == 1;
-    const uint8_t three = atRunTime(3U);
-    const uint8_t chosen = asByte(cnx_clamp_enum_field_u8(static_cast<uint8_t>((flag == true) ? three : atRunTime(4U)), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
+    const bool flag = atRunTimeField(1U) == 1;
+    const uint8_t three = atRunTimeField(3U);
+    const uint8_t chosen = asByte(cnx_clamp_enum_field_u8(static_cast<uint8_t>((flag == true) ? three : atRunTimeField(4U)), 0x3U, 0U, cnx_enum_runs_ModeField, 2U));
     if (chosen != 0x02) {
         return 3U;
     }
-    const uint8_t taken = Box__take(cnx_clamp_enum_field_u8(atRunTime(0x0BU), 0x3U, 0U, cnx_enum_runs_Mode, 2U));
+    const uint8_t taken = BoxField__take(cnx_clamp_enum_field_u8(atRunTimeField(0x0BU), 0x3U, 0U, cnx_enum_runs_ModeField, 2U));
     if (taken != 0x0A) {
         return 4U;
     }

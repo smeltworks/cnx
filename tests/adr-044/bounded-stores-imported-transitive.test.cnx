@@ -6,45 +6,45 @@
 // values are bounded-stores-imported-direct's.
 #include "adr-044-bounded-relay.cnx"
 
-mut wrap(0, 9) u8 digit <- 0;
+mut wrap(0, 9) u8 digitStoresTransitive <- 0;
 
-u32 stores(u8 raw) {
-    sharedLevel <- raw;
-    if (sharedLevel != 100) {
+u32 storesStoresTransitive(u8 rawArray) {
+    sharedLevelAdr <- rawArray;
+    if (sharedLevelAdr != 100) {
         return 1;
     }
-    digit <- raw;
-    if (digit != 0) {
+    digitStoresTransitive <- rawArray;
+    if (digitStoresTransitive != 0) {
         return 2;
     }
-    sharedRing[1] <- raw;
-    if (sharedRing[1] != 18) {
+    sharedRingAdr[1] <- rawArray;
+    if (sharedRingAdr[1] != 18) {
         return 3;
     }
-    Dial dial <- { level: raw };
-    if (dial.level != 100) {
+    DialAdr dial <- { levelNegations: rawArray };
+    if (dial.levelNegations != 100) {
         return 4;
     }
-    mut Dial moving <- { level: 0 };
-    moving.level <- raw;
-    if (moving.level != 100) {
+    mut DialAdr moving <- { levelNegations: 0 };
+    moving.levelNegations <- rawArray;
+    if (moving.levelNegations != 100) {
         return 5;
     }
-    u8 percent <- percentOf(raw);
+    u8 percent <- percentOfAdr(rawArray);
     if (percent != 100) {
         return 6;
     }
-    digit <- sharedLevel;
-    if (digit != 0) {
+    digitStoresTransitive <- sharedLevelAdr;
+    if (digitStoresTransitive != 0) {
         return 7;
     }
-    sharedLevel <- digit;
-    if (sharedLevel != 0) {
+    sharedLevelAdr <- digitStoresTransitive;
+    if (sharedLevelAdr != 0) {
         return 8;
     }
     return 0;
 }
 
-u32 main() {
-    return stores(150);
+u32 runStoresTransitive() {
+    return storesStoresTransitive(150);
 }

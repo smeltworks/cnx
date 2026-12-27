@@ -53,7 +53,7 @@ void setIt(char* s) {
     cnx_string_copy(s, "hi", 8U);
 }
 
-int main(void) {
+uint32_t runRegistration(void) {
     char local[9] = "ab";
     setIt(local);
     if ((uint32_t) strlen(local) != 2) {

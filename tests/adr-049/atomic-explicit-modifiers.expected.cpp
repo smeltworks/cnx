@@ -48,13 +48,13 @@ volatile uint32_t globalVolatile = 0U;
 
 volatile uint32_t globalBoth = 0U;
 
-/* Scope: Timer */
-static volatile uint8_t Timer__memberPlain = 0U;
-static volatile uint8_t Timer__memberMut = 0U;
-static volatile uint8_t Timer__memberVolatile = 0U;
-static volatile uint8_t Timer__memberBoth = 0U;
+/* Scope: TimerModifiers */
+static volatile uint8_t TimerModifiers__memberPlain = 0U;
+static volatile uint8_t TimerModifiers__memberMut = 0U;
+static volatile uint8_t TimerModifiers__memberVolatile = 0U;
+static volatile uint8_t TimerModifiers__memberBoth = 0U;
 
-void Timer__tick(void) {
+void TimerModifiers__tick(void) {
     volatile uint8_t localPlain = 0U;
     volatile uint8_t localMut = 0U;
     volatile uint8_t localVolatile = 0U;
@@ -107,9 +107,9 @@ void Timer__tick(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint8_t __old = __LDREXB(&Timer__memberPlain);
+            uint8_t __old = __LDREXB(&TimerModifiers__memberPlain);
             uint8_t __new = cnx_clamp_add_u8(__old, __operand);
-            if (__STREXB(__new, &Timer__memberPlain) == 0) {
+            if (__STREXB(__new, &TimerModifiers__memberPlain) == 0) {
                 break;
             }
         } while (1);
@@ -118,9 +118,9 @@ void Timer__tick(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint8_t __old = __LDREXB(&Timer__memberMut);
+            uint8_t __old = __LDREXB(&TimerModifiers__memberMut);
             uint8_t __new = cnx_clamp_add_u8(__old, __operand);
-            if (__STREXB(__new, &Timer__memberMut) == 0) {
+            if (__STREXB(__new, &TimerModifiers__memberMut) == 0) {
                 break;
             }
         } while (1);
@@ -129,9 +129,9 @@ void Timer__tick(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint8_t __old = __LDREXB(&Timer__memberVolatile);
+            uint8_t __old = __LDREXB(&TimerModifiers__memberVolatile);
             uint8_t __new = cnx_clamp_add_u8(__old, __operand);
-            if (__STREXB(__new, &Timer__memberVolatile) == 0) {
+            if (__STREXB(__new, &TimerModifiers__memberVolatile) == 0) {
                 break;
             }
         } while (1);
@@ -140,16 +140,16 @@ void Timer__tick(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint8_t __old = __LDREXB(&Timer__memberBoth);
+            uint8_t __old = __LDREXB(&TimerModifiers__memberBoth);
             uint8_t __new = cnx_clamp_add_u8(__old, __operand);
-            if (__STREXB(__new, &Timer__memberBoth) == 0) {
+            if (__STREXB(__new, &TimerModifiers__memberBoth) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
+void entryModifiers(void) {
     uint8_t n = 0U;
     volatile uint16_t fnPlain = 0U;
     volatile uint16_t fnMut = 0U;
@@ -295,5 +295,5 @@ int main(void) {
             }
         } while (1);
     }
-    Timer__tick();
+    TimerModifiers__tick();
 }

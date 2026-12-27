@@ -18,7 +18,7 @@ scope Foo {
     }
 }
 
-u32 main() {
+u32 runBareReference() {
     // Test bare reference works
     u32 val <- Foo.getConstant();
     if (val != 42) {

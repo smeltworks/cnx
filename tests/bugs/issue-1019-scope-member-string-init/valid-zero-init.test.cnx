@@ -2,7 +2,7 @@
 // Issue #1019 Bug #2: Scope-member string should emit valid C for zero-init
 // When scope-member string IS initialized before read, codegen must be valid
 
-scope S {
+scope SZero {
     mut string<16> buf;
 
     public void init() {
@@ -14,9 +14,9 @@ scope S {
     }
 }
 
-u32 main() {
-    S.init();
-    u32 length <- S.len();
+u32 runZero() {
+    SZero.init();
+    u32 length <- SZero.len();
     if (length != 0) {
         return 1;
     }

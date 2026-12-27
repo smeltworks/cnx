@@ -5,9 +5,9 @@
 // Note: Avoids passing computed expressions to functions (transpiler generates pointer params)
 
 // Global variables for private method global. access testing
-u32 globalCounter <- 100;
+u32 globalCounterMethodValidation <- 100;
 bool globalFlag <- true;
-i32 globalOffset <- -50;
+i32 globalOffsetMethodValidation <- -50;
 
 scope PrivateMethods {
     // Private state (default visibility)
@@ -55,7 +55,7 @@ scope PrivateMethods {
 
     // Private method: read global counter
     u32 readGlobalCounter() {
-        return global.globalCounter;
+        return global.globalCounterMethodValidation;
     }
 
     // Private method: read global flag
@@ -65,12 +65,12 @@ scope PrivateMethods {
 
     // Private method: read global offset
     i32 readGlobalOffset() {
-        return global.globalOffset;
+        return global.globalOffsetMethodValidation;
     }
 
     // Private method: combine this. and global.
     u32 combineStateAndGlobal() {
-        return this.privateState + global.globalCounter;
+        return this.privateState + global.globalCounterMethodValidation;
     }
 
     // Private method: check both flags
@@ -173,7 +173,7 @@ scope PrivateMethods {
     }
 }
 
-u32 main() {
+u32 runMethodValidation() {
     // ==========================================
     // SECTION 1: Basic private state access via public wrappers
     // ==========================================
@@ -237,7 +237,7 @@ u32 main() {
     }
 
     // Test 9: Private method combines this. and global.
-    // privateState(42) + globalCounter(100) = 142
+    // privateState(42) + globalCounterMethodValidation(100) = 142
     u32 resultCombined <- PrivateMethods.exposeCombinedStateAndGlobal();
     if (resultCombined != 142) {
         return 9;

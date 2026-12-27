@@ -9,7 +9,7 @@ u16 doubleConstU16(u16 value) {
     return value * 2;
 }
 
-u32 main() {
+u32 runU16Parameter() {
 
     // Test 1: Read const parameter directly
     u16 result <- readConstU16(1000);

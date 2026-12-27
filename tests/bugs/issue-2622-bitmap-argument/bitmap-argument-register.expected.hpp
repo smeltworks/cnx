@@ -14,26 +14,26 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__OFF = 0,
-    Mode__ON = 1,
-    Mode__AUTO = 2
-} Mode;
+    ModeArgument__OFF = 0,
+    ModeArgument__ON = 1,
+    ModeArgument__AUTO = 2
+} ModeArgument;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlArgument
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
+typedef uint8_t ControlArgument;
 
 /* Registers (ADR-072) */
-/* Register: UNIT @ 0x40000000U */
-#define UNIT__CTRL (*(volatile Control*)(0x40000000U))
-#define UNIT__RAW (*(volatile uint8_t*)(0x40000004U))
+/* Register: UNITArgument @ 0x40000000U */
+#define UNITArgument__CTRL (*(volatile ControlArgument*)(0x40000000U))
+#define UNITArgument__RAW (*(volatile uint8_t*)(0x40000004U))
 
 /* Function prototypes */
-uint8_t takeControl(const Control& value);
-uint8_t readAll(void);
+uint8_t takeControlArgument(const ControlArgument& value);
+uint8_t readAllArgument(void);
 
 #ifdef __cplusplus
 }

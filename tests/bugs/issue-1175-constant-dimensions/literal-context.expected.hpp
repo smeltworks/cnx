@@ -13,9 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t BIG;
-extern uint8_t b[3];
+extern const uint32_t BIGContext;
+extern uint8_t bContext[3];
 extern const uint64_t MASK;
+
+/* Function prototypes */
+uint32_t runContext(void);
 
 #ifdef __cplusplus
 }

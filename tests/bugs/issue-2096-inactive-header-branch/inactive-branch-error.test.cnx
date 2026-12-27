@@ -3,7 +3,7 @@
 // symbol, so calling it is the error calling an undeclared name is
 #include "branches.h"
 
-void run() {
+void runInactive() {
     a_func();
     b_func();
 }

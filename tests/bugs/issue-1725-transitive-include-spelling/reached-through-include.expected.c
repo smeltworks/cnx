@@ -12,7 +12,7 @@
 // which names a file beside main that does not exist, and the header failed
 // to compile (exit 0). #1881: Dev is visible here only because main includes
 // lib/dev.h itself, so the header writes main's own spelling, relative to it.
-#include "lib/dev.h"
+#include "../../../tests/bugs/issue-1725-transitive-include-spelling/lib/dev.h"
 #include "lib/a.h"
 
 #include <stdint.h>
@@ -20,7 +20,7 @@
 /* Scope: M */
 
 uint32_t M__use(const Dev* d) {
-    return A__idOf(d);
+    return AA__idOf(d);
 }
 
 int main(void) {

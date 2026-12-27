@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void read(void);
+void readPointer(void);
 
 #ifdef __cplusplus
 }

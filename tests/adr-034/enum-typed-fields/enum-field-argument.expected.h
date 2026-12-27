@@ -14,22 +14,23 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeField__Idle = 0,
+    ModeField__Run = 1,
+    ModeField__Fault = 2
+} ModeField;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlField
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
+typedef uint8_t ControlField;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint8_t asByte(const Control* c);
-uint8_t Box__take(const Control* c);
+uint8_t atRunTimeField(const uint8_t value);
+uint8_t asByte(const ControlField* c);
+uint8_t BoxField__take(const ControlField* c);
+uint32_t runField(void);
 
 #ifdef __cplusplus
 }

@@ -5,51 +5,51 @@
 // member and an array element. Each read is the enum, so the C++ output, which
 // converts no integer to an enum implicitly, compiles. SPEED reads clamped.
 
-enum GpioMode {
+enum GpioModeRead {
     Input,
     Output,
     Alternate,
     Analog
 }
-enum Speed {
+enum SpeedRead {
     Slow,
     Fast
 }
 
-bitmap8 Pins {
-    GpioMode MODE[2],
-    Speed SPEED[2],
+bitmap8 PinsRead {
+    GpioModeRead MODE[2],
+    SpeedRead SPEED[2],
     REST[4]
 }
 
-struct Device {
-    Pins pins;
+struct DeviceRead {
+    PinsRead pins;
     u8 id;
 }
 
 // A pattern known only at run time. Written whole, it is clamped into each
 // typed field's enum (ADR-034), so the field reads back that member and the
 // read's own clamp, which a register's hardware value needs, changes nothing.
-u8 atRunTime(u8 bits) {
+u8 atRunTimeRead(u8 bits) {
     return bits;
 }
 
-GpioMode identity(GpioMode mode) {
+GpioModeRead identityRead(GpioModeRead mode) {
     return mode;
 }
 
-Speed passSpeed(Speed speed) {
+SpeedRead passSpeed(SpeedRead speed) {
     return speed;
 }
 
-u32 main() {
-    mut Pins pins <- 0;
-    pins.MODE <- GpioMode.Alternate;
-    pins.SPEED <- Speed.Fast;
+u32 runRead() {
+    mut PinsRead pins <- 0;
+    pins.MODE <- GpioModeRead.Alternate;
+    pins.SPEED <- SpeedRead.Fast;
 
     mut u32 seen <- 0;
     switch (pins.MODE) {
-        case GpioMode.Alternate {
+        case GpioModeRead.Alternate {
             seen <- 1;
         }
         default {
@@ -60,38 +60,38 @@ u32 main() {
         return 1;
     }
 
-    GpioMode passed <- identity(pins.MODE);
-    if (passed != GpioMode.Alternate) {
+    GpioModeRead passed <- identityRead(pins.MODE);
+    if (passed != GpioModeRead.Alternate) {
         return 2;
     }
 
     bool wanted <- true;
-    GpioMode chosen <- (wanted = true) ? pins.MODE : GpioMode.Input;
-    if (chosen != GpioMode.Alternate) {
+    GpioModeRead chosen <- (wanted = true) ? pins.MODE : GpioModeRead.Input;
+    if (chosen != GpioModeRead.Alternate) {
         return 3;
     }
 
-    mut Device device;
-    device.pins.MODE <- GpioMode.Output;
-    device.pins.SPEED <- Speed.Slow;
+    mut DeviceRead device;
+    device.pins.MODE <- GpioModeRead.Output;
+    device.pins.SPEED <- SpeedRead.Slow;
     device.pins.REST <- 0;
     device.id <- 0;
-    if (device.pins.MODE != GpioMode.Output) {
+    if (device.pins.MODE != GpioModeRead.Output) {
         return 4;
     }
 
-    mut Pins[2] bank;
-    bank[1].MODE <- GpioMode.Analog;
-    GpioMode fromBank <- bank[1].MODE;
-    if (fromBank != GpioMode.Analog) {
+    mut PinsRead[2] bank;
+    bank[1].MODE <- GpioModeRead.Analog;
+    GpioModeRead fromBank <- bank[1].MODE;
+    if (fromBank != GpioModeRead.Analog) {
         return 5;
     }
 
     // SPEED holds a one-bit enum in two bits: 0b11 reads as Fast
-    pins.SPEED <- Speed.Slow;
-    pins <- atRunTime(0x0C);
-    Speed speed <- passSpeed(pins.SPEED);
-    if (speed != Speed.Fast) {
+    pins.SPEED <- SpeedRead.Slow;
+    pins <- atRunTimeRead(0x0C);
+    SpeedRead speed <- passSpeed(pins.SPEED);
+    if (speed != SpeedRead.Fast) {
         return 6;
     }
     return 0;

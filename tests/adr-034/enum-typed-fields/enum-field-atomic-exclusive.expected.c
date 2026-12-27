@@ -42,46 +42,46 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
+static const uint32_t cnx_enum_runs_GpioModeExclusive[2U] = {0U, 3U};
 
 // test-adr: 034
 // #2583: a field typed by an enum of an `atomic` bitmap on cortex-m7, whose
 // write is an LDREX/STREX loop. The loop holds the written value as the enum
 // and converts it where it is masked (MISRA C:2012 Rules 10.1 and 10.3).
-volatile Pair shared = 0;
+volatile PairExclusive sharedExclusive = 0;
 
-void set(const GpioMode mode) {
+void setExclusive(const GpioModeExclusive mode) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
-        GpioMode __operand = GpioMode__Output;
+        GpioModeExclusive __operand = GpioModeExclusive__Output;
         do {
-            uint8_t __old = __LDREXB(&shared);
+            uint8_t __old = __LDREXB(&sharedExclusive);
             uint8_t __new = (uint8_t)((__old & ~(0x3U << 0)) | (((uint32_t)__operand & 0x3U) << 0));
-            if (__STREXB(__new, &shared) == 0) {
+            if (__STREXB(__new, &sharedExclusive) == 0) {
                 break;
             }
         } while (1);
     }
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
-        GpioMode __operand = mode;
+        GpioModeExclusive __operand = mode;
         do {
-            uint8_t __old = __LDREXB(&shared);
+            uint8_t __old = __LDREXB(&sharedExclusive);
             uint8_t __new = (uint8_t)((__old & ~(0x3U << 2)) | (((uint32_t)__operand & 0x3U) << 2));
-            if (__STREXB(__new, &shared) == 0) {
+            if (__STREXB(__new, &sharedExclusive) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
-    set(GpioMode__Analog);
-    if (shared != 0x0D) {
+uint32_t entryExclusive(void) {
+    setExclusive(GpioModeExclusive__Analog);
+    if (sharedExclusive != 0x0D) {
         return 1U;
     }
-    const GpioMode read = (GpioMode)cnx_clamp_enum((((uint32_t)shared >> 2) & 0x3U), cnx_enum_runs_GpioMode, 2U);
-    if (read != GpioMode__Analog) {
+    const GpioModeExclusive read = (GpioModeExclusive)cnx_clamp_enum((((uint32_t)sharedExclusive >> 2) & 0x3U), cnx_enum_runs_GpioModeExclusive, 2U);
+    if (read != GpioModeExclusive__Analog) {
         return 2U;
     }
     return 0U;

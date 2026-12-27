@@ -29,12 +29,12 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // ADR-003/ADR-045: Static string buffer allocation
 // Tests: global string buffers with known sizes are valid
 // Issues #138 and #139 fixed: string assignment now works correctly
-char messageBuffer[65] = "Initial";
+char messageBufferStringBuffer[65] = "Initial";
 
 const char logBuffer[129] = "Log entry one";
 
 uint32_t getMessageLength(void) {
-    return (uint32_t) strlen(messageBuffer);
+    return (uint32_t) strlen(messageBufferStringBuffer);
 }
 
 uint32_t getLogLength(void) {
@@ -43,22 +43,22 @@ uint32_t getLogLength(void) {
 
 // Issue #138 fixed: assignment from const parameter now generates valid C
 void copyMessage(const char* source) {
-    cnx_string_copy(messageBuffer, source, 64U);
+    cnx_string_copy(messageBufferStringBuffer, source, 64U);
 }
 
 // Issue #139 fixed: string literal assignment in function body now works
 void setDefaultMessage(void) {
-    cnx_string_copy(messageBuffer, "DefaultValue", 64U);
+    cnx_string_copy(messageBufferStringBuffer, "DefaultValue", 64U);
 }
 
-int main(void) {
-    if ((uint32_t) strlen(messageBuffer) != 7) {
+uint32_t runStringBuffer(void) {
+    if ((uint32_t) strlen(messageBufferStringBuffer) != 7) {
         return 1U;
     }
     if ((uint32_t) strlen(logBuffer) != 13) {
         return 2U;
     }
-    if (strcmp(messageBuffer, "Initial") != 0) {
+    if (strcmp(messageBufferStringBuffer, "Initial") != 0) {
         return 3U;
     }
     if (strcmp(logBuffer, "Log entry one") != 0) {
@@ -84,26 +84,26 @@ int main(void) {
     if (logLen != 13) {
         return 10U;
     }
-    cnx_string_copy(messageBuffer, "Modified", 64U);
-    if ((uint32_t) strlen(messageBuffer) != 8) {
+    cnx_string_copy(messageBufferStringBuffer, "Modified", 64U);
+    if ((uint32_t) strlen(messageBufferStringBuffer) != 8) {
         return 11U;
     }
-    if (strcmp(messageBuffer, "Modified") != 0) {
+    if (strcmp(messageBufferStringBuffer, "Modified") != 0) {
         return 12U;
     }
     const char source[65] = "FromParam";
     copyMessage(source);
-    if ((uint32_t) strlen(messageBuffer) != 9) {
+    if ((uint32_t) strlen(messageBufferStringBuffer) != 9) {
         return 13U;
     }
-    if (strcmp(messageBuffer, "FromParam") != 0) {
+    if (strcmp(messageBufferStringBuffer, "FromParam") != 0) {
         return 14U;
     }
     setDefaultMessage();
-    if ((uint32_t) strlen(messageBuffer) != 12) {
+    if ((uint32_t) strlen(messageBufferStringBuffer) != 12) {
         return 15U;
     }
-    if (strcmp(messageBuffer, "DefaultValue") != 0) {
+    if (strcmp(messageBufferStringBuffer, "DefaultValue") != 0) {
         return 16U;
     }
     return 0U;

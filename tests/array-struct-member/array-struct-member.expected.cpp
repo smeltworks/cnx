@@ -35,81 +35,81 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 /* Scope: ArrayStructMember */
 
 // Test arrays
-Point points[3] = {};
+PointArrayMember pointsArrayMember[3] = {};
 
-ArrayStructMember__Sensor sensors[4] = {};
+ArrayStructMember__Sensor sensorsArrayMember[4] = {};
 
 // Test function to verify array-of-struct assignment
-int main(void) {
+int32_t entryArrayMember(void) {
     int32_t errors = 0;
-    points[0].x = 10;
-    points[0].y = 20;
-    points[1].x = 30;
-    points[1].y = 40;
-    points[2].x = 50;
-    points[2].y = 60;
-    if (points[0U].x != 10) {
+    pointsArrayMember[0].x = 10;
+    pointsArrayMember[0].y = 20;
+    pointsArrayMember[1].x = 30;
+    pointsArrayMember[1].y = 40;
+    pointsArrayMember[2].x = 50;
+    pointsArrayMember[2].y = 60;
+    if (pointsArrayMember[0U].x != 10) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (points[0U].y != 20) {
+    if (pointsArrayMember[0U].y != 20) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (points[1U].x != 30) {
+    if (pointsArrayMember[1U].x != 30) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (points[1U].y != 40) {
+    if (pointsArrayMember[1U].y != 40) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (points[2U].x != 50) {
+    if (pointsArrayMember[2U].x != 50) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (points[2U].y != 60) {
+    if (pointsArrayMember[2U].y != 60) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    sensors[0].id = 100U;
-    sensors[0].value = 1000;
-    sensors[0].active = !false;
-    sensors[1].id = 200U;
-    sensors[1].value = 2000;
-    sensors[1].active = !true;
-    if (sensors[0U].id != 100) {
+    sensorsArrayMember[0].id = 100U;
+    sensorsArrayMember[0].value = 1000;
+    sensorsArrayMember[0].active = !false;
+    sensorsArrayMember[1].id = 200U;
+    sensorsArrayMember[1].value = 2000;
+    sensorsArrayMember[1].active = !true;
+    if (sensorsArrayMember[0U].id != 100) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (sensors[0U].value != 1000) {
+    if (sensorsArrayMember[0U].value != 1000) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (sensors[0U].active != true) {
+    if (sensorsArrayMember[0U].active != true) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (sensors[1U].id != 200) {
+    if (sensorsArrayMember[1U].id != 200) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (sensors[1U].value != 2000) {
+    if (sensorsArrayMember[1U].value != 2000) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (sensors[1U].active != false) {
+    if (sensorsArrayMember[1U].active != false) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
     const uint32_t idx = 2U;
-    sensors[idx].id = 300U;
-    sensors[idx].value = 3000;
-    sensors[idx].active = !false;
-    if (sensors[2U].id != 300) {
+    sensorsArrayMember[idx].id = 300U;
+    sensorsArrayMember[idx].value = 3000;
+    sensorsArrayMember[idx].active = !false;
+    if (sensorsArrayMember[2U].id != 300) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (sensors[2U].value != 3000) {
+    if (sensorsArrayMember[2U].value != 3000) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    points[0].x = cnx_clamp_add_i32(points[0].x, 5);
-    points[1].y = cnx_clamp_sub_i32(points[1].y, 10);
-    if (points[0U].x != 15) {
+    pointsArrayMember[0].x = cnx_clamp_add_i32(pointsArrayMember[0].x, 5);
+    pointsArrayMember[1].y = cnx_clamp_sub_i32(pointsArrayMember[1].y, 10);
+    if (pointsArrayMember[0U].x != 15) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    if (points[1U].y != 30) {
+    if (pointsArrayMember[1U].y != 30) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
-    points[2].x = cnx_clamp_add_i32(points[0U].x, points[1U].x);
-    if (points[2U].x != 45) {
+    pointsArrayMember[2].x = cnx_clamp_add_i32(pointsArrayMember[0U].x, pointsArrayMember[1U].x);
+    if (pointsArrayMember[2U].x != 45) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
     if (errors > 0) {

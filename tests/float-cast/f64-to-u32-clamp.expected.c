@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "f64-to-u32-clamp.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: f64 to u32 cast should clamp values to 0-4294967295 range
-int main(void) {
+uint32_t runF64U32(void) {
     const double over = 5000000000.0;
     const double negative = -100.0;
     const double in_range = 3000000000.0;

@@ -1,4 +1,4 @@
-enum EColor {
+enum EColorArrayTypes {
     RED,
     GREEN,
     BLUE,

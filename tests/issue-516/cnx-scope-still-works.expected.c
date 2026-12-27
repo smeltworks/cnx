@@ -9,40 +9,40 @@
 
 // Tests: cnx scopes still use _ separator after issue #516 fix
 // Ensures we didn't break existing cnx scope functionality
-/* Scope: Motor */
-uint8_t Motor__speed = 0U;
+/* Scope: MotorStill */
+uint8_t MotorStill__speed = 0U;
 
-void Motor__start(void) {
-    Motor__speed = 100U;
+void MotorStill__start(void) {
+    MotorStill__speed = 100U;
 }
 
-void Motor__stop(void) {
-    Motor__speed = 0U;
+void MotorStill__stop(void) {
+    MotorStill__speed = 0U;
 }
 
-/* Scope: Controller */
+/* Scope: ControllerStill */
 
-void Controller__run(void) {
-    Motor__start();
-    Motor__stop();
-    const uint8_t s = Motor__speed;
+void ControllerStill__run(void) {
+    MotorStill__start();
+    MotorStill__stop();
+    const uint8_t s = MotorStill__speed;
 }
 
-int main(void) {
-    if (Motor__speed != 0) {
+uint32_t entryStill(void) {
+    if (MotorStill__speed != 0) {
         return 1U;
     }
-    Motor__start();
-    if (Motor__speed != 100) {
+    MotorStill__start();
+    if (MotorStill__speed != 100) {
         return 2U;
     }
-    Motor__stop();
-    if (Motor__speed != 0) {
+    MotorStill__stop();
+    if (MotorStill__speed != 0) {
         return 3U;
     }
-    Motor__start();
-    Controller__run();
-    if (Motor__speed != 0) {
+    MotorStill__start();
+    ControllerStill__run();
+    if (MotorStill__speed != 0) {
         return 4U;
     }
     return 0U;

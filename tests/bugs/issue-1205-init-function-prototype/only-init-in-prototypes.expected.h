@@ -12,22 +12,22 @@
 extern "C" {
 #endif
 
-typedef struct Message Message;
+typedef struct MessageOnly MessageOnly;
 
 /* Callback typedefs */
-typedef void (*S__onTick_fp)(const Message*);
+typedef void (*SOnly__onTick_fp)(const MessageOnly*);
 
 /* Struct definitions */
-typedef struct Message {
+typedef struct MessageOnly {
     uint32_t id;
-} Message;
-typedef struct Controller {
-    S__onTick_fp handler;
-} Controller;
+} MessageOnly;
+typedef struct ControllerOnly {
+    SOnly__onTick_fp handler;
+} ControllerOnly;
 
 /* Function prototypes */
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Controller Controller_init(void);
+ControllerOnly ControllerOnly_init(void);
 
 #ifdef __cplusplus
 }

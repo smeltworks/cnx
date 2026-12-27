@@ -10,39 +10,39 @@
 // keeps its text after `shout`. A function's parameter should not be modified
 // (MISRA C:2012 Rule 17.8), so `shout` copies it into a local on entry and
 // rebinds the local (#2817).
-mut cstring lastSeen <- "init";
-cstring louder <- "louder";
+mut cstring lastSeenCstring <- "init";
+cstring louderCstring <- "louder";
 
-void note(cstring label) {
-    lastSeen <- label;
+void noteCstring(cstring label) {
+    lastSeenCstring <- label;
 }
 
 void shout(mut cstring name) {
-    lastSeen <- name;
-    name <- louder;
-    lastSeen <- name;
+    lastSeenCstring <- name;
+    name <- louderCstring;
+    lastSeenCstring <- name;
 }
 
-i32 main() {
+u32 runCstring() {
     cstring word <- "ready";
     mut cstring spoken <- "ready";
-    note(word);
-    if (lastSeen != word) {
+    noteCstring(word);
+    if (lastSeenCstring != word) {
         return 1;
     }
     shout(spoken);
-    if (lastSeen != "louder") {
+    if (lastSeenCstring != "louder") {
         return 2;
     }
     if (spoken != "ready") {
         return 5;
     }
-    note(spoken);
-    if (lastSeen != spoken) {
+    noteCstring(spoken);
+    if (lastSeenCstring != spoken) {
         return 3;
     }
-    note("go");
-    if (lastSeen != "go") {
+    noteCstring("go");
+    if (lastSeenCstring != "go") {
         return 4;
     }
     return 0;

@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t rate(void);
+uint32_t rateGuardless(void);
 
 #ifdef __cplusplus
 }

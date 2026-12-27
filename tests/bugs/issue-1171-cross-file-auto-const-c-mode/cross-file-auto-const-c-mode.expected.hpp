@@ -14,8 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Consumer__bumpTwice(Sample& s);
-uint8_t Consumer__readTwice(const Sample& s);
+void ConsumerCross__bumpTwice(SampleSens& s);
+uint8_t ConsumerCross__readTwice(const SampleSens& s);
 
 #ifdef __cplusplus
 }

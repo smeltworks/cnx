@@ -25,31 +25,31 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // test-execution
 // Test: Compound assignment with scope-local (this.) patterns
 // Tests lines 4336 and 4338 in CodeGenerator.ts
-/* Scope: Counter */
-static int32_t Counter__value = 100;
-static int32_t Counter__values[4] = {};
+/* Scope: CounterScopeAssign */
+static int32_t CounterScopeAssign__value = 100;
+static int32_t CounterScopeAssign__values[4] = {};
 
-void Counter__increment(void) {
-    Counter__value = cnx_clamp_add_i32(Counter__value, 10);
+void CounterScopeAssign__increment(void) {
+    CounterScopeAssign__value = cnx_clamp_add_i32(CounterScopeAssign__value, 10);
 }
 
-void Counter__incrementArray(void) {
-    Counter__values[0] = 50;
-    Counter__values[0] = cnx_clamp_add_i32(Counter__values[0], 25);
+void CounterScopeAssign__incrementArray(void) {
+    CounterScopeAssign__values[0] = 50;
+    CounterScopeAssign__values[0] = cnx_clamp_add_i32(CounterScopeAssign__values[0], 25);
 }
 
-int32_t Counter__test(void) {
-    Counter__increment();
-    Counter__incrementArray();
-    if (Counter__value != 110) {
-        return 1;
+uint32_t CounterScopeAssign__test(void) {
+    CounterScopeAssign__increment();
+    CounterScopeAssign__incrementArray();
+    if (CounterScopeAssign__value != 110) {
+        return 1U;
     }
-    if (Counter__values[0U] != 75) {
-        return 2;
+    if (CounterScopeAssign__values[0U] != 75) {
+        return 2U;
     }
-    return 0;
+    return 0U;
 }
 
-int main(void) {
-    return Counter__test();
+uint32_t runScopeAssign(void) {
+    return CounterScopeAssign__test();
 }

@@ -11,8 +11,8 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const float pattern[4];
-extern float latest[4];
+extern const float patternAssignment[4];
+extern float latestAssignment[4];
 
 /* Function prototypes */
 void refresh(void);

@@ -1,12 +1,12 @@
 // test-execution
 // Issue #139: Test string assignment in deeply nested blocks
-mut string<32> nested <- "";
+mut string<32> nestedAssignNested <- "";
 
 void deepNest(u32 depth) {
     if (depth > 0) {
         if (depth > 1) {
             if (depth > 2) {
-                nested <- "DeepNest";
+                nestedAssignNested <- "DeepNest";
             }
         }
     }
@@ -17,23 +17,23 @@ void mixedNest(u32 count) {
         mut u32 i <- 0;
         while (i < count) {
             if (i = 0) {
-                nested <- "Mixed";
+                nestedAssignNested <- "Mixed";
             }
             i +<- 1;
         }
     }
 }
 
-u32 main() {
+u32 runAssignNested() {
     // Three levels deep
     deepNest(3);
-    if (nested.value_char_count != 8) {
+    if (nestedAssignNested.value_char_count != 8) {
         return 1;
     }
 
     // Mixed nesting (if -> while -> if)
     mixedNest(1);
-    if (nested.value_char_count != 5) {
+    if (nestedAssignNested.value_char_count != 5) {
         return 2;
     }
 
@@ -41,11 +41,11 @@ u32 main() {
     {
         {
             {
-                nested <- "Blocks";
+                nestedAssignNested <- "Blocks";
             }
         }
     }
-    if (nested.value_char_count != 6) {
+    if (nestedAssignNested.value_char_count != 6) {
         return 3;
     }
 

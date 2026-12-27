@@ -5,29 +5,29 @@
 // and may be read, copied and passed: the owner's `p`, a nested struct, an
 // array element, both arms of an if, and a global a called function writes
 // whole.
-struct Pair {
+struct PairStruct {
     u8 a;
     u8 b;
 }
 
-struct Outer {
-    Pair inner;
+struct OuterStruct {
+    PairStruct inner;
     u8 n;
 }
 
-mut Pair shared;
+mut PairStruct sharedStruct;
 
-void fill() {
-    shared.a <- 5;
-    shared.b <- 6;
+void fillStruct() {
+    sharedStruct.a <- 5;
+    sharedStruct.b <- 6;
 }
 
-u8 sum(Pair p) {
+u8 sumStruct(PairStruct p) {
     return p.a + p.b;
 }
 
-u32 main() {
-    mut Pair p;
+u32 runStruct() {
+    mut PairStruct p;
     p.a <- 1;
     p.b <- 2;
     u8 pCopyA <- p.a;
@@ -38,35 +38,35 @@ u32 main() {
     if (pCopyB != 2) {
         return 2;
     }
-    mut Outer o;
+    mut OuterStruct o;
     o.inner.a <- 3;
     o.inner.b <- 4;
     o.n <- 7;
-    Outer copied <- o;
-    u8 innerSum <- sum(copied.inner);
+    OuterStruct copied <- o;
+    u8 innerSum <- sumStruct(copied.inner);
     if (innerSum != 7) {
         return 3;
     }
-    mut Pair[2] list;
+    mut PairStruct[2] list;
     list[0].a <- 1;
     list[0].b <- 1;
     list[1] <- { a: 2, b: 2 };
     if (list[1].a + list[0].b != 3) {
         return 4;
     }
-    mut Pair chosen;
+    mut PairStruct chosen;
     if (o.n = 7) {
         chosen.a <- 8;
         chosen.b <- 9;
     } else {
         chosen <- { a: 0, b: 0 };
     }
-    u8 chosenSum <- sum(chosen);
+    u8 chosenSum <- sumStruct(chosen);
     if (chosenSum != 17) {
         return 5;
     }
-    fill();
-    u8 sharedSum <- sum(shared);
+    fillStruct();
+    u8 sharedSum <- sumStruct(sharedStruct);
     if (sharedSum != 11) {
         return 6;
     }

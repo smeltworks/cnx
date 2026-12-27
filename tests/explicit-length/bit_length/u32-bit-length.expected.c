@@ -10,18 +10,18 @@
 // test-execution
 // Comprehensive .type_bit_length test for u32 type across all contexts (ADR-058)
 // Tests: .type_bit_length returns 32 for u32 in every possible scope and access pattern
-const uint32_t globalVar = 100000U;
+const uint32_t globalVarU32Bit = 100000U;
 
-/* Scope: TestScope */
+/* Scope: TestScopeU32Bit */
 
-uint32_t TestScope__getGlobalBitLength(void) {
+uint32_t TestScopeU32Bit__getGlobalBitLength(void) {
     return 32;
 }
 
-uint32_t TestScope__getMemberBitLength(void) {
+uint32_t TestScopeU32Bit__getMemberBitLength(void) {
     return 32;
 }
-const uint32_t TestScope__publicMember = 100000U;
+const uint32_t TestScopeU32Bit__publicMember = 100000U;
 
 uint32_t checkParamBitLength(const uint32_t param) {
     return 32;
@@ -29,39 +29,39 @@ uint32_t checkParamBitLength(const uint32_t param) {
 
 /* Scope: U32BitLen */
 
-int main(void) {
+uint32_t runU32Bit(void) {
     if (32 != 32) {
-        return 1;
+        return 1U;
     }
-    uint32_t result = TestScope__getGlobalBitLength();
+    uint32_t result = TestScopeU32Bit__getGlobalBitLength();
     if (result != 32) {
-        return 2;
+        return 2U;
     }
-    result = TestScope__getMemberBitLength();
+    result = TestScopeU32Bit__getMemberBitLength();
     if (result != 32) {
-        return 3;
+        return 3U;
     }
     if (32 != 32) {
-        return 4;
+        return 4U;
     }
     const uint32_t localVar = 100000U;
     if (32 != 32) {
-        return 5;
+        return 5U;
     }
     const uint32_t testVal = 100000U;
     result = checkParamBitLength(testVal);
     if (result != 32) {
-        return 6;
+        return 6U;
     }
     U32BitLen__TestStruct ts = {0};
     ts.member = 100000U;
     if (32 != 32) {
-        return 7;
+        return 7U;
     }
     uint32_t arr[4] = {0};
     arr[0] = 100000U;
     if (32 != 32) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

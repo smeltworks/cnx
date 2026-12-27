@@ -43,45 +43,45 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: multi-dimensional i16 arrays (2D and 3D)
 // Validates array indexing, length properties, and nested iteration
 // Typical use case: sensor readings, coordinate systems, signed offsets
-int16_t matrix2d[4][8] = {};
+int16_t matrix2dI16Multi[4][8] = {};
 
-int16_t cube3d[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
+int16_t cube3dI16Multi[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
 
-int main(void) {
-    matrix2d[0][0] = -32768;
-    matrix2d[0][7] = 32767;
-    matrix2d[1][3] = -10000;
-    matrix2d[3][7] = 20000;
-    if (matrix2d[0U][0U] != -32768) {
+uint32_t runI16Multi(void) {
+    matrix2dI16Multi[0][0] = -32768;
+    matrix2dI16Multi[0][7] = 32767;
+    matrix2dI16Multi[1][3] = -10000;
+    matrix2dI16Multi[3][7] = 20000;
+    if (matrix2dI16Multi[0U][0U] != -32768) {
         return 1U;
     }
-    if (matrix2d[0U][7U] != 32767) {
+    if (matrix2dI16Multi[0U][7U] != 32767) {
         return 2U;
     }
-    if (matrix2d[1U][3U] != -10000) {
+    if (matrix2dI16Multi[1U][3U] != -10000) {
         return 3U;
     }
-    if (matrix2d[3U][7U] != 20000) {
+    if (matrix2dI16Multi[3U][7U] != 20000) {
         return 4U;
     }
-    cube3d[0][0][0] = -15000;
-    cube3d[0][0][3] = -5000;
-    cube3d[0][2][3] = 0;
-    cube3d[1][0][0] = 10000;
-    cube3d[1][2][3] = 30000;
-    if (cube3d[0U][0U][0U] != -15000) {
+    cube3dI16Multi[0][0][0] = -15000;
+    cube3dI16Multi[0][0][3] = -5000;
+    cube3dI16Multi[0][2][3] = 0;
+    cube3dI16Multi[1][0][0] = 10000;
+    cube3dI16Multi[1][2][3] = 30000;
+    if (cube3dI16Multi[0U][0U][0U] != -15000) {
         return 5U;
     }
-    if (cube3d[0U][0U][3U] != -5000) {
+    if (cube3dI16Multi[0U][0U][3U] != -5000) {
         return 6U;
     }
-    if (cube3d[0U][2U][3U] != 0) {
+    if (cube3dI16Multi[0U][2U][3U] != 0) {
         return 7U;
     }
-    if (cube3d[1U][0U][0U] != 10000) {
+    if (cube3dI16Multi[1U][0U][0U] != 10000) {
         return 8U;
     }
-    if (cube3d[1U][2U][3U] != 30000) {
+    if (cube3dI16Multi[1U][2U][3U] != 30000) {
         return 9U;
     }
     if (4 != 4) {
@@ -107,39 +107,39 @@ int main(void) {
     }
     for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 8; j = cnx_clamp_add_u32(j, 1U)) {
-            matrix2d[i][j] = static_cast<int16_t>((((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), j))) & 0xFFFFU));
+            matrix2dI16Multi[i][j] = static_cast<int16_t>((((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), j))) & 0xFFFFU));
         }
     }
-    if (matrix2d[0U][0U] != 0) {
+    if (matrix2dI16Multi[0U][0U] != 0) {
         return 17U;
     }
-    if (matrix2d[0U][7U] != 7) {
+    if (matrix2dI16Multi[0U][7U] != 7) {
         return 18U;
     }
-    if (matrix2d[1U][3U] != 103) {
+    if (matrix2dI16Multi[1U][3U] != 103) {
         return 19U;
     }
-    if (matrix2d[3U][7U] != 307) {
+    if (matrix2dI16Multi[3U][7U] != 307) {
         return 20U;
     }
     int32_t sum = 0;
     for (uint32_t i = 0U; i < 2; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 3; j = cnx_clamp_add_u32(j, 1U)) {
             for (uint32_t k = 0U; k < 4; k = cnx_clamp_add_u32(k, 1U)) {
-                cube3d[i][j][k] = static_cast<int16_t>((((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), cnx_clamp_mul_u32(j, 10)), k))) & 0xFFFFU));
-                sum = cnx_clamp_add_i32(sum, cube3d[i][j][k]);
+                cube3dI16Multi[i][j][k] = static_cast<int16_t>((((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), cnx_clamp_mul_u32(j, 10)), k))) & 0xFFFFU));
+                sum = cnx_clamp_add_i32(sum, cube3dI16Multi[i][j][k]);
             }
         }
     }
     if (sum != 1476) {
         return 21U;
     }
-    matrix2d[2][4] = -32768;
-    if (matrix2d[2U][4U] != -32768) {
+    matrix2dI16Multi[2][4] = -32768;
+    if (matrix2dI16Multi[2U][4U] != -32768) {
         return 22U;
     }
-    matrix2d[3][7] = -1000;
-    if (matrix2d[3U][7U] != -1000) {
+    matrix2dI16Multi[3][7] = -1000;
+    if (matrix2dI16Multi[3U][7U] != -1000) {
         return 23U;
     }
     int16_t testArray[4][2] = {};

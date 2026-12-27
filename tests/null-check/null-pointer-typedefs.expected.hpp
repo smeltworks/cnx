@@ -6,7 +6,8 @@
  * Header file for cross-language interoperability
  */
 
-#include "user-pointer-typedefs.h"
+#include <stdint.h>
+#include "../../../../tests/null-check/user-pointer-typedefs.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -19,7 +20,8 @@ extern isr_t gcb;
 extern vh2_t gchain;
 
 /* Function prototypes */
-void Board__load(void);
+void BoardTypedefs__load(void);
+uint32_t entryTypedefs(void);
 
 #ifdef __cplusplus
 }

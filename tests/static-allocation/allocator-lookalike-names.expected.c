@@ -72,7 +72,7 @@ bool slot_is_free(const uint32_t slot) {
     return pool[slot] == 0;
 }
 
-int main(void) {
+uint32_t runAllocator(void) {
     const uint32_t a = myfree(1U);
     const uint32_t b = saferealloc(1U);
     const uint32_t c = free_list_init(1U);

@@ -23,14 +23,14 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: a private scope const whose initializer reads another scope const,
 // bare and as this.N, compiles and has its value.
-/* Scope: S */
+/* Scope: SThisQualified */
 
-uint32_t S__size(void) {
+uint32_t SThisQualified__size(void) {
     return cnx_clamp_add_u32(20U, 11U);
 }
 
-int main(void) {
-    const uint32_t size = S__size();
+uint32_t runThisQualified(void) {
+    const uint32_t size = SThisQualified__size();
     if (size != 31) {
         return 1U;
     }

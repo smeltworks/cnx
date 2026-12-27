@@ -10,26 +10,26 @@
 // Test cross-scope access without global. prefix
 // test-execution
 // test-adr: 057
-/* Scope: LED */
-static uint8_t LED__brightness = 100U;
+/* Scope: LEDAccess */
+static uint8_t LEDAccess__brightness = 100U;
 
-void LED__setBrightness(const uint8_t level) {
-    LED__brightness = level;
+void LEDAccess__setBrightness(const uint8_t level) {
+    LEDAccess__brightness = level;
 }
 
-uint8_t LED__getBrightness(void) {
-    return LED__brightness;
+uint8_t LEDAccess__getBrightness(void) {
+    return LEDAccess__brightness;
 }
 
-/* Scope: Motor */
+/* Scope: MotorAccess */
 
-void Motor__adjustLED(void) {
-    LED__setBrightness(50U);
+void MotorAccess__adjustLED(void) {
+    LEDAccess__setBrightness(50U);
 }
 
-int main(void) {
-    Motor__adjustLED();
-    const uint8_t brightness = LED__getBrightness();
+uint32_t runAccess(void) {
+    MotorAccess__adjustLED();
+    const uint8_t brightness = LEDAccess__getBrightness();
     if (brightness != 50) {
         return 1U;
     }

@@ -4,7 +4,7 @@
 // A function with no prototype returns a value as any other does.
 #include "old-style.h"
 
-u32 main() {
+u32 entryDropped() {
     area(1, 2);
     (void)area(1, 2);
     joined(1, 2);

@@ -39,7 +39,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeCarry[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -67,34 +67,34 @@ static inline uint32_t cnx_clamp_enum_field_u32(uint32_t value, uint32_t mask, u
 // every bit, so MODE holds 3, no Mode, and is clamped to Fault; `~` and a
 // sum written whole are masked the same way. Before, `+<-` stored 0x1000000.
 // NEGATIVE CONTROL: a sum that stays inside 24 bits is stored as computed.
-uint32_t atRunTime(const uint32_t value) {
+uint32_t atRunTimeCarry(const uint32_t value) {
     return value;
 }
 
-int main(void) {
-    Big b = 0xFFFFFE;
-    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) + static_cast<uint32_t>(atRunTime(2U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t runCarry(void) {
+    BigCarry b = 0xFFFFFE;
+    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) + static_cast<uint32_t>(atRunTimeCarry(2U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_ModeCarry, 2U);
     uint32_t raw = b;
     if (raw != 0x000000) {
         return 1U;
     }
-    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) - static_cast<uint32_t>(atRunTime(1U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) - static_cast<uint32_t>(atRunTimeCarry(1U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_ModeCarry, 2U);
     raw = b;
     if (raw != 0xFFFFFE) {
         return 2U;
     }
     b = 0x000001;
-    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) ^ static_cast<uint32_t>(0xFFFFFFU)) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) ^ static_cast<uint32_t>(0xFFFFFFU)) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_ModeCarry, 2U);
     raw = b;
     if (raw != 0xFFFFFE) {
         return 3U;
     }
-    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) + static_cast<uint32_t>(atRunTime(3U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) + static_cast<uint32_t>(atRunTimeCarry(3U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_ModeCarry, 2U);
     raw = b;
     if (raw != 0x000001) {
         return 4U;
     }
-    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) + static_cast<uint32_t>(atRunTime(4U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    b = cnx_clamp_enum_field_u32((static_cast<uint32_t>(static_cast<uint32_t>(b) + static_cast<uint32_t>(atRunTimeCarry(4U))) & 0xFFFFFFU), 0x3U, 0U, cnx_enum_runs_ModeCarry, 2U);
     raw = b;
     if (raw != 0x000005) {
         return 5U;

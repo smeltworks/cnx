@@ -31,7 +31,7 @@ extern const int16_t MAX_ALTITUDE = 10000;
 
 extern const int16_t SEA_LEVEL = 0;
 
-int main(void) {
+uint32_t runI16Variable(void) {
     const int16_t minAlt = MIN_ALTITUDE;
     if (minAlt != -500) {
         return 1U;

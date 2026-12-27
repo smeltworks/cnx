@@ -29,30 +29,30 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // #1748: a string written to the string field of an element of a struct array
 // copies into that element's field (parr[1].name), not into a subscript of a
 // field of the array.
-Pkt parr[2] = {};
+PktElementField parrElementField[2] = {};
 
-Pkt gp = {};
+PktElementField gpElementField = {};
 
-char names[2][9] = {0};
+char namesElementField[2][9] = {0};
 
-int main(void) {
-    parr[0].bits = 0U;
-    parr[1].bits = 0U;
-    cnx_string_copy(parr[0].name, "zero", 8U);
-    cnx_string_copy(parr[1].name, "abc", 8U);
-    if (strcmp(parr[1U].name, "abc") != 0) {
+uint32_t runElementField(void) {
+    parrElementField[0].bits = 0U;
+    parrElementField[1].bits = 0U;
+    cnx_string_copy(parrElementField[0].name, "zero", 8U);
+    cnx_string_copy(parrElementField[1].name, "abc", 8U);
+    if (strcmp(parrElementField[1U].name, "abc") != 0) {
         return 1U;
     }
-    if (strcmp(parr[0U].name, "zero") != 0) {
+    if (strcmp(parrElementField[0U].name, "zero") != 0) {
         return 2U;
     }
-    gp.bits = 0U;
-    cnx_string_copy(gp.name, "abc", 8U);
-    if (strcmp(gp.name, "abc") != 0) {
+    gpElementField.bits = 0U;
+    cnx_string_copy(gpElementField.name, "abc", 8U);
+    if (strcmp(gpElementField.name, "abc") != 0) {
         return 3U;
     }
-    cnx_string_copy(names[1], "abc", 8U);
-    if (strcmp(names[1U], "abc") != 0) {
+    cnx_string_copy(namesElementField[1], "abc", 8U);
+    if (strcmp(namesElementField[1U], "abc") != 0) {
         return 4U;
     }
     return 0U;

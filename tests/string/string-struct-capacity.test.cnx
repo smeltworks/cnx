@@ -3,7 +3,7 @@
 // Bug: these were resolving against the primary variable's type (struct)
 // instead of the struct field's type (string)
 
-struct Person {
+struct PersonStructCapacity {
     string<64> name;
     string<128> bio;
     u32 age;
@@ -16,9 +16,9 @@ scope StrCapacity {
     }
 }
 
-i32 main() {
+u32 runStructCapacity() {
     // Test 1: .capacity on struct member
-    mut Person alice;
+    mut PersonStructCapacity alice;
     alice.name <- "Alice";
     alice.bio <- "Software engineer";
     alice.age <- 30;

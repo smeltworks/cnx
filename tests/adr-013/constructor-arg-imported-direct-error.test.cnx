@@ -8,26 +8,26 @@
 #include "constructor-pins.cnx"
 
 // NEGATIVE CONTROL -- a read-only argument is accepted.
-Adafruit_MAX31856 okGlobal(PIN_FIXED);
+Adafruit_MAX31856 okGlobalConstructor(PIN_FIXEDPins);
 
-Adafruit_MAX31856 badGlobal(PIN_MUT);
-Adafruit_MAX31856 missingGlobal(PIN_NONE_GLOBAL);
+Adafruit_MAX31856 badGlobalConstructor(PIN_MUTPins);
+Adafruit_MAX31856 missingGlobalConstructor(PIN_NONE_GLOBAL);
 
-scope Sensor {
-    public Adafruit_MAX31856 okMember(PIN_FIXED);
-    public Adafruit_MAX31856 badMember(PIN_MUT);
+scope SensorConstructor {
+    public Adafruit_MAX31856 okMember(PIN_FIXEDPins);
+    public Adafruit_MAX31856 badMember(PIN_MUTPins);
     public Adafruit_MAX31856 missingMember(PIN_NONE_MEMBER);
 
     public void init() {
-        Adafruit_MAX31856 okMethodLocal(PIN_FIXED);
-        Adafruit_MAX31856 badMethodLocal(PIN_MUT);
+        Adafruit_MAX31856 okMethodLocal(PIN_FIXEDPins);
+        Adafruit_MAX31856 badMethodLocal(PIN_MUTPins);
         Adafruit_MAX31856 missingMethodLocal(PIN_NONE_METHOD);
     }
 }
 
-void main() {
-    Adafruit_MAX31856 okLocal(PIN_FIXED);
-    Adafruit_MAX31856 badLocal(PIN_MUT);
+void entryConstructor() {
+    Adafruit_MAX31856 okLocal(PIN_FIXEDPins);
+    Adafruit_MAX31856 badLocal(PIN_MUTPins);
     Adafruit_MAX31856 missingLocal(PIN_NONE_FUNCTION);
-    Sensor.init();
+    SensorConstructor.init();
 }

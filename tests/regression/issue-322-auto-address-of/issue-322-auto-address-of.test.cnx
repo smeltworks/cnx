@@ -27,7 +27,7 @@ scope ConfigManager {
     }
 }
 
-u32 main() {
+u32 runAutoAddress() {
     ConfigManager.initConfig();
 
     // Verify initial timeout

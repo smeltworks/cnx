@@ -4,15 +4,15 @@
 // Tests: multiple variables protected in one critical section
 mut u32 readIdx <- 0;
 
-mut u32 writeIdx <- 0;
+mut u32 writeIdxMulti <- 0;
 
-mut u8[64] buffer <- [0*];
+mut u8[64] bufferMulti <- [0*];
 
-void transfer() {
+void transferMulti() {
     critical {
-        u8 data <- buffer[readIdx];
+        u8 data <- bufferMulti[readIdx];
         readIdx +<- 1;
-        buffer[writeIdx] <- data;
-        writeIdx +<- 1;
+        bufferMulti[writeIdxMulti] <- data;
+        writeIdxMulti +<- 1;
     }
 }

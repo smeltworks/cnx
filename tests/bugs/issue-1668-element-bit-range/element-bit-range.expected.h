@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t row[4];
-extern uint8_t matrix[3][3];
+extern uint8_t rowElementBit[4];
+extern uint8_t matrixElementBit[3][3];
+
+/* Function prototypes */
+uint32_t runElementBit(void);
 
 #ifdef __cplusplus
 }

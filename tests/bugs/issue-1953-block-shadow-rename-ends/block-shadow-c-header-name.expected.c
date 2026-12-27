@@ -3,20 +3,22 @@
  * A safer C for embedded systems
  */
 
+#include "block-shadow-c-header-name.test.h"
+
 // test-execution
 // test-adr: 057
 // Issue #1953: a block-local named like a C header's function is renamed inside its block,
 // so the header's declaration stays visible to the rest of the file
-#include "ticks.h"
+#include "../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/ticks.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runCName(void) {
     const uint32_t flag = 1U;
     if (flag == 1) {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `ticks_total` emitted as `main__ticks_total` (a plain `ticks_total` would hide the file-scope `ticks_total` for the rest of its scope, so `global.ticks_total` would reach the local). */
-        const uint32_t main__ticks_total = 3U;
-        if (main__ticks_total != 3) {
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `ticks_total` emitted as `runCName__ticks_total` (a plain `ticks_total` would hide the file-scope `ticks_total` for the rest of its scope, so `global.ticks_total` would reach the local). */
+        const uint32_t runCName__ticks_total = 3U;
+        if (runCName__ticks_total != 3) {
             return 1U;
         }
     }

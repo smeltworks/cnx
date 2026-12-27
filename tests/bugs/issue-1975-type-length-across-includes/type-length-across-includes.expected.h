@@ -18,7 +18,8 @@ extern const uint8_t boxBytes[3];
 extern const uint8_t modeBytes[1];
 
 /* Function prototypes */
-uint32_t Shapes__own(void);
+uint32_t ShapesTypeLength__own(void);
+uint32_t runTypeLength(void);
 
 #ifdef __cplusplus
 }

@@ -1,14 +1,14 @@
 // test-execution
 // test-cpp-only
-// #2348 review: E0948 judges the overloads a call can reach. `find(s + "!")`
+// #2348 review: E0948 judges the overloads a call can reach. `find(sCOverload + "!")`
 // reaches only the one-argument find, which returns no pointer, so the built
 // string is passed; the pointer-returning find takes two arguments.
 #include "lib/overloaded-find.hpp"
 
-string<8> s <- "abc";
+string<8> sCOverload <- "abc";
 
-u32 main() {
-    u32 length <- find(s + "!");
+u32 runCOverload() {
+    u32 length <- find(sCOverload + "!");
     if (length != 4) {
         return 1;
     }

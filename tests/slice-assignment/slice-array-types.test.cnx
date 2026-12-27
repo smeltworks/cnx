@@ -3,7 +3,7 @@
 // Validates that slice assignment works with u8[], u16[], u32[], u64[], and string buffers
 // Ensures values serialize little-endian at the destination's element granularity
 
-u32 runSliceArrayTypes() {
+u32 runArrayTypes() {
     // Test 1: u8 array
     mut u8[32] arr8;
     u32 value1 <- 0x11223344;

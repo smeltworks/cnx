@@ -7,44 +7,44 @@
 
 #include "switch-subjects.h"
 
-bitmap8 Flags {
+bitmap8 FlagsNo {
     mode[4],
     rest[4]
 }
 
-enum EState {
+enum EStateNo {
     IDLE,
     RUNNING
 }
 
-u8 readMode() {
+u8 readModeNo() {
     return 1;
 }
 
 // NEGATIVE CONTROLS -- an integer switch with a plain default, and a cnx enum
 // switch whose cases cover every variant, which ADR-025 lets leave it out.
-void okInteger(u8 v) {
+void okIntegerNo(u8 v) {
     switch (v) {
         case 1 {}
         default {}
     }
 }
 
-void okEnum(EState s) {
+void okEnumNo(EStateNo s) {
     switch (s) {
-        case EState.IDLE {}
-        case EState.RUNNING {}
+        case EStateNo.IDLE {}
+        case EStateNo.RUNNING {}
     }
 }
 
-void onInteger(u8 v) {
+void onIntegerNo(u8 v) {
     switch (v) {
         case 1 {}
         case 2 {}
     }
 }
 
-void onHeaderEnum(HeaderLevel level) {
+void onHeaderEnumNo(HeaderLevel level) {
     switch (level) {
         case HEADER_LOW {}
         case HEADER_HIGH {}
@@ -58,7 +58,7 @@ void onHeaderMacro() {
     }
 }
 
-void onBitmapField(Flags flags) {
+void onBitmapField(FlagsNo flags) {
     switch (flags.mode) {
         case 1 {}
         case 2 {}
@@ -66,7 +66,7 @@ void onBitmapField(Flags flags) {
 }
 
 void onCall() {
-    switch (readMode()) {
+    switch (readModeNo()) {
         case 1 {}
         case 2 {}
     }

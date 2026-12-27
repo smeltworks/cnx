@@ -13,7 +13,7 @@
 // `+` on them does. They emitted plain C and wrapped: 255 +<- 1 stored 0.
 //
 // CONTROL: a sum that fits is stored exactly.
-#include "counter_header.h"
+#include "../../../../../tests/bugs/issue-2617-header-compound-clamps/counter_header.h"
 
 #include <stdint.h>
 
@@ -40,12 +40,12 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a - (uint8_t)b);
 }
 
-Counter counter = {};
+Counter counterHeaderCompound = {};
 
-int main(void) {
-    counter.count = 255U;
-    counter.count = cnx_clamp_add_u8(counter.count, 1U);
-    if (counter.count != 255) {
+uint32_t runHeaderCompound(void) {
+    counterHeaderCompound.count = 255U;
+    counterHeaderCompound.count = cnx_clamp_add_u8(counterHeaderCompound.count, 1U);
+    if (counterHeaderCompound.count != 255) {
         return 1U;
     }
     total = 255U;
@@ -53,9 +53,9 @@ int main(void) {
     if (total != 255) {
         return 2U;
     }
-    counter.count = 0U;
-    counter.count = cnx_clamp_sub_u8(counter.count, 1U);
-    if (counter.count != 0) {
+    counterHeaderCompound.count = 0U;
+    counterHeaderCompound.count = cnx_clamp_sub_u8(counterHeaderCompound.count, 1U);
+    if (counterHeaderCompound.count != 0) {
         return 3U;
     }
     total = 0U;
@@ -63,9 +63,9 @@ int main(void) {
     if (total != 0) {
         return 4U;
     }
-    counter.count = 200U;
-    counter.count = cnx_clamp_mul_u8(counter.count, 2U);
-    if (counter.count != 255) {
+    counterHeaderCompound.count = 200U;
+    counterHeaderCompound.count = cnx_clamp_mul_u8(counterHeaderCompound.count, 2U);
+    if (counterHeaderCompound.count != 255) {
         return 5U;
     }
     total = 200U;
@@ -73,9 +73,9 @@ int main(void) {
     if (total != 255) {
         return 6U;
     }
-    counter.count = 10U;
-    counter.count = cnx_clamp_add_u8(counter.count, 5U);
-    if (counter.count != 15) {
+    counterHeaderCompound.count = 10U;
+    counterHeaderCompound.count = cnx_clamp_add_u8(counterHeaderCompound.count, 5U);
+    if (counterHeaderCompound.count != 15) {
         return 7U;
     }
     return 0U;

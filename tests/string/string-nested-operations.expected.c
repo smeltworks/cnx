@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-nested-operations.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -25,7 +27,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // ADR-045: Test chained/nested string operations
 // Validates: operations on results of other operations
-int main(void) {
+uint32_t runNestedOperations(void) {
     const char a[33] = "Hello";
     const char b[33] = " World";
     char concat[65] = "";
@@ -35,25 +37,25 @@ int main(void) {
         cnx_string_copy(&concat[cnx_used], b, 64U - cnx_used);
     }
     if ((uint32_t) strlen(concat) != 11) {
-        return 1;
+        return 1U;
     }
     if (64 != 64) {
-        return 2;
+        return 2U;
     }
     if (65 != 65) {
-        return 3;
+        return 3U;
     }
     const char source[65] = "Hello, World!";
     char sub[6] = "";
     cnx_string_copy(sub, source + 0, 5U);
     if ((uint32_t) strlen(sub) != 5) {
-        return 4;
+        return 4U;
     }
     if (5 != 5) {
-        return 5;
+        return 5U;
     }
     if (strcmp(sub, "Hello") != 0) {
-        return 6;
+        return 6U;
     }
     const char first[33] = "AB";
     const char second[33] = "CD";
@@ -64,34 +66,34 @@ int main(void) {
         cnx_string_copy(&combined[cnx_used], second, 64U - cnx_used);
     }
     if (strcmp(combined, "ABCD") != 0) {
-        return 7;
+        return 7U;
     }
     if ((uint32_t) strlen(combined) != 4) {
-        return 8;
+        return 8U;
     }
     const char text[21] = "Testing123";
     char letters[8] = "";
     cnx_string_copy(letters, text + 0, 7U);
     if (strcmp(letters, "Testing") != 0) {
-        return 9;
+        return 9U;
     }
     char numbers[4] = "";
     cnx_string_copy(numbers, text + 7, 3U);
     if (strcmp(numbers, "123") != 0) {
-        return 10;
+        return 10U;
     }
     const char msg[65] = "Example";
     const uint32_t len = (uint32_t) strlen(msg);
     const uint32_t cap = 64;
     const uint32_t sz = 65;
     if (len != 7) {
-        return 11;
+        return 11U;
     }
     if (cap != 64) {
-        return 12;
+        return 12U;
     }
     if (sz != 65) {
-        return 13;
+        return 13U;
     }
     const char prefix[17] = "pre";
     const char suffix[17] = "fix";
@@ -102,10 +104,10 @@ int main(void) {
         cnx_string_copy(&word[cnx_used], suffix, 32U - cnx_used);
     }
     if (strcmp(word, "prefix") != 0) {
-        return 14;
+        return 14U;
     }
     if ((uint32_t) strlen(word) != 6) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

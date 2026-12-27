@@ -11,7 +11,7 @@
 #include "lib/struct-field-late-slot.h"
 #include "lib/struct-field-late-slot-macro.h"
 
-void write() {
+void writeLate() {
     mut LatePacket late;
     late.LATE_SLOT <- 1;
     late.marker <- 2;

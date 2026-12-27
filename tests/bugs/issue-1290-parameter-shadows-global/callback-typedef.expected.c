@@ -26,26 +26,26 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // its parameters, and an array parameter's name is written there. A parameter
 // that shadows a file-scope name is written in the typedef under the C name
 // its prototype and definition use (`handler__buf`), not the global's.
-const uint32_t buf[2] = {70U, 80U};
+const uint32_t bufCallbackTypedef[2] = {70U, 80U};
 
-uint32_t seen = 0U;
+uint32_t seenCallbackTypedef = 0U;
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `buf` emitted as `handler__buf` (a plain `buf` would hide the file-scope `buf` for the rest of its scope, so `global.buf` would reach the local). */
-void handler(const uint32_t total, const uint32_t handler__buf[2]) {
-    seen = cnx_clamp_add_u32(total, handler__buf[1U]);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `bufCallbackTypedef` emitted as `handlerCallbackTypedef__bufCallbackTypedef` (a plain `bufCallbackTypedef` would hide the file-scope `bufCallbackTypedef` for the rest of its scope, so `global.bufCallbackTypedef` would reach the local). */
+void handlerCallbackTypedef(const uint32_t total, const uint32_t handlerCallbackTypedef__bufCallbackTypedef[2]) {
+    seenCallbackTypedef = cnx_clamp_add_u32(total, handlerCallbackTypedef__bufCallbackTypedef[1U]);
 }
 
-void run(handler_fp cb) {
+void runCallbackTypedef(handlerCallbackTypedef_fp cb) {
     const uint32_t local[2] = {1U, 2U};
     cb(5U, local);
 }
 
-int main(void) {
-    run(handler);
-    if (seen != 7) {
+uint32_t runTestCallbackTypedef(void) {
+    runCallbackTypedef(handlerCallbackTypedef);
+    if (seenCallbackTypedef != 7) {
         return 1U;
     }
-    if (buf[1U] != 80) {
+    if (bufCallbackTypedef[1U] != 80) {
         return 2U;
     }
     return 0U;

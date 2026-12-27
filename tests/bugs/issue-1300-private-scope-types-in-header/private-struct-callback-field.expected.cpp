@@ -12,29 +12,29 @@
 // Issue #1300 review: ADR-029 callback field in a PRIVATE scope struct.
 //
 // The .c's own struct emitter had no callback-typedef resolution, so a
-// function-typed field came out as the bare function name -- `onTick cb;`,
+// function-typed field came out as the bare function name -- `onTickStructCallback cb;`,
 // which gcc rejects with "expected specifier-qualifier-list". The header
 // emitted `onTick_fp cb;` correctly, so the defect was reachable only once
 // private structs started being defined in the .c.
 //
 // Negative control: the public twin below it must still reach the header with
 // the same typedef, so this fails if the two files diverge in either direction.
-void onTick(const uint32_t v) {
+void onTickStructCallback(const uint32_t v) {
 }
 
 /* Scope: Sched */
 
 typedef struct Sched__PrivHolder {
-    onTick_fp cb;
+    onTickStructCallback_fp cb;
     uint32_t n;
 } Sched__PrivHolder;
 
 uint32_t Sched__countPrivate(void) {
-    const Sched__PrivHolder p = { .cb = onTick, .n = 2U };
+    const Sched__PrivHolder p = { .cb = onTickStructCallback, .n = 2U };
     return p.n;
 }
 
-int main(void) {
+int32_t entryStructCallback(void) {
     const uint32_t got = Sched__countPrivate();
     if (got != 2) {
         return 1;

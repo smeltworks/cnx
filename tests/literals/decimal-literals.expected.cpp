@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "decimal-literals.test.hpp"
+
 #include <stdint.h>
 
 // test-coverage: 32.1-decimal-literals
 // test-execution
 // Tests: Unsuffixed decimal integer literals with type inference
 // Validates that plain integers work correctly when type is inferred from context
-int main(void) {
+uint32_t runDecimalLiterals(void) {
     const uint8_t byte = 200U;
     if (byte != 200) {
         return 1U;

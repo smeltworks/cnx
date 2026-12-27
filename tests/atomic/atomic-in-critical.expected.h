@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint32_t sharedCounter;
-extern volatile uint16_t sequence;
-extern uint8_t buffer[64];
-extern uint32_t writeIdx;
+extern volatile uint32_t sharedCounterCritical;
+extern volatile uint16_t sequenceCritical;
+extern uint8_t bufferCritical[64];
+extern uint32_t writeIdxCritical;
 
 /* Function prototypes */
 void criticalUpdate(void);
 void enqueueWithCount(const uint8_t data);
 void batchUpdate(const uint32_t delta);
 void conditionalIncrement(void);
+void entryCritical(void);
 
 #ifdef __cplusplus
 }

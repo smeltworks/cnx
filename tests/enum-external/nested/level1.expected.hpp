@@ -14,11 +14,11 @@ extern "C" {
 
 /* Struct definitions */
 typedef struct NestedExtEnum__Config {
-    ELevel level;
+    ELevelLevel2 level;
 } NestedExtEnum__Config;
 
 /* Function prototypes */
-void setMedium(NestedExtEnum__Config& cfg);
+void setMediumLevel1(NestedExtEnum__Config& cfg);
 
 #ifdef __cplusplus
 }

@@ -10,47 +10,47 @@
 
 // test-execution
 // #1668 review: a bit write through a local that shadows a global writes the
-// local. The write rebuilt its target from the source spelling, `gs`, while
+// local. The write rebuilt its target from the source spelling, `gsShadowBits`, while
 // the local is emitted as `f__gs`: the bits went to the global, and the
 // program compiled clean.
-S gs = { .flags = 0U, .arr = {0U, 0U, 0U, 0U} };
+SShadowBits gsShadowBits = { .flags = 0U, .arr = {0U, 0U, 0U, 0U} };
 
-uint32_t f(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `gs` emitted as `f__gs` (a plain `gs` would hide the file-scope `gs` for the rest of its scope, so `global.gs` would reach the local). */
-    S f__gs = gs;
-    f__gs.flags = (uint8_t)((f__gs.flags & ~(1U << 2)) | (1U << 2));
-    f__gs.arr[1] = (uint8_t)((f__gs.arr[1] & ~(1U << 3)) | (1U << 3));
-    f__gs.arr[2] = (uint8_t)((f__gs.arr[2] & ~(0xFU << 0)) | (5U << 0));
-    if (gs.flags != 0) {
+uint32_t fShadowBits(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `gsShadowBits` emitted as `fShadowBits__gsShadowBits` (a plain `gsShadowBits` would hide the file-scope `gsShadowBits` for the rest of its scope, so `global.gsShadowBits` would reach the local). */
+    SShadowBits fShadowBits__gsShadowBits = gsShadowBits;
+    fShadowBits__gsShadowBits.flags = (uint8_t)((fShadowBits__gsShadowBits.flags & ~(1U << 2)) | (1U << 2));
+    fShadowBits__gsShadowBits.arr[1] = (uint8_t)((fShadowBits__gsShadowBits.arr[1] & ~(1U << 3)) | (1U << 3));
+    fShadowBits__gsShadowBits.arr[2] = (uint8_t)((fShadowBits__gsShadowBits.arr[2] & ~(0xFU << 0)) | (5U << 0));
+    if (gsShadowBits.flags != 0) {
         return 1U;
     }
-    if (gs.arr[1U] != 0) {
+    if (gsShadowBits.arr[1U] != 0) {
         return 2U;
     }
-    if (gs.arr[2U] != 0) {
+    if (gsShadowBits.arr[2U] != 0) {
         return 3U;
     }
-    if (f__gs.flags != 4) {
+    if (fShadowBits__gsShadowBits.flags != 4) {
         return 4U;
     }
-    if (f__gs.arr[1U] != 8) {
+    if (fShadowBits__gsShadowBits.arr[1U] != 8) {
         return 5U;
     }
-    if (f__gs.arr[2U] != 5) {
+    if (fShadowBits__gsShadowBits.arr[2U] != 5) {
         return 6U;
     }
     return 0U;
 }
 
 // NEGATIVE CONTROL: with no local in the way, the global is written
-void g(void) {
-    gs.flags = (uint8_t)((gs.flags & ~(1U << 1)) | (1U << 1));
+void gShadowBits(void) {
+    gsShadowBits.flags = (uint8_t)((gsShadowBits.flags & ~(1U << 1)) | (1U << 1));
 }
 
-int main(void) {
-    const uint32_t result = f();
-    g();
-    if (gs.flags != 2) {
+uint32_t runShadowBits(void) {
+    const uint32_t result = fShadowBits();
+    gShadowBits();
+    if (gsShadowBits.flags != 2) {
         return 10U;
     }
     return result;

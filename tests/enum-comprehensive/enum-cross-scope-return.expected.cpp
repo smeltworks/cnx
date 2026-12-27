@@ -9,23 +9,23 @@
 
 // test-execution
 // Tests: Cross-scope method call returning enum (global.Scope.method() pattern)
-/* Scope: Provider */
+/* Scope: ProviderCrossReturn */
 
-ECategory Provider__getCategory(void) {
-    return ECategory__CAT_A;
+ECategoryCrossReturn ProviderCrossReturn__getCategory(void) {
+    return ECategoryCrossReturn__CAT_A;
 }
 
-/* Scope: Consumer */
+/* Scope: ConsumerCrossReturn */
 
-uint32_t Consumer__test(void) {
-    const ECategory cat = Provider__getCategory();
-    if (cat == ECategory__CAT_A) {
+uint32_t ConsumerCrossReturn__test(void) {
+    const ECategoryCrossReturn cat = ProviderCrossReturn__getCategory();
+    if (cat == ECategoryCrossReturn__CAT_A) {
         return 0U;
     }
     return 1U;
 }
 
-int main(void) {
-    const uint32_t result = Consumer__test();
+uint32_t runCrossReturn(void) {
+    const uint32_t result = ConsumerCrossReturn__test();
     return result;
 }

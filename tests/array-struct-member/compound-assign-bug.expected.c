@@ -33,17 +33,17 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 // Verifies arr[i].field +<- value generates += correctly (was losing the +=)
 /* Scope: CompoundBug */
 
-CompoundBug__Counter counters[2] = {0};
+CompoundBug__Counter countersBug[2] = {0};
 
-int main(void) {
-    counters[0].value = 100;
-    counters[1].value = 200;
-    counters[0].value = cnx_clamp_add_i32(counters[0].value, 10);
-    counters[1].value = cnx_clamp_sub_i32(counters[1].value, 50);
-    if (counters[0U].value != 110) {
+int32_t entryBug(void) {
+    countersBug[0].value = 100;
+    countersBug[1].value = 200;
+    countersBug[0].value = cnx_clamp_add_i32(countersBug[0].value, 10);
+    countersBug[1].value = cnx_clamp_sub_i32(countersBug[1].value, 50);
+    if (countersBug[0U].value != 110) {
         return 1;
     }
-    if (counters[1U].value != 150) {
+    if (countersBug[1U].value != 150) {
         return 1;
     }
     return 0;

@@ -11,19 +11,19 @@
 // function-as-type, and every element of an array of one, holds the function
 // its type was defined from -- at file scope, as a scope member and as a local.
 // It was the aggregate zero (`tickDefault_fp loc[2] = {0};`), a NULL call.
-uint32_t tickDefault(void) {
+uint32_t tickDefaultStandalone(void) {
     return 10U;
 }
 
-const tickDefault_fp globalOne = tickDefault;
+const tickDefaultStandalone_fp globalOne = tickDefaultStandalone;
 
-const tickDefault_fp globalArr[2] = { tickDefault, tickDefault };
+const tickDefaultStandalone_fp globalArrStandalone[2] = { tickDefaultStandalone, tickDefaultStandalone };
 
-/* Scope: E */
-const tickDefault_fp E__member = tickDefault;
+/* Scope: EStandalone */
+const tickDefaultStandalone_fp EStandalone__member = tickDefaultStandalone;
 
-int main(void) {
-    tickDefault_fp loc[2] = { tickDefault, tickDefault };
-    loc[0] = tickDefault;
+uint32_t entryStandalone(void) {
+    tickDefaultStandalone_fp loc[2] = { tickDefaultStandalone, tickDefaultStandalone };
+    loc[0] = tickDefaultStandalone;
     return 0U;
 }

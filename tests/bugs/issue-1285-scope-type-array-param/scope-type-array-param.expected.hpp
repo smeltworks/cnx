@@ -14,22 +14,23 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    S__Mode__ALPHA = 5,
-    S__Mode__BETA = 6
-} S__Mode;
+    SScopeType__Mode__ALPHA = 5,
+    SScopeType__Mode__BETA = 6
+} SScopeType__Mode;
 
 /* Struct definitions */
-typedef struct S__Point {
+typedef struct SScopeType__Point {
     uint32_t x;
     uint32_t y;
-} S__Point;
+} SScopeType__Point;
 
 /* Function prototypes */
-uint32_t S__sumThroughArrayParam(const S__Point points[2]);
-uint32_t S__writeThroughArrayParam(S__Point points[2]);
-uint32_t S__sumThroughScalarParam(const S__Point& point);
-uint32_t S__countBeta(const S__Mode modes[3]);
-uint32_t S__runAll(void);
+uint32_t SScopeType__sumThroughArrayParam(const SScopeType__Point points[2]);
+uint32_t SScopeType__writeThroughArrayParam(SScopeType__Point points[2]);
+uint32_t SScopeType__sumThroughScalarParam(const SScopeType__Point& point);
+uint32_t SScopeType__countBeta(const SScopeType__Mode modes[3]);
+uint32_t SScopeType__runAll(void);
+uint32_t runScopeType(void);
 
 #ifdef __cplusplus
 }

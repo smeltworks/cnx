@@ -4,11 +4,11 @@
 // terminator. Both describe a BUFFER, and nothing else has one. Until #1322
 // these were codegen throws reporting `1:0`.
 
-struct Holder {
+struct HolderStorage {
     string<8> name;
 }
 
-scope Store {
+scope StoreStorage {
     // NEGATIVE CONTROL -- a scope variable named `capacity`. A property name is
     // only a property when it names nothing else.
     u8 capacity <- 0;
@@ -22,11 +22,11 @@ void takesString(string<8> s) {
     u32 c <- s.capacity;
 }
 
-void main() {
+void entryStorage() {
     string<16> s <- "hi";
     u8[4] arr <- [1, 2, 3, 4];
     u32 x <- 5;
-    mut Holder h;
+    mut HolderStorage h;
     h.name <- "ok";
 
     // NEGATIVE CONTROLS -- both properties on a string, declared and as a

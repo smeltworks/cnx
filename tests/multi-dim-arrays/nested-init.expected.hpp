@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t data[2][3];
+extern const uint8_t dataNestedInit[2][3];
+
+/* Function prototypes */
+int32_t entryNestedInit(void);
 
 #ifdef __cplusplus
 }

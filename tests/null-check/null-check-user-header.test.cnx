@@ -4,10 +4,10 @@
 // is the null pointer (MISRA C:2012 Rule 11.9), not ADR-015's brace zero.
 #include "user-api-no-stddef.h"
 
-mut u8 witness <- 0;
+mut u8 witnessUser <- 0;
 mut cstring gname;
 
-scope Board {
+scope BoardUser {
     mut cstring label;
 
     public void load() {
@@ -15,17 +15,17 @@ scope Board {
     }
 }
 
-u32 main() {
+u32 entryUser() {
     cstring c_name <- user_device_name();
     if (c_name != C_NULL) {
-        witness <- 1;
+        witnessUser <- 1;
     }
     gname <- user_device_name();
-    Board.load();
+    BoardUser.load();
     mut cstring c_local;
     c_local <- user_device_name();
     if (c_local != C_NULL) {
-        witness <- 2;
+        witnessUser <- 2;
     }
     return 0;
 }

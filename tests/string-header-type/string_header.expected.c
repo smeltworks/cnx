@@ -10,13 +10,13 @@
 
 // Test: string<N> types should generate char[N+1] in headers
 // Bug #427: Headers emit string<N> instead of char[N+1]
-const char greeting[33] = "Hello";
+const char greetingStringHeader[33] = "Hello";
 
 // C-style allowed for string arrays (grammar limitation)
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-const char labels[3][17] = {"one", "two", "three"};
+const char labelsStringHeader[3][17] = {"one", "two", "three"};
 
-int main(void) {
-    const uint32_t len = (uint32_t) strlen(greeting);
+void entryStringHeader(void) {
+    const uint32_t len = (uint32_t) strlen(greetingStringHeader);
 }

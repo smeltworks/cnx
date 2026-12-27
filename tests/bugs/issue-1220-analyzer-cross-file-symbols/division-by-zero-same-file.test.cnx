@@ -2,24 +2,24 @@
 // test-error
 // E0800/E0802: division and modulo by a const zero -- matrix cell: same file
 
-u32 ZERO <- 0;
+u32 ZERODivisionBy <- 0;
 
-u32 globalDivide <- 10 / ZERO;
-u32 globalModulo <- 10 % ZERO;
+u32 globalDivideDivisionBy <- 10 / ZERODivisionBy;
+u32 globalModuloDivisionBy <- 10 % ZERODivisionBy;
 
-u32 topLevelFunction() {
-    u32 divided <- 10 / ZERO;
-    u32 remainder <- 10 % ZERO;
+u32 topLevelFunctionDivisionBy() {
+    u32 divided <- 10 / ZERODivisionBy;
+    u32 remainder <- 10 % ZERODivisionBy;
     return divided + remainder;
 }
 
-scope Widget {
-    u32 memberDivide <- 10 / ZERO;
-    u32 memberModulo <- 10 % ZERO;
+scope WidgetDivisionBy {
+    u32 memberDivide <- 10 / ZERODivisionBy;
+    u32 memberModulo <- 10 % ZERODivisionBy;
 
     u32 methodValue() {
-        u32 divided <- 10 / ZERO;
-        u32 remainder <- 10 % ZERO;
+        u32 divided <- 10 / ZERODivisionBy;
+        u32 remainder <- 10 % ZERODivisionBy;
         return divided + remainder;
     }
 }

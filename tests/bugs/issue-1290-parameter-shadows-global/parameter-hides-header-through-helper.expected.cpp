@@ -31,13 +31,13 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `level` emitted as `twice__level` (a plain `level` would hide the file-scope `level` for the rest of its scope, so `global.level` would reach the local). */
-uint8_t twice(const uint8_t twice__level) {
-    return cnx_clamp_add_u8(twice__level, twice__level);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `level` emitted as `twiceHides__level` (a plain `level` would hide the file-scope `level` for the rest of its scope, so `global.level` would reach the local). */
+uint8_t twiceHides(const uint8_t twiceHides__level) {
+    return cnx_clamp_add_u8(twiceHides__level, twiceHides__level);
 }
 
-int main(void) {
-    const uint8_t doubled = twice(2U);
+uint32_t runHides(void) {
+    const uint8_t doubled = twiceHides(2U);
     if (doubled != 4) {
         return 1U;
     }

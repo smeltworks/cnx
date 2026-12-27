@@ -11,19 +11,19 @@
 // quotient of 100.
 #include "adr-044-bounded-relay.cnx"
 
-void run(u8 reading) {
-    setShared(150);
-    setShared(100);
-    sharedLevel +<- 101;
-    sharedLevel +<- 100;
-    bool overDefault <- safe_div(sharedLevel, reading, reading, 150);
-    bool fineDefault <- safe_div(sharedLevel, reading, reading, 100);
+void runArguments(u8 reading) {
+    setSharedAdr(150);
+    setSharedAdr(100);
+    sharedLevelAdr +<- 101;
+    sharedLevelAdr +<- 100;
+    bool overDefault <- safe_div(sharedLevelAdr, reading, reading, 150);
+    bool fineDefault <- safe_div(sharedLevelAdr, reading, reading, 100);
     if (overDefault = fineDefault) {
-        sharedLevel <- 0;
+        sharedLevelAdr <- 0;
     }
-    bool overQuotient <- safe_div(sharedLevel, 250, 2, 0);
-    bool fineQuotient <- safe_div(sharedLevel, 200, 2, 0);
+    bool overQuotient <- safe_div(sharedLevelAdr, 250, 2, 0);
+    bool fineQuotient <- safe_div(sharedLevelAdr, 200, 2, 0);
     if (overQuotient = fineQuotient) {
-        sharedLevel <- 0;
+        sharedLevelAdr <- 0;
     }
 }

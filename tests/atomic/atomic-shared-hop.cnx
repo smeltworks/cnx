@@ -3,4 +3,4 @@
 
 #include "atomic-shared.cnx"
 
-u32 ATOMIC_SHARED_HOP_MARKER <- 2;
+u32 ATOMIC_SHARED_HOP_MARKERHop <- 2;

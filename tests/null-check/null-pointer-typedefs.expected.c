@@ -10,7 +10,7 @@
 // `void *`, `int *` and a function pointer are pointers spelled with no `*`, so
 // their zero is NULL / nullptr (MISRA C:2012 Rule 11.9) at every declaration site,
 // as is a typedef of one (`vh2_t`), whose own declared type has no `*` either.
-#include "user-pointer-typedefs.h"
+#include "../../../../tests/null-check/user-pointer-typedefs.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -27,25 +27,25 @@ isr_t gcb = NULL;
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
 vh2_t gchain = NULL;
 
-/* Scope: Board */
+/* Scope: BoardTypedefs */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static vhandle_t Board__sv = NULL;
+static vhandle_t BoardTypedefs__sv = NULL;
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static isr_t Board__scb = NULL;
+static isr_t BoardTypedefs__scb = NULL;
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static vh2_t Board__schain = NULL;
+static vh2_t BoardTypedefs__schain = NULL;
 
-void Board__load(void) {
-    Board__sv = user_handle();
-    Board__scb = user_pick_isr();
-    Board__schain = user_handle();
+void BoardTypedefs__load(void) {
+    BoardTypedefs__sv = user_handle();
+    BoardTypedefs__scb = user_pick_isr();
+    BoardTypedefs__schain = user_handle();
 }
 
-int main(void) {
+uint32_t entryTypedefs(void) {
     gv = user_handle();
     gi = user_int();
     gcb = user_pick_isr();
-    Board__load();
+    BoardTypedefs__load();
     /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
     vhandle_t lv = NULL;
     lv = user_handle();

@@ -10,39 +10,39 @@
 #include <stdio.h>
 #include "scanf-qualified-hw.h"
 
-register GpioPort {
+register GpioPortQualified {
     0x00 rw u32 DR,
 }
 
-GpioPort GPIO(0x42000000);
+GpioPortQualified GPIOQualified(0x42000000);
 
-struct Sample {
+struct SampleQualified {
     u32 value;
 }
 
-atomic u32 shared;
-volatile mut Sample cfg;
+atomic u32 sharedQualified;
+volatile mut SampleQualified cfgQualified;
 
-scope Store {
+scope StoreQualified {
     public atomic u32 count <- 0;
 }
 
-void parse() {
+void parseQualified() {
     volatile mut u32 reading <- 0;
-    volatile mut Sample sample <- { value: 0 };
+    volatile mut SampleQualified sample <- { value: 0 };
     mut u32 parsed <- 0;
-    i32 a <- global.sscanf("3", "%u", shared);
+    i32 a <- global.sscanf("3", "%u", sharedQualified);
     i32 b <- global.sscanf("3", "%u", reading);
-    i32 c <- global.sscanf("3", "%u", GPIO.DR);
+    i32 c <- global.sscanf("3", "%u", GPIOQualified.DR);
     i32 d <- global.sscanf("3", "%u", sample.value);
     i32 e <- global.sscanf("3", "%u", parsed);
-    i32 g <- global.sscanf("3", "%u", Store.count);
+    i32 g <- global.sscanf("3", "%u", StoreQualified.count);
     i32 h <- global.sscanf("3", "%u", hw_flag);
-    i32 i <- global.sscanf("3", "%u", (cfg).value);
+    i32 i <- global.sscanf("3", "%u", (cfgQualified).value);
 }
 
-scope Reader {
-    public void parse() {
+scope ReaderQualified {
+    public void parseQualified() {
         volatile mut u32 reading <- 0;
         i32 f <- global.sscanf("3", "%u", reading);
     }

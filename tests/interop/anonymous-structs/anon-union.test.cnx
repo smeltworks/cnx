@@ -3,7 +3,7 @@
 // Test: Anonymous union inside struct
 #include "anon_types.h"
 
-i32 main() {
+u32 runAnon() {
     // Test 1: Anonymous union - int variant
     Variant v1 <- { type: 1, data: { int_val: 42 } };
 

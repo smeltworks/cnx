@@ -1,21 +1,21 @@
 // test-execution
 // Control for E0925: a member of the enum being declared is an i32 there (ADR-017)
 
-enum EPerm {
+enum EPermValueControl {
     READ <- 1,
     WRITE <- 2,
-    RW <- EPerm.READ | EPerm.WRITE,
-    NEXT <- EPerm.RW + 1
+    RW <- EPermValueControl.READ | EPermValueControl.WRITE,
+    NEXT <- EPermValueControl.RW + 1
 }
 
-u32 main() {
-    if ((u8)EPerm.RW != 3) {
+u32 runValueControl() {
+    if ((u8)EPermValueControl.RW != 3) {
         return 1;
     }
-    if ((u8)EPerm.NEXT != 4) {
+    if ((u8)EPermValueControl.NEXT != 4) {
         return 2;
     }
-    if ((EPerm.READ < EPerm.WRITE) = false) {
+    if ((EPermValueControl.READ < EPermValueControl.WRITE) = false) {
         return 3;
     }
     return 0;

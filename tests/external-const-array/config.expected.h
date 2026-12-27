@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t DEVICE_COUNT;
+extern const uint8_t DEVICE_COUNTConfig;
 
 #ifdef __cplusplus
 }

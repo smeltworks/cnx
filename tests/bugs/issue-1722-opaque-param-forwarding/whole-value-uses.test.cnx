@@ -27,7 +27,7 @@ bool sameHandle(Dev a, Dev b) {
     return a = b;
 }
 
-i32 main() {
+u32 runWholeUses() {
     mut Dev d <- dev_create();
     Dev other <- dev_create();
 

@@ -10,7 +10,7 @@
 #include "switch-declarations.cnx"
 
 // NEGATIVE CONTROL -- the same imported enum, covered completely.
-void okExhaustive(EShared s) {
+void okExhaustiveDirect(EShared s) {
     switch (s) {
         case EShared.A {}
         case EShared.B {}
@@ -18,7 +18,7 @@ void okExhaustive(EShared s) {
     }
 }
 
-void missesOne(EShared s) {
+void missesOneDirect(EShared s) {
     switch (s) {
         case EShared.A {}
         case EShared.B {}

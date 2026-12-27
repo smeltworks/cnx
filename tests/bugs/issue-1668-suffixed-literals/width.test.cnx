@@ -9,7 +9,7 @@ u8 addAtU8(u8 b) {
     return b + 100;
 }
 
-u32 main() {
+u32 runWid() {
     u8 b <- 200;
 
     u32 r1 <- b + 100u32;

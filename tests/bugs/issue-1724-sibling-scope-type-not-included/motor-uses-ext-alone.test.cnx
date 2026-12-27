@@ -11,9 +11,9 @@
 #include "ext_config.h"
 #include "motor-uses-ext.cnx"
 
-i32 main() {
+u32 runExt() {
     Config theirs <- { a: 3, b: 4 };
-    i32 fromTheirs <- Motor.useTheirs(theirs);
+    i32 fromTheirs <- MotorConfig.useTheirs(theirs);
     if (fromTheirs != 3) {
         return 1;
     }

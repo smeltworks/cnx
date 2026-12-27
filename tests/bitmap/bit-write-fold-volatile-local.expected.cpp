@@ -18,10 +18,10 @@ extern volatile const uint8_t V = 0U;
 
 extern volatile const bool VB = !false;
 
-extern const bool ON = !false;
+extern const bool ONVolatile = !false;
 
-int main(void) {
-    F g = {};
+uint32_t runVolatile(void) {
+    FVolatile g = {};
     uint8_t word = 0U;
     g = (uint8_t)((g & ~(1U << 0)) | (((V != 0) ? 1U : 0U) << 0));
     if (((g >> 0) & 0x1U) != false) {

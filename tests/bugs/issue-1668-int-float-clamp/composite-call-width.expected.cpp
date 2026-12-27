@@ -23,25 +23,25 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // #1668 (C6b, S11): a composite's clamp helper is sized by every value leaf
 // the one operand typer types -- a scope method's result included. Before,
-// 2.2 typed only the variable, so `small + Meter.reading()` saturated at
+// 2.2 typed only the variable, so `small + MeterCallWidth.reading()` saturated at
 // u8's 255 though the sum is a u32.
-/* Scope: Meter */
+/* Scope: MeterCallWidth */
 
-uint32_t Meter__reading(void) {
+uint32_t MeterCallWidth__reading(void) {
     return 100U;
 }
 
-uint32_t Meter__doubled(const uint8_t small) {
-    return cnx_clamp_add_u32(small, Meter__reading());
+uint32_t MeterCallWidth__doubled(const uint8_t small) {
+    return cnx_clamp_add_u32(small, MeterCallWidth__reading());
 }
 
-int main(void) {
+uint32_t runCallWidth(void) {
     const uint8_t small = 200U;
-    const uint32_t r = cnx_clamp_add_u32(small, Meter__reading());
+    const uint32_t r = cnx_clamp_add_u32(small, MeterCallWidth__reading());
     if (r != 300) {
         return 1U;
     }
-    const uint32_t d = Meter__doubled(small);
+    const uint32_t d = MeterCallWidth__doubled(small);
     if (d != 300) {
         return 2U;
     }

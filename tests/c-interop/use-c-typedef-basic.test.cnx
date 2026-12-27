@@ -5,7 +5,7 @@
 
 #include "c-interop/typedefs.h"
 
-u32 main() {
+u32 runTypedefBasic() {
 
     // Test 1: Use byte_t (typedef uint8_t)
     byte_t b <- 255;

@@ -12,7 +12,7 @@
 // memory is measured by it, and a list given for a parameter of it is written
 // as it: a second spelling of the struct is another type in C, and in C++ is
 // no type a `sizeof` can define.
-#include "sensors.h"
+#include "../../../../../tests/bugs/issue-1609-array-typedef-memory/sensors.h"
 
 #include <stdint.h>
 
@@ -77,7 +77,7 @@ uint32_t namedGainOf(const sensor_t sensors[3]) {
     return sensors[2U].gain;
 }
 
-int main(void) {
+uint32_t runUses(void) {
     const uint32_t whole = sensors_size();
     const uint32_t each = sensor_size();
     const sensors_t first = {{ .level = 1, .gain = 10 }, { .level = 2, .gain = 20 }, { .level = 3, .gain = 30 }};
@@ -86,60 +86,60 @@ int main(void) {
     uint8_t raw[((uint32_t)sizeof(sensors_t))] = {0} /* MISRA C:2012 Rule 9.3: zero fill written {0} (the array's size is a macro cnx does not fold, so the fill cannot list every element, and {0} is the only partial list the rule allows). */;
     uint32_t got = bytesOf(first);
     if (got != cnx_clamp_add_u32(whole, 1)) {
-        return 1;
+        return 1U;
     }
     got = elementBytesOf(first);
     if (got != cnx_clamp_add_u32(each, 2)) {
-        return 2;
+        return 2U;
     }
     got = rowsBytesOf(rows);
     if (got != cnx_clamp_add_u32(cnx_clamp_mul_u32(whole, 2), 3)) {
-        return 3;
+        return 3U;
     }
     got = rowBitsOf(rows);
     if (got != cnx_clamp_add_u32(cnx_clamp_mul_u32(whole, 8), 4)) {
-        return 4;
+        return 4U;
     }
     got = ((uint32_t)sizeof(sensors_t));
     if (got != whole) {
-        return 5;
+        return 5U;
     }
     raw[cnx_clamp_sub_u32(whole, 1)] = 7U;
     if (raw[cnx_clamp_sub_u32(whole, 1U)] != 7) {
-        return 6;
+        return 6U;
     }
     got = ((uint32_t)sizeof(uint8_t) * (((uint32_t)sizeof(sensors_t))));
     if (got != whole) {
-        return 7;
+        return 7U;
     }
     got = namedBytesOf(named);
     if (got != cnx_clamp_add_u32(whole, 1)) {
-        return 8;
+        return 8U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     got = gainOf((const sensors_t){{ .level = 1, .gain = 13 }, { .level = 2, .gain = 23 }, { .level = 3, .gain = 33 }});
     if (got != 33) {
-        return 9;
+        return 9U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     got = rowGainOf((const sensors_t[2]){{{ .level = 1, .gain = 14 }, { .level = 2, .gain = 24 }, { .level = 3, .gain = 34 }}, {{ .level = 4, .gain = 44 }, { .level = 5, .gain = 54 }, { .level = 6, .gain = 64 }}});
     if (got != 64) {
-        return 10;
+        return 10U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     const uint8_t last = lastByteOf((const frames_t){{ .data = {1, 2, 3, 4}, .count = 4 }, { .data = {5, 6, 7, 8}, .count = 4 }});
     if (last != 8) {
-        return 11;
+        return 11U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     got = last_gain((const sensors_t){{ .level = 1U, .gain = 15U }, { .level = 2U, .gain = 25U }, { .level = 3U, .gain = 35U }});
     if (got != 35) {
-        return 12;
+        return 12U;
     }
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     got = namedGainOf((const sensor_t[3]){{ .level = 1U, .gain = 16U }, { .level = 2U, .gain = 26U }, { .level = 3U, .gain = 36U }});
     if (got != 36) {
-        return 13;
+        return 13U;
     }
     sensors_t copied = {{ .level = 0, .gain = 0 }, { .level = 0, .gain = 0 }, { .level = 0, .gain = 0 }};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
@@ -147,11 +147,11 @@ int main(void) {
         copied[cnx_tmp0] = first[cnx_tmp0];
     }
     if (copied[2U].gain != 30) {
-        return 14;
+        return 14U;
     }
     copied[2] = first[0U];
     if (copied[2U].gain != 10) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

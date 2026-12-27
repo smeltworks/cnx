@@ -6,12 +6,20 @@
 
 #include "header-bit-field.h"
 
-mut CReg r;
-void main() {
-    r <- { mode: 0, wide: 0, level: 0, flag: 0, rest: 0, count: 0, fast: 0 };
+mut CReg rBitCompound;
+void entryBitCompound() {
+    rBitCompound <- {
+        mode: 0,
+        wide: 0,
+        level: 0,
+        flag: 0,
+        rest: 0,
+        count: 0,
+        fast: 0
+    };
     // NEGATIVE CONTROL -- a plain field is one storage location.
-    r.count +<- 1;
+    rBitCompound.count +<- 1;
 
     // ASSERTIONS
-    r.mode +<- 1;
+    rBitCompound.mode +<- 1;
 }

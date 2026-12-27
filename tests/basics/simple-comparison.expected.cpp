@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "simple-comparison.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Tests: Comparison and logical operators
 // Demonstrates: =, !=, <, >, <=, >=, &&, ||, !
-int main(void) {
+uint32_t runSimpleComparison(void) {
     const uint32_t a = 10U;
     const uint32_t b = 20U;
     const uint32_t c = 10U;

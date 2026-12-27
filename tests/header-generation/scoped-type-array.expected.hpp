@@ -13,22 +13,25 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Container__Item {
+typedef struct ContainerScopedType__Item {
     int32_t value;
     uint8_t flags;
-} Container__Item;
-typedef struct Container__Collection {
-    Container__Item items[4];
+} ContainerScopedType__Item;
+typedef struct ContainerScopedType__Collection {
+    ContainerScopedType__Item items[4];
     uint32_t count;
-} Container__Collection;
-typedef struct User__Data {
-    Container__Item cached[2];
+} ContainerScopedType__Collection;
+typedef struct UserScopedType__Data {
+    ContainerScopedType__Item cached[2];
     uint32_t version;
-} User__Data;
+} UserScopedType__Data;
 
 /* External variables */
-extern Container__Collection collection;
-extern User__Data userData;
+extern ContainerScopedType__Collection collection;
+extern UserScopedType__Data userData;
+
+/* Function prototypes */
+void entryScopedType(void);
 
 #ifdef __cplusplus
 }

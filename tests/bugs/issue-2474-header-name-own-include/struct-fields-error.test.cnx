@@ -8,6 +8,6 @@
 
 u32 main() {
     bumpCounterA();
-    bumpCounterB();
-    return counterB();
+    bumpCounterBStructB();
+    return counterBStructB();
 }

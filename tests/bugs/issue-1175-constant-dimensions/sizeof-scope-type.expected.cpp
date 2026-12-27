@@ -11,23 +11,23 @@
 // 0. Since #1975 the size is `P.type_byte_length`, a type named by ADR-057 as every
 // type is, folded beside the macro C evaluates.
 //
-// NEGATIVE CONTROL: `plain`, a primitive's length, which folds to 4.
-#include "mac.h"
+// NEGATIVE CONTROL: `plainSizeofScope`, a primitive's length, which folds to 4.
+#include "../../../../../tests/bugs/issue-1175-constant-dimensions/mac.h"
 
 #include <stdint.h>
 
-/* Scope: S */
+/* Scope: SSizeofScope */
 
-typedef struct S__P {
+typedef struct SSizeofScope__P {
     uint32_t a;
-} S__P;
-static const uint8_t S__buf[MACRO_N + 4] = {0U};
+} SSizeofScope__P;
+static const uint8_t SSizeofScope__buf[MACRO_N + 4] = {0U};
 
-uint8_t S__first(void) {
-    return S__buf[0U];
+uint8_t SSizeofScope__first(void) {
+    return SSizeofScope__buf[0U];
 }
 
-extern const uint8_t plain[MACRO_N + 4] = {};
+extern const uint8_t plainSizeofScope[MACRO_N + 4] = {};
 
-int main(void) {
+void entrySizeofScope(void) {
 }

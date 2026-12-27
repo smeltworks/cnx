@@ -2,41 +2,41 @@
 // test-adr: 057
 // #1290: ADR-057 says `global.` sees PAST a shadow. C has no `::`, so a
 // PARAMETER that shadows a file-scope name must be emitted under a distinct C
-// name, as a shadowing local already is (#1289). Emitted as plain `total`, the
-// parameter hides the global for the whole body and `global.total` silently
+// name, as a shadowing local already is (#1289). Emitted as plain `totalShadowsGlobal`, the
+// parameter hides the global for the whole body and `global.totalShadowsGlobal` silently
 // reads the parameter: wrong value, gcc clean, exit 0.
 //
 // Every value is distinct, so a wrong binding cannot pass by coincidence.
 
-u32 total <- 7;
-u32[2] buf <- [70, 80];
+u32 totalShadowsGlobal <- 7;
+u32[2] bufShadowsGlobal <- [70, 80];
 
-scope S {
-    // The reproduction: `global.total` must read the global, not the argument
-    public u32 paramCase(u32 total) {
-        return global.total;
+scope SShadowsGlobal {
+    // The reproduction: `global.totalShadowsGlobal` must read the global, not the argument
+    public u32 paramCase(u32 totalShadowsGlobal) {
+        return global.totalShadowsGlobal;
     }
 
     // A bare reference still means the parameter
-    public u32 bareCase(u32 total) {
-        return total;
+    public u32 bareCase(u32 totalShadowsGlobal) {
+        return totalShadowsGlobal;
     }
 
     // Both, in one expression
-    public u32 bothCase(u32 total) {
-        return total + global.total;
+    public u32 bothCase(u32 totalShadowsGlobal) {
+        return totalShadowsGlobal + global.totalShadowsGlobal;
     }
 
     // A write through the shadowing parameter lands on the argument, and the
     // global stays as it was
-    public u32 writeCase(mut u32 total) {
-        total <- 5;
-        return global.total;
+    public u32 writeCase(mut u32 totalShadowsGlobal) {
+        totalShadowsGlobal <- 5;
+        return global.totalShadowsGlobal;
     }
 
     // An array parameter shadowing a file-scope array
-    public u32 arrayCase(u32[2] buf) {
-        return buf[0] + global.buf[0];
+    public u32 arrayCase(u32[2] bufShadowsGlobal) {
+        return bufShadowsGlobal[0] + global.bufShadowsGlobal[0];
     }
 
     // Negative control: `fresh` shadows nothing, so it keeps its plain C name
@@ -46,40 +46,40 @@ scope S {
 }
 
 // Outside any scope: the same rule for a free function
-u32 freeCase(u32 total) {
-    return total + global.total;
+u32 freeCase(u32 totalShadowsGlobal) {
+    return totalShadowsGlobal + global.totalShadowsGlobal;
 }
 
-u32 main() {
-    u32 r1 <- S.paramCase(42);
+u32 runShadowsGlobal() {
+    u32 r1 <- SShadowsGlobal.paramCase(42);
     if (r1 != 7) {
         return 1;
     }
-    u32 r2 <- S.bareCase(42);
+    u32 r2 <- SShadowsGlobal.bareCase(42);
     if (r2 != 42) {
         return 2;
     }
-    u32 r3 <- S.bothCase(42);
+    u32 r3 <- SShadowsGlobal.bothCase(42);
     if (r3 != 49) {
         return 3;
     }
     mut u32 arg <- 42;
-    u32 r4 <- S.writeCase(arg);
+    u32 r4 <- SShadowsGlobal.writeCase(arg);
     if (r4 != 7) {
         return 4;
     }
     if (arg != 5) {
         return 5;
     }
-    if (global.total != 7) {
+    if (global.totalShadowsGlobal != 7) {
         return 6;
     }
     u32[2] local <- [1, 2];
-    u32 r5 <- S.arrayCase(local);
+    u32 r5 <- SShadowsGlobal.arrayCase(local);
     if (r5 != 71) {
         return 7;
     }
-    u32 r6 <- S.plainCase(9);
+    u32 r6 <- SShadowsGlobal.plainCase(9);
     if (r6 != 9) {
         return 8;
     }

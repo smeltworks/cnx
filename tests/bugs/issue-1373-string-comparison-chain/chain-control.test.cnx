@@ -11,7 +11,7 @@ bool apartChain(bool p, bool q, bool r) {
     return p != q != r;
 }
 
-i32 main() {
+u32 runChainControl() {
     string<8> a <- "x";
     string<8> b <- "x";
     string<8> c <- "y";

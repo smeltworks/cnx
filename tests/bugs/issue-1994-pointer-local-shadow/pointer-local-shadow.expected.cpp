@@ -14,20 +14,20 @@
 // `<function>__<name>` (ADR-057). Its member read took `.` on the pointer
 // while the write on the line above took `->`: the read decided "is this
 // the chain's root" by comparing the C name with the name as written.
-#include "full.h"
+#include "../../../../../tests/bugs/issue-1994-pointer-local-shadow/full.h"
 
 #include <stdint.h>
 
-extern const Full held = { .x = 100, .y = 200 };
+extern const Full heldPointerLocal = { .x = 100, .y = 200 };
 
 int32_t readThrough(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `held` emitted as `readThrough__held` (a plain `held` would hide the file-scope `held` for the rest of its scope, so `global.held` would reach the local). */
-    Full* readThrough__held = full_get();
-    readThrough__held->x = 4;
-    return readThrough__held->y;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `heldPointerLocal` emitted as `readThrough__heldPointerLocal` (a plain `heldPointerLocal` would hide the file-scope `heldPointerLocal` for the rest of its scope, so `global.heldPointerLocal` would reach the local). */
+    Full* readThrough__heldPointerLocal = full_get();
+    readThrough__heldPointerLocal->x = 4;
+    return readThrough__heldPointerLocal->y;
 }
 
-int main(void) {
+uint32_t runPointerLocal(void) {
     const int32_t r = readThrough();
     if (r != 2) {
         return 1U;
@@ -35,7 +35,7 @@ int main(void) {
     if (the_full.x != 4) {
         return 2U;
     }
-    if (held.x != 100) {
+    if (heldPointerLocal.x != 100) {
         return 3U;
     }
     return 0U;

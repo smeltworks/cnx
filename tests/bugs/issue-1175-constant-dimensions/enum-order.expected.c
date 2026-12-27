@@ -11,18 +11,18 @@
 // #1863 review: 1.4 settled a whole enum at a time and locked the first that
 // could not finish, so an enum and a const naming each other -- or two enums
 // -- were rejected depending on declaration order. Each member settles when
-// what it names does. `N` sits above `E`, since a const is defined only once
-// its declaration closes (#1643, ADR-030). `N` naming `E.X` above `enum E`
+// what it names does. `NOrder` sits above `EOrder`, since a const is defined only once
+// its declaration closes (#1643, ADR-030). `NOrder` naming `EOrder.X` above `enum EOrder`
 // relies on #1624's open type row; its fix decides what this pair becomes.
 //
-// NEGATIVE CONTROL: `E.X`, which names nothing.
-const int32_t N = 1;
+// NEGATIVE CONTROL: `EOrder.X`, which names nothing.
+const int32_t NOrder = 1;
 
-int main(void) {
-    if ((uint32_t)E__X != 1) {
+uint32_t runOrder(void) {
+    if ((uint32_t)EOrder__X != 1) {
         return 1U;
     }
-    if ((uint32_t)E__Y != 2) {
+    if ((uint32_t)EOrder__Y != 2) {
         return 2U;
     }
     if ((uint32_t)E2__Y2 != 1) {

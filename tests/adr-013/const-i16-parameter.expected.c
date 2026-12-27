@@ -36,7 +36,7 @@ int16_t absConstI16(const int16_t value) {
     return value;
 }
 
-int main(void) {
+uint32_t runI16Parameter(void) {
     const int16_t result = readConstI16(10000);
     if (result != 10000) {
         return 1U;

@@ -11,14 +11,14 @@
 // top-level function and in a scope method.
 #include "callback-relay.h"
 
-void relay(onDown_fp handler) {
-    const Pixel p = { .v = 1U };
+void relayParamTransitive(onDownDeclarations_fp handler) {
+    const PixelDeclarations p = { .v = 1U };
     handler(&p);
 }
 
-/* Scope: Board */
+/* Scope: BoardParamTransitive */
 
-void Board__listen(onDown_fp handler) {
-    const Pixel p = { .v = 2U };
+void BoardParamTransitive__listen(onDownDeclarations_fp handler) {
+    const PixelDeclarations p = { .v = 2U };
     handler(&p);
 }

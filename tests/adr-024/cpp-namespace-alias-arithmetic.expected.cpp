@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "cpp-namespace-alias-arithmetic.test.hpp"
+
 // test-execution
 // test-cpp-only
 // test-adr: 024
 // A value of a `using` alias declared inside a C++ namespace is the integer
 // the alias names, so arithmetic takes it. Before, cnx could not read
 // `Vendor::Word`, and `w + w` was E0925, "this operator takes numbers only".
-#include "cpp-namespace-alias.hpp"
+#include "../../../../tests/adr-024/cpp-namespace-alias.hpp"
 
 #include <stdint.h>
 
@@ -31,7 +33,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runNamespace(void) {
     const Vendor::Word w = 3U;
     const uint32_t doubled = cnx_clamp_add_u16(w, w);
     if (doubled != 6) {

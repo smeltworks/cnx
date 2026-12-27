@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-int32_t Calculator__testSubtraction(void);
-int32_t Calculator__testMultiplication(void);
-int32_t Calculator__testDivision(void);
-int32_t Calculator__testModulo(void);
-int32_t Calculator__testBitwiseAnd(void);
-int32_t Calculator__testBitwiseOr(void);
-int32_t Calculator__testBitwiseXor(void);
-int32_t Calculator__testLeftShift(void);
-int32_t Calculator__testRightShift(void);
-int32_t Calculator__runAllTests(void);
+uint32_t CalculatorMemb__testSubtraction(void);
+uint32_t CalculatorMemb__testMultiplication(void);
+uint32_t CalculatorMemb__testDivision(void);
+uint32_t CalculatorMemb__testModulo(void);
+uint32_t CalculatorMemb__testBitwiseAnd(void);
+uint32_t CalculatorMemb__testBitwiseOr(void);
+uint32_t CalculatorMemb__testBitwiseXor(void);
+uint32_t CalculatorMemb__testLeftShift(void);
+uint32_t CalculatorMemb__testRightShift(void);
+uint32_t CalculatorMemb__runAllTests(void);
+uint32_t runMemb(void);
 
 #ifdef __cplusplus
 }

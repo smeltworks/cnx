@@ -11,37 +11,37 @@
 // ADR-025: Switch with different literal formats
 // Tests: hex, binary, and char literals in case labels
 // Coverage: Section 7 (Control Flow) - case label literal types
-uint32_t result = 0;
+uint32_t resultLiteralTypes = 0;
 
 // Hex literal cases
 void testHexCases(const uint8_t val) {
     switch (val) {
         case 0x00: {
-            result = 1U;
+            resultLiteralTypes = 1U;
             break;
         }
         case 0x0F: {
-            result = 2U;
+            resultLiteralTypes = 2U;
             break;
         }
         case 0x10: {
-            result = 3U;
+            resultLiteralTypes = 3U;
             break;
         }
         case 0x7F: {
-            result = 4U;
+            resultLiteralTypes = 4U;
             break;
         }
         case 0x80: {
-            result = 5U;
+            resultLiteralTypes = 5U;
             break;
         }
         case 0xFF: {
-            result = 6U;
+            resultLiteralTypes = 6U;
             break;
         }
         default: {
-            result = 99U;
+            resultLiteralTypes = 99U;
             break;
         }
     }
@@ -51,31 +51,31 @@ void testHexCases(const uint8_t val) {
 void testBinaryCases(const uint8_t val) {
     switch (val) {
         case 0x0: {
-            result = 10U;
+            resultLiteralTypes = 10U;
             break;
         }
         case 0x1: {
-            result = 11U;
+            resultLiteralTypes = 11U;
             break;
         }
         case 0xF: {
-            result = 12U;
+            resultLiteralTypes = 12U;
             break;
         }
         case 0x7F: {
-            result = 13U;
+            resultLiteralTypes = 13U;
             break;
         }
         case 0x80: {
-            result = 14U;
+            resultLiteralTypes = 14U;
             break;
         }
         case 0xFF: {
-            result = 15U;
+            resultLiteralTypes = 15U;
             break;
         }
         default: {
-            result = 99U;
+            resultLiteralTypes = 99U;
             break;
         }
     }
@@ -85,31 +85,31 @@ void testBinaryCases(const uint8_t val) {
 void testCharCases(const uint8_t val) {
     switch (val) {
         case 'A': {
-            result = 20U;
+            resultLiteralTypes = 20U;
             break;
         }
         case 'Z': {
-            result = 21U;
+            resultLiteralTypes = 21U;
             break;
         }
         case 'a': {
-            result = 22U;
+            resultLiteralTypes = 22U;
             break;
         }
         case 'z': {
-            result = 23U;
+            resultLiteralTypes = 23U;
             break;
         }
         case '0': {
-            result = 24U;
+            resultLiteralTypes = 24U;
             break;
         }
         case '9': {
-            result = 25U;
+            resultLiteralTypes = 25U;
             break;
         }
         default: {
-            result = 99U;
+            resultLiteralTypes = 99U;
             break;
         }
     }
@@ -119,23 +119,23 @@ void testCharCases(const uint8_t val) {
 void testMixedLiterals(const uint8_t val) {
     switch (val) {
         case 0: {
-            result = 30U;
+            resultLiteralTypes = 30U;
             break;
         }
         case 0x0A: {
-            result = 31U;
+            resultLiteralTypes = 31U;
             break;
         }
         case 0x14: {
-            result = 32U;
+            resultLiteralTypes = 32U;
             break;
         }
         case 'X': {
-            result = 33U;
+            resultLiteralTypes = 33U;
             break;
         }
         default: {
-            result = 99U;
+            resultLiteralTypes = 99U;
             break;
         }
     }
@@ -145,37 +145,37 @@ void testMixedLiterals(const uint8_t val) {
 void testLargeHex(const uint16_t val) {
     switch (val) {
         case 0x0000: {
-            result = 40U;
+            resultLiteralTypes = 40U;
             break;
         }
         case 0x00FF: {
-            result = 41U;
+            resultLiteralTypes = 41U;
             break;
         }
         case 0x0100: {
-            result = 42U;
+            resultLiteralTypes = 42U;
             break;
         }
         case 0x7FFF: {
-            result = 43U;
+            resultLiteralTypes = 43U;
             break;
         }
         case 0x8000: {
-            result = 44U;
+            resultLiteralTypes = 44U;
             break;
         }
         case 0xFFFF: {
-            result = 45U;
+            resultLiteralTypes = 45U;
             break;
         }
         default: {
-            result = 99U;
+            resultLiteralTypes = 99U;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runLiteralTypes(void) {
     const uint8_t h00 = 0x00U;
     const uint8_t h0F = 0x0FU;
     const uint8_t h10 = 0x10U;
@@ -184,31 +184,31 @@ int main(void) {
     const uint8_t hFF = 0xFFU;
     const uint8_t hOther = 0x50U;
     testHexCases(h00);
-    if (result != 1) {
+    if (resultLiteralTypes != 1) {
         return 1U;
     }
     testHexCases(h0F);
-    if (result != 2) {
+    if (resultLiteralTypes != 2) {
         return 2U;
     }
     testHexCases(h10);
-    if (result != 3) {
+    if (resultLiteralTypes != 3) {
         return 3U;
     }
     testHexCases(h7F);
-    if (result != 4) {
+    if (resultLiteralTypes != 4) {
         return 4U;
     }
     testHexCases(h80);
-    if (result != 5) {
+    if (resultLiteralTypes != 5) {
         return 5U;
     }
     testHexCases(hFF);
-    if (result != 6) {
+    if (resultLiteralTypes != 6) {
         return 6U;
     }
     testHexCases(hOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 7U;
     }
     const uint8_t b00 = 0b00000000U;
@@ -219,31 +219,31 @@ int main(void) {
     const uint8_t bFF = 0b11111111U;
     const uint8_t bOther = 0b00100000U;
     testBinaryCases(b00);
-    if (result != 10) {
+    if (resultLiteralTypes != 10) {
         return 8U;
     }
     testBinaryCases(b01);
-    if (result != 11) {
+    if (resultLiteralTypes != 11) {
         return 9U;
     }
     testBinaryCases(b0F);
-    if (result != 12) {
+    if (resultLiteralTypes != 12) {
         return 10U;
     }
     testBinaryCases(b7F);
-    if (result != 13) {
+    if (resultLiteralTypes != 13) {
         return 11U;
     }
     testBinaryCases(b80);
-    if (result != 14) {
+    if (resultLiteralTypes != 14) {
         return 12U;
     }
     testBinaryCases(bFF);
-    if (result != 15) {
+    if (resultLiteralTypes != 15) {
         return 13U;
     }
     testBinaryCases(bOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 14U;
     }
     const uint8_t cA = (uint8_t)'A';
@@ -254,31 +254,31 @@ int main(void) {
     const uint8_t c9 = (uint8_t)'9';
     const uint8_t cOther = (uint8_t)'X';
     testCharCases(cA);
-    if (result != 20) {
+    if (resultLiteralTypes != 20) {
         return 15U;
     }
     testCharCases(cZ);
-    if (result != 21) {
+    if (resultLiteralTypes != 21) {
         return 16U;
     }
     testCharCases(ca);
-    if (result != 22) {
+    if (resultLiteralTypes != 22) {
         return 17U;
     }
     testCharCases(cz);
-    if (result != 23) {
+    if (resultLiteralTypes != 23) {
         return 18U;
     }
     testCharCases(c0);
-    if (result != 24) {
+    if (resultLiteralTypes != 24) {
         return 19U;
     }
     testCharCases(c9);
-    if (result != 25) {
+    if (resultLiteralTypes != 25) {
         return 20U;
     }
     testCharCases(cOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 21U;
     }
     const uint8_t m0 = 0U;
@@ -287,23 +287,23 @@ int main(void) {
     const uint8_t mX = (uint8_t)'X';
     const uint8_t mOther = 100U;
     testMixedLiterals(m0);
-    if (result != 30) {
+    if (resultLiteralTypes != 30) {
         return 22U;
     }
     testMixedLiterals(m10);
-    if (result != 31) {
+    if (resultLiteralTypes != 31) {
         return 23U;
     }
     testMixedLiterals(m20);
-    if (result != 32) {
+    if (resultLiteralTypes != 32) {
         return 24U;
     }
     testMixedLiterals(mX);
-    if (result != 33) {
+    if (resultLiteralTypes != 33) {
         return 25U;
     }
     testMixedLiterals(mOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 26U;
     }
     const uint16_t l0000 = 0x0000U;
@@ -314,31 +314,31 @@ int main(void) {
     const uint16_t lFFFF = 0xFFFFU;
     const uint16_t lOther = 0x1234U;
     testLargeHex(l0000);
-    if (result != 40) {
+    if (resultLiteralTypes != 40) {
         return 27U;
     }
     testLargeHex(l00FF);
-    if (result != 41) {
+    if (resultLiteralTypes != 41) {
         return 28U;
     }
     testLargeHex(l0100);
-    if (result != 42) {
+    if (resultLiteralTypes != 42) {
         return 29U;
     }
     testLargeHex(l7FFF);
-    if (result != 43) {
+    if (resultLiteralTypes != 43) {
         return 30U;
     }
     testLargeHex(l8000);
-    if (result != 44) {
+    if (resultLiteralTypes != 44) {
         return 31U;
     }
     testLargeHex(lFFFF);
-    if (result != 45) {
+    if (resultLiteralTypes != 45) {
         return 32U;
     }
     testLargeHex(lOther);
-    if (result != 99) {
+    if (resultLiteralTypes != 99) {
         return 33U;
     }
     return 0U;

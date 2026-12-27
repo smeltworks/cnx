@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t N;
-extern const uint32_t M;
-extern const uint8_t two[2];
-extern const uint8_t three[3];
+extern const uint32_t NConstDimension;
+extern const uint32_t MConstDimension;
+extern const uint8_t twoConstDimension[2];
+extern const uint8_t threeConstDimension[3];
+
+/* Function prototypes */
+uint32_t runConstDimension(void);
 
 #ifdef __cplusplus
 }

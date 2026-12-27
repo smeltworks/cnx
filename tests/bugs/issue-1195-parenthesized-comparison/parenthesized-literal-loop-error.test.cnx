@@ -3,7 +3,7 @@
 // always-true loop check (E0707) as much as by E0701. Accepting the brackets
 // in E0701 alone let `while ((1 = 1))` through to an infinite loop that
 // `while (1 = 1)` is rejected for. All three loop kinds must report.
-void spin() {
+void spinLiteral() {
     while ((1 = 1)) {}
     do {} while (((5 > 3)));
     for (u8 i <- 0; ((true = true)); i +<- 1) {}

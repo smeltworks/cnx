@@ -25,7 +25,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 }
 
 // ADR-045: Test basic string concatenation
-void test(void) {
+void testConcat(void) {
     const char first[33] = "Hello";
     const char second[33] = " World";
     char result[65] = "";

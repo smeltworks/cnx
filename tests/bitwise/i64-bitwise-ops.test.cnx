@@ -2,7 +2,7 @@
 // test-execution
 // Test i64 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for i64 type
-u32 main() {
+u32 runI64Bitwise() {
     // AND operations with positive values
     i64 a <- 0x7FFFFFFF00000000;
     i64 b <- 0x5555555555555555;

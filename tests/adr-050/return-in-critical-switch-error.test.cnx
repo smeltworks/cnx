@@ -16,15 +16,15 @@
 // prevent, shipped past the guard that prevents it. Pass 2.1 walks the tree
 // instead of enumerating, so it cannot have this hole.
 
-u32 value <- 0;
+u32 valueSwitch <- 0;
 
 // NEGATIVE CONTROL -- the same switch, outside a critical block. Returning from
 // a switch case is ordinary cnx and must stay silent; declared first, so an
 // over-broad check reports it and changes the message asserted below.
 u32 outsideCritical() {
-    switch (value) {
+    switch (valueSwitch) {
         case 1 {
-            return value;
+            return valueSwitch;
         }
         default {
             return 0;
@@ -35,12 +35,12 @@ u32 outsideCritical() {
 
 u32 insideCritical() {
     critical {
-        switch (value) {
+        switch (valueSwitch) {
             case 1 {
-                return value;
+                return valueSwitch;
             }
             default {
-                value <- 0;
+                valueSwitch <- 0;
             }
         }
     }

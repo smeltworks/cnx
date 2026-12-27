@@ -16,7 +16,8 @@ extern "C" {
 extern const char DAYS[3][17];
 
 /* Function prototypes */
-uint32_t test(void);
+uint32_t testInference(void);
+uint32_t runInference(void);
 
 #ifdef __cplusplus
 }

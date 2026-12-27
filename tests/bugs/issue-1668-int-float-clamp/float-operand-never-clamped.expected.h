@@ -6,27 +6,30 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef float (*scaleFn_fp)(void);
+typedef float (*scaleFnNever_fp)(void);
 
 /* Struct definitions */
-typedef struct Sample {
+typedef struct SampleNever {
     float v;
-} Sample;
-typedef struct Scaler {
-    scaleFn_fp fn;
-} Scaler;
+} SampleNever;
+typedef struct ScalerNever {
+    scaleFnNever_fp fn;
+} ScalerNever;
 
 /* Function prototypes */
-float half(void);
-float scaleFn(void);
-float Counter__scaled(void);
+float halfNever(void);
+float scaleFnNever(void);
+float CounterNever__scaled(void);
+uint32_t runNever(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Scaler Scaler_init(void);
+ScalerNever ScalerNever_init(void);
 
 #ifdef __cplusplus
 }

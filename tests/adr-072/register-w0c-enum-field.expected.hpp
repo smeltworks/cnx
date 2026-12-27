@@ -14,34 +14,34 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2,
-    Mode__Halt = 3
-} Mode;
+    ModeW0cEnum__Idle = 0,
+    ModeW0cEnum__Run = 1,
+    ModeW0cEnum__Fault = 2,
+    ModeW0cEnum__Halt = 3
+} ModeW0cEnum;
 typedef enum {
-    Pick__Off = 0,
-    Pick__On = 1
-} Pick;
+    PickW0cEnum__Off = 0,
+    PickW0cEnum__On = 1
+} PickW0cEnum;
 
 /* Bitmaps */
-/* Bitmap: Status
+/* Bitmap: StatusW0cEnum
  *   MODE: bits 0-1 (2 bits)
  *   FLAG: bit 2
  *   Reserved: bits 3-31 (29 bits)
  */
-typedef uint32_t Status;
+typedef uint32_t StatusW0cEnum;
 
 /* Registers (ADR-072) */
-/* Register: DEV @ 0x40000000U */
-#define DEV__SR (*(volatile Status*)(0x40000000U))
+/* Register: DEVW0cEnum @ 0x40000000U */
+#define DEVW0cEnum__SR (*(volatile StatusW0cEnum*)(0x40000000U))
 
 /* Function prototypes */
 void writeMember(void);
-void writeRuntime(const Mode m);
-void writeLocal(void);
+void writeRuntime(const ModeW0cEnum m);
+void writeLocalW0cEnum(void);
 void writeOneBitMember(void);
-void writeOneBitRuntime(const Pick p);
+void writeOneBitRuntime(const PickW0cEnum p);
 
 #ifdef __cplusplus
 }

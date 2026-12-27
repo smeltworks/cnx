@@ -8,22 +8,22 @@
 #include "global-above.test.hpp"
 
 // test-execution
-// Issue #2341 control: the same program with the global `T` declared above the
-// scope block. Bare `T` still binds to the included `S.T`: the initializer's
-// field `x` exists only on `S.T`.
+// Issue #2341 control: the same program with the global `TGlobalAbove` declared above the
+// scope block. Bare `TGlobalAbove` still binds to the included `STypes.TGlobalAbove`: the initializer's
+// field `x` exists only on `STypes.TGlobalAbove`.
 #include "scope-types-lib.hpp"
 
 #include <stdint.h>
 
-/* Scope: S */
+/* Scope: STypes */
 
-uint32_t S__go(void) {
-    const S__H h = { .t = { .x = 4U } };
+uint32_t STypes__go(void) {
+    const STypes__H h = { .t = { .x = 4U } };
     return h.t.x;
 }
 
-int main(void) {
-    const uint32_t got = S__go();
+uint32_t runGlobalAbove(void) {
+    const uint32_t got = STypes__go();
     if (got != 4) {
         return 1U;
     }

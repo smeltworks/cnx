@@ -12,7 +12,7 @@
 // plain parameter beside it is read as it was passed. Each value outside
 // the bounds is a `mut` global's, known only at run time: a constant outside
 // them is E0868 at the call (bounded-store-constants).
-#include "bounded-parameter-entry-cb.h"
+#include "../../../../tests/adr-044/bounded-parameter-entry-cb.h"
 
 #include <stdint.h>
 
@@ -72,11 +72,11 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t table[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+uint8_t tableEntry[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
-uint8_t zero = 0U;
+uint8_t zeroEntry = 0U;
 
-uint8_t five = 5U;
+uint8_t fiveEntry = 5U;
 
 uint8_t thirteen = 13U;
 
@@ -96,41 +96,41 @@ uint8_t plainOf(const uint8_t value) {
 
 // every kind of read: a comparison, a call argument, a bit range, a
 // subscript, a compound's operand and a `for` header
-int32_t reads(const uint8_t percent, const uint8_t month, const uint8_t plain) {
+uint32_t readsEntry(const uint8_t percent, const uint8_t month, const uint8_t plain) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint8_t cnx_narrowed_percent = cnx_clamp_bounds_u8(percent, 0U, 100U);
     const uint8_t cnx_narrowed_month = cnx_wrap_bounds_u8(month, 1U, 12U);
     if (cnx_narrowed_percent > 100) {
-        return 200;
+        return 200U;
     }
     const uint8_t passed = plainOf(cnx_narrowed_percent);
     if (passed != cnx_narrowed_percent) {
-        return 201;
+        return 201U;
     }
     const uint8_t low = (uint8_t)((cnx_narrowed_percent) & 0xFU);
     if (low != 4) {
-        return 202;
+        return 202U;
     }
-    table[cnx_narrowed_month] = 9U;
-    if (table[12U] != 9) {
-        return 203;
+    tableEntry[cnx_narrowed_month] = 9U;
+    if (tableEntry[12U] != 9) {
+        return 203U;
     }
     uint16_t total = plain;
     total = cnx_clamp_add_u16(total, cnx_narrowed_percent);
     if (total != 300) {
-        return 204;
+        return 204U;
     }
     uint8_t count = 0U;
     for (uint8_t i = 0U; i < cnx_narrowed_month; i = cnx_clamp_add_u8(i, 1U)) {
         count = cnx_clamp_add_u8(count, 1U);
     }
     if (count != 12) {
-        return 205;
+        return 205U;
     }
-    return 0;
+    return 0U;
 }
 
-uint8_t echo(const uint8_t percent) {
+uint8_t echoEntry(const uint8_t percent) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint8_t cnx_narrowed_percent = cnx_clamp_bounds_u8(percent, 0U, 100U);
     return cnx_narrowed_percent;
@@ -143,7 +143,7 @@ uint8_t monthOf(const uint8_t month) {
 }
 
 // a block-local of the same name is its own variable, not narrowed
-uint8_t shadowed(const uint8_t percent) {
+uint8_t shadowedEntry(const uint8_t percent) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint8_t cnx_narrowed_percent = cnx_clamp_bounds_u8(percent, 0U, 100U);
     uint8_t seen = cnx_narrowed_percent;
@@ -154,62 +154,62 @@ uint8_t shadowed(const uint8_t percent) {
     return seen;
 }
 
-/* Scope: Motor */
+/* Scope: MotorEntry */
 
-uint8_t Motor__level(const uint8_t request) {
+uint8_t MotorEntry__level(const uint8_t request) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint8_t cnx_narrowed_request = cnx_clamp_bounds_u8(request, 10U, 90U);
     return cnx_narrowed_request;
 }
 
 // a function C calls through a typedef that passes the value by pointer
-uint32_t scaled(const uint32_t* v) {
+uint32_t scaledEntry(const uint32_t* v) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint32_t cnx_narrowed_v = cnx_clamp_bounds_u32((*v), 0U, 1000U);
     return cnx_narrowed_v;
 }
 
-int main(void) {
-    const int32_t result = reads(twoHundred, zero, 200U);
+uint32_t runEntry(void) {
+    const uint32_t result = readsEntry(twoHundred, zeroEntry, 200U);
     if (result != 0) {
         return result;
     }
-    const uint8_t high = echo(oneHundredFifty);
+    const uint8_t high = echoEntry(oneHundredFifty);
     if (high != 100) {
-        return 1;
+        return 1U;
     }
-    const uint8_t inside = echo(42U);
+    const uint8_t inside = echoEntry(42U);
     if (inside != 42) {
-        return 2;
+        return 2U;
     }
     const uint8_t january = monthOf(thirteen);
     if (january != 1) {
-        return 3;
+        return 3U;
     }
-    const uint8_t december = monthOf(zero);
+    const uint8_t december = monthOf(zeroEntry);
     if (december != 12) {
-        return 4;
+        return 4U;
     }
-    const uint8_t kept = shadowed(twoHundredFifty);
+    const uint8_t kept = shadowedEntry(twoHundredFifty);
     if (kept != 150) {
-        return 5;
+        return 5U;
     }
-    const uint8_t low = Motor__level(five);
+    const uint8_t low = MotorEntry__level(fiveEntry);
     if (low != 10) {
-        return 6;
+        return 6U;
     }
-    const uint8_t top = Motor__level(ninetyFive);
+    const uint8_t top = MotorEntry__level(ninetyFive);
     if (top != 90) {
-        return 7;
+        return 7U;
     }
-    set_scale(scaled);
-    const uint32_t capped = scaled(&fiveThousand);
+    set_scale(scaledEntry);
+    const uint32_t capped = scaledEntry(&fiveThousand);
     if (capped != 1000) {
-        return 8;
+        return 8U;
     }
     const uint8_t plain = plainOf(200U);
     if (plain != 200) {
-        return 9;
+        return 9U;
     }
-    return 0;
+    return 0U;
 }

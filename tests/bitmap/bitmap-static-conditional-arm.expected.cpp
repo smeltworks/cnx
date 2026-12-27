@@ -34,29 +34,29 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // bitmap's 32 bits do not have.
 // NEGATIVE CONTROL: a conditional whose arms are no operations is written
 // as it stands, and the same arm in a function saturates through the helper.
-extern const Plain ARM = (1 == 1) ? 0x3U : 0;
+extern const PlainArm ARMArm = (1 == 1) ? 0x3U : 0;
 
-extern const Plain OTHER_ARM = (1 == 0) ? 0x3U : 0xCU;
+extern const PlainArm OTHER_ARM = (1 == 0) ? 0x3U : 0xCU;
 
-extern const Plain GROUPED = (1 == 1) ? 0xF1U : 0;
+extern const PlainArm GROUPED = (1 == 1) ? 0xF1U : 0;
 
-extern const Wide TOP_BIT = (1 == 1) ? 0x80000001U : 0;
+extern const WideArm TOP_BIT = (1 == 1) ? 0x80000001U : 0;
 
-extern const Wide TOP_SUM = (1 == 1) ? 0x80000001U : 0;
+extern const WideArm TOP_SUM = (1 == 1) ? 0x80000001U : 0;
 
-extern const Holder HELD = { .held = (1 == 1) ? 0x11U : 0 };
+extern const HolderArm HELDArm = { .held = (1 == 1) ? 0x11U : 0 };
 
-extern const Plain LISTED[2] = {(1 == 1) ? 0x3U : 0, 0x11U};
+extern const PlainArm LISTEDArm[2] = {(1 == 1) ? 0x3U : 0, 0x11U};
 
 // NEGATIVE CONTROL: no arm is an operation
-extern const Plain PLAIN_ARMS = (1 == 1) ? 5 : 6;
+extern const PlainArm PLAIN_ARMS = (1 == 1) ? 5 : 6;
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeArm(const uint8_t value) {
     return value;
 }
 
-int main(void) {
-    if (ARM != 3) {
+uint32_t runArm(void) {
+    if (ARMArm != 3) {
         return 1U;
     }
     if (OTHER_ARM != 12) {
@@ -71,20 +71,20 @@ int main(void) {
     if (TOP_SUM != 0x80000001) {
         return 5U;
     }
-    if (HELD.held != 0x11) {
+    if (HELDArm.held != 0x11) {
         return 6U;
     }
-    if (LISTED[0U] != 3) {
+    if (LISTEDArm[0U] != 3) {
         return 7U;
     }
-    if (LISTED[1U] != 0x11) {
+    if (LISTEDArm[1U] != 0x11) {
         return 8U;
     }
     if (PLAIN_ARMS != 5) {
         return 9U;
     }
-    const uint8_t x = atRunTime(0xF0U);
-    const Plain local = (x > 1) ? cnx_clamp_add_u8(x, 0x20) : 0;
+    const uint8_t x = atRunTimeArm(0xF0U);
+    const PlainArm local = (x > 1) ? cnx_clamp_add_u8(x, 0x20) : 0;
     if (local != 0xFF) {
         return 10U;
     }

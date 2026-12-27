@@ -8,14 +8,14 @@
 // by field is the control.
 #include "lib/struct-field-header.h"
 
-i32 sum(HeaderNamed n) {
+i32 sumDefine(HeaderNamed n) {
     return n.value + n.level;
 }
 
-i32 main() {
+i32 entryDefine() {
     mut HeaderNamed half;
     half.value <- 1;
-    i32 fromHalf <- sum(half);
+    i32 fromHalf <- sumDefine(half);
     mut HeaderNamed other;
     other.value <- 1;
     i32 fromOther <- other.level;
@@ -23,6 +23,6 @@ i32 main() {
     mut HeaderNamed whole;
     whole.value <- 1;
     whole.level <- 2;
-    i32 fromWhole <- sum(whole);
+    i32 fromWhole <- sumDefine(whole);
     return fromHalf + fromOther + fromWhole;
 }

@@ -7,18 +7,18 @@ struct MyData {
     u8 count;
 }
 
-scope Handler {
+scope HandlerNoDuplication {
     public u8 process(MyData data) {
         return data.value;
     }
 }
 
-u32 main() {
+u32 runNoDuplication() {
     mut MyData data;
     data.value <- 42;
     data.count <- 1;
 
-    u8 result <- Handler.process(data);
+    u8 result <- HandlerNoDuplication.process(data);
     if (result != 42) {
         return 1;
     }

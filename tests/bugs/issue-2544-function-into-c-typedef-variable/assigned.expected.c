@@ -9,7 +9,7 @@
 // test-adr: 029
 // #2544: a cnx function of a C function-pointer variable's own type is
 // accepted for it, and C calls it through the variable.
-#include "ops.h"
+#include "../../../../../tests/bugs/issue-2544-function-into-c-typedef-variable/ops.h"
 
 #include <stdint.h>
 
@@ -26,17 +26,17 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t thrice(const uint32_t v) {
+uint32_t thriceAssi(const uint32_t v) {
     return cnx_clamp_mul_u32(v, 3U);
 }
 
-int main(void) {
-    g_typed = thrice;
+uint32_t runAssi(void) {
+    g_typed = thriceAssi;
     const uint32_t typed = run_typed();
     if (typed != 12) {
         return 1U;
     }
-    g_op = thrice;
+    g_op = thriceAssi;
     const uint32_t inline_op = run_op();
     if (inline_op != 12) {
         return 2U;

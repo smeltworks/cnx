@@ -49,27 +49,27 @@ static inline void __cnx_disable_irq(void) { cli(); }
 // Tests: Issue #565 edge case 4 -- reassignment const inference through a call
 // inside a critical block. Split from reassign-call-edge-cases, which runs on
 // host, because a critical block has no host lowering (E0916, #1147).
-/* Scope: ConstEdge */
+/* Scope: ConstEdgeReassign */
 
-/* Scope: Handler */
+/* Scope: HandlerReassign */
 
-uint8_t Handler__setValue(ConstEdge__Config* cfg, const uint32_t val) {
+uint8_t HandlerReassign__setValue(ConstEdgeReassign__Config* cfg, const uint32_t val) {
     cfg->value = val;
     return 0U;
 }
 
-void handleCritical(ConstEdge__Config* config) {
+void handleCritical(ConstEdgeReassign__Config* config) {
     uint8_t errorCode = 0U;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        errorCode = Handler__setValue(config, 40U);
+        errorCode = HandlerReassign__setValue(config, 40U);
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-int main(void) {
-    ConstEdge__Config cfg = { .value = 0U, .enabled = !false };
+uint32_t runReassign(void) {
+    ConstEdgeReassign__Config cfg = { .value = 0U, .enabled = !false };
     handleCritical(&cfg);
     if (cfg.value != 40) {
         return 1U;

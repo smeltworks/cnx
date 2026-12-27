@@ -22,18 +22,18 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // test-execution
 // Control for E0925: the cast form of an enum member in arithmetic compiles in every position (ADR-017, #1864)
-extern const uint32_t N = 3U;
+extern const uint32_t NArithmeticControl = 3U;
 
-extern const uint8_t slots[3] = {};
+extern const uint8_t slotsArithmeticControl[3] = {};
 
-extern const uint8_t lone[2] = {};
+extern const uint8_t loneArithmeticControl[2] = {};
 
-int main(void) {
-    const uint32_t x = cnx_clamp_add_u32(static_cast<uint32_t>(EColor__COUNT), 1U);
+uint32_t runArithmeticControl(void) {
+    const uint32_t x = cnx_clamp_add_u32(static_cast<uint32_t>(EColorArithmeticControl__COUNT), 1U);
     if (x != 3) {
         return 1U;
     }
-    if (N != 3) {
+    if (NArithmeticControl != 3) {
         return 2U;
     }
     if (3 != 3) {

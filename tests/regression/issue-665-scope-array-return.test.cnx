@@ -11,7 +11,7 @@ enum EIndex {
 }
 
 // Test 1: Basic enum-sized array with enum index (original bug)
-scope Test {
+scope TestScopeArrayReturn {
     mut f32[global.EIndex.COUNT] values <- [0.0*];
 
     public void set(EIndex idx, f32 value) {
@@ -88,14 +88,14 @@ scope TestArithmetic {
     }
 }
 
-i32 main() {
+u32 runScopeArrayReturn() {
     // Test 1: Basic enum-sized array with enum index
-    Test.set(EIndex.FIRST, 1.0);
-    Test.set(EIndex.SECOND, 2.0);
-    Test.set(EIndex.THIRD, 3.0);
-    f32 v1 <- Test.get(EIndex.FIRST);
-    f32 v2 <- Test.get(EIndex.SECOND);
-    f32 v3 <- Test.get(EIndex.THIRD);
+    TestScopeArrayReturn.set(EIndex.FIRST, 1.0);
+    TestScopeArrayReturn.set(EIndex.SECOND, 2.0);
+    TestScopeArrayReturn.set(EIndex.THIRD, 3.0);
+    f32 v1 <- TestScopeArrayReturn.get(EIndex.FIRST);
+    f32 v2 <- TestScopeArrayReturn.get(EIndex.SECOND);
+    f32 v3 <- TestScopeArrayReturn.get(EIndex.THIRD);
     if (v1 != 1.0) {
         return 1;
     }

@@ -14,11 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t Sensor__pin;
-extern Adafruit_MAX31856 Sensor__device;
+extern const uint8_t SensorSco__pin;
+extern Adafruit_MAX31856 SensorSco__device;
 
 /* Function prototypes */
-void Sensor__init(void);
+void SensorSco__init(void);
+void entrySco(void);
 
 #ifdef __cplusplus
 }

@@ -11,10 +11,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const float k;
+extern const float kPointer;
 
 /* Function prototypes */
-void scale(void);
+void scalePointer(void);
 
 #ifdef __cplusplus
 }

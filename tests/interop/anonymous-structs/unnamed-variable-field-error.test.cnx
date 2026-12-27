@@ -4,7 +4,7 @@
 // or the element that holds the struct. Its own members stay silent.
 #include "unnamed_variables.h"
 
-void set() {
+void setField() {
     loose.c <- 1;
     rows[0].zz <- 2;
     nested.inner.y <- 3;

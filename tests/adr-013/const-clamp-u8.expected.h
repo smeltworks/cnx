@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t MAX_VALUE;
+extern const uint8_t MAX_VALUEU8;
 extern const uint8_t MID_VALUE;
+
+/* Function prototypes */
+uint32_t runU8(void);
 
 #ifdef __cplusplus
 }

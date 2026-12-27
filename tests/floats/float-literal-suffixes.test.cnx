@@ -1,7 +1,7 @@
 // test-execution
 // Tests: f32 and f64 literal suffix syntax (ADR-024)
 // Validates that suffixed float literals work correctly
-u32 main() {
+u32 runSuffixes() {
 
     // Test f32 suffix - decimal notation
     f32 a <- 3.14f32;

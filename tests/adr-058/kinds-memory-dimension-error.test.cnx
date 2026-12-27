@@ -4,12 +4,12 @@
 // compiler decides it for the target (#1975). An enum member's value is
 // cnx's to know.
 
-struct Cfg {
+struct CfgDimension {
     u32 a;
     u8 b;
 }
 
-enum Mode {
-    A <- Cfg.memory_byte_length,
+enum ModeDimension {
+    A <- CfgDimension.memory_byte_length,
     B
 }

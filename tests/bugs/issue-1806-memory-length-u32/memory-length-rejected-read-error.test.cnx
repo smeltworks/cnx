@@ -4,14 +4,14 @@
 // error reported is its E0867, not a category mismatch (E0810) with the operand
 // beside it.
 
-bitmap8 Gear {
+bitmap8 GearMemory {
     mode[3],
     rest[5]
 }
 
-u32 main() {
+u32 entryMemory() {
     u8[4] buf <- [0*];
-    Gear g <- 0;
+    GearMemory g <- 0;
     i32 s <- -5;
     u32 limit <- 2;
 

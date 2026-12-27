@@ -33,42 +33,42 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Coverage: Struct modification visible to caller
 // Struct params are ALWAYS pass-by-reference in cnx
 // Modifications are visible to caller
-void movePoint(Point* p, const int32_t dx, const int32_t dy) {
+void movePointParams(PointParams* p, const int32_t dx, const int32_t dy) {
     p->x = cnx_clamp_add_i32(p->x, dx);
     p->y = cnx_clamp_add_i32(p->y, dy);
 }
 
-void resetPoint(Point* p) {
+void resetPoint(PointParams* p) {
     p->x = 0;
     p->y = 0;
 }
 
-void incrementCounter(Counter* c) {
+void incrementCounterParams(CounterParams* c) {
     if (c->value < c->maxValue) {
         c->value = cnx_clamp_add_u32(c->value, 1U);
     }
 }
 
-void setCounterMax(Counter* c, const uint32_t newMax) {
+void setCounterMax(CounterParams* c, const uint32_t newMax) {
     c->maxValue = newMax;
 }
 
 // Read-only struct access (still pass-by-reference, but const)
-int32_t getPointSum(const Point* p) {
+int32_t getPointSumParams(const PointParams* p) {
     return cnx_clamp_add_i32(p->x, p->y);
 }
 
-uint32_t getCounterValue(const Counter* c) {
+uint32_t getCounterValue(const CounterParams* c) {
     return c->value;
 }
 
-bool isCounterAtMax(const Counter* c) {
+bool isCounterAtMax(const CounterParams* c) {
     return c->value == c->maxValue;
 }
 
-int main(void) {
-    Point pt = { .x = 10, .y = 20 };
-    movePoint(&pt, 5, -3);
+uint32_t runParams(void) {
+    PointParams pt = { .x = 10, .y = 20 };
+    movePointParams(&pt, 5, -3);
     if (pt.x != 15) {
         return 1U;
     }
@@ -82,18 +82,18 @@ int main(void) {
     if (pt.y != 0) {
         return 4U;
     }
-    Counter cnt = { .value = 0U, .maxValue = 5U };
-    incrementCounter(&cnt);
+    CounterParams cnt = { .value = 0U, .maxValue = 5U };
+    incrementCounterParams(&cnt);
     if (cnt.value != 1) {
         return 5U;
     }
-    incrementCounter(&cnt);
-    incrementCounter(&cnt);
+    incrementCounterParams(&cnt);
+    incrementCounterParams(&cnt);
     if (cnt.value != 3) {
         return 6U;
     }
     cnt.value = 5U;
-    incrementCounter(&cnt);
+    incrementCounterParams(&cnt);
     if (cnt.value != 5) {
         return 7U;
     }
@@ -101,12 +101,12 @@ int main(void) {
     if (cnt.maxValue != 10) {
         return 8U;
     }
-    incrementCounter(&cnt);
+    incrementCounterParams(&cnt);
     if (cnt.value != 6) {
         return 9U;
     }
-    const Point readPt = { .x = 100, .y = 200 };
-    const int32_t sum = getPointSum(&readPt);
+    const PointParams readPt = { .x = 100, .y = 200 };
+    const int32_t sum = getPointSumParams(&readPt);
     if (sum != 300) {
         return 10U;
     }
@@ -116,7 +116,7 @@ int main(void) {
     if (readPt.y != 200) {
         return 12U;
     }
-    Counter readCnt = { .value = 42U, .maxValue = 100U };
+    CounterParams readCnt = { .value = 42U, .maxValue = 100U };
     const uint32_t val = getCounterValue(&readCnt);
     if (val != 42) {
         return 13U;

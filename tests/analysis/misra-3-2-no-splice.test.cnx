@@ -13,7 +13,7 @@ u32 noBreakSpace <- 2;
 */
 u32 blockComment <- 3;
 
-u32 main() {
+u32 runNo() {
     if (textBehind != 1) {
         return 1;
     }

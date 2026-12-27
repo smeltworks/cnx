@@ -4,25 +4,25 @@
 // scalar has no fields. Each was emitted as a designated initializer that C
 // rejects. The integer forms and the struct initializers beside them are the
 // controls: they stay silent.
-bitmap8 Flags {
+bitmap8 FlagsTargets {
     A,
     B,
     C[6]
 }
 
-struct Cfg {
+struct CfgTargets {
     u32 word;
-    Flags f;
+    FlagsTargets f;
 }
 
-u32 main() {
-    Flags standalone <- { A: 1 };
-    Cfg nested <- { word: 1, f: { A: 1 } };
+u32 entryTargets() {
+    FlagsTargets standalone <- { A: 1 };
+    CfgTargets nested <- { word: 1, f: { A: 1 } };
     u32 scalar <- { a: 1 };
     u8[2] elements <- [{ a: 1 }, 2];
 
-    Flags byValue <- 3;
-    Cfg control <- { word: 1, f: 3 };
-    Cfg[2] controls <- [{ word: 1, f: 0 }, { word: 2, f: 1 }];
+    FlagsTargets byValue <- 3;
+    CfgTargets control <- { word: 1, f: 3 };
+    CfgTargets[2] controls <- [{ word: 1, f: 0 }, { word: 2, f: 1 }];
     return control.word + controls[1].word;
 }

@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-typedef struct Odd {
+typedef struct OddGenerated {
     volatile uint8_t A;
     uint8_t RESERVED__0x01[3];
     volatile uint8_t RESERVED_0x01;
@@ -24,17 +24,18 @@ typedef struct Odd {
     } AT__0x08;
     uint8_t RESERVED__0x09[3];
     volatile uint8_t AT_0x08;
-} Odd;
+} OddGenerated;
 
-/* Register: ODD0 @ 0x40003000U */
-#define ODD0__A (*(volatile uint8_t*)(0x40003000U))
-#define ODD0__RESERVED_0x01 (*(volatile uint8_t*)(0x40003004U))
-#define ODD0__B (*(volatile uint8_t*)(0x40003008U))
-#define ODD0__C (*(volatile uint8_t*)(0x40003008U))
-#define ODD0__AT_0x08 (*(volatile uint8_t*)(0x4000300CU))
+/* Register: ODD0Generated @ 0x40003000U */
+#define ODD0Generated__A (*(volatile uint8_t*)(0x40003000U))
+#define ODD0Generated__RESERVED_0x01 (*(volatile uint8_t*)(0x40003004U))
+#define ODD0Generated__B (*(volatile uint8_t*)(0x40003008U))
+#define ODD0Generated__C (*(volatile uint8_t*)(0x40003008U))
+#define ODD0Generated__AT_0x08 (*(volatile uint8_t*)(0x4000300CU))
 
 /* Function prototypes */
-void touch(Odd* o);
+void touchGenerated(OddGenerated* o);
+uint32_t runGenerated(void);
 
 #ifdef __cplusplus
 }

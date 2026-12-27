@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern float value;
+extern float valueCastNo;
+
+/* Function prototypes */
+uint32_t runCastNo(void);
 
 #ifdef __cplusplus
 }

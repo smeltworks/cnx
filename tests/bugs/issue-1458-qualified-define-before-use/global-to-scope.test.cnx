@@ -3,16 +3,16 @@
 // below it. The header defines structs in source order, so this would name
 // `S__Holder` before its typedef; ADR-030 (define before use) makes it E0426,
 // as the bare spelling already is.
-struct Top {
-    S.Holder h;
+struct TopGlobalScope {
+    SGlobalScope.Holder h;
 }
 
-scope S {
+scope SGlobalScope {
     public struct Holder {
         u32 x;
     }
 }
 
-u32 main() {
+u32 entryGlobalScope() {
     return 0;
 }

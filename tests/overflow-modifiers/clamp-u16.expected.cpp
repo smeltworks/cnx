@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "clamp-u16.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -27,7 +29,7 @@ static inline uint16_t cnx_clamp_sub_u16(uint16_t a, uint32_t b) {
 // Tests: clamp modifier for u16 type (0 to 65535)
 // Validates overflow clamps to 65535, underflow clamps to 0
 // ADR-044: Per-variable overflow semantics
-int main(void) {
+uint32_t runClampU16(void) {
     uint16_t val = 60000U;
     val = cnx_clamp_add_u16(val, 10000U);
     if (val != 65535) {

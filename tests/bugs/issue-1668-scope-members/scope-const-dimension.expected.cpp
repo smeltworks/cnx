@@ -9,25 +9,25 @@
 
 // test-execution
 // #1760 review: main inlined an unfolded scope const at file scope as its
-// initializer text, where `K` bound to the global. The dimension read
-// `cnx_clamp_add_u32(K+1, 1)`, which C cannot compile at file scope. It
+// initializer text, where `KScopeConst` bound to the global. The dimension read
+// `cnx_clamp_add_u32(KScopeConst+1, 1)`, which C cannot compile at file scope. It
 // folds against the scope's K now, so the table has 4 elements, and the
 // global K is untouched (the control).
-extern const uint32_t K = 10U;
+extern const uint32_t KScopeConst = 10U;
 
-/* Scope: S */
-const uint8_t S__table[4] = {};
+/* Scope: SScopeConst */
+const uint8_t SScopeConst__table[4] = {};
 
-uint32_t S__count(void) {
+uint32_t SScopeConst__count(void) {
     return 4;
 }
 
-int main(void) {
-    const uint32_t n = S__count();
+uint32_t runScopeConst(void) {
+    const uint32_t n = SScopeConst__count();
     if (n != 4) {
         return 1U;
     }
-    if (K != 10) {
+    if (KScopeConst != 10) {
         return 2U;
     }
     return 0U;

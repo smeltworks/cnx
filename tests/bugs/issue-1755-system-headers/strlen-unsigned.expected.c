@@ -13,15 +13,15 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-const char s[17] = "abc";
+const char sUnsigned[17] = "abc";
 
-const uint32_t limit = 5U;
+const uint32_t limitUnsigned = 5U;
 
-bool b = !true;
+bool bUnsigned = !true;
 
-uint64_t n = 0ULL;
+uint64_t nUnsigned = 0ULL;
 
-void f(void) {
-    b = strlen(s) > limit;
-    n = strlen(s);
+void fUnsigned(void) {
+    bUnsigned = strlen(sUnsigned) > limitUnsigned;
+    nUnsigned = strlen(sUnsigned);
 }

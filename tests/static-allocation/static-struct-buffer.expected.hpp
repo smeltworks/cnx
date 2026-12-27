@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct SensorReading {
+typedef struct SensorReadingStructBuffer {
     uint32_t timestamp;
     int16_t value;
     uint8_t sensorId;
-} SensorReading;
+} SensorReadingStructBuffer;
 
 /* External variables */
-extern SensorReading readings[10];
+extern SensorReadingStructBuffer readingsStructBuffer[10];
 
 /* Function prototypes */
 void addReading(const uint8_t index, const uint32_t ts, const int16_t val, const uint8_t id);
+uint32_t runStructBuffer(void);
 
 #ifdef __cplusplus
 }

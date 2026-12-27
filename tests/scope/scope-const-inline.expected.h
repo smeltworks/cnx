@@ -29,6 +29,7 @@ uint8_t ConstTest__getHexFlags(void);
 uint8_t ConstTest__getBinMask(void);
 uint32_t ConstTest__getHexAddr(void);
 uint16_t ConstTest__multipleRefs(void);
+uint32_t runConstInline(void);
 
 #ifdef __cplusplus
 }

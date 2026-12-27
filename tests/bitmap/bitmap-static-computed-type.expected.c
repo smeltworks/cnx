@@ -39,7 +39,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeStatic[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -64,47 +64,47 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // left `/`, `%` and `>>` unknown whenever an operand's value was outside 32
 // bits, a negative one included, so the static emitted a call to its field
 // clamp, which C rejects at file scope. A negative const cannot be the left
-// operand of `>>` (E0805), and `BASE >> 1` has none. A plain bitmap's
-// static folds the same way: `P / NEG8` with an i8 -3 is 0, where it was
+// operand of `>>` (E0805), and `BASEStatic >> 1` has none. A plain bitmap's
+// static folds the same way: `PStatic / NEG8` with an i8 -3 is 0, where it was
 // emitted as an expression on consts, which C rejects at file scope. A
 // shift's amount is judged against its left operand's own width, the width
-// E0873 judges it against: `REG >> 8` of a u16 is 0xAB and `WIDE >> 28` of a
+// E0873 judges it against: `REGStatic >> 8` of a u16 is 0xAB and `WIDEStatic >> 28` of a
 // u64 is 0x10, where the fold judged the amount against the bitmap's 8 bits
 // and left both unknown. Each folded value is checked against the same
 // operation computed at run time.
-// NEGATIVE CONTROL: `BASE >> 1` is 0x02, and `P / SMALL` is 0x1A.
-const Control BASE = 0x05;
+// NEGATIVE CONTROL: `BASEStatic >> 1` is 0x02, and `PStatic / SMALLStatic` is 0x1A.
+const ControlStatic BASEStatic = 0x05;
 
 // TODO(#2680): 0xF0 once a bitmap constant gets its U suffix
-const Plain P = 0x50;
+const PlainStatic PStatic = 0x50;
 
 const int8_t NEG8 = -3;
 
-const uint8_t SMALL = 3U;
+const uint8_t SMALLStatic = 3U;
 
-const uint64_t WIDE = 0x100000001ULL;
+const uint64_t WIDEStatic = 0x100000001ULL;
 
 const int32_t NEG = -1;
 
-const uint16_t REG = 0xAB00U;
+const uint16_t REGStatic = 0xAB00U;
 
-const Control quotientWide = 0x0U;
+const ControlStatic quotientWide = 0x0U;
 
-const Control remainderNegative = 0x5U;
+const ControlStatic remainderNegative = 0x5U;
 
-const Control quotientNegative = 0x0U;
+const ControlStatic quotientNegative = 0x0U;
 
-const Control halved = 0x2U;
+const ControlStatic halvedStatic = 0x2U;
 
-const Plain plainNegative = 0x0U;
+const PlainStatic plainNegative = 0x0U;
 
-const Plain plainSmall = 0x1AU;
+const PlainStatic plainSmall = 0x1AU;
 
-const Plain shiftedRegister = 0xABU;
+const PlainStatic shiftedRegister = 0xABU;
 
-const Plain shiftedWide = 0x10U;
+const PlainStatic shiftedWide = 0x10U;
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeStatic(const uint8_t value) {
     return value;
 }
 
@@ -116,7 +116,7 @@ int8_t narrowNegativeAtRunTime(const int8_t value) {
     return value;
 }
 
-uint64_t wideAtRunTime(const uint64_t value) {
+uint64_t wideAtRunTimeStatic(const uint64_t value) {
     return value;
 }
 
@@ -124,7 +124,7 @@ uint16_t registerAtRunTime(const uint16_t value) {
     return value;
 }
 
-int main(void) {
+uint32_t runStatic(void) {
     if (quotientWide != 0x00) {
         return 1U;
     }
@@ -137,24 +137,24 @@ int main(void) {
     if (plainNegative != 0x00) {
         return 6U;
     }
-    const Control base = cnx_clamp_enum_field_u8(atRunTime(0x05U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const ControlStatic base = cnx_clamp_enum_field_u8(atRunTimeStatic(0x05U), 0x3U, 0U, cnx_enum_runs_ModeStatic, 2U);
     const int32_t negative = negativeAtRunTime(-1);
-    const uint64_t wide = wideAtRunTime(0x100000001ULL);
-    const Control quotientWideAtRunTime = cnx_clamp_enum_field_u8((uint8_t)((uint64_t)base / (uint64_t)wide), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const uint64_t wide = wideAtRunTimeStatic(0x100000001ULL);
+    const ControlStatic quotientWideAtRunTime = cnx_clamp_enum_field_u8((uint8_t)((uint64_t)base / (uint64_t)wide), 0x3U, 0U, cnx_enum_runs_ModeStatic, 2U);
     if (quotientWideAtRunTime != quotientWide) {
         return 7U;
     }
-    const Control remainderAtRunTime = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)base % (uint32_t)negative), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const ControlStatic remainderAtRunTime = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)base % (uint32_t)negative), 0x3U, 0U, cnx_enum_runs_ModeStatic, 2U);
     if (remainderAtRunTime != remainderNegative) {
         return 8U;
     }
-    const Control quotientAtRunTime = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)base / (uint32_t)negative), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const ControlStatic quotientAtRunTime = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)base / (uint32_t)negative), 0x3U, 0U, cnx_enum_runs_ModeStatic, 2U);
     if (quotientAtRunTime != quotientNegative) {
         return 9U;
     }
-    const Plain p = atRunTime(0x50U);
+    const PlainStatic p = atRunTimeStatic(0x50U);
     const int8_t narrowNegative = narrowNegativeAtRunTime(-3);
-    const Plain plainAtRunTimeValue = (uint8_t)((uint32_t)p / (uint32_t)narrowNegative);
+    const PlainStatic plainAtRunTimeValue = (uint8_t)((uint32_t)p / (uint32_t)narrowNegative);
     if (plainAtRunTimeValue != plainNegative) {
         return 10U;
     }
@@ -162,18 +162,18 @@ int main(void) {
         return 12U;
     }
     const uint16_t registerValue = registerAtRunTime(0xAB00U);
-    const Plain shiftedRegisterAtRunTime = (uint8_t)((uint32_t)registerValue >> 8);
+    const PlainStatic shiftedRegisterAtRunTime = (uint8_t)((uint32_t)registerValue >> 8);
     if (shiftedRegisterAtRunTime != shiftedRegister) {
         return 13U;
     }
     if (shiftedWide != 0x10) {
         return 14U;
     }
-    const Plain shiftedWideAtRunTime = (uint8_t)((uint64_t)wide >> 28);
+    const PlainStatic shiftedWideAtRunTime = (uint8_t)((uint64_t)wide >> 28);
     if (shiftedWideAtRunTime != shiftedWide) {
         return 15U;
     }
-    if (halved != 0x02) {
+    if (halvedStatic != 0x02) {
         return 5U;
     }
     if (plainSmall != 0x1A) {

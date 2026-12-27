@@ -7,11 +7,11 @@
 // which avr-libc's makes `unsigned int`: on atmega328p the error went silent.
 #include "lib/byte-search.h"
 
-string<8> s <- "abc";
+string<8> sByte <- "abc";
 
-void main() {
+void entryByte() {
     // ASSERTION -- a pointer to uint8_t
-    (void)first_byte(s + "x");
+    (void)first_byte(sByte + "x");
     // NEGATIVE CONTROL -- a pointer to uint16_t cannot point at characters
-    (void)first_word(s + "y");
+    (void)first_word(sByte + "y");
 }

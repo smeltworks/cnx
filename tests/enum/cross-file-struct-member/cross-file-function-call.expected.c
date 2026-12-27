@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-function-call.test.h"
+
 // test-c-only
 // test-execution
 // Tests: cross-file function calls with parameter validation
@@ -10,16 +12,16 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t sum = MathUtils__add(10U, 20U);
+uint32_t runFunctionCall(void) {
+    const uint32_t sum = MathUtilsMath__add(10U, 20U);
     if (sum != 30) {
         return 1U;
     }
-    const uint32_t product = MathUtils__multiply(5U, 6U);
+    const uint32_t product = MathUtilsMath__multiply(5U, 6U);
     if (product != 30) {
         return 2U;
     }
-    const uint32_t combined = MathUtils__add(sum, product);
+    const uint32_t combined = MathUtilsMath__add(sum, product);
     if (combined != 60) {
         return 3U;
     }

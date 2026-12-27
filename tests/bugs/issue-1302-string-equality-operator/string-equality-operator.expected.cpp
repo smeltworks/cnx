@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-equality-operator.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -33,7 +35,7 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 //
 // Every case pairs a literal that contains "!=" with one that does not, so a
 // fix keying on literal content rather than on the operator still fails here.
-int main(void) {
+uint32_t runEquality(void) {
     const char withOperator[9] = "a!=b";
     const char plain[9] = "aXXb";
     int32_t hits = 0;
@@ -41,37 +43,37 @@ int main(void) {
         hits = cnx_clamp_add_i32(hits, 1);
     }
     if (hits != 1) {
-        return 1;
+        return 1U;
     }
     if (strcmp(plain, "aXXb") == 0) {
         hits = cnx_clamp_add_i32(hits, 1);
     }
     if (hits != 2) {
-        return 2;
+        return 2U;
     }
     if (strcmp(withOperator, "different") == 0) {
-        return 3;
+        return 3U;
     }
     if (strcmp(plain, "different") == 0) {
-        return 4;
+        return 4U;
     }
     if (strcmp(withOperator, "different") != 0) {
         hits = cnx_clamp_add_i32(hits, 1);
     }
     if (hits != 3) {
-        return 5;
+        return 5U;
     }
     if (strcmp(plain, "different") != 0) {
         hits = cnx_clamp_add_i32(hits, 1);
     }
     if (hits != 4) {
-        return 6;
+        return 6U;
     }
     if (strcmp(withOperator, "a!=b") != 0) {
-        return 7;
+        return 7U;
     }
     if (strcmp(plain, "aXXb") != 0) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

@@ -7,25 +7,28 @@
  */
 
 #include <stdint.h>
-#include "kinds-layouts.h"
+#include "../../../../tests/adr-058/kinds-layouts.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgMemory {
     uint32_t a;
     uint8_t b;
-} Cfg;
+} CfgMemory;
 
 /* External variables */
-extern const char names[2][9];
-extern uint8_t raw[((uint32_t)sizeof(Cfg))];
+extern const char namesMemory[2][9];
+extern uint8_t rawMemory[((uint32_t)sizeof(CfgMemory))];
 extern const uint8_t headerRaw[((uint32_t)sizeof(KCfg))];
 extern const uint8_t pointerRaw[((uint32_t)sizeof(KOdd))];
 extern const uint8_t nameBytes[((uint32_t)9U * 2U)];
-extern const uint8_t cfgBits[(((uint32_t)sizeof(Cfg) * 8U)) + 1];
+extern const uint8_t cfgBits[(((uint32_t)sizeof(CfgMemory) * 8U)) + 1];
+
+/* Function prototypes */
+uint32_t runMemory(void);
 
 #ifdef __cplusplus
 }

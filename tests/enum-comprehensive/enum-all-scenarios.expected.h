@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -14,34 +15,35 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EGlobalState__IDLE = 0,
-    EGlobalState__RUNNING = 1,
-    EGlobalState__STOPPED = 2
-} EGlobalState;
+    EGlobalStateScenarios__IDLE = 0,
+    EGlobalStateScenarios__RUNNING = 1,
+    EGlobalStateScenarios__STOPPED = 2
+} EGlobalStateScenarios;
 typedef enum {
-    Motor__EMode__OFF = 0,
-    Motor__EMode__LOW = 1,
-    Motor__EMode__HIGH = 2
-} Motor__EMode;
+    MotorScenarios__EMode__OFF = 0,
+    MotorScenarios__EMode__LOW = 1,
+    MotorScenarios__EMode__HIGH = 2
+} MotorScenarios__EMode;
 typedef enum {
-    Controller__EStatus__OK = 0,
-    Controller__EStatus__ERROR = 1
-} Controller__EStatus;
+    ControllerScenarios__EStatus__OK = 0,
+    ControllerScenarios__EStatus__ERROR = 1
+} ControllerScenarios__EStatus;
 
 /* External variables */
-extern const EGlobalState globalState;
+extern const EGlobalStateScenarios globalStateScenarios;
 
 /* Function prototypes */
-Motor__EMode Motor__getMode(void);
-Motor__EMode Motor__getAtomicMode(void);
-void Motor__setMode(const Motor__EMode newMode);
-void Motor__setAtomicMode(const Motor__EMode newMode);
-bool Motor__testThisMethodEnum(void);
-bool Motor__isOff(void);
-bool Motor__isMode(const Motor__EMode checkMode);
-EGlobalState Motor__getGlobalState(void);
-void Controller__setMotorMode(void);
-Controller__EStatus Controller__getStatus(void);
+MotorScenarios__EMode MotorScenarios__getMode(void);
+MotorScenarios__EMode MotorScenarios__getAtomicMode(void);
+void MotorScenarios__setMode(const MotorScenarios__EMode newMode);
+void MotorScenarios__setAtomicMode(const MotorScenarios__EMode newMode);
+bool MotorScenarios__testThisMethodEnum(void);
+bool MotorScenarios__isOff(void);
+bool MotorScenarios__isMode(const MotorScenarios__EMode checkMode);
+EGlobalStateScenarios MotorScenarios__getGlobalState(void);
+void ControllerScenarios__setMotorMode(void);
+ControllerScenarios__EStatus ControllerScenarios__getStatus(void);
+uint32_t runScenarios(void);
 
 #ifdef __cplusplus
 }

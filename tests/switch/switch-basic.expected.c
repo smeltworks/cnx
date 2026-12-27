@@ -10,39 +10,39 @@
 // test-execution
 // ADR-025: Basic Switch Test
 // Tests: basic switch statement with integer type
-uint32_t result = 0;
+uint32_t resultSwitchBasic = 0;
 
-void handleCommand(const uint32_t cmd) {
+void handleCommandSwitchBasic(const uint32_t cmd) {
     switch (cmd) {
         case 0: {
-            result = 100U;
+            resultSwitchBasic = 100U;
             break;
         }
         case 1: {
-            result = 200U;
+            resultSwitchBasic = 200U;
             break;
         }
         default: {
-            result = 999U;
+            resultSwitchBasic = 999U;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runSwitchBasic(void) {
     const uint32_t cmd0 = 0U;
     const uint32_t cmd1 = 1U;
     const uint32_t cmd99 = 99U;
-    handleCommand(cmd0);
-    if (result != 100) {
+    handleCommandSwitchBasic(cmd0);
+    if (resultSwitchBasic != 100) {
         return 1U;
     }
-    handleCommand(cmd1);
-    if (result != 200) {
+    handleCommandSwitchBasic(cmd1);
+    if (resultSwitchBasic != 200) {
         return 2U;
     }
-    handleCommand(cmd99);
-    if (result != 999) {
+    handleCommandSwitchBasic(cmd99);
+    if (resultSwitchBasic != 999) {
         return 3U;
     }
     return 0U;

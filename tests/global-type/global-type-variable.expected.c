@@ -12,23 +12,23 @@
 // Issue #478: global.EnumType not recognized as type reference inside scope
 // Define enum in same file to avoid cross-file header conflicts
 /* Scope: StateMachine */
-static EState StateMachine__currentState = EState__IDLE;
+static EStateGlobalVariable StateMachine__currentState = EStateGlobalVariable__IDLE;
 
-void StateMachine__setState(const EState state) {
+void StateMachine__setState(const EStateGlobalVariable state) {
     StateMachine__currentState = state;
 }
 
-EState StateMachine__getState(void) {
+EStateGlobalVariable StateMachine__getState(void) {
     return StateMachine__currentState;
 }
 
-int main(void) {
-    StateMachine__setState(EState__RUNNING);
+uint32_t runGlobalVariable(void) {
+    StateMachine__setState(EStateGlobalVariable__RUNNING);
     int32_t result = (int32_t)StateMachine__getState();
     if (result != 1) {
         return 1U;
     }
-    StateMachine__setState(EState__STOPPED);
+    StateMachine__setState(EStateGlobalVariable__STOPPED);
     result = (int32_t)StateMachine__getState();
     if (result != 2) {
         return 2U;

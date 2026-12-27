@@ -39,13 +39,13 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test string assignment in deeply nested blocks
-char nested[33] = "";
+char nestedAssignNested[33] = "";
 
 void deepNest(const uint32_t depth) {
     if (depth > 0) {
         if (depth > 1) {
             if (depth > 2) {
-                cnx_string_copy(nested, "DeepNest", 32U);
+                cnx_string_copy(nestedAssignNested, "DeepNest", 32U);
             }
         }
     }
@@ -56,30 +56,30 @@ void mixedNest(const uint32_t count) {
         uint32_t i = 0U;
         while (i < count) {
             if (i == 0) {
-                cnx_string_copy(nested, "Mixed", 32U);
+                cnx_string_copy(nestedAssignNested, "Mixed", 32U);
             }
             i = cnx_clamp_add_u32(i, 1U);
         }
     }
 }
 
-int main(void) {
+uint32_t runAssignNested(void) {
     deepNest(3U);
-    if ((uint32_t) strlen(nested) != 8) {
+    if ((uint32_t) strlen(nestedAssignNested) != 8) {
         return 1U;
     }
     mixedNest(1U);
-    if ((uint32_t) strlen(nested) != 5) {
+    if ((uint32_t) strlen(nestedAssignNested) != 5) {
         return 2U;
     }
     {
         {
             {
-                cnx_string_copy(nested, "Blocks", 32U);
+                cnx_string_copy(nestedAssignNested, "Blocks", 32U);
             }
         }
     }
-    if ((uint32_t) strlen(nested) != 6) {
+    if ((uint32_t) strlen(nestedAssignNested) != 6) {
         return 3U;
     }
     return 0U;

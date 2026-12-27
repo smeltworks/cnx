@@ -9,7 +9,7 @@
 // and saturates as the helper would, under one cast or two.
 #include "reads.h"
 
-i32 main() {
+u32 runUntypeable() {
     f32 start <- 0.0;
     u8 counted <- (u8)(start + NEXT_READ());
     if (counted != 1) {

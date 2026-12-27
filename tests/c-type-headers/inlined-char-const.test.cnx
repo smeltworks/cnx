@@ -10,6 +10,6 @@ scope Keys {
     }
 }
 
-void main() {
+void entryInlined() {
     bool result <- Keys.isA();
 }

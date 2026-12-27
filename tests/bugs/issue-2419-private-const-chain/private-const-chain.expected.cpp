@@ -50,46 +50,46 @@ static inline int32_t cnx_clamp_mul_i32(int32_t a, int64_t b) {
 // is calculated by the overflow helper 2.2 planned for it rather than aborting
 // code generation. `N * 2` aborted on main; `N / -1` and `N % -1` aborted
 // once #1790 gave a signed division by -1 a helper.
-/* Scope: Limits */
+/* Scope: LimitsPrivateConst */
 
-int32_t Limits__product(void) {
+int32_t LimitsPrivateConst__product(void) {
     return cnx_clamp_mul_i32(6, 2);
 }
 
-int32_t Limits__quotient(void) {
+int32_t LimitsPrivateConst__quotient(void) {
     return cnx_clamp_div_i32(6, -1);
 }
 
-int32_t Limits__remainder(void) {
+int32_t LimitsPrivateConst__remainder(void) {
     return cnx_clamp_mod_i32(6, -1);
 }
 
-int32_t Limits__lowRemainder(void) {
+int32_t LimitsPrivateConst__lowRemainder(void) {
     return cnx_clamp_mod_i32((-2147483648), -1);
 }
 
-uint8_t Limits__sum(void) {
+uint8_t LimitsPrivateConst__sum(void) {
     return cnx_clamp_add_u8(200U, 50U);
 }
 
-int main(void) {
-    const int32_t p = Limits__product();
+uint32_t runPrivateConst(void) {
+    const int32_t p = LimitsPrivateConst__product();
     if (p != 12) {
         return 1U;
     }
-    const int32_t q = Limits__quotient();
+    const int32_t q = LimitsPrivateConst__quotient();
     if (q != -6) {
         return 2U;
     }
-    const int32_t r = Limits__remainder();
+    const int32_t r = LimitsPrivateConst__remainder();
     if (r != 0) {
         return 3U;
     }
-    const int32_t low = Limits__lowRemainder();
+    const int32_t low = LimitsPrivateConst__lowRemainder();
     if (low != 0) {
         return 4U;
     }
-    const uint8_t s = Limits__sum();
+    const uint8_t s = LimitsPrivateConst__sum();
     if (s != 250) {
         return 5U;
     }

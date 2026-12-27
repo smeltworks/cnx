@@ -12,19 +12,19 @@
 extern "C" {
 #endif
 
-typedef struct Message Message;
+typedef struct MessageMethod MessageMethod;
 
 /* Callback typedefs */
-typedef void (*onReceive_fp)(const Message&);
+typedef void (*onReceiveMethod_fp)(const MessageMethod&);
 
 /* Struct definitions */
-typedef struct Message {
+typedef struct MessageMethod {
     uint32_t id;
-} Message;
+} MessageMethod;
 
 /* Function prototypes */
-void onReceive(const Message& msg);
-void Radio__listen(onReceive_fp handler);
+void onReceiveMethod(const MessageMethod& msg);
+void Radio__listen(onReceiveMethod_fp handler);
 
 #ifdef __cplusplus
 }

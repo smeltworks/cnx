@@ -13,7 +13,7 @@
 
 mut Tg tg;
 
-void main() {
+void entryMemberTemplate() {
     // NEGATIVE CONTROLS -- each stays silent.
     (void)tg.get(1);
     tg.get(1, 2);

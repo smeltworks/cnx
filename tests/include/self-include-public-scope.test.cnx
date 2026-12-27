@@ -4,7 +4,7 @@
 // its own header file to ensure extern "C" linkage from the header applies.
 // Without this, functions get C++ mangling while the header promises C linkage.
 
-scope Calculator {
+scope CalculatorPublic {
     // Private helper
     u32 square(u32 x) {
         return x * x;
@@ -21,13 +21,13 @@ scope Calculator {
     }
 }
 
-u32 main() {
-    mut u32 result <- Calculator.add(5, 3);
+u32 entryPublic() {
+    mut u32 result <- CalculatorPublic.add(5, 3);
     if (result != 8) {
         return 1;
     }
 
-    result <- Calculator.multiply(3, 4);
+    result <- CalculatorPublic.multiply(3, 4);
     if (result != 25) {
         return 2; // 9 + 16 = 25
     }

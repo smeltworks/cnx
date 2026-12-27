@@ -21,7 +21,7 @@ typedef struct SliceFields__Config {
 } SliceFields__Config;
 
 /* Function prototypes */
-uint32_t runSliceStructFields(void);
+uint32_t runSliceStruct(void);
 
 #ifdef __cplusplus
 }

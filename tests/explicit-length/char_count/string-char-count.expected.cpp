@@ -27,24 +27,24 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // Tests .value_char_count property for strings (ADR-058)
 // char_count returns the current character count (strlen)
-extern const char globalStr[65] = "Hello";
+extern const char globalStrStringChar[65] = "Hello";
 
-int main(void) {
-    if ((uint32_t) strlen(globalStr) != 5) {
-        return 1;
+uint32_t runStringChar(void) {
+    if ((uint32_t) strlen(globalStrStringChar) != 5) {
+        return 1U;
     }
     const char localStr[33] = "World";
     if ((uint32_t) strlen(localStr) != 5) {
-        return 2;
+        return 2U;
     }
     const char emptyStr[17] = "";
     if ((uint32_t) strlen(emptyStr) != 0) {
-        return 3;
+        return 3U;
     }
-    TestStruct ts = {};
+    TestStructStringChar ts = {};
     cnx_string_copy(ts.name, "Test", 32U);
     if ((uint32_t) strlen(ts.name) != 4) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

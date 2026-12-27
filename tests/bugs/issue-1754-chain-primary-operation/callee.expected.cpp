@@ -29,27 +29,27 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // types that operation to find the function, and so each argument's
 // parameter. Both transpiled and ran before #1754, and stopped with an
 // internal error once the walk typed with no evaluations.
-uint32_t onA(const uint32_t input) {
+uint32_t onACal(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
 
-Bank Bank_init(void) {
-    Bank value = { onA };
+BankCal BankCal_init(void) {
+    BankCal value = { onACal };
     return value;
 }
 
-extern const Bank first = { .handler = onA };
+extern const BankCal firstCal = { .handler = onACal };
 
-extern const Bank second = { .handler = onA };
+extern const BankCal secondCal = { .handler = onACal };
 
-bool flag = !false;
+bool flagCal = !false;
 
-int main(void) {
-    const uint32_t selected = ((flag == true) ? first : second).handler(5U);
+uint32_t runCal(void) {
+    const uint32_t selected = ((flagCal == true) ? firstCal : secondCal).handler(5U);
     if (selected != 6) {
         return 1U;
     }
-    const uint32_t chosen = ((flag == true) ? first.handler : second.handler)(5U);
+    const uint32_t chosen = ((flagCal == true) ? firstCal.handler : secondCal.handler)(5U);
     if (chosen != 6) {
         return 2U;
     }

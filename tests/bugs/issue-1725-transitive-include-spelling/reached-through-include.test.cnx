@@ -10,7 +10,7 @@
 
 scope M {
     public u32 use(Dev d) {
-        return A.idOf(d);
+        return AA.idOf(d);
     }
 }
 

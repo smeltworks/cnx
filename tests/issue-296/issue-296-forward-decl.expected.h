@@ -6,15 +6,17 @@
  * Header file for cross-language interoperability
  */
 
-#include <issue-296-types.h>
+#include <stdint.h>
+#include <issue-296/issue-296-types.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void DataHandler__initialize(const AppData* data);
-AppData DataHandler__getData(void);
+void DataHandler__initialize(const AppDataTypes* data);
+AppDataTypes DataHandler__getData(void);
+uint32_t entryForwardDecl(void);
 
 #ifdef __cplusplus
 }

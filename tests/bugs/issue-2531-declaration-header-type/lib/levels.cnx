@@ -3,11 +3,11 @@
 // other-levels.h, which declares it differently.
 #include "levels-interface.h"
 
-struct LevelRecord {
+struct LevelRecordLevels {
     Level value;
 }
 
-struct WindowRecord {
+struct WindowRecordLevels {
     Window data;
 }
 
@@ -23,31 +23,31 @@ scope WindowBox {
     }
 }
 
-mut Level sharedLevel <- 0;
-mut Height sharedHeight <- 0;
-mut Level[2] levelRow <- [0, 0];
+mut Level sharedLevelLevels <- 0;
+mut Height sharedHeightLevels <- 0;
+mut Level[2] levelRowLevels <- [0, 0];
 
-Level giveLevel() {
+Level giveLevelLevels() {
     return 70000;
 }
 
-Height giveHeight() {
+Height giveHeightLevels() {
     return 70001;
 }
 
-Level[2] giveLevelRow() {
+Level[2] giveLevelRowLevels() {
     return [70000, 70001];
 }
 
-Window giveWindow() {
+Window giveWindowLevels() {
     return window_frame();
 }
 
-WindowRecord makeWindowRecord() {
-    WindowRecord record <- { data: window_frame() };
+WindowRecordLevels makeWindowRecordLevels() {
+    WindowRecordLevels record <- { data: window_frame() };
     return record;
 }
 
-u32 passLevel(Level value) {
+u32 passLevelLevels(Level value) {
     return value;
 }

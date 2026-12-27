@@ -13,8 +13,8 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t data[5];
-extern const uint16_t words[3];
+extern const uint8_t dataSize[5];
+extern const uint16_t wordsSize[3];
 extern const int32_t nums[11];
 
 #ifdef __cplusplus

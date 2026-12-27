@@ -60,9 +60,9 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // never appear inside the generated function body -- only in the file-scope
 // declarations they shadow. A missed emission site shows up as a snapshot diff
 // containing a bare name, and, where the shapes differ, as a compile failure.
-extern const uint32_t probe = 1000U;
+extern const uint32_t probeEvery = 1000U;
 
-extern const uint32_t parr[4] = {1U, 2U, 3U, 4U};
+extern const uint32_t parrEvery[4] = {1U, 2U, 3U, 4U};
 
 extern const uint8_t pbits = 0U;
 
@@ -70,60 +70,60 @@ extern const uint32_t pidx = 3U;
 
 extern const uint32_t pdown = 50U;
 
-extern const Holder pcfg = { .x = 9U };
+extern const HolderEvery pcfg = { .x = 9U };
 
-extern const char pstr[17] = "global";
+extern const char pstrEvery[17] = "global";
 
-uint32_t takes(const uint32_t v) {
+uint32_t takesEvery(const uint32_t v) {
     return v;
 }
 
-/* Scope: S */
+/* Scope: SEvery */
 
-uint32_t S__positions(const uint32_t flag) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `probe` emitted as `S__positions__probe` (a plain `probe` would hide the file-scope `probe` for the rest of its scope, so `global.probe` would reach the local). */
-    uint32_t S__positions__probe = 1U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `parr` emitted as `S__positions__parr` (a plain `parr` would hide the file-scope `parr` for the rest of its scope, so `global.parr` would reach the local). */
-    uint32_t S__positions__parr[4] = {5U, 6U, 7U, 8U};
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pbits` emitted as `S__positions__pbits` (a plain `pbits` would hide the file-scope `pbits` for the rest of its scope, so `global.pbits` would reach the local). */
-    uint8_t S__positions__pbits = 0U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pidx` emitted as `S__positions__pidx` (a plain `pidx` would hide the file-scope `pidx` for the rest of its scope, so `global.pidx` would reach the local). */
-    const uint32_t S__positions__pidx = 1U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pdown` emitted as `S__positions__pdown` (a plain `pdown` would hide the file-scope `pdown` for the rest of its scope, so `global.pdown` would reach the local). */
-    uint32_t S__positions__pdown = 2U;
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pcfg` emitted as `S__positions__pcfg` (a plain `pcfg` would hide the file-scope `pcfg` for the rest of its scope, so `global.pcfg` would reach the local). */
-    Holder S__positions__pcfg = { .x = 1U };
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pstr` emitted as `S__positions__pstr` (a plain `pstr` would hide the file-scope `pstr` for the rest of its scope, so `global.pstr` would reach the local). */
-    char S__positions__pstr[9] = "ab";
+uint32_t SEvery__positions(const uint32_t flag) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `probeEvery` emitted as `SEvery__positions__probeEvery` (a plain `probeEvery` would hide the file-scope `probeEvery` for the rest of its scope, so `global.probeEvery` would reach the local). */
+    uint32_t SEvery__positions__probeEvery = 1U;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `parrEvery` emitted as `SEvery__positions__parrEvery` (a plain `parrEvery` would hide the file-scope `parrEvery` for the rest of its scope, so `global.parrEvery` would reach the local). */
+    uint32_t SEvery__positions__parrEvery[4] = {5U, 6U, 7U, 8U};
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pbits` emitted as `SEvery__positions__pbits` (a plain `pbits` would hide the file-scope `pbits` for the rest of its scope, so `global.pbits` would reach the local). */
+    uint8_t SEvery__positions__pbits = 0U;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pidx` emitted as `SEvery__positions__pidx` (a plain `pidx` would hide the file-scope `pidx` for the rest of its scope, so `global.pidx` would reach the local). */
+    const uint32_t SEvery__positions__pidx = 1U;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pdown` emitted as `SEvery__positions__pdown` (a plain `pdown` would hide the file-scope `pdown` for the rest of its scope, so `global.pdown` would reach the local). */
+    uint32_t SEvery__positions__pdown = 2U;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pcfg` emitted as `SEvery__positions__pcfg` (a plain `pcfg` would hide the file-scope `pcfg` for the rest of its scope, so `global.pcfg` would reach the local). */
+    HolderEvery SEvery__positions__pcfg = { .x = 1U };
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pstrEvery` emitted as `SEvery__positions__pstrEvery` (a plain `pstrEvery` would hide the file-scope `pstrEvery` for the rest of its scope, so `global.pstrEvery` would reach the local). */
+    char SEvery__positions__pstrEvery[9] = "ab";
     uint32_t acc = 0U;
-    S__positions__probe = 2U;
-    S__positions__probe = cnx_clamp_add_u32(S__positions__probe, 1U);
-    acc = cnx_clamp_add_u32(acc, S__positions__probe);
-    acc = cnx_clamp_add_u32(acc, cnx_clamp_add_u32(S__positions__probe, 1U));
-    acc = cnx_clamp_add_u32(acc, takes(S__positions__probe));
-    acc = cnx_clamp_add_u32(acc, (flag == 1) ? S__positions__probe : 0U);
-    if (S__positions__probe > 0) {
+    SEvery__positions__probeEvery = 2U;
+    SEvery__positions__probeEvery = cnx_clamp_add_u32(SEvery__positions__probeEvery, 1U);
+    acc = cnx_clamp_add_u32(acc, SEvery__positions__probeEvery);
+    acc = cnx_clamp_add_u32(acc, cnx_clamp_add_u32(SEvery__positions__probeEvery, 1U));
+    acc = cnx_clamp_add_u32(acc, takesEvery(SEvery__positions__probeEvery));
+    acc = cnx_clamp_add_u32(acc, (flag == 1) ? SEvery__positions__probeEvery : 0U);
+    if (SEvery__positions__probeEvery > 0) {
         acc = cnx_clamp_add_u32(acc, 1U);
     }
-    while (S__positions__pdown > 0) {
-        S__positions__pdown = cnx_clamp_sub_u32(S__positions__pdown, 1U);
+    while (SEvery__positions__pdown > 0) {
+        SEvery__positions__pdown = cnx_clamp_sub_u32(SEvery__positions__pdown, 1U);
     }
-    acc = cnx_clamp_add_u32(acc, ((S__positions__probe) & 0xFU));
-    S__positions__parr[0] = 5U;
-    acc = cnx_clamp_add_u32(acc, S__positions__parr[1U]);
-    acc = cnx_clamp_add_u32(acc, S__positions__parr[S__positions__pidx]);
+    acc = cnx_clamp_add_u32(acc, ((SEvery__positions__probeEvery) & 0xFU));
+    SEvery__positions__parrEvery[0] = 5U;
+    acc = cnx_clamp_add_u32(acc, SEvery__positions__parrEvery[1U]);
+    acc = cnx_clamp_add_u32(acc, SEvery__positions__parrEvery[SEvery__positions__pidx]);
     acc = cnx_clamp_add_u32(acc, 4);
     acc = cnx_clamp_add_u32(acc, 16);
-    S__positions__pbits = (uint8_t)((S__positions__pbits & ~(0xFU << 0)) | (3U << 0));
-    acc = cnx_clamp_add_u32(acc, S__positions__pbits);
-    S__positions__pcfg.x = 7U;
-    acc = cnx_clamp_add_u32(acc, S__positions__pcfg.x);
+    SEvery__positions__pbits = (uint8_t)((SEvery__positions__pbits & ~(0xFU << 0)) | (3U << 0));
+    acc = cnx_clamp_add_u32(acc, SEvery__positions__pbits);
+    SEvery__positions__pcfg.x = 7U;
+    acc = cnx_clamp_add_u32(acc, SEvery__positions__pcfg.x);
     acc = cnx_clamp_add_u32(acc, 4);
-    cnx_string_copy(S__positions__pstr, "cd", 8U);
-    acc = cnx_clamp_add_u32(acc, (uint32_t) strlen(S__positions__pstr));
-    const Holder made = { .x = S__positions__probe };
+    cnx_string_copy(SEvery__positions__pstrEvery, "cd", 8U);
+    acc = cnx_clamp_add_u32(acc, (uint32_t) strlen(SEvery__positions__pstrEvery));
+    const HolderEvery made = { .x = SEvery__positions__probeEvery };
     acc = cnx_clamp_add_u32(acc, made.x);
-    const uint32_t init[2] = {S__positions__probe, 2U};
+    const uint32_t init[2] = {SEvery__positions__probeEvery, 2U};
     acc = cnx_clamp_add_u32(acc, init[0U]);
     return acc;
 }

@@ -6,7 +6,7 @@ void writeToSized(mut u8[8] arr, u32 index, u8 value) {
     arr[index] <- value;
 }
 
-u32 main() {
+u32 runSized() {
     mut u8[8] buffer;
     buffer[0] <- 0;
 

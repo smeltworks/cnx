@@ -13,31 +13,32 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Slot {
+typedef struct SlotStorage {
     uint8_t width;
     uint8_t tag;
-} Slot;
-typedef struct Rack {
-    Slot first;
-    Slot spare[2];
-} Rack;
+} SlotStorage;
+typedef struct RackStorage {
+    SlotStorage first;
+    SlotStorage spare[2];
+} RackStorage;
 
 /* External variables */
-extern uint8_t circle;
-extern uint8_t channel;
+extern uint8_t circleStorage;
+extern uint8_t channelStorage;
 extern int8_t cold;
 extern int16_t colder;
-extern uint8_t ring[3];
-extern uint8_t grid[2][2];
+extern uint8_t ringStorage[3];
+extern uint8_t gridStorage[2][2];
 extern uint64_t huge;
-extern Slot shared;
-extern Rack rack;
+extern SlotStorage sharedStorage;
+extern RackStorage rack;
 
 /* Function prototypes */
-uint16_t Meter__read(void);
+uint16_t MeterStorage__read(void);
+uint32_t runStorage(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Slot Slot_init(void);
-Rack Rack_init(void);
+SlotStorage SlotStorage_init(void);
+RackStorage RackStorage_init(void);
 
 #ifdef __cplusplus
 }

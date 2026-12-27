@@ -19,6 +19,7 @@ extern const uint8_t ambientTemperatureCorrectionFactor;
 
 /* Function prototypes */
 uint8_t TemperatureSensorController__sumOffsets(void);
+uint32_t runDistinct(void);
 
 #ifdef __cplusplus
 }

@@ -10,7 +10,7 @@
 // tagged.hpp declares a class LANE_COUNT and a namespace SLOT_COUNT, then
 // defines macros of those names. A class or a namespace sizes nothing, so
 // lanes has the macro's 2 elements and spots5 5, as g++ reads them.
-#include "lib/tagged.hpp"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/tagged.hpp"
 
 #include <stdint.h>
 
@@ -18,7 +18,7 @@ uint8_t lanesCopy[2] = {};
 
 uint8_t spotsCopy[5] = {};
 
-int main(void) {
+uint32_t runTags(void) {
     if (2 != 2) {
         return 1U;
     }

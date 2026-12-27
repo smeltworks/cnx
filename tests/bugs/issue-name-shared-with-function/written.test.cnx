@@ -9,119 +9,119 @@
 // each share a function's name. The calls of the functions themselves are the
 // controls.
 
-struct Point {
+struct PointWrit {
     u32 x;
 }
 
-mut u32 level;
+mut u32 levelWrit;
 
-u32 next() {
+u32 nextWrit() {
     return 40;
 }
 
-u32 writeLocal() {
-    mut u32 next <- 0;
-    next <- 1;
-    return next;
+u32 writeLocalWrit() {
+    mut u32 nextWrit <- 0;
+    nextWrit <- 1;
+    return nextWrit;
 }
 
-u32 writeParameter(mut u32 next) {
-    next <- 2;
-    return next;
+u32 writeParameterWrit(mut u32 nextWrit) {
+    nextWrit <- 2;
+    return nextWrit;
 }
 
-u32 writeField() {
-    mut Point next <- { x: 0 };
-    next.x <- 3;
-    return next.x;
+u32 writeFieldWrit() {
+    mut PointWrit nextWrit <- { x: 0 };
+    nextWrit.x <- 3;
+    return nextWrit.x;
 }
 
 u32 writeStruct() {
-    Point other <- { x: 4 };
-    mut Point next <- { x: 0 };
-    next <- other;
-    return next.x;
+    PointWrit other <- { x: 4 };
+    mut PointWrit nextWrit <- { x: 0 };
+    nextWrit <- other;
+    return nextWrit.x;
 }
 
 u32 writeLoop() {
     mut u32 total <- 0;
-    for (mut u32 next <- 0; next < 4; next +<- 1) {
-        total +<- next;
+    for (mut u32 nextWrit <- 0; nextWrit < 4; nextWrit +<- 1) {
+        total +<- nextWrit;
     }
     return total;
 }
 
 u32 writeElement() {
-    mut u32[2] next <- [0*];
-    next[1] <- 5;
-    return next[1];
+    mut u32[2] nextWrit <- [0*];
+    nextWrit[1] <- 5;
+    return nextWrit[1];
 }
 
 u32 writeBit() {
-    mut u32 next <- 0;
-    next[3] <- true;
-    return next;
+    mut u32 nextWrit <- 0;
+    nextWrit[3] <- true;
+    return nextWrit;
 }
 
 u32 writeCompound() {
-    mut u32 next <- 6;
-    next +<- 1;
-    return next;
+    mut u32 nextWrit <- 6;
+    nextWrit +<- 1;
+    return nextWrit;
 }
 
-u32 writeOutput() {
-    mut u32 next <- 0;
-    bool failed <- safe_div(next, 18, 2, 0);
+u32 writeOutputWrit() {
+    mut u32 nextWrit <- 0;
+    bool failed <- safe_div(nextWrit, 18, 2, 0);
     if (failed = true) {
         return 0;
     }
-    return next;
+    return nextWrit;
 }
 
-scope Panel {
-    mut u32 next <- 0;
+scope PanelWrit {
+    mut u32 nextWrit <- 0;
 
-    u32 level() {
+    u32 levelWrit() {
         return 41;
     }
 
     public u32 writeMember() {
-        next <- 10;
-        return next;
+        nextWrit <- 10;
+        return nextWrit;
     }
 
     public u32 writeQualified() {
-        this.next <- 11;
-        return this.next;
+        this.nextWrit <- 11;
+        return this.nextWrit;
     }
 
-    public u32 writeLocal() {
-        mut u32 level <- 0;
-        level <- 12;
-        return level;
+    public u32 writeLocalWrit() {
+        mut u32 levelWrit <- 0;
+        levelWrit <- 12;
+        return levelWrit;
     }
 
     public u32 writeGlobal() {
-        global.level <- 13;
-        return global.level;
+        global.levelWrit <- 13;
+        return global.levelWrit;
     }
 
     public u32 callOwn() {
-        return level();
+        return levelWrit();
     }
 }
 
-i32 main() {
-    u32 local <- writeLocal();
+u32 runWrit() {
+    u32 local <- writeLocalWrit();
     if (local != 1) {
         return 1;
     }
     mut u32 given <- 0;
-    u32 parameter <- writeParameter(given);
+    u32 parameter <- writeParameterWrit(given);
     if (parameter != 2 || given != 2) {
         return 2;
     }
-    u32 field <- writeField();
+    u32 field <- writeFieldWrit();
     if (field != 3) {
         return 3;
     }
@@ -145,33 +145,33 @@ i32 main() {
     if (compound != 7) {
         return 8;
     }
-    u32 output <- writeOutput();
+    u32 output <- writeOutputWrit();
     if (output != 9) {
         return 9;
     }
-    u32 member <- Panel.writeMember();
+    u32 member <- PanelWrit.writeMember();
     if (member != 10) {
         return 10;
     }
-    u32 qualified <- Panel.writeQualified();
+    u32 qualified <- PanelWrit.writeQualified();
     if (qualified != 11) {
         return 11;
     }
-    u32 scopeLocal <- Panel.writeLocal();
+    u32 scopeLocal <- PanelWrit.writeLocalWrit();
     if (scopeLocal != 12) {
         return 12;
     }
-    u32 globalWritten <- Panel.writeGlobal();
-    if (globalWritten != 13 || level != 13) {
+    u32 globalWritten <- PanelWrit.writeGlobal();
+    if (globalWritten != 13 || levelWrit != 13) {
         return 13;
     }
 
     // Controls: where nothing else has the name, it is the function's.
-    u32 function <- next();
+    u32 function <- nextWrit();
     if (function != 40) {
         return 14;
     }
-    u32 scopeFunction <- Panel.callOwn();
+    u32 scopeFunction <- PanelWrit.callOwn();
     if (scopeFunction != 41) {
         return 15;
     }

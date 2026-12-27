@@ -3,7 +3,7 @@
 // other-crates.h, which declares it differently.
 #include "crates-interface.h"
 
-struct CrateRecord {
+struct CrateRecordCrates {
     Crate crate;
 }
 
@@ -11,10 +11,12 @@ scope CrateBox {
     public mut Crate crate <- { level: 0, bytes: [0, 0] };
 }
 
-mut Crate sharedCrate <- { level: 0, bytes: [0, 0] };
-mut CrateRecord crateRecord <- { crate: { level: 0, bytes: [0, 0] } };
+mut Crate sharedCrateCrates <- { level: 0, bytes: [0, 0] };
+mut CrateRecordCrates crateRecordCrates <- {
+    crate: { level: 0, bytes: [0, 0] }
+};
 
-Crate giveCrate() {
+Crate giveCrateCrates() {
     Crate crate <- { level: 203, bytes: [0, 0] };
     return crate;
 }

@@ -10,55 +10,55 @@ struct Ops2 {
     getter_t get;
 }
 
-u32 idx() {
+u32 idxPlace() {
     return 1;
 }
 
-void bump(mut u32 k) {
+void bumpPlace(mut u32 k) {
     k <- 0;
 }
 
-void clear(mut Ops2 o) {
+void clearPlace(mut Ops2 o) {
     o.get <- h_getter;
 }
 
-f32 quarter() {
+f32 quarterPlace() {
     return 0.25;
 }
 
-u32 main() {
-    bool ok <- h_arr[idx()] != C_NULL && h_arr[idx()]() > 0.0;
+u32 entryPlace() {
+    bool ok <- h_arr[idxPlace()] != C_NULL && h_arr[idxPlace()]() > 0.0;
     mut u32 i <- 1;
     if (h_arr[i] != C_NULL) {
-        bump(i);
+        bumpPlace(i);
         f32 a <- h_arr[i]();
     }
-    mut Ops2 ops <- { get: quarter };
+    mut Ops2 ops <- { get: quarterPlace };
     if (ops.get != C_NULL) {
-        clear(ops);
+        clearPlace(ops);
         f32 b <- ops.get();
     }
     mut getter_t fp <- h_getter;
     if (i = 1) {
-        fp <- quarter;
+        fp <- quarterPlace;
     }
     f32 c <- fp();
     mut getter_t w <- h_getter;
     while (i > 5) {
-        w <- quarter;
+        w <- quarterPlace;
     }
     f32 d <- w();
     mut getter_t s <- h_getter;
     switch (i) {
         case 1 {
-            s <- quarter;
+            s <- quarterPlace;
         }
         default {
             i <- 2;
         }
     }
     f32 e <- s();
-    mut getter_t u <- quarter;
+    mut getter_t u <- quarterPlace;
     keep(u);
     f32 k <- peek(u);
     f32 g <- u();

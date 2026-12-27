@@ -8,7 +8,7 @@
 // NEGATIVE CONTROL: `first`'s parameter is dimensioned by a const, and must
 // keep folding to its value.
 
-scope Motor {
+scope MotorParameterEnum {
     public enum State {
         IDLE,
         RUN,
@@ -27,14 +27,14 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 runParameterEnum() {
     u8[2] two <- [1, 2];
     u8[3] three <- [5, 6, 7];
-    u32 s <- Motor.sum(two);
+    u32 s <- MotorParameterEnum.sum(two);
     if (s != 3) {
         return 1;
     }
-    u32 f <- Motor.first(three);
+    u32 f <- MotorParameterEnum.first(three);
     if (f != 5) {
         return 2;
     }

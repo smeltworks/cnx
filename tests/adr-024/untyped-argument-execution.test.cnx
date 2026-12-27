@@ -7,11 +7,11 @@
 // number, and no number without one meets an unsigned value.
 #include "untyped-argument.h"
 
-u32 total <- 4000000000;
-i64 wide <- -5;
+u32 totalExecution <- 4000000000;
+i64 wideExecution <- -5;
 
-u32 pick(bool flag) {
-    return read_word(1, (flag = true) ? total : 1);
+u32 pickExecution(bool flag) {
+    return read_word(1, (flag = true) ? totalExecution : 1);
 }
 
 u32 pickLarge(bool flag, u32 other) {
@@ -19,16 +19,16 @@ u32 pickLarge(bool flag, u32 other) {
 }
 
 i64 pickWide(bool flag) {
-    return read_double_word(1, (flag = true) ? 4000000000 : wide);
+    return read_double_word(1, (flag = true) ? 4000000000 : wideExecution);
 }
 
 i64 pickCast(bool flag) {
     return read_double_word(1, (i64)((flag = true) ? 4000000000 : -1));
 }
 
-u32 main() {
-    u32 first <- pick(true);
-    u32 second <- pick(false);
+u32 runExecution() {
+    u32 first <- pickExecution(true);
+    u32 second <- pickExecution(false);
     if (first != 4000000000 || second != 1) {
         return 1;
     }
@@ -47,7 +47,7 @@ u32 main() {
     if (cast != 4000000000 || below != -1) {
         return 4;
     }
-    u32 masked <- read_word(1, total & 0xFFFF);
+    u32 masked <- read_word(1, totalExecution & 0xFFFF);
     if (masked != 10240) {
         return 5;
     }
@@ -56,7 +56,7 @@ u32 main() {
         return 6;
     }
     // A macro's plain number has the sign of the macro's place: `2U`
-    u32 nested <- read_word(1, total - TWICE(2));
+    u32 nested <- read_word(1, totalExecution - TWICE(2));
     if (nested != 3999999996) {
         return 7;
     }

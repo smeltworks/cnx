@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint8_t Lights__level(void);
+uint32_t runConstructed(void);
 
 #ifdef __cplusplus
 }

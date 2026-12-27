@@ -23,56 +23,56 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-coverage: 22-enum-to-int-cast
 // test-execution
 // Tests: Explicit enum to integer cast
-int main(void) {
-    const uint32_t lowVal = static_cast<uint32_t>(Priority__LOW);
+uint32_t runInt(void) {
+    const uint32_t lowVal = static_cast<uint32_t>(PriorityInt__LOW);
     if (lowVal != 1) {
         return 1U;
     }
-    const uint32_t medVal = static_cast<uint32_t>(Priority__MEDIUM);
+    const uint32_t medVal = static_cast<uint32_t>(PriorityInt__MEDIUM);
     if (medVal != 5) {
         return 2U;
     }
-    const uint32_t highVal = static_cast<uint32_t>(Priority__HIGH);
+    const uint32_t highVal = static_cast<uint32_t>(PriorityInt__HIGH);
     if (highVal != 10) {
         return 3U;
     }
-    const uint32_t critVal = static_cast<uint32_t>(Priority__CRITICAL);
+    const uint32_t critVal = static_cast<uint32_t>(PriorityInt__CRITICAL);
     if (critVal != 100) {
         return 4U;
     }
-    const Priority p = Priority__HIGH;
+    const PriorityInt p = PriorityInt__HIGH;
     const uint32_t pVal = static_cast<uint32_t>(p);
     if (pVal != 10) {
         return 5U;
     }
-    const uint32_t sum = cnx_clamp_add_u32(static_cast<uint32_t>(Priority__LOW), static_cast<uint32_t>(Priority__MEDIUM));
+    const uint32_t sum = cnx_clamp_add_u32(static_cast<uint32_t>(PriorityInt__LOW), static_cast<uint32_t>(PriorityInt__MEDIUM));
     if (sum != 6) {
         return 6U;
     }
-    const uint32_t readFlag = static_cast<uint32_t>(Flags__READ);
+    const uint32_t readFlag = static_cast<uint32_t>(FlagsInt__READ);
     if (readFlag != 1) {
         return 7U;
     }
-    const uint32_t writeFlag = static_cast<uint32_t>(Flags__WRITE);
+    const uint32_t writeFlag = static_cast<uint32_t>(FlagsInt__WRITE);
     if (writeFlag != 2) {
         return 8U;
     }
-    const uint32_t combined = cnx_clamp_add_u32(static_cast<uint32_t>(Flags__READ), static_cast<uint32_t>(Flags__WRITE));
+    const uint32_t combined = cnx_clamp_add_u32(static_cast<uint32_t>(FlagsInt__READ), static_cast<uint32_t>(FlagsInt__WRITE));
     if (combined != 3) {
         return 9U;
     }
-    if (static_cast<uint32_t>(Priority__CRITICAL) != 100) {
+    if (static_cast<uint32_t>(PriorityInt__CRITICAL) != 100) {
         return 10U;
     }
-    const uint8_t smallVal = static_cast<uint8_t>(Priority__LOW);
+    const uint8_t smallVal = static_cast<uint8_t>(PriorityInt__LOW);
     if (smallVal != 1) {
         return 11U;
     }
-    const uint16_t mediumVal = static_cast<uint16_t>(Priority__MEDIUM);
+    const uint16_t mediumVal = static_cast<uint16_t>(PriorityInt__MEDIUM);
     if (mediumVal != 5) {
         return 12U;
     }
-    const uint64_t largeVal = static_cast<uint64_t>(Priority__CRITICAL);
+    const uint64_t largeVal = static_cast<uint64_t>(PriorityInt__CRITICAL);
     if (largeVal != 100) {
         return 13U;
     }

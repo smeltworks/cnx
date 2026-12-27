@@ -8,17 +8,17 @@
 // test-execution
 // sensor-config.h switches counted-buffer.h's wide_samples branch, so the header is read from the unit.
 // table's bound SENSOR_COUNT folds through the header's own macro to 3, as C reads it (#2510).
-#include "lib/sensor-config.h"
-#include "lib/counted-buffer.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-config.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/counted-buffer.h"
 
 #include <stdint.h>
 
-uint8_t copy[3] = {};
+uint8_t copyCounted[3] = {};
 
-int main(void) {
-    copy[0] = 1U;
+uint32_t runCounted(void) {
+    copyCounted[0] = 1U;
     if (3 != 3) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

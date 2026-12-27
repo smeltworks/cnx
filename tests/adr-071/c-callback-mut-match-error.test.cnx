@@ -7,11 +7,11 @@
 // string parameter against a `char *` and a `const char *` typedef.
 #include "c-callback-api.h"
 
-void writes(mut Reading r) {
+void writesC(mut Reading r) {
     r.value <- 1;
 }
 
-void reads(Reading r) {
+void readsC(Reading r) {
     i32 v <- r.value;
 }
 
@@ -23,11 +23,11 @@ void wrongRead(mut Reading r) {
     r.value <- 2;
 }
 
-void logs(mut string<32> msg) {
+void logsC(mut string<32> msg) {
     msg[0] <- 'X';
 }
 
-void readsLog(string<32> msg) {
+void readsLogC(string<32> msg) {
     u8 c <- (u8)msg[0];
 }
 
@@ -39,13 +39,13 @@ void wrongConstLog(mut string<32> msg) {
     msg[0] <- 'X';
 }
 
-void wire() {
-    on_write(writes);
-    on_read(reads);
+void wireC() {
+    on_write(writesC);
+    on_read(readsC);
     on_write(wrongWrite);
     on_read(wrongRead);
-    on_log(logs);
-    on_const_log(readsLog);
+    on_log(logsC);
+    on_const_log(readsLogC);
     on_log(wrongLog);
     on_const_log(wrongConstLog);
 }

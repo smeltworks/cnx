@@ -37,7 +37,7 @@ void subtractFromTick8(wrap u8 delta) {
     tick8 -<- delta; // Wraps below 0
 }
 
-void main() {
+void entryWrap() {
     incrementTicks();
     nextSequence();
     nextFrame();

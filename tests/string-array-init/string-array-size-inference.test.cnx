@@ -6,7 +6,7 @@
 string<16>[] DAYS <- ["Monday", "Tuesday", "Wednesday"];
 
 // Local array with size inference (C-style for string arrays)
-u32 test() {
+u32 testInference() {
     string<8>[] items <- ["A", "B", "C", "D"];
     u8 count <- items.type_element_count;
 
@@ -24,7 +24,7 @@ u32 test() {
     return 0;
 }
 
-u32 main() {
+u32 runInference() {
     // Test 1: DAYS array size should be inferred as 3
     if (global.DAYS.type_element_count != 3) {
         return 1;
@@ -42,7 +42,7 @@ u32 main() {
     }
 
     // Test 3: Run local test function
-    u32 localResult <- test();
+    u32 localResult <- testInference();
     if (localResult != 0) {
         return 5;
     }

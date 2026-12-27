@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Calculator__reset(void);
-void Calculator__addTen(void);
-void Calculator__compute(void);
-uint32_t Calculator__getResult(void);
+void CalculatorFunction__reset(void);
+void CalculatorFunction__addTen(void);
+void CalculatorFunction__compute(void);
+uint32_t CalculatorFunction__getResult(void);
+uint32_t runFunction(void);
 
 #ifdef __cplusplus
 }

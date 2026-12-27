@@ -14,14 +14,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char label[17];
+extern const char labelStringReturn[17];
 
 /* Function prototypes */
 void greet(char cnx_return[17]);
 void getLabel(char cnx_return[17]);
-void pick(char cnx_return[17], const bool first);
-uint32_t lengthOf(const char* s);
-void echo(char cnx_return[17], const char* s);
+void pickStringReturn(char cnx_return[17], const bool first);
+uint32_t lengthOfStringReturn(const char* s);
+void echoStringReturn(char cnx_return[17], const char* s);
+uint32_t runStringReturn(void);
 
 #ifdef __cplusplus
 }

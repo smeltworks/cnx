@@ -11,7 +11,7 @@
 // literal cast must also use 'struct my_type_t', not just 'my_type_t'
 #include "bugs/issue-834-struct-tag-cast/named-tag.h"
 
-void test(void) {
+void testNamed(void) {
     const struct my_type_t val = { .value = 42, .extra = 0 };
     consume(&val);
 }

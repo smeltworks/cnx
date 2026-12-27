@@ -8,81 +8,81 @@
 // own function. E0708 judged each call as the other function's.
 #include "levels.h"
 
-mut u32 count <- 0;
+mut u32 countDrop <- 0;
 
-u32 tick() {
+u32 tickDrop() {
     return 1;
 }
 
-u32 step() {
+u32 stepDrop() {
     return 2;
 }
 
-void advance() {
-    count +<- 1;
+void advanceDrop() {
+    countDrop +<- 1;
 }
 
-void callParameter(advance tick) {
-    tick();
+void callParameterDrop(advanceDrop tickDrop) {
+    tickDrop();
 }
 
 void callLocal() {
-    advance tick <- advance;
-    tick();
+    advanceDrop tickDrop <- advanceDrop;
+    tickDrop();
 }
 
-void callInterrupt(ISR tick) {
-    tick();
+void callInterrupt(ISR tickDrop) {
+    tickDrop();
 }
 
 // A header's function has this name
-void callHeaderName(advance read_level) {
+void callHeaderName(advanceDrop read_level) {
     read_level();
 }
 
-scope Panel {
-    public advance tick <- advance;
+scope PanelDrop {
+    public advanceDrop tickDrop <- advanceDrop;
 
-    void step() {
-        count +<- 10;
+    void stepDrop() {
+        countDrop +<- 10;
     }
 
     public void run() {
-        tick();
-        this.tick();
-        step();
-        this.step();
+        tickDrop();
+        this.tickDrop();
+        stepDrop();
+        this.stepDrop();
     }
 }
 
-u32 main() {
-    callParameter(advance);
-    if (count != 1) {
+u32 runDrop() {
+    callParameterDrop(advanceDrop);
+    if (countDrop != 1) {
         return 1;
     }
     callLocal();
-    if (count != 2) {
+    if (countDrop != 2) {
         return 2;
     }
-    callInterrupt(advance);
-    if (count != 3) {
+    callInterrupt(advanceDrop);
+    if (countDrop != 3) {
         return 3;
     }
-    callHeaderName(advance);
-    if (count != 4) {
+    callHeaderName(advanceDrop);
+    if (countDrop != 4) {
         return 4;
     }
-    Panel.run();
-    if (count != 26) {
+    PanelDrop.run();
+    if (countDrop != 26) {
         return 5;
     }
-    Panel.tick();
-    if (count != 27) {
+    PanelDrop.tickDrop();
+    if (countDrop != 27) {
         return 6;
     }
 
     // Controls: here each name is the function's
-    u32 ticked <- tick() + step() + read_level();
+    u32 ticked <- tickDrop() + stepDrop() + read_level();
     if (ticked != 8) {
         return 7;
     }

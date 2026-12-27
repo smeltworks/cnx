@@ -3,21 +3,23 @@
  * A safer C for embedded systems
  */
 
+#include "overload.test.hpp"
+
 // test-cpp-only
 // test-execution
 // test-link: devices.cpp
 // Issue #2780: devices.h overloads pick, so a C++ run reaches pick(Dev*) for
 // a Dev handle. Read as one C function, pick took a Widget* only, and
 // `pick(d)` was a false E0895.
-#include "devices.h"
+#include "../../../../../tests/bugs/issue-2780-c-read-overloads/devices.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runOv(void) {
     Dev* d = dev_open();
     const int32_t chosen = pick(d);
     if (chosen != 2) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -6,16 +6,16 @@
 // ever fire through a register -- indexing a bitmap VARIABLE was accepted and
 // emitted as a bit index. Both routes are asserted here.
 
-bitmap8 Flags {
+bitmap8 FlagsBracket {
     Active[1],
     Ready[1],
     Level[3],
     Reserved[3]
 }
 
-mut Flags loose <- 0;
+mut FlagsBracket looseBracket <- 0;
 
-scope Timer {
+scope TimerBracket {
     bitmap8 ControlBits {
         ENABLE[1],
         TICKINT[1],
@@ -33,8 +33,8 @@ scope Timer {
         // the register and through the variable, read and written.
         bool ok <- this.SysTick.CTRL.ENABLE;
         this.SysTick.CTRL.TICKINT <- true;
-        bool okLoose <- loose.Active;
-        loose.Ready <- true;
+        bool okLoose <- looseBracket.Active;
+        looseBracket.Ready <- true;
 
         // ASSERTION 1 -- a register member typed by a bitmap, read.
         bool enabled <- this.SysTick.CTRL[0];
@@ -44,6 +44,6 @@ scope Timer {
 
         // ASSERTION 3 -- a bitmap VARIABLE, the route the old check could not
         // see at all.
-        bool active <- loose[0];
+        bool active <- looseBracket[0];
     }
 }

@@ -4,13 +4,13 @@
 // declares two includes away
 #include "c-pointer-outer.h"
 
-scope Port {
+scope PortNumber {
     public void close() {
         dev_close(0);
     }
 }
 
-void run() {
+void runNumber() {
     dev_close(5);
     // Control: a handle from C
     Dev opened <- dev_open();

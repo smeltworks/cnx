@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t Motor__MAX;
+extern const uint8_t MotorCrossDimension__MAX;
 extern uint8_t outside[4];
 
 /* Function prototypes */
-uint32_t Motor__insideCount(void);
+uint32_t MotorCrossDimension__insideCount(void);
+uint32_t runCrossDimension(void);
 
 #ifdef __cplusplus
 }

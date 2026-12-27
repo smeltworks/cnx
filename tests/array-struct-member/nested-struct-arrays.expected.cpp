@@ -25,7 +25,7 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // test-execution
 // Tests: Nested structs containing array members
 // Coverage: Array access through nested struct paths
-int main(void) {
+uint32_t runNested(void) {
     Path path = {};
     path.count = 3U;
     path.points[0].x = 0;

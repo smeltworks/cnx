@@ -6,13 +6,18 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern double matrix2d[4][8];
-extern double cube3d[2][3][4];
+extern double matrix2dF64Multi[4][8];
+extern double cube3dF64Multi[2][3][4];
+
+/* Function prototypes */
+uint32_t runF64Multi(void);
 
 #ifdef __cplusplus
 }

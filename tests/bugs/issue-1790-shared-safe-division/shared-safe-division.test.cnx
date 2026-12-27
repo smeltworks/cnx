@@ -6,7 +6,7 @@
 // call trapping on x86. The guard no longer depends on one call's divisor.
 // Each run-time call comes first, its constant call after it.
 
-i32 safeQuotient(i32 n, i32 d) {
+i32 safeQuotientShared(i32 n, i32 d) {
     mut i32 q <- 0;
     bool failed <- safe_div(q, n, d, 7);
     if (failed = true) {
@@ -24,7 +24,7 @@ i32 halve(i32 n) {
     return h;
 }
 
-i32 safeRemainder(i32 n, i32 d) {
+i32 safeRemainderShared(i32 n, i32 d) {
     mut i32 r <- 0;
     bool failed <- safe_mod(r, n, d, 7);
     if (failed = true) {
@@ -61,8 +61,8 @@ i16 wrapHalve16(i16 n) {
     return h;
 }
 
-u32 main() {
-    i32 r1 <- safeQuotient(-2147483647 - 1, -1);
+u32 runShared() {
+    i32 r1 <- safeQuotientShared(-2147483647 - 1, -1);
     if (r1 != 2147483647) {
         return 1;
     }
@@ -70,7 +70,7 @@ u32 main() {
     if (r2 != -4) {
         return 2;
     }
-    i32 r3 <- safeRemainder(-2147483647 - 1, -1);
+    i32 r3 <- safeRemainderShared(-2147483647 - 1, -1);
     if (r3 != 0) {
         return 3;
     }

@@ -13,9 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t canBus;
+extern const uint8_t canBusTemplateType;
 extern const uint16_t rxSize;
 extern const uint16_t txSize;
+
+/* Function prototypes */
+void entryTemplateType(void);
 
 #ifdef __cplusplus
 }

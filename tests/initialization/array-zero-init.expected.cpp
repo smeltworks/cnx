@@ -24,27 +24,27 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // ADR-015: Array zero storage
 // Tests: an array with no initializer is stored as zero; a loop that writes
 // every element, or a write of the whole array, defines it before any read
-uint8_t buffer[16] = {};
+uint8_t bufferArrayZero[16] = {};
 
-int32_t values[4] = {};
+int32_t valuesArrayZero[4] = {};
 
-int main(void) {
+uint32_t runArrayZero(void) {
     for (uint32_t i = 0U; i < 16; i = cnx_clamp_add_u32(i, 1U)) {
-        buffer[i] = 3U;
+        bufferArrayZero[i] = 3U;
     }
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const int32_t cnx_tmp0[4] = {1, 2, 3, 4};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 4U; cnx_tmp1++) {
-        values[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        valuesArrayZero[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
     uint32_t j = 0U;
     while (j < 16) {
-        if (buffer[j] != 3) {
+        if (bufferArrayZero[j] != 3) {
             return 1U;
         }
         j = cnx_clamp_add_u32(j, 1U);
     }
-    if (values[0U] == 1 && values[1U] == 2 && values[2U] == 3 && values[3U] == 4) {
+    if (valuesArrayZero[0U] == 1 && valuesArrayZero[1U] == 2 && valuesArrayZero[2U] == 3 && valuesArrayZero[3U] == 4) {
         return 0U;
     }
     return 2U;

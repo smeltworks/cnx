@@ -13,17 +13,17 @@
 // "unguarded-pair.h" too, which has no include guard and which the .c also
 // includes, so Pair was defined twice.
 #include <stdint.h>
-#include "unguarded-pair.h"
+#include "../../../../../tests/bugs/issue-header-system-type/unguarded-pair.h"
 
-uint8_t first(const uint8_t x) {
+uint8_t firstUnguarded(const uint8_t x) {
     return x;
 }
 
-int main(void) {
+uint32_t runUnguarded(void) {
     const Pair pair = { .left = 2U, .right = 3U };
-    const uint8_t got = first(pair.left);
+    const uint8_t got = firstUnguarded(pair.left);
     if (got != 2) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

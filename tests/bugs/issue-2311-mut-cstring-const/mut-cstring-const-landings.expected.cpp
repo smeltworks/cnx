@@ -13,40 +13,40 @@
 // variables, written inline or through a typedef, are called. A cstring's
 // address goes to a `const char **`, which writes the pointer, not the
 // characters (ADR-046).
-#include "lib/const-places.h"
+#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-places.h"
 
 #include <stdint.h>
 #include <string.h>
 
-char stored[9] = "abc";
+char storedConstLandings[9] = "abc";
 
-const char* label(void) {
-    const char* text = stored;
+const char* labelConstLandings(void) {
+    const char* text = storedConstLandings;
     return text;
 }
 
-const_text_ptr give(void) {
-    const char* text = stored;
+const_text_ptr giveConstLandings(void) {
+    const char* text = storedConstLandings;
     return text;
 }
 
-int main(void) {
+uint32_t runConstLandings(void) {
     if (g_op == nullptr || g_top == nullptr) {
         return 12U;
     }
-    const char* text = stored;
+    const char* text = storedConstLandings;
     g_label = text;
     g_labels[0] = text;
     const Label ls[2] = {{ .name = text, .id = 1 }, { .name = text, .id = 2 }};
     const const_text_ptr p = text;
-    const const_text_ptr ps[2] = {text, give()};
-    const ConstGetter g = { .get = label, .id = 1 };
+    const const_text_ptr ps[2] = {text, giveConstLandings()};
+    const ConstGetter g = { .get = labelConstLandings, .id = 1 };
     const uint32_t a = const_len(p);
-    const uint32_t b = const_call_len(label);
+    const uint32_t b = const_call_len(labelConstLandings);
     const uint32_t c = const_getter_len(&g);
     const uint32_t d = label_len();
     const uint32_t e = const_len(ps[1U]);
-    g_cmake = label;
+    g_cmake = labelConstLandings;
     const uint32_t f = cmade();
     const uint32_t h = g_op(4U);
     const uint32_t k = g_top(5U);

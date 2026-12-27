@@ -3,40 +3,40 @@
 // Tests .type_bit_length property for enum type (ADR-058)
 // Enums are 32 bits by default (ADR-017)
 
-enum Color {
+enum ColorEnumBit {
     Red,
     Green,
     Blue
 }
-enum State {
+enum StateEnumBit {
     IDLE,
     RUNNING,
     STOPPED
 }
 
-Color globalColor <- Color.Red;
+ColorEnumBit globalColorEnumBit <- ColorEnumBit.Red;
 
 scope EnumBitLen {
     public struct TestStruct {
-        State state;
+        StateEnumBit state;
     }
 }
 
-i32 main() {
+u32 runEnumBit() {
     // A three-member enum's type length: the fewest bits for 0..2 (ADR-058)
-    if (globalColor.type_bit_length != 2) {
+    if (globalColorEnumBit.type_bit_length != 2) {
         return 1;
     }
 
     // Test local enum
-    State localState <- State.IDLE;
+    StateEnumBit localState <- StateEnumBit.IDLE;
     if (localState.type_bit_length != 2) {
         return 2;
     }
 
     // Test struct member enum
     mut EnumBitLen.TestStruct ts;
-    ts.state <- State.RUNNING;
+    ts.state <- StateEnumBit.RUNNING;
     if (ts.state.type_bit_length != 2) {
         return 3;
     }

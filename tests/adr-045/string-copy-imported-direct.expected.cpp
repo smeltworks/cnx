@@ -29,18 +29,18 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-void fill(void) {
-    cnx_string_copy(narrowShared, "abc", 4U);
+void fillCopy(void) {
+    cnx_string_copy(narrowSharedString, "abc", 4U);
 }
 
-/* Scope: Writer */
+/* Scope: WriterCopy */
 
-void Writer__go(void) {
-    cnx_string_copy(narrowShared, "xy", 4U);
+void WriterCopy__go(void) {
+    cnx_string_copy(narrowSharedString, "xy", 4U);
 }
 
-int main(void) {
-    fill();
-    Writer__go();
-    return 0;
+uint32_t runCopy(void) {
+    fillCopy();
+    WriterCopy__go();
+    return 0U;
 }

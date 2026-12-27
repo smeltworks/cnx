@@ -8,7 +8,7 @@
 // #2602: a C++ header variable whose struct type has no name has its members
 // read and written as any struct's: a member, a nested member, an element's
 // member, and one element copied to another, which is the same type
-#include "unnamed_variables.hpp"
+#include "../../../tests/interop/anonymous-structs/unnamed_variables.hpp"
 
 #include <stdint.h>
 

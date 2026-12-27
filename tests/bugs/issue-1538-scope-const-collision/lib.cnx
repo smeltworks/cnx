@@ -1,4 +1,4 @@
-scope Small {
+scope SmallLib {
     public u8 N <- 2;
     public u8[N] t;
 }

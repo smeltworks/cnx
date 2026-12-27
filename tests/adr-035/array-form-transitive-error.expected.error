@@ -1,20 +1,20 @@
-15:19 error[E0876]: Fill-all syntax [LIMIT*] requires explicit array size
+15:19 error[E0876]: Fill-all syntax [LIMITLib*] requires explicit array size
        help: An inferred size comes from counting the elements, and the fill-all form has none to count; write the dimension (ADR-035).
-16:20 error[E0866]: An array at file scope must be initialized by a list, not 'source'
+16:20 error[E0866]: An array at file scope must be initialized by a list, not 'sourceLib'
        help: Write the elements out in brackets; a copy of another array runs inside a function, and file scope has none (ADR-035).
 17:2 error[E0892]: Array 'globalRows' leaves dimension 1 without a size
        help: Write the size. Only a one-dimensional array initialized by a list (or, for u8, a string literal) may leave it out, and its size is the number of elements (ADR-035).
-22:22 error[E0876]: Fill-all syntax [LIMIT*] requires explicit array size
+22:22 error[E0876]: Fill-all syntax [LIMITLib*] requires explicit array size
        help: An inferred size comes from counting the elements, and the fill-all form has none to count; write the dimension (ADR-035).
 24:6 error[E0892]: Array 'localRows' leaves dimension 1 without a size
        help: Write the size. Only a one-dimensional array initialized by a list (or, for u8, a string literal) may leave it out, and its size is the number of elements (ADR-035).
-29:23 error[E0876]: Fill-all syntax [LIMIT*] requires explicit array size
+29:23 error[E0876]: Fill-all syntax [LIMITLib*] requires explicit array size
        help: An inferred size comes from counting the elements, and the fill-all form has none to count; write the dimension (ADR-035).
-30:24 error[E0866]: An array at file scope must be initialized by a list, not 'source'
+30:24 error[E0866]: An array at file scope must be initialized by a list, not 'sourceLib'
        help: Write the elements out in brackets; a copy of another array runs inside a function, and file scope has none (ADR-035).
 31:6 error[E0892]: Array 'memberRows' leaves dimension 1 without a size
        help: Write the size. Only a one-dimensional array initialized by a list (or, for u8, a string literal) may leave it out, and its size is the number of elements (ADR-035).
-35:27 error[E0876]: Fill-all syntax [LIMIT*] requires explicit array size
+35:27 error[E0876]: Fill-all syntax [LIMITLib*] requires explicit array size
        help: An inferred size comes from counting the elements, and the fill-all form has none to count; write the dimension (ADR-035).
 37:10 error[E0892]: Array 'methodRows' leaves dimension 1 without a size
        help: Write the size. Only a one-dimensional array initialized by a list (or, for u8, a string literal) may leave it out, and its size is the number of elements (ADR-035).

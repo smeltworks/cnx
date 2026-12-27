@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint8_t (*peak_fp)(const uint8_t peak__table[4]);
+typedef uint8_t (*peak_fp)(const uint8_t peak__tableTernaryArgument[4]);
 
 /* Struct definitions */
 typedef struct Gears {
@@ -25,15 +25,16 @@ typedef struct Gears {
 /* External variables */
 extern const uint8_t lowGear[4];
 extern const uint8_t highGear[4];
-extern const uint8_t table[2][4];
-extern const uint8_t one[2][2];
-extern const uint8_t two[2][2];
+extern const uint8_t tableTernaryArgument[2][4];
+extern const uint8_t oneTernaryArgument[2][2];
+extern const uint8_t twoTernaryArgument[2][2];
 extern const Gears gears;
 
 /* Function prototypes */
-uint8_t peak(const uint8_t peak__table[4]);
-uint8_t corner(const uint8_t grid[2][2]);
-uint8_t viaCallback(peak_fp cb, const uint8_t a[4], const uint8_t b[4]);
+uint8_t peak(const uint8_t peak__tableTernaryArgument[4]);
+uint8_t cornerTernaryArgument(const uint8_t grid[2][2]);
+uint8_t viaCallbackTernaryArgument(peak_fp cb, const uint8_t a[4], const uint8_t b[4]);
+uint32_t runTernaryArgument(void);
 
 #ifdef __cplusplus
 }

@@ -10,7 +10,7 @@
 // test-execution
 // Tests: global.Type for cross-file type references (the actual bug scenario from #478)
 // The enum and struct are defined in cross-file-types.cnx
-#include <cross-file-types.hpp>
+#include <global-type/cross-file-types.hpp>
 
 #include <stdint.h>
 
@@ -31,43 +31,43 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 
 /* Scope: TaskManager */
 
-EPriority TaskManager__getPriority(void) {
-    return EPriority__HIGH;
+EPriorityTypes TaskManager__getPriority(void) {
+    return EPriorityTypes__HIGH;
 }
 
-int32_t TaskManager__priorityToInt(const EPriority p) {
+int32_t TaskManager__priorityToInt(const EPriorityTypes p) {
     return static_cast<int32_t>(p);
 }
 
-Vec2 TaskManager__getPosition(void) {
-    const Vec2 pos = { .x = 100, .y = 200 };
+Vec2Types TaskManager__getPosition(void) {
+    const Vec2Types pos = { .x = 100, .y = 200 };
     return pos;
 }
 
-int32_t TaskManager__sumVec(const Vec2& v) {
+int32_t TaskManager__sumVec(const Vec2Types& v) {
     return cnx_clamp_add_i32(v.x, v.y);
 }
 
-int main(void) {
-    const EPriority priority = EPriority__HIGH;
+uint32_t runGlobalCross(void) {
+    const EPriorityTypes priority = EPriorityTypes__HIGH;
     if (static_cast<int32_t>(priority) != 2) {
-        return 1;
+        return 1U;
     }
-    const int32_t pval = TaskManager__priorityToInt(EPriority__MEDIUM);
+    const int32_t pval = TaskManager__priorityToInt(EPriorityTypes__MEDIUM);
     if (pval != 1) {
-        return 2;
+        return 2U;
     }
-    const Vec2 pos = TaskManager__getPosition();
+    const Vec2Types pos = TaskManager__getPosition();
     if (pos.x != 100) {
-        return 3;
+        return 3U;
     }
     if (pos.y != 200) {
-        return 4;
+        return 4U;
     }
-    const Vec2 v = { .x = 15, .y = 25 };
+    const Vec2Types v = { .x = 15, .y = 25 };
     const int32_t total = TaskManager__sumVec(v);
     if (total != 40) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

@@ -7,33 +7,33 @@
 // the written value as the enum and converts it where it is masked, as the
 // plain write does (MISRA C:2012 Rules 10.1 and 10.3).
 
-enum GpioMode {
+enum GpioModeAtomic {
     Input,
     Output,
     Alternate,
     Analog
 }
 
-bitmap8 Pair {
-    GpioMode MODE0[2],
-    GpioMode MODE1[2],
+bitmap8 PairAtomic {
+    GpioModeAtomic MODE0[2],
+    GpioModeAtomic MODE1[2],
     Reserved[4]
 }
 
-atomic Pair shared <- 0;
+atomic PairAtomic sharedAtomic <- 0;
 
-void set(GpioMode mode) {
-    shared.MODE0 <- GpioMode.Output;
-    shared.MODE1 <- mode;
+void setAtomic(GpioModeAtomic mode) {
+    sharedAtomic.MODE0 <- GpioModeAtomic.Output;
+    sharedAtomic.MODE1 <- mode;
 }
 
-u32 main() {
-    set(GpioMode.Analog);
-    if (shared != 0x0D) {
+u32 runAtomic() {
+    setAtomic(GpioModeAtomic.Analog);
+    if (sharedAtomic != 0x0D) {
         return 1;
     }
-    GpioMode read <- shared.MODE1;
-    if (read != GpioMode.Analog) {
+    GpioModeAtomic read <- sharedAtomic.MODE1;
+    if (read != GpioModeAtomic.Analog) {
         return 2;
     }
     return 0;

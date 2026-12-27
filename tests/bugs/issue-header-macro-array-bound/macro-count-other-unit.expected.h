@@ -8,18 +8,21 @@
 
 #include <stdint.h>
 #include "lib/unit-screen.h"
-#include "lib/unit-reg.h"
-#include "lib/unit-depth.h"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-reg.h"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-depth.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern unit_reg_t r;
+extern unit_reg_t rUnit;
 extern uint8_t widthCopy[3];
 extern uint8_t depthCopy[4];
 extern uint8_t spanCopy[2];
+
+/* Function prototypes */
+uint32_t runUnit(void);
 
 #ifdef __cplusplus
 }

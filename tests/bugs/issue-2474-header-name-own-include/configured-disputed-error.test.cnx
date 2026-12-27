@@ -7,7 +7,7 @@
 #include "lib/configured-samples.h"
 #include "lib/configured-reader.cnx"
 
-u32 main() {
+u32 entryDisputed() {
     u32 n <- samples.type_element_count;
     return n + readerFirst();
 }

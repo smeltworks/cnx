@@ -3,7 +3,7 @@
 // is shadowed, and the helper was always u8's.
 // The local takes a parameter: a sum of values known at compile time that
 // overflows is E0910, not a clamp (ADR-044, #1618).
-scope S {
+scope SControlRenamed {
     u32 z <- 0;
 
     public u8 f(u8 seed) {
@@ -13,8 +13,8 @@ scope S {
     }
 }
 
-u32 main() {
-    u8 r <- S.f(200);
+u32 runControlRenamed() {
+    u8 r <- SControlRenamed.f(200);
     if (r != 255) {
         return 1;
     }

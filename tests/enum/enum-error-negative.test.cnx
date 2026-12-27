@@ -14,7 +14,7 @@ enum BadEnum {
     BAD <- -1
 }
 
-scope Motor {
+scope MotorNegative {
     enum EMode {
         OFF <- -2
     }

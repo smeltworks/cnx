@@ -14,10 +14,10 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointArrayMember {
     int32_t x;
     int32_t y;
-} Point;
+} PointArrayMember;
 typedef struct ArrayStructMember__Sensor {
     uint16_t id;
     int32_t value;
@@ -25,8 +25,11 @@ typedef struct ArrayStructMember__Sensor {
 } ArrayStructMember__Sensor;
 
 /* External variables */
-extern Point points[3];
-extern ArrayStructMember__Sensor sensors[4];
+extern PointArrayMember pointsArrayMember[3];
+extern ArrayStructMember__Sensor sensorsArrayMember[4];
+
+/* Function prototypes */
+int32_t entryArrayMember(void);
 
 #ifdef __cplusplus
 }

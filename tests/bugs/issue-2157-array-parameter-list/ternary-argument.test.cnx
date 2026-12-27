@@ -10,39 +10,39 @@ struct Gears {
     u8[4] high;
 }
 
-u8 peak(u8[4] table) {
-    return table[3];
+u8 peak(u8[4] tableTernaryArgument) {
+    return tableTernaryArgument[3];
 }
 
-u8 corner(u8[2][2] grid) {
+u8 cornerTernaryArgument(u8[2][2] grid) {
     return grid[1][1];
 }
 
-u8 viaCallback(peak cb, u8[4] a, u8[4] b) {
+u8 viaCallbackTernaryArgument(peak cb, u8[4] a, u8[4] b) {
     return cb((a[0] < b[0]) ? a : b);
 }
 
 u8[4] lowGear <- [10, 20, 30, 40];
 u8[4] highGear <- [50, 60, 70, 80];
-u8[2][4] table <- [[1, 2, 3, 4], [5, 6, 7, 8]];
-u8[2][2] one <- [[1, 2], [3, 4]];
-u8[2][2] two <- [[5, 6], [7, 8]];
+u8[2][4] tableTernaryArgument <- [[1, 2, 3, 4], [5, 6, 7, 8]];
+u8[2][2] oneTernaryArgument <- [[1, 2], [3, 4]];
+u8[2][2] twoTernaryArgument <- [[5, 6], [7, 8]];
 Gears gears <- { low: [1, 1, 1, 9], high: [2, 2, 2, 8] };
 
-u32 main() {
+u32 runTernaryArgument() {
     u8 gear <- lowGear[0] / 5;
     // Each arm, at a named callee
     u8 high <- peak((gear > 1) ? highGear : lowGear);
     u8 low <- peak((gear > 5) ? highGear : lowGear);
     // A callee declared across an include
-    u32 sum <- sumFour((gear > 5) ? highGear : lowGear);
+    u32 sum <- sumFourReaders((gear > 5) ? highGear : lowGear);
     // Struct members and rows as arms
     u8 member <- peak((gear > 1) ? gears.high : gears.low);
-    u8 row <- peak((gear > 1) ? table[1] : table[0]);
+    u8 row <- peak((gear > 1) ? tableTernaryArgument[1] : tableTernaryArgument[0]);
     // A two-dimensional parameter
-    u8 square <- corner((gear > 1) ? two : one);
+    u8 square <- cornerTernaryArgument((gear > 1) ? twoTernaryArgument : oneTernaryArgument);
     // A callback, given its parameters as arms
-    u8 called <- viaCallback(peak, lowGear, highGear);
+    u8 called <- viaCallbackTernaryArgument(peak, lowGear, highGear);
     if (high != 80) {
         return 1;
     }

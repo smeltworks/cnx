@@ -9,7 +9,7 @@
 
 // ADR-022: Ternary with logical operators
 // && and || in condition
-void test(void) {
+void testLogical(void) {
     const uint32_t a = 5U;
     const uint32_t b = 10U;
     const uint32_t both = (a > 0 && b > 0) ? 1U : 0U;

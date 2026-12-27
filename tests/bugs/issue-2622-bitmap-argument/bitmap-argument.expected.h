@@ -15,46 +15,47 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeBitmapArgument__Idle = 0,
+    ModeBitmapArgument__Run = 1,
+    ModeBitmapArgument__Fault = 2
+} ModeBitmapArgument;
 
 /* Bitmaps */
-/* Bitmap: Word
+/* Bitmap: WordBitmapArgument
  *   LOW: bits 0-7 (8 bits)
  *   HIGH: bits 8-15 (8 bits)
  */
-typedef uint16_t Word;
-/* Bitmap: Control
+typedef uint16_t WordBitmapArgument;
+/* Bitmap: ControlBitmapArgument
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Plain
+typedef uint8_t ControlBitmapArgument;
+/* Bitmap: PlainBitmapArgument
  *   A: bits 0-1 (2 bits)
  *   B: bits 2-7 (6 bits)
  */
-typedef uint8_t Plain;
+typedef uint8_t PlainBitmapArgument;
 
 /* Struct definitions */
-typedef struct Holder {
-    Word word;
+typedef struct HolderBitmapArgument {
+    WordBitmapArgument word;
     uint8_t narrow;
-} Holder;
+} HolderBitmapArgument;
 
 /* External variables */
 extern const uint8_t SEVEN;
 
 /* Function prototypes */
-uint32_t viaArg(const Plain* s);
-uint16_t takeWord(const Word* value);
-uint8_t takeControl(const Control* value);
-void setCount(Control* value);
-uint8_t small(const uint8_t value);
-uint16_t Panel__wordOf(const uint8_t raw);
-uint8_t Panel__nearOf(const uint8_t raw);
-uint16_t Panel__relay(const uint8_t raw);
+uint32_t viaArg(const PlainBitmapArgument* s);
+uint16_t takeWord(const WordBitmapArgument* value);
+uint8_t takeControlBitmapArgument(const ControlBitmapArgument* value);
+void setCount(ControlBitmapArgument* value);
+uint8_t smallBitmapArgument(const uint8_t value);
+uint16_t PanelBitmapArgument__wordOf(const uint8_t raw);
+uint8_t PanelBitmapArgument__nearOf(const uint8_t raw);
+uint16_t PanelBitmapArgument__relay(const uint8_t raw);
+uint32_t runBitmapArgument(void);
 
 #ifdef __cplusplus
 }

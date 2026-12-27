@@ -31,34 +31,34 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // is a second assertion of the same rule (it was miscompiled too). The
 // control is `viaRegister`, never called: with nothing shadowing it, the
 // register is written, and the snapshot pins its C.
-uint8_t viaLocal(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `MOTOR` emitted as `viaLocal__MOTOR` (a plain `MOTOR` would hide the file-scope `MOTOR` for the rest of its scope, so `global.MOTOR` would reach the local). */
-    Shadow viaLocal__MOTOR = { .FLAGS = 0U, .CONFIG = 0U };
-    viaLocal__MOTOR.CONFIG = 7U;
-    viaLocal__MOTOR.FLAGS = (uint8_t)((viaLocal__MOTOR.FLAGS & ~(1U << 0)) | (1U << 0));
-    viaLocal__MOTOR.CONFIG = (uint8_t)((viaLocal__MOTOR.CONFIG & ~(0x3U << 4)) | (3U << 4));
-    return cnx_clamp_add_u8(viaLocal__MOTOR.CONFIG, viaLocal__MOTOR.FLAGS);
+uint8_t viaLocalLike(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `MOTORLike` emitted as `viaLocalLike__MOTORLike` (a plain `MOTORLike` would hide the file-scope `MOTORLike` for the rest of its scope, so `global.MOTORLike` would reach the local). */
+    ShadowLike viaLocalLike__MOTORLike = { .FLAGS = 0U, .CONFIG = 0U };
+    viaLocalLike__MOTORLike.CONFIG = 7U;
+    viaLocalLike__MOTORLike.FLAGS = (uint8_t)((viaLocalLike__MOTORLike.FLAGS & ~(1U << 0)) | (1U << 0));
+    viaLocalLike__MOTORLike.CONFIG = (uint8_t)((viaLocalLike__MOTORLike.CONFIG & ~(0x3U << 4)) | (3U << 4));
+    return cnx_clamp_add_u8(viaLocalLike__MOTORLike.CONFIG, viaLocalLike__MOTORLike.FLAGS);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `MOTOR` emitted as `viaParam__MOTOR` (a plain `MOTOR` would hide the file-scope `MOTOR` for the rest of its scope, so `global.MOTOR` would reach the local). */
-void viaParam(Shadow* viaParam__MOTOR) {
-    viaParam__MOTOR->CONFIG = 7U;
-    viaParam__MOTOR->FLAGS = (uint8_t)((viaParam__MOTOR->FLAGS & ~(1U << 0)) | (1U << 0));
-    viaParam__MOTOR->CONFIG = (uint8_t)((viaParam__MOTOR->CONFIG & ~(0x3U << 4)) | (3U << 4));
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `MOTORLike` emitted as `viaParamLike__MOTORLike` (a plain `MOTORLike` would hide the file-scope `MOTORLike` for the rest of its scope, so `global.MOTORLike` would reach the local). */
+void viaParamLike(ShadowLike* viaParamLike__MOTORLike) {
+    viaParamLike__MOTORLike->CONFIG = 7U;
+    viaParamLike__MOTORLike->FLAGS = (uint8_t)((viaParamLike__MOTORLike->FLAGS & ~(1U << 0)) | (1U << 0));
+    viaParamLike__MOTORLike->CONFIG = (uint8_t)((viaParamLike__MOTORLike->CONFIG & ~(0x3U << 4)) | (3U << 4));
 }
 
 void viaRegister(void) {
-    MOTOR__CONFIG = 7U;
-    MOTOR__FLAGS = (uint8_t)(1U << 0);
+    MOTORLike__CONFIG = 7U;
+    MOTORLike__FLAGS = (uint8_t)(1U << 0);
 }
 
-int main(void) {
-    const uint8_t local = viaLocal();
+uint32_t runLike(void) {
+    const uint8_t local = viaLocalLike();
     if (local != 56) {
         return 1U;
     }
-    Shadow s = { .FLAGS = 0U, .CONFIG = 0U };
-    viaParam(&s);
+    ShadowLike s = { .FLAGS = 0U, .CONFIG = 0U };
+    viaParamLike(&s);
     if (s.CONFIG != 55) {
         return 2U;
     }

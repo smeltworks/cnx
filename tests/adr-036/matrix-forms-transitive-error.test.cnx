@@ -8,26 +8,26 @@
 #include "matrix-mid.cnx"
 
 // NEGATIVE CONTROL -- the prefix form, bounded, stays silent.
-u8[LIB_N] fine;
+u8[LIB_NMatrix] fine;
 
 // E0874 -- a C-style global.
-u8 grid[LIB_N];
+u8 grid[LIB_NMatrix];
 
 // E0874 and E0875 -- a C-style and an unbounded parameter.
-void take(u8 data[LIB_N], LibCell[] cells) {
+void take(u8 data[LIB_NMatrix], LibCell[] cells) {
     // E0874 -- a C-style local.
-    u8 buf[LIB_N];
+    u8 buf[LIB_NMatrix];
     // E0917 -- an array declared in a for header.
-    for (u8[LIB_N] v; v[0] < 1; v[0] +<- 1) {}
+    for (u8[LIB_NMatrix] v; v[0] < 1; v[0] +<- 1) {}
 }
 
 scope Board {
     // E0874 and E0875 -- the same parameters on a scope method.
-    public void go(u16 samples[LIB_N], LibCell[] cells) {
+    public void go(u16 samples[LIB_NMatrix], LibCell[] cells) {
         // E0874 -- a C-style local in a scope method.
-        u8 buf[LIB_N];
+        u8 buf[LIB_NMatrix];
         // E0917 -- the C-style spelling in a for header.
-        for (u8 c[LIB_N]; c[0] < 1; c[0] +<- 1) {}
+        for (u8 c[LIB_NMatrix]; c[0] < 1; c[0] +<- 1) {}
     }
 }
 

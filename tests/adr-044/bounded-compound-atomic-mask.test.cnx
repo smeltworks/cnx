@@ -7,13 +7,13 @@
 // too.
 // `bounded-compound-atomic-host` runs the same writes.
 
-atomic wrap(0, 9) u8 ticks <- 5;
-atomic clamp(0, 100) u8 level <- 90;
-atomic wrap(10, 20) u8 circle <- 20;
+atomic wrap(0, 9) u8 ticksMask <- 5;
+atomic clamp(0, 100) u8 levelMask <- 90;
+atomic wrap(10, 20) u8 circleMask <- 20;
 
-void step(u8 big, bool on) {
-    ticks +<- 7;
-    level +<- 50;
-    circle +<- big;
-    level[7] <- on;
+void stepMask(u8 big, bool on) {
+    ticksMask +<- 7;
+    levelMask +<- 50;
+    circleMask +<- big;
+    levelMask[7] <- on;
 }

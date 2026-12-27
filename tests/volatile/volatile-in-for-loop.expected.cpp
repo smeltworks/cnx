@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "volatile-in-for-loop.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -27,7 +29,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // test-coverage: 30a-volatile-for-loop
 // Tests: Volatile variable in for loop (iteration variable)
 // ADR-064: Prevent loop optimization in timing-critical code
-int main(void) {
+uint32_t runVolatileFor(void) {
     uint32_t sum = 0U;
     for (volatile uint32_t i = 0U; i < 5; i = cnx_clamp_add_u32(i, 1U)) {
         sum = cnx_clamp_add_u32(sum, i);

@@ -13,22 +13,22 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Holder {
+typedef struct HolderEvery {
     uint32_t x;
-} Holder;
+} HolderEvery;
 
 /* External variables */
-extern const uint32_t probe;
-extern const uint32_t parr[4];
+extern const uint32_t probeEvery;
+extern const uint32_t parrEvery[4];
 extern const uint8_t pbits;
 extern const uint32_t pidx;
 extern const uint32_t pdown;
-extern const Holder pcfg;
-extern const char pstr[17];
+extern const HolderEvery pcfg;
+extern const char pstrEvery[17];
 
 /* Function prototypes */
-uint32_t takes(const uint32_t v);
-uint32_t S__positions(const uint32_t flag);
+uint32_t takesEvery(const uint32_t v);
+uint32_t SEvery__positions(const uint32_t flag);
 
 #ifdef __cplusplus
 }

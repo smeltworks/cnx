@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*onTick_fp)(const uint32_t);
+typedef uint32_t (*onTickHeaderFunction_fp)(const uint32_t);
 
 /* Function prototypes */
-uint32_t onTick(const uint32_t count);
-uint32_t callParameter(onTick_fp callParameter__log_text);
-uint32_t callReadOnly(onTick_fp callReadOnly__fill);
-uint32_t Panel__log_text(const uint32_t count);
-uint32_t Panel__callOwn(void);
-uint32_t Panel__callQualified(void);
+uint32_t onTickHeaderFunction(const uint32_t count);
+uint32_t callParameterHeaderFunction(onTickHeaderFunction_fp callParameterHeaderFunction__log_text);
+uint32_t callReadOnlyHeaderFunction(onTickHeaderFunction_fp callReadOnlyHeaderFunction__fill);
+uint32_t PanelHeaderFunction__log_text(const uint32_t count);
+uint32_t PanelHeaderFunction__callOwn(void);
+uint32_t PanelHeaderFunction__callQualified(void);
+uint32_t runHeaderFunction(void);
 
 #ifdef __cplusplus
 }

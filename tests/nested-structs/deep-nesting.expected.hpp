@@ -13,15 +13,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Color {
+typedef struct ColorDeep {
     uint8_t r;
     uint8_t g;
     uint8_t b;
-} Color;
+} ColorDeep;
 typedef struct Material {
-    Color ambient;
-    Color diffuse;
-    Color specular;
+    ColorDeep ambient;
+    ColorDeep diffuse;
+    ColorDeep specular;
     float shininess;
 } Material;
 typedef struct Mesh {
@@ -30,7 +30,10 @@ typedef struct Mesh {
 } Mesh;
 
 /* External variables */
-extern const Mesh cube;
+extern const Mesh cubeDeep;
+
+/* Function prototypes */
+int32_t entryDeep(void);
 
 #ifdef __cplusplus
 }

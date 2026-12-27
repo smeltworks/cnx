@@ -1,8 +1,8 @@
-u32 offset(u32 value) {
+u32 offsetBase(u32 value) {
     return value + 1;
 }
 
-scope Gear {
+scope GearBase {
     public u32 ratio(u32 teeth) {
         return teeth;
     }

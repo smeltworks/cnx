@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void compound(void);
+void compoundImported(void);
 
 #ifdef __cplusplus
 }

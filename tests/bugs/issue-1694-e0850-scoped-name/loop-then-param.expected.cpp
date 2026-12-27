@@ -27,16 +27,16 @@ static inline int32_t cnx_clamp_mul_i32(int32_t a, int64_t b) {
     return (int32_t)result;
 }
 
-extern const uint32_t data[4] = {0U, 0U, 0U, 0U};
+extern const uint32_t dataParam[4] = {0U, 0U, 0U, 0U};
 
-uint32_t sum(void) {
+uint32_t sumParam(void) {
     uint32_t total = 0U;
     for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
-        total = cnx_clamp_add_u32(total, data[i]);
+        total = cnx_clamp_add_u32(total, dataParam[i]);
     }
     return total;
 }
 
-int32_t twice(const int32_t i) {
+int32_t twiceParam(const int32_t i) {
     return cnx_clamp_mul_i32(i, 2);
 }

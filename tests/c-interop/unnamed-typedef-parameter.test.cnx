@@ -9,15 +9,15 @@
 
 // `int32_t (read_value(void));` declares the function `read_value`, and
 // `extern int32_t (current_level);` the variable `current_level`
-i32 sample() {
+i32 sampleUnnamedTypedef() {
     return read_value();
 }
 
-i32 level() {
+i32 levelUnnamedTypedef() {
     return current_level;
 }
 
-u8 run() {
+u8 runUnnamedTypedef() {
     u8 scaled <- scale(4);
     reset(5);
     return scaleNamed(scaled);

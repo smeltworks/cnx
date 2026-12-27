@@ -5,15 +5,15 @@
 // NEGATIVE CONTROL -- onGrid has the slot's own [4][4]: silent.
 #include "callback-c-header-params.h"
 
-void gridSlot(u8[4][4] g) {
+void gridSlotGrid(u8[4][4] g) {
     u8 b <- g[0][0];
 }
 
-struct Slots {
-    gridSlot grid;
+struct SlotsGrid {
+    gridSlotGrid grid;
 }
 
-Slots ok <- { grid: onGrid };
+SlotsGrid okGrid <- { grid: onGrid };
 
 // ASSERTION -- onGrid48 takes uint8_t (*)[8].
-Slots wide <- { grid: onGrid48 };
+SlotsGrid wideGrid <- { grid: onGrid48 };

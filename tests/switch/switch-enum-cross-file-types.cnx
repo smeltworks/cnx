@@ -1,5 +1,5 @@
 // Helper file: Enum definition for cross-file test
-enum EStatus {
+enum EStatusCross {
     PENDING <- 0,
     ACTIVE <- 1,
     COMPLETED <- 2

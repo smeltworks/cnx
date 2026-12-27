@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t Motor__useShadowed(const Motor__Config& c);
+uint8_t MotorConfig__useShadowed(const MotorConfig__Config& c);
+uint32_t runQualifies(void);
 
 #ifdef __cplusplus
 }

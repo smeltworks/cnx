@@ -7,40 +7,40 @@
 // bounded-store-constants.
 mut clamp(0, 100) u8 percentage <- 0;
 
-void set(u8 reading) {
+void setReproduction(u8 reading) {
     percentage <- reading;
 }
 
-mut wrap(10, 20) u8 circle <- 10;
+mut wrap(10, 20) u8 circleReproduction <- 10;
 
-void place(u8 value) {
-    circle <- value;
+void placeReproduction(u8 value) {
+    circleReproduction <- value;
 }
 
-u32 main() {
-    set(150);
+u32 runReproduction() {
+    setReproduction(150);
     if (percentage != 100) {
         return 1;
     }
-    set(42);
+    setReproduction(42);
     if (percentage != 42) {
         return 2;
     }
-    circle <- 20;
-    circle +<- 1;
-    if (circle != 10) {
+    circleReproduction <- 20;
+    circleReproduction +<- 1;
+    if (circleReproduction != 10) {
         return 3;
     }
-    circle -<- 1;
-    if (circle != 20) {
+    circleReproduction -<- 1;
+    if (circleReproduction != 20) {
         return 4;
     }
-    place(25);
-    if (circle != 14) {
+    placeReproduction(25);
+    if (circleReproduction != 14) {
         return 5;
     }
-    place(9);
-    if (circle != 20) {
+    placeReproduction(9);
+    if (circleReproduction != 20) {
         return 6;
     }
     return 0;

@@ -3,19 +3,19 @@
 // way it is anywhere else, being inside a struct changes nothing". Its value is
 // its backing integer, then its fields are set one by one, standalone or as a
 // struct's field.
-bitmap8 Flags {
+bitmap8 FlagsBitmapInteger {
     A,
     B,
     C[6]
 }
 
-struct Cfg {
+struct CfgBitmapInteger {
     u32 word;
-    Flags f;
+    FlagsBitmapInteger f;
 }
 
-u32 main() {
-    Flags standalone <- 3;
+u32 runBitmapInteger() {
+    FlagsBitmapInteger standalone <- 3;
     if (standalone.A != true) {
         return 1;
     }
@@ -23,7 +23,7 @@ u32 main() {
         return 2;
     }
 
-    mut Cfg c <- { word: 7, f: 3 };
+    mut CfgBitmapInteger c <- { word: 7, f: 3 };
     if (c.f.A != true) {
         return 3;
     }

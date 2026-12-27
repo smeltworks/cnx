@@ -7,33 +7,33 @@
  */
 
 #include <stdint.h>
-#include "function-type-parameter.h"
+#include "../../../../tests/c-interop/function-type-parameter.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*keep_fp)(Handler *const);
-typedef uint32_t (*hold_fp)(const uint32_t);
+typedef void (*keepType_fp)(Handler *const);
+typedef uint32_t (*holdType_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Holder {
-    keep_fp slot;
-    hold_fp check;
-} Holder;
+typedef struct HolderType {
+    keepType_fp slot;
+    holdType_fp check;
+} HolderType;
 
 /* Function prototypes */
-void keep(Handler *const handler);
-uint32_t hold(const uint32_t value);
+void keepType(Handler *const handler);
+uint32_t holdType(const uint32_t value);
 void notify(Notify *const callback);
-void count(const IntLike value);
-void forward(const HandlerPointer handler);
-void relay(Handler *const handler);
+void countType(const IntLike value);
+void forwardType(const HandlerPointer handler);
+void relayType(Handler *const handler);
 void collect(void);
-void install(void);
+void installType(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderType HolderType_init(void);
 
 #ifdef __cplusplus
 }

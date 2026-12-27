@@ -9,17 +9,17 @@
 
 // ADR-030: Valid scope member call
 // Tests: calling Scope.member() works when member is defined in scope
-/* Scope: LED */
+/* Scope: LEDScopeValid */
 
-void LED__on(void) {
+void LEDScopeValid__on(void) {
     const uint32_t x = 1U;
 }
 
-void LED__off(void) {
+void LEDScopeValid__off(void) {
     const uint32_t x = 0U;
 }
 
-int main(void) {
-    LED__on();
-    LED__off();
+void entryScopeValid(void) {
+    LEDScopeValid__on();
+    LEDScopeValid__off();
 }

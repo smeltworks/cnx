@@ -43,45 +43,45 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: multi-dimensional i32 arrays (2D and 3D)
 // Validates array indexing, length properties, and nested iteration
 // Typical use case: large counters, financial data, coordinate systems
-int32_t matrix2d[4][8] = {0};
+int32_t matrix2dI32Multi[4][8] = {0};
 
-int32_t cube3d[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
+int32_t cube3dI32Multi[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
 
-int main(void) {
-    matrix2d[0][0] = (int32_t)INT32_MIN;
-    matrix2d[0][7] = 2147483647;
-    matrix2d[1][3] = -1000000;
-    matrix2d[3][7] = 1000000;
-    if (matrix2d[0U][0U] != (int32_t)INT32_MIN) {
+uint32_t runI32Multi(void) {
+    matrix2dI32Multi[0][0] = (int32_t)INT32_MIN;
+    matrix2dI32Multi[0][7] = 2147483647;
+    matrix2dI32Multi[1][3] = -1000000;
+    matrix2dI32Multi[3][7] = 1000000;
+    if (matrix2dI32Multi[0U][0U] != (int32_t)INT32_MIN) {
         return 1U;
     }
-    if (matrix2d[0U][7U] != 2147483647) {
+    if (matrix2dI32Multi[0U][7U] != 2147483647) {
         return 2U;
     }
-    if (matrix2d[1U][3U] != -1000000) {
+    if (matrix2dI32Multi[1U][3U] != -1000000) {
         return 3U;
     }
-    if (matrix2d[3U][7U] != 1000000) {
+    if (matrix2dI32Multi[3U][7U] != 1000000) {
         return 4U;
     }
-    cube3d[0][0][0] = -500000;
-    cube3d[0][0][3] = -100000;
-    cube3d[0][2][3] = 0;
-    cube3d[1][0][0] = 500000;
-    cube3d[1][2][3] = 2000000;
-    if (cube3d[0U][0U][0U] != -500000) {
+    cube3dI32Multi[0][0][0] = -500000;
+    cube3dI32Multi[0][0][3] = -100000;
+    cube3dI32Multi[0][2][3] = 0;
+    cube3dI32Multi[1][0][0] = 500000;
+    cube3dI32Multi[1][2][3] = 2000000;
+    if (cube3dI32Multi[0U][0U][0U] != -500000) {
         return 5U;
     }
-    if (cube3d[0U][0U][3U] != -100000) {
+    if (cube3dI32Multi[0U][0U][3U] != -100000) {
         return 6U;
     }
-    if (cube3d[0U][2U][3U] != 0) {
+    if (cube3dI32Multi[0U][2U][3U] != 0) {
         return 7U;
     }
-    if (cube3d[1U][0U][0U] != 500000) {
+    if (cube3dI32Multi[1U][0U][0U] != 500000) {
         return 8U;
     }
-    if (cube3d[1U][2U][3U] != 2000000) {
+    if (cube3dI32Multi[1U][2U][3U] != 2000000) {
         return 9U;
     }
     if (4 != 4) {
@@ -107,39 +107,39 @@ int main(void) {
     }
     for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 8; j = cnx_clamp_add_u32(j, 1U)) {
-            matrix2d[i][j] = (((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 1000), j))) & 0xFFFFFFFFU);
+            matrix2dI32Multi[i][j] = (((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 1000), j))) & 0xFFFFFFFFU);
         }
     }
-    if (matrix2d[0U][0U] != 0) {
+    if (matrix2dI32Multi[0U][0U] != 0) {
         return 17U;
     }
-    if (matrix2d[0U][7U] != 7) {
+    if (matrix2dI32Multi[0U][7U] != 7) {
         return 18U;
     }
-    if (matrix2d[1U][3U] != 1003) {
+    if (matrix2dI32Multi[1U][3U] != 1003) {
         return 19U;
     }
-    if (matrix2d[3U][7U] != 3007) {
+    if (matrix2dI32Multi[3U][7U] != 3007) {
         return 20U;
     }
     int64_t sum = 0;
     for (uint32_t i = 0U; i < 2; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 3; j = cnx_clamp_add_u32(j, 1U)) {
             for (uint32_t k = 0U; k < 4; k = cnx_clamp_add_u32(k, 1U)) {
-                cube3d[i][j][k] = (((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 1000), cnx_clamp_mul_u32(j, 100)), k))) & 0xFFFFFFFFU);
-                sum = cnx_clamp_add_i64(sum, cube3d[i][j][k]);
+                cube3dI32Multi[i][j][k] = (((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 1000), cnx_clamp_mul_u32(j, 100)), k))) & 0xFFFFFFFFU);
+                sum = cnx_clamp_add_i64(sum, cube3dI32Multi[i][j][k]);
             }
         }
     }
     if (sum != 14436) {
         return 21U;
     }
-    matrix2d[2][4] = (int32_t)INT32_MIN;
-    if (matrix2d[2U][4U] != (int32_t)INT32_MIN) {
+    matrix2dI32Multi[2][4] = (int32_t)INT32_MIN;
+    if (matrix2dI32Multi[2U][4U] != (int32_t)INT32_MIN) {
         return 22U;
     }
-    matrix2d[3][7] = -100000;
-    if (matrix2d[3U][7U] != -100000) {
+    matrix2dI32Multi[3][7] = -100000;
+    if (matrix2dI32Multi[3U][7U] != -100000) {
         return 23U;
     }
     int32_t testArray[4][2] = {0};

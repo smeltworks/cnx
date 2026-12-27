@@ -6,7 +6,7 @@
 #include "unnamed_variables.h"
 #include "unnamed_parameter.h"
 
-void fill(mut Holder holder) {
+void fillVariables(mut Holder holder) {
     loose <- { a: 1, b: 2 };
     rows[0] <- { a: 3, b: 4 };
     nested.inner <- { x: 5 };

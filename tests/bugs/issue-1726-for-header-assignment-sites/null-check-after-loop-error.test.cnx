@@ -3,16 +3,16 @@
 // loop leaves when it is null, so past a for or a while it is unchecked.
 #include <stdio.h>
 
-mut string<64> buffer;
+mut string<64> bufferCheck;
 
-void run() {
-    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+void runCheck() {
+    mut cstring c_line <- fgets(bufferCheck, bufferCheck.size, stdin);
     for (mut u32 i <- 0; c_line != C_NULL; i +<- 1) {}
     i32 r <- puts(c_line);
 }
 
 void runWhile() {
-    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+    mut cstring c_line <- fgets(bufferCheck, bufferCheck.size, stdin);
     while (c_line != C_NULL) {}
     i32 r <- puts(c_line);
 }
@@ -20,20 +20,20 @@ void runWhile() {
 // A check before the loop does not outlive it: the loop still leaves only
 // when the variable is null.
 void runChecked() {
-    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+    mut cstring c_line <- fgets(bufferCheck, bufferCheck.size, stdin);
     if (c_line = C_NULL) {
         return;
     }
     while (c_line != C_NULL) {
-        c_line <- fgets(buffer, buffer.size, stdin);
+        c_line <- fgets(bufferCheck, bufferCheck.size, stdin);
     }
     i32 r <- puts(c_line);
 }
 
 void runCheckedFor() {
-    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+    mut cstring c_line <- fgets(bufferCheck, bufferCheck.size, stdin);
     if (c_line != C_NULL) {
-        for (; c_line != C_NULL; c_line <- fgets(buffer, buffer.size, stdin)) {}
+        for (; c_line != C_NULL; c_line <- fgets(bufferCheck, bufferCheck.size, stdin)) {}
         i32 r <- puts(c_line);
     }
 }
@@ -41,13 +41,13 @@ void runCheckedFor() {
 // Control for null-check-after-compound-loop: a body that reassigns the
 // variable leaves it unchecked past a compound condition too.
 void runCompound() {
-    mut cstring c_line <- fgets(buffer, buffer.size, stdin);
+    mut cstring c_line <- fgets(bufferCheck, bufferCheck.size, stdin);
     if (c_line = C_NULL) {
         return;
     }
     mut u32 remaining <- 3;
     while (c_line != C_NULL && remaining > 0) {
-        c_line <- fgets(buffer, buffer.size, stdin);
+        c_line <- fgets(bufferCheck, bufferCheck.size, stdin);
         remaining -<- 1;
     }
     i32 r <- puts(c_line);

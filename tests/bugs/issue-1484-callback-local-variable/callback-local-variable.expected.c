@@ -24,7 +24,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // #1484 / ADR-029: a LOCAL variable whose declared type names a function-as-type
 // emits that function's `_fp` typedef, exactly as a parameter and a scope member
 // already did. Only the local path never asked, so this emitted
-// `onTick handler = onTick;` -- the function's own name in type position, which
+// `onTickCallbackLocal handler = onTickCallbackLocal;` -- the function's own name in type position, which
 // no typedef declares. gcc rejected it and the transpiler exited 0.
 //
 // Two defects, and the second was hidden behind the first: the type was not
@@ -46,46 +46,46 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 //
 // The scope case additionally depends on #1472: before that fix the analyzer
 // refused the call through `handler` with E0422.
-uint32_t total = 0U;
+uint32_t totalCallbackLocal = 0U;
 
 
-typedef void (*onTick_fp)(const uint32_t);
-typedef void (*Motor__onBeat_fp)(const uint32_t);
+typedef void (*onTickCallbackLocal_fp)(const uint32_t);
+typedef void (*MotorCallbackLocal__onBeat_fp)(const uint32_t);
 
-void onTick(const uint32_t ms) {
-    total = cnx_clamp_add_u32(total, ms);
+void onTickCallbackLocal(const uint32_t ms) {
+    totalCallbackLocal = cnx_clamp_add_u32(totalCallbackLocal, ms);
 }
 
-/* Scope: Motor */
-uint32_t Motor__ticks = 0U;
+/* Scope: MotorCallbackLocal */
+uint32_t MotorCallbackLocal__ticks = 0U;
 
-void Motor__onBeat(const uint32_t n) {
-    Motor__ticks = cnx_clamp_add_u32(Motor__ticks, n);
+void MotorCallbackLocal__onBeat(const uint32_t n) {
+    MotorCallbackLocal__ticks = cnx_clamp_add_u32(MotorCallbackLocal__ticks, n);
 }
 
-void Motor__runLocal(void) {
-    const Motor__onBeat_fp beat = Motor__onBeat;
+void MotorCallbackLocal__runLocal(void) {
+    const MotorCallbackLocal__onBeat_fp beat = MotorCallbackLocal__onBeat;
     beat(7U);
 }
 
-int main(void) {
-    const onTick_fp handler = onTick;
+uint32_t runCallbackLocal(void) {
+    const onTickCallbackLocal_fp handler = onTickCallbackLocal;
     handler(5U);
-    if (total != 5) {
+    if (totalCallbackLocal != 5) {
         return 1U;
     }
     handler(3U);
-    if (total != 8) {
+    if (totalCallbackLocal != 8) {
         return 2U;
     }
-    Motor__runLocal();
-    if (Motor__ticks != 7) {
+    MotorCallbackLocal__runLocal();
+    if (MotorCallbackLocal__ticks != 7) {
         return 3U;
     }
-    for (const onTick_fp f = onTick; total < 20; total = cnx_clamp_add_u32(total, 1U)) {
+    for (const onTickCallbackLocal_fp f = onTickCallbackLocal; totalCallbackLocal < 20; totalCallbackLocal = cnx_clamp_add_u32(totalCallbackLocal, 1U)) {
         f(2U);
     }
-    if (total != 20) {
+    if (totalCallbackLocal != 20) {
         return 4U;
     }
     return 0U;

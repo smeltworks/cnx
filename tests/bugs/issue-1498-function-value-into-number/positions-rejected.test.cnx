@@ -11,35 +11,35 @@
 #include "functions.cnx"
 #include "sensor.h"
 
-struct Reading {
+struct ReadingPositions {
     u32 raw;
 }
 
-u32 localHelper() {
+u32 localHelperPositions() {
     return 7;
 }
 
-void take(u32 n) {}
+void takePositions(u32 n) {}
 
-u32 give() {
-    return localHelper;
+u32 givePositions() {
+    return localHelperPositions;
 }
 
-void positions() {
-    u32 bare <- localHelper;
-    u32 qualified <- global.localHelper;
+void positionsPositions() {
+    u32 bare <- localHelperPositions;
+    u32 qualified <- global.localHelperPositions;
     u32 scoped <- Library.version;
     u32 included <- libraryCount;
     u32 header <- sensor_read;
-    bool always <- localHelper;
+    bool always <- localHelperPositions;
     mut u32 written <- 0;
-    written <- localHelper;
-    take(localHelper);
-    Reading r <- { raw: localHelper };
-    u32[1] list <- [localHelper];
-    u32 chosen <- (written = 0) ? localHelper : 1;
-    u32 cast <- (u32)localHelper;
+    written <- localHelperPositions;
+    takePositions(localHelperPositions);
+    ReadingPositions r <- { raw: localHelperPositions };
+    u32[1] list <- [localHelperPositions];
+    u32 chosen <- (written = 0) ? localHelperPositions : 1;
+    u32 cast <- (u32)localHelperPositions;
 
-    localHelper callback <- localHelper;
-    u32 called <- localHelper();
+    localHelperPositions callback <- localHelperPositions;
+    u32 called <- localHelperPositions();
 }

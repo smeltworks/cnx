@@ -14,13 +14,14 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EMode__IDLE = 0,
-    EMode__RUN = 1
-} EMode;
+    EModeScopeEnum__IDLE = 0,
+    EModeScopeEnum__RUN = 1
+} EModeScopeEnum;
 
 /* Function prototypes */
-uint32_t Motor__step(void);
-uint32_t Motor__mode(const EMode m);
+uint32_t MotorScopeEnum__step(void);
+uint32_t MotorScopeEnum__mode(const EModeScopeEnum m);
+uint32_t runScopeEnum(void);
 
 #ifdef __cplusplus
 }

@@ -9,7 +9,7 @@
 
 // Issue #612 comprehensive tests: Array indexing on struct fields via global/this
 // Tests various edge cases to prevent regression
-#include "External.h"
+#include "../../../../tests/structs/External.h"
 
 #include <stdint.h>
 
@@ -22,7 +22,7 @@ extern const ExternalStruct globalExternal = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 
 
 extern const CnxStruct globalCnx = { .buffer = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .values = {0U, 0U, 0U, 0U} };
 
-extern const GlobalStruct__Outer globalOuter = { .inner = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U }, .direct = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
+extern const GlobalStruct__Outer globalOuterComprehensive = { .inner = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U }, .direct = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
 
 /* Scope: ArrayTests */
 static const ExternalStruct ArrayTests__scopeExternal = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .count = 0U };
@@ -41,11 +41,11 @@ uint32_t ArrayTests__testGlobalCnxU32(void) {
 }
 
 uint8_t ArrayTests__testNestedViaGlobal(void) {
-    return globalOuter.inner.data[4U];
+    return globalOuterComprehensive.inner.data[4U];
 }
 
 uint8_t ArrayTests__testNestedDirect(void) {
-    return globalOuter.direct[5U];
+    return globalOuterComprehensive.direct[5U];
 }
 
 uint8_t ArrayTests__testThisExternal(void) {

@@ -14,13 +14,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t ZERO;
-extern const uint32_t NONZERO;
-extern const float floatValue;
-extern const int32_t signedValue;
-extern const int32_t otherSignedValue;
-extern const uint32_t importedUnsignedValue;
-extern const bool flagValue;
+extern const uint32_t ZERODecl;
+extern const uint32_t NONZERODecl;
+extern const float floatValueDecl;
+extern const int32_t signedValueDecl;
+extern const int32_t otherSignedValueDecl;
+extern const uint32_t importedUnsignedValueDecl;
+extern const bool flagValueDecl;
 
 #ifdef __cplusplus
 }

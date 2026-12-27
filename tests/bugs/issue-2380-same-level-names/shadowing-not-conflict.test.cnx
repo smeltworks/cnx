@@ -2,39 +2,39 @@
 // test-adr: 057
 // #2380 negative control: a scope member, a local and a parameter that share
 // a file-level name are at different levels, so they shadow it silently.
-u8 Motor <- 1;
+u8 MotorConflict <- 1;
 
-scope Ctl {
-    u8 Motor <- 2;
+scope CtlConflict {
+    u8 MotorConflict <- 2;
 
     public u32 own() {
-        return this.Motor;
+        return this.MotorConflict;
     }
 }
 
-u32 viaParam(u8 Motor) {
-    return Motor;
+u32 viaParamConflict(u8 MotorConflict) {
+    return MotorConflict;
 }
 
-u32 viaLocal() {
-    u8 Motor <- 4;
-    return Motor;
+u32 viaLocalConflict() {
+    u8 MotorConflict <- 4;
+    return MotorConflict;
 }
 
-u32 main() {
-    u32 a <- Ctl.own();
+u32 runConflict() {
+    u32 a <- CtlConflict.own();
     if (a != 2) {
         return 1;
     }
-    u32 b <- viaParam(3);
+    u32 b <- viaParamConflict(3);
     if (b != 3) {
         return 2;
     }
-    u32 c <- viaLocal();
+    u32 c <- viaLocalConflict();
     if (c != 4) {
         return 3;
     }
-    u32 d <- global.Motor;
+    u32 d <- global.MotorConflict;
     if (d != 1) {
         return 4;
     }

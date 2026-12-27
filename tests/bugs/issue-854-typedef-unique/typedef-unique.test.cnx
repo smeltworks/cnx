@@ -5,7 +5,7 @@
 // because it's already available via the #include.
 #include <typedef-types.cnx>
 
-scope Reader {
+scope ReaderUnique {
     mut TypedefTypes.Sensor current;
 
     public void update(TypedefTypes.Sensor s) {
@@ -17,10 +17,10 @@ scope Reader {
     }
 }
 
-u32 main() {
+u32 runUnique() {
     TypedefTypes.Sensor s <- { id: 42, value: 100 };
-    Reader.update(s);
-    TypedefTypes.Sensor result <- Reader.read();
+    ReaderUnique.update(s);
+    TypedefTypes.Sensor result <- ReaderUnique.read();
     if (result.id != 42) {
         return 1;
     }

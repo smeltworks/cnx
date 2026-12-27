@@ -29,24 +29,24 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #2236 - a struct initializer's string<N> field written from a string copies it in, in a declaration, an assignment that reads the target, an argument, a return, a nested initializer, a substring and a literal; a literal field at file scope stays in the initializer
-uint8_t use(const Cfg& c) {
+uint8_t useStringExec(const CfgStringExec& c) {
     return c.id;
 }
 
-Cfg make(const char* s) {
+CfgStringExec makeStringExec(const char* s) {
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp0 = { .name = { 0 }, .id = 3U };
+    CfgStringExec cnx_tmp0 = { .name = { 0 }, .id = 3U };
     cnx_string_copy(cnx_tmp0.name, s, 8U);
     return cnx_tmp0;
 }
 
-int main(void) {
+uint32_t runStringExec(void) {
     const char s[5] = "ab";
     const char t[5] = "cd";
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp1 = { .name = { 0 }, .id = 1U };
+    CfgStringExec cnx_tmp1 = { .name = { 0 }, .id = 1U };
     cnx_string_copy(cnx_tmp1.name, s, 8U);
-    const Cfg k = cnx_tmp1;
+    const CfgStringExec k = cnx_tmp1;
     if (strcmp(k.name, "ab") != 0) {
         return 1U;
     }
@@ -54,11 +54,11 @@ int main(void) {
         return 2U;
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp2 = { .name = { 0 }, .id = 2U };
+    CfgStringExec cnx_tmp2 = { .name = { 0 }, .id = 2U };
     cnx_string_copy(cnx_tmp2.name, "x", 8U);
-    Cfg m = cnx_tmp2;
+    CfgStringExec m = cnx_tmp2;
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp3 = { .name = { 0 }, .id = 4U };
+    CfgStringExec cnx_tmp3 = { .name = { 0 }, .id = 4U };
     cnx_string_copy(cnx_tmp3.name, m.name + 0U, 1U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp3.name);
@@ -69,31 +69,31 @@ int main(void) {
         return 3U;
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp4 = { .name = { 0 }, .id = 5U };
+    CfgStringExec cnx_tmp4 = { .name = { 0 }, .id = 5U };
     cnx_string_copy(cnx_tmp4.name, s, 8U);
-    const uint8_t r = use(cnx_tmp4);
+    const uint8_t r = useStringExec(cnx_tmp4);
     if (r != 5) {
         return 4U;
     }
-    Cfg mk = {};
-    mk = make(t);
+    CfgStringExec mk = {};
+    mk = makeStringExec(t);
     if (strcmp(mk.name, "cd") != 0) {
         return 5U;
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp5 = { .name = { 0 }, .id = 6U };
+    CfgStringExec cnx_tmp5 = { .name = { 0 }, .id = 6U };
     cnx_string_copy(cnx_tmp5.name, s + 1U, 1U);
-    const Cfg sub = cnx_tmp5;
+    const CfgStringExec sub = cnx_tmp5;
     if (strcmp(sub.name, "b") != 0) {
         return 6U;
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp6 = { .name = { 0 }, .id = 7U };
+    CfgStringExec cnx_tmp6 = { .name = { 0 }, .id = 7U };
     cnx_string_copy(cnx_tmp6.name, t, 8U);
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Outer cnx_tmp7 = { .cfg = cnx_tmp6, .tag = { 0 } };
+    OuterStringExec cnx_tmp7 = { .cfg = cnx_tmp6, .tag = { 0 } };
     cnx_string_copy(cnx_tmp7.tag, s, 4U);
-    const Outer o = cnx_tmp7;
+    const OuterStringExec o = cnx_tmp7;
     if (strcmp(o.cfg.name, "cd") != 0) {
         return 7U;
     }
@@ -101,9 +101,9 @@ int main(void) {
         return 8U;
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Cfg cnx_tmp8 = { .name = { 0 }, .id = 9U };
+    CfgStringExec cnx_tmp8 = { .name = { 0 }, .id = 9U };
     cnx_string_copy(cnx_tmp8.name, "lit", 8U);
-    const Cfg lit = cnx_tmp8;
+    const CfgStringExec lit = cnx_tmp8;
     if (strcmp(lit.name, "lit") != 0) {
         return 9U;
     }

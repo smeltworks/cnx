@@ -10,39 +10,39 @@
 
 // test-execution
 // #1760 review: a float composite saturates when it is cast, whatever its
-// leaves' type names. `k * 2.0` is f32 x f64-literal, whose type is C's usual
+// leaves' type names. `kCastComposite * 2.0` is f32 x f64-literal, whose type is C's usual
 // arithmetic conversion, f64 -- but a composite whose leaves had different
 // names was untyped, so its cast was emitted raw: undefined behaviour for an
 // out-of-range float (UBSan: "400 is outside the range of representable
 // values of type 'unsigned char'").
-const float k = 200.0;
+const float kCastComposite = 200.0;
 
-const double d = 200.0;
+const double dCastComposite = 200.0;
 
-const float neg = -5.0;
+const float negCastComposite = -5.0;
 
-int main(void) {
-    const uint8_t a = (((k * k)) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((k * k)) < 0.0f ? (uint8_t)0 : (uint8_t)((k * k)));
+uint32_t runCastComposite(void) {
+    const uint8_t a = (((kCastComposite * kCastComposite)) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((kCastComposite * kCastComposite)) < 0.0f ? (uint8_t)0 : (uint8_t)((kCastComposite * kCastComposite)));
     if (a != 255) {
         return 1U;
     }
-    const uint8_t c = (((k * 2.0f)) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((k * 2.0f)) < 0.0f ? (uint8_t)0 : (uint8_t)((k * 2.0f)));
+    const uint8_t c = (((kCastComposite * 2.0f)) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((kCastComposite * 2.0f)) < 0.0f ? (uint8_t)0 : (uint8_t)((kCastComposite * 2.0f)));
     if (c != 255) {
         return 2U;
     }
-    const uint8_t b = (((k * 2.0)) >= ((double)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((k * 2.0)) < 0.0 ? (uint8_t)0 : (uint8_t)((k * 2.0)));
+    const uint8_t b = (((kCastComposite * 2.0)) >= ((double)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((kCastComposite * 2.0)) < 0.0 ? (uint8_t)0 : (uint8_t)((kCastComposite * 2.0)));
     if (b != 255) {
         return 3U;
     }
-    const uint8_t e = (((k + d)) >= ((double)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((k + d)) < 0.0 ? (uint8_t)0 : (uint8_t)((k + d)));
+    const uint8_t e = (((kCastComposite + dCastComposite)) >= ((double)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((kCastComposite + dCastComposite)) < 0.0 ? (uint8_t)0 : (uint8_t)((kCastComposite + dCastComposite)));
     if (e != 255) {
         return 4U;
     }
-    const uint16_t f = (((neg * 2U)) >= ((float)UINT16_MAX) ? (uint16_t)UINT16_MAX : ((neg * 2U)) < 0.0f ? (uint16_t)0 : (uint16_t)((neg * 2U)));
+    const uint16_t f = (((negCastComposite * 2U)) >= ((float)UINT16_MAX) ? (uint16_t)UINT16_MAX : ((negCastComposite * 2U)) < 0.0f ? (uint16_t)0 : (uint16_t)((negCastComposite * 2U)));
     if (f != 0) {
         return 5U;
     }
-    const uint8_t g = ((((k > 1.0) ? k : 2.0)) >= ((double)UINT8_MAX) ? (uint8_t)UINT8_MAX : (((k > 1.0) ? k : 2.0)) < 0.0 ? (uint8_t)0 : (uint8_t)(((k > 1.0) ? k : 2.0)));
+    const uint8_t g = ((((kCastComposite > 1.0) ? kCastComposite : 2.0)) >= ((double)UINT8_MAX) ? (uint8_t)UINT8_MAX : (((kCastComposite > 1.0) ? kCastComposite : 2.0)) < 0.0 ? (uint8_t)0 : (uint8_t)(((kCastComposite > 1.0) ? kCastComposite : 2.0)));
     if (g != 200) {
         return 6U;
     }

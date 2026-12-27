@@ -1,8 +1,8 @@
-u32 twice(u32 value) {
+u32 twiceMiscounted(u32 value) {
     return value * 2;
 }
 
-scope Counter {
+scope CounterMiscounted {
     mut u32 count <- 0;
 
     void advance(mut u32 value, u32 by) {
@@ -11,7 +11,7 @@ scope Counter {
 
     public u32 next() {
         advance(count);
-        u32 doubled <- twice();
+        u32 doubled <- twiceMiscounted();
         return doubled;
     }
 }

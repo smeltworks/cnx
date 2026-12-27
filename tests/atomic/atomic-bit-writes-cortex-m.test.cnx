@@ -7,7 +7,7 @@
 // integer view, inside the same form (review of #2155). A compound write to
 // a scope member is atomic in every spelling too (#1179).
 
-bitmap8 Flags {
+bitmap8 FlagsCortex {
     A,
     B,
     Mode[3],
@@ -16,17 +16,17 @@ bitmap8 Flags {
     E
 }
 
-atomic u8 word;
-atomic u16 wide;
-atomic Flags flags;
-atomic i32 sword <- 0;
-atomic i8 sbyte <- 0;
+atomic u8 wordCortex;
+atomic u16 wideCortex;
+atomic FlagsCortex flagsCortex;
+atomic i32 swordCortex <- 0;
+atomic i8 sbyteCortex <- 0;
 atomic i16 shalf <- 0;
-atomic f32 fl;
-mut u8 plain;
+atomic f32 flCortex;
+mut u8 plainCortex;
 
-scope Sc {
-    public atomic Flags paf;
+scope ScCortex {
+    public atomic FlagsCortex paf;
     public atomic wrap u8 cnt <- 0;
 
     public void viaThis() {
@@ -35,27 +35,27 @@ scope Sc {
     }
 }
 
-void set(bool on) {
-    word[1] <- true;
-    word[2, 3] <- 5;
-    word[0] <- on;
-    wide[9, 4] <- 11;
-    flags.Mode <- 3;
-    flags.A <- on;
-    Sc.paf.B <- true;
+void setCortex(bool on) {
+    wordCortex[1] <- true;
+    wordCortex[2, 3] <- 5;
+    wordCortex[0] <- on;
+    wideCortex[9, 4] <- 11;
+    flagsCortex.Mode <- 3;
+    flagsCortex.A <- on;
+    ScCortex.paf.B <- true;
     // #2208: a signed atomic is accessed through its unsigned type
-    sword[3] <- true;
-    sword +<- 1;
-    sbyte +<- 1;
+    swordCortex[3] <- true;
+    swordCortex +<- 1;
+    sbyteCortex +<- 1;
     shalf[2] <- true;
     shalf +<- 1;
-    fl[31] <- true;
-    fl[0, 4] <- 3;
-    Sc.cnt +<- 1;
-    plain[1] <- true;
+    flCortex[31] <- true;
+    flCortex[0, 4] <- 3;
+    ScCortex.cnt +<- 1;
+    plainCortex[1] <- true;
 }
 
-void main() {
-    set(true);
-    Sc.viaThis();
+void entryCortex() {
+    setCortex(true);
+    ScCortex.viaThis();
 }

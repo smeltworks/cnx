@@ -13,8 +13,8 @@
 typedef struct Dev Dev;
 
 void dev_create_into(Dev** out);
-void dev_poke(Dev* d);
-int32_t dev_pokes(Dev* d);
+void out_poke(Dev* d);
+int32_t out_pokes(Dev* d);
 
 /* Handles the C side keeps. Each declared type says its depth: `dev_spare` is
  * one handle, and `dev_slots` reaches an array of them through a `Dev**`. */

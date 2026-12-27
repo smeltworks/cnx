@@ -27,27 +27,27 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 
 // Coverage: Section 7.4 - for loop inside scope
 // Tests: for loops inside scope declarations
-uint32_t globalSum = 0U;
+uint32_t globalSumInside = 0U;
 
-/* Scope: Calculator */
-static uint32_t Calculator__result = 0U;
+/* Scope: CalculatorInside */
+static uint32_t CalculatorInside__result = 0U;
 
-void Calculator__sumToN(const uint32_t n) {
-    Calculator__result = 0U;
+void CalculatorInside__sumToN(const uint32_t n) {
+    CalculatorInside__result = 0U;
     for (uint32_t i = 1U; i <= n; i = cnx_clamp_add_u32(i, 1U)) {
-        Calculator__result = cnx_clamp_add_u32(Calculator__result, i);
+        CalculatorInside__result = cnx_clamp_add_u32(CalculatorInside__result, i);
     }
 }
 
-void Calculator__factorial(const uint32_t n) {
-    Calculator__result = 1U;
+void CalculatorInside__factorial(const uint32_t n) {
+    CalculatorInside__result = 1U;
     for (uint32_t i = 2U; i <= n; i = cnx_clamp_add_u32(i, 1U)) {
-        Calculator__result = cnx_clamp_mul_u32(Calculator__result, i);
+        CalculatorInside__result = cnx_clamp_mul_u32(CalculatorInside__result, i);
     }
 }
 
-uint32_t Calculator__getResult(void) {
-    return Calculator__result;
+uint32_t CalculatorInside__getResult(void) {
+    return CalculatorInside__result;
 }
 
 /* Scope: ArrayOps */
@@ -71,10 +71,10 @@ uint32_t ArrayOps__getSum(void) {
     return ArrayOps__sum;
 }
 
-int main(void) {
-    Calculator__sumToN(5U);
-    globalSum = Calculator__getResult();
-    Calculator__factorial(5U);
+void entryInside(void) {
+    CalculatorInside__sumToN(5U);
+    globalSumInside = CalculatorInside__getResult();
+    CalculatorInside__factorial(5U);
     ArrayOps__initialize();
     ArrayOps__computeSum();
 }

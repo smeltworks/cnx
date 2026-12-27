@@ -5,8 +5,8 @@
 // name. The control: board_led_count, which board.h declares itself, is found.
 #include "board.h"
 
-u8 pins() {
+u8 pinsNeeded() {
     u8 count <- board_led_count();
-    u8 pins <- board_pin_count();
-    return count + pins;
+    u8 pinsNeeded <- board_pin_count();
+    return count + pinsNeeded;
 }

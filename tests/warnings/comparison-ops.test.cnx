@@ -4,7 +4,7 @@
 // Validates: Same-type comparisons are warning-free
 // Coverage: Unsigned comparisons, signed comparisons, equality
 
-u32 main() {
+u32 runComparisonOps() {
     // Test unsigned comparisons
     u32 ua <- 100;
     u32 ub <- 200;

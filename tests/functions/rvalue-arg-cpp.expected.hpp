@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t process(const uint32_t crc, const uint8_t byte);
+uint32_t processRvalueArg(const uint32_t crc, const uint8_t byte);
+uint32_t runRvalueArg(void);
 
 #ifdef __cplusplus
 }

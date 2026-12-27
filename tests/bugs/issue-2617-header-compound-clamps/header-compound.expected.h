@@ -6,14 +6,18 @@
  * Header file for cross-language interoperability
  */
 
-#include "counter_header.h"
+#include <stdint.h>
+#include "../../../../../tests/bugs/issue-2617-header-compound-clamps/counter_header.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern Counter counter;
+extern Counter counterHeaderCompound;
+
+/* Function prototypes */
+uint32_t runHeaderCompound(void);
 
 #ifdef __cplusplus
 }

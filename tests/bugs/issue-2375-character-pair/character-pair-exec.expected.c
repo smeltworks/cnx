@@ -42,31 +42,31 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // essentially character (owner ruling, 2026-09-28; MISRA C:2012 D.7), so it
 // is a character written into one character of a string<N> (#1748), in
 // either operand order. Each result is checked with its own return code.
-char s[9] = "";
+char sPair[9] = "";
 
-uint8_t n = 1U;
+uint8_t nPair = 1U;
 
-int main(void) {
-    cnx_string_copy(s, "hello", 8U);
-    s[1] = cnx_clamp_add_u8('a', n);
-    s[2] = cnx_clamp_add_u8(n, 'a');
-    s[3] = 'z';
-    if (s[0U] != 'h') {
+uint32_t runPair(void) {
+    cnx_string_copy(sPair, "hello", 8U);
+    sPair[1] = cnx_clamp_add_u8('a', nPair);
+    sPair[2] = cnx_clamp_add_u8(nPair, 'a');
+    sPair[3] = 'z';
+    if (sPair[0U] != 'h') {
         return 1U;
     }
-    if (s[1U] != 'b') {
+    if (sPair[1U] != 'b') {
         return 2U;
     }
-    if (s[2U] != 'b') {
+    if (sPair[2U] != 'b') {
         return 3U;
     }
-    if (s[3U] != 'z') {
+    if (sPair[3U] != 'z') {
         return 4U;
     }
-    if (s[4U] != 'o') {
+    if (sPair[4U] != 'o') {
         return 5U;
     }
-    if ((uint32_t) strlen(s) != 5) {
+    if ((uint32_t) strlen(sPair) != 5) {
         return 6U;
     }
     return 0U;

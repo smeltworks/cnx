@@ -1,15 +1,15 @@
 // test-error
 // test-adr: 007
 // Issue #1114: a struct field reached through global. is measured by the field's own type.
-struct Config {
+struct ConfigGlobal {
     u8 header;
 }
 
-Config p <- { header: 0 };
+ConfigGlobal pGlobal <- { header: 0 };
 
-scope Dev {
+scope DevGlobal {
     public u8 read() {
-        u8 a <- global.p.header[4][3];
+        u8 a <- global.pGlobal.header[4][3];
         return a;
     }
 }

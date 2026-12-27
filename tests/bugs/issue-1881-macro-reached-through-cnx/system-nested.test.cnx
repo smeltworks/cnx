@@ -4,7 +4,7 @@
 // which stdio.h includes. Both are defined here.
 #include <stdio.h>
 
-u32 main() {
+u32 runSystem() {
     i32 end <- EOF;
     size_t count <- 4;
     if (end >= 0) {

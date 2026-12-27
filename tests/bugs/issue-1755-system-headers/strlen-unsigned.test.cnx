@@ -3,12 +3,12 @@
 #pragma target host
 #include <string.h>
 
-string<16> s <- "abc";
-u32 limit <- 5;
-mut bool b <- false;
-mut u64 n <- 0;
+string<16> sUnsigned <- "abc";
+u32 limitUnsigned <- 5;
+mut bool bUnsigned <- false;
+mut u64 nUnsigned <- 0;
 
-void f() {
-    b <- strlen(s) > limit;
-    n <- strlen(s);
+void fUnsigned() {
+    bUnsigned <- strlen(sUnsigned) > limitUnsigned;
+    nUnsigned <- strlen(sUnsigned);
 }

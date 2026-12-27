@@ -20,7 +20,7 @@ extern "C" {
  *   Octet4: bits 24-31 (8 bits)
  */
 typedef uint32_t IPv4Address;
-/* Bitmap: DeviceStatus
+/* Bitmap: DeviceStatusBi
  *   Power: bit 0
  *   Ready: bit 1
  *   Error: bit 2
@@ -30,18 +30,21 @@ typedef uint32_t IPv4Address;
  *   Version: bits 16-23 (8 bits)
  *   Reserved: bits 24-31 (8 bits)
  */
-typedef uint32_t DeviceStatus;
-/* Bitmap: Configuration
+typedef uint32_t DeviceStatusBi;
+/* Bitmap: ConfigurationBi
  *   Flags: bits 0-7 (8 bits)
  *   Address: bits 8-23 (16 bits)
  *   Checksum: bits 24-31 (8 bits)
  */
-typedef uint32_t Configuration;
+typedef uint32_t ConfigurationBi;
 
 /* External variables */
-extern IPv4Address ip;
-extern DeviceStatus status;
-extern Configuration config;
+extern IPv4Address ipBi;
+extern DeviceStatusBi statusBi;
+extern ConfigurationBi configBi;
+
+/* Function prototypes */
+uint32_t runBi(void);
 
 #ifdef __cplusplus
 }

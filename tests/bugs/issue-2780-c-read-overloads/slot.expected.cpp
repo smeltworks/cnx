@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "slot.test.hpp"
+
 // test-cpp-only
 // test-execution
 // test-link: replace-definitions.cpp
@@ -11,26 +13,26 @@
 // and replace's write through it is the caller's: `handler` then
 // calls c_replacement, which returns 7. The two-argument overload is
 // reached too.
-#include "replace.h"
+#include "../../../../../tests/bugs/issue-2780-c-read-overloads/replace.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runSlo(void) {
     const int32_t sum = replace(1, 2);
     if (sum != 3) {
-        return 1;
+        return 1U;
     }
-    Callback handler = c_report;
+    Callback handler = replace_report;
     const int32_t replaced = replace(&handler);
     if (replaced != 0) {
-        return 2;
+        return 2U;
     }
     int32_t reported = 0;
     if (handler != nullptr) {
         reported = handler(1);
     }
     if (reported != 7) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

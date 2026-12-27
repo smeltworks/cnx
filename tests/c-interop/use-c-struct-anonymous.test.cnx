@@ -5,7 +5,7 @@
 
 #include "c-interop/structs.h"
 
-u32 main() {
+u32 runAnonymous() {
 
     // Test 1: Use SimpleRecord (anonymous struct with typedef)
     mut SimpleRecord sr;

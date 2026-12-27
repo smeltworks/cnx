@@ -14,16 +14,17 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t counter;
+extern const uint32_t counterContexts;
 extern const uint32_t globalBits;
 
 /* Function prototypes */
-uint32_t Meter__digits(void);
-uint32_t Meter__bits(void);
-uint32_t Meter__signedDigits(void);
-uint32_t Meter__memory(void);
-uint32_t topLevel(const uint32_t x);
+uint32_t MeterContexts__digits(void);
+uint32_t MeterContexts__bits(void);
+uint32_t MeterContexts__signedDigits(void);
+uint32_t MeterContexts__memory(void);
+uint32_t topLevelContexts(const uint32_t x);
 uint32_t topLevelBytes(const uint32_t x);
+uint32_t runContexts(void);
 
 #ifdef __cplusplus
 }

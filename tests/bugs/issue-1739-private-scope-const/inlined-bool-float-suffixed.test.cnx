@@ -2,7 +2,7 @@
 // Tests: a private bool, float-expression and suffixed-integer const is
 // inlined as a literal of its type -- `true`, `0.5f`, `9U` -- not emitted
 
-scope S {
+scope SInlined {
     bool READY <- true;
     f32 HALF <- 1.0 / 2.0;
     u8 NINE <- 9u8;
@@ -20,10 +20,10 @@ scope S {
     }
 }
 
-u32 main() {
-    bool ready <- S.ready();
-    f32 half <- S.half();
-    u8 nine <- S.nine();
+u32 runInlined() {
+    bool ready <- SInlined.ready();
+    f32 half <- SInlined.half();
+    u8 nine <- SInlined.nine();
     if (ready != true) {
         return 1;
     }

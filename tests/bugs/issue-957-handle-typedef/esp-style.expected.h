@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void SPI__init(void);
-void SPI__write(const uint8_t data);
+void SPIEsp__init(void);
+void SPIEsp__write(const uint8_t data);
+int32_t entryEsp(void);
 
 #ifdef __cplusplus
 }

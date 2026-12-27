@@ -11,33 +11,33 @@
 // test-adr: 029
 // #2157 review: each call in a chain takes its arguments by its own callee.
 // Every call was placed against the chain's first callee, so
-// `make(seed).op(5)` was checked against make's `u8[2] seed` (a false E0866)
+// `makeChainedCall(seedChainedCall).op(5)` was checked against make's `u8[2] seedChainedCall` (a false E0866)
 // and `makeLast().op([1, 2])` passed a one-element compound literal.
-uint8_t id(const uint8_t v) {
+uint8_t idChainedCall(const uint8_t v) {
     return v;
 }
 
-uint8_t last(const uint8_t pair[2]) {
+uint8_t lastChainedCall(const uint8_t pair[2]) {
     return pair[1U];
 }
 
-Ops Ops_init(void) {
-    Ops value = { .op = id };
+OpsChainedCall OpsChainedCall_init(void) {
+    OpsChainedCall value = { .op = idChainedCall };
     return value;
 }
 
 Lasts Lasts_init(void) {
-    Lasts value = { .op = last };
+    Lasts value = { .op = lastChainedCall };
     return value;
 }
 
-const Ops gOps = { .op = id };
+const OpsChainedCall gOps = { .op = idChainedCall };
 
-const Lasts gLasts = { .op = last };
+const Lasts gLasts = { .op = lastChainedCall };
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `seed` emitted as `make__seed` (a plain `seed` would hide the file-scope `seed` for the rest of its scope, so `global.seed` would reach the local). */
-Ops make(const uint8_t make__seed[2]) {
-    const uint8_t s = make__seed[0U];
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `seedChainedCall` emitted as `makeChainedCall__seedChainedCall` (a plain `seedChainedCall` would hide the file-scope `seedChainedCall` for the rest of its scope, so `global.seedChainedCall` would reach the local). */
+OpsChainedCall makeChainedCall(const uint8_t makeChainedCall__seedChainedCall[2]) {
+    const uint8_t s = makeChainedCall__seedChainedCall[0U];
     if (s > 100) {
         return gOps;
     }
@@ -48,10 +48,10 @@ Lasts makeLast(void) {
     return gLasts;
 }
 
-const uint8_t seed[2] = {1U, 2U};
+const uint8_t seedChainedCall[2] = {1U, 2U};
 
-int main(void) {
-    const uint8_t a = make(seed).op(5U);
+uint32_t runChainedCall(void) {
+    const uint8_t a = makeChainedCall(seedChainedCall).op(5U);
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
     const uint8_t b = makeLast().op((const uint8_t[2]){7U, 9U});
     if (a != 5) {

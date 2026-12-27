@@ -6,7 +6,7 @@
 #pragma target host
 #include "c_ints.h"
 
-void main() {
+void entrySliceAssign() {
     mut u8[8] buf;
     u32 w <- 1;
     // Written, so `a8 + 1` is a u8 composite, not a folded literal (ADR-071)

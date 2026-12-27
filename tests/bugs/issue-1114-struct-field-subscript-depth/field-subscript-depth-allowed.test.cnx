@@ -2,14 +2,14 @@
 // Issue #1114: the depth limit E0856 enforces on a struct field is the
 // field's own shape plus one bit index -- no tighter. Each form below is the
 // deepest legal chain for its field and must keep compiling and running.
-struct Grid {
+struct GridSubscript {
     u8 header;
     u8[4] bytes;
     u8[2][3] cells;
 }
 
-u32 main() {
-    mut Grid g <- { header: 0, bytes: [0*], cells: [[0*], [0*]] };
+u32 runSubscript() {
+    mut GridSubscript g <- { header: 0, bytes: [0*], cells: [[0*], [0*]] };
 
     g.header <- 0;
     g.header[4] <- true;

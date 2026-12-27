@@ -9,22 +9,22 @@
 
 #include "CppTestClass.hpp"
 
-mut CppTestClass shadowed;
+mut CppTestClass shadowedQueue;
 
-struct Holder {
+struct HolderQueue {
     CppTestClass c;
     u32 n;
 }
 
-i32 valueOf(CppTestClass o) {
+i32 valueOfQueue(CppTestClass o) {
     return o.value;
 }
 
-CppTestClass made() {
+CppTestClass madeQueue() {
     return { value: 6 };
 }
 
-u32 main() {
+u32 runQueue() {
     // Assignment, then an unrelated declaration (the issue's reproduction)
     mut CppTestClass obj;
     obj <- { value: 9 };
@@ -51,7 +51,7 @@ u32 main() {
     }
 
     // Struct field assignment
-    mut Holder h;
+    mut HolderQueue h;
     h.n <- 0;
     h.c <- { value: 5 };
     if (h.c.value != 5) {
@@ -59,19 +59,19 @@ u32 main() {
     }
 
     // Return value
-    CppTestClass r <- made();
+    CppTestClass r <- madeQueue();
     if (r.value != 6) {
         return 6;
     }
 
     // Function argument
-    i32 passed <- valueOf({ value: 7 });
+    i32 passed <- valueOfQueue({ value: 7 });
     if (passed != 7) {
         return 7;
     }
 
     // Field of a cnx struct initializer
-    Holder nested <- { c: { value: 8 }, n: 2 };
+    HolderQueue nested <- { c: { value: 8 }, n: 2 };
     if (nested.c.value != 8) {
         return 8;
     }
@@ -95,11 +95,11 @@ u32 main() {
     }
 
     // Declaration shadowing a global: the fill names the local (ADR-057)
-    CppTestClass shadowed <- { value: 13 };
-    if (shadowed.value != 13) {
+    CppTestClass shadowedQueue <- { value: 13 };
+    if (shadowedQueue.value != 13) {
         return 13;
     }
-    if (global.shadowed.value != 0) {
+    if (global.shadowedQueue.value != 0) {
         return 14;
     }
 

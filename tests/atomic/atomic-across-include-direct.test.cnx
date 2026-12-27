@@ -7,17 +7,17 @@
 
 #include "atomic-shared.cnx"
 
-scope Worker {
+scope WorkerAcross {
     public void tick() {
-        global.sharedCount +<- 1;
-        global.sharedCount[1] <- true;
-        global.sharedFlags.Busy <- true;
+        global.sharedCountAtomic +<- 1;
+        global.sharedCountAtomic[1] <- true;
+        global.sharedFlagsAtomic.Busy <- true;
     }
 }
 
-void main() {
-    sharedCount +<- 1;
-    sharedCount[4, 3] <- 5;
-    sharedFlags.Level <- 5;
-    Worker.tick();
+void entryAcross() {
+    sharedCountAtomic +<- 1;
+    sharedCountAtomic[4, 3] <- 5;
+    sharedFlagsAtomic.Level <- 5;
+    WorkerAcross.tick();
 }

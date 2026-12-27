@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "lib/struct-literal-callback-types.h"
+#include "../../../../tests/adr-014/lib/struct-literal-callback-types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,8 +18,9 @@ typedef uint32_t (*vhandler_fp)(const VPt&);
 
 /* Function prototypes */
 uint32_t vhandler(const VPt p);
-uint32_t other(const VPt& p);
-uint32_t fire(vhandler_fp cb);
+uint32_t otherBy(const VPt& p);
+uint32_t fireBy(vhandler_fp cb);
+uint32_t runBy(void);
 
 #ifdef __cplusplus
 }

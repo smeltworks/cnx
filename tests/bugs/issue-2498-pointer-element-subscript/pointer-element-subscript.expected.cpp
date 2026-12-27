@@ -5,11 +5,13 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "pointer-element-subscript.test.hpp"
+
 // test-execution
 // #2498: the subscript after an element of an array of C pointers reads what
 // the pointer points to. It was read as a bit of the pointer, which no C
 // compiler takes: `((ptrs[1U] >> i) & 0x1U)`.
-#include "pointer-elements.h"
+#include "../../../../../tests/bugs/issue-2498-pointer-element-subscript/pointer-elements.h"
 #include "pointer-holder.hpp"
 
 #include <stdint.h>
@@ -28,87 +30,87 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runElementSubscript(void) {
     const uint32_t i = 1U;
     const uint8_t fromRows = rows[1U][i];
     if (fromRows != 9) {
-        return 1;
+        return 1U;
     }
     const uint8_t fromPointers = ptrs[1U][i];
     if (fromPointers != 9) {
-        return 2;
+        return 2U;
     }
     const uint8_t fromPair = pair[1U][i];
     if (fromPair != 9) {
-        return 3;
+        return 3U;
     }
     const char letter = names[1U][2U];
     if (letter != 'f') {
-        return 4;
+        return 4U;
     }
     if (ports[1U][0U].field != 12) {
-        return 5;
+        return 5U;
     }
     CsiBytes mine[2] = {rows[0U], rows[0U]};
     mine[1] = rows[1U];
     const uint8_t fromMine = mine[1U][i];
     if (fromMine != 9) {
-        return 6;
+        return 6U;
     }
-    const Holder holder = { .parts = {rows[1U], rows[0U]} };
+    const HolderPointer holder = { .parts = {rows[1U], rows[0U]} };
     const uint8_t fromHolder = holder.parts[0U][2U];
     if (fromHolder != 10) {
-        return 7;
+        return 7U;
     }
     const Frame frame = make_frame();
     const uint8_t fromField = frame.raw[i];
     if (fromField != 9) {
-        return 8;
+        return 8U;
     }
     const uint8_t fromSlot = frame.slots[1U][2U];
     if (fromSlot != 10) {
-        return 9;
+        return 9U;
     }
-    const char fromParameter = second(frame);
+    const char fromParameter = secondPointer(frame);
     if (fromParameter != 'x') {
-        return 10;
+        return 10U;
     }
     const uint8_t shifted = rows[1U][0U] >> 2U;
     if (shifted != 2) {
-        return 11;
+        return 11U;
     }
     const uint8_t inverted = ~line[0U];
     if (inverted != 247) {
-        return 12;
+        return 12U;
     }
     const uint32_t total = cnx_clamp_add_u32(cnx_clamp_add_u32(rows[1U][0U], ptrs[1U][1U]), words[1U]);
     if (total != 25) {
-        return 13;
+        return 13U;
     }
     outs[1][i] = 40;
     outs[0][0] += 1;
     ports[1][0].field = 13;
     if (pixels[1U][1U] != 40) {
-        return 14;
+        return 14U;
     }
     if (pixels[0U][0U] != 6) {
-        return 15;
+        return 15U;
     }
     if (port_store[1U].field != 13) {
-        return 16;
+        return 16U;
     }
     const uint32_t own[2] = {0U, 8U};
     if (((own[1U] >> 3U) & 0x1U) == false) {
-        return 17;
+        return 17U;
     }
     if (((own[1U] >> 2U) & 0x1U) == true) {
-        return 18;
+        return 18U;
     }
     if (((words[1U] >> 3U) & 0x1U) == false) {
-        return 19;
+        return 19U;
     }
     if (((counts[1U] >> 3U) & 0x1U) == false) {
-        return 20;
+        return 20U;
     }
-    return 0;
+    return 0U;
 }

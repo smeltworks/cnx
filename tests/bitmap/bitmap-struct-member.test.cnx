@@ -1,14 +1,14 @@
 // test-coverage: 11-bitmap-struct-member
 // test-execution
 // Tests: Bitmap as struct member
-bitmap8 Flags {
+bitmap8 FlagsBitmapStruct {
     Active, // bit 0
     Ready, // bit 1
     Error, // bit 2
     Mode[5] // bits 3-7
 }
 
-bitmap16 Status {
+bitmap16 StatusBitmapStruct {
     Running, // bit 0
     Paused, // bit 1
     Complete, // bit 2
@@ -19,70 +19,70 @@ bitmap16 Status {
 scope BitmapMember {
     public struct Device {
         u32 id;
-        Flags flags;
-        Status status;
+        FlagsBitmapStruct flags;
+        StatusBitmapStruct status;
         u32 value;
     }
 
     public struct Controller {
-        Flags controlFlags;
+        FlagsBitmapStruct controlFlags;
         u32 counter;
     }
 }
 
-mut BitmapMember.Device device;
+mut BitmapMember.Device deviceBitmapStruct;
 
 mut BitmapMember.Controller ctrl;
 
-u32 main() {
+u32 runBitmapStruct() {
     // Initialize device
-    device.id <- 12345;
-    device.value <- 100;
-    device.flags <- 0;
-    device.status <- 0;
+    deviceBitmapStruct.id <- 12345;
+    deviceBitmapStruct.value <- 100;
+    deviceBitmapStruct.flags <- 0;
+    deviceBitmapStruct.status <- 0;
 
     // Test bitmap member write - single bits
-    device.flags.Active <- true;
-    device.flags.Ready <- true;
-    device.flags.Error <- false;
+    deviceBitmapStruct.flags.Active <- true;
+    deviceBitmapStruct.flags.Ready <- true;
+    deviceBitmapStruct.flags.Error <- false;
 
-    if (device.flags.Active != true) {
+    if (deviceBitmapStruct.flags.Active != true) {
         return 1;
     }
-    if (device.flags.Ready != true) {
+    if (deviceBitmapStruct.flags.Ready != true) {
         return 2;
     }
-    if (device.flags.Error != false) {
+    if (deviceBitmapStruct.flags.Error != false) {
         return 3;
     }
 
     // Test bitmap member write - multi-bit field
-    device.flags.Mode <- 15;
-    if (device.flags.Mode != 15) {
+    deviceBitmapStruct.flags.Mode <- 15;
+    if (deviceBitmapStruct.flags.Mode != 15) {
         return 4;
     }
 
     // Test 16-bit bitmap member
-    device.status.Running <- true;
-    device.status.Paused <- false;
-    device.status.Complete <- false;
-    device.status.Progress <- 50;
+    deviceBitmapStruct.status.Running <- true;
+    deviceBitmapStruct.status.Paused <- false;
+    deviceBitmapStruct.status.Complete <- false;
+    deviceBitmapStruct.status.Progress <- 50;
 
-    if (device.status.Running != true) {
+    if (deviceBitmapStruct.status.Running != true) {
         return 5;
     }
-    if (device.status.Paused != false) {
+    if (deviceBitmapStruct.status.Paused != false) {
         return 6;
     }
-    if (device.status.Progress != 50) {
+    if (deviceBitmapStruct.status.Progress != 50) {
         return 7;
     }
 
     // Verify other struct members unchanged
-    if (device.id != 12345) {
+    if (deviceBitmapStruct.id != 12345) {
         return 8;
     }
-    if (device.value != 100) {
+    if (deviceBitmapStruct.value != 100) {
         return 9;
     }
 
@@ -103,31 +103,31 @@ u32 main() {
     }
 
     // Update progress
-    device.status.Progress <- 100;
-    device.status.Complete <- true;
+    deviceBitmapStruct.status.Progress <- 100;
+    deviceBitmapStruct.status.Complete <- true;
 
-    if (device.status.Progress != 100) {
+    if (deviceBitmapStruct.status.Progress != 100) {
         return 13;
     }
-    if (device.status.Complete != true) {
+    if (deviceBitmapStruct.status.Complete != true) {
         return 14;
     }
-    if (device.status.Running != true) {
+    if (deviceBitmapStruct.status.Running != true) {
         return 15; // Unchanged
     }
 
     // Read bitmap fields into variables
-    bool isActive <- device.flags.Active;
+    bool isActive <- deviceBitmapStruct.flags.Active;
     if (isActive != true) {
         return 16;
     }
 
-    u8 progress <- device.status.Progress;
+    u8 progress <- deviceBitmapStruct.status.Progress;
     if (progress != 100) {
         return 17;
     }
 
-    u8 mode <- device.flags.Mode;
+    u8 mode <- deviceBitmapStruct.flags.Mode;
     if (mode != 15) {
         return 18;
     }

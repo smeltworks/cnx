@@ -3,8 +3,8 @@
 // is a pointer it writes through, so a read-only buffer is E0900.
 #include <stdio.h>
 
-string<64> buffer;
+string<64> bufferRead;
 
-void readLine() {
-    cstring c_line <- fgets(buffer, buffer.size, stdin);
+void readLineRead() {
+    cstring c_line <- fgets(bufferRead, bufferRead.size, stdin);
 }

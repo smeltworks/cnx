@@ -34,45 +34,45 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: multi-dimensional u8 arrays (2D and 3D)
 // Validates array indexing, length properties, and nested iteration
 // Typical use case: small data buffers, pixel data, byte arrays
-uint8_t matrix2d[4][8] = {};
+uint8_t matrix2dU8Multi[4][8] = {};
 
-uint8_t cube3d[2][3][4] = {{{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}, {{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}};
+uint8_t cube3dU8Multi[2][3][4] = {{{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}, {{0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}, {0U, 0U, 0U, 0U}}};
 
-int main(void) {
-    matrix2d[0][0] = 10U;
-    matrix2d[0][7] = 200U;
-    matrix2d[1][3] = 123U;
-    matrix2d[3][7] = 255U;
-    if (matrix2d[0U][0U] != 10) {
+uint32_t runU8Multi(void) {
+    matrix2dU8Multi[0][0] = 10U;
+    matrix2dU8Multi[0][7] = 200U;
+    matrix2dU8Multi[1][3] = 123U;
+    matrix2dU8Multi[3][7] = 255U;
+    if (matrix2dU8Multi[0U][0U] != 10) {
         return 1U;
     }
-    if (matrix2d[0U][7U] != 200) {
+    if (matrix2dU8Multi[0U][7U] != 200) {
         return 2U;
     }
-    if (matrix2d[1U][3U] != 123) {
+    if (matrix2dU8Multi[1U][3U] != 123) {
         return 3U;
     }
-    if (matrix2d[3U][7U] != 255) {
+    if (matrix2dU8Multi[3U][7U] != 255) {
         return 4U;
     }
-    cube3d[0][0][0] = 5U;
-    cube3d[0][0][3] = 50U;
-    cube3d[0][2][3] = 100U;
-    cube3d[1][0][0] = 150U;
-    cube3d[1][2][3] = 250U;
-    if (cube3d[0U][0U][0U] != 5) {
+    cube3dU8Multi[0][0][0] = 5U;
+    cube3dU8Multi[0][0][3] = 50U;
+    cube3dU8Multi[0][2][3] = 100U;
+    cube3dU8Multi[1][0][0] = 150U;
+    cube3dU8Multi[1][2][3] = 250U;
+    if (cube3dU8Multi[0U][0U][0U] != 5) {
         return 5U;
     }
-    if (cube3d[0U][0U][3U] != 50) {
+    if (cube3dU8Multi[0U][0U][3U] != 50) {
         return 6U;
     }
-    if (cube3d[0U][2U][3U] != 100) {
+    if (cube3dU8Multi[0U][2U][3U] != 100) {
         return 7U;
     }
-    if (cube3d[1U][0U][0U] != 150) {
+    if (cube3dU8Multi[1U][0U][0U] != 150) {
         return 8U;
     }
-    if (cube3d[1U][2U][3U] != 250) {
+    if (cube3dU8Multi[1U][2U][3U] != 250) {
         return 9U;
     }
     if (4 != 4) {
@@ -83,39 +83,39 @@ int main(void) {
     }
     for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 8; j = cnx_clamp_add_u32(j, 1U)) {
-            matrix2d[i][j] = static_cast<uint8_t>((((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 10U), j))) & 0xFFU));
+            matrix2dU8Multi[i][j] = static_cast<uint8_t>((((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 10U), j))) & 0xFFU));
         }
     }
-    if (matrix2d[0U][0U] != 0) {
+    if (matrix2dU8Multi[0U][0U] != 0) {
         return 12U;
     }
-    if (matrix2d[0U][7U] != 7) {
+    if (matrix2dU8Multi[0U][7U] != 7) {
         return 13U;
     }
-    if (matrix2d[1U][3U] != 13) {
+    if (matrix2dU8Multi[1U][3U] != 13) {
         return 14U;
     }
-    if (matrix2d[3U][7U] != 37) {
+    if (matrix2dU8Multi[3U][7U] != 37) {
         return 15U;
     }
     uint16_t sum = 0U;
     for (uint32_t i = 0U; i < 2; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 3; j = cnx_clamp_add_u32(j, 1U)) {
             for (uint32_t k = 0U; k < 4; k = cnx_clamp_add_u32(k, 1U)) {
-                cube3d[i][j][k] = static_cast<uint8_t>((((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 10U), cnx_clamp_mul_u32(j, 5U)), k))) & 0xFFU));
-                sum = cnx_clamp_add_u16(sum, cube3d[i][j][k]);
+                cube3dU8Multi[i][j][k] = static_cast<uint8_t>((((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 10U), cnx_clamp_mul_u32(j, 5U)), k))) & 0xFFU));
+                sum = cnx_clamp_add_u16(sum, cube3dU8Multi[i][j][k]);
             }
         }
     }
     if (sum != 276) {
         return 21U;
     }
-    matrix2d[2][4] = 255U;
-    if (matrix2d[2U][4U] != 255) {
+    matrix2dU8Multi[2][4] = 255U;
+    if (matrix2dU8Multi[2U][4U] != 255) {
         return 22U;
     }
-    matrix2d[3][7] = 111U;
-    if (matrix2d[3U][7U] != 111) {
+    matrix2dU8Multi[3][7] = 111U;
+    if (matrix2dU8Multi[3U][7U] != 111) {
         return 23U;
     }
     uint8_t testArray[3][2] = {};

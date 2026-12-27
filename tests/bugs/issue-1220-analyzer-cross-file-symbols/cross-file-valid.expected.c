@@ -36,24 +36,24 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 }
 
 uint32_t checkedDivision(void) {
-    return 100U / NONZERO;
+    return 100U / NONZERODecl;
 }
 
 uint32_t unsignedShift(void) {
-    return importedUnsignedValue >> 1U;
+    return importedUnsignedValueDecl >> 1U;
 }
 
 float floatDivision(void) {
-    return floatValue / 2.0;
+    return floatValueDecl / 2.0;
 }
 
 int32_t sameCategoryAddition(void) {
-    return cnx_clamp_add_i32(signedValue, otherSignedValue);
+    return cnx_clamp_add_i32(signedValueDecl, otherSignedValueDecl);
 }
 
 uint32_t booleanCondition(void) {
-    if (flagValue == true) {
-        return RELAY_MARKER;
+    if (flagValueDecl == true) {
+        return RELAY_MARKERRel;
     }
     return 0U;
 }

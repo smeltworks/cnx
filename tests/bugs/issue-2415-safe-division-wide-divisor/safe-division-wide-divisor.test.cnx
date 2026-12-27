@@ -21,7 +21,7 @@ u32 identityU32(u32 v) {
     return v;
 }
 
-u32 main() {
+u32 runSafeDivision() {
     i8 a <- identityI8(100);
 
     mut i8 q <- 5;

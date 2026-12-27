@@ -14,11 +14,11 @@
 #include <stdint.h>
 
 int main(void) {
-    const uint32_t a = aFrameCppCount();
+    const uint32_t a = aFrameCppCountCpp();
     if (a != 4) {
         return 1U;
     }
-    const uint32_t b = bFrameCppCount();
+    const uint32_t b = bFrameCppCountFrameCpp();
     if (b != 8) {
         return 2U;
     }

@@ -42,7 +42,7 @@ int32_t inPlace(const uint8_t value) {
     return static_cast<int32_t>(((value) & 0xFFU)) / -3;
 }
 
-int main(void) {
+uint32_t runSigned(void) {
     const int16_t small = smallQuotient(200U);
     if (small != -66) {
         return 1U;

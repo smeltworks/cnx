@@ -28,14 +28,14 @@ bitmap32 WideNibbles {
     Rest[24]
 }
 
-bitmap16 Twelve {
+bitmap16 TwelveReadArithmetic {
     LO[4],
     HIGH[12]
 }
 
-mut Nibbles narrow <- 0;
-mut WideNibbles wide <- 0;
-mut Twelve twelve;
+mut Nibbles narrowReadArithmetic <- 0;
+mut WideNibbles wideReadArithmetic <- 0;
+mut TwelveReadArithmetic twelve;
 
 u8 addNarrow(Nibbles p) {
     u8 r <- p.HI + 250;
@@ -68,16 +68,16 @@ bool decrementedWide(WideNibbles p) {
     return taken;
 }
 
-i32 main() {
-    narrow.HI <- 15;
-    wide.HI <- 15;
+u32 runReadArithmetic() {
+    narrowReadArithmetic.HI <- 15;
+    wideReadArithmetic.HI <- 15;
 
     // ASSERTION: the reproduction, through a parameter
-    u8 sumNarrow <- addNarrow(narrow);
+    u8 sumNarrow <- addNarrow(narrowReadArithmetic);
     if (sumNarrow != 255) {
         return 1;
     }
-    u8 sumWide <- addWide(wide);
+    u8 sumWide <- addWide(wideReadArithmetic);
     if (sumWide != 255) {
         return 2;
     }
@@ -88,11 +88,11 @@ i32 main() {
     }
 
     // ASSERTION: `-` saturates at 0 and `*` at 255, on a global
-    u8 difference <- narrow.HI - 20;
+    u8 difference <- narrowReadArithmetic.HI - 20;
     if (difference != 0) {
         return 4;
     }
-    u8 product <- wide.HI * 20;
+    u8 product <- wideReadArithmetic.HI * 20;
     if (product != 255) {
         return 5;
     }
@@ -100,11 +100,11 @@ i32 main() {
     // ASSERTION: LO at 0, so `LO - 1` saturates at 0 and is not above 5.
     // Unclamped, it was -1 for a bitmap8 field and 4294967295 for a
     // bitmap32 one, so the two fields disagreed.
-    bool takenNarrow <- decrementedNarrow(narrow);
+    bool takenNarrow <- decrementedNarrow(narrowReadArithmetic);
     if (takenNarrow = true) {
         return 6;
     }
-    bool takenWide <- decrementedWide(wide);
+    bool takenWide <- decrementedWide(wideReadArithmetic);
     if (takenWide = true) {
         return 7;
     }
@@ -117,14 +117,14 @@ i32 main() {
     }
 
     // ASSERTION: a field of a bitmap declared in an included file
-    shared.HI <- 15;
-    u8 sharedSum <- shared.HI + 250;
+    sharedShared.HI <- 15;
+    u8 sharedSum <- sharedShared.HI + 250;
     if (sharedSum != 255) {
         return 9;
     }
 
     // NEGATIVE CONTROL: a sum that does not overflow is exact
-    u8 exact <- narrow.HI + 5;
+    u8 exact <- narrowReadArithmetic.HI + 5;
     if (exact != 20) {
         return 10;
     }

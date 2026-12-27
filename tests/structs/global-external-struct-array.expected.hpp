@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "External.h"
+#include "../../../../tests/structs/External.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -17,9 +17,9 @@ extern "C" {
 extern const ExternalStruct globalExt;
 
 /* Function prototypes */
-uint8_t Test__getFromGlobal(void);
-uint8_t Test__getFromParam(const ExternalStruct& ext);
-uint8_t Test__getCount(void);
+uint8_t TestExternal__getFromGlobal(void);
+uint8_t TestExternal__getFromParam(const ExternalStruct& ext);
+uint8_t TestExternal__getCount(void);
 
 #ifdef __cplusplus
 }

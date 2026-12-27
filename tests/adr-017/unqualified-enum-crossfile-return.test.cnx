@@ -6,7 +6,7 @@
 
 // ERROR: return type is u8, not ESpnCategory
 // This was the original bug - transpiler accepted and generated broken C
-u8 getCategory(u16 spn) {
+u8 getCategoryCrossfile(u16 spn) {
     if (spn = 100) {
         return SPN_CAT_PRESSURE;
     }

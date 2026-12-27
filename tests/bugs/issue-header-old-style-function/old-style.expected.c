@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "old-style.test.h"
+
 // test-c-only
 // test-execution
 // test-no-warnings
@@ -10,7 +12,7 @@
 // it: one defined in the old style, a pointer to `f()`, and behind a `...`. A
 // literal is an `int`, as in C, whatever type the call's result lands in, and
 // one that no `i32` holds has its type written (ADR-024, ADR-044).
-#include "old-style.h"
+#include "../../../../../tests/bugs/issue-header-old-style-function/old-style.h"
 
 #include <stdint.h>
 #include <limits.h>
@@ -34,7 +36,7 @@ static inline uint64_t cnx_clamp_add_u64(uint64_t a, uint64_t b) {
     return (uint64_t)(a + (uint64_t)b);
 }
 
-int main(void) {
+uint32_t runOld(void) {
     const uint64_t named = area(1, 2);
     if (named != 12) {
         return 1U;

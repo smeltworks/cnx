@@ -6,21 +6,21 @@
 #include "multi-type-same-header.test.h"
 
 // Test: Multiple types from same C header should only include header once
-#include "multi-type-same-header.h"
+#include "../../../../tests/issue-497/multi-type-same-header.h"
 
-/* Scope: Geometry */
+/* Scope: GeometryMultiType */
 
-Point Geometry__getOrigin(void) {
+Point GeometryMultiType__getOrigin(void) {
     const Point p = { .x = 0, .y = 0 };
     return p;
 }
 
-Line Geometry__makeLine(const Point* start, const Point* end) {
+Line GeometryMultiType__makeLine(const Point* start, const Point* end) {
     const Line l = { .start = (*start), .end = (*end) };
     return l;
 }
 
-int main(void) {
-    const Point p = Geometry__getOrigin();
-    const Line l = Geometry__makeLine(&p, &p);
+void entryMultiType(void) {
+    const Point p = GeometryMultiType__getOrigin();
+    const Line l = GeometryMultiType__makeLine(&p, &p);
 }

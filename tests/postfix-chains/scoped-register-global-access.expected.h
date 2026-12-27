@@ -14,30 +14,31 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: MotorFlags
+/* Bitmap: MotorFlagsScopedGlobal
  *   Running: bit 0
  *   Direction: bit 1
  *   Fault: bit 2
  *   Mode: bits 3-5 (3 bits)
  *   Reserved: bits 6-7 (2 bits)
  */
-typedef uint8_t MotorFlags;
+typedef uint8_t MotorFlagsScopedGlobal;
 
 /* Registers (ADR-072) */
-/* Register: MotorController__MOTOR_REG @ 0x40002000U */
-#define MotorController__MOTOR_REG__CTRL (*(volatile MotorFlags*)(0x40002000U))
-#define MotorController__MOTOR_REG__SPEED (*(volatile uint32_t*)(0x40002004U))
-#define MotorController__MOTOR_REG__STATUS (*(volatile uint32_t const *)(0x40002008U))
+/* Register: MotorControllerScopedGlobal__MOTOR_REG @ 0x40002000U */
+#define MotorControllerScopedGlobal__MOTOR_REG__CTRL (*(volatile MotorFlagsScopedGlobal*)(0x40002000U))
+#define MotorControllerScopedGlobal__MOTOR_REG__SPEED (*(volatile uint32_t*)(0x40002004U))
+#define MotorControllerScopedGlobal__MOTOR_REG__STATUS (*(volatile uint32_t const *)(0x40002008U))
 
-/* Register: Board__GPIO @ 0x40000000U */
-#define Board__GPIO__DR (*(volatile uint32_t*)(0x40000000U))
-#define Board__GPIO__DR_SET (*(volatile uint32_t*)(0x40000084U))
+/* Register: BoardScopedGlobal__GPIO @ 0x40000000U */
+#define BoardScopedGlobal__GPIO__DR (*(volatile uint32_t*)(0x40000000U))
+#define BoardScopedGlobal__GPIO__DR_SET (*(volatile uint32_t*)(0x40000084U))
 
 /* Function prototypes */
-void MotorController__start(void);
-bool MotorController__isRunning(void);
-uint8_t MotorController__getMode(void);
-void Board__toggleLed(void);
+void MotorControllerScopedGlobal__start(void);
+bool MotorControllerScopedGlobal__isRunning(void);
+uint8_t MotorControllerScopedGlobal__getMode(void);
+void BoardScopedGlobal__toggleLed(void);
+void entryScopedGlobal(void);
 
 #ifdef __cplusplus
 }

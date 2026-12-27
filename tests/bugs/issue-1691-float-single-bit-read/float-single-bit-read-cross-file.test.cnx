@@ -6,7 +6,7 @@
 #include "float_bits.h"
 #include "float-bits-declarations.cnx"
 
-u32 main() {
+u32 runSingleCross() {
     // A C header's float: sign bit set, bit 21 set, bit 0 clear
     bool headerSign <- headerFloat[31];
     if (headerSign = false) {
@@ -21,16 +21,16 @@ u32 main() {
         return 3;
     }
     // An included .cnx's f32: sign bit clear, bit 30 set
-    bool sharedSign <- sharedFloat[31];
+    bool sharedSign <- sharedFloatBits[31];
     if (sharedSign = true) {
         return 4;
     }
-    bool sharedHigh <- sharedFloat[30];
+    bool sharedHigh <- sharedFloatBits[30];
     if (sharedHigh = false) {
         return 5;
     }
     // The same bit spelled `[a, 1]` reads the same (ADR-007 §1)
-    bool sharedHighRange <- sharedFloat[30, 1];
+    bool sharedHighRange <- sharedFloatBits[30, 1];
     if (sharedHighRange != sharedHigh) {
         return 6;
     }

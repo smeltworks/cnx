@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -14,18 +16,19 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Callback typedefs */
-typedef void (*run_fp)(ISR);
+typedef void (*runIsr_fp)(ISR);
 
 /* Struct definitions */
-typedef struct Holder {
-    run_fp r;
-} Holder;
+typedef struct HolderIsr {
+    runIsr_fp r;
+} HolderIsr;
 
 /* Function prototypes */
-void tick(void);
-void run(ISR cb);
+void tickIsr(void);
+void runIsr(ISR cb);
+uint32_t runTestIsr(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderIsr HolderIsr_init(void);
 
 #ifdef __cplusplus
 }

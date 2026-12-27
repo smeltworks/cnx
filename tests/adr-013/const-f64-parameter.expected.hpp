@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -13,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 double readConstF64(const double value);
 double squareConstF64(const double value);
+uint32_t runF64Parameter(void);
 
 #ifdef __cplusplus
 }

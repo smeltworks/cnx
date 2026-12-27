@@ -4,7 +4,7 @@
 
 #include "CppTestClass.hpp"
 
-void test() {
+void testMultiField() {
     // This should generate:
     //   CppTestClass obj = {};
     //   obj.value = 100;
@@ -13,6 +13,6 @@ void test() {
     CppTestClass obj <- { value: 100, name: "test" };
 }
 
-void main() {
-    test();
+void entryMultiField() {
+    testMultiField();
 }

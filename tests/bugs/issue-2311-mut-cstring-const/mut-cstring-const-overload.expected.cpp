@@ -12,21 +12,21 @@
 // E0900; and where one takes a function returning char* and another one
 // returning const char*, a function returning a cstring lands in the second
 // and is not E0879.
-#include "lib/const-overload.hpp"
+#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-overload.hpp"
 
 #include <stdint.h>
 
-const char* label(void) {
+const char* labelConstOverload(void) {
     return "abcd";
 }
 
-int main(void) {
+uint32_t runConstOverload(void) {
     const char* text = "abc";
     const uint32_t n = text_measure(text);
     if (n != 3) {
         return 1U;
     }
-    const uint32_t m = make_measure(label);
+    const uint32_t m = make_measure(labelConstOverload);
     if (m != 4) {
         return 2U;
     }

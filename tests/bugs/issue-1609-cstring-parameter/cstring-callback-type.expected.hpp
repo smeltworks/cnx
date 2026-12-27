@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "callback-type-library.hpp"
 
 #ifdef __cplusplus
@@ -13,21 +14,22 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*onNote_fp)(const char*);
-typedef void (*onAlert_fp)(const uint32_t, const char*);
+typedef void (*onNoteCallbackType_fp)(const char*);
+typedef void (*onAlertType_fp)(const uint32_t, const char*);
 
 /* Struct definitions */
 typedef struct Listener {
-    onNote_fp note;
-    onAlert_fp alert;
+    onNoteCallbackType_fp note;
+    onAlertType_fp alert;
 } Listener;
 
 /* External variables */
-extern const char* lastSeen;
+extern const char* lastSeenCallbackType;
 
 /* Function prototypes */
-void onNote(const char* msg);
-void send(onNote_fp handler, const char* text);
+void onNoteCallbackType(const char* msg);
+void sendCallbackType(onNoteCallbackType_fp handler, const char* text);
+uint32_t runCallbackType(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 Listener Listener_init(void);
 

@@ -1,23 +1,23 @@
 // test-execution
 // Issue #139: Test assigning string variable to another string variable
-mut string<64> source <- "Original";
+mut string<64> sourceVarVar <- "Original";
 
-mut string<64> dest <- "";
+mut string<64> destVarVar <- "";
 
 void copyString() {
-    dest <- source;
+    destVarVar <- sourceVarVar;
 }
 
-u32 main() {
+u32 runVarVar() {
     copyString();
-    if (dest.value_char_count != 8) {
+    if (destVarVar.value_char_count != 8) {
         return 1;
     }
 
     // Change source and copy again
-    source <- "NewValue";
-    dest <- source;
-    if (dest.value_char_count != 8) {
+    sourceVarVar <- "NewValue";
+    destVarVar <- sourceVarVar;
+    if (destVarVar.value_char_count != 8) {
         return 2;
     }
 

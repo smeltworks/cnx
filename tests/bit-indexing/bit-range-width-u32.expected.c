@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-width-u32.test.h"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: All bit range widths 1-32 on u32 type
 // Verifies correct mask generation and bit operations for every width
-int main(void) {
+uint32_t runWidthU32(void) {
     uint32_t value = 0U;
     value = 0U;
     value = (value & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);

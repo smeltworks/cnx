@@ -16,41 +16,41 @@
 // `UI__inner(UI__held)`. It is already a pointer, so it takes neither `*` nor
 // `&` -- which is why the fix is not to pass opaque arguments by reference:
 // that route emits `&UI__held` here, a `Dev**` where a `Dev*` is expected.
-#include "dev.h"
+#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #include <stdint.h>
 
-/* Scope: UI */
-static Dev* UI__held = nullptr;
+/* Scope: UIScopeThis */
+static Dev* UIScopeThis__held = nullptr;
 
-void UI__inner(Dev* w) {
+void UIScopeThis__inner(Dev* w) {
     dev_poke(w);
 }
 
-void UI__outer(Dev* w) {
-    UI__inner(w);
+void UIScopeThis__outer(Dev* w) {
+    UIScopeThis__inner(w);
 }
 
-void UI__hold(Dev* w) {
-    UI__held = w;
+void UIScopeThis__hold(Dev* w) {
+    UIScopeThis__held = w;
 }
 
-void UI__pokeHeld(void) {
-    UI__inner(UI__held);
+void UIScopeThis__pokeHeld(void) {
+    UIScopeThis__inner(UIScopeThis__held);
 }
 
-int main(void) {
+uint32_t runScopeThis(void) {
     Dev* d = dev_create();
-    UI__outer(d);
+    UIScopeThis__outer(d);
     const int32_t afterOuter = dev_pokes(d);
     if (afterOuter != 1) {
-        return 1;
+        return 1U;
     }
-    UI__hold(d);
-    UI__pokeHeld();
+    UIScopeThis__hold(d);
+    UIScopeThis__pokeHeld();
     const int32_t afterHeld = dev_pokes(d);
     if (afterHeld != 2) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

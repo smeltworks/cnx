@@ -13,7 +13,7 @@ u32 sampleChars() {
     return c;
 }
 
-void main() {
+void entryRedeclared() {
     (void)readingCount();
     (void)sampleChars();
 }

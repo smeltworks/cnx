@@ -17,6 +17,6 @@ bool Keys__isA(void) {
     return static_cast<uint8_t>('a') == 97;
 }
 
-int main(void) {
+void entryInlined(void) {
     const bool result = Keys__isA();
 }

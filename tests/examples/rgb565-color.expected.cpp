@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "rgb565-color.test.hpp"
+
 #include <stdint.h>
 
 // Example: RGB565 Color Manipulation
@@ -23,7 +25,7 @@
 //
 // cnx syntax:  pixel[start, width]
 // Meaning:        "width bits starting at bit position start"
-int main(void) {
+uint32_t runRgb565(void) {
     const uint16_t pixel = 0x7BEFU;
     const uint8_t red = static_cast<uint8_t>(((pixel >> 11U) & 0x1FU));
     const uint8_t green = static_cast<uint8_t>(((pixel >> 5U) & 0x3FU));

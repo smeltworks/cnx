@@ -1,6 +1,6 @@
 // For loop tests: Nested loops
 // Tests: for loop inside another for loop
-void main() {
+void entryForNested() {
     mut u32 total <- 0;
     for (mut u32 i <- 0; i < 5; i <- i + 1) {
         for (mut u32 j <- 0; j < 5; j <- j + 1) {

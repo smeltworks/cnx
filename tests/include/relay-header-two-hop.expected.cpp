@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "relay-header-two-hop.test.hpp"
+
 // test-execution
 // test-adr: 010
 // ADR-010, ADR-030: a relay whose only include is another relay. Each writes a
@@ -12,8 +14,8 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t fromRelays = relayBase();
+uint32_t runTwoHop(void) {
+    const uint32_t fromRelays = relayBaseBase();
     if (fromRelays != 7) {
         return 1U;
     }

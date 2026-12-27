@@ -13,20 +13,21 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointQualifiedControl {
     uint32_t x;
     uint32_t y;
-} Point;
+} PointQualifiedControl;
 
 /* External variables */
-extern Point pt;
-extern const uint32_t total;
+extern PointQualifiedControl ptQualifiedControl;
+extern const uint32_t totalQualifiedControl;
 
 /* Function prototypes */
 uint32_t shadowInit(void);
-void S__setViaThis(void);
-void S__setBare(void);
-uint32_t S__sum(void);
+void SQualifiedControl__setViaThis(void);
+void SQualifiedControl__setBare(void);
+uint32_t SQualifiedControl__sum(void);
+uint32_t runQualifiedControl(void);
 
 #ifdef __cplusplus
 }

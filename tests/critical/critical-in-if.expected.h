@@ -15,7 +15,7 @@ extern "C" {
 
 /* External variables */
 extern uint32_t sharedValue;
-extern bool flag;
+extern bool flagIf;
 
 /* Function prototypes */
 void criticalInIfBranch(void);
@@ -23,6 +23,7 @@ void criticalInElseBranch(void);
 void criticalInBothBranches(void);
 void criticalInNestedIf(void);
 void criticalInIfElseChain(void);
+void entryIf(void);
 
 #ifdef __cplusplus
 }

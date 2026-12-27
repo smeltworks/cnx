@@ -1,30 +1,30 @@
 // test-error
 // test-adr: 036
 // Issue #1175 / ADR-036: a dimension must be a constant expression in every
-// context, whatever file the name it uses is declared in. `libCount` is a
+// context, whatever file the name it uses is declared in. `libCountVar` is a
 // variable declared two includes away, so each dimension below is rejected where it is
 // written -- one in each context the scope-context matrix tracks.
 //
-// NEGATIVE CONTROL: `fine` names LIB_SIZE, a read-only binding from the same file, and
+// NEGATIVE CONTROL: `fineFileTransitive` names LIB_SIZE, a read-only binding from the same file, and
 // must stay silent.
 
 #include "var-mid.cnx"
 
-u8[libCount] shared;
-u8[LIB_SIZE] fine;
+u8[libCountVar] sharedFileTransitive;
+u8[LIB_SIZE] fineFileTransitive;
 
-scope Store {
-    u8[libCount] slots;
+scope StoreFileTransitive {
+    u8[libCountVar] slots;
 
     public void fill() {
-        mut u8[libCount] scratch;
+        mut u8[libCountVar] scratch;
         scratch[0] <- 1;
     }
 }
 
-void f() {
-    mut u8[libCount] local;
+void fFileTransitive() {
+    mut u8[libCountVar] local;
     local[0] <- 1;
 }
 
-void main() {}
+void entryFileTransitive() {}

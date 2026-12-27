@@ -1,7 +1,7 @@
 // test-execution
 // Tests: Minimal enum test
 
-scope Motor {
+scope MotorMinimal {
     public enum EMode {
         OFF <- 0,
         LOW <- 1
@@ -14,10 +14,10 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 runMinimal() {
     // Test: calling scope method that returns enum
-    Motor.EMode motorMode <- Motor.getMode();
-    if (motorMode != Motor.EMode.OFF) {
+    MotorMinimal.EMode motorMode <- MotorMinimal.getMode();
+    if (motorMode != MotorMinimal.EMode.OFF) {
         return 1;
     }
     return 0;

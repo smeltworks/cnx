@@ -10,13 +10,13 @@
 // A macro in a header's own parameter list may be another parameter, all of
 // them, or none. cnx reads the list as the header writes it, so it leaves the
 // count to C.
-#include "parameter-macros.h"
+#include "../../../../../tests/bugs/issue-argument-count/parameter-macros.h"
 #include "parameter-macros-holder.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-uint32_t through(const tail_joined_t joined) {
+uint32_t throughMacros(const tail_joined_t joined) {
     uint32_t result = 0U;
     if (joined != NULL) {
         result = joined(1U, 2U);
@@ -24,7 +24,7 @@ uint32_t through(const tail_joined_t joined) {
     return result;
 }
 
-int main(void) {
+uint32_t runMacros(void) {
     const uint32_t tail = tail_joined(1U, 2U);
     if (tail != 12) {
         return 1U;
@@ -37,7 +37,7 @@ int main(void) {
     if (none != 6) {
         return 3U;
     }
-    const uint32_t value = through(tail_joined);
+    const uint32_t value = throughMacros(tail_joined);
     if (value != 12) {
         return 4U;
     }

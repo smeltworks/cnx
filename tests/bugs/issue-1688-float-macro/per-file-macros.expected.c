@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "per-file-macros.test.h"
+
 // test-execution
 // test-no-warnings
 // test-adr: 024
@@ -15,9 +17,9 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t scaled = Sensor__scaled(4U);
-    const float torque = Motor__torque(2U);
+uint32_t runPer(void) {
+    const uint32_t scaled = SensorSensor__scaled(4U);
+    const float torque = MotorMotor__torque(2U);
     if (scaled != 7) {
         return 1U;
     }

@@ -36,6 +36,7 @@ void DataManager__setCursor(const int16_t x, const int16_t y);
 void DataManager__setScreen(const uint16_t w, const uint16_t h);
 void DataManager__setViewport(const int16_t x, const int16_t y, const uint16_t w, const uint16_t h);
 uint32_t DataManager__getViewportArea(void);
+uint32_t runStructMultiple(void);
 
 #ifdef __cplusplus
 }

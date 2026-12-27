@@ -6,14 +6,16 @@
  * Header file for cross-language interoperability
  */
 
-#include "dev.h"
+#include <stdint.h>
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void onPair(Dev* pair[2]);
+void onPairCompatible(Dev* pair[2]);
+uint32_t runCompatible(void);
 
 #ifdef __cplusplus
 }

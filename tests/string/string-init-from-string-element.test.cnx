@@ -3,22 +3,22 @@
 // #1731 sweep: a declaration initialized from one whole string is the same
 // copy an assignment makes, whatever spells the source. `names[0]` used to
 // be read as a one-character substring of `names` (`strncpy(t, names + 0, 1)`).
-struct Cfg {
+struct CfgInitFrom {
     string<8> name;
 }
 
-mut Cfg c;
+mut CfgInitFrom cInitFrom;
 
-u32 main() {
+u32 runInitFrom() {
     string<8>[2] names <- ["n0", "n1"];
-    c.name <- "cn";
+    cInitFrom.name <- "cn";
     string<8> s <- "sv";
 
     string<8> fromElement <- names[1];
     if (fromElement != "n1") {
         return 1;
     }
-    string<8> fromField <- c.name;
+    string<8> fromField <- cInitFrom.name;
     if (fromField != "cn") {
         return 2;
     }

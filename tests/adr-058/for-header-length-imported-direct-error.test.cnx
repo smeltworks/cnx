@@ -7,21 +7,21 @@
 
 #include "length-declarations.cnx"
 
-void loops() {
+void loopsHeaderImported() {
     // NEGATIVE CONTROL -- the right property on the imported array stays silent.
-    for (mut u32 ok <- sharedArray.type_element_count; ok < 8; ok +<- 1) {}
+    for (mut u32 ok <- sharedArrayDeclarations.type_element_count; ok < 8; ok +<- 1) {}
 
     // ASSERTION 1 -- E0867: a string's property asked of the imported array.
-    for (mut u32 i <- sharedArray.memory_char_count; i < 8; i +<- 1) {}
+    for (mut u32 i <- sharedArrayDeclarations.memory_char_count; i < 8; i +<- 1) {}
 
     // ASSERTION 2 -- E0867: an array's property asked of the imported scalar.
-    for (mut u32 j <- sharedScalar.type_element_count; j < 8; j +<- 1) {}
+    for (mut u32 j <- sharedScalarDeclarations.type_element_count; j < 8; j +<- 1) {}
 
     // ASSERTION 3 -- E0886: `.length` is rejected by name.
-    for (mut u32 k <- sharedArray.length; k < 8; k +<- 1) {}
+    for (mut u32 k <- sharedArrayDeclarations.length; k < 8; k +<- 1) {}
 }
 
-u32 main() {
-    loops();
+u32 entryHeaderImported() {
+    loopsHeaderImported();
     return 0;
 }

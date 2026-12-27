@@ -3,14 +3,14 @@
 // wiring in a DIFFERENT file from the declaration. The shape must not change.
 #include "log_api.h"
 
-mut u8 xwitness <- 0;
+mut u8 xwitnessHandlers <- 0;
 
 // Callback-compatible via the OTHER file. Must NOT get auto-const.
-void xOnLog(mut string<32> msg) {
-    xwitness <- (u8)msg[0];
+void xOnLogHandlers(mut string<32> msg) {
+    xwitnessHandlers <- (u8)msg[0];
 }
 
 // Never wired anywhere. Must get auto-const -- the control for this file.
-void xPlainRead(string<32> text) {
-    xwitness <- (u8)text[0];
+void xPlainReadHandlers(string<32> text) {
+    xwitnessHandlers <- (u8)text[0];
 }

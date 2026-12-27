@@ -8,9 +8,9 @@
 
 #include "lib/bitmaps.cnx"
 
-scope Dev {
+scope DevBracket {
     register Peripheral {
-        0x00 rw Ctl CR,
+        0x00 rw CtlBitmaps CR,
     }
 
     Peripheral R(0x40003000);
@@ -20,6 +20,6 @@ scope Dev {
     }
 }
 
-void main() {
-    Dev.set(3);
+void entryBracket() {
+    DevBracket.set(3);
 }

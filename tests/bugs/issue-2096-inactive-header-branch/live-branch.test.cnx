@@ -3,7 +3,7 @@
 // the header defines) are symbols
 #include "branches.h"
 
-u32 main() {
+u32 runLive() {
     i32 c <- c_func();
     i32 d <- d_func();
     if (c != 1) {

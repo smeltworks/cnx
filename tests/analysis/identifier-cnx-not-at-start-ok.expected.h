@@ -16,6 +16,9 @@ extern "C" {
 extern const uint8_t my_cnx_buffer;
 extern const uint8_t buffer_cnx;
 
+/* Function prototypes */
+uint32_t runCnx(void);
+
 #ifdef __cplusplus
 }
 #endif

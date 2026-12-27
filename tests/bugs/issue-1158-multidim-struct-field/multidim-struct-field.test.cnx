@@ -14,24 +14,24 @@
 // `(g.cells[1] >> 2) & 1`, treating the second subscript as a bit index; it
 // reads the element now, and #1114 made this fixture execute so a
 // regression in either direction fails here rather than only in a snapshot.
-struct Grid {
+struct GridMultidim {
     u8[2][3] cells;
 }
 
-mut u8[2][3] topLevel;
+mut u8[2][3] topLevelMultidim;
 
-i32 main() {
-    mut Grid g <- { cells: [[0*], [0*]] };
+u32 runMultidim() {
+    mut GridMultidim g <- { cells: [[0*], [0*]] };
     g.cells[1][2] <- 42;
     g.cells[0][0] <- 7;
-    topLevel[1][2] <- 42;
+    topLevelMultidim[1][2] <- 42;
     if (g.cells[1][2] != 42) {
         return 1;
     }
     if (g.cells[0][0] != 7) {
         return 2;
     }
-    if (topLevel[1][2] != 42) {
+    if (topLevelMultidim[1][2] != 42) {
         return 3;
     }
     u8 element <- g.cells[1][2];

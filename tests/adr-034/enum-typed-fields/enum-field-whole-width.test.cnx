@@ -12,44 +12,44 @@
 // MODE, bits 6 and 7, at 0, Idle, so it is judged and not clamped.
 // NEGATIVE CONTROL: a result that fits the width is stored as computed.
 
-enum Mode {
+enum ModeWidth {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
+bitmap8 ControlWidth {
     COUNT[6],
-    Mode MODE[2]
+    ModeWidth MODE[2]
 }
-bitmap24 Big {
-    Mode MODE[2],
+bitmap24 BigWidth {
+    ModeWidth MODE[2],
     COUNT[22]
 }
 bitmap32 Huge {
-    Mode MODE[2],
+    ModeWidth MODE[2],
     COUNT[30]
 }
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeWidth(u8 value) {
     return value;
 }
 
-u32 wideAtRunTime(u32 value) {
+u32 wideAtRunTimeWidth(u32 value) {
     return value;
 }
 
-u32 main() {
+u32 runWidth() {
     // A chain: 0x41 * 4 is 0x104, which saturates at 0xFF before the `>>`
-    mut Control chained <- atRunTime(0x41);
+    mut ControlWidth chained <- atRunTimeWidth(0x41);
     chained <- (chained * 4) >> 2;
     if (chained != 0x3F) {
         return 1;
     }
     // A compound and its form written whole
-    mut Control compound <- atRunTime(0xBF);
-    mut Control whole <- atRunTime(0xBF);
-    u8 step <- atRunTime(0x41);
+    mut ControlWidth compound <- atRunTimeWidth(0xBF);
+    mut ControlWidth whole <- atRunTimeWidth(0xBF);
+    u8 step <- atRunTimeWidth(0x41);
     // 0xBF + 0x41 is 0x100: 0xFF, where MODE's 3 is clamped to Fault
     compound +<- step;
     whole <- whole + step;
@@ -60,8 +60,8 @@ u32 main() {
         return 3;
     }
     // A `bitmap24` saturates at 0xFFFFFF, its own width
-    mut Big bigCompound <- wideAtRunTime(0xFFFFFC);
-    mut Big bigWhole <- wideAtRunTime(0xFFFFFC);
+    mut BigWidth bigCompound <- wideAtRunTimeWidth(0xFFFFFC);
+    mut BigWidth bigWhole <- wideAtRunTimeWidth(0xFFFFFC);
     bigCompound +<- 4;
     bigWhole <- bigWhole + 4;
     if (bigCompound != 0xFFFFFE) {
@@ -71,21 +71,21 @@ u32 main() {
         return 5;
     }
     // `~` sets no bit above bit 23; MODE's 3 is clamped to Fault
-    mut Big complement <- wideAtRunTime(0);
+    mut BigWidth complement <- wideAtRunTimeWidth(0);
     complement <- ~complement;
     if (complement != 0xFFFFFE) {
         return 6;
     }
-    mut Big bigChained <- wideAtRunTime(0xFFFFFC);
+    mut BigWidth bigChained <- wideAtRunTimeWidth(0xFFFFFC);
     // 0xFFFFFF >> 1 is 0x7FFFFF, where MODE's 3 is clamped to Fault
     bigChained <- (bigChained * 2) >> 1;
     if (bigChained != 0x7FFFFE) {
         return 7;
     }
     // A `bitmap32` saturates written whole as it does compound
-    mut Huge hugeCompound <- wideAtRunTime(0xFFFFFFFC);
-    mut Huge hugeWhole <- wideAtRunTime(0xFFFFFFFC);
-    u32 four <- wideAtRunTime(4);
+    mut Huge hugeCompound <- wideAtRunTimeWidth(0xFFFFFFFC);
+    mut Huge hugeWhole <- wideAtRunTimeWidth(0xFFFFFFFC);
+    u32 four <- wideAtRunTimeWidth(4);
     hugeCompound +<- four;
     hugeWhole <- hugeWhole + four;
     if (hugeCompound != 0xFFFFFFFE) {
@@ -95,7 +95,7 @@ u32 main() {
         return 9;
     }
     // NEGATIVE CONTROL: a result that fits is stored as computed
-    mut Control fits <- atRunTime(0x0F);
+    mut ControlWidth fits <- atRunTimeWidth(0x0F);
     fits <- (fits * 4) >> 2;
     if (fits != 0x0F) {
         return 10;

@@ -12,16 +12,16 @@ const u32 COPY <- LIBG;
 u32 COPY_OK <- LIBG;
 
 scope Board {
-    const u32 M <- Lib.V;
-    u32 M_OK <- Lib.V;
+    const u32 M <- LibLib.V;
+    u32 M_OK <- LibLib.V;
 
-    public void m(const Slot p, Slot pOk) {
+    public void m(const SlotLib p, SlotLib pOk) {
         const u32 l <- LIBG;
         u32 lOk <- LIBG;
     }
 }
 
-void f(const Slot p, Slot pOk) {
-    const u32 l <- Lib.V;
-    u32 lOk <- Lib.V;
+void f(const SlotLib p, SlotLib pOk) {
+    const u32 l <- LibLib.V;
+    u32 lOk <- LibLib.V;
 }

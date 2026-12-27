@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsM
  *   A: bit 0
  *   B: bit 1
  *   Mode: bits 2-4 (3 bits)
@@ -21,14 +21,15 @@ extern "C" {
  *   D: bit 6
  *   E: bit 7
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsM;
 
 /* External variables */
-extern volatile uint32_t word;
-extern volatile Flags flags;
+extern volatile uint32_t wordM;
+extern volatile FlagsM flagsM;
 
 /* Function prototypes */
-void set(const uint32_t x);
+void setM(const uint32_t x);
+void entryM(void);
 
 #ifdef __cplusplus
 }

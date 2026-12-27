@@ -2,10 +2,10 @@
 // ADR-046: C_NULL comparison on non-c_ variable
 #include <stdio.h>
 
-string<64> buffer <- "";
+string<64> bufferComparison <- "";
 
-void test() {
-    if (buffer != C_NULL) { // ERROR: C_NULL comparison on non-c_ variable
+void testComparison() {
+    if (bufferComparison != C_NULL) { // ERROR: C_NULL comparison on non-c_ variable
         printf("test");
     }
 }

@@ -11,27 +11,27 @@
 // element of an array field of handles is a handle too (the #996 rule).
 #include "dev.h"
 
-struct Motor {
+struct MotorStru {
     Dev d;
     u32 speed;
     Dev[2] spares;
 }
 
 // Control: the parameter position, already a pointer (`Dev* d`).
-void spin(mut Dev d) {
-    dev_poke(d);
+void spinStru(mut Dev d) {
+    device_poke(d);
 }
 
-i32 main() {
-    mut Motor m;
-    m.d <- dev_create();
+u32 runStru() {
+    mut MotorStru m;
+    m.d <- device_create();
     m.speed <- 7;
-    m.spares[0] <- dev_create();
-    m.spares[1] <- dev_create();
+    m.spares[0] <- device_create();
+    m.spares[1] <- device_create();
 
-    dev_poke(m.d);
-    spin(m.d);
-    i32 pokes <- dev_pokes(m.d);
+    device_poke(m.d);
+    spinStru(m.d);
+    i32 pokes <- device_pokes(m.d);
     if (pokes != 2) {
         return 1;
     }
@@ -39,10 +39,10 @@ i32 main() {
         return 2;
     }
 
-    m.spares[1] <- dev_create();
-    dev_poke(m.spares[1]);
-    spin(m.spares[1]);
-    i32 spare <- dev_pokes(m.spares[1]);
+    m.spares[1] <- device_create();
+    device_poke(m.spares[1]);
+    spinStru(m.spares[1]);
+    i32 spare <- device_pokes(m.spares[1]);
     if (spare != 2) {
         return 3;
     }

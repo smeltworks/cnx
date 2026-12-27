@@ -8,4 +8,4 @@ struct Wrapper {
 }
 
 // This should trigger nested struct field lookup
-Wrapper w <- { result: { data: [0*], count: 0, success: false } };
+Wrapper wNested <- { result: { data: [0*], count: 0, success: false } };

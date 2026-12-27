@@ -11,22 +11,22 @@
 // test-execution
 // Tests .type_byte_length property for bool type (ADR-058)
 // Bool storage size is 1 byte
-extern const bool globalBool = !false;
+extern const bool globalBoolBoolByte = !false;
 
 /* Scope: BoolByteLen */
 
-int main(void) {
+uint32_t runBoolByte(void) {
     if (1 != 1) {
-        return 1;
+        return 1U;
     }
     const bool localBool = !true;
     if (1 != 1) {
-        return 2;
+        return 2U;
     }
     BoolByteLen__TestStruct ts = {};
     ts.flag = !false;
     if (1 != 1) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

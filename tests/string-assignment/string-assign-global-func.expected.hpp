@@ -6,17 +6,20 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char messageBuffer[65];
+extern char messageBufferGlobalFunc[65];
 
 /* Function prototypes */
-void reset(void);
+void resetGlobalFunc(void);
 void setToHello(void);
-void clear(void);
+void clearGlobalFunc(void);
+uint32_t runGlobalFunc(void);
 
 #ifdef __cplusplus
 }

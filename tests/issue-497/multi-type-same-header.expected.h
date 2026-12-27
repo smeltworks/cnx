@@ -6,15 +6,16 @@
  * Header file for cross-language interoperability
  */
 
-#include "multi-type-same-header.h"
+#include "../../../../tests/issue-497/multi-type-same-header.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-Point Geometry__getOrigin(void);
-Line Geometry__makeLine(const Point* start, const Point* end);
+Point GeometryMultiType__getOrigin(void);
+Line GeometryMultiType__makeLine(const Point* start, const Point* end);
+void entryMultiType(void);
 
 #ifdef __cplusplus
 }

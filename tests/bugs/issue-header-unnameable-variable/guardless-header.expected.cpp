@@ -8,15 +8,15 @@
 #include "guardless-header.test.hpp"
 
 // test-cpp-only
-// The header declares rate() and not config, whose type C cannot name, so
+// The header declares rateGuardless() and not config, whose type C cannot name, so
 // it does not include bare-config.hpp. This file's .cpp includes that header
 // once, and compiles: it has no include guard.
-#include "bare-config.hpp"
+#include "../../../../../tests/bugs/issue-header-unnameable-variable/bare-config.hpp"
 
 #include <stdint.h>
 
-extern const Bare::Config config = { .rate = 3U };
+extern const Bare::Config configGuardless = { .rate = 3U };
 
-uint32_t rate(void) {
+uint32_t rateGuardless(void) {
     return 3U;
 }

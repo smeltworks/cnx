@@ -28,89 +28,89 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // A call reaches what its name binds to (ADR-057). A callback parameter is
 // called through its own type (ADR-029), and a struct's callback field through
 // the function that is the field's type, though another function has the name.
-// 2.1 judged each call against that other function: `first(fixed)` was a false
-// E0900, `first(point)` a false E0971, and `held.handler(fixed)` a false E0900
-// where the enclosing scope has its own `onTick`. The direct calls are the
+// 2.1 judged each call against that other function: `firstNameCalled(fixed)` was a false
+// E0900, `firstNameCalled(point)` a false E0971, and `held.handler(fixed)` a false E0900
+// where the enclosing scope has its own `onTickNameCalled`. The direct calls are the
 // controls.
-uint32_t first(uint32_t& count) {
+uint32_t firstNameCalled(uint32_t& count) {
     count = cnx_clamp_add_u32(count, 1U);
     return count;
 }
 
-uint32_t onTick(const uint32_t count) {
+uint32_t onTickNameCalled(const uint32_t count) {
     return cnx_clamp_add_u32(count, 10U);
 }
 
-uint32_t onMove(const Point& point) {
+uint32_t onMove(const PointNameCalled& point) {
     return cnx_clamp_add_u32(point.x, 20U);
 }
 
-Handlers Handlers_init(void) {
-    Handlers value = { onTick };
+HandlersNameCalled HandlersNameCalled_init(void) {
+    HandlersNameCalled value = { onTickNameCalled };
     return value;
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `first` emitted as `callReadOnly__first` (a plain `first` would hide the file-scope `first` for the rest of its scope, so `global.first` would reach the local). */
-uint32_t callReadOnly(onTick_fp callReadOnly__first) {
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `firstNameCalled` emitted as `callReadOnlyNameCalled__firstNameCalled` (a plain `firstNameCalled` would hide the file-scope `firstNameCalled` for the rest of its scope, so `global.firstNameCalled` would reach the local). */
+uint32_t callReadOnlyNameCalled(onTickNameCalled_fp callReadOnlyNameCalled__firstNameCalled) {
     const uint32_t fixed = 3U;
-    return callReadOnly__first(fixed);
+    return callReadOnlyNameCalled__firstNameCalled(fixed);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `first` emitted as `callStruct__first` (a plain `first` would hide the file-scope `first` for the rest of its scope, so `global.first` would reach the local). */
-uint32_t callStruct(onMove_fp callStruct__first) {
-    const Point point = { .x = 4U };
-    return callStruct__first(point);
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `firstNameCalled` emitted as `callStruct__firstNameCalled` (a plain `firstNameCalled` would hide the file-scope `firstNameCalled` for the rest of its scope, so `global.firstNameCalled` would reach the local). */
+uint32_t callStruct(onMove_fp callStruct__firstNameCalled) {
+    const PointNameCalled point = { .x = 4U };
+    return callStruct__firstNameCalled(point);
 }
 
-/* Scope: Panel */
+/* Scope: PanelNameCalled */
 
-uint32_t Panel__onTick(uint32_t& count) {
+uint32_t PanelNameCalled__onTickNameCalled(uint32_t& count) {
     count = cnx_clamp_add_u32(count, 30U);
     return count;
 }
 
-uint32_t Panel__callField(void) {
-    const Handlers held = { .handler = onTick };
+uint32_t PanelNameCalled__callField(void) {
+    const HandlersNameCalled held = { .handler = onTickNameCalled };
     const uint32_t fixed = 5U;
     return held.handler(fixed);
 }
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `onTick` emitted as `Panel__callParameter__onTick` (a plain `onTick` would hide the file-scope `onTick` for the rest of its scope, so `global.onTick` would reach the local). */
-uint32_t Panel__callParameter(onTick_fp Panel__callParameter__onTick) {
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `onTickNameCalled` emitted as `PanelNameCalled__callParameter__onTickNameCalled` (a plain `onTickNameCalled` would hide the file-scope `onTickNameCalled` for the rest of its scope, so `global.onTickNameCalled` would reach the local). */
+uint32_t PanelNameCalled__callParameter(onTickNameCalled_fp PanelNameCalled__callParameter__onTickNameCalled) {
     const uint32_t fixed = 6U;
-    return Panel__callParameter__onTick(fixed);
+    return PanelNameCalled__callParameter__onTickNameCalled(fixed);
 }
 
-uint32_t Panel__callOwn(void) {
+uint32_t PanelNameCalled__callOwn(void) {
     uint32_t count = 7U;
-    return Panel__onTick(count);
+    return PanelNameCalled__onTickNameCalled(count);
 }
 
-int main(void) {
-    const uint32_t readOnly = callReadOnly(onTick);
+uint32_t runNameCalled(void) {
+    const uint32_t readOnly = callReadOnlyNameCalled(onTickNameCalled);
     if (readOnly != 13) {
-        return 1;
+        return 1U;
     }
     const uint32_t moved = callStruct(onMove);
     if (moved != 24) {
-        return 2;
+        return 2U;
     }
-    const uint32_t field = Panel__callField();
+    const uint32_t field = PanelNameCalled__callField();
     if (field != 15) {
-        return 3;
+        return 3U;
     }
-    const uint32_t parameter = Panel__callParameter(onTick);
+    const uint32_t parameter = PanelNameCalled__callParameter(onTickNameCalled);
     if (parameter != 16) {
-        return 4;
+        return 4U;
     }
-    const uint32_t own = Panel__callOwn();
+    const uint32_t own = PanelNameCalled__callOwn();
     if (own != 37) {
-        return 5;
+        return 5U;
     }
     uint32_t count = 1U;
-    const uint32_t direct = first(count);
+    const uint32_t direct = firstNameCalled(count);
     if (direct != 2 || count != 2) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

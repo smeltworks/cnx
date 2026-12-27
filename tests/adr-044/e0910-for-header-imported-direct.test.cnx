@@ -10,9 +10,9 @@
 
 #include "adr-044-values.cnx"
 
-void run() {
-    for (mut u16 i <- BASE + BASE; i < 500; i +<- 1) {}
-    for (mut u16 j <- (u16)BASE + (u16)BASE; j < 500; j +<- 1) {}
+void runE0910For() {
+    for (mut u16 i <- BASEValues + BASEValues; i < 500; i +<- 1) {}
+    for (mut u16 j <- (u16)BASEValues + (u16)BASEValues; j < 500; j +<- 1) {}
 }
 
-void main() {}
+void entryE0910For() {}

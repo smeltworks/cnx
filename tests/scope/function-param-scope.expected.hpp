@@ -11,10 +11,11 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-float Math__add(const float x, const float y);
-float Math__multiply(const float x, const float y);
-float Math__subtract(const float x, const float y);
-float divide(const float x, const float y);
+float MathFunctionParam__add(const float x, const float y);
+float MathFunctionParam__multiply(const float x, const float y);
+float MathFunctionParam__subtract(const float x, const float y);
+float divideFunctionParam(const float x, const float y);
+void entryFunctionParam(void);
 
 #ifdef __cplusplus
 }

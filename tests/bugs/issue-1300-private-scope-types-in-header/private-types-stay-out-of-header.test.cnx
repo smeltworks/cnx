@@ -9,7 +9,7 @@
 // The fixture compiles on purpose. The risk of the fix is that a private type
 // leaves the header and is then defined nowhere.
 
-scope Internal {
+scope InternalStay {
     private struct Hidden {
         u32 a;
     }
@@ -56,9 +56,9 @@ scope Internal {
     }
 }
 
-i32 main() {
-    u32 h <- Internal.useHidden();
-    u32 s <- Internal.useShown();
+i32 entryStay() {
+    u32 h <- InternalStay.useHidden();
+    u32 s <- InternalStay.useShown();
     if (h != 1) {
         return 1;
     }

@@ -5,41 +5,41 @@
 // matrix cells: same file. Each code gets its own matrix, so each must be
 // asserted in each of its cells.
 
-mut u8 flags <- 0;
-f32 reading <- 1.5;
-mut u8[4] arr;
+mut u8 flagsSame <- 0;
+f32 readingSame <- 1.5;
+mut u8[4] arrSame;
 
-u8 idx() {
+u8 idxSame() {
     return 1;
 }
 
 // global variable
-u8 depthGlobal <- flags[4][3];
-bool widthGlobal <- flags[20];
-u32 floatGlobal <- reading[0, 8];
+u8 depthGlobalSame <- flagsSame[4][3];
+bool widthGlobalSame <- flagsSame[20];
+u32 floatGlobalSame <- readingSame[0, 8];
 
-scope Probe {
+scope ProbeSame {
     // scope member
-    u8 depthMember <- flags[4][3];
-    u16 widthMember <- flags[0, 9];
-    u32 floatMember <- reading[8, 8];
+    u8 depthMember <- flagsSame[4][3];
+    u16 widthMember <- flagsSame[0, 9];
+    u32 floatMember <- readingSame[8, 8];
 
     // scope method
     public void go() {
-        flags[1][2] <- true;
-        flags[12] <- true;
-        arr[idx()][3] <- true;
+        flagsSame[1][2] <- true;
+        flagsSame[12] <- true;
+        arrSame[idxSame()][3] <- true;
     }
 }
 
 // top-level function, and the `for` header's declaration inside it
-void main() {
-    arr[1][2][3] <- true;
-    bool b <- flags[8];
-    arr[idx()][0, 2] <- 1;
-    for (mut u8 i <- flags[4][3]; i < 3; i +<- 1) {}
-    for (mut u8 j <- flags[6, 4]; j < 3; j +<- 1) {}
+void entrySame() {
+    arrSame[1][2][3] <- true;
+    bool b <- flagsSame[8];
+    arrSame[idxSame()][0, 2] <- 1;
+    for (mut u8 i <- flagsSame[4][3]; i < 3; i +<- 1) {}
+    for (mut u8 j <- flagsSame[6, 4]; j < 3; j +<- 1) {}
     // NEGATIVE CONTROL -- in range, one bit index, a literal subscript
-    flags[7] <- true;
-    arr[1][3] <- true;
+    flagsSame[7] <- true;
+    arrSame[1][3] <- true;
 }

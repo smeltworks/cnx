@@ -14,18 +14,21 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__M0 = 0,
-    Mode__M1 = 1,
-    Mode__M2 = 2,
-    Mode__M3 = 3
-} Mode;
+    ModeType__M0 = 0,
+    ModeType__M1 = 1,
+    ModeType__M2 = 2,
+    ModeType__M3 = 3
+} ModeType;
 
 /* Bitmaps */
-/* Bitmap: Small
+/* Bitmap: SmallType
  *   P: bits 0-2 (3 bits)
  *   U: bits 3-7 (5 bits)
  */
-typedef uint8_t Small;
+typedef uint8_t SmallType;
+
+/* Function prototypes */
+uint32_t runType(void);
 
 #ifdef __cplusplus
 }

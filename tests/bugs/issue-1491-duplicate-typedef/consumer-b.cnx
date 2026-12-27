@@ -2,7 +2,7 @@
 // the defect needs TWO files naming one included function-as-type.
 #include "dup-lib.cnx"
 
-u32 useB() {
-    sharedWork viaB <- sharedWork;
+u32 useBB() {
+    sharedWorkDup viaB <- sharedWorkDup;
     return viaB();
 }

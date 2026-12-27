@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointArgument {
     uint32_t x;
     uint32_t y;
-} Point;
-typedef struct Line {
-    Point a;
-    Point b;
-} Line;
+} PointArgument;
+typedef struct LineArgument {
+    PointArgument a;
+    PointArgument b;
+} LineArgument;
 
 /* Function prototypes */
-uint32_t sum(const Point* p);
-uint32_t span(const Line* l);
-uint32_t weighted(const uint32_t k, const Point* p);
+uint32_t sumArgument(const PointArgument* p);
+uint32_t span(const LineArgument* l);
+uint32_t weighted(const uint32_t k, const PointArgument* p);
+uint32_t runArgument(void);
 
 #ifdef __cplusplus
 }

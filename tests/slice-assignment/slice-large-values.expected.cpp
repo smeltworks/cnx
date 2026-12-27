@@ -11,7 +11,7 @@
 // Tests: Large value copies with slice assignment
 // Validates copying maximum values and large data structures
 // Ensures no truncation or overflow in memory operations
-uint32_t runSliceLargeValues(void) {
+uint32_t runLarge(void) {
     uint8_t buffer[256] = {};
     const uint64_t maxU64 = 0xFFFFFFFFFFFFFFFFULL;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint64_t*). */

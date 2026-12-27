@@ -1,23 +1,23 @@
 // test-execution
 // Tests: a mut variable passed through a chained callback call is written (#2473)
 
-u32 bump(mut u32 n) {
+u32 bumpCallbackArgument(mut u32 n) {
     n <- n + 1;
     return n;
 }
 
-struct Ops {
-    bump op;
+struct OpsCallbackArgument {
+    bumpCallbackArgument op;
 }
 
-Ops make() {
-    Ops o <- { op: bump };
+OpsCallbackArgument makeCallbackArgument() {
+    OpsCallbackArgument o <- { op: bumpCallbackArgument };
     return o;
 }
 
-u32 main() {
+u32 runCallbackArgument() {
     mut u32 v <- 4;
-    u32 r <- make().op(v);
+    u32 r <- makeCallbackArgument().op(v);
     if (v != 5) {
         return 1;
     }

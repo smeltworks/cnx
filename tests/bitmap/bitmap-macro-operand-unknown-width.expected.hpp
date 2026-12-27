@@ -13,19 +13,20 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Word
+/* Bitmap: WordUnknown
  *   LOW: bits 0-15 (16 bits)
  *   HIGH: bits 16-31 (16 bits)
  */
-typedef uint32_t Word;
-/* Bitmap: Byte
+typedef uint32_t WordUnknown;
+/* Bitmap: ByteUnknown
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Byte;
+typedef uint8_t ByteUnknown;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
+uint8_t atRunTimeUnknown(const uint8_t value);
+uint32_t runUnknown(void);
 
 #ifdef __cplusplus
 }

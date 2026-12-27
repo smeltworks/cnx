@@ -10,21 +10,21 @@
 // test-execution
 // Issue #1768 NEGATIVE CONTROL: variable-dimension.test.cnx's two shapes with a
 // const in place of the variable transpile, compile and keep their size.
-extern const uint32_t GY = 2U;
+extern const uint32_t GYCons = 2U;
 
-uint8_t gok[2] = {};
+uint8_t gokCons[2] = {};
 
-int main(void) {
+uint32_t runCons(void) {
     uint8_t ok[2] = {0U, 0U};
     ok[1] = 7U;
-    gok[1] = 9U;
+    gokCons[1] = 9U;
     if (ok[1U] != 7) {
         return 1U;
     }
     if (2 != 2) {
         return 2U;
     }
-    if (gok[1U] != 9) {
+    if (gokCons[1U] != 9) {
         return 3U;
     }
     if (2 != 2) {

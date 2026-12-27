@@ -5,10 +5,10 @@
 // a bit and byte length, and as a dimension.
 #include "lib/redeclared-array.h"
 
-mut u8[samples.type_element_count] copy;
-mut u8[readings.type_element_count] kept;
+mut u8[samples.type_element_count] copyRedeclaredBound;
+mut u8[readings.type_element_count] keptRedeclaredBound;
 
-u32 main() {
+u32 runRedeclaredBound() {
     u32 n <- samples.type_element_count;
     if (n != 4) {
         return 1;
@@ -21,19 +21,19 @@ u32 main() {
     if (bytes != 4) {
         return 3;
     }
-    if (copy.type_element_count != 4) {
+    if (copyRedeclaredBound.type_element_count != 4) {
         return 4;
     }
     u32 r <- readings.type_element_count;
     if (r != 4) {
         return 5;
     }
-    if (kept.type_element_count != 4) {
+    if (keptRedeclaredBound.type_element_count != 4) {
         return 6;
     }
-    copy[3] <- 1;
-    kept[3] <- 2;
-    if (copy[3] + kept[3] != 3) {
+    copyRedeclaredBound[3] <- 1;
+    keptRedeclaredBound[3] <- 2;
+    if (copyRedeclaredBound[3] + keptRedeclaredBound[3] != 3) {
         return 7;
     }
     return 0;

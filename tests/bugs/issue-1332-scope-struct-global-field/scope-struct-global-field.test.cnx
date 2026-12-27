@@ -7,16 +7,16 @@
 // ADR-030 (define before use) makes source order a valid order, so each case
 // below declares a type, then a struct that uses it.
 
-struct Config {
+struct ConfigScopeGlobal {
     u32 x;
 }
 
 // The original report: global, then scope.
-scope S {
+scope SScopeGlobal {
     u32 other <- 5;
 
     public struct Holder {
-        Config c;
+        ConfigScopeGlobal c;
     }
 
     public u32 read(Holder h) {
@@ -25,19 +25,19 @@ scope S {
 }
 
 // Scope, then global: the global struct must follow the scope struct it uses.
-struct Top {
-    S.Holder h;
+struct TopScopeGlobal {
+    SScopeGlobal.Holder h;
 }
 
 // A reopened scope (#1333): this block's struct comes after a global declared
 // between the two blocks of S, not with the first block.
-struct Limits {
+struct LimitsScopeGlobal {
     u32 max;
 }
 
-scope S {
+scope SScopeGlobal {
     public struct Bounded {
-        Limits l;
+        LimitsScopeGlobal l;
         Holder h;
     }
 }
@@ -45,19 +45,19 @@ scope S {
 // Controls, which compiled before the fix and must keep compiling: one scope's
 // struct used by a later scope's struct, and a private scope struct (defined in
 // the .c, not the header) whose field is a global struct.
-scope A {
+scope AScopeGlobal {
     public struct Inner {
         u32 y;
     }
 }
 
-scope B {
+scope BScopeGlobal {
     struct Hidden {
-        Config c;
+        ConfigScopeGlobal c;
     }
 
     public struct Outer {
-        A.Inner i;
+        AScopeGlobal.Inner i;
     }
 
     public u32 viaHidden() {
@@ -66,19 +66,19 @@ scope B {
     }
 }
 
-u32 main() {
-    S.Holder held <- { c: { x: 7 } };
-    u32 readBack <- S.read(held);
+u32 runScopeGlobal() {
+    SScopeGlobal.Holder held <- { c: { x: 7 } };
+    u32 readBack <- SScopeGlobal.read(held);
     if (readBack != 7) {
         return 1;
     }
 
-    Top t <- { h: { c: { x: 9 } } };
+    TopScopeGlobal t <- { h: { c: { x: 9 } } };
     if (t.h.c.x != 9) {
         return 2;
     }
 
-    S.Bounded b <- { l: { max: 4 }, h: { c: { x: 6 } } };
+    SScopeGlobal.Bounded b <- { l: { max: 4 }, h: { c: { x: 6 } } };
     if (b.l.max != 4) {
         return 3;
     }
@@ -86,12 +86,12 @@ u32 main() {
         return 4;
     }
 
-    B.Outer o <- { i: { y: 8 } };
+    BScopeGlobal.Outer o <- { i: { y: 8 } };
     if (o.i.y != 8) {
         return 5;
     }
 
-    u32 hidden <- B.viaHidden();
+    u32 hidden <- BScopeGlobal.viaHidden();
     if (hidden != 11) {
         return 6;
     }

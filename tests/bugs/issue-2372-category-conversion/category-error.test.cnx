@@ -4,64 +4,64 @@
 // object of another essential type category (ADR-024). An integer takes no
 // bool, character or enum value, and a bool takes no number, at every
 // position a conversion is checked.
-enum Color {
+enum ColorCate {
     RED,
     GREEN
 }
-bitmap8 Flags {
+bitmap8 FlagsCate {
     Mode[3],
     Enable,
     Reserved[4]
 }
-struct Pair {
+struct PairCate {
     u8 lo;
     bool on;
 }
 
-mut u8 a;
-mut bool b <- false;
-mut Color c <- RED;
-mut Flags f <- 0;
-bool ON <- true;
-u8 n <- 3;
+mut u8 aCate;
+mut bool bCate <- false;
+mut ColorCate cCate <- RED;
+mut FlagsCate fCate <- 0;
+bool ONCate <- true;
+u8 nCate <- 3;
 
-void take(u8 v) {}
+void takeCate(u8 v) {}
 
-u8 give() {
+u8 giveCate() {
     return 'r';
 }
 
-void main() {
+void entryCate() {
     // NEGATIVE CONTROLS -- each category said explicitly
-    f.Mode <- 7;
-    f.Enable <- true;
-    a <- (u8)'a';
-    a <- (u8)c;
-    a <- (b = true) ? 1 : 0;
-    b <- n != 0;
-    b <- n[0, 1];
-    take((u8)'t');
+    fCate.Mode <- 7;
+    fCate.Enable <- true;
+    aCate <- (u8)'a';
+    aCate <- (u8)cCate;
+    aCate <- (bCate = true) ? 1 : 0;
+    bCate <- nCate != 0;
+    bCate <- nCate[0, 1];
+    takeCate((u8)'t');
     u8[2] okBytes <- [(u8)'o', (u8)'k'];
-    Pair okPair <- { lo: (u8)'p', on: true };
+    PairCate okPair <- { lo: (u8)'p', on: true };
     // MISRA's exception, kept by ADR-024: `+<-` adds a character to an integer
-    a +<- 'x';
+    aCate +<- 'x';
 
     // ASSERTIONS
-    a <- true;
-    b <- n;
-    b <- (1);
-    b <- 1 + 1;
-    a <- c;
+    aCate <- true;
+    bCate <- nCate;
+    bCate <- (1);
+    bCate <- 1 + 1;
+    aCate <- cCate;
     u8 d <- 'a';
-    f.Mode <- 'a';
-    f.Mode <- ON;
-    f.Mode <- b;
-    f.Mode <- c;
-    f.Enable <- 1;
-    f.Enable <- n;
-    b <- n[0, 3];
-    take('t');
+    fCate.Mode <- 'a';
+    fCate.Mode <- ONCate;
+    fCate.Mode <- bCate;
+    fCate.Mode <- cCate;
+    fCate.Enable <- 1;
+    fCate.Enable <- nCate;
+    bCate <- nCate[0, 3];
+    takeCate('t');
     u8[2] bytes <- ['o', 'k'];
-    Pair pair <- { lo: 'p', on: 1 };
-    a <- (b = true) ? 'y' : 'n';
+    PairCate pair <- { lo: 'p', on: 1 };
+    aCate <- (bCate = true) ? 'y' : 'n';
 }

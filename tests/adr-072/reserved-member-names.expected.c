@@ -27,17 +27,17 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // member, a bitmap field or a struct field. A member is only declared in
 // member position and only reached after `.`, so `ISR` there is never the
 // ISR type.
-int main(void) {
-    Status s = 0;
+void entryReserved(void) {
+    StatusReserved s = 0;
     s = (uint8_t)((s & ~(1U << 0)) | (1U << 0));
-    Vector v = {0};
+    VectorReserved v = {0};
     v.ISR = 3U;
-    const Vector w = { .ISR = 4U, .scope = 0U, .u8 = 0U, .wrap = 0U };
+    const VectorReserved w = { .ISR = 4U, .scope = 0U, .u8 = 0U, .wrap = 0U };
     v.ISR = w.ISR;
-    GPIO1__ISR = 0x01U;
-    GPIO1__scope = GPIO1__atomic;
+    GPIO1Reserved__ISR = 0x01U;
+    GPIO1Reserved__scope = GPIO1Reserved__atomic;
     s = (uint8_t)((s & ~(1U << 1)) | ((((((s >> 0) & 0x1U)) != 0U) ? 1U : 0U) << 1));
-    const Vector x = { .ISR = 1U, .scope = 2U, .u8 = 3U, .wrap = 4U };
+    const VectorReserved x = { .ISR = 1U, .scope = 2U, .u8 = 3U, .wrap = 4U };
     v.u8 = cnx_clamp_add_u16(x.u8, x.scope);
     v.wrap = x.wrap;
 }

@@ -1,2 +1,2 @@
-10:4 error[E0708]: Return value of non-void function 'next' is discarded
-       help: Use the value, or discard it explicitly: (void) next(...);
+10:4 error[E0708]: Return value of non-void function 'nextDiscarded' is discarded
+       help: Use the value, or discard it explicitly: (void) nextDiscarded(...);

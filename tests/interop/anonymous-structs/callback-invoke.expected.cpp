@@ -7,7 +7,7 @@
 
 #include "callback-invoke.test.hpp"
 
-#include "anon_types.h"
+#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 // test-cpp-only
 // test-execution
@@ -43,11 +43,11 @@ void my_config_handler(const SimpleConfig& cfg) {
     g_callback_value = cnx_clamp_add_i32(cfg.value, flag);
 }
 
-int main(void) {
+uint32_t runInvoke(void) {
     const SimpleConfig cfg = { .value = 100, .flags = { .flag_a = 1U, .flag_b = 0U, .reserved = 0U } };
     my_config_handler(cfg);
     if (g_callback_value != 101) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -1,9 +1,9 @@
 // test-no-warnings
 // test-adr: 029
 // #1565: every element of a callback array field holds the default function,
-// not element 0 only. test-no-warnings: the old `.handlers = onSample` was a
+// not element 0 only. test-no-warnings: the old `.handlers = onSampleArray` was a
 // -Wmissing-braces warning that still compiled.
-u32 onSample(u32 input) {
+u32 onSampleArray(u32 input) {
     return input + 1;
 }
 // ADR-015 makes a read before any write E0381, so no program observes a
@@ -11,10 +11,10 @@ u32 onSample(u32 input) {
 // Each is `mut`: a read-only struct is given every field where it is
 // declared (E0966), and that declaration would assert nothing here.
 
-struct Bank {
-    onSample[3] handlers;
+struct BankArray {
+    onSampleArray[3] handlers;
 }
 
-mut Bank globalBank;
+mut BankArray globalBankArray;
 
-mut Bank b;
+mut BankArray bArray;

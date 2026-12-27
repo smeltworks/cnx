@@ -8,17 +8,20 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "sizes.h"
+#include "../../../../../tests/bugs/issue-1668-macro-length/sizes.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t buf[BUF_SIZE];
-extern const uint16_t grid[2][BUF_SIZE];
-extern const uint8_t fixed[4];
-extern const bool flags[BUF_SIZE];
+extern const uint8_t bufLengths[BUF_SIZE];
+extern const uint16_t gridLengths[2][BUF_SIZE];
+extern const uint8_t fixedLengths[4];
+extern const bool flagsLengths[BUF_SIZE];
+
+/* Function prototypes */
+uint32_t runLengths(void);
 
 #ifdef __cplusplus
 }

@@ -1,17 +1,17 @@
 // ADR-029: Test callback as function parameter
 // test-adr: 029
-struct Message {
+struct MessageParam {
     u32 id;
 }
 
-void onReceive(Message msg) {
+void onReceiveParam(MessageParam msg) {
     // default: no-op
 }
 
-struct Controller {
-    onReceive _handler;
+struct ControllerParam {
+    onReceiveParam _handler;
 }
 
-void setHandler(mut Controller c, onReceive handler) {
+void setHandler(mut ControllerParam c, onReceiveParam handler) {
     c._handler <- handler;
 }

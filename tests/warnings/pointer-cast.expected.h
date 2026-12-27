@@ -26,6 +26,7 @@ typedef struct PtrCast__Container {
 void modifyData(PtrCast__Data* d);
 PtrCast__Data createData(const uint32_t val, const uint8_t flg);
 void updateContainer(PtrCast__Container* c, const uint32_t newCount);
+uint32_t runPointerCast(void);
 
 #ifdef __cplusplus
 }

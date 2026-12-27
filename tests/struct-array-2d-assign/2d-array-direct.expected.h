@@ -13,14 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Cell {
+typedef struct CellArrayDirect {
     uint8_t row;
     uint8_t col;
     uint32_t data;
-} Cell;
+} CellArrayDirect;
 
 /* External variables */
-extern Cell grid[3][4];
+extern CellArrayDirect gridArrayDirect[3][4];
+
+/* Function prototypes */
+uint32_t runArrayDirect(void);
 
 #ifdef __cplusplus
 }

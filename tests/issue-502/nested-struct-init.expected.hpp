@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "SeaDash.hpp"
+#include "../../../../tests/issue-502/SeaDash.hpp"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,7 +18,7 @@ typedef struct Wrapper {
 } Wrapper;
 
 /* External variables */
-extern const Wrapper w;
+extern const Wrapper wNested;
 
 #ifdef __cplusplus
 }

@@ -3,10 +3,10 @@
 // (ADR-006), so no arithmetic, bitwise or shift operator takes one (ADR-046).
 #include <string.h>
 
-string<32> haystack <- "hello hello";
+string<32> haystackCstringArithmetic <- "hello hello";
 
-void main() {
-    mut cstring c_pos <- strstr(haystack, "lo");
+void entryCstringArithmetic() {
+    mut cstring c_pos <- strstr(haystackCstringArithmetic, "lo");
     if (c_pos != C_NULL) {
         i32 after <- strcmp(c_pos + 1, "lo");
         i32 before <- strcmp(1 + c_pos, "lo");

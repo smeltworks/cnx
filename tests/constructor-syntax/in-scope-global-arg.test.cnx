@@ -4,7 +4,7 @@
 #include "constructor-stubs.h"
 
 u8 SENSOR_CHIP_SELECT_PIN <- 10;
-u8 pin <- 3;
+u8 pinScopeGlobal <- 3;
 
 scope Fails {
     public Adafruit_MAX31856 device(SENSOR_CHIP_SELECT_PIN);
@@ -14,13 +14,13 @@ scope Fails {
 
 // A scope member of the same name still wins over the global
 scope Shadowed {
-    public u8 pin <- 7;
-    public Adafruit_MAX31856 device(pin);
+    public u8 pinScopeGlobal <- 7;
+    public Adafruit_MAX31856 device(pinScopeGlobal);
 
     public void init() {}
 }
 
-void main() {
+void entryScopeGlobal() {
     Fails.init();
     Shadowed.init();
 }

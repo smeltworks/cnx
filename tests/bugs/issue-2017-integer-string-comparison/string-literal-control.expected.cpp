@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-literal-control.test.hpp"
+
 // test-execution
 // test-adr: 045
 // #2017 control: a string<N> compared with a string literal, on each side of = and !=, stays a strcmp
@@ -10,19 +12,19 @@
 #include <stdint.h>
 #include <string.h>
 
-int main(void) {
+uint32_t runStringLiteral(void) {
     const char s[9] = "abc";
     if (strcmp(s, "abc") != 0) {
-        return 1;
+        return 1U;
     }
     if (strcmp("abc", s) != 0) {
-        return 2;
+        return 2U;
     }
     if (strcmp(s, "abd") == 0) {
-        return 3;
+        return 3U;
     }
     if (strcmp("abd", s) == 0) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

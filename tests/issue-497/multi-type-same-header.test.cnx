@@ -1,7 +1,7 @@
 // Test: Multiple types from same C header should only include header once
 #include "multi-type-same-header.h"
 
-scope Geometry {
+scope GeometryMultiType {
     public Point getOrigin() {
         Point p <- { x: 0, y: 0 };
         return p;
@@ -13,7 +13,7 @@ scope Geometry {
     }
 }
 
-void main() {
-    Point p <- Geometry.getOrigin();
-    Line l <- Geometry.makeLine(p, p);
+void entryMultiType() {
+    Point p <- GeometryMultiType.getOrigin();
+    Line l <- GeometryMultiType.makeLine(p, p);
 }

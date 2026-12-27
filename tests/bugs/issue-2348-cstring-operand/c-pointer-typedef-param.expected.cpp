@@ -5,7 +5,7 @@
 
 #include "c-pointer-typedef-param.test.hpp"
 
-#include "lib/text-length.h"
+#include "../../../../../tests/bugs/issue-2348-cstring-operand/lib/text-length.h"
 
 // test-execution
 // #2348 review: a string is built for every C parameter that points to char,
@@ -32,15 +32,15 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-extern const char s[9] = "hello";
+extern const char sTypedefParam[9] = "hello";
 
-int main(void) {
+uint32_t runTypedefParam(void) {
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp0[10] = "";
-    cnx_string_copy(cnx_tmp0, s, 9U);
+    cnx_string_copy(cnx_tmp0, sTypedefParam, 9U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp0);
-        cnx_string_copy(&cnx_tmp0[cnx_used], s + 0U, ((9U - cnx_used) < 1U) ? (9U - cnx_used) : 1U);
+        cnx_string_copy(&cnx_tmp0[cnx_used], sTypedefParam + 0U, ((9U - cnx_used) < 1U) ? (9U - cnx_used) : 1U);
     }
     const uint32_t viewed = view_length(cnx_tmp0);
     if (viewed != 6) {
@@ -48,10 +48,10 @@ int main(void) {
     }
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp1[10] = "";
-    cnx_string_copy(cnx_tmp1, s, 9U);
+    cnx_string_copy(cnx_tmp1, sTypedefParam, 9U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp1);
-        cnx_string_copy(&cnx_tmp1[cnx_used], s + 0U, ((9U - cnx_used) < 1U) ? (9U - cnx_used) : 1U);
+        cnx_string_copy(&cnx_tmp1[cnx_used], sTypedefParam + 0U, ((9U - cnx_used) < 1U) ? (9U - cnx_used) : 1U);
     }
     const uint32_t arrayed = array_length(cnx_tmp1);
     if (arrayed != 6) {
@@ -59,7 +59,7 @@ int main(void) {
     }
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp2[4] = "";
-    cnx_string_copy(cnx_tmp2, s + 1U, 3U);
+    cnx_string_copy(cnx_tmp2, sTypedefParam + 1U, 3U);
     const uint32_t part = view_length(cnx_tmp2);
     if (part != 3) {
         return 3U;

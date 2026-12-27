@@ -35,72 +35,72 @@ uint32_t tick2(void) {
     return 3U;
 }
 
-/* Scope: Timing */
+/* Scope: TimingCallable */
 
-uint32_t Timing__Config(void) {
+uint32_t TimingCallable__Config(void) {
     return 7U;
 }
 
-uint32_t Timing__Measure(const Point& p) {
+uint32_t TimingCallable__Measure(const PointCallable& p) {
     return p.x;
 }
 
-void Timing__Bump(uint32_t& v) {
+void TimingCallable__Bump(uint32_t& v) {
     v = cnx_clamp_add_u32(v, 1U);
 }
 
-uint32_t Timing__tick2(void) {
+uint32_t TimingCallable__tick2(void) {
     return 4U;
 }
-static const Timing__Config_fp Timing__member = Timing__Config;
+static const TimingCallable__Config_fp TimingCallable__member = TimingCallable__Config;
 
-uint32_t Timing__viaThisLocal(void) {
-    const Timing__Config_fp local = Timing__Config;
+uint32_t TimingCallable__viaThisLocal(void) {
+    const TimingCallable__Config_fp local = TimingCallable__Config;
     return local();
 }
 
-uint32_t Timing__viaMember(void) {
-    return Timing__member();
+uint32_t TimingCallable__viaMember(void) {
+    return TimingCallable__member();
 }
 
-uint32_t Timing__viaGlobalType(tick2_fp f) {
+uint32_t TimingCallable__viaGlobalType(tick2_fp f) {
     return f();
 }
 
-uint32_t Timing__viaStructArgument(Timing__Measure_fp m) {
-    const Point p = { .x = 5U };
+uint32_t TimingCallable__viaStructArgument(TimingCallable__Measure_fp m) {
+    const PointCallable p = { .x = 5U };
     return m(p);
 }
 
-uint32_t Timing__viaMutArgument(Timing__Bump_fp b) {
+uint32_t TimingCallable__viaMutArgument(TimingCallable__Bump_fp b) {
     uint32_t x = 8U;
     b(x);
     return x;
 }
 
-extern const Timing__Config_fp g = Timing__Config;
+extern const TimingCallable__Config_fp gCallable = TimingCallable__Config;
 
-uint32_t viaScopeType(Timing__Config_fp settings) {
+uint32_t viaScopeType(TimingCallable__Config_fp settings) {
     return settings();
 }
 
-uint32_t viaIncludedScopeType(Clock__Now_fp n) {
+uint32_t viaIncludedScopeType(ClockLib__Now_fp n) {
     return n();
 }
 
-uint32_t viaGlobal(void) {
-    return g();
+uint32_t viaGlobalCallable(void) {
+    return gCallable();
 }
 
-int main(void) {
-    const uint32_t viaScope = viaScopeType(Timing__Config);
-    const uint32_t viaIncluded = viaIncludedScopeType(Clock__Now);
-    const uint32_t viaGlobalValue = viaGlobal();
-    const uint32_t viaLocal = Timing__viaThisLocal();
-    const uint32_t viaMember = Timing__viaMember();
-    const uint32_t viaGlobalType = Timing__viaGlobalType(tick2);
-    const uint32_t viaStruct = Timing__viaStructArgument(Timing__Measure);
-    const uint32_t viaMut = Timing__viaMutArgument(Timing__Bump);
+uint32_t runCallable(void) {
+    const uint32_t viaScope = viaScopeType(TimingCallable__Config);
+    const uint32_t viaIncluded = viaIncludedScopeType(ClockLib__Now);
+    const uint32_t viaGlobalValue = viaGlobalCallable();
+    const uint32_t viaLocal = TimingCallable__viaThisLocal();
+    const uint32_t viaMember = TimingCallable__viaMember();
+    const uint32_t viaGlobalType = TimingCallable__viaGlobalType(tick2);
+    const uint32_t viaStruct = TimingCallable__viaStructArgument(TimingCallable__Measure);
+    const uint32_t viaMut = TimingCallable__viaMutArgument(TimingCallable__Bump);
     if (viaScope != 7) {
         return 1U;
     }

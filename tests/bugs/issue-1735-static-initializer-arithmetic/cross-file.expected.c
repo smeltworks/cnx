@@ -16,23 +16,23 @@
 #include <stdint.h>
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t copied = 7U;
+const uint32_t copiedFil = 7U;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t sum = 8U;
+const uint32_t sumFil = 8U;
 
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
 const uint8_t smalls[2] = {5U, 10U};
 
-/* Scope: Holder */
+/* Scope: HolderFil */
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const uint32_t Holder__doubled = 14U;
+const uint32_t HolderFil__doubled = 14U;
 
-int main(void) {
-    if (copied != 7) {
+uint32_t runFil(void) {
+    if (copiedFil != 7) {
         return 1U;
     }
-    if (sum != 8) {
+    if (sumFil != 8) {
         return 2U;
     }
     if (smalls[0U] != 5) {
@@ -41,7 +41,7 @@ int main(void) {
     if (smalls[1U] != 10) {
         return 4U;
     }
-    if (Holder__doubled != 14) {
+    if (HolderFil__doubled != 14) {
         return 5U;
     }
     return 0U;

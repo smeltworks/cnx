@@ -3,7 +3,7 @@
 // Verifies correct mask generation for read-modify-write operations
 // Pattern: Start with all 1s, write 0s to a range, verify only target bits change
 
-u32 main() {
+u32 runUnchanged() {
     mut u32 value <- 0;
 
     // ========================================================

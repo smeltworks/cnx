@@ -8,4 +8,4 @@
 
 #include "declarations.cnx"
 
-u32 RELAY_MARKER <- 7;
+u32 RELAY_MARKERRel <- 7;

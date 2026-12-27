@@ -9,30 +9,30 @@
 
 // Issue #403: Scope exports header generation test
 // Tests that public scope functions are exported in the header.
-/* Scope: LED */
-static uint8_t LED__brightness = 0U;
+/* Scope: LEDExports */
+static uint8_t LEDExports__brightness = 0U;
 
-void LED__on(void) {
-    LED__brightness = 255U;
+void LEDExports__on(void) {
+    LEDExports__brightness = 255U;
 }
 
-void LED__off(void) {
-    LED__brightness = 0U;
+void LEDExports__off(void) {
+    LEDExports__brightness = 0U;
 }
 
-void LED__setBrightness(const uint8_t level) {
-    LED__brightness = level;
+void LEDExports__setBrightness(const uint8_t level) {
+    LEDExports__brightness = level;
 }
 
-uint8_t LED__getBrightness(void) {
-    return LED__brightness;
+uint8_t LEDExports__getBrightness(void) {
+    return LEDExports__brightness;
 }
 
-void LED__privateReset(void) {
-    LED__brightness = 128U;
+void LEDExports__privateReset(void) {
+    LEDExports__brightness = 128U;
 }
 
-int main(void) {
-    LED__on();
-    LED__setBrightness(100U);
+void entryExports(void) {
+    LEDExports__on();
+    LEDExports__setBrightness(100U);
 }

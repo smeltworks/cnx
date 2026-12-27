@@ -10,12 +10,12 @@ void uartHandler() {
 }
 
 // Use ISR as parameter type
-void registerHandler(ISR handler) {
+void registerHandlerBasic(ISR handler) {
     // Register the handler
 }
 
 // Use ISR as struct field
-struct InterruptController {
+struct InterruptControllerBasic {
     ISR timerCallback;
     ISR uartCallback;
 }

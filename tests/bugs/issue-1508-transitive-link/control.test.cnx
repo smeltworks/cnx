@@ -20,8 +20,8 @@
 //    supposed to report.
 #include "mid.cnx"
 
-u32 main() {
-    u32 v <- midOnly();
+u32 runCont() {
+    u32 v <- midOnlyMid();
     if (v != 7) {
         return 1;
     }

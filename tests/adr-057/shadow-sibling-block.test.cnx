@@ -5,23 +5,23 @@
 // asked a per-function set of local names, so every later use in the
 // function took the block local's renamed C name -- `main__x = 3U;` outside
 // the block that declared it, which C rejects, with the transpile exiting 0.
-mut u32 x <- 5;
+mut u32 xSibling <- 5;
 
-u32 main() {
+u32 runSibling() {
     {
-        mut u8 x <- 1;
-        x <- 2;
-        if (x != 2) {
+        mut u8 xSibling <- 1;
+        xSibling <- 2;
+        if (xSibling != 2) {
             return 1;
         }
     }
 
     // ASSERTIONS: the global, written and read after the block
-    x <- 3;
-    if (x != 3) {
+    xSibling <- 3;
+    if (xSibling != 3) {
         return 2;
     }
-    if (global.x != 3) {
+    if (global.xSibling != 3) {
         return 3;
     }
 

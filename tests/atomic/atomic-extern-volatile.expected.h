@@ -14,18 +14,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct TReading {
+typedef struct TReadingVolatile {
     int16_t value;
     bool valid;
-} TReading;
+} TReadingVolatile;
 
 /* External variables */
-extern volatile TReading readings[4];
-extern volatile uint32_t counter;
-extern volatile uint8_t flags;
+extern volatile TReadingVolatile readingsVolatile[4];
+extern volatile uint32_t counterVolatile;
+extern volatile uint8_t flagsVolatile;
 
 /* Function prototypes */
-void Manager__test(void);
+void ManagerVolatile__test(void);
+void entryVolatile(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "called-imported.test.h"
+
 // test-execution
 // test-no-warnings
 // test-adr: 029
@@ -13,8 +15,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
-int main(void) {
-    const Rig rig = standardRig();
+uint32_t runCalledImported(void) {
+    const RigRig rig = standardRigRig();
     if (rig.decoder.decode[0U] != NULL) {
         const uint32_t value = rig.decoder.decode[0U](rig.raw);
         if (value != 8) {

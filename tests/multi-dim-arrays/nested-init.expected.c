@@ -8,8 +8,8 @@
 #include <stdint.h>
 
 // ADR-036: Nested initialization syntax
-const uint8_t data[2][3] = {{1U, 2U, 3U}, {4U, 5U, 6U}};
+const uint8_t dataNestedInit[2][3] = {{1U, 2U, 3U}, {4U, 5U, 6U}};
 
-int main(void) {
+int32_t entryNestedInit(void) {
     return 0;
 }

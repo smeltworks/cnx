@@ -4,8 +4,8 @@
 // position. Only a declaration that introduces a TYPE may do that
 // (TYPE_FORMING_KINDS: enum, struct, bitmap, and function via ADR-029).
 //
-// Here `Motor.Config` is a u32 variable and `Config` is a global struct. Inside
-// Motor, the bare name `Config` at a TYPE position must resolve to the global
+// Here `MotorVariable.ConfigVariable` is a u32 variable and `ConfigVariable` is a global struct. Inside
+// Motor, the bare name `ConfigVariable` at a TYPE position must resolve to the global
 // struct; at a VALUE position it must resolve to the scope variable. One name,
 // two answers, decided by what the name is being used AS.
 //
@@ -15,23 +15,23 @@
 // 124 bug fixtures and 6642 unit tests. The rule was stated in ADR-057 and in
 // TYPE_FORMING_KINDS' docblock, and enforced by nothing.
 
-struct Config {
+struct ConfigVariable {
     u32 speed;
 }
 
-scope Motor {
-    mut u32 Config;
+scope MotorVariable {
+    mut u32 ConfigVariable;
 
     public u32 run() {
-        mut Config settings;
+        mut ConfigVariable settings;
         settings.speed <- 7;
-        this.Config <- 2;
-        return settings.speed + this.Config;
+        this.ConfigVariable <- 2;
+        return settings.speed + this.ConfigVariable;
     }
 }
 
-u32 main() {
-    u32 result <- Motor.run();
+u32 runVariable() {
+    u32 result <- MotorVariable.run();
     if (result != 9) {
         return 1;
     }

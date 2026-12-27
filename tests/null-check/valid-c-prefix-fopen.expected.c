@@ -12,15 +12,15 @@
 #include <string.h>
 #include <stddef.h>
 
-char line[257] = "";
+char lineFopen[257] = "";
 
 void readFile(void) {
     FILE* c_file = fopen("data.txt", "r");
     if (c_file != NULL) {
-        const char* c_result = fgets(line, 257, c_file);
+        const char* c_result = fgets(lineFopen, 257, c_file);
         while (c_result != NULL) {
-            (void)printf("%s", line);
-            c_result = fgets(line, 257, c_file);
+            (void)printf("%s", lineFopen);
+            c_result = fgets(lineFopen, 257, c_file);
         }
         (void)fclose(c_file);
     }

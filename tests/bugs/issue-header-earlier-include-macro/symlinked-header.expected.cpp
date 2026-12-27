@@ -9,23 +9,23 @@
 // lib/include-link is a symlink to lib/vendor/sdk, so board.h is one file
 // under two spellings. Its second opening reads only board_count, outside
 // its guard; that opening must not stand for either spelling's declarations.
-#include "lib/vendor/sdk/board.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/vendor/sdk/board.h"
 #include "linked-board.hpp"
 
 #include <stdint.h>
 
-uint8_t counts[3] = {};
+uint8_t countsSymlinked[3] = {};
 
-uint8_t pins[4] = {};
+uint8_t pinsSymlinked[4] = {};
 
-int main(void) {
+uint32_t runSymlinked(void) {
     if (3 != 3) {
         return 1U;
     }
     if (4 != 4) {
         return 2U;
     }
-    const uint8_t linked = linked_pins();
+    const uint8_t linked = linked_pinsLinked();
     if (linked != 4) {
         return 3U;
     }

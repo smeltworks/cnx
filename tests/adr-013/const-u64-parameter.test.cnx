@@ -9,7 +9,7 @@ u64 halfConstU64(u64 value) {
     return value / 2;
 }
 
-u32 main() {
+u32 runU64Parameter() {
 
     // Test 1: Read const parameter directly
     u64 result <- readConstU64(1000000);

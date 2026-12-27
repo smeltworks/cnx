@@ -2,7 +2,7 @@
 // ADR-015: Struct zero storage
 // Tests: a struct with no initializer is stored as zero; a whole write or a
 // write of each field defines it before any read
-struct Point {
+struct PointStructZero {
     i32 x;
     i32 y;
 }
@@ -15,17 +15,17 @@ scope ZeroInit {
     }
 }
 
-mut Point origin;
+mut PointStructZero originStructZero;
 
-mut ZeroInit.Config settings;
+mut ZeroInit.Config settingsStructZero;
 
-u32 main() {
-    origin <- { x: 0, y: 0 };
-    settings.baudRate <- 9600;
-    settings.dataBits <- 8;
-    settings.enabled <- true;
-    if (origin.x = 0 && origin.y = 0) {
-        if (settings.baudRate = 9600 && settings.dataBits = 8 && settings.enabled = true) {
+u32 runStructZero() {
+    originStructZero <- { x: 0, y: 0 };
+    settingsStructZero.baudRate <- 9600;
+    settingsStructZero.dataBits <- 8;
+    settingsStructZero.enabled <- true;
+    if (originStructZero.x = 0 && originStructZero.y = 0) {
+        if (settingsStructZero.baudRate = 9600 && settingsStructZero.dataBits = 8 && settingsStructZero.enabled = true) {
             return 0;
         }
     }

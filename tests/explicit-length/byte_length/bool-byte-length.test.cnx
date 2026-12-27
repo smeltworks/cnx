@@ -2,7 +2,7 @@
 // Tests .type_byte_length property for bool type (ADR-058)
 // Bool storage size is 1 byte
 
-bool globalBool <- true;
+bool globalBoolBoolByte <- true;
 
 scope BoolByteLen {
     public struct TestStruct {
@@ -10,9 +10,9 @@ scope BoolByteLen {
     }
 }
 
-i32 main() {
+u32 runBoolByte() {
     // Test global bool byte_length = 1
-    if (globalBool.type_byte_length != 1) {
+    if (globalBoolBoolByte.type_byte_length != 1) {
         return 1;
     }
 

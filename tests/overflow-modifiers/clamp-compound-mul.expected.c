@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "clamp-compound-mul.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -69,7 +71,7 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 // Tests: clamp modifier with compound multiplication (*<-)
 // Validates multiplication overflow clamps to type max
 // ADR-044: Per-variable overflow semantics
-int main(void) {
+uint32_t runMul(void) {
     uint8_t val8 = 20U;
     val8 = cnx_clamp_mul_u8(val8, 20U);
     if (val8 != 255) {

@@ -1,7 +1,7 @@
 // test-execution
 // Tests: i8 as array element type
 // Coverage: Section 1.2 i8 array element type
-u32 main() {
+u32 runI8Array() {
     // Basic i8 array with initialization
     i8[5] values <- [-128, -1, 0, 1, 127];
 

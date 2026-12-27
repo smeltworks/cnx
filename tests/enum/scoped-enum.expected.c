@@ -12,33 +12,33 @@
 // Tests enums declared inside scopes with proper prefixing
 const uint8_t defaultValue = 3U;
 
-/* Scope: Motor */
-Motor__State Motor__current = Motor__State__IDLE;
+/* Scope: MotorScopedEnum */
+MotorScopedEnum__State MotorScopedEnum__current = MotorScopedEnum__State__IDLE;
 
-uint8_t Motor__start(void) {
-    Motor__current = Motor__State__RUNNING;
+uint8_t MotorScopedEnum__start(void) {
+    MotorScopedEnum__current = MotorScopedEnum__State__RUNNING;
     return 1U;
 }
 
-uint8_t Motor__stop(void) {
-    Motor__current = Motor__State__IDLE;
+uint8_t MotorScopedEnum__stop(void) {
+    MotorScopedEnum__current = MotorScopedEnum__State__IDLE;
     return defaultValue;
 }
 
-bool Motor__isRunning(void) {
-    const Motor__State currentState = Motor__current;
-    if (currentState == Motor__State__RUNNING) {
+bool MotorScopedEnum__isRunning(void) {
+    const MotorScopedEnum__State currentState = MotorScopedEnum__current;
+    if (currentState == MotorScopedEnum__State__RUNNING) {
         return !false;
     }
     return !true;
 }
 
 // Usage from outside the scope
-Motor__State externalState = Motor__State__IDLE;
+MotorScopedEnum__State externalState = MotorScopedEnum__State__IDLE;
 
-int main(void) {
-    (void)Motor__start();
-    if (Motor__current == Motor__State__RUNNING) {
-        externalState = Motor__State__STALLED;
+void entryScopedEnum(void) {
+    (void)MotorScopedEnum__start();
+    if (MotorScopedEnum__current == MotorScopedEnum__State__RUNNING) {
+        externalState = MotorScopedEnum__State__STALLED;
     }
 }

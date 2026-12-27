@@ -13,15 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pkt {
+typedef struct PktElementField {
     uint8_t bits;
     char name[9];
-} Pkt;
+} PktElementField;
 
 /* External variables */
-extern Pkt parr[2];
-extern Pkt gp;
-extern char names[2][9];
+extern PktElementField parrElementField[2];
+extern PktElementField gpElementField;
+extern char namesElementField[2][9];
+
+/* Function prototypes */
+uint32_t runElementField(void);
 
 #ifdef __cplusplus
 }

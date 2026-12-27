@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t runSliceConstWidthSource(void);
+uint32_t runConstWidth(void);
 
 #ifdef __cplusplus
 }

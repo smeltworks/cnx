@@ -41,36 +41,36 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // (`mut`) cannot take a temporary (#1203).
 // Before #1530 the C passed the literal by value against the pointer
 // parameter, and gcc rejected the call at transpile exit 0.
-uint32_t sum(const Point& p) {
+uint32_t sumArgument(const PointArgument& p) {
     return cnx_clamp_add_u32(p.x, p.y);
 }
 
-uint32_t span(const Line& l) {
+uint32_t span(const LineArgument& l) {
     return cnx_clamp_add_u32((cnx_clamp_sub_u32(l.b.x, l.a.x)), (cnx_clamp_sub_u32(l.b.y, l.a.y)));
 }
 
-uint32_t weighted(const uint32_t k, const Point& p) {
+uint32_t weighted(const uint32_t k, const PointArgument& p) {
     return cnx_clamp_add_u32(cnx_clamp_mul_u32(k, p.x), p.y);
 }
 
-int main(void) {
-    const uint32_t v = sum((Point){ .x = 1U, .y = 2U });
+uint32_t runArgument(void) {
+    const uint32_t v = sumArgument((PointArgument){ .x = 1U, .y = 2U });
     if (v != 3) {
         return 1U;
     }
-    const uint32_t s = span((Line){ .a = (Point){ .x = 1U, .y = 2U }, .b = (Point){ .x = 4U, .y = 7U } });
+    const uint32_t s = span((LineArgument){ .a = (PointArgument){ .x = 1U, .y = 2U }, .b = (PointArgument){ .x = 4U, .y = 7U } });
     if (s != 8) {
         return 2U;
     }
-    const uint32_t w = weighted(10U, (Point){ .x = 3U, .y = 4U });
+    const uint32_t w = weighted(10U, (PointArgument){ .x = 3U, .y = 4U });
     if (w != 34) {
         return 3U;
     }
-    const uint32_t t = cnx_clamp_add_u32(sum((Point){ .x = 20U, .y = 22U }), 1U);
+    const uint32_t t = cnx_clamp_add_u32(sumArgument((PointArgument){ .x = 20U, .y = 22U }), 1U);
     if (t != 43) {
         return 4U;
     }
-    const uint32_t p = sum(((Point){ .x = 5U, .y = 6U }));
+    const uint32_t p = sumArgument(((PointArgument){ .x = 5U, .y = 6U }));
     if (p != 11) {
         return 5U;
     }

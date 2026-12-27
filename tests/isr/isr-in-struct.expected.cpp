@@ -57,7 +57,7 @@ void invokeStructHolder(const IsrHolder& hld) {
     hld.secondary();
 }
 
-int main(void) {
+uint32_t runIsrStruct(void) {
     IsrHolder holder = {};
     holder.primary = structHandler1;
     holder.secondary = structHandler1;

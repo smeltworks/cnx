@@ -5,14 +5,14 @@
 // the `this.` form, and a local that shadows the member, which measures the
 // local.
 
-struct Pair {
+struct PairSizeofMember {
     u8 a;
     u32 b;
 }
 
-scope S {
+scope SSizeofMember {
     u8[16] buf;
-    Pair cfg <- { a: 0, b: 0 };
+    PairSizeofMember cfg <- { a: 0, b: 0 };
 
     public u32 measureBuf() {
         return buf.type_byte_length;
@@ -32,20 +32,20 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 whole <- S.measureBuf();
+u32 runSizeofMember() {
+    u32 whole <- SSizeofMember.measureBuf();
     if (whole != 16) {
         return 1;
     }
-    u32 field <- S.measureField();
+    u32 field <- SSizeofMember.measureField();
     if (field != 4) {
         return 2;
     }
-    u32 viaThis <- S.measureThis();
+    u32 viaThis <- SSizeofMember.measureThis();
     if (viaThis != 16) {
         return 3;
     }
-    u32 shadowed <- S.measureShadow();
+    u32 shadowed <- SSizeofMember.measureShadow();
     if (shadowed != 4) {
         return 4;
     }

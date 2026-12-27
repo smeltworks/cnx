@@ -15,10 +15,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t plain;
+extern uint8_t plainWrites;
 
 /* Function prototypes */
-uint32_t partialWrites(const bool on, const uint8_t nibble);
+uint32_t partialWritesWrites(const bool on, const uint8_t nibble);
+uint32_t runWrites(void);
 
 #ifdef __cplusplus
 }

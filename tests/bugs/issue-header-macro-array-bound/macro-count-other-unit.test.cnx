@@ -8,13 +8,13 @@
 #include "lib/unit-depth.h"
 #include "lib/unit-screen.cnx"
 
-mut unit_reg_t r;
+mut unit_reg_t rUnit;
 mut u8[widthTable.type_element_count] widthCopy;
 mut u8[depthTable.type_element_count] depthCopy;
 mut u8[spanTable.type_element_count] spanCopy;
 
-u32 main() {
-    r.mode <- 5;
+u32 runUnit() {
+    rUnit.mode <- 5;
     if (widthCopy.type_element_count != 3) {
         return 1;
     }
@@ -25,5 +25,5 @@ u32 main() {
         return 3;
     }
     u32 w <- UnitScreen.width();
-    return r.mode + w - 325;
+    return rUnit.mode + w - 325;
 }

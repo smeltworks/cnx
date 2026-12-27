@@ -4,13 +4,13 @@
 // .memory_byte_length is, so it sizes an array and initializes a file-scope
 // value the C compiler answers (ADR-058; E0909 only at an enum member's value).
 
-string<8> label <- "ab";
-u8[label.memory_byte_length] byBytes;
-u8[label.memory_char_count] byChars;
-u32 viaChars <- label.memory_char_count;
+string<8> labelConstant <- "ab";
+u8[labelConstant.memory_byte_length] byBytesConstant;
+u8[labelConstant.memory_char_count] byChars;
+u32 viaChars <- labelConstant.memory_char_count;
 
-u32 main() {
-    if (byBytes.memory_byte_length != 9) {
+u32 runConstant() {
+    if (byBytesConstant.memory_byte_length != 9) {
         return 1;
     }
     if (byChars.memory_byte_length != 9) {

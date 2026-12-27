@@ -7,37 +7,38 @@
  */
 
 #include <stdint.h>
-#include "pt-tag.h"
+#include "../../../../../tests/bugs/issue-1944-c-struct-tag-header/pt-tag.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*move_fp)(struct Point&);
-typedef struct Point (*make_fp)(void);
+typedef void (*moveTag_fp)(struct Point&);
+typedef struct Point (*makeTag_fp)(void);
 typedef void (*twins_fp)(struct Point cnx_return[2]);
 
 /* Struct definitions */
-typedef struct Holder {
+typedef struct HolderTag {
     struct Point at;
     struct Point many[2];
-} Holder;
+} HolderTag;
 
 /* External variables */
-extern const struct Point origin;
+extern const struct Point originTag;
 
 /* Function prototypes */
-void move(struct Point& p);
-int32_t show(const struct Point& p);
-struct Point make(void);
+void moveTag(struct Point& p);
+int32_t showTag(const struct Point& p);
+struct Point makeTag(void);
 void moveAll(struct Point ps[2]);
-void Shapes__nudge(struct Point& p);
-void useIt(move_fp cb, struct Point& q);
-int32_t useMaker(make_fp cb);
+void ShapesTag__nudge(struct Point& p);
+void useItTag(moveTag_fp cb, struct Point& q);
+int32_t useMaker(makeTag_fp cb);
 void twins(struct Point cnx_return[2]);
 int32_t secondX(const struct Point ps[2]);
 int32_t useTwins(twins_fp cb);
+uint32_t runTag(void);
 
 #ifdef __cplusplus
 }

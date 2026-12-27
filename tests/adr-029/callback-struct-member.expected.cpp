@@ -35,13 +35,13 @@ uint32_t tripleValue(const uint32_t input) {
 }
 
 // Struct with callback member
-Processor Processor_init(void) {
-    Processor value = { computeValue, {} };
+ProcessorStructMember ProcessorStructMember_init(void) {
+    ProcessorStructMember value = { computeValue, {} };
     return value;
 }
 
-int main(void) {
-    Processor p = { computeValue, {} };
+uint32_t runStructMember(void) {
+    ProcessorStructMember p = { computeValue, {} };
     p.baseValue = 10U;
     p.handler = computeValue;
     uint32_t result = p.handler(5U);

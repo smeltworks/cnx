@@ -19,17 +19,17 @@
 
 #include "CppTestClass.hpp"
 
-struct Plain {
+struct PlainClassScope {
     u32 value;
 }
 
-scope Holder {
+scope HolderClassScope {
     private CppTestClass inner <- { value: 5 };
-    private Plain plain <- { value: 7 };
+    private PlainClassScope plain <- { value: 7 };
 
     public void go() {
         CppTestClass inside <- { value: 9 };
     }
 }
 
-void main() {}
+void entryClassScope() {}

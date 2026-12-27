@@ -4,11 +4,11 @@
 #include "lib/sensor-config.h"
 #include "lib/counted-buffer.h"
 
-mut u8[table.type_element_count] copy;
+mut u8[table.type_element_count] copyCounted;
 
-i32 main() {
-    copy[0] <- 1;
-    if (copy.type_element_count != 3) {
+u32 runCounted() {
+    copyCounted[0] <- 1;
+    if (copyCounted.type_element_count != 3) {
         return 1;
     }
     return 0;

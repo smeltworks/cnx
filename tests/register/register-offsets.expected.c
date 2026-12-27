@@ -10,10 +10,10 @@
 
 // ADR-004: Register offset calculation test
 // Tests: correct offset values in generated C macros
-int main(void) {
-    UART__CR = 0x01U;
-    UART__DR = 0x55U;
-    UART__BRR = 9600U;
-    UART__CR1 = 0x80U;
-    const uint32_t status = UART__SR;
+void entryOffsets(void) {
+    UARTOffsets__CR = 0x01U;
+    UARTOffsets__DR = 0x55U;
+    UARTOffsets__BRR = 9600U;
+    UARTOffsets__CR1 = 0x80U;
+    const uint32_t status = UARTOffsets__SR;
 }

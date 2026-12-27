@@ -3,20 +3,22 @@
  * A safer C for embedded systems
  */
 
+#include "include-cnx-mixed.test.h"
+
 // test-execution
 // test-adr: 010
 // ADR-010: C Interoperability - Mixed includes
 // Tests: Mix of .cnx, .h, and standard library includes
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
-#include <helper-types.h>
-#include "helper-types.h"
+#include <include/helper-types.h>
+#include "include/helper-types.h"
 #include <string.h>
 
 #include <stdint.h>
 
-int main(void) {
-    Point p = {0};
+uint32_t runIncludeMixed(void) {
+    PointTypes p = {0};
     p.x = 10;
     HelperTypes__Color c = {0};
     c.red = 255U;

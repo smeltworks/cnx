@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t GY;
-extern uint8_t gok[2];
+extern const uint32_t GYCons;
+extern uint8_t gokCons[2];
+
+/* Function prototypes */
+uint32_t runCons(void);
 
 #ifdef __cplusplus
 }

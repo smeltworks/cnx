@@ -13,15 +13,15 @@ bitmap8 CtrlBits {
     Reserved[4],
 }
 
-register MotorController {
+register MotorControllerWrite {
     0x00 wo CtrlBits CTRL,
     0x04 w1c CtrlBits FLAGS,
     0x08 rw CtrlBits CONFIG,
 }
 
-MotorController MOTOR(0x40000000);
+MotorControllerWrite MOTORWrite(0x40000000);
 
-scope Drive {
+scope DriveWrite {
     register PwmChannel {
         0x00 wo CtrlBits CTRL,
         0x04 w1c CtrlBits FLAGS,
@@ -44,10 +44,10 @@ scope Drive {
     }
 }
 
-void go() {
-    MOTOR.CTRL.Enable <- true;
-    MOTOR.CTRL.Mode <- 5;
-    MOTOR.FLAGS.Enable <- true;
+void goWrite() {
+    MOTORWrite.CTRL.Enable <- true;
+    MOTORWrite.CTRL.Mode <- 5;
+    MOTORWrite.FLAGS.Enable <- true;
     // Control: a readable member keeps its read-modify-write
-    MOTOR.CONFIG.Mode <- 5;
+    MOTORWrite.CONFIG.Mode <- 5;
 }

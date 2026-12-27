@@ -12,4 +12,4 @@ enum ELate {
     D <- ELate.B
 }
 
-void main() {}
+void entrySelfLater() {}

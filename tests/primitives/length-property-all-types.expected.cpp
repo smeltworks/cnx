@@ -3,56 +3,58 @@
  * A safer C for embedded systems
  */
 
+#include "length-property-all-types.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // ADR-044: Test .length property on all primitive types
 // The .length property should return the bit width of any type
-int main(void) {
+uint32_t runProperty(void) {
     const uint8_t val8 = 1U;
     if (8 != 8) {
-        return 1;
+        return 1U;
     }
     const uint16_t val16 = 1U;
     if (16 != 16) {
-        return 1;
+        return 1U;
     }
     const uint32_t val32 = 1U;
     if (32 != 32) {
-        return 1;
+        return 1U;
     }
     const uint64_t val64 = 1ULL;
     if (64 != 64) {
-        return 1;
+        return 1U;
     }
     const int8_t sval8 = -1;
     if (8 != 8) {
-        return 1;
+        return 1U;
     }
     const int16_t sval16 = -1;
     if (16 != 16) {
-        return 1;
+        return 1U;
     }
     const int32_t sval32 = -1;
     if (32 != 32) {
-        return 1;
+        return 1U;
     }
     const int64_t sval64 = -1;
     if (64 != 64) {
-        return 1;
+        return 1U;
     }
     const float float32 = 3.14;
     if (32 != 32) {
-        return 1;
+        return 1U;
     }
     const double float64 = 3.14159;
     if (64 != 64) {
-        return 1;
+        return 1U;
     }
     const bool flag = !false;
     if (1 != 1) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

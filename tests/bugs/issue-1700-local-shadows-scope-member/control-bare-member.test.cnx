@@ -3,7 +3,7 @@
 // binds the member (ADR-057), and saturates at the member's u8.
 // The member is set at run time: a sum of values known at compile time
 // that overflows is E0910, not a clamp (ADR-044, #1618).
-scope S {
+scope SControlBare {
     mut u8 x <- 0;
 
     public void set(u8 v) {
@@ -16,9 +16,9 @@ scope S {
     }
 }
 
-u32 main() {
-    S.set(200);
-    u8 r <- S.f();
+u32 runControlBare() {
+    SControlBare.set(200);
+    u8 r <- SControlBare.f();
     if (r != 255) {
         return 1;
     }

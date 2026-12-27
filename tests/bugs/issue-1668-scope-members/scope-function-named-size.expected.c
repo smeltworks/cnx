@@ -11,14 +11,14 @@
 // #1760 review: a call to a scope function named like a property, `size`,
 // was read as the property on main: `Internal: .size is read from a
 // string`. The typer decides a member step once (ADR-058), so it is a call.
-/* Scope: S */
+/* Scope: SFunctionNamed */
 
-uint32_t S__size(void) {
+uint32_t SFunctionNamed__size(void) {
     return 7U;
 }
 
-int main(void) {
-    const uint32_t n = S__size();
+uint32_t runFunctionNamed(void) {
+    const uint32_t n = SFunctionNamed__size();
     if (n != 7) {
         return 1U;
     }

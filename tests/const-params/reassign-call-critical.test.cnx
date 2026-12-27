@@ -5,29 +5,29 @@
 // inside a critical block. Split from reassign-call-edge-cases, which runs on
 // host, because a critical block has no host lowering (E0916, #1147).
 
-scope ConstEdge {
+scope ConstEdgeReassign {
     public struct Config {
         u32 value;
         bool enabled;
     }
 }
 
-scope Handler {
-    public u8 setValue(mut ConstEdge.Config cfg, u32 val) {
+scope HandlerReassign {
+    public u8 setValue(mut ConstEdgeReassign.Config cfg, u32 val) {
         cfg.value <- val;
         return 0;
     }
 }
 
-void handleCritical(mut ConstEdge.Config config) {
+void handleCritical(mut ConstEdgeReassign.Config config) {
     mut u8 errorCode <- 0;
     critical {
-        errorCode <- global.Handler.setValue(config, 40); // Inside critical
+        errorCode <- global.HandlerReassign.setValue(config, 40); // Inside critical
     }
 }
 
-u32 main() {
-    mut ConstEdge.Config cfg <- { value: 0, enabled: true };
+u32 runReassign() {
+    mut ConstEdgeReassign.Config cfg <- { value: 0, enabled: true };
     handleCritical(cfg);
     if (cfg.value != 40) {
         return 1;

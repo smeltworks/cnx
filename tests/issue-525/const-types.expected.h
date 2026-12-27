@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t BYTE_CONST;
-extern const uint16_t WORD_CONST;
-extern const uint32_t DWORD_CONST;
-extern const char STRING_CONST[17];
-extern const uint8_t BYTE_ARRAY[4];
-extern const char STRING_ARRAY[3][9];
+extern const uint8_t BYTE_CONSTTypes;
+extern const uint16_t WORD_CONSTTypes;
+extern const uint32_t DWORD_CONSTTypes;
+extern const char STRING_CONSTTypes[17];
+extern const uint8_t BYTE_ARRAYTypes[4];
+extern const char STRING_ARRAYTypes[3][9];
 
 #ifdef __cplusplus
 }

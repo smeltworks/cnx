@@ -1,7 +1,7 @@
 // test-error
 #include "c-names.h"
 
-u32 readOnly() {
+u32 readOnlyRead() {
     cstring[2] fixed <- ["a", "b"];
     // CONTROL -- `count_names` writes no element of its array
     u32 count <- global.count_names(fixed);

@@ -7,7 +7,7 @@
 // a struct, which C++ rejects.
 #include "cpp_index.hpp"
 
-u32 main() {
+u32 runCpp() {
     // NEGATIVE CONTROLS: the type's own operator[], and a field's array.
     u8 a <- sbuf[2];
     if (a != 7) {

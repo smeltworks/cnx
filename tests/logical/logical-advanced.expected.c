@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "logical-advanced.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -10,7 +12,7 @@
 // Tests: Advanced logical operator patterns
 // Coverage: Section 6.1-6.3 for standalone expressions, chaining, and negation
 // cppcheck-suppress knownConditionTrueFalse
-int main(void) {
+uint32_t runLogical(void) {
     const bool t = !false;
     const bool f = !true;
     const bool and_result1 = t && t;

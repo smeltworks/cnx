@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "i8-bitwise-ops.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 5.1-i8-and, 5.2-i8-or, 5.3-i8-xor, 5.4-i8-not
 // test-execution
 // Test i8 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for i8 type (with sign extension)
-int main(void) {
+uint32_t runI8Bitwise(void) {
     const int8_t a = 0b01111000;
     const int8_t b = 0b01010101;
     const int8_t and_result = a & b;

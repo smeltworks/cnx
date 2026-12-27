@@ -7,7 +7,7 @@
 // type cnx could read, and a value past their range passed unchecked.
 #include "cpp-typedef.hpp"
 
-u32 main() {
+u32 entryRange() {
     // NEGATIVE CONTROL -- the widest value a TopByte holds
     TopByte widestTop <- 255;
     TopByte tooWideTop <- 300;

@@ -3,7 +3,7 @@
 // test-adr: 034
 // A whole-bitmap operation in a static initializer is the operation it is
 // in a function, judged by the bitmap's width and not its operands' types
-// (derived): `HIGH_BIT + 0x80` of a u8 const is 0x100, which a bitmap16
+// (derived): `HIGH_BITStaticOperation + 0x80` of a u8 const is 0x100, which a bitmap16
 // holds though a u8 does not, and a static is written as the value it folds
 // to. A result that leaves the bitmap's width is E0910, in
 // bitmap-operation-overflow-error.
@@ -12,33 +12,33 @@
 // and `wide >> 24` of a u32.
 // NEGATIVE CONTROL: the same operations in a function give the same values.
 
-enum Mode {
+enum ModeStaticOperation {
     Idle,
     Run,
     Fault <- 3
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlStaticOperation {
+    ModeStaticOperation MODE[2],
     COUNT[6]
 }
 
-bitmap8 Plain {
+bitmap8 PlainStaticOperation {
     LOW[4],
     HIGH[4]
 }
 
-bitmap16 Half {
+bitmap16 HalfStaticOperation {
     LOW[8],
     HIGH[8]
 }
 
-u8 A <- 5;
-u8 B <- 1;
-u8 HIGH_BIT <- 0x80;
-Control difference <- A - B;
-Half carried <- HIGH_BIT + 0x80;
-Plain full <- HIGH_BIT + 0x7F;
+u8 AStaticOperation <- 5;
+u8 BStaticOperation <- 1;
+u8 HIGH_BITStaticOperation <- 0x80;
+ControlStaticOperation difference <- AStaticOperation - BStaticOperation;
+HalfStaticOperation carried <- HIGH_BITStaticOperation + 0x80;
+PlainStaticOperation fullStaticOperation <- HIGH_BITStaticOperation + 0x7F;
 
 u16 atRunTime16(u16 value) {
     return value;
@@ -48,32 +48,32 @@ u32 atRunTime32(u32 value) {
     return value;
 }
 
-u32 main() {
+u32 runStaticOperation() {
     if (difference != 0x04) {
         return 1;
     }
     if (carried != 0x0100) {
         return 2;
     }
-    if (full != 0xFF) {
+    if (fullStaticOperation != 0xFF) {
         return 3;
     }
     u16 reg <- atRunTime16(0xAB00);
-    Plain moved <- reg >> 8;
+    PlainStaticOperation moved <- reg >> 8;
     if (moved != 0xAB) {
         return 4;
     }
     u32 wide <- atRunTime32(0x12345678);
-    Plain top <- wide >> 24;
+    PlainStaticOperation top <- wide >> 24;
     if (top != 0x12) {
         return 7;
     }
     // NEGATIVE CONTROL
-    Control local <- A - B;
+    ControlStaticOperation local <- AStaticOperation - BStaticOperation;
     if (local != difference) {
         return 5;
     }
-    Half localCarried <- HIGH_BIT + 0x80;
+    HalfStaticOperation localCarried <- HIGH_BITStaticOperation + 0x80;
     if (localCarried != carried) {
         return 6;
     }

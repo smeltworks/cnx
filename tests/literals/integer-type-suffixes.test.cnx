@@ -2,7 +2,7 @@
 // test-execution
 // Tests: Integer literal suffixes for explicit type specification
 // Validates decimal, hex, and binary formats with u8/u16/u32/i8/i16/i32 suffixes
-u32 main() {
+u32 runIntegerType() {
     // ===== u8 suffix tests =====
 
     // Test u8 decimal

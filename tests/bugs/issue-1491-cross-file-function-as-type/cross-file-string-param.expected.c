@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file-string-param.test.h"
+
 // test-execution
 // test-adr: 029
 // Issue #1491 / #1511: a cross-file function-as-type with a `string<N>` parameter.
 //
-// WHAT THIS PINS. `describe` is reached through an include, so its callback
+// WHAT THIS PINS. `describeString` is reached through an include, so its callback
 // typedef is built from its SYMBOL rather than from a parse tree. That path
 // rendered the parameter by looking the written type name up in a 14-entry
 // map and falling through to the identity, so it emitted:
@@ -20,7 +22,7 @@
 //
 // THE SECOND HALF, RESOLVED BY #1552. This fixture was transpile-only because
 // the snapshot read `(char*)` while the prototype in string-param-lib.h read
-// `const char*` -- incompatible pointer types, so assigning `describe` to a
+// `const char*` -- incompatible pointer types, so assigning `describeString` to a
 // variable of its own type warned under gcc and was an error in C++ mode.
 //
 // The missing `const` was auto-const (#268): `label` is never modified, so the
@@ -44,10 +46,10 @@
 #include <string.h>
 
 
-typedef uint32_t (*describe_fp)(const char*);
+typedef uint32_t (*describeString_fp)(const char*);
 
-int main(void) {
-    const describe_fp viaInclude = describe;
+uint32_t runCrossString(void) {
+    const describeString_fp viaInclude = describeString;
     const char text[9] = "abcd";
     const uint32_t length = viaInclude(text);
     if (length != 4) {

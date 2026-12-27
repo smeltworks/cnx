@@ -6,15 +6,15 @@
 // unsuffixed one has none, but a character literal is essentially
 // character (owner ruling, strict MISRA). `+` may combine a character with an
 // integer. A comparison with an enum operand is E0434's (ADR-017), not E0810's.
-enum Color {
+enum ColorCategories {
     RED,
     GREEN
 }
 
-void main() {
+void entryCategories() {
     u32 a <- 1;
     i32 s <- 1;
-    Color c <- Color.RED;
+    ColorCategories c <- ColorCategories.RED;
     u8 ch <- 65;
     bool b <- true;
 
@@ -24,7 +24,7 @@ void main() {
     i32 ok2r <- 5i32 + s;
     u32 ok3 <- a + 'A';
     bool ok4 <- ch = (u8)'A';
-    bool ok5 <- c = Color.GREEN;
+    bool ok5 <- c = ColorCategories.GREEN;
     // Not E0810's: E0434 owns it, and runs after E0810, which stops here.
     bool ok6 <- a = c;
 

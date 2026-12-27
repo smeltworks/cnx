@@ -3,34 +3,36 @@
  * A safer C for embedded systems
  */
 
+#include "nested-namespace.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Issue #924: Nested namespace C++ class with constructor
 // Classes in nested namespaces should also use field assignment pattern
-#include "NestedNamespace.hpp"
+#include "../../../../tests/cpp-constructors/NestedNamespace.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runNestedNamespace(void) {
     Outer::Inner::Widget w = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     w.x = 10;
     w.y = 20;
     if (w.x != 10) {
-        return 1;
+        return 1U;
     }
     if (w.y != 20) {
-        return 2;
+        return 2U;
     }
     Outer::Inner::Widget w2 = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     w2.x = 100;
     w2.y = 200;
     if (w2.x != 100) {
-        return 3;
+        return 3U;
     }
     if (w2.y != 200) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

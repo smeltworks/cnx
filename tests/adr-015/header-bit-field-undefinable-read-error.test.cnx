@@ -8,7 +8,7 @@
 
 // An element of an array whose size cnx cannot count keeps the reason when
 // one path writes it whole and another does not
-u8 pick(SReg given, u8 flag) {
+u8 pickField(SReg given, u8 flag) {
     mut SReg[SLOT_COUNT] slots;
     if (flag = 1) {
         slots[0] <- given;
@@ -16,7 +16,7 @@ u8 pick(SReg given, u8 flag) {
     return slots[0].mode;
 }
 
-u8 main() {
+u8 entryField() {
     // NEGATIVE CONTROL
     mut Fixed fixed;
     fixed.level <- 1;

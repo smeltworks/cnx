@@ -14,45 +14,46 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__ALPHA = 1,
-    Mode__BETA = 2
-} Mode;
+    ModeScopeLocal__ALPHA = 1,
+    ModeScopeLocal__BETA = 2
+} ModeScopeLocal;
 
 /* Callback typedefs */
-typedef uint32_t (*Timing__tickSource_fp)(void);
-typedef uint32_t (*Later__producer_fp)(void);
-typedef uint32_t (*Shadow__Config_fp)(void);
+typedef uint32_t (*TimingScopeLocal__tickSource_fp)(void);
+typedef uint32_t (*LaterScopeLocal__producer_fp)(void);
+typedef uint32_t (*ShadowScopeLocal__ConfigScopeLocal_fp)(void);
 
 /* Struct definitions */
-typedef struct Timing__Config {
-    Timing__tickSource_fp tick;
+typedef struct TimingScopeLocal__ConfigScopeLocal {
+    TimingScopeLocal__tickSource_fp tick;
     uint32_t divisor;
-} Timing__Config;
-typedef struct Later__Holder {
-    Later__producer_fp make;
-} Later__Holder;
-typedef struct Config {
+} TimingScopeLocal__ConfigScopeLocal;
+typedef struct LaterScopeLocal__Holder {
+    LaterScopeLocal__producer_fp make;
+} LaterScopeLocal__Holder;
+typedef struct ConfigScopeLocal {
     uint32_t x;
-} Config;
-typedef struct Shadow__Wrapper {
-    Shadow__Config_fp c;
-} Shadow__Wrapper;
+} ConfigScopeLocal;
+typedef struct ShadowScopeLocal__Wrapper {
+    ShadowScopeLocal__ConfigScopeLocal_fp c;
+} ShadowScopeLocal__Wrapper;
 typedef struct NoCapture__Holder {
-    Mode m;
+    ModeScopeLocal m;
 } NoCapture__Holder;
 typedef struct NoCaptureStruct__Holder {
-    Config c;
+    ConfigScopeLocal c;
 } NoCaptureStruct__Holder;
 
 /* Function prototypes */
-uint32_t Timing__tickSource(void);
-uint32_t Timing__run(void);
-uint32_t Later__producer(void);
-uint32_t Later__run(void);
-uint32_t Shadow__Config(void);
-uint32_t Shadow__run(void);
+uint32_t TimingScopeLocal__tickSource(void);
+uint32_t TimingScopeLocal__run(void);
+uint32_t LaterScopeLocal__producer(void);
+uint32_t LaterScopeLocal__run(void);
+uint32_t ShadowScopeLocal__ConfigScopeLocal(void);
+uint32_t ShadowScopeLocal__run(void);
 uint32_t NoCapture__run(void);
 uint32_t NoCaptureStruct__run(void);
+uint32_t runScopeLocal(void);
 
 #ifdef __cplusplus
 }

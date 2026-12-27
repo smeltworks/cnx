@@ -17,70 +17,70 @@
 // Every position below emitted a bare (non-compiling) type name at some point.
 // This is an execution test on purpose: #1130 is "transpiler exits 0, but the
 // generated C does not compile", so the C compiler itself must be the guard.
-/* Scope: A */
-const A__B A__current = A__B__c;
+/* Scope: AQualification */
+const AQualification__B AQualification__current = AQualification__B__c;
 
-A__B A__pick(void) {
-    return A__B__d;
+AQualification__B AQualification__pick(void) {
+    return AQualification__B__d;
 }
 
-uint8_t A__readStruct(const A__S& value) {
+uint8_t AQualification__readStruct(const AQualification__S& value) {
     return value.x;
 }
 
-uint8_t A__wrapperValue(const A__Wrapper& w) {
+uint8_t AQualification__wrapperValue(const AQualification__Wrapper& w) {
     return w.v;
 }
 
-uint8_t A__isBusy(const A__B value) {
-    const A__B local = value;
-    if (local == A__B__d) {
+uint8_t AQualification__isBusy(const AQualification__B value) {
+    const AQualification__B local = value;
+    if (local == AQualification__B__d) {
         return 1U;
     }
     return 0U;
 }
 
-uint8_t A__useGlobalConfig(const Config& cfg) {
+uint8_t AQualification__useGlobalConfig(const ConfigQualification& cfg) {
     return cfg.x;
 }
 
-uint8_t A__configValue(void) {
+uint8_t AQualification__configValue(void) {
     return 7U;
 }
 
-int main(void) {
-    const A__S s = { .x = 42U, .kind = A__B__d };
-    const uint8_t structX = A__readStruct(s);
+uint32_t runQualification(void) {
+    const AQualification__S s = { .x = 42U, .kind = AQualification__B__d };
+    const uint8_t structX = AQualification__readStruct(s);
     if (structX != 42) {
         return 1U;
     }
-    const A__B picked = A__pick();
-    if (picked != A__B__d) {
+    const AQualification__B picked = AQualification__pick();
+    if (picked != AQualification__B__d) {
         return 2U;
     }
-    const uint8_t isBusyResult = A__isBusy(A__B__d);
+    const uint8_t isBusyResult = AQualification__isBusy(AQualification__B__d);
     if (isBusyResult != 1) {
         return 3U;
     }
-    const uint8_t isNotBusyResult = A__isBusy(A__B__c);
+    const uint8_t isNotBusyResult = AQualification__isBusy(AQualification__B__c);
     if (isNotBusyResult != 0) {
         return 4U;
     }
-    const A__Wrapper w = { .mode = Mode__busy, .v = 9U };
-    const uint8_t wrapped = A__wrapperValue(w);
+    const AQualification__Wrapper w = { .mode = ModeQualification__busy, .v = 9U };
+    const uint8_t wrapped = AQualification__wrapperValue(w);
     if (wrapped != 9) {
         return 5U;
     }
-    const Config globalConfig = { .x = 5U };
-    const uint8_t configX = A__useGlobalConfig(globalConfig);
+    const ConfigQualification globalConfig = { .x = 5U };
+    const uint8_t configX = AQualification__useGlobalConfig(globalConfig);
     if (configX != 5) {
         return 6U;
     }
-    const uint8_t scopeConfig = A__configValue();
+    const uint8_t scopeConfig = AQualification__configValue();
     if (scopeConfig != 7) {
         return 7U;
     }
-    if (A__current != A__B__c) {
+    if (AQualification__current != AQualification__B__c) {
         return 8U;
     }
     return 0U;

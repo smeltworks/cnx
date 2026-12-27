@@ -8,9 +8,9 @@
 #include "lib/sensor.cnx"
 #include "lib/motor.cnx"
 
-u32 main() {
-    u32 scaled <- Sensor.scaled(4);
-    f32 torque <- Motor.torque(2);
+u32 runPer() {
+    u32 scaled <- SensorSensor.scaled(4);
+    f32 torque <- MotorMotor.torque(2);
     if (scaled != 7) {
         return 1;
     }

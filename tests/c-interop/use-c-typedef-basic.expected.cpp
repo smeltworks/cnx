@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-typedef-basic.test.hpp"
+
 // test-execution
 // test-coverage: 30-use-c-typedef
 // Tests: Using C typedef'd types from header
@@ -24,7 +26,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runTypedefBasic(void) {
     const byte_t b = 255U;
     if (b != 255) {
         return 1U;

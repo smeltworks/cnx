@@ -6,9 +6,14 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* Function prototypes */
+uint32_t runUnaligned(void);
 
 #ifdef __cplusplus
 }

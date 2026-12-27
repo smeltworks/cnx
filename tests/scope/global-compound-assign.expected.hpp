@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern int32_t counter;
-extern int32_t values[4];
+extern int32_t counterGlo;
+extern int32_t valuesGlo[4];
 
 /* Function prototypes */
-void Worker__updateGlobal(void);
-void Worker__updateGlobalArray(void);
+void WorkerGlo__updateGlobal(void);
+void WorkerGlo__updateGlobalArray(void);
+uint32_t runGlo(void);
 
 #ifdef __cplusplus
 }

@@ -10,32 +10,32 @@
 // test-execution
 // ADR-022: Ternary operator test for u8
 // Tests: ternary with u8 in conditions and branches
-uint8_t getMax(const uint8_t a, const uint8_t b) {
+uint8_t getMaxTernaryU8(const uint8_t a, const uint8_t b) {
     return (a > b) ? a : b;
 }
 
-uint8_t getMin(const uint8_t a, const uint8_t b) {
+uint8_t getMinTernaryU8(const uint8_t a, const uint8_t b) {
     return (a < b) ? a : b;
 }
 
-int main(void) {
+uint32_t runTernaryU8(void) {
     const uint8_t a = 10U;
     const uint8_t b = 20U;
     const uint8_t c = 30U;
     const uint8_t d = 5U;
-    const uint8_t maxResult1 = getMax(a, b);
+    const uint8_t maxResult1 = getMaxTernaryU8(a, b);
     if (maxResult1 != 20) {
         return 1U;
     }
-    const uint8_t maxResult2 = getMax(c, d);
+    const uint8_t maxResult2 = getMaxTernaryU8(c, d);
     if (maxResult2 != 30) {
         return 2U;
     }
-    const uint8_t minResult1 = getMin(a, b);
+    const uint8_t minResult1 = getMinTernaryU8(a, b);
     if (minResult1 != 10) {
         return 3U;
     }
-    const uint8_t minResult2 = getMin(c, d);
+    const uint8_t minResult2 = getMinTernaryU8(c, d);
     if (minResult2 != 5) {
         return 4U;
     }

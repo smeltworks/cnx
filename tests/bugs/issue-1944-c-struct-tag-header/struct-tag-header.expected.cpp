@@ -12,21 +12,21 @@
 // must be written `struct Point` everywhere C names it. The .c wrote the
 // keyword and the .h did not, so every prototype, field and extern in the
 // header named a type C does not have, and gcc rejected it at exit 0.
-#include "pt-tag.h"
+#include "../../../../../tests/bugs/issue-1944-c-struct-tag-header/pt-tag.h"
 
 #include <stdint.h>
 
-extern const struct Point origin = { .x = 3, .y = 4 };
+extern const struct Point originTag = { .x = 3, .y = 4 };
 
-void move(struct Point& p) {
+void moveTag(struct Point& p) {
     p.x = 1;
 }
 
-int32_t show(const struct Point& p) {
+int32_t showTag(const struct Point& p) {
     return p.y;
 }
 
-struct Point make(void) {
+struct Point makeTag(void) {
     const struct Point r = { .x = 5, .y = 6 };
     return r;
 }
@@ -35,17 +35,17 @@ void moveAll(struct Point ps[2]) {
     ps[1].x = 9;
 }
 
-/* Scope: Shapes */
+/* Scope: ShapesTag */
 
-void Shapes__nudge(struct Point& p) {
+void ShapesTag__nudge(struct Point& p) {
     p.y = 2;
 }
 
-void useIt(move_fp cb, struct Point& q) {
+void useItTag(moveTag_fp cb, struct Point& q) {
     cb(q);
 }
 
-int32_t useMaker(make_fp cb) {
+int32_t useMaker(makeTag_fp cb) {
     const struct Point got = cb();
     return got.x;
 }
@@ -70,17 +70,17 @@ int32_t useTwins(twins_fp cb) {
     return got[0U].y;
 }
 
-int main(void) {
+uint32_t runTag(void) {
     struct Point a = { .x = 0, .y = 0 };
-    move(a);
+    moveTag(a);
     if (a.x != 1) {
         return 1U;
     }
-    const int32_t shown = show(origin);
+    const int32_t shown = showTag(originTag);
     if (shown != 4) {
         return 2U;
     }
-    const struct Point m = make();
+    const struct Point m = makeTag();
     if (m.x != 5) {
         return 3U;
     }
@@ -89,23 +89,23 @@ int main(void) {
     if (pair[1U].x != 9) {
         return 4U;
     }
-    Shapes__nudge(a);
+    ShapesTag__nudge(a);
     if (a.y != 2) {
         return 5U;
     }
     struct Point b = { .x = 0, .y = 0 };
-    useIt(move, b);
+    useItTag(moveTag, b);
     if (b.x != 1) {
         return 6U;
     }
-    const Holder h = { .at = { .x = 7, .y = 0 }, .many = {{ .x = 0, .y = 0 }, { .x = 0, .y = 8 }} };
+    const HolderTag h = { .at = { .x = 7, .y = 0 }, .many = {{ .x = 0, .y = 0 }, { .x = 0, .y = 8 }} };
     if (h.at.x != 7) {
         return 7U;
     }
     if (h.many[1U].y != 8) {
         return 8U;
     }
-    const int32_t made = useMaker(make);
+    const int32_t made = useMaker(makeTag);
     if (made != 5) {
         return 9U;
     }

@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char s[9];
-extern uint8_t n;
+extern char sPair[9];
+extern uint8_t nPair;
+
+/* Function prototypes */
+uint32_t runPair(void);
 
 #ifdef __cplusplus
 }

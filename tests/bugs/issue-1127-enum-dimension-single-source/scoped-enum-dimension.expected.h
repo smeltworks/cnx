@@ -14,22 +14,25 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Top__A = 0,
-    Top__B = 1,
-    Top__COUNT = 2
-} Top;
+    TopScopedDimension__A = 0,
+    TopScopedDimension__B = 1,
+    TopScopedDimension__COUNT = 2
+} TopScopedDimension;
 
 /* Struct definitions */
-typedef struct Motor__Info {
+typedef struct MotorScopedDimension__Info {
     uint8_t viaBare[2];
     uint8_t viaThis[2];
     uint8_t viaGlobal[2];
-} Motor__Info;
+} MotorScopedDimension__Info;
 
 /* External variables */
-extern const uint8_t Motor__varBare[2];
-extern const uint8_t Motor__varThis[2];
-extern const uint8_t Motor__varGlobal[2];
+extern const uint8_t MotorScopedDimension__varBare[2];
+extern const uint8_t MotorScopedDimension__varThis[2];
+extern const uint8_t MotorScopedDimension__varGlobal[2];
+
+/* Function prototypes */
+int32_t entryScopedDimension(void);
 
 #ifdef __cplusplus
 }

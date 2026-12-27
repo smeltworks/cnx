@@ -4,30 +4,30 @@
 // it includes, directly or through another file, and that holds when an
 // earlier part of the scope is in the run and not in its include closure.
 //
-// own-names.cnx is the other half: a part of `Dev` it does not include
+// own-names.cnx is the other half: a part of `DevCalls` it does not include
 // declares `helper`, `LIMIT` and `CTRL`, and hid the file's own globals.
 #include "first-part.cnx"
 #include "sees-direct.cnx"
 #include "sees-through.cnx"
 
-u32 main() {
-    u8 direct <- Dev.directSum();
+u32 runIncl() {
+    u8 direct <- DevCalls.directSum();
     if (direct != 11) {
         return 1;
     }
-    u8 outside <- directOutside();
+    u8 outside <- directOutsideDirect();
     if (outside != 15) {
         return 2;
     }
-    u8 through <- Dev.throughSum();
+    u8 through <- DevCalls.throughSum();
     if (through != 11) {
         return 3;
     }
-    u8 throughOut <- throughOutside();
+    u8 throughOut <- throughOutsideThrough();
     if (throughOut != 10) {
         return 4;
     }
-    u8 first <- Dev.firstPart();
+    u8 first <- DevCalls.firstPart();
     if (first != 9) {
         return 5;
     }

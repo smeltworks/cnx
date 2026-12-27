@@ -2,7 +2,7 @@
 // test-execution
 // Tests: Character literal escape sequences
 // Validates that escape sequences in char literals work correctly
-u32 main() {
+u32 runSequences() {
     // ===== Standard escape sequences =====
 
     // Test newline escape

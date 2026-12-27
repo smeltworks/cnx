@@ -10,7 +10,7 @@
 #pragma target atmega328p
 #include "c-parameter-cpp.hpp"
 
-void f(i32 wide) {
+void fCpp(i32 wide) {
     take_cpp_byte(300);
     read_int(wide);
     pick(300);

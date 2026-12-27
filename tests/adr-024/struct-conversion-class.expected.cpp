@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "struct-conversion-class.test.hpp"
+
 // test-cpp-only
 // test-adr: 024
 // E0971 (ADR-024) judges no C++ class. A class's constructors and conversion
 // operators may convert a value into it, so `Meters m = 5;` is C++ that
 // compiles, and cnx leaves it to the compiler.
-#include "struct-conversion-class.hpp"
+#include "../../../../tests/adr-024/struct-conversion-class.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t entryStructClass(void) {
     const Meters fromNumber = 5;
     return 0U;
 }

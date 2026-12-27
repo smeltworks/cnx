@@ -1,7 +1,7 @@
 // test-execution
 // Tests: i32 as loop counter
 // Coverage: Section 1.2 i32 as loop counter
-u32 main() {
+u32 runI32Counter() {
     mut u32 sum <- 0;
 
     // Basic i32 counter incrementing

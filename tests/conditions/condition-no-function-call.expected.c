@@ -29,17 +29,17 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Issue #254: Valid conditions without function calls
 // These should compile and run successfully
-uint32_t getValue(void) {
+uint32_t getValueCondition(void) {
     return 42U;
 }
 
-bool checkValue(void) {
+bool checkValueCondition(void) {
     return !false;
 }
 
-int main(void) {
-    uint32_t value = getValue();
-    const bool valid = checkValue();
+uint32_t runCondition(void) {
+    uint32_t value = getValueCondition();
+    const bool valid = checkValueCondition();
     if (value > 0) {
         value = 1U;
     }

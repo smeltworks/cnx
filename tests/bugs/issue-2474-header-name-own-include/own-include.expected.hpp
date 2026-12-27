@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void bump(uint32_t& n);
+void bumpOwnInclude(uint32_t& n);
+uint32_t runOwnInclude(void);
 
 #ifdef __cplusplus
 }

@@ -4,29 +4,29 @@
 // as that enum, so it compares with the enum's members and initializes an
 // enum binding. Round 8 typed it as nothing (false E0434), and `main` typed
 // it as an integer (false E0428).
-enum EMode {
+enum EModeRegisterEnum {
     IDLE,
     RUN,
     STOP
 }
 
-register Device {
-    0x04 rw EMode EM,
+register DeviceRegisterEnum {
+    0x04 rw EModeRegisterEnum EM,
 }
 
-Device DEV(0x40000000);
+DeviceRegisterEnum DEVRegisterEnum(0x40000000);
 
-mut u8 sink;
+mut u8 sinkRegisterEnum;
 
-void main() {
-    u8 y <- (DEV.EM = EMode.IDLE) ? 1 : 2;
-    bool b <- DEV.EM != EMode.STOP;
-    EMode m <- DEV.EM;
-    sink <- y;
+void entryRegisterEnum() {
+    u8 y <- (DEVRegisterEnum.EM = EModeRegisterEnum.IDLE) ? 1 : 2;
+    bool b <- DEVRegisterEnum.EM != EModeRegisterEnum.STOP;
+    EModeRegisterEnum m <- DEVRegisterEnum.EM;
+    sinkRegisterEnum <- y;
     if (b = true) {
-        sink <- 3;
+        sinkRegisterEnum <- 3;
     }
-    if (m = EMode.RUN) {
-        sink <- 4;
+    if (m = EModeRegisterEnum.RUN) {
+        sinkRegisterEnum <- 4;
     }
 }

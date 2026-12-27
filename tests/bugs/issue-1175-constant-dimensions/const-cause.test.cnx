@@ -3,12 +3,12 @@
 // "has no value", though 1.4 knew why. The use now says the const's own
 // cause.
 //
-// NEGATIVE CONTROL: `C`, which has a value.
+// NEGATIVE CONTROL: `CCause`, which has a value.
 
-u8 A <- 200;
-u8 B <- A + A;
-u8 C <- 100;
-u8[B] arrB;
-u8[C] arrC;
+u8 ACause <- 200;
+u8 BCause <- ACause + ACause;
+u8 CCause <- 100;
+u8[BCause] arrB;
+u8[CCause] arrC;
 
-void main() {}
+void entryCause() {}

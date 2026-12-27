@@ -14,17 +14,18 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Motor__State__IDLE = 0,
-    Motor__State__RUN = 1,
-    Motor__State__COUNT = 2
-} Motor__State;
+    MotorParameterEnum__State__IDLE = 0,
+    MotorParameterEnum__State__RUN = 1,
+    MotorParameterEnum__State__COUNT = 2
+} MotorParameterEnum__State;
 
 /* External variables */
-extern const uint8_t Motor__SIZE;
+extern const uint8_t MotorParameterEnum__SIZE;
 
 /* Function prototypes */
-uint32_t Motor__sum(const uint8_t data[2]);
-uint32_t Motor__first(const uint8_t data[3]);
+uint32_t MotorParameterEnum__sum(const uint8_t data[2]);
+uint32_t MotorParameterEnum__first(const uint8_t data[3]);
+uint32_t runParameterEnum(void);
 
 #ifdef __cplusplus
 }

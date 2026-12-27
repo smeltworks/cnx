@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t witness;
+extern uint8_t witnessUser;
 extern const char* gname;
 
 /* Function prototypes */
-void Board__load(void);
+void BoardUser__load(void);
+uint32_t entryUser(void);
 
 #ifdef __cplusplus
 }

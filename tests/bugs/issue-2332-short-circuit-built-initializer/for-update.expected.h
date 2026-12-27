@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Named {
+typedef struct NamedForUpdate {
     char s[9];
     uint32_t n;
-} Named;
+} NamedForUpdate;
 
 /* Function prototypes */
-uint32_t w(const Named* x);
+uint32_t wForUpdate(const NamedForUpdate* x);
+uint32_t runForUpdate(void);
 
 #ifdef __cplusplus
 }

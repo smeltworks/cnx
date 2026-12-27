@@ -1,5 +1,5 @@
 // Helper for commented-out-include-error and its control
-enum EGhost {
+enum EGhostGhost {
     A,
     B
 }

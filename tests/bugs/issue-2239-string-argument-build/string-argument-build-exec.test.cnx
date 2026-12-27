@@ -1,7 +1,7 @@
 // test-execution
 // test-no-warnings
 // Tests: #2239 - a concatenation or a substring passed to a string<N> parameter is built into a string<N> first; a whole-string argument is the control
-scope S {
+scope SBuild {
     string<4> m <- "mn";
     public u32 take(string<8> s) {
         if (s = "abcd") {
@@ -37,6 +37,6 @@ scope S {
         return 0;
     }
 }
-u32 main() {
-    return S.run();
+u32 runBuild() {
+    return SBuild.run();
 }

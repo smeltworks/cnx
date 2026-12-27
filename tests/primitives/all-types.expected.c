@@ -15,29 +15,29 @@
 // test-coverage: 1.2-i32-global-variable-declaration, 1.2-i64-global-variable-declaration
 // ADR-044: Test all primitive types transpile correctly
 // Unsigned integers
-const uint8_t byte = 255U;
+const uint8_t byteTypes = 255U;
 
-const uint16_t word = 65535U;
+const uint16_t wordTypes = 65535U;
 
-const uint32_t dword = 4294967295U;
+const uint32_t dwordTypes = 4294967295U;
 
 const uint64_t qword = 0ULL;
 
 // Signed integers
-const int8_t sbyte = -128;
+const int8_t sbyteTypes = -128;
 
-const int16_t sword = -32768;
+const int16_t swordTypes = -32768;
 
-const int32_t sdword = (int32_t)INT32_MIN;
+const int32_t sdwordTypes = (int32_t)INT32_MIN;
 
 const int64_t sqword = 0;
 
 // Floating point
-const float single = 3.14;
+const float singleTypes = 3.14;
 
 const double precise = 3.141592653589793;
 
 // Boolean
-const bool flag = !false;
+const bool flagTypes = !false;
 
-const bool ready = !true;
+const bool readyTypes = !true;

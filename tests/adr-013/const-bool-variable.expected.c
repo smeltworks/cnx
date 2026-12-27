@@ -11,12 +11,12 @@
 // test-execution
 // ADR-013: Const bool variable
 // Tests: const bool declaration and read access
-const bool FEATURE_ENABLED = !false;
+const bool FEATURE_ENABLEDBoolVariable = !false;
 
 const bool DEBUG_MODE = !true;
 
-int main(void) {
-    const bool enabled = FEATURE_ENABLED;
+uint32_t runBoolVariable(void) {
+    const bool enabled = FEATURE_ENABLEDBoolVariable;
     if (enabled == false) {
         return 1U;
     }
@@ -24,17 +24,17 @@ int main(void) {
     if (debug == true) {
         return 2U;
     }
-    if (FEATURE_ENABLED == false) {
+    if (FEATURE_ENABLEDBoolVariable == false) {
         return 3U;
     }
     if (DEBUG_MODE == true) {
         return 4U;
     }
-    const bool result = FEATURE_ENABLED && !DEBUG_MODE;
+    const bool result = FEATURE_ENABLEDBoolVariable && !DEBUG_MODE;
     if (result == false) {
         return 5U;
     }
-    const uint32_t value = (FEATURE_ENABLED == true) ? 100U : 0U;
+    const uint32_t value = (FEATURE_ENABLEDBoolVariable == true) ? 100U : 0U;
     if (value != 100) {
         return 6U;
     }

@@ -3,11 +3,11 @@
 // the callback typedef the INCLUDER builds from their symbols.
 #include "dev.h"
 
-void remotePoke(mut Dev d) {
-    dev_poke(d);
+void remotePokePokers(mut Dev d) {
+    device_poke(d);
 }
 
-void remotePokeBoth(mut Dev[2] ds) {
-    dev_poke(ds[0]);
-    dev_poke(ds[1]);
+void remotePokeBothPokers(mut Dev[2] ds) {
+    device_poke(ds[0]);
+    device_poke(ds[1]);
 }

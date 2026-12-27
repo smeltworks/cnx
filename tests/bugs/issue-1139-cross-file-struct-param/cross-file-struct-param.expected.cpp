@@ -5,6 +5,8 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "cross-file-struct-param.test.hpp"
+
 // test-execution
 // Issue #1139: a scope function taking a struct parameter, called across files.
 //
@@ -12,7 +14,7 @@
 // transpiler still exited 0:
 //
 //   1. The .h prototype dropped the auto-const the .c definition carried
-//      (`Sample*` vs `const Sample*`) -> "conflicting types". Headers were
+//      (`SampleSensors*` vs `const SampleSensors*`) -> "conflicting types". Headers were
 //      generated twice — once per file with that file's state warm, then again
 //      for every file after the last file was transpiled. Only the second,
 //      stale pass reached disk, so every file but the last read another file's
@@ -42,13 +44,13 @@
 
 #include <stdint.h>
 
-int main(void) {
-    Sample sample = { .value = 42U };
-    const uint8_t v = Sensors__readValue(sample);
+uint32_t runCrossFile(void) {
+    SampleSensors sample = { .value = 42U };
+    const uint8_t v = SensorsSensors__readValue(sample);
     if (v != 42) {
         return 1U;
     }
-    Sensors__bump(sample);
+    SensorsSensors__bump(sample);
     if (sample.value != 43) {
         return 2U;
     }

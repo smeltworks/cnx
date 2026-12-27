@@ -6,7 +6,7 @@
 #include <math.h>
 #include <float.h>
 
-void main() {
+void entrySystemMacro() {
     u32 i <- 3;
     f64 x <- i * M_PI;
     f32 y <- i * FLT_EPSILON;

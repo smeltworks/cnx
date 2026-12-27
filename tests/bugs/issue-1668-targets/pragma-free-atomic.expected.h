@@ -13,10 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint32_t helperCounter;
+extern volatile uint32_t helperCounterFree;
 
 /* Function prototypes */
-void helperIncrement(void);
+void helperIncrementFree(void);
 
 #ifdef __cplusplus
 }

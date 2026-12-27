@@ -80,7 +80,7 @@ uint16_t ConstTest__multipleRefs(void) {
     return cnx_clamp_add_u16(cnx_clamp_add_u16(a, b), c);
 }
 
-int main(void) {
+uint32_t runConstInline(void) {
     const uint8_t maxVal = ConstTest__getMaxValue();
     if (maxVal != 255) {
         return 1U;

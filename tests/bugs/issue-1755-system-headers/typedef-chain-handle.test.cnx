@@ -3,7 +3,7 @@
 // handle_open is a handle_t, and handle_close takes one (and may write it).
 #include "handle-chain.h"
 
-void run() {
+void runTypedefHandle() {
     mut handle_t h <- handle_open();
     i32 r <- handle_close(h);
 }

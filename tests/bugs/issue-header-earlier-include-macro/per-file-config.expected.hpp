@@ -14,7 +14,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[6];
+extern uint8_t copyPerFile[6];
+
+/* Function prototypes */
+uint32_t runPerFile(void);
 
 #ifdef __cplusplus
 }

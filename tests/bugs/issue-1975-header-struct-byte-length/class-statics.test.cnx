@@ -7,7 +7,7 @@
 // bit-field is its declared width, as a C struct's is (owner ruling).
 #include "statics.hpp"
 
-u32 main() {
+u32 runStatics() {
     if (Dev.type_byte_length != 5) {
         return 1;
     }

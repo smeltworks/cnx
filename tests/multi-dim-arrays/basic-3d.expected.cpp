@@ -10,12 +10,12 @@
 // ADR-036: 3D array declaration
 uint8_t voxels[4][4][4] = {};
 
-void init(void) {
+void initBas(void) {
     voxels[0][0][0] = 1U;
     voxels[3][3][3] = 255U;
 }
 
-int main(void) {
-    init();
+int32_t entryBas(void) {
+    initBas();
     return 0;
 }

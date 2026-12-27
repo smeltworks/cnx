@@ -8,10 +8,10 @@
 #include "string-relay.cnx"
 
 // ASSERTION
-string<8> narrowGlobal <- wideShared;
+string<8> narrowGlobal <- wideSharedString;
 
 u32 main() {
     // NEGATIVE CONTROL -- the same copy inside a function is not this rule's.
-    string<16> okSameWidth <- wideShared;
+    string<16> okSameWidth <- wideSharedString;
     return 0;
 }

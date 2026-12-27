@@ -5,46 +5,46 @@
 #pragma target teensy41
 
 // Atomic clamp variables - saturating arithmetic
-atomic clamp u8 brightness <- 100;
+atomic clamp u8 brightnessClamp <- 100;
 
 atomic clamp u16 volume <- 500;
 
-atomic clamp u32 counter <- 0;
+atomic clamp u32 counterClamp <- 0;
 
 // Signed atomic clamp
-atomic clamp i8 temperature <- 0;
+atomic clamp i8 temperatureClamp <- 0;
 
-atomic clamp i16 offset <- 0;
+atomic clamp i16 offsetClamp <- 0;
 
-atomic clamp i32 position <- 0;
+atomic clamp i32 positionClamp <- 0;
 
 void adjustBrightness(u8 delta) {
-    brightness +<- delta; // Clamps to 255 max
+    brightnessClamp +<- delta; // Clamps to 255 max
 }
 
 void decreaseBrightness(u8 delta) {
-    brightness -<- delta; // Clamps to 0 min
+    brightnessClamp -<- delta; // Clamps to 0 min
 }
 
 void updateVolume(u16 delta) {
     volume +<- delta;
 }
 
-void incrementCounter() {
-    counter +<- 1;
+void incrementCounterClamp() {
+    counterClamp +<- 1;
 }
 
 void adjustTemperature(i8 delta) {
-    temperature +<- delta; // Clamps to i8 min/max
+    temperatureClamp +<- delta; // Clamps to i8 min/max
 }
 
-void main() {
+void entryClamp() {
 
     // Test various operations
     adjustBrightness(50);
     decreaseBrightness(200); // Would clamp to 0
     updateVolume(1000);
-    incrementCounter();
+    incrementCounterClamp();
     adjustTemperature(100);
     adjustTemperature(-100);
 }

@@ -1,7 +1,7 @@
 // test-execution
 // Tests: Basic scoped struct declaration, read and write operations
 
-scope Motor {
+scope MotorBasicStruct {
     public struct Config {
         u8 speed;
         u8 direction;
@@ -39,62 +39,62 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 runBasicStruct() {
     // Test 1: Initial values should be zero
-    if (Motor.current.speed != 0) {
+    if (MotorBasicStruct.current.speed != 0) {
         return 1;
     }
-    if (Motor.current.direction != 0) {
+    if (MotorBasicStruct.current.direction != 0) {
         return 2;
     }
-    if (Motor.current.enabled != false) {
+    if (MotorBasicStruct.current.enabled != false) {
         return 3;
     }
 
     // Test 2: Write speed through function
-    Motor.setSpeed(100);
-    if (Motor.current.speed != 100) {
+    MotorBasicStruct.setSpeed(100);
+    if (MotorBasicStruct.current.speed != 100) {
         return 4;
     }
 
     // Test 3: Read speed through function
-    u8 speed <- Motor.getSpeed();
+    u8 speed <- MotorBasicStruct.getSpeed();
     if (speed != 100) {
         return 5;
     }
 
     // Test 4: Write direction through function
-    Motor.setDirection(1);
-    if (Motor.current.direction != 1) {
+    MotorBasicStruct.setDirection(1);
+    if (MotorBasicStruct.current.direction != 1) {
         return 6;
     }
 
     // Test 5: Enable/disable operations (extract function call per MISRA Rule 13.5)
-    Motor.enable();
-    mut bool enabled <- Motor.isEnabled();
+    MotorBasicStruct.enable();
+    mut bool enabled <- MotorBasicStruct.isEnabled();
     if (enabled != true) {
         return 7;
     }
 
-    Motor.disable();
-    enabled <- Motor.isEnabled();
+    MotorBasicStruct.disable();
+    enabled <- MotorBasicStruct.isEnabled();
     if (enabled != false) {
         return 8;
     }
 
     // Test 6: Direct field access from outside scope
-    Motor.current.speed <- 50;
-    if (Motor.current.speed != 50) {
+    MotorBasicStruct.current.speed <- 50;
+    if (MotorBasicStruct.current.speed != 50) {
         return 9;
     }
 
-    Motor.current.direction <- 2;
-    if (Motor.current.direction != 2) {
+    MotorBasicStruct.current.direction <- 2;
+    if (MotorBasicStruct.current.direction != 2) {
         return 10;
     }
 
-    Motor.current.enabled <- true;
-    if (Motor.current.enabled != true) {
+    MotorBasicStruct.current.enabled <- true;
+    if (MotorBasicStruct.current.enabled != true) {
         return 11;
     }
 

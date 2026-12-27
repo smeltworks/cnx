@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-bool fits(void);
+bool fitsString(void);
 
 #ifdef __cplusplus
 }

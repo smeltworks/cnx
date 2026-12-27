@@ -1,6 +1,6 @@
 // ADR-030: Valid scope member call
 // Tests: calling Scope.member() works when member is defined in scope
-scope LED {
+scope LEDScopeValid {
     public void on() {
         u32 x <- 1;
     }
@@ -10,7 +10,7 @@ scope LED {
     }
 }
 
-void main() {
-    LED.on();
-    LED.off();
+void entryScopeValid() {
+    LEDScopeValid.on();
+    LEDScopeValid.off();
 }

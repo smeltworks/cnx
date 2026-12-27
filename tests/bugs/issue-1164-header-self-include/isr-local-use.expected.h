@@ -21,6 +21,7 @@ extern uint32_t callCount;
 /* Function prototypes */
 void handlerA(void);
 uint32_t invokeLocally(void);
+uint32_t runUse(void);
 
 #ifdef __cplusplus
 }

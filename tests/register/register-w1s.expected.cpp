@@ -13,22 +13,22 @@
 // Tests: Write-1-to-Set register access modifier
 // Writing 1 to a bit sets it, writing 0 has no effect
 void setGpioBit(const uint8_t pin) {
-    GPIO__DR_SET = ((uint32_t)1U << pin);
+    GPIOW1s__DR_SET = ((uint32_t)1U << pin);
 }
 
 void setGpioMask(const uint32_t mask) {
-    GPIO__DR_SET = mask;
+    GPIOW1s__DR_SET = mask;
 }
 
 void enableFeature(const uint8_t feature) {
-    CTRL__ENABLE = ((uint32_t)1U << feature);
+    CTRLW1s__ENABLE = ((uint32_t)1U << feature);
 }
 
 void setFlags(const uint32_t flagMask) {
-    CTRL__FLAGS = flagMask;
+    CTRLW1s__FLAGS = flagMask;
 }
 
-int main(void) {
+void entryW1s(void) {
     setGpioBit(0U);
     setGpioBit(7U);
     setGpioBit(15U);

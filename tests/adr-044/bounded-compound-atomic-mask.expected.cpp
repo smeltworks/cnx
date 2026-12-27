@@ -112,35 +112,35 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // stores the whole place again, so the value it recomposes is narrowed there
 // too.
 // `bounded-compound-atomic-host` runs the same writes.
-volatile uint8_t ticks = 5U;
+volatile uint8_t ticksMask = 5U;
 
-volatile uint8_t level = 90U;
+volatile uint8_t levelMask = 90U;
 
-volatile uint8_t circle = 20U;
+volatile uint8_t circleMask = 20U;
 
-void step(const uint8_t big, const bool on) {
+void stepMask(const uint8_t big, const bool on) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        ticks = cnx_wrap_bounds_add_u8(ticks, 7U, 0U, 9U);
+        ticksMask = cnx_wrap_bounds_add_u8(ticksMask, 7U, 0U, 9U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        level = cnx_clamp_bounds_u8(cnx_clamp_add_u8(level, 50U), 0U, 100U);
+        levelMask = cnx_clamp_bounds_u8(cnx_clamp_add_u8(levelMask, 50U), 0U, 100U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, big), 10U, 20U);
+        circleMask = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circleMask, big), 10U, 20U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        level = cnx_clamp_bounds_u8((uint8_t)((level & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);
+        levelMask = cnx_clamp_bounds_u8((uint8_t)((levelMask & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);
         __cnx_set_PRIMASK(__primask);
     }
 }

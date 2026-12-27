@@ -19,12 +19,13 @@ typedef enum {
 } EOffset;
 
 /* External variables */
-extern const uint32_t BASE;
+extern const uint32_t BASELine;
 
 /* Function prototypes */
-uint32_t scale(const uint32_t raw);
-uint32_t total(const uint32_t first, const uint32_t second, const uint32_t third);
-uint32_t Motor__allowed(const uint32_t speed);
+uint32_t scaleLine(const uint32_t raw);
+uint32_t totalLine(const uint32_t first, const uint32_t second, const uint32_t thirdLine);
+uint32_t MotorLine__allowed(const uint32_t speed);
+uint32_t runLine(void);
 
 #ifdef __cplusplus
 }

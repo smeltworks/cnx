@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "nested-if.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -22,7 +24,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Coverage: Section 7.1, 33.2 - Nested if statements
 // Tests: if statements nested inside other if statements
-int main(void) {
+uint32_t runNestedIf(void) {
     const uint32_t a = 10U;
     const uint32_t b = 20U;
     const uint32_t c = 30U;

@@ -12,6 +12,6 @@ Container<Pair<Element, Element> > nestedPair;
 // Multiple levels of nesting
 Vector<Container<Element> > vectorOfContainers;
 
-void main() {
+void entryNestedTemplate() {
     // Nested templates are passed through to C++ unchanged
 }

@@ -8,7 +8,7 @@
 // to judge, as on v0.5.0: gcc is silent on it too (#2776 review).
 #include "c-arrays.h"
 
-void run(string<15> label, string<31> wide, string<7> brief, cstring single, string open) {
+void runChar(string<15> label, string<31> wide, string<7> brief, cstring single, string open) {
     char[16] fits <- "ab";
     char[8] chars <- "ab";
     // NEGATIVE CONTROL -- as many bytes as the parameter's
@@ -35,7 +35,7 @@ void run(string<15> label, string<31> wide, string<7> brief, cstring single, str
     global.label_of(global.g_labelled.name);
 }
 
-void write(mut string<3> tiny, mut string<7> name) {
+void writeChar(mut string<3> tiny, mut string<7> name) {
     // NEGATIVE CONTROL -- as many bytes as C may write
     global.fill_name(name);
     // ASSERTION -- fewer bytes than C may write

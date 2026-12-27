@@ -12,25 +12,25 @@
 // When a public function uses a struct from another file, the header
 // generator creates forward declarations that must be compatible with
 // the struct definition.
-#include <issue-296-types.hpp>
+#include <issue-296/issue-296-types.hpp>
 
 #include <stdint.h>
 
 /* Scope: DataHandler */
-static AppData DataHandler__storedData = {};
+static AppDataTypes DataHandler__storedData = {};
 
-void DataHandler__initialize(const AppData& data) {
+void DataHandler__initialize(const AppDataTypes& data) {
     DataHandler__storedData = data;
 }
 
-AppData DataHandler__getData(void) {
+AppDataTypes DataHandler__getData(void) {
     return DataHandler__storedData;
 }
 
-int main(void) {
-    const AppData input = { .humidity = 65.5, .temperature = 22.3 };
+uint32_t entryForwardDecl(void) {
+    const AppDataTypes input = { .humidity = 65.5, .temperature = 22.3 };
     DataHandler__initialize(input);
-    const AppData output = DataHandler__getData();
+    const AppDataTypes output = DataHandler__getData();
     if (output.humidity != 65.5) {
         return 1U;
     }

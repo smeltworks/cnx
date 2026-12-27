@@ -9,7 +9,7 @@
 // number goes (E0945, no E0914), and a string<N> takes it as s[0, 1].
 #include "string-buffer.h"
 
-void main() {
+void entryNumberOne() {
     char[8] buffer <- "xy";
     string<8> text <- "abc";
     u8[4] bytes <- [1, 2, 3, 4];

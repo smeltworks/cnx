@@ -18,19 +18,20 @@ typedef void (*sinkVoid_fp)(const uint32_t);
 typedef int32_t (*sinkI_fp)(const int32_t);
 
 /* Struct definitions */
-typedef struct Handlers {
+typedef struct HandlersSuffix {
     sink32_fp f;
     sinkVoid_fp w;
-} Handlers;
+} HandlersSuffix;
 
 /* Function prototypes */
 uint32_t sink32(const uint32_t v);
 void sinkVoid(const uint32_t v);
 int32_t sinkI(const int32_t v);
-int64_t wide(const int64_t v);
-uint32_t run(const Handlers& h, sinkI_fp cb);
+int64_t wideSuffix(const int64_t v);
+uint32_t runSuffix(const HandlersSuffix& h, sinkI_fp cb);
+uint32_t runTestSuffix(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Handlers Handlers_init(void);
+HandlersSuffix HandlersSuffix_init(void);
 
 #ifdef __cplusplus
 }

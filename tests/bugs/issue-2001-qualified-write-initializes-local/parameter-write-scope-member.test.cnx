@@ -2,7 +2,7 @@
 // test-adr: 057
 // #2001: `count <- 2` writes the parameter `count`, so it does not initialize
 // the scope member that parameter shadows
-scope S {
+scope SParameter {
     u32 count;
 
     public void f(u32 count) {

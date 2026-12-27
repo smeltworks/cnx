@@ -3,12 +3,12 @@
 // write is atomic is a property of the DECLARATION, so it has to reach across
 // the include (ADR-049 scope-context matrix, review of #2155).
 
-bitmap8 SharedFlags {
+bitmap8 SharedFlagsAtomic {
     Ready,
     Busy,
     Level[3],
     Spare[3]
 }
 
-atomic wrap u32 sharedCount <- 0;
-atomic SharedFlags sharedFlags;
+atomic wrap u32 sharedCountAtomic <- 0;
+atomic SharedFlagsAtomic sharedFlagsAtomic;

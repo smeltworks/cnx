@@ -3,39 +3,39 @@
 // was dereferenced only where it was read. Written, it was the bare pointer
 // (`p = (*q);` assigned a struct to a pointer), and a bitmap parameter's
 // field was read by shifting the pointer itself.
-bitmap8 Sm {
+bitmap8 SmWhol {
     A,
     B[3],
     C[4]
 }
 
-struct Pair {
+struct PairWhol {
     u8 x;
     u8 y;
 }
 
-void copyPair(mut Pair p, Pair q) {
+void copyPair(mut PairWhol p, PairWhol q) {
     p <- q;
 }
 
-void copyFlags(mut Sm s, Sm o) {
+void copyFlags(mut SmWhol s, SmWhol o) {
     s <- o;
 }
 
 // Forwarded to a pointer parameter, a parameter stays the pointer it is
-void forwardFlags(mut Sm s, Sm o) {
+void forwardFlags(mut SmWhol s, SmWhol o) {
     copyFlags(s, o);
 }
 
-u8 fieldOf(Sm s) {
+u8 fieldOf(SmWhol s) {
     return s.C;
 }
 
-u32 main() {
-    mut Pair a;
+u32 runWhol() {
+    mut PairWhol a;
     a.x <- 1;
     a.y <- 2;
-    mut Pair b;
+    mut PairWhol b;
     b.x <- 7;
     b.y <- 9;
     copyPair(a, b);
@@ -46,15 +46,15 @@ u32 main() {
         return 2;
     }
 
-    mut Sm f <- 0;
-    mut Sm g <- 0;
+    mut SmWhol f <- 0;
+    mut SmWhol g <- 0;
     g.C <- 6;
     copyFlags(f, g);
     if (f.C != 6) {
         return 3;
     }
 
-    mut Sm h <- 0;
+    mut SmWhol h <- 0;
     forwardFlags(h, g);
     if (h.C != 6) {
         return 4;

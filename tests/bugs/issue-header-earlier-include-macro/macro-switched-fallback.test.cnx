@@ -4,7 +4,7 @@
 #include "lib/fallback-cfg.h"
 #include "lib/fallback-wrap.h"
 
-u32 main() {
+u32 runFallback() {
     if (main_pins.type_element_count != 2) {
         return 1;
     }

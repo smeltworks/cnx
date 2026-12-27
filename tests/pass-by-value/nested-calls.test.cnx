@@ -3,7 +3,7 @@
 // Coverage: Values passed through call chains
 
 // Level 3: deepest functions
-u32 addOne(u32 val) {
+u32 addOneNest(u32 val) {
     return val + 1;
 }
 
@@ -12,9 +12,9 @@ void modifyAddOne(mut u32 val) {
 }
 
 // Level 2: middle functions
-u32 addTwo(u32 val) {
-    u32 temp <- addOne(val);
-    return addOne(temp);
+u32 addTwoNest(u32 val) {
+    u32 temp <- addOneNest(val);
+    return addOneNest(temp);
 }
 
 void modifyAddTwo(mut u32 val) {
@@ -23,15 +23,15 @@ void modifyAddTwo(mut u32 val) {
 }
 
 u32 mixedChain(mut u32 val) {
-    u32 result <- addOne(val);
+    u32 result <- addOneNest(val);
     modifyAddOne(val);
     return result + val;
 }
 
 // Level 1: top functions
 u32 addFour(u32 val) {
-    u32 temp <- addTwo(val);
-    return addTwo(temp);
+    u32 temp <- addTwoNest(val);
+    return addTwoNest(temp);
 }
 
 void modifyAddFour(mut u32 val) {
@@ -56,10 +56,10 @@ void incrementBoth(mut u32 x, mut u32 y) {
     modifyAddOne(y);
 }
 
-u32 main() {
+u32 runNest() {
     // Test unmodified nested calls
     u32 val <- 10;
-    mut u32 result <- addOne(val);
+    mut u32 result <- addOneNest(val);
     if (val != 10) {
         return 1;
     }
@@ -67,7 +67,7 @@ u32 main() {
         return 2;
     }
 
-    result <- addTwo(val);
+    result <- addTwoNest(val);
     if (val != 10) {
         return 3;
     }

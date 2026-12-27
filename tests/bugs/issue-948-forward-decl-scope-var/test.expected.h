@@ -11,7 +11,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void MyScope__init(void);
+void MyScopeTest__init(void);
 
 #ifdef __cplusplus
 }

@@ -38,7 +38,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Priority[2U] = {1U, 3U};
+static const uint32_t cnx_enum_runs_PriorityFrom[2U] = {1U, 3U};
 
 // test-execution
 // test-adr: 034
@@ -49,16 +49,16 @@ static const uint32_t cnx_enum_runs_Priority[2U] = {1U, 3U};
 // NEGATIVE CONTROL: a member written to the field reads back as itself.
 // enum-field-gap.test.cnx reads an enum that starts at 1 and has a gap
 // after it.
-int main(void) {
-    Task task = 0x01;
+uint32_t runFrom(void) {
+    TaskFrom task = 0x01;
     task = (uint8_t)((task & ~(0x3FU << 2)) | (5U << 2));
-    const Priority unset = (Priority)cnx_clamp_enum((((uint32_t)task >> 0) & 0x3U), cnx_enum_runs_Priority, 2U);
-    if (unset != Priority__Low) {
+    const PriorityFrom unset = (PriorityFrom)cnx_clamp_enum((((uint32_t)task >> 0) & 0x3U), cnx_enum_runs_PriorityFrom, 2U);
+    if (unset != PriorityFrom__Low) {
         return 1U;
     }
     task = (uint8_t)((task & ~(0x3U << 0)) | (3U << 0));
-    const Priority high = (Priority)cnx_clamp_enum((((uint32_t)task >> 0) & 0x3U), cnx_enum_runs_Priority, 2U);
-    if (high != Priority__High) {
+    const PriorityFrom high = (PriorityFrom)cnx_clamp_enum((((uint32_t)task >> 0) & 0x3U), cnx_enum_runs_PriorityFrom, 2U);
+    if (high != PriorityFrom__High) {
         return 2U;
     }
     if (((task >> 2) & 0x3FU) != 5) {

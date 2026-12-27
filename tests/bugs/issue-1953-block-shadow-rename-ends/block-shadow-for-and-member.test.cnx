@@ -2,37 +2,37 @@
 // Issue #1953: the other readers of a shadowing local's name end with its block too:
 // a for-loop variable, and .type_byte_length of a struct member through the shadowing name
 
-struct Pair {
+struct PairForMember {
     u8 a;
     u32 b;
 }
 
-Pair cfg <- { a: 0, b: 0 };
-u8 i <- 9;
+PairForMember cfgForMember <- { a: 0, b: 0 };
+u8 iForMember <- 9;
 
-u32 main() {
+u32 runForMember() {
     u32 flag <- 1;
     mut u32 sum <- 0;
-    for (mut u8 i <- 0; i < 3; i +<- 1) {
-        sum +<- i;
+    for (mut u8 iForMember <- 0; iForMember < 3; iForMember +<- 1) {
+        sum +<- iForMember;
     }
     if (sum != 3) {
         return 1;
     }
-    if (i != 9) {
+    if (iForMember != 9) {
         return 2;
     }
 
     if (flag = 1) {
-        u8[16] cfg <- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-        if (cfg.type_byte_length != 16) {
+        u8[16] cfgForMember <- [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        if (cfgForMember.type_byte_length != 16) {
             return 3;
         }
     }
-    if (cfg.b.type_byte_length != 4) {
+    if (cfgForMember.b.type_byte_length != 4) {
         return 4;
     }
-    if (cfg.type_byte_length != Pair.type_byte_length) {
+    if (cfgForMember.type_byte_length != PairForMember.type_byte_length) {
         return 5;
     }
     return 0;

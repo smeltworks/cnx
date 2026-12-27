@@ -2,36 +2,36 @@
 // test-no-warnings
 // #1898: a string written to a nested struct's string field is a bounded
 // copy, as a one-level field's is.
-struct Inner {
+struct InnerNestedField {
     string<8> name;
 }
 
-struct Outer {
+struct OuterNestedField {
     u32 id;
-    Inner inner;
+    InnerNestedField inner;
 }
 
-mut Outer g;
+mut OuterNestedField gNestedField;
 
-u32 main() {
-    mut Outer o;
+u32 runNestedField() {
+    mut OuterNestedField o;
     o.id <- 0;
     o.inner.name <- "hi";
     if (o.inner.name != "hi") {
         return 1;
     }
-    g.id <- 0;
-    g.inner.name <- "glob";
-    if (g.inner.name != "glob") {
+    gNestedField.id <- 0;
+    gNestedField.inner.name <- "glob";
+    if (gNestedField.inner.name != "glob") {
         return 2;
     }
-    u32 n <- g.inner.name.value_char_count;
+    u32 n <- gNestedField.inner.name.value_char_count;
     if (n != 4) {
         return 3;
     }
 
     // NEGATIVE CONTROL: a one-level field, already a bounded copy
-    mut Inner i;
+    mut InnerNestedField i;
     i.name <- "one";
     if (i.name != "one") {
         return 4;

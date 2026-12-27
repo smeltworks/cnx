@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t total;
-extern const uint32_t buf[2];
+extern const uint32_t totalShadowsGlobal;
+extern const uint32_t bufShadowsGlobal[2];
 
 /* Function prototypes */
-uint32_t S__paramCase(const uint32_t S__paramCase__total);
-uint32_t S__bareCase(const uint32_t S__bareCase__total);
-uint32_t S__bothCase(const uint32_t S__bothCase__total);
-uint32_t S__writeCase(uint32_t& S__writeCase__total);
-uint32_t S__arrayCase(const uint32_t S__arrayCase__buf[2]);
-uint32_t S__plainCase(const uint32_t fresh);
-uint32_t freeCase(const uint32_t freeCase__total);
+uint32_t SShadowsGlobal__paramCase(const uint32_t SShadowsGlobal__paramCase__totalShadowsGlobal);
+uint32_t SShadowsGlobal__bareCase(const uint32_t SShadowsGlobal__bareCase__totalShadowsGlobal);
+uint32_t SShadowsGlobal__bothCase(const uint32_t SShadowsGlobal__bothCase__totalShadowsGlobal);
+uint32_t SShadowsGlobal__writeCase(uint32_t& SShadowsGlobal__writeCase__totalShadowsGlobal);
+uint32_t SShadowsGlobal__arrayCase(const uint32_t SShadowsGlobal__arrayCase__bufShadowsGlobal[2]);
+uint32_t SShadowsGlobal__plainCase(const uint32_t fresh);
+uint32_t freeCase(const uint32_t freeCase__totalShadowsGlobal);
+uint32_t runShadowsGlobal(void);
 
 #ifdef __cplusplus
 }

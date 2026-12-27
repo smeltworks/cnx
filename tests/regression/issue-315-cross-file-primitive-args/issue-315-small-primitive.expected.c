@@ -9,7 +9,7 @@
 // Issue #315: Test SMALL_PRIMITIVE_TYPES path for cross-file calls
 // This test uses u8 parameters which are handled by the isSmallPrimitive check,
 // NOT the isFloatParam check (which is tested by the main test file).
-#include <TestFuncSmall.h>
+#include <regression/issue-315-cross-file-primitive-args/TestFuncSmall.h>
 
 #include <stdint.h>
 
@@ -28,7 +28,7 @@ uint8_t ByteCaller__test(void) {
     return result;
 }
 
-int main(void) {
+uint32_t runSmallPrimitive(void) {
     ByteCaller__init();
     const uint8_t result = ByteCaller__test();
     if (result != 35) {

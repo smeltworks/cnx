@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "escape-terminated.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -15,7 +17,7 @@
 //
 // NEGATIVE CONTROL: a literal whose every escape is followed by another
 // escape or by its end is written whole.
-int main(void) {
+uint32_t runTerminated(void) {
     const char octal[9] = "\101" /* MISRA C:2012 Rule 4.1: string literal split after an octal or hex escape (an escape another character follows is not terminated, so the literal does not show where it ends). */ "b";
     const char threeDigits[9] = "x\101" /* MISRA C:2012 Rule 4.1: string literal split after an octal or hex escape (an escape another character follows is not terminated, so the literal does not show where it ends). */ "2";
     const char hex[9] = "\x41" /* MISRA C:2012 Rule 4.1: string literal split after an octal or hex escape (an escape another character follows is not terminated, so the literal does not show where it ends). */ "g\101\x42";

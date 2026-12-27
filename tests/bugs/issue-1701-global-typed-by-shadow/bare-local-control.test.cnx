@@ -1,21 +1,21 @@
 // test-execution
-// #1701 NEGATIVE CONTROL: in the same function, the BARE `x` is the `u8`
+// #1701 NEGATIVE CONTROL: in the same function, the BARE `xBareLocal` is the `u8`
 // local, which saturates at 255. This was right before the fix.
-u32 x <- 0;
+u32 xBareLocal <- 0;
 
-u32 f() {
-    mut u8 x <- 1;
-    x +<- 255;
-    u32 local <- x;
+u32 fBareLocal() {
+    mut u8 xBareLocal <- 1;
+    xBareLocal +<- 255;
+    u32 local <- xBareLocal;
     return local;
 }
 
-u32 main() {
-    u32 local <- f();
+u32 runBareLocal() {
+    u32 local <- fBareLocal();
     if (local != 255) {
         return 1;
     }
-    if (global.x != 0) {
+    if (global.xBareLocal != 0) {
         return 2;
     }
     return 0;

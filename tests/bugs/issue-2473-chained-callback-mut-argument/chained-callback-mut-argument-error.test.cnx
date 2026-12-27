@@ -2,27 +2,27 @@
 // Tests: each call in a chain is checked against its own callee's mut parameters (#2473)
 #pragma target cortex-m7
 
-u32 bump(mut u32 n) {
+u32 bumpCallbackMut(mut u32 n) {
     n <- n + 1;
     return n;
 }
 
-struct Ops {
-    bump op;
+struct OpsCallbackMut {
+    bumpCallbackMut op;
 }
 
-volatile mut u32 flag <- 0;
-u32 rdonly <- 3;
+volatile mut u32 flagCallbackMut <- 0;
+u32 rdonlyCallbackMut <- 3;
 
-Ops make() {
-    Ops o <- { op: bump };
+OpsCallbackMut makeCallbackMut() {
+    OpsCallbackMut o <- { op: bumpCallbackMut };
     return o;
 }
 
-void main() {
-    u32 a <- make().op(flag);
-    u32 b <- make().op(rdonly);
-    u32 c <- make().op(5);
+void entryCallbackMut() {
+    u32 a <- makeCallbackMut().op(flagCallbackMut);
+    u32 b <- makeCallbackMut().op(rdonlyCallbackMut);
+    u32 c <- makeCallbackMut().op(5);
     mut u32 ok <- 0;
-    u32 d <- make().op(ok);
+    u32 d <- makeCallbackMut().op(ok);
 }

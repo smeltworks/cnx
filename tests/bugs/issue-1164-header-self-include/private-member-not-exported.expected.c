@@ -19,18 +19,18 @@
 // (A scope whose members are ALL private, which produced a header holding only
 // include guards, is covered in HeaderEmissionDecision.test.ts -- such a scope
 // is unreachable from main, so it cannot be an execution test.)
-/* Scope: Internal */
+/* Scope: InternalPrivate */
 
-static uint8_t Internal__helper(void) {
+static uint8_t InternalPrivate__helper(void) {
     return 7U;
 }
 
-uint8_t Internal__callHelper(void) {
-    return Internal__helper();
+uint8_t InternalPrivate__callHelper(void) {
+    return InternalPrivate__helper();
 }
 
-int main(void) {
-    const uint8_t result = Internal__callHelper();
+uint32_t runPrivate(void) {
+    const uint8_t result = InternalPrivate__callHelper();
     if (result != 7) {
         return 1U;
     }

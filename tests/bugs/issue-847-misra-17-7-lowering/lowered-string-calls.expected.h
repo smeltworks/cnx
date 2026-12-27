@@ -11,8 +11,8 @@ extern "C" {
 #endif
 
 /* External variables */
-extern char greeting[17];
-extern char names[2][17];
+extern char greetingLowered[17];
+extern char namesLowered[2][17];
 
 /* Function prototypes */
 void assignSimple(void);

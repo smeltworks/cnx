@@ -14,28 +14,28 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tickDefault_fp)(void);
+typedef uint32_t (*tickDefaultEvery_fp)(void);
 
 /* Struct definitions */
-typedef struct Ticker {
-    tickDefault_fp handler;
+typedef struct TickerEvery {
+    tickDefaultEvery_fp handler;
     uint32_t count;
-} Ticker;
-typedef struct Outer__Nested {
-    tickDefault_fp handler;
-} Outer__Nested;
+} TickerEvery;
+typedef struct OuterEvery__Nested {
+    tickDefaultEvery_fp handler;
+} OuterEvery__Nested;
 
 /* External variables */
-extern Ticker globalTicker;
-extern Ticker globalTickers[2];
-extern Remote globalRemote;
-extern Ticker Outer__member;
-extern Outer__Nested Outer__nestedMember;
+extern TickerEvery globalTicker;
+extern TickerEvery globalTickers[2];
+extern RemoteRemote globalRemote;
+extern TickerEvery OuterEvery__member;
+extern OuterEvery__Nested OuterEvery__nestedMember;
 
 /* Function prototypes */
-uint32_t tickDefault(void);
+uint32_t tickDefaultEvery(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Ticker Ticker_init(void);
+TickerEvery TickerEvery_init(void);
 
 #ifdef __cplusplus
 }

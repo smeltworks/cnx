@@ -11,7 +11,7 @@
 // place is narrowed into the place's own bounds, here places declared in a
 // file two includes away, through adr-044-bounded-relay.cnx. The writes and
 // values are bounded-partial-writes'.
-// NEGATIVE CONTROL: `plain`, a `u8` with no bounds, is 100; setting bit 7
+// NEGATIVE CONTROL: `plainWrites`, a `u8` with no bounds, is 100; setting bit 7
 // gives 228, which it keeps.
 #include "adr-044-bounded-relay.h"
 
@@ -52,31 +52,31 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t plain = 100U;
+uint8_t plainWrites = 100U;
 
-uint32_t partialWrites(const bool on, const uint8_t nibble) {
-    sharedLevel = 100U;
-    sharedLevel = cnx_clamp_bounds_u8((uint8_t)((sharedLevel & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);
-    if (sharedLevel != 100) {
+uint32_t partialWritesWrites(const bool on, const uint8_t nibble) {
+    sharedLevelAdr = 100U;
+    sharedLevelAdr = cnx_clamp_bounds_u8((uint8_t)((sharedLevelAdr & ~(1U << 7)) | ((on ? 1U : 0U) << 7)), 0U, 100U);
+    if (sharedLevelAdr != 100) {
         return 1U;
     }
-    sharedRing[1] = 20U;
-    sharedRing[1] = cnx_wrap_bounds_u8((uint8_t)((sharedRing[1] & ~(1U << 3)) | ((on ? 1U : 0U) << 3)), 10U, 20U);
-    if (sharedRing[1U] != 17) {
+    sharedRingAdr[1] = 20U;
+    sharedRingAdr[1] = cnx_wrap_bounds_u8((uint8_t)((sharedRingAdr[1] & ~(1U << 3)) | ((on ? 1U : 0U) << 3)), 10U, 20U);
+    if (sharedRingAdr[1U] != 17) {
         return 2U;
     }
-    Dial dial = { .level = 100U };
-    dial.level = cnx_clamp_bounds_u8((uint8_t)((dial.level & ~(0xFU << 4)) | ((nibble & 0xFU) << 4)), 0U, 100U);
-    if (dial.level != 100) {
+    DialAdr dial = { .levelNegations = 100U };
+    dial.levelNegations = cnx_clamp_bounds_u8((uint8_t)((dial.levelNegations & ~(0xFU << 4)) | ((nibble & 0xFU) << 4)), 0U, 100U);
+    if (dial.levelNegations != 100) {
         return 3U;
     }
-    plain = (uint8_t)((plain & ~(1U << 7)) | ((on ? 1U : 0U) << 7));
-    if (plain != 228) {
+    plainWrites = (uint8_t)((plainWrites & ~(1U << 7)) | ((on ? 1U : 0U) << 7));
+    if (plainWrites != 228) {
         return 4U;
     }
     return 0U;
 }
 
-int main(void) {
-    return partialWrites(!false, 15U);
+uint32_t runWrites(void) {
+    return partialWritesWrites(!false, 15U);
 }

@@ -13,11 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t counter;
+extern const uint32_t counterComments;
 extern const uint32_t maxValue;
 
 /* Function prototypes */
-uint32_t increment(const uint32_t value);
+uint32_t incrementComments(const uint32_t value);
 
 #ifdef __cplusplus
 }

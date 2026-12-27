@@ -9,15 +9,15 @@
 // Issue #2474 review: frames is first declared through an array typedef, then
 // redeclared with its size written. Both give it 4 elements, as a value and
 // as a dimension, and 4 bytes.
-#include "lib/typedef-array.h"
+#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/typedef-array.h"
 
 #include <stdint.h>
 
-uint8_t copy[4] = {};
+uint8_t copyTypedefArray[4] = {};
 
 uint8_t bytesCopy[4] = {};
 
-int main(void) {
+uint32_t runTypedefArray(void) {
     const uint32_t n = 4;
     if (n != 4) {
         return 1U;

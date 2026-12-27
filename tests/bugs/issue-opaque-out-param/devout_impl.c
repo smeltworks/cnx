@@ -12,7 +12,7 @@ struct Dev {
     int32_t pokes;
 };
 
-static Dev devices[8];
+static Dev devices[64];
 static int32_t device_count = 0;
 
 Dev* dev_spare = NULL;
@@ -27,11 +27,11 @@ void dev_create_into(Dev** out) {
     *out = d;
 }
 
-void dev_poke(Dev* d) {
+void out_poke(Dev* d) {
     d->pokes++;
 }
 
-int32_t dev_pokes(Dev* d) {
+int32_t out_pokes(Dev* d) {
     return d->pokes;
 }
 

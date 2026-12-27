@@ -2,7 +2,7 @@
 // Tests: Issue #369 - enum definitions should NOT be duplicated in both .h and .c files
 // When generating headers, enum definitions should ONLY appear in the .h file
 
-scope Motor {
+scope MotorDuplication {
     public enum State {
         IDLE,
         RUNNING,
@@ -24,13 +24,13 @@ scope Motor {
     }
 }
 
-u32 main() {
-    (void)Motor.start();
-    if (Motor.current != Motor.State.RUNNING) {
+u32 runDuplication() {
+    (void)MotorDuplication.start();
+    if (MotorDuplication.current != MotorDuplication.State.RUNNING) {
         return 1;
     }
 
-    bool running <- Motor.isRunning();
+    bool running <- MotorDuplication.isRunning();
     if (running != true) {
         return 2;
     }

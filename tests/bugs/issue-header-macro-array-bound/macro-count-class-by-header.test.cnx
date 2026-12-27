@@ -6,10 +6,10 @@
 #include "lib/frame-b.hpp"
 #include "lib/frame-reader.cnx"
 
-mut u8[frameB.d.type_element_count] copy;
+mut u8[frameB.d.type_element_count] copyClassBy;
 
-u32 main() {
-    if (copy.type_element_count != 4) {
+u32 runClassBy() {
+    if (copyClassBy.type_element_count != 4) {
         return 1;
     }
     return FrameReader.tag();

@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-bool Motor__ready(void);
+bool MotorPrivate__ready(void);
 
 #ifdef __cplusplus
 }

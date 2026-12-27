@@ -4,7 +4,7 @@
 // see: there is no scope type for ADR-057 to prefer over it.
 #include "ext_config.h"
 
-scope Motor {
+scope MotorConfig {
     public i32 useTheirs(Config c) {
         return c.a;
     }

@@ -21,7 +21,7 @@ scope ArrayBug {
     }
 }
 
-u32 main() {
+u32 runArrayMember() {
     ArrayBug.callback();
 
     // Verify both were set correctly

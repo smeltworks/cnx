@@ -6,7 +6,7 @@
 // between the stars was lost, and `device_peek` read as writing.
 #include "c-handle-const-slot.h"
 
-void run() {
+void runSlot() {
     Device readOnly <- global.device_open();
     global.device_reopen(readOnly);
     // NEGATIVE CONTROL: the `const` handle is not written

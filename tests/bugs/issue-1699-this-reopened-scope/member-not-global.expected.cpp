@@ -6,8 +6,8 @@
 #include "member-not-global.test.hpp"
 
 // test-execution
-// #1699 NEGATIVE CONTROL: `this.x` reads the member, not the file-scope f32 `x`
-// beside it, so `this.x + 1` is u32 arithmetic with no diagnostic, clamped as
+// #1699 NEGATIVE CONTROL: `this.xLi` reads the member, not the file-scope f32 `xLi`
+// beside it, so `this.xLi + 1` is u32 arithmetic with no diagnostic, clamped as
 // ADR-044 requires.
 #include "lib.hpp"
 
@@ -26,15 +26,15 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Lib */
+/* Scope: LibLi */
 
-uint32_t Lib__bump(void) {
-    const uint32_t k = cnx_clamp_add_u32(Lib__x, 1U);
+uint32_t LibLi__bump(void) {
+    const uint32_t k = cnx_clamp_add_u32(LibLi__xLi, 1U);
     return k;
 }
 
-int main(void) {
-    const uint32_t k = Lib__bump();
+uint32_t runMemberNot(void) {
+    const uint32_t k = LibLi__bump();
     if (k != 301) {
         return 1U;
     }

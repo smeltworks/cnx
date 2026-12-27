@@ -6,18 +6,21 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Motor__EMode__OFF = 0,
-    Motor__EMode__LOW = 1
-} Motor__EMode;
+    MotorFunctionReturn__EMode__OFF = 0,
+    MotorFunctionReturn__EMode__LOW = 1
+} MotorFunctionReturn__EMode;
 
 /* Function prototypes */
-Motor__EMode Motor__getMode(void);
+MotorFunctionReturn__EMode MotorFunctionReturn__getMode(void);
+uint32_t runFunctionReturn(void);
 
 #ifdef __cplusplus
 }

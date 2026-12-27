@@ -52,7 +52,7 @@ void bumpNums(mut u32[2] n) {
     u32s_bump2(n);
 }
 
-i32 main() {
+u32 runStructArray() {
     // A local, passed whole.
     mut CPoint[2] l;
     pts_bump2(l);

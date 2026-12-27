@@ -14,13 +14,14 @@ extern "C" {
 
 /* External variables */
 extern uint32_t sharedData[10];
-extern uint32_t counter;
+extern uint32_t counterLoop;
 
 /* Function prototypes */
 void criticalInFor(void);
 void criticalInWhile(void);
 void criticalInDoWhile(void);
 void criticalInNestedLoop(void);
+void entryLoop(void);
 
 #ifdef __cplusplus
 }

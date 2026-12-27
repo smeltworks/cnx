@@ -5,6 +5,6 @@
 // beside this file has always said E0901; the comment claimed otherwise.
 #include <stdio.h>
 
-void openFile() {
+void openFileForbidden() {
     fopen("test.txt", "r"); // ERROR: unchecked nullable return
 }

@@ -5,29 +5,29 @@
 // for structs of two types.
 #include "struct-conversion.h"
 
-struct Point {
+struct PointCopy {
     i32 x;
     i32 y;
 }
 
-struct Other {
+struct OtherCopy {
     i32 x;
     i32 y;
 }
 
-void takeAll(Point[2] points) {
-    Point first <- points[0];
+void takeAll(PointCopy[2] points) {
+    PointCopy first <- points[0];
     i32 x <- first.x;
 }
 
-u32 main() {
-    Other[2] others <- [{ x: 1, y: 2 }*];
-    Point[2] points <- others;
+u32 entryCopy() {
+    OtherCopy[2] others <- [{ x: 1, y: 2 }*];
+    PointCopy[2] points <- others;
     takeAll(others);
-    mut Point[2] written <- [{ x: 1, y: 2 }*];
+    mut PointCopy[2] written <- [{ x: 1, y: 2 }*];
     written <- others;
     // Controls: an array of its own struct, and a header's typedef and its tag
-    Point[2] copied <- written;
+    PointCopy[2] copied <- written;
     CPoint[2] headers <- [make_cpoint(), shared_point];
     CAlias[2] aliases <- headers;
     takeAll(copied);

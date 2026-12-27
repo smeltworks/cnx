@@ -1,8 +1,8 @@
 // Coverage: Section 7.4 - for loop inside scope
 // Tests: for loops inside scope declarations
-mut u32 globalSum <- 0;
+mut u32 globalSumInside <- 0;
 
-scope Calculator {
+scope CalculatorInside {
     mut u32 result <- 0;
     public void sumToN(u32 n) {
         this.result <- 0;
@@ -40,13 +40,13 @@ scope ArrayOps {
     }
 }
 
-void main() {
+void entryInside() {
 
     // Test for loop inside scope method
-    Calculator.sumToN(5);
-    globalSum <- Calculator.getResult();
+    CalculatorInside.sumToN(5);
+    globalSumInside <- CalculatorInside.getResult();
 
-    Calculator.factorial(5);
+    CalculatorInside.factorial(5);
 
     ArrayOps.initialize();
     ArrayOps.computeSum();

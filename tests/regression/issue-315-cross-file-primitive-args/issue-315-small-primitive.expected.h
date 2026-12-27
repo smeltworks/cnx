@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include <TestFuncSmall.h>
+#include <regression/issue-315-cross-file-primitive-args/TestFuncSmall.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,6 +22,7 @@ typedef struct ByteData {
 /* Function prototypes */
 void ByteCaller__init(void);
 uint8_t ByteCaller__test(void);
+uint32_t runSmallPrimitive(void);
 
 #ifdef __cplusplus
 }

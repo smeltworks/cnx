@@ -10,34 +10,34 @@
 
 // Tests: Array dimensions using constants should be preserved in extern declarations
 // This reproduces issue #455
-const uint8_t DEVICE_COUNT = 4U;
+const uint8_t DEVICE_COUNTConstDimensions = 4U;
 
 const uint8_t CHANNEL_COUNT = 2U;
 
 // Single dimension with constant - should generate: extern bool enabled[4];
-bool enabled[4] = {!true, !true, !true, !true};
+bool enabledConstDimensions[4] = {!true, !true, !true, !true};
 
-// Multi-dimensional with constants - should generate: extern TReading readings[4][4];
-const TReading readings[4][4] = {{{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}};
+// Multi-dimensional with constants - should generate: extern TReadingConstDimensions readings[4][4];
+const TReadingConstDimensions readingsConstDimensions[4][4] = {{{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}};
 
 // Mixed: constant first, literal second - should generate: extern i32 mixed[4][8];
-const int32_t mixed[4][8] = {0};
+const int32_t mixedConstDimensions[4][8] = {0};
 
 // Mixed: literal first, constant second - should generate: extern i32 mixed2[8][4];
 const int32_t mixed2[8][4] = {0};
 
 // Both dimensions constant - should generate: extern u16 both[4][2];
-const uint16_t both[4][2] = {0};
+const uint16_t bothConstDimensions[4][2] = {0};
 
 // Literal dimension (control case - should already work)
 const bool literal_arr[4] = {0};
 
-/* Scope: Manager */
+/* Scope: ManagerConstDimensions */
 
-void Manager__test(void) {
-    enabled[0] = !false;
+void ManagerConstDimensions__test(void) {
+    enabledConstDimensions[0] = !false;
 }
 
-int main(void) {
-    Manager__test();
+void entryConstDimensions(void) {
+    ManagerConstDimensions__test();
 }

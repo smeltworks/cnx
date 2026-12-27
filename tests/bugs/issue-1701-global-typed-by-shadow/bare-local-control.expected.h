@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t x;
+extern const uint32_t xBareLocal;
 
 /* Function prototypes */
-uint32_t f(void);
+uint32_t fBareLocal(void);
+uint32_t runBareLocal(void);
 
 #ifdef __cplusplus
 }

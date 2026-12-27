@@ -1,9 +1,9 @@
 // Included by field-imported-direct-error and, through field-relay.cnx,
 // field-imported-transitive-error (#1114): a struct and a variable of it
 // declared in another file.
-struct Frame {
+struct FrameDecls {
     u8 header;
     u8[4] bytes;
 }
 
-mut Frame shared <- { header: 0, bytes: [0*] };
+mut FrameDecls sharedDecls <- { header: 0, bytes: [0*] };

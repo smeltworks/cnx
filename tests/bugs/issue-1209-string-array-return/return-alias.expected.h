@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void shift(char cnx_return[17], const char* s);
-void reversed(uint8_t cnx_return[3], const uint8_t p[3]);
+void shiftAlias(char cnx_return[17], const char* s);
+void reversedAlias(uint8_t cnx_return[3], const uint8_t p[3]);
+uint32_t runAlias(void);
 
 #ifdef __cplusplus
 }

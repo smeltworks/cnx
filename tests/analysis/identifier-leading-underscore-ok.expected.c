@@ -13,8 +13,8 @@
 // Injectivity of Scope__member constrains only the separator's left boundary, so
 // what a member name begins with never matters. This guards the private-member
 // idiom taught in ADR-029 and docs/language-guide.md against a future tightening.
-int main(void) {
-    const Controller c = { ._handler = 42U, .count = 7U };
+uint32_t runLeading(void) {
+    const ControllerLeading c = { ._handler = 42U, .count = 7U };
     if (c._handler != 42) {
         return 1U;
     }

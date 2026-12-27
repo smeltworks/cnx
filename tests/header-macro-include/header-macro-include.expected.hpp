@@ -7,14 +7,17 @@
  */
 
 #include <stdint.h>
-#include "config.h"
+#include "../../../../tests/header-macro-include/config.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t devices[DEVICE_COUNT];
+extern const uint32_t devicesHeaderInclude[DEVICE_COUNT];
+
+/* Function prototypes */
+uint32_t entryHeaderInclude(void);
 
 #ifdef __cplusplus
 }

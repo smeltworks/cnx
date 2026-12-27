@@ -16,40 +16,40 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Gear__PARK = 0,
-    Gear__DRIVE = 1,
-    Gear__REVERSE = 2
-} Gear;
+    GearAtmega328p__PARK = 0,
+    GearAtmega328p__DRIVE = 1,
+    GearAtmega328p__REVERSE = 2
+} GearAtmega328p;
 
 /* Bitmaps */
-/* Bitmap: Status
+/* Bitmap: StatusAtmega328p
  *   Ready: bit 0
  *   Fault: bit 1
  *   Mode: bits 2-5 (4 bits)
  *   Count: bits 6-15 (10 bits)
  */
-typedef uint16_t Status;
+typedef uint16_t StatusAtmega328p;
 
 /* External variables */
-extern volatile uint16_t ticks;
+extern volatile uint16_t ticksAtmega328p;
 extern volatile uint32_t uptime;
-extern volatile float level;
-extern volatile Status status;
-extern volatile Gear gear;
-extern volatile uint8_t small;
-extern uint32_t sink;
+extern volatile float levelAtmega328p;
+extern volatile StatusAtmega328p statusAtmega328p;
+extern volatile GearAtmega328p gear;
+extern volatile uint8_t smallAtmega328p;
+extern uint32_t sinkAtmega328p;
 extern uint8_t byteSink;
 
 /* Function prototypes */
-bool Clock__running(void);
-void Clock__start(void);
-uint32_t Clock__now(void);
-void Clock__reset(void);
-void Clock__tick(void);
-uint32_t passThrough(const uint32_t value);
-void reads(void);
-void positions(const bool flag);
-void stores(void);
+bool ClockAtmega328p__running(void);
+void ClockAtmega328p__start(void);
+uint32_t ClockAtmega328p__now(void);
+void ClockAtmega328p__reset(void);
+void ClockAtmega328p__tick(void);
+uint32_t passThroughAtmega328p(const uint32_t value);
+void readsAtmega328p(void);
+void positionsAtmega328p(const bool flag);
+void storesAtmega328p(void);
 
 #ifdef __cplusplus
 }

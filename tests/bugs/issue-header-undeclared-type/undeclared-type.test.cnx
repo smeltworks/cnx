@@ -8,6 +8,6 @@ struct Event {
     time_t at;
 }
 
-time_t later(time_t start) {
+time_t laterUndeclared(time_t start) {
     return start;
 }

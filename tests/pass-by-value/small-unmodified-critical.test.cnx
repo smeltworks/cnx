@@ -11,7 +11,7 @@ void modifyInCritical(mut u32 x) {
     }
 }
 
-u32 main() {
+u32 runSmallCritical() {
     mut u32 criticalVal <- 50;
     modifyInCritical(criticalVal);
     if (criticalVal != 100) {

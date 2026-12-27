@@ -1,6 +1,6 @@
-// The scope member `S.N`, declared in a file `sees-global.cnx` never includes.
+// The scope member `SMemb.NN`, declared in a file `sees-global.cnx` never includes.
 // Public so this file has a header: a file with nothing public has none while
 // its includers still include it (#1810).
-scope S {
-    public u32 N <- 2;
+scope SMemb {
+    public u32 NN <- 2;
 }

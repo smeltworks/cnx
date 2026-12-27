@@ -10,6 +10,6 @@
 // Helper file: enum and struct definitions for cross-file struct member test
 /* Scope: CrossFileEnum */
 
-const uint8_t COUNT = 4U;
+const uint8_t COUNTTypes = 4U;
 
-CrossFileEnum__Config config = { .items = { { .assigned = MyEnum__A }, { .assigned = MyEnum__A }, { .assigned = MyEnum__A }, { .assigned = MyEnum__A } } };
+CrossFileEnum__Config configTypes = { .items = { { .assigned = MyEnumTypes__A }, { .assigned = MyEnumTypes__A }, { .assigned = MyEnumTypes__A }, { .assigned = MyEnumTypes__A } } };

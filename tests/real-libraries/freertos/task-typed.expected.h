@@ -6,14 +6,14 @@
  * Header file for cross-language interoperability
  */
 
-#include "task_types.h"
+#include "../../../../../tests/real-libraries/freertos/task_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void counterTask_typed(TaskData* data);
+void counterTask_typedTask(TaskData* data);
 void testTypedAccess(void);
 
 #ifdef __cplusplus

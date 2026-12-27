@@ -34,7 +34,7 @@
 //
 //    `readKnob` below is that whole-value use: handing the parameter to
 //    another cnx function, which takes it by pointer for the same reason.
-#include "shapes_api.h"
+#include "../../../../../tests/bugs/issue-1545-auto-const-one-rule/shapes_api.h"
 
 #include <stdint.h>
 
@@ -61,7 +61,7 @@ void onKnob(knob_t* k) {
     shapeWitness = readKnob(k);
 }
 
-int main(void) {
+uint32_t runShapes(void) {
     register_buf(onBuf);
     if (shapeWitness != 7) {
         return 1U;

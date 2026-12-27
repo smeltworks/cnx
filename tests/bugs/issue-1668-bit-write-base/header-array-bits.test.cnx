@@ -5,7 +5,7 @@
 // internal error.
 #include "wide.h"
 
-u32 main() {
+u32 runHeaderArray() {
     gbuf[1] <- 0;
     gbuf[1][3] <- true;
     if (gbuf[1] != 8) {

@@ -5,27 +5,27 @@
 // position is E0429, as the bare spelling is (#1336). Before the fix all three
 // exit 0 and emit a C type name nothing defines.
 //
-// The `Point` lines are live negative controls: the analyzer reports every
+// The `PointQualified` lines are live negative controls: the analyzer reports every
 // type-position error in one walk, so rejecting a real type in any spelling
 // would add a line to the .expected.error.
-register ControlBlock {
+register ControlBlockQualified {
     0x00 rw u32 DR,
 }
 
-ControlBlock Control(0x40000000);
+ControlBlockQualified ControlQualified(0x40000000);
 
-struct Point {
+struct PointQualified {
     u32 x;
 }
 
-scope Board {
+scope BoardQualified {
     register PortPins {
         0x00 rw u32 DR,
     }
 
     PortPins Pins(0x40001000);
 
-    public struct Point {
+    public struct PointQualified {
         u32 y;
     }
 
@@ -36,16 +36,16 @@ scope Board {
     public LedBank Leds(0x40002000);
 
     public void go() {
-        global.Point gp <- { x: 1 };
-        this.Point tp <- { y: 2 };
-        global.Control gc;
+        global.PointQualified gp <- { x: 1 };
+        this.PointQualified tp <- { y: 2 };
+        global.ControlQualified gc;
         this.Pins tc;
     }
 }
 
-u32 main() {
-    Board.Point sp <- { y: 3 };
-    Board.Leds sc;
-    Board.go();
+u32 entryQualified() {
+    BoardQualified.PointQualified sp <- { y: 3 };
+    BoardQualified.Leds sc;
+    BoardQualified.go();
     return sp.y;
 }

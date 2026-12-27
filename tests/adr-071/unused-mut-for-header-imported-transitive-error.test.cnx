@@ -7,7 +7,7 @@
 
 #include "unused-mut-relay.cnx"
 
-void locals() {
+void localsUnusedHeader() {
     // ASSERTION 1: `i`, passed only to `libShow`.
     for (mut u32 i <- 0; i < 3; ) {
         libShow(i);
@@ -18,7 +18,7 @@ void locals() {
     }
 }
 
-scope Board {
+scope BoardUnusedHeader {
     public void method() {
         // ASSERTION 2: `i`, passed only to `libShow`, in a scope method.
         for (mut u32 i <- 0; i < 3; ) {

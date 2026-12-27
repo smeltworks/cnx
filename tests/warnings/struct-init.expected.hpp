@@ -13,19 +13,22 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointStructInit {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Rectangle {
-    Point topLeft;
-    Point bottomRight;
-} Rectangle;
+} PointStructInit;
+typedef struct RectangleStructInit {
+    PointStructInit topLeft;
+    PointStructInit bottomRight;
+} RectangleStructInit;
 typedef struct StructInit__Data {
     uint32_t id;
     uint8_t flags;
     uint16_t count;
 } StructInit__Data;
+
+/* Function prototypes */
+uint32_t runStructInit(void);
 
 #ifdef __cplusplus
 }

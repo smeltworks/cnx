@@ -14,17 +14,20 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Priority__Low = 1,
-    Priority__Medium = 2,
-    Priority__High = 3
-} Priority;
+    PriorityFrom__Low = 1,
+    PriorityFrom__Medium = 2,
+    PriorityFrom__High = 3
+} PriorityFrom;
 
 /* Bitmaps */
-/* Bitmap: Task
+/* Bitmap: TaskFrom
  *   PRIORITY: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Task;
+typedef uint8_t TaskFrom;
+
+/* Function prototypes */
+uint32_t runFrom(void);
 
 #ifdef __cplusplus
 }

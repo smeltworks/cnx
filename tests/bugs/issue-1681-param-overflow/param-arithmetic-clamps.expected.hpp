@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t add(const uint8_t a, const uint8_t b);
+uint8_t addClamps(const uint8_t a, const uint8_t b);
 uint8_t sub(const uint8_t a, const uint8_t b);
 uint8_t mul(const uint8_t a, const uint8_t b);
 uint8_t addInto(uint8_t& a, const uint8_t b);
 uint8_t addToLocal(const uint8_t a);
-uint8_t wrapped(const uint8_t b);
+uint8_t wrappedClamps(const uint8_t b);
+uint32_t runClamps(void);
 
 #ifdef __cplusplus
 }

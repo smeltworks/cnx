@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include <public-config.h>
+#include <bugs/issue-1190-cross-file-private-member/public-config.h>
 
 #ifdef __cplusplus
 extern "C" {

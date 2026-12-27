@@ -3,7 +3,7 @@
 // Tests: Complex chains mixing hardware registers, bitmap fields, and bit access
 // HIGH RISK AREA: Lines 5850-6285 in CodeGenerator.ts
 
-bitmap8 StatusFlags {
+bitmap8 StatusFlagsRegisterBitmap {
     Ready, // bit 0
     Error, // bit 1
     Mode[3], // bits 2-4
@@ -17,48 +17,48 @@ bitmap16 ControlFlags {
     Reserved[6] // bits 10-15
 }
 
-register MotorController {
-    0x00 rw StatusFlags STATUS,
+register MotorControllerRegisterBitmap {
+    0x00 rw StatusFlagsRegisterBitmap STATUS,
     0x04 rw ControlFlags CONTROL,
     0x08 rw u32 DATA,
 }
 
-MotorController MOTOR(0x40001000);
+MotorControllerRegisterBitmap MOTORRegisterBitmap(0x40001000);
 
-void main() {
+void entryRegisterBitmap() {
     // Chain: register.bitmap_member.field (3 levels)
-    MOTOR.STATUS.Ready <- true;
-    MOTOR.STATUS.Error <- false;
-    MOTOR.STATUS.Mode <- 5;
+    MOTORRegisterBitmap.STATUS.Ready <- true;
+    MOTORRegisterBitmap.STATUS.Error <- false;
+    MOTORRegisterBitmap.STATUS.Mode <- 5;
 
     // Read through chain
-    bool isReady <- MOTOR.STATUS.Ready;
-    bool hasError <- MOTOR.STATUS.Error;
-    u8 mode <- MOTOR.STATUS.Mode;
+    bool isReady <- MOTORRegisterBitmap.STATUS.Ready;
+    bool hasError <- MOTORRegisterBitmap.STATUS.Error;
+    u8 mode <- MOTORRegisterBitmap.STATUS.Mode;
 
     // Chain: register.bitmap_member.multi_bit_field (3 levels)
-    MOTOR.CONTROL.Enable <- true;
-    MOTOR.CONTROL.Direction <- false;
-    MOTOR.CONTROL.Speed <- 127;
+    MOTORRegisterBitmap.CONTROL.Enable <- true;
+    MOTORRegisterBitmap.CONTROL.Direction <- false;
+    MOTORRegisterBitmap.CONTROL.Speed <- 127;
 
     // Read multi-bit field through chain
-    u8 speed <- MOTOR.CONTROL.Speed;
-    bool enabled <- MOTOR.CONTROL.Enable;
+    u8 speed <- MOTORRegisterBitmap.CONTROL.Speed;
+    bool enabled <- MOTORRegisterBitmap.CONTROL.Enable;
 
     // Chain: register.field[bit_index] (3 levels with bit indexing)
-    MOTOR.DATA[0] <- true;
-    MOTOR.DATA[15] <- false;
-    MOTOR.DATA[31] <- true;
+    MOTORRegisterBitmap.DATA[0] <- true;
+    MOTORRegisterBitmap.DATA[15] <- false;
+    MOTORRegisterBitmap.DATA[31] <- true;
 
     // Read bit through chain
-    bool bit0 <- MOTOR.DATA[0];
-    bool bit15 <- MOTOR.DATA[15];
+    bool bit0 <- MOTORRegisterBitmap.DATA[0];
+    bool bit15 <- MOTORRegisterBitmap.DATA[15];
 
     // Conditional on chained bitmap field
-    if (MOTOR.STATUS.Ready = true) {
-        MOTOR.CONTROL.Enable <- true;
+    if (MOTORRegisterBitmap.STATUS.Ready = true) {
+        MOTORRegisterBitmap.CONTROL.Enable <- true;
     }
 
     // Use chained bitmap field in expression
-    u8 doubleSpeed <- MOTOR.CONTROL.Speed * 2;
+    u8 doubleSpeed <- MOTORRegisterBitmap.CONTROL.Speed * 2;
 }

@@ -27,14 +27,14 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #1257, #2237, #1954, #2223, #2232 - one decision for a value written whole into a string<N>, in a declaration and an assignment alike
-/* Scope: S */
-static const char S__m[9] = "mm";
-const char S__pm[9] = "pq";
+/* Scope: SExec */
+static const char SExec__m[9] = "mm";
+const char SExec__pm[9] = "pq";
 
-uint32_t S__run(void) {
+uint32_t SExec__run(void) {
     const char a[9] = "ab";
     const char b[9] = "cd";
-    Cfg c = {};
+    CfgExec c = {};
     cnx_string_copy(c.name, "xy", 8U);
     // cppcheck-suppress misra-c2012-9.3
     // cppcheck-suppress misra-c2012-9.4
@@ -66,13 +66,13 @@ uint32_t S__run(void) {
     cnx_string_copy(d2, arr[1], 40U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(d2);
-        cnx_string_copy(&d2[cnx_used], S__m, 40U - cnx_used);
+        cnx_string_copy(&d2[cnx_used], SExec__m, 40U - cnx_used);
     }
     if (strcmp(d2, "e1mm") != 0) {
         return 2U;
     }
     char d3[41] = "";
-    cnx_string_copy(d3, S__m + 0, 1U);
+    cnx_string_copy(d3, SExec__m + 0, 1U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(d3);
         cnx_string_copy(&d3[cnx_used], c.name + 1, ((40U - cnx_used) < 1U) ? (40U - cnx_used) : 1U);
@@ -124,7 +124,7 @@ uint32_t S__run(void) {
     if (strcmp(t, "b") != 0) {
         return 7U;
     }
-    Box x = {};
+    BoxExec x = {};
     /* MISRA C:2012 Rule 19.1: string built in a temporary, then copied in by `cnx_string_copy` (copying the parts in place would overwrite characters a later part still reads when a part reads the string written). */
     {
         char cnx_tmp2[41] = "";
@@ -147,7 +147,7 @@ uint32_t S__run(void) {
         cnx_string_copy(cnx_tmp3, "z", 40U);
         {
             const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp3);
-            cnx_string_copy(&cnx_tmp3[cnx_used], S__m + 0U, ((40U - cnx_used) < 1U) ? (40U - cnx_used) : 1U);
+            cnx_string_copy(&cnx_tmp3[cnx_used], SExec__m + 0U, ((40U - cnx_used) < 1U) ? (40U - cnx_used) : 1U);
         }
         cnx_string_copy(o[1], cnx_tmp3, 40U);
     }
@@ -184,11 +184,11 @@ uint32_t S__run(void) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runExec(void) {
     char q[9] = "";
-    cnx_string_copy(q, S__pm + 0, 1U);
+    cnx_string_copy(q, SExec__pm + 0, 1U);
     if (strcmp(q, "p") != 0) {
         return 20U;
     }
-    return S__run();
+    return SExec__run();
 }

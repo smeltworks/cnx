@@ -5,12 +5,12 @@
 // <stdint.h> type.
 #include "array-source.cnx"
 
-f32[4] pattern <- [5.0, 6.0, 7.0, 8.0];
+f32[4] patternTernary <- [5.0, 6.0, 7.0, 8.0];
 
-f32 first(f32[4] values) {
+f32 firstTernary(f32[4] values) {
     return values[0];
 }
 
-f32 pick(bool flag) {
-    return first((flag = true) ? give() : pattern);
+f32 pickTernary(bool flag) {
+    return firstTernary((flag = true) ? giveArray() : patternTernary);
 }

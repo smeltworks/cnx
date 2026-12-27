@@ -48,13 +48,13 @@ static inline void __cnx_disable_irq(void) { cli(); }
 // #1927 / #1941: the critical section's PRIMASK helpers and `uint32_t
 // __primask` are the file's only fixed-width types, so <stdint.h> must come
 // from the critical section alone
-bool ready = !true;
+bool readyCriticalNo = !true;
 
-int main(void) {
+void entryCriticalNo(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        ready = !false;
+        readyCriticalNo = !false;
         __cnx_set_PRIMASK(__primask);
     }
 }

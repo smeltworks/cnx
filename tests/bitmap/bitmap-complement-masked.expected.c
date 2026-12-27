@@ -17,38 +17,38 @@
 // with -Werror fails.
 // NEGATIVE CONTROL: a `~` of a value with more than one bit set is the same
 // flip, and a bitmap24's keeps no bit above bit 23.
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeComplement(const uint8_t value) {
     return value;
 }
 
-int main(void) {
-    const uint8_t x = atRunTime(0x42U);
-    Plain c = atRunTime(0x11U);
-    const Plain lowBitClear = (uint8_t)((uint32_t)((uint8_t)((uint32_t)(uint8_t)((uint32_t)c ^ (uint32_t)0xFFU) & (uint32_t)0x01)) ^ (uint32_t)0xFFU);
+uint32_t runComplement(void) {
+    const uint8_t x = atRunTimeComplement(0x42U);
+    PlainComplement c = atRunTimeComplement(0x11U);
+    const PlainComplement lowBitClear = (uint8_t)((uint32_t)((uint8_t)((uint32_t)(uint8_t)((uint32_t)c ^ (uint32_t)0xFFU) & (uint32_t)0x01)) ^ (uint32_t)0xFFU);
     if (lowBitClear != 0xFF) {
-        return 1;
+        return 1U;
     }
-    const Plain lowBitSet = (uint8_t)((uint32_t)((uint8_t)((uint32_t)(uint8_t)((uint32_t)x ^ (uint32_t)0xFFU) & (uint32_t)0x01)) ^ (uint32_t)0xFFU);
+    const PlainComplement lowBitSet = (uint8_t)((uint32_t)((uint8_t)((uint32_t)(uint8_t)((uint32_t)x ^ (uint32_t)0xFFU) & (uint32_t)0x01)) ^ (uint32_t)0xFFU);
     if (lowBitSet != 0xFE) {
-        return 2;
+        return 2U;
     }
-    const Plain flipped = (uint8_t)((uint32_t)((uint8_t)((uint32_t)((uint8_t)((uint32_t)c ^ (uint32_t)0x01)) & (uint32_t)0x01)) ^ (uint32_t)0xFFU);
+    const PlainComplement flipped = (uint8_t)((uint32_t)((uint8_t)((uint32_t)((uint8_t)((uint32_t)c ^ (uint32_t)0x01)) & (uint32_t)0x01)) ^ (uint32_t)0xFFU);
     if (flipped != 0xFF) {
-        return 3;
+        return 3U;
     }
     c = (uint8_t)((uint32_t)((uint8_t)((uint32_t)((uint8_t)((uint32_t)c >> 3)) & (uint32_t)0x01)) ^ (uint32_t)0xFFU);
     if (c != 0xFF) {
-        return 4;
+        return 4U;
     }
-    const Plain plain = atRunTime(0x5AU);
-    const Plain complement = (uint8_t)((uint32_t)plain ^ (uint32_t)0xFFU);
+    const PlainComplement plain = atRunTimeComplement(0x5AU);
+    const PlainComplement complement = (uint8_t)((uint32_t)plain ^ (uint32_t)0xFFU);
     if (complement != 0xA5) {
-        return 5;
+        return 5U;
     }
-    Wide w = atRunTime(0x01U);
+    WideComplement w = atRunTimeComplement(0x01U);
     w = ((uint32_t)((uint32_t)(((uint32_t)((uint32_t)w & (uint32_t)0x01) & 0xFFFFFFU)) ^ (uint32_t)0xFFFFFFU) & 0xFFFFFFU);
     if (w != 0xFFFFFE) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

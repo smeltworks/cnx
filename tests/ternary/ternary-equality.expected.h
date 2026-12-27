@@ -14,9 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t getValue(const uint32_t x);
+uint32_t getValueEquality(const uint32_t x);
 bool isZero(const int32_t n);
-void test(void);
+void testEquality(void);
 
 #ifdef __cplusplus
 }

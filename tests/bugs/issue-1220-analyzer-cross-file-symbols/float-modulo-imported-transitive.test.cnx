@@ -3,18 +3,18 @@
 
 #include "relay.cnx"
 
-f32 globalRemainder <- floatValue % 2;
+f32 globalRemainderModulo <- floatValueDecl % 2;
 
-f32 topLevelFunction() {
-    f32 remainder <- floatValue % 2;
+f32 topLevelFunctionModulo() {
+    f32 remainder <- floatValueDecl % 2;
     return remainder;
 }
 
-scope Widget {
-    f32 memberRemainder <- floatValue % 2;
+scope WidgetModulo {
+    f32 memberRemainder <- floatValueDecl % 2;
 
     f32 methodValue() {
-        f32 remainder <- floatValue % 2;
+        f32 remainder <- floatValueDecl % 2;
         return remainder;
     }
 }

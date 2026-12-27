@@ -11,36 +11,36 @@
 #pragma target host
 #include "prop.h"
 
-struct Inner {
+struct InnerSubjects {
     u8[6] arr;
 }
 
-struct Outer {
-    Inner[2] inners;
+struct OuterSubjects {
+    InnerSubjects[2] inners;
     u8[3] arr;
 }
 
-mut Outer[2] sarr;
-string<8>[3] names;
+mut OuterSubjects[2] sarrSubjects;
+string<8>[3] namesSubjects;
 
-u32 main() {
+u32 runSubjects() {
     u32 lb <- gl.type_bit_length;
     if (lb != 64) {
         return 1;
     }
-    u32 bc <- gbuf.type_element_count;
+    u32 bc <- propertyBuffer.type_element_count;
     if (bc != 4) {
         return 2;
     }
-    u32 ec <- sarr[1].arr.type_element_count;
+    u32 ec <- sarrSubjects[1].arr.type_element_count;
     if (ec != 3) {
         return 3;
     }
-    u32 by <- sarr[0].inners[1].arr.type_byte_length;
+    u32 by <- sarrSubjects[0].inners[1].arr.type_byte_length;
     if (by != 6) {
         return 4;
     }
-    u32 nb <- names.type_bit_length;
+    u32 nb <- namesSubjects.type_bit_length;
     if (nb != 192) {
         return 5;
     }
@@ -50,7 +50,7 @@ u32 main() {
     if (xb != 32) {
         return 6;
     }
-    u32 fb <- sarr[0].arr.type_bit_length;
+    u32 fb <- sarrSubjects[0].arr.type_bit_length;
     if (fb != 24) {
         return 7;
     }

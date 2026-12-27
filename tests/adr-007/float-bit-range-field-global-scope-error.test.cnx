@@ -3,18 +3,18 @@
 // test-transpile-only
 // #1099: E0888 asks the type of the float ranged, not of the chain's root.
 // It asked the root's, so a struct field's bits read at file scope passed
-// 2.1 and reached C as `(r.value) & 0xFFU`, which gcc rejects.
+// 2.1 and reached C as `(rField.value) & 0xFFU`, which gcc rejects.
 
-struct Reading {
+struct ReadingField {
     f32 value;
 }
 
-Reading r <- { value: 0.0 };
+ReadingField rField <- { value: 0.0 };
 
 // NEGATIVE CONTROL -- the same field read inside a function is silent
-u32 inFunction() {
-    return r.value[4, 12];
+u32 inFunctionField() {
+    return rField.value[4, 12];
 }
 
 // THE ASSERTION -- a struct field's float bit range at file scope
-u32 bits <- r.value[0, 8];
+u32 bitsField <- rField.value[0, 8];

@@ -34,67 +34,67 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // Covers deeply nested member access with compound assignments
 /* Scope: NestedOps */
 
-NestedOps__Outer o = {0};
+NestedOps__Outer oNestedCompound = {0};
 
-int main(void) {
-    o.middle.inner.add_val = 100U;
-    o.middle.inner.sub_val = 50U;
-    o.middle.inner.mul_val = 10U;
-    o.middle.inner.div_val = 100U;
-    o.middle.inner.mod_val = 17U;
-    o.middle.inner.and_val = 0b11110000U;
-    o.middle.inner.or_val = 0b00001111U;
-    o.middle.inner.xor_val = 0b10101010U;
-    o.middle.inner.shl_val = 8U;
-    o.middle.inner.shr_val = 128U;
-    o.middle.value = 200U;
-    o.top_val = 50U;
-    o.middle.inner.add_val = cnx_clamp_add_u32(o.middle.inner.add_val, 25U);
-    o.middle.inner.sub_val = cnx_clamp_sub_u32(o.middle.inner.sub_val, 15U);
-    o.middle.inner.mul_val = cnx_clamp_mul_u32(o.middle.inner.mul_val, 7U);
-    o.middle.inner.div_val /= 4U;
-    o.middle.inner.mod_val %= 5U;
-    o.middle.inner.and_val &= 0b11001100U;
-    o.middle.inner.or_val |= 0b11110000U;
-    o.middle.inner.xor_val ^= 0b11111111U;
-    o.middle.inner.shl_val <<= 2U;
-    o.middle.inner.shr_val >>= 3U;
-    o.middle.value = cnx_clamp_add_u32(o.middle.value, 100U);
-    o.top_val = cnx_clamp_mul_u32(o.top_val, 3U);
-    if (o.middle.inner.add_val != 125) {
+int32_t entryNestedCompound(void) {
+    oNestedCompound.middle.inner.add_val = 100U;
+    oNestedCompound.middle.inner.sub_val = 50U;
+    oNestedCompound.middle.inner.mul_val = 10U;
+    oNestedCompound.middle.inner.div_val = 100U;
+    oNestedCompound.middle.inner.mod_val = 17U;
+    oNestedCompound.middle.inner.and_val = 0b11110000U;
+    oNestedCompound.middle.inner.or_val = 0b00001111U;
+    oNestedCompound.middle.inner.xor_val = 0b10101010U;
+    oNestedCompound.middle.inner.shl_val = 8U;
+    oNestedCompound.middle.inner.shr_val = 128U;
+    oNestedCompound.middle.value = 200U;
+    oNestedCompound.top_val = 50U;
+    oNestedCompound.middle.inner.add_val = cnx_clamp_add_u32(oNestedCompound.middle.inner.add_val, 25U);
+    oNestedCompound.middle.inner.sub_val = cnx_clamp_sub_u32(oNestedCompound.middle.inner.sub_val, 15U);
+    oNestedCompound.middle.inner.mul_val = cnx_clamp_mul_u32(oNestedCompound.middle.inner.mul_val, 7U);
+    oNestedCompound.middle.inner.div_val /= 4U;
+    oNestedCompound.middle.inner.mod_val %= 5U;
+    oNestedCompound.middle.inner.and_val &= 0b11001100U;
+    oNestedCompound.middle.inner.or_val |= 0b11110000U;
+    oNestedCompound.middle.inner.xor_val ^= 0b11111111U;
+    oNestedCompound.middle.inner.shl_val <<= 2U;
+    oNestedCompound.middle.inner.shr_val >>= 3U;
+    oNestedCompound.middle.value = cnx_clamp_add_u32(oNestedCompound.middle.value, 100U);
+    oNestedCompound.top_val = cnx_clamp_mul_u32(oNestedCompound.top_val, 3U);
+    if (oNestedCompound.middle.inner.add_val != 125) {
         return 1;
     }
-    if (o.middle.inner.sub_val != 35) {
+    if (oNestedCompound.middle.inner.sub_val != 35) {
         return 2;
     }
-    if (o.middle.inner.mul_val != 70) {
+    if (oNestedCompound.middle.inner.mul_val != 70) {
         return 3;
     }
-    if (o.middle.inner.div_val != 25) {
+    if (oNestedCompound.middle.inner.div_val != 25) {
         return 4;
     }
-    if (o.middle.inner.mod_val != 2) {
+    if (oNestedCompound.middle.inner.mod_val != 2) {
         return 5;
     }
-    if (o.middle.inner.and_val != 192) {
+    if (oNestedCompound.middle.inner.and_val != 192) {
         return 6;
     }
-    if (o.middle.inner.or_val != 255) {
+    if (oNestedCompound.middle.inner.or_val != 255) {
         return 7;
     }
-    if (o.middle.inner.xor_val != 85) {
+    if (oNestedCompound.middle.inner.xor_val != 85) {
         return 8;
     }
-    if (o.middle.inner.shl_val != 32) {
+    if (oNestedCompound.middle.inner.shl_val != 32) {
         return 9;
     }
-    if (o.middle.inner.shr_val != 16) {
+    if (oNestedCompound.middle.inner.shr_val != 16) {
         return 10;
     }
-    if (o.middle.value != 300) {
+    if (oNestedCompound.middle.value != 300) {
         return 11;
     }
-    if (o.top_val != 150) {
+    if (oNestedCompound.top_val != 150) {
         return 12;
     }
     return 0;

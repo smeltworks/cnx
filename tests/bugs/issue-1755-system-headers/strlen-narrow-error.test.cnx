@@ -4,9 +4,9 @@
 #pragma target host
 #include <string.h>
 
-string<16> s <- "abc";
+string<16> sNarrow <- "abc";
 mut u16 n16 <- 0;
 
-void f() {
-    n16 <- strlen(s);
+void fNarrow() {
+    n16 <- strlen(sNarrow);
 }

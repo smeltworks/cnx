@@ -6,5 +6,5 @@
 
 u32 main() {
     aOver();
-    return bWidest();
+    return bWidestWidthB();
 }

@@ -1,16 +1,16 @@
 #pragma target cortex-m7
 // #1775: a bit of a write-1 register member takes the value it is given.
 // A runtime value was discarded and a one written instead, so
-// `GPIO.DR_SET[3] <- flag` set bit 3 when `flag` was false -- and on a `w1c`
+// `GPIOWrite.DR_SET[3] <- flag` set bit 3 when `flag` was false -- and on a `w1c`
 // member cleared a pending flag the program did not ask to clear. ADR-004
 // rejects a compile-time zero here (E0872), not a runtime one.
-register GpioPort {
+register GpioPortWrite {
     0x04 w1s u32 DR_SET,
     0x08 w1c u32 PENDING,
     0x0C wo u8 CMD,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortWrite GPIOWrite(0x40000000);
 
 scope Led {
     register PortPins {
@@ -25,10 +25,10 @@ scope Led {
     }
 }
 
-void apply(bool flag, bool ack, bool go) {
-    GPIO.DR_SET[3] <- flag;
-    GPIO.PENDING[16] <- ack;
-    GPIO.CMD[1] <- go;
+void applyWrite(bool flag, bool ack, bool go) {
+    GPIOWrite.DR_SET[3] <- flag;
+    GPIOWrite.PENDING[16] <- ack;
+    GPIOWrite.CMD[1] <- go;
     // Control: a literal one is still written as one
-    GPIO.DR_SET[4] <- true;
+    GPIOWrite.DR_SET[4] <- true;
 }

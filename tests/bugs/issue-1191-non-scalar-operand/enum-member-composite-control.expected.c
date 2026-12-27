@@ -10,8 +10,8 @@
 // test-execution
 // #2347 review: a combination of members of the enum being declared is an
 // i32 too, so it takes further arithmetic (ADR-017)
-int main(void) {
-    if ((uint32_t)Perm__ALL != 4) {
+uint32_t runComposite(void) {
+    if ((uint32_t)PermComposite__ALL != 4) {
         return 1U;
     }
     return 0U;

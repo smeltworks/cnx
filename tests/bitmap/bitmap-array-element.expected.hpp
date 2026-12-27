@@ -13,14 +13,17 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: StatusFlags
+/* Bitmap: StatusFlagsElement
  *   active: bit 0
  *   ready: bit 1
  *   error: bit 2
  *   mode: bits 3-5 (3 bits)
  *   priority: bits 6-7 (2 bits)
  */
-typedef uint8_t StatusFlags;
+typedef uint8_t StatusFlagsElement;
+
+/* Function prototypes */
+uint32_t runElement(void);
 
 #ifdef __cplusplus
 }

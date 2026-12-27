@@ -7,28 +7,28 @@
 
 #include "dims.h"
 
-bitmap8 Flags {
+bitmap8 FlagsBitmapZero {
     ready,
     error,
     mode[2],
     spare[4]
 }
 
-Flags NONE <- 0;
+FlagsBitmapZero NONEBitmapZero <- 0;
 
-mut Flags[NDIM] flags <- [NONE*];
+mut FlagsBitmapZero[NDIM] flagsBitmapZero <- [NONEBitmapZero*];
 
-u8 main() {
-    flags[0].ready <- true;
+u32 runBitmapZero() {
+    flagsBitmapZero[0].ready <- true;
     for (mut u8 i <- 1; i < 4; i +<- 1) {
-        if (flags[i].ready != false) {
+        if (flagsBitmapZero[i].ready != false) {
             return 1;
         }
-        if (flags[i].mode != 0) {
+        if (flagsBitmapZero[i].mode != 0) {
             return 2;
         }
     }
-    if (flags[0].ready != true) {
+    if (flagsBitmapZero[0].ready != true) {
         return 3;
     }
     return 0;

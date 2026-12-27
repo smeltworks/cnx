@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-typedef struct Board__Port {
+typedef struct BoardScopedLayout__Port {
     volatile uint32_t DR;
     uint8_t RESERVED__0x04[4];
     volatile uint32_t ODR;
-} Board__Port;
+} BoardScopedLayout__Port;
 
 /* Function prototypes */
-void Board__set(Board__Port* p);
+void BoardScopedLayout__set(BoardScopedLayout__Port* p);
+uint32_t runScopedLayout(void);
 
 #ifdef __cplusplus
 }

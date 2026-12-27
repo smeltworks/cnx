@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t lengthOf(const char* s);
+uint32_t lengthOfStructString(const char* s);
+uint32_t runStructString(void);
 
 #ifdef __cplusplus
 }

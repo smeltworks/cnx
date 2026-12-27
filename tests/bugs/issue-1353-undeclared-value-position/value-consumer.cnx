@@ -11,7 +11,7 @@
 // body to fail only for the reason it exists to test. This file is
 // test-error and therefore never compiles, so the file-scope form costs
 // nothing here — and it is the form #1353 actually reported.
-u32 borrowedLimit <- SHARED_LIMIT;
+u32 borrowedLimitConsumer <- SHARED_LIMIT;
 
 u32 valueConsumerFn() {
     return 1;

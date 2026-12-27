@@ -6,14 +6,18 @@
  * Header file for cross-language interoperability
  */
 
-#include "cf.h"
+#include <stdint.h>
+#include "../../../../../tests/bugs/issue-1668-member-bit-write/cf.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern cf_t cs;
+extern cf_t csCHeader;
+
+/* Function prototypes */
+uint32_t runCHeader(void);
 
 #ifdef __cplusplus
 }

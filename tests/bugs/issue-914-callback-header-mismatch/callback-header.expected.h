@@ -7,15 +7,15 @@
  */
 
 #include <stdint.h>
-#include "widget.h"
+#include "../../../../../tests/bugs/issue-914-callback-header-mismatch/widget.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void Renderer__flush(widget_t* w, const rect_t* area, uint8_t* buf);
-void Renderer__init(void);
+void RendererCallback__flush(widget_t* w, const rect_t* area, uint8_t* buf);
+void RendererCallback__init(void);
 
 #ifdef __cplusplus
 }

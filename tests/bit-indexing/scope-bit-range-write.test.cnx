@@ -2,7 +2,7 @@
 // Issue #954: Bit-index write on scope variables not lowered to C
 // Tests: scope variable LHS bit-write should use read-modify-write pattern
 
-scope Sensor {
+scope SensorScopeWrite {
     mut u16 value;
 
     public void setLowByte(u8 byte) {
@@ -22,29 +22,29 @@ scope Sensor {
     }
 }
 
-u32 main() {
+u32 runScopeWrite() {
     mut u16 result;
 
     // Test 1: Set low byte
-    Sensor.reset(0xF000);
-    Sensor.setLowByte(0xAB);
-    result <- Sensor.getValue();
+    SensorScopeWrite.reset(0xF000);
+    SensorScopeWrite.setLowByte(0xAB);
+    result <- SensorScopeWrite.getValue();
     if (result != 0xF0AB) {
         return 1; // Low byte not set correctly
     }
 
     // Test 2: Set high nibble (bits 12-15)
-    Sensor.reset(0x0FFF);
-    Sensor.setHighNibble(0x05);
-    result <- Sensor.getValue();
+    SensorScopeWrite.reset(0x0FFF);
+    SensorScopeWrite.setHighNibble(0x05);
+    result <- SensorScopeWrite.getValue();
     if (result != 0x5FFF) {
         return 2; // High nibble not set correctly
     }
 
     // Test 3: Multiple writes preserve other bits
-    Sensor.reset(0x1234);
-    Sensor.setLowByte(0xFF); // Should become 0x12FF
-    result <- Sensor.getValue();
+    SensorScopeWrite.reset(0x1234);
+    SensorScopeWrite.setLowByte(0xFF); // Should become 0x12FF
+    result <- SensorScopeWrite.getValue();
     if (result != 0x12FF) {
         return 3; // Other bits not preserved
     }

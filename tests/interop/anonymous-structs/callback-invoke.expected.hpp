@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "anon_types.h"
+#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,6 +18,7 @@ extern int32_t g_callback_value;
 
 /* Function prototypes */
 void my_config_handler(const SimpleConfig& cfg);
+uint32_t runInvoke(void);
 
 #ifdef __cplusplus
 }

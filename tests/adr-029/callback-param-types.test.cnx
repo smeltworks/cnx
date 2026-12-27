@@ -55,11 +55,11 @@ struct BoolHandler {
     processBool handler;
 }
 
-struct PointHandler {
+struct PointHandlerTypes {
     processPoint handler;
 }
 
-u32 main() {
+u32 runTypes() {
 
     // Test 1: u8 parameter callback
     mut U8Handler u8h;
@@ -104,7 +104,7 @@ u32 main() {
     }
 
     // Test 7: struct parameter
-    mut PointHandler ph;
+    mut PointHandlerTypes ph;
     ph.handler <- processPoint;
     mut CallbackParamType.Point pt;
     pt.x <- 10;

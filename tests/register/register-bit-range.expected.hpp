@@ -13,14 +13,14 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: TIMER @ 0x40010000U */
-#define TIMER__CTRL (*(volatile uint32_t*)(0x40010000U))
-#define TIMER__PRESCALE (*(volatile uint32_t*)(0x40010004U))
-#define TIMER__VALUE (*(volatile uint32_t const *)(0x40010008U))
+/* Register: TIMERBitRange @ 0x40010000U */
+#define TIMERBitRange__CTRL (*(volatile uint32_t*)(0x40010000U))
+#define TIMERBitRange__PRESCALE (*(volatile uint32_t*)(0x40010004U))
+#define TIMERBitRange__VALUE (*(volatile uint32_t const *)(0x40010008U))
 
-/* Register: CONFIG @ 0x40020000U */
-#define CONFIG__MODE (*(volatile uint32_t*)(0x40020000U))
-#define CONFIG__OPTIONS (*(volatile uint32_t*)(0x40020004U))
+/* Register: CONFIGBitRange @ 0x40020000U */
+#define CONFIGBitRange__MODE (*(volatile uint32_t*)(0x40020000U))
+#define CONFIGBitRange__OPTIONS (*(volatile uint32_t*)(0x40020004U))
 
 /* Function prototypes */
 void setTimerPrescaler(const uint8_t prescaler);
@@ -29,6 +29,7 @@ void setTimerFlags(const uint8_t flags);
 void configureOptions(const uint16_t opts);
 uint8_t readTimerMode(void);
 uint8_t readTimerFlags(void);
+void entryBitRange(void);
 
 #ifdef __cplusplus
 }

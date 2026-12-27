@@ -4,20 +4,20 @@
 // For config.nested.status <- RED, should correctly walk the chain:
 // config -> EnumNestedRes.Config -> nested -> NestedConfig -> status -> Status
 
-enum Color {
+enum ColorResolution {
     RED <- 0,
     GREEN <- 1
 }
 
-enum Status {
+enum StatusResolution {
     RED <- 10,
     GREEN <- 20
 }
 
 scope EnumNestedRes {
     public struct NestedConfig {
-        Status status;
-        Color color;
+        StatusResolution status;
+        ColorResolution color;
     }
 
     public struct Config {
@@ -35,9 +35,9 @@ void setNestedColor(mut EnumNestedRes.Config cfg) {
     cfg.nested.color <- GREEN;
 }
 
-u32 main() {
+u32 runResolution() {
     mut EnumNestedRes.Config cfg <- {
-        nested: { status: Status.GREEN, color: Color.RED }
+        nested: { status: StatusResolution.GREEN, color: ColorResolution.RED }
     };
 
     // Test 1: Verify initial nested status

@@ -12,7 +12,7 @@
 // When passing msg.buf (u8[8]) to a function expecting const u8[8] data,
 // the transpiler should NOT generate static_cast - just pass the array directly.
 // Arrays naturally decay to pointers in C/C++.
-#include "array-member-to-array-param.h"
+#include "../../../../tests/functions/array-member-to-array-param.h"
 
 #include <stdint.h>
 
@@ -77,7 +77,7 @@ uint32_t testBasicArrayMemberPassing(void) {
     return result;
 }
 
-uint32_t testMultipleArrayMembers(void) {
+uint32_t testMultipleArrayMembersArra(void) {
     PacketData packet = {};
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp0[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
@@ -121,12 +121,12 @@ uint32_t testArrayMemberInCondition(void) {
     return result;
 }
 
-int main(void) {
+uint32_t runArra(void) {
     const uint32_t result1 = testBasicArrayMemberPassing();
     if (result1 != 100) {
         return 1U;
     }
-    const uint32_t result2 = testMultipleArrayMembers();
+    const uint32_t result2 = testMultipleArrayMembersArra();
     if (result2 != 110) {
         return 2U;
     }

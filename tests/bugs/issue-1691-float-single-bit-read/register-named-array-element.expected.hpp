@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x40000000U))
+/* Register: GPIORegisterNamed @ 0x40000000U */
+#define GPIORegisterNamed__DR (*(volatile uint32_t*)(0x40000000U))
 
 /* Function prototypes */
-uint8_t S__get(void);
-uint8_t S__getOne(void);
+uint8_t SRegisterNamed__get(void);
+uint8_t SRegisterNamed__getOne(void);
+uint32_t runRegisterNamed(void);
 
 #ifdef __cplusplus
 }

@@ -6,12 +6,15 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
 void setIt(char* s);
+uint32_t runRegistration(void);
 
 #ifdef __cplusplus
 }

@@ -14,30 +14,33 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeMacroClamp__Idle = 0,
+    ModeMacroClamp__Run = 1,
+    ModeMacroClamp__Fault = 2
+} ModeMacroClamp;
 typedef enum {
-    Level__Low = 1,
-    Level__High = 2
-} Level;
+    LevelMacroClamp__Low = 1,
+    LevelMacroClamp__High = 2
+} LevelMacroClamp;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlMacroClamp
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Gauge
+typedef uint8_t ControlMacroClamp;
+/* Bitmap: GaugeMacroClamp
  *   LEVEL: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Gauge;
+typedef uint8_t GaugeMacroClamp;
 
 /* External variables */
-extern const double ONE;
-extern const uint16_t REG;
+extern const double ONEMacroClamp;
+extern const uint16_t REGMacroClamp;
+
+/* Function prototypes */
+uint32_t runMacroClamp(void);
 
 #ifdef __cplusplus
 }

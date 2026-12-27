@@ -9,16 +9,16 @@
 // #2559 review: a cnx function assigned on every path holds as a check after
 // the branches, lazy initialization included, and one place spelled with
 // spaces in its index or with this. holds the check spelled the other way.
-#include "fp.h"
+#include "../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
 
 #include <stdint.h>
 
-float quarter(void) {
+float quarterBranch(void) {
     return 0.25;
 }
 
 /* Scope: Svc */
-static const getter_t Svc__cb = quarter;
+static const getter_t Svc__cb = quarterBranch;
 
 float Svc__run(void) {
     if (Svc__cb != nullptr) {
@@ -27,13 +27,13 @@ float Svc__run(void) {
     return 0.0;
 }
 
-int main(void) {
+uint32_t runBranch(void) {
     const uint32_t n = 1U;
     getter_t fp = h_getter;
     if (n == 1) {
-        fp = quarter;
+        fp = quarterBranch;
     } else {
-        fp = quarter;
+        fp = quarterBranch;
     }
     const float a = fp();
     if (a != 0.25) {
@@ -41,7 +41,7 @@ int main(void) {
     }
     getter_t lazy = h_getter;
     if (lazy == nullptr) {
-        lazy = quarter;
+        lazy = quarterBranch;
     }
     const float b = lazy();
     if (b != 0.5) {

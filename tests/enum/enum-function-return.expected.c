@@ -11,17 +11,17 @@
 // test-execution
 // Tests: Enum as function return type
 // Function that returns enum based on input
-Color getColorByIndex(const uint32_t index) {
+ColorEnumReturn getColorByIndex(const uint32_t index) {
     if (index == 0) {
-        return Color__RED;
+        return ColorEnumReturn__RED;
     }
     if (index == 1) {
-        return Color__GREEN;
+        return ColorEnumReturn__GREEN;
     }
     if (index == 2) {
-        return Color__BLUE;
+        return ColorEnumReturn__BLUE;
     }
-    return Color__YELLOW;
+    return ColorEnumReturn__YELLOW;
 }
 
 // Function that returns enum based on condition
@@ -36,31 +36,31 @@ TrafficLight getNextLight(const TrafficLight current) {
 }
 
 // Function that maps one enum to another
-TrafficLight colorToLight(const Color c) {
-    if (c == Color__RED) {
+TrafficLight colorToLight(const ColorEnumReturn c) {
+    if (c == ColorEnumReturn__RED) {
         return TrafficLight__STOP;
     }
-    if (c == Color__GREEN) {
+    if (c == ColorEnumReturn__GREEN) {
         return TrafficLight__GO;
     }
     return TrafficLight__CAUTION;
 }
 
-int main(void) {
-    Color c = getColorByIndex(0U);
-    if (c != Color__RED) {
+uint32_t runEnumReturn(void) {
+    ColorEnumReturn c = getColorByIndex(0U);
+    if (c != ColorEnumReturn__RED) {
         return 1U;
     }
     c = getColorByIndex(1U);
-    if (c != Color__GREEN) {
+    if (c != ColorEnumReturn__GREEN) {
         return 2U;
     }
     c = getColorByIndex(2U);
-    if (c != Color__BLUE) {
+    if (c != ColorEnumReturn__BLUE) {
         return 3U;
     }
     c = getColorByIndex(99U);
-    if (c != Color__YELLOW) {
+    if (c != ColorEnumReturn__YELLOW) {
         return 4U;
     }
     TrafficLight light = TrafficLight__STOP;
@@ -76,15 +76,15 @@ int main(void) {
     if (light != TrafficLight__STOP) {
         return 7U;
     }
-    TrafficLight mapped = colorToLight(Color__RED);
+    TrafficLight mapped = colorToLight(ColorEnumReturn__RED);
     if (mapped != TrafficLight__STOP) {
         return 8U;
     }
-    mapped = colorToLight(Color__GREEN);
+    mapped = colorToLight(ColorEnumReturn__GREEN);
     if (mapped != TrafficLight__GO) {
         return 9U;
     }
-    mapped = colorToLight(Color__BLUE);
+    mapped = colorToLight(ColorEnumReturn__BLUE);
     if (mapped != TrafficLight__CAUTION) {
         return 10U;
     }

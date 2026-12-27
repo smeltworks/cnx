@@ -6,14 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Grid {
+typedef struct GridCell {
     char cells[2][3][5];
-} Grid;
+} GridCell;
+
+/* Function prototypes */
+uint32_t runCell(void);
 
 #ifdef __cplusplus
 }

@@ -2,41 +2,41 @@
 // Tests: For loop init and update expressions should be walked for modifying calls
 // This tests that function calls in for-init and for-update are detected
 
-struct Config {
+struct ConfigForLoop {
     u32 value;
 }
 
-scope Handler {
-    public u8 setValue(mut Config cfg, u32 val) {
+scope HandlerForLoop {
+    public u8 setValue(mut ConfigForLoop cfg, u32 val) {
         cfg.value <- val;
         return 0;
     }
 
-    public u32 getNext(mut Config cfg, u32 current) {
+    public u32 getNext(mut ConfigForLoop cfg, u32 current) {
         cfg.value <- current + 1;
         return current + 1;
     }
 }
 
 // For loop with modifying call in the UPDATE part
-void handleForUpdate(mut Config config) {
-    for (mut u32 i <- 0; i < 1; i <- global.Handler.getNext(config, i)) {
+void handleForUpdate(mut ConfigForLoop config) {
+    for (mut u32 i <- 0; i < 1; i <- global.HandlerForLoop.getNext(config, i)) {
         // Body is empty - the modification happens in the update
     }
 }
 
 // For loop with modifying call in the INIT part (via forAssignment)
-void handleForInit(mut Config config) {
+void handleForInit(mut ConfigForLoop config) {
     mut u32 start <- 0;
     // Note: forInit can be forVarDecl or forAssignment
     // forAssignment: start <- modifyingCall(config)
-    for (start <- global.Handler.setValue(config, 10); start < 1; start <- start + 1) {
+    for (start <- global.HandlerForLoop.setValue(config, 10); start < 1; start <- start + 1) {
         // Body is empty - modification happened in init
     }
 }
 
-u32 main() {
-    mut Config cfg;
+u32 runForLoop() {
+    mut ConfigForLoop cfg;
 
     // Test handleForUpdate
     cfg.value <- 0;

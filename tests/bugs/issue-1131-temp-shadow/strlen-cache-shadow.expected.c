@@ -36,7 +36,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // forbids the user from declaring, so the collision is unrepresentable.
 const uint8_t _msg_len = 42U;
 
-uint32_t count(void) {
+uint32_t countStrlen(void) {
     const char msg[17] = "hello";
     uint32_t total = 0U;
     uint32_t cnx_len_msg = (uint32_t) strlen(msg);
@@ -46,8 +46,8 @@ uint32_t count(void) {
     return total;
 }
 
-int main(void) {
-    const uint32_t total = count();
+uint32_t runStrlen(void) {
+    const uint32_t total = countStrlen();
     if (total != 47) {
         return 1U;
     }

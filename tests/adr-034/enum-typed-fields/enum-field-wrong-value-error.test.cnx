@@ -6,36 +6,36 @@
 // A one-bit field typed by an enum holds the enum, not a bool, so `true` and
 // `1` are E0428 there too.
 
-enum GpioMode {
+enum GpioModeWrongValue {
     Input,
     Output,
     Alternate,
     Analog
 }
-enum Speed {
+enum SpeedWrongValue {
     Low,
     High
 }
 
-bitmap8 GpioModePair {
-    GpioMode MODE0[2],
-    GpioMode MODE1[2],
-    Speed FAST,
+bitmap8 GpioModePairWrongValue {
+    GpioModeWrongValue MODE0[2],
+    GpioModeWrongValue MODE1[2],
+    SpeedWrongValue FAST,
     Reserved[3]
 }
 
-void main() {
-    mut GpioModePair pair <- 0;
+void entryWrongValue() {
+    mut GpioModePairWrongValue pair <- 0;
     u8 level <- 2;
 
     // NEGATIVE CONTROL: the field's own enum
-    pair.MODE0 <- GpioMode.Alternate;
-    pair.FAST <- Speed.High;
+    pair.MODE0 <- GpioModeWrongValue.Alternate;
+    pair.FAST <- SpeedWrongValue.High;
 
     pair.MODE1 <- 1;
     pair.MODE1 <- 9;
     pair.MODE1 <- level;
-    pair.MODE1 <- Speed.High;
+    pair.MODE1 <- SpeedWrongValue.High;
     pair.FAST <- true;
     pair.FAST <- 1;
 }

@@ -11,7 +11,7 @@
 // Tests: C++ syntax patterns for scope resolution and type handling
 // This is a compilation-only test (no test-execution marker)
 // Note: cnx doesn't have native pointer syntax, so pointer tests are omitted
-#include "comprehensive-cpp.hpp"
+#include "../../../tests/cpp-interop/comprehensive-cpp.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>

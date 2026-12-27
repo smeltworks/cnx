@@ -17,28 +17,28 @@
 // MODE, and `0x01 | MODE_CAST_ONE`, whose MODE bit 1 is not known, so it is
 // clamped at run time.
 
-enum Mode {
+enum ModeMacro {
     Idle,
     Run,
     Fault
 }
 
-enum Level {
+enum LevelMacro {
     Low <- 1,
     High
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlMacro {
+    ModeMacro MODE[2],
     COUNT[6]
 }
 
-bitmap8 Gauge {
-    Level LEVEL[2],
+bitmap8 GaugeMacro {
+    LevelMacro LEVEL[2],
     COUNT[6]
 }
 
-void configure(mut Control c, mut Gauge g) {
+void configureMacro(mut ControlMacro c, mut GaugeMacro g) {
     c <- ~MODE_MASK;
     c <- 0x03 | MODE_MASK;
     c <- MODE_MASK + 3;

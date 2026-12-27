@@ -7,12 +7,12 @@
 
 #include "object-header.h"
 
-struct Counter {
+struct CounterObject {
     u32 count;
     CPoint at;
 }
 
-i32 main() {
+u32 runObject() {
     // NEGATIVE CONTROL -- a variable was already passed by its address
     u32 local <- 9;
     u32 fromLocal <- read_count(local);
@@ -20,7 +20,7 @@ i32 main() {
         return 1;
     }
     // THE ASSERTIONS
-    Counter counter <- { count: 7, at: { x: 2, y: 3 } };
+    CounterObject counter <- { count: 7, at: { x: 2, y: 3 } };
     u32 fromField <- read_count(counter.count);
     if (fromField != 7) {
         return 2;
@@ -42,7 +42,7 @@ i32 main() {
     if (fromHeaderStruct != 9) {
         return 6;
     }
-    mut Counter written <- { count: 0, at: { x: 0, y: 0 } };
+    mut CounterObject written <- { count: 0, at: { x: 0, y: 0 } };
     put_count(written.count);
     if (written.count != 42) {
         return 7;

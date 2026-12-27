@@ -5,6 +5,8 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "use-c-struct-array-field.test.hpp"
+
 // test-execution
 // test-coverage: 30-use-c-struct-array-field
 // Tests: Using C structs with array fields
@@ -31,7 +33,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runArrayField(void) {
     DataBuffer buf = { .data = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .len = 0U };
     buf.len = 4U;
     for (uint32_t i = 0U; i < buf.len; i = cnx_clamp_add_u32(i, 1U)) {

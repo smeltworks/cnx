@@ -5,7 +5,7 @@
 // pointer.
 #include "links.h"
 
-u32 main() {
+u32 runPass() {
     mut spot_t at <- { x: 1 };
     mut u32 total <- 0;
     mut dev_t device <- links_open();

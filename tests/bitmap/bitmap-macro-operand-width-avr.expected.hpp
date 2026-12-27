@@ -13,14 +13,14 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Word
+/* Bitmap: WordAvr
  *   LOW: bits 0-15 (16 bits)
  *   HIGH: bits 16-31 (16 bits)
  */
-typedef uint32_t Word;
+typedef uint32_t WordAvr;
 
 /* Function prototypes */
-uint32_t total(void);
+uint32_t totalAvr(void);
 
 #ifdef __cplusplus
 }

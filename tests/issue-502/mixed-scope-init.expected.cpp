@@ -9,12 +9,12 @@
 
 // test-cpp-only
 // Tests: Issue #502 - Mixed cnx scopes and C++ namespaces in struct initialization
-#include "SeaDash.hpp"
+#include "../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdbool.h>
 
 // cnx scope with a struct type
-/* Scope: Motor */
+/* Scope: MotorMixed */
 
 // Wrapper combining cnx scope type and C++ namespace type
 // Initialize with both types - Motor.State should use _, SeaDash.Parse.ParseResult should use ::

@@ -13,31 +13,31 @@
 // Tests: 24-bit bitmap type
 // 24-bit bitmap for RGB color
 // 24-bit bitmap for sensor status
-RGBColor color = 0;
+RGBColor colorBitmap = 0;
 
-SensorConfig sensor = 0;
+SensorConfigBitmap sensor = 0;
 
-int main(void) {
-    color = (color & ~((uint32_t)0xFFU << 0)) | ((uint32_t)255U << 0);
-    color = (color & ~((uint32_t)0xFFU << 8)) | ((uint32_t)128U << 8);
-    color = (color & ~((uint32_t)0xFFU << 16)) | ((uint32_t)64U << 16);
-    if (((color >> 0) & 0xFFU) != 255) {
+uint32_t runBitmap(void) {
+    colorBitmap = (colorBitmap & ~((uint32_t)0xFFU << 0)) | ((uint32_t)255U << 0);
+    colorBitmap = (colorBitmap & ~((uint32_t)0xFFU << 8)) | ((uint32_t)128U << 8);
+    colorBitmap = (colorBitmap & ~((uint32_t)0xFFU << 16)) | ((uint32_t)64U << 16);
+    if (((colorBitmap >> 0) & 0xFFU) != 255) {
         return 1U;
     }
-    if (((color >> 8) & 0xFFU) != 128) {
+    if (((colorBitmap >> 8) & 0xFFU) != 128) {
         return 2U;
     }
-    if (((color >> 16) & 0xFFU) != 64) {
+    if (((colorBitmap >> 16) & 0xFFU) != 64) {
         return 3U;
     }
-    color = (color & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0U << 0);
-    if (((color >> 0) & 0xFFU) != 0) {
+    colorBitmap = (colorBitmap & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0U << 0);
+    if (((colorBitmap >> 0) & 0xFFU) != 0) {
         return 4U;
     }
-    if (((color >> 8) & 0xFFU) != 128) {
+    if (((colorBitmap >> 8) & 0xFFU) != 128) {
         return 5U;
     }
-    if (((color >> 16) & 0xFFU) != 64) {
+    if (((colorBitmap >> 16) & 0xFFU) != 64) {
         return 6U;
     }
     sensor = (sensor & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
@@ -75,16 +75,16 @@ int main(void) {
     if (((sensor >> 16) & 0xFFU) != 50) {
         return 15U;
     }
-    color = (color & ~((uint32_t)0xFFU << 0)) | ((uint32_t)255U << 0);
-    color = (color & ~((uint32_t)0xFFU << 8)) | ((uint32_t)255U << 8);
-    color = (color & ~((uint32_t)0xFFU << 16)) | ((uint32_t)255U << 16);
-    if (((color >> 0) & 0xFFU) != 255) {
+    colorBitmap = (colorBitmap & ~((uint32_t)0xFFU << 0)) | ((uint32_t)255U << 0);
+    colorBitmap = (colorBitmap & ~((uint32_t)0xFFU << 8)) | ((uint32_t)255U << 8);
+    colorBitmap = (colorBitmap & ~((uint32_t)0xFFU << 16)) | ((uint32_t)255U << 16);
+    if (((colorBitmap >> 0) & 0xFFU) != 255) {
         return 16U;
     }
-    if (((color >> 8) & 0xFFU) != 255) {
+    if (((colorBitmap >> 8) & 0xFFU) != 255) {
         return 17U;
     }
-    if (((color >> 16) & 0xFFU) != 255) {
+    if (((colorBitmap >> 16) & 0xFFU) != 255) {
         return 18U;
     }
     return 0U;

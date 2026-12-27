@@ -11,19 +11,19 @@
 // Tests .type_byte_length property for arrays (ADR-058)
 // byte_length returns total bytes of storage
 // u32[16] = 16 elements x 4 bytes = 64 bytes
-uint32_t globalArr[16] = {0};
+uint32_t globalArrArrayByte[16] = {0};
 
-/* Scope: TestScope */
+/* Scope: TestScopeArrayByte */
 
-uint32_t TestScope__getGlobalArrayByteLength(void) {
+uint32_t TestScopeArrayByte__getGlobalArrayByteLength(void) {
     return 64;
 }
-static const uint32_t TestScope__scopeArr[16] = {0};
+static const uint32_t TestScopeArrayByte__scopeArr[16] = {0};
 
-uint32_t TestScope__getScopeArrayByteLength(void) {
+uint32_t TestScopeArrayByte__getScopeArrayByteLength(void) {
     return 64;
 }
-const uint32_t TestScope__publicArr[16] = {0};
+const uint32_t TestScopeArrayByte__publicArr[16] = {0};
 
 uint32_t checkArrayByteLength(const uint32_t arr[16]) {
     return 64;
@@ -31,40 +31,40 @@ uint32_t checkArrayByteLength(const uint32_t arr[16]) {
 
 /* Scope: U32ArrayByteLength */
 
-int main(void) {
-    globalArr[0] = 100000U;
+uint32_t runArrayByte(void) {
+    globalArrArrayByte[0] = 100000U;
     if (64 != 64) {
-        return 1;
+        return 1U;
     }
-    uint32_t result = TestScope__getGlobalArrayByteLength();
+    uint32_t result = TestScopeArrayByte__getGlobalArrayByteLength();
     if (result != 64) {
-        return 2;
+        return 2U;
     }
-    result = TestScope__getScopeArrayByteLength();
+    result = TestScopeArrayByte__getScopeArrayByteLength();
     if (result != 64) {
-        return 3;
+        return 3U;
     }
     if (64 != 64) {
-        return 4;
+        return 4U;
     }
     uint32_t localArr[16] = {0};
     localArr[0] = 100000U;
     if (64 != 64) {
-        return 5;
+        return 5U;
     }
     uint32_t testArr[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     testArr[0] = 100000U;
     result = checkArrayByteLength(testArr);
     if (result != 64) {
-        return 6;
+        return 6U;
     }
     U32ArrayByteLength__TestStruct ts = {0};
     ts.arr[0] = 100000U;
     if (64 != 64) {
-        return 7;
+        return 7U;
     }
     if (4 != 4) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t RELAY_MARKER;
+extern const uint32_t RELAY_MARKERRel;
 
 #ifdef __cplusplus
 }

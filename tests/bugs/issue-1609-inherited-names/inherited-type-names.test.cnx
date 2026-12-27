@@ -1,77 +1,77 @@
 // test-execution
 // test-no-warnings
 // #1609: the transpiler looks a type up by its name, and its tables answered
-// for `toString`, `constructor` and `valueOf` too, which every JavaScript
+// for `toStringInherited`, `constructorInherited` and `valueOfNames` too, which every JavaScript
 // object has. A struct of such a name was an internal error.
 #include "inherited-names.cnx"
 
 // CONTROL: a type of any other name
-struct Reading {
+struct ReadingNames {
     u32 count;
 }
 
-bitmap8 valueOf {
+bitmap8 valueOfNames {
     Ready,
     Mode[7]
 }
 
-struct Holder {
-    toString text;
-    constructor step;
-    valueOf flags;
+struct HolderNames {
+    toStringInherited text;
+    constructorInherited step;
+    valueOfNames flags;
 }
 
-u32 counted(toString given) {
+u32 countedNames(toStringInherited given) {
     return given.count;
 }
 
-u32 countedReading(Reading given) {
+u32 countedReading(ReadingNames given) {
     return given.count;
 }
 
-toString make(u32 count) {
-    toString made <- { count: count };
+toStringInherited makeNames(u32 count) {
+    toStringInherited made <- { count: count };
     return made;
 }
 
-void bump(mut toString given) {
+void bumpNames(mut toStringInherited given) {
     given.count <- given.count + 1;
 }
 
-constructor pick() {
+constructorInherited pickNames() {
     return SECOND;
 }
 
-i32 main() {
-    mut toString made <- make(4);
-    bump(made);
-    u32 count <- counted(made);
+u32 runNames() {
+    mut toStringInherited made <- makeNames(4);
+    bumpNames(made);
+    u32 count <- countedNames(made);
     if (count != 5) {
         return 1;
     }
 
-    Reading reading <- { count: 6 };
+    ReadingNames reading <- { count: 6 };
     u32 control <- countedReading(reading);
     if (control != 6) {
         return 2;
     }
 
-    toString[2] pair <- [{ count: 7 }, { count: 8 }];
+    toStringInherited[2] pair <- [{ count: 7 }, { count: 8 }];
     if (pair[1].count != 8) {
         return 3;
     }
 
-    constructor picked <- pick();
-    if (picked != constructor.SECOND) {
+    constructorInherited picked <- pickNames();
+    if (picked != constructorInherited.SECOND) {
         return 4;
     }
 
-    mut Holder holder <- { text: { count: 9 }, step: SECOND, flags: 0 };
+    mut HolderNames holder <- { text: { count: 9 }, step: SECOND, flags: 0 };
     holder.flags.Mode <- 3;
     if (holder.text.count != 9) {
         return 5;
     }
-    if (holder.step != constructor.SECOND) {
+    if (holder.step != constructorInherited.SECOND) {
         return 6;
     }
     if (holder.flags.Mode != 3) {

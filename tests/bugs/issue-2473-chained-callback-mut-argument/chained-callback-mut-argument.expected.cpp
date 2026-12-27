@@ -24,24 +24,24 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // test-execution
 // Tests: a mut variable passed through a chained callback call is written (#2473)
-uint32_t bump(uint32_t& n) {
+uint32_t bumpCallbackArgument(uint32_t& n) {
     n = cnx_clamp_add_u32(n, 1U);
     return n;
 }
 
-Ops Ops_init(void) {
-    Ops value = { bump };
+OpsCallbackArgument OpsCallbackArgument_init(void) {
+    OpsCallbackArgument value = { bumpCallbackArgument };
     return value;
 }
 
-Ops make(void) {
-    const Ops o = { .op = bump };
+OpsCallbackArgument makeCallbackArgument(void) {
+    const OpsCallbackArgument o = { .op = bumpCallbackArgument };
     return o;
 }
 
-int main(void) {
+uint32_t runCallbackArgument(void) {
     uint32_t v = 4U;
-    const uint32_t r = make().op(v);
+    const uint32_t r = makeCallbackArgument().op(v);
     if (v != 5) {
         return 1U;
     }

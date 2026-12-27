@@ -9,7 +9,7 @@
 // Issue #315: Cross-file calls incorrectly add & to primitive struct member arguments
 // When calling a function in another file via global.ScopeName.function(),
 // primitive struct member arguments should NOT have & added.
-#include <TestFunc.hpp>
+#include <regression/issue-315-cross-file-primitive-args/TestFunc.hpp>
 
 #include <stdint.h>
 
@@ -28,7 +28,7 @@ float TestCaller__test(void) {
     return result;
 }
 
-int main(void) {
+uint32_t runCrossArgs(void) {
     TestCaller__init();
     const float result = TestCaller__test();
     if (result != 4.0) {

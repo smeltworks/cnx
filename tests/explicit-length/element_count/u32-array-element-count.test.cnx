@@ -2,11 +2,11 @@
 // Tests .type_element_count property for arrays (ADR-058)
 // element_count returns the number of elements in an array
 
-mut u32[16] globalArr;
+mut u32[16] globalArrU32Element;
 
-scope TestScope {
+scope TestScopeU32Element {
     public u32 getGlobalArrayElementCount() {
-        return global.globalArr.type_element_count;
+        return global.globalArrU32Element.type_element_count;
     }
     u32[16] scopeArr;
     public u32 getScopeArrayElementCount() {
@@ -25,27 +25,27 @@ scope U32ArrayElementCount {
     }
 }
 
-i32 main() {
-    globalArr[0] <- 100000;
+u32 runU32Element() {
+    globalArrU32Element[0] <- 100000;
 
     // Test global array element_count = 16
-    if (globalArr.type_element_count != 16) {
+    if (globalArrU32Element.type_element_count != 16) {
         return 1;
     }
 
     // Test via scope function
-    mut u32 result <- TestScope.getGlobalArrayElementCount();
+    mut u32 result <- TestScopeU32Element.getGlobalArrayElementCount();
     if (result != 16) {
         return 2;
     }
 
-    result <- TestScope.getScopeArrayElementCount();
+    result <- TestScopeU32Element.getScopeArrayElementCount();
     if (result != 16) {
         return 3;
     }
 
     // Test public scope array
-    if (TestScope.publicArr.type_element_count != 16) {
+    if (TestScopeU32Element.publicArr.type_element_count != 16) {
         return 4;
     }
 

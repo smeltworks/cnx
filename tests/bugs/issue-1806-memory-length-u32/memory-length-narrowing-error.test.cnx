@@ -3,20 +3,20 @@
 // Issue #1806: the memory row is a u32 (owner ruling), so storing it in a
 // narrower integer is a narrowing conversion (E0869), on every subject.
 
-struct Cfg {
+struct CfgMemoryNarrowing {
     u8 a;
 }
 
-enum Mode {
+enum ModeMemoryNarrowing {
     A,
     B,
     C
 }
 
-u32 main() {
+u32 entryMemoryNarrowing() {
     u8[4] buf <- [0*];
     string<8> str <- "ab";
-    Cfg cfg <- { a: 1 };
+    CfgMemoryNarrowing cfg <- { a: 1 };
 
     // NEGATIVE CONTROLS -- the memory row's own width and a wider one.
     u32 same <- buf.memory_byte_length;
@@ -32,8 +32,8 @@ u32 main() {
     u16 bits <- cfg.memory_bit_length;
     u8 chars <- str.memory_char_count;
     u8 strBytes <- str.memory_byte_length;
-    u8 named <- Cfg.memory_byte_length;
-    u8 mode <- Mode.memory_byte_length;
+    u8 named <- CfgMemoryNarrowing.memory_byte_length;
+    u8 mode <- ModeMemoryNarrowing.memory_byte_length;
     u8 prim <- u16.memory_bit_length;
     return 0;
 }

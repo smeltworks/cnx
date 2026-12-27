@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t N;
-extern const uint8_t garr[4];
+extern const uint32_t NSettles;
+extern const uint8_t garrSettles[4];
 extern const uint32_t FILE_K;
-extern uint8_t other[4];
+extern uint8_t otherSettles[4];
+
+/* Function prototypes */
+uint32_t runSettles(void);
 
 #ifdef __cplusplus
 }

@@ -24,44 +24,44 @@ static inline int64_t cnx_clamp_neg_i64(int64_t a) {
 // test-execution
 // ADR-022: Ternary operator test for i64
 // Tests: ternary with i64 in conditions and branches, including negative values
-int64_t getMax(const int64_t a, const int64_t b) {
+int64_t getMaxTernaryI64(const int64_t a, const int64_t b) {
     return (a > b) ? a : b;
 }
 
-int64_t getMin(const int64_t a, const int64_t b) {
+int64_t getMinTernaryI64(const int64_t a, const int64_t b) {
     return (a < b) ? a : b;
 }
 
-int64_t getAbs(const int64_t x) {
+int64_t getAbsTernaryI64(const int64_t x) {
     return (x < 0) ? cnx_clamp_neg_i64(x) : x;
 }
 
-int main(void) {
+uint32_t runTernaryI64(void) {
     const int64_t a = 1000;
     const int64_t b = 2000;
     const int64_t c = -3000;
     const int64_t d = -500;
-    const int64_t maxResult1 = getMax(a, b);
+    const int64_t maxResult1 = getMaxTernaryI64(a, b);
     if (maxResult1 != 2000) {
         return 1U;
     }
-    const int64_t maxResult2 = getMax(c, d);
+    const int64_t maxResult2 = getMaxTernaryI64(c, d);
     if (maxResult2 != -500) {
         return 2U;
     }
-    const int64_t minResult1 = getMin(a, b);
+    const int64_t minResult1 = getMinTernaryI64(a, b);
     if (minResult1 != 1000) {
         return 3U;
     }
-    const int64_t minResult2 = getMin(c, d);
+    const int64_t minResult2 = getMinTernaryI64(c, d);
     if (minResult2 != -3000) {
         return 4U;
     }
-    const int64_t absResult1 = getAbs(c);
+    const int64_t absResult1 = getAbsTernaryI64(c);
     if (absResult1 != 3000) {
         return 5U;
     }
-    const int64_t absResult2 = getAbs(a);
+    const int64_t absResult2 = getAbsTernaryI64(a);
     if (absResult2 != 1000) {
         return 6U;
     }

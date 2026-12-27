@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct S {
+typedef struct SShadowBits {
     uint8_t flags;
     uint8_t arr[4];
-} S;
+} SShadowBits;
 
 /* External variables */
-extern S gs;
+extern SShadowBits gsShadowBits;
 
 /* Function prototypes */
-uint32_t f(void);
-void g(void);
+uint32_t fShadowBits(void);
+void gShadowBits(void);
+uint32_t runShadowBits(void);
 
 #ifdef __cplusplus
 }

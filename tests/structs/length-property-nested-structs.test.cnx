@@ -18,7 +18,7 @@ struct DeepNest {
     u64 timestamp;
 }
 
-u32 main() {
+u32 runStructs() {
 
     // Test 2-level nesting: outer.inner.field.type_bit_length
     mut LengthNested.Outer config;

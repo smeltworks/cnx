@@ -13,21 +13,21 @@
 // #1643 review: a scope member named above its declaration, under a global of
 // that name, means the global -- ADR-057's local -> scope -> global priority
 // over what is defined at the use (owner ruling, 2026-10-12). So `M` is the
-// global `N`, 4, and `buf` has 4 elements rather than S's own `N`, 10.
-const uint32_t N = 4U;
+// global `NAboveArray`, 4, and `buf` has 4 elements rather than S's own `NAboveArray`, 10.
+const uint32_t NAboveArray = 4U;
 
-/* Scope: S */
-const uint8_t S__buf[4] = {0};
+/* Scope: SAboveArray */
+const uint8_t SAboveArray__buf[4] = {0};
 
-uint32_t S__own(void) {
+uint32_t SAboveArray__own(void) {
     return 10U;
 }
 
-int main(void) {
+uint32_t runAboveArray(void) {
     if (4 != 4) {
         return 1U;
     }
-    const uint32_t own = S__own();
+    const uint32_t own = SAboveArray__own();
     if (own != 10) {
         return 2U;
     }

@@ -3,21 +3,23 @@
  * A safer C for embedded systems
  */
 
+#include "single-instance.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Issue #924: Single instance initialization of C++ class with constructor
 // Should use field assignment pattern, not designated initializers
-#include "DefaultConstructible.hpp"
+#include "../../../../tests/cpp-constructors/DefaultConstructible.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runInstance(void) {
     DefaultConstructible obj = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     obj.value = 42;
     obj.name = "test";
     if (obj.value != 42) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

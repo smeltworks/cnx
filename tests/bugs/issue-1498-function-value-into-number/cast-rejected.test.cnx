@@ -5,30 +5,30 @@
 // string or a whole array cast to an enum, and a function cast to a struct
 // have none; the struct cast is reported once, as E0971. The controls stay
 // silent: a number cast to an enum (ADR-017) and a number cast to a wider one.
-enum Mode {
+enum ModeCast {
     IDLE,
     RUN
 }
 
-struct Point {
+struct PointCast {
     u32 x;
 }
 
-u32 helper() {
+u32 helperCast() {
     return 1;
 }
 
-void casts() {
+void castsCast() {
     string<8> name <- "pump";
     u8[4] table <- [1, 2, 3, 4];
     f32 literalToNumber <- (f32)"hi";
     string<8> literalToString <- (string<8>)"x";
-    Mode stringToEnum <- (Mode)name;
-    Mode arrayToEnum <- (Mode)table;
-    Point functionToStruct <- (Point)helper;
+    ModeCast stringToEnum <- (ModeCast)name;
+    ModeCast arrayToEnum <- (ModeCast)table;
+    PointCast functionToStruct <- (PointCast)helperCast;
 
     u32 raw <- 1;
-    Mode numberToEnum <- (Mode)raw;
+    ModeCast numberToEnum <- (ModeCast)raw;
     u8 small <- 2;
     u32 widened <- (u32)small;
 }

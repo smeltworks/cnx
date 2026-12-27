@@ -11,15 +11,15 @@ void onDev(mut hw.Dev d) {
     d.x <- 7;
 }
 
-i32 useIt(onDev cb) {
+i32 useItNamespaced(onDev cb) {
     mut hw.Dev q;
     q.x <- 0;
     cb(q);
     return q.x;
 }
 
-u32 main() {
-    i32 result <- useIt(onDev);
+u32 runNamespaced() {
+    i32 result <- useItNamespaced(onDev);
     if (result != 7) {
         return 1;
     }

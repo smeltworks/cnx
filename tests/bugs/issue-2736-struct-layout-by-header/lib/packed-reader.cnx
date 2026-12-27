@@ -2,6 +2,6 @@
 // so its generated header includes no C header
 #include "packed.h"
 
-u32 packedLowBits() {
+u32 packedLowBitsPacked() {
     return Gauge.low.type_bit_length;
 }

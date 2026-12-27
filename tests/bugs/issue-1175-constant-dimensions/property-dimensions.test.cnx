@@ -4,31 +4,31 @@
 // the property), while a global reached the header as the cnx name
 // `src__element_count`. Both now fold by the one rule render reads too.
 //
-// `sized` is itself sized by a const, so its property settles only after its
+// `sizedDimensions` is itself sized by a const, so its property settles only after its
 // own dimension has: the global case needs 1.4's dimensions to settle to a
-// fixpoint. `cfg.data` reaches the property through a struct field.
+// fixpoint. `cfgDimensions.data` reaches the property through a struct field.
 
-u32 N <- 4;
+u32 NDimensions <- 4;
 
-struct Config {
+struct ConfigDimensions {
     u16[6] data;
 }
 
-u8[3] src;
-u8[N] sized;
-Config cfg <- { data: [0*] };
+u8[3] srcDimensions;
+u8[NDimensions] sizedDimensions;
+ConfigDimensions cfgDimensions <- { data: [0*] };
 
-u8[src.type_element_count] byCount;
-u16[sized.type_byte_length] byBytes;
-u8[cfg.data.type_element_count] byField;
+u8[srcDimensions.type_element_count] byCount;
+u16[sizedDimensions.type_byte_length] byBytesDimensions;
+u8[cfgDimensions.data.type_element_count] byField;
 
-u32 main() {
-    u8[src.type_element_count] local;
-    u8[cfg.data.type_byte_length] localField;
+u32 runDimensions() {
+    u8[srcDimensions.type_element_count] local;
+    u8[cfgDimensions.data.type_byte_length] localField;
     if (byCount.type_element_count != 3) {
         return 1;
     }
-    if (byBytes.type_element_count != 4) {
+    if (byBytesDimensions.type_element_count != 4) {
         return 2;
     }
     if (byField.type_element_count != 6) {

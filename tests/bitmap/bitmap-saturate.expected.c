@@ -87,219 +87,219 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // one field into the next included; `<<` loses the bits it moves past the
 // top, as a u8's does.
 uint32_t byteAdd(const uint8_t start, const uint8_t step) {
-    Byte b = start;
+    ByteBitmapSaturate b = start;
     b = cnx_clamp_add_u8(b, step);
     return b;
 }
 
 uint32_t byteAddWhole(const uint8_t start, const uint8_t step) {
-    const Byte b = start;
-    const Byte sum = cnx_clamp_add_u8(b, step);
+    const ByteBitmapSaturate b = start;
+    const ByteBitmapSaturate sum = cnx_clamp_add_u8(b, step);
     return sum;
 }
 
 uint32_t byteSubtract(const uint8_t start, const uint8_t step) {
-    Byte b = start;
+    ByteBitmapSaturate b = start;
     b = cnx_clamp_sub_u8(b, step);
     return b;
 }
 
 uint32_t byteMultiply(const uint8_t start, const uint8_t step) {
-    Byte b = start;
+    ByteBitmapSaturate b = start;
     b = cnx_clamp_mul_u8(b, step);
     return b;
 }
 
 uint32_t byteChain(const uint8_t start, const uint8_t step) {
-    const Byte b = start;
-    const Byte result = cnx_clamp_sub_u8(cnx_clamp_add_u8(b, step), step);
+    const ByteBitmapSaturate b = start;
+    const ByteBitmapSaturate result = cnx_clamp_sub_u8(cnx_clamp_add_u8(b, step), step);
     return result;
 }
 
 uint32_t byteProductShifted(const uint8_t start) {
-    const Byte b = start;
-    const Byte result = (uint8_t)((uint32_t)(cnx_clamp_mul_u8(b, 4)) >> 2);
+    const ByteBitmapSaturate b = start;
+    const ByteBitmapSaturate result = (uint8_t)((uint32_t)(cnx_clamp_mul_u8(b, 4)) >> 2);
     return result;
 }
 
 uint32_t byteShift(const uint8_t start) {
-    Byte b = start;
+    ByteBitmapSaturate b = start;
     b = (uint8_t)((uint32_t)b << 1);
     return b;
 }
 
 uint32_t halfAdd(const uint16_t start, const uint16_t step) {
-    Half h = start;
+    HalfBitmapSaturate h = start;
     h = cnx_clamp_add_u16(h, step);
     return h;
 }
 
 uint32_t halfSubtract(const uint16_t start, const uint16_t step) {
-    Half h = start;
+    HalfBitmapSaturate h = start;
     h = cnx_clamp_sub_u16(h, step);
     return h;
 }
 
 uint32_t halfSquare(const uint16_t start) {
-    const Half h = start;
-    const Half square = cnx_clamp_mul_u16(h, h);
+    const HalfBitmapSaturate h = start;
+    const HalfBitmapSaturate square = cnx_clamp_mul_u16(h, h);
     return square;
 }
 
-uint32_t wideAdd(const uint16_t high, const uint16_t step) {
-    Wide w = 0xFFFF00;
+uint32_t wideAddBitmapSaturate(const uint16_t high, const uint16_t step) {
+    WideBitmapSaturate w = 0xFFFF00;
     w = cnx_clamp_add_u24(w, high);
     w = cnx_clamp_add_u24(w, step);
     return w;
 }
 
 uint32_t wideAddWhole(const uint16_t high, const uint16_t step) {
-    Wide w = 0xFFFF00;
+    WideBitmapSaturate w = 0xFFFF00;
     w = cnx_clamp_add_u24(w, high);
-    const Wide sum = cnx_clamp_add_u24(w, step);
+    const WideBitmapSaturate sum = cnx_clamp_add_u24(w, step);
     return sum;
 }
 
 uint32_t wideSubtract(const uint16_t start, const uint16_t step) {
-    Wide w = start;
+    WideBitmapSaturate w = start;
     w = cnx_clamp_sub_u24(w, step);
     return w;
 }
 
 uint32_t wideMultiply(const uint16_t start, const uint16_t step) {
-    Wide w = start;
+    WideBitmapSaturate w = start;
     w = cnx_clamp_mul_u24(w, step);
     return w;
 }
 
 uint32_t wordAdd(const uint32_t start, const uint32_t step) {
-    Word d = start;
+    WordBitmapSaturate d = start;
     d = cnx_clamp_add_u32(d, step);
     return d;
 }
 
 uint32_t wordAddWhole(const uint32_t start, const uint32_t step) {
-    const Word d = start;
-    const Word sum = cnx_clamp_add_u32(d, step);
+    const WordBitmapSaturate d = start;
+    const WordBitmapSaturate sum = cnx_clamp_add_u32(d, step);
     return sum;
 }
 
 uint32_t wordSubtract(const uint32_t start, const uint32_t step) {
-    Word d = start;
+    WordBitmapSaturate d = start;
     d = cnx_clamp_sub_u32(d, step);
     return d;
 }
 
 uint32_t wordMultiply(const uint32_t start, const uint32_t step) {
-    Word d = start;
+    WordBitmapSaturate d = start;
     d = cnx_clamp_mul_u32(d, step);
     return d;
 }
 
-int main(void) {
+uint32_t runBitmapSaturate(void) {
     const uint32_t byteOver = byteAdd(0xF0U, 0x20U);
     if (byteOver != 0xFF) {
-        return 1;
+        return 1U;
     }
     const uint32_t byteOverWhole = byteAddWhole(0xF0U, 0x20U);
     if (byteOverWhole != 0xFF) {
-        return 2;
+        return 2U;
     }
     const uint32_t byteUnder = byteSubtract(0x01U, 0x02U);
     if (byteUnder != 0) {
-        return 3;
+        return 3U;
     }
     const uint32_t byteProduct = byteMultiply(0x41U, 4U);
     if (byteProduct != 0xFF) {
-        return 4;
+        return 4U;
     }
     const uint32_t chained = byteChain(0xF0U, 0x20U);
     if (chained != 0xDF) {
-        return 5;
+        return 5U;
     }
     const uint32_t productShifted = byteProductShifted(0x41U);
     if (productShifted != 0x3F) {
-        return 6;
+        return 6U;
     }
     const uint32_t carried = byteAdd(0x0FU, 0x01U);
     if (carried != 0x10) {
-        return 7;
+        return 7U;
     }
     const uint32_t byteDifference = byteSubtract(0x30U, 0x01U);
     if (byteDifference != 0x2F) {
-        return 8;
+        return 8U;
     }
     const uint32_t byteFits = byteMultiply(0x21U, 4U);
     if (byteFits != 0x84) {
-        return 9;
+        return 9U;
     }
     const uint32_t shifted = byteShift(0x81U);
     if (shifted != 0x02) {
-        return 10;
+        return 10U;
     }
     const uint32_t halfOver = halfAdd(0xFFF0U, 0x0020U);
     if (halfOver != 0xFFFF) {
-        return 11;
+        return 11U;
     }
     const uint32_t halfUnder = halfSubtract(0x0001U, 0x0002U);
     if (halfUnder != 0) {
-        return 12;
+        return 12U;
     }
     const uint32_t halfProduct = halfSquare(0x0100U);
     if (halfProduct != 0xFFFF) {
-        return 13;
+        return 13U;
     }
     const uint32_t halfFits = halfAdd(0x00FFU, 0x0001U);
     if (halfFits != 0x0100) {
-        return 14;
+        return 14U;
     }
     const uint32_t halfSquareFits = halfSquare(0x00FFU);
     if (halfSquareFits != 0xFE01) {
-        return 15;
+        return 15U;
     }
-    const uint32_t wideOver = wideAdd(0x00F0U, 0x0020U);
+    const uint32_t wideOver = wideAddBitmapSaturate(0x00F0U, 0x0020U);
     if (wideOver != 0xFFFFFF) {
-        return 16;
+        return 16U;
     }
     const uint32_t wideOverWhole = wideAddWhole(0x00F0U, 0x0020U);
     if (wideOverWhole != 0xFFFFFF) {
-        return 17;
+        return 17U;
     }
     const uint32_t wideUnder = wideSubtract(0x0001U, 0x0002U);
     if (wideUnder != 0) {
-        return 18;
+        return 18U;
     }
     const uint32_t wideProduct = wideMultiply(0x8000U, 0x0200U);
     if (wideProduct != 0xFFFFFF) {
-        return 19;
+        return 19U;
     }
-    const uint32_t wideFits = wideAdd(0x00E0U, 0x000FU);
+    const uint32_t wideFits = wideAddBitmapSaturate(0x00E0U, 0x000FU);
     if (wideFits != 0xFFFFEF) {
-        return 20;
+        return 20U;
     }
     const uint32_t wideProductFits = wideMultiply(0x8000U, 0x0100U);
     if (wideProductFits != 0x800000) {
-        return 21;
+        return 21U;
     }
     const uint32_t wordOver = wordAdd(0xFFFFFFF0U, 0x20U);
     if (wordOver != 0xFFFFFFFF) {
-        return 22;
+        return 22U;
     }
     const uint32_t wordOverWhole = wordAddWhole(0xFFFFFFF0U, 0x20U);
     if (wordOverWhole != 0xFFFFFFFF) {
-        return 23;
+        return 23U;
     }
     const uint32_t wordUnder = wordSubtract(0U, 1U);
     if (wordUnder != 0) {
-        return 24;
+        return 24U;
     }
     const uint32_t wordProduct = wordMultiply(0x80000000U, 2U);
     if (wordProduct != 0xFFFFFFFF) {
-        return 25;
+        return 25U;
     }
     const uint32_t wordFits = wordAdd(0x0000FFFFU, 1U);
     if (wordFits != 0x00010000) {
-        return 26;
+        return 26U;
     }
-    return 0;
+    return 0U;
 }

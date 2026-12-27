@@ -14,7 +14,7 @@ struct Labeler {
     defaultName name;
 }
 
-i32 main() {
+u32 runMatching() {
     mut Labeler labeler <- { name: defaultName };
     string<16> before <- labeler.name();
     if (before != "cnx") {

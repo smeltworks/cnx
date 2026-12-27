@@ -23,8 +23,9 @@ int32_t wrapNegI32(const int32_t n);
 int8_t negPlus(const int8_t n, const int8_t d);
 int8_t negOver(const int8_t n, const int8_t d);
 int8_t wrapNegOver(const int8_t n, const int8_t d);
-bool isPositive(const int8_t v);
+bool isPositiveNegation(const int8_t v);
 uint32_t negationContexts(const int8_t n);
+uint32_t runNegation(void);
 
 #ifdef __cplusplus
 }

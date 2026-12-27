@@ -57,7 +57,7 @@ void accumulate(const uint32_t start, const uint32_t end, uint32_t& result) {
 }
 
 // Factorial via loop
-void factorial(const uint32_t n, uint32_t& result) {
+void factorialRef(const uint32_t n, uint32_t& result) {
     result = 1U;
     uint32_t i = 1U;
     while (i <= n) {
@@ -76,7 +76,7 @@ void parallelIncrement(uint32_t& a, uint32_t& b, const uint32_t times) {
     }
 }
 
-int main(void) {
+uint32_t runRef(void) {
     uint32_t val = 10U;
     incrementN(val, 5U);
     if (val != 15) {
@@ -111,15 +111,15 @@ int main(void) {
         return 7U;
     }
     uint32_t fact = 0U;
-    factorial(5U, fact);
+    factorialRef(5U, fact);
     if (fact != 120) {
         return 8U;
     }
-    factorial(1U, fact);
+    factorialRef(1U, fact);
     if (fact != 1) {
         return 9U;
     }
-    factorial(6U, fact);
+    factorialRef(6U, fact);
     if (fact != 720) {
         return 10U;
     }

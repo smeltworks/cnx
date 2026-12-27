@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tickSource_fp)(void);
+typedef uint32_t (*tickSourceScopeMember_fp)(void);
 
 /* External variables */
-extern const tickSource_fp S__tick;
+extern const tickSourceScopeMember_fp SScopeMember__tick;
 
 /* Function prototypes */
-uint32_t millis(void);
-uint32_t tickSource(void);
-uint32_t S__viaThis(void);
-uint32_t S__viaBare(void);
-uint32_t viaGlobal(void);
-uint32_t viaScope(void);
+uint32_t millisScopeMember(void);
+uint32_t tickSourceScopeMember(void);
+uint32_t SScopeMember__viaThis(void);
+uint32_t SScopeMember__viaBare(void);
+uint32_t viaGlobalScopeMember(void);
+uint32_t viaScopeScopeMember(void);
+uint32_t runScopeMember(void);
 
 #ifdef __cplusplus
 }

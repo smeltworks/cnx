@@ -13,22 +13,25 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointNesting {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Line {
-    Point start;
-    Point end;
-} Line;
-typedef struct Rectangle {
-    Point topLeft;
-    Point bottomRight;
-} Rectangle;
+} PointNesting;
+typedef struct LineNesting {
+    PointNesting start;
+    PointNesting end;
+} LineNesting;
+typedef struct RectangleNesting {
+    PointNesting topLeft;
+    PointNesting bottomRight;
+} RectangleNesting;
 
 /* External variables */
-extern const Line segment;
-extern const Rectangle bounds;
+extern const LineNesting segmentNesting;
+extern const RectangleNesting boundsNesting;
+
+/* Function prototypes */
+int32_t entryNesting(void);
 
 #ifdef __cplusplus
 }

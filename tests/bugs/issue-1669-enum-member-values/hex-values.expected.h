@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -15,6 +17,9 @@ typedef enum {
     EHex__SUM = 17,
     EHex__LONE = 32
 } EHex;
+
+/* Function prototypes */
+uint32_t runValues(void);
 
 #ifdef __cplusplus
 }

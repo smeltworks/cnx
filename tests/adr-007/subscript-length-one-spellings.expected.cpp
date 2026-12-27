@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "subscript-length-one-spellings.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -24,7 +26,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // ADR-007 §1: x[a] is x[a, 1] for every value. Each check writes or reads
 // with both spellings and compares the results, so reverting either spelling
 // to its own path fails here.
-int main(void) {
+uint32_t runSpellings(void) {
     uint8_t arr[4] = {10U, 20U, 30U, 40U};
     const uint32_t i = 2U;
     const uint8_t e1 = arr[i];

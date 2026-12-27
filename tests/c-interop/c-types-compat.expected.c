@@ -13,26 +13,26 @@
 // ADR-010: C Interoperability - Type compatibility
 // Tests: cnx types map cleanly to C types
 // All cnx types map to stdint.h types
-const uint8_t byte = 255U;
+const uint8_t byteCompat = 255U;
 
-const uint16_t word = 65535U;
+const uint16_t wordCompat = 65535U;
 
-const uint32_t dword = 0xFFFFFFFFU;
+const uint32_t dwordCompat = 0xFFFFFFFFU;
 
-const int8_t sbyte = -128;
+const int8_t sbyteCompat = -128;
 
-const int16_t sword = -32768;
+const int16_t swordCompat = -32768;
 
-const int32_t sdword = (int32_t)INT32_MIN;
+const int32_t sdwordCompat = (int32_t)INT32_MIN;
 
-const float single = 3.14;
+const float singleCompat = 3.14;
 
 const double double_val = 3.14159265359;
 
-const bool flag = !false;
+const bool flagCompat = !false;
 
-int main(void) {
-    if (byte == 255 && word == 65535 && sbyte == -128 && flag == true) {
+uint32_t runCompat(void) {
+    if (byteCompat == 255 && wordCompat == 65535 && sbyteCompat == -128 && flagCompat == true) {
         return 0U;
     }
     return 1U;

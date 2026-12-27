@@ -7,7 +7,7 @@
 #include "hw.hpp"
 #include "side.cnx"
 
-u32 main() {
+u32 runIncluding() {
     mut HwRegCpp r <- { a: 0 };
     r.a <- 7;
     if (r.a != 7) {

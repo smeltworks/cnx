@@ -10,7 +10,7 @@
 //   exception. `+` is, so it checks the classification: a character operand
 //   is allowed there and a floating one is not.
 
-u32 main() {
+u32 runClassification() {
     u32 hex32 <- 0xFF32;
     if (hex32 != 65330) {
         return 1;

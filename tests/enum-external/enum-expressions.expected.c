@@ -13,42 +13,42 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-EPressureType selectPressure(const bool usePsig) {
-    return (usePsig == true) ? EPressureType__PRESSURE_TYPE_PSIG : EPressureType__PRESSURE_TYPE_PSIA;
+EPressureTypeTypes selectPressure(const bool usePsig) {
+    return (usePsig == true) ? EPressureTypeTypes__PRESSURE_TYPE_PSIG : EPressureTypeTypes__PRESSURE_TYPE_PSIA;
 }
 
-bool isPsia(const EPressureType ptype) {
-    return ptype == EPressureType__PRESSURE_TYPE_PSIA;
+bool isPsia(const EPressureTypeTypes ptype) {
+    return ptype == EPressureTypeTypes__PRESSURE_TYPE_PSIA;
 }
 
-bool isPsig(const EPressureType ptype) {
-    return ptype == EPressureType__PRESSURE_TYPE_PSIG;
+bool isPsig(const EPressureTypeTypes ptype) {
+    return ptype == EPressureTypeTypes__PRESSURE_TYPE_PSIG;
 }
 
-int main(void) {
-    const EPressureType p1 = selectPressure(!false);
-    if (p1 != EPressureType__PRESSURE_TYPE_PSIG) {
+uint32_t runExpressions(void) {
+    const EPressureTypeTypes p1 = selectPressure(!false);
+    if (p1 != EPressureTypeTypes__PRESSURE_TYPE_PSIG) {
         return 1U;
     }
-    const EPressureType p2 = selectPressure(!true);
-    if (p2 != EPressureType__PRESSURE_TYPE_PSIA) {
+    const EPressureTypeTypes p2 = selectPressure(!true);
+    if (p2 != EPressureTypeTypes__PRESSURE_TYPE_PSIA) {
         return 2U;
     }
-    const bool result1 = isPsia(EPressureType__PRESSURE_TYPE_PSIA);
+    const bool result1 = isPsia(EPressureTypeTypes__PRESSURE_TYPE_PSIA);
     if (result1 != true) {
         return 3U;
     }
-    const bool result2 = isPsia(EPressureType__PRESSURE_TYPE_PSIG);
+    const bool result2 = isPsia(EPressureTypeTypes__PRESSURE_TYPE_PSIG);
     if (result2 != false) {
         return 4U;
     }
-    const EPressureType ptype = EPressureType__PRESSURE_TYPE_PSIG;
+    const EPressureTypeTypes ptype = EPressureTypeTypes__PRESSURE_TYPE_PSIG;
     const bool result3 = isPsig(ptype);
     if (result3 != true) {
         return 5U;
     }
-    const EPressureType p3 = (true == true) ? EPressureType__PRESSURE_TYPE_PSIA : EPressureType__PRESSURE_TYPE_PSIG;
-    if (p3 != EPressureType__PRESSURE_TYPE_PSIA) {
+    const EPressureTypeTypes p3 = (true == true) ? EPressureTypeTypes__PRESSURE_TYPE_PSIA : EPressureTypeTypes__PRESSURE_TYPE_PSIG;
+    if (p3 != EPressureTypeTypes__PRESSURE_TYPE_PSIA) {
         return 6U;
     }
     return 0U;

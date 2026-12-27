@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t total;
+extern const uint32_t totalNestedShadows;
 
 /* Function prototypes */
-uint32_t shadowing(const uint32_t shadowing__total);
+uint32_t shadowingNestedShadows(const uint32_t shadowingNestedShadows__totalNestedShadows);
+uint32_t runNestedShadows(void);
 
 #ifdef __cplusplus
 }

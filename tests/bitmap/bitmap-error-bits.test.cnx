@@ -26,7 +26,7 @@ bitmap16 WideBitmap {
     Value[17]
 }
 
-scope Motor {
+scope MotorBits {
     bitmap8 Flags {
         Mode[3]
     }

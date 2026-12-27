@@ -7,7 +7,7 @@
 
 #include "bitmap-compound-operand-precedence.test.hpp"
 
-#include "compound_operand_macros.h"
+#include "../../../../tests/bitmap/compound_operand_macros.h"
 
 
 #include <stdint.h>
@@ -67,7 +67,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModePrecedence[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -96,66 +96,66 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // CAST_TWO : CAST_THREE`, whose condition is false here, multiplies by 3. A
 // conditional of floats, which is not converted, is one operand too.
 // NEGATIVE CONTROL: an operand that is one operand is stored the same.
-Plain elements[2] = {0};
+PlainPrecedence elementsPrecedence[2] = {0};
 
-uint32_t calls = 0U;
+uint32_t callsPrecedence = 0U;
 
-volatile Plain shared = 0x01;
+volatile PlainPrecedence sharedPrecedence = 0x01;
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimePrecedence(const uint8_t value) {
     return value;
 }
 
-uint32_t nextIndex(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint32_t nextIndexPrecedence(void) {
+    callsPrecedence = cnx_clamp_add_u32(callsPrecedence, 1U);
     return 1U;
 }
 
-int main(void) {
-    const uint8_t x = atRunTime(2U);
+uint32_t runPrecedence(void) {
+    const uint8_t x = atRunTimePrecedence(2U);
     const bool flag = x == 2;
-    const uint8_t y = atRunTime(3U);
-    Plain plain = atRunTime(0x0FU);
+    const uint8_t y = atRunTimePrecedence(3U);
+    PlainPrecedence plain = atRunTimePrecedence(0x0FU);
     plain = static_cast<uint8_t>(static_cast<uint32_t>(plain) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10))));
     if (plain != 0x02) {
         return 1U;
     }
-    plain = atRunTime(0x10U);
+    plain = atRunTimePrecedence(0x10U);
     plain = cnx_clamp_sub_u8(plain, cnx_clamp_sub_u8(y, 1));
     if (plain != 0x0E) {
         return 2U;
     }
-    plain = atRunTime(0x01U);
+    plain = atRunTimePrecedence(0x01U);
     plain = cnx_clamp_add_u8(plain, (flag == true) ? 2 : 4);
     if (plain != 0x03) {
         return 3U;
     }
-    plain = atRunTime(0x01U);
+    plain = atRunTimePrecedence(0x01U);
     plain = static_cast<uint8_t>(static_cast<uint32_t>(plain) | static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) << 2)));
     if (plain != 0x09) {
         return 4U;
     }
-    Control control = cnx_clamp_enum_field_u8(atRunTime(0x01U), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
-    control = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(control, (flag == true) ? 2 : 4), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    ControlPrecedence control = cnx_clamp_enum_field_u8(atRunTimePrecedence(0x01U), 0x3U, 6U, cnx_enum_runs_ModePrecedence, 2U);
+    control = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(control, (flag == true) ? 2 : 4), 0x3U, 6U, cnx_enum_runs_ModePrecedence, 2U);
     if (control != 0x03) {
         return 5U;
     }
-    control = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(control) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10)))), 0x3U, 6U, cnx_enum_runs_Mode, 2U);
+    control = cnx_clamp_enum_field_u8(static_cast<uint8_t>(static_cast<uint32_t>(control) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10)))), 0x3U, 6U, cnx_enum_runs_ModePrecedence, 2U);
     if (control != 0x02) {
         return 6U;
     }
-    elements[1] = atRunTime(0x01U);
+    elementsPrecedence[1] = atRunTimePrecedence(0x01U);
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &elements[nextIndex()]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, (flag == true) ? 2 : 4); }
-    if (elements[1U] != 0x03) {
+    { volatile uint8_t* cnx_tmp0 = &elementsPrecedence[nextIndexPrecedence()]; *cnx_tmp0 = cnx_clamp_add_u8(*cnx_tmp0, (flag == true) ? 2 : 4); }
+    if (elementsPrecedence[1U] != 0x03) {
         return 7U;
     }
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp1 = &elements[nextIndex()]; *cnx_tmp1 = static_cast<uint8_t>(static_cast<uint32_t>(*cnx_tmp1) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10)))); }
-    if (elements[1U] != 0x02) {
+    { volatile uint8_t* cnx_tmp1 = &elementsPrecedence[nextIndexPrecedence()]; *cnx_tmp1 = static_cast<uint8_t>(static_cast<uint32_t>(*cnx_tmp1) & static_cast<uint32_t>(static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10)))); }
+    if (elementsPrecedence[1U] != 0x02) {
         return 8U;
     }
-    if (calls != 2) {
+    if (callsPrecedence != 2) {
         return 9U;
     }
     {
@@ -163,12 +163,12 @@ int main(void) {
         uint32_t __operand = (flag == true) ? 2 : 4;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedPrecedence, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u8(__old, __operand);
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedPrecedence, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (shared != 0x03) {
+    if (sharedPrecedence != 0x03) {
         return 10U;
     }
     {
@@ -176,25 +176,25 @@ int main(void) {
         uint32_t __operand = static_cast<uint8_t>(static_cast<uint32_t>(x) | static_cast<uint32_t>(0x10));
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedPrecedence, &__old, __ATOMIC_RELAXED);
         do {
             __new = static_cast<uint8_t>(static_cast<uint32_t>(__old) & static_cast<uint32_t>(__operand));
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedPrecedence, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (shared != 0x02) {
+    if (sharedPrecedence != 0x02) {
         return 11U;
     }
-    plain = atRunTime(0x03U);
+    plain = atRunTimePrecedence(0x03U);
     plain = static_cast<uint8_t>(static_cast<uint64_t>(plain) * static_cast<uint64_t>((flag == false) ? CAST_TWO : CAST_THREE));
     if (plain != 0x09) {
         return 13U;
     }
-    plain = atRunTime(0x03U);
+    plain = atRunTimePrecedence(0x03U);
     plain = static_cast<uint8_t>(static_cast<uint32_t>(plain) * ((flag == false) ? 2.5 : 3.0));
     if (plain != 0x09) {
         return 14U;
     }
-    plain = atRunTime(0x01U);
+    plain = atRunTimePrecedence(0x01U);
     plain = cnx_clamp_add_u8(plain, x);
     if (plain != 0x03) {
         return 12U;

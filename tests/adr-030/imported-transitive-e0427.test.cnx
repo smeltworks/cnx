@@ -4,9 +4,9 @@
 
 #include "adr-030-relay.cnx"
 
-u32 g <- nopeGlobal;
+u32 gTransitiveE0427 <- nopeGlobal;
 
-void top() {
+void topTransitiveE0427() {
     u32 seen <- libValue() + RELAY_LIMIT;
     u32 a <- nopeLocal;
     for (u32 i <- nopeFor; i < 3; i +<- 1) {
@@ -14,7 +14,7 @@ void top() {
     }
 }
 
-scope S {
+scope STransitiveE0427 {
     u32 m <- nopeMember;
 
     public void go() {

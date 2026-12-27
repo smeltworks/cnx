@@ -4,14 +4,14 @@
 // it, and after a switch only when every case and the default do. A read
 // through `this.` is checked like the bare read of the same member. Each
 // error has a control beside it that defines what it reads and stays silent.
-mut u32 hits;
+mut u32 hitsOne;
 
 u32 oneArm(bool c) {
     mut u32 x;
     if (c = true) {
         x <- 1;
     } else {
-        hits <- 1;
+        hitsOne <- 1;
     }
     return x;
 }
@@ -33,10 +33,10 @@ u32 oneCase(u8 k) {
             x <- 10;
         }
         case 2 {
-            hits <- 2;
+            hitsOne <- 2;
         }
         default {
-            hits <- 3;
+            hitsOne <- 3;
         }
     }
     return x;
@@ -58,7 +58,7 @@ u32 everyCase(u8 k) {
     return x;
 }
 
-scope S {
+scope SOne {
     mut u32 count;
     mut u32 written;
 

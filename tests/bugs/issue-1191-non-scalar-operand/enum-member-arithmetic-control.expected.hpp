@@ -14,15 +14,18 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1,
-    EColor__COUNT = 2
-} EColor;
+    EColorArithmeticControl__RED = 0,
+    EColorArithmeticControl__GREEN = 1,
+    EColorArithmeticControl__COUNT = 2
+} EColorArithmeticControl;
 
 /* External variables */
-extern const uint32_t N;
-extern const uint8_t slots[3];
-extern const uint8_t lone[2];
+extern const uint32_t NArithmeticControl;
+extern const uint8_t slotsArithmeticControl[3];
+extern const uint8_t loneArithmeticControl[2];
+
+/* Function prototypes */
+uint32_t runArithmeticControl(void);
 
 #ifdef __cplusplus
 }

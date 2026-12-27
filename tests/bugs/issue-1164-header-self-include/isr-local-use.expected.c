@@ -41,7 +41,7 @@ uint32_t invokeLocally(void) {
     return callCount;
 }
 
-int main(void) {
+uint32_t runUse(void) {
     const uint32_t result = invokeLocally();
     if (result != 1) {
         return 1U;

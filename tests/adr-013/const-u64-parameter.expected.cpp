@@ -18,7 +18,7 @@ uint64_t halfConstU64(const uint64_t value) {
     return value / 2ULL;
 }
 
-int main(void) {
+uint32_t runU64Parameter(void) {
     const uint64_t result = readConstU64(1000000ULL);
     if (result != 1000000) {
         return 1U;

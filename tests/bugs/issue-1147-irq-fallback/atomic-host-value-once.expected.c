@@ -9,8 +9,8 @@
 
 // test-execution
 // #1789 review, #1807: a compare-exchange retry loop evaluates its value once.
-// step() changes counter itself, so the first exchange fails. A loop that
-// evaluated the value on every attempt would call step() twice.
+// stepOnce() changes counter itself, so the first exchange fails. A loop that
+// evaluated the value on every attempt would call stepOnce() twice.
 
 #include <stdint.h>
 
@@ -27,31 +27,31 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-volatile uint32_t counter = 0U;
+volatile uint32_t counterOnce = 0U;
 
-uint32_t calls = 0U;
+uint32_t callsOnce = 0U;
 
-uint32_t step(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
-    counter = 10U;
+uint32_t stepOnce(void) {
+    callsOnce = cnx_clamp_add_u32(callsOnce, 1U);
+    counterOnce = 10U;
     return 1U;
 }
 
-int main(void) {
+uint32_t runOnce(void) {
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        uint64_t __operand = step();
+        uint64_t __operand = stepOnce();
         uint32_t __old;
         uint32_t __new;
-        __atomic_load(&counter, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&counterOnce, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u32(__old, __operand);
-        } while (!__atomic_compare_exchange(&counter, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&counterOnce, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (calls != 1) {
+    if (callsOnce != 1) {
         return 1U;
     }
-    if (counter != 11) {
+    if (counterOnce != 11) {
         return 2U;
     }
     return 0U;

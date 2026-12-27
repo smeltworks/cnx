@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "string-init-from-c-string.test.hpp"
+
 // test-execution
 // Tests: a string<N> declared from a C string copies it in (#1731 review), as an
 // assignment does: a const char pointer, a char array, a function's result, a C
 // struct's char array field, and a choice between two strings.
 // NEGATIVE CONTROL -- fromLiteral is still initialized as a C array, and each
 // assignment from the same C string still copies it.
-#include "string-init-from-c-string.h"
+#include "../../../../tests/c-interop/string-init-from-c-string.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -30,7 +32,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-int main(void) {
+uint32_t runStringFrom(void) {
     char fromPointer[9] = "";
     cnx_string_copy(fromPointer, VERSION, 8U);
     if (strcmp(fromPointer, "v1.2") != 0) {

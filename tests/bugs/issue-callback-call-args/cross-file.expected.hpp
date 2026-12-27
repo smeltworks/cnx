@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "remote.hpp"
 
 #ifdef __cplusplus
@@ -13,16 +14,17 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*readSample_fp)(const Sample&);
-typedef void (*bumpSample_fp)(Sample&);
+typedef uint32_t (*readSampleRemote_fp)(const SampleRemote&);
+typedef void (*bumpSampleRemote_fp)(SampleRemote&);
 
 /* Struct definitions */
 typedef struct Readers {
-    readSample_fp onRead;
-    bumpSample_fp onBump;
+    readSampleRemote_fp onRead;
+    bumpSampleRemote_fp onBump;
 } Readers;
 
 /* Function prototypes */
+uint32_t runCr(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 Readers Readers_init(void);
 

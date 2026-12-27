@@ -6,8 +6,8 @@ scope StrCompoundErr {
     }
 }
 
-StrCompoundErr.Config config <- { name: "" };
+StrCompoundErr.Config configStruct <- { name: "" };
 
-void bad() {
-    config.name +<- " suffix";
+void badStruct() {
+    configStruct.name +<- " suffix";
 }

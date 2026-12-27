@@ -14,98 +14,98 @@
 // element, a scope member or this. is a bit write on the bitmap value it reaches.
 // The same holds through a `mut` parameter (a pointer in C), an array
 // parameter, and a scope member that shadows a global of the same name.
-Holder gs = { .fl = 0, .fls = {0} };
+HolderChain gsChain = { .fl = 0, .fls = {0} };
 
-Holder gss[2] = {{ .fl = 0, .fls = {0} }, { .fl = 0, .fls = {0} }};
+HolderChain gssChain[2] = {{ .fl = 0, .fls = {0} }, { .fl = 0, .fls = {0} }};
 
-Flags shadowed = 0;
+FlagsChain shadowedChain = 0;
 
-/* Scope: Sc */
-Flags Sc__pfl = 0;
-Holder Sc__ps = { .fl = 0, .fls = {0} };
-static Flags Sc__fl = {0};
-static Holder Sc__gs = { .fl = 0, .fls = {0} };
+/* Scope: ScChain */
+FlagsChain ScChain__pfl = 0;
+HolderChain ScChain__ps = { .fl = 0, .fls = {0} };
+static FlagsChain ScChain__fl = {0};
+static HolderChain ScChain__gsChain = { .fl = 0, .fls = {0} };
 
-void Sc__setC(void) {
-    Sc__gs.fls[0] = (uint8_t)((Sc__gs.fls[0] & ~(1U << 5)) | (1U << 5));
+void ScChain__setC(void) {
+    ScChain__gsChain.fls[0] = (uint8_t)((ScChain__gsChain.fls[0] & ~(1U << 5)) | (1U << 5));
 }
 
-bool Sc__getC(void) {
-    return ((((Sc__gs.fls[0U] >> 5) & 0x1U)) != 0U);
+bool ScChain__getC(void) {
+    return ((((ScChain__gsChain.fls[0U] >> 5) & 0x1U)) != 0U);
 }
 
-void Sc__setA(void) {
-    Sc__fl = (uint8_t)((Sc__fl & ~(1U << 0)) | (1U << 0));
+void ScChain__setA(void) {
+    ScChain__fl = (uint8_t)((ScChain__fl & ~(1U << 0)) | (1U << 0));
 }
 
-bool Sc__getA(void) {
-    return ((((Sc__fl >> 0) & 0x1U)) != 0U);
+bool ScChain__getA(void) {
+    return ((((ScChain__fl >> 0) & 0x1U)) != 0U);
 }
 
-void viaParam(Holder* h) {
+void viaParamChain(HolderChain* h) {
     h->fls[1] = (uint8_t)((h->fls[1] & ~(0x7U << 2)) | (3U << 2));
 }
 
-void viaParamArray(Holder hs[2]) {
+void viaParamArray(HolderChain hs[2]) {
     hs[1].fl = (uint8_t)((hs[1].fl & ~(1U << 1)) | (1U << 1));
 }
 
 uint8_t writeShadow(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `shadowed` emitted as `writeShadow__shadowed` (a plain `shadowed` would hide the file-scope `shadowed` for the rest of its scope, so `global.shadowed` would reach the local). */
-    Flags writeShadow__shadowed = {0};
-    writeShadow__shadowed = (uint8_t)((writeShadow__shadowed & ~(1U << 0)) | (1U << 0));
-    writeShadow__shadowed = (uint8_t)((writeShadow__shadowed & ~(0x7U << 2)) | (6U << 2));
-    return (uint8_t)((writeShadow__shadowed >> 2) & 0x7U);
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `shadowedChain` emitted as `writeShadow__shadowedChain` (a plain `shadowedChain` would hide the file-scope `shadowedChain` for the rest of its scope, so `global.shadowedChain` would reach the local). */
+    FlagsChain writeShadow__shadowedChain = {0};
+    writeShadow__shadowedChain = (uint8_t)((writeShadow__shadowedChain & ~(1U << 0)) | (1U << 0));
+    writeShadow__shadowedChain = (uint8_t)((writeShadow__shadowedChain & ~(0x7U << 2)) | (6U << 2));
+    return (uint8_t)((writeShadow__shadowedChain >> 2) & 0x7U);
 }
 
-int main(void) {
-    gss[1].fl = (uint8_t)((gss[1].fl & ~(0x7U << 2)) | (5U << 2));
-    if (((gss[1U].fl >> 2) & 0x7U) != 5) {
+uint32_t runChain(void) {
+    gssChain[1].fl = (uint8_t)((gssChain[1].fl & ~(0x7U << 2)) | (5U << 2));
+    if (((gssChain[1U].fl >> 2) & 0x7U) != 5) {
         return 1U;
     }
-    if (((gss[0U].fl >> 2) & 0x7U) != 0) {
+    if (((gssChain[0U].fl >> 2) & 0x7U) != 0) {
         return 2U;
     }
-    if (((gss[1U].fl >> 0) & 0x1U) != false) {
+    if (((gssChain[1U].fl >> 0) & 0x1U) != false) {
         return 3U;
     }
-    gs.fls[1] = (uint8_t)((gs.fls[1] & ~(1U << 0)) | (1U << 0));
-    if (((gs.fls[1U] >> 0) & 0x1U) != true) {
+    gsChain.fls[1] = (uint8_t)((gsChain.fls[1] & ~(1U << 0)) | (1U << 0));
+    if (((gsChain.fls[1U] >> 0) & 0x1U) != true) {
         return 4U;
     }
-    if (((gs.fls[0U] >> 0) & 0x1U) != false) {
+    if (((gsChain.fls[0U] >> 0) & 0x1U) != false) {
         return 5U;
     }
-    if (((gs.fls[1U] >> 1) & 0x1U) != false) {
+    if (((gsChain.fls[1U] >> 1) & 0x1U) != false) {
         return 6U;
     }
-    gs.fl = (uint8_t)((gs.fl & ~(1U << 1)) | (1U << 1));
-    if (((gs.fl >> 1) & 0x1U) != true) {
+    gsChain.fl = (uint8_t)((gsChain.fl & ~(1U << 1)) | (1U << 1));
+    if (((gsChain.fl >> 1) & 0x1U) != true) {
         return 7U;
     }
-    Sc__pfl = (uint8_t)((Sc__pfl & ~(1U << 1)) | (1U << 1));
-    if (((Sc__pfl >> 1) & 0x1U) != true) {
+    ScChain__pfl = (uint8_t)((ScChain__pfl & ~(1U << 1)) | (1U << 1));
+    if (((ScChain__pfl >> 1) & 0x1U) != true) {
         return 8U;
     }
-    if (((Sc__pfl >> 0) & 0x1U) != false) {
+    if (((ScChain__pfl >> 0) & 0x1U) != false) {
         return 9U;
     }
-    Sc__ps.fl = (uint8_t)((Sc__ps.fl & ~(0x7U << 2)) | (2U << 2));
-    if (((Sc__ps.fl >> 2) & 0x7U) != 2) {
+    ScChain__ps.fl = (uint8_t)((ScChain__ps.fl & ~(0x7U << 2)) | (2U << 2));
+    if (((ScChain__ps.fl >> 2) & 0x7U) != 2) {
         return 10U;
     }
-    if (((Sc__ps.fl >> 5) & 0x1U) != false) {
+    if (((ScChain__ps.fl >> 5) & 0x1U) != false) {
         return 11U;
     }
-    Sc__ps.fls[1] = (uint8_t)((Sc__ps.fls[1] & ~(0x7U << 2)) | (7U << 2));
-    if (((Sc__ps.fls[1U] >> 2) & 0x7U) != 7) {
+    ScChain__ps.fls[1] = (uint8_t)((ScChain__ps.fls[1] & ~(0x7U << 2)) | (7U << 2));
+    if (((ScChain__ps.fls[1U] >> 2) & 0x7U) != 7) {
         return 12U;
     }
-    if (((Sc__ps.fls[0U] >> 2) & 0x7U) != 0) {
+    if (((ScChain__ps.fls[0U] >> 2) & 0x7U) != 0) {
         return 13U;
     }
-    Sc__setA();
-    const bool scopeA = Sc__getA();
+    ScChain__setA();
+    const bool scopeA = ScChain__getA();
     if (scopeA != true) {
         return 14U;
     }
@@ -113,38 +113,38 @@ int main(void) {
     if (localMode != 6) {
         return 15U;
     }
-    if (((shadowed >> 0) & 0x1U) != false) {
+    if (((shadowedChain >> 0) & 0x1U) != false) {
         return 16U;
     }
-    if (((shadowed >> 2) & 0x7U) != 0) {
+    if (((shadowedChain >> 2) & 0x7U) != 0) {
         return 17U;
     }
-    viaParam(&gs);
-    if (((gs.fls[1U] >> 2) & 0x7U) != 3) {
+    viaParamChain(&gsChain);
+    if (((gsChain.fls[1U] >> 2) & 0x7U) != 3) {
         return 18U;
     }
-    if (((gs.fls[1U] >> 0) & 0x1U) != true) {
+    if (((gsChain.fls[1U] >> 0) & 0x1U) != true) {
         return 19U;
     }
-    if (((gs.fls[0U] >> 2) & 0x7U) != 0) {
+    if (((gsChain.fls[0U] >> 2) & 0x7U) != 0) {
         return 20U;
     }
-    viaParamArray(gss);
-    if (((gss[1U].fl >> 1) & 0x1U) != true) {
+    viaParamArray(gssChain);
+    if (((gssChain[1U].fl >> 1) & 0x1U) != true) {
         return 21U;
     }
-    if (((gss[1U].fl >> 2) & 0x7U) != 5) {
+    if (((gssChain[1U].fl >> 2) & 0x7U) != 5) {
         return 22U;
     }
-    if (((gss[0U].fl >> 1) & 0x1U) != false) {
+    if (((gssChain[0U].fl >> 1) & 0x1U) != false) {
         return 23U;
     }
-    Sc__setC();
-    const bool scopeC = Sc__getC();
+    ScChain__setC();
+    const bool scopeC = ScChain__getC();
     if (scopeC != true) {
         return 24U;
     }
-    if (((gs.fls[0U] >> 5) & 0x1U) != false) {
+    if (((gsChain.fls[0U] >> 5) & 0x1U) != false) {
         return 25U;
     }
     return 0U;

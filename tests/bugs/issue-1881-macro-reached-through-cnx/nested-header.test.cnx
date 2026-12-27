@@ -4,7 +4,7 @@
 // which board.h includes, as is its pin_t. All are defined here.
 #include "lib/board.h"
 
-u32 main() {
+u32 runNestedHeader() {
     u32 led <- LED;
     pin_t pin <- PIN;
     if (led != 13) {

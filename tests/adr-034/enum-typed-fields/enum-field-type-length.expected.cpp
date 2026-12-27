@@ -14,10 +14,10 @@
 // enum needs. The enum keeps its own width (`m.type_bit_length` is 2), and
 // `.value_*` of an enum is its logical width, the field's here. A field has
 // no memory of its own: `s.P.memory_byte_length` stays E0867.
-int main(void) {
-    Small s = 0;
+uint32_t runType(void) {
+    SmallType s = 0;
     s = (uint8_t)((s & ~(0x7U << 0)) | (3U << 0));
-    const Mode m = Mode__M1;
+    const ModeType m = ModeType__M1;
     const uint32_t fieldBits = 3;
     const uint32_t fieldBytes = 1;
     const uint32_t fieldValueBits = 3;

@@ -1,25 +1,29 @@
 // test-error
 // test-adr: 014
 // #2061: E0963 is decided against the struct's declaration, and that can be
-// two includes away, through a helper: `Cfg` does not declare `zz`, in each
+// two includes away, through a helper: `CfgTypes` does not declare `zz`, in each
 // context. A declared field, a length property and a bitmap's field beside
 // them are the controls, and stay silent.
 #include "lib/struct-init-chain.cnx"
 
-Cfg atFileScope <- { word: 1, zz: 2, f: 0 };
-Cfg control <- { word: 1, f: 3 };
+CfgTypes atFileScopeField <- { word: 1, zz: 2, flagBits: 0 };
+CfgTypes controlField <- { word: 1, flagBits: 3 };
 
-u32 f() {
-    mut Cfg local <- { word: 1, f: 0 };
+u32 fField() {
+    mut CfgTypes local <- { word: 1, flagBits: 0 };
     local.zz <- 2;
-    local.f.A <- true;
+    local.flagBits.A <- true;
     u32 size <- local.memory_byte_length;
-    for (mut Cfg c <- { word: 0, nope: 0, f: 0 }; c.word < 4; c.word +<- 1) {}
+    for (mut CfgTypes c <- {
+        word: 0,
+        nope: 0,
+        flagBits: 0
+    }; c.word < 4; c.word +<- 1) {}
     return local.missing + size;
 }
 
-scope S {
-    Cfg member <- { word: 1, other: 2, f: 0 };
+scope SField {
+    CfgTypes member <- { word: 1, other: 2, flagBits: 0 };
 
     public u32 method() {
         return member.absent + member.word;

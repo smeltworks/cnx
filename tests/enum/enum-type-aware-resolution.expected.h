@@ -6,33 +6,36 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1,
-    Color__BLUE = 2
-} Color;
+    ColorAware__RED = 0,
+    ColorAware__GREEN = 1,
+    ColorAware__BLUE = 2
+} ColorAware;
 typedef enum {
-    Status__RED = 10,
-    Status__YELLOW = 20,
-    Status__GREEN = 30
-} Status;
+    StatusAware__RED = 10,
+    StatusAware__YELLOW = 20,
+    StatusAware__GREEN = 30
+} StatusAware;
 
 /* Struct definitions */
 typedef struct ColorConfig {
-    Color color;
+    ColorAware color;
 } ColorConfig;
 typedef struct StatusConfig {
-    Status status;
+    StatusAware status;
 } StatusConfig;
 
 /* Function prototypes */
 void setColorRed(ColorConfig* cfg);
 void setStatusRed(StatusConfig* cfg);
+uint32_t runAware(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 ColorConfig ColorConfig_init(void);
 StatusConfig StatusConfig_init(void);

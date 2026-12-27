@@ -13,7 +13,7 @@
 // because the binary branch read the prefix and ignored the rest.
 //
 // NEGATIVE CONTROL: LONE is a single binary literal.
-int main(void) {
+uint32_t runBinary(void) {
     if ((uint32_t)EBin__SUM != 2) {
         return 1U;
     }

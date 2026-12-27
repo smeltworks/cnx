@@ -3,7 +3,7 @@
 // Note: Compilation test only - ARM-specific code
 #pragma target teensy41
 
-scope Counter {
+scope CounterAtomicScope {
     // Atomic variables within scope
     atomic u32 value <- 0;
     atomic u8 overflowCount <- 0;
@@ -22,7 +22,7 @@ scope Counter {
     }
 }
 
-scope Timer {
+scope TimerAtomicScope {
     atomic wrap u32 ticks <- 0;
     atomic clamp u16 period <- 1000;
     public void tick() {
@@ -36,12 +36,12 @@ scope Timer {
     }
 }
 
-void main() {
-    Counter.increment();
-    Counter.incrementBy(10);
-    Counter.reset();
+void entryAtomicScope() {
+    CounterAtomicScope.increment();
+    CounterAtomicScope.incrementBy(10);
+    CounterAtomicScope.reset();
 
-    Timer.tick();
-    Timer.setPeriod(500);
-    Timer.adjustPeriod(100);
+    TimerAtomicScope.tick();
+    TimerAtomicScope.setPeriod(500);
+    TimerAtomicScope.adjustPeriod(100);
 }

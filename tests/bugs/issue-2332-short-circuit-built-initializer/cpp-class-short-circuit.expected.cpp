@@ -27,32 +27,32 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t calls = 0U;
+uint32_t callsCppClass = 0U;
 
-int32_t w(const CppTestClass& x) {
+int32_t wCppClass(const CppTestClass& x) {
     return x.value;
 }
 
-int16_t bump(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+int16_t bumpCppClass(void) {
+    callsCppClass = cnx_clamp_add_u32(callsCppClass, 1U);
     return 1;
 }
 
-int main(void) {
+uint32_t runCppClass(void) {
     const uint32_t a = 0U;
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp1 = (a == 1);
     if (cnx_tmp1) {
         CppTestClass cnx_tmp0 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp0.value = bump();
-        cnx_tmp1 = (w(cnx_tmp0) == 1);
+        cnx_tmp0.value = bumpCppClass();
+        cnx_tmp1 = (wCppClass(cnx_tmp0) == 1);
     }
     const bool skippedAnd = cnx_tmp1;
     if (skippedAnd != false) {
         return 1U;
     }
-    if (calls != 0) {
+    if (callsCppClass != 0) {
         return 2U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
@@ -60,14 +60,14 @@ int main(void) {
     if (cnx_tmp3) {
         CppTestClass cnx_tmp2 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp2.value = bump();
-        cnx_tmp3 = (w(cnx_tmp2) == 1);
+        cnx_tmp2.value = bumpCppClass();
+        cnx_tmp3 = (wCppClass(cnx_tmp2) == 1);
     }
     const bool ranAnd = cnx_tmp3;
     if (ranAnd != true) {
         return 3U;
     }
-    if (calls != 1) {
+    if (callsCppClass != 1) {
         return 4U;
     }
     /* C11 6.5.14p4, C++ [expr.log.or]: right operand of `||` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is true). */
@@ -75,14 +75,14 @@ int main(void) {
     if (!cnx_tmp5) {
         CppTestClass cnx_tmp4 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp4.value = bump();
-        cnx_tmp5 = (w(cnx_tmp4) == 1);
+        cnx_tmp4.value = bumpCppClass();
+        cnx_tmp5 = (wCppClass(cnx_tmp4) == 1);
     }
     const bool skippedOr = cnx_tmp5;
     if (skippedOr != true) {
         return 5U;
     }
-    if (calls != 1) {
+    if (callsCppClass != 1) {
         return 6U;
     }
     /* C11 6.5.14p4, C++ [expr.log.or]: right operand of `||` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is true). */
@@ -90,14 +90,14 @@ int main(void) {
     if (!cnx_tmp7) {
         CppTestClass cnx_tmp6 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp6.value = bump();
-        cnx_tmp7 = (w(cnx_tmp6) == 1);
+        cnx_tmp6.value = bumpCppClass();
+        cnx_tmp7 = (wCppClass(cnx_tmp6) == 1);
     }
     const bool ranOr = cnx_tmp7;
     if (ranOr != true) {
         return 7U;
     }
-    if (calls != 2) {
+    if (callsCppClass != 2) {
         return 8U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
@@ -105,14 +105,14 @@ int main(void) {
     if (cnx_tmp9) {
         CppTestClass cnx_tmp8 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp8.value = bump();
-        cnx_tmp9 = (w(cnx_tmp8) == 1);
+        cnx_tmp8.value = bumpCppClass();
+        cnx_tmp9 = (wCppClass(cnx_tmp8) == 1);
     }
     const bool chain = cnx_tmp9 && (a == 1);
     if (chain != false) {
         return 9U;
     }
-    if (calls != 3) {
+    if (callsCppClass != 3) {
         return 10U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
@@ -120,8 +120,8 @@ int main(void) {
     if (a == 1) {
         CppTestClass cnx_tmp10 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp10.value = bump();
-        cnx_tmp11 = w(cnx_tmp10);
+        cnx_tmp10.value = bumpCppClass();
+        cnx_tmp11 = wCppClass(cnx_tmp10);
     } else {
         cnx_tmp11 = 7;
     }
@@ -129,7 +129,7 @@ int main(void) {
     if (falseArm != 7) {
         return 11U;
     }
-    if (calls != 3) {
+    if (callsCppClass != 3) {
         return 12U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
@@ -137,8 +137,8 @@ int main(void) {
     if (a == 0) {
         CppTestClass cnx_tmp12 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp12.value = bump();
-        cnx_tmp13 = w(cnx_tmp12);
+        cnx_tmp12.value = bumpCppClass();
+        cnx_tmp13 = wCppClass(cnx_tmp12);
     } else {
         cnx_tmp13 = 7;
     }
@@ -146,7 +146,7 @@ int main(void) {
     if (trueArm != 1) {
         return 13U;
     }
-    if (calls != 4) {
+    if (callsCppClass != 4) {
         return 14U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
@@ -156,14 +156,14 @@ int main(void) {
     } else {
         CppTestClass cnx_tmp14 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp14.value = bump();
-        cnx_tmp15 = w(cnx_tmp14);
+        cnx_tmp14.value = bumpCppClass();
+        cnx_tmp15 = wCppClass(cnx_tmp14);
     }
     const int32_t elseArm = cnx_tmp15;
     if (elseArm != 5) {
         return 15U;
     }
-    if (calls != 4) {
+    if (callsCppClass != 4) {
         return 16U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
@@ -171,7 +171,7 @@ int main(void) {
     if (a == 1) {
         CppTestClass cnx_tmp16 = {};
         /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-        cnx_tmp16.value = bump();
+        cnx_tmp16.value = bumpCppClass();
         cnx_tmp18 = cnx_tmp16;
     } else {
         CppTestClass cnx_tmp17 = {};
@@ -183,7 +183,7 @@ int main(void) {
     if (picked.value != 2) {
         return 17U;
     }
-    if (calls != 4) {
+    if (callsCppClass != 4) {
         return 18U;
     }
     return 0U;

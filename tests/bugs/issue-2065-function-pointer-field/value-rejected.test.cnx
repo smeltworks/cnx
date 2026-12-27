@@ -6,7 +6,7 @@
 // it, and a call through it after a C_NULL check.
 #include "driver.h"
 
-f32 sample(i32 channel) {
+f32 sampleValue(i32 channel) {
     return 1.5;
 }
 
@@ -19,8 +19,8 @@ void overwrite() {
     drv.read <- 5;
 }
 
-f32 controls() {
-    drv.read <- sample;
+f32 controlsValue() {
+    drv.read <- sampleValue;
     mut f32 value <- 0.0;
     if (drv.read != C_NULL) {
         value <- drv.read(3);

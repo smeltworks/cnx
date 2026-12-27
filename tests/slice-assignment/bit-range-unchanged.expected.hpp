@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t runBitRangeUnchanged(void);
+uint32_t runRangeUnchanged(void);
 
 #ifdef __cplusplus
 }

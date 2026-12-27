@@ -7,7 +7,8 @@
  */
 
 #include <stdint.h>
-#include "full_cb.h"
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/full_cb.h"
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,6 +17,7 @@ extern "C" {
 /* Function prototypes */
 void onFull(Full* f);
 uint32_t plainSnapshot(const Full& f);
+uint32_t runPromoted(void);
 
 #ifdef __cplusplus
 }

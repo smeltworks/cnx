@@ -7,7 +7,7 @@
 // string of as many bytes as C may write.
 #include "c-labels.h"
 
-u32 main() {
+u32 runSize() {
     string<15> label <- "Hello";
     u32 exact <- c_label_length(label);
     if (exact != 5) {

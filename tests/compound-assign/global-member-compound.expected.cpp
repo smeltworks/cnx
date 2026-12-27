@@ -39,211 +39,211 @@ int32_t gValue = 0;
 
 uint32_t gBits = 0U;
 
-/* Scope: Worker */
+/* Scope: WorkerGlob */
 
-int32_t Worker__testSubtraction(void) {
+uint32_t WorkerGlob__testSubtraction(void) {
     gValue = 100;
     gValue = cnx_clamp_sub_i32(gValue, 30);
     if (gValue != 70) {
-        return 1;
+        return 1U;
     }
     gValue = 50;
     gValue = cnx_clamp_sub_i32(gValue, 50);
     if (gValue != 0) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testMultiplication(void) {
+uint32_t WorkerGlob__testMultiplication(void) {
     gValue = 7;
     gValue = cnx_clamp_mul_i32(gValue, 6);
     if (gValue != 42) {
-        return 10;
+        return 10U;
     }
     gValue = 100;
     gValue = cnx_clamp_mul_i32(gValue, 1);
     if (gValue != 100) {
-        return 11;
+        return 11U;
     }
     gValue = 25;
     gValue = cnx_clamp_mul_i32(gValue, 0);
     if (gValue != 0) {
-        return 12;
+        return 12U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testDivision(void) {
+uint32_t WorkerGlob__testDivision(void) {
     gValue = 100;
     gValue /= 5;
     if (gValue != 20) {
-        return 20;
+        return 20U;
     }
     gValue = 81;
     gValue /= 9;
     if (gValue != 9) {
-        return 21;
+        return 21U;
     }
     gValue = 50;
     gValue /= 1;
     if (gValue != 50) {
-        return 22;
+        return 22U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testModulo(void) {
+uint32_t WorkerGlob__testModulo(void) {
     gValue = 17;
     gValue %= 5;
     if (gValue != 2) {
-        return 30;
+        return 30U;
     }
     gValue = 100;
     gValue %= 7;
     if (gValue != 2) {
-        return 31;
+        return 31U;
     }
     gValue = 25;
     gValue %= 25;
     if (gValue != 0) {
-        return 32;
+        return 32U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testBitwiseAnd(void) {
+uint32_t WorkerGlob__testBitwiseAnd(void) {
     gBits = 0xFFU;
     gBits &= 0x0FU;
     if (gBits != 0x0F) {
-        return 40;
+        return 40U;
     }
     gBits = 0xAAU;
     gBits &= 0x55U;
     if (gBits != 0) {
-        return 41;
+        return 41U;
     }
     gBits = 0x12345678U;
     gBits &= 0xFFFFFFFFU;
     if (gBits != 0x12345678) {
-        return 42;
+        return 42U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testBitwiseOr(void) {
+uint32_t WorkerGlob__testBitwiseOr(void) {
     gBits = 0xF0U;
     gBits |= 0x0FU;
     if (gBits != 0xFF) {
-        return 50;
+        return 50U;
     }
     gBits = 0x00U;
     gBits |= 0xABU;
     if (gBits != 0xAB) {
-        return 51;
+        return 51U;
     }
     gBits = 0x12340000U;
     gBits |= 0x00005678U;
     if (gBits != 0x12345678) {
-        return 52;
+        return 52U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testBitwiseXor(void) {
+uint32_t WorkerGlob__testBitwiseXor(void) {
     gBits = 0xFFU;
     gBits ^= 0xFFU;
     if (gBits != 0) {
-        return 60;
+        return 60U;
     }
     gBits = 0xAAU;
     gBits ^= 0x55U;
     if (gBits != 0xFF) {
-        return 61;
+        return 61U;
     }
     gBits = 0x12345678U;
     gBits ^= 0x00000000U;
     if (gBits != 0x12345678) {
-        return 62;
+        return 62U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testLeftShift(void) {
+uint32_t WorkerGlob__testLeftShift(void) {
     gBits = 1U;
     gBits <<= 4U;
     if (gBits != 16) {
-        return 70;
+        return 70U;
     }
     gBits = 0xFFU;
     gBits <<= 8U;
     if (gBits != 0xFF00) {
-        return 71;
+        return 71U;
     }
     gBits = 1U;
     gBits <<= 0U;
     if (gBits != 1) {
-        return 72;
+        return 72U;
     }
-    return 0;
+    return 0U;
 }
 
-int32_t Worker__testRightShift(void) {
+uint32_t WorkerGlob__testRightShift(void) {
     gBits = 256U;
     gBits >>= 4U;
     if (gBits != 16) {
-        return 80;
+        return 80U;
     }
     gBits = 0xFF00U;
     gBits >>= 8U;
     if (gBits != 0xFF) {
-        return 81;
+        return 81U;
     }
     gBits = 128U;
     gBits >>= 0U;
     if (gBits != 128) {
-        return 82;
+        return 82U;
     }
-    return 0;
+    return 0U;
 }
 
-int main(void) {
-    int32_t result = 0;
-    result = Worker__testSubtraction();
+uint32_t runGlob(void) {
+    uint32_t result = 0U;
+    result = WorkerGlob__testSubtraction();
     if (result != 0) {
         return result;
     }
-    result = Worker__testMultiplication();
+    result = WorkerGlob__testMultiplication();
     if (result != 0) {
         return result;
     }
-    result = Worker__testDivision();
+    result = WorkerGlob__testDivision();
     if (result != 0) {
         return result;
     }
-    result = Worker__testModulo();
+    result = WorkerGlob__testModulo();
     if (result != 0) {
         return result;
     }
-    result = Worker__testBitwiseAnd();
+    result = WorkerGlob__testBitwiseAnd();
     if (result != 0) {
         return result;
     }
-    result = Worker__testBitwiseOr();
+    result = WorkerGlob__testBitwiseOr();
     if (result != 0) {
         return result;
     }
-    result = Worker__testBitwiseXor();
+    result = WorkerGlob__testBitwiseXor();
     if (result != 0) {
         return result;
     }
-    result = Worker__testLeftShift();
+    result = WorkerGlob__testLeftShift();
     if (result != 0) {
         return result;
     }
-    result = Worker__testRightShift();
+    result = WorkerGlob__testRightShift();
     if (result != 0) {
         return result;
     }
-    return 0;
+    return 0U;
 }

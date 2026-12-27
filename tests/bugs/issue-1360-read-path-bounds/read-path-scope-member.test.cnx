@@ -5,7 +5,7 @@
 // context -- the identifier resolves to Motor__table).
 //
 // The in-bounds read above must stay SILENT.
-scope Motor {
+scope MotorScopeMember {
     u8[4] table <- [1, 2, 3, 4];
 
     u8 readIt() {
@@ -15,6 +15,6 @@ scope Motor {
     }
 }
 
-i32 main() {
+i32 entryScopeMember() {
     return 0;
 }

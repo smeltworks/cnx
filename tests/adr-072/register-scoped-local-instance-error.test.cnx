@@ -4,7 +4,7 @@
 // ADR-072, E0934: a register instance names hardware for the whole program,
 // so a scope method does not declare one either.
 
-scope Board {
+scope BoardScopedLocal {
     public register Port {
         0x00 rw u32 DR,
     }
@@ -16,6 +16,6 @@ scope Board {
     }
 }
 
-void main() {
-    Board.P1.DR <- 1;
+void entryScopedLocal() {
+    BoardScopedLocal.P1.DR <- 1;
 }

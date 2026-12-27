@@ -21,7 +21,7 @@ const uint32_t noBreakSpace = 2U;
 */
 const uint32_t blockComment = 3U;
 
-int main(void) {
+uint32_t runNo(void) {
     if (textBehind != 1) {
         return 1U;
     }

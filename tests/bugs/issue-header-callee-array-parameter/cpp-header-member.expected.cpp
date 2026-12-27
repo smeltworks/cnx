@@ -5,15 +5,17 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "cpp-header-member.test.hpp"
+
 // test-execution
 // test-cpp-only
 // test-adr: 029
 // Tests: the same call through a member of a C++ header's struct.
-#include "radio-link.hpp"
+#include "../../../../../tests/bugs/issue-header-callee-array-parameter/radio-link.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runCppHeader(void) {
     const uint8_t address[6] = {1U, 2U, 3U, 4U, 5U, 6U};
     const RadioLink link = { .connected = link_sum, .count = 3U };
     if (link.connected != nullptr) {

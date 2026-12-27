@@ -6,21 +6,24 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    EState__OFF = 0,
-    EState__ON = 1
-} EState;
+    EStateGlobalFunction__OFF = 0,
+    EStateGlobalFunction__ON = 1
+} EStateGlobalFunction;
 
 /* External variables */
-extern const EState globalState;
+extern const EStateGlobalFunction globalStateGlobalFunction;
 
 /* Function prototypes */
-EState getState(void);
+EStateGlobalFunction getState(void);
+uint32_t runGlobalFunction(void);
 
 #ifdef __cplusplus
 }

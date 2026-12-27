@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void bytes(void);
+void bytesMacro(void);
 
 #ifdef __cplusplus
 }

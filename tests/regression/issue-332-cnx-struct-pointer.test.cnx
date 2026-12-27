@@ -42,7 +42,7 @@ scope Issue332Storage {
     }
 }
 
-void main() {
+void entryCnxPointer() {
     Issue332Storage.setup();
     Issue332Storage.processAll();
 }

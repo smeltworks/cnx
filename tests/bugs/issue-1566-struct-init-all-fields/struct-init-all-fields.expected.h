@@ -14,24 +14,25 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__IDLE = 5,
-    Mode__RUNNING = 6
-} Mode;
+    ModeFields__IDLE = 5,
+    ModeFields__RUNNING = 6
+} ModeFields;
 
 /* Callback typedefs */
-typedef uint32_t (*onSample_fp)(const uint32_t);
+typedef uint32_t (*onSampleFields_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Device {
-    onSample_fp handler;
-    Mode mode;
+typedef struct DeviceFields {
+    onSampleFields_fp handler;
+    ModeFields mode;
     uint8_t tag;
-} Device;
+} DeviceFields;
 
 /* Function prototypes */
-uint32_t onSample(const uint32_t input);
+uint32_t onSampleFields(const uint32_t input);
+uint32_t entryFields(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Device Device_init(void);
+DeviceFields DeviceFields_init(void);
 
 #ifdef __cplusplus
 }

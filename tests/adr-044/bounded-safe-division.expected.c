@@ -537,7 +537,7 @@ uint8_t zeroDivisor(const uint8_t n, const uint8_t d) {
     return viaCall;
 }
 
-uint8_t plain(const uint8_t n, const uint8_t d) {
+uint8_t plainSafe(const uint8_t n, const uint8_t d) {
     uint8_t viaCall = 0U;
     const bool zero = cnx_safe_div_u8(&viaCall, n, d, 0);
     if (zero == true) {
@@ -546,62 +546,62 @@ uint8_t plain(const uint8_t n, const uint8_t d) {
     return viaCall;
 }
 
-int main(void) {
+uint32_t runSafe(void) {
     const uint8_t clamped = sharedClamp(20U, 15U);
     if (clamped != 10) {
-        return 1;
+        return 1U;
     }
     const int32_t wrapped32 = sharedWrapI32((int32_t)INT32_MIN, -1);
     if (wrapped32 != -1) {
-        return 2;
+        return 2U;
     }
     const int64_t wrapped64 = sharedWrapI64((int64_t)INT64_MIN, -1);
     if (wrapped64 != -1) {
-        return 3;
+        return 3U;
     }
     const uint8_t intoClamp = plainIntoClamp(250U, 2U);
     if (intoClamp != 100) {
-        return 4;
+        return 4U;
     }
     const uint8_t intoWrap = plainIntoWrap(250U, 2U);
     if (intoWrap != 15) {
-        return 5;
+        return 5U;
     }
     const uint8_t intoPlain = boundedIntoPlain(20U, 15U);
     if (intoPlain != 12) {
-        return 6;
+        return 6U;
     }
     const uint8_t intoOther = boundedIntoOther(20U, 15U);
     if (intoOther != 11) {
-        return 7;
+        return 7U;
     }
     const uint8_t past = pastTypeIntoClamp(250U);
     if (past != 10) {
-        return 8;
+        return 8U;
     }
     const uint8_t remainder = sharedWrapRemainder(20U, 15U);
     if (remainder != 16) {
-        return 9;
+        return 9U;
     }
     const uint8_t plainRemainder = plainRemainderIntoClamp(250U, 7U);
     if (plainRemainder != 10) {
-        return 10;
+        return 10U;
     }
     const uint8_t byZero = zeroDivisor(250U, 0U);
     if (byZero != 100) {
-        return 11;
+        return 11U;
     }
-    const uint8_t control = plain(250U, 2U);
+    const uint8_t control = plainSafe(250U, 2U);
     if (control != 125) {
-        return 12;
+        return 12U;
     }
     const uint8_t pastWrap = pastTypeSharedWrap(15U);
     if (pastWrap != 11) {
-        return 13;
+        return 13U;
     }
     const uint8_t pastClamp = pastTypeSharedClamp(15U);
     if (pastClamp != 10) {
-        return 14;
+        return 14U;
     }
-    return 0;
+    return 0U;
 }

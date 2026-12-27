@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t CH;
-extern const uint8_t first;
+extern const uint8_t CHCastOnce;
+extern const uint8_t firstCastOnce;
 
 /* Function prototypes */
-uint8_t take(const uint8_t v);
+uint8_t takeCastOnce(const uint8_t v);
+uint32_t runCastOnce(void);
 
 #ifdef __cplusplus
 }

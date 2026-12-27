@@ -2,30 +2,30 @@
 // test-execution
 // Tests: Variable initialization in switch case branches
 
-enum Mode {
+enum ModeSwitchBranch {
     OFF <- 0,
     LOW <- 1,
     MEDIUM <- 2,
     HIGH <- 3
 }
 
-u32 calculatePower(Mode mode) {
+u32 calculatePower(ModeSwitchBranch mode) {
     mut u32 power <- 0;
 
     switch (mode) {
-        case Mode.OFF {
+        case ModeSwitchBranch.OFF {
             u32 offValue <- 0; // Init in case block
             power <- offValue;
         }
-        case Mode.LOW {
+        case ModeSwitchBranch.LOW {
             u32 lowValue <- 10; // Different init in different case
             power <- lowValue;
         }
-        case Mode.MEDIUM {
+        case ModeSwitchBranch.MEDIUM {
             u32 medValue <- 50;
             power <- medValue;
         }
-        case Mode.HIGH {
+        case ModeSwitchBranch.HIGH {
             u32 highValue <- 100;
             power <- highValue;
         }
@@ -38,20 +38,20 @@ u32 calculatePower(Mode mode) {
     return power;
 }
 
-u32 main() {
-    u32 offPower <- calculatePower(Mode.OFF);
+u32 runSwitchBranch() {
+    u32 offPower <- calculatePower(ModeSwitchBranch.OFF);
     if (offPower != 0) {
         return 1;
     }
-    u32 lowPower <- calculatePower(Mode.LOW);
+    u32 lowPower <- calculatePower(ModeSwitchBranch.LOW);
     if (lowPower != 10) {
         return 2;
     }
-    u32 medPower <- calculatePower(Mode.MEDIUM);
+    u32 medPower <- calculatePower(ModeSwitchBranch.MEDIUM);
     if (medPower != 50) {
         return 3;
     }
-    u32 highPower <- calculatePower(Mode.HIGH);
+    u32 highPower <- calculatePower(ModeSwitchBranch.HIGH);
     if (highPower != 100) {
         return 4;
     }

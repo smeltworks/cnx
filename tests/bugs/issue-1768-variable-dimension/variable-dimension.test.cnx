@@ -3,19 +3,19 @@
 // Issue #1768 / ADR-023: an array dimension naming a `mut` variable
 // transpiled at exit 0 to a C variable-length array, which gcc rejects. As a
 // local it was `uint8_t buf[x] = {0U};` ("variable-sized object may not be
-// initialized"); at file scope, `uint8_t gbuf[gx] = {0};` ("variably modified
+// initialized"); at file scope, `uint8_t gbufVariableDimension[gx] = {0};` ("variably modified
 // at file scope").
 //
-// NEGATIVE CONTROLS: `ok` and `gok` are sized by read-only bindings (ADR-071)
+// NEGATIVE CONTROLS: `ok` and `gokVariableDimension` are sized by read-only bindings (ADR-071)
 // and must stay silent.
 // const-dimension.test.cnx shows the same two shapes transpile and compile.
 
 mut u32 gx <- 2;
-u32 GY <- 2;
-u8[gx] gbuf;
-u8[GY] gok;
+u32 GYVariableDimension <- 2;
+u8[gx] gbufVariableDimension;
+u8[GYVariableDimension] gokVariableDimension;
 
-u32 main() {
+u32 entryVariableDimension() {
     mut u32 x <- 2;
     x <- gx;
     gx <- x;

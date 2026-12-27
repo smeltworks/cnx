@@ -5,22 +5,22 @@
 #include "array-init-chain.cnx"
 
 // NEGATIVE CONTROL -- exactly LIMIT elements.
-u8[LIMIT] okList <- [1, 2, 3];
+u8[LIMITLib] okListCountTransitive <- [1, 2, 3];
 
 // ASSERTION -- a global variable.
-u8[LIMIT] globalShort <- [1, 2];
+u8[LIMITLib] globalShortCountTransitive <- [1, 2];
 
-void main() {
+void entryCountTransitive() {
     // ASSERTION -- a function local.
-    u8[LIMIT] localShort <- [1, 2];
+    u8[LIMITLib] localShort <- [1, 2];
 }
 
-scope Table {
+scope TableCountTransitive {
     // ASSERTION -- a scope member.
-    u8[LIMIT] memberShort <- [1, 2];
+    u8[LIMITLib] memberShort <- [1, 2];
 
     public void fill() {
         // ASSERTION -- a scope-method local.
-        u8[LIMIT] methodShort <- [1, 2];
+        u8[LIMITLib] methodShort <- [1, 2];
     }
 }

@@ -5,17 +5,17 @@
 
 // NEGATIVE CONTROL -- a mutable sibling assigned and passed the same way
 // the const one is; only the const target below is reported.
-mut u8 ctlMutable <- 0;
-void ctlTake(mut u8 v) {
+mut u8 ctlMutableF32Assign <- 0;
+void ctlTakeF32Assign(mut u8 v) {
     v <- 1;
 }
-void ctlAssign() {
-    ctlMutable <- 1;
-    ctlMutable +<- 1;
-    ctlTake(ctlMutable);
+void ctlAssignF32Assign() {
+    ctlMutableF32Assign <- 1;
+    ctlMutableF32Assign +<- 1;
+    ctlTakeF32Assign(ctlMutableF32Assign);
 }
-f32 PI <- 3.14159;
+f32 PIF32Assign <- 3.14159;
 
-void main() {
-    PI <- 3.0; // ERROR: cannot assign to const variable
+void entryF32Assign() {
+    PIF32Assign <- 3.0; // ERROR: cannot assign to const variable
 }

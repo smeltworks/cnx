@@ -14,19 +14,19 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    GpioMode__Input = 0,
-    GpioMode__Output = 1,
-    GpioMode__Alternate = 2,
-    GpioMode__Analog = 3
-} GpioMode;
+    GpioModeWrite__Input = 0,
+    GpioModeWrite__Output = 1,
+    GpioModeWrite__Alternate = 2,
+    GpioModeWrite__Analog = 3
+} GpioModeWrite;
 
 /* Bitmaps */
-/* Bitmap: GpioModePair
+/* Bitmap: GpioModePairWrite
  *   MODE0: bits 0-1 (2 bits)
  *   MODE1: bits 2-3 (2 bits)
  *   Reserved: bits 4-7 (4 bits)
  */
-typedef uint8_t GpioModePair;
+typedef uint8_t GpioModePairWrite;
 /* Bitmap: UntypedPair
  *   MODE0: bits 0-1 (2 bits)
  *   MODE1: bits 2-3 (2 bits)
@@ -35,7 +35,8 @@ typedef uint8_t GpioModePair;
 typedef uint8_t UntypedPair;
 
 /* Function prototypes */
-GpioMode passThrough(const GpioMode mode);
+GpioModeWrite passThroughWrite(const GpioModeWrite mode);
+uint32_t runWrite(void);
 
 #ifdef __cplusplus
 }

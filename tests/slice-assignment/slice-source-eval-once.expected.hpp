@@ -17,7 +17,7 @@ extern uint8_t sliceSourceCallCount;
 
 /* Function prototypes */
 uint32_t nextSliceValue(void);
-uint32_t runSliceSourceEvalOnce(void);
+uint32_t runEval(void);
 
 #ifdef __cplusplus
 }

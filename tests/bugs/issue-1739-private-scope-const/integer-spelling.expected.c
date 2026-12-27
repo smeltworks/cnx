@@ -10,19 +10,19 @@
 // test-execution
 // Tests: a private integer const is spelled as a literal of its type: a u64
 // past INT64_MAX is unsigned long long, and a negative value negates
-/* Scope: S */
+/* Scope: SSpelling */
 
-uint64_t S__big(void) {
+uint64_t SSpelling__big(void) {
     return 0xFFFFFFFFFFFFFFFFULL;
 }
 
-int32_t S__negated(void) {
+int32_t SSpelling__negated(void) {
     return -(-5);
 }
 
-int main(void) {
-    const uint64_t big = S__big();
-    const int32_t negated = S__negated();
+uint32_t runSpelling(void) {
+    const uint64_t big = SSpelling__big();
+    const int32_t negated = SSpelling__negated();
     if (big != 0xFFFFFFFFFFFFFFFFULL) {
         return 1U;
     }

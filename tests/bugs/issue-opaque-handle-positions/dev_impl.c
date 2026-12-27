@@ -10,21 +10,21 @@ struct Dev {
     int32_t pokes;
 };
 
-static Dev devices[16];
+static Dev devices[64];
 static int32_t device_count = 0;
 
-Dev* dev_create(void) {
+Dev* device_create(void) {
     Dev* d = &devices[device_count];
     device_count++;
     d->pokes = 0;
     return d;
 }
 
-void dev_poke(Dev* d) {
+void device_poke(Dev* d) {
     d->pokes++;
 }
 
-int32_t dev_pokes(Dev* d) {
+int32_t device_pokes(Dev* d) {
     return d->pokes;
 }
 

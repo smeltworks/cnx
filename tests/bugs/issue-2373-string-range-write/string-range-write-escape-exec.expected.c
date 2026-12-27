@@ -29,26 +29,26 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // range of a string<N> is one character with all its digits, as C reads it.
 // s[0, 2] <- "\101\x42" writes 'A' and 'B', not '\1' and '\x'.
 // Each result is checked with its own return code.
-char s[9] = "";
+char sEscape[9] = "";
 
-int main(void) {
-    cnx_string_copy(s, "hello", 8U);
-    s[0] = '\101';
-    s[1] = '\x42';
-    s[2] = '\103';
-    if (s[0U] != 'A') {
+uint32_t runEscape(void) {
+    cnx_string_copy(sEscape, "hello", 8U);
+    sEscape[0] = '\101';
+    sEscape[1] = '\x42';
+    sEscape[2] = '\103';
+    if (sEscape[0U] != 'A') {
         return 1U;
     }
-    if (s[1U] != 'B') {
+    if (sEscape[1U] != 'B') {
         return 2U;
     }
-    if (s[2U] != 'C') {
+    if (sEscape[2U] != 'C') {
         return 3U;
     }
-    if (s[3U] != 'l') {
+    if (sEscape[3U] != 'l') {
         return 4U;
     }
-    if ((uint32_t) strlen(s) != 5) {
+    if ((uint32_t) strlen(sEscape) != 5) {
         return 5U;
     }
     return 0U;

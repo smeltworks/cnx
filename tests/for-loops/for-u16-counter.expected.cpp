@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-u16-counter.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -21,7 +23,7 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // test-execution
 // For loop tests: u16 as loop counter
 // Tests: u16 type can be used as for-loop counter
-int main(void) {
+uint32_t runU16Counter(void) {
     uint16_t sum = 0U;
     for (uint16_t i = 0U; i < 10; i = cnx_clamp_add_u16(i, 1U)) {
         sum = cnx_clamp_add_u16(sum, i);

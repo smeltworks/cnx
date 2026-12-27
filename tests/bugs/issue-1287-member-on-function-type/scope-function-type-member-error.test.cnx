@@ -3,25 +3,25 @@
 // #1287: this.Config names the scope function, so settings is a function
 // pointer and has no member, though a struct Config declares one. The type
 // is named as written in cnx, Timing.Config, never its C name.
-struct Config {
+struct ConfigFunction {
     u32 marker;
 }
 
-scope Timing {
-    public u32 Config() {
+scope TimingFunction {
+    public u32 ConfigFunction() {
         return 7;
     }
 
-    public u32 read(this.Config settings) {
+    public u32 read(this.ConfigFunction settings) {
         return settings.marker;
     }
 }
 
-u32 useTopLevel(Timing.Config settings) {
+u32 useTopLevel(TimingFunction.ConfigFunction settings) {
     return settings.marker;
 }
 
-u32 useForHeader(Timing.Config settings) {
+u32 useForHeaderFunction(TimingFunction.ConfigFunction settings) {
     u32 passes <- 0;
     for (mut u32 i <- settings.marker; i < 1; i +<- 1) {}
     return passes;

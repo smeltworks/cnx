@@ -14,12 +14,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t counter;
-extern int32_t offset;
-extern bool flag;
+extern uint32_t counterBasic;
+extern int32_t offsetBasic;
+extern bool flagBasic;
 
 /* Function prototypes */
 void updateValues(void);
+uint32_t runBasic(void);
 
 #ifdef __cplusplus
 }

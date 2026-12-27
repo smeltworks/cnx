@@ -9,7 +9,7 @@ f32 gNegative32 <- -2.5;
 f64 gPositive64 <- 2.5;
 f64 gNegative64 <- -2.5;
 
-u32 main() {
+u32 runSingleBit() {
     f32 positive32 <- 2.5;
     f32 negative32 <- -2.5;
     f64 positive64 <- 2.5;

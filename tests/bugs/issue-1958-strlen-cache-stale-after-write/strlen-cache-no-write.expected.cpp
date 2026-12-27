@@ -12,15 +12,15 @@
 // Issue #1958 negative control: with no write between the reads, the two
 // length reads share one cached strlen. Writing a non-local number cannot
 // change a string, so it keeps a non-local string's cache.
-extern const char title[9] = "ab";
+extern const char titleStrlenNo[9] = "ab";
 
-uint32_t ticks = 0U;
+uint32_t ticksStrlenNo = 0U;
 
-uint32_t tick(void) {
-    uint32_t cnx_len_title = (uint32_t) strlen(title);
-    if (cnx_len_title == 2) {
-        ticks = 1U;
-        const uint32_t n = cnx_len_title;
+uint32_t tickStrlenNo(void) {
+    uint32_t cnx_len_titleStrlenNo = (uint32_t) strlen(titleStrlenNo);
+    if (cnx_len_titleStrlenNo == 2) {
+        ticksStrlenNo = 1U;
+        const uint32_t n = cnx_len_titleStrlenNo;
         if (n != 2) {
             return 2U;
         }
@@ -28,7 +28,7 @@ uint32_t tick(void) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runStrlenNo(void) {
     const char label[9] = "ab";
     uint32_t cnx_len_label = (uint32_t) strlen(label);
     if (cnx_len_label == 2) {
@@ -37,5 +37,5 @@ int main(void) {
             return 1U;
         }
     }
-    return tick();
+    return tickStrlenNo();
 }

@@ -79,7 +79,7 @@ scope ConstTest {
     }
 }
 
-u32 main() {
+u32 runConstInline() {
     // Test private const getters return correct values
     u8 maxVal <- ConstTest.getMaxValue();
     if (maxVal != 255) {

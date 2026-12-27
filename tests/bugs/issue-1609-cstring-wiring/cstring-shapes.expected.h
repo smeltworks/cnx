@@ -18,9 +18,10 @@ extern uint32_t heard;
 
 /* Function prototypes */
 void onLine(const char* line);
-void onLabel(char cnx_return[9], const char* text);
-void onTexts(const char* const texts[2]);
-void onSlots(const char* slots[2]);
+void onLabelCstringShapes(char cnx_return[9], const char* text);
+void onTextsCstringShapes(const char* const texts[2]);
+void onSlotsCstringShapes(const char* slots[2]);
+uint32_t runCstringShapes(void);
 
 #ifdef __cplusplus
 }

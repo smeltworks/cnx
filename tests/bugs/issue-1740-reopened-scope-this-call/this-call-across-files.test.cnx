@@ -4,14 +4,14 @@
 // includes, through `this.`. It used to be E0422 "called before definition".
 #include "lib.cnx"
 
-scope Lib {
+scope Lib1740Lib {
     public u32 run() {
         return this.getU();
     }
 }
 
-u32 main() {
-    u32 result <- Lib.run();
+u32 runFiles() {
+    u32 result <- Lib1740Lib.run();
     if (result != 300) {
         return 1;
     }

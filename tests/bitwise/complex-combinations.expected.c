@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "complex-combinations.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 5.7-complex-combinations
@@ -10,7 +12,7 @@
 // test-target-xfail: atmega328p #1754 "left shift count >= width of type"
 // Test complex bitwise combinations and expressions
 // Coverage: Section 5.7 - complex patterns, multiple operations, precedence
-int main(void) {
+uint32_t runComplex(void) {
     const uint32_t a = 0xFFFF0000U;
     const uint32_t b = 0x00FFFF00U;
     const uint32_t c = 0x0000FFFFU;

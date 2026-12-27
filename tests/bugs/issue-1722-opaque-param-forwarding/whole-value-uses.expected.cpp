@@ -13,7 +13,7 @@
 // a whole-value use of an opaque-handle parameter rendered `(*d)` wherever it
 // appeared, so an initializer, an assignment and a comparison each emitted a
 // dereference of an incomplete type. Each is the handle itself.
-#include "dev.h"
+#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -37,24 +37,24 @@ bool sameHandle(const Dev* a, const Dev* b) {
     return a == b;
 }
 
-int main(void) {
+uint32_t runWholeUses(void) {
     Dev* d = dev_create();
     const Dev* other = dev_create();
     const int32_t initialized = viaInitializer(d);
     if (initialized != 1) {
-        return 1;
+        return 1U;
     }
     const int32_t assigned = viaAssignment(d);
     if (assigned != 2) {
-        return 2;
+        return 2U;
     }
     const bool same = sameHandle(d, d);
     if (same != true) {
-        return 3;
+        return 3U;
     }
     const bool different = sameHandle(d, other);
     if (different != false) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

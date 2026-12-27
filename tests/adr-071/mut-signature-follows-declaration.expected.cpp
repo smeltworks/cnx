@@ -27,41 +27,41 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // ADR-071 Decision 3: a `mut` parameter's C signature follows its
 // declaration, never its body. `onPoke` and `lazy` never write `p`,
 // `viaMember` writes it only through a member passed to a `mut` parameter,
-// and `forward` only hands it to a callback. Each keeps `Point*`, matching
+// and `forwardSignature` only hands it to a callback. Each keeps `PointSignature*`, matching
 // `onPoke_fp`, so the C and C++ compile and every write reaches the caller.
-void onPoke(Point& p) {
+void onPoke(PointSignature& p) {
 }
 
-void impl(Point& p) {
+void impl(PointSignature& p) {
     p.x = 1U;
 }
 
-void lazy(Point& p) {
+void lazy(PointSignature& p) {
 }
 
-Handler Handler_init(void) {
-    Handler value = { onPoke };
+HandlerSignature HandlerSignature_init(void) {
+    HandlerSignature value = { onPoke };
     return value;
 }
 
-void bump(uint32_t& v) {
+void bumpSignature(uint32_t& v) {
     v = cnx_clamp_add_u32(v, 1U);
 }
 
-void viaMember(Point& p) {
-    bump(p.x);
+void viaMember(PointSignature& p) {
+    bumpSignature(p.x);
 }
 
-void forward(const Handler& hh, Point& p) {
+void forwardSignature(const HandlerSignature& hh, PointSignature& p) {
     hh.poke(p);
 }
 
-int main(void) {
-    Handler h = { onPoke };
+uint32_t runSignature(void) {
+    HandlerSignature h = { onPoke };
     h.poke = lazy;
     h.poke = impl;
-    Point pt = { .x = 0U, .y = 0U };
-    forward(h, pt);
+    PointSignature pt = { .x = 0U, .y = 0U };
+    forwardSignature(h, pt);
     if (pt.x != 1) {
         return 1U;
     }

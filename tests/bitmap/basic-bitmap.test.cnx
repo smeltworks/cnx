@@ -1,7 +1,7 @@
 // ADR-034: Basic Bitmap Test
 // Tests bitmap declaration, field access, and code generation
 // 8-bit bitmap with various field widths
-bitmap8 MotorFlags {
+bitmap8 MotorFlagsBasic {
     Running, // bit 0 (1 bit)
     Direction, // bit 1 (1 bit)
     Fault, // bit 2 (1 bit)
@@ -10,29 +10,29 @@ bitmap8 MotorFlags {
 }
 
 // Variable declaration
-mut MotorFlags flags <- 0;
+mut MotorFlagsBasic flagsBasic <- 0;
 
-void main() {
+void entryBasic() {
     // Write single-bit fields
-    flags.Running <- true;
-    flags.Direction <- false;
-    flags.Fault <- true;
+    flagsBasic.Running <- true;
+    flagsBasic.Direction <- false;
+    flagsBasic.Fault <- true;
 
     // Write multi-bit field
-    flags.Mode <- 5;
+    flagsBasic.Mode <- 5;
 
     // Read single-bit field
-    bool isRunning <- flags.Running;
-    bool hasFault <- flags.Fault;
+    bool isRunning <- flagsBasic.Running;
+    bool hasFault <- flagsBasic.Fault;
 
     // Read multi-bit field
-    u8 mode <- flags.Mode;
+    u8 mode <- flagsBasic.Mode;
 
     // Conditional based on bitmap field
-    if (flags.Running = true) {
-        flags.Mode <- 3;
+    if (flagsBasic.Running = true) {
+        flagsBasic.Mode <- 3;
     }
 
     // Use bitmap field in expression
-    u8 doubleMode <- flags.Mode * 2;
+    u8 doubleMode <- flagsBasic.Mode * 2;
 }

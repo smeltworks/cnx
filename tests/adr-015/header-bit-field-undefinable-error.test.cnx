@@ -9,9 +9,9 @@
 #include "lib/undefinable_bit_fields.h"
 
 // ASSERTION: E0966, which no initializer could avoid
-SReg bare;
+SReg bareUndefinable;
 
-void main() {
+void entryUndefinable() {
     // NEGATIVE CONTROLS
     Fixed fixed <- { level: 1, mode: 2 };
     mut SReg later;

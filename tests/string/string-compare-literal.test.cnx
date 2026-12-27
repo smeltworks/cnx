@@ -1,8 +1,8 @@
 // ADR-045: Test string comparison with literal
-string<64> name <- "Alice";
+string<64> nameLiteral <- "Alice";
 
-void test() {
-    if (name = "Alice") {
+void testLiteral() {
+    if (nameLiteral = "Alice") {
         // Match
     }
 }

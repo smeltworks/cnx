@@ -32,57 +32,57 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 
 // Test: Compound assignment on 3D arrays
 // Covers all compound operators on deeply indexed array elements
-uint32_t cube[3][3][3] = {0};
+uint32_t cubeAss[3][3][3] = {0};
 
-int main(void) {
-    cube[0][0][0] = 100U;
-    cube[1][1][1] = 50U;
-    cube[2][2][2] = 10U;
-    cube[0][1][2] = 100U;
-    cube[2][1][0] = 17U;
-    cube[1][0][2] = 0b11110000U;
-    cube[0][2][1] = 0b00001111U;
-    cube[2][0][1] = 0b10101010U;
-    cube[1][2][0] = 8U;
-    cube[1][1][0] = 128U;
-    cube[0][0][0] = cnx_clamp_add_u32(cube[0][0][0], 25U);
-    cube[1][1][1] = cnx_clamp_sub_u32(cube[1][1][1], 15U);
-    cube[2][2][2] = cnx_clamp_mul_u32(cube[2][2][2], 7U);
-    cube[0][1][2] /= 4U;
-    cube[2][1][0] %= 5U;
-    cube[1][0][2] &= 0b11001100U;
-    cube[0][2][1] |= 0b11110000U;
-    cube[2][0][1] ^= 0b11111111U;
-    cube[1][2][0] <<= 2U;
-    cube[1][1][0] >>= 3U;
-    if (cube[0U][0U][0U] != 125) {
+int32_t entryAss(void) {
+    cubeAss[0][0][0] = 100U;
+    cubeAss[1][1][1] = 50U;
+    cubeAss[2][2][2] = 10U;
+    cubeAss[0][1][2] = 100U;
+    cubeAss[2][1][0] = 17U;
+    cubeAss[1][0][2] = 0b11110000U;
+    cubeAss[0][2][1] = 0b00001111U;
+    cubeAss[2][0][1] = 0b10101010U;
+    cubeAss[1][2][0] = 8U;
+    cubeAss[1][1][0] = 128U;
+    cubeAss[0][0][0] = cnx_clamp_add_u32(cubeAss[0][0][0], 25U);
+    cubeAss[1][1][1] = cnx_clamp_sub_u32(cubeAss[1][1][1], 15U);
+    cubeAss[2][2][2] = cnx_clamp_mul_u32(cubeAss[2][2][2], 7U);
+    cubeAss[0][1][2] /= 4U;
+    cubeAss[2][1][0] %= 5U;
+    cubeAss[1][0][2] &= 0b11001100U;
+    cubeAss[0][2][1] |= 0b11110000U;
+    cubeAss[2][0][1] ^= 0b11111111U;
+    cubeAss[1][2][0] <<= 2U;
+    cubeAss[1][1][0] >>= 3U;
+    if (cubeAss[0U][0U][0U] != 125) {
         return 1;
     }
-    if (cube[1U][1U][1U] != 35) {
+    if (cubeAss[1U][1U][1U] != 35) {
         return 2;
     }
-    if (cube[2U][2U][2U] != 70) {
+    if (cubeAss[2U][2U][2U] != 70) {
         return 3;
     }
-    if (cube[0U][1U][2U] != 25) {
+    if (cubeAss[0U][1U][2U] != 25) {
         return 4;
     }
-    if (cube[2U][1U][0U] != 2) {
+    if (cubeAss[2U][1U][0U] != 2) {
         return 5;
     }
-    if (cube[1U][0U][2U] != 192) {
+    if (cubeAss[1U][0U][2U] != 192) {
         return 6;
     }
-    if (cube[0U][2U][1U] != 255) {
+    if (cubeAss[0U][2U][1U] != 255) {
         return 7;
     }
-    if (cube[2U][0U][1U] != 85) {
+    if (cubeAss[2U][0U][1U] != 85) {
         return 8;
     }
-    if (cube[1U][2U][0U] != 32) {
+    if (cubeAss[1U][2U][0U] != 32) {
         return 9;
     }
-    if (cube[1U][1U][0U] != 16) {
+    if (cubeAss[1U][1U][0U] != 16) {
         return 10;
     }
     return 0;

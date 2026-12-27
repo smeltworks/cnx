@@ -13,7 +13,7 @@
 // C++ passes them by address too, and a value by the address of the const
 // temporary it binds where it stands (#2140). A by-value parameter passed on
 // goes by its address too, as a local does (#2575).
-#include "scalar-cb.h"
+#include "../../../../../tests/bugs/issue-895-callback-pointer-params/scalar-cb.h"
 
 #include <stdint.h>
 
@@ -35,30 +35,30 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t twice(const uint32_t* v) {
+uint32_t twiceCallbackScalar(const uint32_t* v) {
     return cnx_clamp_mul_u32((*v), 2U);
 }
 
-uint32_t outer(const uint32_t k) {
-    return twice(&k);
+uint32_t outerCallbackScalar(const uint32_t k) {
+    return twiceCallbackScalar(&k);
 }
 
-int main(void) {
-    set_ucb(twice);
+uint32_t runCallbackScalar(void) {
+    set_ucb(twiceCallbackScalar);
     const uint32_t n = 21U;
-    const uint32_t r = twice(&n);
+    const uint32_t r = twiceCallbackScalar(&n);
     if (r != 42) {
         return 1U;
     }
-    const uint32_t s = twice(&(uint32_t){5U});
+    const uint32_t s = twiceCallbackScalar(&(uint32_t){5U});
     if (s != 10) {
         return 2U;
     }
-    const uint32_t t = twice(&(uint32_t){cnx_clamp_add_u32(n, 1U)});
+    const uint32_t t = twiceCallbackScalar(&(uint32_t){cnx_clamp_add_u32(n, 1U)});
     if (t != 44) {
         return 3U;
     }
-    const uint32_t o = outer(7U);
+    const uint32_t o = outerCallbackScalar(7U);
     if (o != 14) {
         return 4U;
     }

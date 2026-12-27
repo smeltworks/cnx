@@ -9,25 +9,25 @@
 mut i32 seenValue <- 0;
 mut u8 seenChar <- 0;
 
-void writes(mut Reading r) {
+void writesMut(mut Reading r) {
     r.value <- 1;
 }
 
-void reads(Reading r) {
+void readsMut(Reading r) {
     seenValue <- r.value;
 }
 
-void logs(mut string<32> msg) {
+void logsMut(mut string<32> msg) {
     msg[0] <- 'X';
 }
 
-void readsLog(string<32> msg) {
+void readsLogMut(string<32> msg) {
     seenChar <- (u8)msg[0];
 }
 
-void wire() {
-    on_write(writes);
-    on_read(reads);
-    on_log(logs);
-    on_const_log(readsLog);
+void wireMut() {
+    on_write(writesMut);
+    on_read(readsMut);
+    on_log(logsMut);
+    on_const_log(readsLogMut);
 }

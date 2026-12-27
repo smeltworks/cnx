@@ -10,34 +10,34 @@
 // header is reached through a header that includes it
 #include "lib/pair-header-relay.h"
 
-Pair globalPair <- { a: 1 };
-Pair globalFull <- { a: 1, b: 2 };
-HeaderPoint globalPoint <- { x: 1 };
-HeaderPoint globalPointFull <- { x: 1, y: 2 };
-HeaderValue globalValue <- { whole: 1 };
+PairPair globalPairStructPartial <- { a: 1 };
+PairPair globalFullStructPartial <- { a: 1, b: 2 };
+HeaderPoint globalPointStructPartial <- { x: 1 };
+HeaderPoint globalPointFullStructPartial <- { x: 1, y: 2 };
+HeaderValue globalValueStructPartial <- { whole: 1 };
 
-scope Holder {
-    Pair member <- { b: 3 };
-    Pair memberFull <- { a: 3, b: 4 };
+scope HolderStructPartial {
+    PairPair member <- { b: 3 };
+    PairPair memberFull <- { a: 3, b: 4 };
 
     public u8 method() {
-        Outer local <- { inner: { a: 4, b: 5 } };
-        Outer full <- { inner: { a: 4, b: 5 }, n: 6 };
+        OuterPair local <- { inner: { a: 4, b: 5 } };
+        OuterPair full <- { inner: { a: 4, b: 5 }, n: 6 };
         return local.n + full.n + member.a + memberFull.b;
     }
 }
 
-i32 positions() {
+i32 positionsStructPartial() {
     HeaderPoint point <- { y: 2 };
     HeaderValue value <- { bits: 3 };
     mut i32 total <- 0;
-    for (Pair step <- { b: 1 }; total < 3; total +<- 1) {
+    for (PairPair step <- { b: 1 }; total < 3; total +<- 1) {
         total +<- step.b;
     }
     return point.x + value.whole + total;
 }
 
-i32 main() {
-    i32 sum <- globalPair.a + globalFull.b + globalPoint.x + globalPointFull.y + globalValue.whole + Holder.method() + positions();
+i32 entryStructPartial() {
+    i32 sum <- globalPairStructPartial.a + globalFullStructPartial.b + globalPointStructPartial.x + globalPointFullStructPartial.y + globalValueStructPartial.whole + HolderStructPartial.method() + positionsStructPartial();
     return sum;
 }

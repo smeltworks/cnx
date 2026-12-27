@@ -6,17 +6,17 @@
 //
 // NEGATIVE CONTROL: the table that index writes is `mut`, so that write stays
 // silent.
-struct Pick {
+struct PickTargetIndex {
     u8 idx;
 }
 
-Pick first <- { idx: 0 };
-Pick second <- { idx: 0 };
-mut bool flag <- true;
-mut u8[4] table;
+PickTargetIndex firstTargetIndex <- { idx: 0 };
+PickTargetIndex secondTargetIndex <- { idx: 0 };
+mut bool flagTargetIndex <- true;
+mut u8[4] tableTargetIndex;
 
-u32 main() {
-    first.idx <- 1;
-    table[((flag = true) ? first : second).idx] <- 7;
+u32 entryTargetIndex() {
+    firstTargetIndex.idx <- 1;
+    tableTargetIndex[((flagTargetIndex = true) ? firstTargetIndex : secondTargetIndex).idx] <- 7;
     return 0;
 }

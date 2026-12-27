@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "lib.hpp"
 
 #ifdef __cplusplus
@@ -13,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Writer__relabel(void);
+void WriterFileScope__relabel(void);
+uint32_t runFileScope(void);
 
 #ifdef __cplusplus
 }

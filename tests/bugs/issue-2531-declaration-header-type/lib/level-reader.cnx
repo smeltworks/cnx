@@ -4,7 +4,7 @@
 // declares them.
 #include "other-levels.h"
 
-u32 levelReaderBits() {
+u32 levelReaderBitsLevel() {
     u32 first <- Level.type_bit_length;
     u32 second <- Height.type_bit_length;
     return first + second + Window.type_bit_length;

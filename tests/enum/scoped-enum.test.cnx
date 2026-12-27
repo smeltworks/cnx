@@ -2,7 +2,7 @@
 // Tests enums declared inside scopes with proper prefixing
 u8 defaultValue <- 3;
 
-scope Motor {
+scope MotorScopedEnum {
     public enum State {
         IDLE,
         RUNNING,
@@ -30,12 +30,12 @@ scope Motor {
 }
 
 // Usage from outside the scope
-mut Motor.State externalState <- Motor.State.IDLE;
+mut MotorScopedEnum.State externalState <- MotorScopedEnum.State.IDLE;
 
-void main() {
-    (void)Motor.start();
+void entryScopedEnum() {
+    (void)MotorScopedEnum.start();
 
-    if (Motor.current = Motor.State.RUNNING) {
-        externalState <- Motor.State.STALLED;
+    if (MotorScopedEnum.current = MotorScopedEnum.State.RUNNING) {
+        externalState <- MotorScopedEnum.State.STALLED;
     }
 }

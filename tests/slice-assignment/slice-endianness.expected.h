@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t runSliceEndianness(void);
+uint32_t runEndianness(void);
 
 #ifdef __cplusplus
 }

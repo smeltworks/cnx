@@ -14,30 +14,30 @@
 // emitted, and the header named something that is not a type -- `cnx` exited
 // 0 and gcc rejected the output.
 //
-// `Later` is the declaration-order control: its struct is declared ABOVE the
+// `LaterScopeLocal` is the declaration-order control: its struct is declared ABOVE the
 // function it references. Registration used to happen during the same
 // source-order walk that read references, so this order resolved the field bare
 // even when the other order worked.
 
-scope Timing {
+scope TimingScopeLocal {
     public u32 tickSource() {
         return 40;
     }
 
-    public struct Config {
+    public struct ConfigScopeLocal {
         tickSource tick;
         u32 divisor;
     }
 
     public u32 run() {
-        mut Config cfg;
+        mut ConfigScopeLocal cfg;
         cfg.tick <- tickSource;
         cfg.divisor <- 4;
         return cfg.tick() + cfg.divisor;
     }
 }
 
-scope Later {
+scope LaterScopeLocal {
     public struct Holder {
         producer make;
     }
@@ -60,87 +60,87 @@ scope Later {
 //    is itself a type. A scope function IS a type (ADR-029), so it captures; a
 //    scope variable is not, so it does not."
 //
-// `Shadow` is the capture half and is the most consequential behavior change
-// here: on main this field emits the GLOBAL `Config`, on this branch it emits
+// `ShadowScopeLocal` is the capture half and is the most consequential behavior change
+// here: on main this field emits the GLOBAL `ConfigScopeLocal`, on this branch it emits
 // `Shadow__Config_fp`. Nothing in the suite noticed.
 //
 // `NoCapture` is the negative control. An assertion catches under-enforcement;
 // a control catches OVER-enforcement. Adding "variable" to TYPE_FORMING_KINDS
 // would silently break ADR-057 -- this makes that fail instead.
 
-struct Config {
+struct ConfigScopeLocal {
     u32 x;
 }
 
-scope Shadow {
-    public u32 Config() {
+scope ShadowScopeLocal {
+    public u32 ConfigScopeLocal() {
         return 9;
     }
 
     public struct Wrapper {
-        Config c;
+        ConfigScopeLocal c;
     }
 
     public u32 run() {
         mut Wrapper w;
-        w.c <- Config;
+        w.c <- ConfigScopeLocal;
         return w.c();
     }
 }
 
 // Two controls, one per type-forming kind ADR-057 lets a scope variable share a
-// name with: a global ENUM (`NoCapture`) and the global STRUCT `Config` above
+// name with: a global ENUM (`NoCapture`) and the global STRUCT `ConfigScopeLocal` above
 // (`NoCaptureStruct`). Each field type stays the global type.
-enum Mode {
+enum ModeScopeLocal {
     ALPHA <- 1,
     BETA <- 2
 }
 
 scope NoCapture {
-    u32 Mode <- 5;
+    u32 ModeScopeLocal <- 5;
 
     public struct Holder {
-        Mode m;
+        ModeScopeLocal m;
     }
 
     public u32 run() {
         // `global.` is required in VALUE position because the scope variable
         // shadows the enum -- ADR-057 diagnoses that. The FIELD TYPE above is
-        // the half under test: it stays the global `Mode`, because a scope
+        // the half under test: it stays the global `ModeScopeLocal`, because a scope
         // variable is not type-forming.
-        Holder h <- { m: global.Mode.BETA };
-        return (u32)h.m + Mode;
+        Holder h <- { m: global.ModeScopeLocal.BETA };
+        return (u32)h.m + ModeScopeLocal;
     }
 }
 
 scope NoCaptureStruct {
-    u32 Config <- 5;
+    u32 ConfigScopeLocal <- 5;
 
     public struct Holder {
-        Config c;
+        ConfigScopeLocal c;
     }
 
     public u32 run() {
-        // As above, for a struct: the field stays the global `Config`, and in
+        // As above, for a struct: the field stays the global `ConfigScopeLocal`, and in
         // VALUE position the bare name is the scope variable.
         Holder h <- { c: { x: 2 } };
-        return h.c.x + Config;
+        return h.c.x + ConfigScopeLocal;
     }
 }
 
-u32 main() {
-    u32 timing <- Timing.run();
+u32 runScopeLocal() {
+    u32 timing <- TimingScopeLocal.run();
     if (timing != 44) {
         return 1;
     }
 
-    u32 later <- Later.run();
+    u32 later <- LaterScopeLocal.run();
     if (later != 2) {
         return 2;
     }
 
     // Scope function shadowing a global struct name: the FUNCTION captures.
-    u32 shadowed <- Shadow.run();
+    u32 shadowed <- ShadowScopeLocal.run();
     if (shadowed != 9) {
         return 3;
     }

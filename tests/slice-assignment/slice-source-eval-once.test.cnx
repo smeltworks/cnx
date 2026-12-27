@@ -12,7 +12,7 @@ u32 nextSliceValue() {
     return 0x11223344;
 }
 
-u32 runSliceSourceEvalOnce() {
+u32 runEval() {
     mut u8[8] buffer;
     buffer[0, 4] <- nextSliceValue();
 

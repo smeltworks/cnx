@@ -2,18 +2,18 @@
 // a plain count and 8 bytes of data.
 #include "b-struct.h"
 
-void bumpB(mut u32 n) {
+void bumpBStructB(mut u32 n) {
     n <- n + 1;
 }
 
-void bumpCounterB() {
-    bumpB(counter.count);
+void bumpCounterBStructB() {
+    bumpBStructB(counter.count);
 }
 
-u32 counterB() {
+u32 counterBStructB() {
     return counter.count;
 }
 
-u32 bFrameCount() {
+u32 bFrameCountStructB() {
     return frame.data.type_element_count;
 }

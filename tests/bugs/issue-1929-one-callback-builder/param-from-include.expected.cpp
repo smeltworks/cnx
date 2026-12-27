@@ -9,13 +9,13 @@
 // test-adr: 029
 // Issue #1929: one builder makes every callback typedef, local and included.
 //
-// `callIt` is declared HERE and takes a parameter typed by `tickSource`, a
-// function-as-type declared in the INCLUDE. The typedef for `callIt` must name
+// `callItFromInclude` is declared HERE and takes a parameter typed by `tickSourceTick`, a
+// function-as-type declared in the INCLUDE. The typedef for `callItFromInclude` must name
 // `tickSource_fp` for that parameter. Before #1929 a second, parse-tree builder
 // rebuilt local typedefs after every included one existed, so this always
 // resolved. With one builder, building each typedef as it was found meant
-// `callIt` could be built before `tickSource` was known and get the function's
-// name (`tickSource`) where a type belongs -- which does not compile. The
+// `callItFromInclude` could be built before `tickSourceTick` was known and get the function's
+// name (`tickSourceTick`) where a type belongs -- which does not compile. The
 // builder now finds every function-as-type before it builds any.
 //
 // The header must also declare `tickSource_fp` BEFORE `callIt_fp`, which names
@@ -23,8 +23,8 @@
 // gcc read `tickSource_fp` as a parameter name and rejected the header.
 // param-declared-later.test.cnx is the same-file half.
 //
-// `useCaller` takes `callIt` itself as a parameter so the typedef is used, not
-// only declared: `c(tickSource)` calls through a `callIt_fp`.
+// `useCallerFromInclude` takes `callItFromInclude` itself as a parameter so the typedef is used, not
+// only declared: `c(tickSourceTick)` calls through a `callIt_fp`.
 #include "tick-lib.hpp"
 
 #include <stdint.h>
@@ -42,16 +42,16 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-uint32_t callIt(tickSource_fp source) {
+uint32_t callItFromInclude(tickSourceTick_fp source) {
     return cnx_clamp_add_u32(source(), 1U);
 }
 
-uint32_t useCaller(callIt_fp c) {
-    return c(tickSource);
+uint32_t useCallerFromInclude(callItFromInclude_fp c) {
+    return c(tickSourceTick);
 }
 
-int main(void) {
-    const uint32_t result = useCaller(callIt);
+uint32_t runFromInclude(void) {
+    const uint32_t result = useCallerFromInclude(callItFromInclude);
     if (result != 4) {
         return 1U;
     }

@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void TestScope__increment(uint32_t& x);
-uint32_t TestScope__accumulate(uint32_t& sum, const uint32_t value);
-void TestScope__doubleIncrement(uint32_t& x);
-void TestScope__switchIncrement(uint32_t& x, const uint32_t mode);
-uint32_t TestScope__readOnly(const uint32_t x);
-uint32_t TestScope__mixedParams(uint32_t& counter, const uint32_t multiplier);
+void TestScopeScopeModified__increment(uint32_t& x);
+uint32_t TestScopeScopeModified__accumulate(uint32_t& sum, const uint32_t value);
+void TestScopeScopeModified__doubleIncrement(uint32_t& x);
+void TestScopeScopeModified__switchIncrement(uint32_t& x, const uint32_t mode);
+uint32_t TestScopeScopeModified__readOnly(const uint32_t x);
+uint32_t TestScopeScopeModified__mixedParams(uint32_t& counter, const uint32_t multiplier);
+uint32_t runScopeModified(void);
 
 #ifdef __cplusplus
 }

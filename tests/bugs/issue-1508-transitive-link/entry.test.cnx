@@ -18,8 +18,8 @@
 // a guard.
 #include "mid.cnx"
 
-u32 main() {
-    u32 v <- viaMid();
+u32 runEntr() {
+    u32 v <- viaMidMid();
     if (v != 5) {
         return 1;
     }

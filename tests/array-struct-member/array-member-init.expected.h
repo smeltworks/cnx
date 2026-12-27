@@ -23,6 +23,9 @@ typedef struct ArrayMemberInit__Packet {
     uint32_t checksum;
 } ArrayMemberInit__Packet;
 
+/* Function prototypes */
+uint32_t runArrayInit(void);
+
 #ifdef __cplusplus
 }
 #endif

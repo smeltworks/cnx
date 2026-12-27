@@ -10,7 +10,7 @@
 // #1283 review: a callback array sized by a C macro still holds the default
 // function in every element. cnx reads the macro's integer value from the
 // header, so it can spell each element; the dimension stays the macro.
-#include "handler_sizes.h"
+#include "../../../../../tests/bugs/issue-1283-adr029-init-at-declaration/handler_sizes.h"
 
 #include <stdint.h>
 
@@ -31,20 +31,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // default: the snapshots assert the initializer each declaration gets.
 // Each is `mut`: a read-only struct is given every field where it is
 // declared (E0966), and that declaration would assert nothing here.
-uint32_t onSample(const uint32_t input) {
+uint32_t onSampleSized(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
 
-Inner Inner_init(void) {
-    Inner value = { onSample };
+InnerSized InnerSized_init(void) {
+    InnerSized value = { onSampleSized };
     return value;
 }
 
-Bank Bank_init(void) {
-    Bank value = { { onSample, onSample, onSample }, { { onSample }, { onSample } } };
+BankSized BankSized_init(void) {
+    BankSized value = { { onSampleSized, onSampleSized, onSampleSized }, { { onSampleSized }, { onSampleSized } } };
     return value;
 }
 
-Bank globalBank = { { onSample, onSample, onSample }, { { onSample }, { onSample } } };
+BankSized globalBankSized = { { onSampleSized, onSampleSized, onSampleSized }, { { onSampleSized }, { onSampleSized } } };
 
-Bank b = { { onSample, onSample, onSample }, { { onSample }, { onSample } } };
+BankSized bSized = { { onSampleSized, onSampleSized, onSampleSized }, { { onSampleSized }, { onSampleSized } } };

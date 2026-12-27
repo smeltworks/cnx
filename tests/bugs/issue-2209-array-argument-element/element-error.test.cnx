@@ -5,34 +5,34 @@
 // a string array of another capacity, was accepted at exit 0 and misread.
 #include "readers.cnx"
 
-u8 third(u8[4] buf) {
+u8 thirdElem(u8[4] buf) {
     return buf[2];
 }
 
-u32 count(string<8>[2] names) {
+u32 countElem(string<8>[2] names) {
     return names[1].value_char_count;
 }
 
-u16[4] words <- [1, 2, 3, 4];
-u8[4] bytes <- [1, 2, 3, 4];
-string<4>[2] small <- ["ab", "cd"];
-string<8>[2] labels <- ["ab", "cd"];
+u16[4] wordsElem <- [1, 2, 3, 4];
+u8[4] bytesElem <- [1, 2, 3, 4];
+string<4>[2] smallElem <- ["ab", "cd"];
+string<8>[2] labelsElem <- ["ab", "cd"];
 
-void f() {
+void fElem() {
     // NEGATIVE CONTROL -- an array of the parameter's element type.
-    u8 ok <- third(bytes);
-    u8 okIncluded <- fourth(bytes);
-    u32 okStrings <- count(labels);
+    u8 ok <- thirdElem(bytesElem);
+    u8 okIncluded <- fourthRead(bytesElem);
+    u32 okStrings <- countElem(labelsElem);
 
     // ASSERTION 1 -- another element type.
-    u8 a <- third(words);
+    u8 a <- thirdElem(wordsElem);
     // ASSERTION 2 -- a string array of another capacity.
-    u32 b <- count(small);
+    u32 b <- countElem(smallElem);
     // ASSERTION 3 -- a callee declared across an include.
-    u8 c <- fourth(words);
+    u8 c <- fourthRead(wordsElem);
 
     // NEGATIVE CONTROL -- a ternary whose arms both have the element type.
-    u8 okTernary <- third((bytes[0] = 1) ? bytes : bytes);
+    u8 okTernary <- thirdElem((bytesElem[0] = 1) ? bytesElem : bytesElem);
     // ASSERTION 4 -- a ternary's arm of another element type.
-    u8 d <- third((bytes[0] = 1) ? bytes : words);
+    u8 d <- thirdElem((bytesElem[0] = 1) ? bytesElem : wordsElem);
 }

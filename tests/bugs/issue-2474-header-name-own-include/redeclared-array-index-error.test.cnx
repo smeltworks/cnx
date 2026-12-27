@@ -4,7 +4,7 @@
 // have 4 elements, and there is no element 6 of either.
 #include "lib/redeclared-array.h"
 
-u8 readSample() {
+u8 readSampleRedeclaredIndex() {
     u8 s <- samples[6];
     return s;
 }
@@ -14,7 +14,7 @@ u8 readReading() {
     return r;
 }
 
-void main() {
-    (void)readSample();
+void entryRedeclaredIndex() {
+    (void)readSampleRedeclaredIndex();
     (void)readReading();
 }

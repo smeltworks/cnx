@@ -5,17 +5,17 @@
 // in-range read of the global stays silent.
 #include "handler_sizes.h"
 
-struct Bank {
+struct BankIndexBounds {
     u32[N_HANDLERS] counts;
 }
 
-u32[N_HANDLERS] arr <- [0*];
-Bank bank <- { counts: [0*] };
+u32[N_HANDLERS] arrIndexBounds <- [0*];
+BankIndexBounds bankIndexBounds <- { counts: [0*] };
 
-u32 main() {
-    u32 a <- arr[5];
-    u32 b <- bank.counts[3];
-    u32 ok <- arr[2];
+u32 entryIndexBounds() {
+    u32 a <- arrIndexBounds[5];
+    u32 b <- bankIndexBounds.counts[3];
+    u32 ok <- arrIndexBounds[2];
     u32[N_HANDLERS] loc <- [0*];
     loc[4] <- 1;
     return a + b + ok;

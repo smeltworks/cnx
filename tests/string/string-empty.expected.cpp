@@ -8,6 +8,6 @@
 #include <string.h>
 
 // ADR-045: Test empty string declaration
-extern const char buffer[65] = "";
+extern const char bufferEmpty[65] = "";
 
 extern const char largeBuffer[257] = "";

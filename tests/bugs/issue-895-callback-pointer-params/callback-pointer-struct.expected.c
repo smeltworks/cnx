@@ -12,7 +12,7 @@
 // element, a struct literal and a `mut` argument. A parameter passed on goes
 // as the callee takes it: a C++ reference to the pointer parameter by its
 // address, and the pointer parameter to a C++ reference by its value.
-#include "struct-cb.h"
+#include "../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
 
 #include <stdint.h>
 
@@ -37,18 +37,18 @@ uint32_t phandler(const CPt* p) {
     return sumOf(p);
 }
 
-void reset(CPt* p) {
+void resetCallbackStruct(CPt* p) {
     p->x = 10U;
     p->y = 20U;
 }
 
-uint32_t forward(const CPt* r) {
+uint32_t forwardCallbackStruct(const CPt* r) {
     return phandler(r);
 }
 
-int main(void) {
+uint32_t runCallbackStruct(void) {
     set_ccb(phandler);
-    set_cfill(reset);
+    set_cfill(resetCallbackStruct);
     const CPt a = { .x = 1U, .y = 2U };
     const uint32_t v = phandler(&a);
     if (v != 3) {
@@ -58,7 +58,7 @@ int main(void) {
     if (w != 7) {
         return 2U;
     }
-    const Holder h = { .pt = { .x = 5U, .y = 6U }, .pts = {{ .x = 7U, .y = 8U }, { .x = 9U, .y = 10U }} };
+    const HolderCallbackStruct h = { .pt = { .x = 5U, .y = 6U }, .pts = {{ .x = 7U, .y = 8U }, { .x = 9U, .y = 10U }} };
     const uint32_t f = phandler(&h.pt);
     if (f != 11) {
         return 3U;
@@ -68,14 +68,14 @@ int main(void) {
         return 4U;
     }
     CPt m = { .x = 0U, .y = 0U };
-    reset(&m);
+    resetCallbackStruct(&m);
     if (m.x != 10) {
         return 5U;
     }
     if (m.y != 20) {
         return 6U;
     }
-    const uint32_t g = forward(&a);
+    const uint32_t g = forwardCallbackStruct(&a);
     if (g != 3) {
         return 7U;
     }

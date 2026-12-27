@@ -43,102 +43,102 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a struct initializer with a string<N> field is built before its statement, yet its field values run only when the operand holding it runs: the right of && and of ||, a middle operand of a chain, and each arm of a ternary
-uint32_t calls = 0U;
+uint32_t callsStringField = 0U;
 
-uint32_t w(const Named& x) {
+uint32_t wStringField(const NamedStringField& x) {
     return x.n;
 }
 
-uint32_t bump(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint32_t bumpStringField(void) {
+    callsStringField = cnx_clamp_add_u32(callsStringField, 1U);
     return 1U;
 }
 
-int main(void) {
+uint32_t runStringField(void) {
     const uint32_t a = 0U;
     const char t[9] = "hi";
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp1 = (a == 1);
     if (cnx_tmp1) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp0 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp0 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp0.s, t, 8U);
-        cnx_tmp1 = (w(cnx_tmp0) == 1);
+        cnx_tmp1 = (wStringField(cnx_tmp0) == 1);
     }
     const bool skippedAnd = cnx_tmp1;
     if (skippedAnd != false) {
         return 1U;
     }
-    if (calls != 0) {
+    if (callsStringField != 0) {
         return 2U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp3 = (a == 0);
     if (cnx_tmp3) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp2 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp2 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp2.s, t, 8U);
-        cnx_tmp3 = (w(cnx_tmp2) == 1);
+        cnx_tmp3 = (wStringField(cnx_tmp2) == 1);
     }
     const bool ranAnd = cnx_tmp3;
     if (ranAnd != true) {
         return 3U;
     }
-    if (calls != 1) {
+    if (callsStringField != 1) {
         return 4U;
     }
     /* C11 6.5.14p4, C++ [expr.log.or]: right operand of `||` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is true). */
     bool cnx_tmp5 = (a == 0);
     if (!cnx_tmp5) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp4 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp4 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp4.s, t, 8U);
-        cnx_tmp5 = (w(cnx_tmp4) == 1);
+        cnx_tmp5 = (wStringField(cnx_tmp4) == 1);
     }
     const bool skippedOr = cnx_tmp5;
     if (skippedOr != true) {
         return 5U;
     }
-    if (calls != 1) {
+    if (callsStringField != 1) {
         return 6U;
     }
     /* C11 6.5.14p4, C++ [expr.log.or]: right operand of `||` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is true). */
     bool cnx_tmp7 = (a == 1);
     if (!cnx_tmp7) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp6 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp6 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp6.s, t, 8U);
-        cnx_tmp7 = (w(cnx_tmp6) == 1);
+        cnx_tmp7 = (wStringField(cnx_tmp6) == 1);
     }
     const bool ranOr = cnx_tmp7;
     if (ranOr != true) {
         return 7U;
     }
-    if (calls != 2) {
+    if (callsStringField != 2) {
         return 8U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp9 = (a == 0);
     if (cnx_tmp9) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp8 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp8 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp8.s, t, 8U);
-        cnx_tmp9 = (w(cnx_tmp8) == 1);
+        cnx_tmp9 = (wStringField(cnx_tmp8) == 1);
     }
     const bool chain = cnx_tmp9 && (a == 1);
     if (chain != false) {
         return 9U;
     }
-    if (calls != 3) {
+    if (callsStringField != 3) {
         return 10U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     uint32_t cnx_tmp11;
     if (a == 1) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp10 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp10 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp10.s, t, 8U);
-        cnx_tmp11 = w(cnx_tmp10);
+        cnx_tmp11 = wStringField(cnx_tmp10);
     } else {
         cnx_tmp11 = 7U;
     }
@@ -146,16 +146,16 @@ int main(void) {
     if (falseArm != 7) {
         return 11U;
     }
-    if (calls != 3) {
+    if (callsStringField != 3) {
         return 12U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     uint32_t cnx_tmp13;
     if (a == 0) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp12 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp12 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp12.s, t, 8U);
-        cnx_tmp13 = w(cnx_tmp12);
+        cnx_tmp13 = wStringField(cnx_tmp12);
     } else {
         cnx_tmp13 = 7U;
     }
@@ -163,7 +163,7 @@ int main(void) {
     if (trueArm != 1) {
         return 13U;
     }
-    if (calls != 4) {
+    if (callsStringField != 4) {
         return 14U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
@@ -172,15 +172,15 @@ int main(void) {
         cnx_tmp15 = 5U;
     } else {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp14 = { .s = { 0 }, .n = bump() };
+        NamedStringField cnx_tmp14 = { .s = { 0 }, .n = bumpStringField() };
         cnx_string_copy(cnx_tmp14.s, t, 8U);
-        cnx_tmp15 = w(cnx_tmp14);
+        cnx_tmp15 = wStringField(cnx_tmp14);
     }
     const uint32_t elseArm = cnx_tmp15;
     if (elseArm != 5) {
         return 15U;
     }
-    if (calls != 4) {
+    if (callsStringField != 4) {
         return 16U;
     }
     return 0U;

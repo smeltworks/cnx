@@ -13,23 +13,23 @@
 // isCallbackTypeUsedAsFieldType is what separates "a plain function with a
 // compatible signature" from "a function used as a type" when validating a
 // callback assignment. Deriving it from the broader reference set rejected
-// this file, which transpiles on main: `install` makes myHandler a referenced
+// this file, which transpiles on main: `installNominal` makes myHandlerNominal a referenced
 // parameter type, which then failed nominal typing at the assignment.
-void onReceive(const Message* msg) {
+void onReceiveNominal(const MessageNominal* msg) {
 }
 
-void myHandler(const Message* msg) {
+void myHandlerNominal(const MessageNominal* msg) {
 }
 
-Controller Controller_init(void) {
-    Controller value = { .handler = onReceive };
+ControllerNominal ControllerNominal_init(void) {
+    ControllerNominal value = { .handler = onReceiveNominal };
     return value;
 }
 
-void install(myHandler_fp handler) {
+void installNominal(myHandlerNominal_fp handler) {
 }
 
-void demo(void) {
-    Controller controller = { .handler = onReceive };
-    controller.handler = myHandler;
+void demoNominal(void) {
+    ControllerNominal controller = { .handler = onReceiveNominal };
+    controller.handler = myHandlerNominal;
 }

@@ -4,17 +4,17 @@
 // scope member / same file cell of each code. The other fixtures here assert
 // these rules in methods; a member's initializer is a reference too.
 
-enum EColor {
+enum EColorScope {
     RED,
     GREEN
 }
 
-scope Vault {
+scope VaultScope {
     u32 secret <- 1;
     public u32 open <- 2;
 
     // E0435: the scope's own member reached through the scope's name.
-    u32 self <- Vault.open;
+    u32 self <- VaultScope.open;
 
     // NEGATIVE CONTROL -- the sanctioned spelling.
     u32 selfOk <- this.open;
@@ -22,22 +22,22 @@ scope Vault {
 
 scope Thief {
     // E0436: a private member of another scope.
-    u32 stolen <- Vault.secret;
+    u32 stolen <- VaultScope.secret;
 
     // NEGATIVE CONTROL -- a public member of the same scope.
-    u32 borrowed <- Vault.open;
+    u32 borrowed <- VaultScope.open;
 }
 
-scope Palette {
-    u32 EColor <- 3;
+scope PaletteScope {
+    u32 EColorScope <- 3;
 
     // E0437: the global enum, shadowed by the member above, reached bare.
-    u32 favourite <- EColor.RED;
+    u32 favourite <- EColorScope.RED;
 
     // NEGATIVE CONTROL -- `global.` past the shadow.
-    u32 second <- (u32)global.EColor.GREEN;
+    u32 second <- (u32)global.EColorScope.GREEN;
 }
 
-u32 main() {
-    return Vault.open;
+u32 entryScope() {
+    return VaultScope.open;
 }

@@ -7,14 +7,14 @@
 // of ICR is a named field, so the register has no Reserved bits a store would
 // have to keep (#2591).
 
-enum Clear {
+enum ClearOneZero {
     Nothing,
     Overrun,
     Framing
 }
 
-bitmap8 Status {
-    Clear CLEAR[2],
+bitmap8 StatusOneZero {
+    ClearOneZero CLEAR[2],
     NOISE,
     PARITY,
     IDLE,
@@ -23,13 +23,13 @@ bitmap8 Status {
     CHARACTER_MATCH
 }
 
-register Uart {
-    0x00 w1c Status ICR,
+register UartOneZero {
+    0x00 w1c StatusOneZero ICR,
 }
 
-Uart UART1(0x40011000);
+UartOneZero UART1(0x40011000);
 
-void main() {
-    UART1.ICR.CLEAR <- Clear.Overrun;
-    UART1.ICR.CLEAR <- Clear.Nothing;
+void entryOneZero() {
+    UART1.ICR.CLEAR <- ClearOneZero.Overrun;
+    UART1.ICR.CLEAR <- ClearOneZero.Nothing;
 }

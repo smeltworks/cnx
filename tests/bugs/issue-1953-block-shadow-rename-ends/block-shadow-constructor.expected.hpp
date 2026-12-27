@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t shared;
+extern const uint32_t sharedBlockConstructor;
+
+/* Function prototypes */
+uint32_t runBlockConstructor(void);
 
 #ifdef __cplusplus
 }

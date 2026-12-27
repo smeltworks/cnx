@@ -6,7 +6,7 @@
 #pragma target host
 #include "untyped-argument.h"
 
-u32 main() {
+u32 entryUntypedMacro() {
     // NEGATIVE CONTROL: an `i32` holds the sum
     u32 fits <- read_word(1, LARGE + THOUSAND);
     // ASSERTION

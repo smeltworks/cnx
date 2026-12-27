@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsBoolean
  *   bit0: bit 0
  *   bit1: bit 1
  *   bit2: bit 2
@@ -23,7 +23,10 @@ extern "C" {
  *   bit6: bit 6
  *   bit7: bit 7
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsBoolean;
+
+/* Function prototypes */
+uint32_t runBoolean(void);
 
 #ifdef __cplusplus
 }

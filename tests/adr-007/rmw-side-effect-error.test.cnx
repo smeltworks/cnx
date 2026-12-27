@@ -7,47 +7,47 @@
 // different element than the read (E0890). The silent lines are controls: a
 // plain element write evaluates once, a write-1 register member is written
 // without being read, and an index with no side effect is fine.
-bitmap8 Mode {
+bitmap8 ModeSide {
     fast,
     slow,
-    level[6]
+    levelSide[6]
 }
 
-register GpioPort {
+register GpioPortSide {
     0x00 rw u32 DR,
     0x04 wo u32 DR_SET,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortSide GPIOSide(0x40000000);
 
-struct Pair {
+struct PairSide {
     u8 lo;
     u32 bits;
 }
 
-mut u8[4] arr <- [0*];
-mut Pair[2] pairs;
-mut f32 level <- 0.0;
-mut Mode[4] modes;
+mut u8[4] arrSide <- [0*];
+mut PairSide[2] pairsSide;
+mut f32 levelSide <- 0.0;
+mut ModeSide[4] modesSide;
 volatile u8 vidx <- 0;
-mut u32 word <- 0;
+mut u32 wordSide <- 0;
 
-u8 idx() {
+u8 idxSide() {
     return 1;
 }
 
-void update() {
+void updateSide() {
     u8 i <- 2;
-    arr[idx()][3] <- true;
-    word[idx()] <- true;
-    arr[vidx][2, 4] <- 5;
-    modes[idx()].fast <- true;
-    GPIO.DR[idx()] <- true;
-    pairs[idx()].bits[3] <- true;
-    level[idx()] <- true;
-    arr[idx()] <- 7;
-    GPIO.DR_SET[idx()] <- true;
-    arr[i][3] <- true;
-    word[i] <- true;
-    modes[i].slow <- true;
+    arrSide[idxSide()][3] <- true;
+    wordSide[idxSide()] <- true;
+    arrSide[vidx][2, 4] <- 5;
+    modesSide[idxSide()].fast <- true;
+    GPIOSide.DR[idxSide()] <- true;
+    pairsSide[idxSide()].bits[3] <- true;
+    levelSide[idxSide()] <- true;
+    arrSide[idxSide()] <- 7;
+    GPIOSide.DR_SET[idxSide()] <- true;
+    arrSide[i][3] <- true;
+    wordSide[i] <- true;
+    modesSide[i].slow <- true;
 }

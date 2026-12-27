@@ -10,7 +10,7 @@
 
 // `global.SCALE_F` names the header's macro past the member that shadows it
 // (ADR-057), and is typed as the bare name is (#1688 review)
-scope Motor {
+scope MotorFloatMacro {
     f32 SCALE_F <- 1.0;
 
     public f32 run(u32 i) {
@@ -19,7 +19,7 @@ scope Motor {
     }
 }
 
-void main() {
+void entryFloatMacro() {
     u32 i <- 3;
     f32 k <- 1.0;
 

@@ -5,7 +5,7 @@
 // declares: a struct by its address, an array, and a number it writes.
 #include "placed-functions.h"
 
-u32 main() {
+u32 runPrototype() {
     mut placed_t config <- { rate: 1, level: 2 };
     placed_setup(config);
     if (config.rate != 9) {

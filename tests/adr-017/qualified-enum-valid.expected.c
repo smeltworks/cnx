@@ -10,40 +10,40 @@
 // test-execution
 // Tests: Unqualified enum values work correctly when type context is enum
 // Valid: assignment to enum type
-const Priority globalPriority = Priority__LOW;
+const PriorityQualifiedValid globalPriority = PriorityQualifiedValid__LOW;
 
 // Valid: return type is Priority (enum)
-Priority getPriority(void) {
-    return Priority__HIGH;
+PriorityQualifiedValid getPriority(void) {
+    return PriorityQualifiedValid__HIGH;
 }
 
 // Valid: parameter has enum type - use qualified comparison for now
 // (Unqualified in comparison requires type inference from left operand - future enhancement)
-uint32_t priorityToValue(const Priority p) {
-    if (p == Priority__LOW) {
+uint32_t priorityToValue(const PriorityQualifiedValid p) {
+    if (p == PriorityQualifiedValid__LOW) {
         return 1U;
     }
-    if (p == Priority__MEDIUM) {
+    if (p == PriorityQualifiedValid__MEDIUM) {
         return 2U;
     }
-    if (p == Priority__HIGH) {
+    if (p == PriorityQualifiedValid__HIGH) {
         return 3U;
     }
     return 0U;
 }
 
 // Valid: switch on enum type with unqualified case labels
-uint32_t switchPriority(const Priority p) {
+uint32_t switchPriority(const PriorityQualifiedValid p) {
     switch (p) {
-        case Priority__LOW: {
+        case PriorityQualifiedValid__LOW: {
             return 10U;
             break;
         }
-        case Priority__MEDIUM: {
+        case PriorityQualifiedValid__MEDIUM: {
             return 20U;
             break;
         }
-        case Priority__HIGH: {
+        case PriorityQualifiedValid__HIGH: {
             return 30U;
             break;
         }
@@ -54,35 +54,35 @@ uint32_t switchPriority(const Priority p) {
     return 0U;
 }
 
-int main(void) {
-    if (globalPriority != Priority__LOW) {
+uint32_t runQualifiedValid(void) {
+    if (globalPriority != PriorityQualifiedValid__LOW) {
         return 1U;
     }
-    const Priority p = getPriority();
-    if (p != Priority__HIGH) {
+    const PriorityQualifiedValid p = getPriority();
+    if (p != PriorityQualifiedValid__HIGH) {
         return 2U;
     }
-    const uint32_t lowVal = priorityToValue(Priority__LOW);
+    const uint32_t lowVal = priorityToValue(PriorityQualifiedValid__LOW);
     if (lowVal != 1) {
         return 3U;
     }
-    const uint32_t medVal = priorityToValue(Priority__MEDIUM);
+    const uint32_t medVal = priorityToValue(PriorityQualifiedValid__MEDIUM);
     if (medVal != 2) {
         return 4U;
     }
-    const uint32_t highVal = priorityToValue(Priority__HIGH);
+    const uint32_t highVal = priorityToValue(PriorityQualifiedValid__HIGH);
     if (highVal != 3) {
         return 5U;
     }
-    const uint32_t switchLow = switchPriority(Priority__LOW);
+    const uint32_t switchLow = switchPriority(PriorityQualifiedValid__LOW);
     if (switchLow != 10) {
         return 6U;
     }
-    const uint32_t switchMed = switchPriority(Priority__MEDIUM);
+    const uint32_t switchMed = switchPriority(PriorityQualifiedValid__MEDIUM);
     if (switchMed != 20) {
         return 7U;
     }
-    const uint32_t switchHigh = switchPriority(Priority__HIGH);
+    const uint32_t switchHigh = switchPriority(PriorityQualifiedValid__HIGH);
     if (switchHigh != 30) {
         return 8U;
     }

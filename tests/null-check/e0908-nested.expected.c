@@ -12,12 +12,12 @@
 #include <string.h>
 #include <stddef.h>
 
-char buffer[257] = "";
+char bufferNested[257] = "";
 
 void testNested(void) {
     FILE* c_file = fopen("test.txt", "r");
     if (c_file != NULL) {
-        const char* c_line = fgets(buffer, 257, c_file);
+        const char* c_line = fgets(bufferNested, 257, c_file);
         if (c_line != NULL) {
             (void)printf("%s", c_line);
         }

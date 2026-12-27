@@ -3,8 +3,8 @@
 // test-link: dev_impl.c
 // The cross-file form of `file-scope-var`: the handles are declared in an
 // included `.cnx`, so this file sees them ONLY through that file's generated
-// header. It declared `extern Dev shared;` against the definition's
-// `Dev* shared`, so the includer used a different variable from the one its
+// header. It declared `extern Dev sharedHandles;` against the definition's
+// `Dev* sharedHandles`, so the includer used a different variable from the one its
 // helper defined.
 //
 // Not marked `test-adr: 030`, like #1722's cross-file fixture: the matrix
@@ -13,24 +13,24 @@
 #include "dev.h"
 #include "handles.cnx"
 
-i32 main() {
-    shared <- dev_create();
-    dev_poke(shared);
-    i32 single <- dev_pokes(shared);
+u32 runScopeVar() {
+    sharedHandles <- device_create();
+    device_poke(sharedHandles);
+    i32 single <- device_pokes(sharedHandles);
     if (single != 1) {
         return 1;
     }
 
-    sharedPair[0] <- dev_create();
-    dev_poke(sharedPair[0]);
-    i32 element <- dev_pokes(sharedPair[0]);
+    sharedPairHandles[0] <- device_create();
+    device_poke(sharedPairHandles[0]);
+    i32 element <- device_pokes(sharedPairHandles[0]);
     if (element != 1) {
         return 2;
     }
 
-    Rack.attach();
-    dev_poke(Rack.unit);
-    i32 unit <- dev_pokes(Rack.unit);
+    RackHandles.attach();
+    device_poke(RackHandles.unit);
+    i32 unit <- device_pokes(RackHandles.unit);
     if (unit != 1) {
         return 3;
     }

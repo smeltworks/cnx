@@ -4,16 +4,16 @@
 // itself reads it unchecked.
 #include <string.h>
 
-string<32> haystack <- "hello hello";
-mut bool found;
-mut bool same;
+string<32> haystackUnchecked <- "hello hello";
+mut bool foundUnchecked;
+mut bool sameUnchecked;
 
-void main() {
-    cstring c_pos <- strstr(haystack, "lo");
-    found <- strcmp(c_pos, "lo") = 0;
-    same <- strcmp(c_pos, "lo") != 0;
+void entryUnchecked() {
+    cstring c_pos <- strstr(haystackUnchecked, "lo");
+    foundUnchecked <- strcmp(c_pos, "lo") = 0;
+    sameUnchecked <- strcmp(c_pos, "lo") != 0;
     // Negative control: the C_NULL comparison itself, and a checked call
     if (c_pos != C_NULL) {
-        found <- strcmp(c_pos, "lo") = 0;
+        foundUnchecked <- strcmp(c_pos, "lo") = 0;
     }
 }

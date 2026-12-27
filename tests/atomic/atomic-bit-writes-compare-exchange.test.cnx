@@ -7,7 +7,7 @@
 // and a u64. The written values are not literals, and the file has no other
 // `bool`, so 2.2 plans <stdbool.h> for the single-bit writes' operand.
 
-bitmap8 Flags {
+bitmap8 FlagsCompare {
     A,
     B,
     Mode[3],
@@ -16,27 +16,27 @@ bitmap8 Flags {
     E
 }
 
-atomic u32 word;
-atomic i32 sword;
-atomic u64 dword;
-atomic Flags flags;
-atomic f32 fl;
+atomic u32 wordCompare;
+atomic i32 swordCompare;
+atomic u64 dwordCompare;
+atomic FlagsCompare flagsCompare;
+atomic f32 flCompare;
 atomic f64 dbl;
 
-void set(u32 x) {
-    word[3] <- x > 5;
-    word[2, 3] <- x;
-    sword[4] <- x > 6;
-    sword[8, 4] <- x;
-    dword[40] <- x > 7;
-    flags.Mode <- 3;
-    flags.A <- x > 8;
-    fl[31] <- x > 9;
-    fl[0, 4] <- x;
+void setCompare(u32 x) {
+    wordCompare[3] <- x > 5;
+    wordCompare[2, 3] <- x;
+    swordCompare[4] <- x > 6;
+    swordCompare[8, 4] <- x;
+    dwordCompare[40] <- x > 7;
+    flagsCompare.Mode <- 3;
+    flagsCompare.A <- x > 8;
+    flCompare[31] <- x > 9;
+    flCompare[0, 4] <- x;
     dbl[63] <- x > 10;
     dbl[0, 8] <- x;
 }
 
-void main() {
-    set(6);
+void entryCompare() {
+    setCompare(6);
 }

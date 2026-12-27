@@ -9,7 +9,7 @@
 // C reads it (#1498 review): a variable of one passed to a pointer to it
 // passes its address, which the callee stores through, and an array of them
 // passes the address of its first element.
-#include "handlers.h"
+#include "../../../../../tests/bugs/issue-1498-function-pointer-out-parameter/handlers.h"
 
 #include <stdint.h>
 

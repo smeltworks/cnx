@@ -2,7 +2,7 @@
 // test-execution
 // test-adr: 057, 016
 
-scope Counter {
+scope CounterScope {
     mut u32 value <- 0;
 
     public void increment() {
@@ -14,10 +14,10 @@ scope Counter {
     }
 }
 
-u32 main() {
-    Counter.increment();
-    Counter.increment();
-    u32 result <- Counter.getValue();
+u32 runScope() {
+    CounterScope.increment();
+    CounterScope.increment();
+    u32 result <- CounterScope.getValue();
     if (result != 2) {
         return 1;
     }

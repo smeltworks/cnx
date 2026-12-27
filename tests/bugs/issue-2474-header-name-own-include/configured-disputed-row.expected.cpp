@@ -9,8 +9,8 @@
 // Issue #2514: the files that include configured-grid.h read grid's rows as
 // 4 and 2, but both read a row as 3 elements, so a row's count is 3 as a
 // value and as a dimension; only the number of rows is unknown.
-#include "lib/configured.h"
-#include "lib/configured-grid.h"
+#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured.h"
+#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-grid.h"
 #include "lib/grid-reader.hpp"
 
 #include <stdint.h>
@@ -28,9 +28,9 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a - (uint32_t)b);
 }
 
-uint8_t row[3] = {};
+uint8_t rowDisputedRow[3] = {};
 
-int main(void) {
+uint32_t runDisputedRow(void) {
     const uint32_t count = 3;
     if (count != 3) {
         return 1U;
@@ -44,6 +44,6 @@ int main(void) {
     if (8 != 8) {
         return 4U;
     }
-    row[0] = 1U;
-    return cnx_clamp_sub_u32(gridReader(), 1U);
+    rowDisputedRow[0] = 1U;
+    return cnx_clamp_sub_u32(gridReaderGrid(), 1U);
 }

@@ -4,8 +4,8 @@
 // definition, so it does not guess: mode has no width here.
 #include "lib/respelled.h"
 
-mut spot_reg_t r;
+mut spot_reg_t rWidthRedefined;
 
-void main() {
-    r.mode <- 1;
+void entryWidthRedefined() {
+    rWidthRedefined.mode <- 1;
 }

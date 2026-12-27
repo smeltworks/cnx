@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*add_fp)(const uint32_t, const uint32_t);
+typedef uint32_t (*addMacroArguments_fp)(const uint32_t, const uint32_t);
 
 /* Function prototypes */
-uint32_t add(const uint32_t a, const uint32_t b);
-uint32_t Panel__area(const uint32_t width, const uint32_t height);
-uint32_t Panel__fixed(void);
-uint32_t through(add_fp callback);
+uint32_t addMacroArguments(const uint32_t a, const uint32_t b);
+uint32_t PanelMacroArguments__area(const uint32_t width, const uint32_t height);
+uint32_t PanelMacroArguments__fixed(void);
+uint32_t throughMacroArguments(addMacroArguments_fp callback);
+uint32_t runMacroArguments(void);
 
 #ifdef __cplusplus
 }

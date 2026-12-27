@@ -14,14 +14,15 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__OFF = 0,
-    Mode__LOW = 1,
-    Mode__MEDIUM = 2,
-    Mode__HIGH = 3
-} Mode;
+    ModeSwitchBranch__OFF = 0,
+    ModeSwitchBranch__LOW = 1,
+    ModeSwitchBranch__MEDIUM = 2,
+    ModeSwitchBranch__HIGH = 3
+} ModeSwitchBranch;
 
 /* Function prototypes */
-uint32_t calculatePower(const Mode mode);
+uint32_t calculatePower(const ModeSwitchBranch mode);
+uint32_t runSwitchBranch(void);
 
 #ifdef __cplusplus
 }

@@ -8,7 +8,7 @@
 mut u8[lanes.type_element_count] lanesCopy;
 mut u8[spots5.type_element_count] spotsCopy;
 
-u32 main() {
+u32 runTags() {
     if (lanesCopy.type_element_count != 2) {
         return 1;
     }

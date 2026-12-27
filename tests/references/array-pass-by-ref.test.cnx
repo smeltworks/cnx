@@ -7,7 +7,7 @@ void setElement(mut u32[10] arr, u32 index, u32 value) {
 }
 
 // Function that sums array elements
-u32 sumArray(u32[5] arr, u32 count) {
+u32 sumArrayArrayPass(u32[5] arr, u32 count) {
     mut u32 sum <- 0;
     mut u32 i <- 0;
     while (i < count) {
@@ -35,7 +35,7 @@ void copyArray(u32[4] src, mut u32[4] dst, u32 count) {
     }
 }
 
-u32 main() {
+u32 runArrayPass() {
 
     // Test setElement
     mut u32[10] data;
@@ -52,7 +52,7 @@ u32 main() {
         return 2;
     }
 
-    // Test sumArray
+    // Test sumArrayArrayPass
     mut u32[5] nums;
     nums[0] <- 10;
     nums[1] <- 20;
@@ -60,13 +60,13 @@ u32 main() {
     nums[3] <- 40;
     nums[4] <- 50;
 
-    mut u32 total <- sumArray(nums, 5);
+    mut u32 total <- sumArrayArrayPass(nums, 5);
     if (total != 150) {
         return 3;
     }
 
     // Sum partial array
-    total <- sumArray(nums, 3);
+    total <- sumArrayArrayPass(nums, 3);
     if (total != 60) {
         return 4;
     }

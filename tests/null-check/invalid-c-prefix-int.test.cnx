@@ -6,6 +6,6 @@ i32 getCount() {
     return 42;
 }
 
-void test() {
+void testInt() {
     i32 c_count <- getCount(); // ERROR: c_ prefix on non-nullable
 }

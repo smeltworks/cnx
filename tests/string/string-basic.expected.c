@@ -8,6 +8,6 @@
 #include <string.h>
 
 // ADR-045: Test basic string declaration with initializer
-const char message[65] = "Hello, World!";
+const char messageBasic[65] = "Hello, World!";
 
-const char name[6] = "Hello";
+const char nameBasic[6] = "Hello";

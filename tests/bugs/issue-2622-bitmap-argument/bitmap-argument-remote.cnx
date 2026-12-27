@@ -5,11 +5,11 @@
 
 #include "bitmap-argument-remote-word.cnx"
 
-bitmap8 NearFlags {
+bitmap8 NearFlagsRemote {
     LOW[4],
     HIGH[4]
 }
 
-u8 nearTake(NearFlags value) {
+u8 nearTakeRemote(NearFlagsRemote value) {
     return value;
 }

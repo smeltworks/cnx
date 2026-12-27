@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "callee-subscript.test.hpp"
+
 // test-execution
 // #1760 review: a declaration is a pointer (#895) only when its initializer IS
 // a call of a C function returning one. `get_buf()[2]` is an element of that
 // pointer, a byte, but was declared `uint8_t*`: -Wint-conversion, an error
 // under -Werror and by default in GCC 14.
-#include "buf_source.h"
+#include "../../../../../tests/bugs/issue-1668-callee-subscript/buf_source.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runCalleeSubscript(void) {
     const uint8_t x = get_buf()[2U];
     if (x != 30) {
         return 1U;

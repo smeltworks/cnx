@@ -83,7 +83,7 @@ void Visibility__setPrivateCounter(const uint8_t value) {
     Visibility__privateCounter = value;
 }
 
-int main(void) {
+uint32_t runPublicPrivate(void) {
     if (Visibility__publicCounter != 10) {
         return 1U;
     }

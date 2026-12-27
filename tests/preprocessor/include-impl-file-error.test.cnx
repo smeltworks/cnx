@@ -5,6 +5,6 @@
 
 #include "implementation.c"
 
-void test() {
+void testImpl() {
     // This should not be reached - transpile should fail
 }

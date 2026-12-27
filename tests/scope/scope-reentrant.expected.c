@@ -44,7 +44,7 @@ uint32_t Reentrant__outer(const uint32_t x) {
     return Reentrant__outer_temp;
 }
 
-int main(void) {
+uint32_t runReentrant(void) {
     const uint32_t result = Reentrant__outer(10U);
     if (result != 10) {
         return 1U;

@@ -14,7 +14,7 @@
 
 extern const uint8_t SENSOR_CHIP_SELECT_PIN = 10U;
 
-extern const uint8_t pin = 3U;
+extern const uint8_t pinScopeGlobal = 3U;
 
 /* Scope: Fails */
 Adafruit_MAX31856 Fails__device(SENSOR_CHIP_SELECT_PIN);
@@ -24,13 +24,13 @@ void Fails__init(void) {
 
 // A scope member of the same name still wins over the global
 /* Scope: Shadowed */
-const uint8_t Shadowed__pin = 7U;
-Adafruit_MAX31856 Shadowed__device(Shadowed__pin);
+const uint8_t Shadowed__pinScopeGlobal = 7U;
+Adafruit_MAX31856 Shadowed__device(Shadowed__pinScopeGlobal);
 
 void Shadowed__init(void) {
 }
 
-int main(void) {
+void entryScopeGlobal(void) {
     Fails__init();
     Shadowed__init();
 }

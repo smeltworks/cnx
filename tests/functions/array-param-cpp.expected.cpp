@@ -24,12 +24,12 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // test-execution
 // Tests: cnx style array parameters in C++ mode
 // Bug: u8[8] param generated as uint8_t& instead of uint8_t param[8]
-void fillBuffer(uint8_t buf[8]) {
+void fillBufferParamCpp(uint8_t buf[8]) {
     buf[0] = 0xAAU;
     buf[1] = 0xBBU;
 }
 
-uint8_t readFirst(const uint8_t data[8]) {
+uint8_t readFirstParamCpp(const uint8_t data[8]) {
     return data[0U];
 }
 
@@ -43,9 +43,9 @@ uint8_t sumFirstTwo(uint8_t buf[8], const uint8_t ref[4]) {
     return cnx_clamp_add_u8(buf[0U], ref[1U]);
 }
 
-int main(void) {
+uint32_t runParamCpp(void) {
     uint8_t buffer[8] = {};
-    fillBuffer(buffer);
+    fillBufferParamCpp(buffer);
     if (buffer[0U] != 0xAA) {
         return 1U;
     }
@@ -54,7 +54,7 @@ int main(void) {
     }
     uint8_t data[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     data[0] = 42U;
-    const uint8_t val = readFirst(data);
+    const uint8_t val = readFirstParamCpp(data);
     if (val != 42) {
         return 3U;
     }

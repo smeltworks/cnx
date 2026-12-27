@@ -12,11 +12,11 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1,
-    EColor__BLUE = 2,
-    EColor__COUNT = 3
-} EColor;
+    EColorArrayTypes__RED = 0,
+    EColorArrayTypes__GREEN = 1,
+    EColorArrayTypes__BLUE = 2,
+    EColorArrayTypes__COUNT = 3
+} EColorArrayTypes;
 
 #ifdef __cplusplus
 }

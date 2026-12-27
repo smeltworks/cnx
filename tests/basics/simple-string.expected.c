@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "simple-string.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
 // test-execution
 // Tests: Fixed-size string type
 // Demonstrates: string<N> declaration, assignment, properties
-int main(void) {
+uint32_t runSimpleString(void) {
     const char greeting[11] = "Hello";
     if ((uint32_t) strlen(greeting) != 5) {
         return 1U;

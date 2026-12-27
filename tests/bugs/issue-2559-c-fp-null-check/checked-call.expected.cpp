@@ -8,24 +8,24 @@
 // test-execution
 // #2559: a call through a C function pointer compiles once a C_NULL check
 // holds, under ADR-046's rules for where a check holds.
-#include "fp.h"
+#include "../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-float through(const getter_t g) {
+float throughCheckedCall(const getter_t g) {
     if (g == nullptr) {
         return 0.0;
     }
     return g();
 }
 
-float quarter(void) {
+float quarterCheckedCall(void) {
     return 0.25;
 }
 
-int main(void) {
-    const getter_t local = quarter;
+uint32_t runCheckedCall(void) {
+    const getter_t local = quarterCheckedCall;
     const float q = local();
     if (q != 0.25) {
         return 7U;
@@ -59,7 +59,7 @@ int main(void) {
     if (d != 2.0) {
         return 5U;
     }
-    const float e = through(h_getter);
+    const float e = throughCheckedCall(h_getter);
     if (e != 0.5) {
         return 6U;
     }

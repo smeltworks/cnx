@@ -8,7 +8,7 @@
 // NEGATIVE CONTROL: a literal whose every escape is followed by another
 // escape or by its end is written whole.
 
-u8 main() {
+u32 runTerminated() {
     string<8> octal <- "\101b";
     string<8> threeDigits <- "x\1012";
     string<8> hex <- "\x41g\101\x42";

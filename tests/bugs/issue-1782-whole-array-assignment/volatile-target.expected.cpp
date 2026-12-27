@@ -25,29 +25,29 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // through a pointer so the call runs once. The pointer kept only the element
 // type and dropped `volatile`, which C rejects under -Werror and which would
 // turn each register write into a plain store.
-volatile uint8_t regs[2][2] = {{0U, 0U}, {0U, 0U}};
+volatile uint8_t regsVolatileTarget[2][2] = {{0U, 0U}, {0U, 0U}};
 
-volatile uint8_t flags[2] = {};
+volatile uint8_t flagsVolatileTarget[2] = {};
 
-uint32_t rowCalls = 0U;
+uint32_t rowCallsVolatileTarget = 0U;
 
-uint32_t row(void) {
-    rowCalls = cnx_clamp_add_u32(rowCalls, 1U);
+uint32_t rowVolatileTarget(void) {
+    rowCallsVolatileTarget = cnx_clamp_add_u32(rowCallsVolatileTarget, 1U);
     return 1U;
 }
 
-int main(void) {
+uint32_t runVolatileTarget(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp0[2] = {5U, 6U};
-    volatile uint8_t (*const cnx_tmp1)[2] = &regs[row()];
+    volatile uint8_t (*const cnx_tmp1)[2] = &regsVolatileTarget[rowVolatileTarget()];
     for (uint32_t cnx_tmp2 = 0U; cnx_tmp2 < 2U; cnx_tmp2++) {
         (*cnx_tmp1)[cnx_tmp2] = cnx_tmp0[cnx_tmp2];
     }
-    if (rowCalls != 1) {
+    if (rowCallsVolatileTarget != 1) {
         return 1U;
     }
-    const uint8_t first = regs[1U][0U];
-    const uint8_t second = regs[1U][1U];
+    const uint8_t first = regsVolatileTarget[1U][0U];
+    const uint8_t second = regsVolatileTarget[1U][1U];
     if (first != 5) {
         return 2U;
     }
@@ -57,9 +57,9 @@ int main(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp3[2] = {1U, 0U};
     for (uint32_t cnx_tmp4 = 0U; cnx_tmp4 < 2U; cnx_tmp4++) {
-        flags[cnx_tmp4] = cnx_tmp3[cnx_tmp4];
+        flagsVolatileTarget[cnx_tmp4] = cnx_tmp3[cnx_tmp4];
     }
-    const uint8_t flag = flags[0U];
+    const uint8_t flag = flagsVolatileTarget[0U];
     if (flag != 1) {
         return 4U;
     }

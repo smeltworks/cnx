@@ -4,11 +4,11 @@
 // parameter gets E0915 -- through `this.` and to a top-level function
 // (#1203). CONTROL: a `mut` scope member passed by `this.` stays silent.
 
-void bumpShared(mut u32 value) {
+void bumpSharedScopeMethod(mut u32 value) {
     value +<- 1;
 }
 
-scope Counter {
+scope CounterScopeMethod {
     mut u32 total <- 0;
 
     void bump(mut u32 value) {
@@ -17,7 +17,7 @@ scope Counter {
 
     public void run() {
         this.bump(5);
-        bumpShared(7);
+        bumpSharedScopeMethod(7);
         this.bump(this.total);
     }
 }

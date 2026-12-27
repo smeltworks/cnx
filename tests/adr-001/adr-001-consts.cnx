@@ -5,7 +5,7 @@
 // which needs to KNOW the operand is a string. That knowledge is what degrades
 // across a file boundary, so it is the half whose cross-file cells can fail for
 // a reason the same-file cells cannot.
-string<16> GREETING <- "hello";
+string<16> GREETINGConsts <- "hello";
 
-u8 FIVE <- 5;
-u8 ALSO_FIVE <- 5;
+u8 FIVEConsts <- 5;
+u8 ALSO_FIVEConsts <- 5;

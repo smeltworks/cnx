@@ -3,30 +3,30 @@
 // E0879 across TWO include hop(s), in a scope member initializer, a scope
 // method and a top-level function: the callback type `onWrite` takes `mut`
 // from its declaration in an included file, so a function whose parameter is
-// read-only does not match it. CONTROL: each placement of `writes`, which
+// read-only does not match it. CONTROL: each placement of `writesContextsTransitive`, which
 // declares `mut`, is silent.
 
 #include "imported-relay.cnx"
 
-void reads(u32 v) {}
+void readsContextsTransitive(u32 v) {}
 
-void writes(mut u32 v) {
+void writesContextsTransitive(mut u32 v) {
     v <- 1;
 }
 
-scope Board {
-    Slot wrong <- { handler: reads };
-    Slot right <- { handler: writes };
-    mut Slot wired;
+scope BoardContextsTransitive {
+    SlotLib wrong <- { handler: readsContextsTransitive };
+    SlotLib right <- { handler: writesContextsTransitive };
+    mut SlotLib wired;
 
-    public void wire() {
-        this.wired.handler <- reads;
-        this.wired.handler <- writes;
+    public void wireContextsTransitive() {
+        this.wired.handler <- readsContextsTransitive;
+        this.wired.handler <- writesContextsTransitive;
     }
 }
 
-void wire() {
-    mut Slot s;
-    s.handler <- reads;
-    s.handler <- writes;
+void wireContextsTransitive() {
+    mut SlotLib s;
+    s.handler <- readsContextsTransitive;
+    s.handler <- writesContextsTransitive;
 }

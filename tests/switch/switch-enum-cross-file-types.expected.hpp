@@ -12,10 +12,10 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EStatus__PENDING = 0,
-    EStatus__ACTIVE = 1,
-    EStatus__COMPLETED = 2
-} EStatus;
+    EStatusCross__PENDING = 0,
+    EStatusCross__ACTIVE = 1,
+    EStatusCross__COMPLETED = 2
+} EStatusCross;
 
 #ifdef __cplusplus
 }

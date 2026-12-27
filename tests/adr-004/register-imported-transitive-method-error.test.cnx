@@ -7,7 +7,7 @@
 
 #include "register-relay.cnx"
 
-scope Board {
+scope BoardImported {
     // NEGATIVE CONTROL -- the rw member written and read, and the ro member
     // read, from a method of this scope.
     public u32 okAccess() {
@@ -23,10 +23,10 @@ scope Board {
     }
 }
 
-void main() {
+void entryImported() {
     // ASSERTION 3 -- read of a wo member in a top-level function (E0870).
     u32 value <- HW.COMMAND;
     // ASSERTION 4 -- zero to a w1s bit in a top-level function (E0872).
     HW.SET[3] <- false;
-    Board.go();
+    BoardImported.go();
 }

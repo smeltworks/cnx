@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char title[9];
-extern uint32_t ticks;
+extern const char titleStrlenNo[9];
+extern uint32_t ticksStrlenNo;
 
 /* Function prototypes */
-uint32_t tick(void);
+uint32_t tickStrlenNo(void);
+uint32_t runStrlenNo(void);
 
 #ifdef __cplusplus
 }

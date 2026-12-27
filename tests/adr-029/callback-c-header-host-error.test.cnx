@@ -6,15 +6,15 @@
 #pragma target host
 #include "callback-c-header-clock.h"
 
-u32 tickSource() {
+u32 tickSourceHost() {
     return 0;
 }
 
-struct Timer {
-    tickSource tick;
+struct TimerHost {
+    tickSourceHost tick;
 }
 
-Timer ok <- { tick: clock32 };
+TimerHost okHost <- { tick: clock32 };
 
 // ASSERTION -- unsigned long is 64 bits here, and is not uint32_t.
-Timer bad <- { tick: millis };
+TimerHost badHost <- { tick: millis };

@@ -26,88 +26,88 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // name, without asking which declaration the name binds -- so a local that
 // shadows a global or a scope member passed the global or the member, and
 // the call wrote it. Each shadowed call is beside the same call unshadowed.
-uint32_t x = 100U;
+uint32_t xByReference = 100U;
 
-extern const uint8_t buf[4] = {1U, 2U, 3U, 4U};
+extern const uint8_t bufByReference[4] = {1U, 2U, 3U, 4U};
 
-void bump(uint32_t& v) {
+void bumpByReference(uint32_t& v) {
     v = cnx_clamp_add_u32(v, 1U);
 }
 
-uint8_t first(const uint8_t b[4]) {
+uint8_t firstByReference(const uint8_t b[4]) {
     return b[0U];
 }
 
-/* Scope: Sc */
-static uint32_t Sc__m = 500U;
-static const uint8_t Sc__mb[4] = {5U, 6U, 7U, 8U};
+/* Scope: ScByReference */
+static uint32_t ScByReference__m = 500U;
+static const uint8_t ScByReference__mb[4] = {5U, 6U, 7U, 8U};
 
-uint32_t Sc__shadowed(void) {
+uint32_t ScByReference__shadowed(void) {
     uint32_t m = 5U;
-    bump(m);
+    bumpByReference(m);
     return m;
 }
 
-uint32_t Sc__control(void) {
-    bump(Sc__m);
-    return Sc__m;
+uint32_t ScByReference__control(void) {
+    bumpByReference(ScByReference__m);
+    return ScByReference__m;
 }
 
-uint8_t Sc__shadowedArray(void) {
+uint8_t ScByReference__shadowedArray(void) {
     const uint8_t mb[4] = {9U, 9U, 9U, 9U};
-    return first(mb);
+    return firstByReference(mb);
 }
 
-uint8_t Sc__controlArray(void) {
-    return first(Sc__mb);
+uint8_t ScByReference__controlArray(void) {
+    return firstByReference(ScByReference__mb);
 }
 
-uint32_t local(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `local__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    uint32_t local__x = 7U;
-    bump(local__x);
-    return local__x;
+uint32_t localByReference(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xByReference` emitted as `localByReference__xByReference` (a plain `xByReference` would hide the file-scope `xByReference` for the rest of its scope, so `global.xByReference` would reach the local). */
+    uint32_t localByReference__xByReference = 7U;
+    bumpByReference(localByReference__xByReference);
+    return localByReference__xByReference;
 }
 
 uint8_t localArray(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `buf` emitted as `localArray__buf` (a plain `buf` would hide the file-scope `buf` for the rest of its scope, so `global.buf` would reach the local). */
-    const uint8_t localArray__buf[4] = {7U, 7U, 7U, 7U};
-    return first(localArray__buf);
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `bufByReference` emitted as `localArray__bufByReference` (a plain `bufByReference` would hide the file-scope `bufByReference` for the rest of its scope, so `global.bufByReference` would reach the local). */
+    const uint8_t localArray__bufByReference[4] = {7U, 7U, 7U, 7U};
+    return firstByReference(localArray__bufByReference);
 }
 
-int main(void) {
-    const uint32_t s = Sc__shadowed();
+uint32_t runByReference(void) {
+    const uint32_t s = ScByReference__shadowed();
     if (s != 6) {
         return 1U;
     }
-    const uint32_t l = local();
+    const uint32_t l = localByReference();
     if (l != 8) {
         return 2U;
     }
-    if (x != 100) {
+    if (xByReference != 100) {
         return 3U;
     }
-    const uint32_t c = Sc__control();
+    const uint32_t c = ScByReference__control();
     if (c != 501) {
         return 4U;
     }
-    bump(x);
-    if (x != 101) {
+    bumpByReference(xByReference);
+    if (xByReference != 101) {
         return 5U;
     }
     const uint8_t a = localArray();
     if (a != 7) {
         return 6U;
     }
-    const uint8_t sa = Sc__shadowedArray();
+    const uint8_t sa = ScByReference__shadowedArray();
     if (sa != 9) {
         return 7U;
     }
-    const uint8_t ca = Sc__controlArray();
+    const uint8_t ca = ScByReference__controlArray();
     if (ca != 5) {
         return 8U;
     }
-    const uint8_t g = first(buf);
+    const uint8_t g = firstByReference(bufByReference);
     if (g != 1) {
         return 9U;
     }

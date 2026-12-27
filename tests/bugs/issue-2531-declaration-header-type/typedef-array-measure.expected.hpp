@@ -8,21 +8,24 @@
 
 #include <stdint.h>
 #include "lib/rows.hpp"
-#include "lib/row-types.h"
+#include "../../../../../tests/bugs/issue-2531-declaration-header-type/lib/row-types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Frame {
+typedef struct FrameMeasure {
     row_t data;
-} Frame;
+} FrameMeasure;
 
 /* External variables */
-extern const row_t rows;
-extern const uint16_t plain[4];
-extern const row_t Store__kept;
+extern const row_t rowsMeasure;
+extern const uint16_t plainMeasure[4];
+extern const row_t StoreMeasure__kept;
+
+/* Function prototypes */
+uint32_t runMeasure(void);
 
 #ifdef __cplusplus
 }

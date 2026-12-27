@@ -1,17 +1,17 @@
 // test-execution
 // Tests: Direct enum assignment (no method call)
 
-scope Motor {
+scope MotorEnumDirect {
     public enum EMode {
         OFF <- 0,
         LOW <- 1
     }
 }
 
-u32 main() {
+u32 runEnumDirect() {
     // Direct assignment - should work
-    Motor.EMode motorMode <- Motor.EMode.OFF;
-    if (motorMode != Motor.EMode.OFF) {
+    MotorEnumDirect.EMode motorMode <- MotorEnumDirect.EMode.OFF;
+    if (motorMode != MotorEnumDirect.EMode.OFF) {
         return 1;
     }
     return 0;

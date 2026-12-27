@@ -6,7 +6,7 @@
 // is checked, and a one, an rw member and a nonzero range are controls that
 // must stay silent.
 
-bitmap8 Pins {
+bitmap8 PinsField {
     A,
     B,
     C,
@@ -15,21 +15,21 @@ bitmap8 Pins {
     R7
 }
 
-register GpioPort {
-    0x00 wo Pins DR_SET,
-    0x04 w1c Pins STATUS,
-    0x08 w1s Pins SET,
-    0x0C rw Pins DATA,
+register GpioPortField {
+    0x00 wo PinsField DR_SET,
+    0x04 w1c PinsField STATUS,
+    0x08 w1s PinsField SET,
+    0x0C rw PinsField DATA,
 }
 
-GpioPort GPIO(0x40000000);
+GpioPortField GPIOField(0x40000000);
 
-bool OFF <- false;
+bool OFFField <- false;
 
-scope Drive {
+scope DriveField {
     register PwmChannel {
-        0x00 w1c Pins FLAGS,
-        0x04 wo Pins CTRL,
+        0x00 w1c PinsField FLAGS,
+        0x04 wo PinsField CTRL,
     }
 
     PwmChannel PWM(0x40001000);
@@ -45,16 +45,16 @@ scope Drive {
     }
 }
 
-void go() {
-    GPIO.DR_SET.LED <- false;
-    GPIO.DR_SET.LED <- false;
-    GPIO.DR_SET.LED <- OFF;
-    GPIO.STATUS.LED <- false;
-    GPIO.SET.LED <- false;
-    GPIO.DR_SET.Mode <- 0;
-    Drive.PWM.CTRL.Mode <- 0;
-    global.GPIO.STATUS.LED <- false;
-    GPIO.DR_SET.LED <- true;
-    GPIO.DR_SET.Mode <- 5;
-    GPIO.DATA.LED <- false;
+void goField() {
+    GPIOField.DR_SET.LED <- false;
+    GPIOField.DR_SET.LED <- false;
+    GPIOField.DR_SET.LED <- OFFField;
+    GPIOField.STATUS.LED <- false;
+    GPIOField.SET.LED <- false;
+    GPIOField.DR_SET.Mode <- 0;
+    DriveField.PWM.CTRL.Mode <- 0;
+    global.GPIOField.STATUS.LED <- false;
+    GPIOField.DR_SET.LED <- true;
+    GPIOField.DR_SET.Mode <- 5;
+    GPIOField.DATA.LED <- false;
 }

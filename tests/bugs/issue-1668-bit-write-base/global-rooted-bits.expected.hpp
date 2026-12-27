@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct P {
+typedef struct PBits {
     uint8_t bits;
-} P;
+} PBits;
 
 /* External variables */
-extern P gp;
-extern P S__gp;
+extern PBits gpBits;
+extern PBits SBits__gpBits;
 
 /* Function prototypes */
-void S__f(void);
+void SBits__f(void);
+uint32_t runBits(void);
 
 #ifdef __cplusplus
 }

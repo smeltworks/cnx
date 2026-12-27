@@ -16,7 +16,7 @@ u32 selectByBool(bool flag, u32 ifTrue, u32 ifFalse) {
     return ifFalse;
 }
 
-u32 main() {
+u32 runConst() {
 
     // Test 1: Read true const parameter
     bool result <- readConstBool(true);

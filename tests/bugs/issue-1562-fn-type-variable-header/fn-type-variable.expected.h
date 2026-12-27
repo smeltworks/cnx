@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tick_fp)(void);
+typedef uint32_t (*tickFn_fp)(void);
 
 /* External variables */
-extern tick_fp sink;
-extern tick_fp sinks[2];
+extern tickFn_fp sinkFn;
+extern tickFn_fp sinks[2];
 
 /* Function prototypes */
-uint32_t tick(void);
-uint32_t tock(void);
+uint32_t tickFn(void);
+uint32_t tockFn(void);
+uint32_t runFn(void);
 
 #ifdef __cplusplus
 }

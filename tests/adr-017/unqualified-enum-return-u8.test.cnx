@@ -2,14 +2,14 @@
 // test-adr: 017
 // Tests: Unqualified enum value in non-enum return type should error
 
-enum Color {
+enum ColorU8 {
     RED <- 0,
     GREEN <- 1,
     BLUE <- 2
 }
 
 // NEGATIVE CONTROL -- returned from a function OF the enum's type.
-Color pick() {
+ColorU8 pickU8() {
     return RED;
 }
 

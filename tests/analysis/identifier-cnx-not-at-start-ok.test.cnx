@@ -8,7 +8,7 @@
 u8 my_cnx_buffer <- 1;
 u8 buffer_cnx <- 2;
 
-u32 main() {
+u32 runCnx() {
     if (my_cnx_buffer != 1) {
         return 1;
     }

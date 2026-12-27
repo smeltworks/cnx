@@ -14,16 +14,16 @@
 // same reason: `dev_spare`, a `Dev*`, into a `Dev**`, and `dev_slots`, a
 // `Dev**`, into the `Dev***` of `dev_slots_open`.
 //
-// Controls: the same handles passed to `dev_poke` and `dev_pokes`, whose
+// Controls: the same handles passed to `out_poke` and `out_pokes`, whose
 // parameters are `Dev*`, stay unchanged -- the #1722 fixtures pin that rule
 // too -- and so does `dev_slots` passed to a `Dev**`. It was briefly
 // `&dev_slots` there: the registry said only "a pointer" for a `Dev**`.
 #include "devout.h"
 
-mut Dev gdev;
-mut Dev[2] gdevs;
+mut Dev gdevOpaqueOut;
+mut Dev[2] gdevsOpaqueOut;
 
-scope Board {
+scope BoardOpaqueOut {
     mut Dev held;
 
     public void make() {
@@ -31,11 +31,11 @@ scope Board {
     }
 
     public void poke() {
-        global.dev_poke(this.held);
+        global.out_poke(this.held);
     }
 
     public i32 pokes() {
-        i32 n <- global.dev_pokes(this.held);
+        i32 n <- global.out_pokes(this.held);
         return n;
     }
 }
@@ -44,17 +44,17 @@ scope Board {
 i32 makeLocal() {
     mut Dev d;
     dev_create_into(d);
-    dev_poke(d);
-    dev_poke(d);
-    i32 n <- dev_pokes(d);
+    out_poke(d);
+    out_poke(d);
+    i32 n <- out_pokes(d);
     return n;
 }
 
-i32 main() {
+u32 runOpaqueOut() {
     // A scope member.
-    Board.make();
-    Board.poke();
-    i32 held <- Board.pokes();
+    BoardOpaqueOut.make();
+    BoardOpaqueOut.poke();
+    i32 held <- BoardOpaqueOut.pokes();
     if (held != 1) {
         return 1;
     }
@@ -66,25 +66,25 @@ i32 main() {
     }
 
     // A file-scope variable.
-    dev_create_into(gdev);
-    dev_poke(gdev);
-    i32 fileScope <- dev_pokes(gdev);
+    dev_create_into(gdevOpaqueOut);
+    out_poke(gdevOpaqueOut);
+    i32 fileScope <- out_pokes(gdevOpaqueOut);
     if (fileScope != 1) {
         return 3;
     }
 
     // One element of an array of handles.
-    dev_create_into(gdevs[1]);
-    dev_poke(gdevs[1]);
-    i32 element <- dev_pokes(gdevs[1]);
+    dev_create_into(gdevsOpaqueOut[1]);
+    out_poke(gdevsOpaqueOut[1]);
+    i32 element <- out_pokes(gdevsOpaqueOut[1]);
     if (element != 1) {
         return 4;
     }
 
     // A handle a C variable holds.
     dev_create_into(dev_spare);
-    dev_poke(dev_spare);
-    i32 spare <- dev_pokes(dev_spare);
+    out_poke(dev_spare);
+    i32 spare <- out_pokes(dev_spare);
     if (spare != 1) {
         return 5;
     }

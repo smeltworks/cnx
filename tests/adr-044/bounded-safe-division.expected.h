@@ -30,7 +30,8 @@ uint8_t pastTypeSharedClamp(const uint8_t n);
 uint8_t sharedWrapRemainder(const uint8_t n, const uint8_t d);
 uint8_t plainRemainderIntoClamp(const uint8_t n, const uint8_t d);
 uint8_t zeroDivisor(const uint8_t n, const uint8_t d);
-uint8_t plain(const uint8_t n, const uint8_t d);
+uint8_t plainSafe(const uint8_t n, const uint8_t d);
+uint32_t runSafe(void);
 
 #ifdef __cplusplus
 }

@@ -28,21 +28,21 @@
 // through three public VARIABLES whose own dimensions name it, and those take
 // a different closure edge -- so that fixture stays green with this edge
 // broken. Nothing else here names Size.
-/* Scope: Internal */
+/* Scope: InternalReached */
 
 typedef enum {
-    Internal__Size__A = 0,
-    Internal__Size__B = 1,
-    Internal__Size__COUNT = 2
-} Internal__Size;
+    InternalReached__Size__A = 0,
+    InternalReached__Size__B = 1,
+    InternalReached__Size__COUNT = 2
+} InternalReached__Size;
 
-uint32_t Internal__measure(const Internal__Buffer& b) {
+uint32_t InternalReached__measure(const InternalReached__Buffer& b) {
     return b.len;
 }
 
-int main(void) {
-    const Internal__Buffer b = { .data = {0U, 0U}, .len = 3U };
-    const uint32_t got = Internal__measure(b);
+int32_t entryReached(void) {
+    const InternalReached__Buffer b = { .data = {0U, 0U}, .len = 3U };
+    const uint32_t got = InternalReached__measure(b);
     if (got != 3) {
         return 1;
     }

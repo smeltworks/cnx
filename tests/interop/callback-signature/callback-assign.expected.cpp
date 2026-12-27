@@ -7,7 +7,7 @@
 
 #include "callback-assign.test.hpp"
 
-#include "callback_types.h"
+#include "../../../../../tests/interop/callback-signature/callback_types.h"
 
 // test-execution
 // Test: Assigning cnx function to C callback typedef
@@ -39,12 +39,12 @@ void my_point_handler(const Point p) {
     handler_sum = cnx_clamp_add_i32(p.x, p.y);
 }
 
-int main(void) {
+uint32_t runCallbackAssign(void) {
     const PointCallback cb = my_point_handler;
     const Point p1 = { .x = 3, .y = 7 };
     cb(p1);
     if (handler_sum != 10) {
-        return 1;
+        return 1U;
     }
     handler_sum = 0;
     const PointHandler handler = { .on_point = my_point_handler };
@@ -53,12 +53,12 @@ int main(void) {
         handler.on_point(p2);
     }
     if (handler_sum != 20) {
-        return 2;
+        return 2U;
     }
     handler_sum = 0;
     register_callback(my_point_handler);
     if (handler_sum != 30) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

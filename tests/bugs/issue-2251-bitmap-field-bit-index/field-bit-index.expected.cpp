@@ -11,49 +11,49 @@
 // test-execution
 // test-adr: 034
 // #2251 (owner ruling 2026-10-19): a bit or bit range of a bitmap field is
-// bits of the bitmap at the field's offset. `p.Mode[1]`, with Mode at bits
-// 4-6, is bit 5 of `p`, for reads and writes, with a constant or a runtime
+// bits of the bitmap at the field's offset. `pFieldBit.Mode[1]`, with Mode at bits
+// 4-6, is bit 5 of `pFieldBit`, for reads and writes, with a constant or a runtime
 // index. The other fields are the control: they keep their values.
-Pins p = 0;
+PinsFieldBit pFieldBit = 0;
 
 void setBit(const uint8_t i) {
-    p = (p & ~(1U << (4U + i))) | (1U << (4U + i));
+    pFieldBit = (pFieldBit & ~(1U << (4U + i))) | (1U << (4U + i));
 }
 
-int main(void) {
-    p = (uint8_t)((p & ~(1U << 0)) | (1U << 0));
-    p = (uint8_t)((p & ~(1U << 7)) | (1U << 7));
-    p = (p & ~(1U << 5U)) | (1U << 5U);
-    if (((p >> 4) & 0x7U) != 2) {
+uint32_t runFieldBit(void) {
+    pFieldBit = (uint8_t)((pFieldBit & ~(1U << 0)) | (1U << 0));
+    pFieldBit = (uint8_t)((pFieldBit & ~(1U << 7)) | (1U << 7));
+    pFieldBit = (pFieldBit & ~(1U << 5U)) | (1U << 5U);
+    if (((pFieldBit >> 4) & 0x7U) != 2) {
         return 1U;
     }
-    const bool b1 = ((((((p >> 4) & 0x7U) >> 1U) & 0x1U)) != 0U);
+    const bool b1 = ((((((pFieldBit >> 4) & 0x7U) >> 1U) & 0x1U)) != 0U);
     if (b1 != true) {
         return 2U;
     }
-    const bool b0 = ((((((p >> 4) & 0x7U)) & 0x1U)) != 0U);
+    const bool b0 = ((((((pFieldBit >> 4) & 0x7U)) & 0x1U)) != 0U);
     if (b0 != false) {
         return 3U;
     }
     setBit(2U);
-    if (((p >> 4) & 0x7U) != 6) {
+    if (((pFieldBit >> 4) & 0x7U) != 6) {
         return 4U;
     }
-    p = (p & ~(0x3U << 4U)) | (1U << 4U);
-    if (((p >> 4) & 0x7U) != 5) {
+    pFieldBit = (pFieldBit & ~(0x3U << 4U)) | (1U << 4U);
+    if (((pFieldBit >> 4) & 0x7U) != 5) {
         return 5U;
     }
-    const uint8_t low = static_cast<uint8_t>(((((p >> 4) & 0x7U)) & 0x3U));
+    const uint8_t low = static_cast<uint8_t>(((((pFieldBit >> 4) & 0x7U)) & 0x3U));
     if (low != 1) {
         return 6U;
     }
-    if (((p >> 0) & 0x1U) != true) {
+    if (((pFieldBit >> 0) & 0x1U) != true) {
         return 7U;
     }
-    if (((p >> 7) & 0x1U) != true) {
+    if (((pFieldBit >> 7) & 0x1U) != true) {
         return 8U;
     }
-    if (((p >> 3) & 0x1U) != false) {
+    if (((pFieldBit >> 3) & 0x1U) != false) {
         return 9U;
     }
     return 0U;

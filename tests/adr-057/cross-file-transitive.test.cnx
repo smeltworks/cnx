@@ -37,14 +37,14 @@ scope Report {
 // A top-level function with a shadowing local: ADR-057 with no enclosing scope,
 // in a fixture that reaches another file. `shadow-outside-any-scope` covers this
 // same-file; the include boundary is a separate matrix column.
-u32 spare <- 40;
+u32 spareFileTransitive <- 40;
 
-u32 detached() {
-    u32 spare <- 6;
-    return spare;
+u32 detachedFileTransitive() {
+    u32 spareFileTransitive <- 6;
+    return spareFileTransitive;
 }
 
-u32 main() {
+u32 runFileTransitive() {
     // Only the DIRECT include is called: the two-hop provider is reached by the
     // include graph, which is what places this fixture on the relationship axis,
     // not by a call. Calling through it would need the harness to link a
@@ -60,11 +60,11 @@ u32 main() {
         return 2;
     }
 
-    u32 detachedValue <- detached();
+    u32 detachedValue <- detachedFileTransitive();
     if (detachedValue != 6) {
         return 3;
     }
-    if (spare != 40) {
+    if (spareFileTransitive != 40) {
         return 4;
     }
 

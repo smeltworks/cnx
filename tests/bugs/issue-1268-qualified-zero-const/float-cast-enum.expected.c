@@ -15,14 +15,14 @@
 //
 // CONTROL: HIGH, from `(u32)7.99`, is 7 -- the cast truncates, it does not
 // round.
-int main(void) {
-    if ((uint32_t)Level__LOW != 2) {
+uint32_t runFloatEnum(void) {
+    if ((uint32_t)LevelFloatEnum__LOW != 2) {
         return 1U;
     }
-    if ((uint32_t)Level__NEXT != 3) {
+    if ((uint32_t)LevelFloatEnum__NEXT != 3) {
         return 2U;
     }
-    if ((uint32_t)Level__HIGH != 7) {
+    if ((uint32_t)LevelFloatEnum__HIGH != 7) {
         return 3U;
     }
     return 0U;

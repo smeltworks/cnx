@@ -15,16 +15,16 @@ mut i32 seenX <- 0;
 mut u32 seenPort <- 0;
 mut u32 seenTime <- 0;
 
-u32 tick() {
+u32 tickPosition() {
     return 1;
 }
 
-string<8> onLabel(Point where) {
+string<8> onLabelPosition(Point where) {
     seenX <- where.x;
     return "label";
 }
 
-u32[2] onPair(u32 first) {
+u32[2] onPairPosition(u32 first) {
     u32[2] pair <- [first, first + 1];
     return pair;
 }
@@ -37,12 +37,12 @@ void onSwap(mut Dev[2] ports) {
     ports[0] <- ports[1];
 }
 
-void onClock(tick source) {
+void onClock(tickPosition source) {
     seenTime <- source();
 }
 
-i32 main() {
-    u32 labelled <- hear_label(onLabel);
+u32 runPosition() {
+    u32 labelled <- hear_label(onLabelPosition);
     if (labelled != 1) {
         return 1;
     }
@@ -50,7 +50,7 @@ i32 main() {
         return 2;
     }
 
-    u32 second <- hear_pair(onPair);
+    u32 second <- hear_pair(onPairPosition);
     if (second != 6) {
         return 3;
     }

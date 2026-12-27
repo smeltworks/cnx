@@ -6,7 +6,7 @@
 // scope's name and through this. A compound write to a scope member is
 // atomic in every spelling too (#1179).
 
-bitmap8 Flags {
+bitmap8 FlagsAvr {
     A,
     B,
     Mode[3],
@@ -15,13 +15,13 @@ bitmap8 Flags {
     E
 }
 
-atomic u8 word;
-atomic u16 wide;
-atomic Flags flags;
-mut u8 plain;
+atomic u8 wordAvr;
+atomic u16 wideAvr;
+atomic FlagsAvr flagsAvr;
+mut u8 plainAvr;
 
-scope Sc {
-    public atomic Flags paf;
+scope ScAvr {
+    public atomic FlagsAvr paf;
     public atomic wrap u8 cnt <- 0;
 
     public void viaThis() {
@@ -30,19 +30,19 @@ scope Sc {
     }
 }
 
-void set(bool on) {
-    word[1] <- true;
-    word[2, 3] <- 5;
-    word[0] <- on;
-    wide[9, 4] <- 11;
-    flags.Mode <- 3;
-    flags.A <- on;
-    Sc.paf.B <- true;
-    Sc.cnt +<- 1;
-    plain[1] <- true;
+void setAvr(bool on) {
+    wordAvr[1] <- true;
+    wordAvr[2, 3] <- 5;
+    wordAvr[0] <- on;
+    wideAvr[9, 4] <- 11;
+    flagsAvr.Mode <- 3;
+    flagsAvr.A <- on;
+    ScAvr.paf.B <- true;
+    ScAvr.cnt +<- 1;
+    plainAvr[1] <- true;
 }
 
-void main() {
-    set(true);
-    Sc.viaThis();
+void entryAvr() {
+    setAvr(true);
+    ScAvr.viaThis();
 }

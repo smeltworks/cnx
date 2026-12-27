@@ -12,7 +12,7 @@
 
 u8 Reg_flags <- 99;
 
-scope Reg {
+scope RegVsMember {
     u8 flags <- 7;
 
     // Reads the global: `Reg_flags` is not a spelling for `this.flags`
@@ -25,13 +25,13 @@ scope Reg {
     }
 }
 
-u32 main() {
-    u8 fromGlobal <- Reg.readBare();
+u32 runVsMember() {
+    u8 fromGlobal <- RegVsMember.readBare();
     if (fromGlobal != 99) {
         return 1;
     }
 
-    u8 fromMember <- Reg.readMember();
+    u8 fromMember <- RegVsMember.readMember();
     if (fromMember != 7) {
         return 2;
     }

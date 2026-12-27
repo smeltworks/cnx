@@ -14,9 +14,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern bool a;
-extern const bool b;
-extern uint8_t hits;
+extern bool aLogical;
+extern const bool bLogical;
+extern uint8_t hitsLogical;
+
+/* Function prototypes */
+void entryLogical(void);
 
 #ifdef __cplusplus
 }

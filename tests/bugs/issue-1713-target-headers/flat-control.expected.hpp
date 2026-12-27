@@ -6,14 +6,14 @@
  * Header file for cross-language interoperability
  */
 
-#include "flat.h"
+#include "../../../../../tests/bugs/issue-1713-target-headers/flat.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const flat_t mask;
+extern const flat_t maskFlat;
 
 #ifdef __cplusplus
 }

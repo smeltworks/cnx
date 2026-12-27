@@ -36,7 +36,7 @@ const uint8_t LEN_VERSION = 2U;
 
 const uint8_t LEN_FLAGS = 1U;
 
-uint32_t runSliceConstOffsets(void) {
+uint32_t runOffsets(void) {
     uint8_t buffer[64] = {0};
     const uint32_t magic = 0x12345678U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */

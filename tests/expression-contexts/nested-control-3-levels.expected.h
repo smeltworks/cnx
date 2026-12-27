@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
-extern uint32_t counter;
+extern uint32_t resultLevels;
+extern uint32_t counterLevels;
+
+/* Function prototypes */
+uint32_t runLevels(void);
 
 #ifdef __cplusplus
 }

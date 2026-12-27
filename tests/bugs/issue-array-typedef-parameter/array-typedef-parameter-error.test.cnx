@@ -4,7 +4,7 @@
 // Each of these was accepted, and the C did not compile.
 #include "array-typedefs.h"
 
-i32 main() {
+i32 entryArrayTypedef() {
     // E0900: the callee writes it
     u8[4] mac <- [1, 2, 3, 4];
     mac_fill(mac, 5);

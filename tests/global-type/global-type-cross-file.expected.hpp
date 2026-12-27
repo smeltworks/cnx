@@ -7,17 +7,18 @@
  */
 
 #include <stdint.h>
-#include <cross-file-types.hpp>
+#include <global-type/cross-file-types.hpp>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-EPriority TaskManager__getPriority(void);
-int32_t TaskManager__priorityToInt(const EPriority p);
-Vec2 TaskManager__getPosition(void);
-int32_t TaskManager__sumVec(const Vec2& v);
+EPriorityTypes TaskManager__getPriority(void);
+int32_t TaskManager__priorityToInt(const EPriorityTypes p);
+Vec2Types TaskManager__getPosition(void);
+int32_t TaskManager__sumVec(const Vec2Types& v);
+uint32_t runGlobalCross(void);
 
 #ifdef __cplusplus
 }

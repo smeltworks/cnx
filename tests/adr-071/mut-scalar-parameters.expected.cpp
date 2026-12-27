@@ -26,8 +26,8 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // `mut`, so the write reaches the caller: an enum, a float and an integer
 // alike, through a direct call and through the `_fp` typedef of a callback
 // type, whose parameter shape matches the prototype it is derived from.
-void enumRw(Color& c) {
-    c = Color__GREEN;
+void enumRw(ColorScalar& c) {
+    c = ColorScalar__GREEN;
 }
 
 void floatRw(float& f) {
@@ -38,29 +38,29 @@ void intRw(uint32_t& v) {
     v = 2U;
 }
 
-void onTick(uint32_t& n) {
+void onTickScalar(uint32_t& n) {
     n = cnx_clamp_add_u32(n, 1U);
 }
 
-Timer Timer_init(void) {
-    Timer value = { onTick };
+TimerScalar TimerScalar_init(void) {
+    TimerScalar value = { onTickScalar };
     return value;
 }
 
-int main(void) {
-    Color k = Color__RED;
+uint32_t runScalar(void) {
+    ColorScalar k = ColorScalar__RED;
     enumRw(k);
     float g = 1.0;
     floatRw(g);
     uint32_t n = 1U;
     intRw(n);
-    Timer t = { onTick };
-    t.tick = onTick;
+    TimerScalar t = { onTickScalar };
+    t.tick = onTickScalar;
     t.tick(n);
     if (n != 3) {
         return 3U;
     }
-    if (k != Color__GREEN) {
+    if (k != ColorScalar__GREEN) {
         return 2U;
     }
     if (g != 2.5) {

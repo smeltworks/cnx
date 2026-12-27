@@ -2,7 +2,7 @@
 // test-execution
 // Coverage: Section 7.2, 33.2 - Nested while loops
 // Tests: while loops nested inside other while loops
-u32 main() {
+u32 runNestedWhile() {
     mut u32 i <- 0;
     mut u32 j <- 0;
     mut u32 count <- 0;

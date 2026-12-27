@@ -11,15 +11,15 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: PORT @ 0x40020000U */
-#define PORT__Set (*(volatile uint32_t*)(0x40020008U))
-#define PORT__Mode (*(volatile uint32_t*)(0x40020000U))
+/* Register: PORTRegister @ 0x40020000U */
+#define PORTRegister__Set (*(volatile uint32_t*)(0x40020008U))
+#define PORTRegister__Mode (*(volatile uint32_t*)(0x40020000U))
 
 /* Function prototypes */
-void Driver__bareByteAligned(void);
-void Driver__globalByteAligned(void);
-void Driver__bareReadModifyWrite(void);
-void Driver__globalReadModifyWrite(void);
+void DriverRegister__bareByteAligned(void);
+void DriverRegister__globalByteAligned(void);
+void DriverRegister__bareReadModifyWrite(void);
+void DriverRegister__globalReadModifyWrite(void);
 
 #ifdef __cplusplus
 }

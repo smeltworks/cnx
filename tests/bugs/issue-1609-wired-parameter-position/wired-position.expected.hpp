@@ -7,14 +7,14 @@
  */
 
 #include <stdint.h>
-#include "wired-position.h"
+#include "../../../../../tests/bugs/issue-1609-wired-parameter-position/wired-position.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tick_fp)(void);
+typedef uint32_t (*tickPosition_fp)(void);
 
 /* External variables */
 extern int32_t seenX;
@@ -22,12 +22,13 @@ extern uint32_t seenPort;
 extern uint32_t seenTime;
 
 /* Function prototypes */
-uint32_t tick(void);
-void onLabel(char cnx_return[9], const Point* where);
-void onPair(uint32_t cnx_return[2], const uint32_t first);
+uint32_t tickPosition(void);
+void onLabelPosition(char cnx_return[9], const Point* where);
+void onPairPosition(uint32_t cnx_return[2], const uint32_t first);
 void onPorts(Dev* const ports[2]);
 void onSwap(Dev* ports[2]);
-void onClock(tick_fp source);
+void onClock(tickPosition_fp source);
+uint32_t runPosition(void);
 
 #ifdef __cplusplus
 }

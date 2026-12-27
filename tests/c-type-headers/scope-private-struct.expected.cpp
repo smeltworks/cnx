@@ -11,12 +11,12 @@
 // Tests: a scope's private struct is written into the .c as the header's
 // text, so the .c includes <stdint.h> for its u32 field though nothing else
 // it writes is a fixed-width type. 2.2 plans it from the struct (#1991, #1300).
-/* Scope: Motor */
+/* Scope: MotorPrivate */
 
-typedef struct Motor__Config {
+typedef struct MotorPrivate__Config {
     uint32_t speed;
-} Motor__Config;
+} MotorPrivate__Config;
 
-bool Motor__ready(void) {
+bool MotorPrivate__ready(void) {
     return !false;
 }

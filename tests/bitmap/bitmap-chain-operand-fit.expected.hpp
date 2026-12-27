@@ -13,15 +13,16 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Plain
+/* Bitmap: PlainFit
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
+typedef uint8_t PlainFit;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint32_t wideAtRunTime(const uint32_t value);
+uint8_t atRunTimeFit(const uint8_t value);
+uint32_t wideAtRunTimeFit(const uint32_t value);
+uint32_t runFit(void);
 
 #ifdef __cplusplus
 }

@@ -1,4 +1,4 @@
 // Helper for assignment-capacity-every-target-error.test.cnx (#2191)
-scope Lib {
+scope Lib2191Lib {
     public mut string<3> name <- "";
 }

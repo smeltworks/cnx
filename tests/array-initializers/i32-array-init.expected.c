@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i32-array-init.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -29,7 +31,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: i32 as array element type
 // Coverage: Section 1.2 i32 array element type
-int main(void) {
+uint32_t runI32(void) {
     const int32_t values[5] = {(int32_t)INT32_MIN, -100000, 0, 100000, 2147483647};
     if (values[0U] != (int32_t)INT32_MIN) {
         return 1U;

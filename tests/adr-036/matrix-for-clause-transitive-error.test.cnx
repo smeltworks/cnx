@@ -6,7 +6,7 @@
 
 #include "matrix-mid.cnx"
 
-void f() {
+void fClauseTransitive() {
     mut u8[4] pair <- [0, 0, 0, 0];
     // NEGATIVE CONTROL -- a scalar write in a for clause stays silent.
     for (u32 k <- 0; k < 2; pair[0] <- libTable[0]) {}
@@ -14,7 +14,7 @@ void f() {
     for (pair <- libTable; pair[0] < 2; pair[0] <- 2) {}
 }
 
-scope Copier {
+scope CopierClauseTransitive {
     public void go() {
         mut u8[4] pair <- [0, 0, 0, 0];
         // E0917 -- the update clause, in a scope method.
@@ -22,4 +22,4 @@ scope Copier {
     }
 }
 
-void main() {}
+void entryClauseTransitive() {}

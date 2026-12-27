@@ -22,24 +22,24 @@ int32_t sinkI(const int32_t v) {
     return v;
 }
 
-int64_t wide(const int64_t v) {
+int64_t wideSuffix(const int64_t v) {
     return v;
 }
 
-Handlers Handlers_init(void) {
-    Handlers value = { sink32, sinkVoid };
+HandlersSuffix HandlersSuffix_init(void) {
+    HandlersSuffix value = { sink32, sinkVoid };
     return value;
 }
 
-uint32_t run(const Handlers& h, sinkI_fp cb) {
+uint32_t runSuffix(const HandlersSuffix& h, sinkI_fp cb) {
     const float x = static_cast<float>(h.f(5U));
     h.w(5U);
     const uint64_t big = h.f(12U);
-    const int64_t b = wide(cb(6));
+    const int64_t b = wideSuffix(cb(6));
     const uint32_t same = h.f(7U);
     const float y = static_cast<float>(sink32(8U));
     sinkVoid(9U);
-    const int64_t c = wide(sinkI(6));
+    const int64_t c = wideSuffix(sinkI(6));
     if (x < 4.5) {
         return 1U;
     }
@@ -61,9 +61,9 @@ uint32_t run(const Handlers& h, sinkI_fp cb) {
     return 0U;
 }
 
-int main(void) {
-    Handlers h = { sink32, sinkVoid };
+uint32_t runTestSuffix(void) {
+    HandlersSuffix h = { sink32, sinkVoid };
     h.f = sink32;
     h.w = sinkVoid;
-    return run(h, sinkI);
+    return runSuffix(h, sinkI);
 }

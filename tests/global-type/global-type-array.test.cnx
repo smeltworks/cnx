@@ -1,19 +1,19 @@
 // test-execution
 // Tests: arrays of a global type inside a scope that declares a type of the same
 // name, beside arrays of that one and of strings
-struct Point {
+struct PointGlobalArray {
     u8 x;
     u8 y;
 }
 
-scope Board {
-    struct Point {
+scope BoardGlobalArray {
+    struct PointGlobalArray {
         u32 height;
     }
 
-    mut global.Point[2] corners;
-    mut global.Point[2][3] grid;
-    mut this.Point[2][3] peaks;
+    mut global.PointGlobalArray[2] corners;
+    mut global.PointGlobalArray[2][3] grid;
+    mut this.PointGlobalArray[2][3] peaks;
     mut string<8>[2][3] names;
 
     public u32 fill() {
@@ -26,8 +26,8 @@ scope Board {
     }
 }
 
-u32 main() {
-    u32 sum <- Board.fill();
+u32 runGlobalArray() {
+    u32 sum <- BoardGlobalArray.fill();
     if (sum != 307) {
         return 1;
     }

@@ -5,9 +5,9 @@
 // or a const name. Since #1268 the divisor goes through the one evaluator, so
 // it is ADR-051's E0800 at the divisor.
 //
-// NEGATIVE CONTROL: `ok`, whose divisor computes to a nonzero value.
+// NEGATIVE CONTROL: `okZeroDivisor`, whose divisor computes to a nonzero value.
 
-u8[4 / (2 - 2)] g;
-u8[4 / (3 - 2)] ok;
+u8[4 / (2 - 2)] gZeroDivisor;
+u8[4 / (3 - 2)] okZeroDivisor;
 
-void main() {}
+void entryZeroDivisor() {}

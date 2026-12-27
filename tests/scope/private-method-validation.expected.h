@@ -14,9 +14,9 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t globalCounter;
+extern const uint32_t globalCounterMethodValidation;
 extern const bool globalFlag;
-extern const int32_t globalOffset;
+extern const int32_t globalOffsetMethodValidation;
 extern uint32_t PrivateMethods__publicResult;
 extern bool PrivateMethods__publicFlag;
 extern int32_t PrivateMethods__publicAccumulator;
@@ -48,6 +48,7 @@ uint32_t PrivateMethods__exposeStateViaHelper(void);
 uint8_t PrivateMethods__exposeCallCount(void);
 void PrivateMethods__triggerPrivateChain(void);
 void PrivateMethods__copyPrivateToPublic(void);
+uint32_t runMethodValidation(void);
 
 #ifdef __cplusplus
 }

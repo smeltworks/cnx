@@ -7,15 +7,15 @@
 
 #include "c-header-include.test.hpp"
 
-#include "data-types.h"
+#include "../../../../tests/issue-497/data-types.h"
 
-/* Scope: Manager */
+/* Scope: ManagerCInclude */
 
-Data Manager__getData(void) {
+Data ManagerCInclude__getData(void) {
     const Data d = { .value = 0 };
     return d;
 }
 
-int main(void) {
-    const Data d = Manager__getData();
+void entryCInclude(void) {
+    const Data d = ManagerCInclude__getData();
 }

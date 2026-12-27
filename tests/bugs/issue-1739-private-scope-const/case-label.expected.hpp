@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t G;
-extern const uint32_t S__P;
+extern const uint32_t GCase;
+extern const uint32_t SCase__P;
 
 /* Function prototypes */
-uint32_t S__pick(const uint32_t v);
+uint32_t SCase__pick(const uint32_t v);
+uint32_t runCase(void);
 
 #ifdef __cplusplus
 }

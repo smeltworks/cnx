@@ -28,27 +28,27 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Tests .type_byte_length property for strings (ADR-058)
 // type_byte_length = capacity, no terminator (ADR-058); the buffer with its
 // terminator is the memory row: string<64> = 64 type bytes, 65 memory bytes
-extern const char globalStr[65] = "Hello";
+extern const char globalStrStringByte[65] = "Hello";
 
-int main(void) {
+uint32_t runStringByte(void) {
     if (((uint32_t)65U) != 65) {
-        return 10;
+        return 10U;
     }
     if (64 != 64) {
-        return 1;
+        return 1U;
     }
     const char localStr[33] = "World";
     if (32 != 32) {
-        return 2;
+        return 2U;
     }
     const char smallStr[17] = "";
     if (16 != 16) {
-        return 3;
+        return 3U;
     }
-    TestStruct ts = {};
+    TestStructStringByte ts = {};
     cnx_string_copy(ts.name, "Test", 32U);
     if (32 != 32) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

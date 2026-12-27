@@ -5,14 +5,14 @@
 // (#1991 review). Pinned to cortex-m7: on a 64-bit host the uint32_t sum is
 // cast to a pointer of another size, in the macro and the access alike.
 
-u32 GPIO_BASE <- 0x40000000;
+u32 GPIO_BASEAddress <- 0x40000000;
 
-register GpioPort {
+register GpioPortAddress {
     0x04 wo u32 SET,
 }
 
-GpioPort GPIO(GPIO_BASE + 0x100);
+GpioPortAddress GPIOAddress(GPIO_BASEAddress + 0x100);
 
-void main() {
-    GPIO.SET[8, 8] <- 5;
+void entryAddress() {
+    GPIOAddress.SET[8, 8] <- 5;
 }

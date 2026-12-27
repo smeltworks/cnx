@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t classify(const uint8_t v);
+uint8_t classifyLabel(const uint8_t v);
+uint32_t runLabel(void);
 
 #ifdef __cplusplus
 }

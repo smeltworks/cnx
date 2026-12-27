@@ -3,13 +3,13 @@
 // two files can be compared directly for all four forms.
 // #1175: each form folds to the member's value now, once, so both files write
 // the same number rather than a name each derived.
-enum Top {
+enum TopScopedDimension {
     A,
     B,
     COUNT
 }
 
-scope Motor {
+scope MotorScopedDimension {
     enum State {
         IDLE,
         RUN,
@@ -24,14 +24,14 @@ scope Motor {
     public struct Info {
         u8[State.COUNT] viaBare;
         u8[this.State.COUNT] viaThis;
-        u8[global.Top.COUNT] viaGlobal;
+        u8[global.TopScopedDimension.COUNT] viaGlobal;
     }
 
     public u8[State.COUNT] varBare;
     public u8[this.State.COUNT] varThis;
-    public u8[global.Top.COUNT] varGlobal;
+    public u8[global.TopScopedDimension.COUNT] varGlobal;
 }
 
-i32 main() {
+i32 entryScopedDimension() {
     return 0;
 }

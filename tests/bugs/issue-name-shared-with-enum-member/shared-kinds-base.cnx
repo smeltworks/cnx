@@ -1,12 +1,12 @@
-enum BaseKind {
-    kept,
-    twice,
-    Holder,
-    base_first
+enum BaseKindBase {
+    keptShared,
+    twiceShared,
+    HolderBase,
+    base_firstBase
 }
 
-BaseKind base_first <- BaseKind.kept;
+BaseKindBase base_firstBase <- BaseKindBase.keptShared;
 
-scope Holder {
+scope HolderBase {
     public mut u32 held <- 9;
 }

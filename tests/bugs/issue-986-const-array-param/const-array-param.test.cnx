@@ -6,7 +6,7 @@
 
 #include "fake_lib.h"
 
-scope Handler {
+scope HandlerConstArray {
     // This function receives an array and passes it to a C API
     // The cnx code does NOT directly modify `data`, but the C API does.
     // ADR-006 says params are mutable, so this should work.
@@ -19,12 +19,12 @@ scope Handler {
     }
 }
 
-u32 main() {
+u32 runConstArray() {
     mut u8[8] buffer;
     buffer[0] <- 0;
     buffer[1] <- 0;
 
-    Handler.process(buffer);
+    HandlerConstArray.process(buffer);
 
     // Verify the C API modified the buffer
     if (buffer[0] != 0xAA) {

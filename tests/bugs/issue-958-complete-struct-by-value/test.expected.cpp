@@ -7,7 +7,7 @@
 
 #include "test.test.hpp"
 
-#include "fake_lib.h"
+#include "../../../tests/bugs/issue-958-complete-struct-by-value/fake_lib.h"
 
 #include <stdint.h>
 

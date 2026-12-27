@@ -6,10 +6,10 @@
 // to transpile.
 #pragma target host
 
-mut u32 count <- 0;
+mut u32 countCritical <- 0;
 
-void bump() {
+void bumpCritical() {
     critical {
-        count <- count + 1;
+        countCritical <- countCritical + 1;
     }
 }

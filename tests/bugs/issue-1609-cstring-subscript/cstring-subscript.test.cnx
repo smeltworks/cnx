@@ -5,7 +5,7 @@
 // the pointer, not its characters, so it is E0925.
 // NEGATIVE CONTROLS: a bit of a `u32`, a character of a `string<8>` (ADR-045),
 // and an element of an array of C strings (ADR-036).
-i32 main() {
+i32 entryCstring() {
     cstring text <- "ready";
     string<8> name <- "ready";
     cstring[2] words <- ["a", "bb"];

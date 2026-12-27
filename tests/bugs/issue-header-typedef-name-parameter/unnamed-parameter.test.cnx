@@ -8,7 +8,7 @@
 // Control: `next` names its parameter, and was always declared.
 #include "lib/readings.h"
 
-u32 main() {
+u32 runUnnamedParameter() {
     u8 doubled <- twice(21);
     if (doubled != 42) {
         return 1;

@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint32_t counter;
-extern volatile uint8_t brightness;
-extern volatile uint32_t ticks;
+extern volatile uint32_t counterBasi;
+extern volatile uint8_t brightnessBasi;
+extern volatile uint32_t ticksBasi;
 
 /* Function prototypes */
-void increment(void);
+void incrementBasi(void);
 
 #ifdef __cplusplus
 }

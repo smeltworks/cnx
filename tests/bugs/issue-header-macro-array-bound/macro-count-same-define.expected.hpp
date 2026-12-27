@@ -7,15 +7,18 @@
  */
 
 #include <stdint.h>
-#include "lib/twice.h"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/twice.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[4];
-extern twice_reg_t r;
+extern uint8_t copyDefine[4];
+extern twice_reg_t rDefine;
+
+/* Function prototypes */
+uint32_t runDefine(void);
 
 #ifdef __cplusplus
 }

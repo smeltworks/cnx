@@ -6,9 +6,9 @@
 // global and a struct field alike.
 #include "adr-044-sizes.h"
 
-mut wrap(10, 20) u8[N_UNREADABLE] rings;
+mut wrap(10, 20) u8[N_UNREADABLE] ringsUnreadable;
 
-struct Panel {
+struct PanelUnreadable {
     clamp(1, 8) u8[N_UNREADABLE] levels;
 }
 
@@ -17,12 +17,12 @@ struct Panel {
 mut clamp(0, 8) u8[N_UNREADABLE] zeroed;
 
 // NEGATIVE CONTROL -- a size cnx can read
-mut wrap(10, 20) u8[N_READABLE] counted;
+mut wrap(10, 20) u8[N_READABLE] countedUnreadable;
 
-void fill() {
+void fillUnreadable() {
     mut clamp(1, 8) u8[N_UNREADABLE] steps;
     steps[0] <- 2;
-    rings[0] <- 12;
+    ringsUnreadable[0] <- 12;
     zeroed[0] <- 1;
-    counted[0] <- 12;
+    countedUnreadable[0] <- 12;
 }

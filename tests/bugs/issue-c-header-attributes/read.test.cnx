@@ -3,7 +3,7 @@
 // member, keeps its members and what the header declares after it
 #include "message.h"
 
-u32 main() {
+u32 runRea() {
     Header header <- { kind: 1, value: 70000 };
     if (header.kind != 1) {
         return 1;

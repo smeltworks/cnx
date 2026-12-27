@@ -1,7 +1,7 @@
 // test-error
 // test-adr: 024
 // E0810, E0811 and E0812 across ONE include hop -- matrix cells: imported
-// direct, in all four contexts. The integer (wideShared) and the float
+// direct, in all four contexts. The integer (wideSharedDeclarations) and the float
 // (floatShared) are declared elsewhere: a check reading only this file finds
 // no category for them, and an unknown category never rejects. The macro's
 // header is this file's own, because the macros a file sees are the ones C
@@ -12,31 +12,31 @@
 
 // NEGATIVE CONTROLS -- the integer cast to the float's category, and the
 // macro cast to the type it has.
-f32 castCategory <- (f32)wideShared * floatShared;
-u32 castMacro <- wideShared + (u32)SCALED_CALL;
+f32 castCategoryCategory <- (f32)wideSharedDeclarations * floatShared;
+u32 castMacroCategory <- wideSharedDeclarations + (u32)SCALED_CALL;
 
 // ASSERTIONS -- global variable context.
-f32 mixedGlobal <- wideShared * floatShared;
-u32 sumGlobal <- wideShared + SCALED_CALL;
-u32 quotientGlobal <- wideShared / SCALED_CALL;
+f32 mixedGlobalCategory <- wideSharedDeclarations * floatShared;
+u32 sumGlobalCategory <- wideSharedDeclarations + SCALED_CALL;
+u32 quotientGlobalCategory <- wideSharedDeclarations / SCALED_CALL;
 
-void f() {
+void fCategory() {
     // ASSERTIONS -- top-level function context.
-    f32 mixed <- wideShared * floatShared;
-    u32 sum <- wideShared + SCALED_CALL;
-    u32 quotient <- wideShared / SCALED_CALL;
+    f32 mixed <- wideSharedDeclarations * floatShared;
+    u32 sum <- wideSharedDeclarations + SCALED_CALL;
+    u32 quotient <- wideSharedDeclarations / SCALED_CALL;
 }
 
-scope S {
+scope SCategory {
     // ASSERTIONS -- scope member context.
-    f32 mixedMember <- wideShared * floatShared;
-    u32 sumMember <- wideShared + SCALED_CALL;
-    u32 quotientMember <- wideShared / SCALED_CALL;
+    f32 mixedMember <- wideSharedDeclarations * floatShared;
+    u32 sumMember <- wideSharedDeclarations + SCALED_CALL;
+    u32 quotientMember <- wideSharedDeclarations / SCALED_CALL;
 
     public void method() {
         // ASSERTIONS -- scope method context.
-        f32 mixed <- wideShared * floatShared;
-        u32 sum <- wideShared + SCALED_CALL;
-        u32 quotient <- wideShared / SCALED_CALL;
+        f32 mixed <- wideSharedDeclarations * floatShared;
+        u32 sum <- wideSharedDeclarations + SCALED_CALL;
+        u32 quotient <- wideSharedDeclarations / SCALED_CALL;
     }
 }

@@ -6,7 +6,7 @@
 
 #include "c-interop/enums.h"
 
-u32 main() {
+u32 runEnumTypedef() {
 
     // Test 1: Priority typedef enum
     Priority low <- PRIORITY_LOW;

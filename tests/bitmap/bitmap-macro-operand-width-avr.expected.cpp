@@ -5,7 +5,7 @@
 
 #include "bitmap-macro-operand-width-avr.test.hpp"
 
-#include "big_macros.h"
+#include "../../../../tests/bitmap/big_macros.h"
 
 
 #include <stdint.h>
@@ -40,9 +40,9 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // (bitmap-macro-operand-width-avr-error).
 // NEGATIVE CONTROL: `0x10 + 0x20` fits any `int`; both operands fit the
 // bitmap, so it saturates through ADR-044's helper.
-uint32_t total(void) {
-    const Word wrapped = static_cast<uint32_t>(static_cast<uint64_t>(BIG_A) * static_cast<uint64_t>(BIG_B));
-    const Word doubled = static_cast<uint32_t>(static_cast<uint64_t>(HALF_WORD) + static_cast<uint64_t>(HALF_WORD));
-    const Word small = cnx_clamp_add_u32(0x10, 0x20);
+uint32_t totalAvr(void) {
+    const WordAvr wrapped = static_cast<uint32_t>(static_cast<uint64_t>(BIG_A) * static_cast<uint64_t>(BIG_B));
+    const WordAvr doubled = static_cast<uint32_t>(static_cast<uint64_t>(HALF_WORD) + static_cast<uint64_t>(HALF_WORD));
+    const WordAvr small = cnx_clamp_add_u32(0x10, 0x20);
     return cnx_clamp_add_u16(cnx_clamp_add_u16(((wrapped >> 16) & 0xFFFFU), ((doubled >> 16) & 0xFFFFU)), ((small >> 0) & 0xFFFFU));
 }

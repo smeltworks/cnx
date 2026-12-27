@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t counter;
+extern uint8_t counterWrapAdd;
+
+/* Function prototypes */
+void entryWrapAdd(void);
 
 #ifdef __cplusplus
 }

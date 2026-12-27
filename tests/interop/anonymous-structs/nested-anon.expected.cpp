@@ -5,42 +5,44 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "nested-anon.test.hpp"
+
 // test-cpp-only
 // test-execution
 // Test: Nested anonymous structs (anonymous inside anonymous)
-#include "anon_types.h"
+#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runNestedAnon(void) {
     const ThemeConfig theme = { .colors = { .foreground = { .r = 255U, .g = 128U, .b = 64U }, .background = { .r = 0U, .g = 32U, .b = 16U } } };
     if (theme.colors.foreground.r != 255) {
-        return 1;
+        return 1U;
     }
     if (theme.colors.foreground.g != 128) {
-        return 2;
+        return 2U;
     }
     if (theme.colors.foreground.b != 64) {
-        return 3;
+        return 3U;
     }
     if (theme.colors.background.r != 0) {
-        return 4;
+        return 4U;
     }
     if (theme.colors.background.g != 32) {
-        return 5;
+        return 5U;
     }
     if (theme.colors.background.b != 16) {
-        return 6;
+        return 6U;
     }
     const ThemeConfig theme2 = { .colors = { .foreground = { .r = 200U, .g = 200U, .b = 200U }, .background = { .r = 0U, .g = 0U, .b = 0U } } };
     if (theme2.colors.foreground.r != 200) {
-        return 7;
+        return 7U;
     }
     if (theme2.colors.foreground.g != 200) {
-        return 8;
+        return 8U;
     }
     if (theme2.colors.foreground.b != 200) {
-        return 9;
+        return 9U;
     }
-    return 0;
+    return 0U;
 }

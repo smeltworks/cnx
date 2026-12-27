@@ -12,31 +12,31 @@
 // A function registered with a C callback typedef takes that typedef's shape
 // (#895), and the header declares it on a path of its own -- one that never
 // carried the opaque-handle decision. An array of handles, which is an array
-// of pointers (#996), was therefore `void onPair(Dev* pair[2])` in the `.c`
-// and `void onPair(Dev pair[2]);` in the `.h` the `.c` includes: an array of
+// of pointers (#996), was therefore `void onPairCompatible(Dev* pair[2])` in the `.c`
+// and `void onPairCompatible(Dev pair[2]);` in the `.h` the `.c` includes: an array of
 // an incomplete type, and a declaration contradicting its definition.
-#include "dev.h"
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 
-void onPair(Dev* pair[2]) {
-    dev_poke(pair[0U]);
-    dev_poke(pair[1U]);
+void onPairCompatible(Dev* pair[2]) {
+    device_poke(pair[0U]);
+    device_poke(pair[1U]);
 }
 
-int main(void) {
+uint32_t runCompatible(void) {
     Dev* pair[2] = {};
-    pair[0] = dev_create();
-    pair[1] = dev_create();
-    dev_pair_register(onPair);
+    pair[0] = device_create();
+    pair[1] = device_create();
+    dev_pair_register(onPairCompatible);
     dev_pair_invoke(pair);
-    const int32_t first = dev_pokes(pair[0U]);
+    const int32_t first = device_pokes(pair[0U]);
     if (first != 1) {
-        return 1;
+        return 1U;
     }
-    const int32_t second = dev_pokes(pair[1U]);
+    const int32_t second = device_pokes(pair[1U]);
     if (second != 1) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

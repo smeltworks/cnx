@@ -2,6 +2,6 @@
 // a volatile count and 4 bytes of data.
 #include "a-struct.h"
 
-u32 aFrameCount() {
+u32 aFrameCountStruct() {
     return frame.data.type_element_count;
 }

@@ -25,45 +25,45 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // #2001 control: the same writes where nothing is left uninitialized still
 // compile and run, and a scope member written through `this.` or a bare
 // name with no local in the way is initialized
-Point pt = { .x = 1U, .y = 2U };
+PointQualifiedControl ptQualifiedControl = { .x = 1U, .y = 2U };
 
-const uint32_t total = 7U;
+const uint32_t totalQualifiedControl = 7U;
 
 uint32_t shadowInit(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `pt` emitted as `shadowInit__pt` (a plain `pt` would hide the file-scope `pt` for the rest of its scope, so `global.pt` would reach the local). */
-    const Point shadowInit__pt = { .x = 3U, .y = 4U };
-    pt.x = 5U;
-    return shadowInit__pt.x;
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `ptQualifiedControl` emitted as `shadowInit__ptQualifiedControl` (a plain `ptQualifiedControl` would hide the file-scope `ptQualifiedControl` for the rest of its scope, so `global.ptQualifiedControl` would reach the local). */
+    const PointQualifiedControl shadowInit__ptQualifiedControl = { .x = 3U, .y = 4U };
+    ptQualifiedControl.x = 5U;
+    return shadowInit__ptQualifiedControl.x;
 }
 
-/* Scope: S */
-static uint32_t S__count = 0;
-static uint32_t S__other = 0;
+/* Scope: SQualifiedControl */
+static uint32_t SQualifiedControl__count = 0;
+static uint32_t SQualifiedControl__other = 0;
 
-void S__setViaThis(void) {
+void SQualifiedControl__setViaThis(void) {
     const uint32_t count = 9U;
-    S__count = count;
+    SQualifiedControl__count = count;
 }
 
-void S__setBare(void) {
-    S__other = 11U;
+void SQualifiedControl__setBare(void) {
+    SQualifiedControl__other = 11U;
 }
 
-uint32_t S__sum(void) {
-    return cnx_clamp_add_u32(S__count, S__other);
+uint32_t SQualifiedControl__sum(void) {
+    return cnx_clamp_add_u32(SQualifiedControl__count, SQualifiedControl__other);
 }
 
-int main(void) {
+uint32_t runQualifiedControl(void) {
     const uint32_t local = shadowInit();
     if (local != 3) {
         return 1U;
     }
-    if (pt.x != 5) {
+    if (ptQualifiedControl.x != 5) {
         return 2U;
     }
-    S__setViaThis();
-    S__setBare();
-    const uint32_t total2 = S__sum();
+    SQualifiedControl__setViaThis();
+    SQualifiedControl__setBare();
+    const uint32_t total2 = SQualifiedControl__sum();
     if (total2 != 20) {
         return 3U;
     }

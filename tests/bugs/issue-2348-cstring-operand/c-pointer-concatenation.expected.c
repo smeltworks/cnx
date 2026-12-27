@@ -29,12 +29,12 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-const char s[9] = "hello";
+const char sConcatenation[9] = "hello";
 
-int main(void) {
+uint32_t runConcatenation(void) {
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp0[10] = "";
-    cnx_string_copy(cnx_tmp0, s, 9U);
+    cnx_string_copy(cnx_tmp0, sConcatenation, 9U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp0);
         cnx_string_copy(&cnx_tmp0[cnx_used], "!", 9U - cnx_used);
@@ -45,17 +45,17 @@ int main(void) {
     }
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp1[3] = "";
-    cnx_string_copy(cnx_tmp1, s + 1U, 2U);
+    cnx_string_copy(cnx_tmp1, sConcatenation + 1U, 2U);
     const int32_t part = strcmp(cnx_tmp1, "el");
     if (part != 0) {
         return 2U;
     }
     /* ADR-045 / Issue #2239: a concatenation or a substring argument is built into a string<N> before the call. */
     char cnx_tmp2[10] = "";
-    cnx_string_copy(cnx_tmp2, s, 9U);
+    cnx_string_copy(cnx_tmp2, sConcatenation, 9U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp2);
-        cnx_string_copy(&cnx_tmp2[cnx_used], s + 0U, ((9U - cnx_used) < 1U) ? (9U - cnx_used) : 1U);
+        cnx_string_copy(&cnx_tmp2[cnx_used], sConcatenation + 0U, ((9U - cnx_used) < 1U) ? (9U - cnx_used) : 1U);
     }
     const uint64_t length = strlen(cnx_tmp2);
     if (length != 6) {
@@ -66,7 +66,7 @@ int main(void) {
     cnx_string_copy(cnx_tmp3, "<", 10U);
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp3);
-        cnx_string_copy(&cnx_tmp3[cnx_used], s, 10U - cnx_used);
+        cnx_string_copy(&cnx_tmp3[cnx_used], sConcatenation, 10U - cnx_used);
     }
     {
         const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp3);
@@ -76,7 +76,7 @@ int main(void) {
     if (wrapped != 0) {
         return 4U;
     }
-    const int32_t whole = strcmp(s, "hello");
+    const int32_t whole = strcmp(sConcatenation, "hello");
     if (whole != 0) {
         return 5U;
     }

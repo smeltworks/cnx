@@ -8,7 +8,7 @@
 
 #include "fake_lib.h"
 
-scope UI {
+scope UIArray {
     // A fixed-size array of opaque handles, stored and then used by index.
     // The first loop writes every element, which defines the array (ADR-015).
     mut widget_t[3] widgets;

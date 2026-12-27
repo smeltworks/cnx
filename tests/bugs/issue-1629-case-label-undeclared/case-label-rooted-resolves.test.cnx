@@ -1,37 +1,37 @@
 // test-execution
 // test-adr: 016, 025, 057
 // #1629: a `case` label may be written in all three of ADR-016's spellings,
-// and each resolves as it does in any other value position. Inside `Panel`,
-// `this.LIMIT` and bare `LIMIT` are the scope's 3 and `global.LIMIT` is the
-// file's 1; `global.FAR` arrives through an include and `FARTHER` through
-// that include's include. A bare `LIMIT` at file scope is the file's, and
-// folds as `global.LIMIT` does. A header's macro is a label in both bare and
+// and each resolves as it does in any other value position. Inside `PanelRooted`,
+// `this.LIMITRooted` and bare `LIMITRooted` are the scope's 3 and `global.LIMITRooted` is the
+// file's 1; `global.FARFar` arrives through an include and `FARTHERFarther` through
+// that include's include. A bare `LIMITRooted` at file scope is the file's, and
+// folds as `global.LIMITRooted` does. A header's macro is a label in both bare and
 // `global.` spellings, written by its name as in any value position.
 #include <case-label-far.cnx>
 #include "case_label_macro.h"
 
-u8 LIMIT <- 1;
-u8 TOP <- 7;
+u8 LIMITRooted <- 1;
+u8 TOPRooted <- 7;
 
-scope Panel {
-    u8 LIMIT <- 3;
+scope PanelRooted {
+    u8 LIMITRooted <- 3;
     public u8 PUB <- 4;
 
     public u32 pick(u8 s) {
         switch (s) {
-            case this.LIMIT {
+            case this.LIMITRooted {
                 return 30;
             }
-            case global.LIMIT {
+            case global.LIMITRooted {
                 return 10;
             }
-            case this.PUB || global.TOP {
+            case this.PUB || global.TOPRooted {
                 return 47;
             }
-            case global.FAR {
+            case global.FARFar {
                 return 90;
             }
-            case global.FARTHER {
+            case global.FARTHERFarther {
                 return 110;
             }
             case global.HDR_K {
@@ -45,10 +45,10 @@ scope Panel {
 
     public u32 bare(u8 s) {
         switch (s) {
-            case LIMIT {
+            case LIMITRooted {
                 return 30;
             }
-            case FARTHER {
+            case FARTHERFarther {
                 return 111;
             }
             case HDR_K {
@@ -63,7 +63,7 @@ scope Panel {
 
 u32 bareAtFileScope(u8 s) {
     switch (s) {
-        case LIMIT {
+        case LIMITRooted {
             return 10;
         }
         default {
@@ -72,12 +72,12 @@ u32 bareAtFileScope(u8 s) {
     }
 }
 
-u32 atFileScope(u8 s) {
+u32 atFileScopeRooted(u8 s) {
     switch (s) {
-        case global.LIMIT {
+        case global.LIMITRooted {
             return 10;
         }
-        case global.TOP {
+        case global.TOPRooted {
             return 70;
         }
         default {
@@ -86,57 +86,57 @@ u32 atFileScope(u8 s) {
     }
 }
 
-u32 main() {
+u32 runRooted() {
     mut u32 got <- 0;
-    got <- Panel.pick(3);
+    got <- PanelRooted.pick(3);
     if (got != 30) {
         return 1;
     }
-    got <- Panel.pick(1);
+    got <- PanelRooted.pick(1);
     if (got != 10) {
         return 2;
     }
-    got <- Panel.pick(4);
+    got <- PanelRooted.pick(4);
     if (got != 47) {
         return 3;
     }
-    got <- Panel.pick(7);
+    got <- PanelRooted.pick(7);
     if (got != 47) {
         return 4;
     }
-    got <- Panel.pick(9);
+    got <- PanelRooted.pick(9);
     if (got != 90) {
         return 5;
     }
-    got <- Panel.pick(2);
+    got <- PanelRooted.pick(2);
     if (got != 0) {
         return 6;
     }
-    got <- Panel.bare(3);
+    got <- PanelRooted.bare(3);
     if (got != 30) {
         return 7;
     }
-    got <- Panel.bare(1);
+    got <- PanelRooted.bare(1);
     if (got != 0) {
         return 8;
     }
-    got <- atFileScope(1);
+    got <- atFileScopeRooted(1);
     if (got != 10) {
         return 9;
     }
-    got <- atFileScope(7);
+    got <- atFileScopeRooted(7);
     if (got != 70) {
         return 10;
     }
-    got <- atFileScope(3);
+    got <- atFileScopeRooted(3);
     if (got != 0) {
         return 11;
     }
-    got <- Panel.pick(11);
+    got <- PanelRooted.pick(11);
     if (got != 110) {
         return 12;
     }
-    got <- Panel.bare(11);
+    got <- PanelRooted.bare(11);
     if (got != 111) {
         return 13;
     }
@@ -148,11 +148,11 @@ u32 main() {
     if (got != 0) {
         return 15;
     }
-    got <- Panel.pick(12);
+    got <- PanelRooted.pick(12);
     if (got != 120) {
         return 16;
     }
-    got <- Panel.bare(12);
+    got <- PanelRooted.bare(12);
     if (got != 121) {
         return 17;
     }

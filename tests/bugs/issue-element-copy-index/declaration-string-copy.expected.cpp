@@ -14,14 +14,14 @@
 // `uint32_t` as well, and nothing else in this file writes a <stdint.h> type.
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-extern const char names[3][9] = {"ab", "cd", "ef"};
+extern const char namesString[3][9] = {"ab", "cd", "ef"};
 
 bool firstIsAb(void) {
     char copy[3][9] = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 3U; cnx_tmp0++) {
         for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 9U; cnx_tmp1++) {
-            copy[cnx_tmp0][cnx_tmp1] = names[cnx_tmp0][cnx_tmp1];
+            copy[cnx_tmp0][cnx_tmp1] = namesString[cnx_tmp0][cnx_tmp1];
         }
     }
     return strcmp(copy[0U], "ab") == 0;

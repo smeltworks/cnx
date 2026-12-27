@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t copy[8];
+extern uint8_t copyHBuild[8];
+
+/* Function prototypes */
+uint32_t runHBuild(void);
 
 #ifdef __cplusplus
 }

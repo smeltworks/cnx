@@ -12,5 +12,5 @@
 // names teensy41; it used to get the default platform's PRIMASK masking.
 
 void tick(void) {
-    helperIncrement();
+    helperIncrementFree();
 }

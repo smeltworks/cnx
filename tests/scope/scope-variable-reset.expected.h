@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Calculator__addAndCount(const uint32_t value);
-uint32_t Calculator__getOperationCount(void);
+uint32_t CalculatorReset__addAndCount(const uint32_t value);
+uint32_t CalculatorReset__getOperationCount(void);
+uint32_t runReset(void);
 
 #ifdef __cplusplus
 }

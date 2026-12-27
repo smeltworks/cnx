@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint16_t Reader__read(void);
+uint16_t ReaderOut__read(void);
+uint32_t runOut(void);
 
 #ifdef __cplusplus
 }

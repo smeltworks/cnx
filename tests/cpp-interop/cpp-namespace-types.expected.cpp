@@ -8,21 +8,21 @@
 // test-cpp-only
 // Tests: C++ namespace type references from cnx (Issue #388)
 // This test verifies that cnx can reference types nested in C++ namespaces
-#include "MockLib.hpp"
+#include "../../../../tests/cpp-interop/MockLib.hpp"
 
 // Test 1: Two-level namespace type (MockLib::Parse::ParseResult)
-MockLib::Parse::ParseResult parsed = {};
+MockLib::Parse::ParseResult parsedNamespace = {};
 
 // Test 2: Single-level namespace type (MockLib::Config)
-MockLib::Config config = {};
+MockLib::Config configNamespace = {};
 
 // Test 3: Triple-level namespace type (Deep::Level1::Level2::DeepType)
-Deep::Level1::Level2::DeepType deep = {};
+Deep::Level1::Level2::DeepType deepNamespace = {};
 
-/* Scope: Test */
+/* Scope: TestNamespace */
 
-void Test__init(void) {
-    parsed = MockLib::Parse::parse("test", ',');
-    config = MockLib::getDefaultConfig();
-    deep = Deep::Level1::Level2::create(42);
+void TestNamespace__init(void) {
+    parsedNamespace = MockLib::Parse::parse("test", ',');
+    configNamespace = MockLib::getDefaultConfig();
+    deepNamespace = Deep::Level1::Level2::create(42);
 }

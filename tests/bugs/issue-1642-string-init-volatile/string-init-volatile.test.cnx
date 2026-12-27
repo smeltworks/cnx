@@ -30,6 +30,6 @@ volatile string unsizedVolatile <- "v";
 atomic u32 plainAtomic <- 1;
 string<16> unqualified <- "u";
 
-u8 main() {
+u8 entryStringInit() {
     return 0;
 }

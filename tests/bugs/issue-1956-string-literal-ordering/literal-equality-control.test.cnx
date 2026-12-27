@@ -2,7 +2,7 @@
 // test-adr: 045
 // #1956 control: a string literal beside '=' is still compared by content
 #pragma target host
-i32 main() {
+u32 runEqualityControl() {
     string<4> s <- "a";
     bool same <- s = "a";
     if (same != true) {

@@ -8,7 +8,7 @@
        help: Write the bare modifier, which means the same (ADR-044).
 23:4 error[E0954]: 'wrap(0, 65535)' on 'u16' has invalid bounds: 0 to 65535 is the whole range of 'u16'
        help: Write the bare modifier, which means the same (ADR-044).
-23:51 error[E0954]: 'clamp(2, 1)' on 'u8' has invalid bounds: the low bound, 2, is above the high bound, 1
+23:56 error[E0954]: 'clamp(2, 1)' on 'u8' has invalid bounds: the low bound, 2, is above the high bound, 1
        help: Write the lower bound first, `clamp(low, high)` (ADR-044).
 25:21 error[E0954]: 'clamp(0, 0x1FF)' on 'u8' has invalid bounds: 511 does not fit 'u8', which holds 0 to 255
        help: Use bounds 'u8' can hold, or a wider type (ADR-044).

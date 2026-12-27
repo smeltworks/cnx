@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsAvr
  *   A: bit 0
  *   B: bit 1
  *   Mode: bits 2-4 (3 bits)
@@ -22,19 +22,20 @@ extern "C" {
  *   D: bit 6
  *   E: bit 7
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsAvr;
 
 /* External variables */
-extern volatile uint8_t word;
-extern volatile uint16_t wide;
-extern volatile Flags flags;
-extern uint8_t plain;
-extern volatile Flags Sc__paf;
-extern volatile uint8_t Sc__cnt;
+extern volatile uint8_t wordAvr;
+extern volatile uint16_t wideAvr;
+extern volatile FlagsAvr flagsAvr;
+extern uint8_t plainAvr;
+extern volatile FlagsAvr ScAvr__paf;
+extern volatile uint8_t ScAvr__cnt;
 
 /* Function prototypes */
-void Sc__viaThis(void);
-void set(const bool on);
+void ScAvr__viaThis(void);
+void setAvr(const bool on);
+void entryAvr(void);
 
 #ifdef __cplusplus
 }

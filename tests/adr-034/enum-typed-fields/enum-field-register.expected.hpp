@@ -15,11 +15,11 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    GpioMode__Input = 0,
-    GpioMode__Output = 1,
-    GpioMode__Alternate = 2,
-    GpioMode__Analog = 3
-} GpioMode;
+    GpioModeFieldRegister__Input = 0,
+    GpioModeFieldRegister__Output = 1,
+    GpioModeFieldRegister__Alternate = 2,
+    GpioModeFieldRegister__Analog = 3
+} GpioModeFieldRegister;
 typedef enum {
     Pull__None = 0,
     Pull__Up = 1
@@ -39,13 +39,14 @@ typedef enum {
 typedef uint32_t GpioModer;
 
 /* Registers (ADR-072) */
-/* Register: GPIOA @ 0x48000000U */
-#define GPIOA__MODER (*(volatile GpioModer*)(0x48000000U))
+/* Register: GPIOAFieldRegister @ 0x48000000U */
+#define GPIOAFieldRegister__MODER (*(volatile GpioModer*)(0x48000000U))
 
 /* Function prototypes */
-GpioMode pin5(void);
+GpioModeFieldRegister pin5(void);
 Pull pull6(void);
-void configure(const GpioMode wanted, const bool pulled);
+void configureFieldRegister(const GpioModeFieldRegister wanted, const bool pulled);
+uint32_t entryFieldRegister(void);
 
 #ifdef __cplusplus
 }

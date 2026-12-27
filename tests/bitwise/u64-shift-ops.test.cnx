@@ -2,7 +2,7 @@
 // test-execution
 // Test u64 shift operations: left shift (<<) and right shift (>>)
 // Coverage: Section 5.5-5.6 for u64 type
-u32 main() {
+u32 runU64Ops() {
     // Left shift by literal
     u64 a <- 0x0000000000000001;
     u64 left1 <- a << 1; // 0x0000000000000002 = 2

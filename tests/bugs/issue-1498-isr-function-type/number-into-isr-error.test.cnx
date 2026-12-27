@@ -3,11 +3,11 @@
 // ISR's declaration and its return are judged as its assignment is (#1498
 // review: `handler <- 5;` was E0978, `ISR handler <- 5;` was not judged).
 
-void tick() {}
+void tickNumberInto() {}
 
-ISR made() {
+ISR madeNumberInto() {
     // NEGATIVE CONTROL -- a function returned as an ISR
-    return tick;
+    return tickNumberInto;
 }
 
 ISR numbered() {
@@ -15,9 +15,9 @@ ISR numbered() {
     return 5;
 }
 
-void run() {
+void runNumberInto() {
     // NEGATIVE CONTROL -- a function initializing an ISR
-    ISR handler <- tick;
+    ISR handler <- tickNumberInto;
     handler();
     // ASSERTION -- a number initializing an ISR
     ISR numberHandler <- 5;

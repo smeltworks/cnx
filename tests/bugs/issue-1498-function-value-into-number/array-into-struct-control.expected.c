@@ -14,33 +14,33 @@
 // argument -- and the whole array where an array of its shape goes, and
 // each holds its value. A rule that rejected every array of a struct would
 // fail here.
-const Point corners[2] = {{ .x = 1U }, { .x = 2U }};
+const PointInto cornersInto[2] = {{ .x = 1U }, { .x = 2U }};
 
-Point give(void) {
-    return corners[1U];
+PointInto giveInto(void) {
+    return cornersInto[1U];
 }
 
-uint32_t readX(const Point* p) {
+uint32_t readX(const PointInto* p) {
     return p->x;
 }
 
-int main(void) {
-    const Point element = corners[1U];
+uint32_t runInto(void) {
+    const PointInto element = cornersInto[1U];
     if (element.x != 2) {
         return 1U;
     }
-    const Point returned = give();
+    const PointInto returned = giveInto();
     if (returned.x != 2) {
         return 2U;
     }
-    const uint32_t passed = readX(&corners[0U]);
+    const uint32_t passed = readX(&cornersInto[0U]);
     if (passed != 1) {
         return 3U;
     }
-    Point copied[2] = {0};
+    PointInto copied[2] = {0};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 2U; cnx_tmp0++) {
-        copied[cnx_tmp0] = corners[cnx_tmp0];
+        copied[cnx_tmp0] = cornersInto[cnx_tmp0];
     }
     if (copied[0U].x != 1) {
         return 4U;

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-enum-named.test.hpp"
+
 // test-execution
 // test-coverage: 30-use-c-enum-named
 // Tests: Using named C enums (enum keyword required)
@@ -11,7 +13,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runEnumNamed(void) {
     const int32_t red = COLOR_RED;
     const int32_t green = COLOR_GREEN;
     const int32_t blue = COLOR_BLUE;

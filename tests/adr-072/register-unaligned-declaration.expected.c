@@ -8,8 +8,11 @@
 // test-execution
 // test-adr: 072
 
+#include <stdint.h>
+
 // ADR-072 ruling 13: alignment (E0939) is a hardware map's rule. A register
 // with no fixed-address instance that no parameter takes, like Part 4's J1939
 // frame, may place a u16 at an odd offset.
-int main(void) {
+uint32_t runUnaligned(void) {
+    return 0U;
 }

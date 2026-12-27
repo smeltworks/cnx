@@ -10,7 +10,7 @@
 // C compiler rejected instead of cnx. `R.SET +<- 1` on a wo member emitted
 // `R__SET += 1`, a read of a write-only register. Probed before #1322.
 
-scope Board {
+scope BoardUncovered {
     public register Peripheral {
         0x00 ro u32 ST,
         0x04 wo u32 SET,
@@ -24,7 +24,7 @@ scope Board {
     public u32 okAccess() {
         this.R.CTRL <- 1;
         R.CTRL <- 2;
-        Board.R.CTRL[3] <- true;
+        BoardUncovered.R.CTRL[3] <- true;
         this.R.CTRL +<- 1;
         return this.R.ST;
     }
@@ -37,7 +37,7 @@ scope Board {
         // through the scope's own name (E0871); a bit write is a write.
         this.R.ST <- 1;
         R.ST[3] <- true;
-        Board.R.ST[0, 4] <- 5;
+        BoardUncovered.R.ST[0, 4] <- 5;
         // ASSERTION 5 -- compound on wo reads the target (E0870).
         this.R.SET +<- 1;
         // ASSERTION 6 -- zero to a scoped write-1 bit (E0872).
@@ -46,16 +46,16 @@ scope Board {
 }
 
 // ASSERTION 7 -- global variable initializer, across the scope (E0870).
-u32 globalRead <- Board.R.SET;
+u32 globalReadUncovered <- BoardUncovered.R.SET;
 
 // ASSERTION 8 -- top-level function, across the scope (E0871).
-void main() {
-    Board.R.ST <- 1;
+void entryUncovered() {
+    BoardUncovered.R.ST <- 1;
 }
 
-scope Other {
+scope OtherUncovered {
     // ASSERTION 9 -- `global.Scope.R.M` from another scope (E0871).
     public void go() {
-        global.Board.R.ST <- 1;
+        global.BoardUncovered.R.ST <- 1;
     }
 }

@@ -1,11 +1,11 @@
 // test-execution
 // Comprehensive .type_bit_length test for u32 type across all contexts (ADR-058)
 // Tests: .type_bit_length returns 32 for u32 in every possible scope and access pattern
-u32 globalVar <- 100000;
+u32 globalVarU32Bit <- 100000;
 
-scope TestScope {
+scope TestScopeU32Bit {
     public u32 getGlobalBitLength() {
-        return global.globalVar.type_bit_length;
+        return global.globalVarU32Bit.type_bit_length;
     }
     u32 scopeMember <- 100000;
     public u32 getMemberBitLength() {
@@ -24,22 +24,22 @@ scope U32BitLen {
     }
 }
 
-i32 main() {
-    if (globalVar.type_bit_length != 32) {
+u32 runU32Bit() {
+    if (globalVarU32Bit.type_bit_length != 32) {
         return 1;
     }
 
-    mut u32 result <- TestScope.getGlobalBitLength();
+    mut u32 result <- TestScopeU32Bit.getGlobalBitLength();
     if (result != 32) {
         return 2;
     }
 
-    result <- TestScope.getMemberBitLength();
+    result <- TestScopeU32Bit.getMemberBitLength();
     if (result != 32) {
         return 3;
     }
 
-    if (TestScope.publicMember.type_bit_length != 32) {
+    if (TestScopeU32Bit.publicMember.type_bit_length != 32) {
         return 4;
     }
 

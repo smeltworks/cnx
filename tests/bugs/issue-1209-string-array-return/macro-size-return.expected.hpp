@@ -7,18 +7,19 @@
  */
 
 #include <stdint.h>
-#include "return-sizes.h"
+#include "../../../../../tests/bugs/issue-1209-string-array-return/return-sizes.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t src[N];
+extern const uint8_t srcMacroSize[N];
 
 /* Function prototypes */
 void makeN(uint8_t cnx_return[N]);
-void copied(uint8_t cnx_return[N]);
+void copiedMacroSize(uint8_t cnx_return[N]);
+uint32_t runMacroSize(void);
 
 #ifdef __cplusplus
 }

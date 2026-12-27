@@ -5,7 +5,7 @@
 
 #include "CppTestClass.hpp"
 
-void test() {
+void testClassStruct() {
     // This should generate:
     //   CppTestClass obj = {};
     //   obj.value = 42;
@@ -13,6 +13,6 @@ void test() {
     CppTestClass obj <- { value: 42 };
 }
 
-void main() {
-    test();
+void entryClassStruct() {
+    testClassStruct();
 }

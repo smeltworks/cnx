@@ -4,9 +4,9 @@
 
 #include "callback-declarations.cnx"
 
-scope Board {
-    public void listen(onDown handler) {
-        Pixel p <- { v: 1 };
+scope BoardParamDirect {
+    public void listen(onDownDeclarations handler) {
+        PixelDeclarations p <- { v: 1 };
         handler(p);
     }
 }

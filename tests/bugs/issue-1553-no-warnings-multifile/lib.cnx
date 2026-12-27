@@ -8,6 +8,6 @@
 // parameter added here left the no-warnings compile at exit 0: lib.c reached a
 // compiler only at the execution link step, which passes neither -Wall nor
 // -Werror.
-u32 doubled(u32 value) {
+u32 doubledLib(u32 value) {
     return value * 2;
 }

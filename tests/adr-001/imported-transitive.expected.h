@@ -15,13 +15,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t LOCAL_FIVE;
-extern const uint8_t LOCAL_ALSO_FIVE;
-extern const bool gEqual;
-extern const bool Cfg__mEqual;
+extern const uint8_t LOCAL_FIVETransitive;
+extern const uint8_t LOCAL_ALSO_FIVETransitive;
+extern const bool gEqualTransitive;
+extern const bool CfgTransitive__mEqual;
 
 /* Function prototypes */
-uint32_t Cfg__check(void);
+uint32_t CfgTransitive__check(void);
+uint32_t runTransitive(void);
 
 #ifdef __cplusplus
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i8-array-init.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -28,7 +30,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: i8 as array element type
 // Coverage: Section 1.2 i8 array element type
-int main(void) {
+uint32_t runI8Array(void) {
     const int8_t values[5] = {-128, -1, 0, 1, 127};
     if (values[0U] != -128) {
         return 1U;

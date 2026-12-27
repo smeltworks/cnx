@@ -1,7 +1,7 @@
 // test-error
 // #1726: E0868 and E0869 read every assignment site, so a write in a `for`
 // header is checked as the same write as a statement is.
-void main() {
+void entryIntegerConversion() {
     mut u8 x <- 0;
     u8 small <- 7;
     u32 big <- 300;

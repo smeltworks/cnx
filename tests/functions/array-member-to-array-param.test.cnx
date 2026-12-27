@@ -58,7 +58,7 @@ u32 testBasicArrayMemberPassing() {
     return result;
 }
 
-u32 testMultipleArrayMembers() {
+u32 testMultipleArrayMembersArra() {
     mut PacketData packet;
     // Every field is defined before any is read (ADR-015)
     packet.payload <- [0*];
@@ -109,7 +109,7 @@ u32 testArrayMemberInCondition() {
     return result;
 }
 
-u32 main() {
+u32 runArra() {
     // Test 1: Basic array member passing
     u32 result1 <- testBasicArrayMemberPassing();
     if (result1 != 100) {
@@ -117,7 +117,7 @@ u32 main() {
     }
 
     // Test 2: Multiple array members from same struct
-    u32 result2 <- testMultipleArrayMembers();
+    u32 result2 <- testMultipleArrayMembersArra();
     if (result2 != 110) {
         return 2;
     }

@@ -23,6 +23,7 @@ uint32_t free_list_init(const uint32_t count);
 uint32_t mallocation(const uint32_t n);
 uint32_t pool_free(const uint32_t slot);
 bool slot_is_free(const uint32_t slot);
+uint32_t runAllocator(void);
 
 #ifdef __cplusplus
 }

@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern float x;
+extern float xF32Global;
 
 /* Function prototypes */
-uint8_t f(void);
+uint8_t fF32Global(void);
+uint32_t runF32Global(void);
 
 #ifdef __cplusplus
 }

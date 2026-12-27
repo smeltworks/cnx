@@ -3,7 +3,7 @@
 // E0864 in a scope MEMBER and in a scope METHOD -- the two contexts the
 // file-scope and top-level-function fixtures never reach.
 
-scope Label {
+scope LabelScope {
     // NEGATIVE CONTROL -- a literal that exactly fills the capacity, in the
     // same context as the assertion below it.
     string<5> okExact <- "Hello";

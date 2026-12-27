@@ -4,6 +4,6 @@
 #include "lib/asks-cpp-config.h"
 #include "lib/asks-cpp-wrap.h"
 
-u32 main() {
+u32 runDropped() {
     return 0;
 }

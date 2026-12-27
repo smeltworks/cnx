@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Flags__setReady(void);
-void Flags__clearReady(void);
-void Flags__setError(void);
-uint8_t Flags__getStatus(void);
-void Flags__reset(void);
+void FlagsScopeSingle__setReady(void);
+void FlagsScopeSingle__clearReady(void);
+void FlagsScopeSingle__setError(void);
+uint8_t FlagsScopeSingle__getStatus(void);
+void FlagsScopeSingle__reset(void);
+uint32_t runScopeSingle(void);
 
 #ifdef __cplusplus
 }

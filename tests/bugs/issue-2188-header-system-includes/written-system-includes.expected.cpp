@@ -9,20 +9,20 @@
 // #2188: the header carries the source's includes through, because its array
 // is sized by a header's macro (#424). The source writes <stdint.h> and
 // <stdbool.h> itself, so the header includes each once, as its .c does.
-#include "issue-2188-dims.h"
+#include "../../../../../tests/bugs/issue-2188-header-system-includes/issue-2188-dims.h"
 #include <stdint.h>
 #include <stdbool.h>
 
-uint8_t slots[SLOT_COUNT] = {};
+uint8_t slotsIncludes[SLOT_COUNT] = {};
 
-bool ready = !false;
+bool readyIncludes = !false;
 
-int main(void) {
-    slots[0] = 7U;
-    if (slots[0U] != 7) {
+uint32_t runIncludes(void) {
+    slotsIncludes[0] = 7U;
+    if (slotsIncludes[0U] != 7) {
         return 1U;
     }
-    if (ready == false) {
+    if (readyIncludes == false) {
         return 2U;
     }
     return 0U;

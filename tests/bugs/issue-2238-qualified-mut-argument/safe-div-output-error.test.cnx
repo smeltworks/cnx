@@ -9,7 +9,7 @@ atomic u32 viaAtomic <- 0;
 volatile mut u32 viaVolatile <- 0;
 mut u32 viaPlain <- 0;
 
-void main() {
+void entryDiv() {
     bool a <- safe_div(viaAtomic, 10, 2, 0);
     bool v <- safe_mod(viaVolatile, 10, 3, 0);
     bool p <- safe_div(viaPlain, 10, 2, 0);

@@ -4,15 +4,15 @@
 // as a dimension, and 4 bytes.
 #include "lib/typedef-array.h"
 
-mut u8[frames.type_element_count] copy;
+mut u8[frames.type_element_count] copyTypedefArray;
 mut u8[frames.type_byte_length] bytesCopy;
 
-u32 main() {
+u32 runTypedefArray() {
     u32 n <- frames.type_element_count;
     if (n != 4) {
         return 1;
     }
-    if (copy.type_element_count != 4) {
+    if (copyTypedefArray.type_element_count != 4) {
         return 2;
     }
     u32 bytes <- frames.type_byte_length;

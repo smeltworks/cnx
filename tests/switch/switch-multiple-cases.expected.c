@@ -16,7 +16,7 @@ void doWrite(void) {
 void doOther(void) {
 }
 
-void handleCommand(const ECommand cmd) {
+void handleCommandMultiple(const ECommand cmd) {
     switch (cmd) {
         case ECommand__READ:
         case ECommand__PEEK: {

@@ -23,7 +23,7 @@ u32 readByte(u8 v) {
     return v;
 }
 
-u32 main() {
+u32 runEdge() {
     global.set_u8cb(readByte);
 
     // Untaken ternary arm must not evaluate `makeBox()`

@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t measure(const char* text);
+uint32_t measureBare(const char* text);
 
 #ifdef __cplusplus
 }

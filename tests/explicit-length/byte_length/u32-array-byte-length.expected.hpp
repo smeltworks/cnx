@@ -18,13 +18,14 @@ typedef struct U32ArrayByteLength__TestStruct {
 } U32ArrayByteLength__TestStruct;
 
 /* External variables */
-extern uint32_t globalArr[16];
-extern const uint32_t TestScope__publicArr[16];
+extern uint32_t globalArrArrayByte[16];
+extern const uint32_t TestScopeArrayByte__publicArr[16];
 
 /* Function prototypes */
-uint32_t TestScope__getGlobalArrayByteLength(void);
-uint32_t TestScope__getScopeArrayByteLength(void);
+uint32_t TestScopeArrayByte__getGlobalArrayByteLength(void);
+uint32_t TestScopeArrayByte__getScopeArrayByteLength(void);
 uint32_t checkArrayByteLength(const uint32_t arr[16]);
+uint32_t runArrayByte(void);
 
 #ifdef __cplusplus
 }

@@ -61,23 +61,23 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // A compound on an `atomic` whole bitmap on cortex-m0, whose
 // read-modify-write is an interrupt-masked region, and on a register's
 // bitmap keeps its operand one operand, whatever the operand's
-// precedence: `shared +<- (flag = true) ? 2 : 4` adds 2. The host form is
+// precedence: `sharedCompound +<- (flag = true) ? 2 : 4` adds 2. The host form is
 // bitmap-compound-operand-precedence.
 // NEGATIVE CONTROL: an operand that is one operand is written as it is.
-volatile Plain shared = 0x01;
+volatile PlainCompound sharedCompound = 0x01;
 
-void tick(const uint8_t x) {
+void tickCompound(const uint8_t x) {
     const bool flag = x == 2;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_add_u8(shared, (flag == true) ? 2 : 4);
+        sharedCompound = cnx_clamp_add_u8(sharedCompound, (flag == true) ? 2 : 4);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = (uint8_t)((uint32_t)shared & (uint32_t)(uint8_t)((uint32_t)x | (uint32_t)0x10));
+        sharedCompound = (uint8_t)((uint32_t)sharedCompound & (uint32_t)(uint8_t)((uint32_t)x | (uint32_t)0x10));
         __cnx_set_PRIMASK(__primask);
     }
     DEVICE__BYTE = cnx_clamp_add_u8(DEVICE__BYTE, (flag == true) ? 2 : 4);
@@ -85,7 +85,7 @@ void tick(const uint8_t x) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_add_u8(shared, x);
+        sharedCompound = cnx_clamp_add_u8(sharedCompound, x);
         __cnx_set_PRIMASK(__primask);
     }
 }

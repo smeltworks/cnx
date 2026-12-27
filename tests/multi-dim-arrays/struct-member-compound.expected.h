@@ -13,13 +13,16 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Buffer {
+typedef struct BufferStructCompound {
     uint8_t data[8];
     int32_t counts[4];
-} Buffer;
+} BufferStructCompound;
 
 /* External variables */
-extern Buffer buf;
+extern BufferStructCompound bufStructCompound;
+
+/* Function prototypes */
+int32_t entryStructCompound(void);
 
 #ifdef __cplusplus
 }

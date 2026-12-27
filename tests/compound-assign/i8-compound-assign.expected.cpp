@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i8-compound-assign.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -49,7 +51,7 @@ static inline int8_t cnx_clamp_sub_i8(int8_t a, int32_t b) {
 // Note: Shift operators (<<<-, >><-) are rejected on signed types per MISRA C:2012 Rule 10.1
 // Coverage: Issue #22 - Complete compound assignment operator coverage
 // Range: -128 to 127
-int main(void) {
+uint32_t runI8Assign(void) {
     int8_t val = 50;
     val = cnx_clamp_add_i8(val, 25);
     if (val != 75) {

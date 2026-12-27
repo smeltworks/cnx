@@ -3,13 +3,13 @@
 // values -- with an enum declared last, a compound value outside it is still
 // an enum operand (ADR-017)
 
-void main() {
+void entryLast() {
     mut u8 n <- 0;
     n +<- 1;
-    n +<- Perm.READ;
+    n +<- PermLast.READ;
 }
 
-enum Perm {
+enum PermLast {
     READ <- 1,
-    WRITE <- Perm.READ | 2
+    WRITE <- PermLast.READ | 2
 }

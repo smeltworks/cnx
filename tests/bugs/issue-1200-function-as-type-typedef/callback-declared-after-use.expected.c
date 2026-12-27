@@ -13,18 +13,18 @@
 //
 // Identical to callback-parameter.test.cnx with the first two declarations
 // swapped -- that fixture cannot see this, which is why it needs its own.
-uint32_t callIt(tickSource_fp source) {
+uint32_t callItDeclared(tickSourceDeclared_fp source) {
     return source();
 }
 
-uint32_t tickSource(void) {
+uint32_t tickSourceDeclared(void) {
     return 0U;
 }
 
-uint32_t platformClock(void) {
+uint32_t platformClockDeclared(void) {
     return 12345U;
 }
 
-void demo(void) {
-    const uint32_t value = callIt(platformClock);
+void demoDeclared(void) {
+    const uint32_t value = callItDeclared(platformClockDeclared);
 }

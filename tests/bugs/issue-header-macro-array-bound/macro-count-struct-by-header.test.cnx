@@ -5,10 +5,10 @@
 #include "lib/lanes-a.h"
 #include "lib/lanes-reader.cnx"
 
-mut u8[laneA.d.type_element_count] copy;
+mut u8[laneA.d.type_element_count] copyByHeader;
 
-u32 main() {
-    if (copy.type_element_count != 2) {
+u32 runByHeader() {
+    if (copyByHeader.type_element_count != 2) {
         return 1;
     }
     u32 readerCount <- LanesReader.count();

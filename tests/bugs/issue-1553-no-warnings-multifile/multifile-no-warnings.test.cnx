@@ -26,8 +26,8 @@
 // a missing include, and that a helper implementation is compiled at all.
 #include <lib.cnx>
 
-u32 main() {
-    u32 result <- doubled(21);
+u32 runMultifile() {
+    u32 result <- doubledLib(21);
     if (result != 42) {
         return 1;
     }

@@ -32,7 +32,7 @@ volatile uint8_t byte_flag = 0U;
 
 volatile bool ready_flag = !true;
 
-int main(void) {
+uint32_t runVolatileGlobal(void) {
     status_flag = 0x12345678U;
     if (status_flag != 0x12345678) {
         return 1U;

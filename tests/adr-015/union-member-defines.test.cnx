@@ -5,7 +5,7 @@
 // gives it its value (no E0965).
 #include "lib/pair-header.h"
 
-i32 main() {
+u32 runUnion() {
     HeaderValue given <- { whole: 7 };
     mut HeaderValue written;
     written.bits <- 3;

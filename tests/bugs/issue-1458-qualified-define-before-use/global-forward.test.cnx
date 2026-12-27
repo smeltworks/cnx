@@ -1,15 +1,15 @@
 // test-error
 // #1458: `global.T` naming a global struct declared later in the file.
-scope S {
+scope SForward {
     public struct Holder {
-        global.Config c;
+        global.ConfigForward c;
     }
 }
 
-struct Config {
+struct ConfigForward {
     u32 x;
 }
 
-u32 main() {
+u32 entryForward() {
     return 0;
 }

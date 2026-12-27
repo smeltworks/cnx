@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "overload.test.hpp"
+
 // test-cpp-only
 // test-execution
 // test-link: pick-definitions.cpp
@@ -11,15 +13,15 @@
 // a pointer to a pointer to Other, one const apart. Issue #2780: the header
 // overloads pick with no other C++ syntax, so cnx reads it as C; a C++ run
 // still sees all three overloads.
-#include "pick.h"
+#include "../../../../../tests/bugs/issue-2774-callback-slot-const/pick.h"
 
 #include <stdint.h>
 
-int main(void) {
-    Callback handler = c_report;
+uint32_t runOve(void) {
+    Callback handler = pick_report;
     const int32_t chosen = pick(handler);
     if (chosen != 2) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

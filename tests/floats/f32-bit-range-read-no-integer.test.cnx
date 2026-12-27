@@ -2,10 +2,11 @@
 // test-target-xfail: atmega328p #1709 "Float bit indexing requires 64-bit double"
 // #1927: the float-bit read's union has the file's only fixed-width type
 // (uint32_t), so <stdint.h> must come from that union alone
-mut f32 value <- 1.5;
+mut f32 valueF32Range <- 1.5;
 
-void main() {
-    if (value[23, 8] = 127) {
-        value <- 2.5;
+u32 runF32Range() {
+    if (valueF32Range[23, 8] = 127) {
+        valueF32Range <- 2.5;
     }
+    return 0;
 }

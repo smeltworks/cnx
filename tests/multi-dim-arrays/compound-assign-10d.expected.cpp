@@ -34,7 +34,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // Ensures transpiler correctly handles deeply nested array indexing
 uint32_t hyper[2][2][2][2][2][2][2][2][2][2] = {};
 
-int main(void) {
+int32_t entryComp(void) {
     hyper[0][0][0][0][0][0][0][0][0][0] = 100U;
     hyper[1][1][1][1][1][1][1][1][1][1] = 50U;
     hyper[0][1][0][1][0][1][0][1][0][1] = 10U;

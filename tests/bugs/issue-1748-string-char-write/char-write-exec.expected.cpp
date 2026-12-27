@@ -29,75 +29,75 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // writes beside it. ADR-045: s[i] is s[i, 1], a string<1>, so a one-character
 // string literal written into it lands as that character (owner ruling,
 // 2026-10-30). Each result is checked with its own return code.
-Pkt gp = {};
+PktCharExec gpCharExec = {};
 
-Pkt parr[2] = {};
+PktCharExec parrCharExec[2] = {};
 
-char names[2][9] = {0};
+char namesCharExec[2][9] = {0};
 
-char s[9] = "";
+char sCharExec[9] = "";
 
-extern const char t[9] = "QRS";
+extern const char tCharExec[9] = "QRS";
 
-int main(void) {
-    gp.bits = 0U;
-    cnx_string_copy(gp.name, "abc", 8U);
-    cnx_string_copy(names[1], "abc", 8U);
-    parr[0].bits = 0U;
-    cnx_string_copy(parr[0].name, "", 8U);
-    parr[1].bits = 0U;
-    cnx_string_copy(parr[1].name, "abc", 8U);
-    cnx_string_copy(s, "hello", 8U);
-    gp.name[0] = 'J';
-    s[2] = 'x';
-    gp.name[1] = 'K';
-    s[4] = t[0U];
-    if (gp.name[0U] != 'J') {
+uint32_t runCharExec(void) {
+    gpCharExec.bits = 0U;
+    cnx_string_copy(gpCharExec.name, "abc", 8U);
+    cnx_string_copy(namesCharExec[1], "abc", 8U);
+    parrCharExec[0].bits = 0U;
+    cnx_string_copy(parrCharExec[0].name, "", 8U);
+    parrCharExec[1].bits = 0U;
+    cnx_string_copy(parrCharExec[1].name, "abc", 8U);
+    cnx_string_copy(sCharExec, "hello", 8U);
+    gpCharExec.name[0] = 'J';
+    sCharExec[2] = 'x';
+    gpCharExec.name[1] = 'K';
+    sCharExec[4] = tCharExec[0U];
+    if (gpCharExec.name[0U] != 'J') {
         return 1U;
     }
-    if (gp.name[1U] != 'K') {
+    if (gpCharExec.name[1U] != 'K') {
         return 2U;
     }
-    if (gp.name[2U] != 'c') {
+    if (gpCharExec.name[2U] != 'c') {
         return 3U;
     }
-    if ((uint32_t) strlen(gp.name) != 3) {
+    if ((uint32_t) strlen(gpCharExec.name) != 3) {
         return 4U;
     }
-    if (s[0U] != 'h') {
+    if (sCharExec[0U] != 'h') {
         return 5U;
     }
-    if (s[1U] != 'e') {
+    if (sCharExec[1U] != 'e') {
         return 6U;
     }
-    if (s[2U] != 'x') {
+    if (sCharExec[2U] != 'x') {
         return 7U;
     }
-    if (s[3U] != 'l') {
+    if (sCharExec[3U] != 'l') {
         return 8U;
     }
-    if (s[4U] != 'Q') {
+    if (sCharExec[4U] != 'Q') {
         return 9U;
     }
-    if ((uint32_t) strlen(s) != 5) {
+    if ((uint32_t) strlen(sCharExec) != 5) {
         return 10U;
     }
-    if (names[1U][0U] != 'a') {
+    if (namesCharExec[1U][0U] != 'a') {
         return 11U;
     }
-    if (names[1U][2U] != 'c') {
+    if (namesCharExec[1U][2U] != 'c') {
         return 12U;
     }
-    if ((uint32_t) strlen(names[1U]) != 3) {
+    if ((uint32_t) strlen(namesCharExec[1U]) != 3) {
         return 13U;
     }
-    if (parr[1U].name[0U] != 'a') {
+    if (parrCharExec[1U].name[0U] != 'a') {
         return 14U;
     }
-    if ((uint32_t) strlen(parr[1U].name) != 3) {
+    if ((uint32_t) strlen(parrCharExec[1U].name) != 3) {
         return 15U;
     }
-    if ((uint32_t) strlen(parr[0U].name) != 0) {
+    if ((uint32_t) strlen(parrCharExec[0U].name) != 0) {
         return 16U;
     }
     return 0U;

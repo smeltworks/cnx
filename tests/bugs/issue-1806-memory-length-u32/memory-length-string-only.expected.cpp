@@ -11,7 +11,7 @@
 
 // Issue #1806 review: a string's .memory_char_count is the only uint32_t this
 // file writes, so 2.2 must plan <stdint.h> for it.
-bool fits(void) {
+bool fitsString(void) {
     const char s[9] = "ab";
     const bool big = ((uint32_t)9U) > 8;
     return big;

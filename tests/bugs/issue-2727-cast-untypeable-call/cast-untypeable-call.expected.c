@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cast-untypeable-call.test.h"
+
 // test-execution
 // Issue #2727: a saturating cast whose operand calls something the typer
 // cannot type -- a C header's function-like macro -- evaluates that operand
@@ -12,7 +14,7 @@
 //
 // NEGATIVE CONTROL: an operand with no side effect keeps the bounded ternary,
 // and saturates as the helper would, under one cast or two.
-#include "reads.h"
+#include "../../../../../tests/bugs/issue-2727-cast-untypeable-call/reads.h"
 
 #include <stdint.h>
 #include <limits.h>
@@ -26,24 +28,24 @@ static inline uint8_t cnx_cast_sat_f32_u8(float value) {
     return ((value) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : (value) < 0.0f ? (uint8_t)0 : (uint8_t)(value));
 }
 
-int main(void) {
+uint32_t runUntypeable(void) {
     const float start = 0.0;
     const uint8_t counted = cnx_cast_sat_f32_u8((start + NEXT_READ()));
     if (counted != 1) {
-        return 1;
+        return 1U;
     }
     const uint8_t nested = cnx_cast_sat_f32_u8(((float)(start + NEXT_READ())));
     if (nested != 2) {
-        return 3;
+        return 3U;
     }
     const float big = 300.0;
     const uint8_t saturated = (((big + start)) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : ((big + start)) < 0.0f ? (uint8_t)0 : (uint8_t)((big + start)));
     if (saturated != 255) {
-        return 2;
+        return 2U;
     }
     const uint8_t nestedSaturated = ((((float)(big + start))) >= ((float)UINT8_MAX) ? (uint8_t)UINT8_MAX : (((float)(big + start))) < 0.0f ? (uint8_t)0 : (uint8_t)(((float)(big + start))));
     if (nestedSaturated != 255) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

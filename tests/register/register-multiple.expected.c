@@ -10,10 +10,10 @@
 
 // ADR-004: Multiple registers in same file
 // Tests: defining and using multiple register blocks
-int main(void) {
-    GPIOA__GDIR = 0xFFU;
-    GPIOA__DR = 0x01U;
+void entryRegisterMultiple(void) {
+    GPIOARegisterMultiple__GDIR = 0xFFU;
+    GPIOARegisterMultiple__DR = 0x01U;
     GPIOB__GDIR = 0x00U;
     const uint32_t input = GPIOB__DR;
-    const uint32_t count = TIMER__CNT;
+    const uint32_t count = TIMERRegisterMultiple__CNT;
 }

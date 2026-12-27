@@ -6,15 +6,17 @@
  * Header file for cross-language interoperability
  */
 
-#include <typedef-types.hpp>
+#include <stdint.h>
+#include <bugs/issue-854-typedef-unique/typedef-types.hpp>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void Reader__update(const TypedefTypes__Sensor& s);
-TypedefTypes__Sensor Reader__read(void);
+void ReaderUnique__update(const TypedefTypes__Sensor& s);
+TypedefTypes__Sensor ReaderUnique__read(void);
+uint32_t runUnique(void);
 
 #ifdef __cplusplus
 }

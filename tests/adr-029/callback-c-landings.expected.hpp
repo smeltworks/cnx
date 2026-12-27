@@ -16,9 +16,9 @@ extern "C" {
 typedef void (*ISR)(void);
 
 /* Function prototypes */
-void onCode(const uint32_t code);
-void onTick(void);
-void test(void);
+void onCodeCLandings(const uint32_t code);
+void onTickCLandings(void);
+void testCLandings(void);
 
 #ifdef __cplusplus
 }

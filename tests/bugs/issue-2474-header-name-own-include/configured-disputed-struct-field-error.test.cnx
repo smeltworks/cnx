@@ -9,6 +9,6 @@
 #include "lib/configured-gauge-reader.cnx"
 #include "lib/configured-pair.h"
 
-u8 read(ConfiguredGauge gauge, ConfiguredPair pair) {
+u8 readDisputedField(ConfiguredGauge gauge, ConfiguredPair pair) {
     return gauge.extra + gauge.missing + pair.middle;
 }

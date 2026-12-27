@@ -27,43 +27,43 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // Issue #139: Test string literal assignment to global variable in function body
 // This is the core bug - assigning a string literal inside a function should use strncpy
-char messageBuffer[65] = "";
+char messageBufferGlobalFunc[65] = "";
 
-void reset(void) {
-    cnx_string_copy(messageBuffer, "Direct", 64U);
+void resetGlobalFunc(void) {
+    cnx_string_copy(messageBufferGlobalFunc, "Direct", 64U);
 }
 
 void setToHello(void) {
-    cnx_string_copy(messageBuffer, "Hello, World!", 64U);
+    cnx_string_copy(messageBufferGlobalFunc, "Hello, World!", 64U);
 }
 
-void clear(void) {
-    cnx_string_copy(messageBuffer, "", 64U);
+void clearGlobalFunc(void) {
+    cnx_string_copy(messageBufferGlobalFunc, "", 64U);
 }
 
-int main(void) {
-    reset();
-    if ((uint32_t) strlen(messageBuffer) != 6) {
+uint32_t runGlobalFunc(void) {
+    resetGlobalFunc();
+    if ((uint32_t) strlen(messageBufferGlobalFunc) != 6) {
         return 1U;
     }
     setToHello();
-    if ((uint32_t) strlen(messageBuffer) != 13) {
+    if ((uint32_t) strlen(messageBufferGlobalFunc) != 13) {
         return 2U;
     }
-    clear();
-    if ((uint32_t) strlen(messageBuffer) != 0) {
+    clearGlobalFunc();
+    if ((uint32_t) strlen(messageBufferGlobalFunc) != 0) {
         return 3U;
     }
-    cnx_string_copy(messageBuffer, "First", 64U);
-    if ((uint32_t) strlen(messageBuffer) != 5) {
+    cnx_string_copy(messageBufferGlobalFunc, "First", 64U);
+    if ((uint32_t) strlen(messageBufferGlobalFunc) != 5) {
         return 4U;
     }
-    cnx_string_copy(messageBuffer, "Second", 64U);
-    if ((uint32_t) strlen(messageBuffer) != 6) {
+    cnx_string_copy(messageBufferGlobalFunc, "Second", 64U);
+    if ((uint32_t) strlen(messageBufferGlobalFunc) != 6) {
         return 5U;
     }
-    cnx_string_copy(messageBuffer, "Third", 64U);
-    if ((uint32_t) strlen(messageBuffer) != 5) {
+    cnx_string_copy(messageBufferGlobalFunc, "Third", 64U);
+    if ((uint32_t) strlen(messageBufferGlobalFunc) != 5) {
         return 6U;
     }
     return 0U;

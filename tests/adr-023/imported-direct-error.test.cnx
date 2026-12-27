@@ -5,9 +5,9 @@
 
 #include "adr-023-limits.cnx"
 
-u32 globalBad <- sizeof(u32);
+u32 globalBadImpo <- sizeof(u32);
 
-scope Probe {
+scope ProbeImpo {
     u32 memberBad <- sizeof(u8);
 
     public u32 methodBad() {
@@ -16,7 +16,7 @@ scope Probe {
     }
 }
 
-u32 main() {
+u32 entryImpo() {
     u32 functionBad <- sizeof(u64);
     mut u32 total <- functionBad;
     for (mut u32 i <- sizeof(u8); i < 4; i +<- 1) {

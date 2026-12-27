@@ -5,17 +5,17 @@
 
 // NEGATIVE CONTROL -- a mutable sibling assigned and passed the same way
 // the const one is; only the const target below is reported.
-mut u8 ctlMutable <- 0;
-void ctlTake(mut u8 v) {
+mut u8 ctlMutableBool <- 0;
+void ctlTakeBool(mut u8 v) {
     v <- 1;
 }
-void ctlAssign() {
-    ctlMutable <- 1;
-    ctlMutable +<- 1;
-    ctlTake(ctlMutable);
+void ctlAssignBool() {
+    ctlMutableBool <- 1;
+    ctlMutableBool +<- 1;
+    ctlTakeBool(ctlMutableBool);
 }
-bool ENABLED <- true;
+bool ENABLEDBool <- true;
 
-void main() {
-    ENABLED <- false; // ERROR: cannot assign to const variable
+void entryBool() {
+    ENABLEDBool <- false; // ERROR: cannot assign to const variable
 }

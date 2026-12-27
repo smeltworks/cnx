@@ -68,10 +68,10 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: critical sections inside if/else branches
 uint32_t sharedValue = 0U;
 
-bool flag = !true;
+bool flagIf = !true;
 
 void criticalInIfBranch(void) {
-    if (flag == true) {
+    if (flagIf == true) {
         {
             uint32_t __primask = __cnx_get_PRIMASK();
             __cnx_disable_irq();
@@ -82,7 +82,7 @@ void criticalInIfBranch(void) {
 }
 
 void criticalInElseBranch(void) {
-    if (flag == true) {
+    if (flagIf == true) {
         sharedValue = cnx_clamp_add_u32(sharedValue, 1U);
     } else {
         {
@@ -152,8 +152,8 @@ void criticalInIfElseChain(void) {
     }
 }
 
-int main(void) {
-    flag = !true;
+void entryIf(void) {
+    flagIf = !true;
     criticalInIfBranch();
     criticalInElseBranch();
     criticalInBothBranches();

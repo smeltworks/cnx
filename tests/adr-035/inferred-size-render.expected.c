@@ -14,38 +14,38 @@
 // string literal (its bytes and the terminator) -- at file scope and as a
 // scope member.
 //
-// Before the review fixes, `u8[] msg <- "Hi"` was `extern uint8_t msg;` in the
-// .h against `uint8_t msg[] = "Hi";` in the .c (gcc: conflicting types), and
-// `msg[1]` read BIT 1 of that scalar. A scope member's .c left `[]` for the C
+// Before the review fixes, `u8[] msgInferred <- "Hi"` was `extern uint8_t msgInferred;` in the
+// .h against `uint8_t msgInferred[] = "Hi";` in the .c (gcc: conflicting types), and
+// `msgInferred[1]` read BIT 1 of that scalar. A scope member's .c left `[]` for the C
 // compiler to count, against the .h's stated size.
-const uint8_t msg[3] = "Hi";
+const uint8_t msgInferred[3] = "Hi";
 
-const uint8_t counted[3] = {10U, 20U, 30U};
+const uint8_t countedInferred[3] = {10U, 20U, 30U};
 
-/* Scope: Table */
-const uint8_t Table__row[4] = {1U, 2U, 3U, 4U};
-const uint8_t Table__text[4] = "abc";
+/* Scope: TableInferred */
+const uint8_t TableInferred__row[4] = {1U, 2U, 3U, 4U};
+const uint8_t TableInferred__text[4] = "abc";
 
-int main(void) {
-    if (msg[1U] != 105) {
+uint32_t runInferred(void) {
+    if (msgInferred[1U] != 105) {
         return 1U;
     }
-    if (msg[2U] != 0) {
+    if (msgInferred[2U] != 0) {
         return 2U;
     }
     if (3 != 3) {
         return 3U;
     }
-    if (counted[2U] != 30) {
+    if (countedInferred[2U] != 30) {
         return 4U;
     }
-    if (Table__row[3U] != 4) {
+    if (TableInferred__row[3U] != 4) {
         return 5U;
     }
     if (4 != 4) {
         return 6U;
     }
-    if (Table__text[2U] != 99) {
+    if (TableInferred__text[2U] != 99) {
         return 7U;
     }
     if (4 != 4) {

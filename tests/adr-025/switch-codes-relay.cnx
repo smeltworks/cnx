@@ -4,4 +4,4 @@
 
 #include "switch-codes-declarations.cnx"
 
-u32 SWITCH_CODES_RELAY_MARKER <- 2;
+u32 SWITCH_CODES_RELAY_MARKERRelay <- 2;

@@ -12,23 +12,23 @@
 // #1668 (C12): a bit write through a member chain is decided by the one
 // operand typer's chain, as the read already was. The write path re-walked
 // the chain counting its own dimensions, so bit 3 of an array field's
-// element, `s.arr[1][3] <- true`, was emitted `s.arr[1][3] = true;`, which
+// element, `sArrayElement.arr[1][3] <- true`, was emitted `sArrayElement.arr[1][3] = true;`, which
 // C rejects. The read of the same spelling was right.
-S s = { .arr = {0U, 0U, 0U, 0U}, .flags = 0U };
+SArrayElement sArrayElement = { .arr = {0U, 0U, 0U, 0U}, .flags = 0U };
 
-int main(void) {
-    s.flags = (uint8_t)((s.flags & ~(1U << 3)) | (1U << 3));
-    const uint8_t f = s.flags;
+uint32_t runArrayElement(void) {
+    sArrayElement.flags = (uint8_t)((sArrayElement.flags & ~(1U << 3)) | (1U << 3));
+    const uint8_t f = sArrayElement.flags;
     if (f != 8) {
         return 1U;
     }
-    s.arr[1] = (uint8_t)((s.arr[1] & ~(1U << 3)) | (1U << 3));
-    const uint8_t e = s.arr[1U];
+    sArrayElement.arr[1] = (uint8_t)((sArrayElement.arr[1] & ~(1U << 3)) | (1U << 3));
+    const uint8_t e = sArrayElement.arr[1U];
     if (e != 8) {
         return 2U;
     }
-    s.arr[2] = 5U;
-    const uint8_t g = s.arr[2U];
+    sArrayElement.arr[2] = 5U;
+    const uint8_t g = sArrayElement.arr[2U];
     if (g != 5) {
         return 3U;
     }

@@ -10,32 +10,32 @@
 // test-execution
 // ADR-022: Ternary operator test for u16
 // Tests: ternary with u16 in conditions and branches
-uint16_t getMax(const uint16_t a, const uint16_t b) {
+uint16_t getMaxTernaryU16(const uint16_t a, const uint16_t b) {
     return (a > b) ? a : b;
 }
 
-uint16_t getMin(const uint16_t a, const uint16_t b) {
+uint16_t getMinTernaryU16(const uint16_t a, const uint16_t b) {
     return (a < b) ? a : b;
 }
 
-int main(void) {
+uint32_t runTernaryU16(void) {
     const uint16_t a = 100U;
     const uint16_t b = 200U;
     const uint16_t c = 300U;
     const uint16_t d = 50U;
-    const uint16_t maxResult1 = getMax(a, b);
+    const uint16_t maxResult1 = getMaxTernaryU16(a, b);
     if (maxResult1 != 200) {
         return 1U;
     }
-    const uint16_t maxResult2 = getMax(c, d);
+    const uint16_t maxResult2 = getMaxTernaryU16(c, d);
     if (maxResult2 != 300) {
         return 2U;
     }
-    const uint16_t minResult1 = getMin(a, b);
+    const uint16_t minResult1 = getMinTernaryU16(a, b);
     if (minResult1 != 100) {
         return 3U;
     }
-    const uint16_t minResult2 = getMin(c, d);
+    const uint16_t minResult2 = getMinTernaryU16(c, d);
     if (minResult2 != 50) {
         return 4U;
     }

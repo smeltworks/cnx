@@ -10,29 +10,29 @@
 // test-execution
 // test-no-warnings
 // Issue #1596: an array dimension naming a const from ANOTHER scope
-// (`u8[Motor.MAX]`) reached the .c and the .h as the C identifier
+// (`u8[MotorCrossDimension.MAX]`) reached the .c and the .h as the C identifier
 // `outside[Motor__MAX]` -- a variably modified array at file scope, which C
 // rejects -- at exit 0. It is the const's value in both files now.
 //
 // NEGATIVE CONTROL: `inside`, sized by the same const from inside its own
 // scope, already resolved and must keep resolving.
-/* Scope: Motor */
-const uint8_t Motor__MAX = 4U;
-static uint8_t Motor__inside[4] = {};
+/* Scope: MotorCrossDimension */
+const uint8_t MotorCrossDimension__MAX = 4U;
+static uint8_t MotorCrossDimension__inside[4] = {};
 
-uint32_t Motor__insideCount(void) {
-    Motor__inside[0] = 1U;
+uint32_t MotorCrossDimension__insideCount(void) {
+    MotorCrossDimension__inside[0] = 1U;
     return 4;
 }
 
 uint8_t outside[4] = {};
 
-int main(void) {
+uint32_t runCrossDimension(void) {
     outside[0] = 1U;
     if (4 != 4) {
         return 1U;
     }
-    const uint32_t n = Motor__insideCount();
+    const uint32_t n = MotorCrossDimension__insideCount();
     if (n != 4) {
         return 2U;
     }

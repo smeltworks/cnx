@@ -3,7 +3,7 @@
 // #1373: a != b != c is (a != b) != c, a Boolean compared with an i32 (MISRA 10.4), as the parenthesized form already is
 #pragma target host
 
-i32 main() {
+i32 entryEqual() {
     i32 a <- 1;
     i32 b <- 1;
     i32 c <- 0;

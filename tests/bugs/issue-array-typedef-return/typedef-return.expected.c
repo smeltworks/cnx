@@ -9,25 +9,25 @@
 // test-adr: 035
 // A function whose return type is a C header's array typedef fills a buffer
 // its caller supplies, as one returning the `u8[4]` it stands for does. C
-// returns no array, so `hw_bytes_t give(void)` was rejected as a function
+// returns no array, so `hw_bytes_t giveTypedefReturn(void)` was rejected as a function
 // returning an array. Returned: a global, a list, and the same function
 // declared in an included file. Received: into the typedef, into a `u8[4]`,
 // and as an argument. The `u8[4]` function received into the typedef is the
 // control.
-#include "hw.h"
+#include "../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 #include "typedef-source.h"
 
 #include <stdint.h>
 
-const hw_bytes_t pattern = {1U, 2U, 3U, 4U};
+const hw_bytes_t patternTypedefReturn = {1U, 2U, 3U, 4U};
 
 const uint8_t twinPattern[4] = {5U, 6U, 7U, 8U};
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void give(uint8_t cnx_return[4]) {
+void giveTypedefReturn(uint8_t cnx_return[4]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
-        cnx_return[cnx_tmp0] = pattern[cnx_tmp0];
+        cnx_return[cnx_tmp0] = patternTypedefReturn[cnx_tmp0];
     }
     return;
 }
@@ -55,38 +55,38 @@ uint8_t secondOf(const hw_bytes_t values) {
     return values[1U];
 }
 
-int main(void) {
+uint32_t runTypedefReturn(void) {
     hw_bytes_t got = {0};
-    give(got);
+    giveTypedefReturn(got);
     if (got[3U] != 4) {
-        return 1;
+        return 1U;
     }
     hw_bytes_t listed = {0};
     giveList(listed);
     if (listed[0U] != 9) {
-        return 2;
+        return 2U;
     }
     hw_bytes_t fromTwin = {0};
     giveTwin(fromTwin);
     if (fromTwin[2U] != 7) {
-        return 3;
+        return 3U;
     }
     uint8_t back[4] = {0};
-    give(back);
+    giveTypedefReturn(back);
     if (back[1U] != 2) {
-        return 4;
+        return 4U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp4[4] = {0};
-    give(cnx_tmp4);
+    giveTypedefReturn(cnx_tmp4);
     const uint8_t second = secondOf(cnx_tmp4);
     if (second != 2) {
-        return 5;
+        return 5U;
     }
     hw_bytes_t fromSource = {0};
-    giveFromSource(fromSource);
+    giveFromSourceSource(fromSource);
     if (fromSource[0U] != 21) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

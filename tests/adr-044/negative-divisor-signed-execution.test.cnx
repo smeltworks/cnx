@@ -33,7 +33,7 @@ i32 inPlace(u8 value) {
     return (i32)value[0, 8] / -3;
 }
 
-u32 main() {
+u32 runSigned() {
     i16 small <- smallQuotient(200);
     if (small != -66) {
         return 1;

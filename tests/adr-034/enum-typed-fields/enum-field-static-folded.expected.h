@@ -14,34 +14,37 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeStaticFolded__Idle = 0,
+    ModeStaticFolded__Run = 1,
+    ModeStaticFolded__Fault = 2
+} ModeStaticFolded;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlStaticFolded
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
+typedef uint8_t ControlStaticFolded;
 
 /* Struct definitions */
-typedef struct Holder {
-    Control value;
-} Holder;
+typedef struct HolderStaticFolded {
+    ControlStaticFolded value;
+} HolderStaticFolded;
 
 /* External variables */
-extern const Control ONE;
-extern const Control SHIFTABLE;
-extern const Control SUM;
-extern const Control PRODUCT;
-extern const Control SHIFTED;
-extern const Control JOINED;
-extern const Control FLIPPED;
-extern const Control PARENTHESIZED;
-extern const Control LIST[2];
-extern const Holder HELD;
+extern const ControlStaticFolded ONEStaticFolded;
+extern const ControlStaticFolded SHIFTABLE;
+extern const ControlStaticFolded SUMStaticFolded;
+extern const ControlStaticFolded PRODUCTStaticFolded;
+extern const ControlStaticFolded SHIFTEDStaticFolded;
+extern const ControlStaticFolded JOINEDStaticFolded;
+extern const ControlStaticFolded FLIPPEDStaticFolded;
+extern const ControlStaticFolded PARENTHESIZED;
+extern const ControlStaticFolded LISTStaticFolded[2];
+extern const HolderStaticFolded HELDStaticFolded;
+
+/* Function prototypes */
+uint32_t runStaticFolded(void);
 
 #ifdef __cplusplus
 }

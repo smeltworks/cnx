@@ -10,4 +10,4 @@
 // #2721: `size_t` is 64 bits on the host, so the declaration that is E0868
 // for cortex-m7 (size-cortex-m7-error.test.cnx) compiles here.
 
-const size_t count = 5000000000U;
+const size_t countHost = 5000000000U;

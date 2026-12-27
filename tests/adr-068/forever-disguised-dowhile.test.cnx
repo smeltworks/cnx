@@ -1,7 +1,7 @@
 // test-error
 // test-adr: 068
 // Coverage: ADR-068 / #1075 - always-true do-while literal condition (E0707)
-void run() {
+void runDowhile() {
     u8 state <- 0;
     // NEGATIVE CONTROL -- a do-while on a variable.
     do {

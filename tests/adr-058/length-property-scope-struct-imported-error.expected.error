@@ -1,6 +1,6 @@
-17:28 error[E0886]: '.length' is deprecated
+17:50 error[E0886]: '.length' is deprecated
        help: Use .value_char_count for a string's length, .type_element_count for an array's, or .type_bit_length / .type_byte_length for a width (ADR-058).
-26:22 error[E0886]: '.length' is deprecated
+26:33 error[E0886]: '.length' is deprecated
        help: Use .value_char_count for a string's length, .type_element_count for an array's, or .type_bit_length / .type_byte_length for a width (ADR-058).
 40:34 error[E0886]: '.length' is deprecated
        help: Use .value_char_count for a string's length, .type_element_count for an array's, or .type_bit_length / .type_byte_length for a width (ADR-058).

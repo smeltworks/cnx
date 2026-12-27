@@ -4,39 +4,39 @@
 // `u8[Cfg.type_byte_length]` holds 5. It was E0909 ("is a member access"): 1.4,
 // which folds dimensions, could not see a header's structs.
 //
-// NEGATIVE CONTROL: `Point`, a cnx struct, sized by the same rule.
+// NEGATIVE CONTROL: `PointHeaderStruct`, a cnx struct, sized by the same rule.
 #include "dims.h"
 
-struct Point {
+struct PointHeaderStruct {
     u32 x;
     u8 y;
 }
 
-u8[Cfg.type_byte_length] raw;
-u8[Outer.type_byte_length] outer;
+u8[Cfg.type_byte_length] rawHeaderStruct;
+u8[Outer.type_byte_length] outerHeaderStruct;
 u8[Outer.arr.type_byte_length] arrBytes;
-u8[Outer.inner.a.type_bit_length] bits;
-u8[Point.type_byte_length] point;
+u8[Outer.inner.a.type_bit_length] bitsHeaderStruct;
+u8[PointHeaderStruct.type_byte_length] pointHeaderStruct;
 
-u32 main() {
+u32 runHeaderStruct() {
     Cfg c <- { a: 0, b: 0 };
     u8[c.type_byte_length] local;
-    if (raw.type_element_count != 5) {
+    if (rawHeaderStruct.type_element_count != 5) {
         return 1;
     }
-    if (outer.type_element_count != 11) {
+    if (outerHeaderStruct.type_element_count != 11) {
         return 2;
     }
     if (arrBytes.type_element_count != 6) {
         return 3;
     }
-    if (bits.type_element_count != 32) {
+    if (bitsHeaderStruct.type_element_count != 32) {
         return 4;
     }
     if (local.type_element_count != 5) {
         return 5;
     }
-    if (point.type_element_count != 5) {
+    if (pointHeaderStruct.type_element_count != 5) {
         return 6;
     }
     return 0;

@@ -58,91 +58,91 @@ uint32_t getElementLength(const char arr[5][33], const uint32_t index) {
     return (uint32_t) strlen(arr[index]);
 }
 
-int main(void) {
+uint32_t runStringArray(void) {
     cnx_string_copy(globalNames[0], "Alice", 32U);
     cnx_string_copy(globalNames[1], "Bob", 32U);
     cnx_string_copy(globalNames[2], "Charlie", 32U);
     cnx_string_copy(globalNames[3], "Diana", 32U);
     cnx_string_copy(globalNames[4], "Eve", 32U);
     if (5 != 5) {
-        return 1;
+        return 1U;
     }
     if ((uint32_t) strlen(globalNames[0U]) != 5) {
-        return 2;
+        return 2U;
     }
     if ((uint32_t) strlen(globalNames[1U]) != 3) {
-        return 3;
+        return 3U;
     }
     if ((uint32_t) strlen(globalNames[2U]) != 7) {
-        return 4;
+        return 4U;
     }
     if ((uint32_t) strlen(globalNames[3U]) != 5) {
-        return 5;
+        return 5U;
     }
     if ((uint32_t) strlen(globalNames[4U]) != 3) {
-        return 6;
+        return 6U;
     }
     if (32 != 32) {
-        return 7;
+        return 7U;
     }
     if (33 != 33) {
-        return 8;
+        return 8U;
     }
     if (strcmp(globalNames[0U], "Alice") != 0) {
-        return 9;
+        return 9U;
     }
     if (strcmp(globalNames[2U], "Charlie") != 0) {
-        return 10;
+        return 10U;
     }
     char dupes[3][33] = {0};
     cnx_string_copy(dupes[0], "Alice", 32U);
     cnx_string_copy(dupes[1], "Alice", 32U);
     cnx_string_copy(dupes[2], "Bob", 32U);
     if (strcmp(dupes[0U], dupes[1U]) != 0) {
-        return 11;
+        return 11U;
     }
     if (strcmp(dupes[0U], dupes[2U]) == 0) {
-        return 12;
+        return 12U;
     }
     char colors[3][65] = {0};
     cnx_string_copy(colors[0], "Red", 64U);
     cnx_string_copy(colors[1], "Green", 64U);
     cnx_string_copy(colors[2], "Blue", 64U);
     if (3 != 3) {
-        return 13;
+        return 13U;
     }
     if ((uint32_t) strlen(colors[0U]) != 3) {
-        return 14;
+        return 14U;
     }
     if ((uint32_t) strlen(colors[1U]) != 5) {
-        return 15;
+        return 15U;
     }
     if ((uint32_t) strlen(colors[2U]) != 4) {
-        return 16;
+        return 16U;
     }
     const uint32_t arrLen = getArrayLength(globalNames);
     if (arrLen != 5) {
-        return 17;
+        return 17U;
     }
     const uint32_t elemLen0 = getElementLength(globalNames, 0U);
     if (elemLen0 != 5) {
-        return 18;
+        return 18U;
     }
     const uint32_t elemLen1 = getElementLength(globalNames, 1U);
     if (elemLen1 != 3) {
-        return 19;
+        return 19U;
     }
     const uint32_t elemLen2 = getElementLength(globalNames, 2U);
     if (elemLen2 != 7) {
-        return 20;
+        return 20U;
     }
     const uint32_t elemLen3 = getElementLength(globalNames, 3U);
     if (elemLen3 != 5) {
-        return 21;
+        return 21U;
     }
     const uint32_t elemLen4 = getElementLength(globalNames, 4U);
     if (elemLen4 != 3) {
-        return 22;
+        return 22U;
     }
     uint32_t totalLength = 0U;
     uint32_t i = 0U;
@@ -151,27 +151,27 @@ int main(void) {
         i = cnx_clamp_add_u32(i, 1U);
     }
     if (totalLength != 23) {
-        return 23;
+        return 23U;
     }
     cnx_string_copy(globalNames[1], "Benjamin", 32U);
     if ((uint32_t) strlen(globalNames[1U]) != 8) {
-        return 24;
+        return 24U;
     }
     if (strcmp(globalNames[1U], "Benjamin") != 0) {
-        return 25;
+        return 25U;
     }
     // cppcheck-suppress misra-c2012-9.3
     // cppcheck-suppress misra-c2012-9.4
     char sparse[3][33] = {""};
     cnx_string_copy(sparse[1], "Middle", 32U);
     if ((uint32_t) strlen(sparse[0U]) != 0) {
-        return 26;
+        return 26U;
     }
     if ((uint32_t) strlen(sparse[1U]) != 6) {
-        return 27;
+        return 27U;
     }
     if ((uint32_t) strlen(sparse[2U]) != 0) {
-        return 28;
+        return 28U;
     }
-    return 0;
+    return 0U;
 }

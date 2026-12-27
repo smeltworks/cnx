@@ -14,16 +14,17 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    A__B__c = 0,
-    A__B__d = 1
-} A__B;
+    ADepth__B__c = 0,
+    ADepth__B__d = 1
+} ADepth__B;
 
 /* External variables */
-extern const uint8_t A__B_c;
+extern const uint8_t ADepth__B_c;
 
 /* Function prototypes */
-uint8_t A__readVariable(void);
-uint8_t A__firstOrdinal(void);
+uint8_t ADepth__readVariable(void);
+uint8_t ADepth__firstOrdinal(void);
+uint32_t runDepth(void);
 
 #ifdef __cplusplus
 }

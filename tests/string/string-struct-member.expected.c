@@ -30,107 +30,107 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Validates: declaration, initialization, properties, comparison, function passing
 /* Scope: StrMember */
 
-uint32_t getNameLength(const Person* p) {
+uint32_t getNameLength(const PersonStringMember* p) {
     return (uint32_t) strlen(p->name);
 }
 
-bool compareName(const Person* p, const char* expected) {
+bool compareName(const PersonStringMember* p, const char* expected) {
     return strcmp(p->name, expected) == 0;
 }
 
-int main(void) {
-    Person alice = {0};
+uint32_t runStringMember(void) {
+    PersonStringMember alice = {0};
     cnx_string_copy(alice.name, "Alice", 64U);
     cnx_string_copy(alice.bio, "Software engineer", 128U);
     alice.age = 30U;
     if ((uint32_t) strlen(alice.name) != 5) {
-        return 1;
+        return 1U;
     }
     if ((uint32_t) strlen(alice.bio) != 17) {
-        return 2;
+        return 2U;
     }
     if (64 != 64) {
-        return 3;
+        return 3U;
     }
     if (128 != 128) {
-        return 4;
+        return 4U;
     }
     if (65 != 65) {
-        return 5;
+        return 5U;
     }
     if (129 != 129) {
-        return 6;
+        return 6U;
     }
     if (strcmp(alice.name, "Alice") != 0) {
-        return 7;
+        return 7U;
     }
     if (strcmp(alice.bio, "Software engineer") != 0) {
-        return 8;
+        return 8U;
     }
-    Person bob = {0};
+    PersonStringMember bob = {0};
     cnx_string_copy(bob.name, "Bob", 64U);
     cnx_string_copy(bob.bio, "Data scientist", 128U);
     bob.age = 25U;
     if ((uint32_t) strlen(bob.name) != 3) {
-        return 9;
+        return 9U;
     }
     if (strcmp(bob.name, "Bob") != 0) {
-        return 10;
+        return 10U;
     }
     if (strcmp(alice.name, bob.name) == 0) {
-        return 11;
+        return 11U;
     }
-    Person charlie = {0};
+    PersonStringMember charlie = {0};
     cnx_string_copy(charlie.name, "Alice", 64U);
     cnx_string_copy(charlie.bio, "", 128U);
     charlie.age = 0U;
     if (strcmp(alice.name, charlie.name) != 0) {
-        return 12;
+        return 12U;
     }
     const uint32_t aliceLen = getNameLength(&alice);
     if (aliceLen != 5) {
-        return 13;
+        return 13U;
     }
     const uint32_t bobLen = getNameLength(&bob);
     if (bobLen != 3) {
-        return 14;
+        return 14U;
     }
     const bool aliceMatch = compareName(&alice, "Alice");
     if (aliceMatch == false) {
-        return 15;
+        return 15U;
     }
     const bool bobMatch = compareName(&alice, "Bob");
     if (bobMatch == true) {
-        return 16;
+        return 16U;
     }
     StrMember__Config cfg = {0};
     cnx_string_copy(cfg.key, "api_url", 32U);
     cnx_string_copy(cfg.value, "https://example.com/api/v1", 256U);
     if ((uint32_t) strlen(cfg.key) != 7) {
-        return 17;
+        return 17U;
     }
     if ((uint32_t) strlen(cfg.value) != 26) {
-        return 18;
+        return 18U;
     }
     if (32 != 32) {
-        return 19;
+        return 19U;
     }
     if (256 != 256) {
-        return 20;
+        return 20U;
     }
-    Person emptyPerson = {0};
+    PersonStringMember emptyPerson = {0};
     cnx_string_copy(emptyPerson.name, "", 64U);
     cnx_string_copy(emptyPerson.bio, "", 128U);
     emptyPerson.age = 0U;
     if ((uint32_t) strlen(emptyPerson.name) != 0) {
-        return 21;
+        return 21U;
     }
     cnx_string_copy(alice.name, "Alicia", 64U);
     if ((uint32_t) strlen(alice.name) != 6) {
-        return 22;
+        return 22U;
     }
     if (strcmp(alice.name, "Alicia") != 0) {
-        return 23;
+        return 23U;
     }
-    return 0;
+    return 0U;
 }

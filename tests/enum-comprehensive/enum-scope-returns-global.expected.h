@@ -6,18 +6,21 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    EGlobal__A = 0,
-    EGlobal__B = 1
-} EGlobal;
+    EGlobalScopeReturns__A = 0,
+    EGlobalScopeReturns__B = 1
+} EGlobalScopeReturns;
 
 /* Function prototypes */
-EGlobal Test__getGlobalEnum(void);
+EGlobalScopeReturns TestScopeReturns__getGlobalEnum(void);
+uint32_t runScopeReturns(void);
 
 #ifdef __cplusplus
 }

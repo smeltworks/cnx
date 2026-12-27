@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -13,8 +14,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const bool flag;
-extern const char first[5];
+extern const bool flagOrdering;
+extern const char firstOrdering[5];
+
+/* Function prototypes */
+uint32_t runOrdering(void);
 
 #ifdef __cplusplus
 }

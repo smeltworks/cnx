@@ -10,25 +10,25 @@
 // accepted, at file scope and in a function, so the literal is known and
 // not merely rejected.
 
-enum Mode {
+enum ModeLiteral {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlLiteral {
+    ModeLiteral MODE[2],
     COUNT[6]
 }
 
 // NEGATIVE CONTROL: 0x11 puts Run in MODE
-Control ACCEPTED <- 0x20000000000011 & 0x11;
+ControlLiteral ACCEPTEDLiteral <- 0x20000000000011 & 0x11;
 // 0x13 puts 3 in MODE: E0428, and no E0909
-Control REJECTED <- 0x20000000000013 & 0x13;
+ControlLiteral REJECTED <- 0x20000000000013 & 0x13;
 
-void locals() {
+void localsLiteral() {
     // NEGATIVE CONTROL
-    Control accepted <- 0x20000000000011 & 0x11;
+    ControlLiteral accepted <- 0x20000000000011 & 0x11;
     // E0428
-    Control rejected <- 0x20000000000013 & 0x13;
+    ControlLiteral rejected <- 0x20000000000013 & 0x13;
 }

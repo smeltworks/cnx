@@ -13,7 +13,7 @@
 // so `width_of(area)` named nothing, and `width_of((area))` was an internal
 // error.
 // NEGATIVE CONTROL: a parameter whose name nothing else has keeps it.
-#include "pointer-parameters.h"
+#include "../../../../../tests/bugs/issue-1609-pointer-parameter-name/pointer-parameters.h"
 
 #include <stdint.h>
 
@@ -32,7 +32,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 uint32_t moved = 0U;
 
-uint32_t kept = 0U;
+uint32_t keptPointerParameter = 0U;
 
 /* C11 6.2.1p4, C++ [basic.scope.hiding]: `area` emitted as `onFlush__area` (a plain `area` would hide the file-scope `area` for the rest of its scope, so `global.area` would reach the local). */
 void onFlush(const area_t* onFlush__area) {
@@ -44,17 +44,17 @@ void onFlush(const area_t* onFlush__area) {
 void onFlushKept(const area_t* region) {
     const uint32_t plain = width_of(region);
     const uint32_t grouped = width_of(region);
-    kept = cnx_clamp_add_u32(plain, grouped);
+    keptPointerParameter = cnx_clamp_add_u32(plain, grouped);
 }
 
-int main(void) {
+uint32_t runPointerParameter(void) {
     flush(onFlush);
     if (moved != 1280) {
-        return 1;
+        return 1U;
     }
     flush(onFlushKept);
-    if (kept != 1280) {
-        return 2;
+    if (keptPointerParameter != 1280) {
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

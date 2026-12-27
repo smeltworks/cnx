@@ -2,7 +2,7 @@
 // Each level settles in a later pass of 1.4's fixpoint, so `third` is sized
 // only if `this.second` is read from the pass that sized it.
 
-scope Probe {
+scope ProbeDimensionChain {
     u32 BASE <- 2;
     u32 SIZE <- BASE + 2;
     u8[SIZE] first;
@@ -10,4 +10,4 @@ scope Probe {
     u8[this.second.type_element_count] third;
 }
 
-void main() {}
+void entryDimensionChain() {}

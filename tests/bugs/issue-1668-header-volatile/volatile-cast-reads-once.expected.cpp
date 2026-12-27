@@ -9,7 +9,7 @@
 // qualifier was dropped -- by the C collectors for a variable or a typedef,
 // and by the typer for a struct field -- so the value had no side effect and
 // the cast was inlined as a bounded ternary that reads it three times.
-#include "sensor_regs.h"
+#include "../../../tests/bugs/issue-1668-header-volatile/sensor_regs.h"
 
 #include <stdint.h>
 #include <limits.h>

@@ -22,29 +22,29 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 
 // test-execution
 // Bug #950: array[data[N] - 1] misparses subscript as u8[8] instead of u8
-TInput inputs[8] = {{ .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }};
+TInputNestedSubscript inputsNestedSubscript[8] = {{ .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }, { .assignedValue = 0U }};
 
-/* Scope: Test */
+/* Scope: TestNestedSubscript */
 
-void Test__setInput(const uint8_t data[8]) {
-    inputs[cnx_clamp_sub_u8(data[2U], 1)].assignedValue = data[1U];
+void TestNestedSubscript__setInput(const uint8_t data[8]) {
+    inputsNestedSubscript[cnx_clamp_sub_u8(data[2U], 1)].assignedValue = data[1U];
 }
 
-void Test__setInputExtracted(const uint8_t data[8]) {
+void TestNestedSubscript__setInputExtracted(const uint8_t data[8]) {
     const uint8_t idx = cnx_clamp_sub_u8(data[2U], 1U);
-    inputs[idx].assignedValue = data[1U];
+    inputsNestedSubscript[idx].assignedValue = data[1U];
 }
 
-int main(void) {
+uint32_t runNestedSubscript(void) {
     const uint8_t testData[8] = {0U, 99U, 3U, 0U, 0U, 0U, 0U, 0U};
-    Test__setInputExtracted(testData);
-    if (inputs[2U].assignedValue != 99) {
-        return 1;
+    TestNestedSubscript__setInputExtracted(testData);
+    if (inputsNestedSubscript[2U].assignedValue != 99) {
+        return 1U;
     }
-    inputs[2].assignedValue = 0U;
-    Test__setInput(testData);
-    if (inputs[2U].assignedValue != 99) {
-        return 2;
+    inputsNestedSubscript[2].assignedValue = 0U;
+    TestNestedSubscript__setInput(testData);
+    if (inputsNestedSubscript[2U].assignedValue != 99) {
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

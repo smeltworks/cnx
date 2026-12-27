@@ -14,12 +14,13 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tickSource_fp)(void);
-typedef uint32_t (*callIt_fp)(tickSource_fp);
+typedef uint32_t (*tickSourceTick_fp)(void);
+typedef uint32_t (*callItFromInclude_fp)(tickSourceTick_fp);
 
 /* Function prototypes */
-uint32_t callIt(tickSource_fp source);
-uint32_t useCaller(callIt_fp c);
+uint32_t callItFromInclude(tickSourceTick_fp source);
+uint32_t useCallerFromInclude(callItFromInclude_fp c);
+uint32_t runFromInclude(void);
 
 #ifdef __cplusplus
 }

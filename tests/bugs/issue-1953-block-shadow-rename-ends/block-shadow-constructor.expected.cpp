@@ -9,23 +9,23 @@
 // test-execution
 // Issue #1953: a constructor-declared block-local that shadows a global is renamed
 // only inside its block, and the global stays reachable after it
-#include "Tally.hpp"
+#include "../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/Tally.hpp"
 
 #include <stdint.h>
 
-extern const uint32_t shared = 4U;
+extern const uint32_t sharedBlockConstructor = 4U;
 
-int main(void) {
+uint32_t runBlockConstructor(void) {
     const uint32_t flag = 1U;
     const uint8_t seed = 3U;
     if (flag == 1) {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `shared` emitted as `main__shared` (a plain `shared` would hide the file-scope `shared` for the rest of its scope, so `global.shared` would reach the local). */
-        Tally main__shared(seed);
-        if (main__shared.start != 3) {
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `sharedBlockConstructor` emitted as `runBlockConstructor__sharedBlockConstructor` (a plain `sharedBlockConstructor` would hide the file-scope `sharedBlockConstructor` for the rest of its scope, so `global.sharedBlockConstructor` would reach the local). */
+        Tally runBlockConstructor__sharedBlockConstructor(seed);
+        if (runBlockConstructor__sharedBlockConstructor.start != 3) {
             return 1U;
         }
     }
-    if (shared != 4) {
+    if (sharedBlockConstructor != 4) {
         return 2U;
     }
     return 0U;

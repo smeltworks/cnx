@@ -1,29 +1,29 @@
 // test-execution
 // Issue #139: Test string assignment inside for loop body
-mut string<16> result <- "";
+mut string<16> resultAssignFor <- "";
 
-u32 main() {
+u32 runAssignFor() {
     mut u32 i <- 0;
 
     // Assignment in for loop body
     for (i <- 0; i < 3; i +<- 1) {
-        result <- "ForLoop";
+        resultAssignFor <- "ForLoop";
     }
-    if (result.value_char_count != 7) {
+    if (resultAssignFor.value_char_count != 7) {
         return 1;
     }
 
     // Different assignments based on iteration
     for (i <- 0; i < 3; i +<- 1) {
         if (i = 0) {
-            result <- "Zero";
+            resultAssignFor <- "Zero";
         } else if (i = 1) {
-            result <- "One";
+            resultAssignFor <- "One";
         } else {
-            result <- "Two";
+            resultAssignFor <- "Two";
         }
     }
-    if (result.value_char_count != 3) {
+    if (resultAssignFor.value_char_count != 3) {
         return 2;
     }
 

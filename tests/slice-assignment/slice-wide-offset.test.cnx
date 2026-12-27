@@ -5,7 +5,7 @@
 // genuinely in bounds must be accepted (it was wrongly rejected when the check
 // mixed a byte length with an element capacity).
 
-u32 runSliceWideOffset() {
+u32 runWideOffset() {
     // u64[]: write one element at element index 4. 4 + 1 = 5 <= 8 — in bounds.
     mut u64[8] arr64 <- [0*];
     u64 v64 <- 0x0102030405060708;

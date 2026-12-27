@@ -5,12 +5,12 @@
 // `right` is the typedef's own type and is accepted beside each.
 #include "take.h"
 
-void passed() {
+void passedC() {
     take_callback(right);
     take_callback(wrong);
 }
 
-void declared() {
+void declaredC() {
     Callback accepted <- right;
     take_callback(accepted);
     Callback handler <- wrong;

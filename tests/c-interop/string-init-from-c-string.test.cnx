@@ -6,7 +6,7 @@
 // assignment from the same C string still copies it.
 #include "string-init-from-c-string.h"
 
-u32 main() {
+u32 runStringFrom() {
     string<8> fromPointer <- VERSION;
     if (fromPointer != "v1.2") {
         return 1;

@@ -7,38 +7,38 @@
 #include <string.h>
 #include "lib/text-search.h"
 
-string<8> s <- "abc";
-mut i32 order;
+string<8> sResult <- "abc";
+mut i32 orderResult;
 // ASSERTION -- global variable
-cstring c_global <- first_b(s + "g");
+cstring c_globalResult <- first_b(sResult + "g");
 
 scope Finder {
     // ASSERTION -- scope member
-    cstring c_member <- first_b(s + "m");
+    cstring c_member <- first_b(sResult + "m");
 
     public void find() {
         // ASSERTION -- scope method
-        cstring c_in <- strstr(s + "x", "a");
+        cstring c_in <- strstr(sResult + "x", "a");
     }
 }
 
-void main() {
-    cstring c_at <- strstr(s + "de", "cd");
-    cstring c_ch <- strchr(s[0, 2], (i16)'b');
+void entryResult() {
+    cstring c_at <- strstr(sResult + "de", "cd");
+    cstring c_ch <- strchr(sResult[0, 2], (i16)'b');
     // A typedef of a pointer returns one too
-    cstring c_td <- first_b(s + "y");
+    cstring c_td <- first_b(sResult + "y");
     // So does a pointer to a typedef of char
-    cstring c_alias <- first_c(s + "z");
+    cstring c_alias <- first_c(sResult + "z");
     // Control: strcmp returns no pointer, and s passed whole is not built
-    order <- strcmp(s + "d", "abcd");
-    cstring c_whole <- strstr(s, "b");
+    orderResult <- strcmp(sResult + "d", "abcd");
+    cstring c_whole <- strstr(sResult, "b");
     // Control: a FILE* cannot point into the built name
-    mut FILE c_file <- fopen(s + ".txt", "r");
+    mut FILE c_file <- fopen(sResult + ".txt", "r");
     if (c_file != C_NULL) {
         (void)fclose(c_file);
     }
     // ASSERTION -- for header
-    for (cstring c_loop <- first_b(s + "f"); order < 3; order +<- 1) {
-        order <- order;
+    for (cstring c_loop <- first_b(sResult + "f"); orderResult < 3; orderResult +<- 1) {
+        orderResult <- orderResult;
     }
 }

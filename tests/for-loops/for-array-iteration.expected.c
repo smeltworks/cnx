@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-array-iteration.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -20,7 +22,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // For loop tests: Array iteration with .length
 // Tests: using array .length property for loop bounds
-int main(void) {
+void entryIteration(void) {
     uint8_t buffer[16] = {0};
     buffer[0] = 0U;
     for (uint32_t i = 0U; i < 16; i = cnx_clamp_add_u32(i, 1U)) {

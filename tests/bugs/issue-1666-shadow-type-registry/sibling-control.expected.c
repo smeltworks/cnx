@@ -11,7 +11,7 @@
 // test-execution
 // #1666 NEGATIVE CONTROL: sibling blocks each declaring `v` report their own
 // width. This was right before the fix, and a per-function key breaks it.
-uint32_t probe(const bool c) {
+uint32_t probeSiblingControl(const bool c) {
     uint32_t w = 0U;
     if (c == true) {
         const uint8_t v = 1U;
@@ -23,12 +23,12 @@ uint32_t probe(const bool c) {
     return w;
 }
 
-int main(void) {
-    const uint32_t a = probe(!false);
+uint32_t runSiblingControl(void) {
+    const uint32_t a = probeSiblingControl(!false);
     if (a != 8) {
         return 1U;
     }
-    const uint32_t b = probe(!true);
+    const uint32_t b = probeSiblingControl(!true);
     if (b != 32) {
         return 2U;
     }

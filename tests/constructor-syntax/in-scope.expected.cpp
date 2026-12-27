@@ -11,13 +11,13 @@
 
 #include <stdint.h>
 
-/* Scope: Sensor */
-const uint8_t Sensor__pin = 10U;
-Adafruit_MAX31856 Sensor__device(Sensor__pin);
+/* Scope: SensorSco */
+const uint8_t SensorSco__pin = 10U;
+Adafruit_MAX31856 SensorSco__device(SensorSco__pin);
 
-void Sensor__init(void) {
+void SensorSco__init(void) {
 }
 
-int main(void) {
-    Sensor__init();
+void entrySco(void) {
+    SensorSco__init();
 }

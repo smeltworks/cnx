@@ -5,7 +5,7 @@
 /// Doubles the input value
 /// @param value The input to double
 /// @return The doubled value
-u32 doubleValue(u32 value) {
+u32 doubleValueDoc(u32 value) {
     return value * 2;
 }
 

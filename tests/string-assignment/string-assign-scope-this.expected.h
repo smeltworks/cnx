@@ -6,17 +6,20 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char Logger__message[65];
+extern char LoggerAssignScope__message[65];
 
 /* Function prototypes */
-void Logger__setMessage(void);
-void Logger__clear(void);
-void Logger__setCustom(void);
+void LoggerAssignScope__setMessage(void);
+void LoggerAssignScope__clear(void);
+void LoggerAssignScope__setCustom(void);
+uint32_t runAssignScope(void);
 
 #ifdef __cplusplus
 }

@@ -11,7 +11,7 @@
 //
 // Structs and enums are processed by one loop over the collected symbols, in
 // symbol order, so knownEnums is still filling while structs are read.
-// Qualifying inline would resolve EColor.COUNT only when the enum happened to
+// Qualifying inline would resolve EColorDeclared.COUNT only when the enum happened to
 // be declared first; qualifyStructFieldDimensions runs as a second pass, after
 // the loop, precisely so the answer does not depend on that.
 //
@@ -19,8 +19,8 @@
 // so moving the qualification pass back inside the loop fails here rather than
 // silently reintroducing the order dependence. Same standard CnxResolver
 // Pass 0b is held to.
-extern const uint8_t globalSlots[3] = {};
+extern const uint8_t globalSlotsDeclared[3] = {};
 
-int main(void) {
+int32_t entryDeclared(void) {
     return 0;
 }

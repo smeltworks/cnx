@@ -1,6 +1,6 @@
 // test-error
 // Issue #1042: a bare boolean parameter in a condition must be rejected (E0701).
-bool h(bool flag) {
+bool hParam(bool flag) {
     if (flag) {
         return true;
     }

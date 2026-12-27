@@ -13,9 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t addOne(const uint32_t val);
+uint32_t addOneNest(const uint32_t val);
 void modifyAddOne(uint32_t* val);
-uint32_t addTwo(const uint32_t val);
+uint32_t addTwoNest(const uint32_t val);
 void modifyAddTwo(uint32_t* val);
 uint32_t mixedChain(uint32_t* val);
 uint32_t addFour(const uint32_t val);
@@ -23,6 +23,7 @@ void modifyAddFour(uint32_t* val);
 uint32_t sumThree(const uint32_t a, const uint32_t b, const uint32_t c);
 uint32_t sumSix(const uint32_t a, const uint32_t b, const uint32_t c, const uint32_t d, const uint32_t e, const uint32_t f);
 void incrementBoth(uint32_t* x, uint32_t* y);
+uint32_t runNest(void);
 
 #ifdef __cplusplus
 }

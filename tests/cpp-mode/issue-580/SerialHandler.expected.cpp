@@ -16,29 +16,29 @@
 
 #include <stdint.h>
 
-/* Scope: SerialHandler */
+/* Scope: SerialHandlerSeri */
 
-void SerialHandler__handleReset(Config& config) {
-    Serial__println(1U);
-    CommandHandler__reset(config);
-    Serial__println(2U);
+void SerialHandlerSeri__handleReset(ConfigModeConfig& config) {
+    SerialSerial__println(1U);
+    CommandHandlerCommandHandler__reset(config);
+    SerialSerial__println(2U);
 }
 
-void SerialHandler__handlePreset(Config& config) {
+void SerialHandlerSeri__handlePreset(ConfigModeConfig& config) {
     if (config.value < 10) {
-        Serial__println(3U);
+        SerialSerial__println(3U);
         return;
     }
     const uint8_t input = 1U;
     const uint8_t preset = 2U;
-    CommandHandler__applyPreset(config, input, preset);
+    CommandHandlerCommandHandler__applyPreset(config, input, preset);
 }
 
-void SerialHandler__handleSave(Config& config) {
-    CommandHandler__reset(config);
+void SerialHandlerSeri__handleSave(ConfigModeConfig& config) {
+    CommandHandlerCommandHandler__reset(config);
 }
 
-int main(void) {
-    Config c = { .value = 0U };
-    SerialHandler__handleReset(c);
+void entrySeri(void) {
+    ConfigModeConfig c = { .value = 0U };
+    SerialHandlerSeri__handleReset(c);
 }

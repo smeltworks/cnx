@@ -14,6 +14,7 @@ extern "C" {
 void level3(void);
 void level2(void);
 void level1(void);
+void entryCalls(void);
 
 #ifdef __cplusplus
 }

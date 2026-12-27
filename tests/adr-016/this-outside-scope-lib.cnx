@@ -1,10 +1,10 @@
 // Included by this-outside-scope-imported-error.test.cnx
-u8 LIMIT <- 1;
+u8 LIMITThis <- 1;
 
 u8 fromLib(u8 v) {
-    u8 got <- this.LIMIT;
+    u8 got <- this.LIMITThis;
     switch (v) {
-        case this.LIMIT {
+        case this.LIMITThis {
             return got;
         }
         default {

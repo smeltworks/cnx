@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t DECLARING_RELAY_OWN;
+extern const uint32_t DECLARING_RELAY_OWNDeclaring;
 
 #ifdef __cplusplus
 }

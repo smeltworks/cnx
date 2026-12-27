@@ -1,8 +1,8 @@
 // A function in another file that rebinds its own copy of a C string.
 mut cstring lastLabel <- "init";
-cstring fallback <- "fallback";
+cstring fallbackLibrary <- "fallback";
 
-void relabel(mut cstring label) {
-    label <- fallback;
+void relabelLibrary(mut cstring label) {
+    label <- fallbackLibrary;
     lastLabel <- label;
 }

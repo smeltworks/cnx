@@ -11,21 +11,21 @@
 
 #include "adr-044-types.cnx"
 
-mut wrap Mode fileMode <- Mode.IDLE;
-mut wrap u8 fileCount <- 0;
+mut wrap ModeAdrTypes fileModeE0955Direct <- ModeAdrTypes.IDLE;
+mut wrap u8 fileCountE0955Direct <- 0;
 
-void tick() {}
+void tickE0955Direct() {}
 
-mut wrap Handler handler <- tick;
+mut wrap HandlerAdrTypes handlerE0955Direct <- tickE0955Direct;
 
-clamp Point origin() {
+clamp PointAdrTypes originE0955Direct() {
     return { x: 0 };
 }
 
-void run() {
-    mut wrap Flags local <- 0;
+void runE0955Direct() {
+    mut wrap FlagsAdrTypes local <- 0;
     mut wrap u8 localCount <- 0;
-    for (mut wrap Mode m <- Mode.IDLE; m = Mode.IDLE; m <- Mode.RUN) {
+    for (mut wrap ModeAdrTypes m <- ModeAdrTypes.IDLE; m = ModeAdrTypes.IDLE; m <- ModeAdrTypes.RUN) {
         localCount +<- 1;
     }
     for (mut wrap u8 i <- 0; i < 2; i +<- 1) {
@@ -34,14 +34,14 @@ void run() {
     local.LO <- localCount[0, 4];
 }
 
-scope Holder {
-    wrap Point member <- { x: 1 };
-    Point memberFine <- { x: 2 };
+scope HolderE0955Direct {
+    wrap PointAdrTypes member <- { x: 1 };
+    PointAdrTypes memberFine <- { x: 2 };
 
-    public void tick() {
-        clamp Mode current <- Mode.RUN;
-        Mode fine <- current;
+    public void tickE0955Direct() {
+        clamp ModeAdrTypes current <- ModeAdrTypes.RUN;
+        ModeAdrTypes fine <- current;
     }
 }
 
-void main() {}
+void entryE0955Direct() {}

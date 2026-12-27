@@ -12,10 +12,10 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    ELevel__LEVEL_LOW = 0,
-    ELevel__LEVEL_MEDIUM = 1,
-    ELevel__LEVEL_HIGH = 2
-} ELevel;
+    ELevelLevel2__LEVEL_LOW = 0,
+    ELevelLevel2__LEVEL_MEDIUM = 1,
+    ELevelLevel2__LEVEL_HIGH = 2
+} ELevelLevel2;
 
 #ifdef __cplusplus
 }

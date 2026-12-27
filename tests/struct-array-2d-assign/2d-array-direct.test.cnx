@@ -2,67 +2,67 @@
 // Tests: 2D struct array direct access (no scope/global prefix)
 // Coverage: Basic 2D array indexing, row/column patterns
 
-struct Cell {
+struct CellArrayDirect {
     u8 row;
     u8 col;
     u32 data;
 }
 
-mut Cell[3][4] grid <- [[{ row: 0, col: 0, data: 0 }*]*];
+mut CellArrayDirect[3][4] gridArrayDirect <- [[{ row: 0, col: 0, data: 0 }*]*];
 
-u32 main() {
+u32 runArrayDirect() {
     // Initialize entire grid
     mut u32 r <- 0;
     while (r < 3) {
         mut u32 c <- 0;
         while (c < 4) {
-            grid[r][c].row <- r[0, 8];
-            grid[r][c].col <- c[0, 8];
-            grid[r][c].data <- r * 4 + c;
+            gridArrayDirect[r][c].row <- r[0, 8];
+            gridArrayDirect[r][c].col <- c[0, 8];
+            gridArrayDirect[r][c].data <- r * 4 + c;
             c +<- 1;
         }
         r +<- 1;
     }
 
     // Verify corners
-    if (grid[0][0].data != 0) {
+    if (gridArrayDirect[0][0].data != 0) {
         return 1;
     }
-    if (grid[0][3].data != 3) {
+    if (gridArrayDirect[0][3].data != 3) {
         return 2;
     }
-    if (grid[2][0].data != 8) {
+    if (gridArrayDirect[2][0].data != 8) {
         return 3;
     }
-    if (grid[2][3].data != 11) {
+    if (gridArrayDirect[2][3].data != 11) {
         return 4;
     }
 
     // Verify row/col tracking
-    if (grid[1][2].row != 1) {
+    if (gridArrayDirect[1][2].row != 1) {
         return 5;
     }
-    if (grid[1][2].col != 2) {
+    if (gridArrayDirect[1][2].col != 2) {
         return 6;
     }
 
     // Verify center
-    if (grid[1][1].data != 5) {
+    if (gridArrayDirect[1][1].data != 5) {
         return 7;
     }
-    if (grid[1][2].data != 6) {
+    if (gridArrayDirect[1][2].data != 6) {
         return 8;
     }
 
     // Modify single cell
-    grid[1][1].data <- 999;
-    if (grid[1][1].data != 999) {
+    gridArrayDirect[1][1].data <- 999;
+    if (gridArrayDirect[1][1].data != 999) {
         return 9;
     }
 
     // Compound assignment
-    grid[0][0].data +<- 100;
-    if (grid[0][0].data != 100) {
+    gridArrayDirect[0][0].data +<- 100;
+    if (gridArrayDirect[0][0].data != 100) {
         return 10;
     }
 

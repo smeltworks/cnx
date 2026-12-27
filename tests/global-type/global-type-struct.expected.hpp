@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point2D {
+typedef struct Point2DGlobalStruct {
     int32_t x;
     int32_t y;
-} Point2D;
+} Point2DGlobalStruct;
 
 /* Function prototypes */
 void PointManager__setPoint(const int32_t px, const int32_t py);
 int32_t PointManager__getX(void);
 int32_t PointManager__getY(void);
-Point2D PointManager__getPoint(void);
-int32_t PointManager__sum(const Point2D& p);
+Point2DGlobalStruct PointManager__getPoint(void);
+int32_t PointManager__sum(const Point2DGlobalStruct& p);
+uint32_t runGlobalStruct(void);
 
 #ifdef __cplusplus
 }

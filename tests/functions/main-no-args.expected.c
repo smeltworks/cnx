@@ -3,9 +3,11 @@
  * A safer C for embedded systems
  */
 
+#include "main-no-args.test.h"
+
 #include <stdint.h>
 
 // Test: main function with no arguments (embedded style)
-int main(void) {
+int32_t entryArgs(void) {
     return 0;
 }

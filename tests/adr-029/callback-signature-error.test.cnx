@@ -9,46 +9,46 @@
 // type, parameter count, and per parameter the type name, `const` and
 // array-ness.
 
-struct Frame {
+struct FrameSignature {
     u32 id;
 }
 
 // The callback TYPE every assertion below is measured against.
-void onFrame(Frame f) {}
+void onFrameSignature(FrameSignature f) {}
 
 // NEGATIVE CONTROLS -- declared before the assertions, and every one must stay
-// silent. Each matches `onFrame` exactly and is not itself used as a field
+// silent. Each matches `onFrameSignature` exactly and is not itself used as a field
 // type, so ADR-029 allows it to stand in.
-void matchingHandler(Frame f) {}
-void alsoMatching(Frame other) {
+void matchingHandler(FrameSignature f) {}
+void alsoMatching(FrameSignature other) {
     // parameter NAME differs, which is not part of a signature
 }
 
-// Each of these differs from `onFrame` in exactly one way.
-u32 wrongReturn(Frame f) {
+// Each of these differs from `onFrameSignature` in exactly one way.
+u32 wrongReturnSignature(FrameSignature f) {
     return 1;
 }
-void wrongArity(Frame f, u32 extra) {}
+void wrongArity(FrameSignature f, u32 extra) {}
 void wrongParamType(u32 n) {}
-void wrongConst(mut Frame f) {
+void wrongConst(mut FrameSignature f) {
     f.id <- 1;
 }
-void wrongArrayness(Frame[2] f) {}
+void wrongArrayness(FrameSignature[2] f) {}
 
-struct Sink {
-    onFrame handler;
+struct SinkSignature {
+    onFrameSignature handler;
 }
 
-void test() {
-    mut Sink s;
+void testSignature() {
+    mut SinkSignature s;
 
     // CONTROLS: accepted.
     s.handler <- matchingHandler;
     s.handler <- alsoMatching;
-    s.handler <- onFrame;
+    s.handler <- onFrameSignature;
 
     // ASSERTIONS: one per way a signature can differ.
-    s.handler <- wrongReturn;
+    s.handler <- wrongReturnSignature;
     s.handler <- wrongArity;
     s.handler <- wrongParamType;
     s.handler <- wrongConst;

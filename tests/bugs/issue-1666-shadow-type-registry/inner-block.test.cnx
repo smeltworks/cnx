@@ -1,7 +1,7 @@
 // test-execution
 // #1666: an inner block's `u8 v` does not change the enclosing `u32 v`'s type
 // after the block closes. It emitted `uint32_t b = 8;`.
-u32 probe(bool c) {
+u32 probeInnerBlock(bool c) {
     u32 v <- 0;
     mut u32 inner <- 0;
     if (c = true) {
@@ -12,8 +12,8 @@ u32 probe(bool c) {
     return b + inner;
 }
 
-u32 main() {
-    u32 widths <- probe(true);
+u32 runInnerBlock() {
+    u32 widths <- probeInnerBlock(true);
     if (widths != 40) {
         return 1;
     }

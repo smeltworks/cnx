@@ -10,13 +10,13 @@
 #include "bits-settings.h"
 #include "bits-relay.cnx"
 
-bitmap8 Mode {
+bitmap8 ModeCharacters {
     low[4],
     high[3],
     flag
 }
 
-u32 main() {
+u32 runCharacters() {
     mut u8 flags;
     flags[0, 4] <- 3;
     flags[4, 4] <- 0;
@@ -37,7 +37,7 @@ u32 main() {
     }
     u16 allSet <- wide;
 
-    mut Mode mode;
+    mut ModeCharacters mode;
     mode.low[0, 2] <- 1;
     mode.low[2, 2] <- 2;
     mode.high <- 3;
@@ -46,7 +46,7 @@ u32 main() {
 
     // A field's .type_bit_length does not fold to a constant: the loop's
     // bound counts the field's bits by naming it
-    mut Mode looped;
+    mut ModeCharacters looped;
     for (mut u8 bit <- 0; bit < looped.low.type_bit_length; bit +<- 1) {
         looped.low[bit] <- true;
     }
@@ -74,8 +74,8 @@ u32 main() {
     u8 slot <- slots[2];
 
     mut u8 called;
-    relayLow(called);
-    highHalf(called);
+    relayLowRelay(called);
+    highHalfWriter(called);
     u8 calledValue <- called;
 
     mut clamp(0, 19) u8 level <- 3;

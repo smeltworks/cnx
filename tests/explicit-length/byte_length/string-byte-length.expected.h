@@ -6,17 +6,22 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct TestStruct {
+typedef struct TestStructStringByte {
     char name[33];
-} TestStruct;
+} TestStructStringByte;
 
 /* External variables */
-extern const char globalStr[65];
+extern const char globalStrStringByte[65];
+
+/* Function prototypes */
+uint32_t runStringByte(void);
 
 #ifdef __cplusplus
 }

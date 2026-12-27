@@ -48,7 +48,7 @@ void ClampScope__reset(const uint8_t value) {
     ClampScope__brightness = value;
 }
 
-int main(void) {
+uint32_t runClampScope(void) {
     uint8_t val = ClampScope__getBrightness();
     if (val != 200) {
         return 1U;

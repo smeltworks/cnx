@@ -5,13 +5,13 @@
 
 #include "array-of-pointers.test.h"
 
-#include "c-names.h"
+#include "../../../../../tests/bugs/issue-1498-c-array-parameter/c-names.h"
 
 #include <stdint.h>
 
 // #1498 review: an array parameter's leading `const` is what each element
 // points to. `fill_names` writes the elements, so its call defines the array.
-uint32_t written(void) {
+uint32_t writtenPointers(void) {
     const char* names[2] = {0};
     fill_names(names);
     const uint32_t count = count_names(names);

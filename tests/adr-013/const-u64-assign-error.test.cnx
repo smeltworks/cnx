@@ -5,17 +5,17 @@
 
 // NEGATIVE CONTROL -- a mutable sibling assigned and passed the same way
 // the const one is; only the const target below is reported.
-mut u8 ctlMutable <- 0;
-void ctlTake(mut u8 v) {
+mut u8 ctlMutableU64Assign <- 0;
+void ctlTakeU64Assign(mut u8 v) {
     v <- 1;
 }
-void ctlAssign() {
-    ctlMutable <- 1;
-    ctlMutable +<- 1;
-    ctlTake(ctlMutable);
+void ctlAssignU64Assign() {
+    ctlMutableU64Assign <- 1;
+    ctlMutableU64Assign +<- 1;
+    ctlTakeU64Assign(ctlMutableU64Assign);
 }
 u64 FILE_SIZE <- 4294967296;
 
-void main() {
+void entryU64Assign() {
     FILE_SIZE <- 0; // ERROR: cannot assign to const variable
 }

@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -18,7 +20,8 @@ extern const float belowI32;
 extern const float f255;
 
 /* Function prototypes */
-float edge(void);
+float edgeRounded(void);
+uint32_t runRounded(void);
 
 #ifdef __cplusplus
 }

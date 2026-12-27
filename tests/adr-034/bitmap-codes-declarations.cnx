@@ -2,7 +2,7 @@
 // away from bitmap-codes-imported-direct-error and two from
 // bitmap-codes-imported-transitive-error (through bitmap-codes-relay).
 
-bitmap8 Flags {
+bitmap8 FlagsDeclarations {
     A,
     B,
     Mode[3],
@@ -11,5 +11,5 @@ bitmap8 Flags {
     E
 }
 
-mut Flags fl <- 0;
-mut Flags[2] arr;
+mut FlagsDeclarations flDeclarations <- 0;
+mut FlagsDeclarations[2] arrDeclarations;

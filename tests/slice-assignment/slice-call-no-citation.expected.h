@@ -14,7 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t getVal(void);
-uint32_t runSliceCallNoCitation(void);
+uint32_t runCitation(void);
 
 #ifdef __cplusplus
 }

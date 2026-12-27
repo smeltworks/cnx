@@ -12,14 +12,14 @@
 // test-execution
 // test-no-warnings
 // Tests: passing bounded string to function
-uint32_t measure(const char* msg) {
+uint32_t measureStringFunction(const char* msg) {
     const uint32_t len = (uint32_t) strlen(msg);
     return len;
 }
 
-int main(void) {
+uint32_t runStringFunction(void) {
     const char greeting[65] = "Hello, World!";
-    const uint32_t measured = measure(greeting);
+    const uint32_t measured = measureStringFunction(greeting);
     if (measured != 13) {
         return 1U;
     }

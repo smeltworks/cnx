@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "float-bit-union-punning.test.hpp"
+
 #include <stdint.h>
 
 static_assert(sizeof(float) == 4, "Float bit indexing requires 32-bit float");
@@ -12,7 +14,7 @@ static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double");
 // test-target-xfail: atmega328p #1709 "Float bit indexing requires 64-bit double"
 // Test that float bit access uses union-based type punning for MISRA 21.15 compliance
 // MISRA Rule 21.15 forbids memcpy between incompatible pointer types (float* and uint32_t*)
-int main(void) {
+uint32_t runPunning(void) {
     const float testVal = 1.0;
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
     union { float f; uint32_t u; } __bits_testVal;

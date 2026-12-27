@@ -24,7 +24,7 @@ bool checkThreshold(u32 value) {
 // `0 - input` gave -10 only because arithmetic on parameters wrapped and a
 // u32 return into an i32 is not yet checked (#1618). As u32 arithmetic it
 // saturates at 0; a signed input is what a negative result needs.
-i32 getSignedValue(i32 input) {
+i32 getSignedValueReturnTypes(i32 input) {
     return 0 - input;
 }
 
@@ -42,10 +42,10 @@ struct BoolReturner {
 }
 
 struct I32Returner {
-    getSignedValue handler;
+    getSignedValueReturnTypes handler;
 }
 
-u32 main() {
+u32 runReturnTypes() {
 
     // Test 1: u32 return type
     mut U32Returner u32r;
@@ -97,7 +97,7 @@ u32 main() {
 
     // Test 8: i32 return type (negative value)
     mut I32Returner i32r;
-    i32r.handler <- getSignedValue;
+    i32r.handler <- getSignedValueReturnTypes;
     mut i32 signedResult <- i32r.handler(10);
     if (signedResult != -10) {
         return 8;

@@ -107,7 +107,7 @@ void WrapTest__setPosition(const uint32_t val) {
     WrapTest__position = val;
 }
 
-int main(void) {
+uint32_t runWrapModifier(void) {
     uint8_t byteResult = WrapTest__getByteCounter();
     if (byteResult != 250) {
         return 1U;

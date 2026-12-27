@@ -2,4 +2,4 @@
 // the way to atomic-explicit-leaf.
 #include "atomic-explicit-leaf.cnx"
 
-atomic volatile mut u32 hopBoth <- 0;
+atomic volatile mut u32 hopBothHop <- 0;

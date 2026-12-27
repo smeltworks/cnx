@@ -13,24 +13,24 @@
 // #1643 review: a private member is not defined above its declaration either,
 // so the method above it writes the global. The method below it is the
 // control: there the member is defined, and the bare name means it.
-uint32_t y = 5U;
+uint32_t yAbovePrivate = 5U;
 
-/* Scope: S */
+/* Scope: SAbovePrivate */
 
-void S__set(void) {
-    y = 300U;
+void SAbovePrivate__set(void) {
+    yAbovePrivate = 300U;
 }
 
-uint8_t S__member(void) {
+uint8_t SAbovePrivate__member(void) {
     return 1U;
 }
 
-int main(void) {
-    S__set();
-    if (y != 300) {
+uint32_t runAbovePrivate(void) {
+    SAbovePrivate__set();
+    if (yAbovePrivate != 300) {
         return 1U;
     }
-    const uint8_t member = S__member();
+    const uint8_t member = SAbovePrivate__member();
     if (member != 1) {
         return 2U;
     }

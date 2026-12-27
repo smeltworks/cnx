@@ -6,14 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void App__init(void);
-void App__init_from_ptr(void);
-void App__copy(void);
+void AppTest__init(void);
+void AppTest__init_from_ptr(void);
+void AppTest__copy(void);
+uint32_t entryTest(void);
 
 #ifdef __cplusplus
 }

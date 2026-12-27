@@ -11,25 +11,25 @@
 // Issue #1159: a non-literal parameter dimension must keep its slot so that
 // later dimensions stay aligned with their subscripts.
 //
-// `u8[SIZE][4] grid` previously reported dimensions [4], because SIZE was not a
+// `u8[SIZEAlignment][4] grid` previously reported dimensions [4], because SIZE was not a
 // literal and was dropped rather than held. TypeValidator.checkArrayBounds then
 // validated subscript 0 against dimension 2's bound and rejected `grid[5][0]`
 // on a [6][4] array at compile time, reporting "5 >= 4 for dimension 1".
-extern const uint8_t SIZE = 6U;
+extern const uint8_t SIZEAlignment = 6U;
 
-void fill(uint8_t grid[6][4]) {
+void fillAlignment(uint8_t grid[6][4]) {
     grid[5][0] = 42U;
     grid[0][3] = 7U;
 }
 
-int main(void) {
+uint32_t runAlignment(void) {
     uint8_t grid[6][4] = {};
-    fill(grid);
+    fillAlignment(grid);
     if (grid[5U][0U] != 42) {
-        return 1;
+        return 1U;
     }
     if (grid[0U][3U] != 7) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

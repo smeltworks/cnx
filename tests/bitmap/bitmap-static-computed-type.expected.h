@@ -14,46 +14,47 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeStatic__Idle = 0,
+    ModeStatic__Run = 1,
+    ModeStatic__Fault = 2
+} ModeStatic;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlStatic
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Plain
+typedef uint8_t ControlStatic;
+/* Bitmap: PlainStatic
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
+typedef uint8_t PlainStatic;
 
 /* External variables */
-extern const Control BASE;
-extern const Plain P;
+extern const ControlStatic BASEStatic;
+extern const PlainStatic PStatic;
 extern const int8_t NEG8;
-extern const uint8_t SMALL;
-extern const uint64_t WIDE;
+extern const uint8_t SMALLStatic;
+extern const uint64_t WIDEStatic;
 extern const int32_t NEG;
-extern const uint16_t REG;
-extern const Control quotientWide;
-extern const Control remainderNegative;
-extern const Control quotientNegative;
-extern const Control halved;
-extern const Plain plainNegative;
-extern const Plain plainSmall;
-extern const Plain shiftedRegister;
-extern const Plain shiftedWide;
+extern const uint16_t REGStatic;
+extern const ControlStatic quotientWide;
+extern const ControlStatic remainderNegative;
+extern const ControlStatic quotientNegative;
+extern const ControlStatic halvedStatic;
+extern const PlainStatic plainNegative;
+extern const PlainStatic plainSmall;
+extern const PlainStatic shiftedRegister;
+extern const PlainStatic shiftedWide;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
+uint8_t atRunTimeStatic(const uint8_t value);
 int32_t negativeAtRunTime(const int32_t value);
 int8_t narrowNegativeAtRunTime(const int8_t value);
-uint64_t wideAtRunTime(const uint64_t value);
+uint64_t wideAtRunTimeStatic(const uint64_t value);
 uint16_t registerAtRunTime(const uint16_t value);
+uint32_t runStatic(void);
 
 #ifdef __cplusplus
 }

@@ -10,13 +10,13 @@
 
 // ADR-034: 16-bit Bitmap Test
 // Tests larger bitmap with various field sizes
-CANStatus status = 0;
+CANStatus statusBitm = 0;
 
-int main(void) {
-    status = (uint16_t)((status & ~(1U << 0)) | (1U << 0));
-    status = (uint16_t)((status & ~(1U << 1)) | (0U << 1));
-    status = (uint16_t)((status & ~(0xFFU << 8)) | (255U << 8));
-    const bool isReady = ((((status >> 0) & 0x1U)) != 0U);
-    const uint8_t count = static_cast<uint8_t>(((status >> 8) & 0xFFU));
-    status = (uint16_t)((status & ~(0xFFU << 8)) | (128U << 8));
+void entryBitm(void) {
+    statusBitm = (uint16_t)((statusBitm & ~(1U << 0)) | (1U << 0));
+    statusBitm = (uint16_t)((statusBitm & ~(1U << 1)) | (0U << 1));
+    statusBitm = (uint16_t)((statusBitm & ~(0xFFU << 8)) | (255U << 8));
+    const bool isReady = ((((statusBitm >> 0) & 0x1U)) != 0U);
+    const uint8_t count = static_cast<uint8_t>(((statusBitm >> 8) & 0xFFU));
+    statusBitm = (uint16_t)((statusBitm & ~(0xFFU << 8)) | (128U << 8));
 }

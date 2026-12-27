@@ -9,10 +9,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-u32 c_global <- 5;
+u32 c_globalE0906 <- 5;
 mut u32 c_globalBare;
 
-scope Meter {
+scope MeterE0906 {
     u32 c_member <- 5;
     mut u32 c_memberBare;
 
@@ -22,12 +22,12 @@ scope Meter {
     }
 }
 
-u32 local() {
+u32 localE0906() {
     u32 c_local <- 5;
     mut u32 c_localBare;
     c_localBare <- 2;
     c_globalBare <- 3;
-    return c_local + c_localBare + c_global + c_globalBare;
+    return c_local + c_localBare + c_globalE0906 + c_globalBare;
 }
 
 i32 fileArray() {
@@ -36,7 +36,7 @@ i32 fileArray() {
     return 0;
 }
 
-i32 controls() {
+i32 controlsE0906() {
     mut FILE c_file;
     c_file <- global.fopen("control.txt", "r");
     mut cstring c_home;

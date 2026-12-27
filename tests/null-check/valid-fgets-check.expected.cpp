@@ -11,11 +11,11 @@
 
 #include <string.h>
 
-char buffer[65] = "";
+char bufferValid[65] = "";
 
-void readInput(void) {
-    const char* c_result = fgets(buffer, 65, stdin);
+void readInputValid(void) {
+    const char* c_result = fgets(bufferValid, 65, stdin);
     if (c_result != nullptr) {
-        static_cast<void>(printf("Got: %s", buffer));
+        static_cast<void>(printf("Got: %s", bufferValid));
     }
 }

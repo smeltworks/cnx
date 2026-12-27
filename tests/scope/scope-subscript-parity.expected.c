@@ -30,61 +30,61 @@
 //
 // Every case below is checked against the bare-path result, so the spellings
 // cannot drift apart again without this test failing.
-uint8_t globalBuffer[16] = {0};
+uint8_t globalBufferParity[16] = {0};
 
 uint8_t globalSlice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
-uint8_t globalFlags = 0U;
+uint8_t globalFlagsParity = 0U;
 
-// Reached as `global.Other.member[...]`, where the member op precedes the
+// Reached as `global.OtherParity.member[...]`, where the member op precedes the
 // subscripts. That spelling needs the `identifiers.length - 1` offset when
 // counting subscripts; the other three spellings need no offset.
-/* Scope: Other */
-uint8_t Other__buffer[16] = {0};
-uint8_t Other__slice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
-uint8_t Other__flags = 0U;
+/* Scope: OtherParity */
+uint8_t OtherParity__buffer[16] = {0};
+uint8_t OtherParity__slice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+uint8_t OtherParity__flags = 0U;
 
-/* Scope: Reg */
-static uint8_t Reg__buffer[16] = {0};
-static uint8_t Reg__slice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
-static uint8_t Reg__flags = 0U;
+/* Scope: RegParity */
+static uint8_t RegParity__buffer[16] = {0};
+static uint8_t RegParity__slice[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
+static uint8_t RegParity__flags = 0U;
 
-uint8_t Reg__elementBit(void) {
-    Reg__buffer[3] = 0U;
-    Reg__buffer[3] = (uint8_t)((Reg__buffer[3] & ~(1U << 1)) | (1U << 1));
-    return Reg__buffer[3U];
+uint8_t RegParity__elementBit(void) {
+    RegParity__buffer[3] = 0U;
+    RegParity__buffer[3] = (uint8_t)((RegParity__buffer[3] & ~(1U << 1)) | (1U << 1));
+    return RegParity__buffer[3U];
 }
 
-uint8_t Reg__sliceByte(const uint32_t index) {
+uint8_t RegParity__sliceByte(const uint32_t index) {
     const uint32_t magic = 0x04030201U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp0 = (uint32_t)(magic);
-    Reg__slice[0] = (uint8_t)(cnx_tmp0);
-    Reg__slice[1] = (uint8_t)(cnx_tmp0 >> 8U);
-    Reg__slice[2] = (uint8_t)(cnx_tmp0 >> 16U);
-    Reg__slice[3] = (uint8_t)(cnx_tmp0 >> 24U);
-    return Reg__slice[index];
+    RegParity__slice[0] = (uint8_t)(cnx_tmp0);
+    RegParity__slice[1] = (uint8_t)(cnx_tmp0 >> 8U);
+    RegParity__slice[2] = (uint8_t)(cnx_tmp0 >> 16U);
+    RegParity__slice[3] = (uint8_t)(cnx_tmp0 >> 24U);
+    return RegParity__slice[index];
 }
 
-uint8_t Reg__bitRange(void) {
-    Reg__flags = 0U;
-    Reg__flags = (uint8_t)((Reg__flags & ~(0x7U << 4)) | (5U << 4));
-    return Reg__flags;
+uint8_t RegParity__bitRange(void) {
+    RegParity__flags = 0U;
+    RegParity__flags = (uint8_t)((RegParity__flags & ~(0x7U << 4)) | (5U << 4));
+    return RegParity__flags;
 }
 
-uint8_t Reg__viaGlobalPrefix(void) {
-    globalBuffer[3] = 0U;
-    globalBuffer[3] = (uint8_t)((globalBuffer[3] & ~(1U << 1)) | (1U << 1));
-    return globalBuffer[3U];
+uint8_t RegParity__viaGlobalPrefix(void) {
+    globalBufferParity[3] = 0U;
+    globalBufferParity[3] = (uint8_t)((globalBufferParity[3] & ~(1U << 1)) | (1U << 1));
+    return globalBufferParity[3U];
 }
 
-uint8_t Reg__globalBitRange(void) {
-    globalFlags = 0U;
-    globalFlags = (uint8_t)((globalFlags & ~(0x7U << 4)) | (5U << 4));
-    return globalFlags;
+uint8_t RegParity__globalBitRange(void) {
+    globalFlagsParity = 0U;
+    globalFlagsParity = (uint8_t)((globalFlagsParity & ~(0x7U << 4)) | (5U << 4));
+    return globalFlagsParity;
 }
 
-uint8_t Reg__globalSliceByte(const uint32_t index) {
+uint8_t RegParity__globalSliceByte(const uint32_t index) {
     const uint32_t magic = 0x04030201U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp1 = (uint32_t)(magic);
@@ -95,63 +95,63 @@ uint8_t Reg__globalSliceByte(const uint32_t index) {
     return globalSlice[index];
 }
 
-uint8_t Reg__scopedElementBit(void) {
-    Other__buffer[3] = 0U;
-    Other__buffer[3] = (uint8_t)((Other__buffer[3] & ~(1U << 1)) | (1U << 1));
-    return Other__buffer[3U];
+uint8_t RegParity__scopedElementBit(void) {
+    OtherParity__buffer[3] = 0U;
+    OtherParity__buffer[3] = (uint8_t)((OtherParity__buffer[3] & ~(1U << 1)) | (1U << 1));
+    return OtherParity__buffer[3U];
 }
 
-uint8_t Reg__scopedSliceByte(const uint32_t index) {
+uint8_t RegParity__scopedSliceByte(const uint32_t index) {
     const uint32_t magic = 0x04030201U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp2 = (uint32_t)(magic);
-    Other__slice[0] = (uint8_t)(cnx_tmp2);
-    Other__slice[1] = (uint8_t)(cnx_tmp2 >> 8U);
-    Other__slice[2] = (uint8_t)(cnx_tmp2 >> 16U);
-    Other__slice[3] = (uint8_t)(cnx_tmp2 >> 24U);
-    return Other__slice[index];
+    OtherParity__slice[0] = (uint8_t)(cnx_tmp2);
+    OtherParity__slice[1] = (uint8_t)(cnx_tmp2 >> 8U);
+    OtherParity__slice[2] = (uint8_t)(cnx_tmp2 >> 16U);
+    OtherParity__slice[3] = (uint8_t)(cnx_tmp2 >> 24U);
+    return OtherParity__slice[index];
 }
 
-uint8_t Reg__scopedBitRange(void) {
-    Other__flags = 0U;
-    Other__flags = (uint8_t)((Other__flags & ~(0x7U << 4)) | (5U << 4));
-    return Other__flags;
+uint8_t RegParity__scopedBitRange(void) {
+    OtherParity__flags = 0U;
+    OtherParity__flags = (uint8_t)((OtherParity__flags & ~(0x7U << 4)) | (5U << 4));
+    return OtherParity__flags;
 }
 
-uint8_t Reg__bareScopedElementBit(void) {
-    Other__buffer[3] = 0U;
-    Other__buffer[3] = (uint8_t)((Other__buffer[3] & ~(1U << 1)) | (1U << 1));
-    return Other__buffer[3U];
+uint8_t RegParity__bareScopedElementBit(void) {
+    OtherParity__buffer[3] = 0U;
+    OtherParity__buffer[3] = (uint8_t)((OtherParity__buffer[3] & ~(1U << 1)) | (1U << 1));
+    return OtherParity__buffer[3U];
 }
 
-uint8_t Reg__bareScopedSliceByte(const uint32_t index) {
+uint8_t RegParity__bareScopedSliceByte(const uint32_t index) {
     const uint32_t magic = 0x04030201U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp3 = (uint32_t)(magic);
-    Other__slice[0] = (uint8_t)(cnx_tmp3);
-    Other__slice[1] = (uint8_t)(cnx_tmp3 >> 8U);
-    Other__slice[2] = (uint8_t)(cnx_tmp3 >> 16U);
-    Other__slice[3] = (uint8_t)(cnx_tmp3 >> 24U);
-    return Other__slice[index];
+    OtherParity__slice[0] = (uint8_t)(cnx_tmp3);
+    OtherParity__slice[1] = (uint8_t)(cnx_tmp3 >> 8U);
+    OtherParity__slice[2] = (uint8_t)(cnx_tmp3 >> 16U);
+    OtherParity__slice[3] = (uint8_t)(cnx_tmp3 >> 24U);
+    return OtherParity__slice[index];
 }
 
-uint8_t Reg__bareScopedBitRange(void) {
-    Other__flags = 0U;
-    Other__flags = (uint8_t)((Other__flags & ~(0x7U << 4)) | (5U << 4));
-    return Other__flags;
+uint8_t RegParity__bareScopedBitRange(void) {
+    OtherParity__flags = 0U;
+    OtherParity__flags = (uint8_t)((OtherParity__flags & ~(0x7U << 4)) | (5U << 4));
+    return OtherParity__flags;
 }
 
-int main(void) {
-    globalBuffer[3] = 0U;
-    globalBuffer[3] = (uint8_t)((globalBuffer[3] & ~(1U << 1)) | (1U << 1));
-    if (globalBuffer[3U] != 2) {
+uint32_t runParity(void) {
+    globalBufferParity[3] = 0U;
+    globalBufferParity[3] = (uint8_t)((globalBufferParity[3] & ~(1U << 1)) | (1U << 1));
+    if (globalBufferParity[3U] != 2) {
         return 1U;
     }
-    const uint8_t viaThis = Reg__elementBit();
+    const uint8_t viaThis = RegParity__elementBit();
     if (viaThis != 2) {
         return 2U;
     }
-    if (viaThis != globalBuffer[3U]) {
+    if (viaThis != globalBufferParity[3U]) {
         return 3U;
     }
     const uint32_t magic = 0x04030201U;
@@ -167,10 +167,10 @@ int main(void) {
     if (globalSlice[3U] != 4) {
         return 5U;
     }
-    const uint8_t byte0 = Reg__sliceByte(0U);
-    const uint8_t byte1 = Reg__sliceByte(1U);
-    const uint8_t byte2 = Reg__sliceByte(2U);
-    const uint8_t byte3 = Reg__sliceByte(3U);
+    const uint8_t byte0 = RegParity__sliceByte(0U);
+    const uint8_t byte1 = RegParity__sliceByte(1U);
+    const uint8_t byte2 = RegParity__sliceByte(2U);
+    const uint8_t byte3 = RegParity__sliceByte(3U);
     if (byte0 != 1) {
         return 6U;
     }
@@ -183,45 +183,45 @@ int main(void) {
     if (byte3 != 4) {
         return 9U;
     }
-    const uint8_t ranged = Reg__bitRange();
+    const uint8_t ranged = RegParity__bitRange();
     if (ranged != 80) {
         return 10U;
     }
-    const uint8_t globalViaPrefix = Reg__viaGlobalPrefix();
+    const uint8_t globalViaPrefix = RegParity__viaGlobalPrefix();
     if (globalViaPrefix != 2) {
         return 11U;
     }
-    if (globalViaPrefix != globalBuffer[3U]) {
+    if (globalViaPrefix != globalBufferParity[3U]) {
         return 12U;
     }
-    globalFlags = 0U;
-    globalFlags = (uint8_t)((globalFlags & ~(0x7U << 4)) | (5U << 4));
-    if (globalFlags != 80) {
+    globalFlagsParity = 0U;
+    globalFlagsParity = (uint8_t)((globalFlagsParity & ~(0x7U << 4)) | (5U << 4));
+    if (globalFlagsParity != 80) {
         return 13U;
     }
-    const uint8_t globalRanged = Reg__globalBitRange();
+    const uint8_t globalRanged = RegParity__globalBitRange();
     if (globalRanged != 80) {
         return 14U;
     }
-    const uint8_t globalByte0 = Reg__globalSliceByte(0U);
-    const uint8_t globalByte3 = Reg__globalSliceByte(3U);
+    const uint8_t globalByte0 = RegParity__globalSliceByte(0U);
+    const uint8_t globalByte3 = RegParity__globalSliceByte(3U);
     if (globalByte0 != 1) {
         return 15U;
     }
     if (globalByte3 != 4) {
         return 16U;
     }
-    const uint8_t scopedBit = Reg__scopedElementBit();
+    const uint8_t scopedBit = RegParity__scopedElementBit();
     if (scopedBit != 2) {
         return 17U;
     }
-    if (scopedBit != globalBuffer[3U]) {
+    if (scopedBit != globalBufferParity[3U]) {
         return 18U;
     }
-    const uint8_t scopedByte0 = Reg__scopedSliceByte(0U);
-    const uint8_t scopedByte1 = Reg__scopedSliceByte(1U);
-    const uint8_t scopedByte2 = Reg__scopedSliceByte(2U);
-    const uint8_t scopedByte3 = Reg__scopedSliceByte(3U);
+    const uint8_t scopedByte0 = RegParity__scopedSliceByte(0U);
+    const uint8_t scopedByte1 = RegParity__scopedSliceByte(1U);
+    const uint8_t scopedByte2 = RegParity__scopedSliceByte(2U);
+    const uint8_t scopedByte3 = RegParity__scopedSliceByte(3U);
     if (scopedByte0 != 1) {
         return 19U;
     }
@@ -234,21 +234,21 @@ int main(void) {
     if (scopedByte3 != 4) {
         return 22U;
     }
-    const uint8_t scopedRanged = Reg__scopedBitRange();
+    const uint8_t scopedRanged = RegParity__scopedBitRange();
     if (scopedRanged != 80) {
         return 23U;
     }
-    const uint8_t bareScopedBit = Reg__bareScopedElementBit();
+    const uint8_t bareScopedBit = RegParity__bareScopedElementBit();
     if (bareScopedBit != 2) {
         return 24U;
     }
-    if (bareScopedBit != globalBuffer[3U]) {
+    if (bareScopedBit != globalBufferParity[3U]) {
         return 25U;
     }
-    const uint8_t bareByte0 = Reg__bareScopedSliceByte(0U);
-    const uint8_t bareByte1 = Reg__bareScopedSliceByte(1U);
-    const uint8_t bareByte2 = Reg__bareScopedSliceByte(2U);
-    const uint8_t bareByte3 = Reg__bareScopedSliceByte(3U);
+    const uint8_t bareByte0 = RegParity__bareScopedSliceByte(0U);
+    const uint8_t bareByte1 = RegParity__bareScopedSliceByte(1U);
+    const uint8_t bareByte2 = RegParity__bareScopedSliceByte(2U);
+    const uint8_t bareByte3 = RegParity__bareScopedSliceByte(3U);
     if (bareByte0 != 1) {
         return 26U;
     }
@@ -261,7 +261,7 @@ int main(void) {
     if (bareByte3 != 4) {
         return 29U;
     }
-    const uint8_t bareRanged = Reg__bareScopedBitRange();
+    const uint8_t bareRanged = RegParity__bareScopedBitRange();
     if (bareRanged != 80) {
         return 30U;
     }

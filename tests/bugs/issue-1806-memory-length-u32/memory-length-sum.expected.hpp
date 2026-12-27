@@ -13,9 +13,12 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Big {
+typedef struct BigSum {
     uint8_t data[300];
-} Big;
+} BigSum;
+
+/* Function prototypes */
+uint32_t runSum(void);
 
 #ifdef __cplusplus
 }

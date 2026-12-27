@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Counter__increment(void);
-void Counter__incrementBy(const uint32_t delta);
-void Counter__reset(void);
-uint32_t Counter__get(void);
-void Timer__tick(void);
-void Timer__setPeriod(const uint16_t p);
-void Timer__adjustPeriod(const uint16_t delta);
+void CounterAtomicScope__increment(void);
+void CounterAtomicScope__incrementBy(const uint32_t delta);
+void CounterAtomicScope__reset(void);
+uint32_t CounterAtomicScope__get(void);
+void TimerAtomicScope__tick(void);
+void TimerAtomicScope__setPeriod(const uint16_t p);
+void TimerAtomicScope__adjustPeriod(const uint16_t delta);
+void entryAtomicScope(void);
 
 #ifdef __cplusplus
 }

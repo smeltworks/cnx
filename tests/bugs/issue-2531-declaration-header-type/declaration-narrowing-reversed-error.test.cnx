@@ -16,28 +16,28 @@
 #include "lib/samples.cnx"
 #include "lib/level-reader.cnx"
 
-void readEach() {
+void readEachReversed() {
     // Level and Height are levels.cnx's u32, so each narrows into a u8
-    u8 fromCall <- giveLevel();
-    LevelRecord levelRecord <- { value: 5 };
+    u8 fromCall <- giveLevelLevels();
+    LevelRecordLevels levelRecord <- { value: 5 };
     u8 fromField <- levelRecord.value;
     u8 fromScope <- LevelBox.value;
-    u8 fromGlobal <- sharedLevel;
-    u8 fromChain <- giveHeight();
-    u8 fromElement <- levelRow[1];
-    u8 fromReturned <- giveLevelRow()[1];
+    u8 fromGlobal <- sharedLevelLevels;
+    u8 fromChain <- giveHeightLevels();
+    u8 fromElement <- levelRowLevels[1];
+    u8 fromReturned <- giveLevelRowLevels()[1];
     // Sample is samples.cnx's u8, so 300 does not fit its parameter
-    u32 overSample <- passSample(300);
+    u32 overSample <- passSampleSamples(300);
 
     // NEGATIVE CONTROL -- samples.cnx's u8 fits a u8, and 70000 fits
     // levels.cnx's u32
-    u8 sampleCall <- giveSample();
-    SampleRecord sampleRecord <- { value: 5 };
+    u8 sampleCall <- giveSampleSamples();
+    SampleRecordSamples sampleRecord <- { value: 5 };
     u8 sampleField <- sampleRecord.value;
     u8 sampleScope <- SampleBox.value;
-    u8 sampleGlobal <- sharedSample;
-    u8 depthCall <- giveDepth();
-    u8 sampleElement <- sampleRow[1];
-    u8 sampleReturned <- giveSampleRow()[1];
-    u32 fitsLevel <- passLevel(70000);
+    u8 sampleGlobal <- sharedSampleSamples;
+    u8 depthCall <- giveDepthSamples();
+    u8 sampleElement <- sampleRowSamples[1];
+    u8 sampleReturned <- giveSampleRowSamples()[1];
+    u32 fitsLevel <- passLevelLevels(70000);
 }

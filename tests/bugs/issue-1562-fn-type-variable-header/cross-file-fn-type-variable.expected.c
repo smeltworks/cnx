@@ -18,15 +18,15 @@ uint32_t localTick(void) {
     return 9U;
 }
 
-libTick_fp sink = libTick;
+libTickLib_fp sinkCrossVariable = libTickLib;
 
-int main(void) {
-    const uint32_t got1 = sink();
+uint32_t runCrossVariable(void) {
+    const uint32_t got1 = sinkCrossVariable();
     if (got1 != 7) {
         return 1U;
     }
-    sink = localTick;
-    const uint32_t got2 = sink();
+    sinkCrossVariable = localTick;
+    const uint32_t got2 = sinkCrossVariable();
     if (got2 != 9) {
         return 2U;
     }

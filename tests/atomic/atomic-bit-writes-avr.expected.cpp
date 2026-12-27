@@ -50,86 +50,86 @@ static inline void __cnx_disable_irq(void) { cli(); }
 // is, in every spelling: a variable, a bitmap, a scope member through the
 // scope's name and through this. A compound write to a scope member is
 // atomic in every spelling too (#1179).
-volatile uint8_t word = 0;
+volatile uint8_t wordAvr = 0;
 
-volatile uint16_t wide = 0;
+volatile uint16_t wideAvr = 0;
 
-volatile Flags flags = {};
+volatile FlagsAvr flagsAvr = {};
 
-uint8_t plain = 0;
+uint8_t plainAvr = 0;
 
-/* Scope: Sc */
-volatile Flags Sc__paf = {};
-volatile uint8_t Sc__cnt = 0U;
+/* Scope: ScAvr */
+volatile FlagsAvr ScAvr__paf = {};
+volatile uint8_t ScAvr__cnt = 0U;
 
-void Sc__viaThis(void) {
+void ScAvr__viaThis(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Sc__paf = (uint8_t)((Sc__paf & ~(0x7U << 2)) | ((2U & 0x7U) << 2));
+        ScAvr__paf = (uint8_t)((ScAvr__paf & ~(0x7U << 2)) | ((2U & 0x7U) << 2));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Sc__cnt += 1U;
+        ScAvr__cnt += 1U;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-void set(const bool on) {
+void setAvr(const bool on) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        word = (uint8_t)((word & ~(1U << 1)) | (1U << 1));
+        wordAvr = (uint8_t)((wordAvr & ~(1U << 1)) | (1U << 1));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        word = (uint8_t)((word & ~(0x7U << 2)) | ((5U & 0x7U) << 2));
+        wordAvr = (uint8_t)((wordAvr & ~(0x7U << 2)) | ((5U & 0x7U) << 2));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        word = (uint8_t)((word & ~(1U << 0)) | ((on ? 1U : 0U) << 0));
+        wordAvr = (uint8_t)((wordAvr & ~(1U << 0)) | ((on ? 1U : 0U) << 0));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        wide = (uint16_t)((wide & ~(0xFU << 9)) | ((11U & 0xFU) << 9));
+        wideAvr = (uint16_t)((wideAvr & ~(0xFU << 9)) | ((11U & 0xFU) << 9));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        flags = (uint8_t)((flags & ~(0x7U << 2)) | ((3U & 0x7U) << 2));
+        flagsAvr = (uint8_t)((flagsAvr & ~(0x7U << 2)) | ((3U & 0x7U) << 2));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        flags = (uint8_t)((flags & ~(1U << 0)) | ((on ? 1U : 0U) << 0));
+        flagsAvr = (uint8_t)((flagsAvr & ~(1U << 0)) | ((on ? 1U : 0U) << 0));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Sc__paf = (uint8_t)((Sc__paf & ~(1U << 1)) | (1U << 1));
+        ScAvr__paf = (uint8_t)((ScAvr__paf & ~(1U << 1)) | (1U << 1));
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Sc__cnt += 1U;
+        ScAvr__cnt += 1U;
         __cnx_set_PRIMASK(__primask);
     }
-    plain = (uint8_t)((plain & ~(1U << 1)) | (1U << 1));
+    plainAvr = (uint8_t)((plainAvr & ~(1U << 1)) | (1U << 1));
 }
 
-int main(void) {
-    set(!false);
-    Sc__viaThis();
+void entryAvr(void) {
+    setAvr(!false);
+    ScAvr__viaThis();
 }

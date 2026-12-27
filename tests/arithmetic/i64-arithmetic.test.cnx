@@ -1,7 +1,7 @@
 // test-execution
 // Test i64 arithmetic operations
 // Coverage: Section 4.1-4.5 for i64 type
-u32 main() {
+u32 runI64() {
     // Addition - basic
     i64 a <- 5000000000;
     i64 b <- 3000000000;

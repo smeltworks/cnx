@@ -1,4 +1,4 @@
-30:24 error[E0900]: cannot pass read-only 'K' to `mut` parameter 'v' of function 'echo'
+30:28 error[E0900]: cannot pass read-only 'KArms' to `mut` parameter 'v' of function 'echoArms'
        help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).
 50:4 error[E0900]: cannot assign to read-only parameter 'table' (array element)
        help: A parameter is read-only unless declared `mut` (ADR-071); declare it `mut` if the function must change it.
@@ -6,17 +6,17 @@
        help: A parameter is read-only unless declared `mut` (ADR-071); declare it `mut` if the function must change it.
 57:4 error[E0900]: cannot assign to read-only variable 'cfg' (member access)
        help: A binding is read-only unless declared `mut` (ADR-071); declare it `mut` if the value must change.
-59:9 error[E0900]: cannot assign to read-only variable 'K'
+59:9 error[E0900]: cannot assign to read-only variable 'KArms'
        help: A binding is read-only unless declared `mut` (ADR-071); declare it `mut` if the value must change.
-59:24 error[E0900]: cannot assign to read-only variable 'K'
+59:32 error[E0900]: cannot assign to read-only variable 'KArms'
        help: A binding is read-only unless declared `mut` (ADR-071); declare it `mut` if the value must change.
-61:9 error[E0900]: cannot pass read-only 'K' to `mut` parameter 'v' of function 'take'
+61:13 error[E0900]: cannot pass read-only 'KArms' to `mut` parameter 'v' of function 'takeArms'
        help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).
-69:22 error[E0900]: cannot pass read-only 'K' to `mut` parameter 'v' of function 'echo'
+69:26 error[E0900]: cannot pass read-only 'KArms' to `mut` parameter 'v' of function 'echoArms'
        help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).
 79:8 error[E0900]: cannot assign to read-only variable 'STEP'
        help: A binding is read-only unless declared `mut` (ADR-071); declare it `mut` if the value must change.
-80:8 error[E0900]: cannot assign to read-only variable 'K'
+80:8 error[E0900]: cannot assign to read-only variable 'KArms'
        help: A binding is read-only unless declared `mut` (ADR-071); declare it `mut` if the value must change.
 81:18 error[E0900]: cannot pass read-only 'this.STEP' to `mut` parameter 'v' of function 'bump'
        help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).

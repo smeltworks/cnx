@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "lib/passing-types.h"
+#include "../../../../../tests/bugs/issue-1639-one-passing-decision/lib/passing-types.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,32 +16,33 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__OFF = 0,
-    Mode__ON = 1
-} Mode;
+    ModeEveryShape__OFF = 0,
+    ModeEveryShape__ON = 1
+} ModeEveryShape;
 
 /* Callback typedefs */
 typedef uint32_t (*readScalar_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairEveryShape {
     uint32_t a;
     uint32_t b;
-} Pair;
+} PairEveryShape;
 
 /* Function prototypes */
 uint32_t readScalar(const uint32_t n);
-void bump(uint32_t& n);
+void bumpEveryShape(uint32_t& n);
 uint32_t readFloat(const float x);
-uint32_t readMode(const Mode m);
-uint32_t readFlag(const bool f);
-uint32_t sumPair(const Pair& p);
-void setPair(Pair& p);
-uint32_t lengthOf(const char* s);
-uint32_t firstOf(const uint8_t arr[4]);
-uint32_t readTicks(const ticks_t t);
-uint32_t apply(readScalar_fp f, const uint32_t n);
+uint32_t readModeEveryShape(const ModeEveryShape m);
+uint32_t readFlagEveryShape(const bool f);
+uint32_t sumPair(const PairEveryShape& p);
+void setPair(PairEveryShape& p);
+uint32_t lengthOfEveryShape(const char* s);
+uint32_t firstOfEveryShape(const uint8_t arr[4]);
+uint32_t readTicksEveryShape(const ticks_t t);
+uint32_t applyEveryShape(readScalar_fp f, const uint32_t n);
 uint32_t onPoint(const CPt p);
+uint32_t runEveryShape(void);
 
 #ifdef __cplusplus
 }

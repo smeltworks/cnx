@@ -12,7 +12,7 @@
 // Ensures the fix handles deep member chains correctly
 /* Scope: LengthNested */
 
-int main(void) {
+uint32_t runStructs(void) {
     LengthNested__Outer config = {};
     config.inner.value = 0x12345678U;
     config.inner.status = 100U;

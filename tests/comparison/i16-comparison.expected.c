@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "i16-comparison.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Test i16 comparison operations
 // Coverage: Section 3.1-3.6 for i16 type
-int main(void) {
+uint32_t runI16Comparison(void) {
     const int16_t a = 5000;
     const int16_t b = 3000;
     const int16_t c = 5000;

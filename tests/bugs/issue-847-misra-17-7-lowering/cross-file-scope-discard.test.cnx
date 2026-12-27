@@ -4,7 +4,7 @@
 // checked exactly as the same-file form is. Covers both qualified spellings.
 #include "discard-helper.cnx"
 
-i32 main() {
+i32 entryCrossScope() {
     Helper.compute();
     (void)global.Helper.other();
     return 0;

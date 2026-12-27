@@ -14,17 +14,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Math__Vec2 {
+typedef struct MathStructParams__Vec2 {
     int32_t x;
     int32_t y;
-} Math__Vec2;
+} MathStructParams__Vec2;
 
 /* Function prototypes */
-void Math__add(Math__Vec2& result, const Math__Vec2& a, const Math__Vec2& b);
-void Math__scale(Math__Vec2& v, const int32_t factor);
-int32_t Math__dot(const Math__Vec2& a, const Math__Vec2& b);
-bool Math__equals(const Math__Vec2& a, const Math__Vec2& b);
-void Math__copy(Math__Vec2& dest, const Math__Vec2& src);
+void MathStructParams__add(MathStructParams__Vec2& result, const MathStructParams__Vec2& a, const MathStructParams__Vec2& b);
+void MathStructParams__scale(MathStructParams__Vec2& v, const int32_t factor);
+int32_t MathStructParams__dot(const MathStructParams__Vec2& a, const MathStructParams__Vec2& b);
+bool MathStructParams__equals(const MathStructParams__Vec2& a, const MathStructParams__Vec2& b);
+void MathStructParams__copy(MathStructParams__Vec2& dest, const MathStructParams__Vec2& src);
+uint32_t runStructParams(void);
 
 #ifdef __cplusplus
 }

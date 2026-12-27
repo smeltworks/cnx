@@ -17,27 +17,27 @@
 // so the pass #1301 removed was repairing that, not merely recomputing it.
 //
 // Caching the field regressed this shape from compiling to
-// `error[E0427]: 'Logger' is not defined`. No fixture had a cyclic .cnx include
+// `error[E0427]: 'LoggerCycle' is not defined`. No fixture had a cyclic .cnx include
 // graph, so neither the 1142-file equivalence measurement nor test:gate could
 // see it -- which is why this one exists.
 #include "cycle-partner.hpp"
 
 #include <stdint.h>
 
-/* Scope: Sensor */
+/* Scope: SensorCyclic */
 
-uint32_t Sensor__read(void) {
-    return Logger__count();
+uint32_t SensorCyclic__read(void) {
+    return LoggerCycle__count();
 }
 
-int main(void) {
-    const uint32_t reading = Sensor__read();
+uint32_t runCyclic(void) {
+    const uint32_t reading = SensorCyclic__read();
     if (reading != 7) {
-        return 1;
+        return 1U;
     }
-    const uint32_t unit = Logger__reportedUnit();
+    const uint32_t unit = LoggerCycle__reportedUnit();
     if (unit != 0) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

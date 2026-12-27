@@ -8,29 +8,29 @@ u32 getFortyTwo() {
 }
 
 // Function with parameters
-u32 add(u32 a, u32 b) {
+u32 addSimpleFunction(u32 a, u32 b) {
     return a + b;
 }
 
 // Function with multiple parameters
-u32 multiply(u32 x, u32 y) {
+u32 multiplySimpleFunction(u32 x, u32 y) {
     return x * y;
 }
 
 // Void function that modifies state
-mut u32 counter;
+mut u32 counterSimpleFunction;
 
-void incrementCounter() {
-    counter <- counter + 1;
+void incrementCounterSimpleFunction() {
+    counterSimpleFunction <- counterSimpleFunction + 1;
 }
 
 // Function calling another function
 u32 addThenDouble(u32 a, u32 b) {
-    u32 sum <- add(a, b);
-    return multiply(sum, 2);
+    u32 sum <- addSimpleFunction(a, b);
+    return multiplySimpleFunction(sum, 2);
 }
 
-u32 main() {
+u32 runSimpleFunction() {
     // Test simple return
     mut u32 result <- getFortyTwo();
     if (result != 42) {
@@ -38,27 +38,27 @@ u32 main() {
     }
 
     // Test parameters
-    result <- add(10, 20);
+    result <- addSimpleFunction(10, 20);
     if (result != 30) {
         return 2;
     }
 
     // Test multiply
-    result <- multiply(6, 7);
+    result <- multiplySimpleFunction(6, 7);
     if (result != 42) {
         return 3;
     }
 
     // Test void function with side effect
-    counter <- 0;
-    incrementCounter();
-    if (counter != 1) {
+    counterSimpleFunction <- 0;
+    incrementCounterSimpleFunction();
+    if (counterSimpleFunction != 1) {
         return 4;
     }
 
-    incrementCounter();
-    incrementCounter();
-    if (counter != 3) {
+    incrementCounterSimpleFunction();
+    incrementCounterSimpleFunction();
+    if (counterSimpleFunction != 3) {
         return 5;
     }
 

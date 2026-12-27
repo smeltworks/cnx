@@ -10,7 +10,7 @@
 // test-adr: 071
 // A private scope member built by a constructor (#375) has no `mut` to
 // write or remove, so nothing writing it is not E0899.
-#include "cpp-counter.hpp"
+#include "../../../../tests/adr-071/cpp-counter.hpp"
 
 #include <stdint.h>
 
@@ -22,7 +22,7 @@ uint8_t Lights__level(void) {
     return Lights__counter.get();
 }
 
-int main(void) {
+uint32_t runConstructed(void) {
     const uint8_t level = Lights__level();
     if (level != 7) {
         return 1U;

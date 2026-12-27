@@ -16,6 +16,9 @@ extern "C" {
 extern uint8_t lanesCopy[2];
 extern uint8_t spotsCopy[5];
 
+/* Function prototypes */
+uint32_t runTags(void);
+
 #ifdef __cplusplus
 }
 #endif

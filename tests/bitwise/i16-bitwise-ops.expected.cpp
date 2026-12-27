@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "i16-bitwise-ops.test.hpp"
+
 #include <stdint.h>
 
 // test-coverage: 5.1-i16-and, 5.2-i16-or, 5.3-i16-xor, 5.4-i16-not
 // test-execution
 // Test i16 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for i16 type
-int main(void) {
+uint32_t runOps(void) {
     const int16_t a = 0x7F00;
     const int16_t b = 0x5555;
     const int16_t and_result = a & b;

@@ -11,19 +11,19 @@
 // test-execution
 // Tests forward declarations when types form a chain: test -> mid -> base
 // This validates transitive include handling.
-#include <chain-types-mid.hpp>
+#include <issue-296/chain-types-mid.hpp>
 
 #include <stdint.h>
 
 /* Scope: Navigator */
-static Waypoint Navigator__current = { .position = { .x = 0, .y = 0, .z = 0 }, .id = 0U };
-static Waypoint Navigator__destination = {};
+static WaypointMid Navigator__current = { .position = { .x = 0, .y = 0, .z = 0 }, .id = 0U };
+static WaypointMid Navigator__destination = {};
 
-void Navigator__setDestination(const Waypoint& wp) {
+void Navigator__setDestination(const WaypointMid& wp) {
     Navigator__destination = wp;
 }
 
-Waypoint Navigator__getDestination(void) {
+WaypointMid Navigator__getDestination(void) {
     return Navigator__destination;
 }
 
@@ -35,11 +35,11 @@ ChainTypesBase__Coordinate Navigator__getCurrentPosition(void) {
     return Navigator__current.position;
 }
 
-int main(void) {
+uint32_t runForward(void) {
     const ChainTypesBase__Coordinate dest = { .x = 100, .y = 200, .z = 50 };
-    const Waypoint wp = { .position = dest, .id = 42U };
+    const WaypointMid wp = { .position = dest, .id = 42U };
     Navigator__setDestination(wp);
-    const Waypoint retrieved = Navigator__getDestination();
+    const WaypointMid retrieved = Navigator__getDestination();
     if (retrieved.id != 42) {
         return 1U;
     }

@@ -13,33 +13,34 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Byte
+/* Bitmap: ByteWholeWidth
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Byte;
-/* Bitmap: Wide
+typedef uint8_t ByteWholeWidth;
+/* Bitmap: WideWholeWidth
  *   LOW: bits 0-11 (12 bits)
  *   HIGH: bits 12-23 (12 bits)
  */
-typedef uint32_t Wide;
-/* Bitmap: Word
+typedef uint32_t WideWholeWidth;
+/* Bitmap: WordWholeWidth
  *   LOW: bits 0-15 (16 bits)
  *   HIGH: bits 16-31 (16 bits)
  */
-typedef uint32_t Word;
+typedef uint32_t WordWholeWidth;
 
 /* Struct definitions */
-typedef struct Holder {
-    Wide wide;
-} Holder;
+typedef struct HolderWholeWidth {
+    WideWholeWidth wide;
+} HolderWholeWidth;
 
 /* External variables */
-extern volatile Wide shared;
+extern volatile WideWholeWidth sharedWholeWidth;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint32_t wideAtRunTime(const uint32_t value);
+uint8_t atRunTimeWholeWidth(const uint8_t value);
+uint32_t wideAtRunTimeWholeWidth(const uint32_t value);
+uint32_t runWholeWidth(void);
 
 #ifdef __cplusplus
 }

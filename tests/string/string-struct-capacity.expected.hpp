@@ -13,15 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Person {
+typedef struct PersonStructCapacity {
     char name[65];
     char bio[129];
     uint32_t age;
-} Person;
+} PersonStructCapacity;
 typedef struct StrCapacity__Config {
     char key[33];
     char value[257];
 } StrCapacity__Config;
+
+/* Function prototypes */
+uint32_t runStructCapacity(void);
 
 #ifdef __cplusplus
 }

@@ -11,10 +11,10 @@
 #include "dev.h"
 
 void remotePoke(Dev* d) {
-    dev_poke(d);
+    device_poke(d);
 }
 
 void remotePokeBoth(Dev* ds[2]) {
-    dev_poke(ds[0U]);
-    dev_poke(ds[1U]);
+    device_poke(ds[0U]);
+    device_poke(ds[1U]);
 }

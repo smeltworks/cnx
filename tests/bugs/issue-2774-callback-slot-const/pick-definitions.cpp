@@ -1,6 +1,6 @@
 #include "pick.h"
 
-uint8_t c_report(int32_t code, const char *text) {
+uint8_t pick_report(int32_t code, const char *text) {
     (void)code;
     (void)text;
     return 0U;

@@ -9,8 +9,8 @@
 
 // ADR-044: Wrap with compound assignment
 // Tests: wrap modifier with compound addition
-uint8_t counter = 250U;
+uint8_t counterWrapAdd = 250U;
 
-int main(void) {
-    counter = static_cast<uint8_t>((counter + 10U));
+void entryWrapAdd(void) {
+    counterWrapAdd = static_cast<uint8_t>((counterWrapAdd + 10U));
 }

@@ -8,15 +8,15 @@
 // takes a string as it is (ADR-045).
 #include "c-readers.h"
 
-u8 third(u8[4] buf) {
+u8 thirdLis(u8[4] buf) {
     return buf[2];
 }
 
-u8 corner(u8[2][2] grid) {
+u8 cornerLis(u8[2][2] grid) {
     return grid[1][1];
 }
 
-u8 initial(u8[6] text) {
+u8 initialLis(u8[6] text) {
     return text[0];
 }
 
@@ -31,16 +31,16 @@ u32 names_found(cstring[2] names) {
     return found;
 }
 
-u32 label_length(string<7> name) {
+u32 label_lengthLis(string<7> name) {
     return name.value_char_count;
 }
 
-u32 main() {
+u32 runLis() {
     u8 fromC <- c_third([1, 2, 3, 4]);
     if (fromC != 3) {
         return 1;
     }
-    u8 fromCnx <- third([1, 2, 3, 4]);
+    u8 fromCnx <- thirdLis([1, 2, 3, 4]);
     if (fromCnx != 3) {
         return 2;
     }
@@ -52,7 +52,7 @@ u32 main() {
     if (cornerC != 4) {
         return 4;
     }
-    u8 cornerCnx <- corner([[1, 2], [3, 4]]);
+    u8 cornerCnx <- cornerLis([[1, 2], [3, 4]]);
     if (cornerCnx != 4) {
         return 5;
     }
@@ -61,7 +61,7 @@ u32 main() {
     if (textC != 72) {
         return 6;
     }
-    u8 textCnx <- initial("Hello");
+    u8 textCnx <- initialLis("Hello");
     if (textCnx != 72) {
         return 7;
     }
@@ -80,7 +80,7 @@ u32 main() {
     if (labelC != 5) {
         return 10;
     }
-    u32 labelCnx <- label_length(label);
+    u32 labelCnx <- label_lengthLis(label);
     if (labelCnx != 5) {
         return 11;
     }

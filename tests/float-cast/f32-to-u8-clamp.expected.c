@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "f32-to-u8-clamp.test.h"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: Float to u8 cast should clamp values to 0-255 range
 // Issue #632: Float casts currently wrap instead of clamping
-int main(void) {
+uint32_t runF32U8(void) {
     const float over = 261.7;
     const float way_over = 1000.0;
     const float negative = -50.5;

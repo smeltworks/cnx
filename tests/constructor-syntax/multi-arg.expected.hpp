@@ -18,7 +18,10 @@ extern const uint8_t csPin;
 extern const uint8_t diPin;
 extern const uint8_t doPin;
 extern const uint8_t clkPin;
-extern Adafruit_MAX31856 thermocouple;
+extern Adafruit_MAX31856 thermocoupleMulti;
+
+/* Function prototypes */
+void entryMulti(void);
 
 #ifdef __cplusplus
 }

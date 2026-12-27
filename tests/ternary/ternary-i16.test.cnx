@@ -1,54 +1,54 @@
 // test-execution
 // ADR-022: Ternary operator test for i16
 // Tests: ternary with i16 in conditions and branches, including negative values
-i16 getMax(i16 a, i16 b) {
+i16 getMaxTernaryI16(i16 a, i16 b) {
     return (a > b) ? a : b;
 }
 
-i16 getMin(i16 a, i16 b) {
+i16 getMinTernaryI16(i16 a, i16 b) {
     return (a < b) ? a : b;
 }
 
-i16 getAbs(i16 x) {
+i16 getAbsTernaryI16(i16 x) {
     return (x < 0) ? -x : x;
 }
 
-u32 main() {
+u32 runTernaryI16() {
     i16 a <- 100;
     i16 b <- 200;
     i16 c <- -300;
     i16 d <- -50;
 
     // Test max function with positive values
-    i16 maxResult1 <- getMax(a, b);
+    i16 maxResult1 <- getMaxTernaryI16(a, b);
     if (maxResult1 != 200) {
         return 1;
     }
 
     // Test max with negative values
-    i16 maxResult2 <- getMax(c, d);
+    i16 maxResult2 <- getMaxTernaryI16(c, d);
     if (maxResult2 != -50) {
         return 2;
     }
 
     // Test min function with positive values
-    i16 minResult1 <- getMin(a, b);
+    i16 minResult1 <- getMinTernaryI16(a, b);
     if (minResult1 != 100) {
         return 3;
     }
 
     // Test min with negative values
-    i16 minResult2 <- getMin(c, d);
+    i16 minResult2 <- getMinTernaryI16(c, d);
     if (minResult2 != -300) {
         return 4;
     }
 
     // Test abs function
-    i16 absResult1 <- getAbs(c);
+    i16 absResult1 <- getAbsTernaryI16(c);
     if (absResult1 != 300) {
         return 5;
     }
-    i16 absResult2 <- getAbs(a);
+    i16 absResult2 <- getAbsTernaryI16(a);
     if (absResult2 != 100) {
         return 6;
     }

@@ -9,12 +9,12 @@
 
 // test-target-xfail: atmega328p #1766 "is too large"
 // ADR-036: Multi-dimensional arrays in structs
-Image screen = {};
+Image screenStr = {};
 
-int main(void) {
-    screen.width = 320U;
-    screen.height = 240U;
-    screen.pixels[0][0] = 0U;
-    screen.pixels[239][319] = 255U;
+int32_t entryStr(void) {
+    screenStr.width = 320U;
+    screenStr.height = 240U;
+    screenStr.pixels[0][0] = 0U;
+    screenStr.pixels[239][319] = 255U;
     return 0;
 }

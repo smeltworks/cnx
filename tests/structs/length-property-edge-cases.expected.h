@@ -29,6 +29,7 @@ typedef struct AllTypes {
 /* Function prototypes */
 uint32_t testConst(const AllTypes* data);
 uint32_t testParam(const AllTypes* data);
+uint32_t runEdgeCases(void);
 
 #ifdef __cplusplus
 }

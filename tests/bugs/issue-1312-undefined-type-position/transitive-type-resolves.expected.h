@@ -6,14 +6,18 @@
  * Header file for cross-language interoperability
  */
 
-#include <mid-layer.h>
+#include <stdint.h>
+#include <bugs/issue-1312-undefined-type-position/mid-layer.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const Depth reachedThroughChain;
+extern const DepthDeep reachedThroughChain;
+
+/* Function prototypes */
+uint32_t entryResolves(void);
 
 #ifdef __cplusplus
 }

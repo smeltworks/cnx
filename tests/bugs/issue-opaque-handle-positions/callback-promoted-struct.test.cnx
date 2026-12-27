@@ -23,7 +23,7 @@ u32 plainSnapshot(Full f) {
     return copy.pokes;
 }
 
-i32 main() {
+u32 runPromoted() {
     mut Full f <- { pokes: 1 };
     global.full_register(onFull);
     global.full_invoke(f);

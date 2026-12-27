@@ -13,30 +13,30 @@
 
 u32 checkedDivision() {
     // Cross-file const divisor that is not zero: E0800 must stay quiet.
-    return 100 / NONZERO;
+    return 100 / NONZERODecl;
 }
 
 u32 unsignedShift() {
     // Cross-file UNSIGNED shift: E0805 rejects signed operands only.
-    return importedUnsignedValue >> 1;
+    return importedUnsignedValueDecl >> 1;
 }
 
 f32 floatDivision() {
     // Cross-file float DIVISION is fine; only modulo is rejected (E0804).
-    return floatValue / 2.0;
+    return floatValueDecl / 2.0;
 }
 
 i32 sameCategoryAddition() {
     // Two cross-file SIGNED operands share an essential type category, so
     // there is no E0810 mismatch to report.
-    return signedValue + otherSignedValue;
+    return signedValueDecl + otherSignedValueDecl;
 }
 
 u32 booleanCondition() {
     // A cross-file bool used as a condition is not an arithmetic operand,
     // so E0807 must not fire on it.
-    if (flagValue = true) {
-        return RELAY_MARKER;
+    if (flagValueDecl = true) {
+        return RELAY_MARKERRel;
     }
     return 0;
 }

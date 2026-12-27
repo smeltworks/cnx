@@ -12,7 +12,7 @@
 // pass its address, and it has none.
 #include "c-pointer.h"
 
-void call(u8 narrow, u32 wide) {
+void callPointer(u8 narrow, u32 wide) {
     dev_close(0);
     dev_close(5);
     dev_close(DEV_NONE);
@@ -33,7 +33,7 @@ void call(u8 narrow, u32 wide) {
     show_label("abcdefg");
 }
 
-scope Port {
+scope PortPointer {
     public void close() {
         dev_close(0);
     }

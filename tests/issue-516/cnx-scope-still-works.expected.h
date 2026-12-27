@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t Motor__speed;
+extern uint8_t MotorStill__speed;
 
 /* Function prototypes */
-void Motor__start(void);
-void Motor__stop(void);
-void Controller__run(void);
+void MotorStill__start(void);
+void MotorStill__stop(void);
+void ControllerStill__run(void);
+uint32_t entryStill(void);
 
 #ifdef __cplusplus
 }

@@ -5,11 +5,11 @@
 //
 // #1322 relocated this from `output/`, where it reported `1:0` with the line
 // in the message text.
-u8[5] arr;
+u8[5] arrInitBounds;
 
-i32 main() {
+i32 entryInitBounds() {
     // NEGATIVE CONTROL -- the last valid index.
-    arr[4] <- 1;
-    arr[5] <- 1; // Error: index 5 >= array size 5
+    arrInitBounds[4] <- 1;
+    arrInitBounds[5] <- 1; // Error: index 5 >= array size 5
     return 0;
 }

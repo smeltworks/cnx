@@ -26,11 +26,11 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 
 // ADR-006: Struct pass-by-reference
 // Tests: struct modification persists after function call
-void moveRight(Point& p) {
+void moveRight(PointStructPass& p) {
     p.x = cnx_clamp_add_i32(p.x, 10);
 }
 
-int main(void) {
-    Point cursor = { .x = 0, .y = 0 };
+void entryStructPass(void) {
+    PointStructPass cursor = { .x = 0, .y = 0 };
     moveRight(cursor);
 }

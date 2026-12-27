@@ -25,29 +25,29 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // test-execution
 // Test: Compound assignment with global.* patterns inside scopes
 // Tests global array access with compound operators
-int32_t counter = 100;
+int32_t counterGlo = 100;
 
-int32_t values[4] = {};
+int32_t valuesGlo[4] = {};
 
-/* Scope: Worker */
+/* Scope: WorkerGlo */
 
-void Worker__updateGlobal(void) {
-    counter = cnx_clamp_add_i32(counter, 50);
+void WorkerGlo__updateGlobal(void) {
+    counterGlo = cnx_clamp_add_i32(counterGlo, 50);
 }
 
-void Worker__updateGlobalArray(void) {
-    values[0] = 200;
-    values[0] = cnx_clamp_add_i32(values[0], 100);
+void WorkerGlo__updateGlobalArray(void) {
+    valuesGlo[0] = 200;
+    valuesGlo[0] = cnx_clamp_add_i32(valuesGlo[0], 100);
 }
 
-int main(void) {
-    values[0] = 0;
-    Worker__updateGlobal();
-    Worker__updateGlobalArray();
-    if (counter != 150) {
+uint32_t runGlo(void) {
+    valuesGlo[0] = 0;
+    WorkerGlo__updateGlobal();
+    WorkerGlo__updateGlobalArray();
+    if (counterGlo != 150) {
         return 1U;
     }
-    if (values[0U] != 300) {
+    if (valuesGlo[0U] != 300) {
         return 2U;
     }
     return 0U;

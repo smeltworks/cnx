@@ -13,12 +13,12 @@
 // (ADR-029) whose calls fill a buffer, as the function's own calls do:
 // the typedef is `void (*)(uint8_t cnx_return[4])`, not a function
 // returning an array, which C rejects.
-#include "hw.h"
+#include "../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 
 #include <stdint.h>
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void give(uint8_t cnx_return[4]) {
+void giveRetu(uint8_t cnx_return[4]) {
     const hw_bytes_t b = {1U, 2U, 3U, 4U};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
@@ -27,22 +27,22 @@ void give(uint8_t cnx_return[4]) {
     return;
 }
 
-Holder Holder_init(void) {
-    Holder value = { give };
+HolderRetu HolderRetu_init(void) {
+    HolderRetu value = { giveRetu };
     return value;
 }
 
-uint8_t firstOf(const Holder& h) {
+uint8_t firstOfRetu(const HolderRetu& h) {
     hw_bytes_t got = {};
     h.source(got);
     return got[0U];
 }
 
-int main(void) {
-    const Holder h = { .source = give };
-    const uint8_t first = firstOf(h);
+uint32_t runRetu(void) {
+    const HolderRetu h = { .source = giveRetu };
+    const uint8_t first = firstOfRetu(h);
     if (first != 1) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

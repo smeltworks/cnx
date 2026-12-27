@@ -8,5 +8,5 @@
 
 void paintRed() {
     Color c <- Color.Red;
-    paint((u8)c);
+    paintValues((u8)c);
 }

@@ -1,31 +1,31 @@
 // Test all float arithmetic operations
-mut f32 result_f32;
+mut f32 result_f32FloatArithmetic;
 
-mut f64 result_f64;
+mut f64 result_f64FloatArithmetic;
 
 void test_f32_arithmetic() {
     // Addition
     f32 a <- 10.5;
     f32 b <- 3.2;
-    result_f32 <- a + b;
+    result_f32FloatArithmetic <- a + b;
 
     // Subtraction
-    result_f32 <- a - b;
+    result_f32FloatArithmetic <- a - b;
 
     // Multiplication
-    result_f32 <- a * b;
+    result_f32FloatArithmetic <- a * b;
 
     // Division
-    result_f32 <- a / b;
+    result_f32FloatArithmetic <- a / b;
 
     // Mixed with literals
-    result_f32 <- a + 5.0;
-    result_f32 <- 100.0 - a;
-    result_f32 <- a * 2.0;
-    result_f32 <- a / 2.0;
+    result_f32FloatArithmetic <- a + 5.0;
+    result_f32FloatArithmetic <- 100.0 - a;
+    result_f32FloatArithmetic <- a * 2.0;
+    result_f32FloatArithmetic <- a / 2.0;
 
     // Unary negation
-    result_f32 <- -a;
+    result_f32FloatArithmetic <- -a;
     f32 neg <- -10.5;
 }
 
@@ -33,25 +33,25 @@ void test_f64_arithmetic() {
     // Addition
     f64 x <- 100.25;
     f64 y <- 50.75;
-    result_f64 <- x + y;
+    result_f64FloatArithmetic <- x + y;
 
     // Subtraction
-    result_f64 <- x - y;
+    result_f64FloatArithmetic <- x - y;
 
     // Multiplication
-    result_f64 <- x * y;
+    result_f64FloatArithmetic <- x * y;
 
     // Division
-    result_f64 <- x / y;
+    result_f64FloatArithmetic <- x / y;
 
     // Mixed with literals
-    result_f64 <- x + 10.0;
-    result_f64 <- 500.0 - x;
-    result_f64 <- x * 1.5;
-    result_f64 <- x / 4.0;
+    result_f64FloatArithmetic <- x + 10.0;
+    result_f64FloatArithmetic <- 500.0 - x;
+    result_f64FloatArithmetic <- x * 1.5;
+    result_f64FloatArithmetic <- x / 4.0;
 
     // Unary negation
-    result_f64 <- -x;
+    result_f64FloatArithmetic <- -x;
     f64 neg <- -99.99;
 }
 
@@ -61,13 +61,13 @@ void test_complex_expressions() {
     f32 c <- 2.0;
 
     // Multiple operations
-    result_f32 <- a + b * c;
-    result_f32 <- (a + b) * c;
-    result_f32 <- a / b + c;
-    result_f32 <- a - b / c;
+    result_f32FloatArithmetic <- a + b * c;
+    result_f32FloatArithmetic <- (a + b) * c;
+    result_f32FloatArithmetic <- a / b + c;
+    result_f32FloatArithmetic <- a - b / c;
 }
 
-void main() {
+void entryFloatArithmetic() {
     test_f32_arithmetic();
     test_f64_arithmetic();
     test_complex_expressions();

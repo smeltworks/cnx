@@ -29,7 +29,7 @@ void setElement(uint32_t arr[10], const uint32_t index, const uint32_t value) {
 }
 
 // Function that sums array elements
-uint32_t sumArray(const uint32_t arr[5], const uint32_t count) {
+uint32_t sumArrayArrayPass(const uint32_t arr[5], const uint32_t count) {
     uint32_t sum = 0U;
     uint32_t i = 0U;
     while (i < count) {
@@ -57,7 +57,7 @@ void copyArray(const uint32_t src[4], uint32_t dst[4], const uint32_t count) {
     }
 }
 
-int main(void) {
+uint32_t runArrayPass(void) {
     uint32_t data[10] = {};
     data[0] = 100U;
     data[5] = 200U;
@@ -75,11 +75,11 @@ int main(void) {
     nums[2] = 30U;
     nums[3] = 40U;
     nums[4] = 50U;
-    uint32_t total = sumArray(nums, 5U);
+    uint32_t total = sumArrayArrayPass(nums, 5U);
     if (total != 150) {
         return 3U;
     }
-    total = sumArray(nums, 3U);
+    total = sumArrayArrayPass(nums, 3U);
     if (total != 60) {
         return 4U;
     }

@@ -1,4 +1,4 @@
-6:17 error[E0807]: Operator '+' is not valid on a bool
+6:31 error[E0807]: Operator '+' is not valid on a bool
        help: MISRA C:2012 Rule 10.1: a bool is not a number. Use the logical operators (&&, ||, !) to combine flags, or '=' / '!=' to compare them.
 9:15 error[E0807]: Operator '+' is not valid on a bool
        help: MISRA C:2012 Rule 10.1: a bool is not a number. Use the logical operators (&&, ||, !) to combine flags, or '=' / '!=' to compare them.

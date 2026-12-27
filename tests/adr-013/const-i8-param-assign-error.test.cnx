@@ -5,14 +5,14 @@
 
 // NEGATIVE CONTROL -- a mutable sibling assigned and passed the same way
 // the const one is; only the const target below is reported.
-mut u8 ctlMutable <- 0;
-void ctlTake(mut u8 v) {
+mut u8 ctlMutableI8Param <- 0;
+void ctlTakeI8Param(mut u8 v) {
     v <- 1;
 }
-void ctlAssign() {
-    ctlMutable <- 1;
-    ctlMutable +<- 1;
-    ctlTake(ctlMutable);
+void ctlAssignI8Param() {
+    ctlMutableI8Param <- 1;
+    ctlMutableI8Param +<- 1;
+    ctlTakeI8Param(ctlMutableI8Param);
 }
 void setTemp(i8 temp) {
     temp <- 0; // ERROR: cannot assign to const parameter

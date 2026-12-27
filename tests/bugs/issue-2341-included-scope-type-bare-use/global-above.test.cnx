@@ -1,17 +1,17 @@
 // test-execution
-// Issue #2341 control: the same program with the global `T` declared above the
-// scope block. Bare `T` still binds to the included `S.T`: the initializer's
-// field `x` exists only on `S.T`.
+// Issue #2341 control: the same program with the global `TGlobalAbove` declared above the
+// scope block. Bare `TGlobalAbove` still binds to the included `STypes.TGlobalAbove`: the initializer's
+// field `x` exists only on `STypes.TGlobalAbove`.
 
 #include "scope-types-lib.cnx"
 
-struct T {
+struct TGlobalAbove {
     u32 y;
 }
 
-scope S {
+scope STypes {
     public struct H {
-        T t;
+        TGlobalAbove t;
     }
 
     public u32 go() {
@@ -20,8 +20,8 @@ scope S {
     }
 }
 
-u32 main() {
-    u32 got <- S.go();
+u32 runGlobalAbove() {
+    u32 got <- STypes.go();
     if (got != 4) {
         return 1;
     }

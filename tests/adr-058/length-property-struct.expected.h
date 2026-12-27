@@ -14,34 +14,37 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct P {
+typedef struct PLength {
     uint32_t x;
     uint8_t y;
-} P;
+} PLength;
 typedef struct Nested {
-    P p;
+    PLength pLength;
     uint16_t arr[3];
     char s[8];
     bool b;
 } Nested;
-typedef struct SensorReading {
+typedef struct SensorReadingLength {
     uint32_t timestamp;
     float temperature;
     uint16_t humidity;
     uint8_t status;
-} SensorReading;
+} SensorReadingLength;
 
 /* External variables */
-extern SensorReading reading;
-extern const uint32_t bits;
-extern const uint32_t bytes;
-extern const uint32_t fields;
-extern SensorReading readings[100];
-extern P p;
-extern P ps[3];
-extern Nested n;
-extern const uint8_t sized[5];
+extern SensorReadingLength readingLength;
+extern const uint32_t bitsLength;
+extern const uint32_t bytesLength;
+extern const uint32_t fieldsLength;
+extern SensorReadingLength readingsLength[100];
+extern PLength pLength;
+extern PLength psLength[3];
+extern Nested nLength;
+extern const uint8_t sizedLength[5];
 extern const uint8_t sizedByString[7];
+
+/* Function prototypes */
+uint32_t runLength(void);
 
 #ifdef __cplusplus
 }

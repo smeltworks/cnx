@@ -12,7 +12,7 @@
 // dimension to C. Each array then holds exactly its subject's memory, at
 // file scope, in a function, for a cnx struct, a header struct, a header
 // struct holding a pointer, a string array, and in bits.
-#include "kinds-layouts.h"
+#include "../../../../tests/adr-058/kinds-layouts.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -30,9 +30,9 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-extern const char names[2][9] = {0};
+extern const char namesMemory[2][9] = {0};
 
-uint8_t raw[((uint32_t)sizeof(Cfg))] = {};
+uint8_t rawMemory[((uint32_t)sizeof(CfgMemory))] = {};
 
 extern const uint8_t headerRaw[((uint32_t)sizeof(KCfg))] = {};
 
@@ -40,19 +40,19 @@ extern const uint8_t pointerRaw[((uint32_t)sizeof(KOdd))] = {};
 
 extern const uint8_t nameBytes[((uint32_t)9U * 2U)] = {};
 
-extern const uint8_t cfgBits[(((uint32_t)sizeof(Cfg) * 8U)) + 1] = {};
+extern const uint8_t cfgBits[(((uint32_t)sizeof(CfgMemory) * 8U)) + 1] = {};
 
-int main(void) {
-    uint8_t local[((uint32_t)sizeof(Cfg))] = {};
+uint32_t runMemory(void) {
+    uint8_t local[((uint32_t)sizeof(CfgMemory))] = {};
     local[0] = 7U;
-    raw[0] = local[0U];
-    if (raw[0U] != 7) {
+    rawMemory[0] = local[0U];
+    if (rawMemory[0U] != 7) {
         return 1U;
     }
-    if (((uint32_t)sizeof(Cfg)) != ((uint32_t)sizeof(Cfg))) {
+    if (((uint32_t)sizeof(CfgMemory)) != ((uint32_t)sizeof(CfgMemory))) {
         return 2U;
     }
-    if (((uint32_t)sizeof(Cfg)) != ((uint32_t)sizeof(Cfg))) {
+    if (((uint32_t)sizeof(CfgMemory)) != ((uint32_t)sizeof(CfgMemory))) {
         return 3U;
     }
     if (((uint32_t)sizeof(KCfg)) != ((uint32_t)sizeof(KCfg))) {
@@ -64,7 +64,7 @@ int main(void) {
     if (((uint32_t)9U * 2U) != 18) {
         return 6U;
     }
-    if ((((uint32_t)sizeof(Cfg) * 8U)) + 1 != cnx_clamp_add_u32(((uint32_t)sizeof(Cfg) * 8U), 1)) {
+    if ((((uint32_t)sizeof(CfgMemory) * 8U)) + 1 != cnx_clamp_add_u32(((uint32_t)sizeof(CfgMemory) * 8U), 1)) {
         return 7U;
     }
     return 0U;

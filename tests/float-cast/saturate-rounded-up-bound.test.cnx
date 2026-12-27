@@ -12,11 +12,11 @@ f32 belowI32 <- 2147483520.0;
 f32 f255 <- 255.0;
 
 // A call is evaluated once, through the helper form of the same rule
-f32 edge() {
+f32 edgeRounded() {
     return 4294967296.0;
 }
 
-u32 main() {
+u32 runRounded() {
     u32 a <- (u32)edgeU32;
     if (a != 0xFFFFFFFF) {
         return 1;
@@ -37,7 +37,7 @@ u32 main() {
     if (e != 255) {
         return 5;
     }
-    u32 h <- (u32)edge();
+    u32 h <- (u32)edgeRounded();
     if (h != 0xFFFFFFFF) {
         return 6;
     }

@@ -2,14 +2,14 @@
 // #2263: a ternary writes one arm or the other, so each arm is checked
 // against the capacity it is written into -- a concatenation arm that may
 // not fit is E0864, in either arm.
-void fits(u8 flag) {
+void fitsOverflow(u8 flag) {
     string<4> a <- "ab";
     string<4> b <- "cd";
     string<4> t <- (flag = 1) ? a + b : "x";
     string<4> u <- (flag = 1) ? "x" : a + b;
 }
 
-string<16> wide() {
+string<16> wideOverflow() {
     return "0123456789";
 }
 
@@ -20,5 +20,5 @@ void wholeArms(u8 flag) {
     string<8> c <- "efgh";
     string<4> t1 <- (flag = 1) ? "toolong" : a;
     string<4> t2 <- (flag = 1) ? a : c;
-    string<4> t3 <- (flag = 1) ? wide() : a;
+    string<4> t3 <- (flag = 1) ? wideOverflow() : a;
 }

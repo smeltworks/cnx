@@ -1,11 +1,11 @@
 register OutputBlock {
-    0x00 rw Deep D,
+    0x00 rw DeepDeep D,
 }
 
 OutputBlock OREG(0x40008000);
 
-// #1514: `Deep` is in the run through mid.cnx, but not included here
-scope Other {
+// #1514: `DeepDeep` is in the run through mid.cnx, but not included here
+scope OtherOthe {
     public void go() {
         OREG.D.A <- true;
     }

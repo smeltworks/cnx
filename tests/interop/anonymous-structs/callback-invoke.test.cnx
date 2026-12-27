@@ -19,7 +19,7 @@ void my_config_handler(SimpleConfig cfg) {
     g_callback_value <- cfg.value + flag;
 }
 
-i32 main() {
+u32 runInvoke() {
     // Test: Initialize struct with anonymous member
     SimpleConfig cfg <- {
         value: 100,

@@ -1,8 +1,8 @@
 // Coverage: Section 7.2 - while loop inside scope
 // Tests: while loops inside scope declarations
-mut u32 globalResult <- 0;
+mut u32 globalResultWhile <- 0;
 
-scope Counter {
+scope CounterWhile {
     mut u32 value <- 0;
     public void countToFive() {
         mut u32 i <- 0;
@@ -40,14 +40,14 @@ scope Accumulator {
     }
 }
 
-void main() {
+void entryWhile() {
 
     // Test while loop inside scope method
-    Counter.countToFive();
-    globalResult <- Counter.getValue();
+    CounterWhile.countToFive();
+    globalResultWhile <- CounterWhile.getValue();
 
-    Counter.reset();
-    Counter.countWhileCondition(true);
+    CounterWhile.reset();
+    CounterWhile.countWhileCondition(true);
 
     Accumulator.sumRange(5);
 }

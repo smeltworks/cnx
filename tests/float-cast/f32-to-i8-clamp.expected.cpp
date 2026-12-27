@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "f32-to-i8-clamp.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: Float to i8 cast should clamp values to -128 to 127 range
 // Issue #632: Float casts currently wrap instead of clamping
-int main(void) {
+uint32_t runF32I8(void) {
     const float over = 200.0;
     const float under = -200.0;
     const float in_range = 50.0;

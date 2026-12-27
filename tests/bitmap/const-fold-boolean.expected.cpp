@@ -10,8 +10,8 @@
 
 // test-execution
 // Tests: Constant-folding of literal boolean values in bitmap assignments
-int main(void) {
-    Flags f = {};
+uint32_t runBoolean(void) {
+    FlagsBoolean f = {};
     f = (uint8_t)((f & ~(1U << 0)) | (1U << 0));
     if (((f >> 0) & 0x1U) != true) {
         return 1U;

@@ -9,42 +9,42 @@
 // test-execution
 // Tests that forward declarations work correctly when structs contain
 // other structs from external files.
-#include <nested-forward-decl-types.h>
+#include <issue-296/nested-forward-decl-types.h>
 
 #include <stdint.h>
 #include <stdbool.h>
 
 /* Scope: Collision */
-static BoundingBox Collision__bounds = {0};
+static BoundingBoxNested Collision__bounds = {0};
 
-void Collision__setBounds(const BoundingBox* newBounds) {
+void Collision__setBounds(const BoundingBoxNested* newBounds) {
     Collision__bounds = (*newBounds);
 }
 
-BoundingBox Collision__getBounds(void) {
+BoundingBoxNested Collision__getBounds(void) {
     return Collision__bounds;
 }
 
-bool Collision__contains(const Vector2D* point) {
+bool Collision__contains(const Vector2DNested* point) {
     const bool xInRange = point->x >= Collision__bounds.min.x && point->x <= Collision__bounds.max.x;
     const bool yInRange = point->y >= Collision__bounds.min.y && point->y <= Collision__bounds.max.y;
     return xInRange && yInRange;
 }
 
-int main(void) {
-    const Vector2D minPt = { .x = 0.0, .y = 0.0 };
-    const Vector2D maxPt = { .x = 100.0, .y = 100.0 };
-    const BoundingBox box = { .min = minPt, .max = maxPt };
+uint32_t runDecl(void) {
+    const Vector2DNested minPt = { .x = 0.0, .y = 0.0 };
+    const Vector2DNested maxPt = { .x = 100.0, .y = 100.0 };
+    const BoundingBoxNested box = { .min = minPt, .max = maxPt };
     Collision__setBounds(&box);
-    const BoundingBox retrieved = Collision__getBounds();
+    const BoundingBoxNested retrieved = Collision__getBounds();
     if (retrieved.min.x != 0.0) {
         return 1U;
     }
     if (retrieved.max.x != 100.0) {
         return 2U;
     }
-    const Vector2D inside = { .x = 50.0, .y = 50.0 };
-    const Vector2D outside = { .x = 150.0, .y = 50.0 };
+    const Vector2DNested inside = { .x = 50.0, .y = 50.0 };
+    const Vector2DNested outside = { .x = 150.0, .y = 50.0 };
     const bool insideResult = Collision__contains(&inside);
     if (insideResult != true) {
         return 3U;

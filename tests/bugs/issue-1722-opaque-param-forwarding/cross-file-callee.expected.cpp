@@ -11,28 +11,28 @@
 // Issue #1722: the callee is declared in an included `.cnx`, so the call site
 // reads its parameter from the symbol table rather than from this file's own
 // signatures. Forwarding an opaque-handle parameter still emitted
-// `aPoke((*d))` and `Poker__poke((*d))`.
+// `aPokePoker((*d))` and `Poker__poke((*d))`.
 //
 // Not marked `test-adr: 030`, unlike its siblings. The one ADR-030 site this
-// fixture records is `configure`'s own parameter, in this file, but the matrix
+// fixture records is `configureCrossCallee`'s own parameter, in this file, but the matrix
 // would credit it to the `direct` row through this file's include depth
 // (#1402) -- an occupancy that would move when #1402 is fixed.
-#include "dev.h"
+#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 #include "poker.hpp"
 
 #include <stdint.h>
 
-void configure(Dev* d) {
-    aPoke(d);
+void configureCrossCallee(Dev* d) {
+    aPokePoker(d);
     Poker__poke(d);
 }
 
-int main(void) {
+uint32_t runCrossCallee(void) {
     Dev* d = dev_create();
-    configure(d);
+    configureCrossCallee(d);
     const int32_t pokes = dev_pokes(d);
     if (pokes != 2) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

@@ -4,7 +4,7 @@
 // `invariant()` that replaced codegen's throw then fired -- so the user was
 // shown `Internal: ... E0856 rejects this in pass 2.1` at `1:0`, an assertion
 // that this pass had rejected a program it had silently accepted.
-scope Board {
+scope BoardBitAccess {
     private mut u8 flags <- 0;
 
     public u8 go() {
@@ -19,6 +19,6 @@ scope Board {
     }
 }
 
-u8 main() {
-    return Board.go();
+u8 entryBitAccess() {
+    return BoardBitAccess.go();
 }

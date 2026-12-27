@@ -6,7 +6,7 @@
 // alone, so `b + cFast` saturated at u8's 255.
 #include "c_int.h"
 
-u32 main() {
+u32 runUnknownWidth() {
     u8 b <- 200;
 
     u32 r <- b + cFast;

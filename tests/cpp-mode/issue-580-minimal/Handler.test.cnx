@@ -4,15 +4,15 @@
 #include "Config.cnx"
 #include "Modifier.cnx"
 
-scope Handler {
+scope HandlerHan {
     // This function does NOTHING except pass config to reset()
     // It should NOT get const because reset() modifies config
-    public void passThrough(mut Config config) {
+    public void passThrough(mut ConfigCo config) {
         global.Modifier.reset(config);
     }
 }
 
-void main() {
-    mut Config c <- { value: 0 };
-    global.Handler.passThrough(c);
+void entryHan() {
+    mut ConfigCo c <- { value: 0 };
+    global.HandlerHan.passThrough(c);
 }

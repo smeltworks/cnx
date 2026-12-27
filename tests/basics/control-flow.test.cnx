@@ -2,7 +2,7 @@
 // Tests: Basic control flow structures
 // Demonstrates: if/else, while, for, do-while
 
-u32 main() {
+u32 runControl() {
     mut u32 result <- 0;
 
     // Simple if

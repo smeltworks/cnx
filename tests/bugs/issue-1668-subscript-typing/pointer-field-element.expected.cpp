@@ -7,11 +7,11 @@
 
 // #1760 review: only a string's element is a character. A header value with
 // no dimensions -- here a `float*` struct field -- was typed `char` when
-// subscripted, so `fb.fp[1] * k` was a false E0810 "character and floating".
-#include "pointer_fields.h"
+// subscripted, so `fb.fp[1] * kPointer` was a false E0810 "character and floating".
+#include "../../../../../tests/bugs/issue-1668-subscript-typing/pointer_fields.h"
 
-extern const float k = 2.0;
+extern const float kPointer = 2.0;
 
-void scale(void) {
-    const float v = fb.fp[1U] * k;
+void scalePointer(void) {
+    const float v = fb.fp[1U] * kPointer;
 }

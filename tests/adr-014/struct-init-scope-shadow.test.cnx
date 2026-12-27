@@ -1,37 +1,37 @@
 // test-adr: 014
 // A struct initializer builds the struct its position holds: an assignment's
 // target and a parameter name a struct already, which a scope's own struct
-// of the same name does not replace. `global.shared <- { x: 1, z: 2 }` and
-// `keep({ x: 1, z: 2 })` were E0963 against the scope's `Point`, which
+// of the same name does not replace. `global.sharedScope <- { x: 1, z: 2 }` and
+// `keepScope({ x: 1, z: 2 })` were E0963 against the scope's `PointScope`, which
 // declares only `a`.
 
-struct Point {
+struct PointScope {
     u8 x;
     u8 z;
 }
 
-mut Point shared;
+mut PointScope sharedScope;
 
-scope S {
-    struct Point {
+scope SScope {
+    struct PointScope {
         u8 a;
     }
 
     public void store() {
-        global.shared <- { x: 1, z: 2 };
-        Point own <- { a: 3 };
-        global.shared.z <- own.a;
+        global.sharedScope <- { x: 1, z: 2 };
+        PointScope own <- { a: 3 };
+        global.sharedScope.z <- own.a;
     }
 }
 
-void keep(Point p) {}
+void keepScope(PointScope p) {}
 
-scope R {
-    struct Point {
+scope RScope {
+    struct PointScope {
         u8 a;
     }
 
     public void call() {
-        keep({ x: 1, z: 2 });
+        keepScope({ x: 1, z: 2 });
     }
 }

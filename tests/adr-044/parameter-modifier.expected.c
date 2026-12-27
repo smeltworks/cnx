@@ -47,7 +47,7 @@ uint8_t stepDefault(uint8_t* value) {
     return (*value);
 }
 
-int main(void) {
+uint32_t runModifier(void) {
     const uint8_t wrapped = addTenWrapped(250U);
     if (wrapped != 4) {
         return 1U;

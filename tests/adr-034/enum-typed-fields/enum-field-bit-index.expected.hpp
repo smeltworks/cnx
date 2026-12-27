@@ -14,30 +14,31 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Off = 0,
-    Mode__Low = 1,
-    Mode__High = 2,
-    Mode__Max = 3
-} Mode;
+    ModeIndex__Off = 0,
+    ModeIndex__Low = 1,
+    ModeIndex__High = 2,
+    ModeIndex__Max = 3
+} ModeIndex;
 typedef enum {
-    Polarity__Low = 0,
-    Polarity__High = 1
-} Polarity;
+    PolarityIndex__Low = 0,
+    PolarityIndex__High = 1
+} PolarityIndex;
 
 /* Bitmaps */
-/* Bitmap: Small
+/* Bitmap: SmallIndex
  *   R: bits 0-1 (2 bits)
  *   U: bits 2-7 (6 bits)
  */
-typedef uint8_t Small;
-/* Bitmap: Lines
+typedef uint8_t SmallIndex;
+/* Bitmap: LinesIndex
  *   WIDE: bits 0-1 (2 bits)
  *   Rest: bits 2-7 (6 bits)
  */
-typedef uint8_t Lines;
+typedef uint8_t LinesIndex;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
+uint8_t atRunTimeIndex(const uint8_t bits);
+uint32_t runIndex(void);
 
 #ifdef __cplusplus
 }

@@ -36,7 +36,7 @@ uint8_t addAtU8(const uint8_t b) {
     return cnx_clamp_add_u8(b, 100U);
 }
 
-int main(void) {
+uint32_t runWid(void) {
     const uint8_t b = 200U;
     const uint32_t r1 = cnx_clamp_add_u32(b, 100U);
     if (r1 != 300) {

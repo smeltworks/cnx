@@ -22,16 +22,16 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // test-execution
 // #1664 box 7, NEGATIVE CONTROL: the local const has another name, so
-// nothing shadows the global `N`; this sized the array 8 before the fix too.
-extern const uint32_t N = 8U;
+// nothing shadows the global `NRenamed`; this sized the array 8 before the fix too.
+extern const uint32_t NRenamed = 8U;
 
-uint32_t first(void) {
+uint32_t firstRenamed(void) {
     const uint32_t M = 2U;
     const uint32_t x = M;
     return x;
 }
 
-uint32_t second(void) {
+uint32_t secondRenamed(void) {
     uint8_t buf[8] = {};
     buf[7] = 7U;
     const uint32_t n = 8;
@@ -39,12 +39,12 @@ uint32_t second(void) {
     return cnx_clamp_add_u32(n, last);
 }
 
-int main(void) {
-    const uint32_t local = first();
+uint32_t runRenamed(void) {
+    const uint32_t local = firstRenamed();
     if (local != 2) {
         return 1U;
     }
-    const uint32_t n = second();
+    const uint32_t n = secondRenamed();
     if (n != 15) {
         return 2U;
     }

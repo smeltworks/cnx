@@ -4,14 +4,14 @@
 #include "lib/buf-size.h"
 #include "lib/mid.cnx"
 
-mut u8[BUF_SIZE] x;
+mut u8[BUF_SIZE] xDirectInclude;
 
-u32 main() {
-    x[0] <- 1;
-    if (x[0] != 1) {
+u32 runDirectInclude() {
+    xDirectInclude[0] <- 1;
+    if (xDirectInclude[0] != 1) {
         return 1;
     }
-    u32 got <- count();
+    u32 got <- countMid();
     if (got != 8) {
         return 2;
     }

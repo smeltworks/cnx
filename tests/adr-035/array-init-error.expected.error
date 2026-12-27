@@ -4,7 +4,7 @@
        help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
 38:22 error[E0866]: Array size mismatch: declared [2] but the initializer has 3 element(s) at nesting level 2
        help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
-43:26 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
+43:30 error[E0866]: Array size mismatch: declared [3] but the initializer has 2 element(s)
        help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).
 48:18 error[E0866]: Array size mismatch: declared [2] but the initializer has 3 element(s)
        help: Give one element per slot, or use the fill-all form such as [0*] (ADR-035).

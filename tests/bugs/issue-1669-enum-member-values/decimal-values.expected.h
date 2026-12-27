@@ -29,6 +29,9 @@ typedef enum {
 /* External variables */
 extern const uint32_t FOO;
 
+/* Function prototypes */
+uint32_t runDecimal(void);
+
 #ifdef __cplusplus
 }
 #endif

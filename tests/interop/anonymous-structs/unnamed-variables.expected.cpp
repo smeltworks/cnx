@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "unnamed-variables.test.hpp"
+
 // test-execution
 // #2602: a header variable whose struct type has no name has its members
 // read and written as any struct's: a member, a nested member, an element's
 // member, and one element copied to another, which is the same type
-#include "unnamed_variables.h"
+#include "../../../../../tests/interop/anonymous-structs/unnamed_variables.h"
 
 #include <stdint.h>
 
@@ -24,7 +26,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runUnnamedVariables(void) {
     loose.a = 1U;
     loose.b = cnx_clamp_add_u8(loose.a, 1U);
     rows[1].a = 3U;
@@ -33,19 +35,19 @@ int main(void) {
     nested.inner.x = 5U;
     nested.b = 6U;
     if (loose.b != 2) {
-        return 1;
+        return 1U;
     }
     if (rows[0U].a != 3) {
-        return 2;
+        return 2U;
     }
     if (rows[0U].b != 4) {
-        return 3;
+        return 3U;
     }
     if (nested.inner.x != 5) {
-        return 4;
+        return 4U;
     }
     if (nested.b != 6) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

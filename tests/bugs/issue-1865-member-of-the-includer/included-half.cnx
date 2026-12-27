@@ -1,6 +1,6 @@
-// Includes nothing. `store` is a member of `Meter` only in the file that
+// Includes nothing. `store` is a member of `MeterIncluded` only in the file that
 // includes this one, so the two calls to it name nothing here.
-scope Meter {
+scope MeterIncluded {
     mut u32 total <- 0;
 
     public void bare(u32 amount) {

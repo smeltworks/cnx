@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairSizeofMember {
     uint8_t a;
     uint32_t b;
-} Pair;
+} PairSizeofMember;
 
 /* Function prototypes */
-uint32_t S__measureBuf(void);
-uint32_t S__measureField(void);
-uint32_t S__measureThis(void);
-uint32_t S__measureShadow(void);
+uint32_t SSizeofMember__measureBuf(void);
+uint32_t SSizeofMember__measureField(void);
+uint32_t SSizeofMember__measureThis(void);
+uint32_t SSizeofMember__measureShadow(void);
+uint32_t runSizeofMember(void);
 
 #ifdef __cplusplus
 }

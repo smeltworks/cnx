@@ -21,20 +21,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 }
 
 // test-execution
-// #1664 box 7: a const is bound where it is used. `first()` declares a local
-// `const N <- 2`; `second()` sizes an array by the GLOBAL `N`, 8. The render
+// #1664 box 7: a const is bound where it is used. `firstFunctionLocal()` declares a local
+// `const NFunctionLocal <- 2`; `secondFunctionLocal()` sizes an array by the GLOBAL `NFunctionLocal`, 8. The render
 // walk wrote the local into one flat map and never restored the global, so
-// `second()` emitted `uint8_t buf[2]` and wrote past it.
-const uint32_t N = 8U;
+// `secondFunctionLocal()` emitted `uint8_t buf[2]` and wrote past it.
+const uint32_t NFunctionLocal = 8U;
 
-uint32_t first(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `N` emitted as `first__N` (a plain `N` would hide the file-scope `N` for the rest of its scope, so `global.N` would reach the local). */
-    const uint32_t first__N = 2U;
-    const uint32_t x = first__N;
+uint32_t firstFunctionLocal(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `NFunctionLocal` emitted as `firstFunctionLocal__NFunctionLocal` (a plain `NFunctionLocal` would hide the file-scope `NFunctionLocal` for the rest of its scope, so `global.NFunctionLocal` would reach the local). */
+    const uint32_t firstFunctionLocal__NFunctionLocal = 2U;
+    const uint32_t x = firstFunctionLocal__NFunctionLocal;
     return x;
 }
 
-uint32_t second(void) {
+uint32_t secondFunctionLocal(void) {
     uint8_t buf[8] = {0};
     buf[7] = 7U;
     const uint32_t n = 8;
@@ -42,12 +42,12 @@ uint32_t second(void) {
     return cnx_clamp_add_u32(n, last);
 }
 
-int main(void) {
-    const uint32_t local = first();
+uint32_t runFunctionLocal(void) {
+    const uint32_t local = firstFunctionLocal();
     if (local != 2) {
         return 1U;
     }
-    const uint32_t n = second();
+    const uint32_t n = secondFunctionLocal();
     if (n != 15) {
         return 2U;
     }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "type-widening.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -23,7 +25,7 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
 // Tests: Type widening conversions should not trigger -Wconversion warnings
 // Validates: Implicit widening from smaller to larger unsigned types is safe
 // Coverage: u8 -> u16 -> u32 -> u64 widening chain
-int main(void) {
+uint32_t runTypeWidening(void) {
     const uint8_t byte = 255U;
     const uint16_t word = byte;
     if (word != 255) {

@@ -4,23 +4,23 @@
 // isCallbackTypeUsedAsFieldType is what separates "a plain function with a
 // compatible signature" from "a function used as a type" when validating a
 // callback assignment. Deriving it from the broader reference set rejected
-// this file, which transpiles on main: `install` makes myHandler a referenced
+// this file, which transpiles on main: `installNominal` makes myHandlerNominal a referenced
 // parameter type, which then failed nominal typing at the assignment.
-struct Message {
+struct MessageNominal {
     u32 id;
 }
 
-void onReceive(Message msg) {}
+void onReceiveNominal(MessageNominal msg) {}
 
-void myHandler(Message msg) {}
+void myHandlerNominal(MessageNominal msg) {}
 
-struct Controller {
-    onReceive handler;
+struct ControllerNominal {
+    onReceiveNominal handler;
 }
 
-void install(myHandler handler) {}
+void installNominal(myHandlerNominal handler) {}
 
-void demo() {
-    mut Controller controller;
-    controller.handler <- myHandler;
+void demoNominal() {
+    mut ControllerNominal controller;
+    controller.handler <- myHandlerNominal;
 }

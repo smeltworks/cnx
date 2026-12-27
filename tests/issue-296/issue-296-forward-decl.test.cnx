@@ -6,23 +6,23 @@
 #include <issue-296-types.cnx>
 
 scope DataHandler {
-    mut AppData storedData;
+    mut AppDataTypes storedData;
 
     // Public function using external struct type - triggers forward declaration
-    public void initialize(AppData data) {
+    public void initialize(AppDataTypes data) {
         this.storedData <- data;
     }
 
-    public AppData getData() {
+    public AppDataTypes getData() {
         return this.storedData;
     }
 }
 
-u32 main() {
-    AppData input <- { humidity: 65.5, temperature: 22.3 };
+u32 entryForwardDecl() {
+    AppDataTypes input <- { humidity: 65.5, temperature: 22.3 };
     DataHandler.initialize(input);
 
-    AppData output <- DataHandler.getData();
+    AppDataTypes output <- DataHandler.getData();
 
     // Simple validation
     if (output.humidity != 65.5) {

@@ -1,12 +1,12 @@
 // test-execution
 // Tests: the comma behind the last member of an enum or a bitmap is optional
-enum EMode {
+enum EModeOptional {
     OFF,
     SLOW,
     FAST,
 }
 
-enum ELevel {
+enum ELevelOptional {
     LOW,
     HIGH
 }
@@ -15,7 +15,7 @@ enum EOnly {
     ONE <- 7,
 }
 
-bitmap8 Status {
+bitmap8 StatusOptional {
     ready,
     mode[2],
     Reserved[5],
@@ -26,17 +26,17 @@ bitmap8 Fault {
     Reserved[7]
 }
 
-bitmap8 Level {
+bitmap8 LevelOptional {
     percent[8],
 }
 
-u32 main() {
-    EMode mode <- FAST;
-    if (mode != EMode.FAST) {
+u32 runOptional() {
+    EModeOptional mode <- FAST;
+    if (mode != EModeOptional.FAST) {
         return 1;
     }
-    ELevel level <- HIGH;
-    if (level != ELevel.HIGH) {
+    ELevelOptional level <- HIGH;
+    if (level != ELevelOptional.HIGH) {
         return 2;
     }
     EOnly only <- ONE;
@@ -44,7 +44,7 @@ u32 main() {
         return 3;
     }
 
-    mut Status status <- 0;
+    mut StatusOptional status <- 0;
     status.ready <- true;
     status.mode <- 2;
     if (status != 5) {
@@ -55,7 +55,7 @@ u32 main() {
     if (fault != 1) {
         return 5;
     }
-    mut Level charge <- 0;
+    mut LevelOptional charge <- 0;
     charge.percent <- 80;
     if (charge != 80) {
         return 6;

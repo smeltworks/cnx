@@ -6,12 +6,12 @@
 #include "lib/frame-bound-a.cnx"
 #include "lib/frame-bound-b.cnx"
 
-u32 main() {
-    u32 a <- aCopyCount();
+u32 runBound() {
+    u32 a <- aCopyCountBound();
     if (a != 4) {
         return 1;
     }
-    u32 b <- bCopyCount();
+    u32 b <- bCopyCountFrame();
     if (b != 8) {
         return 2;
     }

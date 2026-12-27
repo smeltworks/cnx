@@ -7,10 +7,10 @@
 #pragma target host
 #include "c_ints.h"
 
-u8 W <- 16;
+u8 WConversion <- 16;
 
 // `w` is a parameter: `-w` of a known 3 would fold, and overflow (E0910).
-void run(u32 w) {
+void runConversion(u32 w) {
     u8 a8 <- 1;
     u8 b8 <- 2;
 
@@ -27,13 +27,13 @@ void run(u32 w) {
     i32 e2 <- 5u32;
     u8 e3 <- -w;
     u8 e4 <- (u32)a8 + b8;
-    u8 e5 <- a8 + w[0, W];
+    u8 e5 <- a8 + w[0, WConversion];
     cs.v <- w;
     for (u32 i <- 0; i < 3; a8 <- w) {
         i +<- 1;
     }
 }
 
-void main() {
-    run(3);
+void entryConversion() {
+    runConversion(3);
 }

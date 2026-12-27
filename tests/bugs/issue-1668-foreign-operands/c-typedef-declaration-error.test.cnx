@@ -5,11 +5,11 @@
 // `x * i` went to cnx_clamp_mul_u32 and 2.5 * 3 was 6.0.
 #include "fo.h"
 
-f32 viaParameter(float32_t v, u32 i) {
+f32 viaParameterCDeclaration(float32_t v, u32 i) {
     return v * i;
 }
 
-u32 main() {
+u32 entryCDeclaration() {
     u32 i <- 3;
     real_t x <- 2.5;
     f32 r <- x * i;

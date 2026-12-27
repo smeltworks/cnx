@@ -2,8 +2,8 @@
 // is 16 bytes.
 #include "b-elem.h"
 
-mut u8[buf.type_byte_length] bBytes;
+mut u8[buf.type_byte_length] bBytesB;
 
-u32 bByteCount() {
-    return bBytes.type_element_count;
+u32 bByteCountB() {
+    return bBytesB.type_element_count;
 }

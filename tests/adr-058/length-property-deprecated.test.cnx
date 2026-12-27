@@ -4,7 +4,7 @@
 // array and a scalar, and the four shape properties exist to say which was
 // meant.
 
-scope Buffer {
+scope BufferDeprecated {
     // NEGATIVE CONTROL -- a scope variable NAMED `length` (#212). `this.length`
     // reads it, and a rule that rejected the name outright would break it. The
     // first version of this rule did exactly that.
@@ -15,7 +15,7 @@ scope Buffer {
     }
 }
 
-void main() {
+void entryDeprecated() {
     string<16> s <- "hi";
     u8[4] arr <- [1, 2, 3, 4];
     u32 x <- 5;

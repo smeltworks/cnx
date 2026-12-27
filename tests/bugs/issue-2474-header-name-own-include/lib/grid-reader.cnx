@@ -2,6 +2,6 @@
 // compile reads grid as 2 rows where configured-disputed-row's reads 4.
 #include "configured-grid.h"
 
-u32 gridReader() {
+u32 gridReaderGrid() {
     return 1;
 }

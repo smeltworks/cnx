@@ -3,33 +3,35 @@
  * A safer C for embedded systems
  */
 
+#include "struct-field-cross-file.test.hpp"
+
 // test-execution
 // test-no-warnings
 // test-link: dev_impl.c
-// The cross-file form of `struct-field` (#1744): `Motor` is declared in an
+// The cross-file form of `struct-field` (#1744): `MotorMotors` is declared in an
 // included `.cnx`, so this file sees its opaque-handle field only through that
 // file's generated header.
 //
 // Not marked `test-adr: 030`, like #1722's cross-file fixture: the matrix
 // would credit what it records to the `direct` row through this file's include
 // depth (#1402), an occupancy that would move when #1402 is fixed.
-#include "dev.h"
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 #include "motors.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    Motor m = {};
-    m.d = dev_create();
+uint32_t runFieldCross(void) {
+    MotorMotors m = {};
+    m.d = device_create();
     m.speed = 9U;
-    dev_poke(m.d);
-    spinMotor(m);
-    const int32_t pokes = dev_pokes(m.d);
+    device_poke(m.d);
+    spinMotorMotors(m);
+    const int32_t pokes = device_pokes(m.d);
     if (pokes != 2) {
-        return 1;
+        return 1U;
     }
     if (m.speed != 9) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

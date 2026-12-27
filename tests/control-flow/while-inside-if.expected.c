@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "while-inside-if.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -23,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Coverage: Section 7.2, 33.2 - while loop inside if statement
 // Tests: while loops nested inside if/else branches
-int main(void) {
+uint32_t runInside(void) {
     uint32_t count = 0U;
     uint32_t i = 0U;
     bool condition = !false;

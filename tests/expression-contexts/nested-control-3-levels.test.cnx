@@ -2,41 +2,41 @@
 // test-execution
 // Tests: comprehensive 3-level deep control structure nesting
 // Coverage: Section 33.2 - Statement Nesting (3+ levels)
-mut u32 result;
+mut u32 resultLevels;
 
-mut u32 counter;
+mut u32 counterLevels;
 
-u32 main() {
+u32 runLevels() {
     // === IF-IF-IF NESTING ===
 
     // Test 1: Simple 3-level if
     mut bool a <- true;
     mut bool b <- true;
     mut bool c <- true;
-    result <- 0;
+    resultLevels <- 0;
 
     if (a = true) {
         if (b = true) {
             if (c = true) {
-                result <- 1;
+                resultLevels <- 1;
             }
         }
     }
-    if (result != 1) {
+    if (resultLevels != 1) {
         return 1;
     }
 
     // Test 2: 3-level if with middle false
     b <- false;
-    result <- 0;
+    resultLevels <- 0;
     if (a = true) {
         if (b = true) {
             if (c = true) {
-                result <- 2;
+                resultLevels <- 2;
             }
         }
     }
-    if (result != 0) {
+    if (resultLevels != 0) {
         return 2;
     }
 
@@ -44,18 +44,18 @@ u32 main() {
     a <- true;
     b <- false;
     c <- true;
-    result <- 0;
+    resultLevels <- 0;
 
     if (a = true) {
         if (b = true) {
-            result <- 10;
+            resultLevels <- 10;
         } else {
             if (c = true) {
-                result <- 11;
+                resultLevels <- 11;
             }
         }
     }
-    if (result != 11) {
+    if (resultLevels != 11) {
         return 3;
     }
 
@@ -64,18 +64,18 @@ u32 main() {
     // Test 4: if-if-while
     a <- true;
     b <- true;
-    counter <- 0;
-    result <- 0;
+    counterLevels <- 0;
+    resultLevels <- 0;
 
     if (a = true) {
         if (b = true) {
-            while (counter < 3) {
-                result +<- 10;
-                counter +<- 1;
+            while (counterLevels < 3) {
+                resultLevels +<- 10;
+                counterLevels +<- 1;
             }
         }
     }
-    if (result != 30) {
+    if (resultLevels != 30) {
         return 4;
     }
 
@@ -83,38 +83,38 @@ u32 main() {
 
     // Test 5: if-while-if
     a <- true;
-    counter <- 0;
-    result <- 0;
+    counterLevels <- 0;
+    resultLevels <- 0;
 
     if (a = true) {
-        while (counter < 3) {
-            if (counter = 1) {
-                result +<- 100;
+        while (counterLevels < 3) {
+            if (counterLevels = 1) {
+                resultLevels +<- 100;
             }
-            counter +<- 1;
+            counterLevels +<- 1;
         }
     }
-    if (result != 100) {
+    if (resultLevels != 100) {
         return 5;
     }
 
     // === WHILE-IF-IF NESTING ===
 
     // Test 6: while-if-if
-    counter <- 0;
-    result <- 0;
+    counterLevels <- 0;
+    resultLevels <- 0;
 
-    while (counter < 4) {
-        if (counter > 0) {
-            if (counter < 3) {
-                result +<- 1;
+    while (counterLevels < 4) {
+        if (counterLevels > 0) {
+            if (counterLevels < 3) {
+                resultLevels +<- 1;
             }
         }
-        counter +<- 1;
+        counterLevels +<- 1;
     }
 
     // counter 1 and 2 match, so result = 2
-    if (result != 2) {
+    if (resultLevels != 2) {
         return 6;
     }
 
@@ -124,14 +124,14 @@ u32 main() {
     mut u32 i <- 0;
     mut u32 j <- 0;
     mut u32 k <- 0;
-    counter <- 0;
+    counterLevels <- 0;
 
     while (i < 2) {
         j <- 0;
         while (j < 2) {
             k <- 0;
             while (k < 2) {
-                counter +<- 1;
+                counterLevels +<- 1;
                 k +<- 1;
             }
             j +<- 1;
@@ -140,58 +140,58 @@ u32 main() {
     }
 
     // 2 * 2 * 2 = 8 iterations
-    if (counter != 8) {
+    if (counterLevels != 8) {
         return 7;
     }
 
     // === FOR-IF-IF NESTING ===
 
     // Test 8: for-if-if
-    result <- 0;
+    resultLevels <- 0;
     for (mut u32 x <- 0; x < 5; x <- x + 1) {
         if (x > 1) {
             if (x < 4) {
-                result +<- x;
+                resultLevels +<- x;
             }
         }
     }
 
     // x=2, x=3 match: 2+3=5
-    if (result != 5) {
+    if (resultLevels != 5) {
         return 8;
     }
 
     // === FOR-FOR-FOR NESTING ===
 
     // Test 9: 3-level for
-    counter <- 0;
+    counterLevels <- 0;
     for (mut u32 p <- 0; p < 2; p <- p + 1) {
         for (mut u32 q <- 0; q < 2; q <- q + 1) {
             for (mut u32 r <- 0; r < 2; r <- r + 1) {
-                counter +<- 1;
+                counterLevels +<- 1;
             }
         }
     }
-    if (counter != 8) {
+    if (counterLevels != 8) {
         return 9;
     }
 
     // === FOR-WHILE-IF NESTING ===
 
     // Test 10: for-while-if
-    result <- 0;
+    resultLevels <- 0;
     for (mut u32 m <- 0; m < 3; m <- m + 1) {
         mut u32 n <- 0;
         while (n < 2) {
             if (m = 1) {
-                result +<- 5;
+                resultLevels +<- 5;
             }
             n +<- 1;
         }
     }
 
     // m=1 executes twice (n=0,1), so result = 10
-    if (result != 10) {
+    if (resultLevels != 10) {
         return 10;
     }
 
@@ -199,40 +199,40 @@ u32 main() {
 
     // Test 11: if-for-while
     a <- true;
-    result <- 0;
+    resultLevels <- 0;
 
     if (a = true) {
         for (mut u32 f <- 0; f < 2; f <- f + 1) {
             mut u32 g <- 0;
             while (g < 3) {
-                result +<- 1;
+                resultLevels +<- 1;
                 g +<- 1;
             }
         }
     }
 
     // 2 * 3 = 6
-    if (result != 6) {
+    if (resultLevels != 6) {
         return 11;
     }
 
     // === WHILE-FOR-IF NESTING ===
 
     // Test 12: while-for-if
-    counter <- 0;
-    result <- 0;
+    counterLevels <- 0;
+    resultLevels <- 0;
 
-    while (counter < 2) {
+    while (counterLevels < 2) {
         for (mut u32 h <- 0; h < 3; h <- h + 1) {
             if (h = 1) {
-                result +<- 7;
+                resultLevels +<- 7;
             }
         }
-        counter +<- 1;
+        counterLevels +<- 1;
     }
 
     // h=1 hits twice (counter 0 and 1), so result = 14
-    if (result != 14) {
+    if (resultLevels != 14) {
         return 12;
     }
 
@@ -242,52 +242,52 @@ u32 main() {
     a <- true;
     b <- true;
     mut u32 sel <- 2;
-    result <- 0;
+    resultLevels <- 0;
 
     if (a = true) {
         if (b = true) {
             switch (sel) {
                 case 0 {
-                    result <- 100;
+                    resultLevels <- 100;
                 }
                 case 1 {
-                    result <- 101;
+                    resultLevels <- 101;
                 }
                 case 2 {
-                    result <- 102;
+                    resultLevels <- 102;
                 }
                 default {
-                    result <- 199;
+                    resultLevels <- 199;
                 }
             }
         }
     }
-    if (result != 102) {
+    if (resultLevels != 102) {
         return 13;
     }
 
     // === FOR-IF-SWITCH NESTING ===
 
     // Test 14: for-if-switch
-    result <- 0;
+    resultLevels <- 0;
     for (mut u32 s <- 0; s < 4; s <- s + 1) {
         if (s > 0 && s < 3) {
             switch (s) {
                 case 1 {
-                    result +<- 10;
+                    resultLevels +<- 10;
                 }
                 case 2 {
-                    result +<- 20;
+                    resultLevels +<- 20;
                 }
                 default {
-                    result +<- 99;
+                    resultLevels +<- 99;
                 }
             }
         }
     }
 
     // s=1 adds 10, s=2 adds 20, total=30
-    if (result != 30) {
+    if (resultLevels != 30) {
         return 14;
     }
 
@@ -297,27 +297,27 @@ u32 main() {
     sel <- 1;
     a <- true;
     b <- true;
-    result <- 0;
+    resultLevels <- 0;
 
     switch (sel) {
         case 0 {
-            result <- 200;
+            resultLevels <- 200;
         }
         case 1 {
             if (a = true) {
                 if (b = true) {
-                    result <- 201;
+                    resultLevels <- 201;
                 }
             }
         }
         case 2 {
-            result <- 202;
+            resultLevels <- 202;
         }
         default {
-            result <- 299;
+            resultLevels <- 299;
         }
     }
-    if (result != 201) {
+    if (resultLevels != 201) {
         return 15;
     }
 
@@ -325,58 +325,58 @@ u32 main() {
 
     // Test 16: if-while-switch
     a <- true;
-    counter <- 0;
-    result <- 0;
+    counterLevels <- 0;
+    resultLevels <- 0;
 
     if (a = true) {
-        while (counter < 2) {
-            switch (counter) {
+        while (counterLevels < 2) {
+            switch (counterLevels) {
                 case 0 {
-                    result +<- 5;
+                    resultLevels +<- 5;
                 }
                 case 1 {
-                    result +<- 15;
+                    resultLevels +<- 15;
                 }
                 default {
-                    result +<- 99;
+                    resultLevels +<- 99;
                 }
             }
-            counter +<- 1;
+            counterLevels +<- 1;
         }
     }
 
     // counter 0 adds 5, counter 1 adds 15, total=20
-    if (result != 20) {
+    if (resultLevels != 20) {
         return 16;
     }
 
     // === 3-LEVEL WITH STRUCTURED EARLY EXIT ===
 
     // Test 17: 3-level for with explicit iteration limit (replaces break)
-    counter <- 0;
+    counterLevels <- 0;
     for (mut u32 aa <- 0; aa < 3; aa <- aa + 1) {
         for (mut u32 bb <- 0; bb < 3; bb <- bb + 1) {
             for (mut u32 cc <- 0; cc < 2; cc <- cc + 1) {
-                counter +<- 1;
+                counterLevels +<- 1;
             }
         }
     }
 
     // Each inner loop runs 2 times (cc=0,1)
     // 3 * 3 * 2 = 18
-    if (counter != 18) {
+    if (counterLevels != 18) {
         return 17;
     }
 
     // === 3-LEVEL WITH STRUCTURED CONDITION ===
 
     // Test 18: 3-level for with if guard (replaces continue)
-    result <- 0;
+    resultLevels <- 0;
     for (mut u32 dd <- 0; dd < 2; dd <- dd + 1) {
         for (mut u32 ee <- 0; ee < 2; ee <- ee + 1) {
             for (mut u32 ff <- 0; ff < 3; ff <- ff + 1) {
                 if (ff != 1) {
-                    result +<- 1;
+                    resultLevels +<- 1;
                 }
             }
         }
@@ -384,7 +384,7 @@ u32 main() {
 
     // Each innermost loop: ff=0 counts, ff=1 skipped, ff=2 counts = 2 per
     // 2 * 2 * 2 = 8
-    if (result != 8) {
+    if (resultLevels != 8) {
         return 18;
     }
 

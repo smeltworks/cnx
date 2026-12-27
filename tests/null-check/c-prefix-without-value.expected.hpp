@@ -15,10 +15,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern FILE* c_shared;
+extern FILE* c_sharedWithout;
 
 /* Function prototypes */
 uint32_t Log__open(void);
+uint32_t runWithout(void);
 
 #ifdef __cplusplus
 }

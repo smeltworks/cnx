@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "signed-widening.test.hpp"
+
 #include <stdint.h>
 
 // test-no-warnings
@@ -10,7 +12,7 @@
 // Tests: Signed type widening should not trigger -Wconversion warnings
 // Validates: Implicit widening from smaller to larger signed types is safe
 // Coverage: i8 -> i16 -> i32 -> i64 widening chain
-int main(void) {
+uint32_t runSignedWidening(void) {
     const int8_t small_pos = 127;
     const int16_t medium_pos = small_pos;
     if (medium_pos != 127) {

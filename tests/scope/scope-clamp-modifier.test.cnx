@@ -87,7 +87,7 @@ scope ClampTest {
     }
 }
 
-u32 main() {
+u32 runClampModifier() {
 
     // Test 1-6: Validate initial values
     mut u8 resultBrightness <- ClampTest.getBrightness();

@@ -8,7 +8,7 @@
 // NEGATIVE CONTROLS: the deepest legal form of each field stays silent.
 #include "fields.h"
 
-bool read() {
+bool readC() {
     bool a <- cs.f[4][3];
     bool b <- cs.arr[1][2][3];
     bool c <- cs.flag[0];

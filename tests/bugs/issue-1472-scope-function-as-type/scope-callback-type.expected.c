@@ -32,31 +32,31 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // fix reads the single set of functions the file declares.
 //
 // Both spellings are exercised because they take different lookup keys and only
-// the second was ever reachable at file scope: `onTick` written inside `Motor`,
-// and `Motor.onTick` written outside it. Both must resolve to `Motor__onTick`.
-/* Scope: Motor */
-uint32_t Motor__ticks = 0U;
+// the second was ever reachable at file scope: `onTick` written inside `MotorScopeCallback`,
+// and `MotorScopeCallback.onTick` written outside it. Both must resolve to `Motor__onTick`.
+/* Scope: MotorScopeCallback */
+uint32_t MotorScopeCallback__ticks = 0U;
 
-void Motor__onTick(const uint32_t ms) {
-    Motor__ticks = cnx_clamp_add_u32(Motor__ticks, ms);
+void MotorScopeCallback__onTick(const uint32_t ms) {
+    MotorScopeCallback__ticks = cnx_clamp_add_u32(MotorScopeCallback__ticks, ms);
 }
 
-void Motor__runBare(Motor__onTick_fp handler) {
+void MotorScopeCallback__runBare(MotorScopeCallback__onTick_fp handler) {
     handler(3U);
 }
 
 // QUALIFIED, from outside the scope.
-void runQualified(Motor__onTick_fp handler) {
+void runQualified(MotorScopeCallback__onTick_fp handler) {
     handler(5U);
 }
 
-int main(void) {
-    Motor__runBare(Motor__onTick);
-    if (Motor__ticks != 3) {
+uint32_t runScopeCallback(void) {
+    MotorScopeCallback__runBare(MotorScopeCallback__onTick);
+    if (MotorScopeCallback__ticks != 3) {
         return 1U;
     }
-    runQualified(Motor__onTick);
-    if (Motor__ticks != 8) {
+    runQualified(MotorScopeCallback__onTick);
+    if (MotorScopeCallback__ticks != 8) {
         return 2U;
     }
     return 0U;

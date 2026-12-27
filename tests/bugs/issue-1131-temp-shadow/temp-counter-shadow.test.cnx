@@ -9,16 +9,16 @@
 // argument temporary that spelled itself `_cnx_tmp_<N>`. Both families already
 // drew from one counter, so unifying the spelling cannot collide.
 
-mut u8[4] buffer;
+mut u8[4] bufferTemp;
 u8 _tmp0 <- 7;
 
-u32 main() {
+u32 runTemp() {
     u32 magic <- 0;
 
-    buffer[0, 4] <- magic;
-    buffer[0] <- buffer[0] + _tmp0;
+    bufferTemp[0, 4] <- magic;
+    bufferTemp[0] <- bufferTemp[0] + _tmp0;
 
-    if (buffer[0] != 7) {
+    if (bufferTemp[0] != 7) {
         return 1;
     }
 

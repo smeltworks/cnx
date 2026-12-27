@@ -14,26 +14,26 @@
 // Bug: When widget_t (an opaque handle) is passed as a function parameter,
 // the transpiler emits `const widget_t* w` instead of `widget_t* w`.
 // This breaks calling C APIs like widget_move() that take non-const pointers.
-#include "fake_lib.h"
+#include "../../../../../tests/bugs/issue-995-opaque-param-const/fake_lib.h"
 
 #include <stdint.h>
 
-/* Scope: UI */
+/* Scope: UIOpaqueParam */
 
-void UI__reposition(widget_t* w, const int32_t x) {
+void UIOpaqueParam__reposition(widget_t* w, const int32_t x) {
     widget_move(w, x);
 }
 
-int32_t UI__run(void) {
+uint32_t UIOpaqueParam__run(void) {
     widget_t* w = widget_create();
-    UI__reposition(w, 42);
+    UIOpaqueParam__reposition(w, 42);
     const int32_t x = widget_get_x(w);
     if (x != 42) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }
 
-int main(void) {
-    return UI__run();
+uint32_t runOpaqueParam(void) {
+    return UIOpaqueParam__run();
 }

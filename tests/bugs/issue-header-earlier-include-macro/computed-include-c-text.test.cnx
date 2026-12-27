@@ -6,6 +6,6 @@
 #include "lib/hide-class-config.h"
 #include "lib/pins-by-string.h"
 
-u32 main() {
+u32 runText() {
     return 0;
 }

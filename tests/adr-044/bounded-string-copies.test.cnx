@@ -8,18 +8,18 @@
 // - Into `clamp(65, 90)` letters, "aZ" is 90 ('a' is 97), 90, 65 and 65.
 // - Into `wrap(0, 9)` digits, "12" is 9 ('1' is 49), 0 ('2' is 50) and 0.
 // NEGATIVE CONTROL: `plain`, a `u8[4]` with no bounds, keeps 97 and its zero.
-struct Label {
+struct LabelCopies {
     clamp(65, 90) u8[4] letters;
 }
 
 mut clamp(65, 90) u8[4] upper <- [65*];
-mut wrap(0, 9) u8[3] digits <- [0*];
+mut wrap(0, 9) u8[3] digitsCopies <- [0*];
 
 clamp(65, 90) u8[4] shouted() {
     return "aZ";
 }
 
-u32 main() {
+u32 runCopies() {
     upper <- "aZ";
     if (upper[0] != 90) {
         return 1;
@@ -33,11 +33,11 @@ u32 main() {
     if (upper[3] != 65) {
         return 4;
     }
-    digits <- "12";
-    if (digits[0] != 9) {
+    digitsCopies <- "12";
+    if (digitsCopies[0] != 9) {
         return 5;
     }
-    if (digits[1] != 0) {
+    if (digitsCopies[1] != 0) {
         return 6;
     }
     clamp(65, 90) u8[4] declared <- "aZ";
@@ -47,7 +47,7 @@ u32 main() {
     if (declared[3] != 65) {
         return 8;
     }
-    Label label <- { letters: "aZ" };
+    LabelCopies label <- { letters: "aZ" };
     if (label.letters[0] != 90) {
         return 9;
     }

@@ -8,17 +8,17 @@
 // named like an enum tag: 2.
 #include "lib/counted.h"
 
-mut u8[table.type_element_count] tableCopy;
+mut u8[table.type_element_count] tableCopyMacroCount;
 mut u8[pairs.type_element_count] pairsCopy;
 mut u8[frame.data.type_element_count] dataCopy;
 mut u8[duo.type_element_count] duoCopy;
-mut duo_bits_t bits;
+mut duo_bits_t bitsMacroCount;
 mut u8[typed.type_element_count] typedCopy;
 mut u8[typed.type_byte_length] typedBytes;
 mut u8[kinds.type_element_count] kindsCopy;
 
-u32 main() {
-    if (tableCopy.type_element_count != 3) {
+u32 runMacroCount() {
+    if (tableCopyMacroCount.type_element_count != 3) {
         return 1;
     }
     if (pairsCopy.type_element_count != 6) {
@@ -34,8 +34,8 @@ u32 main() {
     if (duoCopy.type_element_count != 2) {
         return 5;
     }
-    bits.two <- 3;
-    if (bits.two != 3) {
+    bitsMacroCount.two <- 3;
+    if (bitsMacroCount.two != 3) {
         return 6;
     }
     if (typedCopy.type_element_count != 3) {

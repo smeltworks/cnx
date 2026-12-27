@@ -7,17 +7,18 @@
  */
 
 #include <stdint.h>
-#include "hw.h"
+#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const hw_bytes_t pattern;
+extern const hw_bytes_t patternTypedefCopy;
 
 /* Function prototypes */
-uint8_t lastOf(const hw_bytes_t given);
+uint8_t lastOfTypedefCopy(const hw_bytes_t given);
+uint32_t runTypedefCopy(void);
 
 #ifdef __cplusplus
 }

@@ -6,7 +6,7 @@
 // char array field.
 #include "header-bit-field.h"
 
-u32 main() {
+u32 runString() {
     CNamed named <- { name: "cfg", octal: [0*], tag: "" };
     if (named.name[0] != 'c') {
         return 1;

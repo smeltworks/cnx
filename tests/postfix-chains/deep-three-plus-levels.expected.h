@@ -35,6 +35,9 @@ typedef struct DeepThreeLevel__Scene {
 /* External variables */
 extern DeepThreeLevel__Scene scenes[2];
 
+/* Function prototypes */
+void entryThree(void);
+
 #ifdef __cplusplus
 }
 #endif

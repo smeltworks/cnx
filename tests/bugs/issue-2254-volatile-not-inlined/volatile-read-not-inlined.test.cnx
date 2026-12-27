@@ -4,7 +4,7 @@
 // value (ADR-064). A private scope member's reads, a bit write's value and a
 // switch label never inline its initializer, so each reads it at run time.
 // The plain private const is the control: it still inlines.
-scope Ctl {
+scope CtlReadNot {
     volatile bool OFF <- false;
     volatile u8 STATUS <- 2;
     u8 LIMIT <- 3;
@@ -22,17 +22,17 @@ scope Ctl {
     }
 }
 
-u32 main() {
+u32 runReadNot() {
     mut u8 word <- 0;
-    word[3] <- Ctl.off();
+    word[3] <- CtlReadNot.off();
     if (word != 0) {
         return 1;
     }
-    u8 status <- Ctl.status();
+    u8 status <- CtlReadNot.status();
     if (status != 2) {
         return 2;
     }
-    u8 limit <- Ctl.limit();
+    u8 limit <- CtlReadNot.limit();
     if (limit != 3) {
         return 3;
     }

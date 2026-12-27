@@ -13,25 +13,26 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Gauge {
+typedef struct GaugeStores {
     uint8_t level;
-} Gauge;
-typedef struct Panel {
-    Gauge main;
-    Gauge side[2];
-} Panel;
+} GaugeStores;
+typedef struct PanelStores {
+    GaugeStores runStores;
+    GaugeStores side[2];
+} PanelStores;
 
 /* External variables */
-extern volatile uint8_t shared;
-extern Gauge gauges[3];
+extern volatile uint8_t sharedStores;
+extern GaugeStores gauges[3];
 
 /* Function prototypes */
-void Meter__set(const uint8_t v);
-void Meter__setThis(const uint8_t v);
-uint8_t Meter__get(void);
-void feed(Gauge* g, const uint8_t v);
+void MeterStores__set(const uint8_t v);
+void MeterStores__setThis(const uint8_t v);
+uint8_t MeterStores__get(void);
+void feed(GaugeStores* g, const uint8_t v);
 void fillFirst(uint8_t digits[4], const uint8_t v);
-uint32_t stores(const uint8_t v, const uint8_t i, const uint8_t k);
+uint32_t storesStores(const uint8_t v, const uint8_t i, const uint8_t k);
+uint32_t runStores(void);
 
 #ifdef __cplusplus
 }

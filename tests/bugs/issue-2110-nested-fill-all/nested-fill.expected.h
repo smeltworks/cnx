@@ -14,13 +14,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t ROWS;
+extern const uint8_t ROWSNestedFill;
 extern const uint32_t globalGrid[2][3];
 extern const uint8_t constRows[2][3];
 
 /* Function prototypes */
-uint8_t Lab__cell(void);
-uint8_t corner(const uint8_t g[2][4]);
+uint8_t LabNestedFill__cell(void);
+uint8_t cornerNestedFill(const uint8_t g[2][4]);
+uint32_t runNestedFill(void);
 
 #ifdef __cplusplus
 }

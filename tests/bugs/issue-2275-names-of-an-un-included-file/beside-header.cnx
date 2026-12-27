@@ -3,8 +3,8 @@
 // is an E0427 here as in values.cnx.
 #include "board.h"
 
-scope Dev {
-    mut u8 mine <- 0;
+scope DevCalls {
+    mut u8 mineBeside <- 0;
     mut u8[this.BOARD_LEVEL] sized;
 
     public u8 reads() {
@@ -21,7 +21,7 @@ scope Dev {
 
     public u8 selects(u8 value) {
         switch (value) {
-            case this.LIMIT {
+            case this.LIMITOwn {
                 return 1;
             }
             default {
@@ -33,7 +33,7 @@ scope Dev {
 
     // Negative control: a bare name may be the header's macro, and here it is
     public u8 readsMacro() {
-        mine <- BOARD_LEVEL;
-        return this.mine;
+        mineBeside <- BOARD_LEVEL;
+        return this.mineBeside;
     }
 }

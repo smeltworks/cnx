@@ -24,7 +24,7 @@ enum EPlain {
     PLAIN <- 5
 }
 
-u32 main() {
+u32 runDecimal() {
     if ((u32)ESum.A != 3) {
         return 1;
     }

@@ -11,4 +11,4 @@ enum EOvf {
     B <- (u16)200 + (u16)100
 }
 
-void main() {}
+void entryValueOverflow() {}

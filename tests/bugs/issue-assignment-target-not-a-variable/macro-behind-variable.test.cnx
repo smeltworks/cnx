@@ -7,7 +7,7 @@
 #include "placed-devices.h"
 #include "placed-hook.h"
 
-u32 triple(u32 code) {
+u32 tripleBehind(u32 code) {
     return code * 3;
 }
 
@@ -15,7 +15,7 @@ void increase(mut u32 count) {
     count <- count + 1;
 }
 
-u32 main() {
+u32 runBehind() {
     counts[1] <- 5;
     counts[1] +<- 2;
     if (counts[1] != 7) {
@@ -35,7 +35,7 @@ u32 main() {
         return 4;
     }
 
-    hook <- triple;
+    hook <- tripleBehind;
     u32 tripled <- hook(5);
     if (tripled != 15) {
         return 5;

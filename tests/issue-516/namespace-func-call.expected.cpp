@@ -9,11 +9,11 @@
 // Tests: C++ namespace function calls WITHOUT global. prefix (Issue #516)
 // This test verifies that cnx can call C++ namespaced functions
 // without requiring the global. prefix
-#include "CppNamespace.hpp"
+#include "../../../../tests/issue-516/CppNamespace.hpp"
 
-/* Scope: Test */
+/* Scope: TestCall */
 
-void Test__run(void) {
+void TestCall__run(void) {
     const SeaDash::Parse::ParseResult result = SeaDash::Parse::parse("1,2,3", ',');
     const SeaDash::Config cfg = SeaDash::getDefaultConfig();
     const Deep::Level1::Level2::DeepType deep = Deep::Level1::Level2::create(42);

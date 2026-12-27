@@ -1,6 +1,6 @@
-25:23 error[E0866]: An array of Other is copied into a declaration of Point
+25:27 error[E0866]: An array of OtherCopy is copied into a declaration of PointCopy
        help: Copy an array of the same element type; an array's elements are not converted (ADR-035).
-26:12 error[E0866]: An array of Other is passed for a parameter of Point
+26:12 error[E0866]: An array of OtherCopy is passed for a parameter of PointCopy
        help: Pass an array of the parameter's element type; an array is passed by reference and is not converted (ADR-014).
-28:15 error[E0866]: An array of Other is copied into a target of Point
+28:15 error[E0866]: An array of OtherCopy is copied into a target of PointCopy
        help: Copy an array of the same element type; an array's elements are not converted (ADR-035).

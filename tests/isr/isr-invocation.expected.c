@@ -47,7 +47,7 @@ void invokeHandler3(void) {
 // Global ISR variable
 ISR globalHandler = invokeHandler1;
 
-int main(void) {
+uint32_t runInvocation(void) {
     invokeCallCount = 0U;
     invokeLastHandler = 0U;
     globalHandler();

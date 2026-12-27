@@ -1,7 +1,7 @@
 // test-execution
 // Tests: a private integer const is spelled as a literal of its type: a u64
 // past INT64_MAX is unsigned long long, and a negative value negates
-scope S {
+scope SSpelling {
     u64 BIG <- 0xFFFFFFFFFFFFFFFFu64;
     i32 X <- -5;
 
@@ -14,9 +14,9 @@ scope S {
     }
 }
 
-u32 main() {
-    u64 big <- S.big();
-    i32 negated <- S.negated();
+u32 runSpelling() {
+    u64 big <- SSpelling.big();
+    i32 negated <- SSpelling.negated();
     if (big != 0xFFFFFFFFFFFFFFFFu64) {
         return 1;
     }

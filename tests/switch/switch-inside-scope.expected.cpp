@@ -32,7 +32,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 
 // Coverage: Section 7.5 - switch statement inside scope
 // Tests: switch statements inside scope method declarations
-uint32_t globalResult = 0U;
+uint32_t globalResultSwitch = 0U;
 
 /* Scope: CommandProcessor */
 static uint32_t CommandProcessor__lastCommand = 0U;
@@ -64,49 +64,49 @@ uint32_t CommandProcessor__getResult(void) {
     return CommandProcessor__result;
 }
 
-/* Scope: Calculator */
-static uint32_t Calculator__mode = 0U;
-static uint32_t Calculator__a = 0U;
-static uint32_t Calculator__b = 0U;
-static uint32_t Calculator__output = 0U;
+/* Scope: CalculatorSwitch */
+static uint32_t CalculatorSwitch__mode = 0U;
+static uint32_t CalculatorSwitch__a = 0U;
+static uint32_t CalculatorSwitch__b = 0U;
+static uint32_t CalculatorSwitch__output = 0U;
 
-void Calculator__setOperands(const uint32_t x, const uint32_t y) {
-    Calculator__a = x;
-    Calculator__b = y;
+void CalculatorSwitch__setOperands(const uint32_t x, const uint32_t y) {
+    CalculatorSwitch__a = x;
+    CalculatorSwitch__b = y;
 }
 
-void Calculator__compute(const uint32_t operation) {
-    Calculator__mode = operation;
+void CalculatorSwitch__compute(const uint32_t operation) {
+    CalculatorSwitch__mode = operation;
     switch (operation) {
         case 0: {
-            Calculator__output = cnx_clamp_add_u32(Calculator__a, Calculator__b);
+            CalculatorSwitch__output = cnx_clamp_add_u32(CalculatorSwitch__a, CalculatorSwitch__b);
             break;
         }
         case 1: {
-            Calculator__output = cnx_clamp_sub_u32(Calculator__a, Calculator__b);
+            CalculatorSwitch__output = cnx_clamp_sub_u32(CalculatorSwitch__a, CalculatorSwitch__b);
             break;
         }
         case 2: {
-            Calculator__output = cnx_clamp_mul_u32(Calculator__a, Calculator__b);
+            CalculatorSwitch__output = cnx_clamp_mul_u32(CalculatorSwitch__a, CalculatorSwitch__b);
             break;
         }
         default: {
-            Calculator__output = 0U;
+            CalculatorSwitch__output = 0U;
             break;
         }
     }
 }
 
-uint32_t Calculator__getOutput(void) {
-    return Calculator__output;
+uint32_t CalculatorSwitch__getOutput(void) {
+    return CalculatorSwitch__output;
 }
 
-int main(void) {
+void entrySwitch(void) {
     CommandProcessor__execute(2U);
-    globalResult = CommandProcessor__getResult();
-    Calculator__setOperands(10U, 5U);
-    Calculator__compute(0U);
-    globalResult = Calculator__getOutput();
-    Calculator__compute(1U);
-    globalResult = Calculator__getOutput();
+    globalResultSwitch = CommandProcessor__getResult();
+    CalculatorSwitch__setOperands(10U, 5U);
+    CalculatorSwitch__compute(0U);
+    globalResultSwitch = CalculatorSwitch__getOutput();
+    CalculatorSwitch__compute(1U);
+    globalResultSwitch = CalculatorSwitch__getOutput();
 }

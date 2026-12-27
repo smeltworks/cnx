@@ -8,63 +8,63 @@
 #include <stdbool.h>
 
 // Test all float comparison operations
-bool result = !true;
+bool resultFloatComparison = !true;
 
 void test_f32_comparison(void) {
     const float a = 10.5;
     const float b = 5.5;
     const float c = 10.5;
-    result = (a == c);
-    result = (a == b);
-    result = (a != b);
-    result = (a != c);
-    result = (b < a);
-    result = (a < b);
-    result = (a > b);
-    result = (b > a);
-    result = (b <= a);
-    result = (a <= c);
-    result = (a <= b);
-    result = (a >= b);
-    result = (a >= c);
-    result = (b >= a);
+    resultFloatComparison = (a == c);
+    resultFloatComparison = (a == b);
+    resultFloatComparison = (a != b);
+    resultFloatComparison = (a != c);
+    resultFloatComparison = (b < a);
+    resultFloatComparison = (a < b);
+    resultFloatComparison = (a > b);
+    resultFloatComparison = (b > a);
+    resultFloatComparison = (b <= a);
+    resultFloatComparison = (a <= c);
+    resultFloatComparison = (a <= b);
+    resultFloatComparison = (a >= b);
+    resultFloatComparison = (a >= c);
+    resultFloatComparison = (b >= a);
 }
 
 void test_f64_comparison(void) {
     const double x = 100.25;
     const double y = 50.75;
     const double z = 100.25;
-    result = (x == z);
-    result = (x == y);
-    result = (x != y);
-    result = (x != z);
-    result = (y < x);
-    result = (x < y);
-    result = (x > y);
-    result = (y > x);
-    result = (y <= x);
-    result = (x <= z);
-    result = (x >= y);
-    result = (x >= z);
+    resultFloatComparison = (x == z);
+    resultFloatComparison = (x == y);
+    resultFloatComparison = (x != y);
+    resultFloatComparison = (x != z);
+    resultFloatComparison = (y < x);
+    resultFloatComparison = (x < y);
+    resultFloatComparison = (x > y);
+    resultFloatComparison = (y > x);
+    resultFloatComparison = (y <= x);
+    resultFloatComparison = (x <= z);
+    resultFloatComparison = (x >= y);
+    resultFloatComparison = (x >= z);
 }
 
 void test_literal_comparison(void) {
     const float a = 3.14;
-    result = (a == 3.14);
-    result = (a != 3.14);
-    result = (a < 10.0);
-    result = (a > 1.0);
-    result = (a <= 3.14);
-    result = (a >= 3.14);
+    resultFloatComparison = (a == 3.14);
+    resultFloatComparison = (a != 3.14);
+    resultFloatComparison = (a < 10.0);
+    resultFloatComparison = (a > 1.0);
+    resultFloatComparison = (a <= 3.14);
+    resultFloatComparison = (a >= 3.14);
 }
 
 void test_in_control_flow(void) {
     float temp = 25.5;
     if (temp > 30.0) {
-        result = !false;
+        resultFloatComparison = !false;
     }
     if (temp <= 25.5) {
-        result = !false;
+        resultFloatComparison = !false;
     }
     while (temp < 100.0) {
         temp = temp + 1.0;
@@ -74,7 +74,7 @@ void test_in_control_flow(void) {
     }
 }
 
-int main(void) {
+void entryFloatComparison(void) {
     test_f32_comparison();
     test_f64_comparison();
     test_literal_comparison();

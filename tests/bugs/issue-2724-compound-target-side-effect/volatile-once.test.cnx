@@ -3,17 +3,17 @@
 // condition, a cast or a shift's count, as it does when the volatile is the
 // subscript itself.
 //
-// CONTROL: `table[v]`, whose volatile read the side-effect test always found.
-// NEGATIVE CONTROL: `table[(u8)(plain > 0)]` reads nothing volatile, so it
+// CONTROL: `tableVolatile[vVolatile]`, whose volatile read the side-effect test always found.
+// NEGATIVE CONTROL: `tableVolatile[(u8)(plainVolatile > 0)]` reads nothing volatile, so it
 // writes the element in place.
-volatile mut u8 v <- 0;
-u8 plain <- 0;
-mut u8[4] table <- [0, 0, 0, 0];
+volatile mut u8 vVolatile <- 0;
+u8 plainVolatile <- 0;
+mut u8[4] tableVolatile <- [0, 0, 0, 0];
 
-void update() {
-    table[v] +<- 200;
-    table[(v > 0) ? 1 : 0] +<- 200;
-    table[(u8)(v > 0)] +<- 200;
-    table[1 << v] +<- 200;
-    table[(u8)(plain > 0)] +<- 200;
+void updateVolatile() {
+    tableVolatile[vVolatile] +<- 200;
+    tableVolatile[(vVolatile > 0) ? 1 : 0] +<- 200;
+    tableVolatile[(u8)(vVolatile > 0)] +<- 200;
+    tableVolatile[1 << vVolatile] +<- 200;
+    tableVolatile[(u8)(plainVolatile > 0)] +<- 200;
 }

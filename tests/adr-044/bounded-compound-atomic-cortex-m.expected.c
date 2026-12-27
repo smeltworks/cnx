@@ -80,20 +80,20 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // stores the whole place again, so the value it recomposes is narrowed there
 // too.
 // `bounded-compound-atomic-host` runs the same writes.
-volatile uint8_t ticks = 5U;
+volatile uint8_t ticksCortex = 5U;
 
-volatile uint8_t level = 90U;
+volatile uint8_t levelCortex = 90U;
 
-volatile uint8_t circle = 20U;
+volatile uint8_t circleCortex = 20U;
 
-void step(const uint8_t big, const bool on) {
+void stepCortex(const uint8_t big, const bool on) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint8_t __operand = 7U;
         do {
-            uint8_t __old = __LDREXB(&ticks);
+            uint8_t __old = __LDREXB(&ticksCortex);
             uint8_t __new = cnx_wrap_bounds_add_u8(__old, __operand, 0U, 9U);
-            if (__STREXB(__new, &ticks) == 0) {
+            if (__STREXB(__new, &ticksCortex) == 0) {
                 break;
             }
         } while (1);
@@ -102,9 +102,9 @@ void step(const uint8_t big, const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 50U;
         do {
-            uint8_t __old = __LDREXB(&level);
+            uint8_t __old = __LDREXB(&levelCortex);
             uint8_t __new = cnx_clamp_bounds_u8(cnx_clamp_add_u8(__old, __operand), 0U, 100U);
-            if (__STREXB(__new, &level) == 0) {
+            if (__STREXB(__new, &levelCortex) == 0) {
                 break;
             }
         } while (1);
@@ -113,9 +113,9 @@ void step(const uint8_t big, const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = big;
         do {
-            uint8_t __old = __LDREXB(&circle);
+            uint8_t __old = __LDREXB(&circleCortex);
             uint8_t __new = cnx_wrap_bounds_u8(cnx_clamp_add_u8(__old, __operand), 10U, 20U);
-            if (__STREXB(__new, &circle) == 0) {
+            if (__STREXB(__new, &circleCortex) == 0) {
                 break;
             }
         } while (1);
@@ -124,9 +124,9 @@ void step(const uint8_t big, const bool on) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = on;
         do {
-            uint8_t __old = __LDREXB(&level);
+            uint8_t __old = __LDREXB(&levelCortex);
             uint8_t __new = cnx_clamp_bounds_u8((uint8_t)((__old & ~(1U << 7)) | ((__operand ? 1U : 0U) << 7)), 0U, 100U);
-            if (__STREXB(__new, &level) == 0) {
+            if (__STREXB(__new, &levelCortex) == 0) {
                 break;
             }
         } while (1);

@@ -5,8 +5,8 @@
 // this file's C.
 #include "relay-header-outer-relay.cnx"
 
-u32 main() {
-    u32 fromRelays <- relayBase();
+u32 runTwoHop() {
+    u32 fromRelays <- relayBaseBase();
     if (fromRelays != 7) {
         return 1;
     }

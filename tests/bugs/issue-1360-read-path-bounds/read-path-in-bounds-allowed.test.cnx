@@ -7,32 +7,32 @@
 //   - an in-bounds constant index, including the last valid one
 //   - a bit index on a scalar (u8 has no dimensions, so it is not an array)
 //   - a variable index, which is not a compile-time constant
-u8[4] values <- [10, 20, 30, 40];
-u8 flags <- 5;
+u8[4] valuesAllowed <- [10, 20, 30, 40];
+u8 flagsAllowed <- 5;
 
-i32 main() {
-    u8 first <- values[0];
+u32 runAllowed() {
+    u8 first <- valuesAllowed[0];
     if (first != 10) {
         return 1;
     }
 
-    u8 last <- values[3];
+    u8 last <- valuesAllowed[3];
     if (last != 40) {
         return 2;
     }
 
-    u8 bitZero <- flags[0];
+    u8 bitZero <- flagsAllowed[0];
     if (bitZero != 1) {
         return 3;
     }
 
-    u8 bitTwo <- flags[2];
+    u8 bitTwo <- flagsAllowed[2];
     if (bitTwo != 1) {
         return 4;
     }
 
     u8 index <- 2;
-    u8 viaVariable <- values[index];
+    u8 viaVariable <- valuesAllowed[index];
     if (viaVariable != 30) {
         return 5;
     }

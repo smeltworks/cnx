@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "pointer-passed.test.h"
+
 // test-execution
 // test-adr: 035
 // A pointer of a header's is passed for an array parameter, which C takes as
 // a pointer to its element, whether the call names the function or goes
 // through a pointer to it. cnx asked for a list. A whole array still is one.
-#include "pointers.h"
+#include "../../../../../tests/bugs/issue-header-callee-array-parameter/pointers.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -26,7 +28,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runPointerPassed(void) {
     const uint8_t own[8] = {2U, 0U, 0U, 0U, 0U, 0U, 0U, 3U};
     uint32_t total = pointers_ends(own);
     total = cnx_clamp_add_u32(total, pointers_ends(pointers_data));

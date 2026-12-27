@@ -13,14 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Command {
+typedef struct CommandStruct {
     uint8_t code;
     uint8_t len;
-} Command;
+} CommandStruct;
 
 /* External variables */
-extern const Command commands[3];
-extern const Command moreCommands[2];
+extern const CommandStruct commands[3];
+extern const CommandStruct moreCommands[2];
 
 #ifdef __cplusplus
 }

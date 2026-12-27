@@ -28,12 +28,12 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-no-warnings
 // #1256: a string written to a field of a struct parameter is a bounded copy
 // into that field through the parameter, whatever the parameter is passed as.
-void assignStructField(Config& cfg) {
+void assignStructField(ConfigParamField& cfg) {
     cnx_string_copy(cfg.label, "field", 16U);
 }
 
-int main(void) {
-    Config c = {};
+uint32_t runParamField(void) {
+    ConfigParamField c = {};
     c.id = 7U;
     cnx_string_copy(c.label, "start", 16U);
     assignStructField(c);

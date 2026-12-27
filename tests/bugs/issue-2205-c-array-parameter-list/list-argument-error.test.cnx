@@ -7,7 +7,7 @@
 // passes (ADR-045).
 #include "c-writers.h"
 
-void run() {
+void runArgu() {
     // NEGATIVE CONTROL -- C strings, for elements C does not write
     u32 total <- c_total_length(["ab", "cde"]);
     // NEGATIVE CONTROL -- a literal, for a pointer to const

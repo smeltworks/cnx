@@ -25,7 +25,7 @@ void invokeHandler3() {
 // Global ISR variable
 mut ISR globalHandler <- invokeHandler1;
 
-u32 main() {
+u32 runInvocation() {
 
     // Test 1: Invoke global ISR variable
     invokeCallCount <- 0;

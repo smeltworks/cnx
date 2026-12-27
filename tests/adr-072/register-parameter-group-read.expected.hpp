@@ -14,14 +14,14 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Ctrl
+/* Bitmap: CtrlGroupRead
  *   EN: bit 0
  *   Reserved: bits 1-7 (7 bits)
  */
-typedef uint8_t Ctrl;
+typedef uint8_t CtrlGroupRead;
 
 /* Registers (ADR-072) */
-typedef struct Uart {
+typedef struct UartGroupRead {
     union {
         volatile const uint8_t RBR;
         volatile uint8_t THR;
@@ -29,30 +29,31 @@ typedef struct Uart {
     } AT__0x00;
     uint8_t RESERVED__0x01[4];
     volatile const uint8_t LSR;
-} Uart;
+} UartGroupRead;
 
-typedef struct Dev {
+typedef struct DevGroupRead {
     union {
-        volatile Ctrl CTRL;
+        volatile CtrlGroupRead CTRL;
         volatile const uint8_t STATUS;
     } AT__0x00;
-} Dev;
+} DevGroupRead;
 
-/* Register: UART0 @ 0x40001000U */
-#define UART0__RBR (*(volatile uint8_t const *)(0x40001000U))
-#define UART0__THR (*(volatile uint8_t*)(0x40001000U))
-#define UART0__DLL (*(volatile uint8_t*)(0x40001000U))
-#define UART0__LSR (*(volatile uint8_t const *)(0x40001005U))
+/* Register: UART0GroupRead @ 0x40001000U */
+#define UART0GroupRead__RBR (*(volatile uint8_t const *)(0x40001000U))
+#define UART0GroupRead__THR (*(volatile uint8_t*)(0x40001000U))
+#define UART0GroupRead__DLL (*(volatile uint8_t*)(0x40001000U))
+#define UART0GroupRead__LSR (*(volatile uint8_t const *)(0x40001005U))
 
 /* Register: DEV0 @ 0x40002000U */
-#define DEV0__CTRL (*(volatile Ctrl*)(0x40002000U))
+#define DEV0__CTRL (*(volatile CtrlGroupRead*)(0x40002000U))
 #define DEV0__STATUS (*(volatile uint8_t const *)(0x40002000U))
 
 /* Function prototypes */
-uint8_t recv(Uart* u);
-uint8_t divisor(Uart* u);
-bool enabled(Dev* d);
-uint8_t status(Dev* d);
+uint8_t recv(UartGroupRead* u);
+uint8_t divisor(UartGroupRead* u);
+bool enabledGroupRead(DevGroupRead* d);
+uint8_t statusGroupRead(DevGroupRead* d);
+uint32_t runGroupRead(void);
 
 #ifdef __cplusplus
 }

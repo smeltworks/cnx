@@ -17,29 +17,29 @@
 // #2158: a scope's register by its bare name inside the scope (`PWM.FLAGS`)
 // was not taken for a register at all, and was read-modify-written as a
 // bitmap value -- the same read of a `wo` member and write-back of a `w1c` one.
-/* Scope: Drive */
+/* Scope: DriveWrite */
 
-/* Register: Drive__PWM @ 0x40001000U */
-#define Drive__PWM__CTRL (*(volatile CtrlBits*)(0x40001000U))
-#define Drive__PWM__FLAGS (*(volatile CtrlBits*)(0x40001004U))
-#define Drive__PWM__SET (*(volatile CtrlBits*)(0x40001008U))
-#define Drive__PWM__CONFIG (*(volatile CtrlBits*)(0x4000100CU))
+/* Register: DriveWrite__PWM @ 0x40001000U */
+#define DriveWrite__PWM__CTRL (*(volatile CtrlBits*)(0x40001000U))
+#define DriveWrite__PWM__FLAGS (*(volatile CtrlBits*)(0x40001004U))
+#define DriveWrite__PWM__SET (*(volatile CtrlBits*)(0x40001008U))
+#define DriveWrite__PWM__CONFIG (*(volatile CtrlBits*)(0x4000100CU))
 
 
-void Drive__start(void) {
-    Drive__PWM__CTRL = (uint8_t)(1U << 0);
+void DriveWrite__start(void) {
+    DriveWrite__PWM__CTRL = (uint8_t)(1U << 0);
 }
 
-void Drive__viaBare(void) {
-    Drive__PWM__CTRL = (uint8_t)(5U << 1);
-    Drive__PWM__FLAGS = (uint8_t)(1U << 0);
-    Drive__PWM__SET = (uint8_t)(1U << 0);
-    Drive__PWM__CONFIG = (uint8_t)((Drive__PWM__CONFIG & ~(0x7U << 1)) | (5U << 1));
+void DriveWrite__viaBare(void) {
+    DriveWrite__PWM__CTRL = (uint8_t)(5U << 1);
+    DriveWrite__PWM__FLAGS = (uint8_t)(1U << 0);
+    DriveWrite__PWM__SET = (uint8_t)(1U << 0);
+    DriveWrite__PWM__CONFIG = (uint8_t)((DriveWrite__PWM__CONFIG & ~(0x7U << 1)) | (5U << 1));
 }
 
-void go(void) {
-    MOTOR__CTRL = (uint8_t)(1U << 0);
-    MOTOR__CTRL = (uint8_t)(5U << 1);
-    MOTOR__FLAGS = (uint8_t)(1U << 0);
-    MOTOR__CONFIG = (uint8_t)((MOTOR__CONFIG & ~(0x7U << 1)) | (5U << 1));
+void goWrite(void) {
+    MOTORWrite__CTRL = (uint8_t)(1U << 0);
+    MOTORWrite__CTRL = (uint8_t)(5U << 1);
+    MOTORWrite__FLAGS = (uint8_t)(1U << 0);
+    MOTORWrite__CONFIG = (uint8_t)((MOTORWrite__CONFIG & ~(0x7U << 1)) | (5U << 1));
 }

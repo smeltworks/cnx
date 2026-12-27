@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t first(const uint8_t x);
+uint8_t firstUnguarded(const uint8_t x);
+uint32_t runUnguarded(void);
 
 #ifdef __cplusplus
 }

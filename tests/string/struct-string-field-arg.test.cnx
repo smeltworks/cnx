@@ -3,12 +3,12 @@
 // #1737: a struct's string<N> field passed to a string<N> parameter goes out
 // as the buffer itself -- a string is a C array and decays -- never &p.name,
 // which C rejects as an incompatible pointer type
-struct Person {
+struct PersonFieldArg {
     string<8> name;
     u8 age;
 }
 
-u32 lengthOf(string<8> s) {
+u32 lengthOfFieldArg(string<8> s) {
     return s.value_char_count;
 }
 
@@ -16,12 +16,12 @@ bool isBob(string<8> s) {
     return s = "bob";
 }
 
-i32 main() {
-    mut Person p;
+u32 runFieldArg() {
+    mut PersonFieldArg p;
     p.name <- "bob";
     p.age <- 7;
 
-    u32 length <- lengthOf(p.name);
+    u32 length <- lengthOfFieldArg(p.name);
     bool bob <- isBob(p.name);
     if (length != 3) {
         return 1;

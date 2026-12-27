@@ -17,7 +17,7 @@
 // through one counts as a write of a `mut` argument, so no `mut` is E0899.
 // The typedefs are one include away, in `lib/types.hpp`; C++ spells one
 // with `using` too (`fill_using`, and `first_using`'s pointer to const).
-#include "lib/bytes.hpp"
+#include "../../../tests/bugs/issue-2541-pointer-typedef-parameter/lib/bytes.hpp"
 
 #include <stdint.h>
 

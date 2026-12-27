@@ -10,54 +10,54 @@
 // test-execution
 // Tests .type_byte_length property for all integer types (ADR-058)
 // Each integer type should return its byte size
-const uint8_t global_u8 = 255U;
+const uint8_t global_u8AllByte = 255U;
 
-const uint16_t global_u16 = 65535U;
+const uint16_t global_u16AllByte = 65535U;
 
-const uint32_t global_u32 = 100000U;
+const uint32_t global_u32AllByte = 100000U;
 
-const uint64_t global_u64 = 1000000000ULL;
+const uint64_t global_u64AllByte = 1000000000ULL;
 
-const int8_t global_i8 = -128;
+const int8_t global_i8AllByte = -128;
 
-const int16_t global_i16 = -32768;
+const int16_t global_i16AllByte = -32768;
 
-const int32_t global_i32 = -100000;
+const int32_t global_i32AllByte = -100000;
 
-const int64_t global_i64 = -1000000000;
+const int64_t global_i64AllByte = -1000000000;
 
-int main(void) {
+uint32_t runAllByte(void) {
     if (1 != 1) {
-        return 1;
+        return 1U;
     }
     if (2 != 2) {
-        return 2;
+        return 2U;
     }
     if (4 != 4) {
-        return 3;
+        return 3U;
     }
     if (8 != 8) {
-        return 4;
+        return 4U;
     }
     if (1 != 1) {
-        return 5;
+        return 5U;
     }
     if (2 != 2) {
-        return 6;
+        return 6U;
     }
     if (4 != 4) {
-        return 7;
+        return 7U;
     }
     if (8 != 8) {
-        return 8;
+        return 8U;
     }
     const uint8_t local_u8 = 255U;
     if (1 != 1) {
-        return 9;
+        return 9U;
     }
     const uint64_t local_u64 = 1000000000ULL;
     if (8 != 8) {
-        return 10;
+        return 10U;
     }
-    return 0;
+    return 0U;
 }

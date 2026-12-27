@@ -38,29 +38,29 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a - (uint32_t)b);
 }
 
-volatile uint32_t counter = 0U;
+volatile uint32_t counterAtomicHost = 0U;
 
-volatile uint8_t small = 250U;
+volatile uint8_t smallAtomicHost = 250U;
 
-volatile uint16_t bits = 0x00F0U;
+volatile uint16_t bitsAtomicHost = 0x00F0U;
 
-void increment(void) {
+void incrementAtomicHost(void) {
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
         uint64_t __operand = 1U;
         uint32_t __old;
         uint32_t __new;
-        __atomic_load(&counter, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&counterAtomicHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u32(__old, __operand);
-        } while (!__atomic_compare_exchange(&counter, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&counterAtomicHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
 }
 
-int main(void) {
-    increment();
-    increment();
-    if (counter != 2) {
+uint32_t runAtomicHost(void) {
+    incrementAtomicHost();
+    incrementAtomicHost();
+    if (counterAtomicHost != 2) {
         return 1U;
     }
     {
@@ -68,12 +68,12 @@ int main(void) {
         uint64_t __operand = 1U;
         uint32_t __old;
         uint32_t __new;
-        __atomic_load(&counter, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&counterAtomicHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_sub_u32(__old, __operand);
-        } while (!__atomic_compare_exchange(&counter, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&counterAtomicHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (counter != 1) {
+    if (counterAtomicHost != 1) {
         return 2U;
     }
     {
@@ -81,12 +81,12 @@ int main(void) {
         uint32_t __operand = 10U;
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&small, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&smallAtomicHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u8(__old, __operand);
-        } while (!__atomic_compare_exchange(&small, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&smallAtomicHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (small != 255) {
+    if (smallAtomicHost != 255) {
         return 3U;
     }
     {
@@ -94,12 +94,12 @@ int main(void) {
         uint16_t __operand = 0x0F00U;
         uint16_t __old;
         uint16_t __new;
-        __atomic_load(&bits, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&bitsAtomicHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = __old | __operand;
-        } while (!__atomic_compare_exchange(&bits, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&bitsAtomicHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (bits != 0x0FF0) {
+    if (bitsAtomicHost != 0x0FF0) {
         return 4U;
     }
     {
@@ -107,12 +107,12 @@ int main(void) {
         uint16_t __operand = 0x0F0FU;
         uint16_t __old;
         uint16_t __new;
-        __atomic_load(&bits, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&bitsAtomicHost, &__old, __ATOMIC_RELAXED);
         do {
             __new = __old & __operand;
-        } while (!__atomic_compare_exchange(&bits, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&bitsAtomicHost, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (bits != 0x0F00) {
+    if (bitsAtomicHost != 0x0F00) {
         return 5U;
     }
     return 0U;

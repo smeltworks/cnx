@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "macro-controls.test.hpp"
+
 // test-execution
 // test-adr: 024
 // #1688 (ADR-024): what typing a macro from its replacement tokens must NOT
 // change. A float macro with no integer operand stays plain float arithmetic,
 // and an integer macro keeps ADR-044's integer clamp.
-#include "float_macros.h"
+#include "../../../../../tests/bugs/issue-1688-float-macro/float_macros.h"
 
 #include <stdint.h>
 
@@ -25,7 +27,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-int main(void) {
+uint32_t runMacroControls(void) {
     const uint32_t i = 3U;
     const float k = 1.0;
     const float a = k * SCALE_F;

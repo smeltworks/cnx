@@ -2,7 +2,7 @@
 // Tests: clamp modifier for u16 type (0 to 65535)
 // Validates overflow clamps to 65535, underflow clamps to 0
 // ADR-044: Per-variable overflow semantics
-u32 main() {
+u32 runClampU16() {
     // === OVERFLOW TESTS (clamp to 65535) ===
 
     // Test 1: Basic overflow - add past max

@@ -13,12 +13,15 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsValuePrecedence
  *   A: bit 0
  *   B: bits 1-3 (3 bits)
  *   C: bits 4-7 (4 bits)
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsValuePrecedence;
+
+/* Function prototypes */
+uint32_t runValuePrecedence(void);
 
 #ifdef __cplusplus
 }

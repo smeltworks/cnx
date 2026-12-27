@@ -63,7 +63,7 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // ADR-044 (#2602): a cast that names bounds is a store into them. A
 // run-time value is narrowed into them, a value inside them already is
 // written as it is, and the cast counts as an operand with those bounds.
-uint8_t percentOf(const uint8_t raw) {
+uint8_t percentOfCasts(const uint8_t raw) {
     return cnx_clamp_bounds_u8(static_cast<uint8_t>(raw), 0U, 100U);
 }
 
@@ -90,34 +90,34 @@ uint16_t widenedInside(const uint8_t x) {
     return static_cast<uint16_t>(level);
 }
 
-int main(void) {
-    const uint8_t high = percentOf(150U);
+uint32_t runCasts(void) {
+    const uint8_t high = percentOfCasts(150U);
     if (high != 100) {
-        return 1;
+        return 1U;
     }
-    const uint8_t inside = percentOf(42U);
+    const uint8_t inside = percentOfCasts(42U);
     if (inside != 42) {
-        return 2;
+        return 2U;
     }
     const uint8_t duty = toDuty(250U);
     if (duty != 100) {
-        return 3;
+        return 3U;
     }
     const uint8_t digit = toDigit(27U);
     if (digit != 7) {
-        return 4;
+        return 4U;
     }
     const uint16_t sum = widenedSum(255U);
     if (sum != 256) {
-        return 5;
+        return 5U;
     }
     const uint8_t kept = alreadyInside(150U);
     if (kept != 100) {
-        return 6;
+        return 6U;
     }
     const uint16_t wide = widenedInside(150U);
     if (wide != 100) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "subscript-operand-window.test.h"
+
 #include <stdint.h>
 
 // test-execution
@@ -38,7 +40,7 @@
 // change that cleared expectedType too widely drops their suffixes and fails
 // here; one that cleared it too narrowly adds a suffix to the comparison operand
 // and also fails here.
-int main(void) {
+uint32_t runWindow(void) {
     const uint8_t arr[4] = {5U, 6U, 7U, 8U};
     const uint8_t flags = 9U;
     const uint32_t a = (arr[0U] == 5) ? 1U : 0U;

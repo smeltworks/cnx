@@ -13,25 +13,26 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Sm
+/* Bitmap: SmBitmapTarget
  *   A: bit 0
  *   B: bits 1-3 (3 bits)
  *   C: bits 4-7 (4 bits)
  */
-typedef uint8_t Sm;
+typedef uint8_t SmBitmapTarget;
 
 /* Struct definitions */
-typedef struct Holder {
-    Sm s;
-} Holder;
+typedef struct HolderBitmapTarget {
+    SmBitmapTarget s;
+} HolderBitmapTarget;
 
 /* External variables */
-extern const Sm fl;
+extern const SmBitmapTarget flBitmapTarget;
 
 /* Function prototypes */
-void wf(Sm& s);
-void wp(Holder& p);
-uint8_t Sc__method(void);
+void wf(SmBitmapTarget& s);
+void wp(HolderBitmapTarget& p);
+uint8_t ScBitmapTarget__method(void);
+uint32_t runBitmapTarget(void);
 
 #ifdef __cplusplus
 }

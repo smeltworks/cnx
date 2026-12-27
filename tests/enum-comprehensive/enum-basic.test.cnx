@@ -2,14 +2,14 @@
 // Tests: Basic enum scenarios - global and scope
 
 // === GLOBAL ENUM ===
-enum EGlobalState {
+enum EGlobalStateEnumBasic {
     IDLE <- 0,
     RUNNING <- 1,
     STOPPED <- 2
 }
 
 // === SCOPE WITH ENUM ===
-scope Motor {
+scope MotorEnumBasic {
     public enum EMode {
         OFF <- 0,
         LOW <- 1,
@@ -31,29 +31,29 @@ scope Motor {
     }
 }
 
-u32 main() {
+u32 runEnumBasic() {
     // Test 1: Global enum
-    mut EGlobalState state <- EGlobalState.IDLE;
-    if (state != EGlobalState.IDLE) {
+    mut EGlobalStateEnumBasic state <- EGlobalStateEnumBasic.IDLE;
+    if (state != EGlobalStateEnumBasic.IDLE) {
         return 1;
     }
 
-    state <- EGlobalState.RUNNING;
-    if (state != EGlobalState.RUNNING) {
+    state <- EGlobalStateEnumBasic.RUNNING;
+    if (state != EGlobalStateEnumBasic.RUNNING) {
         return 2;
     }
 
     // Test 2: Scope enum via setter
-    Motor.setMode(Motor.EMode.LOW);
+    MotorEnumBasic.setMode(MotorEnumBasic.EMode.LOW);
 
     // Test 3: Scope enum via getter
-    Motor.EMode motorMode <- Motor.getMode();
-    if (motorMode != Motor.EMode.LOW) {
+    MotorEnumBasic.EMode motorMode <- MotorEnumBasic.getMode();
+    if (motorMode != MotorEnumBasic.EMode.LOW) {
         return 3;
     }
 
     // Test 4: Scope enum comparison
-    bool isOff <- Motor.isOff();
+    bool isOff <- MotorEnumBasic.isOff();
     if (isOff = true) {
         return 4; // Should NOT be off
     }

@@ -47,25 +47,25 @@ static inline void __cnx_disable_irq(void) { cli(); }
 
 // #2003: `this.count` written inside `critical` initializes the member
 // (#1019), so a read in a function declared before the writer is not E0381
-/* Scope: S */
-static uint32_t S__count = 0;
+/* Scope: SThisCritical */
+static uint32_t SThisCritical__count = 0;
 
-uint32_t S__get(void) {
-    return S__count;
+uint32_t SThisCritical__get(void) {
+    return SThisCritical__count;
 }
 
-void S__set(void) {
+void SThisCritical__set(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        S__count = 5U;
+        SThisCritical__count = 5U;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-int main(void) {
-    S__set();
-    const uint32_t got = S__get();
+uint32_t runThisCritical(void) {
+    SThisCritical__set();
+    const uint32_t got = SThisCritical__get();
     if (got != 5) {
         return 1U;
     }

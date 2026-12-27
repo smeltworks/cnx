@@ -16,9 +16,9 @@
 
 #include <stdint.h>
 
-/* Scope: Reader */
+/* Scope: ReaderOut */
 
-uint16_t Reader__read(void) {
+uint16_t ReaderOut__read(void) {
     uint16_t value = 0U;
     const int32_t count = sscanf("40 2", "%hu %*d", &value);
     if (count != 1) {
@@ -27,22 +27,22 @@ uint16_t Reader__read(void) {
     return value;
 }
 
-int main(void) {
+uint32_t runOut(void) {
     int32_t parsed = 0;
     const int32_t count = sscanf("7", "%d", &parsed);
     if (count != 1) {
-        return 1;
+        return 1U;
     }
     if (parsed != 7) {
-        return 2;
+        return 2U;
     }
     const int32_t printed = printf("%d\n", parsed);
     if (printed != 2) {
-        return 3;
+        return 3U;
     }
-    const uint16_t read = Reader__read();
+    const uint16_t read = ReaderOut__read();
     if (read != 40) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

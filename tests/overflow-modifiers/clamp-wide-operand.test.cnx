@@ -4,7 +4,7 @@
 // wider type), so #94's truncation boundaries are compile errors now, asserted
 // in clamp-wide-literal-rejected.
 // ADR-044: Per-variable overflow semantics
-u32 main() {
+u32 runClampOperand() {
     // === U8 TESTS (operands > 255) ===
 
     // Test 1: u8 subtraction with operand > 255

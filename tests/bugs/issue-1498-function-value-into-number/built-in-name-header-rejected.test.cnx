@@ -6,17 +6,17 @@
 // The control stays silent: the header's vector_t, which is no built-in.
 #include "built-in-names.h"
 
-void tick() {}
+void tickBuilt() {}
 
-void install() {
-    ISR handler <- tick;
+void installBuilt() {
+    ISR handler <- tickBuilt;
     handler();
 }
 
-cstring name() {
+cstring nameBuilt() {
     return "sensor";
 }
 
-vector_t first() {
+vector_t firstBuilt() {
     return 3;
 }

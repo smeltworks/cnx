@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t x;
+extern uint32_t xRenamedControl;
 
 /* Function prototypes */
-uint8_t f(void);
+uint8_t fRenamedControl(void);
+uint32_t runRenamedControl(void);
 
 #ifdef __cplusplus
 }

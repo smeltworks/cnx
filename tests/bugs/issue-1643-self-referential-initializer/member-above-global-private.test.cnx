@@ -5,26 +5,26 @@
 // so the method above it writes the global. The method below it is the
 // control: there the member is defined, and the bare name means it.
 
-mut u32 y <- 5;
+mut u32 yAbovePrivate <- 5;
 
-scope S {
+scope SAbovePrivate {
     public void set() {
-        y <- 300;
+        yAbovePrivate <- 300;
     }
 
-    u8 y <- 1;
+    u8 yAbovePrivate <- 1;
 
     public u8 member() {
-        return y;
+        return yAbovePrivate;
     }
 }
 
-u32 main() {
-    S.set();
-    if (y != 300) {
+u32 runAbovePrivate() {
+    SAbovePrivate.set();
+    if (yAbovePrivate != 300) {
         return 1;
     }
-    u8 member <- S.member();
+    u8 member <- SAbovePrivate.member();
     if (member != 1) {
         return 2;
     }

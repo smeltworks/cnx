@@ -5,12 +5,12 @@
 #include "negative-divisor-relay.cnx"
 
 // NEGATIVE CONTROL: the imported dividend is signed
-i32 signedRest <- signedShared % -3;
+i32 signedRestNegativeTransitive <- signedSharedDeclarations % -3;
 
 // file scope and a scope's variable
-u32 fileRest <- dividendShared % -3;
+u32 fileRestNegativeTransitive <- dividendShared % -3;
 
-scope Meter {
+scope MeterNegativeTransitive {
     u32 scopeRest <- dividendShared % -3;
 
     public u32 perMinus() {
@@ -18,11 +18,11 @@ scope Meter {
     }
 }
 
-u32 main() {
+u32 entryNegativeTransitive() {
     u32 quotient <- countShared / -3;
     for (mut u32 i <- countShared / -3; i < 9; i +<- 1) {
         countShared +<- 1;
     }
-    u32 metered <- Meter.perMinus();
-    return quotient + metered + fileRest;
+    u32 metered <- MeterNegativeTransitive.perMinus();
+    return quotient + metered + fileRestNegativeTransitive;
 }

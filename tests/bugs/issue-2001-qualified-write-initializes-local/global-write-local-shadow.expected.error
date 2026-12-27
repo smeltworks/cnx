@@ -1,1 +1,1 @@
-15:13 error[E0381]: use of 'pt.x' before 'pt' is defined: 'pt.x' and 'pt.y' are not written
+15:13 error[E0381]: use of 'ptShadow.x' before 'ptShadow' is defined: 'ptShadow.x' and 'ptShadow.y' are not written

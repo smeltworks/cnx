@@ -13,12 +13,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketControlFlow {
     uint32_t header;
     uint16_t pktLength;
     uint8_t type;
     uint64_t payload;
-} Packet;
+} PacketControlFlow;
+
+/* Function prototypes */
+uint32_t runControlFlow(void);
 
 #ifdef __cplusplus
 }

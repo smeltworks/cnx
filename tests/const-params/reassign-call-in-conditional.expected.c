@@ -28,14 +28,14 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 /* Scope: ConstCond */
 
 // A scope with a method that modifies its config parameter
-/* Scope: CommandHandler */
+/* Scope: CommandHandlerConditional */
 
-uint8_t CommandHandler__setValue(ConstCond__Config* cfg, const uint32_t val) {
+uint8_t CommandHandlerConditional__setValue(ConstCond__Config* cfg, const uint32_t val) {
     cfg->value = val;
     return 0U;
 }
 
-uint8_t CommandHandler__enable(ConstCond__Config* cfg) {
+uint8_t CommandHandlerConditional__enable(ConstCond__Config* cfg) {
     cfg->enabled = !false;
     return 0U;
 }
@@ -46,9 +46,9 @@ void handleEnableSpn(ConstCond__Config* config) {
     const bool enable = !false;
     uint8_t errorCode = 0U;
     if (enable == true) {
-        errorCode = CommandHandler__setValue(config, 42U);
+        errorCode = CommandHandlerConditional__setValue(config, 42U);
     } else {
-        errorCode = CommandHandler__setValue(config, 0U);
+        errorCode = CommandHandlerConditional__setValue(config, 0U);
     }
 }
 
@@ -59,7 +59,7 @@ void handleElseBranch(ConstCond__Config* config) {
     if (enable == true) {
         errorCode = 1U;
     } else {
-        errorCode = CommandHandler__enable(config);
+        errorCode = CommandHandlerConditional__enable(config);
     }
 }
 
@@ -68,7 +68,7 @@ void handleWhileLoop(ConstCond__Config* config) {
     uint8_t errorCode = 0U;
     uint32_t count = 0U;
     while (count < 1) {
-        errorCode = CommandHandler__setValue(config, 100U);
+        errorCode = CommandHandlerConditional__setValue(config, 100U);
         count = cnx_clamp_add_u32(count, 1U);
     }
 }
@@ -77,7 +77,7 @@ void handleWhileLoop(ConstCond__Config* config) {
 void handleForLoop(ConstCond__Config* config) {
     uint8_t errorCode = 0U;
     for (uint32_t i = 0U; i < 1; i = cnx_clamp_add_u32(i, 1U)) {
-        errorCode = CommandHandler__setValue(config, 200U);
+        errorCode = CommandHandlerConditional__setValue(config, 200U);
     }
 }
 
@@ -85,17 +85,17 @@ void handleForLoop(ConstCond__Config* config) {
 void handleDeclaration(ConstCond__Config* config) {
     const bool enable = !false;
     if (enable == true) {
-        const uint8_t errorCode = CommandHandler__setValue(config, 42U);
+        const uint8_t errorCode = CommandHandlerConditional__setValue(config, 42U);
     }
 }
 
 // Control case: top-level reassignment (outside conditional)
 void handleTopLevel(ConstCond__Config* config) {
     uint8_t errorCode = 0U;
-    errorCode = CommandHandler__setValue(config, 300U);
+    errorCode = CommandHandlerConditional__setValue(config, 300U);
 }
 
-int main(void) {
+uint32_t runConditional(void) {
     ConstCond__Config cfg = {0};
     cfg.value = 0U;
     cfg.enabled = !true;

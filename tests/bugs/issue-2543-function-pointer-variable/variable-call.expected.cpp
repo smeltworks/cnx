@@ -10,7 +10,7 @@
 // #2543: a C variable declared as a pointer to a function is called through,
 // once it is checked against C_NULL, and holds the cnx function written into
 // it: inline and through a typedef, in C and C++.
-#include "operations.h"
+#include "../../../../../tests/bugs/issue-2543-function-pointer-variable/operations.h"
 
 #include <stdint.h>
 
@@ -27,11 +27,11 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a * (uint32_t)b);
 }
 
-uint32_t tripled(const uint32_t value) {
+uint32_t tripledVariableCall(const uint32_t value) {
     return cnx_clamp_mul_u32(value, 3U);
 }
 
-int main(void) {
+uint32_t runVariableCall(void) {
     uint32_t first = 0U;
     if (g_operation != nullptr) {
         first = g_operation(4U);
@@ -39,7 +39,7 @@ int main(void) {
     if (first != 8) {
         return 1U;
     }
-    g_operation = tripled;
+    g_operation = tripledVariableCall;
     uint32_t second = 0U;
     if (g_operation != nullptr) {
         second = g_operation(4U);

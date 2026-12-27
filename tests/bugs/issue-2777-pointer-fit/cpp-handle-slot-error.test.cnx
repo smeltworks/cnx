@@ -5,7 +5,7 @@
 // the negative control: it takes the handle as it is.
 #include "cpp-slots.hpp"
 
-void run() {
+void runCppHandle() {
     mut Gadget g <- gadget_open();
     i32 taken <- take_gadget(g);
     i32 refused <- take_widget(g);

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "out-parameter-execution.test.hpp"
+
 // test-execution
 // A C function that stores a new pointer through its argument writes that
 // argument, so a `mut` one it writes is not E0899: a typedef of a pointer
@@ -11,11 +13,11 @@
 // passed by its address. `first_length` reads one through a
 // `const char* const*`, `count_first` through `names_t`, a typedef of one,
 // and `fixed_first` through a pointer to a typedef of a const pointer.
-#include "lib/handles.h"
+#include "../../../../../tests/bugs/issue-pointer-out-parameter-write/lib/handles.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runOutExecution(void) {
     PointRef spot = home_ref();
     point_away(&spot);
     PointRef other = away_ref();
@@ -29,22 +31,22 @@ int main(void) {
     const uint32_t counted = count_first(&name);
     const uint32_t fixed = fixed_first(&name);
     if (away != 14) {
-        return 1;
+        return 1U;
     }
     if (home != 10) {
-        return 2;
+        return 2U;
     }
     if (length != 5) {
-        return 3;
+        return 3U;
     }
     if (first != 5) {
-        return 4;
+        return 4U;
     }
     if (counted != 5) {
-        return 5;
+        return 5U;
     }
     if (fixed != 5) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

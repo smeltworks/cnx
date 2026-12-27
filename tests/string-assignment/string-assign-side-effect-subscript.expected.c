@@ -43,23 +43,23 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // a second time. `strncpy(T, v, N); T[N] = '\0';` spells T twice, so a
 // subscript with a side effect ran twice -- the copy landed in one element,
 // the terminator in the next, and past the last element out of bounds.
-uint32_t calls = 0U;
+uint32_t callsSide = 0U;
 
-uint32_t pick(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
-    return calls % 3U;
+uint32_t pickSide(void) {
+    callsSide = cnx_clamp_add_u32(callsSide, 1U);
+    return callsSide % 3U;
 }
 
-int main(void) {
+uint32_t runSide(void) {
     // cppcheck-suppress misra-c2012-9.3
     // cppcheck-suppress misra-c2012-9.4
     char names[3][9] = {""};
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Item cnx_tmp0 = { .name = { 0 } };
+    ItemSide cnx_tmp0 = { .name = { 0 } };
     cnx_string_copy(cnx_tmp0.name, "", 8U);
-    Item items[3] = {[0] = cnx_tmp0, [1] = cnx_tmp0, [2] = cnx_tmp0};
-    cnx_string_copy(names[pick()], "abc", 8U);
-    if (calls != 1) {
+    ItemSide items[3] = {[0] = cnx_tmp0, [1] = cnx_tmp0, [2] = cnx_tmp0};
+    cnx_string_copy(names[pickSide()], "abc", 8U);
+    if (callsSide != 1) {
         return 1U;
     }
     if (strcmp(names[1U], "abc") != 0) {
@@ -68,15 +68,15 @@ int main(void) {
     if (strcmp(names[2U], "") != 0) {
         return 3U;
     }
-    cnx_string_copy(items[pick()].name, "def", 8U);
-    if (calls != 2) {
+    cnx_string_copy(items[pickSide()].name, "def", 8U);
+    if (callsSide != 2) {
         return 4U;
     }
     if (strcmp(items[2U].name, "def") != 0) {
         return 5U;
     }
     cnx_string_copy(names[0], "ok", 8U);
-    if (calls != 2) {
+    if (callsSide != 2) {
         return 6U;
     }
     if (strcmp(names[0U], "ok") != 0) {

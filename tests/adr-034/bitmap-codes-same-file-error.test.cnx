@@ -6,7 +6,7 @@
 // also read one, so they reach every initializer. E0857 has its own fixture
 // (bitmap-compound-same-file-error): it stops the run before these report.
 
-bitmap8 Flags {
+bitmap8 FlagsCodesSame {
     A,
     B,
     Mode[3],
@@ -15,54 +15,54 @@ bitmap8 Flags {
     E
 }
 
-mut Flags fl <- 0;
-mut Flags[2] arr;
+mut FlagsCodesSame flCodesSame <- 0;
+mut FlagsCodesSame[2] arrCodesSame;
 
 // CONTEXT: global variable -- E0882, E0883, E0921 in an initializer.
-u8 gUnknown <- fl.Nope;
-bool gIndexed <- fl[0];
-bool gWhole <- arr.A;
+u8 gUnknownCodesSame <- flCodesSame.Nope;
+bool gIndexedCodesSame <- flCodesSame[0];
+bool gWholeCodesSame <- arrCodesSame.A;
 
-scope Sc {
+scope ScCodesSame {
     // CONTEXT: scope member -- E0882, E0883, E0921 in an initializer.
-    u8 mUnknown <- fl.Nope;
-    bool mIndexed <- fl[0];
-    bool mWhole <- arr.A;
+    u8 mUnknown <- flCodesSame.Nope;
+    bool mIndexed <- flCodesSame[0];
+    bool mWhole <- arrCodesSame.A;
 
     // CONTEXT: scope method -- E0881, E0882, E0883, E0921.
-    public void run() {
+    public void runCodesSame() {
         // NEGATIVE CONTROLS -- a field write that fits, one whole element
-        fl.Mode <- 7;
-        arr[0].A <- true;
+        flCodesSame.Mode <- 7;
+        arrCodesSame[0].A <- true;
 
-        fl.Mode <- 9;
-        u8 unknown <- fl.Nope;
-        bool indexed <- fl[0];
-        arr.A <- true;
+        flCodesSame.Mode <- 9;
+        u8 unknown <- flCodesSame.Nope;
+        bool indexed <- flCodesSame[0];
+        arrCodesSame.A <- true;
     }
 }
 
 // CONTEXT: top-level function -- E0881, E0882, E0883, E0921.
-void run() {
+void runCodesSame() {
     // NEGATIVE CONTROLS -- a field write that fits, one whole element
-    fl.Mode <- 7;
-    arr[1].A <- true;
+    flCodesSame.Mode <- 7;
+    arrCodesSame[1].A <- true;
 
-    fl.Mode <- 9;
-    u8 unknown <- fl.Nope;
-    bool indexed <- fl[0];
-    arr.A <- true;
+    flCodesSame.Mode <- 9;
+    u8 unknown <- flCodesSame.Nope;
+    bool indexed <- flCodesSame[0];
+    arrCodesSame.A <- true;
 }
 
 // CONTEXT: for header -- E0882, E0883, E0921 in the loop variable's initializer.
-void loops() {
-    for (mut u8 i <- fl.Nope; i < 3; i +<- 1) {}
-    for (mut bool j <- fl[0]; j = true; j <- false) {}
-    for (mut bool k <- arr.A; k = true; k <- false) {}
+void loopsCodesSame() {
+    for (mut u8 i <- flCodesSame.Nope; i < 3; i +<- 1) {}
+    for (mut bool j <- flCodesSame[0]; j = true; j <- false) {}
+    for (mut bool k <- arrCodesSame.A; k = true; k <- false) {}
 }
 
-u32 main() {
-    run();
-    loops();
+u32 entryCodesSame() {
+    runCodesSame();
+    loopsCodesSame();
     return 0;
 }

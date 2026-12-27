@@ -18,5 +18,5 @@ extern const Container<Pair<Element,Element>> nestedPair = {};
 // Multiple levels of nesting
 extern const Vector<Container<Element>> vectorOfContainers = {};
 
-int main(void) {
+void entryNestedTemplate(void) {
 }

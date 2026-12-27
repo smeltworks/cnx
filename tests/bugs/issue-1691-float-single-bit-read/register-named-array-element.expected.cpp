@@ -12,33 +12,33 @@
 // #1691 review: a local array and a scope array named like a register are
 // elements, not register bits (ADR-057 resolves the name; ADR-007 §1 types the
 // subscript). Before, both failed with an internal error.
-/* Scope: S */
-static const uint8_t S__GPIO[4] = {5U, 6U, 7U, 8U};
+/* Scope: SRegisterNamed */
+static const uint8_t SRegisterNamed__GPIORegisterNamed[4] = {5U, 6U, 7U, 8U};
 
-uint8_t S__get(void) {
-    return S__GPIO[1U];
+uint8_t SRegisterNamed__get(void) {
+    return SRegisterNamed__GPIORegisterNamed[1U];
 }
 
-uint8_t S__getOne(void) {
-    return S__GPIO[2U];
+uint8_t SRegisterNamed__getOne(void) {
+    return SRegisterNamed__GPIORegisterNamed[2U];
 }
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `GPIO` emitted as `main__GPIO` (a plain `GPIO` would hide the file-scope `GPIO` for the rest of its scope, so `global.GPIO` would reach the local). */
-    const uint8_t main__GPIO[4] = {1U, 2U, 3U, 4U};
-    const uint8_t x = main__GPIO[1U];
+uint32_t runRegisterNamed(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `GPIORegisterNamed` emitted as `runRegisterNamed__GPIORegisterNamed` (a plain `GPIORegisterNamed` would hide the file-scope `GPIORegisterNamed` for the rest of its scope, so `global.GPIORegisterNamed` would reach the local). */
+    const uint8_t runRegisterNamed__GPIORegisterNamed[4] = {1U, 2U, 3U, 4U};
+    const uint8_t x = runRegisterNamed__GPIORegisterNamed[1U];
     if (x != 2) {
         return 1U;
     }
-    const uint8_t y = main__GPIO[3U];
+    const uint8_t y = runRegisterNamed__GPIORegisterNamed[3U];
     if (y != 4) {
         return 2U;
     }
-    const uint8_t g = S__get();
+    const uint8_t g = SRegisterNamed__get();
     if (g != 6) {
         return 3U;
     }
-    const uint8_t h = S__getOne();
+    const uint8_t h = SRegisterNamed__getOne();
     if (h != 7) {
         return 4U;
     }

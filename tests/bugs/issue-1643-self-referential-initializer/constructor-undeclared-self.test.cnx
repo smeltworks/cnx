@@ -9,7 +9,7 @@
 
 #include "Tally.hpp"
 
-u32 main() {
+u32 entryUndeclaredSelf() {
     u8 early <- 3;
     Tally ok(early); // control
     Tally seed(seed); // ERROR: no `seed` is defined here

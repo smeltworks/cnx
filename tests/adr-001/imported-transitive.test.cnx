@@ -15,25 +15,25 @@
 // in C, so a file-scope initializer built from it does not compile (#1218).
 // That is orthogonal to ADR-001, and the imported consts are still exercised by
 // the same `=` decision inside the function bodies, where C allows it.
-u8 LOCAL_FIVE <- 5;
-u8 LOCAL_ALSO_FIVE <- 5;
+u8 LOCAL_FIVETransitive <- 5;
+u8 LOCAL_ALSO_FIVETransitive <- 5;
 
 // global-variable context.
-bool gEqual <- LOCAL_FIVE = LOCAL_ALSO_FIVE;
+bool gEqualTransitive <- LOCAL_FIVETransitive = LOCAL_ALSO_FIVETransitive;
 
-scope Cfg {
+scope CfgTransitive {
     // scope-member context.
-    public bool mEqual <- LOCAL_FIVE = LOCAL_ALSO_FIVE;
+    public bool mEqual <- LOCAL_FIVETransitive = LOCAL_ALSO_FIVETransitive;
 
     // scope-method context, comparing a value that crossed the boundary.
     public u32 check() {
         mut u8 seen <- 0;
-        seen <- FIVE;
+        seen <- FIVEConsts;
         mut u32 i <- 0;
         for (i <- 0; i < 1; i +<- 1) {
-            seen <- seen + FIVE;
+            seen <- seen + FIVEConsts;
         }
-        if (seen = SIX) {
+        if (seen = SIXRelay) {
             return 8;
         }
         if (seen != 10) {
@@ -42,44 +42,44 @@ scope Cfg {
 
         // `=` on an imported string: strcmp, decided from a type that
         // crossed the include boundary.
-        if (GREETING = "world") {
+        if (GREETINGConsts = "world") {
             return 10;
         }
-        if (GREETING != "hello") {
+        if (GREETINGConsts != "hello") {
             return 11;
         }
         return 0;
     }
 }
 
-// top-level-function context. `ALSO_FIVE` crossed two hops, `SIX` one.
-u32 main() {
+// top-level-function context. `ALSO_FIVEConsts` crossed two hops, `SIXRelay` one.
+u32 runTransitive() {
     mut u8 count <- 0;
-    count <- ALSO_FIVE;
-    count +<- ALSO_FIVE;
+    count <- ALSO_FIVEConsts;
+    count +<- ALSO_FIVEConsts;
 
-    if (gEqual != true) {
+    if (gEqualTransitive != true) {
         return 1;
     }
-    if (Cfg.mEqual != true) {
+    if (CfgTransitive.mEqual != true) {
         return 2;
     }
 
-    if (count = SIX) {
+    if (count = SIXRelay) {
         return 3;
     }
     if (count != 10) {
         return 4;
     }
 
-    if (GREETING = "world") {
+    if (GREETINGConsts = "world") {
         return 6;
     }
-    if (GREETING != "hello") {
+    if (GREETINGConsts != "hello") {
         return 7;
     }
 
-    u32 checked <- Cfg.check();
+    u32 checked <- CfgTransitive.check();
     if (checked != 0) {
         return 5;
     }

@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -15,6 +17,9 @@ typedef enum {
     EBin__SUM = 2,
     EBin__LONE = 3
 } EBin;
+
+/* Function prototypes */
+uint32_t runBinary(void);
 
 #ifdef __cplusplus
 }

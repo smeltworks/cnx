@@ -3,5 +3,5 @@
 #include "fn-type-lib.cnx"
 
 u32 midNow() {
-    return Clock.Now();
+    return ClockLib.Now();
 }

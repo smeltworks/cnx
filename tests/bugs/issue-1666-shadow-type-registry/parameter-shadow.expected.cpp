@@ -8,27 +8,27 @@
 #include <stdint.h>
 
 // test-execution
-// #1666 CONTROL: a parameter `u8 x` shadowing the global `u32 x` leaves the
+// #1666 CONTROL: a parameter `u8 xParameterShadow` shadowing the global `u32 xParameterShadow` leaves the
 // global's type alone in a later function. This held before the fix too.
-extern const uint32_t x = 0U;
+extern const uint32_t xParameterShadow = 0U;
 
-/* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `first__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-uint32_t first(const uint8_t first__x) {
-    const uint32_t v = first__x;
+/* C11 6.2.1p4, C++ [basic.scope.hiding]: `xParameterShadow` emitted as `firstParameterShadow__xParameterShadow` (a plain `xParameterShadow` would hide the file-scope `xParameterShadow` for the rest of its scope, so `global.xParameterShadow` would reach the local). */
+uint32_t firstParameterShadow(const uint8_t firstParameterShadow__xParameterShadow) {
+    const uint32_t v = firstParameterShadow__xParameterShadow;
     return v;
 }
 
-uint32_t second(void) {
+uint32_t secondParameterShadow(void) {
     const uint32_t n = 32;
     return n;
 }
 
-int main(void) {
-    const uint32_t local = first(7U);
+uint32_t runParameterShadow(void) {
+    const uint32_t local = firstParameterShadow(7U);
     if (local != 7) {
         return 1U;
     }
-    const uint32_t width = second();
+    const uint32_t width = secondParameterShadow();
     if (width != 32) {
         return 2U;
     }

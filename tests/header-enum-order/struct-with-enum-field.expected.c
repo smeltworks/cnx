@@ -10,21 +10,21 @@
 // Test header generation order: enums before structs
 // Issue #449: Structs containing enum fields need enums defined first
 // This test verifies the generated header has correct declaration order
-TPressureInputConfig TPressureInputConfig_init(void) {
-    TPressureInputConfig value = { .pressureType = EPressureType__PRESSURE_TYPE_PSIA };
+TPressureInputConfigStructWith TPressureInputConfigStructWith_init(void) {
+    TPressureInputConfigStructWith value = { .pressureType = EPressureTypeStructWith__PRESSURE_TYPE_PSIA };
     return value;
 }
 
 TDeviceStatus TDeviceStatus_init(void) {
-    TDeviceStatus value = { .state = EDeviceState__STATE_IDLE };
+    TDeviceStatus value = { .state = EDeviceStateStructWith__STATE_IDLE };
     return value;
 }
 
-int main(void) {
-    TPressureInputConfig config = { .pressureType = EPressureType__PRESSURE_TYPE_PSIA };
+void entryStructWith(void) {
+    TPressureInputConfigStructWith config = { .pressureType = EPressureTypeStructWith__PRESSURE_TYPE_PSIA };
     config.assignedSpn = 100U;
-    config.pressureType = EPressureType__PRESSURE_TYPE_PSIA;
-    TDeviceStatus status = { .state = EDeviceState__STATE_IDLE };
+    config.pressureType = EPressureTypeStructWith__PRESSURE_TYPE_PSIA;
+    TDeviceStatus status = { .state = EDeviceStateStructWith__STATE_IDLE };
     status.deviceId = 1U;
-    status.state = EDeviceState__STATE_IDLE;
+    status.state = EDeviceStateStructWith__STATE_IDLE;
 }

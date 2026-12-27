@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void S__set(const uint8_t v);
-uint8_t S__f(void);
+void SControlBare__set(const uint8_t v);
+uint8_t SControlBare__f(void);
+uint32_t runControlBare(void);
 
 #ifdef __cplusplus
 }

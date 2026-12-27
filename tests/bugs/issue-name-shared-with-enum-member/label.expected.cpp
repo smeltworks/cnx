@@ -11,20 +11,20 @@
 // A bare case label is what the same name is as a value: a const that has the
 // name of a member of the switch's enum is the const, and a C header's enum
 // constant, variable or macro of that name is not
-#include "states.h"
+#include "../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
 #include "machine-kinds.hpp"
 
 #include <stdint.h>
 
-extern const Light dim = Light__bright;
+extern const LightLabe dimLabe = LightLabe__bright;
 
-uint32_t fileConst(const Light light) {
+uint32_t fileConstLabe(const LightLabe light) {
     switch (light) {
-        case Light__dark: {
+        case LightLabe__dark: {
             return 1U;
             break;
         }
-        case Light__bright: {
+        case LightLabe__bright: {
             return 2U;
             break;
         }
@@ -35,13 +35,13 @@ uint32_t fileConst(const Light light) {
     }
 }
 
-uint32_t localConst(const Light light) {
+uint32_t localConstLabe(const LightLabe light) {
     switch (light) {
-        case Light__dim: {
+        case LightLabe__dimLabe: {
             return 1U;
             break;
         }
-        case Light__bright: {
+        case LightLabe__bright: {
             return 3U;
             break;
         }
@@ -52,15 +52,15 @@ uint32_t localConst(const Light light) {
     }
 }
 
-/* Scope: Panel */
+/* Scope: PanelLabe */
 
-uint32_t Panel__scopeConst(const Light light) {
+uint32_t PanelLabe__scopeConst(const LightLabe light) {
     switch (light) {
-        case Light__dark: {
+        case LightLabe__dark: {
             return 1U;
             break;
         }
-        case Light__dim: {
+        case LightLabe__dimLabe: {
             return 2U;
             break;
         }
@@ -71,17 +71,17 @@ uint32_t Panel__scopeConst(const Light light) {
     }
 }
 
-uint32_t headerConstant(const MachineKind kind) {
+uint32_t headerConstant(const MachineKindMachine kind) {
     switch (kind) {
-        case MachineKind__idle: {
+        case MachineKindMachine__idle: {
             return 1U;
             break;
         }
-        case MachineKind__busy: {
+        case MachineKindMachine__busy: {
             return 2U;
             break;
         }
-        case MachineKind__off: {
+        case MachineKindMachine__off: {
             return 3U;
             break;
         }
@@ -109,7 +109,7 @@ uint32_t headerType(const state_t state) {
     }
 }
 
-uint32_t number(const uint32_t value) {
+uint32_t numberLabe(const uint32_t value) {
     switch (value) {
         case busy: {
             return 1U;
@@ -126,13 +126,13 @@ uint32_t number(const uint32_t value) {
     }
 }
 
-uint32_t headerNames(const Mode mode) {
+uint32_t headerNames(const ModeLabe mode) {
     switch (mode) {
-        case Mode__paused: {
+        case ModeLabe__paused: {
             return 1U;
             break;
         }
-        case Mode__running: {
+        case ModeLabe__running: {
             return 2U;
             break;
         }
@@ -143,37 +143,37 @@ uint32_t headerNames(const Mode mode) {
     }
 }
 
-int main(void) {
-    const Light held = dim;
-    const uint32_t ofFile = fileConst(held);
+uint32_t runLabe(void) {
+    const LightLabe held = dimLabe;
+    const uint32_t ofFile = fileConstLabe(held);
     if (ofFile != 2) {
         return 1U;
     }
-    const uint32_t ofMember = fileConst(Light__dim);
+    const uint32_t ofMember = fileConstLabe(LightLabe__dimLabe);
     if (ofMember != 3) {
         return 2U;
     }
-    const uint32_t ofLocal = localConst(Light__dim);
+    const uint32_t ofLocal = localConstLabe(LightLabe__dimLabe);
     if (ofLocal != 1) {
         return 3U;
     }
-    const uint32_t notLocal = localConst(Light__dark);
+    const uint32_t notLocal = localConstLabe(LightLabe__dark);
     if (notLocal != 2) {
         return 4U;
     }
-    const uint32_t ofScope = Panel__scopeConst(Light__dark);
+    const uint32_t ofScope = PanelLabe__scopeConst(LightLabe__dark);
     if (ofScope != 1) {
         return 5U;
     }
-    const uint32_t notScope = Panel__scopeConst(Light__bright);
+    const uint32_t notScope = PanelLabe__scopeConst(LightLabe__bright);
     if (notScope != 3) {
         return 6U;
     }
-    const uint32_t ofEnum = headerConstant(MachineKind__busy);
+    const uint32_t ofEnum = headerConstant(MachineKindMachine__busy);
     if (ofEnum != 2) {
         return 7U;
     }
-    const uint32_t lastOfEnum = headerConstant(MachineKind__off);
+    const uint32_t lastOfEnum = headerConstant(MachineKindMachine__off);
     if (lastOfEnum != 3) {
         return 8U;
     }
@@ -181,19 +181,19 @@ int main(void) {
     if (ofHeader != 2) {
         return 9U;
     }
-    const uint32_t ofNumber = number(3U);
+    const uint32_t ofNumber = numberLabe(3U);
     if (ofNumber != 1) {
         return 10U;
     }
-    const uint32_t ofOther = number(9U);
+    const uint32_t ofOther = numberLabe(9U);
     if (ofOther != 2) {
         return 11U;
     }
-    const uint32_t ofMacro = headerNames(Mode__paused);
+    const uint32_t ofMacro = headerNames(ModeLabe__paused);
     if (ofMacro != 1) {
         return 12U;
     }
-    const uint32_t ofVariable = headerNames(Mode__running);
+    const uint32_t ofVariable = headerNames(ModeLabe__running);
     if (ofVariable != 2) {
         return 13U;
     }

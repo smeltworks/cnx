@@ -18,7 +18,7 @@
 // Control: a function NOT registered with the typedef keeps ADR-006 reference
 // semantics, so in C++ its parameter is a `const Full&` and a whole-value use
 // stays the bare name.
-#include "full_cb.h"
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/full_cb.h"
 
 #include <stdint.h>
 
@@ -45,16 +45,16 @@ uint32_t plainSnapshot(const Full* f) {
     return copy.pokes;
 }
 
-int main(void) {
+uint32_t runPromoted(void) {
     Full f = { .pokes = 1U };
     full_register(onFull);
     full_invoke(&f);
     if (f.pokes != 11) {
-        return 1;
+        return 1U;
     }
     const uint32_t snapshot = plainSnapshot(&f);
     if (snapshot != 11) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

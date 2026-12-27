@@ -36,52 +36,52 @@ bitmap16 TimerConfig {
 }
 
 // Register using multiple bitmap types as members
-register UartPort {
+register UartPortBitfield {
     0x00 rw UARTControl CTRL,
     0x04 ro UARTStatus STATUS,
     0x08 rw u8 DATA,
 }
 
-UartPort UART(0x40010000);
+UartPortBitfield UARTBitfield(0x40010000);
 
-register Timer {
+register TimerBitfield {
     0x00 rw TimerConfig CONFIG,
     0x04 ro u32 COUNT,
     0x08 rw u32 RELOAD,
 }
 
-Timer TIMER(0x40020000);
+TimerBitfield TIMERBitfield(0x40020000);
 
 void configureUART() {
-    UART.CTRL.Enable <- true;
-    UART.CTRL.TxEnable <- true;
-    UART.CTRL.RxEnable <- true;
-    UART.CTRL.DataBits <- 3; // 8-bit mode
+    UARTBitfield.CTRL.Enable <- true;
+    UARTBitfield.CTRL.TxEnable <- true;
+    UARTBitfield.CTRL.RxEnable <- true;
+    UARTBitfield.CTRL.DataBits <- 3; // 8-bit mode
 }
 
 bool isUARTReady() {
-    return UART.STATUS.TxReady;
+    return UARTBitfield.STATUS.TxReady;
 }
 
 void configureTimer(u8 prescale) {
-    TIMER.CONFIG.Enable <- false;
-    TIMER.CONFIG.Prescaler <- prescale;
-    TIMER.CONFIG.AutoReload <- true;
-    TIMER.CONFIG.Interrupt <- true;
-    TIMER.CONFIG.Enable <- true;
+    TIMERBitfield.CONFIG.Enable <- false;
+    TIMERBitfield.CONFIG.Prescaler <- prescale;
+    TIMERBitfield.CONFIG.AutoReload <- true;
+    TIMERBitfield.CONFIG.Interrupt <- true;
+    TIMERBitfield.CONFIG.Enable <- true;
 }
 
-void main() {
+void entryBitfield() {
     configureUART();
 
     bool uartReady <- isUARTReady();
     if (uartReady = true) {
-        UART.DATA <- 0x55;
+        UARTBitfield.DATA <- 0x55;
     }
 
     configureTimer(100);
 
-    bool hasError <- UART.STATUS.OverrunErr;
-    bool isBusy <- UART.STATUS.Busy;
-    u8 dataBits <- UART.CTRL.DataBits;
+    bool hasError <- UARTBitfield.STATUS.OverrunErr;
+    bool isBusy <- UARTBitfield.STATUS.Busy;
+    u8 dataBits <- UARTBitfield.CTRL.DataBits;
 }

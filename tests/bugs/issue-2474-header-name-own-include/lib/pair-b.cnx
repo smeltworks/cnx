@@ -2,6 +2,6 @@
 // so a-pair.h's fields must not answer for it.
 #include "b-pair.h"
 
-u32 pairBytesB() {
+u32 pairBytesBPairB() {
     return Pair.type_byte_length;
 }

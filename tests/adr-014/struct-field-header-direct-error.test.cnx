@@ -10,19 +10,19 @@
 // controls, and a name it declares neither way is E0963.
 #include "lib/struct-field-header.h"
 
-struct Local {
+struct LocalDirect {
     HeaderPoint g;
 }
 
 HeaderPoint direct <- { a: 1, zz: 2, flag: 0, spare: 0 };
-Local own <- { g: { a: 1, nope: 3, flag: 0, spare: 0 } };
+LocalDirect ownDirect <- { g: { a: 1, nope: 3, flag: 0, spare: 0 } };
 HeaderVariant variant <- { kind: 1, i: 2 };
 
-i32 named(HeaderNamed n) {
+i32 namedDirect(HeaderNamed n) {
     return n.value + n.level + n.NAMED_GONE;
 }
 
-i32 f(HeaderFramed framed, HeaderTraced traced) {
+i32 fDirect(HeaderFramed framed, HeaderTraced traced) {
     mut HeaderPoint local <- { a: 1, flag: 1, spare: 0 };
     local.zz <- 2;
     u32 bit <- local.flag + traced.trace;
@@ -33,10 +33,10 @@ i32 f(HeaderFramed framed, HeaderTraced traced) {
         spare: 0
     }; c.a < 4; c.a +<- 1) {}
     i32 controls <- variant.i + framed.id + local.a;
-    return direct.missing + own.g.absent + controls;
+    return direct.missing + ownDirect.g.absent + controls;
 }
 
-scope S {
+scope SDirect {
     HeaderPoint member <- { a: 1, other: 2, flag: 0, spare: 0 };
 
     public i32 method() {

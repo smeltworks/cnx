@@ -1,26 +1,26 @@
 // Test: Compound assignment on multi-dimensional arrays
 // Verifies fix for line 4073 in CodeGenerator.ts
-mut u8[4][4] matrix;
+mut u8[4][4] matrixCom;
 
-i32 main() {
+i32 entryCom() {
     // Initialize
-    matrix[0][0] <- 10;
-    matrix[1][1] <- 20;
-    matrix[2][2] <- 100;
+    matrixCom[0][0] <- 10;
+    matrixCom[1][1] <- 20;
+    matrixCom[2][2] <- 100;
 
     // Compound assignments on 2D array
-    matrix[0][0] +<- 5; // 10 + 5 = 15
-    matrix[1][1] -<- 8; // 20 - 8 = 12
-    matrix[2][2] *<- 2; // 100 * 2 = 200
+    matrixCom[0][0] +<- 5; // 10 + 5 = 15
+    matrixCom[1][1] -<- 8; // 20 - 8 = 12
+    matrixCom[2][2] *<- 2; // 100 * 2 = 200
 
     // Verify
-    if (matrix[0][0] != 15) {
+    if (matrixCom[0][0] != 15) {
         return 1;
     }
-    if (matrix[1][1] != 12) {
+    if (matrixCom[1][1] != 12) {
         return 1;
     }
-    if (matrix[2][2] != 200) {
+    if (matrixCom[2][2] != 200) {
         return 1;
     }
 

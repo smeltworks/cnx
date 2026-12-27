@@ -10,15 +10,15 @@
 // test-execution
 // #1538: the same two scopes in the other order. The answer must not depend
 // on which scope is written last.
-/* Scope: Big */
-const uint8_t Big__N = 10U;
-const uint8_t Big__b[10] = {};
+/* Scope: BigFirst */
+const uint8_t BigFirst__N = 10U;
+const uint8_t BigFirst__b[10] = {};
 
-/* Scope: Small */
-const uint8_t Small__N = 2U;
-const uint8_t Small__t[2] = {};
+/* Scope: SmallFirst */
+const uint8_t SmallFirst__N = 2U;
+const uint8_t SmallFirst__t[2] = {};
 
-int main(void) {
+uint32_t runFirst(void) {
     const uint32_t small = 2;
     if (small != 2) {
         return 1U;

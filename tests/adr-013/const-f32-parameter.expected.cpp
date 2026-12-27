@@ -18,7 +18,7 @@ float doubleConstF32(const float value) {
     return value * 2.0;
 }
 
-int main(void) {
+uint32_t runF32Parameter(void) {
     const float result = readConstF32(3.14);
     if (result < 3.13) {
         return 1U;

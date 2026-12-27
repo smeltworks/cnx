@@ -7,28 +7,28 @@
 #include "tagged.cnx"
 #include "typedefed.cnx"
 
-i32 main() {
-    u8 tagged <- taggedValue();
+u32 runStructKeyword() {
+    u8 tagged <- taggedValueTagged();
     if (tagged != 7) {
         return 1;
     }
-    u32 typedefed <- typedefedValue();
+    u32 typedefed <- typedefedValueTypedefed();
     if (typedefed != 6) {
         return 2;
     }
-    u32 taggedSize <- taggedBytes();
+    u32 taggedSize <- taggedBytesTagged();
     if (taggedSize != 1) {
         return 3;
     }
-    u32 typedefedSize <- typedefedBytes();
+    u32 typedefedSize <- typedefedBytesTypedefed();
     if (typedefedSize != 8) {
         return 4;
     }
-    u32 taggedBufferSize <- taggedBufferBytes();
+    u32 taggedBufferSize <- taggedBufferBytesTagged();
     if (taggedBufferSize != 1) {
         return 5;
     }
-    u32 typedefedBufferSize <- typedefedBufferBytes();
+    u32 typedefedBufferSize <- typedefedBufferBytesTypedefed();
     if (typedefedBufferSize != 8) {
         return 6;
     }

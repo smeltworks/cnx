@@ -9,15 +9,15 @@
 
 // test-execution
 // Tests: Minimal enum test
-/* Scope: Motor */
+/* Scope: MotorMinimal */
 
-Motor__EMode Motor__getMode(void) {
-    return Motor__EMode__OFF;
+MotorMinimal__EMode MotorMinimal__getMode(void) {
+    return MotorMinimal__EMode__OFF;
 }
 
-int main(void) {
-    const Motor__EMode motorMode = Motor__getMode();
-    if (motorMode != Motor__EMode__OFF) {
+uint32_t runMinimal(void) {
+    const MotorMinimal__EMode motorMode = MotorMinimal__getMode();
+    if (motorMode != MotorMinimal__EMode__OFF) {
         return 1U;
     }
     return 0U;

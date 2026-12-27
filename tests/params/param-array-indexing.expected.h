@@ -14,19 +14,20 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t result;
+extern const uint32_t resultParamArray;
 
 /* Function prototypes */
 void writeToParam(uint8_t buf[8], const uint32_t idx);
 uint8_t readFromParam(const uint8_t buf[4], const uint32_t idx);
-void copyElement(const uint8_t src[4], uint8_t dst[4], const uint32_t idx);
-uint8_t readFirst(const uint8_t buf[4]);
+void copyElementParamArray(const uint8_t src[4], uint8_t dst[4], const uint32_t idx);
+uint8_t readFirstParamArray(const uint8_t buf[4]);
 void swapElements(uint8_t buf[8], const uint32_t i, const uint32_t j);
 void writeExplicit(uint8_t buf[8], const uint32_t idx);
-uint8_t getLowByte(const uint16_t value);
-uint8_t getHighByte(const uint16_t value);
+uint8_t getLowByteParamArray(const uint16_t value);
+uint8_t getHighByteParamArray(const uint16_t value);
 uint8_t getArrayBit(const uint8_t matrix[2][2], const uint32_t row, const uint32_t col, const uint32_t bit);
 void setArrayBit(uint8_t matrix[2][2], const uint32_t row, const uint32_t col, const uint32_t bit, const bool val);
+uint32_t runParamArray(void);
 
 #ifdef __cplusplus
 }

@@ -7,6 +7,6 @@
 // for. The author's mistake does not change because a header is absent, so the
 // code and the sentence do not change either.
 
-void allocateMemory() {
+void allocateMemoryWithout() {
     malloc(100);
 }

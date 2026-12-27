@@ -8,11 +8,11 @@
 // again is another value.
 #include "fp.h"
 
-f32 through(getter_t g) {
+f32 throughUncheckedCall(getter_t g) {
     return g();
 }
 
-f32 quarter() {
+f32 quarterUncheckedCall() {
     return 0.25;
 }
 
@@ -21,8 +21,8 @@ f32 elsewhere() {
 }
 
 // A parameter named like a function is the parameter, which can be NULL
-f32 shadowed(getter_t quarter) {
-    getter_t f <- quarter;
+f32 shadowedUncheckedCall(getter_t quarterUncheckedCall) {
+    getter_t f <- quarterUncheckedCall;
     return f();
 }
 
@@ -36,7 +36,7 @@ f32 guarded_in_branch(u32 n) {
     return h_getter();
 }
 
-u32 main() {
+u32 entryUncheckedCall() {
     f32 a <- h_getter();
     f32 b <- h_inline();
     f32 c <- h_ops.get();
@@ -52,7 +52,7 @@ u32 main() {
     if (h_getter = C_NULL) {
         f32 g <- h_getter();
     }
-    mut getter_t local <- quarter;
+    mut getter_t local <- quarterUncheckedCall;
     local <- h_getter;
     f32 k <- local();
     if (make_ops().get != C_NULL) {

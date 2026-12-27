@@ -3,24 +3,26 @@
  * A safer C for embedded systems
  */
 
+#include "angle-include-execution.test.hpp"
+
 // test-execution
 // A C header's include is searched for as a compiler searches it: an angle
 // include along the -I list, never beside the header, and a quoted one beside
 // the header first. `lib/sensor.h`'s `#include <calibration.h>` is the
 // `calibration.h` in this directory, not `lib/calibration.h`, and its
 // `#include "units.h"` is `lib/units.h`, not the `units.h` here.
-#include "lib/sensor.h"
+#include "../../../../../tests/bugs/issue-angle-include-search-path/lib/sensor.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runAngleExecution(void) {
     const uint8_t offset = calibration_offset();
     const uint8_t scale = units_scale();
     if (offset != 2) {
-        return 1;
+        return 1U;
     }
     if (scale != 3) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

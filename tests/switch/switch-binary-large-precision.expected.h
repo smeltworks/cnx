@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t result;
+extern uint32_t resultBinaryLarge;
 
 /* Function prototypes */
 void testLargeBinaryPrecision(const uint64_t val);
 void testVeryLargeBinary(const uint64_t val);
+uint32_t runBinaryLarge(void);
 
 #ifdef __cplusplus
 }

@@ -3,10 +3,10 @@
 // it returns size_t and comparing it with a signed value is E0810.
 #include <string.h>
 
-string<16> s <- "abc";
-i32 neg <- -5;
-mut bool b <- false;
+string<16> sSigned <- "abc";
+i32 negSigned <- -5;
+mut bool bSigned <- false;
 
-void f() {
-    b <- strlen(s) > neg;
+void fSigned() {
+    bSigned <- strlen(sSigned) > negSigned;
 }

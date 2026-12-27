@@ -7,27 +7,27 @@
 // E0810 covers (E0812). A C header is not an include hop.
 #include "unreadable_macros.h"
 
-u32 count <- 3;
-f32 scale <- 2.5;
+u32 countSameFile <- 3;
+f32 scaleSameFile <- 2.5;
 
 // NEGATIVE CONTROLS -- the integer cast to the float's category, and the
 // macro cast to the type it has.
-f32 castCategory <- (f32)count * scale;
-u32 castMacro <- count + (u32)SCALED_CALL;
+f32 castCategorySameFile <- (f32)countSameFile * scaleSameFile;
+u32 castMacroSameFile <- countSameFile + (u32)SCALED_CALL;
 
 // ASSERTIONS -- global variable context.
-f32 mixedGlobal <- count * scale;
-u32 sumGlobal <- count + SCALED_CALL;
-u32 quotientGlobal <- count / SCALED_CALL;
+f32 mixedGlobalSameFile <- countSameFile * scaleSameFile;
+u32 sumGlobalSameFile <- countSameFile + SCALED_CALL;
+u32 quotientGlobalSameFile <- countSameFile / SCALED_CALL;
 
-void f() {
+void fSameFile() {
     // ASSERTIONS -- top-level function context.
-    f32 mixed <- count * scale;
-    u32 sum <- count + SCALED_CALL;
-    u32 quotient <- count / SCALED_CALL;
+    f32 mixed <- countSameFile * scaleSameFile;
+    u32 sum <- countSameFile + SCALED_CALL;
+    u32 quotient <- countSameFile / SCALED_CALL;
 }
 
-scope S {
+scope SSameFile {
     u32 n <- 4;
     f32 k <- 1.5;
 

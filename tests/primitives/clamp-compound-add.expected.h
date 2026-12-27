@@ -13,7 +13,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t brightness;
+extern uint8_t brightnessAdd;
+
+/* Function prototypes */
+void entryAdd(void);
 
 #ifdef __cplusplus
 }

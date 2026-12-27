@@ -13,7 +13,7 @@
 
 #include <stdint.h>
 
-int main(void) {
-    GPIO1__DR = 1U;
-    GPIO2__DR = GPIO1__PSR;
+void entryInstance(void) {
+    GPIO1Ports__DR = 1U;
+    GPIO2Instance__DR = GPIO1Ports__PSR;
 }

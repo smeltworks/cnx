@@ -3,25 +3,25 @@
 // #2583 rule 7: a read of an enum-typed field gives the enum, so assigning it
 // to an integer is ADR-024's E0945, as for any enum.
 
-enum GpioMode {
+enum GpioModeInteger {
     Input,
     Output,
     Alternate,
     Analog
 }
 
-bitmap8 GpioModePair {
-    GpioMode MODE0[2],
-    GpioMode MODE1[2],
+bitmap8 GpioModePairInteger {
+    GpioModeInteger MODE0[2],
+    GpioModeInteger MODE1[2],
     Reserved[4]
 }
 
-void main() {
-    mut GpioModePair pair <- 0;
-    pair.MODE1 <- GpioMode.Output;
+void entryInteger() {
+    mut GpioModePairInteger pair <- 0;
+    pair.MODE1 <- GpioModeInteger.Output;
 
     // NEGATIVE CONTROLS: the enum, and the conversion said out loud
-    GpioMode mode <- pair.MODE1;
+    GpioModeInteger mode <- pair.MODE1;
     u8 converted <- (u8)pair.MODE1;
 
     u8 n <- pair.MODE1;

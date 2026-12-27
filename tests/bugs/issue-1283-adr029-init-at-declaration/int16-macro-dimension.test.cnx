@@ -6,16 +6,16 @@
 #pragma target atmega328p
 #include "int16/sizes.h"
 
-u32 onSample(u32 input) {
+u32 onSampleInt16(u32 input) {
     return input + 1;
 }
 
-struct Bank {
-    onSample[N_WIDE_HANDLERS] handlers;
+struct BankInt16 {
+    onSampleInt16[N_WIDE_HANDLERS] handlers;
 }
 
-mut Bank bank;
+mut BankInt16 bankInt16;
 
-u32 main() {
+u32 entryInt16() {
     return 0;
 }

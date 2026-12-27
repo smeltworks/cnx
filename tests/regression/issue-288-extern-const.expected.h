@@ -22,6 +22,7 @@ extern const uint32_t ExternConstTest__MAGIC_NUMBER;
 bool ExternConstTest__isSuccess(const uint8_t status);
 uint8_t ExternConstTest__getErrorCode(void);
 uint32_t ExternConstTest__getMagic(void);
+uint32_t runExternConst(void);
 
 #ifdef __cplusplus
 }

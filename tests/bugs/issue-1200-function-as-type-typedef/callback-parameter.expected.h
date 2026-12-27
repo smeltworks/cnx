@@ -13,13 +13,13 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tickSource_fp)(void);
+typedef uint32_t (*tickSourceParameter_fp)(void);
 
 /* Function prototypes */
-uint32_t tickSource(void);
-uint32_t platformClock(void);
-uint32_t callIt(tickSource_fp source);
-void demo(void);
+uint32_t tickSourceParameter(void);
+uint32_t platformClockParameter(void);
+uint32_t callItParameter(tickSourceParameter_fp source);
+void demoParameter(void);
 
 #ifdef __cplusplus
 }

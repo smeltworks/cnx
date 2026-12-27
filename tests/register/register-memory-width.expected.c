@@ -46,7 +46,7 @@ void write8_at_24(const uint8_t data) {
     *((volatile uint8_t*)(0x40000003U)) = (data);
 }
 
-int main(void) {
+void entryMemoryWidth(void) {
     write32(0x12345678U);
     write16_at_0(0x1234U);
     write16_at_16(0x5678U);

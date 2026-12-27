@@ -13,13 +13,13 @@
 // was bit-indexed: `((address >> 1U) & 0x1U)`, which compiles where the class
 // converts to an integer and reads 1 for the octet 20. CONTROL: `highBit`, a
 // bit of an integer.
-#include "address.hpp"
+#include "../../../../../tests/bugs/issue-1609-class-subscript/address.hpp"
 #include "address-holder.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-Host host = {};
+HostAddress hostClassSubscript = {};
 
 uint8_t octet(const Address& address) {
     return address[1U];
@@ -38,65 +38,65 @@ bool highBit(const uint32_t bits) {
     return ((((bits >> 4U) & 0x1U)) != 0U);
 }
 
-int main(void) {
+uint32_t runClassSubscript(void) {
     Address local = {};
     if (local[1U] != 20) {
-        return 1;
+        return 1U;
     }
     const uint8_t passed = octet(local);
     if (passed != 20) {
-        return 2;
+        return 2U;
     }
     renumber(local);
     if (local[1U] != 21) {
-        return 3;
+        return 3U;
     }
     if (local[2U] != 31) {
-        return 4;
+        return 4U;
     }
     local[3] = 41;
     const uint8_t written = local[3U];
     if (written != 41) {
-        return 5;
+        return 5U;
     }
     const uint32_t shifted = local[1U] << 1U;
     if (shifted != 42) {
-        return 6;
+        return 6U;
     }
-    if (host.address[1U] != 20) {
-        return 7;
+    if (hostClassSubscript.address[1U] != 20) {
+        return 7U;
     }
-    host.peers[1][2] = 33;
-    if (host.peers[1U][2U] != 33) {
-        return 8;
+    hostClassSubscript.peers[1][2] = 33;
+    if (hostClassSubscript.peers[1U][2U] != 33) {
+        return 8U;
     }
-    if (host.peers[0U][2U] != 30) {
-        return 9;
+    if (hostClassSubscript.peers[0U][2U] != 30) {
+        return 9U;
     }
     Address pair[2] = {};
     pair[1][0] = 11;
     if (pair[1U][0U] != 11) {
-        return 10;
+        return 10U;
     }
     const uint8_t made = make_address()[1U];
     if (made != 20) {
-        return 11;
+        return 11U;
     }
     const Address* found = find_address();
     if ((*found)[3U] != 40) {
-        return 12;
+        return 12U;
     }
     if (found->count != 4) {
-        return 13;
+        return 13U;
     }
     const net::Frame frame = {};
     const uint8_t byte = frameByte(frame, 2U);
     if (byte != 70) {
-        return 14;
+        return 14U;
     }
     const bool high = highBit(16U);
     if (high != true) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

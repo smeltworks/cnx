@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-u8 main() {
+u8 entrySubstringSelf() {
     string<32> r <- "abc";
     string<32> t <- r[0, 2]; // control
     string<32> s <- s[0, 2]; // ERROR: reads itself

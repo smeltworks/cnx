@@ -4,24 +4,24 @@
 // When multiple enums have the same member name, the assignment target's type
 // determines which enum to use.
 
-enum Color {
+enum ColorAware {
     RED <- 0,
     GREEN <- 1,
     BLUE <- 2
 }
 
-enum Status {
+enum StatusAware {
     RED <- 10,
     YELLOW <- 20,
     GREEN <- 30
 }
 
 struct ColorConfig {
-    Color color;
+    ColorAware color;
 }
 
 struct StatusConfig {
-    Status status;
+    StatusAware status;
 }
 
 void setColorRed(mut ColorConfig cfg) {
@@ -36,16 +36,16 @@ void setStatusRed(mut StatusConfig cfg) {
     cfg.status <- RED;
 }
 
-u32 main() {
+u32 runAware() {
     // Test 1: Color.RED via type-aware resolution
-    mut ColorConfig colorCfg <- { color: Color.BLUE };
+    mut ColorConfig colorCfg <- { color: ColorAware.BLUE };
     setColorRed(colorCfg);
     if ((u32)colorCfg.color != 0) {
         return 1; // Color_RED = 0
     }
 
     // Test 2: Status.RED via type-aware resolution
-    mut StatusConfig statusCfg <- { status: Status.YELLOW };
+    mut StatusConfig statusCfg <- { status: StatusAware.YELLOW };
     setStatusRed(statusCfg);
     if ((u32)statusCfg.status != 10) {
         return 2; // Status_RED = 10

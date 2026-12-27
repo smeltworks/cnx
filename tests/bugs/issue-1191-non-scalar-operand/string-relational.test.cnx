@@ -1,7 +1,7 @@
 // test-error
 // E0925: a string takes '+' and the comparisons only; '-' is not one (#1956 orders strings by content)
 
-void main() {
+void entryRelational() {
     string<4> a <- "ab";
     string<4> b <- "cd";
     string<4> d <- a - b;

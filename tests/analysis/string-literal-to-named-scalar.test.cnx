@@ -1,11 +1,11 @@
 // test-error
 // Tests: E0914 -- a string lands in no enum or bitmap
-enum EColor {
+enum EColorNamedScalar {
     RED,
     GREEN
 }
 
-bitmap8 Flags {
+bitmap8 FlagsNamedScalar {
     a,
     b,
     c,
@@ -16,7 +16,7 @@ bitmap8 Flags {
     h
 }
 
-scope S {
+scope SNamedScalar {
     enum ELocal {
         X,
         Y
@@ -28,8 +28,8 @@ scope S {
     }
 }
 
-u32 main() {
-    EColor c <- "RED";
-    Flags f <- "x";
+u32 entryNamedScalar() {
+    EColorNamedScalar c <- "RED";
+    FlagsNamedScalar f <- "x";
     return 0;
 }

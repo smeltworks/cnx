@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "integer-modulo-valid.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: Integer modulo should work correctly (no error)
 // The % operator is valid for integer types
-int main(void) {
+uint32_t runModulo(void) {
     const uint32_t a = 10U;
     const uint32_t b = 3U;
     const uint32_t result = a % b;

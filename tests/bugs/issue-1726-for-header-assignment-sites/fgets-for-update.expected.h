@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern char buffer[65];
+extern char bufferFgets[65];
+
+/* Function prototypes */
+uint32_t entryFgets(void);
 
 #ifdef __cplusplus
 }

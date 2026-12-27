@@ -22,7 +22,10 @@ extern "C" {
 typedef uint8_t LocalFlags;
 
 /* External variables */
-extern LocalFlags local;
+extern LocalFlags localCrossBitmap;
+
+/* Function prototypes */
+uint32_t runCrossBitmap(void);
 
 #ifdef __cplusplus
 }

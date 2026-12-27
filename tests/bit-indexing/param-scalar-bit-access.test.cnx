@@ -37,7 +37,7 @@ u16 setLowByteOfParam(mut u16 v) {
     return v;
 }
 
-u32 main() {
+u32 runParamScalar() {
     // Matches local-variable behavior in tests/bit-indexing/bit-single-read.test.cnx
     u32 withBit4 <- 16; // 0b10000
     bool bit4Set <- bitOfParam(withBit4);

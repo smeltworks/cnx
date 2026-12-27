@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "use-c-typedef-struct.test.hpp"
+
 // test-execution
 // test-coverage: 30-use-c-typedef-struct
 // Tests: Using C typedef'd struct types from header
@@ -11,7 +13,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runTypedefStruct(void) {
     Point2D p = {};
     p.x = 10;
     p.y = 20;

@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Sensor__doubled(void);
+uint32_t SensorProvider__doubled(void);
+uint32_t runReopen(void);
 
 #ifdef __cplusplus
 }

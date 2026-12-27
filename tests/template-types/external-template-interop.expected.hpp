@@ -12,6 +12,7 @@ extern "C" {
 
 /* Function prototypes */
 void CANHandler__init(void);
+void entryInterop(void);
 
 #ifdef __cplusplus
 }

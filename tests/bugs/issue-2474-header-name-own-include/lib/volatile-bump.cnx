@@ -2,10 +2,10 @@
 // parameter may not take it, whichever header the build read first.
 #include "volatile-state.h"
 
-void bump(mut u32 n) {
+void bumpVolatileBump(mut u32 n) {
     n <- n + 1;
 }
 
 void bumpVolatile() {
-    bump(state);
+    bumpVolatileBump(state);
 }

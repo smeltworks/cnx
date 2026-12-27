@@ -3,8 +3,8 @@
 // is an array, which decays when passed whole.
 #include "pts.h"
 
-mut CPoint[2] sharedPts;
+mut CPoint[2] sharedPtsShared;
 
-scope Rack {
+scope RackShared {
     public mut CPoint[2] slots;
 }

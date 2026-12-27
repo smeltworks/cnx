@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint16_t getMax(const uint16_t a, const uint16_t b);
-uint16_t getMin(const uint16_t a, const uint16_t b);
+uint16_t getMaxTernaryU16(const uint16_t a, const uint16_t b);
+uint16_t getMinTernaryU16(const uint16_t a, const uint16_t b);
+uint32_t runTernaryU16(void);
 
 #ifdef __cplusplus
 }

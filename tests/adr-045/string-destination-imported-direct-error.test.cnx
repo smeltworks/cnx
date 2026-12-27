@@ -4,12 +4,12 @@
 // the capacity the value must fit is the imported declaration's.
 #include "string-declarations.cnx"
 
-void fill() {
-    narrowShared <- "toolong";
+void fillDestination() {
+    narrowSharedString <- "toolong";
 }
 
-scope Writer {
+scope WriterDestination {
     public void go() {
-        global.narrowShared <- "toolong";
+        global.narrowSharedString <- "toolong";
     }
 }

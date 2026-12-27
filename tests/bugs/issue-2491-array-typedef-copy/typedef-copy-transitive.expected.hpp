@@ -6,14 +6,19 @@
  * Header file for cross-language interoperability
  */
 
-#include "hw-relay.h"
+#include <stdint.h>
+#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw-relay.h"
+#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const hw_bytes_t pattern;
+extern const hw_bytes_t patternTypedefTransitive;
+
+/* Function prototypes */
+uint32_t runTypedefTransitive(void);
 
 #ifdef __cplusplus
 }

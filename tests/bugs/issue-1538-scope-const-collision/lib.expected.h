@@ -13,8 +13,8 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t Small__N;
-extern const uint8_t Small__t[2];
+extern const uint8_t SmallLib__N;
+extern const uint8_t SmallLib__t[2];
 
 #ifdef __cplusplus
 }

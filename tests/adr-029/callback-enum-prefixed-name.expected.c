@@ -15,19 +15,19 @@ uint32_t ETick(void) {
     return 3U;
 }
 
-Clock Clock_init(void) {
-    Clock value = { .handler = ETick };
+ClockEnum ClockEnum_init(void) {
+    ClockEnum value = { .handler = ETick };
     return value;
 }
 
-uint32_t run(ETick_fp cb) {
+uint32_t runEnum(ETick_fp cb) {
     return cb();
 }
 
-int main(void) {
+uint32_t runTestEnum(void) {
     const ETick_fp local = ETick;
-    const Clock clock = { .handler = ETick };
-    const uint32_t viaParam = run(ETick);
+    const ClockEnum clock = { .handler = ETick };
+    const uint32_t viaParam = runEnum(ETick);
     const uint32_t viaLocal = local();
     const uint32_t viaField = clock.handler();
     if (viaParam != 3) {

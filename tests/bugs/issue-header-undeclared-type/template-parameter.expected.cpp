@@ -15,6 +15,6 @@
 
 #include <stdint.h>
 
-uint32_t measure(const Buffer<256,16> buffer) {
+uint32_t measureTemplate(const Buffer<256,16> buffer) {
     return 1U;
 }

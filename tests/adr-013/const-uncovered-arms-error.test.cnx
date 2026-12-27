@@ -4,35 +4,35 @@
 // member through `this.` and `global.`, a const array parameter's element, a
 // const struct parameter's field, a const struct variable's field, the `for`
 // header forms (the holes #1322 closed -- they never reached the check and
-// emitted `K += 1` against a `const`), and a const passed to a non-const
+// emitted `KArms += 1` against a `const`), and a const passed to a non-const
 // parameter, including a scope method's.
 
-struct Cfg {
+struct CfgArms {
     u8 x;
 }
 
-u8 K <- 1;
+u8 KArms <- 1;
 
-void take(mut u8 v) {
+void takeArms(mut u8 v) {
     v <- 1;
 }
 
-void keep(u8 v) {
+void keepArms(u8 v) {
     u8 copy <- v;
 }
 
-u8 echo(mut u8 v) {
+u8 echoArms(mut u8 v) {
     v <- 1;
     return v;
 }
 
 // ASSERTION 0 -- a global initializer passing a const.
-u8 seededGlobal <- echo(K);
+u8 seededGlobal <- echoArms(KArms);
 
 // NEGATIVE CONTROLS -- every form on a mutable binding, a const read, and a
 // const passed to a const parameter.
-void controls(mut u8 p, mut u8[4] arr, mut Cfg c) {
-    mut u8 local <- K;
+void controlsArms(mut u8 p, mut u8[4] arr, mut CfgArms c) {
+    mut u8 local <- KArms;
     p <- 1;
     arr[0] <- 1;
     c.x <- 1;
@@ -40,44 +40,44 @@ void controls(mut u8 p, mut u8[4] arr, mut Cfg c) {
         local +<- 1;
     }
     for (local <- 0; local < 3; local +<- 1) {}
-    keep(K);
-    take(local);
+    keepArms(KArms);
+    takeArms(local);
 }
 
 // ASSERTIONS 1-2 -- a const array parameter's element and a const struct
 // parameter's field.
-void params(u8[4] table, Cfg cfg) {
+void params(u8[4] table, CfgArms cfg) {
     table[0] <- 1;
     cfg.x <- 2;
 }
 
-void main() {
-    Cfg cfg <- { x: 1 };
+void entryArms() {
+    CfgArms cfg <- { x: 1 };
     // ASSERTION 3 -- a const struct variable's field.
     cfg.x <- 2;
     // ASSERTIONS 4-5 -- the `for` header forms (closed holes).
-    for (K <- 0; K < 3; K +<- 1) {}
+    for (KArms <- 0; KArms < 3; KArms +<- 1) {}
     // ASSERTION 6 -- a const passed to a non-const parameter.
-    take(K);
+    takeArms(KArms);
 }
 
-scope Board {
+scope BoardArms {
     u8 STEP <- 2;
     mut u8 count <- 0;
 
     // ASSERTION 10 -- a scope member initializer passing a const.
-    u8 seeded <- echo(K);
+    u8 seeded <- echoArms(KArms);
 
     public void bump(mut u8 v) {
         this.count +<- v;
         v <- 0;
     }
 
-    // ASSERTIONS 7-9 -- `this.STEP`, `global.K`, and a scope method's
+    // ASSERTIONS 7-9 -- `this.STEP`, `global.KArms`, and a scope method's
     // `mut` parameter given a read-only scope member.
     public void go() {
         this.STEP <- 3;
-        global.K <- 4;
+        global.KArms <- 4;
         this.bump(this.STEP);
 
         // ASSERTION 11 -- the same callee named BARE. ADR-057 resolves an

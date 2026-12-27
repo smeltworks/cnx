@@ -4,7 +4,7 @@
 // enum -- bare (ADR-057) and through this. -- and by a file-level enum
 // through global.
 
-enum Speed {
+enum SpeedScoped {
     Slow,
     Medium,
     Fast,
@@ -14,11 +14,11 @@ enum Speed {
 // A pattern known only at run time. Written whole, it is clamped into each
 // typed field's enum (ADR-034), so the field reads back that member and the
 // read's own clamp, which a register's hardware value needs, changes nothing.
-u8 atRunTime(u8 bits) {
+u8 atRunTimeScoped(u8 bits) {
     return bits;
 }
 
-scope Motor {
+scope MotorScoped {
     enum Direction {
         Forward,
         Reverse
@@ -28,7 +28,7 @@ scope Motor {
         Direction DIRECTION,
         this.Direction BRAKE,
         Direction SPARE[2],
-        global.Speed SPEED[2],
+        global.SpeedScoped SPEED[2],
         REST[2]
     }
 
@@ -36,7 +36,7 @@ scope Motor {
         mut Control control <- 0;
         control.DIRECTION <- Direction.Reverse;
         control.BRAKE <- this.Direction.Forward;
-        control.SPEED <- global.Speed.Fast;
+        control.SPEED <- global.SpeedScoped.Fast;
         if (control != 0x21) {
             return 1;
         }
@@ -44,11 +44,11 @@ scope Motor {
         if (direction != Direction.Reverse) {
             return 2;
         }
-        if (control.SPEED != global.Speed.Fast) {
+        if (control.SPEED != global.SpeedScoped.Fast) {
             return 3;
         }
         // SPARE holds a one-bit enum in two bits: 0b11 reads as Reverse
-        control <- atRunTime(0x0C);
+        control <- atRunTimeScoped(0x0C);
         if (control.SPARE != Direction.Reverse) {
             return 4;
         }
@@ -56,7 +56,7 @@ scope Motor {
     }
 }
 
-u32 main() {
-    u32 result <- Motor.run();
+u32 runScoped() {
+    u32 result <- MotorScoped.run();
     return result;
 }

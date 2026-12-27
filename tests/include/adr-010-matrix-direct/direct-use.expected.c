@@ -15,8 +15,8 @@
 // four positions are exercised, not once one of them is.
 //
 //   global variable    `gReading`, whose TYPE comes from the include
-//   scope member       `Consumer.cached`, same
-//   scope method       `Consumer.read`, which CALLS across the include
+//   scope member       `ConsumerDirectUse.cached`, same
+//   scope method       `ConsumerDirectUse.read`, which CALLS across the include
 //   top-level function `main`, same
 //
 // The two ways a cross-file declaration is reached -- named as a type, and
@@ -27,21 +27,21 @@
 
 #include <stdint.h>
 
-Reading gReading = {0};
+ReadingLib gReading = {0};
 
-/* Scope: Consumer */
-static const Reading Consumer__cached = { .value = 0U };
+/* Scope: ConsumerDirectUse */
+static const ReadingLib ConsumerDirectUse__cached = { .value = 0U };
 
-uint32_t Consumer__read(void) {
-    return readSensor();
+uint32_t ConsumerDirectUse__read(void) {
+    return readSensorLib();
 }
 
-int main(void) {
-    gReading.value = readSensor();
+uint32_t runDirectUse(void) {
+    gReading.value = readSensorLib();
     if (gReading.value != 42) {
         return 1U;
     }
-    const uint32_t viaScope = Consumer__read();
+    const uint32_t viaScope = ConsumerDirectUse__read();
     if (viaScope != 42) {
         return 2U;
     }

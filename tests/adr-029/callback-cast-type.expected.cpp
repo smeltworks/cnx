@@ -36,91 +36,91 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 }
 
 
-typedef uint32_t (*doubled_fp)(const uint32_t);
-typedef uint32_t (*Motor__tick_fp)(void);
-typedef uint32_t (*remoteFn_fp)(void);
+typedef uint32_t (*doubledCastType_fp)(const uint32_t);
+typedef uint32_t (*MotorCastType__tick_fp)(void);
+typedef uint32_t (*remoteFnCast_fp)(void);
 
 uint32_t helperFn(void) {
     return 7U;
 }
 
-uint32_t doubled(const uint32_t input) {
+uint32_t doubledCastType(const uint32_t input) {
     return cnx_clamp_mul_u32(input, 2U);
 }
 
-/* Scope: Motor */
+/* Scope: MotorCastType */
 
-uint32_t Motor__tick(void) {
+uint32_t MotorCastType__tick(void) {
     return 3U;
 }
 
-Holder Holder_init(void) {
-    Holder value = { helperFn };
+HolderCastType HolderCastType_init(void) {
+    HolderCastType value = { helperFn };
     return value;
 }
 
-uint32_t callThrough(helperFn_fp given) {
+uint32_t callThroughCastType(helperFn_fp given) {
     return given();
 }
 
-extern const helperFn_fp atFileScope = static_cast<helperFn_fp>(helperFn);
+extern const helperFn_fp atFileScopeCastType = static_cast<helperFn_fp>(helperFn);
 
-/* Scope: Panel */
-static const helperFn_fp Panel__action = static_cast<helperFn_fp>(helperFn);
+/* Scope: PanelCastType */
+static const helperFn_fp PanelCastType__action = static_cast<helperFn_fp>(helperFn);
 
-uint32_t Panel__fire(void) {
-    return Panel__action();
+uint32_t PanelCastType__fire(void) {
+    return PanelCastType__action();
 }
 
-int main(void) {
+uint32_t runCastType(void) {
     const helperFn_fp casted = static_cast<helperFn_fp>(helperFn);
     const uint32_t fromLocal = casted();
     if (fromLocal != 7) {
-        return 1;
+        return 1U;
     }
-    const uint32_t fromArgument = callThrough(static_cast<helperFn_fp>(helperFn));
+    const uint32_t fromArgument = callThroughCastType(static_cast<helperFn_fp>(helperFn));
     if (fromArgument != 7) {
-        return 2;
+        return 2U;
     }
-    const Holder holder = { .run = static_cast<helperFn_fp>(helperFn) };
+    const HolderCastType holder = { .run = static_cast<helperFn_fp>(helperFn) };
     const uint32_t fromField = holder.run();
     if (fromField != 7) {
-        return 3;
+        return 3U;
     }
     const helperFn_fp both[2] = {static_cast<helperFn_fp>(helperFn), helperFn};
     const helperFn_fp first = both[0U];
     const uint32_t fromElement = first();
     if (fromElement != 7) {
-        return 4;
+        return 4U;
     }
     helperFn_fp assigned = helperFn;
     assigned = static_cast<helperFn_fp>(helperFn);
     const uint32_t fromAssignment = assigned();
     if (fromAssignment != 7) {
-        return 5;
+        return 5U;
     }
-    const doubled_fp twice = static_cast<doubled_fp>(doubled);
+    const doubledCastType_fp twice = static_cast<doubledCastType_fp>(doubledCastType);
     const uint32_t fromParameter = twice(21U);
     if (fromParameter != 42) {
-        return 6;
+        return 6U;
     }
-    const Motor__tick_fp scoped = static_cast<Motor__tick_fp>(Motor__tick);
+    const MotorCastType__tick_fp scoped = static_cast<MotorCastType__tick_fp>(MotorCastType__tick);
     const uint32_t fromScope = scoped();
     if (fromScope != 3) {
-        return 7;
+        return 7U;
     }
-    const remoteFn_fp remote = static_cast<remoteFn_fp>(remoteFn);
+    const remoteFnCast_fp remote = static_cast<remoteFnCast_fp>(remoteFnCast);
     const uint32_t fromInclude = remote();
     if (fromInclude != 11) {
-        return 8;
+        return 8U;
     }
-    const uint32_t fromFileScope = atFileScope();
+    const uint32_t fromFileScope = atFileScopeCastType();
     if (fromFileScope != 7) {
-        return 9;
+        return 9U;
     }
-    const uint32_t fired = Panel__fire();
+    const uint32_t fired = PanelCastType__fire();
     if (fired != 7) {
-        return 10;
+        return 10U;
     }
-    return 0;
+    return 0U;
 }

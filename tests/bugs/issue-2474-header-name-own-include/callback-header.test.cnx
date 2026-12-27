@@ -4,7 +4,7 @@
 #include "lib/handler-a.cnx"
 #include "lib/handler-b.cnx"
 
-void main() {
-    useA();
-    useB();
+void entryCallbackHeader() {
+    useAHandler();
+    useBHandlerB();
 }

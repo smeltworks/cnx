@@ -9,7 +9,7 @@
 // #2334: ADR-015 gives every declaration without an initializer its zero, a
 // `for` header's included: an integer its 0, a pointer typedef its NULL, as
 // the body locals beside them have theirs.
-#include "user-pointer-typedefs.h"
+#include "../../../../../tests/bugs/issue-2334-for-header-declaration/user-pointer-typedefs.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -33,22 +33,22 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint8_t witness = 0U;
+uint8_t witnessHeaderZero = 0U;
 
-uint32_t total = 0U;
+uint32_t totalHeaderZero = 0U;
 
-bool matched = !true;
+bool matchedHeaderZero = !true;
 
-int main(void) {
+uint32_t entryHeaderZero(void) {
     const vhandle_t first = user_handle();
-    for (uint32_t i = 0; witness < 1; witness = cnx_clamp_add_u8(witness, 1U)) {
+    for (uint32_t i = 0; witnessHeaderZero < 1; witnessHeaderZero = cnx_clamp_add_u8(witnessHeaderZero, 1U)) {
         i = 2U;
-        total = cnx_clamp_add_u32(total, i);
+        totalHeaderZero = cnx_clamp_add_u32(totalHeaderZero, i);
     }
-    for (vhandle_t h = NULL; witness < 2; witness = cnx_clamp_add_u8(witness, 1U)) {
+    for (vhandle_t h = NULL; witnessHeaderZero < 2; witnessHeaderZero = cnx_clamp_add_u8(witnessHeaderZero, 1U)) {
         h = user_handle();
         if (h == first) {
-            matched = !false;
+            matchedHeaderZero = !false;
         }
     }
     uint32_t count = 0;
@@ -57,7 +57,7 @@ int main(void) {
     count = 3U;
     body = user_handle();
     if (body == first) {
-        total = cnx_clamp_add_u32(total, count);
+        totalHeaderZero = cnx_clamp_add_u32(totalHeaderZero, count);
     }
     return 0U;
 }

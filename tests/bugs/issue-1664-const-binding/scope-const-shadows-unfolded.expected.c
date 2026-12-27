@@ -8,24 +8,24 @@
 #include <stdint.h>
 
 // test-execution
-// #1664 review of C11: a scope's own `N` shadows the file-scope `N` whether
+// #1664 review of C11: a scope's own `NScopeUnfolded` shadows the file-scope `NScopeUnfolded` whether
 // or not it folds at compile time (ADR-057). The fold built its view from
 // folded consts only, so a scope const that did not fold (`7 % 4`, a C
 // macro, one declared further down) left the global's value in its place:
-// `arr[N]` below read 10 and was a false E0854, and a scope array sized by
-// such an `N` took the global's size silently.
-const uint32_t N = 10U;
+// `arr[NScopeUnfolded]` below read 10 and was a false E0854, and a scope array sized by
+// such an `NScopeUnfolded` took the global's size silently.
+const uint32_t NScopeUnfolded = 10U;
 
-/* Scope: S */
-const uint32_t S__N = 3U;
+/* Scope: SScopeUnfolded */
+const uint32_t SScopeUnfolded__NScopeUnfolded = 3U;
 
-uint8_t S__pick(void) {
+uint8_t SScopeUnfolded__pick(void) {
     const uint8_t arr[4] = {5U, 6U, 7U, 8U};
-    return arr[S__N];
+    return arr[SScopeUnfolded__NScopeUnfolded];
 }
 
-int main(void) {
-    const uint8_t picked = S__pick();
+uint32_t runScopeUnfolded(void) {
+    const uint8_t picked = SScopeUnfolded__pick();
     if (picked != 8) {
         return 1U;
     }

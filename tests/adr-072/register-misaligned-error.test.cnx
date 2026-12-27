@@ -5,7 +5,7 @@
 // unaligned access to device memory faults on Cortex-M. Ruling 13: only a
 // register that maps hardware is checked.
 
-register Odd {
+register OddMisaligned {
     0x00 rw u8 CTRL,
     0x02 rw u32 DATA,
     0x07 rw u16 HALF,
@@ -19,7 +19,7 @@ register Grouped {
     },
 }
 
-scope Board {
+scope BoardMisaligned {
     register Latch {
         0x01 rw u16 Q,
     }
@@ -28,7 +28,7 @@ scope Board {
 }
 
 // Ruling 13: each maps hardware, through an instance or a parameter
-Odd ODD0(0x40000000);
+OddMisaligned ODD0Misaligned(0x40000000);
 Grouped GR0(0x40001000);
 
 // negative control: each member on a multiple of its own size
@@ -42,4 +42,4 @@ register Aligned {
 
 Aligned AL(0x40002000);
 
-void main() {}
+void entryMisaligned() {}

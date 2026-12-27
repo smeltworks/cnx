@@ -4,24 +4,24 @@
 
 #include "types.cnx"
 
-u32 main() {
+u32 runEnumComparison() {
     // Initialize
-    config.items <- [{ assigned: MyEnum.A, padding: 0 }*];
-    config.items[0].assigned <- MyEnum.A;
-    config.items[1].assigned <- MyEnum.NONE;
+    configTypes.items <- [{ assigned: MyEnumTypes.A, padding: 0 }*];
+    configTypes.items[0].assigned <- MyEnumTypes.A;
+    configTypes.items[1].assigned <- MyEnumTypes.NONE;
 
     // Direct comparison - does this work without assigning to local var?
-    if (config.items[0].assigned != MyEnum.A) {
+    if (configTypes.items[0].assigned != MyEnumTypes.A) {
         return 1;
     }
-    if (config.items[1].assigned != MyEnum.NONE) {
+    if (configTypes.items[1].assigned != MyEnumTypes.NONE) {
         return 2;
     }
 
     // Comparison in loop
     mut u8 noneCount <- 0;
     for (mut u8 i <- 0; i < 2; i +<- 1) {
-        if (config.items[i].assigned = MyEnum.NONE) {
+        if (configTypes.items[i].assigned = MyEnumTypes.NONE) {
             noneCount +<- 1;
         }
     }

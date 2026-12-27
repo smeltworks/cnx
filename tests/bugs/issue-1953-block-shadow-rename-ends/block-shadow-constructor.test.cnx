@@ -5,18 +5,18 @@
 
 #include "Tally.hpp"
 
-u32 shared <- 4;
+u32 sharedBlockConstructor <- 4;
 
-u32 main() {
+u32 runBlockConstructor() {
     u32 flag <- 1;
     u8 seed <- 3;
     if (flag = 1) {
-        Tally shared(seed);
-        if (shared.start != 3) {
+        Tally sharedBlockConstructor(seed);
+        if (sharedBlockConstructor.start != 3) {
             return 1;
         }
     }
-    if (shared != 4) {
+    if (sharedBlockConstructor != 4) {
         return 2;
     }
     return 0;

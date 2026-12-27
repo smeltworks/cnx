@@ -18,6 +18,7 @@ extern const uint8_t ConstArrayTest__TABLE_SIZE;
 
 /* Function prototypes */
 uint8_t ConstArrayTest__lookup(const uint8_t index);
+uint32_t runCon(void);
 
 #ifdef __cplusplus
 }

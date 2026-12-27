@@ -3,12 +3,12 @@
 // Issue #2186: a field of a bitmap array that names no whole element -- a 1-D
 // array, a partially indexed 2-D array, an array struct member, and a read --
 // is E0921. A field belongs to one bitmap value; transpiling it gave C that gcc
-// rejects (`a1.A = true;`) at exit 0.
+// rejects (`a1BitmapArray.A = true;`) at exit 0.
 //
-// NEGATIVE CONTROL: the fully indexed `g2[1][0].A` writes one bitmap value and
+// NEGATIVE CONTROL: the fully indexed `g2BitmapArray[1][0].A` writes one bitmap value and
 // must stay silent.
 
-bitmap8 F {
+bitmap8 FBitmapArray {
     A,
     B,
     Mode[3],
@@ -17,26 +17,26 @@ bitmap8 F {
     E
 }
 
-struct H {
-    F[2] fls;
+struct HBitmapArray {
+    FBitmapArray[2] fls;
 }
 
-mut F[2] a1;
-mut F[2][2] g2;
-mut H h;
+mut FBitmapArray[2] a1BitmapArray;
+mut FBitmapArray[2][2] g2BitmapArray;
+mut HBitmapArray hBitmapArray;
 
-void writes() {
-    g2[1][0].A <- true;
-    a1.A <- true;
-    g2[1].A <- true;
-    h.fls.A <- true;
+void writesBitmapArray() {
+    g2BitmapArray[1][0].A <- true;
+    a1BitmapArray.A <- true;
+    g2BitmapArray[1].A <- true;
+    hBitmapArray.fls.A <- true;
 }
 
-bool reads() {
-    return a1.A;
+bool readsBitmapArray() {
+    return a1BitmapArray.A;
 }
 
-u32 main() {
-    writes();
+u32 entryBitmapArray() {
+    writesBitmapArray();
     return 0;
 }

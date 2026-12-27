@@ -92,7 +92,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_ModeMasked[2U] = {0U, 2U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -113,51 +113,51 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // read-modify-write is an interrupt-masked region. The result is clamped into
 // MODE's enum inside it, where it is computed (ADR-049), so no other context
 // sees 3, no Mode, in MODE. The host form is enum-field-compound-clamp.
-// `shared &<- raw | 0x10` keeps its operand one operand inside the masked
-// region: `shared & (raw | 0x10)`. An element of an `atomic` array with a
+// `sharedMasked &<- raw | 0x10` keeps its operand one operand inside the masked
+// region: `sharedMasked & (raw | 0x10)`. An element of an `atomic` array with a
 // subscript that has a side effect is reached once, through a temporary,
-// so `pick()` is called once; such an element takes no masked region yet
+// so `pickMasked()` is called once; such an element takes no masked region yet
 // (#2687).
 // NEGATIVE CONTROL: a bitmap with no enum-typed field computes its result
 // unclamped.
-volatile Control shared = 0x02;
+volatile ControlMasked sharedMasked = 0x02;
 
-volatile Plain counts = 0;
+volatile PlainMasked countsMasked = 0;
 
-volatile Control flags[2] = {0};
+volatile ControlMasked flagsMasked[2] = {0};
 
-uint32_t calls = 0U;
+uint32_t callsMasked = 0U;
 
-uint32_t pick(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
-    return calls % 2U;
+uint32_t pickMasked(void) {
+    callsMasked = cnx_clamp_add_u32(callsMasked, 1U);
+    return callsMasked % 2U;
 }
 
-void tick(const uint8_t raw) {
+void tickMasked(const uint8_t raw) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(shared, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+        sharedMasked = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(sharedMasked, 1), 0x3U, 0U, cnx_enum_runs_ModeMasked, 2U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)shared | (uint32_t)raw), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+        sharedMasked = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)sharedMasked | (uint32_t)raw), 0x3U, 0U, cnx_enum_runs_ModeMasked, 2U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        shared = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)shared & (uint32_t)(uint8_t)((uint32_t)raw | (uint32_t)0x10)), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+        sharedMasked = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)sharedMasked & (uint32_t)(uint8_t)((uint32_t)raw | (uint32_t)0x10)), 0x3U, 0U, cnx_enum_runs_ModeMasked, 2U);
         __cnx_set_PRIMASK(__primask);
     }
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &flags[pick()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(*cnx_tmp0, 1), 0x3U, 0U, cnx_enum_runs_Mode, 2U); }
+    { volatile uint8_t* cnx_tmp0 = &flagsMasked[pickMasked()]; *cnx_tmp0 = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(*cnx_tmp0, 1), 0x3U, 0U, cnx_enum_runs_ModeMasked, 2U); }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        counts = cnx_clamp_add_u8(counts, 1);
+        countsMasked = cnx_clamp_add_u8(countsMasked, 1);
         __cnx_set_PRIMASK(__primask);
     }
 }

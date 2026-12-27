@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t Small__N;
-extern const uint8_t Small__t[2];
-extern const uint8_t Big__N;
-extern const uint8_t Big__b[10];
+extern const uint8_t SmallSmallFirst__N;
+extern const uint8_t SmallSmallFirst__t[2];
+extern const uint8_t BigSmallFirst__N;
+extern const uint8_t BigSmallFirst__b[10];
+
+/* Function prototypes */
+uint32_t runSmallFirst(void);
 
 #ifdef __cplusplus
 }

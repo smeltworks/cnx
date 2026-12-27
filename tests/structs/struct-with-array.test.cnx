@@ -7,7 +7,7 @@ scope StructWithArray {
     }
 }
 
-void main() {
+void entryWithArray() {
     mut StructWithArray.Buffer buf;
     buf.len <- 0;
     buf.data[0] <- 0x41;

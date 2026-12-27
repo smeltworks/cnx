@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <string.h>
 
-extern const char line[257] = "";
+extern const char lineWhile[257] = "";
 
 extern const bool keepReading = !false;
 

@@ -4,12 +4,12 @@
 // ONE include hop(s) -- the array the clause cannot copy is the imported one.
 #include "matrix-lib.cnx"
 
-void fill() {
+void fillImported() {
     u8[4] local <- [0*];
     for (u32 k <- 0; k < 1; libRows <- local) {}
 }
 
-scope Filler {
+scope FillerImported {
     public void go() {
         u8[4] local <- [0*];
         for (u32 k <- 0; k < 1; global.libRows <- local) {}

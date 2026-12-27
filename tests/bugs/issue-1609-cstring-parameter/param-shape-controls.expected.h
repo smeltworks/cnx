@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t total;
+extern uint32_t totalControls;
 
 /* Function prototypes */
-void keep(const uint32_t value, uint32_t* counter, const char* name);
-void gather(const char* label);
-uint32_t pick(void);
+void keepControls(const uint32_t value, uint32_t* counter, const char* name);
+void gatherControls(const char* label);
+uint32_t pickControls(void);
+uint32_t runControls(void);
 
 #ifdef __cplusplus
 }

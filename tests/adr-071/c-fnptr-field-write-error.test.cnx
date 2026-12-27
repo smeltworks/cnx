@@ -7,7 +7,7 @@
 
 // The holder is run's parameter, so it is defined on entry (ADR-015).
 
-void run(Holder h) {
+void runFnptr(Holder h) {
     if (h.peek = C_NULL || h.fill = C_NULL) {
         return;
     }

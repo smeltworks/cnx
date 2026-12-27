@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-assign-local.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -25,7 +27,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // test-adr: 045
 // Issue #139: Test local string variable reassignment in function body
-int main(void) {
+uint32_t runAssignLocal(void) {
     char local[33] = "Initial";
     if ((uint32_t) strlen(local) != 7) {
         return 1U;

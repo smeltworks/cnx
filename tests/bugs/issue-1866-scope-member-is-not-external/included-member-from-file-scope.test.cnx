@@ -5,6 +5,6 @@
 // external function by its bare name.
 #include "scope-lib.cnx"
 
-void main() {
+void entryIncluded() {
     go();
 }

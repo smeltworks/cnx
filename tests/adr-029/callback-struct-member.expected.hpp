@@ -16,16 +16,17 @@ extern "C" {
 typedef uint32_t (*computeValue_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Processor {
+typedef struct ProcessorStructMember {
     computeValue_fp handler;
     uint32_t baseValue;
-} Processor;
+} ProcessorStructMember;
 
 /* Function prototypes */
 uint32_t computeValue(const uint32_t input);
 uint32_t tripleValue(const uint32_t input);
+uint32_t runStructMember(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Processor Processor_init(void);
+ProcessorStructMember ProcessorStructMember_init(void);
 
 #ifdef __cplusplus
 }

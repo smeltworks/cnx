@@ -2,15 +2,15 @@
 // Tests: 2D struct array access with variable indices
 // Coverage: Runtime index computation, nested loops
 
-struct Pixel {
+struct PixelVariableIndex {
     u8 r;
     u8 g;
     u8 b;
 }
 
-mut Pixel[4][4] image <- [[{ r: 0, g: 0, b: 0 }*]*];
+mut PixelVariableIndex[4][4] image <- [[{ r: 0, g: 0, b: 0 }*]*];
 
-u32 main() {
+u32 runVariableIndex() {
     // Fill with gradient using variable indices
     mut u32 y <- 0;
     while (y < 4) {

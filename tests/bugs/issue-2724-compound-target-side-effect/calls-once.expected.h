@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t calls;
-extern uint8_t table[4];
+extern uint32_t callsCallsOnce;
+extern uint8_t tableCallsOnce[4];
 
 /* Function prototypes */
-uint8_t next(void);
+uint8_t nextCallsOnce(void);
+uint32_t runCallsOnce(void);
 
 #ifdef __cplusplus
 }

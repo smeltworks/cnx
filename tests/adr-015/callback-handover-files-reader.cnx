@@ -1,11 +1,11 @@
 // The read both files' handovers reach (callback-handover-files-error)
 #include "callback-handover-timer.h"
 
-mut u32 count;
+mut u32 countReader;
 mut u32 beats <- 0;
 
 void ping() {
-    global.show(count);
+    global.show(countReader);
 }
 
 void pong() {

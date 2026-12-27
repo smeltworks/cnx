@@ -14,31 +14,34 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeStaticArm__Idle = 0,
+    ModeStaticArm__Run = 1,
+    ModeStaticArm__Fault = 2
+} ModeStaticArm;
 
 /* Bitmaps */
-/* Bitmap: Plain
+/* Bitmap: PlainStaticArm
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
-/* Bitmap: Control
+typedef uint8_t PlainStaticArm;
+/* Bitmap: ControlStaticArm
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
+typedef uint8_t ControlStaticArm;
 
 /* External variables */
-extern const uint8_t INTEGER;
-extern const Plain FIRST_KNOWN;
-extern const Plain FIRST_ALONE;
-extern const Plain SECOND_KNOWN;
-extern const Plain DEAD_SUM;
-extern const Plain DEAD_CAST;
-extern const Control TYPED_KNOWN;
+extern const uint8_t INTEGERStaticArm;
+extern const PlainStaticArm FIRST_KNOWNStaticArm;
+extern const PlainStaticArm FIRST_ALONE;
+extern const PlainStaticArm SECOND_KNOWN;
+extern const PlainStaticArm DEAD_SUMStaticArm;
+extern const PlainStaticArm DEAD_CAST;
+extern const ControlStaticArm TYPED_KNOWN;
+
+/* Function prototypes */
+uint32_t runStaticArm(void);
 
 #ifdef __cplusplus
 }

@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char names[3][9];
+extern const char namesString[3][9];
 
 /* Function prototypes */
 bool firstIsAb(void);

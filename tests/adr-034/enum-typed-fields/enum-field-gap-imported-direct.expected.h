@@ -14,14 +14,15 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Codes
+/* Bitmap: CodesGapDirect
  *   CODE: bits 0-1 (2 bits)
  *   Reserved: bits 2-7 (6 bits)
  */
-typedef uint8_t Codes;
+typedef uint8_t CodesGapDirect;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
+uint8_t atRunTimeGapDirect(const uint8_t bits);
+uint32_t runGapDirect(void);
 
 #ifdef __cplusplus
 }

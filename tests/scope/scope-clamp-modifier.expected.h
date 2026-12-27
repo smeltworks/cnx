@@ -29,6 +29,7 @@ void ClampTest__dimBrightness(void);
 void ClampTest__resetSensor(void);
 void ClampTest__setBrightness(const uint8_t val);
 void ClampTest__setSensorValue(const uint16_t val);
+uint32_t runClampModifier(void);
 
 #ifdef __cplusplus
 }

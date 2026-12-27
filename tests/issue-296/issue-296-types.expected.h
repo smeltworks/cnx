@@ -11,10 +11,10 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct AppData {
+typedef struct AppDataTypes {
     float humidity;
     float temperature;
-} AppData;
+} AppDataTypes;
 
 #ifdef __cplusplus
 }

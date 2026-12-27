@@ -14,4 +14,4 @@ enum EMax {
     MAX <- 0x7FFFFFFF
 }
 
-void main() {}
+void entryI32Range() {}

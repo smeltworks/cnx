@@ -41,45 +41,45 @@ static inline int64_t cnx_clamp_sub_i64(int64_t a, int64_t b) {
 // Tests: multi-dimensional i64 arrays (2D and 3D)
 // Validates array indexing, length properties, and nested iteration
 // Typical use case: timestamps, large counters, high-precision measurements
-int64_t matrix2d[4][8] = {};
+int64_t matrix2dI64Multi[4][8] = {};
 
-int64_t cube3d[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
+int64_t cube3dI64Multi[2][3][4] = {{{0}, {0}, {0}}, {{0}, {0}, {0}}};
 
-int main(void) {
-    matrix2d[0][0] = -9000000000000000000;
-    matrix2d[0][7] = 9000000000000000000;
-    matrix2d[1][3] = -5000000000000;
-    matrix2d[3][7] = 5000000000000;
-    if (matrix2d[0U][0U] != -9000000000000000000) {
+uint32_t runI64Multi(void) {
+    matrix2dI64Multi[0][0] = -9000000000000000000;
+    matrix2dI64Multi[0][7] = 9000000000000000000;
+    matrix2dI64Multi[1][3] = -5000000000000;
+    matrix2dI64Multi[3][7] = 5000000000000;
+    if (matrix2dI64Multi[0U][0U] != -9000000000000000000) {
         return 1U;
     }
-    if (matrix2d[0U][7U] != 9000000000000000000) {
+    if (matrix2dI64Multi[0U][7U] != 9000000000000000000) {
         return 2U;
     }
-    if (matrix2d[1U][3U] != -5000000000000) {
+    if (matrix2dI64Multi[1U][3U] != -5000000000000) {
         return 3U;
     }
-    if (matrix2d[3U][7U] != 5000000000000) {
+    if (matrix2dI64Multi[3U][7U] != 5000000000000) {
         return 4U;
     }
-    cube3d[0][0][0] = -1000000000000;
-    cube3d[0][0][3] = -100000000000;
-    cube3d[0][2][3] = 0;
-    cube3d[1][0][0] = 100000000000;
-    cube3d[1][2][3] = 8888888888888;
-    if (cube3d[0U][0U][0U] != -1000000000000) {
+    cube3dI64Multi[0][0][0] = -1000000000000;
+    cube3dI64Multi[0][0][3] = -100000000000;
+    cube3dI64Multi[0][2][3] = 0;
+    cube3dI64Multi[1][0][0] = 100000000000;
+    cube3dI64Multi[1][2][3] = 8888888888888;
+    if (cube3dI64Multi[0U][0U][0U] != -1000000000000) {
         return 5U;
     }
-    if (cube3d[0U][0U][3U] != -100000000000) {
+    if (cube3dI64Multi[0U][0U][3U] != -100000000000) {
         return 6U;
     }
-    if (cube3d[0U][2U][3U] != 0) {
+    if (cube3dI64Multi[0U][2U][3U] != 0) {
         return 7U;
     }
-    if (cube3d[1U][0U][0U] != 100000000000) {
+    if (cube3dI64Multi[1U][0U][0U] != 100000000000) {
         return 8U;
     }
-    if (cube3d[1U][2U][3U] != 8888888888888) {
+    if (cube3dI64Multi[1U][2U][3U] != 8888888888888) {
         return 9U;
     }
     if (4 != 4) {
@@ -105,39 +105,39 @@ int main(void) {
     }
     for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 8; j = cnx_clamp_add_u32(j, 1U)) {
-            matrix2d[i][j] = static_cast<int64_t>((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), j)));
+            matrix2dI64Multi[i][j] = static_cast<int64_t>((cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), j)));
         }
     }
-    if (matrix2d[0U][0U] != 0) {
+    if (matrix2dI64Multi[0U][0U] != 0) {
         return 17U;
     }
-    if (matrix2d[0U][7U] != 7) {
+    if (matrix2dI64Multi[0U][7U] != 7) {
         return 18U;
     }
-    if (matrix2d[1U][3U] != 103) {
+    if (matrix2dI64Multi[1U][3U] != 103) {
         return 19U;
     }
-    if (matrix2d[3U][7U] != 307) {
+    if (matrix2dI64Multi[3U][7U] != 307) {
         return 20U;
     }
     int64_t sum = 0;
     for (uint32_t i = 0U; i < 2; i = cnx_clamp_add_u32(i, 1U)) {
         for (uint32_t j = 0U; j < 3; j = cnx_clamp_add_u32(j, 1U)) {
             for (uint32_t k = 0U; k < 4; k = cnx_clamp_add_u32(k, 1U)) {
-                cube3d[i][j][k] = static_cast<int64_t>((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), cnx_clamp_mul_u32(j, 10)), k)));
-                sum = cnx_clamp_add_i64(sum, cube3d[i][j][k]);
+                cube3dI64Multi[i][j][k] = static_cast<int64_t>((cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_mul_u32(i, 100), cnx_clamp_mul_u32(j, 10)), k)));
+                sum = cnx_clamp_add_i64(sum, cube3dI64Multi[i][j][k]);
             }
         }
     }
     if (sum != 1476) {
         return 21U;
     }
-    matrix2d[2][4] = -9000000000000000000;
-    if (matrix2d[2U][4U] != -9000000000000000000) {
+    matrix2dI64Multi[2][4] = -9000000000000000000;
+    if (matrix2dI64Multi[2U][4U] != -9000000000000000000) {
         return 22U;
     }
-    matrix2d[3][7] = -555;
-    if (matrix2d[3U][7U] != -555) {
+    matrix2dI64Multi[3][7] = -555;
+    if (matrix2dI64Multi[3U][7U] != -555) {
         return 23U;
     }
     int64_t testArray[4][2] = {};

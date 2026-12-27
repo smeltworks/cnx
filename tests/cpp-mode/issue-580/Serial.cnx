@@ -1,7 +1,7 @@
 // test-cpp-only
 // Mock Serial for logging - does NOT modify Config
 
-scope Serial {
+scope SerialSerial {
     public void println(u32 msg) {
         // Just prints - doesn't modify anything
     }

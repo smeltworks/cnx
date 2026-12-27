@@ -36,7 +36,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // Tests: functions that use switch to compute return values
 // Coverage: Section 7 (Control Flow) - switch in function
 // Direct return from switch cases
-uint32_t getValue(const uint32_t code) {
+uint32_t getValueSwitchFunction(const uint32_t code) {
     switch (code) {
         case 0: {
             return 100U;
@@ -82,7 +82,7 @@ uint32_t computeWithSwitch(const uint32_t base, const uint32_t operation) {
 }
 
 // Switch with i8 return type (positive case labels only)
-int8_t getSignedValue(const int8_t selector) {
+int8_t getSignedValueSwitchFunction(const int8_t selector) {
     switch (selector) {
         case 0: {
             return 0;
@@ -172,7 +172,7 @@ uint32_t sumWithSwitchInLoop(const uint32_t count, const uint32_t mode) {
 }
 
 // Iterative factorial using switch (recursive calls forbidden by MISRA 17.2)
-uint32_t factorial(const uint32_t n) {
+uint32_t factorialSwitchFunction(const uint32_t n) {
     uint32_t result = 1U;
     uint32_t current = n;
     while (current > 1) {
@@ -183,7 +183,7 @@ uint32_t factorial(const uint32_t n) {
 }
 
 // Function that returns different types based on switch (positive case labels only)
-int16_t categorize(const int16_t value) {
+int16_t categorizeSwitchFunction(const int16_t value) {
     switch (value) {
         case 0: {
             return 0;
@@ -204,20 +204,20 @@ int16_t categorize(const int16_t value) {
     }
 }
 
-int main(void) {
-    const uint32_t v0 = getValue(0U);
+uint32_t runSwitchFunction(void) {
+    const uint32_t v0 = getValueSwitchFunction(0U);
     if (v0 != 100) {
         return 1U;
     }
-    const uint32_t v1 = getValue(1U);
+    const uint32_t v1 = getValueSwitchFunction(1U);
     if (v1 != 200) {
         return 2U;
     }
-    const uint32_t v2 = getValue(2U);
+    const uint32_t v2 = getValueSwitchFunction(2U);
     if (v2 != 300) {
         return 3U;
     }
-    const uint32_t v99 = getValue(99U);
+    const uint32_t v99 = getValueSwitchFunction(99U);
     if (v99 != 999) {
         return 4U;
     }
@@ -241,19 +241,19 @@ int main(void) {
     const int8_t sel_one = 1;
     const int8_t sel_fifty = 50;
     const int8_t sel_neg = -1;
-    const int8_t s0 = getSignedValue(sel_zero);
+    const int8_t s0 = getSignedValueSwitchFunction(sel_zero);
     if (s0 != 0) {
         return 9U;
     }
-    const int8_t s1 = getSignedValue(sel_one);
+    const int8_t s1 = getSignedValueSwitchFunction(sel_one);
     if (s1 != 127) {
         return 10U;
     }
-    const int8_t s50 = getSignedValue(sel_fifty);
+    const int8_t s50 = getSignedValueSwitchFunction(sel_fifty);
     if (s50 != -128) {
         return 11U;
     }
-    const int8_t sNeg = getSignedValue(sel_neg);
+    const int8_t sNeg = getSignedValueSwitchFunction(sel_neg);
     if (sNeg != -1) {
         return 12U;
     }
@@ -309,19 +309,19 @@ int main(void) {
     if (loopDef != 30) {
         return 23U;
     }
-    const uint32_t f0 = factorial(0U);
+    const uint32_t f0 = factorialSwitchFunction(0U);
     if (f0 != 1) {
         return 24U;
     }
-    const uint32_t f1 = factorial(1U);
+    const uint32_t f1 = factorialSwitchFunction(1U);
     if (f1 != 1) {
         return 25U;
     }
-    const uint32_t f5 = factorial(5U);
+    const uint32_t f5 = factorialSwitchFunction(5U);
     if (f5 != 120) {
         return 26U;
     }
-    const uint32_t f6 = factorial(6U);
+    const uint32_t f6 = factorialSwitchFunction(6U);
     if (f6 != 720) {
         return 27U;
     }
@@ -329,19 +329,19 @@ int main(void) {
     const int16_t cat_100 = 100;
     const int16_t cat_200 = 200;
     const int16_t cat_neg = -100;
-    const int16_t catR0 = categorize(cat_zero);
+    const int16_t catR0 = categorizeSwitchFunction(cat_zero);
     if (catR0 != 0) {
         return 28U;
     }
-    const int16_t catR100 = categorize(cat_100);
+    const int16_t catR100 = categorizeSwitchFunction(cat_100);
     if (catR100 != 1) {
         return 29U;
     }
-    const int16_t catR200 = categorize(cat_200);
+    const int16_t catR200 = categorizeSwitchFunction(cat_200);
     if (catR200 != 2) {
         return 30U;
     }
-    const int16_t catRNeg = categorize(cat_neg);
+    const int16_t catRNeg = categorizeSwitchFunction(cat_neg);
     if (catRNeg != 99) {
         return 31U;
     }

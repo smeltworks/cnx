@@ -11,8 +11,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Test__working(void);
-void Test__failing(void);
+void TestSwitch__working(void);
+void TestSwitch__failing(void);
 
 #ifdef __cplusplus
 }

@@ -13,11 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t m[4][8];
-extern uint8_t whole[4];
-extern uint8_t row[8];
-extern uint8_t x[10];
+extern uint8_t mElementProperty[4][8];
+extern uint8_t wholeElementProperty[4];
+extern uint8_t rowElementProperty[8];
+extern uint8_t xElementProperty[10];
 extern uint8_t cols[4];
+
+/* Function prototypes */
+void entryElementProperty(void);
 
 #ifdef __cplusplus
 }

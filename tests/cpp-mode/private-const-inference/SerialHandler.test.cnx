@@ -1,6 +1,6 @@
 // test-cpp-only
 // Bug #561: Private function const inference
-// handleSet is a PRIVATE function that passes config to CommandHandler.setValue
+// handleSet is a PRIVATE function that passes config to CommandHandlerComm.setValue
 // which modifies cfg.value. Therefore:
 // 1. handleSet's config param should NOT be const (it's passed to a modifying function)
 // 2. process's config param should NOT be const (it calls handleSet which transitively modifies)
@@ -8,19 +8,19 @@
 #include "Config.cnx"
 #include "CommandHandler.cnx"
 
-scope SerialHandler {
-    // Private helper - passes config to CommandHandler
-    void handleSet(mut Config config) {
-        u8 result <- global.CommandHandler.setValue(config, 42);
+scope SerialHandlerSerialHandler {
+    // Private helper - passes config to CommandHandlerComm
+    void handleSet(mut ConfigPrivateConfig config) {
+        u8 result <- global.CommandHandlerComm.setValue(config, 42);
     }
 
     // Public entry point - calls private helper
-    public void process(mut Config config) {
+    public void process(mut ConfigPrivateConfig config) {
         this.handleSet(config);
     }
 }
 
-void main() {
-    mut Config c <- { value: 0 };
-    global.SerialHandler.process(c);
+void entrySerialHandler() {
+    mut ConfigPrivateConfig c <- { value: 0 };
+    global.SerialHandlerSerialHandler.process(c);
 }

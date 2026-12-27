@@ -7,7 +7,7 @@
 // `raw * global.scale` went to cnx_clamp_mul_u32: 3 * 2.5 was 6.0.
 #include "fo.h"
 
-scope Sensor {
+scope SensorGlobal {
     u32 scale <- 3;
 
     public f32 variable(u32 raw) {

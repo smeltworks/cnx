@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "entry.test.hpp"
+
 // test-execution
 // test-adr: 010
 // Issue #1508: a function two include hops away fails to LINK.
@@ -25,8 +27,8 @@
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t v = viaMid();
+uint32_t runEntr(void) {
+    const uint32_t v = viaMidMid();
     if (v != 5) {
         return 1U;
     }

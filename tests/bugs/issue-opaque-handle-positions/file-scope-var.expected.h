@@ -6,21 +6,23 @@
  * Header file for cross-language interoperability
  */
 
-#include "dev.h"
+#include <stdint.h>
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern Dev* gdev;
-extern Dev* gdevs[2];
-extern Dev* Board__primary;
-extern Dev* Board__spares[2];
+extern Dev* gdevVar;
+extern Dev* gdevsVar[2];
+extern Dev* BoardVar__primary;
+extern Dev* BoardVar__spares[2];
 
 /* Function prototypes */
-void Board__attach(void);
-void Board__pokeAll(void);
+void BoardVar__attach(void);
+void BoardVar__pokeAll(void);
+uint32_t runVar(void);
 
 #ifdef __cplusplus
 }

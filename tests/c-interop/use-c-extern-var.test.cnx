@@ -5,7 +5,7 @@
 
 #include "c-interop/variables.h"
 
-u32 main() {
+u32 runExtern() {
 
     // Test 1: Read extern counter (initial value is 0)
     u32 initial <- extern_counter;

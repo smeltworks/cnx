@@ -26,12 +26,12 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-char buffer[65] = "";
+char bufferFgets[65] = "";
 
-int main(void) {
-    const char* c_line = fgets(buffer, 65, stdin);
+uint32_t entryFgets(void) {
+    const char* c_line = fgets(bufferFgets, 65, stdin);
     uint32_t lines = 0U;
-    for (; c_line != nullptr; c_line = fgets(buffer, 65, stdin)) {
+    for (; c_line != nullptr; c_line = fgets(bufferFgets, 65, stdin)) {
         lines = cnx_clamp_add_u32(lines, 1U);
     }
     return 0U;

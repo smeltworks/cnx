@@ -8,7 +8,7 @@
 
 #include "c-parameter.h"
 
-void f(u32 wide, f32 ratio, u8 narrow, u8[4] bytes) {
+void fC(u32 wide, f32 ratio, u8 narrow, u8[4] bytes) {
     take_byte(300);
     take_byte(wide);
     take_byte(ratio);

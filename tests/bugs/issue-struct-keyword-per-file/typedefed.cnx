@@ -1,21 +1,21 @@
 #include "lib/typedefed.h"
 
-u32 readTypedefed(cfg settings) {
+u32 readTypedefedTypedefed(cfg settings) {
     return settings.c;
 }
 
-u32 typedefedValue() {
+u32 typedefedValueTypedefed() {
     cfg settings <- { b: 5, c: 6 };
-    return readTypedefed(settings);
+    return readTypedefedTypedefed(settings);
 }
 
-u32 typedefedBytes() {
+u32 typedefedBytesTypedefed() {
     return cfg.memory_byte_length;
 }
 
 // A file-scope dimension is settled before any function is generated
-mut u8[cfg.memory_byte_length] typedefedBuffer;
+mut u8[cfg.memory_byte_length] typedefedBufferTypedefed;
 
-u32 typedefedBufferBytes() {
-    return typedefedBuffer.memory_byte_length;
+u32 typedefedBufferBytesTypedefed() {
+    return typedefedBufferTypedefed.memory_byte_length;
 }

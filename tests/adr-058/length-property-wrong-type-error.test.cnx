@@ -6,67 +6,67 @@
 // corpus -- about the removed `.length`, not about any of them. Every rule here
 // was enforced by code nothing exercised.
 
-u32 scalar <- 5;
-u32[4] array;
-string<8> text <- "hi";
+u32 scalarWrong <- 5;
+u32[4] arrayWrong;
+string<8> textWrong <- "hi";
 
 // NEGATIVE CONTROLS -- each property on a type that answers it. An over-broad
 // rule fails here before the assertions are reached.
 u32 okElementCount() {
-    return array.type_element_count;
+    return arrayWrong.type_element_count;
 }
 
-u32 okCharCount() {
-    return text.value_char_count;
+u32 okCharCountWrong() {
+    return textWrong.value_char_count;
 }
 
 u32 okBitLengthOnScalar() {
-    return scalar.type_bit_length;
+    return scalarWrong.type_bit_length;
 }
 
 u32 okBitLengthOnArray() {
-    return array.type_bit_length;
+    return arrayWrong.type_bit_length;
 }
 
 u32 okByteLengthOnString() {
-    return text.type_byte_length;
+    return textWrong.type_byte_length;
 }
 
 // NEGATIVE CONTROL -- an ARRAY FIELD of a struct. The field's type is stored
 // without its dimensions, in a separate map; a walk that read only the type
 // saw a scalar and rejected this. It compiled clean under codegen and must
 // still.
-struct Sample {
+struct SampleWrong {
     u32 t;
 }
 
-struct Batch {
-    Sample[10] samples;
+struct BatchWrong {
+    SampleWrong[10] samples;
 }
 
 u32 okArrayField() {
-    mut Batch b;
+    mut BatchWrong b;
     b.samples[0].t <- 1;
     return b.samples.type_element_count;
 }
 
 // THE ASSERTIONS -- the first in a global-variable initializer, since a length
 // property is an expression and reaches one.
-u32 badGlobal <- scalar.type_element_count;
+u32 badGlobalWrong <- scalarWrong.type_element_count;
 
 u32 elementCountOnScalar() {
-    return scalar.type_element_count;
+    return scalarWrong.type_element_count;
 }
 
 u32 charCountOnScalar() {
-    return scalar.memory_char_count;
+    return scalarWrong.memory_char_count;
 }
 
 u32 charCountOnArray() {
-    return array.memory_char_count;
+    return arrayWrong.memory_char_count;
 }
 
 u32 elementCountOnElement() {
-    array[0] <- 1;
-    return array[0].type_element_count;
+    arrayWrong[0] <- 1;
+    return arrayWrong[0].type_element_count;
 }

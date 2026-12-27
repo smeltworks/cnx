@@ -13,29 +13,29 @@
 // writes magic's 4 bytes, little-endian, and no more.
 uint8_t bufArray[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 
-const uint32_t magic = 0x12345678U;
+const uint32_t magicSlice = 0x12345678U;
 
 // .type_bit_length folds where a constant is expected too
 const uint8_t bitsSized[32] = {0};
 
-int main(void) {
+uint32_t runSlice(void) {
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
-    const uint32_t cnx_tmp0 = (uint32_t)(magic);
+    const uint32_t cnx_tmp0 = (uint32_t)(magicSlice);
     bufArray[0] = (uint8_t)(cnx_tmp0);
     bufArray[1] = (uint8_t)(cnx_tmp0 >> 8U);
     bufArray[2] = (uint8_t)(cnx_tmp0 >> 16U);
     bufArray[3] = (uint8_t)(cnx_tmp0 >> 24U);
     if (bufArray[0U] != 0x78) {
-        return 1;
+        return 1U;
     }
     if (bufArray[3U] != 0x12) {
-        return 2;
+        return 2U;
     }
     if (bufArray[4U] != 0) {
-        return 3;
+        return 3U;
     }
     if (32 != 32) {
-        return 4;
+        return 4U;
     }
-    return 0;
+    return 0U;
 }

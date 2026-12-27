@@ -13,11 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Grid {
+typedef struct GridSubscript {
     uint8_t header;
     uint8_t bytes[4];
     uint8_t cells[2][3];
-} Grid;
+} GridSubscript;
+
+/* Function prototypes */
+uint32_t runSubscript(void);
 
 #ifdef __cplusplus
 }

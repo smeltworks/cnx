@@ -2,7 +2,7 @@
 // Tests: Compound assignment operators
 // Demonstrates: +<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><-
 
-u32 main() {
+u32 runComp() {
     // Addition assignment
     mut u32 a <- 10;
     a +<- 5;

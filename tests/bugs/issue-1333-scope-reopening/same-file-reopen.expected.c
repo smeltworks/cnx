@@ -22,7 +22,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // test-execution
 // test-adr: 016
-// Issue #1333: a scope may be REOPENED. Declaring `scope Lib` again adds members
+// Issue #1333: a scope may be REOPENED. Declaring `scope LibSameReopen` again adds members
 // to it; it does not redefine it.
 //
 // ADR-002:256 stated this ("one namespace can span files"). ADR-002 was rejected
@@ -34,18 +34,18 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // This is the same-file half. A bare name in the second block resolves against
 // the WHOLE scope, not the block: `Point` and `Mode` are declared in the first
 // block and used bare in the second.
-/* Scope: Lib */
+/* Scope: LibSameReopen */
 
-/* Scope: Lib */
+/* Scope: LibSameReopen */
 
-uint32_t Lib__useBoth(void) {
-    const Lib__Mode m = Lib__Mode__BETA;
-    const Lib__Point p = { .x = 3U, .y = 4U };
+uint32_t LibSameReopen__useBoth(void) {
+    const LibSameReopen__Mode m = LibSameReopen__Mode__BETA;
+    const LibSameReopen__Point p = { .x = 3U, .y = 4U };
     return cnx_clamp_add_u32(cnx_clamp_add_u32(p.x, p.y), (uint32_t)m);
 }
 
-int main(void) {
-    const uint32_t result = Lib__useBoth();
+uint32_t runSameReopen(void) {
+    const uint32_t result = LibSameReopen__useBoth();
     if (result != 9) {
         return 1U;
     }

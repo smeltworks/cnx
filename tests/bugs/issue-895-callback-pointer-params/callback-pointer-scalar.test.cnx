@@ -9,38 +9,38 @@
 
 #include "scalar-cb.h"
 
-u32 twice(u32 v) {
+u32 twiceCallbackScalar(u32 v) {
     return v * 2;
 }
 
-u32 outer(u32 k) {
-    return twice(k);
+u32 outerCallbackScalar(u32 k) {
+    return twiceCallbackScalar(k);
 }
 
-u32 main() {
-    global.set_ucb(twice);
+u32 runCallbackScalar() {
+    global.set_ucb(twiceCallbackScalar);
 
     // A variable argument
     u32 n <- 21;
-    u32 r <- twice(n);
+    u32 r <- twiceCallbackScalar(n);
     if (r != 42) {
         return 1;
     }
 
     // A literal argument
-    u32 s <- twice(5);
+    u32 s <- twiceCallbackScalar(5);
     if (s != 10) {
         return 2;
     }
 
     // A computed value
-    u32 t <- twice(n + 1);
+    u32 t <- twiceCallbackScalar(n + 1);
     if (t != 44) {
         return 3;
     }
 
     // A by-value parameter passed on
-    u32 o <- outer(7);
+    u32 o <- outerCallbackScalar(7);
     if (o != 14) {
         return 4;
     }

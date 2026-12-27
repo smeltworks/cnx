@@ -11,8 +11,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Drive__viaBare(void);
-void Drive__viaThis(void);
+void DriveBareRegister__viaBare(void);
+void DriveBareRegister__viaThis(void);
+void entryBareRegister(void);
 
 #ifdef __cplusplus
 }

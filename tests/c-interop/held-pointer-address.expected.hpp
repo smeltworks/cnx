@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "held-pointer-address.h"
+#include "../../../../tests/c-interop/held-pointer-address.h"
 
 #ifdef __cplusplus
 extern "C" {

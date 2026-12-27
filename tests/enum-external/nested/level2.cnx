@@ -1,6 +1,6 @@
 // Deepest level - defines the enum
 
-enum ELevel {
+enum ELevelLevel2 {
     LEVEL_LOW <- 0,
     LEVEL_MEDIUM <- 1,
     LEVEL_HIGH <- 2

@@ -6,20 +6,20 @@
 #include "negative-divisor.h"
 
 u32 dividend <- 7;
-mut u32 count <- 7;
+mut u32 countDivisor <- 7;
 
 // file scope and a scope's variable
-u32 fileRest <- dividend % -3;
+u32 fileRestDivisor <- dividend % -3;
 
-scope Meter {
+scope MeterDivisor {
     u32 scopeRest <- dividend % -3;
 
     public u32 perMinus() {
-        return count / -3 + scopeRest;
+        return countDivisor / -3 + scopeRest;
     }
 }
 
-void positions(u8 small, i32 low, f32 real) {
+void positionsDivisor(u8 small, i32 low, f32 real) {
     // NEGATIVE CONTROLS: signed, floating, and a positive divisor of any size
     i32 signedQuotient <- low / -3;
     f32 floating <- real / -3.0;
@@ -27,43 +27,43 @@ void positions(u8 small, i32 low, f32 real) {
     i32 widened <- (i32)small[0, 8] % -3;
 
     // Conditions
-    if (count / -3 > 1) {
-        count <- 1;
+    if (countDivisor / -3 > 1) {
+        countDivisor <- 1;
     }
-    while (count % -3 > 9) {
-        count <- 1;
+    while (countDivisor % -3 > 9) {
+        countDivisor <- 1;
     }
     u32 chosen <- (small % -3 = 1) ? 1 : 2;
     switch (small % -3) {
         case 1 {
-            count <- 1;
+            countDivisor <- 1;
         }
         default {
-            count <- 2;
+            countDivisor <- 2;
         }
     }
 
     // Other positions
-    u32 shifted <- count << (small % -3);
-    bool bit <- count[small % -3];
-    u32 converted <- (u32)(count / -3);
-    count /<- -3;
-    count %<- -3;
-    bool divided <- safe_div(count, small, -3, 1);
-    bool reduced <- safe_mod(count, small, -3, 1);
+    u32 shifted <- countDivisor << (small % -3);
+    bool bit <- countDivisor[small % -3];
+    u32 converted <- (u32)(countDivisor / -3);
+    countDivisor /<- -3;
+    countDivisor %<- -3;
+    bool divided <- safe_div(countDivisor, small, -3, 1);
+    bool reduced <- safe_mod(countDivisor, small, -3, 1);
 
     // Other spellings of a negative number
-    u32 grouped <- count / (-3);
-    u32 folded <- count / (1 - 4);
-    u32 chained <- count / 2 / -3;
-    u32 expanded <- count / -THREE;
+    u32 grouped <- countDivisor / (-3);
+    u32 folded <- countDivisor / (1 - 4);
+    u32 chained <- countDivisor / 2 / -3;
+    u32 expanded <- countDivisor / -THREE;
 }
 
-u32 main() {
-    u32 quotient <- count / -3;
-    for (mut u32 i <- count / -3; i < 9; i +<- 1) {
-        count +<- 1;
+u32 entryDivisor() {
+    u32 quotient <- countDivisor / -3;
+    for (mut u32 i <- countDivisor / -3; i < 9; i +<- 1) {
+        countDivisor +<- 1;
     }
-    u32 metered <- Meter.perMinus();
-    return quotient + metered + fileRest;
+    u32 metered <- MeterDivisor.perMinus();
+    return quotient + metered + fileRestDivisor;
 }

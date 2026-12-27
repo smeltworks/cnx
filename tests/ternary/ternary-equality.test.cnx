@@ -1,6 +1,6 @@
 // ADR-022: Ternary with equality comparison
 // Uses = for comparison (cnx syntax)
-u32 getValue(u32 x) {
+u32 getValueEquality(u32 x) {
     return (x = 0) ? 100 : x;
 }
 
@@ -8,7 +8,7 @@ bool isZero(i32 n) {
     return (n = 0) ? true : false;
 }
 
-void test() {
+void testEquality() {
     u32 flag <- 1;
     u32 result <- (flag != 0) ? 42 : 0;
 }

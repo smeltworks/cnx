@@ -24,11 +24,11 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 
 // ADR-006: Pass-by-reference
 // Tests: function modifies caller's variable
-void increment(int32_t& value) {
+void incrementReference(int32_t& value) {
     value = cnx_clamp_add_i32(value, 1);
 }
 
-int main(void) {
+void entryReference(void) {
     int32_t x = 5;
-    increment(x);
+    incrementReference(x);
 }

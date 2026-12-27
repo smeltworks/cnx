@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t sink;
+extern uint32_t sinkScalarParameter;
 
 /* Function prototypes */
 void zeroInit(uint32_t* n);
 void bumpUpdate(uint32_t* n);
-uint32_t readOnly(const uint32_t n);
+uint32_t readOnlyScalarParameter(const uint32_t n);
+uint32_t runScalarParameter(void);
 
 #ifdef __cplusplus
 }

@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Named {
+typedef struct NamedLess {
     char s[9];
     uint32_t n;
-} Named;
+} NamedLess;
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsLess;
 
 /* Function prototypes */
-uint32_t w(const Named* x);
+uint32_t wLess(const NamedLess* x);
+uint32_t runLess(void);
 
 #ifdef __cplusplus
 }

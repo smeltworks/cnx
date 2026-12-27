@@ -34,8 +34,11 @@ typedef struct ArrayChain__Mesh {
 } ArrayChain__Mesh;
 
 /* External variables */
-extern ArrayChain__Entity grid[4][4];
+extern ArrayChain__Entity gridArrayStruct[4][4];
 extern ArrayChain__Mesh meshes[3];
+
+/* Function prototypes */
+void entryArrayStruct(void);
 
 #ifdef __cplusplus
 }

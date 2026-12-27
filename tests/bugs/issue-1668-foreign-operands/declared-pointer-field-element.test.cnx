@@ -4,7 +4,7 @@
 // rejects.
 #include "declared_ops.h"
 
-void read() {
+void readPointer() {
     u8 v <- dops.buf[2];
     // Controls: an array field's subscript is an element, and a scalar
     // field's is a bit

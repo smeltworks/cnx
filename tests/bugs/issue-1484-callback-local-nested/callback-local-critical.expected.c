@@ -62,16 +62,16 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // gets its `_fp` typedef. Its own fixture because a critical section has no
 // host lowering (E0916, #1147), so this one is pinned to an ARM target and
 // compiled, never executed; callback-local-nested covers every other kind.
-uint32_t total = 0U;
+uint32_t totalCritical = 0U;
 
 
 typedef void (*onCritical_fp)(const uint32_t);
 
 void onCritical(const uint32_t n) {
-    total = cnx_clamp_add_u32(total, n);
+    totalCritical = cnx_clamp_add_u32(totalCritical, n);
 }
 
-int main(void) {
+uint32_t runCritical(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -79,7 +79,7 @@ int main(void) {
         guarded(1U);
         __cnx_set_PRIMASK(__primask);
     }
-    if (total != 1) {
+    if (totalCritical != 1) {
         return 1U;
     }
     return 0U;

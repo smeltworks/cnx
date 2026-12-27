@@ -13,8 +13,8 @@
 // spells the base the way the register's macro does, a clamp u32 sum
 // (#1991 review). Pinned to cortex-m7: on a 64-bit host the uint32_t sum is
 // cast to a pointer of another size, in the macro and the access alike.
-extern const uint32_t GPIO_BASE = 0x40000000U;
+extern const uint32_t GPIO_BASEAddress = 0x40000000U;
 
-int main(void) {
+void entryAddress(void) {
     *((volatile uint8_t*)(0x40000105U)) = (5U);
 }

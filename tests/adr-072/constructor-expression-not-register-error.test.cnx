@@ -7,9 +7,9 @@
 
 #include "constructor-stubs.h"
 
-Adafruit_MAX31856 thermocouple(10 + 1);
+Adafruit_MAX31856 thermocoupleNot(10 + 1);
 
-scope Board {
+scope BoardNot {
     Adafruit_MAX31856 probe(10 + 2);
 
     void start() {
@@ -17,6 +17,6 @@ scope Board {
     }
 }
 
-void main() {
+void entryNot() {
     Adafruit_MAX31856 local(10 + 4);
 }

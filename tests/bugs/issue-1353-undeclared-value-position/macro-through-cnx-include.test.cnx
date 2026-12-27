@@ -8,9 +8,9 @@
 // typedef is E0426, the macro E0427.
 #include <macro-bridge.cnx>
 
-shared_point_t sharedOrigin;
+shared_point_t sharedOriginCnx;
 
-u32 main() {
+u32 entryCnx() {
     u32 limit <- SHARED_LIMIT_MACRO;
     if (limit != 42) {
         return 1;

@@ -13,29 +13,30 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint8_t (*id_fp)(const uint8_t);
-typedef uint8_t (*last_fp)(const uint8_t pair[2]);
+typedef uint8_t (*idChainedCall_fp)(const uint8_t);
+typedef uint8_t (*lastChainedCall_fp)(const uint8_t pair[2]);
 
 /* Struct definitions */
-typedef struct Ops {
-    id_fp op;
-} Ops;
+typedef struct OpsChainedCall {
+    idChainedCall_fp op;
+} OpsChainedCall;
 typedef struct Lasts {
-    last_fp op;
+    lastChainedCall_fp op;
 } Lasts;
 
 /* External variables */
-extern const Ops gOps;
+extern const OpsChainedCall gOps;
 extern const Lasts gLasts;
-extern const uint8_t seed[2];
+extern const uint8_t seedChainedCall[2];
 
 /* Function prototypes */
-uint8_t id(const uint8_t v);
-uint8_t last(const uint8_t pair[2]);
-Ops make(const uint8_t make__seed[2]);
+uint8_t idChainedCall(const uint8_t v);
+uint8_t lastChainedCall(const uint8_t pair[2]);
+OpsChainedCall makeChainedCall(const uint8_t makeChainedCall__seedChainedCall[2]);
 Lasts makeLast(void);
+uint32_t runChainedCall(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Ops Ops_init(void);
+OpsChainedCall OpsChainedCall_init(void);
 Lasts Lasts_init(void);
 
 #ifdef __cplusplus

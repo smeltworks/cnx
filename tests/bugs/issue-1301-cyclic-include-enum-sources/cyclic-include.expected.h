@@ -15,12 +15,13 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Sensor__EUnit__CELSIUS = 0,
-    Sensor__EUnit__FAHRENHEIT = 1
-} Sensor__EUnit;
+    SensorCyclic__EUnit__CELSIUS = 0,
+    SensorCyclic__EUnit__FAHRENHEIT = 1
+} SensorCyclic__EUnit;
 
 /* Function prototypes */
-uint32_t Sensor__read(void);
+uint32_t SensorCyclic__read(void);
+uint32_t runCyclic(void);
 
 #ifdef __cplusplus
 }

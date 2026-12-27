@@ -13,23 +13,26 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointLevel {
     int32_t x;
     int32_t y;
-} Point;
-typedef struct Line {
-    Point start;
-    Point end;
-} Line;
+} PointLevel;
+typedef struct LineLevel {
+    PointLevel start;
+    PointLevel end;
+} LineLevel;
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x40000000U))
-#define GPIO__DR_SET (*(volatile uint32_t*)(0x40000084U))
+/* Register: GPIOLevel @ 0x40000000U */
+#define GPIOLevel__DR (*(volatile uint32_t*)(0x40000000U))
+#define GPIOLevel__DR_SET (*(volatile uint32_t*)(0x40000084U))
 
 /* External variables */
-extern Point points[4];
-extern Line lines[2];
+extern PointLevel pointsLevel[4];
+extern LineLevel lines[2];
+
+/* Function prototypes */
+void entryLevel(void);
 
 #ifdef __cplusplus
 }

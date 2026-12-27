@@ -10,7 +10,7 @@
 // test-cpp-only
 // Tests: Issue #522 - C++ namespace types should NOT appear in extern "C" headers
 // The header should filter out Lib_Sub_Data because it's a C++ namespaced type
-#include "Lib.hpp"
+#include "../../../../tests/issue-522/Lib.hpp"
 
 #include <stdbool.h>
 

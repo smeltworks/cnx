@@ -7,7 +7,7 @@
 // held by value.
 #include "header-pointer-member.h"
 
-scope Port {
+scope PortHeaderPointer {
     u32 read() {
         global.uart.data <- 6;
         return uart.data;
@@ -18,7 +18,7 @@ u32 heldId(box_t holder) {
     return holder.held.id;
 }
 
-i32 main() {
+u32 runHeaderPointer() {
     // Through a pointer typedef, read and written
     u32 status <- uart.status;
     if (status != 1) {
@@ -35,7 +35,7 @@ i32 main() {
     if (tail != 5) {
         return 3;
     }
-    u32 fromScope <- Port.read();
+    u32 fromScope <- PortHeaderPointer.read();
     if (fromScope != 6) {
         return 4;
     }

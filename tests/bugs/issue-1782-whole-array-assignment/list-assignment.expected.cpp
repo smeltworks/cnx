@@ -31,33 +31,33 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-/* Scope: Lab */
-static uint8_t Lab__rows[2] = {0U, 0U};
+/* Scope: LabList */
+static uint8_t LabList__rows[2] = {0U, 0U};
 
-void Lab__set(void) {
+void LabList__set(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp0[2] = {5U, 6U};
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 2U; cnx_tmp1++) {
-        Lab__rows[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
+        LabList__rows[cnx_tmp1] = cnx_tmp0[cnx_tmp1];
     }
 }
 
-uint8_t Lab__row(const uint32_t i) {
-    return Lab__rows[i];
+uint8_t LabList__row(const uint32_t i) {
+    return LabList__rows[i];
 }
 
 uint8_t globalBuf[4] = {0U, 0U, 0U, 0U};
 
-uint32_t rowCalls = 0U;
+uint32_t rowCallsList = 0U;
 
 uint32_t nextRow(void) {
-    rowCalls = cnx_clamp_add_u32(rowCalls, 1U);
+    rowCallsList = cnx_clamp_add_u32(rowCallsList, 1U);
     return 1U;
 }
 
-uint8_t grid[2][2] = {{0U, 0U}, {0U, 0U}};
+uint8_t gridList[2][2] = {{0U, 0U}, {0U, 0U}};
 
-void put(uint8_t p[4]) {
+void putList(uint8_t p[4]) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp2[4] = {1U, 2U, 3U, 4U};
     for (uint32_t cnx_tmp3 = 0U; cnx_tmp3 < 4U; cnx_tmp3++) {
@@ -65,7 +65,7 @@ void put(uint8_t p[4]) {
     }
 }
 
-int main(void) {
+uint32_t runList(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp4[4] = {1U, 2U, 3U, 4U};
     for (uint32_t cnx_tmp5 = 0U; cnx_tmp5 < 4U; cnx_tmp5++) {
@@ -112,9 +112,9 @@ int main(void) {
     if (pair[1U] != 1) {
         return 8U;
     }
-    S sa[2] = {{ .a = 0U }, { .a = 0U }};
+    SList sa[2] = {{ .a = 0U }, { .a = 0U }};
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
-    const S cnx_tmp12[2] = {{ .a = 3U }, { .a = 4U }};
+    const SList cnx_tmp12[2] = {{ .a = 3U }, { .a = 4U }};
     for (uint32_t cnx_tmp13 = 0U; cnx_tmp13 < 2U; cnx_tmp13++) {
         sa[cnx_tmp13] = cnx_tmp12[cnx_tmp13];
     }
@@ -124,7 +124,7 @@ int main(void) {
     if (sa[1U].a != 4) {
         return 10U;
     }
-    H h = { .buf = {0U, 0U, 0U, 0U} };
+    HList h = { .buf = {0U, 0U, 0U, 0U} };
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp14[4] = {4U, 3U, 2U, 1U};
     for (uint32_t cnx_tmp15 = 0U; cnx_tmp15 < 4U; cnx_tmp15++) {
@@ -140,55 +140,55 @@ int main(void) {
     const uint8_t cnx_tmp16[2][2] = {{1U, 2U}, {3U, 4U}};
     for (uint32_t cnx_tmp17 = 0U; cnx_tmp17 < 2U; cnx_tmp17++) {
         for (uint32_t cnx_tmp18 = 0U; cnx_tmp18 < 2U; cnx_tmp18++) {
-            grid[cnx_tmp17][cnx_tmp18] = cnx_tmp16[cnx_tmp17][cnx_tmp18];
+            gridList[cnx_tmp17][cnx_tmp18] = cnx_tmp16[cnx_tmp17][cnx_tmp18];
         }
     }
-    if (grid[0U][1U] != 2) {
+    if (gridList[0U][1U] != 2) {
         return 13U;
     }
-    if (grid[1U][0U] != 3) {
+    if (gridList[1U][0U] != 3) {
         return 14U;
     }
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp19[2] = {7U, 8U};
     for (uint32_t cnx_tmp20 = 0U; cnx_tmp20 < 2U; cnx_tmp20++) {
-        grid[1][cnx_tmp20] = cnx_tmp19[cnx_tmp20];
+        gridList[1][cnx_tmp20] = cnx_tmp19[cnx_tmp20];
     }
-    if (grid[1U][0U] != 7) {
+    if (gridList[1U][0U] != 7) {
         return 15U;
     }
-    if (grid[1U][1U] != 8) {
+    if (gridList[1U][1U] != 8) {
         return 16U;
     }
-    if (grid[0U][0U] != 1) {
+    if (gridList[0U][0U] != 1) {
         return 17U;
     }
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp21[2] = {5U, 6U};
-    uint8_t (*const cnx_tmp22)[2] = &grid[nextRow()];
+    uint8_t (*const cnx_tmp22)[2] = &gridList[nextRow()];
     for (uint32_t cnx_tmp23 = 0U; cnx_tmp23 < 2U; cnx_tmp23++) {
         (*cnx_tmp22)[cnx_tmp23] = cnx_tmp21[cnx_tmp23];
     }
-    if (rowCalls != 1) {
+    if (rowCallsList != 1) {
         return 32U;
     }
-    if (grid[1U][0U] != 5) {
+    if (gridList[1U][0U] != 5) {
         return 33U;
     }
-    if (grid[1U][1U] != 6) {
+    if (gridList[1U][1U] != 6) {
         return 34U;
     }
     uint8_t arg[4] = {0U, 0U, 0U, 0U};
-    put(arg);
+    putList(arg);
     if (arg[0U] != 1) {
         return 18U;
     }
     if (arg[3U] != 4) {
         return 19U;
     }
-    Lab__set();
-    const uint8_t row0 = Lab__row(0U);
-    const uint8_t row1 = Lab__row(1U);
+    LabList__set();
+    const uint8_t row0 = LabList__row(0U);
+    const uint8_t row1 = LabList__row(1U);
     if (row0 != 5) {
         return 20U;
     }
@@ -229,15 +229,15 @@ int main(void) {
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp29[4] = {5U, 6U, 7U, 8U};
     for (uint32_t cnx_tmp30 = 0U; cnx_tmp30 < 4U; cnx_tmp30++) {
-        sharedBuf[cnx_tmp30] = cnx_tmp29[cnx_tmp30];
+        sharedBufArrays[cnx_tmp30] = cnx_tmp29[cnx_tmp30];
     }
-    if (sharedBuf[0U] != 5) {
+    if (sharedBufArrays[0U] != 5) {
         return 24U;
     }
-    if (sharedBuf[3U] != 8) {
+    if (sharedBufArrays[3U] != 8) {
         return 25U;
     }
-    Packet pk = { .payload = {0U, 0U, 0U, 0U}, .id = 1U };
+    PacketArrays pk = { .payload = {0U, 0U, 0U, 0U}, .id = 1U };
     /* ADR-035 / Issue #1782: C has no array assignment, so the list fills a temporary that is copied element by element. */
     const uint8_t cnx_tmp31[4] = {2U, 4U, 6U, 8U};
     for (uint32_t cnx_tmp32 = 0U; cnx_tmp32 < 4U; cnx_tmp32++) {

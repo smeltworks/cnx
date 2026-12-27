@@ -2,7 +2,7 @@
 // Tests: clamp modifier for i8 type (-128 to 127)
 // Validates overflow clamps to 127, underflow clamps to -128
 // ADR-044: Per-variable overflow semantics
-u32 main() {
+u32 runClampI8() {
     // === OVERFLOW TESTS (clamp to 127) ===
 
     // Test 1: Basic overflow - add past max

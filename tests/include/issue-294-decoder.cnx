@@ -1,7 +1,7 @@
 // Issue #294: Helper scope for cross-file scope resolution test
 // This file defines a scope that will be included by another file
 
-scope decoder {
+scope decoderDecoder {
     // Public function that extracts a value from data
     public u16 getSpn(u8[8] data) {
         // Simple extraction: combine first two bytes

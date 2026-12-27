@@ -41,7 +41,7 @@ void test_edge_case_literals(void) {
     const float max_float = 3.402823466e38;
 }
 
-int main(void) {
+void entryLiterals(void) {
     test_decimal_literals();
     test_scientific_notation();
     test_negative_literals();

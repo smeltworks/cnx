@@ -15,14 +15,14 @@ struct Ring {
 
 mut wrap u8 viaCompound <- 250;
 mut wrap u8 viaExpression <- 250;
-mut wrap u8[2] ring <- [250*];
+mut wrap u8[2] ringMix <- [250*];
 mut Ring holder;
 mut wrap u8 below <- 5;
-mut wrap u8 product <- 200;
+mut wrap u8 productMix <- 200;
 mut wrap u8 literalOnly <- 250;
 mut wrap u8 bothWrap <- 250;
 
-scope Meter {
+scope MeterMix {
     mut wrap u8 reading <- 250;
 
     public void add(u8 k) {
@@ -37,15 +37,15 @@ scope Meter {
 void mix(u8 k, u8 two, wrap u8 w) {
     viaCompound +<- k;
     viaExpression <- viaExpression + k;
-    ring[1] +<- k;
+    ringMix[1] +<- k;
     holder.level +<- k;
     below -<- k;
-    product *<- two;
+    productMix *<- two;
     literalOnly +<- 10;
     bothWrap +<- w;
 }
 
-u32 main() {
+u32 runMix() {
     holder.level <- 250;
     mix(10, 2, 10);
     if (viaCompound != 255) {
@@ -54,7 +54,7 @@ u32 main() {
     if (viaExpression != 255) {
         return 2;
     }
-    if (ring[1] != 255) {
+    if (ringMix[1] != 255) {
         return 3;
     }
     if (holder.level != 255) {
@@ -63,11 +63,11 @@ u32 main() {
     if (below != 0) {
         return 5;
     }
-    if (product != 255) {
+    if (productMix != 255) {
         return 6;
     }
-    Meter.add(10);
-    u8 reading <- Meter.value();
+    MeterMix.add(10);
+    u8 reading <- MeterMix.value();
     if (reading != 255) {
         return 7;
     }

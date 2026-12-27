@@ -32,50 +32,50 @@ static inline int32_t cnx_clamp_mul_i32(int32_t a, int64_t b) {
 
 // test-execution
 // Tests: Scoped structs passed as function parameters
-/* Scope: Math */
+/* Scope: MathStructParams */
 
-void Math__add(Math__Vec2* result, const Math__Vec2* a, const Math__Vec2* b) {
+void MathStructParams__add(MathStructParams__Vec2* result, const MathStructParams__Vec2* a, const MathStructParams__Vec2* b) {
     result->x = cnx_clamp_add_i32(a->x, b->x);
     result->y = cnx_clamp_add_i32(a->y, b->y);
 }
 
-void Math__scale(Math__Vec2* v, const int32_t factor) {
+void MathStructParams__scale(MathStructParams__Vec2* v, const int32_t factor) {
     v->x = cnx_clamp_mul_i32(v->x, factor);
     v->y = cnx_clamp_mul_i32(v->y, factor);
 }
 
-int32_t Math__dot(const Math__Vec2* a, const Math__Vec2* b) {
+int32_t MathStructParams__dot(const MathStructParams__Vec2* a, const MathStructParams__Vec2* b) {
     return cnx_clamp_add_i32(cnx_clamp_mul_i32(a->x, b->x), cnx_clamp_mul_i32(a->y, b->y));
 }
 
-bool Math__equals(const Math__Vec2* a, const Math__Vec2* b) {
+bool MathStructParams__equals(const MathStructParams__Vec2* a, const MathStructParams__Vec2* b) {
     if (a->x == b->x && a->y == b->y) {
         return !false;
     }
     return !true;
 }
 
-void Math__copy(Math__Vec2* dest, const Math__Vec2* src) {
+void MathStructParams__copy(MathStructParams__Vec2* dest, const MathStructParams__Vec2* src) {
     dest->x = src->x;
     dest->y = src->y;
 }
 
-int main(void) {
-    Math__Vec2 v1 = {0};
-    Math__Vec2 v2 = {0};
-    Math__Vec2 result = {0};
+uint32_t runStructParams(void) {
+    MathStructParams__Vec2 v1 = {0};
+    MathStructParams__Vec2 v2 = {0};
+    MathStructParams__Vec2 result = {0};
     v1.x = 3;
     v1.y = 4;
     v2.x = 1;
     v2.y = 2;
-    Math__add(&result, &v1, &v2);
+    MathStructParams__add(&result, &v1, &v2);
     if (result.x != 4) {
         return 1U;
     }
     if (result.y != 6) {
         return 2U;
     }
-    Math__scale(&v1, 2);
+    MathStructParams__scale(&v1, 2);
     if (v1.x != 6) {
         return 3U;
     }
@@ -86,7 +86,7 @@ int main(void) {
     v1.y = 3;
     v2.x = 4;
     v2.y = 5;
-    const int32_t dp = Math__dot(&v1, &v2);
+    const int32_t dp = MathStructParams__dot(&v1, &v2);
     if (dp != 23) {
         return 5U;
     }
@@ -94,16 +94,16 @@ int main(void) {
     v1.y = 20;
     v2.x = 10;
     v2.y = 20;
-    bool eq = Math__equals(&v1, &v2);
+    bool eq = MathStructParams__equals(&v1, &v2);
     if (eq != true) {
         return 6U;
     }
     v2.y = 21;
-    eq = Math__equals(&v1, &v2);
+    eq = MathStructParams__equals(&v1, &v2);
     if (eq != false) {
         return 7U;
     }
-    Math__copy(&result, &v1);
+    MathStructParams__copy(&result, &v1);
     if (result.x != 10) {
         return 8U;
     }

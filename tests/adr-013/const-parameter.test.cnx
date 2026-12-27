@@ -5,7 +5,7 @@ void printValue(i32 value, u8 flags) {
     u8 flagCopy <- flags;
 }
 
-void main() {
+void entryParameter() {
     i32 x <- 42;
     u8 f <- 0xFF;
     printValue(x, f);

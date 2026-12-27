@@ -4,19 +4,19 @@
 // the chosen arm is the string written -- into a declaration, an assignment,
 // an argument, a struct field and a return. A ternary of whole strings is
 // the control, copied as one C expression.
-struct Packet {
+struct PacketBuilt {
     string<16> name;
 }
 
-mut u32 calls <- 0;
+mut u32 callsBuilt <- 0;
 
-string<4> counted() {
-    calls +<- 1;
+string<4> countedBuilt() {
+    callsBuilt +<- 1;
     return "k";
 }
 
-u32 bump() {
-    calls +<- 1;
+u32 bumpBuilt() {
+    callsBuilt +<- 1;
     return 0;
 }
 
@@ -24,15 +24,15 @@ bool isAbcd(string<16> s) {
     return s = "abcd";
 }
 
-u32 lengthOf(string<16> s) {
+u32 lengthOfBuilt(string<16> s) {
     return s.value_char_count;
 }
 
-string<16> pick(u8 flag, string<4> a, string<4> b) {
+string<16> pickBuilt(u8 flag, string<4> a, string<4> b) {
     return (flag = 1) ? a + b : "r";
 }
 
-u32 main() {
+u32 runBuilt() {
     string<4> a <- "ab";
     string<4> b <- "cd";
     string<8> c <- "ef";
@@ -73,44 +73,44 @@ u32 main() {
     }
 
     // Argument
-    u32 n <- lengthOf((yes = 1) ? a + b + c : "x");
+    u32 n <- lengthOfBuilt((yes = 1) ? a + b + c : "x");
     if (n != 6) {
         return 7;
     }
 
     // Struct field
-    Packet p <- { name: (yes = 1) ? b[1, 1] : c };
+    PacketBuilt p <- { name: (yes = 1) ? b[1, 1] : c };
     if (p.name != "d") {
         return 8;
     }
 
     // Return
-    string<16> r <- pick(yes, a, b);
+    string<16> r <- pickBuilt(yes, a, b);
     if (r != "abcd") {
         return 9;
     }
-    string<16> r2 <- pick(no, a, b);
+    string<16> r2 <- pickBuilt(no, a, b);
     if (r2 != "r") {
         return 10;
     }
 
     // A built arm's calls run only when it is chosen
-    string<16> v <- (yes = 1) ? a : counted() + b;
-    if (v != "ab" || calls != 0) {
+    string<16> v <- (yes = 1) ? a : countedBuilt() + b;
+    if (v != "ab" || callsBuilt != 0) {
         return 11;
     }
-    string<16> v2 <- (no = 1) ? a : counted() + b;
-    if (v2 != "kcd" || calls != 1) {
+    string<16> v2 <- (no = 1) ? a : countedBuilt() + b;
+    if (v2 != "kcd" || callsBuilt != 1) {
         return 12;
     }
 
     // A built ternary in a short-circuit operand is built only when it runs
-    bool skipped <- (no = 1) && isAbcd((yes = 1) ? a[bump(), 2] : "x");
-    if (skipped = true || calls != 1) {
+    bool skipped <- (no = 1) && isAbcd((yes = 1) ? a[bumpBuilt(), 2] : "x");
+    if (skipped = true || callsBuilt != 1) {
         return 13;
     }
-    bool taken <- (yes = 1) && isAbcd((yes = 1) ? a + b : counted());
-    if (taken = false || calls != 1) {
+    bool taken <- (yes = 1) && isAbcd((yes = 1) ? a + b : countedBuilt());
+    if (taken = false || callsBuilt != 1) {
         return 14;
     }
 

@@ -6,16 +6,16 @@
 // `const` method on a read-only object, and `bump` on a `mut` object.
 #include "cpp-counter.hpp"
 
-Counter g;
-mut Counter gm;
+Counter gReceiver;
+mut Counter gmReceiver;
 
-void f() {
+void fReceiver() {
     Counter c;
     c.bump();
-    g.bump();
+    gReceiver.bump();
     Counter r;
     u8 v <- r.get();
     mut Counter m;
     m.bump();
-    gm.bump();
+    gmReceiver.bump();
 }

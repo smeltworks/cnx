@@ -5,7 +5,7 @@
 
 #include "anon-struct.h"
 
-void test() {
+void testAnon() {
     // This should generate proper spacing in the anonymous struct cast:
     // config_t cfg = { .value = 42, .flags = { .flag_a = 1U, .flag_b = 0U } };
     // Bug: generates:

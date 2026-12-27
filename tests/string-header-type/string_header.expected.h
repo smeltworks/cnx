@@ -11,8 +11,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char greeting[33];
-extern const char labels[3][17];
+extern const char greetingStringHeader[33];
+extern const char labelsStringHeader[3][17];
+
+/* Function prototypes */
+void entryStringHeader(void);
 
 #ifdef __cplusplus
 }

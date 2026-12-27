@@ -10,7 +10,7 @@ u16 sumAtU8(u8 a, u8 b) {
     return a + b;
 }
 
-u32 main() {
+u32 runWidening() {
     // u8 -> u16 -> u32 -> u64 (unsigned widening)
     u8 byte <- 255;
     u16 word <- byte;

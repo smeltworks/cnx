@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "local-const-case-label.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
@@ -11,7 +13,7 @@
 // object is not, so a local const named as a case label is written as its
 // value. REAL is named only there, so nothing in the C reads it and it is
 // not declared (#1791). KEEP is also read at runtime: its declaration stays.
-int main(void) {
+uint32_t runLocalConst(void) {
     const uint8_t s = 1U;
     uint8_t r = 0U;
     switch (s) {

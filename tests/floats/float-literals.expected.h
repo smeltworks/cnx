@@ -15,6 +15,7 @@ void test_decimal_literals(void);
 void test_scientific_notation(void);
 void test_negative_literals(void);
 void test_edge_case_literals(void);
+void entryLiterals(void);
 
 #ifdef __cplusplus
 }

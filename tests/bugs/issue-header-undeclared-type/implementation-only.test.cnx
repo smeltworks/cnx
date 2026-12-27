@@ -3,11 +3,11 @@
 // so the header carries no C include.
 #include "clock-relay.h"
 
-struct Reading {
+struct ReadingImplementation {
     u32 value;
 }
 
-Reading sample(u32 raw) {
-    Reading reading <- { value: raw };
+ReadingImplementation sampleImplementation(u32 raw) {
+    ReadingImplementation reading <- { value: raw };
     return reading;
 }

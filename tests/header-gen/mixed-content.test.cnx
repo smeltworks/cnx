@@ -1,7 +1,7 @@
 // Issue #403: Mixed content header generation test
 // Tests header generation with enums, structs, and functions.
 
-enum EStatus {
+enum EStatusContent {
     STATUS_IDLE <- 0,
     STATUS_RUNNING <- 1,
     STATUS_ERROR <- 2
@@ -11,31 +11,31 @@ scope HeaderMixed {
     public struct Config {
         u32 timeout;
         u8 retries;
-        EStatus status;
+        EStatusContent status;
     }
 }
 
-mut HeaderMixed.Config globalConfig <- {
+mut HeaderMixed.Config globalConfigContent <- {
     timeout: 1000,
     retries: 3,
     status: STATUS_IDLE
 };
 
 void initConfig() {
-    globalConfig.timeout <- 5000;
-    globalConfig.retries <- 5;
-    globalConfig.status <- STATUS_IDLE;
+    globalConfigContent.timeout <- 5000;
+    globalConfigContent.retries <- 5;
+    globalConfigContent.status <- STATUS_IDLE;
 }
 
-EStatus getStatus() {
-    return globalConfig.status;
+EStatusContent getStatusContent() {
+    return globalConfigContent.status;
 }
 
-void setStatus(EStatus newStatus) {
-    globalConfig.status <- newStatus;
+void setStatusContent(EStatusContent newStatus) {
+    globalConfigContent.status <- newStatus;
 }
 
-void main() {
+void entryContent() {
     initConfig();
-    setStatus(EStatus.STATUS_RUNNING);
+    setStatusContent(EStatusContent.STATUS_RUNNING);
 }

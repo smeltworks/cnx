@@ -14,38 +14,39 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Sparse__One = 1,
-    Sparse__Four = 4,
-    Sparse__Five = 5,
-    Sparse__Nine = 9
-} Sparse;
+    SparseGap__One = 1,
+    SparseGap__Four = 4,
+    SparseGap__Five = 5,
+    SparseGap__Nine = 9
+} SparseGap;
 typedef enum {
-    Level__Off = 0,
-    Level__High = 2
-} Level;
+    LevelGap__Off = 0,
+    LevelGap__High = 2
+} LevelGap;
 typedef enum {
-    Priority__Low = 1,
-    Priority__High = 3
-} Priority;
+    PriorityGap__Low = 1,
+    PriorityGap__High = 3
+} PriorityGap;
 
 /* Bitmaps */
-/* Bitmap: Holder
+/* Bitmap: HolderGap
  *   KIND: bits 0-3 (4 bits)
  *   REST: bits 4-7 (4 bits)
  */
-typedef uint8_t Holder;
-/* Bitmap: Gapped
+typedef uint8_t HolderGap;
+/* Bitmap: GappedGap
  *   L: bits 0-1 (2 bits)
  *   P: bits 2-3 (2 bits)
  *   U: bits 4-7 (4 bits)
  */
-typedef uint8_t Gapped;
+typedef uint8_t GappedGap;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
-Sparse identity(const Sparse value);
-Sparse kindOf(const Holder& h);
-uint32_t clampedTo(const uint8_t raw, const Sparse expected, const uint8_t rest);
+uint8_t atRunTimeGap(const uint8_t bits);
+SparseGap identityGap(const SparseGap value);
+SparseGap kindOf(const HolderGap& h);
+uint32_t clampedTo(const uint8_t raw, const SparseGap expected, const uint8_t rest);
+uint32_t runGap(void);
 
 #ifdef __cplusplus
 }

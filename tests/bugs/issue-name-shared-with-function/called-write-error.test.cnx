@@ -1,46 +1,46 @@
 // test-error
 // test-adr: 071
 // A callback's type says what a call through it writes (ADR-029, ADR-071),
-// though a function has the callback's name. `bump` writes its argument and
-// `watch` does not, so passing a read-only `fixed` through a `bump` named
+// though a function has the callback's name. `bumpCalledWrite` writes its argument and
+// `watch` does not, so passing a read-only `fixed` through a `bumpCalledWrite` named
 // `watch` is E0900. 2.1 judged the call against the function `watch`, and
-// against the scope's own `bump` for a field of the global `bump`'s type, and
+// against the scope's own `bumpCalledWrite` for a field of the global `bumpCalledWrite`'s type, and
 // reported nothing. The calls that write nothing are the controls.
 
-void bump(mut u32 count) {
+void bumpCalledWrite(mut u32 count) {
     count +<- 1;
 }
 
 void watch(u32 count) {}
 
 struct Writers {
-    bump writer;
+    bumpCalledWrite writer;
 }
 
-void callWriter(bump watch) {
+void callWriter(bumpCalledWrite watch) {
     u32 fixed <- 3;
     watch(fixed);
 }
 
-void callWatcher(watch bump) {
+void callWatcher(watch bumpCalledWrite) {
     u32 fixed <- 3;
-    bump(fixed);
+    bumpCalledWrite(fixed);
 }
 
-scope Panel {
-    void bump(u32 count) {}
+scope PanelCalledWrite {
+    void bumpCalledWrite(u32 count) {}
 
     public void callField() {
-        Writers held <- { writer: global.bump };
+        Writers held <- { writer: global.bumpCalledWrite };
         u32 fixed <- 4;
         held.writer(fixed);
-        bump(fixed);
+        bumpCalledWrite(fixed);
     }
 }
 
-u32 main() {
-    callWriter(bump);
+u32 entryCalledWrite() {
+    callWriter(bumpCalledWrite);
     callWatcher(watch);
-    Panel.callField();
+    PanelCalledWrite.callField();
     return 0;
 }

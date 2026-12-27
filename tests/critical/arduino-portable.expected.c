@@ -52,16 +52,16 @@ static inline void __cnx_disable_irq(void) { cli(); }
 #error "cnx: the IRQ wrappers have no arm for this compiler, so a critical section has no lowering (ADR-050)"
 #endif
 
-/* Scope: CriticalTest */
-static volatile bool CriticalTest__flag = !true;
-static uint8_t CriticalTest__value = 0U;
+/* Scope: CriticalTestArduino */
+static volatile bool CriticalTestArduino__flag = !true;
+static uint8_t CriticalTestArduino__value = 0U;
 
-void CriticalTest__safeWrite(const uint8_t newValue) {
+void CriticalTestArduino__safeWrite(const uint8_t newValue) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        CriticalTest__value = newValue;
-        CriticalTest__flag = !false;
+        CriticalTestArduino__value = newValue;
+        CriticalTestArduino__flag = !false;
         __cnx_set_PRIMASK(__primask);
     }
 }

@@ -4,7 +4,7 @@
 // where C leaves the count open.
 #include "cpp-field.hpp"
 
-u32 main() {
+u32 entryCppField() {
     mut u32 result <- 0;
     if (meter_ops.read != C_NULL) {
         result <- meter_ops.read(3);

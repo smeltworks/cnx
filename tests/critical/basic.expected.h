@@ -13,11 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t buffer[64];
-extern uint32_t writeIdx;
+extern uint8_t bufferBasic[64];
+extern uint32_t writeIdxBasic;
 
 /* Function prototypes */
-void enqueue(const uint8_t data);
+void enqueueBasic(const uint8_t data);
 
 #ifdef __cplusplus
 }

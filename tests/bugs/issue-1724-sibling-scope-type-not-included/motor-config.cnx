@@ -1,6 +1,6 @@
 // Helper for #1724 (the issue's a.cnx). Declares `Config` inside scope Motor.
 // It is a SIBLING of motor-uses-ext.cnx: neither file includes the other.
-scope Motor {
+scope MotorConfig {
     public struct Config {
         u8 x;
     }

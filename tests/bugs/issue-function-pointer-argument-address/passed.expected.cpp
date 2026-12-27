@@ -5,16 +5,18 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "passed.test.hpp"
+
 // test-execution
 // Through a C function pointer, an object is passed by its address where the
 // parameter is a pointer, as a call that names the function passes it. cnx
 // passed the object itself: gcc refused the struct, and a number became the
 // pointer.
-#include "links.h"
+#include "../../../../../tests/bugs/issue-function-pointer-argument-address/links.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runPass(void) {
     spot_t at = { .x = 1 };
     uint32_t total = 0U;
     dev_t* device = links_open();

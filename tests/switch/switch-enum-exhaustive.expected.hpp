@@ -12,16 +12,16 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EState__IDLE = 0,
-    EState__RUNNING = 1,
-    EState__STOPPED = 2
-} EState;
+    EStateExhaustive__IDLE = 0,
+    EStateExhaustive__RUNNING = 1,
+    EStateExhaustive__STOPPED = 2
+} EStateExhaustive;
 
 /* Function prototypes */
 void onIdle(void);
 void onActive(void);
 void onStopped(void);
-void handleState(const EState state);
+void handleStateExhaustive(const EStateExhaustive state);
 
 #ifdef __cplusplus
 }

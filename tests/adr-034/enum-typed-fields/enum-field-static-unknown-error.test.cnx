@@ -19,45 +19,45 @@
 // clamp and is written as C computes it; a `/` by a macro cnx reads, and a
 // shift by less than the width, both folded.
 
-enum Mode {
+enum ModeUnknown {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlUnknown {
+    ModeUnknown MODE[2],
     COUNT[6]
 }
 
-bitmap8 Plain {
+bitmap8 PlainUnknown {
     LOW[4],
     HIGH[4]
 }
 
-struct Holder {
-    Control held;
+struct HolderUnknown {
+    ControlUnknown held;
 }
 
-Gauge BASE <- 0x05;
-Control DIVIDED <- 0x41 / UNREAD_ONE;
+GaugeStatic BASEUnknown <- 0x05;
+ControlUnknown DIVIDED <- 0x41 / UNREAD_ONE;
 // TODO(#2678): decide whether a bitmap shifted by its width is an error
-Gauge SHIFTED <- BASE >> 8;
+GaugeStatic SHIFTEDUnknown <- BASEUnknown >> 8;
 // TODO(#2681): fold a const another file declares
-Gauge ACROSS <- IMPORTED + 4;
-Control[2] LISTED <- [0x41 / UNREAD_ONE, 0x01];
+GaugeStatic ACROSS <- IMPORTEDStatic + 4;
+ControlUnknown[2] LISTEDUnknown <- [0x41 / UNREAD_ONE, 0x01];
 
-scope Dev {
-    public Control VALUE <- 0x41 / UNREAD_ONE;
+scope DevUnknown {
+    public ControlUnknown VALUE <- 0x41 / UNREAD_ONE;
 }
 
-Holder HOLDER <- { held: 0x41 / UNREAD_ONE };
-Control[4] FILLED <- [0x41 / UNREAD_ONE*];
-Control PICKED <- (1 = 1) ? 0x41 / UNREAD_ONE : 0x01;
-Control WRAPPED <- (0x41 / UNREAD_ONE);
-mut Control CHANGING <- 0x41 / UNREAD_ONE;
-Control BARE <- UNREAD_ONE;
+HolderUnknown HOLDER <- { held: 0x41 / UNREAD_ONE };
+ControlUnknown[4] FILLED <- [0x41 / UNREAD_ONE*];
+ControlUnknown PICKED <- (1 = 1) ? 0x41 / UNREAD_ONE : 0x01;
+ControlUnknown WRAPPED <- (0x41 / UNREAD_ONE);
+mut ControlUnknown CHANGING <- 0x41 / UNREAD_ONE;
+ControlUnknown BARE <- UNREAD_ONE;
 
-Plain PLAIN <- 0x41 / UNREAD_ONE;
-Control READ <- 0x41 / READ_THREE;
-Gauge HALVED <- BASE >> 2;
+PlainUnknown PLAINUnknown <- 0x41 / UNREAD_ONE;
+ControlUnknown READ <- 0x41 / READ_THREE;
+GaugeStatic HALVED <- BASEUnknown >> 2;

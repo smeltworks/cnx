@@ -2,4 +2,4 @@
 // divide by a negative number. That they are unsigned is known only here.
 u32 dividendShared <- 7;
 mut u32 countShared <- 7;
-i32 signedShared <- 7;
+i32 signedSharedDeclarations <- 7;

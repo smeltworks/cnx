@@ -13,9 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint16_t decoder__getSpn(const uint8_t data[8]);
-uint8_t decoder__getByte(const uint8_t data[8], const uint8_t index);
-uint8_t decoder__internalHelper(const uint8_t val);
+uint16_t decoderDecoder__getSpn(const uint8_t data[8]);
+uint8_t decoderDecoder__getByte(const uint8_t data[8], const uint8_t index);
+uint8_t decoderDecoder__internalHelper(const uint8_t val);
 
 #ifdef __cplusplus
 }

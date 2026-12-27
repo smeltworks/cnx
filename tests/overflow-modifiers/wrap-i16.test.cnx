@@ -2,7 +2,7 @@
 // Tests: wrap modifier for i16 type (-32768 to 32767)
 // Validates: overflow wraps to -32768, underflow wraps to 32767
 // Issue #19: Add wrap modifier tests for all integer types
-u32 main() {
+u32 runWrapI16() {
     // === OVERFLOW WRAPPING (wraps to negative) ===
 
     // Test 1: Basic overflow - add past max

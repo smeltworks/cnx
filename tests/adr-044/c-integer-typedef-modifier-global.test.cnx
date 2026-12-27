@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-scope Counter {
+scope CounterGlobal {
     mut wrap global.uint8_t wrapped <- 250;
     mut clamp global.uint8_t clamped <- 250;
     mut wrap uint8_t wrappedBare <- 250;
@@ -50,14 +50,14 @@ scope Counter {
     }
 }
 
-u32 main() {
-    Counter.bump();
-    u8 wrapped <- Counter.wrappedValue();
-    u8 clamped <- Counter.clampedValue();
-    u8 wrappedBare <- Counter.wrappedBareValue();
-    u8 clampedBare <- Counter.clampedBareValue();
-    u8 summed <- Counter.summed(250, 10);
-    u8 summedBare <- Counter.summedBare(250, 10);
+u32 runGlobal() {
+    CounterGlobal.bump();
+    u8 wrapped <- CounterGlobal.wrappedValue();
+    u8 clamped <- CounterGlobal.clampedValue();
+    u8 wrappedBare <- CounterGlobal.wrappedBareValue();
+    u8 clampedBare <- CounterGlobal.clampedBareValue();
+    u8 summed <- CounterGlobal.summed(250, 10);
+    u8 summedBare <- CounterGlobal.summedBare(250, 10);
     if (wrapped != 4) {
         return 1;
     }

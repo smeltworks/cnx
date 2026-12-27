@@ -43,7 +43,7 @@ int32_t readI32(const int32_t arr[4], const uint32_t index) {
 }
 
 // Negate array element
-void negateI32(int32_t arr[4], const uint32_t index) {
+void negateI32Param(int32_t arr[4], const uint32_t index) {
     arr[index] = cnx_clamp_neg_i32(arr[index]);
 }
 
@@ -52,7 +52,7 @@ void addToI32(int32_t arr[4], const uint32_t index, const int32_t delta) {
     arr[index] = cnx_clamp_add_i32(arr[index], delta);
 }
 
-int main(void) {
+uint32_t runParam(void) {
     int32_t buffer[4] = {};
     buffer[0] = 0;
     buffer[1] = 0;
@@ -83,11 +83,11 @@ int main(void) {
         return 6U;
     }
     buffer[0] = 100;
-    negateI32(buffer, 0U);
+    negateI32Param(buffer, 0U);
     if (buffer[0U] != -100) {
         return 7U;
     }
-    negateI32(buffer, 0U);
+    negateI32Param(buffer, 0U);
     if (buffer[0U] != 100) {
         return 8U;
     }

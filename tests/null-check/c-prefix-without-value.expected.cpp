@@ -18,7 +18,7 @@
 
 #include <stdint.h>
 
-FILE* c_shared = nullptr;
+FILE* c_sharedWithout = nullptr;
 
 /* Scope: Log */
 static FILE* Log__c_file = nullptr;
@@ -32,16 +32,16 @@ uint32_t Log__open(void) {
     return 0U;
 }
 
-int main(void) {
+uint32_t runWithout(void) {
     FILE* c_local = nullptr;
     c_local = fopen("/nonexistent/cnx-local.txt", "r");
     if (c_local != nullptr) {
         static_cast<void>(fclose(c_local));
         return 4U;
     }
-    c_shared = fopen("/nonexistent/cnx-shared.txt", "r");
-    if (c_shared != nullptr) {
-        static_cast<void>(fclose(c_shared));
+    c_sharedWithout = fopen("/nonexistent/cnx-shared.txt", "r");
+    if (c_sharedWithout != nullptr) {
+        static_cast<void>(fclose(c_sharedWithout));
         return 6U;
     }
     const uint32_t opened = Log__open();

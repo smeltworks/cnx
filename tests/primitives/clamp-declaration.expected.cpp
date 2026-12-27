@@ -9,11 +9,11 @@
 
 // ADR-044: Test clamp keyword in variable declarations
 // Explicit clamp modifier
-extern const uint8_t brightness = 100U;
+extern const uint8_t brightnessDeclaration = 100U;
 
-extern const uint16_t sensorValue = 0U;
+extern const uint16_t sensorValueDeclaration = 0U;
 
-extern const uint32_t temperature = 2500U;
+extern const uint32_t temperatureDeclaration = 2500U;
 
 // Clamp with const
 extern const uint8_t MAX_BRIGHTNESS = 255U;

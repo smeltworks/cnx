@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "include-cnx-quoted.test.h"
+
 // test-execution
 // test-adr: 010
 // ADR-010: C Interoperability - Include cnx files with quotes
@@ -11,8 +13,8 @@
 
 #include <stdint.h>
 
-int main(void) {
-    Point p = {0};
+uint32_t runIncludeQuoted(void) {
+    PointTypes p = {0};
     p.x = 5;
     return 0U;
 }

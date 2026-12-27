@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t N;
+extern const uint32_t NParameterDimension;
 
 /* Function prototypes */
-uint32_t sum(const uint8_t a[4], const uint8_t b[4]);
+uint32_t sumParameterDimension(const uint8_t a[4], const uint8_t b[4]);
+uint32_t runParameterDimension(void);
 
 #ifdef __cplusplus
 }

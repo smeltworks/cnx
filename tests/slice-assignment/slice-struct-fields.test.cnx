@@ -12,7 +12,7 @@ scope SliceFields {
     }
 }
 
-u32 runSliceStructFields() {
+u32 runSliceStruct() {
     mut u8[256] buffer;
 
     // Create a config struct

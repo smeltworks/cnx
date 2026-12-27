@@ -5,22 +5,24 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "nested-struct-cast.test.hpp"
+
 // test-execution
 // Issue #831: Nested struct initializer casts to parent type instead of field type
-#include "nested.h"
+#include "../../../../../tests/bugs/issue-831/nested.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runNestedStruct(void) {
     const outer_t val = { .pos = { .x = 10, .y = 20 }, .z = 30 };
     if (val.pos.x != 10) {
-        return 1;
+        return 1U;
     }
     if (val.pos.y != 20) {
-        return 2;
+        return 2U;
     }
     if (val.z != 30) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

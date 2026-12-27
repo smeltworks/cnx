@@ -3,7 +3,7 @@
 // Tests: u64 comparison operations (<, >, <=, >=, =, !=)
 // Validates all comparison operators with u64 type
 // Includes edge cases with zero, max values, and typical embedded use cases
-u32 main() {
+u32 runU64Comparison() {
 
     // Test equality
     u64 a <- 1000000000000;

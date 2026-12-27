@@ -13,12 +13,15 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Grid {
+typedef struct GridMultidim {
     uint8_t cells[2][3];
-} Grid;
+} GridMultidim;
 
 /* External variables */
-extern uint8_t topLevel[2][3];
+extern uint8_t topLevelMultidim[2][3];
+
+/* Function prototypes */
+uint32_t runMultidim(void);
 
 #ifdef __cplusplus
 }

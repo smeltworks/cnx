@@ -7,16 +7,17 @@
  */
 
 #include <stdint.h>
-#include "anon_types.h"
+#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-int32_t check_simple(const SimpleConfig& cfg);
-int32_t check_display(const DisplayConfig& disp);
-int32_t check_panel(const PanelConfig& panel);
+uint32_t check_simple(const SimpleConfig& cfg);
+uint32_t check_display(const DisplayConfig& disp);
+uint32_t check_panel(const PanelConfig& panel);
+uint32_t runFuncArg(void);
 
 #ifdef __cplusplus
 }

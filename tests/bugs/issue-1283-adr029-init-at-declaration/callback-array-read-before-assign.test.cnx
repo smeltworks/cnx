@@ -1,14 +1,14 @@
 // test-error
 // #1283 review: a local array of a function-as-type holds its ADR-029 default
-// in every element (`{ tickDefault, tickDefault }`, never `{0}`), but a local
+// in every element (`{ tickDefaultBeforeAssign, tickDefaultBeforeAssign }`, never `{0}`), but a local
 // read before it is assigned is still E0381 (ADR-015, #1980).
-u32 tickDefault() {
+u32 tickDefaultBeforeAssign() {
     return 10;
 }
 
-u32 main() {
-    tickDefault[2] loc;
-    tickDefault two <- loc[1];
+u32 entryBeforeAssign() {
+    tickDefaultBeforeAssign[2] loc;
+    tickDefaultBeforeAssign two <- loc[1];
     u32 v <- two();
     if (v != 10) {
         return 1;

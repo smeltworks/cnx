@@ -7,11 +7,11 @@
 
 #include "imported-lib.cnx"
 
-void reads(u32 v) {}
+void readsDirect(u32 v) {}
 
-void writes(mut u32 v) {
+void writesDirect(mut u32 v) {
     v <- 1;
 }
 
-Slot wrong <- { handler: reads };
-Slot right <- { handler: writes };
+SlotLib wrongDirect <- { handler: readsDirect };
+SlotLib rightDirect <- { handler: writesDirect };

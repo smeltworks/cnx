@@ -5,7 +5,7 @@
 
 #include "c-interop/enums.h"
 
-u32 main() {
+u32 runEnumValues() {
 
     // Test 1: Enum Status with explicit values
     i32 ok <- STATUS_OK;

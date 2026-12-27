@@ -11,21 +11,21 @@
 // Tests: Issue #251 - const struct members passed to non-const parameters
 // In C++ mode, passing &const_struct->member to non-const T* is invalid
 // Must copy to temp variable first
-#include "const-struct-member-cpp.h"
+#include "../../../../tests/functions/const-struct-member-cpp.h"
 
 #include <stdint.h>
 
-uint32_t process(const uint32_t crc, const uint8_t byte) {
+uint32_t processConstStruct(const uint32_t crc, const uint8_t byte) {
     return crc ^ byte;
 }
 
 uint32_t testConstStruct(const TestConfig& cfg) {
     uint32_t crc = 0U;
-    crc = process(crc, cfg.value);
+    crc = processConstStruct(crc, cfg.value);
     return crc;
 }
 
-int main(void) {
+uint32_t runConstStruct(void) {
     TestConfig cfg = {};
     cfg.value = 0x42U;
     cfg.flags = 0xFFU;

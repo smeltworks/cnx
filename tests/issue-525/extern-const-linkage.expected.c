@@ -14,16 +14,16 @@
 // Define top-level const - should generate "extern const uint8_t MAX_COUNT = 8;"
 const uint8_t MAX_COUNT = 8U;
 
-const uint16_t BUFFER_SIZE = 256U;
+const uint16_t BUFFER_SIZELinkage = 256U;
 
 // Non-const global should NOT have extern
 uint8_t mutableGlobal = 0U;
 
-int main(void) {
+uint32_t runLinkage(void) {
     if (MAX_COUNT != 8) {
         return 1U;
     }
-    if (BUFFER_SIZE != 256) {
+    if (BUFFER_SIZELinkage != 256) {
         return 2U;
     }
     mutableGlobal = 42U;

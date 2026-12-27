@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t Motor__get(void);
+uint8_t MotorBeside__get(void);
+uint32_t runBeside(void);
 
 #ifdef __cplusplus
 }

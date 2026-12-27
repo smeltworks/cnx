@@ -29,12 +29,12 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 /* Scope: AutoConst */
 
 // Read-only struct parameter - should get const
-int32_t getPointSum(const Point* p) {
+int32_t getPointSumAutoStruct(const PointAutoStruct* p) {
     return cnx_clamp_add_i32(p->x, p->y);
 }
 
 // Modified struct parameter - should NOT get const
-void movePoint(Point* p, const int32_t dx, const int32_t dy) {
+void movePointAutoStruct(PointAutoStruct* p, const int32_t dx, const int32_t dy) {
     p->x = cnx_clamp_add_i32(p->x, dx);
     p->y = cnx_clamp_add_i32(p->y, dy);
 }
@@ -51,18 +51,18 @@ void toggleAndRead(AutoConst__Config* c) {
 }
 
 // Pass through to read-only - should get const
-int32_t wrapGetSum(const Point* p) {
-    return getPointSum(p);
+int32_t wrapGetSum(const PointAutoStruct* p) {
+    return getPointSumAutoStruct(p);
 }
 
 // Pass through to modifier - should NOT get const
-void wrapMovePoint(Point* p) {
-    movePoint(p, 1, 1);
+void wrapMovePoint(PointAutoStruct* p) {
+    movePointAutoStruct(p, 1, 1);
 }
 
-int main(void) {
-    Point pt = { .x = 10, .y = 20 };
-    int32_t sum = getPointSum(&pt);
+uint32_t runAutoStruct(void) {
+    PointAutoStruct pt = { .x = 10, .y = 20 };
+    int32_t sum = getPointSumAutoStruct(&pt);
     if (sum != 30) {
         return 1U;
     }
@@ -72,7 +72,7 @@ int main(void) {
     if (pt.y != 20) {
         return 3U;
     }
-    movePoint(&pt, 5, -3);
+    movePointAutoStruct(&pt, 5, -3);
     if (pt.x != 15) {
         return 4U;
     }
@@ -88,7 +88,7 @@ int main(void) {
     if (cfg.enabled != false) {
         return 7U;
     }
-    Point pt2 = { .x = 100, .y = 200 };
+    PointAutoStruct pt2 = { .x = 100, .y = 200 };
     sum = wrapGetSum(&pt2);
     if (sum != 300) {
         return 8U;

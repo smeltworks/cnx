@@ -8,12 +8,12 @@
 // test-execution
 // test-adr: 017
 // Issue #1669: a member's value names a const from an INCLUDED file. A fold that
-// consulted only the file it was reading would find no value for LIB_BASE.
+// consulted only the file it was reading would find no value for LIB_BASELib.
 #include "const-lib.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runFileConst(void) {
     if ((uint32_t)EReg__CTRL != 64) {
         return 1U;
     }

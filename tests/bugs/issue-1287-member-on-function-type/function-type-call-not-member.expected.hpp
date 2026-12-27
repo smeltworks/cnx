@@ -14,24 +14,25 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*Timing__Config_fp)(void);
-typedef uint32_t (*tick_fp)(void);
+typedef uint32_t (*TimingNot__ConfigNot_fp)(void);
+typedef uint32_t (*tickLib_fp)(void);
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigNot {
     uint32_t marker;
-} Config;
-typedef struct Holder {
-    tick_fp cb;
-} Holder;
+} ConfigNot;
+typedef struct HolderNot {
+    tickLib_fp cb;
+} HolderNot;
 
 /* Function prototypes */
-uint32_t Timing__Config(void);
-uint32_t Timing__read(Timing__Config_fp settings);
-uint32_t useField(const Holder& h);
-uint32_t useStruct(const Config& c);
+uint32_t TimingNot__ConfigNot(void);
+uint32_t TimingNot__read(TimingNot__ConfigNot_fp settings);
+uint32_t useFieldNot(const HolderNot& h);
+uint32_t useStruct(const ConfigNot& c);
+uint32_t runNot(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderNot HolderNot_init(void);
 
 #ifdef __cplusplus
 }

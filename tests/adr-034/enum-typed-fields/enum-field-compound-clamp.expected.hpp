@@ -14,40 +14,41 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeCompoundClamp__Idle = 0,
+    ModeCompoundClamp__Run = 1,
+    ModeCompoundClamp__Fault = 2
+} ModeCompoundClamp;
 typedef enum {
-    Rank__First = 1,
-    Rank__Second = 2,
-    Rank__Third = 3
-} Rank;
+    RankCompoundClamp__First = 1,
+    RankCompoundClamp__Second = 2,
+    RankCompoundClamp__Third = 3
+} RankCompoundClamp;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlCompoundClamp
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Ranked
+typedef uint8_t ControlCompoundClamp;
+/* Bitmap: RankedCompoundClamp
  *   RANK: bits 0-1 (2 bits)
  *   TALLY: bits 2-7 (6 bits)
  */
-typedef uint8_t Ranked;
+typedef uint8_t RankedCompoundClamp;
 
 /* Struct definitions */
-typedef struct Holder {
-    Control control;
-} Holder;
+typedef struct HolderCompoundClamp {
+    ControlCompoundClamp control;
+} HolderCompoundClamp;
 
 /* External variables */
-extern volatile Control shared;
+extern volatile ControlCompoundClamp sharedCompoundClamp;
 extern uint32_t picks;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
-uint32_t pick(void);
+uint8_t atRunTimeCompoundClamp(const uint8_t value);
+uint32_t pickCompoundClamp(void);
+uint32_t runCompoundClamp(void);
 
 #ifdef __cplusplus
 }

@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Counter__increment(void);
-void Counter__incrementArray(void);
-int32_t Counter__test(void);
+void CounterScopeAssign__increment(void);
+void CounterScopeAssign__incrementArray(void);
+uint32_t CounterScopeAssign__test(void);
+uint32_t runScopeAssign(void);
 
 #ifdef __cplusplus
 }

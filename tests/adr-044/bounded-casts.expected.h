@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t percentOf(const uint8_t raw);
+uint8_t percentOfCasts(const uint8_t raw);
 uint8_t toDuty(const uint8_t request);
 uint8_t toDigit(const uint8_t reading);
 uint16_t widenedSum(const uint8_t a);
 uint8_t alreadyInside(const uint8_t x);
 uint16_t widenedInside(const uint8_t x);
+uint32_t runCasts(void);
 
 #ifdef __cplusplus
 }

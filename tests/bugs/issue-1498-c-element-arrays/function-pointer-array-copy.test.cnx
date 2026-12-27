@@ -4,7 +4,7 @@
 // "a whole array's element type is named").
 #include "c-elements.h"
 
-u32 assigned() {
+u32 assignedCopy() {
     mut operation_t[2] local;
     local <- g_callbacks;
     if (local[0] != C_NULL) {
@@ -13,7 +13,7 @@ u32 assigned() {
     return 0;
 }
 
-u32 declared() {
+u32 declaredCopy() {
     operation_t[2] copy <- g_callbacks;
     if (copy[1] != C_NULL) {
         return 1;

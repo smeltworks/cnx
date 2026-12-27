@@ -26,32 +26,32 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test empty string assignment
-char msg[33] = "Initial";
+char msgAssignEmpty[33] = "Initial";
 
 void clearMessage(void) {
-    cnx_string_copy(msg, "", 32U);
+    cnx_string_copy(msgAssignEmpty, "", 32U);
 }
 
-int main(void) {
-    if ((uint32_t) strlen(msg) != 7) {
+uint32_t runAssignEmpty(void) {
+    if ((uint32_t) strlen(msgAssignEmpty) != 7) {
         return 1U;
     }
     clearMessage();
-    if ((uint32_t) strlen(msg) != 0) {
+    if ((uint32_t) strlen(msgAssignEmpty) != 0) {
         return 2U;
     }
-    cnx_string_copy(msg, "", 32U);
-    if ((uint32_t) strlen(msg) != 0) {
+    cnx_string_copy(msgAssignEmpty, "", 32U);
+    if ((uint32_t) strlen(msgAssignEmpty) != 0) {
         return 3U;
     }
-    cnx_string_copy(msg, "Back", 32U);
-    if ((uint32_t) strlen(msg) != 4) {
+    cnx_string_copy(msgAssignEmpty, "Back", 32U);
+    if ((uint32_t) strlen(msgAssignEmpty) != 4) {
         return 4U;
     }
-    cnx_string_copy(msg, "", 32U);
-    cnx_string_copy(msg, "", 32U);
-    cnx_string_copy(msg, "", 32U);
-    if ((uint32_t) strlen(msg) != 0) {
+    cnx_string_copy(msgAssignEmpty, "", 32U);
+    cnx_string_copy(msgAssignEmpty, "", 32U);
+    cnx_string_copy(msgAssignEmpty, "", 32U);
+    if ((uint32_t) strlen(msgAssignEmpty) != 0) {
         return 5U;
     }
     return 0U;

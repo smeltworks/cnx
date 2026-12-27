@@ -6,12 +6,12 @@
 // parameter of it takes a cnx function, in C and C++.
 #include "aliases.h"
 
-u32 tripled(u32 value) {
+u32 tripledAliasCall(u32 value) {
     return value * 3;
 }
 
-u32 main() {
-    operation_alias_t local <- tripled;
+u32 runAliasCall() {
+    operation_alias_t local <- tripledAliasCall;
     u32 called <- local(4);
     if (called != 12) {
         return 1;
@@ -23,7 +23,7 @@ u32 main() {
     if (held != 10) {
         return 2;
     }
-    u32 applied <- apply(tripled, 6);
+    u32 applied <- apply(tripledAliasCall, 6);
     if (applied != 18) {
         return 3;
     }

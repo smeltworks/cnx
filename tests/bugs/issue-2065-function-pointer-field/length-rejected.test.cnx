@@ -5,7 +5,7 @@
 // callback. The control stays silent: the length of a number beside it.
 #include "driver.h"
 
-u32 width() {
+u32 widthLength() {
     u32 w <- drv.read.type_bit_length;
     i32 channel <- 3;
     u32 n <- channel.type_bit_length;

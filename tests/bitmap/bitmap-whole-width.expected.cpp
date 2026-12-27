@@ -57,25 +57,25 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 // where its form written whole saturated, and `w + k` with a `u8` `k` cut
 // `w` to 8 bits.
 // NEGATIVE CONTROL: a result that fits the width is stored as computed.
-volatile Wide shared = 0xFFFFFF;
+volatile WideWholeWidth sharedWholeWidth = 0xFFFFFF;
 
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeWholeWidth(const uint8_t value) {
     return value;
 }
 
-uint32_t wideAtRunTime(const uint32_t value) {
+uint32_t wideAtRunTimeWholeWidth(const uint32_t value) {
     return value;
 }
 
-int main(void) {
-    Byte chained = atRunTime(0x41U);
+uint32_t runWholeWidth(void) {
+    ByteWholeWidth chained = atRunTimeWholeWidth(0x41U);
     chained = static_cast<uint8_t>(static_cast<uint32_t>((cnx_clamp_mul_u8(chained, 4))) >> 2);
     if (chained != 0x3F) {
         return 1U;
     }
-    Byte compound = atRunTime(0xF0U);
-    Byte whole = atRunTime(0xF0U);
-    const uint8_t step = atRunTime(0x20U);
+    ByteWholeWidth compound = atRunTimeWholeWidth(0xF0U);
+    ByteWholeWidth whole = atRunTimeWholeWidth(0xF0U);
+    const uint8_t step = atRunTimeWholeWidth(0x20U);
     compound = cnx_clamp_add_u8(compound, step);
     whole = cnx_clamp_add_u8(whole, step);
     if (compound != 0xFF) {
@@ -84,8 +84,8 @@ int main(void) {
     if (whole != 0xFF) {
         return 3U;
     }
-    Wide wideCompound = wideAtRunTime(0xFFFFFFU);
-    Wide wideWhole = wideAtRunTime(0xFFFFFFU);
+    WideWholeWidth wideCompound = wideAtRunTimeWholeWidth(0xFFFFFFU);
+    WideWholeWidth wideWhole = wideAtRunTimeWholeWidth(0xFFFFFFU);
     wideCompound = cnx_clamp_add_u24(wideCompound, 1);
     wideWhole = cnx_clamp_add_u24(wideWhole, 1);
     if (wideCompound != 0xFFFFFF) {
@@ -94,19 +94,19 @@ int main(void) {
     if (wideWhole != 0xFFFFFF) {
         return 5U;
     }
-    Wide complement = wideAtRunTime(0U);
+    WideWholeWidth complement = wideAtRunTimeWholeWidth(0U);
     complement = (static_cast<uint32_t>(static_cast<uint32_t>(complement) ^ static_cast<uint32_t>(0xFFFFFFU)) & 0xFFFFFFU);
     if (complement != 0xFFFFFF) {
         return 6U;
     }
-    Wide wideChained = wideAtRunTime(0x800001U);
+    WideWholeWidth wideChained = wideAtRunTimeWholeWidth(0x800001U);
     wideChained = (static_cast<uint32_t>(static_cast<uint32_t>((cnx_clamp_mul_u24(wideChained, 2))) >> 1) & 0xFFFFFFU);
     if (wideChained != 0x7FFFFF) {
         return 7U;
     }
-    Word wordCompound = wideAtRunTime(0xFFFFFFFFU);
-    Word wordWhole = wideAtRunTime(0xFFFFFFFFU);
-    const uint32_t one = wideAtRunTime(1U);
+    WordWholeWidth wordCompound = wideAtRunTimeWholeWidth(0xFFFFFFFFU);
+    WordWholeWidth wordWhole = wideAtRunTimeWholeWidth(0xFFFFFFFFU);
+    const uint32_t one = wideAtRunTimeWholeWidth(1U);
     wordCompound = cnx_clamp_add_u32(wordCompound, one);
     wordWhole = cnx_clamp_add_u32(wordWhole, one);
     if (wordCompound != 0xFFFFFFFF) {
@@ -115,25 +115,25 @@ int main(void) {
     if (wordWhole != 0xFFFFFFFF) {
         return 9U;
     }
-    const uint8_t small = atRunTime(0x20U);
-    Byte right = atRunTime(0xF0U);
+    const uint8_t small = atRunTimeWholeWidth(0x20U);
+    ByteWholeWidth right = atRunTimeWholeWidth(0xF0U);
     right = cnx_clamp_add_u8(small, right);
     if (right != 0xFF) {
         return 10U;
     }
-    Wide mixed = wideAtRunTime(0x123456U);
+    WideWholeWidth mixed = wideAtRunTimeWholeWidth(0x123456U);
     mixed = cnx_clamp_add_u24(mixed, small);
     if (mixed != 0x123476) {
         return 11U;
     }
-    Holder holder = { .wide = wideAtRunTime(0xFFFFFFU) };
+    HolderWholeWidth holder = { .wide = wideAtRunTimeWholeWidth(0xFFFFFFU) };
     holder.wide = cnx_clamp_add_u24(holder.wide, 1);
     if (holder.wide != 0xFFFFFF) {
         return 12U;
     }
-    Wide elements[2] = {wideAtRunTime(0xFFFFFFU), 0};
+    WideWholeWidth elements[2] = {wideAtRunTimeWholeWidth(0xFFFFFFU), 0};
     /* ADR-034: target reached once through a temp (its subscript has a side effect, and the operation at the bitmap's width reads the bitmap as well as writing it). */
-    { volatile uint32_t* cnx_tmp0 = &elements[atRunTime(0U)]; *cnx_tmp0 = cnx_clamp_add_u24(*cnx_tmp0, 1); }
+    { volatile uint32_t* cnx_tmp0 = &elements[atRunTimeWholeWidth(0U)]; *cnx_tmp0 = cnx_clamp_add_u24(*cnx_tmp0, 1); }
     if (elements[0U] != 0xFFFFFF) {
         return 13U;
     }
@@ -142,20 +142,20 @@ int main(void) {
         uint64_t __operand = 1;
         uint32_t __old;
         uint32_t __new;
-        __atomic_load(&shared, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sharedWholeWidth, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u24(__old, __operand);
-        } while (!__atomic_compare_exchange(&shared, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sharedWholeWidth, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (shared != 0xFFFFFF) {
+    if (sharedWholeWidth != 0xFFFFFF) {
         return 14U;
     }
-    const Byte top = atRunTime(0x40U);
+    const ByteWholeWidth top = atRunTimeWholeWidth(0x40U);
     const bool past = (cnx_clamp_mul_u8(top, 4)) > 0xFF;
     if (past == true) {
         return 15U;
     }
-    Byte fits = atRunTime(0x0FU);
+    ByteWholeWidth fits = atRunTimeWholeWidth(0x0FU);
     fits = static_cast<uint8_t>(static_cast<uint32_t>((cnx_clamp_mul_u8(fits, 4))) >> 2);
     if (fits != 0x0F) {
         return 16U;

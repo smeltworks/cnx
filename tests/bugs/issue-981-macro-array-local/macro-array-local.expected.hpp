@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t Test__from_local(const uint8_t idx);
+uint8_t TestMacroArray__from_local(const uint8_t idx);
+uint32_t runMacroArray(void);
 
 #ifdef __cplusplus
 }

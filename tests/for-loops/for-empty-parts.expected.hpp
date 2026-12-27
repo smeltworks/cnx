@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t globalCounter;
+extern uint32_t globalCounterEmpty;
 
 /* Function prototypes */
 void testEmptyInit(void);
@@ -21,6 +21,7 @@ void testEmptyUpdate(void);
 void testEmptyInitAndUpdate(void);
 void testExplicitCondition(void);
 void testStructuredLoop(void);
+void entryEmpty(void);
 
 #ifdef __cplusplus
 }

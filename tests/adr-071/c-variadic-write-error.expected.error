@@ -10,5 +10,5 @@
        help: Consider converting 'printf' to cnx.
 16:38 error[E0900]: 'x' is read-only, and argument 3 of 'sscanf' fills its '...', which 'sscanf' may write through
        help: Declare 'x' `mut`.
-19:50 error[E0900]: 'label' is read-only, and argument 2 of 'printf' fills its '...', which 'printf' may write through
-       help: Declare 'label' `mut`.
+19:50 error[E0900]: 'labelVariadic' is read-only, and argument 2 of 'printf' fills its '...', which 'printf' may write through
+       help: Declare 'labelVariadic' `mut`.

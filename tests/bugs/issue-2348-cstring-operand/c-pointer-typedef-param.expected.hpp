@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char s[9];
+extern const char sTypedefParam[9];
+
+/* Function prototypes */
+uint32_t runTypedefParam(void);
 
 #ifdef __cplusplus
 }

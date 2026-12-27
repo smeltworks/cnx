@@ -4,82 +4,82 @@
 // string literal written into it lands as that character (owner ruling,
 // 2026-10-30). Each result is checked with its own return code.
 
-struct Pkt {
+struct PktCharExec {
     u8 bits;
     string<8> name;
 }
 
-mut Pkt gp;
-mut Pkt[2] parr;
-mut string<8>[2] names;
-mut string<8> s;
-string<8> t <- "QRS";
+mut PktCharExec gpCharExec;
+mut PktCharExec[2] parrCharExec;
+mut string<8>[2] namesCharExec;
+mut string<8> sCharExec;
+string<8> tCharExec <- "QRS";
 
-u32 main() {
+u32 runCharExec() {
     // NEGATIVE CONTROL -- whole-string writes, by field and by element
-    gp.bits <- 0;
-    gp.name <- "abc";
-    names[1] <- "abc";
+    gpCharExec.bits <- 0;
+    gpCharExec.name <- "abc";
+    namesCharExec[1] <- "abc";
     // The array subscript belongs on parr, not on .name: parr[0] stays empty
-    parr[0].bits <- 0;
-    parr[0].name <- "";
-    parr[1].bits <- 0;
-    parr[1].name <- "abc";
-    s <- "hello";
+    parrCharExec[0].bits <- 0;
+    parrCharExec[0].name <- "";
+    parrCharExec[1].bits <- 0;
+    parrCharExec[1].name <- "abc";
+    sCharExec <- "hello";
 
     // A one-character string into one character
-    gp.name[0] <- "J";
-    s[2] <- "x";
+    gpCharExec.name[0] <- "J";
+    sCharExec[2] <- "x";
     // NEGATIVE CONTROL -- a character literal, and another string's character
-    gp.name[1] <- 'K';
-    s[4] <- t[0];
+    gpCharExec.name[1] <- 'K';
+    sCharExec[4] <- tCharExec[0];
 
-    if (gp.name[0] != 'J') {
+    if (gpCharExec.name[0] != 'J') {
         return 1;
     }
-    if (gp.name[1] != 'K') {
+    if (gpCharExec.name[1] != 'K') {
         return 2;
     }
-    if (gp.name[2] != 'c') {
+    if (gpCharExec.name[2] != 'c') {
         return 3;
     }
-    if (gp.name.value_char_count != 3) {
+    if (gpCharExec.name.value_char_count != 3) {
         return 4;
     }
-    if (s[0] != 'h') {
+    if (sCharExec[0] != 'h') {
         return 5;
     }
-    if (s[1] != 'e') {
+    if (sCharExec[1] != 'e') {
         return 6;
     }
-    if (s[2] != 'x') {
+    if (sCharExec[2] != 'x') {
         return 7;
     }
-    if (s[3] != 'l') {
+    if (sCharExec[3] != 'l') {
         return 8;
     }
-    if (s[4] != 'Q') {
+    if (sCharExec[4] != 'Q') {
         return 9;
     }
-    if (s.value_char_count != 5) {
+    if (sCharExec.value_char_count != 5) {
         return 10;
     }
-    if (names[1][0] != 'a') {
+    if (namesCharExec[1][0] != 'a') {
         return 11;
     }
-    if (names[1][2] != 'c') {
+    if (namesCharExec[1][2] != 'c') {
         return 12;
     }
-    if (names[1].value_char_count != 3) {
+    if (namesCharExec[1].value_char_count != 3) {
         return 13;
     }
-    if (parr[1].name[0] != 'a') {
+    if (parrCharExec[1].name[0] != 'a') {
         return 14;
     }
-    if (parr[1].name.value_char_count != 3) {
+    if (parrCharExec[1].name.value_char_count != 3) {
         return 15;
     }
-    if (parr[0].name.value_char_count != 0) {
+    if (parrCharExec[0].name.value_char_count != 0) {
         return 16;
     }
     return 0;

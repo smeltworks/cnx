@@ -1,12 +1,12 @@
 22:11 error[E0868]: Value 300 exceeds u8 range (0 to 255)
        help: Widen the target type, or narrow the value.
-30:9 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+30:16 error[E0868]: Value 300 exceeds u8 range (0 to 255)
        help: Widen the target type, or narrow the value.
-31:9 error[E0868]: Negative value -1 cannot be assigned to unsigned type u8
+31:16 error[E0868]: Negative value -1 cannot be assigned to unsigned type u8
        help: An unsigned type holds no negative values; use a signed type such as i8.
 32:19 error[E0868]: Value 300 exceeds u8 range (0 to 255)
        help: Widen the target type, or narrow the value.
-33:16 error[E0868]: Value 300 exceeds u8 range (0 to 255)
+33:23 error[E0868]: Value 300 exceeds u8 range (0 to 255)
        help: Widen the target type, or narrow the value.
 34:22 error[E0868]: Value 300 exceeds u8 range (0 to 255)
        help: Widen the target type, or narrow the value.

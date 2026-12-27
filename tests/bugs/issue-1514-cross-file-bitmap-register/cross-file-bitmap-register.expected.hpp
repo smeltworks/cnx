@@ -17,29 +17,30 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Local
+/* Bitmap: LocalCrossBitmap
  *   En: bit 0
  *   Mode: bits 1-3 (3 bits)
  *   Hi: bits 4-7 (4 bits)
  */
-typedef uint8_t Local;
+typedef uint8_t LocalCrossBitmap;
 
 /* Registers (ADR-072) */
-/* Register: LREG @ 0x40001000U */
-#define LREG__RW (*(volatile Ctl*)(0x40001000U))
+/* Register: LREGCrossBitmap @ 0x40001000U */
+#define LREGCrossBitmap__RW (*(volatile CtlBitmaps*)(0x40001000U))
 
 /* Register: OWNREG @ 0x40002000U */
-#define OWNREG__RW (*(volatile Local*)(0x40002000U))
+#define OWNREG__RW (*(volatile LocalCrossBitmap*)(0x40002000U))
 
 /* Register: DREG @ 0x40005000U */
-#define DREG__D (*(volatile Deep*)(0x40005000U))
-#define DREG__M (*(volatile EMode*)(0x40005004U))
+#define DREG__D (*(volatile DeepDeep*)(0x40005000U))
+#define DREG__M (*(volatile EModeBitmaps*)(0x40005004U))
 
 /* Function prototypes */
-void Dev__go(void);
-bool Dev__busy(void);
-void Bus__go(void);
-void Chip__set(void);
+void DevCrossBitmap__go(void);
+bool DevCrossBitmap__busy(void);
+void BusCrossBitmap__go(void);
+void ChipCrossBitmap__set(void);
+void entryCrossBitmap(void);
 
 #ifdef __cplusplus
 }

@@ -6,33 +6,33 @@
 // default: the snapshots assert the initializer each declaration gets.
 // Each struct is `mut`: a read-only struct is given every field where it
 // is declared (E0966), and that declaration would assert nothing here.
-u32 tickDefault() {
+u32 tickDefaultDefaults() {
     return 10;
 }
 
-enum Mode {
+enum ModeDefaults {
     IDLE <- 5,
     RUNNING
 }
 
-struct Inner {
-    Mode m;
+struct InnerDefaults {
+    ModeDefaults m;
 }
 
-struct Holder {
-    tickDefault handler;
-    Mode direct;
-    Inner inner;
+struct HolderDefaults {
+    tickDefaultDefaults handler;
+    ModeDefaults direct;
+    InnerDefaults inner;
 }
 
 struct Modes {
-    Mode[3] ms;
-    Inner[2] inners;
+    ModeDefaults[3] ms;
+    InnerDefaults[2] inners;
 }
 
-mut Inner standalone;
-Mode bare;
-Mode[3] globalModes;
-mut Holder h;
-mut Modes modes;
-Mode[2] localModes;
+mut InnerDefaults standalone;
+ModeDefaults bareDefaults;
+ModeDefaults[3] globalModes;
+mut HolderDefaults hDefaults;
+mut Modes modesDefaults;
+ModeDefaults[2] localModes;

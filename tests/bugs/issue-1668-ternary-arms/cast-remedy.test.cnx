@@ -1,7 +1,7 @@
 // test-execution
 // #1668, ruling R3: the remedy E0810 names for mixed arms -- a cast of the
 // integer arm -- computes the floating value.
-u32 main() {
+u32 runRemedy() {
     u32 a <- 3;
     f32 k <- 2.5;
     u32 c <- 1;

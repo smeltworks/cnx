@@ -10,19 +10,19 @@
 
 // test-execution
 // Tests: this.method() returning enum inside scope
-/* Scope: Motor */
+/* Scope: MotorThisMethod */
 
-Motor__EMode Motor__getMode(void) {
-    return Motor__EMode__OFF;
+MotorThisMethod__EMode MotorThisMethod__getMode(void) {
+    return MotorThisMethod__EMode__OFF;
 }
 
-bool Motor__test(void) {
-    const Motor__EMode current = Motor__getMode();
-    return (current == Motor__EMode__OFF);
+bool MotorThisMethod__test(void) {
+    const MotorThisMethod__EMode current = MotorThisMethod__getMode();
+    return (current == MotorThisMethod__EMode__OFF);
 }
 
-int main(void) {
-    const bool result = Motor__test();
+uint32_t runThisMethod(void) {
+    const bool result = MotorThisMethod__test();
     if (result == false) {
         return 1U;
     }

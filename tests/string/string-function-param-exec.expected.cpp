@@ -33,67 +33,67 @@ bool matchesLiteral(const char* s, const char* lit) {
     return strcmp(s, lit) == 0;
 }
 
-int main(void) {
+uint32_t runFunctionExec(void) {
     const char test[65] = "Hello";
     const uint32_t len1 = getLen(test);
     if (len1 != 5) {
-        return 1;
+        return 1U;
     }
     const uint32_t len2 = getLen("World");
     if (len2 != 5) {
-        return 2;
+        return 2U;
     }
     const uint32_t len3 = getLen("");
     if (len3 != 0) {
-        return 3;
+        return 3U;
     }
     const uint32_t cap1 = getCap(test);
     if (cap1 != 64) {
-        return 4;
+        return 4U;
     }
     const uint32_t cap2 = getCap("Hi");
     if (cap2 != 64) {
-        return 5;
+        return 5U;
     }
     const char same[65] = "Hello";
     const bool eq1 = isEqual(test, same);
     if (eq1 == false) {
-        return 6;
+        return 6U;
     }
     const bool eq2 = isEqual(test, "Hello");
     if (eq2 == false) {
-        return 7;
+        return 7U;
     }
     const char diff[65] = "World";
     const bool eq3 = isEqual(test, diff);
     if (eq3 == true) {
-        return 8;
+        return 8U;
     }
     const bool match1 = matchesLiteral(test, "Hello");
     if (match1 == false) {
-        return 9;
+        return 9U;
     }
     const bool match2 = matchesLiteral(test, "World");
     if (match2 == true) {
-        return 10;
+        return 10U;
     }
     const char empty[65] = "";
     const uint32_t emptyLen = getLen(empty);
     if (emptyLen != 0) {
-        return 11;
+        return 11U;
     }
     const bool emptyEq = isEqual(empty, "");
     if (emptyEq == false) {
-        return 12;
+        return 12U;
     }
     const char longer[65] = "This is a longer string";
     const uint32_t longerLen = getLen(longer);
     if (longerLen != 23) {
-        return 13;
+        return 13U;
     }
     const bool longerMatch = matchesLiteral(longer, "This is a longer string");
     if (longerMatch == false) {
-        return 14;
+        return 14U;
     }
-    return 0;
+    return 0U;
 }

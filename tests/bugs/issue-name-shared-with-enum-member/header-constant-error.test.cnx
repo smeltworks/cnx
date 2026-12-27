@@ -7,8 +7,8 @@
 #include "states.h"
 #include "machine-kinds.cnx"
 
-u32 main() {
-    MachineKind kind <- busy;
+u32 entryHeaderConstant() {
+    MachineKindMachine kind <- busy;
     if (kind = busy) {
         return 1;
     }
@@ -20,7 +20,7 @@ u32 main() {
     }
 
     // Its own member, and the header's constants among themselves
-    if (kind = MachineKind.busy) {
+    if (kind = MachineKindMachine.busy) {
         return 4;
     }
     state_t state <- busy;

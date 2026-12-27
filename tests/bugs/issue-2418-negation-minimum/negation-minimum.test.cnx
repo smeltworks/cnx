@@ -40,7 +40,7 @@ i8 wrapNegOver(i8 n, i8 d) {
     return -w / wd;
 }
 
-bool isPositive(i8 v) {
+bool isPositiveNegation(i8 v) {
     return v > 0;
 }
 
@@ -57,7 +57,7 @@ u32 negationContexts(i8 n) {
     if (k != 126) {
         return 11;
     }
-    bool positive <- isPositive(-n);
+    bool positive <- isPositiveNegation(-n);
     if (positive = false) {
         return 12;
     }
@@ -68,7 +68,7 @@ u32 negationContexts(i8 n) {
     return 0;
 }
 
-u32 main() {
+u32 runNegation() {
     i8 minI8 <- -127 - 1;
     i16 minI16 <- -32767 - 1;
     i32 minI32 <- -2147483648;

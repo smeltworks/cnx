@@ -48,26 +48,26 @@ static inline void __cnx_disable_irq(void) { cli(); }
 // Tests: a scope's enum member written inside a critical block. Split from
 // enum-all-scenarios, which runs on host, because a critical block has no
 // host lowering (E0916, #1147).
-/* Scope: Motor */
-static Motor__EMode Motor__mode = Motor__EMode__LOW;
+/* Scope: MotorCriticalUpdate */
+static MotorCriticalUpdate__EMode MotorCriticalUpdate__mode = MotorCriticalUpdate__EMode__LOW;
 
-void Motor__criticalEnumUpdate(void) {
+void MotorCriticalUpdate__criticalEnumUpdate(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Motor__mode = Motor__EMode__HIGH;
+        MotorCriticalUpdate__mode = MotorCriticalUpdate__EMode__HIGH;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-Motor__EMode Motor__getMode(void) {
-    return Motor__mode;
+MotorCriticalUpdate__EMode MotorCriticalUpdate__getMode(void) {
+    return MotorCriticalUpdate__mode;
 }
 
-int main(void) {
-    Motor__criticalEnumUpdate();
-    const Motor__EMode afterCritical = Motor__getMode();
-    if (afterCritical != Motor__EMode__HIGH) {
+uint32_t runCriticalUpdate(void) {
+    MotorCriticalUpdate__criticalEnumUpdate();
+    const MotorCriticalUpdate__EMode afterCritical = MotorCriticalUpdate__getMode();
+    if (afterCritical != MotorCriticalUpdate__EMode__HIGH) {
         return 1U;
     }
     return 0U;

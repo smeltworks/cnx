@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "c-handles.h"
+#include "../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-handles.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,16 +18,17 @@ typedef uint32_t (*namesFound_fp)(const char* const names[2]);
 typedef void (*onDevices_fp)(Dev* const devices[2]);
 
 /* Struct definitions */
-typedef struct Registry {
+typedef struct RegistryCallbackArray {
     namesFound_fp names;
     onDevices_fp devices;
-} Registry;
+} RegistryCallbackArray;
 
 /* Function prototypes */
 uint32_t namesFound(const char* const names[2]);
 void onDevices(Dev* const devices[2]);
+uint32_t runCallbackArray(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Registry Registry_init(void);
+RegistryCallbackArray RegistryCallbackArray_init(void);
 
 #ifdef __cplusplus
 }

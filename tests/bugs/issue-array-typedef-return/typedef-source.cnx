@@ -3,8 +3,8 @@
 // function returning `u8[4]`.
 #include "hw-relay.h"
 
-hw_bytes_t sourcePattern <- [21, 22, 23, 24];
+hw_bytes_t sourcePatternSource <- [21, 22, 23, 24];
 
-hw_bytes_t giveFromSource() {
-    return sourcePattern;
+hw_bytes_t giveFromSourceSource() {
+    return sourcePatternSource;
 }

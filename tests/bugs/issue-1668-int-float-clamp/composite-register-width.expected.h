@@ -13,14 +13,14 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: STATUS @ 0x40000000U */
-#define STATUS__COUNT (*(volatile uint32_t const *)(0x40000000U))
+/* Register: STATUSRegister @ 0x40000000U */
+#define STATUSRegister__COUNT (*(volatile uint32_t const *)(0x40000000U))
 
 /* External variables */
-extern const uint8_t small;
+extern const uint8_t smallRegister;
 
 /* Function prototypes */
-uint32_t total(void);
+uint32_t totalRegister(void);
 
 #ifdef __cplusplus
 }

@@ -13,5 +13,5 @@
 #include <stdint.h>
 
 void spinMotor(Motor* m) {
-    dev_poke(m->d);
+    device_poke(m->d);
 }

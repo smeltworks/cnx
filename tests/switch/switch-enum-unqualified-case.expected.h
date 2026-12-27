@@ -14,13 +14,13 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    ECategory__CAT_A = 0,
-    ECategory__CAT_B = 1,
-    ECategory__CAT_C = 2
-} ECategory;
+    ECategoryUnqualified__CAT_A = 0,
+    ECategoryUnqualified__CAT_B = 1,
+    ECategoryUnqualified__CAT_C = 2
+} ECategoryUnqualified;
 
 /* Function prototypes */
-uint32_t categorize(const ECategory cat);
+uint32_t categorizeUnqualified(const ECategoryUnqualified cat);
 
 #ifdef __cplusplus
 }

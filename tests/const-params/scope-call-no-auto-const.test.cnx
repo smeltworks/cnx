@@ -3,20 +3,20 @@
 // When a parameter is passed to a scope method that modifies it,
 // the parameter should NOT get const in the generated header.
 
-struct AppConfig {
+struct AppConfigScopeNo {
     u32 value;
     bool enabled;
 }
 
 // Simulates a storage manager that modifies the config it receives
-scope Storage {
-    public void load(mut AppConfig config) {
+scope StorageScopeNo {
+    public void load(mut AppConfigScopeNo config) {
         // This modifies the config parameter
         config.value <- 42;
         config.enabled <- true;
     }
 
-    public void save(AppConfig config) {
+    public void save(AppConfigScopeNo config) {
         // This only reads config - could be const
         u32 temp <- config.value;
     }
@@ -24,28 +24,28 @@ scope Storage {
 
 // Function that passes its parameter to Storage.load()
 // Since Storage.load() modifies its param, this param should NOT get const
-void loadConfig(mut AppConfig config) {
-    global.Storage.load(config);
+void loadConfigScopeNo(mut AppConfigScopeNo config) {
+    global.StorageScopeNo.load(config);
 }
 
 // Function that passes its parameter to Storage.save()
 // Since Storage.save() only reads, this param SHOULD get const
-void saveConfig(AppConfig config) {
-    global.Storage.save(config);
+void saveConfig(AppConfigScopeNo config) {
+    global.StorageScopeNo.save(config);
 }
 
 // Direct call to scope method that modifies - should NOT get const
-void directLoad(mut AppConfig config) {
-    Storage.load(config);
+void directLoad(mut AppConfigScopeNo config) {
+    StorageScopeNo.load(config);
 }
 
-u32 main() {
-    mut AppConfig cfg;
+u32 runScopeNo() {
+    mut AppConfigScopeNo cfg;
     cfg.value <- 0;
     cfg.enabled <- false;
 
-    // Test loadConfig - should modify cfg via Storage.load
-    loadConfig(cfg);
+    // Test loadConfigScopeNo - should modify cfg via Storage.load
+    loadConfigScopeNo(cfg);
     if (cfg.value != 42) {
         return 1;
     }

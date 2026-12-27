@@ -3,21 +3,21 @@
 // #2001 control: the same writes where nothing is left uninitialized still
 // compile and run, and a scope member written through `this.` or a bare
 // name with no local in the way is initialized
-struct Point {
+struct PointQualifiedControl {
     u32 x;
     u32 y;
 }
 
-mut Point pt <- { x: 1, y: 2 };
-u32 total <- 7;
+mut PointQualifiedControl ptQualifiedControl <- { x: 1, y: 2 };
+u32 totalQualifiedControl <- 7;
 
 u32 shadowInit() {
-    Point pt <- { x: 3, y: 4 };
-    global.pt.x <- 5;
-    return pt.x;
+    PointQualifiedControl ptQualifiedControl <- { x: 3, y: 4 };
+    global.ptQualifiedControl.x <- 5;
+    return ptQualifiedControl.x;
 }
 
-scope S {
+scope SQualifiedControl {
     mut u32 count;
     mut u32 other;
 
@@ -35,17 +35,17 @@ scope S {
     }
 }
 
-u32 main() {
+u32 runQualifiedControl() {
     u32 local <- shadowInit();
     if (local != 3) {
         return 1;
     }
-    if (pt.x != 5) {
+    if (ptQualifiedControl.x != 5) {
         return 2;
     }
-    S.setViaThis();
-    S.setBare();
-    u32 total2 <- S.sum();
+    SQualifiedControl.setViaThis();
+    SQualifiedControl.setBare();
+    u32 total2 <- SQualifiedControl.sum();
     if (total2 != 20) {
         return 3;
     }

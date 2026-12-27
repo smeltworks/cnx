@@ -21,27 +21,27 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 }
 
 // Test: ADR-016 this. and global. keywords for explicit scope qualification
-const uint8_t globalValue = 10U;
+const uint8_t globalValueThisTest = 10U;
 
-/* Scope: Motor */
-static uint8_t Motor__state = 0U;
+/* Scope: MotorThisTest */
+static uint8_t MotorThisTest__state = 0U;
 
-uint8_t Motor__getLocalValue(void) {
+uint8_t MotorThisTest__getLocalValue(void) {
     return 5U;
 }
 
-uint8_t Motor__getGlobalValue(void) {
-    return globalValue;
+uint8_t MotorThisTest__getGlobalValue(void) {
+    return globalValueThisTest;
 }
 
-uint8_t Motor__getSum(void) {
-    return cnx_clamp_add_u8(5U, globalValue);
+uint8_t MotorThisTest__getSum(void) {
+    return cnx_clamp_add_u8(5U, globalValueThisTest);
 }
 
-void Motor__setState(const uint8_t val) {
-    Motor__state = val;
+void MotorThisTest__setState(const uint8_t val) {
+    MotorThisTest__state = val;
 }
 
-int main(void) {
-    Motor__setState(42U);
+void entryThisTest(void) {
+    MotorThisTest__setState(42U);
 }

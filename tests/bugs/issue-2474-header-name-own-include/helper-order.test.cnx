@@ -8,21 +8,21 @@
 #include "lib/a-reader.cnx"
 #include "lib/b-bump.cnx"
 
-u32 main() {
-    useB();
-    u32 b <- readB();
+u32 runHelper() {
+    useBBump();
+    u32 b <- readBBump();
     if (b != 1) {
         return 1;
     }
-    u32 a <- readA();
+    u32 a <- readAReader();
     if (a != 0) {
         return 2;
     }
-    u32 bCount <- bCopyCount();
+    u32 bCount <- bCopyCountBump();
     if (bCount != 8) {
         return 3;
     }
-    u32 aCount <- aCopyCount();
+    u32 aCount <- aCopyCountReader();
     if (aCount != 4) {
         return 4;
     }

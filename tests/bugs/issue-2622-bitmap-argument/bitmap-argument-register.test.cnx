@@ -9,32 +9,32 @@
 // NEGATIVE CONTROL: a local of the bitmap's own type is passed at its
 // address.
 
-enum Mode {
+enum ModeArgument {
     OFF,
     ON,
     AUTO
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlArgument {
+    ModeArgument MODE[2],
     COUNT[6]
 }
 
-register Periph {
-    0x00 rw Control CTRL,
+register PeriphArgument {
+    0x00 rw ControlArgument CTRL,
     0x04 rw u8 RAW,
 }
 
-Periph UNIT(0x40000000);
+PeriphArgument UNITArgument(0x40000000);
 
-u8 takeControl(Control value) {
+u8 takeControlArgument(ControlArgument value) {
     return value;
 }
 
-u8 readAll() {
-    u8 fromControl <- takeControl(UNIT.CTRL);
-    u8 fromRaw <- takeControl(UNIT.RAW);
-    Control local <- UNIT.CTRL;
-    u8 fromLocal <- takeControl(local);
+u8 readAllArgument() {
+    u8 fromControl <- takeControlArgument(UNITArgument.CTRL);
+    u8 fromRaw <- takeControlArgument(UNITArgument.RAW);
+    ControlArgument local <- UNITArgument.CTRL;
+    u8 fromLocal <- takeControlArgument(local);
     return fromControl + fromRaw + fromLocal;
 }

@@ -2,6 +2,6 @@
 // bytes.
 #include "a-pair.h"
 
-u32 pairBytesA() {
+u32 pairBytesAPair() {
     return Pair.type_byte_length;
 }

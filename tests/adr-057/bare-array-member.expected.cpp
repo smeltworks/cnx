@@ -29,7 +29,7 @@ bool ArrayBug__getFlag(void) {
     return ArrayBug__flag;
 }
 
-int main(void) {
+uint32_t runArrayMember(void) {
     ArrayBug__callback();
     const uint8_t data0 = ArrayBug__getData0();
     const bool flag = ArrayBug__getFlag();

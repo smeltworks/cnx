@@ -14,7 +14,7 @@
 // masked region: LDREX/STREX names no header type. On `main` this emitted the
 // masked region; an earlier head of #2155 wrote a plain `f += 1;`.
 // The atomics are locals: a public global of a header type is #2248's.
-#include "atomic-c-header-type.h"
+#include "../../../../tests/atomic/atomic-c-header-type.h"
 
 
 #include <stdint.h>
@@ -69,7 +69,7 @@ static inline int16_t cnx_clamp_add_i16(int16_t a, int32_t b) {
     return (int16_t)result;
 }
 
-void bump(const uint8_t n) {
+void bumpHeaderType(const uint8_t n) {
     volatile int_fast16_t f = 0;
     volatile int16_t control = 0;
     {
@@ -103,7 +103,7 @@ void bump(const uint8_t n) {
     }
 }
 
-int main(void) {
-    bump(5U);
+uint32_t entryHeaderType(void) {
+    bumpHeaderType(5U);
     return 0U;
 }

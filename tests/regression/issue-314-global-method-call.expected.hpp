@@ -14,6 +14,7 @@ extern "C" {
 void testDeclaredClasses(void);
 void testUndeclaredExternalClasses(void);
 void testMixedUsage(void);
+void entryGlobalCall(void);
 
 #ifdef __cplusplus
 }

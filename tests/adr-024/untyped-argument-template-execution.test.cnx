@@ -7,14 +7,14 @@
 // which would pick the template for an unsigned value.
 #include "untyped-argument-template.hpp"
 
-u32 total <- 4000000000;
+u32 totalTemplate <- 4000000000;
 
-u32 main() {
+u32 runTemplate() {
     u32 alone <- read_word(1, probe.signOf(5));
     if (alone != 1) {
         return 1;
     }
-    u32 beside <- read_word(1, total + probe.signOf(5));
+    u32 beside <- read_word(1, totalTemplate + probe.signOf(5));
     if (beside != 4000000001) {
         return 2;
     }

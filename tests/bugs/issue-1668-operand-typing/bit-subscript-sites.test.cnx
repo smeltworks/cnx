@@ -2,7 +2,7 @@
 // #1668: E0856 reads the subscripted declaration from the one operand typer
 // and every assignment site. Before, a write in a `for` header was never
 // checked (#1726), so two subscripts on a scalar compiled there.
-void main() {
+void entrySites() {
     mut u8 x <- 0;
 
     // NEGATIVE CONTROL -- one bit index on a scalar

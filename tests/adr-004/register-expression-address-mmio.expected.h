@@ -13,11 +13,14 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x40000100U */
-#define GPIO__SET (*(volatile uint32_t*)(0x40000104U))
+/* Register: GPIOAddress @ 0x40000100U */
+#define GPIOAddress__SET (*(volatile uint32_t*)(0x40000104U))
 
 /* External variables */
-extern const uint32_t GPIO_BASE;
+extern const uint32_t GPIO_BASEAddress;
+
+/* Function prototypes */
+void entryAddress(void);
 
 #ifdef __cplusplus
 }

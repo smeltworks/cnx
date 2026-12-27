@@ -4,14 +4,14 @@
 // `Handler *&` reseats the caller's pointer, so a read-only one is E0900.
 #include "cpp-callback-references.hpp"
 
-void recordOnce(i32 value) {
+void recordOnceReference(i32 value) {
     global.record(value);
 }
 
-void run() {
-    HandlerPointer readOnly <- recordOnce;
+void runReference() {
+    HandlerPointer readOnly <- recordOnceReference;
     global.replace(readOnly);
     // NEGATIVE CONTROL: `Handler *const &` cannot reseat it
-    HandlerPointer kept <- recordOnce;
+    HandlerPointer kept <- recordOnceReference;
     global.observe(kept);
 }

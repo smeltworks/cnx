@@ -6,6 +6,6 @@
 
 #include <helper-types.h>
 
-void test() {
+void testAngle() {
     // This should not be reached - transpile should fail
 }

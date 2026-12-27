@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-const-width-float.test.hpp"
+
 #include <stdint.h>
 
 static_assert(sizeof(float) == 4, "Float bit indexing requires 32-bit float");
@@ -14,7 +16,7 @@ static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double");
 // precompute the mask like a literal width. The old runtime form
 // (__bits.u & ((1U << W) - 1)) is UB at full width (1U << 32 for f32,
 // 1ULL << 64 for f64), so a full-width extraction returned 0 instead of the bits.
-int main(void) {
+uint32_t runFloat(void) {
     const float x = 1.5;
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
     union { float f; uint32_t u; } __bits_x;

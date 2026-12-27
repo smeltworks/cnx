@@ -18,13 +18,13 @@
 #include "lib/crates.cnx"
 #include "lib/pack-reader.cnx"
 
-void writeEach() {
+void writeEachSign() {
     // packs.cnx's Signal.level is a plain int bit-field, whose sign the C
     // compiler chooses
-    sharedSignal.level <- 1;
-    sharedSignal <- { level: 1, mode: 0 };
+    sharedSignalPacks.level <- 1;
+    sharedSignalPacks <- { level: 1, mode: 0 };
     // NEGATIVE CONTROL -- packs.cnx's Signal.mode is unsigned, which
     // other-packs.h declares as a plain int
-    sharedSignal.mode <- 1;
-    sharedSignal <- { mode: 1 };
+    sharedSignalPacks.mode <- 1;
+    sharedSignalPacks <- { mode: 1 };
 }

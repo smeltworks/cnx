@@ -11,7 +11,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void helper(void);
+void helperUse(void);
+void entryUse(void);
 
 #ifdef __cplusplus
 }

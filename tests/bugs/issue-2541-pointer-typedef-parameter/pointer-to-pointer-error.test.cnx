@@ -7,7 +7,7 @@
 // typedefs are one include away, in `lib/types.h`.
 #include "lib/bytes.h"
 
-i32 main() {
+i32 entryPointerPointer() {
     mut Point corner <- { x: 2, y: 3 };
     mut u8 count <- 2;
     mut PointRef held <- home_ref();

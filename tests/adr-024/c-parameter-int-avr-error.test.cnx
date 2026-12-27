@@ -7,7 +7,7 @@
 #pragma target atmega328p
 #include "c-parameter.h"
 
-void f() {
+void fInt() {
     take_int(115200);
     take_int(30000);
 }

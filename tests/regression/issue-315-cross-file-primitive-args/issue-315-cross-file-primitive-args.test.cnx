@@ -30,7 +30,7 @@ scope TestCaller {
     }
 }
 
-u32 main() {
+u32 runCrossArgs() {
     TestCaller.init();
     f32 result <- TestCaller.test();
 

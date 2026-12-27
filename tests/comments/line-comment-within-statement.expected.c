@@ -29,19 +29,19 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: a line comment in the middle of a statement ends that line, and the
 // statement goes on below it (#2118). Joined, two of them are one comment with a
 // second marker in it, which MISRA C:2012 Rule 3.1 rejects
-const uint32_t BASE = 16U;
+const uint32_t BASELine = 16U;
 
-uint32_t scale(const uint32_t raw) {
+uint32_t scaleLine(const uint32_t raw) {
     return cnx_clamp_mul_u32(raw, 3U);
 }
 
-uint32_t total(const uint32_t first, const uint32_t second, const uint32_t third) {
-    return cnx_clamp_add_u32(cnx_clamp_add_u32(first, second), third);
+uint32_t totalLine(const uint32_t first, const uint32_t second, const uint32_t thirdLine) {
+    return cnx_clamp_add_u32(cnx_clamp_add_u32(first, second), thirdLine);
 }
 
-/* Scope: Motor */
+/* Scope: MotorLine */
 
-uint32_t Motor__allowed(const uint32_t speed) {
+uint32_t MotorLine__allowed(const uint32_t speed) {
     if (speed < 10 || speed > 80U) {
         return 80U;
     } else {
@@ -49,18 +49,18 @@ uint32_t Motor__allowed(const uint32_t speed) {
     }
 }
 
-int main(void) {
-    const uint32_t millivolts = scale(5U);
+uint32_t runLine(void) {
+    const uint32_t millivolts = scaleLine(5U);
     if (millivolts != 15) {
         return 1U;
     }
-    const uint32_t all = total(1U, 2U + 3U, 4U);
+    const uint32_t all = totalLine(1U, 2U + 3U, 4U);
     if (all != 10) {
         return 2U;
     }
-    const uint32_t slow = Motor__allowed(9U);
-    const uint32_t fast = Motor__allowed(81U);
-    const uint32_t fine = Motor__allowed(80U);
+    const uint32_t slow = MotorLine__allowed(9U);
+    const uint32_t fast = MotorLine__allowed(81U);
+    const uint32_t fine = MotorLine__allowed(80U);
     if (slow != 80 || fast != 80 || fine != 80) {
         return 3U;
     }

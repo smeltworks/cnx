@@ -1,6 +1,6 @@
-13:20 error[E0879]: Function 'mismatched' signature does not match callback type 'onDown'
+13:51 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-17:24 error[E0879]: Function 'mismatched' signature does not match callback type 'onDown'
+17:36 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-22:18 error[E0879]: Function 'mismatched' signature does not match callback type 'onDown'
+22:18 error[E0879]: Function 'mismatchedDeclarations' signature does not match callback type 'onDownDeclarations'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

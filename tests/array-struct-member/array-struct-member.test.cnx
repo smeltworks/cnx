@@ -1,6 +1,6 @@
 // Regression test: Array-of-struct member assignment
 // Verifies arr[i].field generates correctly (was generating arr.field[i])
-struct Point {
+struct PointArrayMember {
     i32 x;
     i32 y;
 }
@@ -14,101 +14,101 @@ scope ArrayStructMember {
 }
 
 // Test arrays
-mut Point[3] points;
+mut PointArrayMember[3] pointsArrayMember;
 
-mut ArrayStructMember.Sensor[4] sensors;
+mut ArrayStructMember.Sensor[4] sensorsArrayMember;
 
 // Test function to verify array-of-struct assignment
-i32 main() {
+i32 entryArrayMember() {
     mut i32 errors <- 0;
 
     // === Test 1: Basic array-of-struct member write ===
-    points[0].x <- 10;
-    points[0].y <- 20;
-    points[1].x <- 30;
-    points[1].y <- 40;
-    points[2].x <- 50;
-    points[2].y <- 60;
+    pointsArrayMember[0].x <- 10;
+    pointsArrayMember[0].y <- 20;
+    pointsArrayMember[1].x <- 30;
+    pointsArrayMember[1].y <- 40;
+    pointsArrayMember[2].x <- 50;
+    pointsArrayMember[2].y <- 60;
 
     // Verify Test 1
-    if (points[0].x != 10) {
+    if (pointsArrayMember[0].x != 10) {
         errors +<- 1;
     }
-    if (points[0].y != 20) {
+    if (pointsArrayMember[0].y != 20) {
         errors +<- 1;
     }
-    if (points[1].x != 30) {
+    if (pointsArrayMember[1].x != 30) {
         errors +<- 1;
     }
-    if (points[1].y != 40) {
+    if (pointsArrayMember[1].y != 40) {
         errors +<- 1;
     }
-    if (points[2].x != 50) {
+    if (pointsArrayMember[2].x != 50) {
         errors +<- 1;
     }
-    if (points[2].y != 60) {
+    if (pointsArrayMember[2].y != 60) {
         errors +<- 1;
     }
 
     // === Test 2: Different struct type ===
-    sensors[0].id <- 100;
-    sensors[0].value <- 1000;
-    sensors[0].active <- true;
-    sensors[1].id <- 200;
-    sensors[1].value <- 2000;
-    sensors[1].active <- false;
+    sensorsArrayMember[0].id <- 100;
+    sensorsArrayMember[0].value <- 1000;
+    sensorsArrayMember[0].active <- true;
+    sensorsArrayMember[1].id <- 200;
+    sensorsArrayMember[1].value <- 2000;
+    sensorsArrayMember[1].active <- false;
 
     // Verify Test 2
-    if (sensors[0].id != 100) {
+    if (sensorsArrayMember[0].id != 100) {
         errors +<- 1;
     }
-    if (sensors[0].value != 1000) {
+    if (sensorsArrayMember[0].value != 1000) {
         errors +<- 1;
     }
-    if (sensors[0].active != true) {
+    if (sensorsArrayMember[0].active != true) {
         errors +<- 1;
     }
-    if (sensors[1].id != 200) {
+    if (sensorsArrayMember[1].id != 200) {
         errors +<- 1;
     }
-    if (sensors[1].value != 2000) {
+    if (sensorsArrayMember[1].value != 2000) {
         errors +<- 1;
     }
-    if (sensors[1].active != false) {
+    if (sensorsArrayMember[1].active != false) {
         errors +<- 1;
     }
 
     // === Test 3: Variable index ===
     u32 idx <- 2;
-    sensors[idx].id <- 300;
-    sensors[idx].value <- 3000;
-    sensors[idx].active <- true;
+    sensorsArrayMember[idx].id <- 300;
+    sensorsArrayMember[idx].value <- 3000;
+    sensorsArrayMember[idx].active <- true;
 
     // Verify Test 3
-    if (sensors[2].id != 300) {
+    if (sensorsArrayMember[2].id != 300) {
         errors +<- 1;
     }
-    if (sensors[2].value != 3000) {
+    if (sensorsArrayMember[2].value != 3000) {
         errors +<- 1;
     }
 
     // === Test 4: Compound assignment on array-of-struct member ===
-    points[0].x +<- 5;
-    points[1].y -<- 10;
+    pointsArrayMember[0].x +<- 5;
+    pointsArrayMember[1].y -<- 10;
 
     // Verify Test 4
-    if (points[0].x != 15) {
+    if (pointsArrayMember[0].x != 15) {
         errors +<- 1;
     }
-    if (points[1].y != 30) {
+    if (pointsArrayMember[1].y != 30) {
         errors +<- 1;
     }
 
     // === Test 5: Read and write in same expression context ===
-    points[2].x <- points[0].x + points[1].x;
+    pointsArrayMember[2].x <- pointsArrayMember[0].x + pointsArrayMember[1].x;
 
     // Verify Test 5
-    if (points[2].x != 45) {
+    if (pointsArrayMember[2].x != 45) {
         errors +<- 1;
     }
 

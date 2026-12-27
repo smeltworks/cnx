@@ -3,33 +3,35 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file.test.hpp"
+
 // test-execution
 // test-no-warnings
 // test-link: devout_impl.c
 // The cross-file form of `opaque-out-param`: the handles are declared in an
 // included `.cnx`. Each is still a `Dev*`, so the `Dev**` out-parameter takes
-// its address: `dev_create_into(&shared)`. Both were passed as the handle
+// its address: `dev_create_into(&sharedHand)`. Both were passed as the handle
 // itself.
 //
-// Control: the same handles passed to `dev_poke`, a `Dev*`, stay unchanged.
-#include "devout.h"
+// Control: the same handles passed to `out_poke`, a `Dev*`, stay unchanged.
+#include "../../../../../tests/bugs/issue-opaque-out-param/devout.h"
 #include "handles.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    dev_create_into(&shared);
-    dev_poke(shared);
-    const int32_t viaGlobal = dev_pokes(shared);
+uint32_t runFi(void) {
+    dev_create_into(&sharedHand);
+    out_poke(sharedHand);
+    const int32_t viaGlobal = out_pokes(sharedHand);
     if (viaGlobal != 1) {
-        return 1;
+        return 1U;
     }
-    dev_create_into(&Rack__unit);
-    dev_poke(Rack__unit);
-    dev_poke(Rack__unit);
-    const int32_t viaScope = dev_pokes(Rack__unit);
+    dev_create_into(&RackHand__unit);
+    out_poke(RackHand__unit);
+    out_poke(RackHand__unit);
+    const int32_t viaScope = out_pokes(RackHand__unit);
     if (viaScope != 2) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

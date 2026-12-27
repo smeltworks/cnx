@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "chained.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -23,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // #1791 review: a const read only by the initializer of another const that is
 // not declared is read by nothing either. A and C are read only by B and D;
 // B is a width, D a dimension. W, in a for header, is read only as a width.
-int main(void) {
+uint32_t runChained(void) {
     const uint32_t x = 0xFFFFU;
     if (((x) & 0xFFU) != 0xFF) {
         return 1U;

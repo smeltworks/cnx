@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -17,8 +19,11 @@ typedef struct FloatBitLen__TestStruct {
 } FloatBitLen__TestStruct;
 
 /* External variables */
-extern const float globalF32;
-extern const double globalF64;
+extern const float globalF32FloatBit;
+extern const double globalF64FloatBit;
+
+/* Function prototypes */
+uint32_t runFloatBit(void);
 
 #ifdef __cplusplus
 }

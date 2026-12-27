@@ -7,10 +7,10 @@
 // NEGATIVE CONTROLS: this.ONE is nonzero; global.Z and the bare Z outside the
 // scope name the file's nonzero Z, not the scope's zero Z.
 
-u32 ZERO <- 0;
+u32 ZEROScoped <- 0;
 u32 Z <- 5;
 
-scope Counter {
+scope CounterScoped {
     u32 Z <- 0;
     u32 ONE <- 1;
     public u32 SHARED_ZERO <- 0;
@@ -25,17 +25,17 @@ scope Counter {
 
     public u32 viaGlobal(u32 n) {
         u32 x <- n;
-        x /<- global.ZERO;
-        x %<- global.ZERO;
+        x /<- global.ZEROScoped;
+        x %<- global.ZEROScoped;
         x /<- global.Z;
         return x;
     }
 }
 
-u32 viaScopeName(u32 n) {
+u32 viaScopeNameScoped(u32 n) {
     u32 x <- n;
-    x /<- Counter.SHARED_ZERO;
-    x %<- global.Counter.SHARED_ZERO;
+    x /<- CounterScoped.SHARED_ZERO;
+    x %<- global.CounterScoped.SHARED_ZERO;
     x /<- Z;
     return x;
 }

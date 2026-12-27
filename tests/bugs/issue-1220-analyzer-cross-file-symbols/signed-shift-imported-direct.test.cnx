@@ -3,18 +3,18 @@
 
 #include "declarations.cnx"
 
-i32 globalShifted <- signedValue >> 1;
+i32 globalShiftedSigned <- signedValueDecl >> 1;
 
-i32 topLevelFunction() {
-    i32 shifted <- signedValue >> 1;
+i32 topLevelFunctionSigned() {
+    i32 shifted <- signedValueDecl >> 1;
     return shifted;
 }
 
-scope Widget {
-    i32 memberShifted <- signedValue >> 1;
+scope WidgetSigned {
+    i32 memberShifted <- signedValueDecl >> 1;
 
     i32 methodValue() {
-        i32 shifted <- signedValue >> 1;
+        i32 shifted <- signedValueDecl >> 1;
         return shifted;
     }
 }

@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "wrap-u16.test.h"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: wrap modifier for u16 type (0 to 65535)
 // Validates: overflow wraps to 0, underflow wraps to 65535
 // Issue #19: Add wrap modifier tests for all integer types
-int main(void) {
+uint32_t runWrapU16(void) {
     uint16_t val = 65535U;
     val = (uint16_t)(val + 1U);
     if (val != 0) {

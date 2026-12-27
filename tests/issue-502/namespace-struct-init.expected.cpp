@@ -9,9 +9,9 @@
 
 // test-cpp-only
 // Tests: Issue #502 - External C++ namespaced types in struct initialization
-#include "SeaDash.hpp"
+#include "../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdbool.h>
 
 // Variable with struct initializer using named fields
-extern const SeaDash::Parse::ParseResult parsed = { .data = {0}, .count = 0, .success = !true };
+extern const SeaDash::Parse::ParseResult parsedStruct = { .data = {0}, .count = 0, .success = !true };

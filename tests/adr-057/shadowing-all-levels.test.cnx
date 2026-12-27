@@ -2,9 +2,9 @@
 // test-execution
 // test-adr: 057
 
-u32 globalCount <- 1000; // Global (renamed to avoid shadowing)
+u32 globalCountShadowing <- 1000; // Global (renamed to avoid shadowing)
 
-scope Counter {
+scope CounterShadowing {
     u32 count <- 100; // Scope
 
     public u32 testAllLevels() {
@@ -13,14 +13,14 @@ scope Counter {
 
         sum +<- count; // Local (10)
         sum +<- this.count; // Scope (100)
-        sum +<- global.globalCount; // Global (1000)
+        sum +<- global.globalCountShadowing; // Global (1000)
 
         return sum;
     }
 }
 
-u32 main() {
-    u32 result <- Counter.testAllLevels();
+u32 runShadowing() {
+    u32 result <- CounterShadowing.testAllLevels();
     if (result != 1110) {
         return 1;
     }

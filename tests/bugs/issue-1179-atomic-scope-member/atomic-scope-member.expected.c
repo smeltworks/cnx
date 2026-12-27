@@ -15,18 +15,18 @@
 // Issue #1179: a compound write to an atomic scope member is atomic in every
 // spelling -- this., the scope's name and global. -- as the same write to an
 // atomic global is (ADR-049 Q7). this.counter +<- 1 was a plain counter += 1U.
-/* Scope: S */
-static volatile uint32_t S__counter = 0U;
-volatile uint32_t S__shared = 0U;
+/* Scope: SAtomicMember */
+static volatile uint32_t SAtomicMember__counterAtomicMember = 0U;
+volatile uint32_t SAtomicMember__shared = 0U;
 
-void S__go(void) {
+void SAtomicMember__go(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&S__counter);
+            uint32_t __old = __LDREXW(&SAtomicMember__counterAtomicMember);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &S__counter) == 0) {
+            if (__STREXW(__new, &SAtomicMember__counterAtomicMember) == 0) {
                 break;
             }
         } while (1);
@@ -35,26 +35,26 @@ void S__go(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 2U;
         do {
-            uint32_t __old = __LDREXW(&S__shared);
+            uint32_t __old = __LDREXW(&SAtomicMember__shared);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &S__shared) == 0) {
+            if (__STREXW(__new, &SAtomicMember__shared) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-volatile uint32_t counter = 0U;
+volatile uint32_t counterAtomicMember = 0U;
 
-int main(void) {
-    S__go();
+void entryAtomicMember(void) {
+    SAtomicMember__go();
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 3U;
         do {
-            uint32_t __old = __LDREXW(&S__shared);
+            uint32_t __old = __LDREXW(&SAtomicMember__shared);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &S__shared) == 0) {
+            if (__STREXW(__new, &SAtomicMember__shared) == 0) {
                 break;
             }
         } while (1);
@@ -63,9 +63,9 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 4U;
         do {
-            uint32_t __old = __LDREXW(&S__shared);
+            uint32_t __old = __LDREXW(&SAtomicMember__shared);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &S__shared) == 0) {
+            if (__STREXW(__new, &SAtomicMember__shared) == 0) {
                 break;
             }
         } while (1);
@@ -74,9 +74,9 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint32_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&counter);
+            uint32_t __old = __LDREXW(&counterAtomicMember);
             uint32_t __new = __old + __operand;
-            if (__STREXW(__new, &counter) == 0) {
+            if (__STREXW(__new, &counterAtomicMember) == 0) {
                 break;
             }
         } while (1);

@@ -28,7 +28,7 @@ static inline uint16_t cnx_clamp_sub_u16(uint16_t a, uint32_t b) {
 // test-execution
 // Tests: Structs containing array members of various types
 // Coverage: u8, u16, u32, u64 arrays inside structs
-int main(void) {
+uint32_t runWith(void) {
     ByteBuffer bytes = {};
     bytes.len = 4U;
     bytes.data[0] = 0x10U;

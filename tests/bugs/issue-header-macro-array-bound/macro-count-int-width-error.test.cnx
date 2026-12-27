@@ -6,9 +6,9 @@
 #include "lib/wide-count.h"
 
 mut u8[edge.type_element_count] edgeCopy;
-mut u8[wide.type_element_count] copy;
+mut u8[wide.type_element_count] copyIntWidth;
 
-void main() {
+void entryIntWidth() {
     edgeCopy[0] <- 1;
-    copy[0] <- 1;
+    copyIntWidth[0] <- 1;
 }

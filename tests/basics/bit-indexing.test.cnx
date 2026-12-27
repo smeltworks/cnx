@@ -2,7 +2,7 @@
 // Tests: Bit indexing syntax (cnx specific)
 // Demonstrates: value[start, width] for bit extraction
 
-u32 main() {
+u32 runBit() {
     // Extract low byte from u32
     u32 value <- 0xDEADBEEF;
     u8 lowByte <- value[0, 8];

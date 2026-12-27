@@ -4,12 +4,12 @@
 // literal beside a u8 compiles and gives the values it says. The block in its
 // Char literals section, copied as it stands there, runs with c = '7' and
 // s = ":7"; then its s[i] paragraph's `u8 b <- (u8)s[0]` and
-// `take((u8)s[0])` (ADR-024).
-u8 take(u8 v) {
+// `takeCastControl((u8)s[0])` (ADR-024).
+u8 takeCastControl(u8 v) {
     return v;
 }
 
-u32 check(u8 c, string<8> s) {
+u32 checkCastControl(u8 c, string<8> s) {
     // with u8 c, string<8> s
     u8 ch <- (u8)'A'; // 65
     bool colon <- c = (u8)':'; // a u8 beside a character: cast it
@@ -20,7 +20,7 @@ u32 check(u8 c, string<8> s) {
     // E0810, unsigned and character: bool bad <- c = ':';
 
     u8 b <- (u8)s[0];
-    u8 taken <- take((u8)s[1]);
+    u8 taken <- takeCastControl((u8)s[1]);
     if (ch != 65) {
         return 1;
     }
@@ -48,7 +48,7 @@ u32 check(u8 c, string<8> s) {
     return 0;
 }
 
-u32 main() {
-    u32 result <- check(55, ":7");
+u32 runCastControl() {
+    u32 result <- checkCastControl(55, ":7");
     return result;
 }

@@ -17,15 +17,16 @@ extern "C" {
 #define INT__STATUS (*(volatile uint32_t*)(0x40001000U))
 #define INT__PENDING (*(volatile uint32_t*)(0x40001004U))
 
-/* Register: GPIO @ 0x40002000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x40002000U))
-#define GPIO__INTSTAT (*(volatile uint32_t*)(0x40002010U))
+/* Register: GPIOW1c @ 0x40002000U */
+#define GPIOW1c__DR (*(volatile uint32_t*)(0x40002000U))
+#define GPIOW1c__INTSTAT (*(volatile uint32_t*)(0x40002010U))
 
 /* Function prototypes */
 void clearInterrupt(const uint32_t mask);
 void clearPendingIRQ(const uint8_t irqNum);
 void clearGpioInterrupt(const uint32_t bitMask);
 void clearSingleBit(const uint8_t bit);
+void entryW1c(void);
 
 #ifdef __cplusplus
 }

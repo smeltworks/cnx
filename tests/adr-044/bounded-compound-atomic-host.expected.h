@@ -14,11 +14,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint8_t ticks;
-extern volatile uint8_t level;
-extern volatile uint8_t circle;
-extern uint8_t big;
+extern volatile uint8_t ticksHost;
+extern volatile uint8_t levelHost;
+extern volatile uint8_t circleHost;
+extern uint8_t bigHost;
 extern bool on;
+
+/* Function prototypes */
+uint32_t runHost(void);
 
 #ifdef __cplusplus
 }

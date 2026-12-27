@@ -8,23 +8,23 @@
 // parameters are.
 #include "callback-c-landings.h"
 
-void onCode(u32 code) {}
+void onCodeCallback(u32 code) {}
 
 // Differs from `code_handler_t` in its parameter's type
-void onByte(u8 code) {}
+void onByteCallback(u8 code) {}
 
-void test() {
+void testCallback() {
     // CONTROLS: accepted.
-    onCode code <- onCode;
+    onCodeCallback code <- onCodeCallback;
     code_handler_t fromCode <- code;
     ISR fromTick <- g_tick_handler;
-    apply_code(onCode);
-    apply_fixed(onCode);
+    apply_code(onCodeCallback);
+    apply_fixed(onCodeCallback);
 
     // ASSERTIONS
-    onByte byte <- onByte;
+    onByteCallback byte <- onByteCallback;
     code_handler_t fromByte <- byte;
     ISR fromCodeHandler <- g_code_handler;
-    apply_code(onByte);
-    apply_fixed(onByte);
+    apply_code(onByteCallback);
+    apply_fixed(onByteCallback);
 }

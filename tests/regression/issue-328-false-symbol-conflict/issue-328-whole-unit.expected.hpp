@@ -6,14 +6,18 @@
  * Header file for cross-language interoperability
  */
 
-#include <Display/AppData.hpp>
+#include <stdint.h>
+#include <regression/issue-328-false-symbol-conflict/Display/AppData.hpp>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern AppData sensorData;
+extern AppData sensorDataWholeUnit;
+
+/* Function prototypes */
+uint32_t runWholeUnit(void);
 
 #ifdef __cplusplus
 }

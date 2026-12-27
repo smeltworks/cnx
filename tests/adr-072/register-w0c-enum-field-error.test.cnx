@@ -10,46 +10,46 @@
 // only at run time, each in a two-bit and a one-bit field, and a local
 // holding a member with a 0 among its bits.
 
-enum Mode {
+enum ModeEnumField {
     Idle,
     Run,
     Fault,
     Halt
 }
 
-enum Pick {
+enum PickEnumField {
     Off,
     On
 }
 
-bitmap32 Status {
-    Mode MODE[2],
-    Pick FLAG,
+bitmap32 StatusEnumField {
+    ModeEnumField MODE[2],
+    PickEnumField FLAG,
     Reserved[29]
 }
 
-register Dev {
-    0x00 w0c Status SR,
+register DevEnumField {
+    0x00 w0c StatusEnumField SR,
 }
 
-Dev DEV(0x40000000);
+DevEnumField DEVEnumField(0x40000000);
 
 // NEGATIVE CONTROL
-void okWrites(Mode m, Pick p) {
-    DEV.SR.MODE <- Mode.Fault;
-    DEV.SR.MODE <- m;
-    DEV.SR.FLAG <- Pick.Off;
-    DEV.SR.FLAG <- p;
+void okWritesEnumField(ModeEnumField m, PickEnumField p) {
+    DEVEnumField.SR.MODE <- ModeEnumField.Fault;
+    DEVEnumField.SR.MODE <- m;
+    DEVEnumField.SR.FLAG <- PickEnumField.Off;
+    DEVEnumField.SR.FLAG <- p;
 }
 
 void allOnes() {
-    DEV.SR.MODE <- Mode.Halt;
-    DEV.SR.FLAG <- Pick.On;
+    DEVEnumField.SR.MODE <- ModeEnumField.Halt;
+    DEVEnumField.SR.FLAG <- PickEnumField.On;
 }
 
 void localMembers() {
-    Mode fault <- Mode.Fault; // NEGATIVE CONTROL
-    DEV.SR.MODE <- fault;
-    Mode halt <- Mode.Halt;
-    DEV.SR.MODE <- halt;
+    ModeEnumField fault <- ModeEnumField.Fault; // NEGATIVE CONTROL
+    DEVEnumField.SR.MODE <- fault;
+    ModeEnumField halt <- ModeEnumField.Halt;
+    DEVEnumField.SR.MODE <- halt;
 }

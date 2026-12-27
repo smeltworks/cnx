@@ -12,9 +12,9 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EPressureType__PRESSURE_TYPE_PSIA = 0,
-    EPressureType__PRESSURE_TYPE_PSIG = 1
-} EPressureType;
+    EPressureTypeTypes__PRESSURE_TYPE_PSIA = 0,
+    EPressureTypeTypes__PRESSURE_TYPE_PSIG = 1
+} EPressureTypeTypes;
 
 #ifdef __cplusplus
 }

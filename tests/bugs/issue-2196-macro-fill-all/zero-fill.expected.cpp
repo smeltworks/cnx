@@ -13,7 +13,7 @@
 // `{0U}`, `{Color__RED}` and `{false}` leave every slot after the first to
 // C's zero fill, which the rule forbids. C++ converts no `0` to an enum,
 // so it keeps the value. Every slot reads back as zero, whatever its type.
-#include "dims.h"
+#include "../../../../../tests/bugs/issue-2196-macro-fill-all/dims.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -31,36 +31,36 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-uint8_t bytes[NDIM] = {0U};
+uint8_t bytesZeroFill[NDIM] = {0U};
 
-Color colors[NDIM] = {Color__RED};
+ColorZeroFill colorsZeroFill[NDIM] = {ColorZeroFill__RED};
 
-bool flags[NDIM] = {!true};
+bool flagsZeroFill[NDIM] = {!true};
 
-uint8_t rows[NDIM][2] = {{0U, 0U}};
+uint8_t rowsZeroFill[NDIM][2] = {{0U, 0U}};
 
-Packet packet = { .data = {0U} };
+PacketZeroFill packetZeroFill = { .data = {0U} };
 
-int main(void) {
-    bytes[0] = 1U;
-    colors[0] = Color__GREEN;
-    flags[0] = !false;
-    rows[0][1] = 1U;
-    packet.data[0] = 1U;
+uint32_t runZeroFill(void) {
+    bytesZeroFill[0] = 1U;
+    colorsZeroFill[0] = ColorZeroFill__GREEN;
+    flagsZeroFill[0] = !false;
+    rowsZeroFill[0][1] = 1U;
+    packetZeroFill.data[0] = 1U;
     for (uint8_t i = 1U; i < 4; i = cnx_clamp_add_u8(i, 1U)) {
-        if (bytes[i] != 0) {
+        if (bytesZeroFill[i] != 0) {
             return 1U;
         }
-        if (colors[i] != Color__RED) {
+        if (colorsZeroFill[i] != ColorZeroFill__RED) {
             return 2U;
         }
-        if (flags[i] != false) {
+        if (flagsZeroFill[i] != false) {
             return 3U;
         }
-        if (rows[i][1U] != 0) {
+        if (rowsZeroFill[i][1U] != 0) {
             return 4U;
         }
-        if (packet.data[i] != 0) {
+        if (packetZeroFill.data[i] != 0) {
             return 5U;
         }
     }

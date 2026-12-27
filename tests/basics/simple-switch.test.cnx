@@ -2,22 +2,22 @@
 // Tests: Basic switch statement
 // Demonstrates: switch cases, default, enum with switch
 
-enum Color {
+enum ColorSwitch {
     RED,
     GREEN,
     BLUE
 }
 
-u32 colorToValue(Color c) {
+u32 colorToValue(ColorSwitch c) {
     mut u32 result <- 0;
     switch (c) {
-        case Color.RED {
+        case ColorSwitch.RED {
             result <- 1;
         }
-        case Color.GREEN {
+        case ColorSwitch.GREEN {
             result <- 2;
         }
-        case Color.BLUE {
+        case ColorSwitch.BLUE {
             result <- 3;
         }
     }
@@ -40,21 +40,21 @@ u32 dayType(u32 day) {
     return result;
 }
 
-u32 main() {
+u32 runSwitch() {
     // Switch with enum
-    mut Color c <- Color.RED;
+    mut ColorSwitch c <- ColorSwitch.RED;
     mut u32 val <- colorToValue(c);
     if (val != 1) {
         return 1;
     }
 
-    c <- Color.GREEN;
+    c <- ColorSwitch.GREEN;
     val <- colorToValue(c);
     if (val != 2) {
         return 2;
     }
 
-    c <- Color.BLUE;
+    c <- ColorSwitch.BLUE;
     val <- colorToValue(c);
     if (val != 3) {
         return 3;

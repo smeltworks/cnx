@@ -6,12 +6,12 @@
 #include "test.test.hpp"
 
 // test-no-warnings
-#include "fake_lib.h"
+#include "../../../../../tests/bugs/issue-948-forward-decl-scope-var/fake_lib.h"
 
-/* Scope: MyScope */
-static widget_t* MyScope__w = nullptr;
+/* Scope: MyScopeTest */
+static widget_t* MyScopeTest__w = nullptr;
 
-void MyScope__init(void) {
-    MyScope__w = widget_create();
-    widget_set_value(MyScope__w, 42);
+void MyScopeTest__init(void) {
+    MyScopeTest__w = widget_create();
+    widget_set_value(MyScopeTest__w, 42);
 }

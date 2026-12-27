@@ -30,15 +30,15 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // Issue #665: Returning this.values[idx] from scope generates bit extraction
 // instead of array access when array is sized by enum
 // Test 1: Basic enum-sized array with enum index (original bug)
-/* Scope: Test */
-static float Test__values[3] = {0.0, 0.0, 0.0};
+/* Scope: TestScopeArrayReturn */
+static float TestScopeArrayReturn__values[3] = {0.0, 0.0, 0.0};
 
-void Test__set(const EIndex idx, const float value) {
-    Test__values[idx] = value;
+void TestScopeArrayReturn__set(const EIndex idx, const float value) {
+    TestScopeArrayReturn__values[idx] = value;
 }
 
-float Test__get(const EIndex idx) {
-    return Test__values[idx];
+float TestScopeArrayReturn__get(const EIndex idx) {
+    return TestScopeArrayReturn__values[idx];
 }
 
 // Test 2: Enum-sized array with integer index
@@ -102,21 +102,21 @@ int32_t TestArithmetic__getPrev(const uint8_t idx) {
     return TestArithmetic__arr[cnx_clamp_sub_u8(idx, 1U)];
 }
 
-int main(void) {
-    Test__set(EIndex__FIRST, 1.0);
-    Test__set(EIndex__SECOND, 2.0);
-    Test__set(EIndex__THIRD, 3.0);
-    const float v1 = Test__get(EIndex__FIRST);
-    const float v2 = Test__get(EIndex__SECOND);
-    const float v3 = Test__get(EIndex__THIRD);
+uint32_t runScopeArrayReturn(void) {
+    TestScopeArrayReturn__set(EIndex__FIRST, 1.0);
+    TestScopeArrayReturn__set(EIndex__SECOND, 2.0);
+    TestScopeArrayReturn__set(EIndex__THIRD, 3.0);
+    const float v1 = TestScopeArrayReturn__get(EIndex__FIRST);
+    const float v2 = TestScopeArrayReturn__get(EIndex__SECOND);
+    const float v3 = TestScopeArrayReturn__get(EIndex__THIRD);
     if (v1 != 1.0) {
-        return 1;
+        return 1U;
     }
     if (v2 != 2.0) {
-        return 2;
+        return 2U;
     }
     if (v3 != 3.0) {
-        return 3;
+        return 3U;
     }
     TestIntIndex__set(0U, 100);
     TestIntIndex__set(1U, 200);
@@ -125,13 +125,13 @@ int main(void) {
     const int32_t d2 = TestIntIndex__get(1U);
     const int32_t d3 = TestIntIndex__get(2U);
     if (d1 != 100) {
-        return 4;
+        return 4U;
     }
     if (d2 != 200) {
-        return 5;
+        return 5U;
     }
     if (d3 != 300) {
-        return 6;
+        return 6U;
     }
     TestLiteral__set(0U, 1000U);
     TestLiteral__set(1U, 2000U);
@@ -142,16 +142,16 @@ int main(void) {
     const uint16_t l3 = TestLiteral__get(2U);
     const uint16_t l4 = TestLiteral__get(3U);
     if (l1 != 1000) {
-        return 7;
+        return 7U;
     }
     if (l2 != 2000) {
-        return 8;
+        return 8U;
     }
     if (l3 != 3000) {
-        return 9;
+        return 9U;
     }
     if (l4 != 4000) {
-        return 10;
+        return 10U;
     }
     TestMultiple__setFirst(EIndex__FIRST, 10U);
     TestMultiple__setFirst(EIndex__SECOND, 20U);
@@ -162,16 +162,16 @@ int main(void) {
     const uint8_t m3 = TestMultiple__getSecond(EIndex__FIRST);
     const uint8_t m4 = TestMultiple__getSecond(EIndex__SECOND);
     if (m1 != 10) {
-        return 11;
+        return 11U;
     }
     if (m2 != 20) {
-        return 12;
+        return 12U;
     }
     if (m3 != 30) {
-        return 13;
+        return 13U;
     }
     if (m4 != 40) {
-        return 14;
+        return 14U;
     }
     TestArithmetic__set(0U, 111);
     TestArithmetic__set(1U, 222);
@@ -181,16 +181,16 @@ int main(void) {
     const int32_t a3 = TestArithmetic__getPrev(1U);
     const int32_t a4 = TestArithmetic__getPrev(2U);
     if (a1 != 222) {
-        return 15;
+        return 15U;
     }
     if (a2 != 333) {
-        return 16;
+        return 16U;
     }
     if (a3 != 111) {
-        return 17;
+        return 17U;
     }
     if (a4 != 222) {
-        return 18;
+        return 18U;
     }
-    return 0;
+    return 0U;
 }

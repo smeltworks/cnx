@@ -55,11 +55,11 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a - (uint8_t)b);
 }
 
-Nibbles narrow = 0;
+Nibbles narrowReadArithmetic = 0;
 
-WideNibbles wide = 0;
+WideNibbles wideReadArithmetic = 0;
 
-Twelve twelve = {};
+TwelveReadArithmetic twelve = {};
 
 uint8_t addNarrow(const Nibbles& p) {
     const uint8_t r = cnx_clamp_add_u8(static_cast<uint8_t>(((p >> 4) & 0xFU)), 250U);
@@ -92,50 +92,50 @@ bool decrementedWide(const WideNibbles& p) {
     return taken;
 }
 
-int main(void) {
-    narrow = (uint8_t)((narrow & ~(0xFU << 4)) | (15U << 4));
-    wide = (wide & ~((uint32_t)0xFU << 4)) | ((uint32_t)15U << 4);
-    const uint8_t sumNarrow = addNarrow(narrow);
+uint32_t runReadArithmetic(void) {
+    narrowReadArithmetic = (uint8_t)((narrowReadArithmetic & ~(0xFU << 4)) | (15U << 4));
+    wideReadArithmetic = (wideReadArithmetic & ~((uint32_t)0xFU << 4)) | ((uint32_t)15U << 4);
+    const uint8_t sumNarrow = addNarrow(narrowReadArithmetic);
     if (sumNarrow != 255) {
-        return 1;
+        return 1U;
     }
-    const uint8_t sumWide = addWide(wide);
+    const uint8_t sumWide = addWide(wideReadArithmetic);
     if (sumWide != 255) {
-        return 2;
+        return 2U;
     }
     const uint8_t sumPlain = addPlain(15U);
     if (sumPlain != 255) {
-        return 3;
+        return 3U;
     }
-    const uint8_t difference = cnx_clamp_sub_u8(static_cast<uint8_t>(((narrow >> 4) & 0xFU)), 20U);
+    const uint8_t difference = cnx_clamp_sub_u8(static_cast<uint8_t>(((narrowReadArithmetic >> 4) & 0xFU)), 20U);
     if (difference != 0) {
-        return 4;
+        return 4U;
     }
-    const uint8_t product = cnx_clamp_mul_u8(static_cast<uint8_t>(((wide >> 4) & 0xFU)), 20U);
+    const uint8_t product = cnx_clamp_mul_u8(static_cast<uint8_t>(((wideReadArithmetic >> 4) & 0xFU)), 20U);
     if (product != 255) {
-        return 5;
+        return 5U;
     }
-    const bool takenNarrow = decrementedNarrow(narrow);
+    const bool takenNarrow = decrementedNarrow(narrowReadArithmetic);
     if (takenNarrow == true) {
-        return 6;
+        return 6U;
     }
-    const bool takenWide = decrementedWide(wide);
+    const bool takenWide = decrementedWide(wideReadArithmetic);
     if (takenWide == true) {
-        return 7;
+        return 7U;
     }
     twelve = (uint16_t)((twelve & ~(0xFFFU << 4)) | (4095U << 4));
     const uint16_t big = cnx_clamp_add_u16(static_cast<uint16_t>(((twelve >> 4) & 0xFFFU)), 65000U);
     if (big != 65535) {
-        return 8;
+        return 8U;
     }
-    shared = (uint8_t)((shared & ~(0xFU << 4)) | (15U << 4));
-    const uint8_t sharedSum = cnx_clamp_add_u8(static_cast<uint8_t>(((shared >> 4) & 0xFU)), 250U);
+    sharedShared = (uint8_t)((sharedShared & ~(0xFU << 4)) | (15U << 4));
+    const uint8_t sharedSum = cnx_clamp_add_u8(static_cast<uint8_t>(((sharedShared >> 4) & 0xFU)), 250U);
     if (sharedSum != 255) {
-        return 9;
+        return 9U;
     }
-    const uint8_t exact = cnx_clamp_add_u8(static_cast<uint8_t>(((narrow >> 4) & 0xFU)), 5U);
+    const uint8_t exact = cnx_clamp_add_u8(static_cast<uint8_t>(((narrowReadArithmetic >> 4) & 0xFU)), 5U);
     if (exact != 20) {
-        return 10;
+        return 10U;
     }
-    return 0;
+    return 0U;
 }

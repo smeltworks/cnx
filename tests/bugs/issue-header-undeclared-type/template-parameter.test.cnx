@@ -6,6 +6,6 @@
 // it, so it asks nothing about its type.
 #include "template-stubs.h"
 
-u32 measure(Buffer<256, 16> buffer) {
+u32 measureTemplate(Buffer<256, 16> buffer) {
     return 1;
 }

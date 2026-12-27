@@ -1,12 +1,12 @@
 // test-cpp-only
 // test-execution
-// helper() is declared by helper.hpp, which this file reaches only through
+// helperHelper() is declared by helper.hpp, which this file reaches only through
 // the header of settings.cnx, whose only public symbol is a variable the
 // header cannot declare.
 #include "settings.cnx"
 
-u32 main() {
-    u32 value <- helper();
+u32 runHop() {
+    u32 value <- helperHelper();
     if (value != 7) {
         return 1;
     }

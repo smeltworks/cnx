@@ -6,22 +6,22 @@
 // `.value_*` of an enum is its logical width, the field's here. A field has
 // no memory of its own: `s.P.memory_byte_length` stays E0867.
 
-enum Mode {
+enum ModeType {
     M0,
     M1,
     M2,
     M3
 }
 
-bitmap8 Small {
-    Mode P[3],
+bitmap8 SmallType {
+    ModeType P[3],
     U[5]
 }
 
-u32 main() {
-    mut Small s <- 0;
-    s.P <- Mode.M3;
-    Mode m <- Mode.M1;
+u32 runType() {
+    mut SmallType s <- 0;
+    s.P <- ModeType.M3;
+    ModeType m <- ModeType.M1;
     u32 fieldBits <- s.P.type_bit_length;
     u32 fieldBytes <- s.P.type_byte_length;
     u32 fieldValueBits <- s.P.value_bit_length;

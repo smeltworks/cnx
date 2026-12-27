@@ -27,7 +27,10 @@ extern "C" {
 typedef uint16_t CANStatus;
 
 /* External variables */
-extern CANStatus status;
+extern CANStatus statusBitm;
+
+/* Function prototypes */
+void entryBitm(void);
 
 #ifdef __cplusplus
 }

@@ -13,47 +13,47 @@
 // Array of bounded strings with initializer (C-style allowed for string arrays)
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-extern const char LABELS[3][11] = {"One", "Two", "Three"};
+extern const char LABELSArrayInit[3][11] = {"One", "Two", "Three"};
 
 // Non-const string array with initializer
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-extern const char colors[4][9] = {"Red", "Green", "Blue", "Yellow"};
+extern const char colorsArrayInit[4][9] = {"Red", "Green", "Blue", "Yellow"};
 
-/* Scope: Test */
+/* Scope: TestArrayInit */
 
-void Test__init(void) {
-    const uint32_t len = (uint32_t) strlen(LABELS[0U]);
+void TestArrayInit__init(void) {
+    const uint32_t len = (uint32_t) strlen(LABELSArrayInit[0U]);
 }
 
-int main(void) {
+uint32_t entryArrayInit(void) {
     if (3 != 3) {
         return 1U;
     }
-    if ((uint32_t) strlen(LABELS[0U]) != 3) {
+    if ((uint32_t) strlen(LABELSArrayInit[0U]) != 3) {
         return 2U;
     }
-    if ((uint32_t) strlen(LABELS[1U]) != 3) {
+    if ((uint32_t) strlen(LABELSArrayInit[1U]) != 3) {
         return 3U;
     }
-    if ((uint32_t) strlen(LABELS[2U]) != 5) {
+    if ((uint32_t) strlen(LABELSArrayInit[2U]) != 5) {
         return 4U;
     }
     if (4 != 4) {
         return 5U;
     }
-    if ((uint32_t) strlen(colors[0U]) != 3) {
+    if ((uint32_t) strlen(colorsArrayInit[0U]) != 3) {
         return 6U;
     }
-    if ((uint32_t) strlen(colors[1U]) != 5) {
+    if ((uint32_t) strlen(colorsArrayInit[1U]) != 5) {
         return 7U;
     }
-    if ((uint32_t) strlen(colors[2U]) != 4) {
+    if ((uint32_t) strlen(colorsArrayInit[2U]) != 4) {
         return 8U;
     }
-    if ((uint32_t) strlen(colors[3U]) != 6) {
+    if ((uint32_t) strlen(colorsArrayInit[3U]) != 6) {
         return 9U;
     }
-    Test__init();
+    TestArrayInit__init();
     return 0U;
 }

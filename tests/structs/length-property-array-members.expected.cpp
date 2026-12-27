@@ -10,7 +10,7 @@
 // test-execution
 // Regression test: .length on struct members that are arrays
 // Tests both array.length (element count) and array[i].field.type_bit_length
-int main(void) {
+uint32_t runPropertyMembers(void) {
     Dataset data = {};
     data.id = 12345U;
     data.count = 5U;

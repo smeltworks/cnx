@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t twice(const uint32_t* v);
-uint32_t outer(const uint32_t k);
+uint32_t twiceCallbackScalar(const uint32_t* v);
+uint32_t outerCallbackScalar(const uint32_t k);
+uint32_t runCallbackScalar(void);
 
 #ifdef __cplusplus
 }

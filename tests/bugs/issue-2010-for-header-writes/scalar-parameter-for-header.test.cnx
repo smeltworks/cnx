@@ -1,10 +1,10 @@
 // test-execution
 // #2010: a scalar parameter written only in a `for` header (init or update)
 // is passed by reference, so the caller observes the write.
-mut u32 sink <- 0;
+mut u32 sinkScalarParameter <- 0;
 
 void zeroInit(mut u32 n) {
-    for (n <- 0; sink < 3; sink +<- 1) {}
+    for (n <- 0; sinkScalarParameter < 3; sinkScalarParameter +<- 1) {}
 }
 
 void bumpUpdate(mut u32 n) {
@@ -14,7 +14,7 @@ void bumpUpdate(mut u32 n) {
 }
 
 // Control: a parameter only read in a `for` header stays unmodified.
-u32 readOnly(u32 n) {
+u32 readOnlyScalarParameter(u32 n) {
     mut u32 count <- 0;
     for (mut u32 i <- 0; i < n; i +<- 1) {
         count +<- 1;
@@ -22,7 +22,7 @@ u32 readOnly(u32 n) {
     return count;
 }
 
-u32 main() {
+u32 runScalarParameter() {
     mut u32 w <- 9;
     zeroInit(w);
     if (w != 0) {
@@ -34,7 +34,7 @@ u32 main() {
         return 2;
     }
     u32 r <- 4;
-    u32 counted <- readOnly(r);
+    u32 counted <- readOnlyScalarParameter(r);
     if (counted != 4) {
         return 3;
     }

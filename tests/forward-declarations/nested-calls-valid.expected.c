@@ -18,6 +18,6 @@ void level1(void) {
     level2();
 }
 
-int main(void) {
+void entryCalls(void) {
     level1();
 }

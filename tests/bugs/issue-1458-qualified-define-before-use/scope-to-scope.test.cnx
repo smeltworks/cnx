@@ -1,17 +1,17 @@
 // test-error
 // #1458: one scope's struct naming a later scope's struct through `Scope.T`.
-scope A {
+scope AScopeScope {
     public struct Holder {
-        B.Inner i;
+        BScopeScope.Inner i;
     }
 }
 
-scope B {
+scope BScopeScope {
     public struct Inner {
         u32 x;
     }
 }
 
-u32 main() {
+u32 entryScopeScope() {
     return 0;
 }

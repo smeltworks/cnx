@@ -14,17 +14,17 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    EColor__RED = 0,
-    EColor__GREEN = 1,
-    EColor__BLUE = 2,
-    EColor__COUNT = 3
-} EColor;
+    EColorSize__RED = 0,
+    EColorSize__GREEN = 1,
+    EColorSize__BLUE = 2,
+    EColorSize__COUNT = 3
+} EColorSize;
 
 /* External variables */
-extern const uint8_t DATA[3];
+extern const uint8_t DATASize[3];
 
 /* Function prototypes */
-uint8_t Test__get(const uint8_t idx);
+uint8_t TestSize__get(const uint8_t idx);
 
 #ifdef __cplusplus
 }

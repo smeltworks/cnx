@@ -5,7 +5,7 @@
 
 #include "c-interop/functions.h"
 
-u32 main() {
+u32 runCallVoid() {
 
     // Test 1: Call void function with no parameters
     no_return_no_params();

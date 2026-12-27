@@ -22,7 +22,7 @@ typedef struct TStatusRegister {
 /* External variables */
 extern uint32_t accessCount;
 extern uint32_t dangerousValue;
-extern TStatusRegister status;
+extern TStatusRegister statusSafety;
 
 /* Function prototypes */
 bool isIndexSafe(const uint32_t index);

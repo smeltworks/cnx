@@ -6,18 +6,18 @@ u32 ETick() {
     return 3;
 }
 
-struct Clock {
+struct ClockEnum {
     ETick handler;
 }
 
-u32 run(ETick cb) {
+u32 runEnum(ETick cb) {
     return cb();
 }
 
-u32 main() {
+u32 runTestEnum() {
     ETick local <- ETick;
-    Clock clock <- { handler: ETick };
-    u32 viaParam <- run(ETick);
+    ClockEnum clock <- { handler: ETick };
+    u32 viaParam <- runEnum(ETick);
     u32 viaLocal <- local();
     u32 viaField <- clock.handler();
     if (viaParam != 3) {

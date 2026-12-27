@@ -3,11 +3,11 @@
 // for it, passed and declared, and the C and the C++ compile.
 #include "take.h"
 
-void passed() {
+void passedFunction() {
     take_callback(right);
 }
 
-void declared() {
+void declaredFunction() {
     Callback handler <- right;
     take_callback(handler);
 }

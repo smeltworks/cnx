@@ -2,10 +2,10 @@
 // 16-bit int, so the includer reads and stores it with interrupts masked.
 #pragma target atmega328p
 
-enum Phase {
+enum PhaseAvr {
     IDLE,
     SAMPLING,
     SENDING
 }
 
-atomic Phase phase <- Phase.IDLE;
+atomic PhaseAvr phaseAvr <- PhaseAvr.IDLE;

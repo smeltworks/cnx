@@ -5,6 +5,6 @@
 
 #include "cnx-alt-helper.h"
 
-void test() {
+void testQuoted() {
     // This should not be reached - transpile should fail
 }

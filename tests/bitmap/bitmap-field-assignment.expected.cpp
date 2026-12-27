@@ -11,9 +11,9 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-/* Scope: Timer */
+/* Scope: TimerAssignment */
 
-/* Bitmap: Timer__ControlBits
+/* Bitmap: TimerAssignment__ControlBits
  *   ENABLE: bit 0
  *   TICKINT: bit 1
  *   CLKSOURCE: bit 2
@@ -23,20 +23,20 @@
  *   Reserved_6: bit 6
  *   Reserved_7: bit 7
  */
-typedef uint8_t Timer__ControlBits;
+typedef uint8_t TimerAssignment__ControlBits;
 
-/* Register: Timer__SysTick @ 0xE000E010U */
-#define Timer__SysTick__CTRL (*(volatile Timer__ControlBits*)(0xE000E010U))
-#define Timer__SysTick__LOAD (*(volatile uint32_t*)(0xE000E014U))
+/* Register: TimerAssignment__SysTick @ 0xE000E010U */
+#define TimerAssignment__SysTick__CTRL (*(volatile TimerAssignment__ControlBits*)(0xE000E010U))
+#define TimerAssignment__SysTick__LOAD (*(volatile uint32_t*)(0xE000E014U))
 
 
-void Timer__init(void) {
-    Timer__SysTick__CTRL = (uint8_t)((Timer__SysTick__CTRL & ~(1U << 0)) | (0U << 0));
-    Timer__SysTick__CTRL = (uint8_t)((Timer__SysTick__CTRL & ~(1U << 1)) | (1U << 1));
-    Timer__SysTick__CTRL = (uint8_t)((Timer__SysTick__CTRL & ~(1U << 2)) | (1U << 2));
-    Timer__SysTick__LOAD = 16000U;
+void TimerAssignment__init(void) {
+    TimerAssignment__SysTick__CTRL = (uint8_t)((TimerAssignment__SysTick__CTRL & ~(1U << 0)) | (0U << 0));
+    TimerAssignment__SysTick__CTRL = (uint8_t)((TimerAssignment__SysTick__CTRL & ~(1U << 1)) | (1U << 1));
+    TimerAssignment__SysTick__CTRL = (uint8_t)((TimerAssignment__SysTick__CTRL & ~(1U << 2)) | (1U << 2));
+    TimerAssignment__SysTick__LOAD = 16000U;
 }
 
-int main(void) {
-    Timer__init();
+void entryAssignment(void) {
+    TimerAssignment__init();
 }

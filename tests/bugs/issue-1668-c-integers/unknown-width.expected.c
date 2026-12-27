@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "unknown-width.test.h"
+
 // test-execution
 // test-adr: 024
 // #1668 (S24): a C integer whose width is the C library's choice
 // (`uint_fast16_t`) cannot size an ADR-044 clamp helper, so the composite is
 // native C. Before, 2.2 skipped the foreign leaf and sized the helper by `b`
 // alone, so `b + cFast` saturated at u8's 255.
-#include "c_int.h"
+#include "../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
 
 #include <stdint.h>
 
@@ -26,7 +28,7 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
     return (uint16_t)(a + (uint16_t)b);
 }
 
-int main(void) {
+uint32_t runUnknownWidth(void) {
     const uint8_t b = 200U;
     const uint32_t r = b + cFast;
     if (r != 1200) {

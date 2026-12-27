@@ -4,7 +4,7 @@
 // header through its view writes each field's largest value without E0946.
 #include "header-bit-field-width.h"
 
-u32 main() {
+u32 runExpression() {
     // Every field is written before one is read (ADR-015)
     mut WReg r;
     r.mode <- 0;

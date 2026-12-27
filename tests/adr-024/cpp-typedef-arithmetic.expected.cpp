@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "cpp-typedef-arithmetic.test.hpp"
+
 // test-execution
 // test-cpp-only
 // test-adr: 024
 // A value of a non-pointer C++ `typedef` is the integer the typedef names,
 // so arithmetic takes it (#1213). Before, 1.3 collected the typedef as a
 // variable, and `b + 10` was E0925, "this operator takes numbers only".
-#include "cpp-typedef.hpp"
+#include "../../../../tests/adr-024/cpp-typedef.hpp"
 
 #include <stdint.h>
 
@@ -31,7 +33,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-int main(void) {
+uint32_t runTypedef(void) {
     const TopByte b = 250U;
     const uint32_t top = cnx_clamp_add_u8(b, 10U);
     if (top != 255) {

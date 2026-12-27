@@ -19,9 +19,9 @@
 #include "lib/packs.cnx"
 #include "lib/crate-reader.cnx"
 
-void writeEach() {
+void writeEachHeader() {
     // packs.cnx's Tally is an enum, which has no members
-    sharedTally.count <- 1;
+    sharedTallyPacks.count <- 1;
     // NEGATIVE CONTROL -- a field of a struct
-    sharedGauge.low <- 3;
+    sharedGaugePacks.low <- 3;
 }

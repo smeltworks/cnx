@@ -23,20 +23,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // #1701 CONTROL: the same program with the local named `y`, which nothing
 // shadows. This was right before the fix.
-uint32_t x = 0U;
+uint32_t xRenamedControl = 0U;
 
-uint8_t f(void) {
+uint8_t fRenamedControl(void) {
     const uint8_t y = 1U;
-    x = cnx_clamp_add_u32(x, 1000U);
+    xRenamedControl = cnx_clamp_add_u32(xRenamedControl, 1000U);
     return y;
 }
 
-int main(void) {
-    const uint8_t local = f();
+uint32_t runRenamedControl(void) {
+    const uint8_t local = fRenamedControl();
     if (local != 1) {
         return 2U;
     }
-    if (x != 1000) {
+    if (xRenamedControl != 1000) {
         return 1U;
     }
     return 0U;

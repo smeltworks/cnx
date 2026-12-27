@@ -24,20 +24,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-adr: 057
 // #1805 negative control: with no shadow, Motor.get() is the scope's call;
 // with one, global.Motor.get() reaches past the shadow to the scope.
-/* Scope: Motor */
+/* Scope: MotorCallNot */
 
-uint32_t Motor__get(void) {
+uint32_t MotorCallNot__get(void) {
     return 7U;
 }
 
 uint32_t readShadowed(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `Motor` emitted as `readShadowed__Motor` (a plain `Motor` would hide the file-scope `Motor` for the rest of its scope, so `global.Motor` would reach the local). */
-    const uint8_t readShadowed__Motor = 1U;
-    return cnx_clamp_add_u32(Motor__get(), readShadowed__Motor);
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `MotorCallNot` emitted as `readShadowed__MotorCallNot` (a plain `MotorCallNot` would hide the file-scope `MotorCallNot` for the rest of its scope, so `global.MotorCallNot` would reach the local). */
+    const uint8_t readShadowed__MotorCallNot = 1U;
+    return cnx_clamp_add_u32(MotorCallNot__get(), readShadowed__MotorCallNot);
 }
 
-int main(void) {
-    const uint32_t direct = Motor__get();
+uint32_t runCallNot(void) {
+    const uint32_t direct = MotorCallNot__get();
     if (direct != 7) {
         return 1U;
     }

@@ -1,6 +1,6 @@
 #pragma target cortex-m7
 // Issue #2185: a scope's register bit written by its bare name -- `PWM.FLAGS[0]`
-// inside `scope Drive` -- is written per the member's access, as the `this.`
+// inside `scope DriveBareRegister` -- is written per the member's access, as the `this.`
 // spelling of the same write is. The bare name was not a known register under
 // its spelling (the register is keyed `Drive__PWM`), so a write-1 member was
 // read-modify-written: on `w1c` that writes back every pending flag it read.
@@ -10,7 +10,7 @@
 // both spellings. The byte-aligned range on the `wo` member CTRL takes the
 // one-byte memory access under both spellings.
 
-scope Drive {
+scope DriveBareRegister {
     register PwmChannel {
         0x00 wo u8 CTRL,
         0x04 w1c u8 FLAGS,
@@ -41,7 +41,7 @@ scope Drive {
     }
 }
 
-void main() {
-    Drive.viaBare();
-    Drive.viaThis();
+void entryBareRegister() {
+    DriveBareRegister.viaBare();
+    DriveBareRegister.viaThis();
 }

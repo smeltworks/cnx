@@ -13,14 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointTranspile {
     int32_t x;
     int32_t y;
-} Point;
+} PointTranspile;
 
 /* Function prototypes */
-void takes(const Point& p);
-void f(void);
+void takesTranspile(const PointTranspile& p);
+void fTranspile(void);
 
 #ifdef __cplusplus
 }

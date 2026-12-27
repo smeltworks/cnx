@@ -7,20 +7,20 @@
 
 #include "imported-lib.cnx"
 
-void f() {
+void fWrite() {
     LIBG +<- 1;
     LIBG_M +<- 1;
     bool ok <- safe_div(LIBG, 10, 2, 0);
     bool okM <- safe_div(LIBG_M, 10, 2, 0);
-    Lib.V <- 1;
-    Lib.V_M <- 1;
+    LibLib.V <- 1;
+    LibLib.V_M <- 1;
 }
 
-scope User {
+scope UserWrite {
     public void g() {
         global.LIBG +<- 1;
         global.LIBG_M +<- 1;
-        global.Lib.V +<- 1;
-        global.Lib.V_M +<- 1;
+        global.LibLib.V +<- 1;
+        global.LibLib.V_M +<- 1;
     }
 }

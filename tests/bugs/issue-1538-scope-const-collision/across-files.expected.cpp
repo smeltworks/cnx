@@ -7,17 +7,17 @@
 
 // test-execution
 // test-no-warnings
-// #1538 repro 2: `Small` is declared in lib.cnx and a second scope's `N`
+// #1538 repro 2: `SmallLib` is declared in lib.cnx and a second scope's `N`
 // here. lib.c and lib.h must agree on Small__t's size; they disagreed, and
 // C rejected lib.c against its own header (`conflicting types`).
 #include "lib.hpp"
 
 #include <stdint.h>
 
-/* Scope: Big */
-const uint8_t Big__N = 10U;
+/* Scope: BigAcross */
+const uint8_t BigAcross__N = 10U;
 
-int main(void) {
+uint32_t runAcross(void) {
     const uint32_t small = 2;
     if (small != 2) {
         return 1U;

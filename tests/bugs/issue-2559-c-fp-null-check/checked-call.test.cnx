@@ -3,19 +3,19 @@
 // holds, under ADR-046's rules for where a check holds.
 #include "fp.h"
 
-f32 through(getter_t g) {
+f32 throughCheckedCall(getter_t g) {
     if (g = C_NULL) {
         return 0.0;
     }
     return g();
 }
 
-f32 quarter() {
+f32 quarterCheckedCall() {
     return 0.25;
 }
 
-u32 main() {
-    getter_t local <- quarter;
+u32 runCheckedCall() {
+    getter_t local <- quarterCheckedCall;
     f32 q <- local();
     if (q != 0.25) {
         return 7;
@@ -50,7 +50,7 @@ u32 main() {
     if (d != 2.0) {
         return 5;
     }
-    f32 e <- through(h_getter);
+    f32 e <- throughCheckedCall(h_getter);
     if (e != 0.5) {
         return 6;
     }

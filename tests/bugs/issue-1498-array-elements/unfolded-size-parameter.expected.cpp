@@ -10,23 +10,23 @@
 // its array parameter, so a size that does not fold agrees with any other
 // there. A copy writes, so its sizes must be the same
 // (`tests/bugs/issue-1209-string-array-return/macro-size-copy-error`).
-#include "sizes.h"
+#include "../../../../../tests/bugs/issue-1498-array-elements/sizes.h"
 
 #include <stdint.h>
 
-uint8_t first(const uint8_t buffer[N]) {
+uint8_t firstUnfolded(const uint8_t buffer[N]) {
     return buffer[0U];
 }
 
-uint8_t second(const uint8_t buffer[4]) {
+uint8_t secondUnfolded(const uint8_t buffer[4]) {
     return buffer[1U];
 }
 
-int main(void) {
+uint32_t runUnfolded(void) {
     const uint8_t folded[4] = {7U, 8U, 9U, 10U};
     const uint8_t unfolded[N] = {3U, 4U, 5U, 6U};
-    const uint8_t a = first(folded);
-    const uint8_t b = second(unfolded);
+    const uint8_t a = firstUnfolded(folded);
+    const uint8_t b = secondUnfolded(unfolded);
     if (a != 7) {
         return 1U;
     }

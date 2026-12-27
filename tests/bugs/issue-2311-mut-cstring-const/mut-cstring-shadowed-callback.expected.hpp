@@ -6,12 +6,15 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-const char* label(void);
+const char* labelShadowedCallback(void);
+uint32_t runShadowedCallback(void);
 
 #ifdef __cplusplus
 }

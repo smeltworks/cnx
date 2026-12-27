@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "bit-indexing.test.h"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: Bit indexing syntax (cnx specific)
 // Demonstrates: value[start, width] for bit extraction
-int main(void) {
+uint32_t runBit(void) {
     const uint32_t value = 0xDEADBEEFU;
     const uint8_t lowByte = (uint8_t)((value) & 0xFFU);
     if (lowByte != 0xEF) {

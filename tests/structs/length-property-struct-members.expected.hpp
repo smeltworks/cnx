@@ -19,6 +19,9 @@ typedef struct LengthPropMembers__Config {
     uint8_t flags;
 } LengthPropMembers__Config;
 
+/* Function prototypes */
+uint32_t runLengthMembers(void);
+
 #ifdef __cplusplus
 }
 #endif

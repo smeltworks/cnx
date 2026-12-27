@@ -13,22 +13,23 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef float (*measure_fp)(void);
+typedef float (*measureEvaluation_fp)(void);
 
 /* Struct definitions */
-typedef struct Sensor {
-    measure_fp read;
-} Sensor;
+typedef struct SensorEvaluation {
+    measureEvaluation_fp read;
+} SensorEvaluation;
 
 /* External variables */
-extern uint32_t calls;
-extern const float readings[4];
+extern uint32_t callsEvaluation;
+extern const float readingsEvaluation[4];
 
 /* Function prototypes */
-uint32_t nextIndex(void);
-float measure(void);
+uint32_t nextIndexEvaluation(void);
+float measureEvaluation(void);
+uint32_t runEvaluation(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Sensor Sensor_init(void);
+SensorEvaluation SensorEvaluation_init(void);
 
 #ifdef __cplusplus
 }

@@ -1,8 +1,8 @@
 // test-cpp-only
 #include "Config.cnx"
 
-scope Storage {
-    public void loadDefaults(mut Config cfg) {
+scope StorageStorage {
+    public void loadDefaults(mut ConfigConf cfg) {
         cfg.value <- 42;
     }
 }

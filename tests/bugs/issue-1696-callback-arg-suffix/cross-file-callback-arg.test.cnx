@@ -4,8 +4,8 @@
 // parameter's suffix. The named call beside each is the control.
 #include "remote-sink.cnx"
 
-scope Bus {
-    remoteSink listener <- remoteSink;
+scope BusArg {
+    remoteSinkRemote listener <- remoteSinkRemote;
 
     public u64 fire() {
         u64 r <- listener(5);
@@ -13,11 +13,11 @@ scope Bus {
     }
 }
 
-u32 main() {
-    remoteSink cb <- remoteSink;
+u32 runArg() {
+    remoteSinkRemote cb <- remoteSinkRemote;
     u64 big <- cb(12);
-    u64 control <- remoteSink(12);
-    u64 fired <- Bus.fire();
+    u64 control <- remoteSinkRemote(12);
+    u64 fired <- BusArg.fire();
     if (big != 12) {
         return 1;
     }

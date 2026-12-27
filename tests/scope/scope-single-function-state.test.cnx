@@ -14,7 +14,7 @@ scope SingleFunctionState {
     }
 }
 
-u32 main() {
+u32 runState() {
     // First call: callCount 0 -> 1
     u32 first <- SingleFunctionState.countCalls();
     if (first != 1) {

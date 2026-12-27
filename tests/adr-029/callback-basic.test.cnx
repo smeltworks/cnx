@@ -1,13 +1,13 @@
 // ADR-029: Basic callback type test
 // test-adr: 029
-struct Message {
+struct MessageBasic {
     u32 id;
 }
 
-void onReceive(Message msg) {
+void onReceiveBasic(MessageBasic msg) {
     // default: no-op
 }
 
-struct Controller {
-    onReceive _handler;
+struct ControllerBasic {
+    onReceiveBasic _handler;
 }

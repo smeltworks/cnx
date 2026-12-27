@@ -2,18 +2,18 @@
 // Issue #254: Valid conditions without function calls
 // These should compile and run successfully
 
-u32 getValue() {
+u32 getValueCondition() {
     return 42;
 }
 
-bool checkValue() {
+bool checkValueCondition() {
     return true;
 }
 
-u32 main() {
+u32 runCondition() {
     // Valid: Store function result in variable first
-    mut u32 value <- getValue();
-    bool valid <- checkValue();
+    mut u32 value <- getValueCondition();
+    bool valid <- checkValueCondition();
 
     // Valid: if with variable comparison
     if (value > 0) {

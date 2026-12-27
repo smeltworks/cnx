@@ -28,7 +28,7 @@ void calculateSum(const int32_t a, const int32_t b, int32_t* result) {
     (*result) = cnx_clamp_add_i32(a, b);
 }
 
-int main(void) {
+void entryOutputParameter(void) {
     const int32_t x = 10;
     const int32_t y = 20;
     int32_t sum = 0;

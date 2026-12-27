@@ -10,8 +10,8 @@
 // test-execution
 // Unsigned compound shift-assign on struct members should be allowed
 // Verifies that the struct member resolution doesn't over-reject
-int main(void) {
-    Data d = { .value = 1U };
+uint32_t runUnsigned(void) {
+    DataUnsigned d = { .value = 1U };
     d.value <<= 2U;
     if (d.value != 4) {
         return 1U;

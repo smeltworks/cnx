@@ -4,40 +4,40 @@
 // ADR-072, E0940: a register parameter takes an instance of its register
 // type, or a register parameter of that type.
 
-register GpioPort {
+register GpioPortRegisterParameter {
     0x00 rw u32 DR,
 }
 
-register Uart {
+register UartRegisterParameter {
     0x00 rw u8 DATA,
 }
 
-GpioPort GPIO1(0x401B8000);
-Uart UART0(0x40001000);
+GpioPortRegisterParameter GPIO1RegisterParameter(0x401B8000);
+UartRegisterParameter UART0RegisterParameter(0x40001000);
 
-void setHigh(GpioPort port) {
+void setHighRegisterParameter(GpioPortRegisterParameter port) {
     port.DR <- 0xFFFFFFFF;
 }
 
 // Negative control: a register parameter passed on is accepted
-void forward(GpioPort port) {
-    setHigh(port);
+void forwardRegisterParameter(GpioPortRegisterParameter port) {
+    setHighRegisterParameter(port);
 }
 
-void wrongUart(Uart u) {
-    setHigh(u);
+void wrongUart(UartRegisterParameter u) {
+    setHighRegisterParameter(u);
 }
 
-scope Board {
+scope BoardRegisterParameter {
     public void wrongInScope() {
-        setHigh(UART0);
+        setHighRegisterParameter(UART0RegisterParameter);
     }
 }
 
-void main() {
-    setHigh(GPIO1);
-    setHigh(UART0);
+void entryRegisterParameter() {
+    setHighRegisterParameter(GPIO1RegisterParameter);
+    setHighRegisterParameter(UART0RegisterParameter);
     u32 value <- 5;
-    setHigh(value);
-    setHigh(GPIO1.DR);
+    setHighRegisterParameter(value);
+    setHighRegisterParameter(GPIO1RegisterParameter.DR);
 }

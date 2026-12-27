@@ -34,57 +34,57 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
 // Covers: +<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><-
 /* Scope: CompoundOps */
 
-CompoundOps__Data d = {0};
+CompoundOps__Data dCompoundAll = {0};
 
-int main(void) {
-    d.add_val = 100U;
-    d.sub_val = 50U;
-    d.mul_val = 10U;
-    d.div_val = 100U;
-    d.mod_val = 17U;
-    d.and_val = 0b11110000U;
-    d.or_val = 0b00001111U;
-    d.xor_val = 0b10101010U;
-    d.shl_val = 8U;
-    d.shr_val = 128U;
-    d.add_val = cnx_clamp_add_u32(d.add_val, 25U);
-    d.sub_val = cnx_clamp_sub_u32(d.sub_val, 15U);
-    d.mul_val = cnx_clamp_mul_u32(d.mul_val, 7U);
-    d.div_val /= 4U;
-    d.mod_val %= 5U;
-    d.and_val &= 0b11001100U;
-    d.or_val |= 0b11110000U;
-    d.xor_val ^= 0b11111111U;
-    d.shl_val <<= 2U;
-    d.shr_val >>= 3U;
-    if (d.add_val != 125) {
+int32_t entryCompoundAll(void) {
+    dCompoundAll.add_val = 100U;
+    dCompoundAll.sub_val = 50U;
+    dCompoundAll.mul_val = 10U;
+    dCompoundAll.div_val = 100U;
+    dCompoundAll.mod_val = 17U;
+    dCompoundAll.and_val = 0b11110000U;
+    dCompoundAll.or_val = 0b00001111U;
+    dCompoundAll.xor_val = 0b10101010U;
+    dCompoundAll.shl_val = 8U;
+    dCompoundAll.shr_val = 128U;
+    dCompoundAll.add_val = cnx_clamp_add_u32(dCompoundAll.add_val, 25U);
+    dCompoundAll.sub_val = cnx_clamp_sub_u32(dCompoundAll.sub_val, 15U);
+    dCompoundAll.mul_val = cnx_clamp_mul_u32(dCompoundAll.mul_val, 7U);
+    dCompoundAll.div_val /= 4U;
+    dCompoundAll.mod_val %= 5U;
+    dCompoundAll.and_val &= 0b11001100U;
+    dCompoundAll.or_val |= 0b11110000U;
+    dCompoundAll.xor_val ^= 0b11111111U;
+    dCompoundAll.shl_val <<= 2U;
+    dCompoundAll.shr_val >>= 3U;
+    if (dCompoundAll.add_val != 125) {
         return 1;
     }
-    if (d.sub_val != 35) {
+    if (dCompoundAll.sub_val != 35) {
         return 2;
     }
-    if (d.mul_val != 70) {
+    if (dCompoundAll.mul_val != 70) {
         return 3;
     }
-    if (d.div_val != 25) {
+    if (dCompoundAll.div_val != 25) {
         return 4;
     }
-    if (d.mod_val != 2) {
+    if (dCompoundAll.mod_val != 2) {
         return 5;
     }
-    if (d.and_val != 192) {
+    if (dCompoundAll.and_val != 192) {
         return 6;
     }
-    if (d.or_val != 255) {
+    if (dCompoundAll.or_val != 255) {
         return 7;
     }
-    if (d.xor_val != 85) {
+    if (dCompoundAll.xor_val != 85) {
         return 8;
     }
-    if (d.shl_val != 32) {
+    if (dCompoundAll.shl_val != 32) {
         return 9;
     }
-    if (d.shr_val != 16) {
+    if (dCompoundAll.shr_val != 16) {
         return 10;
     }
     return 0;

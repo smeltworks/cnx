@@ -1,5 +1,5 @@
 // Bug: switch on array element rejected as "boolean type"
-scope Test {
+scope TestSwitch {
     public void working() {
         u8 x <- 1;
         switch (x) {

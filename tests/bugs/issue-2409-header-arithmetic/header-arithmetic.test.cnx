@@ -44,7 +44,7 @@ i32 headerElementQuotient() {
     return foreign_values[0] / foreign_values[1];
 }
 
-u32 main() {
+u32 runHeaderArithmetic() {
     // Arithmetic in range is the exact answer
     i32 q <- headerQuotient();
     if (q != 3) {

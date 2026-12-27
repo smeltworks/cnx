@@ -10,7 +10,7 @@ u32 mulAtU8(u8 c, u8 d) {
     return c * d;
 }
 
-u32 main() {
+u32 runPromotion() {
     // Test u8 arithmetic (promotes to int in C)
     u8 a <- 100;
     u8 b <- 50;

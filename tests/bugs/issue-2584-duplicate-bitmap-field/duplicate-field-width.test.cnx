@@ -1,6 +1,6 @@
 // test-error
 // test-adr: 034
-// Issue #2584 / ADR-034: the case that used to compile. `Cr` declares
+// Issue #2584 / ADR-034: the case that used to compile. `CrDuplicateWidth` declares
 // 1 + 2 + 5 + 2 = 10 bits, but with the second `Pad` replacing the first only
 // 1 + 2 + 5 = 8 were counted, which is exactly a bitmap8, so nothing was
 // reported and the first `Pad`'s bits were gone from the layout. It now reports
@@ -9,7 +9,7 @@
 //
 // NEGATIVE CONTROL: `Fits` repeats no name and fills its width, so it must
 // stay silent.
-bitmap8 Cr {
+bitmap8 CrDuplicateWidth {
     EN,
     Pad[2],
     MODE[5],
@@ -23,7 +23,7 @@ bitmap8 Fits {
     Pad2[2]
 }
 
-void main() {
-    mut Cr c <- 0;
+void entryDuplicateWidth() {
+    mut CrDuplicateWidth c <- 0;
     c.MODE <- 2;
 }

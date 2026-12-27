@@ -29,57 +29,57 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-adr: 045
 // #2207: a string written from a string that can be itself. `strncpy` with
 // overlapping arguments is undefined (MISRA C:2012 Rule 19.1), and whether
-// `names[i]` is `names[j]` is decided at run time, so no diagnostic can see it.
+// `namesStringSelf[i]` is `namesStringSelf[j]` is decided at run time, so no diagnostic can see it.
 // cppcheck-suppress misra-c2012-9.3
 // cppcheck-suppress misra-c2012-9.4
-char names[2][9] = {"ab", "cd"};
+char namesStringSelf[2][9] = {"ab", "cd"};
 
-char s[9] = "abc";
+char sStringSelf[9] = "abc";
 
-Cfg c = {};
+CfgStringSelf cStringSelf = {};
 
-char t[9] = "";
+char tStringSelf[9] = "";
 
 // #2207 review: the copy zero-fills past the terminator, as a literal's does
 uint8_t staleByte(void) {
-    cnx_string_copy(s, "hello", 8U);
-    cnx_string_copy(t, "hi", 8U);
-    cnx_string_copy(s, t, 8U);
-    return static_cast<uint8_t>(s[3U]);
+    cnx_string_copy(sStringSelf, "hello", 8U);
+    cnx_string_copy(tStringSelf, "hi", 8U);
+    cnx_string_copy(sStringSelf, tStringSelf, 8U);
+    return static_cast<uint8_t>(sStringSelf[3U]);
 }
 
 void copyName(const uint32_t i, const uint32_t j) {
-    cnx_string_copy(names[i], names[j], 8U);
+    cnx_string_copy(namesStringSelf[i], namesStringSelf[j], 8U);
 }
 
-int main(void) {
+uint32_t runStringSelf(void) {
     copyName(1U, 1U);
-    if (strcmp(names[1U], "cd") != 0) {
+    if (strcmp(namesStringSelf[1U], "cd") != 0) {
         return 1U;
     }
-    cnx_string_copy(s, s, 8U);
-    if (strcmp(s, "abc") != 0) {
+    cnx_string_copy(sStringSelf, sStringSelf, 8U);
+    if (strcmp(sStringSelf, "abc") != 0) {
         return 2U;
     }
-    cnx_string_copy(names[0], names[0U], 8U);
-    if (strcmp(names[0U], "ab") != 0) {
+    cnx_string_copy(namesStringSelf[0], namesStringSelf[0U], 8U);
+    if (strcmp(namesStringSelf[0U], "ab") != 0) {
         return 3U;
     }
-    cnx_string_copy(c.name, "nm", 8U);
-    cnx_string_copy(c.name, c.name, 8U);
-    if (strcmp(c.name, "nm") != 0) {
+    cnx_string_copy(cStringSelf.name, "nm", 8U);
+    cnx_string_copy(cStringSelf.name, cStringSelf.name, 8U);
+    if (strcmp(cStringSelf.name, "nm") != 0) {
         return 4U;
     }
     const uint8_t stale = staleByte();
     if (stale != 0) {
         return 7U;
     }
-    cnx_string_copy(s, "abc", 8U);
+    cnx_string_copy(sStringSelf, "abc", 8U);
     copyName(0U, 1U);
-    if (strcmp(names[0U], "cd") != 0) {
+    if (strcmp(namesStringSelf[0U], "cd") != 0) {
         return 5U;
     }
-    if (strcmp(names[1U], "cd") != 0) {
+    if (strcmp(namesStringSelf[1U], "cd") != 0) {
         return 6U;
     }
     return 0U;

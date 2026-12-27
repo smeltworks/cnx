@@ -11,22 +11,22 @@
 // Tests: a private scope const has one value, used both to size an array and
 // where it is referenced. M's initializer N * 2 reads the scope's N (10), not
 // the file-scope N (4), at both places.
-const uint32_t N = 4U;
+const uint32_t NConstShadows = 4U;
 
-/* Scope: S */
-static const uint8_t S__buf[20] = {0};
+/* Scope: SConstShadows */
+static const uint8_t SConstShadows__buf[20] = {0};
 
-uint32_t S__size(void) {
+uint32_t SConstShadows__size(void) {
     return 20U;
 }
 
-uint32_t S__elements(void) {
+uint32_t SConstShadows__elements(void) {
     return 20;
 }
 
-int main(void) {
-    const uint32_t size = S__size();
-    const uint32_t elements = S__elements();
+uint32_t runConstShadows(void) {
+    const uint32_t size = SConstShadows__size();
+    const uint32_t elements = SConstShadows__elements();
     if (size != 20) {
         return 1U;
     }

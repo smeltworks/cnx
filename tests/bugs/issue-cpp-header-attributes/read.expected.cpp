@@ -5,22 +5,24 @@
  * GNU/Clang extensions: designated initializers in C++.
  */
 
+#include "read.test.hpp"
+
 // test-execution
 // test-cpp-only
 // test-no-warnings
 // Tests: a C++ header's declarations are read whole where a compiler's
 // attribute is written on them: a packed struct, a field, a class with a
 // deprecated method, a typedef of void and a function.
-#include "device.hpp"
+#include "../../../../../tests/bugs/issue-cpp-header-attributes/device.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runRe(void) {
     const Message message = { .kind = 1U, .value = 7U };
     if (message.value != 7) {
         return 1U;
     }
-    const Sample sample = { .value = 3U, .count = 4U };
+    const struct Sample sample = { .value = 3U, .count = 4U };
     if (sample.count != 4) {
         return 2U;
     }
@@ -28,7 +30,7 @@ int main(void) {
     if (members != 2) {
         return 3U;
     }
-    device.begin(9600U);
+    device.begin(9600);
     const uint32_t started = device.speed();
     if (started != 9600) {
         return 4U;

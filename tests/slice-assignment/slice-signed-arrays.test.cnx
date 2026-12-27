@@ -3,7 +3,7 @@
 // Verifies the source is cast to unsigned before shifting (MISRA Rule 10.1)
 // and that the resulting little-endian byte layout is correct.
 
-u32 runSliceSignedArrays() {
+u32 runArrays() {
     // Signed source into a byte buffer: shift operand must be cast to unsigned.
     mut u8[8] buf;
     i32 sval <- 0x12345678;

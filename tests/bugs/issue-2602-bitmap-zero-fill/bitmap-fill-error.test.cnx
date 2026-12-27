@@ -7,15 +7,15 @@
 
 #include "dims.h"
 
-bitmap8 Flags {
-    ready,
+bitmap8 FlagsFill {
+    readyFill,
     error,
     mode[2],
     spare[4]
 }
 
-Flags NONE <- 0;
-Flags READY <- 1;
+FlagsFill NONEFill <- 0;
+FlagsFill READYFill <- 1;
 
-Flags[NDIM] cleared <- [NONE*];
-Flags[NDIM] ready <- [READY*];
+FlagsFill[NDIM] cleared <- [NONEFill*];
+FlagsFill[NDIM] readyFill <- [READYFill*];

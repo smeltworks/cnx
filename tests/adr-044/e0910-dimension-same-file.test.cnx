@@ -7,27 +7,27 @@
 // NEGATIVE CONTROL: each wide array adds at u16, where 400 fits, and must stay
 // silent.
 
-u8 LIMIT <- 200;
-u8[LIMIT + LIMIT] fileBuf;
-u8[(u16)LIMIT + (u16)LIMIT] fileWide;
+u8 LIMITDimensionSame <- 200;
+u8[LIMITDimensionSame + LIMITDimensionSame] fileBufDimensionSame;
+u8[(u16)LIMITDimensionSame + (u16)LIMITDimensionSame] fileWideDimensionSame;
 
-void run() {
-    u8[LIMIT + LIMIT] localBuf;
-    u8[(u16)LIMIT + (u16)LIMIT] localWide;
+void runDimensionSame() {
+    u8[LIMITDimensionSame + LIMITDimensionSame] localBuf;
+    u8[(u16)LIMITDimensionSame + (u16)LIMITDimensionSame] localWide;
     localBuf[0] <- 1;
     localWide[0] <- 1;
 }
 
-scope Holder {
-    u8[LIMIT + LIMIT] memberBuf;
-    u8[(u16)LIMIT + (u16)LIMIT] memberWide;
+scope HolderDimensionSame {
+    u8[LIMITDimensionSame + LIMITDimensionSame] memberBuf;
+    u8[(u16)LIMITDimensionSame + (u16)LIMITDimensionSame] memberWide;
 
     public void fill() {
-        u8[LIMIT + LIMIT] methodBuf;
-        u8[(u16)LIMIT + (u16)LIMIT] methodWide;
+        u8[LIMITDimensionSame + LIMITDimensionSame] methodBuf;
+        u8[(u16)LIMITDimensionSame + (u16)LIMITDimensionSame] methodWide;
         methodBuf[0] <- 1;
         methodWide[0] <- 1;
     }
 }
 
-void main() {}
+void entryDimensionSame() {}

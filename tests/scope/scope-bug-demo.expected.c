@@ -23,39 +23,39 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // test-execution
 // Test: Scope member shadowing works correctly (ADR-016)
 // The scope member 'count' should shadow the global 'count'
-const uint8_t globalCount = 0U;
+const uint8_t globalCountBug = 0U;
 
 // Global
-const uint8_t limit = 10U;
+const uint8_t limitBug = 10U;
 
 // Global const
-/* Scope: Counter */
-static uint8_t Counter__count = 0U;
+/* Scope: CounterBug */
+static uint8_t CounterBug__count = 0U;
 
-void Counter__increment(void) {
-    Counter__count = cnx_clamp_add_u8(Counter__count, 1U);
+void CounterBug__increment(void) {
+    CounterBug__count = cnx_clamp_add_u8(CounterBug__count, 1U);
 }
 
-uint8_t Counter__getCount(void) {
-    return Counter__count;
+uint8_t CounterBug__getCount(void) {
+    return CounterBug__count;
 }
 
-int main(void) {
-    uint8_t val = Counter__getCount();
+uint32_t runBug(void) {
+    uint8_t val = CounterBug__getCount();
     if (val != 0) {
         return 1U;
     }
-    Counter__increment();
-    val = Counter__getCount();
+    CounterBug__increment();
+    val = CounterBug__getCount();
     if (val != 1) {
         return 2U;
     }
-    Counter__increment();
-    val = Counter__getCount();
+    CounterBug__increment();
+    val = CounterBug__getCount();
     if (val != 2) {
         return 3U;
     }
-    if (globalCount != 0) {
+    if (globalCountBug != 0) {
         return 4U;
     }
     return 0U;

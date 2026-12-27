@@ -6,7 +6,7 @@
 // whose every overload takes it const only reads it.
 #include "cpp-writes.hpp"
 
-void run() {
+void runCallee() {
     u32 c <- 1;
     show(c);
     hw.bump_ns(c);

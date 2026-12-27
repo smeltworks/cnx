@@ -46,18 +46,18 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // the chosen arm is the string written -- into a declaration, an assignment,
 // an argument, a struct field and a return. A ternary of whole strings is
 // the control, copied as one C expression.
-uint32_t calls = 0U;
+uint32_t callsBuilt = 0U;
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void counted(char cnx_return[5]) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+void countedBuilt(char cnx_return[5]) {
+    callsBuilt = cnx_clamp_add_u32(callsBuilt, 1U);
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, "k", 4U);
     return;
 }
 
-uint32_t bump(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint32_t bumpBuilt(void) {
+    callsBuilt = cnx_clamp_add_u32(callsBuilt, 1U);
     return 0U;
 }
 
@@ -65,12 +65,12 @@ bool isAbcd(const char* s) {
     return strcmp(s, "abcd") == 0;
 }
 
-uint32_t lengthOf(const char* s) {
+uint32_t lengthOfBuilt(const char* s) {
     return (uint32_t) strlen(s);
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void pick(char cnx_return[17], const uint8_t flag, const char* a, const char* b) {
+void pickBuilt(char cnx_return[17], const uint8_t flag, const char* a, const char* b) {
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp0[17] = {};
@@ -88,7 +88,7 @@ void pick(char cnx_return[17], const uint8_t flag, const char* a, const char* b)
     return;
 }
 
-int main(void) {
+uint32_t runBuilt(void) {
     const char a[5] = "ab";
     const char b[5] = "cd";
     const char c[9] = "ef";
@@ -190,7 +190,7 @@ int main(void) {
     } else {
         cnx_string_copy(cnx_tmp6, "x", 16U);
     }
-    const uint32_t n = lengthOf(cnx_tmp6);
+    const uint32_t n = lengthOfBuilt(cnx_tmp6);
     if (n != 6) {
         return 7U;
     }
@@ -203,19 +203,19 @@ int main(void) {
         cnx_string_copy(cnx_tmp8, c, 16U);
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Packet cnx_tmp7 = { .name = { 0 } };
+    PacketBuilt cnx_tmp7 = { .name = { 0 } };
     cnx_string_copy(cnx_tmp7.name, cnx_tmp8, 16U);
-    const Packet p = cnx_tmp7;
+    const PacketBuilt p = cnx_tmp7;
     if (strcmp(p.name, "d") != 0) {
         return 8U;
     }
     char r[17] = "";
-    pick(r, yes, a, b);
+    pickBuilt(r, yes, a, b);
     if (strcmp(r, "abcd") != 0) {
         return 9U;
     }
     char r2[17] = "";
-    pick(r2, no, a, b);
+    pickBuilt(r2, no, a, b);
     if (strcmp(r2, "r") != 0) {
         return 10U;
     }
@@ -227,7 +227,7 @@ int main(void) {
     } else {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         char cnx_tmp10[5] = {};
-        counted(cnx_tmp10);
+        countedBuilt(cnx_tmp10);
         cnx_string_copy(cnx_tmp9, cnx_tmp10, 16U);
         {
             const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp9);
@@ -236,7 +236,7 @@ int main(void) {
     }
     char v[17] = "";
     cnx_string_copy(v, cnx_tmp9, 16U);
-    if (strcmp(v, "ab") != 0 || calls != 0) {
+    if (strcmp(v, "ab") != 0 || callsBuilt != 0) {
         return 11U;
     }
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
@@ -247,7 +247,7 @@ int main(void) {
     } else {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         char cnx_tmp12[5] = {};
-        counted(cnx_tmp12);
+        countedBuilt(cnx_tmp12);
         cnx_string_copy(cnx_tmp11, cnx_tmp12, 16U);
         {
             const uint32_t cnx_used = (uint32_t) strlen(cnx_tmp11);
@@ -256,7 +256,7 @@ int main(void) {
     }
     char v2[17] = "";
     cnx_string_copy(v2, cnx_tmp11, 16U);
-    if (strcmp(v2, "kcd") != 0 || calls != 1) {
+    if (strcmp(v2, "kcd") != 0 || callsBuilt != 1) {
         return 12U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
@@ -266,14 +266,14 @@ int main(void) {
         /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
         char cnx_tmp13[17] = {};
         if (yes == 1) {
-            cnx_string_copy(cnx_tmp13, a + bump(), 2U);
+            cnx_string_copy(cnx_tmp13, a + bumpBuilt(), 2U);
         } else {
             cnx_string_copy(cnx_tmp13, "x", 16U);
         }
         cnx_tmp14 = isAbcd(cnx_tmp13);
     }
     const bool skipped = cnx_tmp14;
-    if (skipped == true || calls != 1) {
+    if (skipped == true || callsBuilt != 1) {
         return 13U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
@@ -291,13 +291,13 @@ int main(void) {
         } else {
             /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
             char cnx_tmp16[5] = {};
-            counted(cnx_tmp16);
+            countedBuilt(cnx_tmp16);
             cnx_string_copy(cnx_tmp15, cnx_tmp16, 16U);
         }
         cnx_tmp17 = isAbcd(cnx_tmp15);
     }
     const bool taken = cnx_tmp17;
-    if (taken == false || calls != 1) {
+    if (taken == false || callsBuilt != 1) {
         return 14U;
     }
     return 0U;

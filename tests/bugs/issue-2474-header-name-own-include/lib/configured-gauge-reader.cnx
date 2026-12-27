@@ -3,6 +3,6 @@
 // configured-disputed-struct's reads two.
 #include "configured-gauge.h"
 
-u8 gaugeCommon(ConfiguredGauge gauge) {
+u8 gaugeCommonGauge(ConfiguredGauge gauge) {
     return gauge.common;
 }

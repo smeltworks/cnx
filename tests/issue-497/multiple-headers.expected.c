@@ -6,8 +6,8 @@
 #include "multiple-headers.test.h"
 
 // Test: Types from different C headers should include both headers
-#include "known-header-types.h"
-#include "second-header.h"
+#include "../../../../tests/issue-497/known-header-types.h"
+#include "../../../../tests/issue-497/second-header.h"
 
 /* Scope: Graphics */
 
@@ -21,7 +21,7 @@ Size Graphics__getDefaultSize(void) {
     return s;
 }
 
-int main(void) {
+void entryHeaders(void) {
     const Color c = Graphics__getDefaultColor();
     const Size s = Graphics__getDefaultSize();
 }

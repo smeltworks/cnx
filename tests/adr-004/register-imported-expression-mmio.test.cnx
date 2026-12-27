@@ -7,6 +7,6 @@
 
 #include "register-expression-declarations.cnx"
 
-void main() {
+void entryMmio() {
     EXPR.SET[8, 8] <- 5;
 }

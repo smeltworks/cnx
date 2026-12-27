@@ -6,15 +6,15 @@
 
 // --- Unmodified parameters: should pass by value ---
 
-u8 getLowByte(u16 value) {
+u8 getLowByteUnmodified(u16 value) {
     return value[0, 8];
 }
 
-u8 getHighByte(u16 value) {
+u8 getHighByteUnmodified(u16 value) {
     return value[8, 8];
 }
 
-u32 addTwo(u32 a, u32 b) {
+u32 addTwoUnmodified(u32 a, u32 b) {
     return a + b;
 }
 
@@ -24,19 +24,19 @@ bool invert(bool flag) {
 
 // --- Modified parameters: should still pass by pointer ---
 
-void increment(mut u32 x) {
+void incrementUnmodified(mut u32 x) {
     x <- x + 1;
 }
 
-void doubleValue(mut u16 val) {
+void doubleValueUnmodified(mut u16 val) {
     val <- val * 2;
 }
 
 // --- Transitively modified: passed to function that modifies ---
-// These should pass by pointer because increment() modifies its param
+// These should pass by pointer because incrementUnmodified() modifies its param
 
 void incrementWrapper(mut u32 x) {
-    increment(x);
+    incrementUnmodified(x);
 }
 
 // --- Mixed: some params modified, some not ---
@@ -65,21 +65,21 @@ void modifyInSwitch(mut u32 x, u32 mode) {
 
 // --- Main test ---
 
-u32 main() {
+u32 runUnmodified() {
     // Test unmodified by-value functions
     u16 testVal <- 0x1234;
 
-    u8 low <- getLowByte(testVal);
+    u8 low <- getLowByteUnmodified(testVal);
     if (low != 0x34) {
         return 1;
     }
 
-    u8 high <- getHighByte(testVal);
+    u8 high <- getHighByteUnmodified(testVal);
     if (high != 0x12) {
         return 2;
     }
 
-    u32 sum <- addTwo(100, 200);
+    u32 sum <- addTwoUnmodified(100, 200);
     if (sum != 300) {
         return 3;
     }
@@ -96,13 +96,13 @@ u32 main() {
 
     // Test modified by-pointer functions
     mut u32 counter <- 10;
-    increment(counter);
+    incrementUnmodified(counter);
     if (counter != 11) {
         return 6;
     }
 
     mut u16 doubled <- 50;
-    doubleValue(doubled);
+    doubleValueUnmodified(doubled);
     if (doubled != 100) {
         return 7;
     }

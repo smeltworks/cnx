@@ -1,7 +1,7 @@
 // Issue #403: Scope exports header generation test
 // Tests that public scope functions are exported in the header.
 
-scope LED {
+scope LEDExports {
     mut u8 brightness <- 0;
 
     public void on() {
@@ -25,7 +25,7 @@ scope LED {
     }
 }
 
-void main() {
-    LED.on();
-    LED.setBrightness(100);
+void entryExports() {
+    LEDExports.on();
+    LEDExports.setBrightness(100);
 }

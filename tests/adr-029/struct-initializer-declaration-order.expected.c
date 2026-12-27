@@ -26,47 +26,47 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // order it likes: one written out of declaration order is placed in
 // declaration order, which C++'s designated initializers require, nested
 // too, and the callback it is given is the one called.
-uint8_t ticks = 0U;
+uint8_t ticksDeclaration = 0U;
 
-void onTick(void) {
-    ticks = cnx_clamp_add_u8(ticks, 1U);
+void onTickDeclaration(void) {
+    ticksDeclaration = cnx_clamp_add_u8(ticksDeclaration, 1U);
 }
 
-Slot Slot_init(void) {
-    Slot value = { .mode = Mode__FAST, .handler = onTick };
+SlotDeclaration SlotDeclaration_init(void) {
+    SlotDeclaration value = { .mode = ModeDeclaration__FAST, .handler = onTickDeclaration };
     return value;
 }
 
-Holder Holder_init(void) {
-    Holder value = { .inner = { .mode = Mode__FAST, .handler = onTick } };
+HolderDeclaration HolderDeclaration_init(void) {
+    HolderDeclaration value = { .inner = { .mode = ModeDeclaration__FAST, .handler = onTickDeclaration } };
     return value;
 }
 
-int main(void) {
-    const Slot slot = { .mode = Mode__SLOW, .handler = onTick, .tag = 3U };
+uint32_t runDeclaration(void) {
+    const SlotDeclaration slot = { .mode = ModeDeclaration__SLOW, .handler = onTickDeclaration, .tag = 3U };
     slot.handler();
-    if (ticks != 1) {
-        return 1;
+    if (ticksDeclaration != 1) {
+        return 1U;
     }
-    if (slot.mode != Mode__SLOW) {
-        return 2;
+    if (slot.mode != ModeDeclaration__SLOW) {
+        return 2U;
     }
     if (slot.tag != 3) {
-        return 3;
+        return 3U;
     }
-    const Holder holder = { .inner = { .mode = Mode__FAST, .handler = onTick, .tag = 4U }, .count = 2U };
+    const HolderDeclaration holder = { .inner = { .mode = ModeDeclaration__FAST, .handler = onTickDeclaration, .tag = 4U }, .count = 2U };
     holder.inner.handler();
-    if (ticks != 2) {
-        return 4;
+    if (ticksDeclaration != 2) {
+        return 4U;
     }
-    if (holder.inner.mode != Mode__FAST) {
-        return 5;
+    if (holder.inner.mode != ModeDeclaration__FAST) {
+        return 5U;
     }
     if (holder.count != 2) {
-        return 6;
+        return 6U;
     }
     if (holder.inner.tag != 4) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

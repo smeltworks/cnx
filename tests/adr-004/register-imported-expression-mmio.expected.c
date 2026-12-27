@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "register-imported-expression-mmio.test.h"
+
 // A byte-aligned write-only access to a register an INCLUDED file declares at
 // an expression: 2.2 plans the declaring file's sum as this file's clamp
 // helper call (#1991 review). Pinned to cortex-m7: on a 64-bit host the
@@ -13,6 +15,6 @@
 
 #include <stdint.h>
 
-int main(void) {
+void entryMmio(void) {
     *((volatile uint8_t*)(0x40000105U)) = (5U);
 }

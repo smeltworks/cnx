@@ -16,18 +16,18 @@
 // Review of #2155: an atomic bit write whose value is not a literal holds it
 // in a `bool` before the retry loop, and 2.2 plans that type's header. This
 // file has no other `bool`, so nothing else plans <stdbool.h> for it.
-volatile uint32_t word = 0;
+volatile uint32_t wordM = 0;
 
-volatile Flags flags = {};
+volatile FlagsM flagsM = {};
 
-void set(const uint32_t x) {
+void setM(const uint32_t x) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = x > 5;
         do {
-            uint32_t __old = __LDREXW(&word);
+            uint32_t __old = __LDREXW(&wordM);
             uint32_t __new = (__old & ~((uint32_t)1U << 3)) | ((uint32_t)(__operand ? 1U : 0U) << 3);
-            if (__STREXW(__new, &word) == 0) {
+            if (__STREXW(__new, &wordM) == 0) {
                 break;
             }
         } while (1);
@@ -36,15 +36,15 @@ void set(const uint32_t x) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = x > 7;
         do {
-            uint8_t __old = __LDREXB(&flags);
+            uint8_t __old = __LDREXB(&flagsM);
             uint8_t __new = (uint8_t)((__old & ~(1U << 0)) | ((__operand ? 1U : 0U) << 0));
-            if (__STREXB(__new, &flags) == 0) {
+            if (__STREXB(__new, &flagsM) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
-    set(6U);
+void entryM(void) {
+    setM(6U);
 }

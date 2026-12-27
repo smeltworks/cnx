@@ -11,7 +11,7 @@
 // a u8; this pins the value until then.
 // NEGATIVE CONTROL: `p * 2` with an integer operand is 0x20.
 
-bitmap8 Byte {
+bitmap8 ByteOperation {
     LOW[4],
     HIGH[4]
 }
@@ -20,23 +20,23 @@ f64 floatAtRunTime(f64 value) {
     return value;
 }
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeOperation(u8 value) {
     return value;
 }
 
-u32 main() {
-    Byte p <- atRunTime(0x10);
+u32 runOperation() {
+    ByteOperation p <- atRunTimeOperation(0x10);
     f64 k <- floatAtRunTime(2.5);
-    Byte right <- p * k;
+    ByteOperation right <- p * k;
     if (right != 0x28) {
         return 1;
     }
-    Byte left <- k * p;
+    ByteOperation left <- k * p;
     if (left != 0x28) {
         return 2;
     }
     // NEGATIVE CONTROL
-    Byte integer <- p * 2;
+    ByteOperation integer <- p * 2;
     if (integer != 0x20) {
         return 3;
     }

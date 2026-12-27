@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointGlobalArray {
     uint8_t x;
     uint8_t y;
-} Point;
+} PointGlobalArray;
 
 /* Function prototypes */
-uint32_t Board__fill(void);
+uint32_t BoardGlobalArray__fill(void);
+uint32_t runGlobalArray(void);
 
 #ifdef __cplusplus
 }

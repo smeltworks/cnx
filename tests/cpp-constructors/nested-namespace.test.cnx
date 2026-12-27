@@ -5,7 +5,7 @@
 
 #include "NestedNamespace.hpp"
 
-i32 main() {
+u32 runNestedNamespace() {
     // Nested namespace class with constructor
     // Should generate: Outer::Inner::Widget w = {}; w.x = 10; w.y = 20;
     Outer.Inner.Widget w <- { x: 10, y: 20 };

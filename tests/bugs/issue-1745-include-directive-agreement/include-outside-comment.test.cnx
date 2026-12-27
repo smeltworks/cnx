@@ -1,11 +1,11 @@
 // test-execution
 // Issue #1745 (b), negative control: the same include as
-// commented-out-include-error, as a real directive, supplies `EGhost`.
+// commented-out-include-error, as a real directive, supplies `EGhostGhost`.
 #include "ghost.cnx"
 
-i32 main() {
-    EGhost g <- EGhost.B;
-    if (g != EGhost.B) {
+u32 runComment() {
+    EGhostGhost g <- EGhostGhost.B;
+    if (g != EGhostGhost.B) {
         return 1;
     }
     return 0;

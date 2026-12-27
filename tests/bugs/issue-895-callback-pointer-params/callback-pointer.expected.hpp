@@ -7,14 +7,15 @@
  */
 
 #include <stdint.h>
-#include "widget.h"
+#include "../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-void my_flush(widget_t* w, const rect_t* area, uint8_t* buf);
+void my_flushCallbackPointer(widget_t* w, const rect_t* area, uint8_t* buf);
+uint32_t entryCallbackPointer(void);
 
 #ifdef __cplusplus
 }

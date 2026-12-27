@@ -3,7 +3,7 @@
 // test-adr: 022
 // MISRA C:2012 Rule 13.5 - Short-circuit evaluation may skip function calls
 
-u32 getValue() {
+u32 getValueIf() {
     return 42;
 }
 
@@ -11,12 +11,12 @@ u32 getValue() {
 // condition below IS a comparison, so E0701 is satisfied; what it violates is
 // the no-call rule, and the two must stay distinguishable.
 void okHoistedIf() {
-    u32 v <- getValue();
+    u32 v <- getValueIf();
     if (v > 0) {}
 }
 
 void testIf() {
-    if (getValue() > 0) {
+    if (getValueIf() > 0) {
         // body
     }
 }

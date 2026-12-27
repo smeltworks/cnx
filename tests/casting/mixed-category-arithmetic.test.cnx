@@ -3,7 +3,7 @@
 // combine operands of different essential type category. `u32 + i32` mixes
 // unsigned and signed, so it must be a compile error; reinterpret one operand
 // with bit indexing (e.g. `b[0, 32]`) to combine them explicitly.
-u32 main() {
+u32 entryCategory() {
     u32 a <- 1;
     i32 b <- 2;
     u32 c <- a + b;

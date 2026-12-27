@@ -7,8 +7,8 @@
 
 #include "config.h"
 
-u32[DEVICE_COUNT] devices;
+u32[DEVICE_COUNT] devicesHeaderInclude;
 
-u32 main() {
+u32 entryHeaderInclude() {
     return 0;
 }

@@ -9,7 +9,7 @@
 // and stores 7, where the helper would store 6 (#1754 review).
 #include "ovl.hpp"
 
-u32 main() {
+u32 runOverload() {
     u32 u <- 3;
     f32 y <- 2.5;
     f32 r <- u * choose(y);

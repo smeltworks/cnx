@@ -12,15 +12,15 @@
 // pointer, `Handler *const handler`, as every read-only parameter is const
 // (ADR-071), in the .c, the .h and its callback type alike. A const before
 // the type would qualify the function type itself, which C leaves undefined.
-#include "function-type-parameter.h"
+#include "../../../../tests/c-interop/function-type-parameter.h"
 
 #include <stdint.h>
 
-void keep(Handler *const handler) {
+void keepType(Handler *const handler) {
 }
 
 // NEGATIVE CONTROL: a read-only integer parameter keeps its const
-uint32_t hold(const uint32_t value) {
+uint32_t holdType(const uint32_t value) {
     return value;
 }
 
@@ -31,25 +31,25 @@ void notify(Notify *const callback) {
 
 // NEGATIVE CONTROL: a typedef whose spelling ends in `)` names no function
 // type, and its read-only parameter keeps its const
-void count(const IntLike value) {
+void countType(const IntLike value) {
 }
 
-// The callback type of `keep` (ADR-029) takes the same const pointer, and
-// the one of `hold` keeps its const
-Holder Holder_init(void) {
-    Holder value = { keep, hold };
+// The callback type of `keepType` (ADR-029) takes the same const pointer, and
+// the one of `holdType` keeps its const
+HolderType HolderType_init(void) {
+    HolderType value = { keepType, holdType };
     return value;
 }
 
 // A C parameter that points to a function type takes a function, and a
 // function pointer of that type, as a function pointer typedef's does
-void forward(const HandlerPointer handler) {
+void forwardType(const HandlerPointer handler) {
     register_handler(handler);
 }
 
 // A parameter of a C function type is already the pointer C passes, so it
 // is passed on as written, never by its address
-void relay(Handler *const handler) {
+void relayType(Handler *const handler) {
     register_handler(handler);
 }
 
@@ -60,9 +60,9 @@ void collect(void) {
     fill_slots(slots);
 }
 
-void install(void) {
-    keep(twice);
+void installType(void) {
+    keepType(twice);
     register_handler(twice);
-    const Holder holder = { .slot = keep, .check = hold };
+    const HolderType holder = { .slot = keepType, .check = holdType };
     holder.slot(twice);
 }

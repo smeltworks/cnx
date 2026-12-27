@@ -39,27 +39,27 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // Issue #139: Test string assignment inside while loop
-char current[17] = "";
+char currentAssignWhile[17] = "";
 
-int main(void) {
+uint32_t runAssignWhile(void) {
     uint32_t count = 0U;
     while (count < 3) {
-        cnx_string_copy(current, "Loop", 16U);
+        cnx_string_copy(currentAssignWhile, "Loop", 16U);
         count = cnx_clamp_add_u32(count, 1U);
     }
-    if ((uint32_t) strlen(current) != 4) {
+    if ((uint32_t) strlen(currentAssignWhile) != 4) {
         return 1U;
     }
     count = 0U;
     while (count < 2) {
         if (count == 0) {
-            cnx_string_copy(current, "First", 16U);
+            cnx_string_copy(currentAssignWhile, "First", 16U);
         } else {
-            cnx_string_copy(current, "Second", 16U);
+            cnx_string_copy(currentAssignWhile, "Second", 16U);
         }
         count = cnx_clamp_add_u32(count, 1U);
     }
-    if ((uint32_t) strlen(current) != 6) {
+    if ((uint32_t) strlen(currentAssignWhile) != 6) {
         return 2U;
     }
     return 0U;

@@ -14,22 +14,23 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointAutoStruct {
     int32_t x;
     int32_t y;
-} Point;
+} PointAutoStruct;
 typedef struct AutoConst__Config {
     uint32_t value;
     bool enabled;
 } AutoConst__Config;
 
 /* Function prototypes */
-int32_t getPointSum(const Point* p);
-void movePoint(Point* p, const int32_t dx, const int32_t dy);
+int32_t getPointSumAutoStruct(const PointAutoStruct* p);
+void movePointAutoStruct(PointAutoStruct* p, const int32_t dx, const int32_t dy);
 uint32_t getConfigValue(const AutoConst__Config* c);
 void toggleAndRead(AutoConst__Config* c);
-int32_t wrapGetSum(const Point* p);
-void wrapMovePoint(Point* p);
+int32_t wrapGetSum(const PointAutoStruct* p);
+void wrapMovePoint(PointAutoStruct* p);
+uint32_t runAutoStruct(void);
 
 #ifdef __cplusplus
 }

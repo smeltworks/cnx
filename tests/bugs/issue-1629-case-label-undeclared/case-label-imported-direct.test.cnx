@@ -7,15 +7,15 @@
 // transitive one.
 #include <case-label-farther.cnx>
 
-scope Gauge {
-    u8 FARTHER <- 4;
+scope GaugeImportedDirect {
+    u8 FARTHERFarther <- 4;
 
     public u32 read(u8 s) {
         switch (s) {
-            case global.FARTHER {
+            case global.FARTHERFarther {
                 return 1;
             }
-            case this.FARTHER {
+            case this.FARTHERFarther {
                 return 2;
             }
             default {
@@ -25,9 +25,9 @@ scope Gauge {
     }
 }
 
-u32 bare(u8 s) {
+u32 bareImportedDirect(u8 s) {
     switch (s) {
-        case FARTHER {
+        case FARTHERFarther {
             return 3;
         }
         default {
@@ -36,17 +36,17 @@ u32 bare(u8 s) {
     }
 }
 
-u32 main() {
+u32 runImportedDirect() {
     mut u32 got <- 0;
-    got <- Gauge.read(11);
+    got <- GaugeImportedDirect.read(11);
     if (got != 1) {
         return 1;
     }
-    got <- Gauge.read(4);
+    got <- GaugeImportedDirect.read(4);
     if (got != 2) {
         return 2;
     }
-    got <- bare(11);
+    got <- bareImportedDirect(11);
     if (got != 3) {
         return 3;
     }

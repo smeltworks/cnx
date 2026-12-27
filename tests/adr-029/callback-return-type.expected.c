@@ -11,7 +11,7 @@
 // write the return type as the type's _fp typedef, and the header declares
 // that typedef ahead of the prototype. Before #1945 the header wrote the
 // function's own name as the return type and forward-declared it as a struct,
-// `typedef struct tickSource tickSource;`, which gcc and g++ reject.
+// `typedef struct tickSourceReturn tickSourceReturn;`, which gcc and g++ reject.
 // Validates: a callback type of this file, of a scope and of an included file
 // returned, a function's name, a callback-typed parameter and a C function
 // returned, an included file's function returning one, and a callback type
@@ -19,12 +19,12 @@
 // tickSource_fp, also when the returned type is declared after it. Each
 // returned function is called.
 #include "callback-return-type-remote.h"
-#include "callback-return-type-values.h"
+#include "../../../../tests/adr-029/callback-return-type-values.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-uint32_t tickSource(void) {
+uint32_t tickSourceReturn(void) {
     return 3U;
 }
 
@@ -33,46 +33,46 @@ uint32_t otherSource(void) {
 }
 
 // A function returns a callback type of its own file
-tickSource_fp pick(const bool other) {
+tickSourceReturn_fp pickReturn(const bool other) {
     if (other == true) {
         return otherSource;
     }
-    return tickSource;
+    return tickSourceReturn;
 }
 
 // A callback-typed parameter is returned as it is
-tickSource_fp passThrough(tickSource_fp given) {
+tickSourceReturn_fp passThroughReturn(tickSourceReturn_fp given) {
     return given;
 }
 
 // A C function of the callback type's function type is returned as one
-tickSource_fp fromC(void) {
+tickSourceReturn_fp fromC(void) {
     return c_source;
 }
 
 // A callback type an include declares is returned
-remoteSource_fp pickRemote(void) {
-    return remoteSource;
+remoteSourceRemote_fp pickRemote(void) {
+    return remoteSourceRemote;
 }
 
-/* Scope: Clock */
+/* Scope: ClockReturn */
 
-uint32_t Clock__slow(void) {
+uint32_t ClockReturn__slow(void) {
     return 5U;
 }
 
-Clock__slow_fp Clock__choose(void) {
-    return Clock__slow;
+ClockReturn__slow_fp ClockReturn__choose(void) {
+    return ClockReturn__slow;
 }
 
-tickSource_fp Clock__asTick(void) {
-    return Clock__slow;
+tickSourceReturn_fp ClockReturn__asTick(void) {
+    return ClockReturn__slow;
 }
 
-// The callback type `pick` returns a callback type, so its typedef writes
+// The callback type `pickReturn` returns a callback type, so its typedef writes
 // that return type as tickSource_fp
-uint32_t callChooser(pick_fp chooser) {
-    const tickSource_fp chosen = chooser(!true);
+uint32_t callChooser(pickReturn_fp chooser) {
+    const tickSourceReturn_fp chosen = chooser(!true);
     return chosen();
 }
 
@@ -91,47 +91,47 @@ uint32_t callLater(chooseLater_fp chooser) {
     return got();
 }
 
-int main(void) {
-    const tickSource_fp chosen = pick(!true);
+uint32_t runReturn(void) {
+    const tickSourceReturn_fp chosen = pickReturn(!true);
     const uint32_t fromPick = chosen();
     if (fromPick != 3) {
         return 1U;
     }
-    const tickSource_fp other = pick(!false);
+    const tickSourceReturn_fp other = pickReturn(!false);
     const uint32_t fromOther = other();
     if (fromOther != 4) {
         return 2U;
     }
-    const tickSource_fp given = passThrough(otherSource);
+    const tickSourceReturn_fp given = passThroughReturn(otherSource);
     const uint32_t fromGiven = given();
     if (fromGiven != 4) {
         return 3U;
     }
-    const tickSource_fp cSide = fromC();
+    const tickSourceReturn_fp cSide = fromC();
     const uint32_t fromCSide = cSide();
     if (fromCSide != 7) {
         return 4U;
     }
-    const remoteSource_fp remote = pickRemote();
+    const remoteSourceRemote_fp remote = pickRemote();
     const uint32_t fromRemote = remote();
     if (fromRemote != 6) {
         return 5U;
     }
-    const uint32_t fromRemotePick = callRemotePick();
+    const uint32_t fromRemotePick = callRemotePickRemote();
     if (fromRemotePick != 8) {
         return 6U;
     }
-    const Clock__slow_fp scoped = Clock__choose();
+    const ClockReturn__slow_fp scoped = ClockReturn__choose();
     const uint32_t fromScoped = scoped();
     if (fromScoped != 5) {
         return 7U;
     }
-    const tickSource_fp asTick = Clock__asTick();
+    const tickSourceReturn_fp asTick = ClockReturn__asTick();
     const uint32_t fromAsTick = asTick();
     if (fromAsTick != 5) {
         return 8U;
     }
-    const uint32_t fromChooser = callChooser(pick);
+    const uint32_t fromChooser = callChooser(pickReturn);
     if (fromChooser != 3) {
         return 9U;
     }

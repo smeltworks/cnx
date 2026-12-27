@@ -3,7 +3,7 @@
 // ADR-034 rule 2, with the enums declared in an included file: a constant written
 // whole to a bitmap, or an operation's result whose bits at an enum-typed
 // field the known-bits fold knows, is E0428 where those bits are no member.
-// `Gappy` has no member 2, and `Pins.Level`, a scope's enum, has none in a
+// `GappyDeclarations` has no member 2, and `PinsDeclarations.Level`, a scope's enum, has none in a
 // two-bit field. It holds in a file-scope initializer, a function, a scope
 // member's initializer, a scope's method and a `for` header.
 // NEGATIVE CONTROLS: 0x03 and 0x07 put Three in STATE and High in LEVEL, and
@@ -12,16 +12,16 @@
 
 #include "enum-field-declarations.cnx"
 
-bitmap8 Port {
-    Gappy STATE[2],
-    Pins.Level LEVEL[2],
+bitmap8 PortConstantDirect {
+    GappyDeclarations STATE[2],
+    PinsDeclarations.Level LEVEL[2],
     COUNT[4]
 }
 
-Port BAD <- 0x02;
-Port GOOD <- 0x03;
+PortConstantDirect BADConstantDirect <- 0x02;
+PortConstantDirect GOODConstantDirect <- 0x03;
 
-void write(mut Port port) {
+void writeConstantDirect(mut PortConstantDirect port) {
     port <- 0x02;
     port <- 0x08;
     port <- (port & 0xFC) | 0x02;
@@ -29,18 +29,18 @@ void write(mut Port port) {
     port <- (port & 0xFC) | 0x03;
 }
 
-scope Board {
-    Port held <- 0x02;
-    Port kept <- 0x03;
+scope BoardConstantDirect {
+    PortConstantDirect held <- 0x02;
+    PortConstantDirect kept <- 0x03;
 
-    public void set(mut Port port) {
+    public void set(mut PortConstantDirect port) {
         port <- 0x02;
         port <- 0x03;
     }
 }
 
-void count(mut Port port) {
-    for (mut Port step <- 0x02; step != 0x03; step <- 0x03) {
+void countConstantDirect(mut PortConstantDirect port) {
+    for (mut PortConstantDirect step <- 0x02; step != 0x03; step <- 0x03) {
         port <- step;
     }
 }

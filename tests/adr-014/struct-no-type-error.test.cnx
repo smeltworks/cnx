@@ -6,44 +6,44 @@
 // ever right -- the three shapes it also rejected (a `return`, a `return` in a
 // scope method, a `for` header) are valid and now compile (#1277).
 
-struct Point {
+struct PointNo {
     i32 x;
     i32 y;
 }
 
-struct Box {
-    Point c;
+struct BoxNo {
+    PointNo c;
 }
 
-void takes(Point p) {}
+void takesNo(PointNo p) {}
 
 // NEGATIVE CONTROLS -- every position that DOES supply a type, including the
 // three #1277 restored. Each must stay silent.
-Point atFileScope <- { x: 1, y: 1 };
+PointNo atFileScopeNo <- { x: 1, y: 1 };
 
-Point returned() {
+PointNo returnedNo() {
     return { x: 2, y: 2 };
 }
 
-scope Shapes {
-    public Point make() {
+scope ShapesNo {
+    public PointNo make() {
         return { x: 3, y: 3 };
     }
 }
 
-void controls() {
-    mut Point local <- { x: 4, y: 4 };
+void controlsNo() {
+    mut PointNo local <- { x: 4, y: 4 };
     local <- { x: 5, y: 5 };
-    takes({ x: 6, y: 6 });
-    for (mut Point p <- { x: 7, y: 7 }; p.x < 8; p.x +<- 1) {}
-    // #1322: two controls stood here, both written as `Point { ... }` and
-    // `Box { c: { ... } }`. That grammar alternative is removed, so neither
+    takesNo({ x: 6, y: 6 });
+    for (mut PointNo p <- { x: 7, y: 7 }; p.x < 8; p.x +<- 1) {}
+    // #1322: two controls stood here, both written as `PointNo { ... }` and
+    // `BoxNo { c: { ... } }`. That grammar alternative is removed, so neither
     // shape exists any more -- a bare statement can no longer be made legal by
     // writing the type, and an outer initializer always has a declaration above
     // it. The claim the second one carried (a FIELD initializer establishes a
     // type for what it contains) is now made by
     // `struct-inferred-every-position`, where it compiles.
-    Box nested <- { c: { x: 10, y: 10 } };
+    BoxNo nested <- { c: { x: 10, y: 10 } };
 }
 
 // ASSERTION -- nothing here says which struct this is.
@@ -59,10 +59,10 @@ void inSubscript() {
     u8 v <- arr[{ x: 11, y: 11 }];
 }
 
-scope Bare {
+scope BareNo {
     // CONTROL, then ASSERTION, inside a scope method.
     public void go() {
-        Point ok <- { x: 11, y: 11 };
+        PointNo ok <- { x: 11, y: 11 };
         { x: 12, y: 12 };
     }
 }

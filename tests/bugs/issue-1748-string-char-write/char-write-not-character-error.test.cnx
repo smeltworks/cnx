@@ -6,21 +6,21 @@
 // NEGATIVE CONTROL -- a character literal, another string's character and an
 // integer are accepted beside the errors.
 
-struct Pkt {
+struct PktCharacter {
     u8 bits;
     string<8> name;
 }
 
-mut Pkt gp;
-mut string<8> s;
-string<8> t <- "QRS";
-mut f32 x <- 1.5;
+mut PktCharacter gpCharacter;
+mut string<8> sCharacter;
+string<8> tCharacter <- "QRS";
+mut f32 xCharacter <- 1.5;
 
-void main() {
-    gp.name[1] <- 'A';
-    s[0] <- t[0];
-    gp.name[0] <- 65;
-    gp.name[2] <- x;
-    s[1] <- true;
-    s[2, 2] <- true;
+void entryCharacter() {
+    gpCharacter.name[1] <- 'A';
+    sCharacter[0] <- tCharacter[0];
+    gpCharacter.name[0] <- 65;
+    gpCharacter.name[2] <- xCharacter;
+    sCharacter[1] <- true;
+    sCharacter[2, 2] <- true;
 }

@@ -4,28 +4,28 @@
 // scope's methods, fill the caller's buffer.
 #include "shared-returns.cnx"
 
-u32 main() {
-    string<16> n <- sharedName();
+u32 runCros() {
+    string<16> n <- sharedNameShared();
     if (n != "shared") {
         return 1;
     }
-    u8[4] b <- sharedBytes();
+    u8[4] b <- sharedBytesShared();
     if (b[0] != 4) {
         return 2;
     }
-    string<16> s <- Store.name();
+    string<16> s <- StoreShared.name();
     if (s != "store") {
         return 3;
     }
-    u8[4] d <- Store.data();
+    u8[4] d <- StoreShared.data();
     if (d[3] != 6) {
         return 4;
     }
-    u8 second <- Store.data()[1];
+    u8 second <- StoreShared.data()[1];
     if (second != 8) {
         return 5;
     }
-    string<32> joined <- sharedName() + Store.name();
+    string<32> joined <- sharedNameShared() + StoreShared.name();
     if (joined != "sharedstore") {
         return 6;
     }

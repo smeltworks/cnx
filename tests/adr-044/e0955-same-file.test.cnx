@@ -8,31 +8,31 @@
 //
 // NEGATIVE CONTROLS stay silent: the same places with a `u8` or no modifier.
 
-enum Mode {
+enum ModeE0955Same {
     IDLE,
     RUN
 }
 
-struct Point {
+struct PointE0955Same {
     u8 x;
 }
 
-bitmap8 Flags {
+bitmap8 FlagsE0955Same {
     LO[4],
     HI[4]
 }
 
-mut wrap Mode fileMode <- Mode.IDLE;
-mut wrap u8 fileCount <- 0;
+mut wrap ModeE0955Same fileModeE0955Same <- ModeE0955Same.IDLE;
+mut wrap u8 fileCountE0955Same <- 0;
 
-clamp Point origin() {
+clamp PointE0955Same originE0955Same() {
     return { x: 0 };
 }
 
-void run() {
-    mut wrap Flags local <- 0;
+void runE0955Same() {
+    mut wrap FlagsE0955Same local <- 0;
     mut wrap u8 localCount <- 0;
-    for (mut wrap Mode m <- Mode.IDLE; m = Mode.IDLE; m <- Mode.RUN) {
+    for (mut wrap ModeE0955Same m <- ModeE0955Same.IDLE; m = ModeE0955Same.IDLE; m <- ModeE0955Same.RUN) {
         localCount +<- 1;
     }
     for (mut wrap u8 i <- 0; i < 2; i +<- 1) {
@@ -41,14 +41,14 @@ void run() {
     local.LO <- localCount[0, 4];
 }
 
-scope Holder {
-    wrap Point member <- { x: 1 };
-    Point memberFine <- { x: 2 };
+scope HolderE0955Same {
+    wrap PointE0955Same member <- { x: 1 };
+    PointE0955Same memberFine <- { x: 2 };
 
     public void tick() {
-        clamp Mode current <- Mode.RUN;
-        Mode fine <- current;
+        clamp ModeE0955Same current <- ModeE0955Same.RUN;
+        ModeE0955Same fine <- current;
     }
 }
 
-void main() {}
+void entryE0955Same() {}

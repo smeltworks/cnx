@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigElementWrite {
     char items[3][9];
     uint32_t count;
-} Config;
+} ConfigElementWrite;
+
+/* Function prototypes */
+uint32_t runElementWrite(void);
 
 #ifdef __cplusplus
 }

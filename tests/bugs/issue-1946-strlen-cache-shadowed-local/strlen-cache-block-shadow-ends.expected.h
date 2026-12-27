@@ -6,12 +6,17 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const char label[9];
+extern const char labelEnds[9];
+
+/* Function prototypes */
+uint32_t runEnds(void);
 
 #ifdef __cplusplus
 }

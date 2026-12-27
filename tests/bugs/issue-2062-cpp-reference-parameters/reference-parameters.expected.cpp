@@ -7,7 +7,7 @@
 // test-execution
 // #2062: a C++ reference parameter takes the argument itself. Recording it
 // as a pointer made `touch(local)` pass `&local`, which g++ rejects.
-#include "cpp_references.hpp"
+#include "../../../tests/bugs/issue-2062-cpp-reference-parameters/cpp_references.hpp"
 
 #include <stdint.h>
 

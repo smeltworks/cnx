@@ -1,7 +1,7 @@
 // test-error
 // #1322. Every 2.1 analyzer that follows a member chain looked struct fields up
 // by the type as WRITTEN, and `ICodeGenSymbols.structFields` is keyed by the
-// TRANSPILED C name. A scope-declared struct is `S.Cfg` at the declaration and
+// TRANSPILED C name. A scope-declared struct is `SScoped.Cfg` at the declaration and
 // `S__Cfg` in the map, so the lookup missed and the chain became unresolvable
 // -- and an unresolvable operand is never rejected.
 //
@@ -12,7 +12,7 @@
 // Found while relocating the enum type-safety family, which needed the same
 // chain resolution and would have inherited the same hole.
 
-scope S {
+scope SScoped {
     public struct Cfg {
         bool ready;
         bool armed;
@@ -35,7 +35,7 @@ u8 globalCase() {
 // NEGATIVE CONTROL -- a NON-bool field of the same scope-declared struct. The
 // fix makes the chain resolvable, so an over-broad rule would start rejecting
 // ordinary arithmetic on a scope struct's numeric field.
-scope N {
+scope NScoped {
     public struct Nums {
         u8 a;
         u8 b;
@@ -43,13 +43,13 @@ scope N {
 }
 
 u8 numericCase() {
-    N.Nums n <- { a: 6, b: 3 };
+    NScoped.Nums n <- { a: 6, b: 3 };
     return n.a / n.b;
 }
 
 // THE ASSERTION -- a bool field of a SCOPE-declared struct. Compiled clean
 // before this fix, dividing by zero at runtime.
 u8 scopedCase() {
-    S.Cfg c <- { ready: true, armed: false };
+    SScoped.Cfg c <- { ready: true, armed: false };
     return c.ready / c.armed;
 }

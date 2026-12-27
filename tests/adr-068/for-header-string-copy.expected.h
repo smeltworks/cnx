@@ -6,14 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketFor {
     char name[9];
-} Packet;
+} PacketFor;
+
+/* Function prototypes */
+uint32_t runFor(void);
 
 #ifdef __cplusplus
 }

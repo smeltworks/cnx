@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "simple-array.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -22,7 +24,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: Basic array declaration, initialization, and indexing
 // Demonstrates: array literals, element access, array.length
-int main(void) {
+uint32_t runSimpleArray(void) {
     uint32_t numbers[5] = {};
     numbers[0] = 10U;
     numbers[1] = 20U;

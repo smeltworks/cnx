@@ -1,20 +1,20 @@
 // test-execution
 // #1701: an `f32` global behind a `u8` local takes float arithmetic. It was
-// emitted `x = (uint8_t)(x + 1.5);`.
-mut f32 x <- 0.0;
+// emitted `xF32Global = (uint8_t)(xF32Global + 1.5);`.
+mut f32 xF32Global <- 0.0;
 
-u8 f() {
-    u8 x <- 1;
-    global.x +<- 1.5;
-    return x;
+u8 fF32Global() {
+    u8 xF32Global <- 1;
+    global.xF32Global +<- 1.5;
+    return xF32Global;
 }
 
-u32 main() {
-    u8 local <- f();
+u32 runF32Global() {
+    u8 local <- fF32Global();
     if (local != 1) {
         return 2;
     }
-    if (global.x != 1.5) {
+    if (global.xF32Global != 1.5) {
         return 1;
     }
     return 0;

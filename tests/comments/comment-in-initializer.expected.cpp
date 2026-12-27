@@ -40,12 +40,12 @@ extern const uint8_t QUARTERS[2][4] = {{0U, 25U, 50U, 75U}, {1U, 26U, 51U, 76U}}
 
 extern const uint8_t LIMITS[3] = {10U, 20U, 30U};
 
-uint32_t area(const Point& corner) {
+uint32_t areaCommentInitializer(const PointCommentInitializer& corner) {
     return cnx_clamp_mul_u8(corner.x, corner.y);
 }
 
-int main(void) {
-    const SerialPort port = { .baudRate = 115200U, .parity = 0U, .receiveLength = 256U, .transmitLength = 128U };
+uint32_t runCommentInitializer(void) {
+    const SerialPortCommentInitializer port = { .baudRate = 115200U, .parity = 0U, .receiveLength = 256U, .transmitLength = 128U };
     if (port.baudRate != 115200) {
         return 1U;
     }
@@ -58,7 +58,7 @@ int main(void) {
     if (cnx_clamp_add_u8(cnx_clamp_add_u8(LIMITS[0U], LIMITS[1U]), LIMITS[2U]) != 60) {
         return 4U;
     }
-    const Point corners[2] = {{ .x = 1U, .y = 2U }, { .x = 3U, .y = 4U }};
+    const PointCommentInitializer corners[2] = {{ .x = 1U, .y = 2U }, { .x = 3U, .y = 4U }};
     if (corners[0U].y != 2 || corners[1U].x != 3) {
         return 5U;
     }
@@ -67,8 +67,8 @@ int main(void) {
     if (cnx_clamp_add_u8(single[0U], limit.value) != 17) {
         return 6U;
     }
-    const Point corner = { .x = 5U, .y = 6U };
-    const uint32_t covered = area(corner);
+    const PointCommentInitializer corner = { .x = 5U, .y = 6U };
+    const uint32_t covered = areaCommentInitializer(corner);
     if (covered != 30) {
         return 7U;
     }

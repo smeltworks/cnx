@@ -13,16 +13,19 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: GPIO @ 0x42000000U */
-#define GPIO__DR (*(volatile uint32_t*)(0x42000000U))
-#define GPIO__DR_SET (*(volatile uint32_t*)(0x42000084U))
-#define GPIO__DR_CLEAR (*(volatile uint32_t*)(0x42000088U))
-#define GPIO__DR_TOGGLE (*(volatile uint32_t*)(0x4200008CU))
+/* Register: GPIOOperations @ 0x42000000U */
+#define GPIOOperations__DR (*(volatile uint32_t*)(0x42000000U))
+#define GPIOOperations__DR_SET (*(volatile uint32_t*)(0x42000084U))
+#define GPIOOperations__DR_CLEAR (*(volatile uint32_t*)(0x42000088U))
+#define GPIOOperations__DR_TOGGLE (*(volatile uint32_t*)(0x4200008CU))
 
 /* External variables */
-extern const uint32_t LED_BIT;
+extern const uint32_t LED_BITOperations;
 extern const uint32_t BUTTON_BIT;
 extern const uint32_t dynamicBit;
+
+/* Function prototypes */
+void entryOperations(void);
 
 #ifdef __cplusplus
 }

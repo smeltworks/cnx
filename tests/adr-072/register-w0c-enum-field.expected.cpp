@@ -21,26 +21,26 @@
 // stored as a field one bit wide, not as a flag.
 void writeMember(void) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    DEV__SR = ~((uint32_t)0x2U << 0);
+    DEVW0cEnum__SR = ~((uint32_t)0x2U << 0);
 }
 
-void writeRuntime(const Mode m) {
+void writeRuntime(const ModeW0cEnum m) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    DEV__SR = ~((~(uint32_t)m & (uint32_t)0x3U) << 0);
+    DEVW0cEnum__SR = ~((~(uint32_t)m & (uint32_t)0x3U) << 0);
 }
 
-void writeLocal(void) {
-    const Mode m = Mode__Run;
+void writeLocalW0cEnum(void) {
+    const ModeW0cEnum m = ModeW0cEnum__Run;
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    DEV__SR = ~((~(uint32_t)m & (uint32_t)0x3U) << 0);
+    DEVW0cEnum__SR = ~((~(uint32_t)m & (uint32_t)0x3U) << 0);
 }
 
 void writeOneBitMember(void) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    DEV__SR = ~((uint32_t)0x1U << 2);
+    DEVW0cEnum__SR = ~((uint32_t)0x1U << 2);
 }
 
-void writeOneBitRuntime(const Pick p) {
+void writeOneBitRuntime(const PickW0cEnum p) {
     /* ADR-072 Part 2 / Issue #2588: a write-0-to-clear (w0c) register is stored whole, with 1 in every bit outside the write, which the hardware ignores (a read-modify-write would write back the 0 it read in every other flag, clearing a flag the hardware set between the read and the write). */
-    DEV__SR = ~((~(uint32_t)p & (uint32_t)0x1U) << 2);
+    DEVW0cEnum__SR = ~((~(uint32_t)p & (uint32_t)0x1U) << 2);
 }

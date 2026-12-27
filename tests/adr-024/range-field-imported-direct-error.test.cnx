@@ -4,8 +4,8 @@
 // ONE include hop(s) -- the `u8` the literal must fit is the imported field.
 #include "range-field-struct.cnx"
 
-Cfg atFileScope <- { label: 300 };
+CfgField atFileScopeRangeField <- { label: 300 };
 
-scope Holder {
-    Cfg member <- { label: 300 };
+scope HolderRangeField {
+    CfgField member <- { label: 300 };
 }

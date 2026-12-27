@@ -2,7 +2,7 @@
 // test-no-warnings
 // test-adr: 045
 // Tests: #1955 - ADR-045's Substring Concatenation example, a[0, 16] + b[16, 16], copies the first half of a and the second half of b, in a declaration and in an assignment; distinct characters show each part is taken from its own start and stops at its own length; a source shorter than its range contributes only the characters it holds, so the next part starts right after them
-u32 main() {
+u32 runSubstring() {
     string<32> a <- "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
     string<32> b <- "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB";
 

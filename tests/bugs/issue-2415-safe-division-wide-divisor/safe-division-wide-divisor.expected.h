@@ -17,6 +17,7 @@ int8_t identityI8(const int8_t v);
 int32_t identityI32(const int32_t v);
 uint8_t identityU8(const uint8_t v);
 uint32_t identityU32(const uint32_t v);
+uint32_t runSafeDivision(void);
 
 #ifdef __cplusplus
 }

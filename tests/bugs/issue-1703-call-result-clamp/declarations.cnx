@@ -2,10 +2,10 @@
 // calls. A return type's modifier travels with the function's symbol, so a
 // call one file away clamps or wraps the same as a call in the same file.
 
-u8 importedFull() {
+u8 importedFullDeclarations() {
     return 255;
 }
 
-wrap u8 importedRing() {
+wrap u8 importedRingDeclarations() {
     return 255;
 }

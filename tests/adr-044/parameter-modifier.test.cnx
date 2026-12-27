@@ -26,7 +26,7 @@ u8 stepDefault(mut u8 value) {
     return value;
 }
 
-u32 main() {
+u32 runModifier() {
     u8 wrapped <- addTenWrapped(250);
     if (wrapped != 4) {
         return 1;

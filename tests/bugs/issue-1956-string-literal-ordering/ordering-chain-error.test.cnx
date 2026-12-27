@@ -2,10 +2,10 @@
 // test-adr: 045
 // #1956: an ordering of strings is not chained, as an ordering of numbers is not
 #pragma target host
-string<4> a <- "ab";
-string<4> b <- "cd";
-string<4> c <- "ef";
+string<4> aOrderingChain <- "ab";
+string<4> bOrderingChain <- "cd";
+string<4> cOrderingChain <- "ef";
 
-void main() {
-    bool r <- a < b < c;
+void entryOrderingChain() {
+    bool r <- aOrderingChain < bOrderingChain < cOrderingChain;
 }

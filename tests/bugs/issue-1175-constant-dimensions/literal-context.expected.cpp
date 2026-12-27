@@ -13,17 +13,17 @@
 // `i64 big <- 2147483647 + 1` was written as `2147483647 + 1` -- int overflow
 // in C, exit 1 -- once render's fold moved onto the evaluator, which typed
 // the literals i32; main wrote 2147483648. A const settles at its declared
-// type, so `3000000000 + 1` in a u32 has a value (main sized `b` 3, the PR
+// type, so `3000000000 + 1` in a u32 has a value (main sized `bContext` 3, the PR
 // rejected it), and a u64 const keeps its value past 2^53.
 //
 // NEGATIVE CONTROL: `small`, whose literals fit i32 anyway.
-extern const uint32_t BIG = 3000000001U;
+extern const uint32_t BIGContext = 3000000001U;
 
-uint8_t b[3] = {};
+uint8_t bContext[3] = {};
 
 extern const uint64_t MASK = 0xFFFFFFFFFFFFFFFFULL;
 
-int main(void) {
+uint32_t runContext(void) {
     uint8_t fifteen[15] = {};
     const int64_t big = 2147483648;
     const int64_t prod = 4294967296;
@@ -37,7 +37,7 @@ int main(void) {
     if (small != 5) {
         return 3U;
     }
-    b[0] = 1U;
+    bContext[0] = 1U;
     if (3 != 3) {
         return 4U;
     }

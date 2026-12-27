@@ -16,6 +16,7 @@ extern "C" {
 void ConfigManager__initConfig(void);
 void ConfigManager__loadFromStorage(void);
 uint32_t ConfigManager__getTimeout(void);
+uint32_t runAutoAddress(void);
 
 #ifdef __cplusplus
 }

@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "cpp-counter.hpp"
+#include "../../../tests/adr-071/cpp-counter.hpp"
 
 #ifdef __cplusplus
 extern "C" {

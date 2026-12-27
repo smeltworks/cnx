@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "wrap-i8.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: wrap modifier for i8 type (-128 to 127)
 // Validates: overflow wraps to -128, underflow wraps to 127
 // Issue #19: Add wrap modifier tests for all integer types
-int main(void) {
+uint32_t runWrapI8(void) {
     int8_t val = 127;
     val = static_cast<int8_t>((val + 1));
     if (val != -128) {

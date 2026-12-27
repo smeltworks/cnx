@@ -1,15 +1,15 @@
 // ADR-046: Valid c_ prefix with fopen and fgets while loop
 #include <stdio.h>
 
-mut string<256> line;
+mut string<256> lineFopen;
 
 void readFile() {
     mut FILE c_file <- fopen("data.txt", "r");
     if (c_file != C_NULL) {
-        mut cstring c_result <- fgets(line, line.size, c_file);
+        mut cstring c_result <- fgets(lineFopen, lineFopen.size, c_file);
         while (c_result != C_NULL) {
-            (void)printf("%s", line);
-            c_result <- fgets(line, line.size, c_file);
+            (void)printf("%s", lineFopen);
+            c_result <- fgets(lineFopen, lineFopen.size, c_file);
         }
         (void)fclose(c_file);
     }

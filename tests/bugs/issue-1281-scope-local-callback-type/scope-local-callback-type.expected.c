@@ -36,32 +36,32 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // emitted, and the header named something that is not a type -- `cnx` exited
 // 0 and gcc rejected the output.
 //
-// `Later` is the declaration-order control: its struct is declared ABOVE the
+// `LaterScopeLocal` is the declaration-order control: its struct is declared ABOVE the
 // function it references. Registration used to happen during the same
 // source-order walk that read references, so this order resolved the field bare
 // even when the other order worked.
-/* Scope: Timing */
+/* Scope: TimingScopeLocal */
 
-uint32_t Timing__tickSource(void) {
+uint32_t TimingScopeLocal__tickSource(void) {
     return 40U;
 }
 
-uint32_t Timing__run(void) {
-    Timing__Config cfg = { .tick = Timing__tickSource };
-    cfg.tick = Timing__tickSource;
+uint32_t TimingScopeLocal__run(void) {
+    TimingScopeLocal__ConfigScopeLocal cfg = { .tick = TimingScopeLocal__tickSource };
+    cfg.tick = TimingScopeLocal__tickSource;
     cfg.divisor = 4U;
     return cnx_clamp_add_u32(cfg.tick(), cfg.divisor);
 }
 
-/* Scope: Later */
+/* Scope: LaterScopeLocal */
 
-uint32_t Later__producer(void) {
+uint32_t LaterScopeLocal__producer(void) {
     return 2U;
 }
 
-uint32_t Later__run(void) {
-    Later__Holder h = { .make = Later__producer };
-    h.make = Later__producer;
+uint32_t LaterScopeLocal__run(void) {
+    LaterScopeLocal__Holder h = { .make = LaterScopeLocal__producer };
+    h.make = LaterScopeLocal__producer;
     return h.make();
 }
 
@@ -72,32 +72,32 @@ uint32_t Later__run(void) {
 //    is itself a type. A scope function IS a type (ADR-029), so it captures; a
 //    scope variable is not, so it does not."
 //
-// `Shadow` is the capture half and is the most consequential behavior change
-// here: on main this field emits the GLOBAL `Config`, on this branch it emits
+// `ShadowScopeLocal` is the capture half and is the most consequential behavior change
+// here: on main this field emits the GLOBAL `ConfigScopeLocal`, on this branch it emits
 // `Shadow__Config_fp`. Nothing in the suite noticed.
 //
 // `NoCapture` is the negative control. An assertion catches under-enforcement;
 // a control catches OVER-enforcement. Adding "variable" to TYPE_FORMING_KINDS
 // would silently break ADR-057 -- this makes that fail instead.
-/* Scope: Shadow */
+/* Scope: ShadowScopeLocal */
 
-uint32_t Shadow__Config(void) {
+uint32_t ShadowScopeLocal__ConfigScopeLocal(void) {
     return 9U;
 }
 
-uint32_t Shadow__run(void) {
-    Shadow__Wrapper w = { .c = Shadow__Config };
-    w.c = Shadow__Config;
+uint32_t ShadowScopeLocal__run(void) {
+    ShadowScopeLocal__Wrapper w = { .c = ShadowScopeLocal__ConfigScopeLocal };
+    w.c = ShadowScopeLocal__ConfigScopeLocal;
     return w.c();
 }
 
 // Two controls, one per type-forming kind ADR-057 lets a scope variable share a
-// name with: a global ENUM (`NoCapture`) and the global STRUCT `Config` above
+// name with: a global ENUM (`NoCapture`) and the global STRUCT `ConfigScopeLocal` above
 // (`NoCaptureStruct`). Each field type stays the global type.
 /* Scope: NoCapture */
 
 uint32_t NoCapture__run(void) {
-    const NoCapture__Holder h = { .m = Mode__BETA };
+    const NoCapture__Holder h = { .m = ModeScopeLocal__BETA };
     return cnx_clamp_add_u32((uint32_t)h.m, 5U);
 }
 
@@ -108,16 +108,16 @@ uint32_t NoCaptureStruct__run(void) {
     return cnx_clamp_add_u32(h.c.x, 5U);
 }
 
-int main(void) {
-    const uint32_t timing = Timing__run();
+uint32_t runScopeLocal(void) {
+    const uint32_t timing = TimingScopeLocal__run();
     if (timing != 44) {
         return 1U;
     }
-    const uint32_t later = Later__run();
+    const uint32_t later = LaterScopeLocal__run();
     if (later != 2) {
         return 2U;
     }
-    const uint32_t shadowed = Shadow__run();
+    const uint32_t shadowed = ShadowScopeLocal__run();
     if (shadowed != 9) {
         return 3U;
     }

@@ -3,7 +3,7 @@
 // Tests: Unsuffixed binary literals with type inference
 // Validates that 0b... literals work correctly when type is inferred from context
 
-u32 main() {
+u32 runLiterals() {
     // ===== Basic binary to various types =====
 
     // Test binary to u8

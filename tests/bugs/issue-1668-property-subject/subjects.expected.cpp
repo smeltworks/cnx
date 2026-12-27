@@ -5,7 +5,7 @@
 
 #include "subjects.test.hpp"
 
-#include "prop.h"
+#include "../../../../../tests/bugs/issue-1668-property-subject/prop.h"
 
 // test-execution
 // #1668 review: a property measures the typer's type for the value it is
@@ -21,11 +21,11 @@
 #include <stdint.h>
 #include <string.h>
 
-Outer sarr[2] = {};
+OuterSubjects sarrSubjects[2] = {};
 
-extern const char names[3][9] = {0};
+extern const char namesSubjects[3][9] = {0};
 
-int main(void) {
+uint32_t runSubjects(void) {
     const uint32_t lb = 64;
     if (lb != 64) {
         return 1U;

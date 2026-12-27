@@ -25,12 +25,12 @@ bool negate(const bool value) {
     return !value;
 }
 
-bool identity(const bool value) {
+bool identityBoolContexts(const bool value) {
     return value;
 }
 
 // 5. Main with validations (unique error codes)
-int main(void) {
+uint32_t runBoolContexts(void) {
     if (globalTrue != true) {
         return 1U;
     }
@@ -47,7 +47,7 @@ int main(void) {
     if (negResult2 != true) {
         return 4U;
     }
-    const bool idResult = identity(localTrue);
+    const bool idResult = identityBoolContexts(localTrue);
     if (idResult != true) {
         return 5U;
     }
@@ -55,7 +55,7 @@ int main(void) {
     if (localBool != true) {
         return 6U;
     }
-    Flags flags = {};
+    FlagsBoolContexts flags = {};
     flags.enabled = !false;
     flags.active = !true;
     if (flags.enabled != true) {

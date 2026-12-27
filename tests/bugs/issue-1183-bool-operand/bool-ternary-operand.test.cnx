@@ -2,10 +2,10 @@
 // Issue #1183 review, round 2: a ternary takes its type from its ARMS. The
 // condition is parenthesized, so the arms are reached through orExpression()
 // -- never getChild(0), which is '(' (CLAUDE.md).
-bool a <- true;
-bool b <- false;
-u8 n <- 10;
+bool aTernary <- true;
+bool bTernary <- false;
+u8 nTernary <- 10;
 
-void main() {
-    u8 c <- n / ((n < 2) ? a : b); // E0807
+void entryTernary() {
+    u8 c <- nTernary / ((nTernary < 2) ? aTernary : bTernary); // E0807
 }

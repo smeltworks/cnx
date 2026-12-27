@@ -4,24 +4,24 @@
 // types that operation to find the function, and so each argument's
 // parameter. Both transpiled and ran before #1754, and stopped with an
 // internal error once the walk typed with no evaluations.
-u32 onA(u32 input) {
+u32 onACal(u32 input) {
     return input + 1;
 }
 
-struct Bank {
-    onA handler;
+struct BankCal {
+    onACal handler;
 }
 
-Bank first <- { handler: onA };
-Bank second <- { handler: onA };
-mut bool flag <- true;
+BankCal firstCal <- { handler: onACal };
+BankCal secondCal <- { handler: onACal };
+mut bool flagCal <- true;
 
-u32 main() {
-    u32 selected <- ((flag = true) ? first : second).handler(5);
+u32 runCal() {
+    u32 selected <- ((flagCal = true) ? firstCal : secondCal).handler(5);
     if (selected != 6) {
         return 1;
     }
-    u32 chosen <- ((flag = true) ? first.handler : second.handler)(5);
+    u32 chosen <- ((flagCal = true) ? firstCal.handler : secondCal.handler)(5);
     if (chosen != 6) {
         return 2;
     }

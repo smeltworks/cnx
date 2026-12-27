@@ -9,23 +9,23 @@
 //
 // When typedef is `typedef struct X *Y` and struct X is NEVER defined,
 // the type is ALREADY a pointer. No extra * should be added.
-#include "esp_style.h"
+#include "../../../../../tests/bugs/issue-957-handle-typedef/esp_style.h"
 
 #include <stdint.h>
 
-/* Scope: SPI */
-static spi_device_handle_t SPI__device = nullptr;
+/* Scope: SPIEsp */
+static spi_device_handle_t SPIEsp__device = nullptr;
 
-void SPI__init(void) {
-    static_cast<void>(spi_device_init(&SPI__device));
+void SPIEsp__init(void) {
+    static_cast<void>(spi_device_init(&SPIEsp__device));
 }
 
-void SPI__write(const uint8_t data) {
-    spi_device_write(SPI__device, data);
+void SPIEsp__write(const uint8_t data) {
+    spi_device_write(SPIEsp__device, data);
 }
 
-int main(void) {
-    SPI__init();
-    SPI__write(42U);
+int32_t entryEsp(void) {
+    SPIEsp__init();
+    SPIEsp__write(42U);
     return 0;
 }

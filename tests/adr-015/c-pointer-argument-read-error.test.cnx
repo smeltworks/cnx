@@ -29,7 +29,7 @@ i32 handleReadFirst() {
     return used + opened;
 }
 
-i32 writtenFirst() {
+i32 writtenFirstC() {
     mut buffer_t buffer;
     i32 reset <- global.reset_buffer(buffer);
     i32 filled <- global.fill(buffer);

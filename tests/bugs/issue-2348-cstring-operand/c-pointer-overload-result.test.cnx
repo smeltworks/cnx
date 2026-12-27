@@ -5,14 +5,14 @@
 // so 'kept' pointed into a temporary after 'find' returned.
 #include "lib/overloaded-search.hpp"
 
-string<8> s <- "hello";
-mut cstring kept;
+string<8> sOverload <- "hello";
+mut cstring keptOverload;
 
-void find() {
-    kept <- find_in(s + "!", "lo");
+void findOverload() {
+    keptOverload <- find_in(sOverload + "!", "lo");
 }
 
-u32 main() {
-    find();
+u32 entryOverload() {
+    findOverload();
     return 0;
 }

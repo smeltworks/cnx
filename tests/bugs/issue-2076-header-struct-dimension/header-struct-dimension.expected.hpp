@@ -13,17 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointHeaderStruct {
     uint32_t x;
     uint8_t y;
-} Point;
+} PointHeaderStruct;
 
 /* External variables */
-extern const uint8_t raw[5];
-extern const uint8_t outer[11];
+extern const uint8_t rawHeaderStruct[5];
+extern const uint8_t outerHeaderStruct[11];
 extern const uint8_t arrBytes[6];
-extern const uint8_t bits[32];
-extern const uint8_t point[5];
+extern const uint8_t bitsHeaderStruct[32];
+extern const uint8_t pointHeaderStruct[5];
+
+/* Function prototypes */
+uint32_t runHeaderStruct(void);
 
 #ifdef __cplusplus
 }

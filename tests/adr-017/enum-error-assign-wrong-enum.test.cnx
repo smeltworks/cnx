@@ -8,12 +8,12 @@
 // earlier version of this analyzer resolved only some of them, which inverted
 // the rule inside scopes: correct assignments were reported as non-enum values.
 
-enum Global {
+enum GlobalWrong {
     ON,
     OFF
 }
 
-scope Motor {
+scope MotorWrong {
     public enum Mode {
         SLOW,
         FAST
@@ -32,20 +32,20 @@ scope Motor {
         return m;
     }
 
-    public Global viaGlobal() {
-        global.Global g <- global.Global.ON;
+    public GlobalWrong viaGlobal() {
+        global.GlobalWrong g <- global.GlobalWrong.ON;
         return g;
     }
 
     // THE ASSERTION, inside the scope: a global enum's member into the scope's
     // own enum.
     public this.Mode wrong() {
-        this.Mode m <- Global.ON;
+        this.Mode m <- GlobalWrong.ON;
         return m;
     }
 
-    // `this.Global` -- a path naming nothing, since the scope has no member
-    // called `Global` -- used to be asserted here, because E0428 was the only
+    // `this.GlobalWrong` -- a path naming nothing, since the scope has no member
+    // called `GlobalWrong` -- used to be asserted here, because E0428 was the only
     // rule that reported on it. The comment then read "`this.missingName` in a
     // non-enum position is accepted today, so without this the relocation
     // would have turned a rejection into silence", which recorded a missing
@@ -59,7 +59,7 @@ scope Motor {
     // assertions below.
 }
 
-void main() {
+void entryWrong() {
     // THE ASSERTION, from outside: the scope's enum member into the global one.
-    Global g <- Motor.Mode.SLOW;
+    GlobalWrong g <- MotorWrong.Mode.SLOW;
 }

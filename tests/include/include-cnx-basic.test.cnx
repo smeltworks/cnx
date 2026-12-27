@@ -4,8 +4,8 @@
 // Tests: #include <file.cnx> transpiles to #include <file.h>
 #include <helper-types.cnx>
 
-u32 main() {
-    mut Point p;
+u32 runIncludeBasic() {
+    mut PointTypes p;
     p.x <- 10;
     p.y <- 20;
     return 0;

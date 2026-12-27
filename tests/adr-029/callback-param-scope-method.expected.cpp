@@ -12,12 +12,12 @@
 // test-adr: 029
 // ADR-029: a scope method's parameter naming a function-as-type is written as
 // that type's function-pointer typedef (same file).
-void onReceive(const Message& msg) {
+void onReceiveMethod(const MessageMethod& msg) {
 }
 
 /* Scope: Radio */
 
-void Radio__listen(onReceive_fp handler) {
-    const Message m = { .id = 1U };
+void Radio__listen(onReceiveMethod_fp handler) {
+    const MessageMethod m = { .id = 1U };
     handler(m);
 }

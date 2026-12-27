@@ -10,35 +10,35 @@
 // test-execution
 // Tests .type_byte_length property for float types (ADR-058)
 // f32 = 4 bytes, f64 = 8 bytes
-const float globalF32 = 3.14;
+const float globalF32FloatByte = 3.14;
 
-const double globalF64 = 3.14159265359;
+const double globalF64FloatByte = 3.14159265359;
 
 /* Scope: FloatByteLen */
 
-int main(void) {
+uint32_t runFloatByte(void) {
     if (4 != 4) {
-        return 1;
+        return 1U;
     }
     if (8 != 8) {
-        return 2;
+        return 2U;
     }
     const float localF32 = 1.5;
     if (4 != 4) {
-        return 3;
+        return 3U;
     }
     const double localF64 = 2.5;
     if (8 != 8) {
-        return 4;
+        return 4U;
     }
     FloatByteLen__TestStruct ts = {0};
     ts.x = 1.0;
     ts.y = 2.0;
     if (4 != 4) {
-        return 5;
+        return 5U;
     }
     if (8 != 8) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

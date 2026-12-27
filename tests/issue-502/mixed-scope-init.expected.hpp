@@ -8,19 +8,19 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "SeaDash.hpp"
+#include "../../../../tests/issue-502/SeaDash.hpp"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Motor__State {
+typedef struct MotorMixed__State {
     int32_t position;
     bool running;
-} Motor__State;
+} MotorMixed__State;
 typedef struct MixedWrapper {
-    Motor__State motor;
+    MotorMixed__State motor;
     SeaDash::Parse::ParseResult parsed;
 } MixedWrapper;
 

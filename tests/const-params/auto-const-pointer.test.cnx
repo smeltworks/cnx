@@ -2,7 +2,7 @@
 // Tests: Issue #268 - automatic const for unmodified pointer parameters
 
 // Read-only parameter - should get const
-void readOnly(u32 value) {
+void readOnlyAutoPointer(u32 value) {
     u32 local <- value; // Only reads, never assigns
 }
 
@@ -12,7 +12,7 @@ void modified(mut u32 value) {
 }
 
 // Multiple params - mixed const/non-const
-u32 mixedParams(u32 readVal, mut u32 writeVal) {
+u32 mixedParamsAutoPointer(u32 readVal, mut u32 writeVal) {
     writeVal <- readVal + 10; // readVal read-only, writeVal modified
     return writeVal;
 }
@@ -28,9 +28,9 @@ u8 arrayReadOnly(u8[4] arr) {
     return arr[0]; // Only reads, but no auto-const for arrays
 }
 
-u32 main() {
+u32 runAutoPointer() {
     mut u32 x <- 10;
-    readOnly(x);
+    readOnlyAutoPointer(x);
     if (x != 10) {
         return 1; // x unchanged
     }
@@ -41,7 +41,7 @@ u32 main() {
 
     u32 a <- 5;
     mut u32 b <- 0;
-    u32 result <- mixedParams(a, b);
+    u32 result <- mixedParamsAutoPointer(a, b);
     if (result != 15) {
         return 2;
     }

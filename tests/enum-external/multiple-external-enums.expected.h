@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "types.h"
 #include "status.h"
 
@@ -15,12 +16,13 @@ extern "C" {
 
 /* Struct definitions */
 typedef struct DeviceState {
-    EPressureType pressure;
-    EStatus status;
+    EPressureTypeTypes pressure;
+    EStatusStatus status;
 } DeviceState;
 
 /* Function prototypes */
-void configure(DeviceState* state);
+void configureMultiple(DeviceState* state);
+uint32_t entryMultiple(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 DeviceState DeviceState_init(void);
 

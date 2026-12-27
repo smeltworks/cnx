@@ -1,23 +1,23 @@
 // test-execution
 // #1668 (C12): a C header struct's integer field takes a bit write like a
 // cnx one. The write path knew only cnx integer names, so `uint8_t`
-// was not an integer to it and `cs.flags[3] <- true` was emitted
-// `cs.flags[3] = true;`, which C rejects.
+// was not an integer to it and `csCHeader.flags[3] <- true` was emitted
+// `csCHeader.flags[3] = true;`, which C rejects.
 #include "cf.h"
 
-mut cf_t cs <- { flags: 0, bytes: [0*] };
+mut cf_t csCHeader <- { flags: 0, bytes: [0*] };
 
-u32 main() {
+u32 runCHeader() {
     // ASSERTION: a C header field
-    cs.flags[3] <- true;
-    u8 f <- cs.flags;
+    csCHeader.flags[3] <- true;
+    u8 f <- csCHeader.flags;
     if (f != 8) {
         return 1;
     }
 
     // NEGATIVE CONTROL: an element of a C array field is an element write
-    cs.bytes[1] <- 7;
-    u8 b <- cs.bytes[1];
+    csCHeader.bytes[1] <- 7;
+    u8 b <- csCHeader.bytes[1];
     if (b != 7) {
         return 2;
     }

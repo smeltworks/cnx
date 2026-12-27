@@ -21,17 +21,17 @@ extern const uint32_t literal_result3 = 16U;
 // Should fold to: 16
 // Test 2: .length property division (the original bug report)
 // .length returns compile-time constants (bit-width), so these should fold
-extern const uint32_t x = 0;
+extern const uint32_t xFolding = 0;
 
 extern const uint8_t bytes_for_u32 = 4U;
 
 // 32 / 8 should fold to: 4
-extern const uint64_t y = 0;
+extern const uint64_t yFolding = 0;
 
 extern const uint8_t bytes_for_u64 = 8U;
 
 // 64 / 8 should fold to: 8
-extern const uint16_t z = 0;
+extern const uint16_t zFolding = 0;
 
 extern const uint8_t bytes_for_u16 = 2U;
 
@@ -46,5 +46,5 @@ extern const uint32_t add_result = 30U;
 extern const uint32_t sub_result = 60U;
 
 // Should fold to: 60
-int main(void) {
+void entryFolding(void) {
 }

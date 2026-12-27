@@ -11,33 +11,33 @@
 // in the typedef's shape (#2549, #895) -- except a `cstring`, whose C type is
 // its own (ADR-046, #2311): the parameter is `const char*` by value, and its
 // body uses the pointer itself, not a dereference of a reference to it.
-#include "cstring-callback-param.h"
+#include "../../../../../tests/bugs/issue-1609-cstring-parameter/cstring-callback-param.h"
 
 #include <stdint.h>
 #include <string.h>
 #include <stddef.h>
 
-const char* lastSeen = "init";
+const char* lastSeenWired = "init";
 
-void onNote(const char* msg) {
-    lastSeen = msg;
+void onNoteWired(const char* msg) {
+    lastSeenWired = msg;
 }
 
-void wire(void) {
-    const note_cb_t handler = onNote;
+void wireWired(void) {
+    const note_cb_t handler = onNoteWired;
     if (handler != NULL) {
         handler("wired");
     }
 }
 
-int main(void) {
-    wire();
-    if (strcmp(lastSeen, "wired") != 0) {
-        return 1;
+uint32_t runWired(void) {
+    wireWired();
+    if (strcmp(lastSeenWired, "wired") != 0) {
+        return 1U;
     }
-    onNote("direct");
-    if (strcmp(lastSeen, "direct") != 0) {
-        return 2;
+    onNoteWired("direct");
+    if (strcmp(lastSeenWired, "direct") != 0) {
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

@@ -17,6 +17,9 @@ extern const int16_t MIN_ALTITUDE;
 extern const int16_t MAX_ALTITUDE;
 extern const int16_t SEA_LEVEL;
 
+/* Function prototypes */
+uint32_t runI16Variable(void);
+
 #ifdef __cplusplus
 }
 #endif

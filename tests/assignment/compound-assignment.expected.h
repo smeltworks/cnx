@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 uint32_t testCompound(void);
 uint32_t testBitwise(void);
+uint32_t runCompoundAssignment(void);
 
 #ifdef __cplusplus
 }

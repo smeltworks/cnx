@@ -3,15 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "disabled-wrapper-cpp-header.test.h"
+
 // test-execution
 // test-c-only
 // off-wrap-config.h turns off-wrap.h off, so its C++ header is never
 // opened: the run stays C.
-#include "lib/off-wrap-config.h"
-#include "lib/off-wrap-outer.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/off-wrap-config.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/off-wrap-outer.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runDisabled(void) {
     return 0U;
 }

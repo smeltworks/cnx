@@ -2,25 +2,25 @@
 // Verifies comprehensive coverage for issue #455
 
 // Hex constant - should resolve to 16
-u8 HEX_SIZE <- 0x10;
+u8 HEX_SIZEEdgeCases <- 0x10;
 
 // Binary constant - should resolve to 10
-u8 BIN_SIZE <- 0b1010;
+u8 BIN_SIZEEdgeCases <- 0b1010;
 
 // Array using hex constant
-bool[HEX_SIZE] hex_arr;
+bool[HEX_SIZEEdgeCases] hex_arr;
 
 // Array using binary constant
-i16[BIN_SIZE] bin_arr;
+i16[BIN_SIZEEdgeCases] bin_arr;
 
 // Array inside a scope using top-level constant
-u8 BUFFER_SIZE <- 8;
+u8 BUFFER_SIZEEdgeCases <- 8;
 
-scope Device {
+scope DeviceEdgeCases {
     // Scoped array using global constant
-    public mut u8 buffer[BUFFER_SIZE];
+    public mut u8 buffer[BUFFER_SIZEEdgeCases];
 }
 
-void main() {
-    Device.buffer[0] <- 1;
+void entryEdgeCases() {
+    DeviceEdgeCases.buffer[0] <- 1;
 }

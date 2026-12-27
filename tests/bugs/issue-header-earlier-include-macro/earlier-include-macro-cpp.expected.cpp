@@ -10,9 +10,9 @@
 // A C++ header is read as a C++ compile reads it, after the includes before
 // it: table-config.h sets TABLE_WIDE, so C++ reads table[8], and
 // TABLE_NESTED (in C++ only), so table-outer.hpp opens table-nested.hpp's nested_rows[7].
-#include "lib/table-config.h"
-#include "lib/table-buffer.hpp"
-#include "lib/table-outer.hpp"
+#include "../../../tests/bugs/issue-header-earlier-include-macro/lib/table-config.h"
+#include "../../../tests/bugs/issue-header-earlier-include-macro/lib/table-buffer.hpp"
+#include "../../../tests/bugs/issue-header-earlier-include-macro/lib/table-outer.hpp"
 
 #include <stdint.h>
 

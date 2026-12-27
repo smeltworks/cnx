@@ -4,7 +4,7 @@
 // member: `cnx_clamp_add_u32(x, x)` gave 400, truncated to 144.
 // The local takes a parameter: a sum of values known at compile time that
 // overflows is E0910, not a clamp (ADR-044, #1618).
-scope S {
+scope SOver {
     u32 x <- 0;
 
     public u8 f(u8 seed) {
@@ -14,8 +14,8 @@ scope S {
     }
 }
 
-u32 main() {
-    u8 r <- S.f(200);
+u32 runOver() {
+    u8 r <- SOver.f(200);
     if (r != 255) {
         return 1;
     }

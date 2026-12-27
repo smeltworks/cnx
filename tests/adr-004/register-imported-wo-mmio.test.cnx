@@ -7,6 +7,6 @@
 
 #include "register-declarations.cnx"
 
-void main() {
+void entryWo() {
     HW.COMMAND[8, 8] <- 5;
 }

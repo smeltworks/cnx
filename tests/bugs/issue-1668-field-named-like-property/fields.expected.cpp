@@ -13,7 +13,7 @@
 // for `.bit_length` -- including a header struct's, whose fields the program
 // cannot rename. The string and the array are controls: their properties
 // are still properties.
-#include "cbuf.h"
+#include "../../../../../tests/bugs/issue-1668-field-named-like-property/cbuf.h"
 
 #include <stdint.h>
 #include <string.h>
@@ -31,24 +31,24 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-Buf b = {};
+BufFields bFields = {};
 
-Buf pair[2] = {};
+BufFields pairFields[2] = {};
 
-int main(void) {
-    b.length = 3U;
-    b.size = 4U;
-    b.capacity = 7U;
-    b.bit_length = 8U;
-    pair[1].length = 0U;
-    pair[1].size = 9U;
-    pair[1].capacity = 0U;
-    pair[1].bit_length = 0U;
-    const uint32_t total = cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(b.length, b.size), b.capacity), b.bit_length);
+uint32_t runFields(void) {
+    bFields.length = 3U;
+    bFields.size = 4U;
+    bFields.capacity = 7U;
+    bFields.bit_length = 8U;
+    pairFields[1].length = 0U;
+    pairFields[1].size = 9U;
+    pairFields[1].capacity = 0U;
+    pairFields[1].bit_length = 0U;
+    const uint32_t total = cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(bFields.length, bFields.size), bFields.capacity), bFields.bit_length);
     if (total != 22) {
         return 1U;
     }
-    if (pair[1U].size != 9) {
+    if (pairFields[1U].size != 9) {
         return 2U;
     }
     const uint32_t hs = cbuf.size;

@@ -7,6 +7,6 @@
 
 scope Mid {
     public u32 passthrough() {
-        return global.Deep.value();
+        return global.DeepInner.value();
     }
 }

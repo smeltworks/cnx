@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "char-escape-sequences.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 32.4-escape-sequences
 // test-execution
 // Tests: Character literal escape sequences
 // Validates that escape sequences in char literals work correctly
-int main(void) {
+uint32_t runSequences(void) {
     const uint8_t newline = (uint8_t)'\n';
     if (newline != 10) {
         return 1U;

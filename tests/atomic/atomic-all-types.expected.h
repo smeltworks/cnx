@@ -17,6 +17,9 @@ extern volatile uint8_t byte_counter;
 extern volatile uint16_t word_counter;
 extern volatile uint32_t dword_counter;
 
+/* Function prototypes */
+void entryAll(void);
+
 #ifdef __cplusplus
 }
 #endif

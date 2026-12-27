@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Handler__process(uint8_t data[8]);
+void HandlerConstArray__process(uint8_t data[8]);
+uint32_t runConstArray(void);
 
 #ifdef __cplusplus
 }

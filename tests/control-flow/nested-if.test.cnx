@@ -2,7 +2,7 @@
 // test-execution
 // Coverage: Section 7.1, 33.2 - Nested if statements
 // Tests: if statements nested inside other if statements
-u32 main() {
+u32 runNestedIf() {
     u32 a <- 10;
     u32 b <- 20;
     u32 c <- 30;

@@ -2,19 +2,19 @@
 // file the consumer #includes.
 //
 // readValue never modifies its parameter, so ADR-006 auto-const applies and
-// both the .c definition and the .h prototype must say `const Sample*`.
+// both the .c definition and the .h prototype must say `const SampleSensors*`.
 // bump does modify it, so it must stay non-const — the two together prove the
 // auto-const decision is per-parameter and not a blanket qualifier.
-struct Sample {
+struct SampleSensors {
     u8 value;
 }
 
-scope Sensors {
-    public u8 readValue(Sample sample) {
+scope SensorsSensors {
+    public u8 readValue(SampleSensors sample) {
         return sample.value;
     }
 
-    public void bump(mut Sample sample) {
+    public void bump(mut SampleSensors sample) {
         sample.value <- sample.value + 1;
     }
 }

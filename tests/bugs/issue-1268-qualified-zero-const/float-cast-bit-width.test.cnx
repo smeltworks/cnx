@@ -6,7 +6,7 @@
 //
 // CONTROL: `(u32)3.99` is 3 bits -- the cast truncates, it does not round.
 
-u32 main() {
+u32 runBitWidth() {
     u8 x <- 0xFF;
     u8 four <- x[0, (u32)4.5];
     if (four != 15) {

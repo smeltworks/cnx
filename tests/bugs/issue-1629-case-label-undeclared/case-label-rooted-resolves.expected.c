@@ -8,25 +8,25 @@
 // test-execution
 // test-adr: 016, 025, 057
 // #1629: a `case` label may be written in all three of ADR-016's spellings,
-// and each resolves as it does in any other value position. Inside `Panel`,
-// `this.LIMIT` and bare `LIMIT` are the scope's 3 and `global.LIMIT` is the
-// file's 1; `global.FAR` arrives through an include and `FARTHER` through
-// that include's include. A bare `LIMIT` at file scope is the file's, and
-// folds as `global.LIMIT` does. A header's macro is a label in both bare and
+// and each resolves as it does in any other value position. Inside `PanelRooted`,
+// `this.LIMITRooted` and bare `LIMITRooted` are the scope's 3 and `global.LIMITRooted` is the
+// file's 1; `global.FARFar` arrives through an include and `FARTHERFarther` through
+// that include's include. A bare `LIMITRooted` at file scope is the file's, and
+// folds as `global.LIMITRooted` does. A header's macro is a label in both bare and
 // `global.` spellings, written by its name as in any value position.
-#include <case-label-far.h>
-#include "case_label_macro.h"
+#include <bugs/issue-1629-case-label-undeclared/case-label-far.h>
+#include "../../../../../tests/bugs/issue-1629-case-label-undeclared/case_label_macro.h"
 
 #include <stdint.h>
 
-const uint8_t LIMIT = 1U;
+const uint8_t LIMITRooted = 1U;
 
-const uint8_t TOP = 7U;
+const uint8_t TOPRooted = 7U;
 
-/* Scope: Panel */
-const uint8_t Panel__PUB = 4U;
+/* Scope: PanelRooted */
+const uint8_t PanelRooted__PUB = 4U;
 
-uint32_t Panel__pick(const uint8_t s) {
+uint32_t PanelRooted__pick(const uint8_t s) {
     switch (s) {
         case 3U: {
             return 30U;
@@ -60,7 +60,7 @@ uint32_t Panel__pick(const uint8_t s) {
     }
 }
 
-uint32_t Panel__bare(const uint8_t s) {
+uint32_t PanelRooted__bare(const uint8_t s) {
     switch (s) {
         case 3U: {
             return 30U;
@@ -94,7 +94,7 @@ uint32_t bareAtFileScope(const uint8_t s) {
     }
 }
 
-uint32_t atFileScope(const uint8_t s) {
+uint32_t atFileScopeRooted(const uint8_t s) {
     switch (s) {
         case 1U: {
             return 10U;
@@ -111,57 +111,57 @@ uint32_t atFileScope(const uint8_t s) {
     }
 }
 
-int main(void) {
+uint32_t runRooted(void) {
     uint32_t got = 0U;
-    got = Panel__pick(3U);
+    got = PanelRooted__pick(3U);
     if (got != 30) {
         return 1U;
     }
-    got = Panel__pick(1U);
+    got = PanelRooted__pick(1U);
     if (got != 10) {
         return 2U;
     }
-    got = Panel__pick(4U);
+    got = PanelRooted__pick(4U);
     if (got != 47) {
         return 3U;
     }
-    got = Panel__pick(7U);
+    got = PanelRooted__pick(7U);
     if (got != 47) {
         return 4U;
     }
-    got = Panel__pick(9U);
+    got = PanelRooted__pick(9U);
     if (got != 90) {
         return 5U;
     }
-    got = Panel__pick(2U);
+    got = PanelRooted__pick(2U);
     if (got != 0) {
         return 6U;
     }
-    got = Panel__bare(3U);
+    got = PanelRooted__bare(3U);
     if (got != 30) {
         return 7U;
     }
-    got = Panel__bare(1U);
+    got = PanelRooted__bare(1U);
     if (got != 0) {
         return 8U;
     }
-    got = atFileScope(1U);
+    got = atFileScopeRooted(1U);
     if (got != 10) {
         return 9U;
     }
-    got = atFileScope(7U);
+    got = atFileScopeRooted(7U);
     if (got != 70) {
         return 10U;
     }
-    got = atFileScope(3U);
+    got = atFileScopeRooted(3U);
     if (got != 0) {
         return 11U;
     }
-    got = Panel__pick(11U);
+    got = PanelRooted__pick(11U);
     if (got != 110) {
         return 12U;
     }
-    got = Panel__bare(11U);
+    got = PanelRooted__bare(11U);
     if (got != 111) {
         return 13U;
     }
@@ -173,11 +173,11 @@ int main(void) {
     if (got != 0) {
         return 15U;
     }
-    got = Panel__pick(12U);
+    got = PanelRooted__pick(12U);
     if (got != 120) {
         return 16U;
     }
-    got = Panel__bare(12U);
+    got = PanelRooted__bare(12U);
     if (got != 121) {
         return 17U;
     }

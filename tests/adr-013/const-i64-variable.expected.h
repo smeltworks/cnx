@@ -17,6 +17,9 @@ extern const int64_t MIN_TIMESTAMP;
 extern const int64_t MAX_TIMESTAMP;
 extern const int64_t EPOCH;
 
+/* Function prototypes */
+uint32_t runI64Variable(void);
+
 #ifdef __cplusplus
 }
 #endif

@@ -11,25 +11,25 @@
 // Tests: Issue #252 - enum and bool types not converted to u8
 // In C++ mode, bool* and enum* cannot convert to uint8_t*
 // Must use static_cast<uint8_t>() with temp variable
-#include "enum-bool-member-cpp.h"
+#include "../../../../tests/functions/enum-bool-member-cpp.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-uint32_t process(const uint32_t crc, const uint8_t byte) {
+uint32_t processEnumBool(const uint32_t crc, const uint8_t byte) {
     return crc ^ byte;
 }
 
 uint32_t testEnumBoolMembers(const SensorConfig& cfg) {
     uint32_t crc = 0U;
-    crc = process(crc, (cfg.enabled == true) ? 1U : 0U);
-    crc = process(crc, static_cast<uint8_t>(cfg.pressureType));
-    crc = process(crc, static_cast<uint8_t>(cfg.thermocoupleType));
-    crc = process(crc, cfg.value);
+    crc = processEnumBool(crc, (cfg.enabled == true) ? 1U : 0U);
+    crc = processEnumBool(crc, static_cast<uint8_t>(cfg.pressureType));
+    crc = processEnumBool(crc, static_cast<uint8_t>(cfg.thermocoupleType));
+    crc = processEnumBool(crc, cfg.value);
     return crc;
 }
 
-int main(void) {
+uint32_t runEnumBool(void) {
     SensorConfig cfg = {};
     cfg.enabled = !false;
     cfg.pressureType = PRESSURE_HIGH;

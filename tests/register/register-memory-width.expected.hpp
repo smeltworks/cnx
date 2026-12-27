@@ -24,6 +24,7 @@ void write8_at_0(const uint8_t data);
 void write8_at_8(const uint8_t data);
 void write8_at_16(const uint8_t data);
 void write8_at_24(const uint8_t data);
+void entryMemoryWidth(void);
 
 #ifdef __cplusplus
 }

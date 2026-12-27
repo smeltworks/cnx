@@ -29,14 +29,14 @@
 #include <reading-handlers.cnx>
 #include "sensor_api.h"
 
-// The cross-file wiring. `onEventCrossFile` is declared in reading-handlers.cnx
+// The cross-file wiring. `onEventCrossFileReading` is declared in reading-handlers.cnx
 // and named here, which is the single difference this fixture turns on.
 void wireAcrossFiles() {
-    register_reading_handler(onEventCrossFile);
+    register_reading_handler(onEventCrossFileReading);
 }
 
-u32 main() {
-    // `global_witness` is declared at FILE SCOPE in reading-handlers.cnx, which
+u32 runFileCallback() {
+    // `global_witnessReading` is declared at FILE SCOPE in reading-handlers.cnx, which
     // is why this function can reset it: it is a global, not a local of main's
     // that a no-argument call is somehow reaching. The name says so because the
     // bare spelling read as the latter, and a fixture whose point is parameter
@@ -53,15 +53,15 @@ u32 main() {
     // program still exits 0. The no-warnings compile above is what fails: in C
     // an incompatible pointer type promoted by -Werror, in C++ a hard
     // `invalid conversion`, because `const SensorReading&` is a reference.
-    global_witness <- 0;
+    global_witnessReading <- 0;
     wireAcrossFiles();
-    if (global_witness != 5) {
+    if (global_witnessReading != 5) {
         return 1;
     }
 
-    global_witness <- 0;
-    wireLocally();
-    if (global_witness != 5) {
+    global_witnessReading <- 0;
+    wireLocallyReading();
+    if (global_witnessReading != 5) {
         return 2;
     }
 

@@ -7,11 +7,11 @@
 // cnx function of its type.
 #include "decoders.h"
 
-u32 triple(u32 raw) {
+u32 tripleCa(u32 raw) {
     return raw * 3;
 }
 
-scope Panel {
+scope PanelCa {
     mut u32 total <- 0;
 
     public u32 sum(decoder_t decoder, u32 raw) {
@@ -25,10 +25,10 @@ scope Panel {
     }
 }
 
-u32 main() {
+u32 runCa() {
     mut decoder_t decoder <- {
-        decode: [decode_twice, triple],
-        named: [triple, decode_next],
+        decode: [decode_twice, tripleCa],
+        named: [tripleCa, decode_next],
         grid: [[decode_next*], [decode_twice*]],
         count: 2
     };
@@ -50,8 +50,8 @@ u32 main() {
             return 3;
         }
     }
-    decoder.decode[0] <- triple;
-    u32 summed <- Panel.sum(decoder, 2);
+    decoder.decode[0] <- tripleCa;
+    u32 summed <- PanelCa.sum(decoder, 2);
     if (summed != 12) {
         return 4;
     }

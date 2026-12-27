@@ -20,14 +20,15 @@ typedef struct ConstCond__Config {
 } ConstCond__Config;
 
 /* Function prototypes */
-uint8_t CommandHandler__setValue(ConstCond__Config& cfg, const uint32_t val);
-uint8_t CommandHandler__enable(ConstCond__Config& cfg);
+uint8_t CommandHandlerConditional__setValue(ConstCond__Config& cfg, const uint32_t val);
+uint8_t CommandHandlerConditional__enable(ConstCond__Config& cfg);
 void handleEnableSpn(ConstCond__Config& config);
 void handleElseBranch(ConstCond__Config& config);
 void handleWhileLoop(ConstCond__Config& config);
 void handleForLoop(ConstCond__Config& config);
 void handleDeclaration(ConstCond__Config& config);
 void handleTopLevel(ConstCond__Config& config);
+uint32_t runConditional(void);
 
 #ifdef __cplusplus
 }

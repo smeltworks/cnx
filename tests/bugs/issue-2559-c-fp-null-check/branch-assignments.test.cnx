@@ -4,12 +4,12 @@
 // spaces in its index or with this. holds the check spelled the other way.
 #include "fp.h"
 
-f32 quarter() {
+f32 quarterBranch() {
     return 0.25;
 }
 
 scope Svc {
-    getter_t cb <- quarter;
+    getter_t cb <- quarterBranch;
 
     f32 run() {
         if (this.cb != C_NULL) {
@@ -19,13 +19,13 @@ scope Svc {
     }
 }
 
-u32 main() {
+u32 runBranch() {
     u32 n <- 1;
     mut getter_t fp <- h_getter;
     if (n = 1) {
-        fp <- quarter;
+        fp <- quarterBranch;
     } else {
-        fp <- quarter;
+        fp <- quarterBranch;
     }
     f32 a <- fp();
     if (a != 0.25) {
@@ -33,7 +33,7 @@ u32 main() {
     }
     mut getter_t lazy <- h_getter;
     if (lazy = C_NULL) {
-        lazy <- quarter;
+        lazy <- quarterBranch;
     }
     f32 b <- lazy();
     if (b != 0.5) {

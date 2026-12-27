@@ -19,6 +19,6 @@
 #endif // BLOCK_COMMENT
 #endif // LINE_COMMENT
 
-u32 counter <- 1;
+u32 counterFlag <- 1;
 
-void setup() {}
+void setupFlag() {}

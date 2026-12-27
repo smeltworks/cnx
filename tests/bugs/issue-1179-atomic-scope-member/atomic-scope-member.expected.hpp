@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint32_t S__shared;
-extern volatile uint32_t counter;
+extern volatile uint32_t SAtomicMember__shared;
+extern volatile uint32_t counterAtomicMember;
 
 /* Function prototypes */
-void S__go(void);
+void SAtomicMember__go(void);
+void entryAtomicMember(void);
 
 #ifdef __cplusplus
 }

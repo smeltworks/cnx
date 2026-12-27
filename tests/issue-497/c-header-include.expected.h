@@ -6,14 +6,15 @@
  * Header file for cross-language interoperability
  */
 
-#include "data-types.h"
+#include "../../../../tests/issue-497/data-types.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-Data Manager__getData(void);
+Data ManagerCInclude__getData(void);
+void entryCInclude(void);
 
 #ifdef __cplusplus
 }

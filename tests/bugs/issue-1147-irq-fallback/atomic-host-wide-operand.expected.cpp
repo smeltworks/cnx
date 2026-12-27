@@ -49,7 +49,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a - (uint8_t)b);
 }
 
-volatile uint8_t counter = 200U;
+volatile uint8_t counterWideOperand = 200U;
 
 volatile uint8_t falling = 10U;
 
@@ -57,39 +57,39 @@ volatile int8_t signed_up = 100;
 
 volatile int8_t signed_down = -100;
 
-volatile float sum = 0.0;
+volatile float sumWideOperand = 0.0;
 
-volatile float computed = 0.0;
+volatile float computedWideOperand = 0.0;
 
-uint8_t plain = 200U;
+uint8_t plainWideOperand = 200U;
 
-uint32_t big = 456U;
+uint32_t bigWideOperand = 456U;
 
-int32_t wide = 300;
+int32_t wideWideOperand = 300;
 
 double tiny = 0.1;
 
-int main(void) {
-    plain = cnx_clamp_add_u8(plain, static_cast<uint8_t>(((big) & 0xFFU)));
-    if (plain != 255) {
+uint32_t runWideOperand(void) {
+    plainWideOperand = cnx_clamp_add_u8(plainWideOperand, static_cast<uint8_t>(((bigWideOperand) & 0xFFU)));
+    if (plainWideOperand != 255) {
         return 1U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        uint32_t __operand = static_cast<uint8_t>(((big) & 0xFFU));
+        uint32_t __operand = static_cast<uint8_t>(((bigWideOperand) & 0xFFU));
         uint8_t __old;
         uint8_t __new;
-        __atomic_load(&counter, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&counterWideOperand, &__old, __ATOMIC_RELAXED);
         do {
             __new = cnx_clamp_add_u8(__old, __operand);
-        } while (!__atomic_compare_exchange(&counter, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&counterWideOperand, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (counter != 255) {
+    if (counterWideOperand != 255) {
         return 2U;
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        uint32_t __operand = static_cast<uint8_t>(((big) & 0xFFU));
+        uint32_t __operand = static_cast<uint8_t>(((bigWideOperand) & 0xFFU));
         uint8_t __old;
         uint8_t __new;
         __atomic_load(&falling, &__old, __ATOMIC_RELAXED);
@@ -102,7 +102,7 @@ int main(void) {
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        int32_t __operand = static_cast<int8_t>(((wide) & 0xFFU));
+        int32_t __operand = static_cast<int8_t>(((wideWideOperand) & 0xFFU));
         int8_t __old;
         int8_t __new;
         __atomic_load(&signed_up, &__old, __ATOMIC_RELAXED);
@@ -115,7 +115,7 @@ int main(void) {
     }
     {
         /* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop, for a target with neither LDREX/STREX nor an interrupt mask. The GNU __atomic builtins are a compiler extension (MISRA C:2012 Rule 1.2). The value is evaluated once, before the loop, so a failed exchange does not evaluate it again (Issue #1807). */
-        int32_t __operand = static_cast<int8_t>(((wide) & 0xFFU));
+        int32_t __operand = static_cast<int8_t>(((wideWideOperand) & 0xFFU));
         int8_t __old;
         int8_t __new;
         __atomic_load(&signed_down, &__old, __ATOMIC_RELAXED);
@@ -131,12 +131,12 @@ int main(void) {
         float __operand = static_cast<float>(tiny);
         float __old;
         float __new;
-        __atomic_load(&sum, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&sumWideOperand, &__old, __ATOMIC_RELAXED);
         do {
             __new = __old + __operand;
-        } while (!__atomic_compare_exchange(&sum, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&sumWideOperand, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (sum != static_cast<float>(0.1)) {
+    if (sumWideOperand != static_cast<float>(0.1)) {
         return 6U;
     }
     {
@@ -144,12 +144,12 @@ int main(void) {
         float __operand = static_cast<float>(tiny) + static_cast<float>(tiny);
         float __old;
         float __new;
-        __atomic_load(&computed, &__old, __ATOMIC_RELAXED);
+        __atomic_load(&computedWideOperand, &__old, __ATOMIC_RELAXED);
         do {
             __new = __old + __operand;
-        } while (!__atomic_compare_exchange(&computed, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
+        } while (!__atomic_compare_exchange(&computedWideOperand, &__old, &__new, 0, __ATOMIC_SEQ_CST, __ATOMIC_RELAXED));
     }
-    if (computed != static_cast<float>(0.2)) {
+    if (computedWideOperand != static_cast<float>(0.2)) {
         return 7U;
     }
     return 0U;

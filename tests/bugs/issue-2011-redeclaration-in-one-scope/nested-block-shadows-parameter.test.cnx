@@ -1,19 +1,19 @@
 // test-execution
 // test-adr: 057
 // #2011 control: the same local one block deeper is shadowing, which C allows
-u32 total <- 7;
+u32 totalNestedShadows <- 7;
 
-u32 shadowing(u32 total) {
-    mut u32 result <- total;
-    if (total > 0) {
-        u32 total <- 3;
-        result <- total + global.total;
+u32 shadowingNestedShadows(u32 totalNestedShadows) {
+    mut u32 result <- totalNestedShadows;
+    if (totalNestedShadows > 0) {
+        u32 totalNestedShadows <- 3;
+        result <- totalNestedShadows + global.totalNestedShadows;
     }
     return result;
 }
 
-u32 main() {
-    u32 got <- shadowing(1);
+u32 runNestedShadows() {
+    u32 got <- shadowingNestedShadows(1);
     if (got != 10) {
         return 1;
     }

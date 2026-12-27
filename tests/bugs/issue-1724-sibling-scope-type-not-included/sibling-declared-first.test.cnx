@@ -4,9 +4,9 @@
 // ITS OWN FILE can see -- its declarations and its include closure -- and not
 // against every file in the run.
 //
-// motor-uses-ext.cnx reopens `scope Motor` and names `Config` bare. The only
+// motor-uses-ext.cnx reopens `scope MotorConfig` and names `Config` bare. The only
 // `Config` it can see is the C typedef from ext_config.h. motor-config.cnx
-// declares a `Motor.Config` too, but motor-uses-ext.cnx never includes it:
+// declares a `MotorConfig.Config` too, but motor-uses-ext.cnx never includes it:
 // this entry is the only file that includes both.
 //
 // Before the fix the `.h` and the `.c` of motor-uses-ext both said
@@ -24,15 +24,15 @@
 #include "motor-config.cnx"
 #include "motor-uses-ext.cnx"
 
-i32 main() {
+u32 runDeclared() {
     Config theirs <- { a: 7, b: 9 };
-    i32 fromTheirs <- Motor.useTheirs(theirs);
+    i32 fromTheirs <- MotorConfig.useTheirs(theirs);
     if (fromTheirs != 7) {
         return 1;
     }
 
-    Motor.Config mine <- { x: 5 };
-    u8 fromMine <- Motor.useMine(mine);
+    MotorConfig.Config mine <- { x: 5 };
+    u8 fromMine <- MotorConfig.useMine(mine);
     if (fromMine != 5) {
         return 2;
     }

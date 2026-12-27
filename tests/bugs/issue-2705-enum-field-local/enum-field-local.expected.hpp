@@ -14,25 +14,25 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2,
-    Mode__Halt = 3
-} Mode;
+    ModeEnumLocal__Idle = 0,
+    ModeEnumLocal__Run = 1,
+    ModeEnumLocal__Fault = 2,
+    ModeEnumLocal__Halt = 3
+} ModeEnumLocal;
 
 /* Bitmaps */
-/* Bitmap: Status
+/* Bitmap: StatusEnumLocal
  *   MODE: bits 0-1 (2 bits)
  *   Reserved: bits 2-31 (30 bits)
  */
-typedef uint32_t Status;
+typedef uint32_t StatusEnumLocal;
 
 /* Registers (ADR-072) */
-/* Register: DEV @ 0x40000000U */
-#define DEV__CR (*(volatile Status*)(0x40000004U))
+/* Register: DEVEnumLocal @ 0x40000000U */
+#define DEVEnumLocal__CR (*(volatile StatusEnumLocal*)(0x40000004U))
 
 /* External variables */
-extern Status plain;
+extern StatusEnumLocal plainEnumLocal;
 
 /* Function prototypes */
 void writeLocalRegister(void);

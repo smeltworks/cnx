@@ -6,12 +6,12 @@
 // The condition and update stay legal: they count as the enclosing function,
 // not the header.
 
-enum EColor {
+enum EColorSameFile {
     RED,
     GREEN
 }
 
-scope Vault {
+scope VaultSameFile {
     u32 secret <- 1;
     public u32 open <- 2;
 
@@ -19,7 +19,7 @@ scope Vault {
         mut u32 n <- 0;
         // ASSERTION 1 -- E0435: the scope's own member reached through the
         // scope's name.
-        for (mut u32 i <- Vault.open; i < 4; i +<- 1) {
+        for (mut u32 i <- VaultSameFile.open; i < 4; i +<- 1) {
             n +<- 1;
         }
         // NEGATIVE CONTROL -- the sanctioned spelling.
@@ -30,37 +30,37 @@ scope Vault {
     }
 }
 
-scope Palette {
-    u32 EColor <- 3;
+scope PaletteSameFile {
+    u32 EColorSameFile <- 3;
 
     u32 shadeCount() {
         mut u32 n <- 0;
         // ASSERTION 2 -- E0437: the global enum, shadowed by the member above,
         // reached bare.
-        for (mut u32 i <- (EColor.RED = global.EColor.RED) ? 0 : 1; i < 2; i +<- 1) {
+        for (mut u32 i <- (EColorSameFile.RED = global.EColorSameFile.RED) ? 0 : 1; i < 2; i +<- 1) {
             n +<- 1;
         }
         // NEGATIVE CONTROL -- `global.` past the shadow.
-        for (mut u32 j <- (global.EColor.RED = global.EColor.GREEN) ? 0 : 1; j < 2; j +<- 1) {
+        for (mut u32 j <- (global.EColorSameFile.RED = global.EColorSameFile.GREEN) ? 0 : 1; j < 2; j +<- 1) {
             n +<- 1;
         }
         return n;
     }
 }
 
-u32 outsideCount() {
+u32 outsideCountSameFile() {
     mut u32 n <- 0;
     // ASSERTION 3 -- E0436: a private member reached from outside its scope.
-    for (mut u32 i <- Vault.secret; i < 4; i +<- 1) {
+    for (mut u32 i <- VaultSameFile.secret; i < 4; i +<- 1) {
         n +<- 1;
     }
     // NEGATIVE CONTROL -- a public member of the same scope.
-    for (mut u32 j <- Vault.open; j < 4; j +<- 1) {
+    for (mut u32 j <- VaultSameFile.open; j < 4; j +<- 1) {
         n +<- 1;
     }
     return n;
 }
 
-u32 main() {
-    return outsideCount();
+u32 entrySameFile() {
+    return outsideCountSameFile();
 }

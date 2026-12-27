@@ -9,7 +9,7 @@
 // does. `Sensor* sensor_get()` returns a pointer, `int *p` is a pointer, and
 // `open_it(int **out)` takes a pointer to one -- each read as one level less
 // made C++ that g++ rejects.
-#include "cpp_pointers.hpp"
+#include "../../../tests/bugs/issue-2058-cpp-declarator-pointers/cpp_pointers.hpp"
 
 #include <stdint.h>
 

@@ -10,21 +10,21 @@
 // test-execution
 // #1701: a `wrap` global keeps its own overflow behavior behind a shadowing
 // `u8` local. It was clamped as a u8 and stayed at 4294967295.
-uint32_t x = 4294967295U;
+uint32_t xWrapGlobal = 4294967295U;
 
-uint8_t f(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `x` emitted as `f__x` (a plain `x` would hide the file-scope `x` for the rest of its scope, so `global.x` would reach the local). */
-    const uint8_t f__x = 1U;
-    x += 1U;
-    return f__x;
+uint8_t fWrapGlobal(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `xWrapGlobal` emitted as `fWrapGlobal__xWrapGlobal` (a plain `xWrapGlobal` would hide the file-scope `xWrapGlobal` for the rest of its scope, so `global.xWrapGlobal` would reach the local). */
+    const uint8_t fWrapGlobal__xWrapGlobal = 1U;
+    xWrapGlobal += 1U;
+    return fWrapGlobal__xWrapGlobal;
 }
 
-int main(void) {
-    const uint8_t local = f();
+uint32_t runWrapGlobal(void) {
+    const uint8_t local = fWrapGlobal();
     if (local != 1) {
         return 2U;
     }
-    if (x != 0) {
+    if (xWrapGlobal != 0) {
         return 1U;
     }
     return 0U;

@@ -22,7 +22,7 @@ struct WideBuffer {
     u32 used;
 }
 
-u32 main() {
+u32 runWith() {
     // Test u8 array member
     mut ByteBuffer bytes;
     bytes.len <- 4;

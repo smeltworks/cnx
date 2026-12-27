@@ -14,11 +14,11 @@ extern "C" {
 
 /* External variables */
 extern uint32_t readIdx;
-extern uint32_t writeIdx;
-extern uint8_t buffer[64];
+extern uint32_t writeIdxMulti;
+extern uint8_t bufferMulti[64];
 
 /* Function prototypes */
-void transfer(void);
+void transferMulti(void);
 
 #ifdef __cplusplus
 }

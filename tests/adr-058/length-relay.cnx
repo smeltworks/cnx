@@ -4,4 +4,4 @@
 
 #include "length-declarations.cnx"
 
-u32 LENGTH_RELAY_MARKER <- 2;
+u32 LENGTH_RELAY_MARKERRelay <- 2;

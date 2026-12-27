@@ -5,12 +5,14 @@
  * atomic read-modify-write requires CMSIS + a core with LDREX/STREX.
  */
 
+#include "atomic-explicit-imported-direct.test.h"
+
 #include "atomic-explicit-leaf.h"
 
 // test-adr: 049
 // ADR-049: an atomic declared in an included file with its implied `mut` or
 // `volatile` written out is as atomic as a bare one there. Each
-// read-modify-write below takes the same atomic form; leafPlain, declared
+// read-modify-write below takes the same atomic form; leafPlainLeaf, declared
 // `atomic` alone, is the control.
 
 #include <stdint.h>
@@ -29,14 +31,14 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-int main(void) {
+void entryExplicit(void) {
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&leafPlain);
+            uint32_t __old = __LDREXW(&leafPlainLeaf);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &leafPlain) == 0) {
+            if (__STREXW(__new, &leafPlainLeaf) == 0) {
                 break;
             }
         } while (1);
@@ -45,9 +47,9 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&leafMut);
+            uint32_t __old = __LDREXW(&leafMutLeaf);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &leafMut) == 0) {
+            if (__STREXW(__new, &leafMutLeaf) == 0) {
                 break;
             }
         } while (1);
@@ -56,9 +58,9 @@ int main(void) {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         uint64_t __operand = 1U;
         do {
-            uint32_t __old = __LDREXW(&leafVolatile);
+            uint32_t __old = __LDREXW(&leafVolatileLeaf);
             uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-            if (__STREXW(__new, &leafVolatile) == 0) {
+            if (__STREXW(__new, &leafVolatileLeaf) == 0) {
                 break;
             }
         } while (1);

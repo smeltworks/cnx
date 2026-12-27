@@ -8,34 +8,34 @@
 #include "lib/pair.cnx"
 #include "lib/pair-header.h"
 
-Pair globalPair <- { a: 1 };
-Pair globalFull <- { a: 1, b: 2 };
-HeaderPoint globalPoint <- { x: 1 };
-HeaderPoint globalPointFull <- { x: 1, y: 2 };
-HeaderValue globalValue <- { whole: 1 };
+PairPair globalPairInitializer <- { a: 1 };
+PairPair globalFullInitializer <- { a: 1, b: 2 };
+HeaderPoint globalPointInitializer <- { x: 1 };
+HeaderPoint globalPointFullInitializer <- { x: 1, y: 2 };
+HeaderValue globalValueInitializer <- { whole: 1 };
 
-scope Holder {
-    Pair member <- { b: 3 };
-    Pair memberFull <- { a: 3, b: 4 };
+scope HolderInitializer {
+    PairPair member <- { b: 3 };
+    PairPair memberFull <- { a: 3, b: 4 };
 
     public u8 method() {
-        Outer local <- { inner: { a: 4, b: 5 } };
-        Outer full <- { inner: { a: 4, b: 5 }, n: 6 };
+        OuterPair local <- { inner: { a: 4, b: 5 } };
+        OuterPair full <- { inner: { a: 4, b: 5 }, n: 6 };
         return local.n + full.n + member.a + memberFull.b;
     }
 }
 
-i32 positions() {
+i32 positionsInitializer() {
     HeaderPoint point <- { y: 2 };
     HeaderValue value <- { bits: 3 };
     mut i32 total <- 0;
-    for (Pair step <- { b: 1 }; total < 3; total +<- 1) {
+    for (PairPair step <- { b: 1 }; total < 3; total +<- 1) {
         total +<- step.b;
     }
     return point.x + value.whole + total;
 }
 
-i32 main() {
-    i32 sum <- globalPair.a + globalFull.b + globalPoint.x + globalPointFull.y + globalValue.whole + Holder.method() + positions();
+i32 entryInitializer() {
+    i32 sum <- globalPairInitializer.a + globalFullInitializer.b + globalPointInitializer.x + globalPointFullInitializer.y + globalValueInitializer.whole + HolderInitializer.method() + positionsInitializer();
     return sum;
 }

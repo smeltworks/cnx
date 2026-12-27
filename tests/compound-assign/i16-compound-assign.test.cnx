@@ -4,7 +4,7 @@
 // Note: Shift operators (<<<-, >><-) are rejected on signed types per MISRA C:2012 Rule 10.1
 // Coverage: Issue #22 - Complete compound assignment operator coverage
 // Range: -32768 to 32767
-u32 main() {
+u32 runAssign() {
     // ===== ADDITION (+<-) =====
     mut i16 val <- 10000;
     val +<- 5000; // pos + pos

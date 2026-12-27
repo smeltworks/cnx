@@ -12,7 +12,7 @@
 // a C++ namespace. The typedef must name it the way the prototype does,
 // `hw::Dev&`. Spelling it from a primitive-only map emitted the C join
 // `hw__Dev` with no `&`, and g++ rejected the header.
-#include "hw-dev.hpp"
+#include "../../../../../tests/bugs/issue-1929-one-callback-builder/hw-dev.hpp"
 
 #include <stdint.h>
 
@@ -20,15 +20,15 @@ void onDev(hw::Dev& d) {
     d.x = 7;
 }
 
-int32_t useIt(onDev_fp cb) {
+int32_t useItNamespaced(onDev_fp cb) {
     hw::Dev q = {};
     q.x = 0;
     cb(q);
     return q.x;
 }
 
-int main(void) {
-    const int32_t result = useIt(onDev);
+uint32_t runNamespaced(void) {
+    const int32_t result = useItNamespaced(onDev);
     if (result != 7) {
         return 1U;
     }

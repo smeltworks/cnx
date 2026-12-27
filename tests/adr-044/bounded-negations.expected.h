@@ -14,14 +14,15 @@ extern "C" {
 #endif
 
 /* External variables */
-extern int8_t level;
+extern int8_t levelNegations;
 extern int8_t swing;
-extern int8_t edge;
+extern int8_t edgeNegations;
 extern int8_t edgeRing;
 extern int64_t wideRing;
 
 /* Function prototypes */
-uint32_t negations(const int8_t v, const int8_t low, const int64_t wide);
+uint32_t negationsNegations(const int8_t v, const int8_t low, const int64_t wide);
+uint32_t runNegations(void);
 
 #ifdef __cplusplus
 }

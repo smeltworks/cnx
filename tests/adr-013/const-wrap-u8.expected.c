@@ -14,7 +14,7 @@ const uint8_t FULL_CYCLE = 255U;
 
 const uint8_t HALF_CYCLE = 128U;
 
-int main(void) {
+uint32_t runWrapU8(void) {
     const uint8_t full = FULL_CYCLE;
     if (full != 255) {
         return 1U;

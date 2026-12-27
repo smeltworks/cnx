@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Sensor__read(uint8_t cnx_return[4]);
-uint8_t Sensor__firstInside(void);
+void SensorScopeReturn__read(uint8_t cnx_return[4]);
+uint8_t SensorScopeReturn__firstInside(void);
+uint32_t runScopeReturn(void);
 
 #ifdef __cplusplus
 }

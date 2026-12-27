@@ -39,8 +39,8 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
-static const uint32_t cnx_enum_runs_Speed[2U] = {0U, 1U};
+static const uint32_t cnx_enum_runs_GpioModeRead[2U] = {0U, 3U};
+static const uint32_t cnx_enum_runs_SpeedRead[2U] = {0U, 1U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -65,25 +65,25 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // A pattern known only at run time. Written whole, it is clamped into each
 // typed field's enum (ADR-034), so the field reads back that member and the
 // read's own clamp, which a register's hardware value needs, changes nothing.
-uint8_t atRunTime(const uint8_t bits) {
+uint8_t atRunTimeRead(const uint8_t bits) {
     return bits;
 }
 
-GpioMode identity(const GpioMode mode) {
+GpioModeRead identityRead(const GpioModeRead mode) {
     return mode;
 }
 
-Speed passSpeed(const Speed speed) {
+SpeedRead passSpeed(const SpeedRead speed) {
     return speed;
 }
 
-int main(void) {
-    Pins pins = 0;
+uint32_t runRead(void) {
+    PinsRead pins = 0;
     pins = (uint8_t)((pins & ~(0x3U << 0)) | (2U << 0));
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (1U << 2));
     uint32_t seen = 0U;
-    switch ((GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U)) {
-        case GpioMode__Alternate: {
+    switch ((GpioModeRead)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioModeRead, 2U)) {
+        case GpioModeRead__Alternate: {
             seen = 1U;
             break;
         }
@@ -95,33 +95,33 @@ int main(void) {
     if (seen != 1) {
         return 1U;
     }
-    const GpioMode passed = identity((GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U));
-    if (passed != GpioMode__Alternate) {
+    const GpioModeRead passed = identityRead((GpioModeRead)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioModeRead, 2U));
+    if (passed != GpioModeRead__Alternate) {
         return 2U;
     }
     const bool wanted = !false;
-    const GpioMode chosen = (wanted == true) ? (GpioMode)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U) : GpioMode__Input;
-    if (chosen != GpioMode__Alternate) {
+    const GpioModeRead chosen = (wanted == true) ? (GpioModeRead)cnx_clamp_enum((((uint32_t)pins >> 0) & 0x3U), cnx_enum_runs_GpioModeRead, 2U) : GpioModeRead__Input;
+    if (chosen != GpioModeRead__Alternate) {
         return 3U;
     }
-    Device device = {0};
+    DeviceRead device = {0};
     device.pins = (uint8_t)((device.pins & ~(0x3U << 0)) | (1U << 0));
     device.pins = (uint8_t)((device.pins & ~(0x3U << 2)) | (0U << 2));
     device.pins = (uint8_t)((device.pins & ~(0xFU << 4)) | (0U << 4));
     device.id = 0U;
-    if ((GpioMode)cnx_clamp_enum((((uint32_t)device.pins >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U) != GpioMode__Output) {
+    if ((GpioModeRead)cnx_clamp_enum((((uint32_t)device.pins >> 0) & 0x3U), cnx_enum_runs_GpioModeRead, 2U) != GpioModeRead__Output) {
         return 4U;
     }
-    Pins bank[2] = {0};
+    PinsRead bank[2] = {0};
     bank[1] = (uint8_t)((bank[1] & ~(0x3U << 0)) | (3U << 0));
-    const GpioMode fromBank = (GpioMode)cnx_clamp_enum((((uint32_t)bank[1U] >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U);
-    if (fromBank != GpioMode__Analog) {
+    const GpioModeRead fromBank = (GpioModeRead)cnx_clamp_enum((((uint32_t)bank[1U] >> 0) & 0x3U), cnx_enum_runs_GpioModeRead, 2U);
+    if (fromBank != GpioModeRead__Analog) {
         return 5U;
     }
     pins = (uint8_t)((pins & ~(0x3U << 2)) | (0U << 2));
-    pins = cnx_clamp_enum_field_u8(atRunTime(0x0CU), 0x3U, 2U, cnx_enum_runs_Speed, 2U);
-    const Speed speed = passSpeed((Speed)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), cnx_enum_runs_Speed, 2U));
-    if (speed != Speed__Fast) {
+    pins = cnx_clamp_enum_field_u8(atRunTimeRead(0x0CU), 0x3U, 2U, cnx_enum_runs_SpeedRead, 2U);
+    const SpeedRead speed = passSpeed((SpeedRead)cnx_clamp_enum((((uint32_t)pins >> 2) & 0x3U), cnx_enum_runs_SpeedRead, 2U));
+    if (speed != SpeedRead__Fast) {
         return 6U;
     }
     return 0U;

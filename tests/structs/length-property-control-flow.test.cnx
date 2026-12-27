@@ -1,15 +1,15 @@
 // test-execution
 // Regression test: .length in control flow expressions
 // Tests if, while, for, and switch with .length property
-struct Packet {
+struct PacketControlFlow {
     u32 header;
     u16 pktLength;
     u8 type;
     u64 payload;
 }
 
-u32 main() {
-    mut Packet pkt;
+u32 runControlFlow() {
+    mut PacketControlFlow pkt;
     pkt.header <- 0xDEADBEEF;
     pkt.pktLength <- 256;
     pkt.type <- 1;

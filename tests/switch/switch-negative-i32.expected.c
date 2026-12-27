@@ -12,61 +12,61 @@
 // test-execution
 // Issue #107: Negative Case Labels - i32 Type
 // Tests: negative literals with i32 switch expressions
-int32_t result = 0;
+int32_t resultNegativeI32 = 0;
 
 // Test i32 with various negative values
 void testI32Values(const int32_t val) {
     switch (val) {
         case -2147483648: {
-            result = 1;
+            resultNegativeI32 = 1;
             break;
         }
         case -2147483647: {
-            result = 2;
+            resultNegativeI32 = 2;
             break;
         }
         case -1000000: {
-            result = 3;
+            resultNegativeI32 = 3;
             break;
         }
         case -32769: {
-            result = 4;
+            resultNegativeI32 = 4;
             break;
         }
         case -32768: {
-            result = 5;
+            resultNegativeI32 = 5;
             break;
         }
         case -1: {
-            result = 6;
+            resultNegativeI32 = 6;
             break;
         }
         case 0: {
-            result = 7;
+            resultNegativeI32 = 7;
             break;
         }
         case 32767: {
-            result = 8;
+            resultNegativeI32 = 8;
             break;
         }
         case 32768: {
-            result = 9;
+            resultNegativeI32 = 9;
             break;
         }
         case 1000000: {
-            result = 10;
+            resultNegativeI32 = 10;
             break;
         }
         case 2147483646: {
-            result = 11;
+            resultNegativeI32 = 11;
             break;
         }
         case 2147483647: {
-            result = 12;
+            resultNegativeI32 = 12;
             break;
         }
         default: {
-            result = 99;
+            resultNegativeI32 = 99;
             break;
         }
     }
@@ -76,37 +76,37 @@ void testI32Values(const int32_t val) {
 void testI32Hex(const int32_t val) {
     switch (val) {
         case -0x80000000: {
-            result = 20;
+            resultNegativeI32 = 20;
             break;
         }
         case -0x10000: {
-            result = 21;
+            resultNegativeI32 = 21;
             break;
         }
         case -0x8000: {
-            result = 22;
+            resultNegativeI32 = 22;
             break;
         }
         case -0xFF: {
-            result = 23;
+            resultNegativeI32 = 23;
             break;
         }
         case 0x00: {
-            result = 24;
+            resultNegativeI32 = 24;
             break;
         }
         case 0x7FFFFFFF: {
-            result = 25;
+            resultNegativeI32 = 25;
             break;
         }
         default: {
-            result = 99;
+            resultNegativeI32 = 99;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runNegativeI32(void) {
     const int32_t minVal = (int32_t)INT32_MIN;
     const int32_t minPlus1 = -2147483647;
     const int32_t negMillion = -1000000;
@@ -121,81 +121,81 @@ int main(void) {
     const int32_t maxVal = 2147483647;
     const int32_t other = 12345;
     testI32Values(minVal);
-    if (result != 1) {
+    if (resultNegativeI32 != 1) {
         return 1U;
     }
     testI32Values(minPlus1);
-    if (result != 2) {
+    if (resultNegativeI32 != 2) {
         return 2U;
     }
     testI32Values(negMillion);
-    if (result != 3) {
+    if (resultNegativeI32 != 3) {
         return 3U;
     }
     testI32Values(neg32769);
-    if (result != 4) {
+    if (resultNegativeI32 != 4) {
         return 4U;
     }
     testI32Values(neg32768);
-    if (result != 5) {
+    if (resultNegativeI32 != 5) {
         return 5U;
     }
     testI32Values(negOne);
-    if (result != 6) {
+    if (resultNegativeI32 != 6) {
         return 6U;
     }
     testI32Values(zero);
-    if (result != 7) {
+    if (resultNegativeI32 != 7) {
         return 7U;
     }
     testI32Values(pos32767);
-    if (result != 8) {
+    if (resultNegativeI32 != 8) {
         return 8U;
     }
     testI32Values(pos32768);
-    if (result != 9) {
+    if (resultNegativeI32 != 9) {
         return 9U;
     }
     testI32Values(posMillion);
-    if (result != 10) {
+    if (resultNegativeI32 != 10) {
         return 10U;
     }
     testI32Values(maxMinus1);
-    if (result != 11) {
+    if (resultNegativeI32 != 11) {
         return 11U;
     }
     testI32Values(maxVal);
-    if (result != 12) {
+    if (resultNegativeI32 != 12) {
         return 12U;
     }
     testI32Values(other);
-    if (result != 99) {
+    if (resultNegativeI32 != 99) {
         return 13U;
     }
     testI32Hex(minVal);
-    if (result != 20) {
+    if (resultNegativeI32 != 20) {
         return 14U;
     }
     const int32_t neg65536 = -65536;
     testI32Hex(neg65536);
-    if (result != 21) {
+    if (resultNegativeI32 != 21) {
         return 15U;
     }
     testI32Hex(neg32768);
-    if (result != 22) {
+    if (resultNegativeI32 != 22) {
         return 16U;
     }
     const int32_t neg255 = -255;
     testI32Hex(neg255);
-    if (result != 23) {
+    if (resultNegativeI32 != 23) {
         return 17U;
     }
     testI32Hex(zero);
-    if (result != 24) {
+    if (resultNegativeI32 != 24) {
         return 18U;
     }
     testI32Hex(maxVal);
-    if (result != 25) {
+    if (resultNegativeI32 != 25) {
         return 19U;
     }
     return 0U;

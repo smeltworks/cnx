@@ -6,7 +6,7 @@
 // control: settle(Callback) takes the callback as it is.
 #include "choose.h"
 
-void run() {
+void runNoOverload() {
     mut Callback handler <- c_report;
     i32 settled <- settle(handler);
     i32 chosen <- choose(handler);

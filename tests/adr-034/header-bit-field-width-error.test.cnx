@@ -9,26 +9,26 @@
 
 #include "header-bit-field-width.h"
 
-mut WReg r;
+mut WReg rWidth;
 
-void main() {
+void entryWidth() {
     u8 v <- 9;
 
     // NEGATIVE CONTROLS -- each stays silent.
-    r.sum <- 7;
-    r.mode <- v[0, 3];
-    r.wide <- 127;
-    r.rest <- 1;
-    r.five <- 31;
-    r.lit <- 255;
-    r.paren <- 255;
-    u8 m <- r.mode;
-    u8 low <- r.lit;
+    rWidth.sum <- 7;
+    rWidth.mode <- v[0, 3];
+    rWidth.wide <- 127;
+    rWidth.rest <- 1;
+    rWidth.five <- 31;
+    rWidth.lit <- 255;
+    rWidth.paren <- 255;
+    u8 m <- rWidth.mode;
+    u8 low <- rWidth.lit;
 
     // ASSERTIONS
-    r.sum <- 13;
-    r.wide <- 128;
-    r.five <- 32;
-    r.lit <- 300;
-    r.paren <- 256;
+    rWidth.sum <- 13;
+    rWidth.wide <- 128;
+    rWidth.five <- 32;
+    rWidth.lit <- 300;
+    rWidth.paren <- 256;
 }

@@ -7,7 +7,7 @@ bool globalTrue <- true;
 bool globalFalse <- false;
 
 // 2. Struct with bool members
-struct Flags {
+struct FlagsBoolContexts {
     bool enabled;
     bool active;
 }
@@ -20,12 +20,12 @@ bool negate(bool value) {
     return !value;
 }
 
-bool identity(bool value) {
+bool identityBoolContexts(bool value) {
     return value;
 }
 
 // 5. Main with validations (unique error codes)
-u32 main() {
+u32 runBoolContexts() {
 
     // Test global variables
     if (globalTrue != true) {
@@ -48,7 +48,7 @@ u32 main() {
     if (negResult2 != true) {
         return 4;
     }
-    bool idResult <- identity(localTrue);
+    bool idResult <- identityBoolContexts(localTrue);
     if (idResult != true) {
         return 5;
     }
@@ -60,7 +60,7 @@ u32 main() {
     }
 
     // Test struct members
-    mut Flags flags;
+    mut FlagsBoolContexts flags;
     flags.enabled <- true;
     flags.active <- false;
     if (flags.enabled != true) {

@@ -13,16 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Inner {
+typedef struct InnerNestedField {
     char name[9];
-} Inner;
-typedef struct Outer {
+} InnerNestedField;
+typedef struct OuterNestedField {
     uint32_t id;
-    Inner inner;
-} Outer;
+    InnerNestedField inner;
+} OuterNestedField;
 
 /* External variables */
-extern Outer g;
+extern OuterNestedField gNestedField;
+
+/* Function prototypes */
+uint32_t runNestedField(void);
 
 #ifdef __cplusplus
 }

@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "ticks.h"
+#include "../../../../../tests/bugs/issue-header-system-type/ticks.h"
 
 #ifdef __cplusplus
 extern "C" {

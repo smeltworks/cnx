@@ -8,9 +8,9 @@
 #include <stdint.h>
 
 // #1699's helper: the scope, reopened by each fixture beside it, and a
-// file-scope `f32 x` that a `this.x` must not read
-const float x = 1.5;
+// file-scope `f32 xLi` that a `this.xLi` must not read
+const float xLi = 1.5;
 
-/* Scope: Lib */
-const uint32_t Lib__x = 300U;
-const uint8_t Lib__arr[4] = {0};
+/* Scope: LibLi */
+const uint32_t LibLi__xLi = 300U;
+const uint8_t LibLi__arr[4] = {0};

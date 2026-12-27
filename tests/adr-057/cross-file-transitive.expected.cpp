@@ -48,15 +48,15 @@ uint32_t Report__readTally(void) {
 // A top-level function with a shadowing local: ADR-057 with no enclosing scope,
 // in a fixture that reaches another file. `shadow-outside-any-scope` covers this
 // same-file; the include boundary is a separate matrix column.
-extern const uint32_t spare = 40U;
+extern const uint32_t spareFileTransitive = 40U;
 
-uint32_t detached(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `spare` emitted as `detached__spare` (a plain `spare` would hide the file-scope `spare` for the rest of its scope, so `global.spare` would reach the local). */
-    const uint32_t detached__spare = 6U;
-    return detached__spare;
+uint32_t detachedFileTransitive(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `spareFileTransitive` emitted as `detachedFileTransitive__spareFileTransitive` (a plain `spareFileTransitive` would hide the file-scope `spareFileTransitive` for the rest of its scope, so `global.spareFileTransitive` would reach the local). */
+    const uint32_t detachedFileTransitive__spareFileTransitive = 6U;
+    return detachedFileTransitive__spareFileTransitive;
 }
 
-int main(void) {
+uint32_t runFileTransitive(void) {
     const uint32_t smoothed = Filter__smooth(1U);
     if (smoothed != 3) {
         return 1U;
@@ -66,11 +66,11 @@ int main(void) {
     if (tally != 7) {
         return 2U;
     }
-    const uint32_t detachedValue = detached();
+    const uint32_t detachedValue = detachedFileTransitive();
     if (detachedValue != 6) {
         return 3U;
     }
-    if (spare != 40) {
+    if (spareFileTransitive != 40) {
         return 4U;
     }
     return 0U;

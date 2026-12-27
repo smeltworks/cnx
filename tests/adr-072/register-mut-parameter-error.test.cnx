@@ -4,22 +4,22 @@
 // ADR-072 ruling 12, E0943: `mut` does not apply to a register parameter.
 // Each member's access mode (rw, ro, wo, w1c, w1s) governs its writes.
 
-register Port {
+register PortMut {
     0x00 rw u32 DR,
     0x04 ro u32 PSR,
 }
 
-Port GPIO1(0x401B8000);
+PortMut GPIO1Mut(0x401B8000);
 
-void drive(mut Port p) {
+void driveMut(mut PortMut p) {
     p.DR <- 0xFF;
 }
 
-u32 status(u8 pin, mut Port p) {
+u32 statusMut(u8 pin, mut PortMut p) {
     return p.PSR >> pin;
 }
 
-scope Board {
+scope BoardMut {
     register Latch {
         0x00 rw u32 Q,
     }
@@ -30,12 +30,12 @@ scope Board {
 }
 
 // negative control: without `mut`, a member is written by its access mode
-void driveReadOnly(Port p) {
+void driveReadOnly(PortMut p) {
     p.DR <- 0xFF;
 }
 
-void main() {
-    drive(GPIO1);
-    u32 s <- status(1, GPIO1);
-    driveReadOnly(GPIO1);
+void entryMut() {
+    driveMut(GPIO1Mut);
+    u32 s <- statusMut(1, GPIO1Mut);
+    driveReadOnly(GPIO1Mut);
 }

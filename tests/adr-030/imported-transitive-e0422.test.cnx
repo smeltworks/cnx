@@ -4,41 +4,41 @@
 
 #include "adr-030-relay.cnx"
 
-u32 g <- laterGlobal();
+u32 gTransitiveE0422 <- laterGlobalTransitiveE0422();
 
-void top() {
+void topTransitiveE0422() {
     u32 seen <- libValue() + RELAY_LIMIT;
-    u32 a <- laterTop();
-    for (u32 i <- laterFor(); i < 3; i +<- 1) {
+    u32 a <- laterTopTransitiveE0422();
+    for (u32 i <- laterForTransitiveE0422(); i < 3; i +<- 1) {
         u32 c <- i;
     }
 }
 
-scope S {
-    u32 m <- laterMember();
+scope STransitiveE0422 {
+    u32 m <- laterMemberTransitiveE0422();
 
     public void go() {
         u32 seen <- libValue() + RELAY_LIMIT;
-        u32 b <- laterMethod();
+        u32 b <- laterMethodTransitiveE0422();
     }
 }
 
-u32 laterGlobal() {
+u32 laterGlobalTransitiveE0422() {
     return 1;
 }
 
-u32 laterTop() {
+u32 laterTopTransitiveE0422() {
     return 1;
 }
 
-u32 laterFor() {
+u32 laterForTransitiveE0422() {
     return 1;
 }
 
-u32 laterMember() {
+u32 laterMemberTransitiveE0422() {
     return 1;
 }
 
-u32 laterMethod() {
+u32 laterMethodTransitiveE0422() {
     return 1;
 }

@@ -17,8 +17,9 @@ uint32_t processBuffer(const uint8_t data[8], const uint8_t len);
 uint32_t processHeader(const uint8_t header[4]);
 uint32_t processPayload(const uint8_t payload[16], const uint8_t len);
 uint32_t testBasicArrayMemberPassing(void);
-uint32_t testMultipleArrayMembers(void);
+uint32_t testMultipleArrayMembersArra(void);
 uint32_t testArrayMemberInCondition(void);
+uint32_t runArra(void);
 
 #ifdef __cplusplus
 }

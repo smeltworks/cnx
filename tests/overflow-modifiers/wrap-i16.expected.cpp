@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "wrap-i16.test.hpp"
+
 #include <stdint.h>
 
 // test-execution
 // Tests: wrap modifier for i16 type (-32768 to 32767)
 // Validates: overflow wraps to -32768, underflow wraps to 32767
 // Issue #19: Add wrap modifier tests for all integer types
-int main(void) {
+uint32_t runWrapI16(void) {
     int16_t val = 32767;
     val = static_cast<int16_t>((val + 1));
     if (val != -32768) {

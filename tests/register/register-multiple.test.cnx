@@ -1,31 +1,31 @@
 #pragma target cortex-m7
 // ADR-004: Multiple registers in same file
 // Tests: defining and using multiple register blocks
-register GpioPort {
+register GpioPortRegisterMultiple {
     0x00 rw u32 DR,
     0x04 rw u32 GDIR,
 }
 
-GpioPort GPIOA(0x40020000);
+GpioPortRegisterMultiple GPIOARegisterMultiple(0x40020000);
 
-GpioPort GPIOB(0x40020400);
+GpioPortRegisterMultiple GPIOB(0x40020400);
 
-register Timer {
+register TimerRegisterMultiple {
     0x00 rw u32 CR,
     0x04 ro u32 CNT,
 }
 
-Timer TIMER(0x40000000);
+TimerRegisterMultiple TIMERRegisterMultiple(0x40000000);
 
-void main() {
+void entryRegisterMultiple() {
     // Configure GPIO A as output
-    GPIOA.GDIR <- 0xFF;
-    GPIOA.DR <- 0x01;
+    GPIOARegisterMultiple.GDIR <- 0xFF;
+    GPIOARegisterMultiple.DR <- 0x01;
 
     // Configure GPIO B as input
     GPIOB.GDIR <- 0x00;
     u32 input <- GPIOB.DR;
 
     // Read timer count
-    u32 count <- TIMER.CNT;
+    u32 count <- TIMERRegisterMultiple.CNT;
 }

@@ -8,7 +8,7 @@
 // test-execution
 // #2063: a callback parameter whose type name begins with `const`
 // (`constraint_t`) is not const, so a `mut constraint_t` callback matches `Cb`.
-#include "api.h"
+#include "../../../../../tests/bugs/issue-2063-callback-const-prefix/api.h"
 
 #include <stdint.h>
 
@@ -16,7 +16,7 @@ void onConstraint(constraint_t* c) {
     c->v = 1;
 }
 
-int main(void) {
+uint32_t runPrefix(void) {
     register_cb(onConstraint);
     constraint_t c = {};
     c.v = 0;

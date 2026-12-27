@@ -11,18 +11,18 @@ u64[4] timestamps <- [
 ];
 
 // Size inference
-u64[] counters <- [100, 200, 300, 400, 500];
+u64[] countersU64 <- [100, 200, 300, 400, 500];
 
 // Fill syntax - zero initialized buffer
-u64[100] buffer <- [0*];
+u64[100] bufferU64 <- [0*];
 
 // Fill syntax - ones
-u64[50] ones <- [1*];
+u64[50] onesU64 <- [1*];
 
 // Const lookup table (factorials)
 u64[] factorials <- [1, 1, 2, 6, 24, 120, 720, 5040, 40320, 362880];
 
-u32 main() {
+u32 runU64() {
 
     // Test explicit initialization access
     if (timestamps[0] != 1000000000000) {
@@ -39,35 +39,35 @@ u32 main() {
     }
 
     // Test size inference
-    if (counters[0] != 100) {
+    if (countersU64[0] != 100) {
         return 5;
     }
-    if (counters[2] != 300) {
+    if (countersU64[2] != 300) {
         return 6;
     }
-    if (counters[4] != 500) {
+    if (countersU64[4] != 500) {
         return 7;
     }
 
     // Test fill syntax - zeros
-    if (buffer[0] != 0) {
+    if (bufferU64[0] != 0) {
         return 8;
     }
-    if (buffer[50] != 0) {
+    if (bufferU64[50] != 0) {
         return 9;
     }
-    if (buffer[99] != 0) {
+    if (bufferU64[99] != 0) {
         return 10;
     }
 
     // Test fill syntax - ones
-    if (ones[0] != 1) {
+    if (onesU64[0] != 1) {
         return 11;
     }
-    if (ones[25] != 1) {
+    if (onesU64[25] != 1) {
         return 12;
     }
-    if (ones[49] != 1) {
+    if (onesU64[49] != 1) {
         return 13;
     }
 
@@ -87,7 +87,7 @@ u32 main() {
     // Test iteration and accumulation
     mut u64 sum <- 0;
     for (mut u32 i <- 0; i < 5; i +<- 1) {
-        sum +<- counters[i];
+        sum +<- countersU64[i];
     }
     if (sum != 1500) {
         return 17; // 100+200+300+400+500
@@ -136,10 +136,10 @@ u32 main() {
     if (timestamps.type_element_count != 4) {
         return 26;
     }
-    if (counters.type_element_count != 5) {
+    if (countersU64.type_element_count != 5) {
         return 27;
     }
-    if (buffer.type_element_count != 100) {
+    if (bufferU64.type_element_count != 100) {
         return 28;
     }
 
@@ -147,7 +147,7 @@ u32 main() {
     if (timestamps[0].type_bit_length != 64) {
         return 29;
     }
-    if (counters[0].type_bit_length != 64) {
+    if (countersU64[0].type_bit_length != 64) {
         return 30;
     }
 

@@ -13,24 +13,24 @@
 //
 // `Dev` is an incomplete typedef, so ADR-030 makes a `Dev` parameter a `Dev*`,
 // and that pointer IS the handle. Forwarding the parameter must pass the
-// pointer unchanged. It was emitted `aPoke((*d))` -- a dereference of an
+// pointer unchanged. It was emitted `aPokeSameFile((*d))` -- a dereference of an
 // incomplete type, which gcc rejects -- while the transpiler exited 0.
 //
 // Controls, which the fix must leave alone:
 //   - the same parameter forwarded to a C function stays `dev_poke(d)`;
-//   - an opaque LOCAL forwarded to the same cnx function stays `aPoke(e)`.
+//   - an opaque LOCAL forwarded to the same cnx function stays `aPokeSameFile(e)`.
 // The complete-struct control is `complete-struct-control.test.cnx`.
-#include "dev.h"
+#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #include <stdint.h>
 
-void aPoke(Dev* d) {
+void aPokeSameFile(Dev* d) {
     dev_poke(d);
 }
 
 // The defect: `d` was rendered `(*d)` here.
-void configure(Dev* d) {
-    aPoke(d);
+void configureSameFile(Dev* d) {
+    aPokeSameFile(d);
 }
 
 // Control: forwarded to a C function.
@@ -41,27 +41,27 @@ void cForward(Dev* d) {
 // Control: an opaque local forwarded to the same cnx function.
 int32_t localForward(void) {
     Dev* e = dev_create();
-    aPoke(e);
-    aPoke(e);
+    aPokeSameFile(e);
+    aPokeSameFile(e);
     const int32_t n = dev_pokes(e);
     return n;
 }
 
-int main(void) {
+uint32_t runSameFile(void) {
     Dev* d = dev_create();
-    configure(d);
+    configureSameFile(d);
     const int32_t afterForward = dev_pokes(d);
     if (afterForward != 1) {
-        return 1;
+        return 1U;
     }
     cForward(d);
     const int32_t afterC = dev_pokes(d);
     if (afterC != 2) {
-        return 2;
+        return 2U;
     }
     const int32_t viaLocal = localForward();
     if (viaLocal != 2) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

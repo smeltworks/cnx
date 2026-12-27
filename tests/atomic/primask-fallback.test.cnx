@@ -1,10 +1,10 @@
 #pragma target cortex-m0
 
-atomic u32 counter <- 0;
+atomic u32 counterPrimask <- 0;
 
-atomic wrap u16 ticks <- 0;
+atomic wrap u16 ticksPrimask <- 0;
 
-void increment() {
-    counter +<- 1;
-    ticks +<- 1;
+void incrementPrimask() {
+    counterPrimask +<- 1;
+    ticksPrimask +<- 1;
 }

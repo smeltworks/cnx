@@ -11,26 +11,26 @@
 
 #include <stdint.h>
 
-// Valid: return type IS ESpnCategory - unqualified enum should work
-ESpnCategory getCategory(const uint16_t spn) {
+// Valid: return type IS ESpnCategoryCross - unqualified enum should work
+ESpnCategoryCross getCategoryValid(const uint16_t spn) {
     if (spn == 100) {
-        return ESpnCategory__SPN_CAT_PRESSURE;
+        return ESpnCategoryCross__SPN_CAT_PRESSURE;
     }
-    return ESpnCategory__SPN_CAT_UNKNOWN;
+    return ESpnCategoryCross__SPN_CAT_UNKNOWN;
 }
 
 // Valid: switch on enum type with unqualified case labels
-uint32_t categoryToValue(const ESpnCategory cat) {
+uint32_t categoryToValue(const ESpnCategoryCross cat) {
     switch (cat) {
-        case ESpnCategory__SPN_CAT_TEMPERATURE: {
+        case ESpnCategoryCross__SPN_CAT_TEMPERATURE: {
             return 0U;
             break;
         }
-        case ESpnCategory__SPN_CAT_PRESSURE: {
+        case ESpnCategoryCross__SPN_CAT_PRESSURE: {
             return 1U;
             break;
         }
-        case ESpnCategory__SPN_CAT_UNKNOWN: {
+        case ESpnCategoryCross__SPN_CAT_UNKNOWN: {
             return 2U;
             break;
         }
@@ -41,24 +41,24 @@ uint32_t categoryToValue(const ESpnCategory cat) {
     return 99U;
 }
 
-int main(void) {
-    ESpnCategory cat = getCategory(100U);
-    if (cat != ESpnCategory__SPN_CAT_PRESSURE) {
+uint32_t runValid(void) {
+    ESpnCategoryCross cat = getCategoryValid(100U);
+    if (cat != ESpnCategoryCross__SPN_CAT_PRESSURE) {
         return 1U;
     }
-    cat = getCategory(0U);
-    if (cat != ESpnCategory__SPN_CAT_UNKNOWN) {
+    cat = getCategoryValid(0U);
+    if (cat != ESpnCategoryCross__SPN_CAT_UNKNOWN) {
         return 2U;
     }
-    const uint32_t val1 = categoryToValue(ESpnCategory__SPN_CAT_TEMPERATURE);
+    const uint32_t val1 = categoryToValue(ESpnCategoryCross__SPN_CAT_TEMPERATURE);
     if (val1 != 0) {
         return 3U;
     }
-    const uint32_t val2 = categoryToValue(ESpnCategory__SPN_CAT_PRESSURE);
+    const uint32_t val2 = categoryToValue(ESpnCategoryCross__SPN_CAT_PRESSURE);
     if (val2 != 1) {
         return 4U;
     }
-    const uint32_t val3 = categoryToValue(ESpnCategory__SPN_CAT_UNKNOWN);
+    const uint32_t val3 = categoryToValue(ESpnCategoryCross__SPN_CAT_UNKNOWN);
     if (val3 != 2) {
         return 5U;
     }

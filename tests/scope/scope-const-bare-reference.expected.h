@@ -15,6 +15,7 @@ extern "C" {
 /* Function prototypes */
 uint32_t Foo__getConstant(void);
 uint8_t Foo__useInExpression(void);
+uint32_t runBareReference(void);
 
 #ifdef __cplusplus
 }

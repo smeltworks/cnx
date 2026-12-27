@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "callback-parameters.h"
+#include "../../../tests/bugs/issue-1609-callback-parameter-taking/callback-parameters.h"
 
 #ifdef __cplusplus
 extern "C" {

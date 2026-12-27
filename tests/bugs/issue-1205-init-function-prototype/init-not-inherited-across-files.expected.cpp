@@ -15,6 +15,6 @@
 
 #include <stdint.h>
 
-uint32_t readPlain(const Plain& p) {
+uint32_t readPlain(const PlainNot& p) {
     return p.count;
 }

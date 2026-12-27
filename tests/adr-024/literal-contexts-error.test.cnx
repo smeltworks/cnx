@@ -4,17 +4,17 @@
 // A literal must fit its target's range wherever it lands.
 
 // NEGATIVE CONTROL -- the boundary each assertion is one past.
-u8 exactlyFull <- 255;
+u8 exactlyFullContexts <- 255;
 
 // ASSERTION -- global variable context.
-u8 atFileScope <- 256;
+u8 atFileScopeContexts <- 256;
 
-void f() {
+void fContexts() {
     // ASSERTION -- top-level function context.
     u8 local <- 256;
 }
 
-scope S {
+scope SContexts {
     // ASSERTION -- scope member context.
     u8 member <- 256;
 

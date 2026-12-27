@@ -9,56 +9,56 @@
 // NEGATIVE CONTROLS: a sum that fits keeps its bits, MODE included, and a
 // difference that saturates at 0 leaves MODE at Idle, a member.
 
-enum Mode {
+enum ModeSaturate {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlSaturate {
+    ModeSaturate MODE[2],
     COUNT[6]
 }
 
-bitmap24 Wide {
-    Mode MODE[2],
+bitmap24 WideSaturate {
+    ModeSaturate MODE[2],
     COUNT[22]
 }
 
-u32 add(u8 start, u8 step) {
-    mut Control c <- start;
+u32 addSaturate(u8 start, u8 step) {
+    mut ControlSaturate c <- start;
     c +<- step;
     return c;
 }
 
 u32 addWhole(u8 start, u8 step) {
-    Control c <- start;
-    Control sum <- c + step;
+    ControlSaturate c <- start;
+    ControlSaturate sum <- c + step;
     return sum;
 }
 
 u32 subtract(u8 start, u8 step) {
-    mut Control c <- start;
+    mut ControlSaturate c <- start;
     c -<- step;
     return c;
 }
 
-u32 multiply(u8 start, u8 step) {
-    mut Control c <- start;
+u32 multiplySaturate(u8 start, u8 step) {
+    mut ControlSaturate c <- start;
     c *<- step;
     return c;
 }
 
-u32 wideAdd(u16 high, u16 step) {
-    mut Wide w <- 0xFFFF00;
+u32 wideAddSaturate(u16 high, u16 step) {
+    mut WideSaturate w <- 0xFFFF00;
     w +<- high;
     w +<- step;
     return w;
 }
 
-i32 main() {
+u32 runSaturate() {
     // 0x10D saturates at 0xFF, then MODE 3 is clamped to Fault: 0xFE
-    u32 over <- add(0xFD, 0x10);
+    u32 over <- addSaturate(0xFD, 0x10);
     if (over != 0xFE) {
         return 1;
     }
@@ -67,7 +67,7 @@ i32 main() {
         return 2;
     }
     // 0x41 * 4 is 0x104: 0xFF, then 0xFE
-    u32 product <- multiply(0x41, 4);
+    u32 product <- multiplySaturate(0x41, 4);
     if (product != 0xFE) {
         return 3;
     }
@@ -78,20 +78,20 @@ i32 main() {
     }
     // CONTROLS: 0x05 + 0x10 fits, MODE Run kept; 0x06 + 0x01 puts 3 in
     // MODE with no saturation, which is clamped to Fault
-    u32 fits <- add(0x05, 0x10);
+    u32 fits <- addSaturate(0x05, 0x10);
     if (fits != 0x15) {
         return 5;
     }
-    u32 clamped <- add(0x06, 0x01);
+    u32 clamped <- addSaturate(0x06, 0x01);
     if (clamped != 0x06) {
         return 6;
     }
     // A bitmap24 saturates at 0xFFFFFF, then MODE is clamped: 0xFFFFFE
-    u32 wideOver <- wideAdd(0x00F1, 0x0020);
+    u32 wideOver <- wideAddSaturate(0x00F1, 0x0020);
     if (wideOver != 0xFFFFFE) {
         return 7;
     }
-    u32 wideFits <- wideAdd(0x0011, 0x0020);
+    u32 wideFits <- wideAddSaturate(0x0011, 0x0020);
     if (wideFits != 0xFFFF31) {
         return 8;
     }

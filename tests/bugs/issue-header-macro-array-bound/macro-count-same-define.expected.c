@@ -8,7 +8,7 @@
 // test-execution
 // twice.h defines TWICE as 4 twice. The same body twice is one value, so
 // twice has 4 elements and mode 4 bits, as C reads them.
-#include "lib/twice.h"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/twice.h"
 
 #include <stdint.h>
 
@@ -25,14 +25,14 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a - (uint8_t)b);
 }
 
-uint8_t copy[4] = {0};
+uint8_t copyDefine[4] = {0};
 
-twice_reg_t r = {0};
+twice_reg_t rDefine = {0};
 
-int main(void) {
+uint32_t runDefine(void) {
     if (4 != 4) {
         return 1U;
     }
-    r.mode = 15U;
-    return cnx_clamp_sub_u8(r.mode, 15U);
+    rDefine.mode = 15U;
+    return cnx_clamp_sub_u8(rDefine.mode, 15U);
 }

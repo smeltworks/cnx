@@ -14,14 +14,14 @@
 // its C name declares -- `S__Cfg`, `S__Mode`, `S__Flags` -- as every other
 // type position reads it. Before, `sizeof` emitted the source spelling, which
 // C does not declare; since #1975 the size is ADR-058's `.type_byte_length`. A
-// global type is the control: `Pair.type_byte_length`.
-/* Scope: S */
+// global type is the control: `PairSizeofType.type_byte_length`.
+/* Scope: SSizeofType */
 
 typedef enum {
-    S__Mode__A = 0,
-    S__Mode__B = 1
-} S__Mode;
-/* Bitmap: S__Flags
+    SSizeofType__Mode__A = 0,
+    SSizeofType__Mode__B = 1
+} SSizeofType__Mode;
+/* Bitmap: SSizeofType__Flags
  *   f0: bit 0
  *   f1: bit 1
  *   f2: bit 2
@@ -31,54 +31,54 @@ typedef enum {
  *   f6: bit 6
  *   f7: bit 7
  */
-typedef uint8_t S__Flags;
-typedef struct S__Cfg {
+typedef uint8_t SSizeofType__Flags;
+typedef struct SSizeofType__Cfg {
     uint8_t a;
     uint32_t b;
-} S__Cfg;
+} SSizeofType__Cfg;
 
-uint32_t S__cfgSize(void) {
+uint32_t SSizeofType__cfgSize(void) {
     return 5;
 }
 
-uint32_t S__cfgValueSize(void) {
-    const S__Cfg c = { .a = 0U, .b = 0U };
+uint32_t SSizeofType__cfgValueSize(void) {
+    const SSizeofType__Cfg c = { .a = 0U, .b = 0U };
     return 5;
 }
 
-uint32_t S__modeSize(void) {
+uint32_t SSizeofType__modeSize(void) {
     return 1;
 }
 
-uint32_t S__modeValueSize(void) {
-    const S__Mode m = S__Mode__A;
+uint32_t SSizeofType__modeValueSize(void) {
+    const SSizeofType__Mode m = SSizeofType__Mode__A;
     return 1;
 }
 
-uint32_t S__flagsSize(void) {
+uint32_t SSizeofType__flagsSize(void) {
     return 1;
 }
 
-uint32_t S__pairSize(void) {
+uint32_t SSizeofType__pairSize(void) {
     return 5;
 }
 
-int main(void) {
-    const uint32_t cfg = S__cfgSize();
-    const uint32_t cfgValue = S__cfgValueSize();
+uint32_t runSizeofType(void) {
+    const uint32_t cfg = SSizeofType__cfgSize();
+    const uint32_t cfgValue = SSizeofType__cfgValueSize();
     if (cfg != cfgValue) {
         return 1U;
     }
-    const uint32_t mode = S__modeSize();
-    const uint32_t modeValue = S__modeValueSize();
+    const uint32_t mode = SSizeofType__modeSize();
+    const uint32_t modeValue = SSizeofType__modeValueSize();
     if (mode != modeValue) {
         return 2U;
     }
-    const uint32_t flags = S__flagsSize();
+    const uint32_t flags = SSizeofType__flagsSize();
     if (flags != 1) {
         return 3U;
     }
-    const uint32_t pair = S__pairSize();
+    const uint32_t pair = SSizeofType__pairSize();
     if (pair != 5) {
         return 4U;
     }

@@ -7,7 +7,7 @@ u32 getVal() {
     return 0xAABBCCDD;
 }
 
-u32 runSliceCallNoCitation() {
+u32 runCitation() {
     mut u32[8] arr;
     arr[0, 4] <- getVal();
 

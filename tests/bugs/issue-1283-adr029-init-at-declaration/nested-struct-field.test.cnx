@@ -1,7 +1,7 @@
 // test-adr: 029
 // #1570: a field whose type is a struct with an ADR-029 default holds that
 // default -- for a scalar field and every element of an array field.
-u32 onSample(u32 input) {
+u32 onSampleNested(u32 input) {
     return input + 1;
 }
 // ADR-015 makes a read before any write E0381, so no program observes a
@@ -9,16 +9,16 @@ u32 onSample(u32 input) {
 // Each is `mut`: a read-only struct is given every field where it is
 // declared (E0966), and that declaration would assert nothing here.
 
-struct Inner {
-    onSample handler;
+struct InnerNested {
+    onSampleNested handler;
     u8 v;
 }
 
-struct Outer {
-    Inner inner;
-    Inner[2] inners;
+struct OuterNested {
+    InnerNested inner;
+    InnerNested[2] inners;
 }
 
-mut Outer globalOuter;
+mut OuterNested globalOuterNested;
 
-mut Outer o;
+mut OuterNested oNested;

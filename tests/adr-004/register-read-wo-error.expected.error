@@ -1,4 +1,4 @@
-32:18 error[E0870]: cannot read from write-only register member 'COMMAND' (CONTROL_REG.COMMAND has 'wo' access modifier)
+32:22 error[E0870]: cannot read from write-only register member 'COMMAND' (CONTROL_REG.COMMAND has 'wo' access modifier)
        help: A `wo` register member is hardware that returns nothing meaningful when read (ADR-004). Read the register's own readable member, or keep a shadow copy of what was written.
 36:17 error[E0870]: cannot read from write-only register member 'COMMAND' (CONTROL_REG.COMMAND has 'wo' access modifier)
        help: A `wo` register member is hardware that returns nothing meaningful when read (ADR-004). Read the register's own readable member, or keep a shadow copy of what was written.

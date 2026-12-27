@@ -6,7 +6,7 @@
 // the PR head `Un` was 6 and `Der` 1; `Bf.type_byte_length` reached the C++).
 #include "classes.hpp"
 
-u32 main() {
+u32 entryCppLayout() {
     u32 shared <- Un.type_byte_length;
     u32 derived <- Der.type_byte_length;
     u32 packed <- Bf.type_byte_length;

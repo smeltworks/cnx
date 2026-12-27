@@ -4,10 +4,10 @@
 // mut lets the pointer be reassigned; the characters stay C's.
 #include <string.h>
 
-mut cstring label <- "a";
-string<16> haystack <- "hello world";
+mut cstring labelMutConst <- "a";
+string<16> haystackMutConst <- "hello world";
 
-scope Board {
+scope BoardMutConst {
     mut cstring name;
     // Read-only: one const, never `const const char*` (#2348 review)
     cstring tag <- "tag";
@@ -28,14 +28,14 @@ scope Board {
     }
 }
 
-u32 main() {
-    label <- "bc";
-    u64 labelLength <- strlen(label);
+u32 runMutConst() {
+    labelMutConst <- "bc";
+    u64 labelLength <- strlen(labelMutConst);
     if (labelLength != 2) {
         return 1;
     }
 
-    mut cstring c_found <- strstr(haystack, "world");
+    mut cstring c_found <- strstr(haystackMutConst, "world");
     if (c_found = C_NULL) {
         return 2;
     }
@@ -44,7 +44,7 @@ u32 main() {
         return 3;
     }
 
-    c_found <- strstr(haystack, "lo");
+    c_found <- strstr(haystackMutConst, "lo");
     if (c_found = C_NULL) {
         return 4;
     }
@@ -53,21 +53,21 @@ u32 main() {
         return 5;
     }
 
-    cstring c_fixed <- strstr(haystack, "hello");
+    cstring c_fixed <- strstr(haystackMutConst, "hello");
     if (c_fixed = C_NULL) {
         return 6;
     }
-    i32 order <- strcmp(c_fixed, haystack);
+    i32 order <- strcmp(c_fixed, haystackMutConst);
     if (order != 0) {
         return 7;
     }
 
-    Board.rename();
-    u64 boardLength <- Board.nameLength();
+    BoardMutConst.rename();
+    u64 boardLength <- BoardMutConst.nameLength();
     if (boardLength != 5) {
         return 8;
     }
-    u64 tagLength <- Board.tagLength();
+    u64 tagLength <- BoardMutConst.tagLength();
     if (tagLength != 3) {
         return 9;
     }

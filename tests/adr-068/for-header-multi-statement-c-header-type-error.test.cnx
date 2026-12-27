@@ -8,7 +8,7 @@
 
 // NEGATIVE CONTROL -- the same write in the body, and a plain header type
 // written in the header.
-void controls() {
+void controlsCType() {
     atomic int_fast16_t f <- 0;
     mut int_fast16_t plain <- 0;
     for (mut u8 i <- 0; i < 3; plain +<- 1) {
@@ -16,7 +16,7 @@ void controls() {
     }
 }
 
-void main() {
+void entryCType() {
     atomic int_fast16_t f <- 0;
     // ASSERTION -- E0715 in the update clause
     for (mut u8 i <- 0; i < 3; f +<- 1) {}

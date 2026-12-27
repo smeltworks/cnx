@@ -4,12 +4,12 @@
 
 #include "const-pointer-cb.h"
 
-void fill(mut u8 buf) {
+void fillCallbackConst(mut u8 buf) {
     buf <- 7;
 }
 
-u32 main() {
-    global.set_fill(fill);
+u32 runCallbackConst() {
+    global.set_fill(fillCallbackConst);
     mut u8 b <- 0;
     global.run_fill(b);
     if (b != 7) {

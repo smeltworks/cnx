@@ -9,19 +9,19 @@
 
 // ADR-029: Test callback assignment
 // test-adr: 029
-void onReceive(const Message* msg) {
+void onReceiveAssign(const MessageAssign* msg) {
 }
 
 // User's custom handler (same signature, not used as a type)
-void myHandler(const Message* msg) {
+void myHandlerAssign(const MessageAssign* msg) {
 }
 
-Controller Controller_init(void) {
-    Controller value = { ._handler = onReceive };
+ControllerAssign ControllerAssign_init(void) {
+    ControllerAssign value = { ._handler = onReceiveAssign };
     return value;
 }
 
-void test(void) {
-    Controller c = { ._handler = onReceive };
-    c._handler = myHandler;
+void testAssign(void) {
+    ControllerAssign c = { ._handler = onReceiveAssign };
+    c._handler = myHandlerAssign;
 }

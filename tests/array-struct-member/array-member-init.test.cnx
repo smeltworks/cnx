@@ -15,7 +15,7 @@ scope ArrayMemberInit {
     }
 }
 
-u32 main() {
+u32 runArrayInit() {
     // Test struct with array - individual assignment
     mut ArrayMemberInit.Config cfg;
     cfg.version <- 1;

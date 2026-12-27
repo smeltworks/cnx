@@ -14,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t getValue(void);
-bool checkValue(void);
+uint32_t getValueCondition(void);
+bool checkValueCondition(void);
+uint32_t runCondition(void);
 
 #ifdef __cplusplus
 }

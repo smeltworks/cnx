@@ -12,20 +12,20 @@
 // fold now, in every dimension. A `bool` array's bits are no whole bytes, so
 // its bytes round up (ADR-058). The fixed-size array is the control, whose
 // lengths were already folded.
-#include "sizes.h"
+#include "../../../../../tests/bugs/issue-1668-macro-length/sizes.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-const uint8_t buf[BUF_SIZE] = {0};
+const uint8_t bufLengths[BUF_SIZE] = {0};
 
-const uint16_t grid[2][BUF_SIZE] = {0};
+const uint16_t gridLengths[2][BUF_SIZE] = {0};
 
-const uint8_t fixed[4] = {0};
+const uint8_t fixedLengths[4] = {0};
 
-const bool flags[BUF_SIZE] = {0};
+const bool flagsLengths[BUF_SIZE] = {0};
 
-int main(void) {
+uint32_t runLengths(void) {
     const uint32_t bits = ((uint32_t)(BUF_SIZE) * 8U);
     const uint32_t bytes = ((uint32_t)(BUF_SIZE) * 1U);
     const uint32_t gridBits = ((uint32_t)2U * (BUF_SIZE) * 16U);

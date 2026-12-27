@@ -24,42 +24,42 @@ static inline int32_t cnx_clamp_neg_i32(int32_t a) {
 // test-execution
 // ADR-022: Basic ternary operator test
 // Tests: simple relational conditions with parentheses
-uint32_t getMax(const uint32_t a, const uint32_t b) {
+uint32_t getMaxTernaryBasic(const uint32_t a, const uint32_t b) {
     return (a > b) ? a : b;
 }
 
-uint32_t getMin(const uint32_t a, const uint32_t b) {
+uint32_t getMinTernaryBasic(const uint32_t a, const uint32_t b) {
     return (a < b) ? a : b;
 }
 
-int32_t getAbs(const int32_t x) {
+int32_t getAbsTernaryBasic(const int32_t x) {
     return (x < 0) ? cnx_clamp_neg_i32(x) : x;
 }
 
-int main(void) {
+uint32_t runTernaryBasic(void) {
     const uint32_t a = 10U;
     const uint32_t b = 20U;
     const uint32_t c = 30U;
     const uint32_t d = 5U;
     const int32_t neg = -5;
     const int32_t pos = 7;
-    const uint32_t maxResult1 = getMax(a, b);
+    const uint32_t maxResult1 = getMaxTernaryBasic(a, b);
     if (maxResult1 != 20) {
         return 1U;
     }
-    const uint32_t maxResult2 = getMax(c, d);
+    const uint32_t maxResult2 = getMaxTernaryBasic(c, d);
     if (maxResult2 != 30) {
         return 2U;
     }
-    const uint32_t minResult = getMin(a, b);
+    const uint32_t minResult = getMinTernaryBasic(a, b);
     if (minResult != 10) {
         return 3U;
     }
-    const int32_t absResult1 = getAbs(neg);
+    const int32_t absResult1 = getAbsTernaryBasic(neg);
     if (absResult1 != 5) {
         return 4U;
     }
-    const int32_t absResult2 = getAbs(pos);
+    const int32_t absResult2 = getAbsTernaryBasic(pos);
     if (absResult2 != 7) {
         return 5U;
     }

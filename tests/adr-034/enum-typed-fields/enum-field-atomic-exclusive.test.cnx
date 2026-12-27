@@ -4,33 +4,33 @@
 // write is an LDREX/STREX loop. The loop holds the written value as the enum
 // and converts it where it is masked (MISRA C:2012 Rules 10.1 and 10.3).
 
-enum GpioMode {
+enum GpioModeExclusive {
     Input,
     Output,
     Alternate,
     Analog
 }
 
-bitmap8 Pair {
-    GpioMode MODE0[2],
-    GpioMode MODE1[2],
+bitmap8 PairExclusive {
+    GpioModeExclusive MODE0[2],
+    GpioModeExclusive MODE1[2],
     Reserved[4]
 }
 
-atomic Pair shared <- 0;
+atomic PairExclusive sharedExclusive <- 0;
 
-void set(GpioMode mode) {
-    shared.MODE0 <- GpioMode.Output;
-    shared.MODE1 <- mode;
+void setExclusive(GpioModeExclusive mode) {
+    sharedExclusive.MODE0 <- GpioModeExclusive.Output;
+    sharedExclusive.MODE1 <- mode;
 }
 
-u32 main() {
-    set(GpioMode.Analog);
-    if (shared != 0x0D) {
+u32 entryExclusive() {
+    setExclusive(GpioModeExclusive.Analog);
+    if (sharedExclusive != 0x0D) {
         return 1;
     }
-    GpioMode read <- shared.MODE1;
-    if (read != GpioMode.Analog) {
+    GpioModeExclusive read <- sharedExclusive.MODE1;
+    if (read != GpioModeExclusive.Analog) {
         return 2;
     }
     return 0;

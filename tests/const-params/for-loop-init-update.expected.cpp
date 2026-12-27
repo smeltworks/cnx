@@ -23,33 +23,33 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Tests: For loop init and update expressions should be walked for modifying calls
 // This tests that function calls in for-init and for-update are detected
-/* Scope: Handler */
+/* Scope: HandlerForLoop */
 
-uint8_t Handler__setValue(Config& cfg, const uint32_t val) {
+uint8_t HandlerForLoop__setValue(ConfigForLoop& cfg, const uint32_t val) {
     cfg.value = val;
     return 0U;
 }
 
-uint32_t Handler__getNext(Config& cfg, const uint32_t current) {
+uint32_t HandlerForLoop__getNext(ConfigForLoop& cfg, const uint32_t current) {
     cfg.value = cnx_clamp_add_u32(current, 1U);
     return cnx_clamp_add_u32(current, 1U);
 }
 
 // For loop with modifying call in the UPDATE part
-void handleForUpdate(Config& config) {
-    for (uint32_t i = 0U; i < 1; i = Handler__getNext(config, i)) {
+void handleForUpdate(ConfigForLoop& config) {
+    for (uint32_t i = 0U; i < 1; i = HandlerForLoop__getNext(config, i)) {
     }
 }
 
 // For loop with modifying call in the INIT part (via forAssignment)
-void handleForInit(Config& config) {
+void handleForInit(ConfigForLoop& config) {
     uint32_t start = 0U;
-    for (start = Handler__setValue(config, 10U); start < 1; start = cnx_clamp_add_u32(start, 1U)) {
+    for (start = HandlerForLoop__setValue(config, 10U); start < 1; start = cnx_clamp_add_u32(start, 1U)) {
     }
 }
 
-int main(void) {
-    Config cfg = {};
+uint32_t runForLoop(void) {
+    ConfigForLoop cfg = {};
     cfg.value = 0U;
     handleForUpdate(cfg);
     if (cfg.value != 1) {

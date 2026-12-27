@@ -2,9 +2,9 @@
 // must also bring in the bitmap's definition (#1453, #1514).
 #include "bitmaps.cnx"
 
-scope Periph {
+scope PeriphPeriph {
     public register ControlBlock {
-        0x00 rw Ctl CR,
+        0x00 rw CtlBitmaps CR,
     }
 
     public ControlBlock CTRL(0x40004000);

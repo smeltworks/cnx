@@ -6,10 +6,10 @@
 
 #include "function-type-parameter.h"
 
-void keep(Handler handler) {}
+void keepType(Handler handler) {}
 
 // NEGATIVE CONTROL: a read-only integer parameter keeps its const
-u32 hold(u32 value) {
+u32 holdType(u32 value) {
     return value;
 }
 
@@ -19,24 +19,24 @@ void notify(Notify callback) {}
 
 // NEGATIVE CONTROL: a typedef whose spelling ends in `)` names no function
 // type, and its read-only parameter keeps its const
-void count(IntLike value) {}
+void countType(IntLike value) {}
 
-// The callback type of `keep` (ADR-029) takes the same const pointer, and
-// the one of `hold` keeps its const
-struct Holder {
-    keep slot;
-    hold check;
+// The callback type of `keepType` (ADR-029) takes the same const pointer, and
+// the one of `holdType` keeps its const
+struct HolderType {
+    keepType slot;
+    holdType check;
 }
 
 // A C parameter that points to a function type takes a function, and a
 // function pointer of that type, as a function pointer typedef's does
-void forward(HandlerPointer handler) {
+void forwardType(HandlerPointer handler) {
     register_handler(handler);
 }
 
 // A parameter of a C function type is already the pointer C passes, so it
 // is passed on as written, never by its address
-void relay(Handler handler) {
+void relayType(Handler handler) {
     register_handler(handler);
 }
 
@@ -47,9 +47,9 @@ void collect() {
     fill_slots(slots);
 }
 
-void install() {
-    keep(twice);
+void installType() {
+    keepType(twice);
     register_handler(twice);
-    Holder holder <- { slot: keep, check: hold };
+    HolderType holder <- { slot: keepType, check: holdType };
     holder.slot(twice);
 }

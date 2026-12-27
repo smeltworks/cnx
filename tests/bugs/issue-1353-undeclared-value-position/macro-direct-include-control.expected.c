@@ -10,8 +10,8 @@
 // #1881 NEGATIVE CONTROL: this file includes macro-header.h itself, so its
 // typedef and its macro are both visible here, beside the .cnx that also
 // includes it.
-#include "macro-header.h"
-#include <macro-bridge.h>
+#include "../../../../../tests/bugs/issue-1353-undeclared-value-position/macro-header.h"
+#include <bugs/issue-1353-undeclared-value-position/macro-bridge.h>
 
 #include <stdint.h>
 
@@ -28,12 +28,12 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a - (uint32_t)b);
 }
 
-shared_point_t sharedOrigin = {0};
+shared_point_t sharedOriginInclude = {0};
 
-int main(void) {
+uint32_t runInclude(void) {
     const uint32_t limit = SHARED_LIMIT_MACRO;
     if (limit != 42) {
         return 1U;
     }
-    return cnx_clamp_sub_u32(macroBridgeFn(), 1U);
+    return cnx_clamp_sub_u32(macroBridgeFnBridge(), 1U);
 }

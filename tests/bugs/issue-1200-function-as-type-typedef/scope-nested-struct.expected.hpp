@@ -13,19 +13,19 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*tickSource_fp)(void);
+typedef uint32_t (*tickSourceScope_fp)(void);
 
 /* Struct definitions */
-typedef struct Timing__Config {
+typedef struct TimingScope__Config {
     uint32_t base;
-    tickSource_fp tick;
-} Timing__Config;
+    tickSourceScope_fp tick;
+} TimingScope__Config;
 
 /* Function prototypes */
-uint32_t tickSource(void);
-uint32_t platformClock(void);
-uint32_t Timing__read(const Timing__Config& timer);
-void demo(void);
+uint32_t tickSourceScope(void);
+uint32_t platformClockScope(void);
+uint32_t TimingScope__read(const TimingScope__Config& timer);
+void demoScope(void);
 
 #ifdef __cplusplus
 }

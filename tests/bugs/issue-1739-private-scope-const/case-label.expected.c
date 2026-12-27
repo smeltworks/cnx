@@ -10,12 +10,12 @@
 // test-execution
 // Tests: a const named as a case label is written as its value -- C switches
 // only on an integer constant expression, which a const object is not
-const uint32_t G = 40U;
+const uint32_t GCase = 40U;
 
-/* Scope: S */
-const uint32_t S__P = 30U;
+/* Scope: SCase */
+const uint32_t SCase__P = 30U;
 
-uint32_t S__pick(const uint32_t v) {
+uint32_t SCase__pick(const uint32_t v) {
     switch (v) {
         case 20U: {
             return 1U;
@@ -36,10 +36,10 @@ uint32_t S__pick(const uint32_t v) {
     }
 }
 
-int main(void) {
-    const uint32_t a = S__pick(20U);
-    const uint32_t b = S__pick(30U);
-    const uint32_t c = S__pick(40U);
+uint32_t runCase(void) {
+    const uint32_t a = SCase__pick(20U);
+    const uint32_t b = SCase__pick(30U);
+    const uint32_t c = SCase__pick(40U);
     if (a != 1) {
         return 1U;
     }

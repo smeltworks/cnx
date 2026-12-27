@@ -3,23 +3,23 @@
 // The cross-file form of `callback-call-args`: the functions that are the
 // callback types are declared in an included `.cnx`. A call through a field of
 // either type still passes a struct argument by address, as a direct call to
-// the function does. It passed the struct by value into a `const Sample*` and
-// a `Sample*` slot.
+// the function does. It passed the struct by value into a `const SampleRemote*` and
+// a `SampleRemote*` slot.
 //
 // Control: the direct calls to the same functions.
 #include "remote.cnx"
 
 struct Readers {
-    readSample onRead;
-    bumpSample onBump;
+    readSampleRemote onRead;
+    bumpSampleRemote onBump;
 }
 
-i32 main() {
+u32 runCr() {
     mut Readers r;
-    r.onRead <- readSample;
-    r.onBump <- bumpSample;
+    r.onRead <- readSampleRemote;
+    r.onBump <- bumpSampleRemote;
 
-    mut Sample s <- { value: 4 };
+    mut SampleRemote s <- { value: 4 };
 
     u32 viaField <- r.onRead(s);
     if (viaField != 4) {
@@ -32,11 +32,11 @@ i32 main() {
     }
 
     // Control.
-    u32 direct <- readSample(s);
+    u32 direct <- readSampleRemote(s);
     if (direct != 7) {
         return 3;
     }
-    bumpSample(s);
+    bumpSampleRemote(s);
     if (s.value != 10) {
         return 4;
     }

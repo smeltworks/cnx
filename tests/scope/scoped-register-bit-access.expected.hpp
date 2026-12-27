@@ -11,7 +11,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Board__toggleLed(void);
+void BoardScopedBit__toggleLed(void);
+void entryScopedBit(void);
 
 #ifdef __cplusplus
 }

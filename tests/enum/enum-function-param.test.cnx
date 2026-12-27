@@ -1,7 +1,7 @@
 // test-coverage: 10-enum-function-param
 // test-execution
 // Tests: Enum as function parameter
-enum Status {
+enum StatusFunctionParam {
     OK <- 0,
     WARNING <- 1,
     ERROR <- 2,
@@ -9,83 +9,83 @@ enum Status {
 }
 
 // Function that takes enum as parameter
-u32 getStatusCode(Status s) {
-    if (s = Status.OK) {
+u32 getStatusCodeFunctionParam(StatusFunctionParam s) {
+    if (s = StatusFunctionParam.OK) {
         return 0;
     }
-    if (s = Status.WARNING) {
+    if (s = StatusFunctionParam.WARNING) {
         return 1;
     }
-    if (s = Status.ERROR) {
+    if (s = StatusFunctionParam.ERROR) {
         return 2;
     }
-    if (s = Status.CRITICAL) {
+    if (s = StatusFunctionParam.CRITICAL) {
         return 3;
     }
     return 99;
 }
 
 // Function that takes enum and returns modified value
-u32 getStatusPriority(Status s) {
-    if (s = Status.CRITICAL) {
+u32 getStatusPriority(StatusFunctionParam s) {
+    if (s = StatusFunctionParam.CRITICAL) {
         return 100;
     }
-    if (s = Status.ERROR) {
+    if (s = StatusFunctionParam.ERROR) {
         return 50;
     }
-    if (s = Status.WARNING) {
+    if (s = StatusFunctionParam.WARNING) {
         return 10;
     }
     return 0;
 }
 
-u32 main() {
+u32 runFunctionParam() {
 
     // Test passing different enum values as parameters
-    mut u32 code <- getStatusCode(Status.OK);
+    mut u32 code <- getStatusCodeFunctionParam(StatusFunctionParam.OK);
     if (code != 0) {
         return 1;
     }
-    code <- getStatusCode(Status.WARNING);
+    code <- getStatusCodeFunctionParam(StatusFunctionParam.WARNING);
     if (code != 1) {
         return 2;
     }
-    code <- getStatusCode(Status.ERROR);
+    code <- getStatusCodeFunctionParam(StatusFunctionParam.ERROR);
     if (code != 2) {
         return 3;
     }
-    code <- getStatusCode(Status.CRITICAL);
+    code <- getStatusCodeFunctionParam(StatusFunctionParam.CRITICAL);
     if (code != 3) {
         return 4;
     }
 
     // Test with enum variable
-    mut Status current <- Status.ERROR;
-    code <- getStatusCode(current);
+    mut StatusFunctionParam current <- StatusFunctionParam.ERROR;
+    code <- getStatusCodeFunctionParam(current);
     if (code != 2) {
         return 5;
     }
 
     // Test priority function
-    mut u32 priority <- getStatusPriority(Status.OK);
+    mut u32 priority <- getStatusPriority(StatusFunctionParam.OK);
     if (priority != 0) {
         return 6;
     }
-    priority <- getStatusPriority(Status.WARNING);
+    priority <- getStatusPriority(StatusFunctionParam.WARNING);
     if (priority != 10) {
         return 7;
     }
-    priority <- getStatusPriority(Status.ERROR);
+    priority <- getStatusPriority(StatusFunctionParam.ERROR);
     if (priority != 50) {
         return 8;
     }
-    priority <- getStatusPriority(Status.CRITICAL);
+    priority <- getStatusPriority(StatusFunctionParam.CRITICAL);
     if (priority != 100) {
         return 9;
     }
 
     // Test with variable
-    current <- Status.CRITICAL;
+    current <- StatusFunctionParam.CRITICAL;
     priority <- getStatusPriority(current);
     if (priority != 100) {
         return 10;

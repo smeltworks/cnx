@@ -7,30 +7,30 @@
 #include "fn-type-lib.cnx"
 #include "fn-type-cb.h"
 
-struct Holder {
-    tick cb;
+struct HolderContexts {
+    tickLib cb;
 }
 
-tick g <- tick;
+tickLib gContexts <- tickLib;
 
 u32 useGlobal() {
-    return g.marker;
+    return gContexts.marker;
 }
 
-u32 useLocal() {
-    tick t <- tick;
+u32 useLocalContexts() {
+    tickLib t <- tickLib;
     return t.marker;
 }
 
-u32 useField(Holder h) {
+u32 useFieldContexts(HolderContexts h) {
     return h.cb.marker;
 }
 
-void writeField(mut Holder h) {
+void writeFieldContexts(mut HolderContexts h) {
     h.cb.marker <- 3;
 }
 
-u32 useScoped(Clock.Now n) {
+u32 useScopedContexts(ClockLib.Now n) {
     return n.marker;
 }
 
@@ -38,13 +38,13 @@ u32 useHeader(fn_type_cb_t f) {
     return f.marker;
 }
 
-scope Reader {
-    public u32 read(Clock.Now n) {
+scope ReaderContexts {
+    public u32 read(ClockLib.Now n) {
         return n.marker;
     }
 }
 
-u32 useForHeader(Clock.Now n) {
+u32 useForHeaderContexts(ClockLib.Now n) {
     u32 passes <- 0;
     for (mut u32 i <- n.marker; i < 1; i +<- 1) {}
     return passes;

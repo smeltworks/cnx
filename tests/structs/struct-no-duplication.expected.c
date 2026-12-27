@@ -10,17 +10,17 @@
 // test-execution
 // Tests: Issue #369 - struct definitions should NOT be duplicated in both .h and .c files
 // When generating headers, struct definitions should ONLY appear in the .h file
-/* Scope: Handler */
+/* Scope: HandlerNoDuplication */
 
-uint8_t Handler__process(const MyData* data) {
+uint8_t HandlerNoDuplication__process(const MyData* data) {
     return data->value;
 }
 
-int main(void) {
+uint32_t runNoDuplication(void) {
     MyData data = {0};
     data.value = 42U;
     data.count = 1U;
-    const uint8_t result = Handler__process(&data);
+    const uint8_t result = HandlerNoDuplication__process(&data);
     if (result != 42) {
         return 1U;
     }

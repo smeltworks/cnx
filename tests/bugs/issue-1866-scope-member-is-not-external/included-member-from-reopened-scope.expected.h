@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "scope-lib.h"
 
 #ifdef __cplusplus
@@ -13,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Lib__run(void);
+void LibScope__run(void);
+uint32_t runIncludedReopened(void);
 
 #ifdef __cplusplus
 }

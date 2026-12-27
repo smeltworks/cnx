@@ -13,15 +13,15 @@
 #include <string.h>
 #include <stddef.h>
 
-char buffer[257] = "";
+char bufferLoop[257] = "";
 
 void testLoopPattern(void) {
     FILE* c_file = fopen("data.txt", "r");
     if (c_file != NULL) {
-        const char* c_line = fgets(buffer, 257, c_file);
+        const char* c_line = fgets(bufferLoop, 257, c_file);
         while (c_line != NULL) {
-            (void)printf("%s", buffer);
-            c_line = fgets(buffer, 257, c_file);
+            (void)printf("%s", bufferLoop);
+            c_line = fgets(bufferLoop, 257, c_file);
         }
         (void)fclose(c_file);
     }

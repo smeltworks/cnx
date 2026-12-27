@@ -3,4 +3,8 @@
 #include "SeaDash.hpp"
 
 // Variable with struct initializer using named fields
-SeaDash.Parse.ParseResult parsed <- { data: [0*], count: 0, success: false };
+SeaDash.Parse.ParseResult parsedStruct <- {
+    data: [0*],
+    count: 0,
+    success: false
+};

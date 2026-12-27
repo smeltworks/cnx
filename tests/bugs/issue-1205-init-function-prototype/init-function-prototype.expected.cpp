@@ -10,12 +10,12 @@
 // #1205: an ADR-029 generated init function is a definition with external
 // linkage, so it needs a visible declaration (MISRA C:2012 Rule 8.4). The
 // header must declare it; the .c defines it and includes that header.
-void onSample(const Reading& r) {
+void onSampleFunction(const ReadingFunction& r) {
 }
 
 // Sampler has a callback field, so it gets a generated Sampler_init().
 Sampler Sampler_init(void) {
-    Sampler value = { onSample };
+    Sampler value = { onSampleFunction };
     return value;
 }
 

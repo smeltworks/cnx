@@ -8,16 +8,16 @@
 // it by a typedef's name.
 #include "log-api.h"
 
-mut u8 seen <- 0;
+mut u8 seenWiring <- 0;
 
-void onLog(cstring msg) {
-    seen <- 1;
+void onLogWiring(cstring msg) {
+    seenWiring <- 1;
 }
 
-void wire() {
-    bad_cb_t slot <- onLog;
-    register_bad(onLog);
-    good_cb_t ok <- onLog;
-    register_good(onLog);
-    frozen_cb_t frozen <- onLog;
+void wireWiring() {
+    bad_cb_t slot <- onLogWiring;
+    register_bad(onLogWiring);
+    good_cb_t ok <- onLogWiring;
+    register_good(onLogWiring);
+    frozen_cb_t frozen <- onLogWiring;
 }

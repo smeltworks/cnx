@@ -13,34 +13,35 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Plain
+/* Bitmap: PlainArm
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
-/* Bitmap: Wide
+typedef uint8_t PlainArm;
+/* Bitmap: WideArm
  *   LOW: bits 0-15 (16 bits)
  *   HIGH: bits 16-31 (16 bits)
  */
-typedef uint32_t Wide;
+typedef uint32_t WideArm;
 
 /* Struct definitions */
-typedef struct Holder {
-    Plain held;
-} Holder;
+typedef struct HolderArm {
+    PlainArm held;
+} HolderArm;
 
 /* External variables */
-extern const Plain ARM;
-extern const Plain OTHER_ARM;
-extern const Plain GROUPED;
-extern const Wide TOP_BIT;
-extern const Wide TOP_SUM;
-extern const Holder HELD;
-extern const Plain LISTED[2];
-extern const Plain PLAIN_ARMS;
+extern const PlainArm ARMArm;
+extern const PlainArm OTHER_ARM;
+extern const PlainArm GROUPED;
+extern const WideArm TOP_BIT;
+extern const WideArm TOP_SUM;
+extern const HolderArm HELDArm;
+extern const PlainArm LISTEDArm[2];
+extern const PlainArm PLAIN_ARMS;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t value);
+uint8_t atRunTimeArm(const uint8_t value);
+uint32_t runArm(void);
 
 #ifdef __cplusplus
 }

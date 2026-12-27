@@ -11,13 +11,13 @@
 // A declaration copied from another array counts its loop in
 // `uint32_t`. A `f32` array writes no other <stdint.h> type, so cnx stopped
 // here with an internal error.
-extern const float pattern[4] = {1.0, 2.0, 3.0, 4.0};
+extern const float patternDeclaration[4] = {1.0, 2.0, 3.0, 4.0};
 
-float lastOf(void) {
+float lastOfDeclaration(void) {
     float copy[4] = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
-        copy[cnx_tmp0] = pattern[cnx_tmp0];
+        copy[cnx_tmp0] = patternDeclaration[cnx_tmp0];
     }
     return copy[3U];
 }

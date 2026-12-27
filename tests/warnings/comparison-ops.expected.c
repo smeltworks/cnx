@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "comparison-ops.test.h"
+
 #include <stdint.h>
 
 // test-no-warnings
@@ -10,7 +12,7 @@
 // Tests: Comparison operations should not trigger -Wsign-compare warnings
 // Validates: Same-type comparisons are warning-free
 // Coverage: Unsigned comparisons, signed comparisons, equality
-int main(void) {
+uint32_t runComparisonOps(void) {
     const uint32_t ua = 100U;
     const uint32_t ub = 200U;
     if (ua > ub) {

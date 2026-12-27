@@ -3,13 +3,13 @@
 // parentheses, as `(value & mask)`. `&` binds tighter than `|`, `^` and `?:`,
 // so each value below wrote bits outside its range. The values are chosen so
 // the unparenthesized form gives a different result.
-bitmap8 Flags {
+bitmap8 FlagsValuePrecedence {
     A,
     B[3],
     C[4]
 }
 
-u32 main() {
+u32 runValuePrecedence() {
     u32 a <- 0x100;
     u32 b <- 0x1;
     u32 c <- 0x13;
@@ -40,7 +40,7 @@ u32 main() {
     mut u8 low8 <- 0;
     low8 <- 0x10;
     u8 one <- 0x1;
-    mut Flags f <- 0;
+    mut FlagsValuePrecedence f <- 0;
     f.B <- (low8 | one)[0, 3];
     if (f.B != 1) {
         return 4;

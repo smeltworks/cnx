@@ -10,12 +10,12 @@
 // test-no-warnings
 // Where a C header leaves the number of arguments open, a call is C's to
 // count, and each of these compiles.
-#include "open-counts.h"
+#include "../../../../../tests/bugs/issue-argument-count/open-counts.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-uint32_t through(const open_unprototyped_t open) {
+uint32_t throughOpen(const open_unprototyped_t open) {
     uint32_t result = 0U;
     if (open != NULL) {
         result = open(1, 2);
@@ -39,7 +39,7 @@ uint32_t openField(const uint32_t first, const uint32_t second) {
     return result;
 }
 
-int main(void) {
+uint32_t runOpen(void) {
     const uint32_t three = 3U;
     const uint32_t four = 4U;
     const uint32_t total = open_total(2U, three, four);
@@ -78,7 +78,7 @@ int main(void) {
     if (any != 34) {
         return 9U;
     }
-    const uint32_t openValue = through(open_two);
+    const uint32_t openValue = throughOpen(open_two);
     if (openValue != 12) {
         return 10U;
     }

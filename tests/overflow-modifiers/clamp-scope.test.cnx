@@ -23,7 +23,7 @@ scope ClampScope {
     }
 }
 
-u32 main() {
+u32 runClampScope() {
 
     // Test 1: Initial value
     mut u8 val <- ClampScope.getBrightness();

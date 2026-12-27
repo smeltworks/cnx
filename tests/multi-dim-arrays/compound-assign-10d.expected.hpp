@@ -15,6 +15,9 @@ extern "C" {
 /* External variables */
 extern uint32_t hyper[2][2][2][2][2][2][2][2][2][2];
 
+/* Function prototypes */
+int32_t entryComp(void);
+
 #ifdef __cplusplus
 }
 #endif

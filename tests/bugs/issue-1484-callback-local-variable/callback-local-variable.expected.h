@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t total;
-extern uint32_t Motor__ticks;
+extern uint32_t totalCallbackLocal;
+extern uint32_t MotorCallbackLocal__ticks;
 
 /* Function prototypes */
-void onTick(const uint32_t ms);
-void Motor__onBeat(const uint32_t n);
-void Motor__runLocal(void);
+void onTickCallbackLocal(const uint32_t ms);
+void MotorCallbackLocal__onBeat(const uint32_t n);
+void MotorCallbackLocal__runLocal(void);
+uint32_t runCallbackLocal(void);
 
 #ifdef __cplusplus
 }

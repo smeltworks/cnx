@@ -5,7 +5,7 @@
 // The initialization analyzer should recognize this and not emit E0381
 #include "CppMessage.hpp"
 
-u32 main() {
+u32 entryCppRead() {
     // Declare without explicit initializer - C++ default constructor runs
     CppMessage message;
 

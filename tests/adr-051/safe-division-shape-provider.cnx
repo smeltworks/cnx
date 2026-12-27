@@ -3,4 +3,4 @@
 
 mut u32 sharedOutput <- 0;
 
-void sharedHelper() {}
+void sharedHelperProvider() {}

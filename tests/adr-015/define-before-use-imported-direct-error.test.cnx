@@ -12,24 +12,24 @@ scope Reader {
     u32 seen <- sharedTotal;
 
     public u32 level() {
-        return sharedLevel;
+        return sharedLevelShared;
     }
 
     public u32 levelAfterReset() {
         sharedReset();
-        return sharedLevel;
+        return sharedLevelShared;
     }
 }
 
 u32 main() {
-    u32 early <- sharedCount;
+    u32 early <- sharedCountShared;
     mut u32 sum <- 0;
-    for (mut u32 i <- sharedCount; i < 2; i +<- 1) {
+    for (mut u32 i <- sharedCountShared; i < 2; i +<- 1) {
         sum +<- i;
     }
     sharedReset();
-    u32 late <- sharedCount;
-    for (mut u32 j <- sharedCount; j < 2; j +<- 1) {
+    u32 late <- sharedCountShared;
+    for (mut u32 j <- sharedCountShared; j < 2; j +<- 1) {
         sum +<- j;
     }
     return early + late + sum;

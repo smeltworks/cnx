@@ -13,16 +13,17 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t table[4];
-extern const uint32_t SIZE;
+extern const uint8_t tableArrayReturn[4];
+extern const uint32_t SIZEArrayReturn;
 
 /* Function prototypes */
-void make(uint8_t cnx_return[4]);
+void makeArrayReturn(uint8_t cnx_return[4]);
 void getTable(uint8_t cnx_return[4]);
 void constant(uint8_t cnx_return[4]);
-void pair(char cnx_return[2][9]);
-void sized(uint8_t cnx_return[4]);
-void grid(uint8_t cnx_return[2][3]);
+void pairArrayReturn(char cnx_return[2][9]);
+void sizedArrayReturn(uint8_t cnx_return[4]);
+void gridArrayReturn(uint8_t cnx_return[2][3]);
+uint32_t runArrayReturn(void);
 
 #ifdef __cplusplus
 }

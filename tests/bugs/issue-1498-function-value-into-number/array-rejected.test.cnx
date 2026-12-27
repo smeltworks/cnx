@@ -8,7 +8,7 @@
 // number cast to a wider one.
 #include "relay.cnx"
 
-void values() {
+void valuesArray() {
     u8[4] table <- [1, 2, 3, 4];
     string<8> name <- "pump";
     u32 whole <- table;

@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "cross-file.test.h"
+
 // test-execution
 // test-adr: 035, 045
 // Issue #1209: a string and an array returned across an include, and from a
@@ -28,40 +30,40 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
     target[capacity] = '\0';
 }
 
-int main(void) {
+uint32_t runCros(void) {
     char n[17] = "";
-    sharedName(n);
+    sharedNameShared(n);
     if (strcmp(n, "shared") != 0) {
         return 1U;
     }
     uint8_t b[4] = {0};
-    sharedBytes(b);
+    sharedBytesShared(b);
     if (b[0U] != 4) {
         return 2U;
     }
     char s[17] = "";
-    Store__name(s);
+    StoreShared__name(s);
     if (strcmp(s, "store") != 0) {
         return 3U;
     }
     uint8_t d[4] = {0};
-    Store__data(d);
+    StoreShared__data(d);
     if (d[3U] != 6) {
         return 4U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp0[4] = {0};
-    Store__data(cnx_tmp0);
+    StoreShared__data(cnx_tmp0);
     const uint8_t second = cnx_tmp0[1U];
     if (second != 8) {
         return 5U;
     }
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp1[17] = {0};
-    sharedName(cnx_tmp1);
+    sharedNameShared(cnx_tmp1);
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp2[17] = {0};
-    Store__name(cnx_tmp2);
+    StoreShared__name(cnx_tmp2);
     char joined[33] = "";
     cnx_string_copy(joined, cnx_tmp1, 32U);
     {

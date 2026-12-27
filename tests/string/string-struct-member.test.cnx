@@ -1,7 +1,7 @@
 // test-execution
 // ADR-045: Test string as struct member
 // Validates: declaration, initialization, properties, comparison, function passing
-struct Person {
+struct PersonStringMember {
     string<64> name;
     string<128> bio;
     u32 age;
@@ -14,18 +14,18 @@ scope StrMember {
     }
 }
 
-u32 getNameLength(Person p) {
+u32 getNameLength(PersonStringMember p) {
     return p.name.value_char_count;
 }
 
-bool compareName(Person p, string<64> expected) {
+bool compareName(PersonStringMember p, string<64> expected) {
     return p.name = expected;
 }
 
-i32 main() {
+u32 runStringMember() {
 
     // Test 1: Basic struct member initialization
-    mut Person alice;
+    mut PersonStringMember alice;
     alice.name <- "Alice";
     alice.bio <- "Software engineer";
     alice.age <- 30;
@@ -62,7 +62,7 @@ i32 main() {
     }
 
     // Test 5: Second struct instance
-    mut Person bob;
+    mut PersonStringMember bob;
     bob.name <- "Bob";
     bob.bio <- "Data scientist";
     bob.age <- 25;
@@ -80,7 +80,7 @@ i32 main() {
     }
 
     // Test 7: Assign same value, compare
-    mut Person charlie;
+    mut PersonStringMember charlie;
     charlie.name <- "Alice"; // Same as alice
     charlie.bio <- "";
     charlie.age <- 0;
@@ -127,7 +127,7 @@ i32 main() {
     }
 
     // Test 11: Empty string member
-    mut Person emptyPerson;
+    mut PersonStringMember emptyPerson;
     emptyPerson.name <- "";
     emptyPerson.bio <- "";
     emptyPerson.age <- 0;

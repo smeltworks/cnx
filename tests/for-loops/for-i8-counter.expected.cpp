@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-i8-counter.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -23,13 +25,13 @@ static inline int8_t cnx_clamp_add_i8(int8_t a, int32_t b) {
 // test-execution
 // For loop tests: i8 as loop counter
 // Tests: i8 type can be used as for-loop counter
-int main(void) {
+uint32_t runI8Counter(void) {
     int8_t sum = 0;
     for (int8_t i = 0; i < 10; i = cnx_clamp_add_i8(i, 1)) {
         sum = cnx_clamp_add_i8(sum, i);
     }
     if (sum == 45) {
-        return 0;
+        return 0U;
     }
-    return 1;
+    return 1U;
 }

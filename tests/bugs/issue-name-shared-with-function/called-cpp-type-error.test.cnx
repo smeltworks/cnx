@@ -38,19 +38,19 @@ u32 templated(callables_template<u8> callables_next) {
     return callables_next(5);
 }
 
-u32 plain(u32 callables_next) {
+u32 plainCpp(u32 callables_next) {
     return callables_next(5);
 }
 
-u32 listed(callables_class[2] callables_next) {
+u32 listedCpp(callables_class[2] callables_next) {
     return callables_next(5);
 }
 
-u32 double(u32 value) {
+u32 doubleCpp(u32 value) {
     return value * 2;
 }
 
 // Both ways the help names are accepted
-u32 called(double held, callables_class value) {
+u32 calledCpp(doubleCpp held, callables_class value) {
     return held(5) + callables_call(value, 5);
 }

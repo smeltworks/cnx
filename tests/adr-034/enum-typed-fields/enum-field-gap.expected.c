@@ -53,9 +53,9 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Level[4U] = {0U, 0U, 2U, 2U};
-static const uint32_t cnx_enum_runs_Priority[4U] = {1U, 1U, 3U, 3U};
-static const uint32_t cnx_enum_runs_Sparse[6U] = {1U, 1U, 4U, 5U, 9U, 9U};
+static const uint32_t cnx_enum_runs_LevelGap[4U] = {0U, 0U, 2U, 2U};
+static const uint32_t cnx_enum_runs_PriorityGap[4U] = {1U, 1U, 3U, 3U};
+static const uint32_t cnx_enum_runs_SparseGap[6U] = {1U, 1U, 4U, 5U, 9U, 9U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -83,21 +83,21 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // read was E0952 and each run-time write E0428.
 // NEGATIVE CONTROLS: a member, and a constant whose bits are a member,
 // written to the field read back unchanged.
-uint8_t atRunTime(const uint8_t bits) {
+uint8_t atRunTimeGap(const uint8_t bits) {
     return bits;
 }
 
-Sparse identity(const Sparse value) {
+SparseGap identityGap(const SparseGap value) {
     return value;
 }
 
-Sparse kindOf(const Holder* h) {
-    return (Sparse)cnx_clamp_enum((((uint32_t)(*h) >> 0) & 0xFU), cnx_enum_runs_Sparse, 6U);
+SparseGap kindOf(const HolderGap* h) {
+    return (SparseGap)cnx_clamp_enum((((uint32_t)(*h) >> 0) & 0xFU), cnx_enum_runs_SparseGap, 6U);
 }
 
-uint32_t clampedTo(const uint8_t raw, const Sparse expected, const uint8_t rest) {
-    const Holder h = cnx_clamp_enum_field_u8(atRunTime(raw), 0xFU, 0U, cnx_enum_runs_Sparse, 6U);
-    const Sparse kind = (Sparse)cnx_clamp_enum((((uint32_t)h >> 0) & 0xFU), cnx_enum_runs_Sparse, 6U);
+uint32_t clampedTo(const uint8_t raw, const SparseGap expected, const uint8_t rest) {
+    const HolderGap h = cnx_clamp_enum_field_u8(atRunTimeGap(raw), 0xFU, 0U, cnx_enum_runs_SparseGap, 6U);
+    const SparseGap kind = (SparseGap)cnx_clamp_enum((((uint32_t)h >> 0) & 0xFU), cnx_enum_runs_SparseGap, 6U);
     uint32_t failed = 0U;
     if (kind != expected) {
         failed = 1U;
@@ -108,65 +108,65 @@ uint32_t clampedTo(const uint8_t raw, const Sparse expected, const uint8_t rest)
     return failed;
 }
 
-int main(void) {
-    const uint32_t below = clampedTo(0x50U, Sparse__One, 5U);
+uint32_t runGap(void) {
+    const uint32_t below = clampedTo(0x50U, SparseGap__One, 5U);
     if (below != 0) {
         return 1U;
     }
-    const uint32_t nearLower = clampedTo(0x62U, Sparse__One, 6U);
+    const uint32_t nearLower = clampedTo(0x62U, SparseGap__One, 6U);
     if (nearLower != 0) {
         return 2U;
     }
-    const uint32_t nearUpper = clampedTo(0x73U, Sparse__Four, 7U);
+    const uint32_t nearUpper = clampedTo(0x73U, SparseGap__Four, 7U);
     if (nearUpper != 0) {
         return 3U;
     }
-    const uint32_t tie = clampedTo(0x87U, Sparse__Five, 8U);
+    const uint32_t tie = clampedTo(0x87U, SparseGap__Five, 8U);
     if (tie != 0) {
         return 4U;
     }
-    const uint32_t nearHighest = clampedTo(0x98U, Sparse__Nine, 9U);
+    const uint32_t nearHighest = clampedTo(0x98U, SparseGap__Nine, 9U);
     if (nearHighest != 0) {
         return 5U;
     }
-    const uint32_t above = clampedTo(0xAFU, Sparse__Nine, 10U);
+    const uint32_t above = clampedTo(0xAFU, SparseGap__Nine, 10U);
     if (above != 0) {
         return 6U;
     }
-    const uint32_t member = clampedTo(0x14U, Sparse__Four, 1U);
+    const uint32_t member = clampedTo(0x14U, SparseGap__Four, 1U);
     if (member != 0) {
         return 7U;
     }
-    Holder c = 0x15;
-    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 2), 0xFU, 0U, cnx_enum_runs_Sparse, 6U);
+    HolderGap c = 0x15;
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 2), 0xFU, 0U, cnx_enum_runs_SparseGap, 6U);
     if (c != 0x15) {
         return 8U;
     }
     c = 0x19;
-    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 7), 0xFU, 0U, cnx_enum_runs_Sparse, 6U);
+    c = cnx_clamp_enum_field_u8(cnx_clamp_add_u8(c, 7), 0xFU, 0U, cnx_enum_runs_SparseGap, 6U);
     if (c != 0x21) {
         return 9U;
     }
-    Holder read = 0x15;
+    HolderGap read = 0x15;
     read = (uint8_t)((read & ~(0xFU << 0)) | (9U << 0));
-    const Sparse kind = (Sparse)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_Sparse, 6U);
-    if (kind != Sparse__Nine) {
+    const SparseGap kind = (SparseGap)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_SparseGap, 6U);
+    if (kind != SparseGap__Nine) {
         return 10U;
     }
-    if ((Sparse)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_Sparse, 6U) != Sparse__Nine) {
+    if ((SparseGap)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_SparseGap, 6U) != SparseGap__Nine) {
         return 11U;
     }
-    const Sparse passed = identity((Sparse)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_Sparse, 6U));
-    if (passed != Sparse__Nine) {
+    const SparseGap passed = identityGap((SparseGap)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_SparseGap, 6U));
+    if (passed != SparseGap__Nine) {
         return 12U;
     }
-    const Sparse returned = kindOf(&read);
-    if (returned != Sparse__Nine) {
+    const SparseGap returned = kindOf(&read);
+    if (returned != SparseGap__Nine) {
         return 13U;
     }
     uint32_t switched = 0U;
-    switch ((Sparse)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_Sparse, 6U)) {
-        case Sparse__Nine: {
+    switch ((SparseGap)cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_SparseGap, 6U)) {
+        case SparseGap__Nine: {
             switched = 1U;
             break;
         }
@@ -178,7 +178,7 @@ int main(void) {
     if (switched != 1) {
         return 14U;
     }
-    const bool low = ((((cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_Sparse, 6U)) & 0x1U)) != 0U);
+    const bool low = ((((cnx_clamp_enum((((uint32_t)read >> 0) & 0xFU), cnx_enum_runs_SparseGap, 6U)) & 0x1U)) != 0U);
     if (low != true) {
         return 15U;
     }
@@ -186,23 +186,23 @@ int main(void) {
     if (bits != 4) {
         return 16U;
     }
-    Gapped g = 0x04;
-    g = cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8(atRunTime(0x09U), 0x3U, 0U, cnx_enum_runs_Level, 4U), 0x3U, 2U, cnx_enum_runs_Priority, 4U);
+    GappedGap g = 0x04;
+    g = cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8(atRunTimeGap(0x09U), 0x3U, 0U, cnx_enum_runs_LevelGap, 4U), 0x3U, 2U, cnx_enum_runs_PriorityGap, 4U);
     if (g != 0x04) {
         return 17U;
     }
-    if ((Priority)cnx_clamp_enum((((uint32_t)g >> 2) & 0x3U), cnx_enum_runs_Priority, 4U) != Priority__Low) {
+    if ((PriorityGap)cnx_clamp_enum((((uint32_t)g >> 2) & 0x3U), cnx_enum_runs_PriorityGap, 4U) != PriorityGap__Low) {
         return 18U;
     }
-    g = cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8(atRunTime(0x0EU), 0x3U, 0U, cnx_enum_runs_Level, 4U), 0x3U, 2U, cnx_enum_runs_Priority, 4U);
-    if ((Level)cnx_clamp_enum((((uint32_t)g >> 0) & 0x3U), cnx_enum_runs_Level, 4U) != Level__High) {
+    g = cnx_clamp_enum_field_u8(cnx_clamp_enum_field_u8(atRunTimeGap(0x0EU), 0x3U, 0U, cnx_enum_runs_LevelGap, 4U), 0x3U, 2U, cnx_enum_runs_PriorityGap, 4U);
+    if ((LevelGap)cnx_clamp_enum((((uint32_t)g >> 0) & 0x3U), cnx_enum_runs_LevelGap, 4U) != LevelGap__High) {
         return 19U;
     }
-    if ((Priority)cnx_clamp_enum((((uint32_t)g >> 2) & 0x3U), cnx_enum_runs_Priority, 4U) != Priority__High) {
+    if ((PriorityGap)cnx_clamp_enum((((uint32_t)g >> 2) & 0x3U), cnx_enum_runs_PriorityGap, 4U) != PriorityGap__High) {
         return 20U;
     }
     g = 0x06;
-    if ((Level)cnx_clamp_enum((((uint32_t)g >> 0) & 0x3U), cnx_enum_runs_Level, 4U) != Level__High) {
+    if ((LevelGap)cnx_clamp_enum((((uint32_t)g >> 0) & 0x3U), cnx_enum_runs_LevelGap, 4U) != LevelGap__High) {
         return 21U;
     }
     return 0U;

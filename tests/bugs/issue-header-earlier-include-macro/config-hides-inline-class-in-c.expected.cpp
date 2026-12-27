@@ -3,17 +3,19 @@
  * A safer C for embedded systems
  */
 
+#include "config-hides-inline-class-in-c.test.hpp"
+
 // test-cpp-only
 // test-execution
 // c-only-api-config.h hides InlineCounter from C alone. A C++ build reads
 // inline-counter-in-cpp.h as g++ does, and its class's access label shares a
 // line with the brace, so it is still C++, and data still has 4 elements.
-#include "lib/c-only-api-config.h"
-#include "lib/inline-counter-in-cpp.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-api-config.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/inline-counter-in-cpp.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runInline(void) {
     const uint32_t n = 4;
     if (n != 4) {
         return 1U;

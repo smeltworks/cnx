@@ -3,7 +3,7 @@
 // told from one it has
 #include "message.h"
 
-u32 main() {
+u32 entryMembers() {
     Header header <- { kind: 1, value: 2 };
     u32 value <- header.value;
     u32 missing <- header.missing;

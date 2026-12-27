@@ -6,7 +6,7 @@
 // its own field overflowed the stack. All three are E0867 now.
 #include "layouts.h"
 
-u32 main() {
+u32 entryLayout() {
     u32 shared <- AnonUnion.type_byte_length;
     u32 hidden <- AnonStruct.type_byte_length;
     u32 cycle <- bar.type_byte_length;

@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint16_t sumAtU8(const uint8_t a, const uint8_t b);
+uint32_t runWidening(void);
 
 #ifdef __cplusplus
 }

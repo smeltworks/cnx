@@ -3,65 +3,67 @@
  * A safer C for embedded systems
  */
 
+#include "string-compare-exec.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
 // test-execution
 // ADR-045: Validate string comparison operators at runtime
-int main(void) {
+uint32_t runCompare(void) {
     const char a[33] = "Hello";
     const char b[33] = "Hello";
     if (strcmp(a, b) != 0) {
-        return 1;
+        return 1U;
     }
     if (strcmp(a, b) != 0) {
-        return 2;
+        return 2U;
     }
     if (strcmp(a, "Hello") != 0) {
-        return 3;
+        return 3U;
     }
     const char c[33] = "World";
     if (strcmp(a, c) == 0) {
-        return 4;
+        return 4U;
     }
     if (strcmp(a, c) == 0) {
-        return 5;
+        return 5U;
     }
     if (strcmp(c, "World") != 0) {
-        return 6;
+        return 6U;
     }
     const char upper[33] = "HELLO";
     if (strcmp(a, upper) == 0) {
-        return 7;
+        return 7U;
     }
     if (strcmp(a, upper) == 0) {
-        return 8;
+        return 8U;
     }
     const char prefix[33] = "Hell";
     const char suffix[33] = "ello";
     if (strcmp(a, prefix) == 0) {
-        return 9;
+        return 9U;
     }
     if (strcmp(a, suffix) == 0) {
-        return 10;
+        return 10U;
     }
     const char empty1[33] = "";
     const char empty2[33] = "";
     if (strcmp(empty1, empty2) != 0) {
-        return 11;
+        return 11U;
     }
     if (strcmp(empty1, a) == 0) {
-        return 12;
+        return 12U;
     }
     const char bigHello[65] = "Hello";
     if (strcmp(a, bigHello) != 0) {
-        return 13;
+        return 13U;
     }
     if (strcmp(a, bigHello) != 0) {
-        return 14;
+        return 14U;
     }
     if (strcmp("Hello", a) != 0) {
-        return 15;
+        return 15U;
     }
-    return 0;
+    return 0U;
 }

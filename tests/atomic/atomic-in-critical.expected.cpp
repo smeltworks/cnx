@@ -61,13 +61,13 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-volatile uint32_t sharedCounter = 0U;
+volatile uint32_t sharedCounterCritical = 0U;
 
-volatile uint16_t sequence = 0U;
+volatile uint16_t sequenceCritical = 0U;
 
-uint8_t buffer[64] = {};
+uint8_t bufferCritical[64] = {};
 
-uint32_t writeIdx = 0U;
+uint32_t writeIdxCritical = 0U;
 
 // Atomic operation within critical section
 void criticalUpdate(void) {
@@ -78,9 +78,9 @@ void criticalUpdate(void) {
             /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
             uint64_t __operand = 1U;
             do {
-                uint32_t __old = __LDREXW(&sharedCounter);
+                uint32_t __old = __LDREXW(&sharedCounterCritical);
                 uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-                if (__STREXW(__new, &sharedCounter) == 0) {
+                if (__STREXW(__new, &sharedCounterCritical) == 0) {
                     break;
                 }
             } while (1);
@@ -89,9 +89,9 @@ void criticalUpdate(void) {
             /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
             uint16_t __operand = 1U;
             do {
-                uint16_t __old = __LDREXH(&sequence);
+                uint16_t __old = __LDREXH(&sequenceCritical);
                 uint16_t __new = __old + __operand;
-                if (__STREXH(__new, &sequence) == 0) {
+                if (__STREXH(__new, &sequenceCritical) == 0) {
                     break;
                 }
             } while (1);
@@ -105,15 +105,15 @@ void enqueueWithCount(const uint8_t data) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        buffer[writeIdx] = data;
-        writeIdx = cnx_clamp_add_u32(writeIdx, 1U);
+        bufferCritical[writeIdxCritical] = data;
+        writeIdxCritical = cnx_clamp_add_u32(writeIdxCritical, 1U);
         {
             /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
             uint64_t __operand = 1U;
             do {
-                uint32_t __old = __LDREXW(&sharedCounter);
+                uint32_t __old = __LDREXW(&sharedCounterCritical);
                 uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-                if (__STREXW(__new, &sharedCounter) == 0) {
+                if (__STREXW(__new, &sharedCounterCritical) == 0) {
                     break;
                 }
             } while (1);
@@ -131,9 +131,9 @@ void batchUpdate(const uint32_t delta) {
             /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
             uint64_t __operand = delta;
             do {
-                uint32_t __old = __LDREXW(&sharedCounter);
+                uint32_t __old = __LDREXW(&sharedCounterCritical);
                 uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-                if (__STREXW(__new, &sharedCounter) == 0) {
+                if (__STREXW(__new, &sharedCounterCritical) == 0) {
                     break;
                 }
             } while (1);
@@ -142,9 +142,9 @@ void batchUpdate(const uint32_t delta) {
             /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
             uint16_t __operand = 1U;
             do {
-                uint16_t __old = __LDREXH(&sequence);
+                uint16_t __old = __LDREXH(&sequenceCritical);
                 uint16_t __new = __old + __operand;
-                if (__STREXH(__new, &sequence) == 0) {
+                if (__STREXH(__new, &sequenceCritical) == 0) {
                     break;
                 }
             } while (1);
@@ -158,14 +158,14 @@ void conditionalIncrement(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        if (sharedCounter < 1000) {
+        if (sharedCounterCritical < 1000) {
             {
                 /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
                 uint64_t __operand = 1U;
                 do {
-                    uint32_t __old = __LDREXW(&sharedCounter);
+                    uint32_t __old = __LDREXW(&sharedCounterCritical);
                     uint32_t __new = cnx_clamp_add_u32(__old, __operand);
-                    if (__STREXW(__new, &sharedCounter) == 0) {
+                    if (__STREXW(__new, &sharedCounterCritical) == 0) {
                         break;
                     }
                 } while (1);
@@ -175,7 +175,7 @@ void conditionalIncrement(void) {
     }
 }
 
-int main(void) {
+void entryCritical(void) {
     criticalUpdate();
     enqueueWithCount(0xABU);
     batchUpdate(10U);

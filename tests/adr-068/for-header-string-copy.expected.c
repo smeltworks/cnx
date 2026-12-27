@@ -42,7 +42,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // #2234: a string copy is one cnx_string_copy call (#2207), so a for header
 // holds it, in the init and in the update alike: a literal, a string variable,
 // a ternary, through a struct field and through an array element.
-int main(void) {
+uint32_t runFor(void) {
     uint8_t n = 0U;
     char s[9] = "";
     const char other[5] = "zz";
@@ -69,9 +69,9 @@ int main(void) {
         return 4U;
     }
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Packet cnx_tmp0 = { .name = { 0 } };
+    PacketFor cnx_tmp0 = { .name = { 0 } };
     cnx_string_copy(cnx_tmp0.name, "", 8U);
-    Packet p = cnx_tmp0;
+    PacketFor p = cnx_tmp0;
     n = 0U;
     for (cnx_string_copy(p.name, "fld", 8U); n < 2; cnx_string_copy(p.name, "end", 8U)) {
         n = cnx_clamp_add_u8(n, 1U);

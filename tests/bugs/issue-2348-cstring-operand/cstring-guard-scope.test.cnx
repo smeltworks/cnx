@@ -5,46 +5,46 @@
 // runs, so a guard at its top level holds after the loop.
 #include <string.h>
 
-string<32> haystack <- "hello hello";
-mut u64 n;
+string<32> haystackGuard <- "hello hello";
+mut u64 nGuard;
 
-u32 main() {
+u32 entryGuard() {
     mut u32 count <- 0;
-    cstring c_a <- strstr(haystack, "lo");
+    cstring c_a <- strstr(haystackGuard, "lo");
     if (c_a = C_NULL) {
         for (mut u32 i <- 0; i < count; i +<- 1) {
             return 1;
         }
     }
-    n <- strlen(c_a);
+    nGuard <- strlen(c_a);
 
-    cstring c_b <- strstr(haystack, "he");
+    cstring c_b <- strstr(haystackGuard, "he");
     if (count = 1) {
         if (c_b = C_NULL) {
             return 2;
         }
     }
-    n <- strlen(c_b);
+    nGuard <- strlen(c_b);
 
-    cstring c_c <- strstr(haystack, "el");
+    cstring c_c <- strstr(haystackGuard, "el");
     while (count < 3) {
         if (c_c = C_NULL) {
             return 3;
         }
-        n <- strlen(c_c);
+        nGuard <- strlen(c_c);
         count +<- 1;
     }
-    n <- strlen(c_c);
+    nGuard <- strlen(c_c);
 
-    cstring c_e <- strstr(haystack, "o");
+    cstring c_e <- strstr(haystackGuard, "o");
     for (mut u32 j <- 0; j < count; j +<- 1) {
         if (c_e = C_NULL) {
             return 6;
         }
     }
-    n <- strlen(c_e);
+    nGuard <- strlen(c_e);
 
-    cstring c_f <- strstr(haystack, "h");
+    cstring c_f <- strstr(haystackGuard, "h");
     switch (count) {
         case 1 {
             if (c_f = C_NULL) {
@@ -52,23 +52,23 @@ u32 main() {
             }
         }
         default {
-            n <- 0;
+            nGuard <- 0;
         }
     }
-    n <- strlen(c_f);
+    nGuard <- strlen(c_f);
 
     // Control: a do-while body runs at least once, so its guard holds after
-    cstring c_g <- strstr(haystack, "e");
+    cstring c_g <- strstr(haystackGuard, "e");
     do {
         if (c_g = C_NULL) {
             return 8;
         }
         count +<- 1;
     } while (count < 1);
-    n <- strlen(c_g);
+    nGuard <- strlen(c_g);
 
     // Control: a guard whose two branches both return proves its check
-    cstring c_d <- strstr(haystack, "ll");
+    cstring c_d <- strstr(haystackGuard, "ll");
     if (c_d = C_NULL) {
         if (count = 0) {
             return 4;
@@ -76,6 +76,6 @@ u32 main() {
             return 5;
         }
     }
-    n <- strlen(c_d);
+    nGuard <- strlen(c_d);
     return 0;
 }

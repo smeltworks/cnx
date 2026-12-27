@@ -9,7 +9,7 @@
 
 // test-cpp-only
 // Tests: Issue #502 - Function parameters and return types with C++ namespaced types
-#include "SeaDash.hpp"
+#include "../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>

@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t witness;
+extern uint8_t witnessAuto;
 
 /* Function prototypes */
-void onLog(char* msg);
+void onLogAuto(char* msg);
 void plainRead(const char* text);
 void onLogConst(const char* msg);
+uint32_t runAuto(void);
 
 #ifdef __cplusplus
 }

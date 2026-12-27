@@ -16,36 +16,36 @@
 // The field holds the handle itself, so it reaches a C function and a cnx
 // function without an `&`, and a poke through it reaches the same object. An
 // element of an array field of handles is a handle too (the #996 rule).
-#include "dev.h"
+#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 
 // Control: the parameter position, already a pointer (`Dev* d`).
-void spin(Dev* d) {
-    dev_poke(d);
+void spinStru(Dev* d) {
+    device_poke(d);
 }
 
-int main(void) {
-    Motor m = {0};
-    m.d = dev_create();
+uint32_t runStru(void) {
+    MotorStru m = {0};
+    m.d = device_create();
     m.speed = 7U;
-    m.spares[0] = dev_create();
-    m.spares[1] = dev_create();
-    dev_poke(m.d);
-    spin(m.d);
-    const int32_t pokes = dev_pokes(m.d);
+    m.spares[0] = device_create();
+    m.spares[1] = device_create();
+    device_poke(m.d);
+    spinStru(m.d);
+    const int32_t pokes = device_pokes(m.d);
     if (pokes != 2) {
-        return 1;
+        return 1U;
     }
     if (m.speed != 7) {
-        return 2;
+        return 2U;
     }
-    m.spares[1] = dev_create();
-    dev_poke(m.spares[1U]);
-    spin(m.spares[1U]);
-    const int32_t spare = dev_pokes(m.spares[1U]);
+    m.spares[1] = device_create();
+    device_poke(m.spares[1U]);
+    spinStru(m.spares[1U]);
+    const int32_t spare = device_pokes(m.spares[1U]);
     if (spare != 2) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

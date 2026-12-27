@@ -5,7 +5,7 @@ mut u8[256] rxBuffer <- [0*];
 
 u8[128] txBuffer;
 
-void fillBuffer() {
+void fillBufferStaticArray() {
     mut u32 i <- 0;
     while (i < 256) {
         rxBuffer[i] <- 0xAA;
@@ -13,8 +13,8 @@ void fillBuffer() {
     }
 }
 
-u32 main() {
-    fillBuffer();
+u32 runStaticArray() {
+    fillBufferStaticArray();
 
     // Verify first and last bytes
     if (rxBuffer[0] = 0xAA && rxBuffer[255] = 0xAA) {

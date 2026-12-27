@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 
 #ifdef __cplusplus
@@ -13,10 +14,10 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Flags {
+typedef struct FlagsBoolContexts {
     bool enabled;
     bool active;
-} Flags;
+} FlagsBoolContexts;
 
 /* External variables */
 extern const bool globalTrue;
@@ -25,7 +26,8 @@ extern bool flagArray[4];
 
 /* Function prototypes */
 bool negate(const bool value);
-bool identity(const bool value);
+bool identityBoolContexts(const bool value);
+uint32_t runBoolContexts(void);
 
 #ifdef __cplusplus
 }

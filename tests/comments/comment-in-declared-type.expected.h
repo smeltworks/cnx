@@ -14,19 +14,20 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Color__RED = 0,
-    Color__GREEN = 1
-} Color;
+    ColorDeclaredType__RED = 0,
+    ColorDeclaredType__GREEN = 1
+} ColorDeclaredType;
 
 /* Struct definitions */
-typedef struct Pt {
-    Color c;
+typedef struct PtDeclaredType {
+    ColorDeclaredType c;
     uint8_t x;
-} Pt;
+} PtDeclaredType;
 
 /* Function prototypes */
+uint32_t runDeclaredType(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Pt Pt_init(void);
+PtDeclaredType PtDeclaredType_init(void);
 
 #ifdef __cplusplus
 }

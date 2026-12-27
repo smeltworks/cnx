@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t buffer[4];
+extern uint8_t bufferTemp[4];
 extern const uint8_t _tmp0;
+
+/* Function prototypes */
+uint32_t runTemp(void);
 
 #ifdef __cplusplus
 }

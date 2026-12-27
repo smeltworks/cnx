@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "types.hpp"
 
 #ifdef __cplusplus
@@ -14,12 +15,13 @@ extern "C" {
 
 /* Struct definitions */
 typedef struct ExtEnumPrefix__Config {
-    EPressureType pType;
+    EPressureTypeTypes pType;
 } ExtEnumPrefix__Config;
 
 /* Function prototypes */
-void setDefault(ExtEnumPrefix__Config& config);
+void setDefaultExternal(ExtEnumPrefix__Config& config);
 void setExplicit(ExtEnumPrefix__Config& config);
+uint32_t runExternal(void);
 
 #ifdef __cplusplus
 }

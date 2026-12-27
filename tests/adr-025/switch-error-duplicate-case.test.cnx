@@ -14,7 +14,7 @@ void okDistinct() {
     }
 }
 
-void test() {
+void testCase() {
     u32 cmd <- 0;
     switch (cmd) {
         case 0 {}

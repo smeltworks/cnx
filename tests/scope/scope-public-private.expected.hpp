@@ -28,6 +28,7 @@ bool Visibility__getBothFlags(void);
 void Visibility__setPrivateFlag(const bool value);
 void Visibility__setPublicFlag(const bool value);
 void Visibility__setPrivateCounter(const uint8_t value);
+uint32_t runPublicPrivate(void);
 
 #ifdef __cplusplus
 }

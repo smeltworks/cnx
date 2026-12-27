@@ -22,8 +22,8 @@
 // Every value written sets the field's top bit, so a mask that drops it
 // fails here.
 //
-// `h.High`, a 16-bit field, is the NEGATIVE CONTROL: it was always read
-// correctly, and must stay so. `e.Big`, an enum-typed 32-bit field, is
+// `hWideField.High`, a 16-bit field, is the NEGATIVE CONTROL: it was always read
+// correctly, and must stay so. `eWideField.Big`, an enum-typed 32-bit field, is
 // widened to uint32_t before the same mask is applied.
 #include "lib/wide.hpp"
 
@@ -63,15 +63,15 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
 
 static const uint32_t cnx_enum_runs_Two[2U] = {0U, 1U};
 
-Whole w = {};
+Whole wWideField = {};
 
-Near n = {};
+Near nWideField = {};
 
-Halves h = {};
+Halves hWideField = {};
 
-EnumWide e = {};
+EnumWide eWideField = {};
 
-uint32_t readAll(const Whole& value) {
+uint32_t readAllWideField(const Whole& value) {
     return ((value >> 0) & 0xFFFFFFFFU);
 }
 
@@ -80,34 +80,34 @@ uint32_t readRest(Near& value) {
     return ((value >> 1) & 0x7FFFFFFFU);
 }
 
-int main(void) {
-    w = (w & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)0x80000005U << 0);
-    if (((w >> 0) & 0xFFFFFFFFU) != 0x80000005) {
-        return 1;
+uint32_t runWideField(void) {
+    wWideField = (wWideField & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)0x80000005U << 0);
+    if (((wWideField >> 0) & 0xFFFFFFFFU) != 0x80000005) {
+        return 1U;
     }
-    n = (n & ~((uint32_t)0x7FFFFFFFU << 1)) | ((uint32_t)0x7FFFFFFFU << 1);
-    if (((n >> 1) & 0x7FFFFFFFU) != 0x7FFFFFFF) {
-        return 2;
+    nWideField = (nWideField & ~((uint32_t)0x7FFFFFFFU << 1)) | ((uint32_t)0x7FFFFFFFU << 1);
+    if (((nWideField >> 1) & 0x7FFFFFFFU) != 0x7FFFFFFF) {
+        return 2U;
     }
-    h = (h & ~((uint32_t)0xFFFFU << 16)) | ((uint32_t)0xBEEFU << 16);
-    if (((h >> 16) & 0xFFFFU) != 0xBEEF) {
-        return 3;
+    hWideField = (hWideField & ~((uint32_t)0xFFFFU << 16)) | ((uint32_t)0xBEEFU << 16);
+    if (((hWideField >> 16) & 0xFFFFU) != 0xBEEF) {
+        return 3U;
     }
-    const uint32_t all = readAll(w);
+    const uint32_t all = readAllWideField(wWideField);
     if (all != 0x80000005) {
-        return 4;
+        return 4U;
     }
-    const uint32_t rest = readRest(n);
+    const uint32_t rest = readRest(nWideField);
     if (rest != 0x7FFFFFFF) {
-        return 5;
+        return 5U;
     }
-    shared = (shared & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)0xFFFFFFFEU << 0);
-    if (((shared >> 0) & 0xFFFFFFFFU) != 0xFFFFFFFE) {
-        return 6;
+    sharedWid = (sharedWid & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)0xFFFFFFFEU << 0);
+    if (((sharedWid >> 0) & 0xFFFFFFFFU) != 0xFFFFFFFE) {
+        return 6U;
     }
-    e = (e & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)1U << 0);
-    if (static_cast<Two>(cnx_clamp_enum(((static_cast<uint32_t>(e) >> 0) & 0xFFFFFFFFU), cnx_enum_runs_Two, 2U)) != Two__B) {
-        return 7;
+    eWideField = (eWideField & ~((uint32_t)0xFFFFFFFFU << 0)) | ((uint32_t)1U << 0);
+    if (static_cast<Two>(cnx_clamp_enum(((static_cast<uint32_t>(eWideField) >> 0) & 0xFFFFFFFFU), cnx_enum_runs_Two, 2U)) != Two__B) {
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

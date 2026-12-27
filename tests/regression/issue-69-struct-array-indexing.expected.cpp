@@ -37,33 +37,33 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 //
 // This test ensures the bug does not regress in future changes.
 // Function that exposes the bug - passing struct by value with array member access
-uint16_t getSpn(const Configuration& conf, const uint32_t idx) {
+uint16_t getSpn(const ConfigurationStructIndexing& conf, const uint32_t idx) {
     return conf.tempInputs[idx].assignedSpn;
 }
 
-float getCoeff(const Configuration& data, const uint32_t pos) {
+float getCoeff(const ConfigurationStructIndexing& data, const uint32_t pos) {
     return data.tempInputs[pos].coeffA;
 }
 
 // Test writing to struct parameter array members (non-const)
-void setSpn(Configuration& conf, const uint32_t idx, const uint16_t value) {
+void setSpn(ConfigurationStructIndexing& conf, const uint32_t idx, const uint16_t value) {
     conf.tempInputs[idx].assignedSpn = value;
 }
 
-void setCoeff(Configuration& data, const uint32_t pos, const float value) {
+void setCoeff(ConfigurationStructIndexing& data, const uint32_t pos, const float value) {
     data.tempInputs[pos].coeffA = value;
 }
 
 // Test writing in a for-loop (the original OSSM bug pattern)
-void initializeAll(Configuration& conf, const uint16_t spnValue, const float coeffValue) {
+void initializeAll(ConfigurationStructIndexing& conf, const uint16_t spnValue, const float coeffValue) {
     for (uint32_t i = 0U; i < 8; i = cnx_clamp_add_u32(i, 1U)) {
         conf.tempInputs[i].assignedSpn = spnValue;
         conf.tempInputs[i].coeffA = coeffValue;
     }
 }
 
-int main(void) {
-    Configuration cfg = { .tempInputs = {{ .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }} };
+uint32_t runStructIndexing(void) {
+    ConfigurationStructIndexing cfg = { .tempInputs = {{ .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }, { .assignedSpn = 0U, .coeffA = 0.0 }} };
     cfg.tempInputs[0].assignedSpn = 100U;
     cfg.tempInputs[0].coeffA = 1.5;
     cfg.tempInputs[1].assignedSpn = 200U;

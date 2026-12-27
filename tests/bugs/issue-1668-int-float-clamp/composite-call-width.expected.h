@@ -13,8 +13,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Meter__reading(void);
-uint32_t Meter__doubled(const uint8_t small);
+uint32_t MeterCallWidth__reading(void);
+uint32_t MeterCallWidth__doubled(const uint8_t small);
+uint32_t runCallWidth(void);
 
 #ifdef __cplusplus
 }

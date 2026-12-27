@@ -3,11 +3,11 @@
 
 #include "parameter-macros.h"
 
-struct Joiner {
+struct JoinerHolder {
     tail_joined_t joined;
 }
 
-Joiner tailJoiner() {
-    Joiner joiner <- { joined: tail_joined };
+JoinerHolder tailJoinerHolder() {
+    JoinerHolder joiner <- { joined: tail_joined };
     return joiner;
 }

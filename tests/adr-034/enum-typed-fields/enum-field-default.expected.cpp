@@ -19,23 +19,23 @@
 // Before, each held 0, no Priority, in PRIORITY.
 // NEGATIVE CONTROL: Mode starts at 0, so a Control still holds 0, and its C
 // is unchanged.
-Job Job_init(void) {
-    Job value = { 0x1U, {} };
+JobDefault JobDefault_init(void) {
+    JobDefault value = { 0x1U, {} };
     return value;
 }
 
-Task pending = 0x1U;
+TaskDefault pending = 0x1U;
 
-Task queue[2] = { 0x1U, 0x1U };
+TaskDefault queue[2] = { 0x1U, 0x1U };
 
-Job job = { 0x1U, {} };
+JobDefault job = { 0x1U, {} };
 
-Control control = {};
+ControlDefault controlDefault = {};
 
-Shifted shifted = 0x8U;
+Shifted shiftedDefault = 0x8U;
 
-int main(void) {
-    Task task = 0x1U;
+uint32_t entryDefault(void) {
+    TaskDefault task = 0x1U;
     task = (uint8_t)((task & ~(0x3FU << 2)) | (2U << 2));
     return ((task >> 2) & 0x3FU);
 }

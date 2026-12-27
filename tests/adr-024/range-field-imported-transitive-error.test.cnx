@@ -4,8 +4,8 @@
 // TWO include hop(s) -- the `u8` the literal must fit is the imported field.
 #include "range-field-relay.cnx"
 
-Cfg atFileScope <- { label: 300 };
+CfgField atFileScopeFieldTransitive <- { label: 300 };
 
-scope Holder {
-    Cfg member <- { label: 300 };
+scope HolderFieldTransitive {
+    CfgField member <- { label: 300 };
 }

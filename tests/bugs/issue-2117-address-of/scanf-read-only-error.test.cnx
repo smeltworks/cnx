@@ -4,13 +4,13 @@
 // argument it matches, so a read-only `parsed` there does not compile.
 #include <stdio.h>
 
-void parse() {
+void parseRead() {
     i32 parsed <- 0;
     i32 count <- global.sscanf("7", "%d", parsed);
 }
 
-scope Reader {
-    public void parse() {
+scope ReaderRead {
+    public void parseRead() {
         i32 parsed <- 0;
         i32 count <- global.sscanf("7", "%d", parsed);
     }

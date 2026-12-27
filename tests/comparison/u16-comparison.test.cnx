@@ -1,7 +1,7 @@
 // test-execution
 // Tests: u16 comparison operations (<, >, <=, >=, =, !=)
 // Coverage: Section 3.3-3.6 for u16 type
-u32 main() {
+u32 runU16Comparison() {
     u16 a <- 30000;
     u16 b <- 15000;
     u16 c <- 30000;

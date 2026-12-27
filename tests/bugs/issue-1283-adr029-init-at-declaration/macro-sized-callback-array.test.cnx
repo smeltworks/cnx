@@ -9,19 +9,19 @@
 // Each is `mut`: a read-only struct is given every field where it is
 // declared (E0966), and that declaration would assert nothing here.
 
-u32 onSample(u32 input) {
+u32 onSampleSized(u32 input) {
     return input + 1;
 }
 
-struct Inner {
-    onSample handler;
+struct InnerSized {
+    onSampleSized handler;
 }
 
-struct Bank {
-    onSample[N_HANDLERS] handlers;
-    Inner[N_INNERS] inners;
+struct BankSized {
+    onSampleSized[N_HANDLERS] handlers;
+    InnerSized[N_INNERS] inners;
 }
 
-mut Bank globalBank;
+mut BankSized globalBankSized;
 
-mut Bank b;
+mut BankSized bSized;

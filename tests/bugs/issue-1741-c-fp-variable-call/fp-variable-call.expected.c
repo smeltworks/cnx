@@ -9,20 +9,20 @@
 // #1741: a C header's function-pointer variable is called like a C function,
 // whether its type is a typedef or written inline, the same as a struct field
 // of that type (ADR-029). Each call is after its C_NULL check (#2559).
-#include "getters.h"
+#include "../../../../../tests/bugs/issue-1741-c-fp-variable-call/getters.h"
 
 #include <stdint.h>
 #include <stddef.h>
 
-float scaled(const uint32_t i) {
+float scaledFp(const uint32_t i) {
     if (h_getter == NULL) {
         return 0.0;
     }
     return (float)i * h_getter();
 }
 
-int main(void) {
-    const float scaled_value = scaled(4U);
+uint32_t runFp(void) {
+    const float scaled_value = scaledFp(4U);
     if (scaled_value != 2.0) {
         return 1U;
     }

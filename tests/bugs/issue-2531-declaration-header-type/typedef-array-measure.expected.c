@@ -16,7 +16,7 @@
 // the typedef's name was an internal error.
 //
 // NEGATIVE CONTROL: a cnx u16[4] sizes its arrays the same way.
-#include "lib/row-types.h"
+#include "../../../../../tests/bugs/issue-2531-declaration-header-type/lib/row-types.h"
 #include "lib/rows.h"
 
 #include <stdint.h>
@@ -34,16 +34,16 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
     return (uint16_t)(a + (uint16_t)b);
 }
 
-const row_t rows = {1U, 2U, 3U, 4U};
+const row_t rowsMeasure = {1U, 2U, 3U, 4U};
 
-const uint16_t plain[4] = {1U, 2U, 3U, 4U};
+const uint16_t plainMeasure[4] = {1U, 2U, 3U, 4U};
 
-/* Scope: Store */
-const row_t Store__kept = {5U, 6U, 7U, 8U};
+/* Scope: StoreMeasure */
+const row_t StoreMeasure__kept = {5U, 6U, 7U, 8U};
 
-int main(void) {
+uint32_t runMeasure(void) {
     const row_t local = {1U, 2U, 3U, 4U};
-    const Frame frame = { .data = {1U, 2U, 3U, 4U} };
+    const FrameMeasure frame = { .data = {1U, 2U, 3U, 4U} };
     const uint8_t fromGlobal[4] = {0U, 0U, 0U, 0U};
     if (4 != 4) {
         return 1U;
@@ -76,7 +76,7 @@ int main(void) {
     if (4 != 4) {
         return 8U;
     }
-    if (cnx_clamp_add_u16(cnx_clamp_add_u16(cnx_clamp_add_u16(cnx_clamp_add_u16(rows[3U], shared[3U]), local[0U]), frame.data[1U]), Store__kept[0U]) != 20) {
+    if (cnx_clamp_add_u16(cnx_clamp_add_u16(cnx_clamp_add_u16(cnx_clamp_add_u16(rowsMeasure[3U], sharedRows[3U]), local[0U]), frame.data[1U]), StoreMeasure__kept[0U]) != 20) {
         return 9U;
     }
     return 0U;

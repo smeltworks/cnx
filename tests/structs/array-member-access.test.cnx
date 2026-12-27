@@ -1,17 +1,17 @@
 // test-execution
 // Regression test: accessing array members within structs
 // Verifies config.items[i].value transpiles correctly (was generating bit operations)
-struct Item {
+struct ItemMemberAccess {
     u32 value;
     u8 flags;
 }
 
-struct Container {
-    Item[3] items;
+struct ContainerMemberAccess {
+    ItemMemberAccess[3] items;
 }
 
-i32 main() {
-    mut Container cfg;
+u32 runMemberAccess() {
+    mut ContainerMemberAccess cfg;
 
     // Initialize the array
     cfg.items[0].value <- 100;

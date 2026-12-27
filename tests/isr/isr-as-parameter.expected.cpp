@@ -62,7 +62,7 @@ void executeParamBoth(ISR first, ISR second) {
     second();
 }
 
-int main(void) {
+uint32_t runAsParameter(void) {
     paramCallCount = 0U;
     paramLastHandler = 0U;
     executeParamHandler(paramHandler1);

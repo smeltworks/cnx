@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "binary-literals.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 32.1-binary-literals
 // test-execution
 // Tests: Unsuffixed binary literals with type inference
 // Validates that 0b... literals work correctly when type is inferred from context
-int main(void) {
+uint32_t runLiterals(void) {
     const uint8_t byte = 0b11111111U;
     if (byte != 255) {
         return 1U;

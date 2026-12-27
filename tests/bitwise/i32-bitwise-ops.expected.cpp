@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i32-bitwise-ops.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -10,7 +12,7 @@
 // test-execution
 // Test i32 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for i32 type
-int main(void) {
+uint32_t runI32Bitwise(void) {
     const int32_t a = 0x7FFF0000;
     const int32_t b = 0x55555555;
     const int32_t and_result = a & b;

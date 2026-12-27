@@ -16,6 +16,7 @@ extern "C" {
 /* Function prototypes */
 bool getTrue(const uint32_t x);
 bool getFalse(const uint32_t x);
+uint32_t runOperator(void);
 
 #ifdef __cplusplus
 }

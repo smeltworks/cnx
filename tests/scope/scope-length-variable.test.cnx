@@ -34,7 +34,7 @@ scope LengthTest {
     }
 }
 
-i32 main() {
+u32 runLengthVariable() {
 
     // Test 1: Initial value of length should be 0
     mut u8 resultLen <- LengthTest.getLength();

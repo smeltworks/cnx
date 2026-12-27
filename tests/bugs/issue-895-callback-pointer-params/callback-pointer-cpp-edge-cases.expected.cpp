@@ -13,7 +13,7 @@
 // pointer callback is evaluated in place, so an untaken ternary arm does not
 // run the getter. C++ only: C passes `&makeBox().val`, the address of an
 // rvalue (#2577).
-#include "decay-cb.h"
+#include "../../../../../tests/bugs/issue-895-callback-pointer-params/decay-cb.h"
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -43,7 +43,7 @@ uint32_t readByte(const uint8_t* v) {
     return (*v);
 }
 
-int main(void) {
+uint32_t runEdge(void) {
     set_u8cb(readByte);
     const bool cond = !true;
     const uint32_t skipped = (cond == true) ? readByte(&static_cast<const uint8_t&>(makeBox().val)) : 9U;

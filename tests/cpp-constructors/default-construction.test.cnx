@@ -5,7 +5,7 @@
 
 #include "DefaultConstructible.hpp"
 
-i32 main() {
+u32 runDefault() {
     // Array of default-constructible class - each element default constructed
     mut DefaultConstructible[3] arr;
 

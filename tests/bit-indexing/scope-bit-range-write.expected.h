@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Sensor__setLowByte(const uint8_t byte);
-void Sensor__setHighNibble(const uint8_t nibble);
-uint16_t Sensor__getValue(void);
-void Sensor__reset(const uint16_t v);
+void SensorScopeWrite__setLowByte(const uint8_t byte);
+void SensorScopeWrite__setHighNibble(const uint8_t nibble);
+uint16_t SensorScopeWrite__getValue(void);
+void SensorScopeWrite__reset(const uint16_t v);
+uint32_t runScopeWrite(void);
 
 #ifdef __cplusplus
 }

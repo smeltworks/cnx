@@ -46,7 +46,7 @@ void test_array_init() {
     f64 pi <- precise[0];
 }
 
-void main() {
+void entryArrays() {
     test_f32_array();
     test_f64_array();
     test_array_init();

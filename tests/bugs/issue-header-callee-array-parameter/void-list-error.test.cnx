@@ -3,7 +3,7 @@
 // takes no argument, and a function that takes one is of another type.
 #include "samples.h"
 
-u32 begin() {
+u32 beginList() {
     return 1;
 }
 
@@ -11,9 +11,9 @@ u32 beginAt(u32 code) {
     return code;
 }
 
-u32 main() {
+u32 entryList() {
     mut samples_t own <- samples;
-    own.start <- begin;
+    own.start <- beginList;
     own.start <- beginAt;
     return 0;
 }

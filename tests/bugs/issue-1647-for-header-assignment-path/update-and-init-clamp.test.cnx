@@ -36,7 +36,7 @@ u8 initPasses() {
     return n;
 }
 
-u8 main() {
+u32 runUpdate() {
     // ASSERTION: the update saturates, so the loop runs exactly once.
     u8 updates <- updatePasses();
     if (updates != 1) {

@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u8-comparison.test.h"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Tests: u8 comparison operations (<, >, <=, >=, =, !=)
 // Coverage: Section 3.3-3.6 for u8 type
-int main(void) {
+uint32_t runU8Comparison(void) {
     const uint8_t a = 100U;
     const uint8_t b = 50U;
     const uint8_t c = 100U;

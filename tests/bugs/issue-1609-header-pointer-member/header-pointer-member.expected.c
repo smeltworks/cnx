@@ -12,13 +12,13 @@
 // a field, an element or a call that gives a pointer, the member was written
 // `uart.status`, which C rejects. CONTROL: `box.inside` and `channel`, structs
 // held by value.
-#include "header-pointer-member.h"
+#include "../../../../../tests/bugs/issue-1609-header-pointer-member/header-pointer-member.h"
 
 #include <stdint.h>
 
-/* Scope: Port */
+/* Scope: PortHeaderPointer */
 
-uint32_t Port__read(void) {
+uint32_t PortHeaderPointer__read(void) {
     uart->data = 6;
     return uart->data;
 }
@@ -27,70 +27,70 @@ uint32_t heldId(const box_t* holder) {
     return holder->held->id;
 }
 
-int main(void) {
+uint32_t runHeaderPointer(void) {
     const uint32_t status = uart->status;
     if (status != 1) {
-        return 1;
+        return 1U;
     }
     uart->data = 9;
     uart->data += 1;
     const uint32_t data = uart->data;
     if (data != 10) {
-        return 2;
+        return 2U;
     }
     uart->tail[1] = 5;
     const uint8_t tail = uart->tail[1U];
     if (tail != 5) {
-        return 3;
+        return 3U;
     }
-    const uint32_t fromScope = Port__read();
+    const uint32_t fromScope = PortHeaderPointer__read();
     if (fromScope != 6) {
-        return 4;
+        return 4U;
     }
     const uint32_t far = head->next->next->id;
     if (far != 3) {
-        return 5;
+        return 5U;
     }
     const uint32_t other = head->others[0U]->others[1U]->id;
     if (other != 3) {
-        return 6;
+        return 6U;
     }
     head->next->id = 20;
     head->others[1]->id = 30;
     const uint32_t nextId = second.id;
     const uint32_t otherId = third.id;
     if (nextId != 20 || otherId != 30) {
-        return 7;
+        return 7U;
     }
     const uint32_t element = both[1U]->id;
     if (element != 30) {
-        return 8;
+        return 8U;
     }
     pair[0]->id = 21;
     const uint32_t written = both[0U]->id;
     if (written != 21) {
-        return 9;
+        return 9U;
     }
     const uint32_t called = get_node()->next->id;
     if (called != 30) {
-        return 10;
+        return 10U;
     }
     const box_t mine = get_box();
     const uint32_t held = mine.held->next->id;
     if (held != 30) {
-        return 11;
+        return 11U;
     }
     const uint32_t passed = heldId(&box);
     if (passed != 21) {
-        return 12;
+        return 12U;
     }
     const uint32_t inside = box.inside.data;
     if (inside != 5) {
-        return 13;
+        return 13U;
     }
     const uint32_t byValue = channel.data;
     if (byValue != 6) {
-        return 14;
+        return 14U;
     }
-    return 0;
+    return 0U;
 }

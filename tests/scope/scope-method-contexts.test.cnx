@@ -6,9 +6,9 @@
 // Global variables for testing global. accessor in all method contexts
 u8 GLOBAL_MAX <- 100;
 u16 GLOBAL_THRESHOLD <- 1000;
-u8 globalCounter <- 50;
+u8 globalCounterMethodContexts <- 50;
 bool globalEnabled <- true;
-i16 globalOffset <- -25;
+i16 globalOffsetMethodContexts <- -25;
 f32 globalScale <- 2.5;
 
 scope Contexts {
@@ -81,7 +81,7 @@ scope Contexts {
 
     // Private method: global. access to mutable global
     u8 getGlobalCounterInternal() {
-        return global.globalCounter;
+        return global.globalCounterMethodContexts;
     }
 
     // Private method: global. access to bool global
@@ -91,7 +91,7 @@ scope Contexts {
 
     // Private method: global. access to signed global
     i16 getGlobalOffsetInternal() {
-        return global.globalOffset;
+        return global.globalOffsetMethodContexts;
     }
 
     // Private method: global. access to float global
@@ -105,7 +105,7 @@ scope Contexts {
 
     // Private method: combine scope and global values
     u8 computePrivateSum() {
-        return this.privateValue + global.globalCounter;
+        return this.privateValue + global.globalCounterMethodContexts;
     }
 
     // Private method: compare scope and global values
@@ -115,7 +115,7 @@ scope Contexts {
 
     // Private method: offset calculation using this. and global.
     i16 computePrivateWithOffset() {
-        return this.privateOffset + global.globalOffset;
+        return this.privateOffset + global.globalOffsetMethodContexts;
     }
 
     // ========================================
@@ -198,7 +198,7 @@ scope Contexts {
 
     // Public method: global. access to mutable global
     public u8 getGlobalCounter() {
-        return global.globalCounter;
+        return global.globalCounterMethodContexts;
     }
 
     // Public method: global. access to bool global
@@ -208,7 +208,7 @@ scope Contexts {
 
     // Public method: global. access to signed global
     public i16 getGlobalOffset() {
-        return global.globalOffset;
+        return global.globalOffsetMethodContexts;
     }
 
     // Public method: global. access to float global
@@ -222,7 +222,7 @@ scope Contexts {
 
     // Public method: combine scope and global values (unsigned)
     public u8 computePublicSum() {
-        return this.publicValue + global.globalCounter;
+        return this.publicValue + global.globalCounterMethodContexts;
     }
 
     // Public method: compare scope and global values
@@ -232,7 +232,7 @@ scope Contexts {
 
     // Public method: offset calculation using this. and global.
     public i32 computePublicWithOffset() {
-        return this.publicOffset + global.globalOffset;
+        return this.publicOffset + global.globalOffsetMethodContexts;
     }
 
     // Public method: call private method (tests method chaining)
@@ -283,7 +283,7 @@ scope Contexts {
     }
 }
 
-u32 main() {
+u32 runMethodContexts() {
     // ==========================================
     // SECTION 1: Public methods accessing private members via this.
     // ==========================================
@@ -295,7 +295,7 @@ u32 main() {
     }
 
     // Test 2: getPrivateSumViaInternal() - private method called by public
-    // privateValue(10) + globalCounter(50) = 60
+    // privateValue(10) + globalCounterMethodContexts(50) = 60
     u8 res2 <- Contexts.getPrivateSumViaInternal();
     if (res2 != 60) {
         return 2;
@@ -392,7 +392,7 @@ u32 main() {
     // SECTION 4: Combined this. and global. access
     // ==========================================
 
-    // Test 16: computePublicSum() - publicValue(20) + globalCounter(50) = 70
+    // Test 16: computePublicSum() - publicValue(20) + globalCounterMethodContexts(50) = 70
     u8 res16 <- Contexts.computePublicSum();
     if (res16 != 70) {
         return 16;
@@ -404,7 +404,7 @@ u32 main() {
         return 17;
     }
 
-    // Test 18: computePublicWithOffset() - publicOffset(-1000) + globalOffset(-25) = -1025
+    // Test 18: computePublicWithOffset() - publicOffset(-1000) + globalOffsetMethodContexts(-25) = -1025
     i32 res18 <- Contexts.computePublicWithOffset();
     if (res18 != -1025) {
         return 18;
@@ -421,7 +421,7 @@ u32 main() {
         return 19;
     }
 
-    // Test 20: Verify computePrivateSum - privateValue(42) + globalCounter(50) = 92
+    // Test 20: Verify computePrivateSum - privateValue(42) + globalCounterMethodContexts(50) = 92
     u8 res20 <- Contexts.getPrivateSumViaInternal();
     if (res20 != 92) {
         return 20;
@@ -434,7 +434,7 @@ u32 main() {
         return 21;
     }
 
-    // Test 22: Verify computePublicSum - publicValue(84) + globalCounter(50) = 134
+    // Test 22: Verify computePublicSum - publicValue(84) + globalCounterMethodContexts(50) = 134
     u8 res22 <- Contexts.computePublicSum();
     if (res22 != 134) {
         return 22;

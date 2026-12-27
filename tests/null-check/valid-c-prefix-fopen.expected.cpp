@@ -11,15 +11,15 @@
 
 #include <string.h>
 
-char line[257] = "";
+char lineFopen[257] = "";
 
 void readFile(void) {
     FILE* c_file = fopen("data.txt", "r");
     if (c_file != nullptr) {
-        const char* c_result = fgets(line, 257, c_file);
+        const char* c_result = fgets(lineFopen, 257, c_file);
         while (c_result != nullptr) {
-            static_cast<void>(printf("%s", line));
-            c_result = fgets(line, 257, c_file);
+            static_cast<void>(printf("%s", lineFopen));
+            c_result = fgets(lineFopen, 257, c_file);
         }
         static_cast<void>(fclose(c_file));
     }

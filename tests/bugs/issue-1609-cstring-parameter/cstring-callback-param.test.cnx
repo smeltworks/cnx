@@ -8,19 +8,19 @@
 // call both pass the string.
 #include "cstring-callback-param.h"
 
-mut cstring lastSeen <- "init";
+mut cstring lastSeenCallbackParam <- "init";
 
-void onNote(cstring msg) {
-    lastSeen <- msg;
+void onNoteCallbackParam(cstring msg) {
+    lastSeenCallbackParam <- msg;
 }
 
-i32 main() {
-    hand(onNote);
-    if (lastSeen != "wired") {
+u32 runCallbackParam() {
+    hand(onNoteCallbackParam);
+    if (lastSeenCallbackParam != "wired") {
         return 1;
     }
-    onNote("direct");
-    if (lastSeen != "direct") {
+    onNoteCallbackParam("direct");
+    if (lastSeenCallbackParam != "direct") {
         return 2;
     }
     return 0;

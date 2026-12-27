@@ -11,12 +11,15 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-/* Register: UART @ 0x40001000U */
-#define UART__CR (*(volatile uint32_t*)(0x40001000U))
-#define UART__SR (*(volatile uint32_t const *)(0x40001004U))
-#define UART__DR (*(volatile uint32_t*)(0x40001008U))
-#define UART__BRR (*(volatile uint32_t*)(0x4000100CU))
-#define UART__CR1 (*(volatile uint32_t*)(0x40001010U))
+/* Register: UARTOffsets @ 0x40001000U */
+#define UARTOffsets__CR (*(volatile uint32_t*)(0x40001000U))
+#define UARTOffsets__SR (*(volatile uint32_t const *)(0x40001004U))
+#define UARTOffsets__DR (*(volatile uint32_t*)(0x40001008U))
+#define UARTOffsets__BRR (*(volatile uint32_t*)(0x4000100CU))
+#define UARTOffsets__CR1 (*(volatile uint32_t*)(0x40001010U))
+
+/* Function prototypes */
+void entryOffsets(void);
 
 #ifdef __cplusplus
 }

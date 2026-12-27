@@ -67,7 +67,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: critical sections inside for, while, and do-while loops
 uint32_t sharedData[10] = {0};
 
-uint32_t counter = 0U;
+uint32_t counterLoop = 0U;
 
 void criticalInFor(void) {
     for (uint32_t i = 0U; i < 10; i = cnx_clamp_add_u32(i, 1U)) {
@@ -75,7 +75,7 @@ void criticalInFor(void) {
             uint32_t __primask = __cnx_get_PRIMASK();
             __cnx_disable_irq();
             sharedData[i] = cnx_clamp_mul_u32(i, 2U);
-            counter = cnx_clamp_add_u32(counter, 1U);
+            counterLoop = cnx_clamp_add_u32(counterLoop, 1U);
             __cnx_set_PRIMASK(__primask);
         }
     }
@@ -100,7 +100,7 @@ void criticalInDoWhile(void) {
         {
             uint32_t __primask = __cnx_get_PRIMASK();
             __cnx_disable_irq();
-            counter = cnx_clamp_add_u32(counter, 1U);
+            counterLoop = cnx_clamp_add_u32(counterLoop, 1U);
             __cnx_set_PRIMASK(__primask);
         }
         i = cnx_clamp_add_u32(i, 1U);
@@ -120,7 +120,7 @@ void criticalInNestedLoop(void) {
     }
 }
 
-int main(void) {
+void entryLoop(void) {
     criticalInFor();
     criticalInWhile();
     criticalInDoWhile();

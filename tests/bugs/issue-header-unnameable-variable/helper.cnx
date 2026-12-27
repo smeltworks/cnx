@@ -1,5 +1,5 @@
-// A file the settings file includes: its includer reaches helper() through
+// A file the settings file includes: its includer reaches helperHelper() through
 // the settings file's header.
-u32 helper() {
+u32 helperHelper() {
     return 7;
 }

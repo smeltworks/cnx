@@ -1,34 +1,34 @@
 // test-execution
 // ADR-045: Validate const string inference at runtime
-string VERSION <- "1.0.0";
+string VERSIONConstExec <- "1.0.0";
 
-string APP_NAME <- "TestApp";
+string APP_NAMEConstExec <- "TestApp";
 
 string EMPTY_CONST <- "";
 
 string LONG_CONST <- "This is a longer constant string for testing";
 
-i32 main() {
+u32 runConstExec() {
 
     // Test 1-3: Basic const string
-    if (VERSION.value_char_count != 5) {
+    if (VERSIONConstExec.value_char_count != 5) {
         return 1;
     }
-    if (VERSION != "1.0.0") {
+    if (VERSIONConstExec != "1.0.0") {
         return 2;
     }
-    if (VERSION.capacity != 5) {
+    if (VERSIONConstExec.capacity != 5) {
         return 3; // Auto-inferred from literal
     }
 
     // Test 4-6: Another const string
-    if (APP_NAME.value_char_count != 7) {
+    if (APP_NAMEConstExec.value_char_count != 7) {
         return 4;
     }
-    if (APP_NAME != "TestApp") {
+    if (APP_NAMEConstExec != "TestApp") {
         return 5;
     }
-    if (APP_NAME.capacity != 7) {
+    if (APP_NAMEConstExec.capacity != 7) {
         return 6;
     }
 
@@ -56,15 +56,15 @@ i32 main() {
 
     // Test 13-14: Compare const to local
     string<32> local <- "1.0.0";
-    if (VERSION != local) {
+    if (VERSIONConstExec != local) {
         return 13;
     }
-    if (local != VERSION) {
+    if (local != VERSIONConstExec) {
         return 14;
     }
 
     // Test 15: Const comparison
-    if (VERSION = APP_NAME) {
+    if (VERSIONConstExec = APP_NAMEConstExec) {
         return 15; // Should be different
     }
 

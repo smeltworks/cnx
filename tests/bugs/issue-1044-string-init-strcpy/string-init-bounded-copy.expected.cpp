@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-init-bounded-copy.test.hpp"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -26,15 +28,15 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Issue #1044: initializing a string from another string variable must use a
 // bounded copy (cnx_string_copy, #1731), not an unbounded strcpy (CWE-120,
 // flawfinder MS-banned). This must match the reassignment code path exactly.
-int main(void) {
+uint32_t runStringInit(void) {
     const char small[33] = "Test";
     char big[65] = "";
     cnx_string_copy(big, small, 64U);
     if (strcmp(big, "Test") != 0) {
-        return 1;
+        return 1U;
     }
     if ((uint32_t) strlen(big) != 4) {
-        return 2;
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

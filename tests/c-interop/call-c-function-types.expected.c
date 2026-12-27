@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "call-c-function-types.test.h"
+
 // test-execution
 // test-coverage: 30-call-c-function-types
 // Tests: Calling C functions with various integer types
@@ -11,7 +13,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runCallTypes(void) {
     const uint8_t result_u8 = add_u8(100U, 50U);
     if (result_u8 != 150) {
         return 1U;

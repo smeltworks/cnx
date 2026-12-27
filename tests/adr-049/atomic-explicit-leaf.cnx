@@ -2,6 +2,6 @@
 // atomic-explicit-hop, atomic-explicit-imported-transitive. Its header is
 // asserted too: each atomic is declared with one `volatile`, whichever
 // spelling declared it.
-atomic u32 leafPlain <- 0;
-atomic mut u32 leafMut <- 0;
-atomic volatile u32 leafVolatile <- 0;
+atomic u32 leafPlainLeaf <- 0;
+atomic mut u32 leafMutLeaf <- 0;
+atomic volatile u32 leafVolatileLeaf <- 0;

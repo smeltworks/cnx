@@ -6,35 +6,35 @@
 // characters (ADR-046).
 #include "lib/const-places.h"
 
-mut string<8> stored <- "abc";
+mut string<8> storedConstLandings <- "abc";
 
-cstring label() {
-    cstring text <- stored;
+cstring labelConstLandings() {
+    cstring text <- storedConstLandings;
     return text;
 }
 
-const_text_ptr give() {
-    cstring text <- stored;
+const_text_ptr giveConstLandings() {
+    cstring text <- storedConstLandings;
     return text;
 }
 
-u32 main() {
+u32 runConstLandings() {
     if (g_op = C_NULL || g_top = C_NULL) {
         return 12;
     }
-    cstring text <- stored;
+    cstring text <- storedConstLandings;
     g_label <- text;
     g_labels[0] <- text;
     Label[2] ls <- [{ name: text, id: 1 }, { name: text, id: 2 }];
     const_text_ptr p <- text;
-    const_text_ptr[2] ps <- [text, give()];
-    ConstGetter g <- { get: label, id: 1 };
+    const_text_ptr[2] ps <- [text, giveConstLandings()];
+    ConstGetter g <- { get: labelConstLandings, id: 1 };
     u32 a <- const_len(p);
-    u32 b <- const_call_len(label);
+    u32 b <- const_call_len(labelConstLandings);
     u32 c <- const_getter_len(g);
     u32 d <- label_len();
     u32 e <- const_len(ps[1]);
-    g_cmake <- label;
+    g_cmake <- labelConstLandings;
     u32 f <- cmade();
     u32 h <- g_op(4);
     u32 k <- g_top(5);

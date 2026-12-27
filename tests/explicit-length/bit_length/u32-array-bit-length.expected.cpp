@@ -11,19 +11,19 @@
 // Tests .type_bit_length property for arrays (ADR-058)
 // bit_length returns total bits of storage (elements x element bit width)
 // u32[16] = 16 elements x 32 bits = 512 bits
-uint32_t globalArr[16] = {};
+uint32_t globalArrU32Array[16] = {};
 
-/* Scope: TestScope */
+/* Scope: TestScopeU32Array */
 
-uint32_t TestScope__getGlobalArrayBitLength(void) {
+uint32_t TestScopeU32Array__getGlobalArrayBitLength(void) {
     return 512;
 }
-static const uint32_t TestScope__scopeArr[16] = {};
+static const uint32_t TestScopeU32Array__scopeArr[16] = {};
 
-uint32_t TestScope__getScopeArrayBitLength(void) {
+uint32_t TestScopeU32Array__getScopeArrayBitLength(void) {
     return 512;
 }
-const uint32_t TestScope__publicArr[16] = {};
+const uint32_t TestScopeU32Array__publicArr[16] = {};
 
 uint32_t checkArrayBitLength(const uint32_t arr[16]) {
     return 512;
@@ -31,40 +31,40 @@ uint32_t checkArrayBitLength(const uint32_t arr[16]) {
 
 /* Scope: U32ArrayBitLength */
 
-int main(void) {
-    globalArr[0] = 100000U;
+uint32_t runU32Array(void) {
+    globalArrU32Array[0] = 100000U;
     if (512 != 512) {
-        return 1;
+        return 1U;
     }
-    uint32_t result = TestScope__getGlobalArrayBitLength();
+    uint32_t result = TestScopeU32Array__getGlobalArrayBitLength();
     if (result != 512) {
-        return 2;
+        return 2U;
     }
-    result = TestScope__getScopeArrayBitLength();
+    result = TestScopeU32Array__getScopeArrayBitLength();
     if (result != 512) {
-        return 3;
+        return 3U;
     }
     if (512 != 512) {
-        return 4;
+        return 4U;
     }
     uint32_t localArr[16] = {};
     localArr[0] = 100000U;
     if (512 != 512) {
-        return 5;
+        return 5U;
     }
     uint32_t testArr[16] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     testArr[0] = 100000U;
     result = checkArrayBitLength(testArr);
     if (result != 512) {
-        return 6;
+        return 6U;
     }
     U32ArrayBitLength__TestStruct ts = {};
     ts.arr[0] = 100000U;
     if (512 != 512) {
-        return 7;
+        return 7U;
     }
     if (32 != 32) {
-        return 8;
+        return 8U;
     }
-    return 0;
+    return 0U;
 }

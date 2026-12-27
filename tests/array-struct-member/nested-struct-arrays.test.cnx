@@ -17,7 +17,7 @@ struct Route {
     u32 totalSegments;
 }
 
-u32 main() {
+u32 runNested() {
     // Test single-level nesting: struct with array of structs
     mut Path path;
     path.count <- 3;

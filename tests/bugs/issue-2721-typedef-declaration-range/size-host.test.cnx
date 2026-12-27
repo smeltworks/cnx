@@ -3,4 +3,4 @@
 #pragma target host
 #include <stddef.h>
 
-size_t count <- 5000000000;
+size_t countHost <- 5000000000;

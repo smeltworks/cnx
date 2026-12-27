@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include "enum-bool-member-cpp.h"
+#include "../../../../tests/functions/enum-bool-member-cpp.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t process(const uint32_t crc, const uint8_t byte);
+uint32_t processEnumBool(const uint32_t crc, const uint8_t byte);
 uint32_t testEnumBoolMembers(const SensorConfig& cfg);
+uint32_t runEnumBool(void);
 
 #ifdef __cplusplus
 }

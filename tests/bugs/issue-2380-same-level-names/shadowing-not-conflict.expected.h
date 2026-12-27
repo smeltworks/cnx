@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t Motor;
+extern const uint8_t MotorConflict;
 
 /* Function prototypes */
-uint32_t Ctl__own(void);
-uint32_t viaParam(const uint8_t viaParam__Motor);
-uint32_t viaLocal(void);
+uint32_t CtlConflict__own(void);
+uint32_t viaParamConflict(const uint8_t viaParamConflict__MotorConflict);
+uint32_t viaLocalConflict(void);
+uint32_t runConflict(void);
 
 #ifdef __cplusplus
 }

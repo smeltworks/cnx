@@ -14,37 +14,37 @@
 #include <stdint.h>
 #include <stddef.h>
 
-const char* label = "a";
+const char* labelMutConst = "a";
 
-const char haystack[17] = "hello world";
+const char haystackMutConst[17] = "hello world";
 
-/* Scope: Board */
+/* Scope: BoardMutConst */
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
-static const char* Board__name = NULL;
-static const char* Board__tag = "tag";
+static const char* BoardMutConst__name = NULL;
+static const char* BoardMutConst__tag = "tag";
 
-void Board__rename(void) {
-    Board__name = "board";
+void BoardMutConst__rename(void) {
+    BoardMutConst__name = "board";
 }
 
-uint64_t Board__tagLength(void) {
-    return strlen(Board__tag);
+uint64_t BoardMutConst__tagLength(void) {
+    return strlen(BoardMutConst__tag);
 }
 
-uint64_t Board__nameLength(void) {
-    if (Board__name == NULL) {
+uint64_t BoardMutConst__nameLength(void) {
+    if (BoardMutConst__name == NULL) {
         return 0ULL;
     }
-    return strlen(Board__name);
+    return strlen(BoardMutConst__name);
 }
 
-int main(void) {
-    label = "bc";
-    const uint64_t labelLength = strlen(label);
+uint32_t runMutConst(void) {
+    labelMutConst = "bc";
+    const uint64_t labelLength = strlen(labelMutConst);
     if (labelLength != 2) {
         return 1U;
     }
-    const char* c_found = strstr(haystack, "world");
+    const char* c_found = strstr(haystackMutConst, "world");
     if (c_found == NULL) {
         return 2U;
     }
@@ -52,7 +52,7 @@ int main(void) {
     if (foundLength != 5) {
         return 3U;
     }
-    c_found = strstr(haystack, "lo");
+    c_found = strstr(haystackMutConst, "lo");
     if (c_found == NULL) {
         return 4U;
     }
@@ -60,20 +60,20 @@ int main(void) {
     if (tailLength != 8) {
         return 5U;
     }
-    const char* c_fixed = strstr(haystack, "hello");
+    const char* c_fixed = strstr(haystackMutConst, "hello");
     if (c_fixed == NULL) {
         return 6U;
     }
-    const int32_t order = strcmp(c_fixed, haystack);
+    const int32_t order = strcmp(c_fixed, haystackMutConst);
     if (order != 0) {
         return 7U;
     }
-    Board__rename();
-    const uint64_t boardLength = Board__nameLength();
+    BoardMutConst__rename();
+    const uint64_t boardLength = BoardMutConst__nameLength();
     if (boardLength != 5) {
         return 8U;
     }
-    const uint64_t tagLength = Board__tagLength();
+    const uint64_t tagLength = BoardMutConst__tagLength();
     if (tagLength != 3) {
         return 9U;
     }

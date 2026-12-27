@@ -5,23 +5,23 @@
 // number, and of a function of any type.
 #include "samples.h"
 
-u32 paired(u32 code, u32 scale) {
+u32 pairedHeaderFunction(u32 code, u32 scale) {
     return code * scale;
 }
 
-u32 doubled(u32 code) {
+u32 doubledHeaderFunction(u32 code) {
     return code * 2;
 }
 
-u32 main() {
-    mut u32 total <- samples_apply(paired, 1);
+u32 entryHeaderFunction() {
+    mut u32 total <- samples_apply(pairedHeaderFunction, 1);
     if (samples.apply != C_NULL) {
-        total +<- samples.apply(paired, 1);
+        total +<- samples.apply(pairedHeaderFunction, 1);
         total +<- samples.apply(7, 1);
-        total +<- samples.apply(doubled, 1);
+        total +<- samples.apply(doubledHeaderFunction, 1);
     }
     if (samples.applies[0] != C_NULL) {
-        total +<- samples.applies[0](paired, 1);
+        total +<- samples.applies[0](pairedHeaderFunction, 1);
     }
     return total;
 }

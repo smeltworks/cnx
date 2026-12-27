@@ -46,30 +46,30 @@ static inline uint32_t cnx_value_char_count_signed(int64_t value) {
     return cnx_value_char_count(magnitude) + ((value < 0) ? 1U : 0U);
 }
 
-extern const uint32_t counter = 300U;
+extern const uint32_t counterContexts = 300U;
 
 extern const uint32_t globalBits = 32U;
 
-/* Scope: Meter */
+/* Scope: MeterContexts */
 
-uint32_t Meter__digits(void) {
+uint32_t MeterContexts__digits(void) {
     return cnx_value_char_count(12345U);
 }
 
-uint32_t Meter__bits(void) {
+uint32_t MeterContexts__bits(void) {
     return cnx_value_bit_length(12345U);
 }
 
-uint32_t Meter__signedDigits(void) {
+uint32_t MeterContexts__signedDigits(void) {
     const int32_t offset = -42;
     return cnx_value_char_count_signed(offset);
 }
 
-uint32_t Meter__memory(void) {
+uint32_t MeterContexts__memory(void) {
     return ((uint32_t)sizeof(uint32_t));
 }
 
-uint32_t topLevel(const uint32_t x) {
+uint32_t topLevelContexts(const uint32_t x) {
     return cnx_value_char_count(x);
 }
 
@@ -77,33 +77,33 @@ uint32_t topLevelBytes(const uint32_t x) {
     return ((cnx_value_bit_length(x) + 7U) / 8U);
 }
 
-int main(void) {
+uint32_t runContexts(void) {
     if (globalBits != 32) {
         return 1U;
     }
-    const uint32_t digits = Meter__digits();
+    const uint32_t digits = MeterContexts__digits();
     if (digits != 5) {
         return 2U;
     }
-    const uint32_t bits = Meter__bits();
+    const uint32_t bits = MeterContexts__bits();
     if (bits != 14) {
         return 3U;
     }
-    const uint32_t seven = topLevel(7U);
+    const uint32_t seven = topLevelContexts(7U);
     if (seven != 1) {
         return 4U;
     }
-    if (cnx_value_bit_length(sharedScalar) != 3) {
+    if (cnx_value_bit_length(sharedScalarDeclarations) != 3) {
         return 5U;
     }
     if (4 != 4) {
         return 6U;
     }
-    const uint32_t signedDigits = Meter__signedDigits();
+    const uint32_t signedDigits = MeterContexts__signedDigits();
     if (signedDigits != 3) {
         return 7U;
     }
-    const uint32_t memory = Meter__memory();
+    const uint32_t memory = MeterContexts__memory();
     if (memory != 4) {
         return 8U;
     }
@@ -111,7 +111,7 @@ int main(void) {
     if (bytes != 2) {
         return 9U;
     }
-    if (cnx_value_char_count(LENGTH_RELAY_MARKER) != 1) {
+    if (cnx_value_char_count(LENGTH_RELAY_MARKERRelay) != 1) {
         return 10U;
     }
     if (4 != 4) {

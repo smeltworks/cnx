@@ -7,26 +7,26 @@
 // NEGATIVE CONTROL: a bitmap with no enum-typed field computes its result
 // unclamped.
 
-enum Mode {
+enum ModeAtomicExclusive {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlAtomicExclusive {
+    ModeAtomicExclusive MODE[2],
     COUNT[6]
 }
-bitmap8 Plain {
+bitmap8 PlainAtomicExclusive {
     LOW[2],
     COUNT[6]
 }
 
-atomic Control shared <- 0x02;
-atomic Plain counts <- 0;
+atomic ControlAtomicExclusive sharedAtomicExclusive <- 0x02;
+atomic PlainAtomicExclusive countsAtomicExclusive <- 0;
 
-void tick(u8 raw) {
-    shared +<- 1;
-    shared |<- raw;
-    counts +<- 1;
+void tickAtomicExclusive(u8 raw) {
+    sharedAtomicExclusive +<- 1;
+    sharedAtomicExclusive |<- raw;
+    countsAtomicExclusive +<- 1;
 }

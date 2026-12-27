@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "cpp-class-read-before-assign.test.hpp"
+
 // test-cpp-only
 // test-adr: 010
 // Issue #503: External C++ class variables should not be flagged as uninitialized
 // C++ classes with default constructors ARE initialized when declared
 // The initialization analyzer should recognize this and not emit E0381
-#include "CppMessage.hpp"
+#include "../../../../tests/cpp-class-init/CppMessage.hpp"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t entryCppRead(void) {
     const CppMessage message = {};
     if (message.pgn == 65280) {
         return 1U;

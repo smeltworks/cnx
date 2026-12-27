@@ -6,6 +6,8 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -15,6 +17,9 @@ extern const float gPositive32;
 extern const float gNegative32;
 extern const double gPositive64;
 extern const double gNegative64;
+
+/* Function prototypes */
+uint32_t runSingleBit(void);
 
 #ifdef __cplusplus
 }

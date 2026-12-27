@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointStructPass {
     int32_t x;
     int32_t y;
-} Point;
+} PointStructPass;
 
 /* Function prototypes */
-void moveRight(Point& p);
+void moveRight(PointStructPass& p);
+void entryStructPass(void);
 
 #ifdef __cplusplus
 }

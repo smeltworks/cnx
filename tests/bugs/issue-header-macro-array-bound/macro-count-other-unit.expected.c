@@ -11,8 +11,8 @@
 // compile opens it, so this file reads WIDTH as 3 and DEPTH as 4, as C does.
 // It also defines SPAN as 7, which spanTable, sized in unit-reg.h, does not
 // read: only this file includes unit-reg.h, and here SPAN is 2.
-#include "lib/unit-reg.h"
-#include "lib/unit-depth.h"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-reg.h"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-depth.h"
 #include "lib/unit-screen.h"
 
 #include <stdint.h>
@@ -35,7 +35,7 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a - (uint32_t)b);
 }
 
-unit_reg_t r = {0};
+unit_reg_t rUnit = {0};
 
 uint8_t widthCopy[3] = {0};
 
@@ -43,8 +43,8 @@ uint8_t depthCopy[4] = {0};
 
 uint8_t spanCopy[2] = {0};
 
-int main(void) {
-    r.mode = 5U;
+uint32_t runUnit(void) {
+    rUnit.mode = 5U;
     if (3 != 3) {
         return 1U;
     }
@@ -55,5 +55,5 @@ int main(void) {
         return 3U;
     }
     const uint32_t w = UnitScreen__width();
-    return cnx_clamp_sub_u32(cnx_clamp_add_u32(r.mode, w), 325U);
+    return cnx_clamp_sub_u32(cnx_clamp_add_u32(rUnit.mode, w), 325U);
 }

@@ -28,36 +28,36 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Issue #139: Test struct member string assignment
 /* Scope: StrAssign */
 
-StrAssign__Config config = {};
+StrAssign__Config configAssignStruct = {};
 
 void setConfigName(void) {
-    cnx_string_copy(config.name, "TestConfig", 32U);
+    cnx_string_copy(configAssignStruct.name, "TestConfig", 32U);
 }
 
 void updateConfigName(void) {
-    cnx_string_copy(config.name, "Updated", 32U);
+    cnx_string_copy(configAssignStruct.name, "Updated", 32U);
 }
 
 void clearConfigName(void) {
-    cnx_string_copy(config.name, "", 32U);
+    cnx_string_copy(configAssignStruct.name, "", 32U);
 }
 
-int main(void) {
-    config.value = 0U;
+uint32_t runAssignStruct(void) {
+    configAssignStruct.value = 0U;
     setConfigName();
-    if ((uint32_t) strlen(config.name) != 10) {
+    if ((uint32_t) strlen(configAssignStruct.name) != 10) {
         return 1U;
     }
     updateConfigName();
-    if ((uint32_t) strlen(config.name) != 7) {
+    if ((uint32_t) strlen(configAssignStruct.name) != 7) {
         return 2U;
     }
     clearConfigName();
-    if ((uint32_t) strlen(config.name) != 0) {
+    if ((uint32_t) strlen(configAssignStruct.name) != 0) {
         return 3U;
     }
-    cnx_string_copy(config.name, "DirectAssign", 32U);
-    if ((uint32_t) strlen(config.name) != 12) {
+    cnx_string_copy(configAssignStruct.name, "DirectAssign", 32U);
+    if ((uint32_t) strlen(configAssignStruct.name) != 12) {
         return 4U;
     }
     return 0U;

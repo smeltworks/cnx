@@ -4,7 +4,7 @@
 
 #include "widget.h"
 
-scope Renderer {
+scope RendererCallback {
     // PUBLIC so it appears in the header
     // flush_cb_t expects: void (*)(widget_t *, const rect_t *, uint8_t *)
     // u8 buf MUST become uint8_t* buf in BOTH .c AND .h

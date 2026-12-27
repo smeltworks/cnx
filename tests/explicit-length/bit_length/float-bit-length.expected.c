@@ -10,35 +10,35 @@
 // test-execution
 // Tests .type_bit_length property for float types (ADR-058)
 // f32 = 32 bits, f64 = 64 bits
-const float globalF32 = 3.14;
+const float globalF32FloatBit = 3.14;
 
-const double globalF64 = 3.14159265359;
+const double globalF64FloatBit = 3.14159265359;
 
 /* Scope: FloatBitLen */
 
-int main(void) {
+uint32_t runFloatBit(void) {
     if (32 != 32) {
-        return 1;
+        return 1U;
     }
     if (64 != 64) {
-        return 2;
+        return 2U;
     }
     const float localF32 = 1.5;
     if (32 != 32) {
-        return 3;
+        return 3U;
     }
     const double localF64 = 2.5;
     if (64 != 64) {
-        return 4;
+        return 4U;
     }
     FloatBitLen__TestStruct ts = {0};
     ts.x = 1.0;
     ts.y = 2.0;
     if (32 != 32) {
-        return 5;
+        return 5U;
     }
     if (64 != 64) {
-        return 6;
+        return 6U;
     }
-    return 0;
+    return 0U;
 }

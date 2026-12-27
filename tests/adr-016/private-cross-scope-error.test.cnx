@@ -3,13 +3,13 @@
 // test-adr: 016
 // This should fail with a visibility error per ADR-016
 
-scope Counter {
+scope CounterPrivate {
     i32 privateValue <- 100; // private by default
 }
 
-scope Manager {
+scope ManagerPrivate {
     public void test() {
-        global.Counter.privateValue <- 50; // ERROR: accessing private member
+        global.CounterPrivate.privateValue <- 50; // ERROR: accessing private member
     }
 }
 
@@ -22,4 +22,4 @@ scope Self {
     }
 }
 
-void main() {}
+void entryPrivate() {}

@@ -4,7 +4,7 @@
 
 #include "counter.h"
 
-i32 main() {
+u32 runAddress() {
     // THE ASSERTIONS
     mut u32 a <- 1;
     bump(a);

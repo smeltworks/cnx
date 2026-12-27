@@ -9,8 +9,8 @@
 // reads it alone, without. cnx reads a header once for every file that
 // includes it, so the members it lists are one file's reading: `extra` was
 // E0963 here, where the compiler declares it.
-#include "lib/configured.h"
-#include "lib/configured-gauge.h"
+#include "../../../tests/bugs/issue-2474-header-name-own-include/lib/configured.h"
+#include "../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-gauge.h"
 #include "lib/configured-gauge-reader.h"
 
 #include <stdint.h>

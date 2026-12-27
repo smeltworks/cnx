@@ -11,7 +11,7 @@
 
 // Typed task function - will be called by C wrapper
 // The C wrapper casts void* to TaskData* and calls this
-void counterTask_typed(mut TaskData data) {
+void counterTask_typedTask(mut TaskData data) {
     data.counter <- data.counter + 1;
     data.taskRan <- true;
 }
@@ -21,10 +21,10 @@ void testTypedAccess() {
     mut TaskData data <- { counter: 0, maxCount: 10, taskRan: false };
 
     // Direct typed call (for testing)
-    counterTask_typed(data);
+    counterTask_typedTask(data);
 
     // In real usage, C wrapper would:
     // 1. Receive void* from FreeRTOS
     // 2. Cast to TaskData*
-    // 3. Call counterTask_typed
+    // 3. Call counterTask_typedTask
 }

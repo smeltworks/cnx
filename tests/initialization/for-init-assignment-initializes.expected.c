@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "for-init-assignment-initializes.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -44,7 +46,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // #2034: a for init runs once, before the condition, so the variable it
 // assigns is initialized in the loop and after it -- in a loop whose body
 // never runs too. A string is assigned the same way (#2234).
-int main(void) {
+uint32_t runInitializes(void) {
     uint32_t i = 0;
     for (i = 0U; i < 3; i = cnx_clamp_add_u32(i, 1U)) {
     }

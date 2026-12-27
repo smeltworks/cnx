@@ -6,11 +6,11 @@
 // not, and it alone was compared before (#2776 review).
 #include "take-overloads.h"
 
-void passed() {
+void passedOverloads() {
     take_callback(picked);
 }
 
-void declared() {
+void declaredOverloads() {
     Callback handler <- picked;
     take_callback(handler);
 }

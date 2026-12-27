@@ -8,30 +8,30 @@
 #include <stdint.h>
 
 // test-execution
-// #1698 NEGATIVE CONTROL: inside the scope, the scope's `u8 get()` shadows the
-// global `u32 get()` (ADR-057), so `u8 n <- get()` is not a narrowing. The
+// #1698 NEGATIVE CONTROL: inside the scope, the scope's `u8 getWins()` shadows the
+// global `u32 getWins()` (ADR-057), so `u8 n <- getWins()` is not a narrowing. The
 // typers read the global's type and reported a false E0869.
-uint32_t get(void) {
+uint32_t getWins(void) {
     return 300U;
 }
 
-/* Scope: Gauge */
+/* Scope: GaugeWins */
 
-uint8_t Gauge__get(void) {
+uint8_t GaugeWins__getWins(void) {
     return 3U;
 }
 
-uint8_t Gauge__narrow(void) {
-    const uint8_t n = Gauge__get();
+uint8_t GaugeWins__narrow(void) {
+    const uint8_t n = GaugeWins__getWins();
     return n;
 }
 
-int main(void) {
-    const uint8_t v = Gauge__narrow();
+uint32_t runWins(void) {
+    const uint8_t v = GaugeWins__narrow();
     if (v != 3) {
         return 1U;
     }
-    const uint32_t g = get();
+    const uint32_t g = getWins();
     if (g != 300) {
         return 2U;
     }

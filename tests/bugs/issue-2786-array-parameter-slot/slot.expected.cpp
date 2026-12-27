@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "slot.test.hpp"
+
 // test-execution
 // test-link: slots.c
 // Issue #2786: a function type's array parameter is the pointer C reads it
@@ -10,28 +12,28 @@
 // Grid** points to a RowsCallback, whose parameter is a pointer to rows of
 // three. Each callback goes by its address, so the callee's write through it
 // is the caller's: each then calls the function its callee stored.
-#include "slots.h"
+#include "../../../../../tests/bugs/issue-2786-array-parameter-slot/slots.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runSl(void) {
     Callback handler = c_first;
     take_slot(&handler);
     const uint8_t fromHandler = c_call(handler);
     if (fromHandler != 7) {
-        return 1;
+        return 1U;
     }
     Callback other = c_first;
     take_array_slot(&other);
     const uint8_t fromOther = c_call(other);
     if (fromOther != 8) {
-        return 2;
+        return 2U;
     }
     RowsCallback rows = c_first_row;
     take_grid(&rows);
     const uint8_t fromRows = c_call_rows(rows);
     if (fromRows != 9) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

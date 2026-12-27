@@ -11,7 +11,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void test(void);
+void testClassStruct(void);
+void entryClassStruct(void);
 
 #ifdef __cplusplus
 }

@@ -3,18 +3,18 @@
 
 #include "relay.cnx"
 
-u32 globalSum <- flagValue + 1;
+u32 globalSumOperand <- flagValueDecl + 1;
 
-u32 topLevelFunction() {
-    u32 sum <- flagValue + 1;
+u32 topLevelFunctionOperand() {
+    u32 sum <- flagValueDecl + 1;
     return sum;
 }
 
-scope Widget {
-    u32 memberSum <- flagValue + 1;
+scope WidgetOperand {
+    u32 memberSum <- flagValueDecl + 1;
 
     u32 methodValue() {
-        u32 sum <- flagValue + 1;
+        u32 sum <- flagValueDecl + 1;
         return sum;
     }
 }

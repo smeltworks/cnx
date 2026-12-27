@@ -22,16 +22,16 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 
 // test-execution
 // #1664 box 7: the same shadow reached from inside one function. The inner
-// block's `const N <- 2` is out of scope after the block, where `N` is the
+// block's `const NInner <- 2` is out of scope after the block, where `NInner` is the
 // global 8 again.
-const uint32_t N = 8U;
+const uint32_t NInner = 8U;
 
-uint32_t probe(void) {
+uint32_t probeInner(void) {
     uint32_t x = 0U;
     {
-        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `N` emitted as `probe__N` (a plain `N` would hide the file-scope `N` for the rest of its scope, so `global.N` would reach the local). */
-        const uint32_t probe__N = 2U;
-        x = probe__N;
+        /* C11 6.2.1p4, C++ [basic.scope.hiding]: `NInner` emitted as `probeInner__NInner` (a plain `NInner` would hide the file-scope `NInner` for the rest of its scope, so `global.NInner` would reach the local). */
+        const uint32_t probeInner__NInner = 2U;
+        x = probeInner__NInner;
     }
     uint8_t buf[8] = {0};
     buf[7] = 7U;
@@ -40,8 +40,8 @@ uint32_t probe(void) {
     return cnx_clamp_add_u32(cnx_clamp_add_u32(n, last), x);
 }
 
-int main(void) {
-    const uint32_t n = probe();
+uint32_t runInner(void) {
+    const uint32_t n = probeInner();
     if (n != 17) {
         return 1U;
     }

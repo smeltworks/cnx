@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void fill(uint8_t* buf);
+void fillCallbackConst(uint8_t* buf);
+uint32_t runCallbackConst(void);
 
 #ifdef __cplusplus
 }

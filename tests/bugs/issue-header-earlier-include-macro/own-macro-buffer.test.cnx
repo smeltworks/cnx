@@ -4,14 +4,14 @@
 // it: own_buffer has 6 elements.
 #include "lib/own-macro-buffer.h"
 
-mut u8[own_buffer.type_element_count] copy;
+mut u8[own_buffer.type_element_count] copyBuffer;
 
-u32 main() {
-    if (copy.type_element_count != 6) {
+u32 runBuffer() {
+    if (copyBuffer.type_element_count != 6) {
         return 1;
     }
-    copy[5] <- 9;
-    if (copy[5] != 9) {
+    copyBuffer[5] <- 9;
+    if (copyBuffer[5] != 9) {
         return 2;
     }
     return 0;

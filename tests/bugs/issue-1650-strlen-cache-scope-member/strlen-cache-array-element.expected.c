@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "strlen-cache-array-element.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -19,7 +21,7 @@
 // Negative controls: the element read ONCE (no cache, correct before the fix)
 // and a plain string local read twice (cached, which worked and must keep
 // working).
-int main(void) {
+uint32_t runCache(void) {
     // cppcheck-suppress misra-c2012-9.3
     // cppcheck-suppress misra-c2012-9.4
     const char names[4][9] = {"ab", "ab", "ab", "ab"};

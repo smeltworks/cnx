@@ -3,69 +3,69 @@
 // ADR-044 "Bounded `clamp` and `wrap`" (#2602): a struct initializer whose
 // bounded `u8` array field is given a string is built before its statement,
 // so in the right operand of `&&` it is built only when that operand runs:
-// its other fields, `bump()` here, run then and not before.
+// its other fields, `bumpShort()` here, run then and not before.
 // NEGATIVE CONTROL: the same operand with a `string<4>` field copied in,
 // which #2236 already built only when its operand runs.
-struct Label {
+struct LabelShort {
     clamp(65, 90) u8[4] letters;
     u8 count;
 }
 
-struct Named {
+struct NamedShort {
     string<4> letters;
     u8 count;
 }
 
-mut u32 calls <- 0;
+mut u32 callsShort <- 0;
 
-u8 bump() {
-    calls +<- 1;
+u8 bumpShort() {
+    callsShort +<- 1;
     return 1;
 }
 
-u8 firstOf(Label label) {
+u8 firstOfShort(LabelShort label) {
     return label.letters[0];
 }
 
-u8 countOf(Named named) {
+u8 countOfShort(NamedShort named) {
     return named.count;
 }
 
-u8 main() {
+u32 runShort() {
     bool skip <- false;
     bool run <- true;
     string<4> text <- "aZ";
 
-    bool skipped <- (skip = true) && (firstOf({
+    bool skipped <- (skip = true) && (firstOfShort({
         letters: "aZ",
-        count: bump()
+        count: bumpShort()
     }) = 90);
     if (skipped != false) {
         return 1;
     }
-    if (calls != 0) {
+    if (callsShort != 0) {
         return 2;
     }
 
-    bool ran <- (run = true) && (firstOf({
+    bool ran <- (run = true) && (firstOfShort({
         letters: "aZ",
-        count: bump()
+        count: bumpShort()
     }) = 90);
     if (ran != true) {
         return 3;
     }
-    if (calls != 1) {
+    if (callsShort != 1) {
         return 4;
     }
 
-    bool copiedSkipped <- (skip = true) && (countOf({
+    bool copiedSkipped <- (skip = true) && (countOfShort({
         letters: text,
-        count: bump()
+        count: bumpShort()
     }) = 1);
     if (copiedSkipped != false) {
         return 5;
     }
-    if (calls != 1) {
+    if (callsShort != 1) {
         return 6;
     }
     return 0;

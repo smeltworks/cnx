@@ -7,8 +7,8 @@
 #include "helper-types.cnx"
 #include <string.h>
 
-u32 main() {
-    mut Point p;
+u32 runIncludeMixed() {
+    mut PointTypes p;
     p.x <- 10;
 
     mut HelperTypes.Color c;

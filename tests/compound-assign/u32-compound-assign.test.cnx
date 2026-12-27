@@ -3,7 +3,7 @@
 // Validates: All 10 compound operators (+<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><-)
 // Coverage: Issue #22 - Complete compound assignment operator coverage
 // Range: 0 to 4294967295
-u32 main() {
+u32 runU32Assign() {
     // ===== ADDITION (+<-) =====
     mut u32 val <- 2000000000;
     val +<- 1000000000; // Basic addition

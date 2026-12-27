@@ -61,39 +61,39 @@ static inline uint64_t cnx_atomic_load_uint64_t(const volatile uint64_t *p) {
     return v;
 }
 
-uint64_t sink = 0ULL;
+uint64_t sinkDirect = 0ULL;
 
-void readShared(void) {
-    sink = cnx_atomic_load_uint64_t(&sharedTicks);
+void readSharedDirect(void) {
+    sinkDirect = cnx_atomic_load_uint64_t(&sharedTicksWide);
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        sharedTicks = 5ULL;
+        sharedTicksWide = 5ULL;
         __cnx_set_PRIMASK(__primask);
     }
-    sink = cnx_atomic_load_uint64_t(&Timer__elapsed);
+    sinkDirect = cnx_atomic_load_uint64_t(&TimerWide__elapsed);
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        Timer__elapsed = 7ULL;
+        TimerWide__elapsed = 7ULL;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-/* Scope: Reader */
+/* Scope: ReaderDirect */
 
-uint64_t Reader__read(void) {
-    return cnx_atomic_load_uint64_t(&sharedTicks);
+uint64_t ReaderDirect__read(void) {
+    return cnx_atomic_load_uint64_t(&sharedTicksWide);
 }
 
-void Reader__write(void) {
+void ReaderDirect__write(void) {
     /* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked, so an interrupt cannot read it half written. */
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        sharedTicks = 6ULL;
+        sharedTicksWide = 6ULL;
         __cnx_set_PRIMASK(__primask);
     }
 }

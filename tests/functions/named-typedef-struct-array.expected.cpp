@@ -12,7 +12,7 @@
 // Tests: Issue #355 - Array member via pointer generates invalid static_cast in C++ mode
 // This test reproduces the EXACT pattern from issue #355:
 // A scope method calls another scope method, passing a const struct array member.
-#include "named-typedef-struct-array.h"
+#include "../../../../tests/functions/named-typedef-struct-array.h"
 
 #include <stdint.h>
 
@@ -34,9 +34,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* Scope: Handler */
+/* Scope: HandlerNam */
 
-uint32_t Handler__processBuffer(const uint8_t data[8], const uint8_t len) {
+uint32_t HandlerNam__processBuffer(const uint8_t data[8], const uint8_t len) {
     uint32_t sum = 0U;
     uint8_t i = 0U;
     while (i < len) {
@@ -46,7 +46,7 @@ uint32_t Handler__processBuffer(const uint8_t data[8], const uint8_t len) {
     return sum;
 }
 
-uint32_t Handler__processData(const uint8_t data[16], const uint8_t len) {
+uint32_t HandlerNam__processData(const uint8_t data[16], const uint8_t len) {
     uint32_t sum = 0U;
     uint8_t i = 0U;
     while (i < len) {
@@ -56,18 +56,18 @@ uint32_t Handler__processData(const uint8_t data[16], const uint8_t len) {
     return sum;
 }
 
-uint32_t Handler__handleMessage(const CAN_message_t& msg) {
-    return Handler__processBuffer(msg.buf, msg.len);
+uint32_t HandlerNam__handleMessage(const CAN_message_t& msg) {
+    return HandlerNam__processBuffer(msg.buf, msg.len);
 }
 
-uint32_t Handler__processMultiArray(const MultiArray_t& multi) {
-    const uint32_t headerSum = Handler__processBuffer(multi.header, 4U);
-    const uint32_t bodySum = Handler__processData(multi.body, multi.sizes[1U]);
+uint32_t HandlerNam__processMultiArray(const MultiArray_t& multi) {
+    const uint32_t headerSum = HandlerNam__processBuffer(multi.header, 4U);
+    const uint32_t bodySum = HandlerNam__processData(multi.body, multi.sizes[1U]);
     return cnx_clamp_add_u32(headerSum, bodySum);
 }
 
-uint32_t Handler__handleMutableMessage(const CAN_message_t& msg) {
-    return Handler__processBuffer(msg.buf, msg.len);
+uint32_t HandlerNam__handleMutableMessage(const CAN_message_t& msg) {
+    return HandlerNam__processBuffer(msg.buf, msg.len);
 }
 
 uint32_t testNamedTypedefConstArrayMember(void) {
@@ -82,11 +82,11 @@ uint32_t testNamedTypedefConstArrayMember(void) {
     msg.buf[6] = 0U;
     msg.buf[7] = 0U;
     msg.len = 4U;
-    const uint32_t result = Handler__handleMessage(msg);
+    const uint32_t result = HandlerNam__handleMessage(msg);
     return result;
 }
 
-uint32_t testMultipleArrayMembers(void) {
+uint32_t testMultipleArrayMembersNam(void) {
     MultiArray_t multi = { .header = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .body = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U}, .sizes = {0U, 0U, 0U} };
     multi.header[0] = 1U;
     multi.header[1] = 2U;
@@ -97,7 +97,7 @@ uint32_t testMultipleArrayMembers(void) {
     multi.sizes[0] = 4U;
     multi.sizes[1] = 2U;
     multi.sizes[2] = 2U;
-    const uint32_t result = Handler__processMultiArray(multi);
+    const uint32_t result = HandlerNam__processMultiArray(multi);
     return result;
 }
 
@@ -107,16 +107,16 @@ uint32_t testNonConstArrayMember(void) {
     msg.buf[0] = 100U;
     msg.buf[1] = 50U;
     msg.len = 2U;
-    const uint32_t result = Handler__handleMutableMessage(msg);
+    const uint32_t result = HandlerNam__handleMutableMessage(msg);
     return result;
 }
 
-int main(void) {
+uint32_t runNam(void) {
     const uint32_t result1 = testNamedTypedefConstArrayMember();
     if (result1 != 100) {
         return 1U;
     }
-    const uint32_t result2 = testMultipleArrayMembers();
+    const uint32_t result2 = testMultipleArrayMembersNam();
     if (result2 != 40) {
         return 2U;
     }

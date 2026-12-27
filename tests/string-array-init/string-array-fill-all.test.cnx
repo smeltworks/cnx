@@ -5,9 +5,9 @@
 string<10>[3] greetings <- ["Hello"*];
 
 // Fill with empty string (should use {""} which C handles)
-string<8>[2] empty <- [""*];
+string<8>[2] emptyFill <- [""*];
 
-u32 main() {
+u32 entryFill() {
     // Test 1: greetings array should have 3 elements
     if (global.greetings.type_element_count != 3) {
         return 1;
@@ -25,15 +25,15 @@ u32 main() {
     }
 
     // Test 3: empty array should have 2 elements
-    if (global.empty.type_element_count != 2) {
+    if (global.emptyFill.type_element_count != 2) {
         return 5;
     }
 
     // Test 4: Each empty string should have length 0
-    if (global.empty[0].value_char_count != 0) {
+    if (global.emptyFill[0].value_char_count != 0) {
         return 6;
     }
-    if (global.empty[1].value_char_count != 0) {
+    if (global.emptyFill[1].value_char_count != 0) {
         return 7;
     }
 

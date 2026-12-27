@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "comprehensive-cpp.hpp"
+#include "../../../tests/cpp-interop/comprehensive-cpp.hpp"
 
 #ifdef __cplusplus
 extern "C" {

@@ -4,7 +4,7 @@
 // Validates: Ternary operator with consistent types is warning-free
 // Coverage: Integer ternary, comparison conditions
 
-u32 main() {
+u32 runTernaryTypes() {
     // Test ternary with equality comparison
     u32 a <- 10;
     u32 b <- 20;

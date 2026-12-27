@@ -53,7 +53,7 @@ uint32_t testBitwise(void) {
     return flags;
 }
 
-int main(void) {
+uint32_t runCompoundAssignment(void) {
     const uint32_t result1 = testCompound();
     if (result1 != 0) {
         return 1U;

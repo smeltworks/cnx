@@ -1,7 +1,7 @@
 // Included by bitmap-field-compound.test.cnx: a bitmap declared one file away
-bitmap8 SharedFlags {
+bitmap8 SharedFlagsCompoundFlags {
     On,
     Level[7]
 }
 
-mut SharedFlags shared;
+mut SharedFlagsCompoundFlags sharedCompoundFlags;

@@ -35,6 +35,7 @@ void WrapTest__setByteCounter(const uint8_t val);
 void WrapTest__setBrightness(const uint8_t val);
 void WrapTest__setSensorValue(const uint16_t val);
 void WrapTest__setPosition(const uint32_t val);
+uint32_t runWrapModifier(void);
 
 #ifdef __cplusplus
 }

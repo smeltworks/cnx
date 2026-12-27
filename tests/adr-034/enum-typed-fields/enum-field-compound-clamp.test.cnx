@@ -15,45 +15,45 @@
 // NEGATIVE CONTROL: a step that leaves MODE on a member is stored as
 // computed.
 
-enum Mode {
+enum ModeCompoundClamp {
     Idle,
     Run,
     Fault
 }
-enum Rank {
+enum RankCompoundClamp {
     First <- 1,
     Second,
     Third
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlCompoundClamp {
+    ModeCompoundClamp MODE[2],
     COUNT[6]
 }
-bitmap8 Ranked {
-    Rank RANK[2],
+bitmap8 RankedCompoundClamp {
+    RankCompoundClamp RANK[2],
     TALLY[6]
 }
 
-struct Holder {
-    Control control;
+struct HolderCompoundClamp {
+    ControlCompoundClamp control;
 }
 
-atomic Control shared <- 0x02;
+atomic ControlCompoundClamp sharedCompoundClamp <- 0x02;
 
 mut u32 picks <- 0;
 
-u8 atRunTime(u8 value) {
+u8 atRunTimeCompoundClamp(u8 value) {
     return value;
 }
 
-u32 pick() {
+u32 pickCompoundClamp() {
     picks +<- 1;
     return 1;
 }
 
-u32 main() {
-    mut Control c <- 0x06;
+u32 runCompoundClamp() {
+    mut ControlCompoundClamp c <- 0x06;
     c +<- 1;
     if (c != 0x06) {
         return 1;
@@ -63,30 +63,30 @@ u32 main() {
     if (c != 0x05) {
         return 2;
     }
-    c |<- atRunTime(0x03);
+    c |<- atRunTimeCompoundClamp(0x03);
     if (c != 0x06) {
         return 3;
     }
-    mut Ranked r <- 0x05;
-    r &<- atRunTime(0xFC);
+    mut RankedCompoundClamp r <- 0x05;
+    r &<- atRunTimeCompoundClamp(0xFC);
     if (r != 0x05) {
         return 4;
     }
-    r &<- atRunTime(0xFE);
+    r &<- atRunTimeCompoundClamp(0xFE);
     if (r != 0x05) {
         return 5;
     }
-    mut Holder h <- { control: 0x02 };
+    mut HolderCompoundClamp h <- { control: 0x02 };
     h.control +<- 1;
     if (h.control != 0x02) {
         return 6;
     }
-    shared +<- 1;
-    if (shared != 0x02) {
+    sharedCompoundClamp +<- 1;
+    if (sharedCompoundClamp != 0x02) {
         return 7;
     }
-    mut Control[2] many <- [0x00, 0x06];
-    many[pick()] +<- 1;
+    mut ControlCompoundClamp[2] many <- [0x00, 0x06];
+    many[pickCompoundClamp()] +<- 1;
     if (many[1] != 0x06) {
         return 8;
     }

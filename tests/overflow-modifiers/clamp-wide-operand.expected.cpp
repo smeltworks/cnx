@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "clamp-wide-operand.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -75,7 +77,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // wider type), so #94's truncation boundaries are compile errors now, asserted
 // in clamp-wide-literal-rejected.
 // ADR-044: Per-variable overflow semantics
-int main(void) {
+uint32_t runClampOperand(void) {
     uint8_t val8 = 200U;
     val8 = cnx_clamp_sub_u8(val8, 255U);
     if (val8 != 0) {

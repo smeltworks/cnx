@@ -19,12 +19,13 @@ typedef struct StrAssign__Config {
 } StrAssign__Config;
 
 /* External variables */
-extern StrAssign__Config config;
+extern StrAssign__Config configAssignStruct;
 
 /* Function prototypes */
 void setConfigName(void);
 void updateConfigName(void);
 void clearConfigName(void);
+uint32_t runAssignStruct(void);
 
 #ifdef __cplusplus
 }

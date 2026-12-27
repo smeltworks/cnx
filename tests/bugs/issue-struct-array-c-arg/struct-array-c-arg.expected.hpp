@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "pts.h"
+#include "../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -28,6 +28,7 @@ void bumpParam(CPoint p[2]);
 void bumpSecond(CPoint p[2]);
 void bumpOne(CPoint& one);
 void bumpNums(uint32_t n[2]);
+uint32_t runStructArray(void);
 
 #ifdef __cplusplus
 }

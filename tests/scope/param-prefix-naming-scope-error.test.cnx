@@ -5,7 +5,7 @@
 // The function "add" in scope "Math" has a parameter "add_value"
 // which starts with "add_" - this should be an error
 
-scope Math {
+scope MathNaming {
     public f32 add(f32 add_value, f32 y) {
         // Parameter "add_value" starts with "add_"
         // This should produce an error
@@ -13,6 +13,6 @@ scope Math {
     }
 }
 
-void main() {
+void entryNaming() {
     f32 result <- Math_add(1.0, 2.0);
 }

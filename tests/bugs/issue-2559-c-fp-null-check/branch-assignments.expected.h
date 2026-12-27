@@ -6,13 +6,16 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-float quarter(void);
+float quarterBranch(void);
 float Svc__run(void);
+uint32_t runBranch(void);
 
 #ifdef __cplusplus
 }

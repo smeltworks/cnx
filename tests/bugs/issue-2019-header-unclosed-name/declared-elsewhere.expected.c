@@ -12,19 +12,19 @@
 // cannot bind at the use is no such evidence: a scope's member, under a bare
 // name outside the scope, leaves the name to the header's macro (ADR-030, as
 // #1688's `global.REG_BYTE` beside the scope's own `REG_BYTE`).
-#include "limit_macro.h"
+#include "../../../../../tests/bugs/issue-2019-header-unclosed-name/limit_macro.h"
 
 #include <stdint.h>
 
-/* Scope: S */
-const uint32_t S__LIMIT = 1U;
+/* Scope: SElsewhere */
+const uint32_t SElsewhere__LIMIT = 1U;
 
-int main(void) {
+uint32_t runElsewhere(void) {
     const uint32_t fromHeader = LIMIT;
     if (fromHeader != 7) {
         return 1U;
     }
-    if (S__LIMIT != 1) {
+    if (SElsewhere__LIMIT != 1) {
         return 2U;
     }
     return 0U;

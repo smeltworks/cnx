@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern int32_t result;
+extern int32_t resultI8Edge;
 
 /* Function prototypes */
 void testI8Boundaries(const int8_t val);
 void testConsecutiveNegatives(const int8_t val);
+uint32_t runI8Edge(void);
 
 #ifdef __cplusplus
 }

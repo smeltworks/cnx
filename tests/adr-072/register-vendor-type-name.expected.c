@@ -11,6 +11,6 @@
 
 // ADR-072: the CMSIS `<NAME>_Type` spelling is a register type like any other,
 // including names that start with `E` and an upper-case letter.
-int main(void) {
+void entryVendor(void) {
     EXTI__IMR = 0x01U;
 }

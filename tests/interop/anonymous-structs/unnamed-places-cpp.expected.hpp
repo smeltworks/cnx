@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "unnamed_gauge.hpp"
+#include "../../../tests/interop/anonymous-structs/unnamed_gauge.hpp"
 
 #ifdef __cplusplus
 extern "C" {

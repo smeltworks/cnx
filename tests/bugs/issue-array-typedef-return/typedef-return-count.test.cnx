@@ -5,10 +5,10 @@
 // (E0866). The full list above it must stay silent.
 #include "hw.h"
 
-hw_bytes_t full() {
+hw_bytes_t fullCount() {
     return [1, 2, 3, 4];
 }
 
-hw_bytes_t partial() {
+hw_bytes_t partialCount() {
     return [1, 2];
 }

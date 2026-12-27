@@ -7,17 +7,18 @@
  */
 
 #include <stdint.h>
-#include "mac.h"
+#include "../../../../../tests/bugs/issue-1175-constant-dimensions/mac.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t plain[MACRO_N + 4];
+extern const uint8_t plainSizeofScope[MACRO_N + 4];
 
 /* Function prototypes */
-uint8_t S__first(void);
+uint8_t SSizeofScope__first(void);
+void entrySizeofScope(void);
 
 #ifdef __cplusplus
 }

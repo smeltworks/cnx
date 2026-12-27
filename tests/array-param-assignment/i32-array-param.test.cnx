@@ -13,7 +13,7 @@ i32 readI32(i32[4] arr, u32 index) {
 }
 
 // Negate array element
-void negateI32(mut i32[4] arr, u32 index) {
+void negateI32Param(mut i32[4] arr, u32 index) {
     arr[index] <- -arr[index];
 }
 
@@ -22,7 +22,7 @@ void addToI32(mut i32[4] arr, u32 index, i32 delta) {
     arr[index] +<- delta;
 }
 
-u32 main() {
+u32 runParam() {
     // Test positive values
     mut i32[4] buffer;
     buffer[0] <- 0;
@@ -66,12 +66,12 @@ u32 main() {
 
     // Test negate operation
     buffer[0] <- 100;
-    negateI32(buffer, 0);
+    negateI32Param(buffer, 0);
     if (buffer[0] != -100) {
         return 7;
     }
 
-    negateI32(buffer, 0);
+    negateI32Param(buffer, 0);
     if (buffer[0] != 100) {
         return 8;
     }

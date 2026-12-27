@@ -13,8 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t MAX_SIZE;
+extern const uint32_t MAX_SIZEVariable;
 extern const uint8_t FLAGS;
+
+/* Function prototypes */
+void entryVariable(void);
 
 #ifdef __cplusplus
 }

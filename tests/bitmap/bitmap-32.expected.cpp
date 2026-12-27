@@ -14,96 +14,96 @@
 // 32-bit bitmap for IP address representation
 // 32-bit bitmap for status register
 // 32-bit bitmap with larger fields
-IPv4Address ip = 0;
+IPv4Address ipBi = 0;
 
-DeviceStatus status = 0;
+DeviceStatusBi statusBi = 0;
 
-Configuration config = 0;
+ConfigurationBi configBi = 0;
 
-int main(void) {
-    ip = (ip & ~((uint32_t)0xFFU << 0)) | ((uint32_t)192U << 0);
-    ip = (ip & ~((uint32_t)0xFFU << 8)) | ((uint32_t)168U << 8);
-    ip = (ip & ~((uint32_t)0xFFU << 16)) | ((uint32_t)1U << 16);
-    ip = (ip & ~((uint32_t)0xFFU << 24)) | ((uint32_t)100U << 24);
-    if (((ip >> 0) & 0xFFU) != 192) {
+uint32_t runBi(void) {
+    ipBi = (ipBi & ~((uint32_t)0xFFU << 0)) | ((uint32_t)192U << 0);
+    ipBi = (ipBi & ~((uint32_t)0xFFU << 8)) | ((uint32_t)168U << 8);
+    ipBi = (ipBi & ~((uint32_t)0xFFU << 16)) | ((uint32_t)1U << 16);
+    ipBi = (ipBi & ~((uint32_t)0xFFU << 24)) | ((uint32_t)100U << 24);
+    if (((ipBi >> 0) & 0xFFU) != 192) {
         return 1U;
     }
-    if (((ip >> 8) & 0xFFU) != 168) {
+    if (((ipBi >> 8) & 0xFFU) != 168) {
         return 2U;
     }
-    if (((ip >> 16) & 0xFFU) != 1) {
+    if (((ipBi >> 16) & 0xFFU) != 1) {
         return 3U;
     }
-    if (((ip >> 24) & 0xFFU) != 100) {
+    if (((ipBi >> 24) & 0xFFU) != 100) {
         return 4U;
     }
-    status = (status & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
-    status = (status & ~((uint32_t)1U << 1)) | ((uint32_t)1U << 1);
-    status = (status & ~((uint32_t)1U << 2)) | ((uint32_t)0U << 2);
-    status = (status & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
-    if (((status >> 0) & 0x1U) != true) {
+    statusBi = (statusBi & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
+    statusBi = (statusBi & ~((uint32_t)1U << 1)) | ((uint32_t)1U << 1);
+    statusBi = (statusBi & ~((uint32_t)1U << 2)) | ((uint32_t)0U << 2);
+    statusBi = (statusBi & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
+    if (((statusBi >> 0) & 0x1U) != true) {
         return 5U;
     }
-    if (((status >> 1) & 0x1U) != true) {
+    if (((statusBi >> 1) & 0x1U) != true) {
         return 6U;
     }
-    if (((status >> 2) & 0x1U) != false) {
+    if (((statusBi >> 2) & 0x1U) != false) {
         return 7U;
     }
-    if (((status >> 3) & 0x1U) != true) {
+    if (((statusBi >> 3) & 0x1U) != true) {
         return 8U;
     }
-    status = (status & ~((uint32_t)0xFU << 4)) | ((uint32_t)7U << 4);
-    status = (status & ~((uint32_t)0xFFU << 8)) | ((uint32_t)0x5AU << 8);
-    status = (status & ~((uint32_t)0xFFU << 16)) | ((uint32_t)12U << 16);
-    if (((status >> 4) & 0xFU) != 7) {
+    statusBi = (statusBi & ~((uint32_t)0xFU << 4)) | ((uint32_t)7U << 4);
+    statusBi = (statusBi & ~((uint32_t)0xFFU << 8)) | ((uint32_t)0x5AU << 8);
+    statusBi = (statusBi & ~((uint32_t)0xFFU << 16)) | ((uint32_t)12U << 16);
+    if (((statusBi >> 4) & 0xFU) != 7) {
         return 9U;
     }
-    if (((status >> 8) & 0xFFU) != 0x5A) {
+    if (((statusBi >> 8) & 0xFFU) != 0x5A) {
         return 10U;
     }
-    if (((status >> 16) & 0xFFU) != 12) {
+    if (((statusBi >> 16) & 0xFFU) != 12) {
         return 11U;
     }
-    config = (config & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0xFFU << 0);
-    config = (config & ~((uint32_t)0xFFFFU << 8)) | ((uint32_t)0x1234U << 8);
-    config = (config & ~((uint32_t)0xFFU << 24)) | ((uint32_t)0xABU << 24);
-    if (((config >> 0) & 0xFFU) != 0xFF) {
+    configBi = (configBi & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0xFFU << 0);
+    configBi = (configBi & ~((uint32_t)0xFFFFU << 8)) | ((uint32_t)0x1234U << 8);
+    configBi = (configBi & ~((uint32_t)0xFFU << 24)) | ((uint32_t)0xABU << 24);
+    if (((configBi >> 0) & 0xFFU) != 0xFF) {
         return 12U;
     }
-    if (((config >> 8) & 0xFFFFU) != 0x1234) {
+    if (((configBi >> 8) & 0xFFFFU) != 0x1234) {
         return 13U;
     }
-    if (((config >> 24) & 0xFFU) != 0xAB) {
+    if (((configBi >> 24) & 0xFFU) != 0xAB) {
         return 14U;
     }
-    const uint8_t oct1 = static_cast<uint8_t>(((ip >> 0) & 0xFFU));
+    const uint8_t oct1 = static_cast<uint8_t>(((ipBi >> 0) & 0xFFU));
     if (oct1 != 192) {
         return 15U;
     }
-    const uint16_t addr = static_cast<uint16_t>(((config >> 8) & 0xFFFFU));
+    const uint16_t addr = static_cast<uint16_t>(((configBi >> 8) & 0xFFFFU));
     if (addr != 0x1234) {
         return 16U;
     }
-    ip = (ip & ~((uint32_t)0xFFU << 16)) | ((uint32_t)0U << 16);
-    if (((ip >> 0) & 0xFFU) != 192) {
+    ipBi = (ipBi & ~((uint32_t)0xFFU << 16)) | ((uint32_t)0U << 16);
+    if (((ipBi >> 0) & 0xFFU) != 192) {
         return 17U;
     }
-    if (((ip >> 8) & 0xFFU) != 168) {
+    if (((ipBi >> 8) & 0xFFU) != 168) {
         return 18U;
     }
-    if (((ip >> 16) & 0xFFU) != 0) {
+    if (((ipBi >> 16) & 0xFFU) != 0) {
         return 19U;
     }
-    if (((ip >> 24) & 0xFFU) != 100) {
+    if (((ipBi >> 24) & 0xFFU) != 100) {
         return 20U;
     }
-    status = (status & ~((uint32_t)0xFU << 4)) | ((uint32_t)15U << 4);
-    status = (status & ~((uint32_t)0xFFU << 8)) | ((uint32_t)255U << 8);
-    if (((status >> 4) & 0xFU) != 15) {
+    statusBi = (statusBi & ~((uint32_t)0xFU << 4)) | ((uint32_t)15U << 4);
+    statusBi = (statusBi & ~((uint32_t)0xFFU << 8)) | ((uint32_t)255U << 8);
+    if (((statusBi >> 4) & 0xFU) != 15) {
         return 21U;
     }
-    if (((status >> 8) & 0xFFU) != 255) {
+    if (((statusBi >> 8) & 0xFFU) != 255) {
         return 22U;
     }
     return 0U;

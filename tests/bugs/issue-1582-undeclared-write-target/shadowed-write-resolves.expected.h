@@ -7,14 +7,17 @@
  */
 
 #include <stdint.h>
-#include <write-target-source.h>
+#include <bugs/issue-1582-undeclared-write-target/write-target-source.h>
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t shared;
+extern uint32_t sharedShadowed;
+
+/* Function prototypes */
+uint32_t runShadowed(void);
 
 #ifdef __cplusplus
 }

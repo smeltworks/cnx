@@ -13,9 +13,9 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint8_t brightness;
-extern const uint16_t sensorValue;
-extern const uint32_t temperature;
+extern const uint8_t brightnessDeclaration;
+extern const uint16_t sensorValueDeclaration;
+extern const uint32_t temperatureDeclaration;
 extern const uint8_t MAX_BRIGHTNESS;
 
 #ifdef __cplusplus

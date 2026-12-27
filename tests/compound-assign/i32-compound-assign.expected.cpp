@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "i32-compound-assign.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
@@ -50,7 +52,7 @@ static inline int32_t cnx_clamp_sub_i32(int32_t a, int64_t b) {
 // Note: Shift operators (<<<-, >><-) are rejected on signed types per MISRA C:2012 Rule 10.1
 // Coverage: Issue #22 - Complete compound assignment operator coverage
 // Range: -2147483648 to 2147483647
-int main(void) {
+uint32_t runI32Assign(void) {
     int32_t val = 1000000000;
     val = cnx_clamp_add_i32(val, 500000000);
     if (val != 1500000000) {

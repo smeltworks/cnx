@@ -18,6 +18,7 @@ void LengthTest__setLength(const uint8_t newLen);
 uint16_t LengthTest__getOffset(void);
 void LengthTest__setOffset(const uint16_t newOffset);
 uint16_t LengthTest__getLengthPlusOffset(void);
+uint32_t runLengthVariable(void);
 
 #ifdef __cplusplus
 }

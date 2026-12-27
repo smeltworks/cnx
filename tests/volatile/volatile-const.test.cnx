@@ -7,7 +7,7 @@
 // Used for hardware status registers that change externally
 volatile u32 hardware_status <- 0x0000FFFF;
 
-u32 main() {
+u32 runVolatileConst() {
 
     // Test 1: Read volatile const
     u32 status <- hardware_status;

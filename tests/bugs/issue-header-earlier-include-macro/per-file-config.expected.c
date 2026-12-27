@@ -9,18 +9,18 @@
 // This file's compile reads log-sink.h without NO_LOG, so it declares
 // `log_sink[6]`. quiet-log.cnx includes no-log-config.h first and its own
 // compile reads nothing there; that reading must not empty this file's.
-#include "lib/log-sink.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/log-sink.h"
 #include "quiet-log.h"
 
 #include <stdint.h>
 
-uint8_t copy[6] = {0};
+uint8_t copyPerFile[6] = {0};
 
-int main(void) {
+uint32_t runPerFile(void) {
     if (6 != 6) {
         return 1U;
     }
-    const uint8_t level = quiet_level();
+    const uint8_t level = quiet_levelQuiet();
     if (level != 0) {
         return 2U;
     }

@@ -4,11 +4,11 @@
 //
 // #1322 moved this out of codegen, where it reported `1:0`.
 
-enum State {
+enum StateTypes {
     IDLE,
     RUNNING
 }
-enum Power {
+enum PowerTypes {
     OFF,
     ON
 }
@@ -17,15 +17,15 @@ enum Power {
 // scope here, so a rule that keyed on "more than one enum exists" rather than
 // on the two operands' types would reject these.
 bool eachToItsOwn() {
-    State s <- State.IDLE;
-    Power p <- Power.ON;
-    return (s = State.IDLE) && (p = Power.ON);
+    StateTypes s <- StateTypes.IDLE;
+    PowerTypes p <- PowerTypes.ON;
+    return (s = StateTypes.IDLE) && (p = PowerTypes.ON);
 }
 
-void main() {
-    State s <- State.IDLE;
-    Power p <- Power.ON;
+void entryTypes() {
+    StateTypes s <- StateTypes.IDLE;
+    PowerTypes p <- PowerTypes.ON;
 
     // THE ASSERTION.
-    if (s = Power.ON) {}
+    if (s = PowerTypes.ON) {}
 }

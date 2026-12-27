@@ -7,7 +7,7 @@
 
 #include "callee.cnx"
 
-void run() {
+void runForDirect() {
     // ASSERTION 1: a literal to the imported `mut` parameter in the header
     for (mut u32 i <- takeShared(3); i < 10; i +<- 1) {}
 

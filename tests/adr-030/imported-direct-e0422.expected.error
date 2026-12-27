@@ -1,5 +1,5 @@
-7:9 error[E0422]: function 'laterGlobal' called before definition
-11:13 error[E0422]: function 'laterTop' called before definition
-12:18 error[E0422]: function 'laterFor' called before definition
-18:13 error[E0422]: function 'laterMember' called before definition
-22:17 error[E0422]: function 'laterMethod' called before definition
+7:14 error[E0422]: function 'laterGlobalE0422' called before definition
+11:13 error[E0422]: function 'laterTopE0422' called before definition
+12:18 error[E0422]: function 'laterForE0422' called before definition
+18:13 error[E0422]: function 'laterMemberE0422' called before definition
+22:17 error[E0422]: function 'laterMethodE0422' called before definition

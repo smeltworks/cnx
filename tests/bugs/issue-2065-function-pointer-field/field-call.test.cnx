@@ -4,15 +4,15 @@
 // signature, and is called through once it is checked against C_NULL.
 #include "driver-instance.h"
 
-f32 sample(i32 channel) {
+f32 sampleFieldCall(i32 channel) {
     return 1.5 * (f32)channel;
 }
 
-u32 main() {
+u32 runFieldCall() {
     if (device.read != C_NULL) {
         return 1;
     }
-    device.read <- sample;
+    device.read <- sampleFieldCall;
     mut f32 value <- 0.0;
     if (device.read != C_NULL) {
         value <- device.read(2);

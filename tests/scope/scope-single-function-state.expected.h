@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t SingleFunctionState__countCalls(void);
+uint32_t runState(void);
 
 #ifdef __cplusplus
 }

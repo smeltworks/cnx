@@ -7,21 +7,24 @@
  */
 
 #include <stdint.h>
-#include "lib/counted.h"
+#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/counted.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern uint8_t tableCopy[3];
+extern uint8_t tableCopyMacroCount[3];
 extern uint8_t pairsCopy[6];
 extern uint8_t dataCopy[4];
 extern uint8_t duoCopy[2];
-extern duo_bits_t bits;
+extern duo_bits_t bitsMacroCount;
 extern uint8_t typedCopy[3];
 extern uint8_t typedBytes[3];
 extern uint8_t kindsCopy[2];
+
+/* Function prototypes */
+uint32_t runMacroCount(void);
 
 #ifdef __cplusplus
 }

@@ -11,7 +11,7 @@
 // so it answers where cnx cannot sum -- a pointer, a union, bit-fields --
 // and a bit-field member's type length is its declared width, padding
 // declared after it in the same declaration not included.
-#include "kinds-layouts.h"
+#include "../../../../tests/adr-058/kinds-layouts.h"
 
 #include <stdint.h>
 
@@ -29,9 +29,9 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 }
 
 // Its value is never read, only its memory row
-KOdd o = {};
+KOdd oHeader = {};
 
-int main(void) {
+uint32_t runHeader(void) {
     if (5 != 5) {
         return 1U;
     }

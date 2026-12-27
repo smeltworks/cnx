@@ -6,12 +6,12 @@
 #include "lib/types-a.cnx"
 #include "lib/types-b.cnx"
 
-u32 main() {
-    u8 a <- readA();
+u32 runTypeHeader() {
+    u8 a <- readATypes();
     if (a != 200) {
         return 1;
     }
-    u32 b <- passB(70000);
+    u32 b <- passBTypesB(70000);
     if (b != 70000) {
         return 2;
     }

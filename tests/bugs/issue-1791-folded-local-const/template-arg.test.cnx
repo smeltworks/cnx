@@ -4,7 +4,7 @@
 // names keeps its declaration even when its other use is a dimension.
 #include "Pool.hpp"
 
-u32 main() {
+u32 runTemplateArg() {
     u32 N <- 4;
     mut u8[N] mirror <- [0*];
     mirror[0] <- 1;

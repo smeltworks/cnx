@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Lib__bump(void);
+uint32_t LibLi__bump(void);
+uint32_t runMemberNot(void);
 
 #ifdef __cplusplus
 }

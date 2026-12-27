@@ -4,4 +4,4 @@ bitmap32 SharedMode {
     Rest[29]
 }
 
-mut SharedMode shared <- 0;
+mut SharedMode sharedMode <- 0;

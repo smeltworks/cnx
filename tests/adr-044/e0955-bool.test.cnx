@@ -6,23 +6,23 @@
 //
 // NEGATIVE CONTROLS stay silent: the same places with a `u8`.
 
-mut wrap bool flag <- false;
-mut wrap u8 count <- 0;
+mut wrap bool flagE0955 <- false;
+mut wrap u8 countE0955 <- 0;
 
-struct Reading {
+struct ReadingE0955 {
     clamp bool valid;
     clamp u8 level;
 }
 
-clamp bool ready() {
+clamp bool readyE0955() {
     return true;
 }
 
-clamp u8 next() {
+clamp u8 nextE0955() {
     return 1;
 }
 
-void main() {
+void entryE0955() {
     mut wrap bool seen <- false;
     mut wrap u8 steps <- 0;
     for (mut clamp bool done <- false; done = false; done <- true) {

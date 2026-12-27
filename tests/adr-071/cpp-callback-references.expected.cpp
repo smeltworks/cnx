@@ -13,7 +13,7 @@
 // `Handler *const &` only reads it, so a read-only one reaches it. Both
 // were rejected: as E0895, the pointer read as an object of type Handler,
 // and as E0900, the pointer's `const` lost.
-#include "cpp-callback-references.hpp"
+#include "../../../tests/adr-071/cpp-callback-references.hpp"
 
 #include <stdint.h>
 

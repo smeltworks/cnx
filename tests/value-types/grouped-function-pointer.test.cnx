@@ -5,7 +5,7 @@
 
 #include "grouped-function-pointer.h"
 
-u32 main() {
+u32 runGrouped() {
     mut Grouped grouped <- twice;
     Deeper deeper <- thrice;
     u8 doubled <- global.apply(grouped, 3);

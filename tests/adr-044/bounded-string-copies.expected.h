@@ -13,18 +13,19 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Label {
+typedef struct LabelCopies {
     uint8_t letters[4];
-} Label;
+} LabelCopies;
 
 /* External variables */
 extern uint8_t upper[4];
-extern uint8_t digits[3];
+extern uint8_t digitsCopies[3];
 
 /* Function prototypes */
 void shouted(uint8_t cnx_return[4]);
+uint32_t runCopies(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Label Label_init(void);
+LabelCopies LabelCopies_init(void);
 
 #ifdef __cplusplus
 }

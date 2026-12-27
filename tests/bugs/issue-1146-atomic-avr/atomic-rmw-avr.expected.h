@@ -13,12 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile uint16_t ticks;
-extern uint16_t plain;
+extern volatile uint16_t ticksRmw;
+extern uint16_t plainRmw;
 
 /* Function prototypes */
-void onTick(void);
-uint16_t readTicks(void);
+void onTickRmw(void);
+uint16_t readTicksRmw(void);
 
 #ifdef __cplusplus
 }

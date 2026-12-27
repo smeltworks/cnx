@@ -9,6 +9,6 @@ void test_invalid_modulo() {
     f32 result <- a % b;
 }
 
-void main() {
+void entryFloa() {
     test_invalid_modulo();
 }

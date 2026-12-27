@@ -13,12 +13,13 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigVariable {
     uint32_t speed;
-} Config;
+} ConfigVariable;
 
 /* Function prototypes */
-uint32_t Motor__run(void);
+uint32_t MotorVariable__run(void);
+uint32_t runVariable(void);
 
 #ifdef __cplusplus
 }

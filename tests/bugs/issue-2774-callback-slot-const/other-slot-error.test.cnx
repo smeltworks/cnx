@@ -5,7 +5,7 @@
 // negative control: its slot is the callback's own type.
 #include "slots.h"
 
-void run() {
+void runOtherSlot() {
     mut Callback handler <- c_report;
     take_same(handler);
     take_other(handler);

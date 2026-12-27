@@ -7,4 +7,4 @@
 // declaration and the C++ compile asserts g++ accepts it.
 #include "opaque-dev.h"
 
-Dev G;
+Dev GGlobal;

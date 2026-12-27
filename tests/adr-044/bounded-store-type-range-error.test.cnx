@@ -8,15 +8,15 @@
 //
 // NEGATIVE CONTROLS stay silent: the same place takes 25 + 25, and the same
 // parameter takes 25 + 25, which the type and the bounds both hold.
-mut clamp(0, 100) u8 level <- 0;
+mut clamp(0, 100) u8 levelType <- 0;
 
-void take(clamp(0, 100) u8 amount) {
-    level <- amount;
+void takeType(clamp(0, 100) u8 amount) {
+    levelType <- amount;
 }
 
-void check() {
-    level <- 200 + 100;
-    level <- 25 + 25;
-    take(150 + 250);
-    take(25 + 25);
+void checkType() {
+    levelType <- 200 + 100;
+    levelType <- 25 + 25;
+    takeType(150 + 250);
+    takeType(25 + 25);
 }

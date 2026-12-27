@@ -3,7 +3,7 @@
 // ADR-035, E0866 for a scope member written with C-style sizes (ADR-036):
 // its list is counted against them, and at file scope it takes only a list,
 // as its `u8[4]` twin does.
-scope Table {
+scope TableC {
     // NEGATIVE CONTROL -- exactly four elements, and the twin.
     public u8 FULL[4] <- [1, 2, 3, 4];
     public u8[4] TWIN <- [1, 2, 3, 4];

@@ -14,7 +14,7 @@
 // A local (ADR-057) named like a header's namespace: `hardware.send(4)` calls
 // the local's callback field, not `hardware::send`. 2.1 judged it against the
 // namespace's function, a false E0969.
-#include "hardware.hpp"
+#include "../../../../../tests/bugs/issue-name-shared-with-function/hardware.hpp"
 
 #include <stdint.h>
 
@@ -35,17 +35,17 @@ uint32_t onSend(const uint32_t count) {
     return cnx_clamp_add_u32(count, 10U);
 }
 
-Handlers Handlers_init(void) {
-    Handlers value = { onSend };
+HandlersHeaderNamespace HandlersHeaderNamespace_init(void) {
+    HandlersHeaderNamespace value = { onSend };
     return value;
 }
 
-int main(void) {
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `hardware` emitted as `main__hardware` (a plain `hardware` would hide the file-scope `hardware` for the rest of its scope, so `global.hardware` would reach the local). */
-    const Handlers main__hardware = { .send = onSend };
-    const uint32_t sent = main__hardware.send(4U);
+uint32_t runHeaderNamespace(void) {
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `hardware` emitted as `runHeaderNamespace__hardware` (a plain `hardware` would hide the file-scope `hardware` for the rest of its scope, so `global.hardware` would reach the local). */
+    const HandlersHeaderNamespace runHeaderNamespace__hardware = { .send = onSend };
+    const uint32_t sent = runHeaderNamespace__hardware.send(4U);
     if (sent != 14) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

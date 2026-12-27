@@ -14,8 +14,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void SerialHandler__handleSet(Config& config);
-void SerialHandler__process(Config& config);
+void SerialHandlerSerialHandler__handleSet(ConfigPrivateConfig& config);
+void SerialHandlerSerialHandler__process(ConfigPrivateConfig& config);
+void entrySerialHandler(void);
 
 #ifdef __cplusplus
 }

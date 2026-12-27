@@ -40,24 +40,24 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // test-execution
 // Issue #1019 review feedback: do-while assignment should be detected
 // A scope member assigned inside a do-while body should be readable elsewhere
-/* Scope: S */
-static char S__buf[17] = "";
+/* Scope: SDo */
+static char SDo__buf[17] = "";
 
-void S__init(void) {
+void SDo__init(void) {
     uint8_t i = 0U;
     do {
-        cnx_string_copy(S__buf, "initialized", 16U);
+        cnx_string_copy(SDo__buf, "initialized", 16U);
         i = cnx_clamp_add_u8(i, 1U);
     } while (i < 1);
 }
 
-uint32_t S__len(void) {
-    return (uint32_t) strlen(S__buf);
+uint32_t SDo__len(void) {
+    return (uint32_t) strlen(SDo__buf);
 }
 
-int main(void) {
-    S__init();
-    const uint32_t length = S__len();
+uint32_t runDo(void) {
+    SDo__init();
+    const uint32_t length = SDo__len();
     if (length != 11) {
         return 1U;
     }

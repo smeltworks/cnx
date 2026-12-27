@@ -34,6 +34,7 @@ float multiplyF32(const float a, const float b);
 FuncCallChain__Vec3 scaleVec3(const FuncCallChain__Vec3& v, const float scale);
 bool isGreater(const float a, const float b);
 void setTransform(const FuncCallChain__Transform& t, const uint32_t index);
+void entryFunctionCall(void);
 
 #ifdef __cplusplus
 }

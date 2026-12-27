@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void increment(int32_t& value);
+void incrementReference(int32_t& value);
+void entryReference(void);
 
 #ifdef __cplusplus
 }

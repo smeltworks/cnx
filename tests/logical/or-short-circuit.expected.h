@@ -14,10 +14,10 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t sideEffectCounter;
+extern uint32_t sideEffectCounterOr;
 
 /* Function prototypes */
-bool causeSideEffect(void);
+bool causeSideEffectOr(void);
 void testOrShortCircuit(void);
 void testOrShortCircuitWithComparison(void);
 void testOrShortCircuitChained(void);

@@ -3,19 +3,21 @@
  * A safer C for embedded systems
  */
 
+#include "array-handling.test.hpp"
+
 // test-execution
 // test-link: cjson_api.c ../../libs/cJSON/cJSON.c
 // Tests: cJSON array handling through ADR-061 C boundary layer
 // Issue #931: Real-world library integration tests
-#include "cjson_api.h"
+#include "../../../../../tests/real-libraries/cjson/cjson_api.h"
 // #1881: cJSON is named here, so cJSON.h is included here
-#include "../../libs/cJSON/cJSON.h"
+#include "../../../../../tests/libs/cJSON/cJSON.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
 
-int main(void) {
+uint32_t runHandling(void) {
     const char payload[65] = "[10,20,30]";
     cJSON* root = cjson_api_parse(payload);
     const int32_t itemCount = cjson_api_get_array_size(root);

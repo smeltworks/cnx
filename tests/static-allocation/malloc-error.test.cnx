@@ -3,6 +3,6 @@
 // Tests: dynamic allocation not allowed
 #include <stdlib.h>
 
-void allocateMemory() {
+void allocateMemoryMalloc() {
     malloc(100); // ERROR: forbidden function
 }

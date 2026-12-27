@@ -38,41 +38,41 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_GpioMode[2U] = {0U, 3U};
+static const uint32_t cnx_enum_runs_GpioModeWrite[2U] = {0U, 3U};
 
 // test-execution
 // test-adr: 034
 // #2583: a bitmap field typed by an enum. Writing a member emits the masked
 // write the same integer gets on an untyped field of the same layout
-// (`twin.MODE1 <- 1` beside `pair.MODE1 <- GpioMode.Output`), and a read
-// gives the enum. GpioMode fills [2], so the read needs no clamp.
-GpioMode passThrough(const GpioMode mode) {
+// (`twin.MODE1 <- 1` beside `pair.MODE1 <- GpioModeWrite.Output`), and a read
+// gives the enum. GpioModeWrite fills [2], so the read needs no clamp.
+GpioModeWrite passThroughWrite(const GpioModeWrite mode) {
     return mode;
 }
 
-int main(void) {
-    GpioModePair pair = 0;
+uint32_t runWrite(void) {
+    GpioModePairWrite pair = 0;
     UntypedPair twin = 0;
     pair = (uint8_t)((pair & ~(0x3U << 2)) | (1U << 2));
     twin = (uint8_t)((twin & ~(0x3U << 2)) | (1U << 2));
     if (pair != twin) {
-        return 1;
+        return 1U;
     }
-    const GpioMode analog = passThrough(GpioMode__Analog);
+    const GpioModeWrite analog = passThroughWrite(GpioModeWrite__Analog);
     pair = (uint8_t)((pair & ~(0x3U << 0)) | (((uint32_t)analog & 0x3U) << 0));
     if (pair != 0x07) {
-        return 2;
+        return 2U;
     }
-    const GpioMode read = static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pair) >> 2) & 0x3U), cnx_enum_runs_GpioMode, 2U));
-    if (read != GpioMode__Output) {
-        return 3;
+    const GpioModeWrite read = static_cast<GpioModeWrite>(cnx_clamp_enum(((static_cast<uint32_t>(pair) >> 2) & 0x3U), cnx_enum_runs_GpioModeWrite, 2U));
+    if (read != GpioModeWrite__Output) {
+        return 3U;
     }
-    if (static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pair) >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U)) != GpioMode__Analog) {
-        return 4;
+    if (static_cast<GpioModeWrite>(cnx_clamp_enum(((static_cast<uint32_t>(pair) >> 0) & 0x3U), cnx_enum_runs_GpioModeWrite, 2U)) != GpioModeWrite__Analog) {
+        return 4U;
     }
-    const uint8_t raw = static_cast<uint8_t>(static_cast<GpioMode>(cnx_clamp_enum(((static_cast<uint32_t>(pair) >> 0) & 0x3U), cnx_enum_runs_GpioMode, 2U)));
+    const uint8_t raw = static_cast<uint8_t>(static_cast<GpioModeWrite>(cnx_clamp_enum(((static_cast<uint32_t>(pair) >> 0) & 0x3U), cnx_enum_runs_GpioModeWrite, 2U)));
     if (raw != 3) {
-        return 5;
+        return 5U;
     }
-    return 0;
+    return 0U;
 }

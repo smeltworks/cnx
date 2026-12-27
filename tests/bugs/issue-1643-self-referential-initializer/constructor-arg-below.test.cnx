@@ -8,12 +8,12 @@
 
 #include "Tally.hpp"
 
-u8 EARLY <- 3;
+u8 EARLYBelow <- 3;
 
-u32 main() {
-    Tally ok(EARLY); // control
-    Tally t(LATER); // ERROR: LATER is declared below
+u32 entryBelow() {
+    Tally ok(EARLYBelow); // control
+    Tally t(LATERBelow); // ERROR: LATER is declared below
     return 0;
 }
 
-u8 LATER <- 3;
+u8 LATERBelow <- 3;

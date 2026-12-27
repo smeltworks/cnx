@@ -17,28 +17,28 @@
 // A write-1 member takes a plain store of the bit at the field's offset
 // (5 for Mode[1]); an `rw` member a read-modify-write; an `atomic` bitmap's
 // field bit the member's __LDREXB loop.
-volatile Pins ap = {0};
+volatile PinsBitRegister apBitRegister = {0};
 
-void set(const uint8_t i) {
-    GPIO__SET = (uint8_t)(1U << 5U);
-    GPIO__SET = (uint8_t)(3U << 4U);
-    GPIO__DATA = (uint8_t)((GPIO__DATA & ~(1U << (4U + i))) | (1U << (4U + i)));
+void setBitRegister(const uint8_t i) {
+    GPIOBitRegister__SET = (uint8_t)(1U << 5U);
+    GPIOBitRegister__SET = (uint8_t)(3U << 4U);
+    GPIOBitRegister__DATA = (uint8_t)((GPIOBitRegister__DATA & ~(1U << (4U + i))) | (1U << (4U + i)));
     {
         /* ADR-049 / Issue #1807: atomic read-modify-write as an LDREX/STREX retry loop. The value is evaluated once, before the loop, so a failed store-exclusive does not evaluate it again. */
         bool __operand = !false;
         do {
-            uint8_t __old = __LDREXB(&ap);
+            uint8_t __old = __LDREXB(&apBitRegister);
             uint8_t __new = (__old & ~(1U << 5U)) | ((__operand ? 1U : 0U) << 5U);
-            if (__STREXB(__new, &ap) == 0) {
+            if (__STREXB(__new, &apBitRegister) == 0) {
                 break;
             }
         } while (1);
     }
 }
 
-int main(void) {
-    set(1U);
-    const bool b = ((((((GPIO__DATA >> 4) & 0x7U) >> 2U) & 0x1U)) != 0U);
+uint32_t entryBitRegister(void) {
+    setBitRegister(1U);
+    const bool b = ((((((GPIOBitRegister__DATA >> 4) & 0x7U) >> 2U) & 0x1U)) != 0U);
     if (b == true) {
         return 1U;
     }

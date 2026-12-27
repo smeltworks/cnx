@@ -3,7 +3,7 @@
 // header that exports the register has to define the bitmap too -- a public
 // declaration drags the private type it names into the interface, the same
 // way a public function's signature does (#1300).
-scope Chip {
+scope ChipBitmap {
     bitmap8 Pins {
         LED,
         BUTTON,
@@ -18,4 +18,4 @@ scope Chip {
     public Peripheral R(0x40000000);
 }
 
-u32 CHIP_MARKER <- 1;
+u32 CHIP_MARKERBitmap <- 1;

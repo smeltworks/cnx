@@ -5,35 +5,35 @@
 // of its backing integer, as a write to one of its fields is. On host both
 // are compare-exchange loops on `uint16_t`; `main` crashed here with
 // "reading 'split'". The non-atomic bitmap is the control: plain C.
-bitmap16 F {
+bitmap16 FWholeHost {
     A,
     Mode[3],
     Rest[12]
 }
 
-atomic F fl <- 0;
-mut F pl <- 0;
+atomic FWholeHost flWholeHost <- 0;
+mut FWholeHost plWholeHost <- 0;
 
-void set(u8 m) {
-    fl +<- 1;
-    fl.Mode <- m[0, 3];
-    pl +<- 1;
-    pl.Mode <- m[0, 3];
+void setWholeHost(u8 m) {
+    flWholeHost +<- 1;
+    flWholeHost.Mode <- m[0, 3];
+    plWholeHost +<- 1;
+    plWholeHost.Mode <- m[0, 3];
 }
 
-u32 main() {
-    set(2);
+u32 runWholeHost() {
+    setWholeHost(2);
     // A set by +<- 1, then Mode = 2
-    if (fl.A != true) {
+    if (flWholeHost.A != true) {
         return 1;
     }
-    if (fl.Mode != 2) {
+    if (flWholeHost.Mode != 2) {
         return 2;
     }
-    if (pl.A != true) {
+    if (plWholeHost.A != true) {
         return 3;
     }
-    if (pl.Mode != 2) {
+    if (plWholeHost.Mode != 2) {
         return 4;
     }
     return 0;

@@ -15,20 +15,21 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Motor__State__IDLE = 0,
-    Motor__State__RUNNING = 1,
-    Motor__State__STALLED = 2
-} Motor__State;
+    MotorScopedEnum__State__IDLE = 0,
+    MotorScopedEnum__State__RUNNING = 1,
+    MotorScopedEnum__State__STALLED = 2
+} MotorScopedEnum__State;
 
 /* External variables */
 extern const uint8_t defaultValue;
-extern Motor__State Motor__current;
-extern Motor__State externalState;
+extern MotorScopedEnum__State MotorScopedEnum__current;
+extern MotorScopedEnum__State externalState;
 
 /* Function prototypes */
-uint8_t Motor__start(void);
-uint8_t Motor__stop(void);
-bool Motor__isRunning(void);
+uint8_t MotorScopedEnum__start(void);
+uint8_t MotorScopedEnum__stop(void);
+bool MotorScopedEnum__isRunning(void);
+void entryScopedEnum(void);
 
 #ifdef __cplusplus
 }

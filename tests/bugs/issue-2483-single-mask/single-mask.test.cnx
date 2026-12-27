@@ -2,52 +2,52 @@
 // test-adr: 034
 // Tests: a bit range or a literal written to a bitmap field or a bit range is masked once (#2483)
 
-bitmap16 F {
+bitmap16 FMask {
     A,
     Mode[3],
     Rest[12]
 }
-bitmap32 W {
+bitmap32 WMask {
     Low[29],
     Top[3]
 }
 
-mut F pl;
-mut W wd;
+mut FMask plMask;
+mut WMask wd;
 
-u32 main() {
+u32 runMask() {
     u8 m <- 0xFD;
     u16 h <- 0xABCD;
     mut u16 w <- 0xFFFF;
 
-    pl.Rest <- 0xFFF;
-    pl.A <- true;
-    pl.Mode <- m[0, 3];
-    if (pl.Mode != 5) {
+    plMask.Rest <- 0xFFF;
+    plMask.A <- true;
+    plMask.Mode <- m[0, 3];
+    if (plMask.Mode != 5) {
         return 1;
     }
-    if (pl.Rest != 0xFFF) {
+    if (plMask.Rest != 0xFFF) {
         return 2;
     }
-    if (pl.A != true) {
+    if (plMask.A != true) {
         return 3;
     }
 
-    pl.Mode <- h[2, 3];
-    if (pl.Mode != 3) {
+    plMask.Mode <- h[2, 3];
+    if (plMask.Mode != 3) {
         return 4;
     }
 
-    pl.Mode <- m[1, 2];
-    if (pl.Mode != 2) {
+    plMask.Mode <- m[1, 2];
+    if (plMask.Mode != 2) {
         return 5;
     }
-    if (pl.Rest != 0xFFF) {
+    if (plMask.Rest != 0xFFF) {
         return 6;
     }
 
-    pl.Mode <- 6;
-    if (pl.Mode != 6) {
+    plMask.Mode <- 6;
+    if (plMask.Mode != 6) {
         return 7;
     }
 

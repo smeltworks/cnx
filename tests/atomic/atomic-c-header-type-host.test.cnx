@@ -9,7 +9,7 @@
 
 #include "atomic-c-header-type.h"
 
-u32 main() {
+u32 runC() {
     atomic int_fast16_t f <- 0;
     f +<- 3;
     if (f != 3) {

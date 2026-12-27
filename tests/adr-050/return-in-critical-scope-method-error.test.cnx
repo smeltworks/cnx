@@ -10,7 +10,7 @@
 // ADR-050 declare the `scope method / same file` cell rather than leave it
 // undeclared, which reads as a claim that the cell cannot exist.
 
-scope Timer {
+scope TimerScope {
     u32 ticks <- 0;
 
     // NEGATIVE CONTROL -- a scope method whose critical block falls through.

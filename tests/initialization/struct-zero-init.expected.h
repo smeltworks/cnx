@@ -14,10 +14,10 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointStructZero {
     int32_t x;
     int32_t y;
-} Point;
+} PointStructZero;
 typedef struct ZeroInit__Config {
     uint32_t baudRate;
     uint8_t dataBits;
@@ -25,8 +25,11 @@ typedef struct ZeroInit__Config {
 } ZeroInit__Config;
 
 /* External variables */
-extern Point origin;
-extern ZeroInit__Config settings;
+extern PointStructZero originStructZero;
+extern ZeroInit__Config settingsStructZero;
+
+/* Function prototypes */
+uint32_t runStructZero(void);
 
 #ifdef __cplusplus
 }

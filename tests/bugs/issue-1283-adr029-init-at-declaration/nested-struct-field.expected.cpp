@@ -23,7 +23,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-adr: 029
 // #1570: a field whose type is a struct with an ADR-029 default holds that
 // default -- for a scalar field and every element of an array field.
-uint32_t onSample(const uint32_t input) {
+uint32_t onSampleNested(const uint32_t input) {
     return cnx_clamp_add_u32(input, 1U);
 }
 
@@ -31,16 +31,16 @@ uint32_t onSample(const uint32_t input) {
 // default: the snapshots assert the initializer each declaration gets.
 // Each is `mut`: a read-only struct is given every field where it is
 // declared (E0966), and that declaration would assert nothing here.
-Inner Inner_init(void) {
-    Inner value = { onSample, {} };
+InnerNested InnerNested_init(void) {
+    InnerNested value = { onSampleNested, {} };
     return value;
 }
 
-Outer Outer_init(void) {
-    Outer value = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
+OuterNested OuterNested_init(void) {
+    OuterNested value = { { onSampleNested, {} }, { { onSampleNested, {} }, { onSampleNested, {} } } };
     return value;
 }
 
-Outer globalOuter = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
+OuterNested globalOuterNested = { { onSampleNested, {} }, { { onSampleNested, {} }, { onSampleNested, {} } } };
 
-Outer o = { { onSample, {} }, { { onSample, {} }, { onSample, {} } } };
+OuterNested oNested = { { onSampleNested, {} }, { { onSampleNested, {} }, { onSampleNested, {} } } };

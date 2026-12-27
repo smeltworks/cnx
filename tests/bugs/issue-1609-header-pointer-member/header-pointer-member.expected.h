@@ -7,15 +7,16 @@
  */
 
 #include <stdint.h>
-#include "header-pointer-member.h"
+#include "../../../../../tests/bugs/issue-1609-header-pointer-member/header-pointer-member.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t Port__read(void);
+uint32_t PortHeaderPointer__read(void);
 uint32_t heldId(const box_t* holder);
+uint32_t runHeaderPointer(void);
 
 #ifdef __cplusplus
 }

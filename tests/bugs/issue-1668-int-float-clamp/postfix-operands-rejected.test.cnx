@@ -9,17 +9,17 @@
 // accident, as "Cannot assign u32 to u8".
 // The functions after the flagged ones are negative controls and must stay silent.
 
-struct Sample {
+struct SamplePostfix {
     f32 v;
     i32 offset;
     u32 count;
 }
 
-struct Scaler {
-    scaleFn fn;
+struct ScalerPostfix {
+    scaleFnPostfix fn;
 }
 
-f32 half() {
+f32 halfPostfix() {
     return 2.5;
 }
 
@@ -27,18 +27,18 @@ i32 minusOne() {
     return -1;
 }
 
-f32 scaleFn() {
+f32 scaleFnPostfix() {
     return 2.5;
 }
 
-Sample makeSample() {
-    Sample s <- { v: 2.5, offset: -1, count: 3 };
+SamplePostfix makeSample() {
+    SamplePostfix s <- { v: 2.5, offset: -1, count: 3 };
     return s;
 }
 
-atomic u32 counter <- 3;
+atomic u32 counterPostfix <- 3;
 
-scope Gauge {
+scope GaugePostfix {
     u32 value <- 3;
 
     public f32 scaled() {
@@ -56,7 +56,7 @@ u8 elementTimesLiteral() {
     return x;
 }
 
-u8 unsignedTimesField(Sample p) {
+u8 unsignedTimesField(SamplePostfix p) {
     u32 i <- 3;
     u8 x <- i * p.v;
     return x;
@@ -64,7 +64,7 @@ u8 unsignedTimesField(Sample p) {
 
 f32 unsignedTimesCall() {
     u32 i <- 3;
-    f32 x <- i * half();
+    f32 x <- i * halfPostfix();
     return x;
 }
 
@@ -74,7 +74,7 @@ f32 unsignedTimesMemberAfterCall() {
     return x;
 }
 
-f32 unsignedTimesCallback(Scaler s) {
+f32 unsignedTimesCallback(ScalerPostfix s) {
     u32 i <- 3;
     f32 x <- i * s.fn();
     return x;
@@ -99,13 +99,13 @@ u32 compoundIntoElement() {
 }
 
 u32 compoundSignedIntoField() {
-    Sample s <- { v: 2.5, offset: -1, count: 3 };
+    SamplePostfix s <- { v: 2.5, offset: -1, count: 3 };
     s.count +<- s.offset;
     return s.count;
 }
 
-void atomicTimesField(Sample p) {
-    counter *<- p.v;
+void atomicTimesField(SamplePostfix p) {
+    counterPostfix *<- p.v;
 }
 
 u32 unsignedPlusSignedElement() {
@@ -115,7 +115,7 @@ u32 unsignedPlusSignedElement() {
     return r;
 }
 
-u32 unsignedPlusSignedField(Sample p) {
+u32 unsignedPlusSignedField(SamplePostfix p) {
     u32 a <- 5;
     u32 r <- a + p.offset;
     return r;
@@ -140,12 +140,12 @@ u32 sameCategoryElement() {
     return r;
 }
 
-f32 floatFieldTimesLiteral(Sample p) {
+f32 floatFieldTimesLiteral(SamplePostfix p) {
     f32 x <- p.v * 2.5;
     return x;
 }
 
-f32 castThenField(Sample p) {
+f32 castThenField(SamplePostfix p) {
     u32 i <- 3;
     f32 x <- (f32)i * p.v;
     return x;

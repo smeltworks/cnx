@@ -5,8 +5,8 @@
 // cannot tell which one C read, so it does not fold the count.
 #include "lib/scoped.h"
 
-mut u8[slot.data.type_element_count] copy;
+mut u8[slot.data.type_element_count] copyStructEnum;
 
-void main() {
-    copy[0] <- 1;
+void entryStructEnum() {
+    copyStructEnum[0] <- 1;
 }

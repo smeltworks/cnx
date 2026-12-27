@@ -49,7 +49,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Gappy[4U] = {0U, 1U, 3U, 3U};
+static const uint32_t cnx_enum_runs_GappyDeclarations[4U] = {0U, 1U, 3U, 3U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -65,23 +65,23 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
     return static_cast<uint8_t>((whole & ~(mask << offset)) | (clamped << offset));
 }
 
-uint8_t atRunTime(const uint8_t bits) {
+uint8_t atRunTimeGapTransitive(const uint8_t bits) {
     return bits;
 }
 
-int main(void) {
-    Codes codes = 0;
+uint32_t runGapTransitive(void) {
+    CodesGapTransitive codes = 0;
     codes = (uint8_t)((codes & ~(0x3U << 0)) | (3U << 0));
-    const Gappy written = static_cast<Gappy>(cnx_clamp_enum(((static_cast<uint32_t>(codes) >> 0) & 0x3U), cnx_enum_runs_Gappy, 4U));
-    if (written != Gappy__Three) {
+    const GappyDeclarations written = static_cast<GappyDeclarations>(cnx_clamp_enum(((static_cast<uint32_t>(codes) >> 0) & 0x3U), cnx_enum_runs_GappyDeclarations, 4U));
+    if (written != GappyDeclarations__Three) {
         return 1U;
     }
-    codes = cnx_clamp_enum_field_u8(atRunTime(0x02U), 0x3U, 0U, cnx_enum_runs_Gappy, 4U);
+    codes = cnx_clamp_enum_field_u8(atRunTimeGapTransitive(0x02U), 0x3U, 0U, cnx_enum_runs_GappyDeclarations, 4U);
     if (codes != 0x01) {
         return 3U;
     }
-    const Gappy clamped = static_cast<Gappy>(cnx_clamp_enum(((static_cast<uint32_t>(codes) >> 0) & 0x3U), cnx_enum_runs_Gappy, 4U));
-    if (clamped != Gappy__One) {
+    const GappyDeclarations clamped = static_cast<GappyDeclarations>(cnx_clamp_enum(((static_cast<uint32_t>(codes) >> 0) & 0x3U), cnx_enum_runs_GappyDeclarations, 4U));
+    if (clamped != GappyDeclarations__One) {
         return 2U;
     }
     return 0U;

@@ -6,7 +6,7 @@
 // and a value were each E0895 where C takes a `const reading_t *`.
 #include "typedef-lists.h"
 
-i32 main() {
+u32 runNamed() {
     readings_t readings <- [{ value: 1 }, { value: 2 }, { value: 4 }];
     u32 all <- total_of(readings, 3);
     if (all != 7) {

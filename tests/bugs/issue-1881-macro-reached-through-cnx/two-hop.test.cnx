@@ -3,8 +3,8 @@
 // lib/mid.cnx, which includes buf-size.h. BUF_SIZE is not defined here.
 #include "lib/outer.cnx"
 
-mut u8[BUF_SIZE] x;
+mut u8[BUF_SIZE] xTwo;
 
-u32 main() {
-    return twice();
+u32 entryTwo() {
+    return twiceOuter();
 }

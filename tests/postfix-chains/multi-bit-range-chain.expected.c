@@ -10,46 +10,46 @@
 // Postfix Chain Test: Multi-Bit Field Ranges
 // Tests: Bit range assignment [start, width] through chains
 // HIGH RISK: Lines 3373-3443 in CodeGenerator.ts - overflow protection needed
-Device devices[4] = {{ .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }};
+DeviceMultiRange devicesMultiRange[4] = {{ .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }, { .control = 0U, .status = 0U, .config = 0U }};
 
-uint8_t flags = 0U;
+uint8_t flagsMultiRange = 0U;
 
-uint16_t settings = 0U;
+uint16_t settingsMultiRange = 0U;
 
-uint32_t registers = 0U;
+uint32_t registersMultiRange = 0U;
 
-int main(void) {
-    flags = (uint8_t)((flags & ~(0x7U << 0)) | (7U << 0));
-    flags = (uint8_t)((flags & ~(0x1FU << 3)) | (31U << 3));
-    settings = (uint16_t)((settings & ~(0xFFU << 0)) | (255U << 0));
-    settings = (uint16_t)((settings & ~(0xFFU << 8)) | (128U << 8));
-    registers = (registers & ~((uint32_t)0xFFFFU << 0)) | ((uint32_t)0xFFFFU << 0);
-    registers = (registers & ~((uint32_t)0xFFFFU << 16)) | ((uint32_t)0x1234U << 16);
-    const uint8_t lowBits = (uint8_t)((flags) & 0x7U);
-    const uint8_t highBits = (uint8_t)((flags >> 3U) & 0x1FU);
-    const uint16_t lowWord = (uint16_t)((registers) & 0xFFFFU);
-    const uint16_t highWord = (uint16_t)((registers >> 16U) & 0xFFFFU);
-    devices[0].control = 0U;
-    devices[0].control = (uint8_t)((devices[0].control & ~(0xFU << 0)) | (15U << 0));
-    devices[0].control = (uint8_t)((devices[0].control & ~(0xFU << 4)) | (8U << 4));
-    const uint8_t ctrlLow = (uint8_t)((devices[0U].control) & 0xFU);
-    const uint8_t ctrlHigh = (uint8_t)((devices[0U].control >> 4U) & 0xFU);
-    devices[1].status = 0U;
-    devices[1].status = (uint16_t)((devices[1].status & ~(0xFFU << 0)) | (0xAAU << 0));
-    devices[1].status = (uint16_t)((devices[1].status & ~(0xFFU << 8)) | (0x55U << 8));
-    const uint16_t statusLow = (uint16_t)((devices[1U].status) & 0xFFU);
-    const uint16_t statusHigh = (uint16_t)((devices[1U].status >> 8U) & 0xFFU);
-    devices[2].config = 0U;
-    devices[2].config = (devices[2].config & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0x12U << 0);
-    devices[2].config = (devices[2].config & ~((uint32_t)0xFFU << 8)) | ((uint32_t)0x34U << 8);
-    devices[2].config = (devices[2].config & ~((uint32_t)0xFFU << 16)) | ((uint32_t)0x56U << 16);
-    devices[2].config = (devices[2].config & ~((uint32_t)0xFFU << 24)) | ((uint32_t)0x78U << 24);
-    const uint32_t byte0 = ((devices[2U].config) & 0xFFU);
-    const uint32_t byte1 = ((devices[2U].config >> 8U) & 0xFFU);
-    const uint32_t byte2 = ((devices[2U].config >> 16U) & 0xFFU);
-    const uint32_t byte3 = ((devices[2U].config >> 24U) & 0xFFU);
-    flags = (uint8_t)((flags & ~(1U << 0)) | (1U << 0));
-    const uint8_t singleBit = (uint8_t)((flags) & 0x1U);
+void entryMultiRange(void) {
+    flagsMultiRange = (uint8_t)((flagsMultiRange & ~(0x7U << 0)) | (7U << 0));
+    flagsMultiRange = (uint8_t)((flagsMultiRange & ~(0x1FU << 3)) | (31U << 3));
+    settingsMultiRange = (uint16_t)((settingsMultiRange & ~(0xFFU << 0)) | (255U << 0));
+    settingsMultiRange = (uint16_t)((settingsMultiRange & ~(0xFFU << 8)) | (128U << 8));
+    registersMultiRange = (registersMultiRange & ~((uint32_t)0xFFFFU << 0)) | ((uint32_t)0xFFFFU << 0);
+    registersMultiRange = (registersMultiRange & ~((uint32_t)0xFFFFU << 16)) | ((uint32_t)0x1234U << 16);
+    const uint8_t lowBits = (uint8_t)((flagsMultiRange) & 0x7U);
+    const uint8_t highBits = (uint8_t)((flagsMultiRange >> 3U) & 0x1FU);
+    const uint16_t lowWord = (uint16_t)((registersMultiRange) & 0xFFFFU);
+    const uint16_t highWord = (uint16_t)((registersMultiRange >> 16U) & 0xFFFFU);
+    devicesMultiRange[0].control = 0U;
+    devicesMultiRange[0].control = (uint8_t)((devicesMultiRange[0].control & ~(0xFU << 0)) | (15U << 0));
+    devicesMultiRange[0].control = (uint8_t)((devicesMultiRange[0].control & ~(0xFU << 4)) | (8U << 4));
+    const uint8_t ctrlLow = (uint8_t)((devicesMultiRange[0U].control) & 0xFU);
+    const uint8_t ctrlHigh = (uint8_t)((devicesMultiRange[0U].control >> 4U) & 0xFU);
+    devicesMultiRange[1].status = 0U;
+    devicesMultiRange[1].status = (uint16_t)((devicesMultiRange[1].status & ~(0xFFU << 0)) | (0xAAU << 0));
+    devicesMultiRange[1].status = (uint16_t)((devicesMultiRange[1].status & ~(0xFFU << 8)) | (0x55U << 8));
+    const uint16_t statusLow = (uint16_t)((devicesMultiRange[1U].status) & 0xFFU);
+    const uint16_t statusHigh = (uint16_t)((devicesMultiRange[1U].status >> 8U) & 0xFFU);
+    devicesMultiRange[2].config = 0U;
+    devicesMultiRange[2].config = (devicesMultiRange[2].config & ~((uint32_t)0xFFU << 0)) | ((uint32_t)0x12U << 0);
+    devicesMultiRange[2].config = (devicesMultiRange[2].config & ~((uint32_t)0xFFU << 8)) | ((uint32_t)0x34U << 8);
+    devicesMultiRange[2].config = (devicesMultiRange[2].config & ~((uint32_t)0xFFU << 16)) | ((uint32_t)0x56U << 16);
+    devicesMultiRange[2].config = (devicesMultiRange[2].config & ~((uint32_t)0xFFU << 24)) | ((uint32_t)0x78U << 24);
+    const uint32_t byte0 = ((devicesMultiRange[2U].config) & 0xFFU);
+    const uint32_t byte1 = ((devicesMultiRange[2U].config >> 8U) & 0xFFU);
+    const uint32_t byte2 = ((devicesMultiRange[2U].config >> 16U) & 0xFFU);
+    const uint32_t byte3 = ((devicesMultiRange[2U].config >> 24U) & 0xFFU);
+    flagsMultiRange = (uint8_t)((flagsMultiRange & ~(1U << 0)) | (1U << 0));
+    const uint8_t singleBit = (uint8_t)((flagsMultiRange) & 0x1U);
     uint8_t test = 0U;
     test = (uint8_t)((test & ~(0x3U << 0)) | (3U << 0));
     test = (uint8_t)((test & ~(0x7U << 2)) | (7U << 2));

@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Internal__Buffer {
+typedef struct InternalReached__Buffer {
     uint8_t data[2];
     uint32_t len;
-} Internal__Buffer;
+} InternalReached__Buffer;
 
 /* Function prototypes */
-uint32_t Internal__measure(const Internal__Buffer& b);
+uint32_t InternalReached__measure(const InternalReached__Buffer& b);
+int32_t entryReached(void);
 
 #ifdef __cplusplus
 }

@@ -27,10 +27,10 @@ static inline uint32_t cnx_clamp_sub_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a - (uint32_t)b);
 }
 
-char buffer[65] = "";
+char bufferAfter[65] = "";
 
-void run(void) {
-    const char* c_line = fgets(buffer, 65, stdin);
+void runAfter(void) {
+    const char* c_line = fgets(bufferAfter, 65, stdin);
     if (c_line == nullptr) {
         return;
     }
@@ -41,6 +41,6 @@ void run(void) {
     const int32_t r = puts(c_line);
 }
 
-int main(void) {
-    run();
+void entryAfter(void) {
+    runAfter();
 }

@@ -24,44 +24,44 @@ static inline int16_t cnx_clamp_neg_i16(int16_t a) {
 // test-execution
 // ADR-022: Ternary operator test for i16
 // Tests: ternary with i16 in conditions and branches, including negative values
-int16_t getMax(const int16_t a, const int16_t b) {
+int16_t getMaxTernaryI16(const int16_t a, const int16_t b) {
     return (a > b) ? a : b;
 }
 
-int16_t getMin(const int16_t a, const int16_t b) {
+int16_t getMinTernaryI16(const int16_t a, const int16_t b) {
     return (a < b) ? a : b;
 }
 
-int16_t getAbs(const int16_t x) {
+int16_t getAbsTernaryI16(const int16_t x) {
     return (x < 0) ? cnx_clamp_neg_i16(x) : x;
 }
 
-int main(void) {
+uint32_t runTernaryI16(void) {
     const int16_t a = 100;
     const int16_t b = 200;
     const int16_t c = -300;
     const int16_t d = -50;
-    const int16_t maxResult1 = getMax(a, b);
+    const int16_t maxResult1 = getMaxTernaryI16(a, b);
     if (maxResult1 != 200) {
         return 1U;
     }
-    const int16_t maxResult2 = getMax(c, d);
+    const int16_t maxResult2 = getMaxTernaryI16(c, d);
     if (maxResult2 != -50) {
         return 2U;
     }
-    const int16_t minResult1 = getMin(a, b);
+    const int16_t minResult1 = getMinTernaryI16(a, b);
     if (minResult1 != 100) {
         return 3U;
     }
-    const int16_t minResult2 = getMin(c, d);
+    const int16_t minResult2 = getMinTernaryI16(c, d);
     if (minResult2 != -300) {
         return 4U;
     }
-    const int16_t absResult1 = getAbs(c);
+    const int16_t absResult1 = getAbsTernaryI16(c);
     if (absResult1 != 300) {
         return 5U;
     }
-    const int16_t absResult2 = getAbs(a);
+    const int16_t absResult2 = getAbsTernaryI16(a);
     if (absResult2 != 100) {
         return 6U;
     }

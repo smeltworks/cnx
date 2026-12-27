@@ -6,7 +6,7 @@
 #include "lib/packed.h"
 #include "lib/plain-reader.cnx"
 
-void measureEach() {
+void measureEachPacked() {
     // packed.h's Gauge holds bit-fields, whose storage cnx does not fix
     u32 bits <- Gauge.type_bit_length;
     // NEGATIVE CONTROL -- a bit-field's own length is its declared width

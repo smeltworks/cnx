@@ -1,15 +1,15 @@
 // #1205: an ADR-029 generated init function is a definition with external
 // linkage, so it needs a visible declaration (MISRA C:2012 Rule 8.4). The
 // header must declare it; the .c defines it and includes that header.
-struct Reading {
+struct ReadingFunction {
     u32 value;
 }
 
-void onSample(Reading r) {}
+void onSampleFunction(ReadingFunction r) {}
 
 // Sampler has a callback field, so it gets a generated Sampler_init().
 struct Sampler {
-    onSample handler;
+    onSampleFunction handler;
 }
 
 // Negative controls: neither struct has a callback field, so neither gets an

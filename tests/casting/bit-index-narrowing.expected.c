@@ -3,11 +3,13 @@
  * A safer C for embedded systems
  */
 
+#include "bit-index-narrowing.test.h"
+
 #include <stdint.h>
 
 // ADR-024: Test that bit indexing allows safe narrowing
 // Using [start, width] syntax to explicitly extract bits
-int main(void) {
+void entryIndexNarrowing(void) {
     const uint32_t large = 0xDEADBEEFU;
     const uint8_t low_byte = (uint8_t)((large) & 0xFFU);
     const uint8_t high_byte = (uint8_t)((large >> 24U) & 0xFFU);

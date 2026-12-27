@@ -8,26 +8,26 @@
 // test-no-exec
 // Issue #978: External global of concrete struct type passed by value
 // instead of by reference when calling C function expecting pointer
-#include "fake_lib.h"
+#include "../../../../../tests/bugs/issue-978-extern-global-pointer/fake_lib.h"
 
 #include <stdint.h>
 
-/* Scope: App */
+/* Scope: AppTest */
 
-void App__init(void) {
+void AppTest__init(void) {
     set_font(&big_font);
 }
 
-void App__init_from_ptr(void) {
+void AppTest__init_from_ptr(void) {
     set_font(font_ptr);
 }
 
-void App__copy(void) {
+void AppTest__copy(void) {
     copy_font(big_font);
 }
 
-int main(void) {
-    App__init();
+uint32_t entryTest(void) {
+    AppTest__init();
     const int32_t ok = was_font_set_correctly();
     if (ok != 1) {
         return 1U;

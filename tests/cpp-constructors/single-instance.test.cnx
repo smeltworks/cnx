@@ -5,7 +5,7 @@
 
 #include "DefaultConstructible.hpp"
 
-i32 main() {
+u32 runInstance() {
     // Single instance with field initialization
     // Should generate: DefaultConstructible obj = {}; obj.value = 42;
     // NOT: DefaultConstructible obj = (DefaultConstructible){ .value = 42 };

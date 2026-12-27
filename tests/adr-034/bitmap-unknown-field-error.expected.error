@@ -1,6 +1,6 @@
-18:16 error[E0882]: Unknown bitmap field 'NotAField' on 'Flags'
-       help: 'Flags' declares 'Active', 'Ready', 'Level', 'Reserved' (ADR-034).
-40:15 error[E0882]: Unknown bitmap field 'Missing' on 'Flags'
-       help: 'Flags' declares 'Active', 'Ready', 'Level', 'Reserved' (ADR-034).
-41:4 error[E0882]: Unknown bitmap field 'AlsoMissing' on 'Flags'
-       help: 'Flags' declares 'Active', 'Ready', 'Level', 'Reserved' (ADR-034).
+18:23 error[E0882]: Unknown bitmap field 'NotAField' on 'FlagsUnknown'
+       help: 'FlagsUnknown' declares 'Active', 'Ready', 'Level', 'Reserved' (ADR-034).
+40:15 error[E0882]: Unknown bitmap field 'Missing' on 'FlagsUnknown'
+       help: 'FlagsUnknown' declares 'Active', 'Ready', 'Level', 'Reserved' (ADR-034).
+41:4 error[E0882]: Unknown bitmap field 'AlsoMissing' on 'FlagsUnknown'
+       help: 'FlagsUnknown' declares 'Active', 'Ready', 'Level', 'Reserved' (ADR-034).

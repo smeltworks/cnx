@@ -20,6 +20,6 @@
 #ifdef PLATFORM
 #endif
 
-u32 LED_PIN <- 13;
+u32 LED_PINEvery <- 13;
 
-void setup() {}
+void setupEvery() {}

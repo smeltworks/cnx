@@ -14,7 +14,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t twice(const uint8_t twice__level);
+uint8_t twiceHides(const uint8_t twiceHides__level);
+uint32_t runHides(void);
 
 #ifdef __cplusplus
 }

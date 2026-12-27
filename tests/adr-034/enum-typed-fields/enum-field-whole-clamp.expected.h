@@ -14,15 +14,15 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeWhole__Idle = 0,
+    ModeWhole__Run = 1,
+    ModeWhole__Fault = 2
+} ModeWhole;
 typedef enum {
-    Rank__First = 1,
-    Rank__Second = 2,
-    Rank__Third = 3
-} Rank;
+    RankWhole__First = 1,
+    RankWhole__Second = 2,
+    RankWhole__Third = 3
+} RankWhole;
 typedef enum {
     Lane__L0 = 0,
     Lane__L1 = 1,
@@ -31,38 +31,39 @@ typedef enum {
 } Lane;
 
 /* Bitmaps */
-/* Bitmap: Control
+/* Bitmap: ControlWhole
  *   MODE: bits 0-1 (2 bits)
  *   COUNT: bits 2-7 (6 bits)
  */
-typedef uint8_t Control;
-/* Bitmap: Pair
+typedef uint8_t ControlWhole;
+/* Bitmap: PairWhole
  *   LANE: bits 0-1 (2 bits)
  *   SECOND: bits 2-3 (2 bits)
  *   SPARE: bits 4-7 (4 bits)
  */
-typedef uint8_t Pair;
-/* Bitmap: Ranked
+typedef uint8_t PairWhole;
+/* Bitmap: RankedWhole
  *   RANK: bits 0-1 (2 bits)
  *   TALLY: bits 2-7 (6 bits)
  */
-typedef uint8_t Ranked;
-/* Bitmap: Wide
+typedef uint8_t RankedWhole;
+/* Bitmap: WideWhole
  *   COUNT: bits 0-11 (12 bits)
  *   MODE: bits 12-13 (2 bits)
  *   SPARE: bits 14-15 (2 bits)
  */
-typedef uint16_t Wide;
+typedef uint16_t WideWhole;
 
 /* Struct definitions */
-typedef struct Holder {
-    Control c;
-} Holder;
+typedef struct HolderWhole {
+    ControlWhole c;
+} HolderWhole;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
-uint16_t wideAtRunTime(const uint16_t bits);
-Control give(const uint8_t bits);
+uint8_t atRunTimeWhole(const uint8_t bits);
+uint16_t wideAtRunTimeWhole(const uint16_t bits);
+ControlWhole giveWhole(const uint8_t bits);
+uint32_t runWhole(void);
 
 #ifdef __cplusplus
 }

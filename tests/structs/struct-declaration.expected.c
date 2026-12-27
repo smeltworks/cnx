@@ -12,8 +12,8 @@
 // initializer is `mut` and written field by field (ADR-015).
 /* Scope: StructDecl */
 
-int main(void) {
-    Point p = {0};
+void entryStructDeclaration(void) {
+    PointStructDeclaration p = {0};
     p.x = 0;
     p.y = 0;
     StructDecl__Color c = {0};

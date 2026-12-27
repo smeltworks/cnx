@@ -6,32 +6,32 @@
 // typedef's size gives it, at file scope and in a function.
 #include "array-typedef.h"
 
-struct Packet {
+struct PacketTypedefValues {
     bytes_t data;
 }
 
-bytes_t table <- [1, 2, 3];
-bytes_t filled <- [7*];
+bytes_t tableTypedefValues <- [1, 2, 3];
+bytes_t filledTypedefValues <- [7*];
 
-u32 sum(bytes_t values) {
+u32 sumTypedefValues(bytes_t values) {
     mut u32 total <- values[0];
     total +<- values[1];
     total +<- values[2];
     return total;
 }
 
-i32 main() {
-    if (table[2] != 3) {
+u32 runTypedefValues() {
+    if (tableTypedefValues[2] != 3) {
         return 1;
     }
-    Packet packet <- { data: [4, 5, 6] };
+    PacketTypedefValues packet <- { data: [4, 5, 6] };
     if (packet.data[0] != 4) {
         return 2;
     }
     if (packet.data[2] != 6) {
         return 3;
     }
-    u32 passed <- sum([7, 8, 9]);
+    u32 passed <- sumTypedefValues([7, 8, 9]);
     if (passed != 24) {
         return 4;
     }
@@ -40,11 +40,11 @@ i32 main() {
     if (target[1] != 11) {
         return 5;
     }
-    u32 whole <- sum(table);
+    u32 whole <- sumTypedefValues(tableTypedefValues);
     if (whole != 6) {
         return 6;
     }
-    if (filled[2] != 7) {
+    if (filledTypedefValues[2] != 7) {
         return 7;
     }
     bytes_t local <- [9*];

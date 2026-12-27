@@ -3,4 +3,4 @@
 // written for it (#1234).
 #include "leaf.cnx"
 
-u32 RELAY_MARKER <- 2;
+u32 RELAY_MARKERRe <- 2;

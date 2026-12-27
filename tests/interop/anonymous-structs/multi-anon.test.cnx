@@ -3,7 +3,7 @@
 // Test: Multiple anonymous struct fields in one parent struct
 #include "anon_types.h"
 
-i32 main() {
+u32 runMultiAnon() {
     // Test 1: Multiple anonymous struct fields
     DisplayConfig display <- {
         resolution: { width: 1920, height: 1080 },

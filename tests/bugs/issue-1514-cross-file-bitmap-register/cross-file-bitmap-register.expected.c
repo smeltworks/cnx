@@ -17,7 +17,7 @@
 // not answer it.
 //
 // Every shape below must lower exactly as its same-file control does (the
-// `Local` bitmap and `OWNREG`), so the two halves of each function differ only
+// `LocalCrossBitmap` bitmap and `OWNREG`), so the two halves of each function differ only
 // in the register's name.
 #include "lib/bitmaps.h"
 #include "lib/mid.h"
@@ -28,57 +28,57 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-/* Scope: Dev */
+/* Scope: DevCrossBitmap */
 
-/* Register: Dev__CTRL @ 0x40000000U */
-#define Dev__CTRL__STATUS (*(volatile Chip__Flags*)(0x40000000U))
+/* Register: DevCrossBitmap__CTRL @ 0x40000000U */
+#define DevCrossBitmap__CTRL__STATUS (*(volatile ChipCrossBitmap__Flags*)(0x40000000U))
 
 
-void Dev__go(void) {
-    Dev__CTRL__STATUS = (uint8_t)((Dev__CTRL__STATUS & ~(1U << 0)) | (1U << 0));
+void DevCrossBitmap__go(void) {
+    DevCrossBitmap__CTRL__STATUS = (uint8_t)((DevCrossBitmap__CTRL__STATUS & ~(1U << 0)) | (1U << 0));
 }
 
-bool Dev__busy(void) {
-    return ((((Dev__CTRL__STATUS >> 0) & 0x1U)) != 0U);
+bool DevCrossBitmap__busy(void) {
+    return ((((DevCrossBitmap__CTRL__STATUS >> 0) & 0x1U)) != 0U);
 }
 
-/* Scope: Bus */
+/* Scope: BusCrossBitmap */
 
-/* Register: Bus__G @ 0x40006000U */
-#define Bus__G__C (*(volatile Ctl*)(0x40006000U))
+/* Register: BusCrossBitmap__G @ 0x40006000U */
+#define BusCrossBitmap__G__C (*(volatile CtlBitmaps*)(0x40006000U))
 
 
-void Bus__go(void) {
-    Bus__G__C = (uint8_t)((Bus__G__C & ~(1U << 0)) | (1U << 0));
+void BusCrossBitmap__go(void) {
+    BusCrossBitmap__G__C = (uint8_t)((BusCrossBitmap__G__C & ~(1U << 0)) | (1U << 0));
 }
 
-/* Scope: Chip */
+/* Scope: ChipCrossBitmap */
 
-/* Register: Chip__R @ 0x40003000U */
-#define Chip__R__DR (*(volatile Chip__Flags*)(0x40003000U))
+/* Register: ChipCrossBitmap__R @ 0x40003000U */
+#define ChipCrossBitmap__R__DR (*(volatile ChipCrossBitmap__Flags*)(0x40003000U))
 
 
-void Chip__set(void) {
-    Chip__R__DR = (uint8_t)((Chip__R__DR & ~(1U << 0)) | (1U << 0));
-    Chip__R__DR = (uint8_t)((Chip__R__DR & ~(0x7FU << 1)) | (5U << 1));
+void ChipCrossBitmap__set(void) {
+    ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(1U << 0)) | (1U << 0));
+    ChipCrossBitmap__R__DR = (uint8_t)((ChipCrossBitmap__R__DR & ~(0x7FU << 1)) | (5U << 1));
 }
 
-int main(void) {
-    LREG__RW = (uint8_t)((LREG__RW & ~(1U << 0)) | (1U << 0));
-    LREG__RW = (uint8_t)((LREG__RW & ~(0x7U << 1)) | (5U << 1));
-    const bool en = ((((LREG__RW >> 0) & 0x1U)) != 0U);
+void entryCrossBitmap(void) {
+    LREGCrossBitmap__RW = (uint8_t)((LREGCrossBitmap__RW & ~(1U << 0)) | (1U << 0));
+    LREGCrossBitmap__RW = (uint8_t)((LREGCrossBitmap__RW & ~(0x7U << 1)) | (5U << 1));
+    const bool en = ((((LREGCrossBitmap__RW >> 0) & 0x1U)) != 0U);
     OWNREG__RW = (uint8_t)((OWNREG__RW & ~(1U << 0)) | (1U << 0));
     OWNREG__RW = (uint8_t)((OWNREG__RW & ~(0x7U << 1)) | (5U << 1));
     const bool sen = ((((OWNREG__RW >> 0) & 0x1U)) != 0U);
-    Dev__go();
-    const bool b = Dev__busy();
-    Chip__set();
+    DevCrossBitmap__go();
+    const bool b = DevCrossBitmap__busy();
+    ChipCrossBitmap__set();
     DREG__D = (uint16_t)((DREG__D & ~(1U << 0)) | (1U << 0));
     DREG__D = (uint16_t)((DREG__D & ~(0x7FFFU << 1)) | (3U << 1));
-    Bus__go();
-    Periph__CTRL__CR = (uint8_t)((Periph__CTRL__CR & ~(0x7U << 1)) | (2U << 1));
-    DREG__M = EMode__On;
+    BusCrossBitmap__go();
+    PeriphPeriph__CTRL__CR = (uint8_t)((PeriphPeriph__CTRL__CR & ~(0x7U << 1)) | (2U << 1));
+    DREG__M = EModeBitmaps__On;
     if ((en == sen) && (b == true)) {
-        LREG__RW = (uint8_t)((LREG__RW & ~(0xFU << 4)) | (0U << 4));
+        LREGCrossBitmap__RW = (uint8_t)((LREGCrossBitmap__RW & ~(0xFU << 4)) | (0U << 4));
     }
 }

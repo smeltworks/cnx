@@ -13,10 +13,10 @@
 
 extern const uint8_t thermoCouplePin = 10U;
 
-Adafruit_MAX31856 thermocouple(thermoCouplePin);
+Adafruit_MAX31856 thermocoupleSingle(thermoCouplePin);
 
-void setup(void) {
+void setupSingle(void) {
 }
 
-void loop(void) {
+void loopSingle(void) {
 }

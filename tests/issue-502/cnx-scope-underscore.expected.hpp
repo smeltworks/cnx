@@ -14,17 +14,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Motor__State {
+typedef struct MotorUnderscore__State {
     int32_t position;
     bool running;
-} Motor__State;
-typedef struct Sensor__Reading {
-    Motor__State motorState;
+} MotorUnderscore__State;
+typedef struct SensorUnderscore__Reading {
+    MotorUnderscore__State motorState;
     int32_t value;
-} Sensor__Reading;
+} SensorUnderscore__Reading;
 
 /* External variables */
-extern Sensor__Reading reading;
+extern SensorUnderscore__Reading readingUnderscore;
+
+/* Function prototypes */
+uint32_t entryUnderscore(void);
 
 #ifdef __cplusplus
 }

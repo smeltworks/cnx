@@ -4,7 +4,7 @@
 // Should error: MISRA 16.7 prohibits switch on boolean expression
 // NEGATIVE CONTROL -- a switch on the INTEGER, not on the comparison. The rule
 // is about the switched value's type, so this must stay accepted.
-void okInteger() {
+void okIntegerSwitchBoolean() {
     u32 x <- 5;
     switch (x) {
         case 0 {}
@@ -12,7 +12,7 @@ void okInteger() {
     }
 }
 
-void test() {
+void testSwitchBoolean() {
     u32 x <- 5;
     switch (x > 0) {
         case 0 {}

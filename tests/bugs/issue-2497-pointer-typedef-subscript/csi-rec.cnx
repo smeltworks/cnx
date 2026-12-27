@@ -2,7 +2,7 @@
 // fields are C pointer typedefs, subscripted in the file that includes it
 #include "csi-bytes.h"
 
-struct Rec {
+struct RecCsi {
     CsiBytes data;
     CsiMutBytes out;
 }

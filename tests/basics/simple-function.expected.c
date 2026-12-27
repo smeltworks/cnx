@@ -34,49 +34,49 @@ uint32_t getFortyTwo(void) {
 }
 
 // Function with parameters
-uint32_t add(const uint32_t a, const uint32_t b) {
+uint32_t addSimpleFunction(const uint32_t a, const uint32_t b) {
     return cnx_clamp_add_u32(a, b);
 }
 
 // Function with multiple parameters
-uint32_t multiply(const uint32_t x, const uint32_t y) {
+uint32_t multiplySimpleFunction(const uint32_t x, const uint32_t y) {
     return cnx_clamp_mul_u32(x, y);
 }
 
 // Void function that modifies state
-uint32_t counter = 0;
+uint32_t counterSimpleFunction = 0;
 
-void incrementCounter(void) {
-    counter = cnx_clamp_add_u32(counter, 1U);
+void incrementCounterSimpleFunction(void) {
+    counterSimpleFunction = cnx_clamp_add_u32(counterSimpleFunction, 1U);
 }
 
 // Function calling another function
 uint32_t addThenDouble(const uint32_t a, const uint32_t b) {
-    const uint32_t sum = add(a, b);
-    return multiply(sum, 2U);
+    const uint32_t sum = addSimpleFunction(a, b);
+    return multiplySimpleFunction(sum, 2U);
 }
 
-int main(void) {
+uint32_t runSimpleFunction(void) {
     uint32_t result = getFortyTwo();
     if (result != 42) {
         return 1U;
     }
-    result = add(10U, 20U);
+    result = addSimpleFunction(10U, 20U);
     if (result != 30) {
         return 2U;
     }
-    result = multiply(6U, 7U);
+    result = multiplySimpleFunction(6U, 7U);
     if (result != 42) {
         return 3U;
     }
-    counter = 0U;
-    incrementCounter();
-    if (counter != 1) {
+    counterSimpleFunction = 0U;
+    incrementCounterSimpleFunction();
+    if (counterSimpleFunction != 1) {
         return 4U;
     }
-    incrementCounter();
-    incrementCounter();
-    if (counter != 3) {
+    incrementCounterSimpleFunction();
+    incrementCounterSimpleFunction();
+    if (counterSimpleFunction != 3) {
         return 5U;
     }
     result = addThenDouble(5U, 10U);

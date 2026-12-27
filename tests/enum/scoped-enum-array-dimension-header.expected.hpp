@@ -14,15 +14,18 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Global__A = 0,
-    Global__B = 1,
-    Global__COUNT = 2
-} Global;
+    GlobalDimensionHeader__A = 0,
+    GlobalDimensionHeader__B = 1,
+    GlobalDimensionHeader__COUNT = 2
+} GlobalDimensionHeader;
 
 /* External variables */
-extern uint8_t Motor__fromScope[2];
-extern uint8_t Motor__fromGlobal[2];
-extern uint8_t Motor__viaThis[2];
+extern uint8_t MotorDimensionHeader__fromScope[2];
+extern uint8_t MotorDimensionHeader__fromGlobal[2];
+extern uint8_t MotorDimensionHeader__viaThis[2];
+
+/* Function prototypes */
+uint32_t runDimensionHeader(void);
 
 #ifdef __cplusplus
 }

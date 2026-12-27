@@ -27,7 +27,7 @@ const uint64_t MAX_FILE_SIZE = 4294967296ULL;
 
 const uint64_t CHUNK_SIZE = 1048576ULL;
 
-int main(void) {
+uint32_t runU64Variable(void) {
     const uint64_t maxSize = MAX_FILE_SIZE;
     if (maxSize != 4294967296) {
         return 1U;

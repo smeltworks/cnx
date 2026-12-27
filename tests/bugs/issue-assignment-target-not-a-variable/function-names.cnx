@@ -1,10 +1,10 @@
 #include "function-names-base.cnx"
 
-void advance() {
-    settle();
+void advanceNames() {
+    settleBase();
 }
 
-scope Motor {
+scope MotorNames {
     public void stop() {}
 
     public mut u32 speed;

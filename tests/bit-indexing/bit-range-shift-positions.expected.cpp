@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-shift-positions.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
 // test-execution
 // Tests: Verify correct shift amounts for all start positions
 // Pattern: Write a known value at each position and verify it lands at correct bits
-int main(void) {
+uint32_t runShift(void) {
     uint32_t value = 0U;
     value = 0U;
     value = (value & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);

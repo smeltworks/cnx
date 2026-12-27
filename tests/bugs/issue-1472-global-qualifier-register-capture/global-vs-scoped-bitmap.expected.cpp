@@ -25,9 +25,9 @@
 // The two members below are each other's control, and the fixture is built so
 // that SWAPPING either resolution fails, rather than merely looking different:
 //
-//   GLOBAL_STATUS is written `global.Flags`, so it must resolve to the global
-//     `Flags` -- 8 bits wide, with `Ready` at bit 0.
-//   LOCAL_STATUS is written bare `Flags`, so ADR-057 scope resolution must
+//   GLOBAL_STATUS is written `global.FlagsVs`, so it must resolve to the global
+//     `FlagsVs` -- 8 bits wide, with `Ready` at bit 0.
+//   LOCAL_STATUS is written bare `FlagsVs`, so ADR-057 scope resolution must
 //     resolve it to `Chip__Flags` -- 16 bits wide, with `Busy` at bit 9.
 //
 // The two bitmaps deliberately differ in WIDTH and in BIT POSITION, and their
@@ -36,11 +36,11 @@
 // and shift would move, which the snapshot pins. An earlier version of this
 // fixture used two 8-bit bitmaps with both fields at bit 0; it passed gcc while
 // the type was still wrong, which is the "presence is not proof" trap (#1222).
-/* Scope: Chip */
+/* Scope: ChipVs */
 
 
 
-int main(void) {
-    Chip__CTRL__GLOBAL_STATUS = (uint8_t)((Chip__CTRL__GLOBAL_STATUS & ~(1U << 0)) | (1U << 0));
-    Chip__CTRL__LOCAL_STATUS = (uint16_t)((Chip__CTRL__LOCAL_STATUS & ~(1U << 9)) | (1U << 9));
+void entryVs(void) {
+    ChipVs__CTRL__GLOBAL_STATUS = (uint8_t)((ChipVs__CTRL__GLOBAL_STATUS & ~(1U << 0)) | (1U << 0));
+    ChipVs__CTRL__LOCAL_STATUS = (uint16_t)((ChipVs__CTRL__LOCAL_STATUS & ~(1U << 9)) | (1U << 9));
 }

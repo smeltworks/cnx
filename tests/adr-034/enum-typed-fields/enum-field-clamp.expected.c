@@ -38,7 +38,7 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Polarity[2U] = {0U, 1U};
+static const uint32_t cnx_enum_runs_PolarityFieldClamp[2U] = {0U, 1U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -63,41 +63,41 @@ static inline uint8_t cnx_clamp_enum_field_u8(uint8_t value, uint32_t mask, uint
 // A pattern known only at run time. Written whole, it is clamped into each
 // typed field's enum (ADR-034), so the field reads back that member and the
 // read's own clamp, which a register's hardware value needs, changes nothing.
-uint8_t atRunTime(const uint8_t bits) {
+uint8_t atRunTimeFieldClamp(const uint8_t bits) {
     return bits;
 }
 
-int main(void) {
-    Lines lines = 0;
+uint32_t runFieldClamp(void) {
+    LinesFieldClamp lines = 0;
     lines = 0b000;
-    if ((Polarity)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_Polarity, 2U) != Polarity__Low) {
-        return 1;
+    if ((PolarityFieldClamp)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_PolarityFieldClamp, 2U) != PolarityFieldClamp__Low) {
+        return 1U;
     }
     lines = 0b010;
-    if ((Polarity)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_Polarity, 2U) != Polarity__High) {
-        return 2;
+    if ((PolarityFieldClamp)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_PolarityFieldClamp, 2U) != PolarityFieldClamp__High) {
+        return 2U;
     }
-    lines = cnx_clamp_enum_field_u8(atRunTime(0b100U), 0x3U, 1U, cnx_enum_runs_Polarity, 2U);
-    if ((Polarity)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_Polarity, 2U) != Polarity__High) {
-        return 3;
+    lines = cnx_clamp_enum_field_u8(atRunTimeFieldClamp(0b100U), 0x3U, 1U, cnx_enum_runs_PolarityFieldClamp, 2U);
+    if ((PolarityFieldClamp)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_PolarityFieldClamp, 2U) != PolarityFieldClamp__High) {
+        return 3U;
     }
-    lines = cnx_clamp_enum_field_u8(atRunTime(0b110U), 0x3U, 1U, cnx_enum_runs_Polarity, 2U);
-    const Polarity two = (Polarity)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_Polarity, 2U);
-    if (two != Polarity__High) {
-        return 4;
+    lines = cnx_clamp_enum_field_u8(atRunTimeFieldClamp(0b110U), 0x3U, 1U, cnx_enum_runs_PolarityFieldClamp, 2U);
+    const PolarityFieldClamp two = (PolarityFieldClamp)cnx_clamp_enum((((uint32_t)lines >> 1) & 0x3U), cnx_enum_runs_PolarityFieldClamp, 2U);
+    if (two != PolarityFieldClamp__High) {
+        return 4U;
     }
     lines = 0;
     lines = (uint8_t)((lines & ~(0x1U << 0)) | (1U << 0));
     if (lines != 0b001) {
-        return 5;
+        return 5U;
     }
-    const Polarity one = (Polarity)cnx_clamp_enum((((uint32_t)lines >> 0) & 0x1U), cnx_enum_runs_Polarity, 2U);
-    if (one != Polarity__High) {
-        return 6;
+    const PolarityFieldClamp one = (PolarityFieldClamp)cnx_clamp_enum((((uint32_t)lines >> 0) & 0x1U), cnx_enum_runs_PolarityFieldClamp, 2U);
+    if (one != PolarityFieldClamp__High) {
+        return 6U;
     }
     lines = (uint8_t)((lines & ~(0x1U << 0)) | (0U << 0));
-    if ((Polarity)cnx_clamp_enum((((uint32_t)lines >> 0) & 0x1U), cnx_enum_runs_Polarity, 2U) != Polarity__Low) {
-        return 7;
+    if ((PolarityFieldClamp)cnx_clamp_enum((((uint32_t)lines >> 0) & 0x1U), cnx_enum_runs_PolarityFieldClamp, 2U) != PolarityFieldClamp__Low) {
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

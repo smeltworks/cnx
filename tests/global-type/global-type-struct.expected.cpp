@@ -27,7 +27,7 @@ static inline int32_t cnx_clamp_add_i32(int32_t a, int64_t b) {
 // Issue #478: global.EnumType not recognized as type reference inside scope
 // Define struct in same file to avoid cross-file header conflicts
 /* Scope: PointManager */
-static Point2D PointManager__point = {};
+static Point2DGlobalStruct PointManager__point = {};
 
 void PointManager__setPoint(const int32_t px, const int32_t py) {
     PointManager__point.x = px;
@@ -42,15 +42,15 @@ int32_t PointManager__getY(void) {
     return PointManager__point.y;
 }
 
-Point2D PointManager__getPoint(void) {
+Point2DGlobalStruct PointManager__getPoint(void) {
     return PointManager__point;
 }
 
-int32_t PointManager__sum(const Point2D& p) {
+int32_t PointManager__sum(const Point2DGlobalStruct& p) {
     return cnx_clamp_add_i32(p.x, p.y);
 }
 
-int main(void) {
+uint32_t runGlobalStruct(void) {
     PointManager__setPoint(10, 20);
     const int32_t x = PointManager__getX();
     const int32_t y = PointManager__getY();
@@ -60,7 +60,7 @@ int main(void) {
     if (y != 20) {
         return 2U;
     }
-    const Point2D p = PointManager__getPoint();
+    const Point2DGlobalStruct p = PointManager__getPoint();
     if (p.x != 10) {
         return 3U;
     }

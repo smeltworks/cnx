@@ -6,13 +6,13 @@
 
 #include "switch-codes-relay.cnx"
 
-u8 classify(u8 v) {
+u8 classifyLabel(u8 v) {
     mut u8 result <- 0;
     switch (v) {
-        case LEVEL_A {
-            result <- LEVEL_C;
+        case LEVEL_ADeclarations {
+            result <- LEVEL_CDeclarations;
         }
-        case LEVEL_C {
+        case LEVEL_CDeclarations {
             result <- 9;
         }
         default {
@@ -22,8 +22,8 @@ u8 classify(u8 v) {
     return result;
 }
 
-i32 main() {
-    u8 got <- classify(1);
+u32 runLabel() {
+    u8 got <- classifyLabel(1);
     if (got != 2) {
         return 1;
     }

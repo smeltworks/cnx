@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "u8-bitwise-ops.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 1.1-u8-in-bitwise-operation
 // test-execution
 // Test u8 bitwise operations: AND, OR, XOR, NOT
 // Coverage: Section 5.1-5.4 for u8 type
-int main(void) {
+uint32_t runU8Bitwise(void) {
     const uint8_t a = 0b11110000U;
     const uint8_t b = 0b10101010U;
     const uint8_t and_result = a & b;

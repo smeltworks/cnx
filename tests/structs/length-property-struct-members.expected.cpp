@@ -12,19 +12,19 @@
 // Verifies cfg.magic.type_bit_length correctly returns 32 (was returning 0)
 /* Scope: LengthPropMembers */
 
-int main(void) {
+uint32_t runLengthMembers(void) {
     LengthPropMembers__Config cfg = {};
     cfg.magic = 0x12345678U;
     cfg.version = 1U;
     cfg.flags = 0xFFU;
     if (32 != 32) {
-        return 1;
+        return 1U;
     }
     if (16 != 16) {
-        return 1;
+        return 1U;
     }
     if (8 != 8) {
-        return 1;
+        return 1U;
     }
-    return 0;
+    return 0U;
 }

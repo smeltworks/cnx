@@ -1,6 +1,6 @@
 // ADR-024: Test that bit indexing allows reinterpret for sign change
 // Using [start, width] syntax to explicitly extract and reinterpret bits
-void main() {
+void entryIndexSign() {
     i32 signed_val <- -5;
     u32 as_unsigned <- signed_val[0, 32]; // OK: explicit bit reinterpret
 

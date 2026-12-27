@@ -13,21 +13,21 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Plain
+/* Bitmap: PlainCompound
  *   LOW: bits 0-3 (4 bits)
  *   HIGH: bits 4-7 (4 bits)
  */
-typedef uint8_t Plain;
+typedef uint8_t PlainCompound;
 
 /* Registers (ADR-072) */
 /* Register: DEVICE @ 0x40000000U */
-#define DEVICE__BYTE (*(volatile Plain*)(0x40000000U))
+#define DEVICE__BYTE (*(volatile PlainCompound*)(0x40000000U))
 
 /* External variables */
-extern volatile Plain shared;
+extern volatile PlainCompound sharedCompound;
 
 /* Function prototypes */
-void tick(const uint8_t x);
+void tickCompound(const uint8_t x);
 
 #ifdef __cplusplus
 }

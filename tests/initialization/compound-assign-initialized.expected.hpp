@@ -13,10 +13,13 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointInitialized {
     uint32_t x;
     uint32_t y;
-} Point;
+} PointInitialized;
+
+/* Function prototypes */
+uint32_t runInitialized(void);
 
 #ifdef __cplusplus
 }

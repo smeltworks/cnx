@@ -6,14 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
 extern const double PI_PRECISE;
-extern const double E;
-extern const double ZERO;
+extern const double EF64Variable;
+extern const double ZEROF64Variable;
+
+/* Function prototypes */
+uint32_t runF64Variable(void);
 
 #ifdef __cplusplus
 }

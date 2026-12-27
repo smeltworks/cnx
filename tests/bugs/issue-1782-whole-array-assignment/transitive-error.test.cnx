@@ -6,17 +6,17 @@
 // and stay silent.
 #include "shared-chain.cnx"
 
-void f() {
-    mut Packet p;
-    sharedBuf <- 5;
-    sharedBuf <- [1, 2, 3, 4];
+void fTra() {
+    mut PacketArrays p;
+    sharedBufArrays <- 5;
+    sharedBufArrays <- [1, 2, 3, 4];
     p.payload <- [1, 2];
     p.payload <- [1, 2, 3, 4];
 }
 
-scope S {
+scope STra {
     public void method() {
-        sharedBuf <- [1, 2, 3];
-        sharedBuf <- [0*];
+        sharedBufArrays <- [1, 2, 3];
+        sharedBufArrays <- [0*];
     }
 }

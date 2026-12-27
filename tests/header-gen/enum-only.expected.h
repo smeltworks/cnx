@@ -12,11 +12,11 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    ESensorType__SENSOR_DISABLED = 0,
-    ESensorType__PRESSURE_0_100PSI = 1,
-    ESensorType__PRESSURE_0_500PSI = 2,
-    ESensorType__TEMPERATURE_TYPE_K = 3
-} ESensorType;
+    ESensorTypeEnum__SENSOR_DISABLED = 0,
+    ESensorTypeEnum__PRESSURE_0_100PSI = 1,
+    ESensorTypeEnum__PRESSURE_0_500PSI = 2,
+    ESensorTypeEnum__TEMPERATURE_TYPE_K = 3
+} ESensorTypeEnum;
 
 #ifdef __cplusplus
 }

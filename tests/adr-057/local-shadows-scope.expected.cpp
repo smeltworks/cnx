@@ -10,17 +10,17 @@
 // Test local variable shadows scope member, this. accesses scope
 // test-execution
 // test-adr: 057
-/* Scope: State */
-static uint32_t State__value = 100U;
+/* Scope: StateShadows */
+static uint32_t StateShadows__value = 100U;
 
-uint32_t State__shadowTest(void) {
+uint32_t StateShadows__shadowTest(void) {
     const uint32_t value = 5U;
-    State__value = value;
-    return State__value;
+    StateShadows__value = value;
+    return StateShadows__value;
 }
 
-int main(void) {
-    const uint32_t result = State__shadowTest();
+uint32_t runShadows(void) {
+    const uint32_t result = StateShadows__shadowTest();
     if (result != 5) {
         return 1U;
     }

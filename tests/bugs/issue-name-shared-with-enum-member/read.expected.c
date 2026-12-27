@@ -25,25 +25,25 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // A name that binds to a declaration is that declaration, whatever enum has a
 // member of its spelling (ADR-057). Reading each of these stopped the
 // transpiler with an internal error.
-uint32_t total = 3U;
+uint32_t totalNameRead = 3U;
 
-const uint32_t limit = 4U;
+const uint32_t limitNameRead = 4U;
 
 
-typedef uint32_t (*helper_fp)(const uint32_t);
+typedef uint32_t (*helperNameRead_fp)(const uint32_t);
 
-uint32_t helper(const uint32_t count) {
+uint32_t helperNameRead(const uint32_t count) {
     return cnx_clamp_add_u32(count, 1U);
 }
 
-/* Scope: Panel */
-uint32_t Panel__presses = 5U;
-static uint32_t Panel__count = 6U;
+/* Scope: PanelNameRead */
+uint32_t PanelNameRead__presses = 5U;
+static uint32_t PanelNameRead__count = 6U;
 
-uint32_t Panel__sum(const uint32_t local) {
+uint32_t PanelNameRead__sum(const uint32_t local) {
     const uint32_t point = 1U;
-    Panel__count = cnx_clamp_add_u32(Panel__count, 1U);
-    return cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(local, point), Panel__count), total);
+    PanelNameRead__count = cnx_clamp_add_u32(PanelNameRead__count, 1U);
+    return cnx_clamp_add_u32(cnx_clamp_add_u32(cnx_clamp_add_u32(local, point), PanelNameRead__count), totalNameRead);
 }
 
 // A const names its value as a case label too
@@ -60,7 +60,7 @@ uint32_t labelOf(const uint32_t number) {
     }
 }
 
-int main(void) {
+uint32_t runNameRead(void) {
     const uint32_t local = 1U;
     if (local != 1) {
         return 1U;
@@ -69,11 +69,11 @@ int main(void) {
     if (copied != 1) {
         return 2U;
     }
-    total = cnx_clamp_add_u32(total, 1U);
-    if (total != 4) {
+    totalNameRead = cnx_clamp_add_u32(totalNameRead, 1U);
+    if (totalNameRead != 4) {
         return 3U;
     }
-    const Slot point = { .value = 7U };
+    const SlotNameRead point = { .value = 7U };
     if (point.value != 7) {
         return 4U;
     }
@@ -88,32 +88,32 @@ int main(void) {
     if (bytes[1U] != 9) {
         return 6U;
     }
-    if (Panel__presses != 5) {
+    if (PanelNameRead__presses != 5) {
         return 7U;
     }
-    const uint32_t sum = Panel__sum(local);
+    const uint32_t sum = PanelNameRead__sum(local);
     if (sum != 13) {
         return 8U;
     }
-    const uint32_t helped = helper(local);
+    const uint32_t helped = helperNameRead(local);
     if (helped != 2) {
         return 9U;
     }
-    const helper_fp held = helper;
+    const helperNameRead_fp held = helperNameRead;
     const uint32_t called = held(2U);
     if (called != 3) {
         return 10U;
     }
-    const Color color = Color__GREEN;
-    if (color != Color__GREEN) {
+    const ColorNameRead color = ColorNameRead__GREEN;
+    if (color != ColorNameRead__GREEN) {
         return 11U;
     }
     const uint32_t size = 4;
     if (size != 4) {
         return 12U;
     }
-    const Kind kind = Kind__index;
-    if (kind != Kind__index) {
+    const KindNameRead kind = KindNameRead__index;
+    if (kind != KindNameRead__index) {
         return 13U;
     }
     const uint32_t constLabel = labelOf(4U);

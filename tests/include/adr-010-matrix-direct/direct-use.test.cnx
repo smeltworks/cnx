@@ -8,8 +8,8 @@
 // four positions are exercised, not once one of them is.
 //
 //   global variable    `gReading`, whose TYPE comes from the include
-//   scope member       `Consumer.cached`, same
-//   scope method       `Consumer.read`, which CALLS across the include
+//   scope member       `ConsumerDirectUse.cached`, same
+//   scope method       `ConsumerDirectUse.read`, which CALLS across the include
 //   top-level function `main`, same
 //
 // The two ways a cross-file declaration is reached -- named as a type, and
@@ -18,23 +18,23 @@
 // unoccupied while looking like full coverage.
 #include "direct-lib.cnx"
 
-mut Reading gReading;
+mut ReadingLib gReading;
 
-scope Consumer {
-    private Reading cached <- { value: 0 };
+scope ConsumerDirectUse {
+    private ReadingLib cached <- { value: 0 };
 
     public u32 read() {
-        return readSensor();
+        return readSensorLib();
     }
 }
 
-u32 main() {
-    gReading.value <- readSensor();
+u32 runDirectUse() {
+    gReading.value <- readSensorLib();
     if (gReading.value != 42) {
         return 1;
     }
 
-    u32 viaScope <- Consumer.read();
+    u32 viaScope <- ConsumerDirectUse.read();
     if (viaScope != 42) {
         return 2;
     }

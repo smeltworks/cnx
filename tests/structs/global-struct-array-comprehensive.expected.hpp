@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "External.h"
+#include "../../../../tests/structs/External.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -26,7 +26,7 @@ typedef struct GlobalStruct__Outer {
 /* External variables */
 extern const ExternalStruct globalExternal;
 extern const CnxStruct globalCnx;
-extern const GlobalStruct__Outer globalOuter;
+extern const GlobalStruct__Outer globalOuterComprehensive;
 
 /* Function prototypes */
 uint8_t ArrayTests__testGlobalExternal(void);

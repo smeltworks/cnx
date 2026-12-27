@@ -30,23 +30,23 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests that scope functions correctly handle parameter passing:
 // - Modified scalars: passed as pointer (no const) for mutation
 // - Unmodified scalars: passed by value (optimization over const pointer)
-/* Scope: TestScope */
+/* Scope: TestScopeScopeModified */
 
-void TestScope__increment(uint32_t* x) {
+void TestScopeScopeModified__increment(uint32_t* x) {
     (*x) = cnx_clamp_add_u32((*x), 1U);
 }
 
-uint32_t TestScope__accumulate(uint32_t* sum, const uint32_t value) {
+uint32_t TestScopeScopeModified__accumulate(uint32_t* sum, const uint32_t value) {
     (*sum) = cnx_clamp_add_u32((*sum), value);
     return (*sum);
 }
 
-void TestScope__doubleIncrement(uint32_t* x) {
+void TestScopeScopeModified__doubleIncrement(uint32_t* x) {
     (*x) = cnx_clamp_add_u32((*x), 1U);
     (*x) = cnx_clamp_add_u32((*x), 1U);
 }
 
-void TestScope__switchIncrement(uint32_t* x, const uint32_t mode) {
+void TestScopeScopeModified__switchIncrement(uint32_t* x, const uint32_t mode) {
     switch (mode) {
         case 1: {
             (*x) = cnx_clamp_add_u32((*x), 10U);
@@ -63,23 +63,23 @@ void TestScope__switchIncrement(uint32_t* x, const uint32_t mode) {
     }
 }
 
-uint32_t TestScope__readOnly(const uint32_t x) {
+uint32_t TestScopeScopeModified__readOnly(const uint32_t x) {
     return cnx_clamp_mul_u32(x, 2U);
 }
 
-uint32_t TestScope__mixedParams(uint32_t* counter, const uint32_t multiplier) {
+uint32_t TestScopeScopeModified__mixedParams(uint32_t* counter, const uint32_t multiplier) {
     (*counter) = cnx_clamp_add_u32((*counter), 1U);
     return cnx_clamp_mul_u32((*counter), multiplier);
 }
 
-int main(void) {
+uint32_t runScopeModified(void) {
     uint32_t counter = 10U;
-    TestScope__increment(&counter);
+    TestScopeScopeModified__increment(&counter);
     if (counter != 11) {
         return 1U;
     }
     uint32_t total = 100U;
-    const uint32_t result = TestScope__accumulate(&total, 50U);
+    const uint32_t result = TestScopeScopeModified__accumulate(&total, 50U);
     if (total != 150) {
         return 2U;
     }
@@ -87,27 +87,27 @@ int main(void) {
         return 3U;
     }
     uint32_t doubled = 5U;
-    TestScope__doubleIncrement(&doubled);
+    TestScopeScopeModified__doubleIncrement(&doubled);
     if (doubled != 7) {
         return 4U;
     }
     uint32_t switchVal = 100U;
-    TestScope__switchIncrement(&switchVal, 1U);
+    TestScopeScopeModified__switchIncrement(&switchVal, 1U);
     if (switchVal != 110) {
         return 5U;
     }
     switchVal = 100U;
-    TestScope__switchIncrement(&switchVal, 2U);
+    TestScopeScopeModified__switchIncrement(&switchVal, 2U);
     if (switchVal != 120) {
         return 6U;
     }
     switchVal = 100U;
-    TestScope__switchIncrement(&switchVal, 99U);
+    TestScopeScopeModified__switchIncrement(&switchVal, 99U);
     if (switchVal != 101) {
         return 7U;
     }
     const uint32_t readVal = 25U;
-    const uint32_t readResult = TestScope__readOnly(readVal);
+    const uint32_t readResult = TestScopeScopeModified__readOnly(readVal);
     if (readVal != 25) {
         return 8U;
     }
@@ -116,7 +116,7 @@ int main(void) {
     }
     uint32_t mixedCounter = 10U;
     const uint32_t mixedMult = 3U;
-    const uint32_t mixedResult = TestScope__mixedParams(&mixedCounter, mixedMult);
+    const uint32_t mixedResult = TestScopeScopeModified__mixedParams(&mixedCounter, mixedMult);
     if (mixedCounter != 11) {
         return 10U;
     }

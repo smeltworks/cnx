@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* External variables */
-extern volatile int32_t shared;
+extern volatile int32_t sharedAtomicDivision;
 extern volatile int8_t shared8;
 
 /* Function prototypes */
@@ -21,6 +21,7 @@ int32_t atomicQuotient(const int32_t n, const int32_t d);
 int32_t atomicRemainder(const int32_t n, const int32_t d);
 int8_t atomicQuotientBig(const int8_t n);
 int8_t atomicRemainderBig(const int8_t n);
+uint32_t runAtomicDivision(void);
 
 #ifdef __cplusplus
 }

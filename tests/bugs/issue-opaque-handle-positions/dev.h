@@ -9,9 +9,9 @@
 
 typedef struct Dev Dev;
 
-Dev* dev_create(void);
-void dev_poke(Dev* d);
-int32_t dev_pokes(Dev* d);
+Dev* device_create(void);
+void device_poke(Dev* d);
+int32_t device_pokes(Dev* d);
 /* Reads a handle and writes nothing through it, for `read-only-array-param`. */
 int32_t dev_peek(const Dev* d);
 

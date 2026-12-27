@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "cast-remedy.test.h"
+
 #include <stdint.h>
 
 // test-execution
 // #1668, ruling R3: the remedy E0810 names for mixed arms -- a cast of the
 // integer arm -- computes the floating value.
-int main(void) {
+uint32_t runRemedy(void) {
     const uint32_t a = 3U;
     const float k = 2.5;
     const uint32_t c = 1U;

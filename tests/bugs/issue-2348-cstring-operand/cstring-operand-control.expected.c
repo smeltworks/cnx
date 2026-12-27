@@ -13,23 +13,23 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-const char haystack[33] = "hello world";
+const char haystackOperandControl[33] = "hello world";
 
-bool same = !true;
+bool sameOperandControl = !true;
 
 bool earlier = !true;
 
-int32_t order = 0;
+int32_t orderOperandControl = 0;
 
-int main(void) {
-    const char* c_first = strstr(haystack, "o");
-    const char* c_last = strrchr(haystack, (int16_t)'o');
+void entryOperandControl(void) {
+    const char* c_first = strstr(haystackOperandControl, "o");
+    const char* c_last = strrchr(haystackOperandControl, (int16_t)'o');
     if (c_first != NULL) {
         if (c_last != NULL) {
-            same = strcmp(c_first, c_last) == 0;
+            sameOperandControl = strcmp(c_first, c_last) == 0;
             earlier = strcmp(c_first, c_last) < 0;
-            order = strcmp(c_first, "o");
+            orderOperandControl = strcmp(c_first, "o");
         }
     }
-    c_first = strstr(haystack, "world");
+    c_first = strstr(haystackOperandControl, "world");
 }

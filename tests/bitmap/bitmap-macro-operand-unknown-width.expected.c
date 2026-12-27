@@ -5,7 +5,7 @@
 
 #include "bitmap-macro-operand-unknown-width.test.h"
 
-#include "unknown_width_macros.h"
+#include "../../../../tests/bitmap/unknown_width_macros.h"
 
 
 #include <stdint.h>
@@ -36,29 +36,29 @@ static inline uint8_t cnx_clamp_mul_u8(uint8_t a, uint32_t b) {
 // `CAST_NEGATIVE / 3` is computed unsigned, as every whole-bitmap operation
 // is: (2^64 - 7) / 3 ends in the byte 0x53.
 // NEGATIVE CONTROL: a literal operand is converted as before.
-uint8_t atRunTime(const uint8_t value) {
+uint8_t atRunTimeUnknown(const uint8_t value) {
     return value;
 }
 
-int main(void) {
-    const Word top = (uint32_t)((uint64_t)CAST_ONE << 31);
+uint32_t runUnknown(void) {
+    const WordUnknown top = (uint32_t)((uint64_t)CAST_ONE << 31);
     if (((top >> 16) & 0xFFFFU) != 0x8000) {
         return 1U;
     }
-    const Byte product = (uint8_t)((uint64_t)CAST_BIG * (uint64_t)4);
+    const ByteUnknown product = (uint8_t)((uint64_t)CAST_BIG * (uint64_t)4);
     if (product != 0) {
         return 2U;
     }
-    const Byte quotient = (uint8_t)((uint64_t)CAST_NEGATIVE / (uint64_t)3);
+    const ByteUnknown quotient = (uint8_t)((uint64_t)CAST_NEGATIVE / (uint64_t)3);
     if (quotient != 0x53) {
         return 3U;
     }
-    Byte scaled = atRunTime(2U);
+    ByteUnknown scaled = atRunTimeUnknown(2U);
     scaled = (uint8_t)((uint64_t)scaled * (uint64_t)CAST_BIG);
     if (scaled != 0) {
         return 4U;
     }
-    const Byte literal = cnx_clamp_mul_u8(atRunTime(3U), 5);
+    const ByteUnknown literal = cnx_clamp_mul_u8(atRunTimeUnknown(3U), 5);
     if (literal != 0x0F) {
         return 5U;
     }

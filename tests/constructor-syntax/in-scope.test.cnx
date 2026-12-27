@@ -2,7 +2,7 @@
 // Issue #375: Constructor inside scope
 #include "constructor-stubs.h"
 
-scope Sensor {
+scope SensorSco {
     public u8 pin <- 10;
     public Adafruit_MAX31856 device(pin);
 
@@ -11,6 +11,6 @@ scope Sensor {
     }
 }
 
-void main() {
-    Sensor.init();
+void entrySco() {
+    SensorSco.init();
 }

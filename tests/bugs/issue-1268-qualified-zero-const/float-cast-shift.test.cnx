@@ -4,12 +4,12 @@
 // truncates (ADR-024): `(u32)40.5` is 40, past u32's width (E0873). Main
 // accepted it and shifted a u32 by 40.
 
-u32 sink;
+u32 sinkFloatShift;
 
 void shifts(u32 n) {
     // NEGATIVE CONTROL -- `(u32)31.5` is 31, the last legal amount.
-    sink <- n << (u32)31.5;
-    sink <- n << (u32)40.5;
+    sinkFloatShift <- n << (u32)31.5;
+    sinkFloatShift <- n << (u32)40.5;
 }
 
-void main() {}
+void entryFloatShift() {}

@@ -2,7 +2,7 @@
 // #2117 NEGATIVE CONTROL: removing unary `&` leaves binary `a & b`, `&<-`
 // and `&&` compiling.
 
-i32 main() {
+u32 runBinaryControl() {
     u8 a <- 0x0C;
     u8 b <- 0x0A;
     u8 both <- a & b;

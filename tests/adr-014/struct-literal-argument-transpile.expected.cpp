@@ -14,13 +14,13 @@
 // literal's type, and the transpiler types it correctly.
 //
 // This was `test-transpile-only` until #1530: the C passed the literal BY VALUE
-// against ADR-006's pointer parameter -- `takes((Point){ .x = 5, .y = 5 })`
-// against `void takes(const Point* p)` -- and gcc rejected it. It is now passed
+// against ADR-006's pointer parameter -- `takesTranspile((PointTranspile){ .x = 5, .y = 5 })`
+// against `void takesTranspile(const PointTranspile* p)` -- and gcc rejected it. It is now passed
 // by its compound literal's address, so this assertion compiles. The returned
 // values are checked by `struct-literal-argument.test.cnx`.
-void takes(const Point& p) {
+void takesTranspile(const PointTranspile& p) {
 }
 
-void f(void) {
-    takes((Point){ .x = 5, .y = 5 });
+void fTranspile(void) {
+    takesTranspile((PointTranspile){ .x = 5, .y = 5 });
 }

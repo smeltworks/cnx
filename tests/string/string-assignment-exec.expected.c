@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "string-assignment-exec.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -24,63 +26,63 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 // test-execution
 // ADR-045: Validate string assignment between different capacities at runtime
-int main(void) {
+uint32_t runAssignmentExec(void) {
     const char small[33] = "Test";
     char big[65] = "";
     cnx_string_copy(big, small, 64U);
     if ((uint32_t) strlen(big) != 4) {
-        return 1;
+        return 1U;
     }
     if (strcmp(big, "Test") != 0) {
-        return 2;
+        return 2U;
     }
     if (64 != 64) {
-        return 3;
+        return 3U;
     }
     const char source[17] = "Hello World";
     char dest[33] = "";
     cnx_string_copy(dest, source, 32U);
     if ((uint32_t) strlen(dest) != 11) {
-        return 4;
+        return 4U;
     }
     if (strcmp(dest, "Hello World") != 0) {
-        return 5;
+        return 5U;
     }
     const char emptySource[33] = "";
     char emptyDest[65] = "";
     cnx_string_copy(emptyDest, emptySource, 64U);
     if ((uint32_t) strlen(emptyDest) != 0) {
-        return 6;
+        return 6U;
     }
     if (strcmp(emptyDest, "") != 0) {
-        return 7;
+        return 7U;
     }
     char local[33] = "First";
     if (strcmp(local, "First") != 0) {
-        return 8;
+        return 8U;
     }
     cnx_string_copy(local, "Second", 32U);
     if (strcmp(local, "Second") != 0) {
-        return 9;
+        return 9U;
     }
     if ((uint32_t) strlen(local) != 6) {
-        return 10;
+        return 10U;
     }
     char multi[65] = "One";
     cnx_string_copy(multi, "Two", 64U);
     cnx_string_copy(multi, "Three", 64U);
     if (strcmp(multi, "Three") != 0) {
-        return 11;
+        return 11U;
     }
     if ((uint32_t) strlen(multi) != 5) {
-        return 12;
+        return 12U;
     }
     const char fromLit[33] = "Direct Literal";
     if ((uint32_t) strlen(fromLit) != 14) {
-        return 13;
+        return 13U;
     }
     if (strcmp(fromLit, "Direct Literal") != 0) {
-        return 14;
+        return 14U;
     }
-    return 0;
+    return 0U;
 }

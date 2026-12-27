@@ -18,13 +18,14 @@ typedef struct U32ArrayElementCount__TestStruct {
 } U32ArrayElementCount__TestStruct;
 
 /* External variables */
-extern uint32_t globalArr[16];
-extern const uint32_t TestScope__publicArr[16];
+extern uint32_t globalArrU32Element[16];
+extern const uint32_t TestScopeU32Element__publicArr[16];
 
 /* Function prototypes */
-uint32_t TestScope__getGlobalArrayElementCount(void);
-uint32_t TestScope__getScopeArrayElementCount(void);
+uint32_t TestScopeU32Element__getGlobalArrayElementCount(void);
+uint32_t TestScopeU32Element__getScopeArrayElementCount(void);
 uint32_t checkArrayElementCount(const uint32_t arr[16]);
+uint32_t runU32Element(void);
 
 #ifdef __cplusplus
 }

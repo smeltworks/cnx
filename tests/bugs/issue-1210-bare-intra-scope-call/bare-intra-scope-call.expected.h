@@ -13,9 +13,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint8_t Counter__readOnly(const uint8_t value);
-uint8_t Counter__viaBare(const uint8_t value);
-uint8_t Counter__viaThis(const uint8_t value);
+uint8_t CounterIntra__readOnly(const uint8_t value);
+uint8_t CounterIntra__viaBare(const uint8_t value);
+uint8_t CounterIntra__viaThis(const uint8_t value);
+uint32_t runIntra(void);
 
 #ifdef __cplusplus
 }

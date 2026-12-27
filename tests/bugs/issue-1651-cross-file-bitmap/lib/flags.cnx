@@ -1,16 +1,16 @@
-bitmap8 Flags {
+bitmap8 FlagsFlag {
     Active[1],
     Ready[1],
     Level[3],
     Reserved[3]
 }
 
-mut Flags shared <- 0;
+mut FlagsFlag sharedFlag <- 0;
 
-struct FlagHolder {
-    Flags fl;
-    Flags[2] fls;
+struct FlagHolderFlag {
+    FlagsFlag fl;
+    FlagsFlag[2] fls;
 }
 
-mut FlagHolder sharedHolder <- { fl: 0, fls: [0*] };
-mut FlagHolder[2] sharedHolders <- [{ fl: 0, fls: [0*] }*];
+mut FlagHolderFlag sharedHolderFlag <- { fl: 0, fls: [0*] };
+mut FlagHolderFlag[2] sharedHoldersFlag <- [{ fl: 0, fls: [0*] }*];

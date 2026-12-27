@@ -14,7 +14,7 @@ void okDifferentValues() {
     }
 }
 
-void test() {
+void testNeg() {
     i32 val <- 0;
     switch (val) {
         case -128 {}

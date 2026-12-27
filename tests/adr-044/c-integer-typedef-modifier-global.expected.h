@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Counter__bump(void);
-uint8_t Counter__wrappedValue(void);
-uint8_t Counter__clampedValue(void);
-uint8_t Counter__wrappedBareValue(void);
-uint8_t Counter__clampedBareValue(void);
-uint8_t Counter__summed(const uint8_t a, const uint8_t b);
-uint8_t Counter__summedBare(const uint8_t a, const uint8_t b);
+void CounterGlobal__bump(void);
+uint8_t CounterGlobal__wrappedValue(void);
+uint8_t CounterGlobal__clampedValue(void);
+uint8_t CounterGlobal__wrappedBareValue(void);
+uint8_t CounterGlobal__clampedBareValue(void);
+uint8_t CounterGlobal__summed(const uint8_t a, const uint8_t b);
+uint8_t CounterGlobal__summedBare(const uint8_t a, const uint8_t b);
+uint32_t runGlobal(void);
 
 #ifdef __cplusplus
 }

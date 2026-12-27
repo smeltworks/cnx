@@ -8,42 +8,42 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "callback-c-header-params.h"
+#include "../../../../tests/adr-029/callback-c-header-params.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*valueSlot_fp)(const uint32_t);
-typedef void (*mutSlot_fp)(uint32_t*);
-typedef void (*sampleSlot_fp)(const Sample*);
+typedef void (*valueSlotParams_fp)(const uint32_t);
+typedef void (*mutSlotParams_fp)(uint32_t*);
+typedef void (*sampleSlotParams_fp)(const Sample*);
 typedef void (*mutSampleSlot_fp)(Sample*);
 typedef void (*bytesSlot_fp)(const uint8_t bytes[4]);
 typedef void (*textSlot_fp)(const char*);
 typedef float (*mixSlot_fp)(const double, const bool, const int8_t);
-typedef uint32_t (*tickSource_fp)(void);
-typedef void (*tickSink_fp)(tickSource_fp);
+typedef uint32_t (*tickSourceParams_fp)(void);
+typedef void (*tickSink_fp)(tickSourceParams_fp);
 typedef void (*cfgSlot_fp)(nonvolatile_cfg_t*);
 typedef void (*consSlot_fp)(constraint_t*);
-typedef void (*gridSlot_fp)(const uint8_t g[4][4]);
+typedef void (*gridSlotParams_fp)(const uint8_t g[4][4]);
 typedef void (*macsSlot_fp)(const uint8_t macs[2][6]);
 
 /* Struct definitions */
-typedef struct Slots {
-    valueSlot_fp value;
-    mutSlot_fp mutValue;
-    sampleSlot_fp sample;
+typedef struct SlotsParams {
+    valueSlotParams_fp value;
+    mutSlotParams_fp mutValue;
+    sampleSlotParams_fp sample;
     mutSampleSlot_fp mutSample;
     bytesSlot_fp bytes;
     textSlot_fp text;
     mixSlot_fp mix;
     mutSampleSlot_fp mutSampleRef;
-    mutSlot_fp mutRef;
+    mutSlotParams_fp mutRef;
     tickSink_fp tick;
     tickSink_fp clockFn;
-    gridSlot_fp grid;
-    tickSource_fp least;
+    gridSlotParams_fp grid;
+    tickSourceParams_fp least;
     bytesSlot_fp cbytes;
     bytesSlot_fp cbytePtr;
     textSlot_fp name;
@@ -51,28 +51,28 @@ typedef struct Slots {
     consSlot_fp cons;
     macsSlot_fp macs;
     macsSlot_fp macPtr;
-    valueSlot_fp legacy;
-} Slots;
+    valueSlotParams_fp legacy;
+} SlotsParams;
 
 /* External variables */
-extern const Slots slots;
+extern const SlotsParams slotsParams;
 
 /* Function prototypes */
-void valueSlot(const uint32_t v);
-void mutSlot(uint32_t* v);
-void sampleSlot(const Sample* s);
+void valueSlotParams(const uint32_t v);
+void mutSlotParams(uint32_t* v);
+void sampleSlotParams(const Sample* s);
 void mutSampleSlot(Sample* s);
 void bytesSlot(const uint8_t bytes[4]);
 void textSlot(const char* text);
 float mixSlot(const double d, const bool b, const int8_t i);
-uint32_t tickSource(void);
-void tickSink(tickSource_fp t);
+uint32_t tickSourceParams(void);
+void tickSink(tickSourceParams_fp t);
 void cfgSlot(nonvolatile_cfg_t* c);
 void consSlot(constraint_t* c);
-void gridSlot(const uint8_t g[4][4]);
+void gridSlotParams(const uint8_t g[4][4]);
 void macsSlot(const uint8_t macs[2][6]);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Slots Slots_init(void);
+SlotsParams SlotsParams_init(void);
 
 #ifdef __cplusplus
 }

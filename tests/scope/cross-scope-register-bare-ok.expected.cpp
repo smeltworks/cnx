@@ -11,13 +11,13 @@
 // Test: Bare register access from inside a scope should work when NOT shadowed
 // Issue #779: Ambiguity-aware validation - only require global. when shadowed
 // This is the happy path companion to cross-scope-register-bare-error.test.cnx
-/* Scope: Motor */
+/* Scope: MotorOk */
 
-void Motor__configure(void) {
-    GPIO__DR = 0x01U;
-    GPIO__DIR = 0xFFU;
+void MotorOk__configure(void) {
+    GPIOOk__DR = 0x01U;
+    GPIOOk__DIR = 0xFFU;
 }
 
-int main(void) {
-    Motor__configure();
+void entryOk(void) {
+    MotorOk__configure();
 }

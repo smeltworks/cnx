@@ -4,7 +4,7 @@
 // read-only array passed to it is E0900; a `const void*` one only reads it.
 #include "c-void-writes.h"
 
-void run() {
+void runVoid() {
     u8[4] buf <- [0, 0, 0, 0];
     read_bytes(buf, 4);
     zero_bytes(buf, 4);

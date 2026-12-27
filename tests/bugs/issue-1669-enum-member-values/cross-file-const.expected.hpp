@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include "const-lib.hpp"
 
 #ifdef __cplusplus
@@ -18,6 +19,9 @@ typedef enum {
     EReg__STATUS = 65,
     EReg__DATA = 68
 } EReg;
+
+/* Function prototypes */
+uint32_t runFileConst(void);
 
 #ifdef __cplusplus
 }

@@ -4,86 +4,86 @@
 // name, without asking which declaration the name binds -- so a local that
 // shadows a global or a scope member passed the global or the member, and
 // the call wrote it. Each shadowed call is beside the same call unshadowed.
-mut u32 x <- 100;
-u8[4] buf <- [1, 2, 3, 4];
+mut u32 xByReference <- 100;
+u8[4] bufByReference <- [1, 2, 3, 4];
 
-void bump(mut u32 v) {
+void bumpByReference(mut u32 v) {
     v <- v + 1;
 }
 
-u8 first(u8[4] b) {
+u8 firstByReference(u8[4] b) {
     return b[0];
 }
 
-scope Sc {
+scope ScByReference {
     mut u32 m <- 500;
     u8[4] mb <- [5, 6, 7, 8];
 
     public u32 shadowed() {
         mut u32 m <- 5;
-        global.bump(m);
+        global.bumpByReference(m);
         return m;
     }
 
     public u32 control() {
-        global.bump(m);
+        global.bumpByReference(m);
         return m;
     }
 
     public u8 shadowedArray() {
         u8[4] mb <- [9, 9, 9, 9];
-        return global.first(mb);
+        return global.firstByReference(mb);
     }
 
     public u8 controlArray() {
-        return global.first(mb);
+        return global.firstByReference(mb);
     }
 }
 
-u32 local() {
-    mut u32 x <- 7;
-    bump(x);
-    return x;
+u32 localByReference() {
+    mut u32 xByReference <- 7;
+    bumpByReference(xByReference);
+    return xByReference;
 }
 
 u8 localArray() {
-    u8[4] buf <- [7, 7, 7, 7];
-    return first(buf);
+    u8[4] bufByReference <- [7, 7, 7, 7];
+    return firstByReference(bufByReference);
 }
 
-u32 main() {
-    u32 s <- Sc.shadowed();
+u32 runByReference() {
+    u32 s <- ScByReference.shadowed();
     if (s != 6) {
         return 1;
     }
-    u32 l <- local();
+    u32 l <- localByReference();
     if (l != 8) {
         return 2;
     }
-    if (x != 100) {
+    if (xByReference != 100) {
         return 3;
     }
-    u32 c <- Sc.control();
+    u32 c <- ScByReference.control();
     if (c != 501) {
         return 4;
     }
-    bump(x);
-    if (x != 101) {
+    bumpByReference(xByReference);
+    if (xByReference != 101) {
         return 5;
     }
     u8 a <- localArray();
     if (a != 7) {
         return 6;
     }
-    u8 sa <- Sc.shadowedArray();
+    u8 sa <- ScByReference.shadowedArray();
     if (sa != 9) {
         return 7;
     }
-    u8 ca <- Sc.controlArray();
+    u8 ca <- ScByReference.controlArray();
     if (ca != 5) {
         return 8;
     }
-    u8 g <- first(buf);
+    u8 g <- firstByReference(bufByReference);
     if (g != 1) {
         return 9;
     }

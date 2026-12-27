@@ -2,4 +2,4 @@
 // this file includes buf-size.h itself.
 #include "buf-size.h"
 
-mut u8[BUF_SIZE] staging;
+mut u8[BUF_SIZE] stagingPublic;

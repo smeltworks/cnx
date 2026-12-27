@@ -4,7 +4,7 @@
 // a `u64` on some targets only (#1978). `read_probe(sensor)` is accepted.
 #include "other-type-error.h"
 
-void run() {
+void runOther() {
     sensor_t sensor <- { level: 1 };
     valve_t valve <- { level: 2 };
     u64 ticks <- 3;

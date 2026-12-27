@@ -31,19 +31,19 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-void configure(const uint32_t mode) {
+void configureRw(const uint32_t mode) {
     HW__CTRL = mode;
     HW__CTRL = (HW__CTRL & ~((uint32_t)1U << 3)) | ((uint32_t)1U << 3);
     HW__SET = ((uint32_t)1U << 0);
     HW__COMMAND = 0x42U;
 }
 
-uint32_t poll(void) {
+uint32_t pollRw(void) {
     return cnx_clamp_add_u32(HW__STATUS, HW__CTRL);
 }
 
-int main(void) {
-    configure(1U);
-    const uint32_t status = poll();
+void entryRw(void) {
+    configureRw(1U);
+    const uint32_t status = pollRw();
     HW__CTRL = status;
 }

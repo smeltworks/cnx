@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t counted;
+extern uint32_t countedShows;
 
 /* Function prototypes */
-void onCount(const uint32_t value);
+void onCountShows(const uint32_t value);
+uint32_t runShows(void);
 
 #ifdef __cplusplus
 }

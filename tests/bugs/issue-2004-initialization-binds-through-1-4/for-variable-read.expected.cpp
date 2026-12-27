@@ -24,10 +24,10 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-adr: 057
 // #2004: a `for`-header variable that shadows a scope member is initialized
 // by its header, so reading and writing it is not E0381
-/* Scope: S */
-static const uint32_t S__count = 0;
+/* Scope: SForRead */
+static const uint32_t SForRead__count = 0;
 
-uint32_t S__f(void) {
+uint32_t SForRead__f(void) {
     uint32_t sum = 0U;
     for (uint32_t count = 0U; count < 3; count = cnx_clamp_add_u32(count, 1U)) {
         sum = cnx_clamp_add_u32(sum, count);
@@ -35,8 +35,8 @@ uint32_t S__f(void) {
     return sum;
 }
 
-int main(void) {
-    const uint32_t sum = S__f();
+uint32_t runForRead(void) {
+    const uint32_t sum = SForRead__f();
     if (sum != 3) {
         return 1U;
     }

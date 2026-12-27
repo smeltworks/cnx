@@ -13,36 +13,36 @@
 #include <stdbool.h>
 #include <string.h>
 
-const bool flag = !false;
+const bool flagOrdering = !false;
 
-const char first[5] = "a";
+const char firstOrdering[5] = "a";
 
 // Two literals ordered, "a" < "b", reach C as strcmp("a", "b"), which cppcheck
 // rejects as a comparison of static strings (#2458), so the pair is a string and a literal
-int main(void) {
-    const bool r = strcmp(first, "b") < 0 == flag;
+uint32_t runOrdering(void) {
+    const bool r = strcmp(firstOrdering, "b") < 0 == flagOrdering;
     if (r != true) {
-        return 1;
+        return 1U;
     }
     const char a[5] = "ab";
     const char b[5] = "ac";
     if ((strcmp(a, b) < 0) != true) {
-        return 2;
+        return 2U;
     }
     if ((strcmp(b, a) > 0) != true) {
-        return 3;
+        return 3U;
     }
     if ((strcmp(a, "ab") <= 0) != true) {
-        return 4;
+        return 4U;
     }
     if ((strcmp(a, "ab") >= 0) != true) {
-        return 5;
+        return 5U;
     }
     if ((strcmp(b, a) <= 0) != false) {
-        return 6;
+        return 6U;
     }
     if ((strcmp("abc", a) > 0) != true) {
-        return 7;
+        return 7U;
     }
-    return 0;
+    return 0U;
 }

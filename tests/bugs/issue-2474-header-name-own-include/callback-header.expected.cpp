@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "callback-header.test.hpp"
+
 // Issue #2474: two headers declare handler_t, one taking a const pointer and
 // one a plain pointer. Each file's callback is checked against the handler_t
 // its own header declares, so onA and onB both match.
 #include "lib/handler-a.hpp"
 #include "lib/handler-b.hpp"
 
-int main(void) {
-    useA();
-    useB();
+void entryCallbackHeader(void) {
+    useAHandler();
+    useBHandlerB();
 }

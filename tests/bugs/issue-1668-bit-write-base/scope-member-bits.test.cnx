@@ -4,14 +4,14 @@
 // member in the chain, a struct parameter through its pointer. The write
 // spelled the target as written: `pv.arr[1]` for `Sc__pv.arr[1]`, `S.cfg`,
 // `p.arr` on a pointer, and `this.pv.ws[1][0, 4]` dropped `.ws` altogether.
-struct P {
+struct PScopeBits {
     u8 bits;
     u8[2] arr;
     u16[2] ws;
 }
 
-scope Sc {
-    mut P pv <- { bits: 0, arr: [0*], ws: [0*] };
+scope ScScopeBits {
+    mut PScopeBits pv <- { bits: 0, arr: [0*], ws: [0*] };
 
     public void viaThis() {
         this.pv.ws[1][2] <- true;
@@ -31,39 +31,39 @@ scope Sc {
     }
 }
 
-scope Cfg {
-    public mut P cfg <- { bits: 0, arr: [0*], ws: [0*] };
+scope CfgScopeBits {
+    public mut PScopeBits cfg <- { bits: 0, arr: [0*], ws: [0*] };
 }
 
-void viaParameter(mut P p) {
+void viaParameterScopeBits(mut PScopeBits p) {
     p.arr[0][1] <- true;
 }
 
-u32 main() {
-    Sc.viaThis();
-    u16 w1 <- Sc.ws(1);
+u32 runScopeBits() {
+    ScScopeBits.viaThis();
+    u16 w1 <- ScScopeBits.ws(1);
     if (w1 != 4) {
         return 1;
     }
-    u16 w0 <- Sc.ws(0);
+    u16 w0 <- ScScopeBits.ws(0);
     if (w0 != 9) {
         return 2;
     }
-    Sc.viaBareMember();
-    u8 a1 <- Sc.arr(1);
+    ScScopeBits.viaBareMember();
+    u8 a1 <- ScScopeBits.arr(1);
     if (a1 != 4) {
         return 3;
     }
-    Cfg.cfg.bits[3] <- true;
-    if (Cfg.cfg.bits != 8) {
+    CfgScopeBits.cfg.bits[3] <- true;
+    if (CfgScopeBits.cfg.bits != 8) {
         return 4;
     }
-    Cfg.cfg.arr[1][0] <- true;
-    if (Cfg.cfg.arr[1] != 1) {
+    CfgScopeBits.cfg.arr[1][0] <- true;
+    if (CfgScopeBits.cfg.arr[1] != 1) {
         return 5;
     }
-    mut P local <- { bits: 0, arr: [0*], ws: [0*] };
-    viaParameter(local);
+    mut PScopeBits local <- { bits: 0, arr: [0*], ws: [0*] };
+    viaParameterScopeBits(local);
     if (local.arr[0] != 2) {
         return 6;
     }

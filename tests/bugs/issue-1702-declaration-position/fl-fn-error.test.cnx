@@ -1,4 +1,4 @@
-f32 probe(bool c) {
+f32 probeFl(bool c) {
     f32 v <- 2.5;
     u8 k <- 3;
     f32 r <- 0.0;

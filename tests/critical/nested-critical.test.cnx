@@ -3,43 +3,43 @@
 // Coverage: Section 7.7 - Nested critical sections
 // Tests: critical sections nested inside other critical sections
 // Note: Nested critical is valid syntax - inner critical is redundant but allowed
-mut u32 sharedCounter <- 0;
+mut u32 sharedCounterNestedCritical <- 0;
 
-mut u32[10] buffer;
+mut u32[10] bufferNestedCritical;
 
-mut u32 writeIdx <- 0;
+mut u32 writeIdxNestedCritical <- 0;
 
 void nestedCriticalTest() {
     critical {
-        sharedCounter +<- 1;
+        sharedCounterNestedCritical +<- 1;
 
         // Nested critical - redundant but valid
         critical {
-            buffer[writeIdx] <- sharedCounter;
-            writeIdx +<- 1;
+            bufferNestedCritical[writeIdxNestedCritical] <- sharedCounterNestedCritical;
+            writeIdxNestedCritical +<- 1;
         }
 
-        sharedCounter +<- 1;
+        sharedCounterNestedCritical +<- 1;
     }
 }
 
 void deeplyNestedCritical() {
     critical {
-        mut u32 temp <- sharedCounter;
+        mut u32 temp <- sharedCounterNestedCritical;
 
         critical {
             temp +<- 10;
 
             critical {
-                buffer[0] <- temp;
+                bufferNestedCritical[0] <- temp;
             }
         }
 
-        sharedCounter <- temp;
+        sharedCounterNestedCritical <- temp;
     }
 }
 
-void main() {
+void entryNestedCritical() {
     nestedCriticalTest();
     deeplyNestedCritical();
 }

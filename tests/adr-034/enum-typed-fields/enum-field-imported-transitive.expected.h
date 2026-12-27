@@ -14,16 +14,17 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Port
+/* Bitmap: PortImportedTransitive
  *   WIDE: bits 0-2 (3 bits)
  *   MODE: bits 3-4 (2 bits)
  *   LEVEL: bit 5
  *   SPARE: bits 6-7 (2 bits)
  */
-typedef uint8_t Port;
+typedef uint8_t PortImportedTransitive;
 
 /* Function prototypes */
-uint8_t atRunTime(const uint8_t bits);
+uint8_t atRunTimeImportedTransitive(const uint8_t bits);
+uint32_t runImportedTransitive(void);
 
 #ifdef __cplusplus
 }

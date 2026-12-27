@@ -11,8 +11,8 @@
 // Issue #875: Anonymous struct compound literal missing spaces between tokens
 // When initializing an anonymous struct field, the transpiler concatenates
 // tokens without spaces: "unsignedintflag_a" instead of "unsigned int flag_a"
-#include "anon-struct.h"
+#include "../../../../../tests/bugs/issue-875-anon-struct-spacing/anon-struct.h"
 
-void test(void) {
+void testAnon(void) {
     const config_t cfg = { .value = 42, .flags = { .flag_a = 1U, .flag_b = 0U } };
 }

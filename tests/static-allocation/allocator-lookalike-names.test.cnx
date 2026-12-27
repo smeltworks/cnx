@@ -50,7 +50,7 @@ bool slot_is_free(u32 slot) {
     return pool[slot] = 0;
 }
 
-u32 main() {
+u32 runAllocator() {
     // Bound first: MISRA C:2012 Rule 13.5 forbids a call in an `if` condition.
     u32 a <- myfree(1);
     u32 b <- saferealloc(1);

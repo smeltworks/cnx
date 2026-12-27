@@ -3,17 +3,19 @@
  * A safer C for embedded systems
  */
 
+#include "two-hop-includer.test.hpp"
+
 // test-cpp-only
 // test-execution
-// helper() is declared by helper.hpp, which this file reaches only through
+// helperHelper() is declared by helper.hpp, which this file reaches only through
 // the header of settings.cnx, whose only public symbol is a variable the
 // header cannot declare.
 #include "settings.hpp"
 
 #include <stdint.h>
 
-int main(void) {
-    const uint32_t value = helper();
+uint32_t runHop(void) {
+    const uint32_t value = helperHelper();
     if (value != 7) {
         return 1U;
     }

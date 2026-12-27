@@ -2,7 +2,7 @@
 // test-execution
 // Tests: Comments within expressions
 
-u32 main() {
+u32 runCommentExpression() {
     // Comment between operands
     u32 a <- 10 /* first operand */ + 20 /* second operand */;
     if (a != 30) {

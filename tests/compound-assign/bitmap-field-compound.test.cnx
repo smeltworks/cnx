@@ -3,17 +3,17 @@
 #pragma target cortex-m7
 // E0857 on a compound operator to a bitmap field, whatever spells its prefix.
 //
-// #2159: `flat.Mode +<- 1` was lowered as the plain write `flat.Mode <- 1` --
+// #2159: `flatBitmapCompound.Mode +<- 1` was lowered as the plain write `flatBitmapCompound.Mode <- 1` --
 // the `+` dropped, gcc happy, exit 0. A bitmap field is a bit or a run of bits
 // of its backing value, as a bit index is (ADR-007), so it is rejected the same
 // way. The rule reads the chain's typed final step, so a field reached through
 // an array element, a struct member, `this.` or a register member is the same
-// rule as a bare variable's. `shared.Level` is a bitmap declared in an included
+// rule as a bare variable's. `sharedCompoundFlags.Level` is a bitmap declared in an included
 // file (ADR-034's imported-direct cell).
 
 #include "lib/compound-flags.cnx"
 
-bitmap8 Flags {
+bitmap8 FlagsBitmapCompound {
     A,
     B,
     Mode[3],
@@ -22,22 +22,22 @@ bitmap8 Flags {
     E
 }
 
-struct Holder {
-    Flags fl;
+struct HolderBitmapCompound {
+    FlagsBitmapCompound fl;
     u8 count;
 }
 
-register MotorController {
-    0x00 rw Flags CTRL,
+register MotorControllerBitmapCompound {
+    0x00 rw FlagsBitmapCompound CTRL,
 }
 
-MotorController MOTOR(0x40000000);
+MotorControllerBitmapCompound MOTORBitmapCompound(0x40000000);
 
-mut Flags flat;
-mut Holder[2] gss <- [{ fl: 0, count: 0 }*];
+mut FlagsBitmapCompound flatBitmapCompound;
+mut HolderBitmapCompound[2] gssBitmapCompound <- [{ fl: 0, count: 0 }*];
 
-scope Sc {
-    mut Flags fl;
+scope ScBitmapCompound {
+    mut FlagsBitmapCompound fl;
 
     public void bump() {
         // NEGATIVE CONTROL -- a plain write to the same field is fine
@@ -47,17 +47,17 @@ scope Sc {
     }
 }
 
-u32 main() {
+u32 entryBitmapCompound() {
     // NEGATIVE CONTROLS -- plain writes through the same chains, and a
     // compound operator on the struct's own scalar beside the bitmap
-    flat.Mode <- 1;
-    gss[1].fl.Mode <- 1;
-    shared.Level <- 1;
-    gss[1].count +<- 1;
-    flat.Mode +<- 1;
-    gss[1].fl.Mode +<- 1;
-    MOTOR.CTRL.Mode +<- 1;
-    shared.Level +<- 1;
+    flatBitmapCompound.Mode <- 1;
+    gssBitmapCompound[1].fl.Mode <- 1;
+    sharedCompoundFlags.Level <- 1;
+    gssBitmapCompound[1].count +<- 1;
+    flatBitmapCompound.Mode +<- 1;
+    gssBitmapCompound[1].fl.Mode +<- 1;
+    MOTORBitmapCompound.CTRL.Mode +<- 1;
+    sharedCompoundFlags.Level +<- 1;
 
     return 0;
 }

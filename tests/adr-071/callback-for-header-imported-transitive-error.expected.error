@@ -1,6 +1,6 @@
-18:22 error[E0879]: Function 'reads' signature does not match callback type 'onWrite'
+18:25 error[E0879]: Function 'readsForTransitive' signature does not match callback type 'onWriteLib'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-20:30 error[E0879]: Function 'reads' signature does not match callback type 'onWrite'
+20:33 error[E0879]: Function 'readsForTransitive' signature does not match callback type 'onWriteLib'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-29:26 error[E0879]: Function 'reads' signature does not match callback type 'onWrite'
+29:29 error[E0879]: Function 'readsForTransitive' signature does not match callback type 'onWriteLib'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

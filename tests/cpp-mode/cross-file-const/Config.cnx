@@ -1,5 +1,5 @@
 // test-cpp-only
 // Shared config struct
-struct Config {
+struct ConfigConf {
     u32 value;
 }

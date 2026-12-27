@@ -2,7 +2,7 @@
 // test-execution
 // Tests: Character literal usage in various contexts
 // Character literals work with u8 type (which maps to uint8_t in C)
-u32 main() {
+u32 runCharContexts() {
     // ===== Variable initialization =====
 
     // Test basic char literal to u8

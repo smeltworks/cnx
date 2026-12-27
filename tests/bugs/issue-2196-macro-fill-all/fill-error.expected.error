@@ -2,7 +2,7 @@
        help: Write the elements out, fill with zero, or size the array with a cnx constant (ADR-035).
 41:10 error[E0866]: A fill-all [7*] other than zero needs a size cnx can fold, and 'NDIM' does not
        help: Write the elements out, fill with zero, or size the array with a cnx constant (ADR-035).
-43:25 error[E0866]: A fill-all [7*] other than zero needs a size cnx can fold, and 'NDIM' does not
+43:32 error[E0866]: A fill-all [7*] other than zero needs a size cnx can fold, and 'NDIM' does not
        help: Write the elements out, fill with zero, or size the array with a cnx constant (ADR-035).
-45:18 error[E0866]: A fill-all [9*] other than zero needs a size cnx can fold, and 'NDIM' does not
+45:25 error[E0866]: A fill-all [9*] other than zero needs a size cnx can fold, and 'NDIM' does not
        help: Write the elements out, fill with zero, or size the array with a cnx constant (ADR-035).

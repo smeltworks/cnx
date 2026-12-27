@@ -12,17 +12,17 @@
 // two files can be compared directly for all four forms.
 // #1175: each form folds to the member's value now, once, so both files write
 // the same number rather than a name each derived.
-/* Scope: Motor */
+/* Scope: MotorScopedDimension */
 
 typedef enum {
-    Motor__State__IDLE = 0,
-    Motor__State__RUN = 1,
-    Motor__State__COUNT = 2
-} Motor__State;
-const uint8_t Motor__varBare[2] = {};
-const uint8_t Motor__varThis[2] = {};
-const uint8_t Motor__varGlobal[2] = {};
+    MotorScopedDimension__State__IDLE = 0,
+    MotorScopedDimension__State__RUN = 1,
+    MotorScopedDimension__State__COUNT = 2
+} MotorScopedDimension__State;
+const uint8_t MotorScopedDimension__varBare[2] = {};
+const uint8_t MotorScopedDimension__varThis[2] = {};
+const uint8_t MotorScopedDimension__varGlobal[2] = {};
 
-int main(void) {
+int32_t entryScopedDimension(void) {
     return 0;
 }

@@ -4,5 +4,5 @@
 #include "imported-values.cnx"
 
 void complement() {
-    val <- ~val;
+    valValues <- ~valValues;
 }

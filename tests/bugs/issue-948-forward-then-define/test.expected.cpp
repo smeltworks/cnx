@@ -7,7 +7,7 @@
 
 // Edge case: typedef struct _foo foo; followed by struct _foo { ... };
 // The type should NOT be opaque since it has a full definition.
-#include "lib_with_late_def.h"
+#include "../../../../../tests/bugs/issue-948-forward-then-define/lib_with_late_def.h"
 
 /* Scope: Draw */
 static point_t Draw__origin = {};

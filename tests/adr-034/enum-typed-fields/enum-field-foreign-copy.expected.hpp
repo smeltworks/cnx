@@ -14,10 +14,10 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__Idle = 0,
-    Mode__Run = 1,
-    Mode__Fault = 2
-} Mode;
+    ModeForeign__Idle = 0,
+    ModeForeign__Run = 1,
+    ModeForeign__Fault = 2
+} ModeForeign;
 
 /* Bitmaps */
 /* Bitmap: Control
@@ -25,6 +25,9 @@ typedef enum {
  *   COUNT: bits 2-7 (6 bits)
  */
 typedef uint8_t Control;
+
+/* Function prototypes */
+uint32_t runForeign(void);
 
 #ifdef __cplusplus
 }

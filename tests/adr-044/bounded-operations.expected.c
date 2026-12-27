@@ -589,81 +589,81 @@ uint8_t bitwise(const uint8_t a, const uint8_t b) {
     return r;
 }
 
-uint8_t mixed(const uint8_t a, const uint8_t b) {
+uint8_t mixedOperations(const uint8_t a, const uint8_t b) {
     /* ADR-044 / Issue #2602: each bounded parameter is narrowed on entry, whoever calls it, and the body reads the narrowed copy. */
     const uint8_t cnx_narrowed_a = cnx_wrap_bounds_u8(a, 0U, 9U);
     const uint8_t r = cnx_wrap_bounds_u8(cnx_clamp_add_u8(cnx_narrowed_a, b), 0U, 9U);
     return r;
 }
 
-int main(void) {
+uint32_t runOperations(void) {
     const uint8_t chain = clampChain(80U, 80U, 70U);
     if (chain != 30) {
-        return 1;
+        return 1U;
     }
     const uint8_t sum = wrapSum(7U, 8U);
     if (sum != 5) {
-        return 2;
+        return 2U;
     }
     const uint8_t step = wrapStep(0U);
     if (step != 9) {
-        return 3;
+        return 3U;
     }
     const uint8_t quotient = clampQuotient(20U, 15U);
     if (quotient != 10) {
-        return 4;
+        return 4U;
     }
     const uint16_t product16 = productU16(65534U, 65534U);
     if (product16 != 1) {
-        return 5;
+        return 5U;
     }
     const uint32_t product32 = productU32(4294967294U, 4294967294U);
     if (product32 != 1) {
-        return 6;
+        return 6U;
     }
     const uint32_t difference32 = differenceU32(3U, 7U);
     if (difference32 != 4294967291) {
-        return 7;
+        return 7U;
     }
     const int32_t quotient32 = quotientI32((int32_t)INT32_MIN, -1);
     if (quotient32 != -1) {
-        return 8;
+        return 8U;
     }
     const int64_t quotient64 = quotientI64((int64_t)INT64_MIN, -1);
     if (quotient64 != -1) {
-        return 9;
+        return 9U;
     }
     const int8_t product8 = productI8(-128, -128);
     if (product8 != 64) {
-        return 10;
+        return 10U;
     }
     const uint64_t product64 = productU64(18446744073709551613ULL, 18446744073709551613ULL);
     if (product64 != 4) {
-        return 11;
+        return 11U;
     }
     const uint8_t bits = bitwise(9U, 6U);
     if (bits != 9) {
-        return 12;
+        return 12U;
     }
-    const uint8_t mix = mixed(9U, 250U);
+    const uint8_t mix = mixedOperations(9U, 250U);
     if (mix != 5) {
-        return 13;
+        return 13U;
     }
     const uint8_t pastU8 = quotientPastU8(20U);
     if (pastU8 != 11) {
-        return 14;
+        return 14U;
     }
     const uint8_t remainderU8 = remainderPastU8(20U);
     if (remainderU8 != 20) {
-        return 15;
+        return 15U;
     }
     const int8_t pastI8 = quotientPastI8(10);
     if (pastI8 != 0) {
-        return 16;
+        return 16U;
     }
     const uint32_t pastU32 = quotientPastU32(20U);
     if (pastU32 != 999996) {
-        return 17;
+        return 17U;
     }
-    return 0;
+    return 0U;
 }

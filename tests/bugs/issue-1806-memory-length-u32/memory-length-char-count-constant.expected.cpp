@@ -13,15 +13,15 @@
 // Issue #1806 review: a string's .memory_char_count is the memory row, as its
 // .memory_byte_length is, so it sizes an array and initializes a file-scope
 // value the C compiler answers (ADR-058; E0909 only at an enum member's value).
-extern const char label[9] = "ab";
+extern const char labelConstant[9] = "ab";
 
-extern const uint8_t byBytes[((uint32_t)9U)] = {};
+extern const uint8_t byBytesConstant[((uint32_t)9U)] = {};
 
 extern const uint8_t byChars[((uint32_t)9U)] = {};
 
 extern const uint32_t viaChars = ((uint32_t)9U);
 
-int main(void) {
+uint32_t runConstant(void) {
     if (((uint32_t)sizeof(uint8_t) * (((uint32_t)9U))) != 9) {
         return 1U;
     }

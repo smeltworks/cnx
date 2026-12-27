@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t State__shadowTest(void);
+uint32_t StateShadows__shadowTest(void);
+uint32_t runShadows(void);
 
 #ifdef __cplusplus
 }

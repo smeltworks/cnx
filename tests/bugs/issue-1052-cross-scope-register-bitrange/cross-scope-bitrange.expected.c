@@ -12,7 +12,7 @@
 // Issue #1052: a bit-range (and single-bit) write to a register field through a
 // cross-scope `global.` path must expand to the mask/shift form, not emit a
 // literal `[start, width]` subscript (which is invalid C).
-/* Scope: Hw */
+/* Scope: HwCross */
 
 
 
@@ -21,14 +21,14 @@
 // this fixture passed while the second still emitted `Hw__GPIO__Mode.GPIO.Mode`
 // (the scope-qualified name resolved, then the member chain applied a second
 // time). Both spellings are exercised below; they must generate identical C.
-/* Scope: App */
+/* Scope: AppCross */
 
-void App__configure(void) {
-    Hw__GPIO__Mode = (Hw__GPIO__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
-    Hw__GPIO__Mode = (Hw__GPIO__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
+void AppCross__configure(void) {
+    HwCross__GPIO__Mode = (HwCross__GPIO__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
+    HwCross__GPIO__Mode = (HwCross__GPIO__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
 }
 
-void App__configureBareScope(void) {
-    Hw__GPIO__Mode = (Hw__GPIO__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
-    Hw__GPIO__Mode = (Hw__GPIO__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
+void AppCross__configureBareScope(void) {
+    HwCross__GPIO__Mode = (HwCross__GPIO__Mode & ~((uint32_t)0x3U << 10)) | ((uint32_t)3U << 10);
+    HwCross__GPIO__Mode = (HwCross__GPIO__Mode & ~((uint32_t)1U << 5)) | ((uint32_t)1U << 5);
 }

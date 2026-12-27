@@ -4,31 +4,31 @@
 // through a nested struct field whose default sets only its callback (#1570
 // review: `o.inner.handler` holds its default, `o.inner.count` does not), and
 // through an element of a local array (#1283 review: `arr[0].count`).
-u32 tickDefault() {
+u32 tickDefaultNonField() {
     return 10;
 }
 
-struct Ticker {
-    tickDefault handler;
+struct TickerNonField {
+    tickDefaultNonField handler;
     u32 count;
 }
 
-struct Holder {
-    Ticker inner;
+struct HolderNonField {
+    TickerNonField inner;
     u32 total;
 }
 
 u32 nestedCount() {
-    mut Holder h;
+    mut HolderNonField h;
     return h.inner.count;
 }
 
 u32 arrayCount() {
-    mut Ticker[2] arr;
+    mut TickerNonField[2] arr;
     return arr[0].count;
 }
 
-u32 main() {
-    mut Ticker t;
+u32 entryNonField() {
+    mut TickerNonField t;
     return t.count;
 }

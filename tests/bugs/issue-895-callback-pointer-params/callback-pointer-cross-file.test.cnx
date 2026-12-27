@@ -6,18 +6,18 @@
 #include "struct-cb.h"
 #include "struct-cb-lib.cnx"
 
-u32 main() {
-    wireLib();
+u32 runCallbackCross() {
+    wireLibCb();
 
     // A variable argument
     CPt a <- { x: 1, y: 2 };
-    u32 v <- libHandler(a);
+    u32 v <- libHandlerCb(a);
     if (v != 3) {
         return 1;
     }
 
     // A struct literal argument
-    u32 w <- libHandler({ x: 3, y: 4 });
+    u32 w <- libHandlerCb({ x: 3, y: 4 });
     if (w != 7) {
         return 2;
     }

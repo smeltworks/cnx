@@ -17,21 +17,22 @@ extern "C" {
 typedef uint32_t (*helperFn_fp)(void);
 
 /* Struct definitions */
-typedef struct Holder {
+typedef struct HolderCastType {
     helperFn_fp run;
-} Holder;
+} HolderCastType;
 
 /* External variables */
-extern const helperFn_fp atFileScope;
+extern const helperFn_fp atFileScopeCastType;
 
 /* Function prototypes */
 uint32_t helperFn(void);
-uint32_t doubled(const uint32_t input);
-uint32_t Motor__tick(void);
-uint32_t callThrough(helperFn_fp given);
-uint32_t Panel__fire(void);
+uint32_t doubledCastType(const uint32_t input);
+uint32_t MotorCastType__tick(void);
+uint32_t callThroughCastType(helperFn_fp given);
+uint32_t PanelCastType__fire(void);
+uint32_t runCastType(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Holder Holder_init(void);
+HolderCastType HolderCastType_init(void);
 
 #ifdef __cplusplus
 }

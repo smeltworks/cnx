@@ -6,7 +6,7 @@
 // integer, since a C `double` is 32 bits on some targets.
 #include "operations.h"
 
-void run() {
+void runResult() {
     if (g_readers[0] != C_NULL) {
         // NEGATIVE CONTROL -- an i64 into an i64
         i64 kept <- g_readers[0]();

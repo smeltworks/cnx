@@ -7,16 +7,17 @@
  */
 
 #include <stdint.h>
-#include "open-counts.h"
+#include "../../../../../tests/bugs/issue-argument-count/open-counts.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t through(const open_unprototyped_t open);
+uint32_t throughOpen(const open_unprototyped_t open);
 uint32_t fieldPair(void);
 uint32_t openField(const uint32_t first, const uint32_t second);
+uint32_t runOpen(void);
 
 #ifdef __cplusplus
 }

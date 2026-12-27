@@ -36,7 +36,7 @@ uint16_t sumAtU8(const uint8_t a, const uint8_t b) {
     return cnx_clamp_add_u8(a, b);
 }
 
-int main(void) {
+uint32_t runWidening(void) {
     const uint8_t byte = 255U;
     const uint16_t word = byte;
     if (word != 255) {

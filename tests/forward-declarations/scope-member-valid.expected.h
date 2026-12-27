@@ -11,8 +11,9 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void LED__on(void);
-void LED__off(void);
+void LEDScopeValid__on(void);
+void LEDScopeValid__off(void);
+void entryScopeValid(void);
 
 #ifdef __cplusplus
 }

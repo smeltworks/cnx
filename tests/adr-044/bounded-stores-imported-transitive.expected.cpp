@@ -51,45 +51,45 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
     return result;
 }
 
-uint8_t digit = 0U;
+uint8_t digitStoresTransitive = 0U;
 
-uint32_t stores(const uint8_t raw) {
-    sharedLevel = cnx_clamp_bounds_u8(raw, 0U, 100U);
-    if (sharedLevel != 100) {
+uint32_t storesStoresTransitive(const uint8_t rawArray) {
+    sharedLevelAdr = cnx_clamp_bounds_u8(rawArray, 0U, 100U);
+    if (sharedLevelAdr != 100) {
         return 1U;
     }
-    digit = cnx_wrap_bounds_u8(raw, 0U, 9U);
-    if (digit != 0) {
+    digitStoresTransitive = cnx_wrap_bounds_u8(rawArray, 0U, 9U);
+    if (digitStoresTransitive != 0) {
         return 2U;
     }
-    sharedRing[1] = cnx_wrap_bounds_u8(raw, 10U, 20U);
-    if (sharedRing[1U] != 18) {
+    sharedRingAdr[1] = cnx_wrap_bounds_u8(rawArray, 10U, 20U);
+    if (sharedRingAdr[1U] != 18) {
         return 3U;
     }
-    const Dial dial = { .level = cnx_clamp_bounds_u8(raw, 0U, 100U) };
-    if (dial.level != 100) {
+    const DialAdr dial = { .levelNegations = cnx_clamp_bounds_u8(rawArray, 0U, 100U) };
+    if (dial.levelNegations != 100) {
         return 4U;
     }
-    Dial moving = { .level = 0U };
-    moving.level = cnx_clamp_bounds_u8(raw, 0U, 100U);
-    if (moving.level != 100) {
+    DialAdr moving = { .levelNegations = 0U };
+    moving.levelNegations = cnx_clamp_bounds_u8(rawArray, 0U, 100U);
+    if (moving.levelNegations != 100) {
         return 5U;
     }
-    const uint8_t percent = percentOf(raw);
+    const uint8_t percent = percentOfAdr(rawArray);
     if (percent != 100) {
         return 6U;
     }
-    digit = cnx_wrap_bounds_u8(sharedLevel, 0U, 9U);
-    if (digit != 0) {
+    digitStoresTransitive = cnx_wrap_bounds_u8(sharedLevelAdr, 0U, 9U);
+    if (digitStoresTransitive != 0) {
         return 7U;
     }
-    sharedLevel = digit;
-    if (sharedLevel != 0) {
+    sharedLevelAdr = digitStoresTransitive;
+    if (sharedLevelAdr != 0) {
         return 8U;
     }
     return 0U;
 }
 
-int main(void) {
-    return stores(150U);
+uint32_t runStoresTransitive(void) {
+    return storesStoresTransitive(150U);
 }

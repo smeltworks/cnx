@@ -7,15 +7,15 @@
 // the chain's root" by comparing the C name with the name as written.
 #include "full.h"
 
-Full held <- { x: 100, y: 200 };
+Full heldPointerLocal <- { x: 100, y: 200 };
 
 i32 readThrough() {
-    mut Full held <- full_get();
-    held.x <- 4;
-    return held.y;
+    mut Full heldPointerLocal <- full_get();
+    heldPointerLocal.x <- 4;
+    return heldPointerLocal.y;
 }
 
-u32 main() {
+u32 runPointerLocal() {
     i32 r <- readThrough();
     if (r != 2) {
         return 1;
@@ -23,7 +23,7 @@ u32 main() {
     if (the_full.x != 4) {
         return 2;
     }
-    if (held.x != 100) {
+    if (heldPointerLocal.x != 100) {
         return 3;
     }
     return 0;

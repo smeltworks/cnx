@@ -12,24 +12,24 @@
 extern "C" {
 #endif
 
-typedef struct Reading Reading;
+typedef struct ReadingFunction ReadingFunction;
 
 /* Callback typedefs */
-typedef void (*onSample_fp)(const Reading*);
+typedef void (*onSampleFunction_fp)(const ReadingFunction*);
 
 /* Struct definitions */
-typedef struct Reading {
+typedef struct ReadingFunction {
     uint32_t value;
-} Reading;
+} ReadingFunction;
 typedef struct Sampler {
-    onSample_fp handler;
+    onSampleFunction_fp handler;
 } Sampler;
 typedef struct PlainCounter {
     uint32_t count;
 } PlainCounter;
 
 /* Function prototypes */
-void onSample(const Reading* r);
+void onSampleFunction(const ReadingFunction* r);
 uint32_t readCount(const PlainCounter* c);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
 Sampler Sampler_init(void);

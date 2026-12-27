@@ -8,17 +8,17 @@
 
 #include "limit_macro.h"
 
-scope S {
+scope SElsewhere {
     public u32 LIMIT <- 1;
 }
 
-u32 main() {
+u32 runElsewhere() {
     u32 fromHeader <- LIMIT;
     if (fromHeader != 7) {
         return 1;
     }
     // control: the scope's own member, qualified
-    if (S.LIMIT != 1) {
+    if (SElsewhere.LIMIT != 1) {
         return 2;
     }
     return 0;

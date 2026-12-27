@@ -13,24 +13,25 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Label {
+typedef struct LabelShort {
     uint8_t letters[4];
     uint8_t count;
-} Label;
-typedef struct Named {
+} LabelShort;
+typedef struct NamedShort {
     char letters[5];
     uint8_t count;
-} Named;
+} NamedShort;
 
 /* External variables */
-extern uint32_t calls;
+extern uint32_t callsShort;
 
 /* Function prototypes */
-uint8_t bump(void);
-uint8_t firstOf(const Label* label);
-uint8_t countOf(const Named* named);
+uint8_t bumpShort(void);
+uint8_t firstOfShort(const LabelShort* label);
+uint8_t countOfShort(const NamedShort* named);
+uint32_t runShort(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Label Label_init(void);
+LabelShort LabelShort_init(void);
 
 #ifdef __cplusplus
 }

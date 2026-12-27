@@ -11,12 +11,12 @@
 #include "float-declarations.cnx"
 
 // NEGATIVE CONTROL -- the imported float with a floating operand.
-f32 okFloatOnly <- sharedScale * 2.0;
+f32 okFloatOnlyDirect <- sharedScale * 2.0;
 
 // ASSERTION -- global variable context.
-f32 mixedGlobal <- sharedCount * sharedScale;
+f32 mixedGlobalDirect <- sharedCountDeclarations * sharedScale;
 
-f32 scaled() {
+f32 scaledDirect() {
     u32 local <- 4;
     // ASSERTION -- top-level function context.
     f32 mixed <- local * sharedScale;

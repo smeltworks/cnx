@@ -11,7 +11,7 @@ bool getFalse(u32 x) {
     return x > 1000;
 }
 
-u32 main() {
+u32 runOperator() {
     // === ADDITION CHAINS ===
 
     // Test 1: Simple addition chain

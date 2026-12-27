@@ -4,23 +4,23 @@
 
 #include "types.cnx"
 
-u32 main() {
+u32 runUsage() {
     // COUNT is defined in types.cnx as const u8 COUNT <- 4
 
     // Use const in expression (not array dimension)
-    u8 doubled <- COUNT * 2;
+    u8 doubled <- COUNTTypes * 2;
     if (doubled != 8) {
         return 1;
     }
 
     // Use const in comparison
-    if (COUNT != 4) {
+    if (COUNTTypes != 4) {
         return 2;
     }
 
     // Use const in loop bound (already tested but verify)
     mut u8 sum <- 0;
-    for (mut u8 i <- 0; i < COUNT; i +<- 1) {
+    for (mut u8 i <- 0; i < COUNTTypes; i +<- 1) {
         sum +<- 1;
     }
     if (sum != 4) {

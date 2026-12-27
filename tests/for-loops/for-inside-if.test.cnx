@@ -2,7 +2,7 @@
 // test-execution
 // Coverage: Section 7.4, 33.2 - for loop inside if statement
 // Tests: for loops nested inside if/else branches
-u32 main() {
+u32 runForIf() {
     mut u32 sum <- 0;
     mut bool condition <- true;
 

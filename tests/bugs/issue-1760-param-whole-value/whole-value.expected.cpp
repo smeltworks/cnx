@@ -12,28 +12,28 @@
 // was dereferenced only where it was read. Written, it was the bare pointer
 // (`p = (*q);` assigned a struct to a pointer), and a bitmap parameter's
 // field was read by shifting the pointer itself.
-void copyPair(Pair& p, const Pair& q) {
+void copyPair(PairWhol& p, const PairWhol& q) {
     p = q;
 }
 
-void copyFlags(Sm& s, const Sm& o) {
+void copyFlags(SmWhol& s, const SmWhol& o) {
     s = o;
 }
 
 // Forwarded to a pointer parameter, a parameter stays the pointer it is
-void forwardFlags(Sm& s, const Sm& o) {
+void forwardFlags(SmWhol& s, const SmWhol& o) {
     copyFlags(s, o);
 }
 
-uint8_t fieldOf(const Sm& s) {
+uint8_t fieldOf(const SmWhol& s) {
     return static_cast<uint8_t>(((s >> 4) & 0xFU));
 }
 
-int main(void) {
-    Pair a = {};
+uint32_t runWhol(void) {
+    PairWhol a = {};
     a.x = 1U;
     a.y = 2U;
-    Pair b = {};
+    PairWhol b = {};
     b.x = 7U;
     b.y = 9U;
     copyPair(a, b);
@@ -43,14 +43,14 @@ int main(void) {
     if (a.y != 9) {
         return 2U;
     }
-    Sm f = 0;
-    Sm g = 0;
+    SmWhol f = 0;
+    SmWhol g = 0;
     g = (uint8_t)((g & ~(0xFU << 4)) | (6U << 4));
     copyFlags(f, g);
     if (((f >> 4) & 0xFU) != 6) {
         return 3U;
     }
-    Sm h = 0;
+    SmWhol h = 0;
     forwardFlags(h, g);
     if (((h >> 4) & 0xFU) != 6) {
         return 4U;

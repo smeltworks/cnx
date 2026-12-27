@@ -10,13 +10,13 @@
 #include "conversion-relay.cnx"
 
 // NEGATIVE CONTROL -- the imported source into a target wide enough for it.
-u32 okSameWidth <- wideShared;
+u32 okSameWidthConversionImported <- wideSharedDeclarations;
 
 // ASSERTION -- global variable context.
-u8 narrowGlobal <- wideShared;
+u8 narrowGlobalConversionImported <- wideSharedDeclarations;
 
-u32 main() {
+u32 entryConversionImported() {
     // ASSERTION -- top-level function context.
-    u8 narrowLocal <- wideShared;
+    u8 narrowLocal <- wideSharedDeclarations;
     return narrowLocal;
 }

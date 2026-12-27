@@ -7,26 +7,26 @@
 
 #include "access-relay.cnx"
 
-scope Packer {
+scope PackerRulesTransitive {
     public void go() {
         u32 v <- 0x11223344;
         u64 w <- 0xDEADBEEFDEADBEEF;
         global.sharedBoard[0, 4] <- v;
-        global.sharedBuf[global.sharedOffset, 4] <- v;
-        global.sharedBuf[4, 8] <- w;
-        global.sharedBuf[0, 8] <- v;
+        global.sharedBufDecls[global.sharedOffset, 4] <- v;
+        global.sharedBufDecls[4, 8] <- w;
+        global.sharedBufDecls[0, 8] <- v;
         // NEGATIVE CONTROL -- one dimension, constant span, fits, source fits
-        global.sharedBuf[0, 4] <- v;
+        global.sharedBufDecls[0, 4] <- v;
     }
 }
 
-void main() {
+void entryRulesTransitive() {
     u32 v <- 0x11223344;
     u64 w <- 0xDEADBEEFDEADBEEF;
     sharedBoard[0, 4] <- v;
-    sharedBuf[sharedOffset, 4] <- v;
-    sharedBuf[4, 8] <- w;
-    sharedBuf[0, 8] <- v;
+    sharedBufDecls[sharedOffset, 4] <- v;
+    sharedBufDecls[4, 8] <- w;
+    sharedBufDecls[0, 8] <- v;
     // NEGATIVE CONTROL -- one dimension, constant span, fits, source fits
-    sharedBuf[0, 4] <- v;
+    sharedBufDecls[0, 4] <- v;
 }

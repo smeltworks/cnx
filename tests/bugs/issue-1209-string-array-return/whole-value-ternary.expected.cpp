@@ -43,27 +43,27 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // Issue #1209: a ternary holding a whole string<N> or array fills one buffer
 // declared before its branches, so the value outlives whichever branch ran,
 // and only the chosen arm's function is called.
-uint32_t calls = 0U;
+uint32_t callsWholeValue = 0U;
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void left(char cnx_return[9]) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+void leftWholeValue(char cnx_return[9]) {
+    callsWholeValue = cnx_clamp_add_u32(callsWholeValue, 1U);
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, "left", 8U);
     return;
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void right(char cnx_return[9]) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+void rightWholeValue(char cnx_return[9]) {
+    callsWholeValue = cnx_clamp_add_u32(callsWholeValue, 1U);
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, "right", 8U);
     return;
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void one(uint8_t cnx_return[2]) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+void oneWholeValue(uint8_t cnx_return[2]) {
+    callsWholeValue = cnx_clamp_add_u32(callsWholeValue, 1U);
     const uint8_t a[2] = {1U, 1U};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 2U; cnx_tmp0++) {
@@ -73,8 +73,8 @@ void one(uint8_t cnx_return[2]) {
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void two(uint8_t cnx_return[2]) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+void twoWholeValue(uint8_t cnx_return[2]) {
+    callsWholeValue = cnx_clamp_add_u32(callsWholeValue, 1U);
     const uint8_t a[2] = {2U, 2U};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp1 = 0U; cnx_tmp1 < 2U; cnx_tmp1++) {
@@ -83,26 +83,26 @@ void two(uint8_t cnx_return[2]) {
     return;
 }
 
-uint8_t first(const uint8_t p[2]) {
+uint8_t firstWholeValue(const uint8_t p[2]) {
     return p[0U];
 }
 
-int main(void) {
+uint32_t runWholeValue(void) {
     const bool pickLeft = !true;
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp2[9] = {};
     if (pickLeft == true) {
-        left(cnx_tmp2);
+        leftWholeValue(cnx_tmp2);
     } else {
-        right(cnx_tmp2);
+        rightWholeValue(cnx_tmp2);
     }
     char s[9] = "";
     cnx_string_copy(s, cnx_tmp2, 8U);
     if (strcmp(s, "right") != 0) {
         return 1U;
     }
-    if (calls != 1) {
+    if (callsWholeValue != 1) {
         return 2U;
     }
     char t[9] = "";
@@ -110,9 +110,9 @@ int main(void) {
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp3[9] = {};
     if (pickLeft == false) {
-        left(cnx_tmp3);
+        leftWholeValue(cnx_tmp3);
     } else {
-        right(cnx_tmp3);
+        rightWholeValue(cnx_tmp3);
     }
     cnx_string_copy(t, cnx_tmp3, 8U);
     if (strcmp(t, "left") != 0) {
@@ -123,7 +123,7 @@ int main(void) {
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp4[17] = {};
     if (pickLeft == true) {
-        left(cnx_tmp4);
+        leftWholeValue(cnx_tmp4);
     } else {
         cnx_string_copy(cnx_tmp4, wide, 16U);
     }
@@ -136,9 +136,9 @@ int main(void) {
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp5[2] = {};
     if (pickLeft == true) {
-        one(cnx_tmp5);
+        oneWholeValue(cnx_tmp5);
     } else {
-        two(cnx_tmp5);
+        twoWholeValue(cnx_tmp5);
     }
     uint8_t a[2] = {};
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
@@ -153,9 +153,9 @@ int main(void) {
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp7[2] = {};
     if (pickLeft == false) {
-        one(cnx_tmp7);
+        oneWholeValue(cnx_tmp7);
     } else {
-        two(cnx_tmp7);
+        twoWholeValue(cnx_tmp7);
     }
     /* ADR-035 / Issue #1209: C has no array assignment, so the array is copied element by element. */
     for (uint32_t cnx_tmp8 = 0U; cnx_tmp8 < 2U; cnx_tmp8++) {
@@ -168,15 +168,15 @@ int main(void) {
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     uint8_t cnx_tmp9[2] = {};
     if (pickLeft == true) {
-        one(cnx_tmp9);
+        oneWholeValue(cnx_tmp9);
     } else {
-        two(cnx_tmp9);
+        twoWholeValue(cnx_tmp9);
     }
-    const uint8_t f = first(cnx_tmp9);
+    const uint8_t f = firstWholeValue(cnx_tmp9);
     if (f != 2) {
         return 7U;
     }
-    if (calls != 5) {
+    if (callsWholeValue != 5) {
         return 8U;
     }
     return 0U;

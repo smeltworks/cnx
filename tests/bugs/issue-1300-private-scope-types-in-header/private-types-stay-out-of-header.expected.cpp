@@ -20,40 +20,40 @@
 //
 // The fixture compiles on purpose. The risk of the fix is that a private type
 // leaves the header and is then defined nowhere.
-/* Scope: Internal */
+/* Scope: InternalStay */
 
 typedef enum {
-    Internal__HiddenMode__OFF = 0,
-    Internal__HiddenMode__ON = 1
-} Internal__HiddenMode;
-/* Bitmap: Internal__HiddenFlags
+    InternalStay__HiddenMode__OFF = 0,
+    InternalStay__HiddenMode__ON = 1
+} InternalStay__HiddenMode;
+/* Bitmap: InternalStay__HiddenFlags
  *   Alpha: bit 0
  *   Rest: bits 1-7 (7 bits)
  */
-typedef uint8_t Internal__HiddenFlags;
-typedef struct Internal__Hidden {
+typedef uint8_t InternalStay__HiddenFlags;
+typedef struct InternalStay__Hidden {
     uint32_t a;
-} Internal__Hidden;
+} InternalStay__Hidden;
 
-uint32_t Internal__useHidden(void) {
-    const Internal__Hidden h = { .a = 1U };
-    const Internal__HiddenMode m = Internal__HiddenMode__ON;
-    Internal__HiddenFlags f = 0;
+uint32_t InternalStay__useHidden(void) {
+    const InternalStay__Hidden h = { .a = 1U };
+    const InternalStay__HiddenMode m = InternalStay__HiddenMode__ON;
+    InternalStay__HiddenFlags f = 0;
     f = (uint8_t)((f & ~(1U << 0)) | (1U << 0));
-    if (m == Internal__HiddenMode__ON) {
+    if (m == InternalStay__HiddenMode__ON) {
         return h.a;
     }
     return 0U;
 }
 
-uint32_t Internal__useShown(void) {
-    const Internal__Shown s = { .b = 2U };
+uint32_t InternalStay__useShown(void) {
+    const InternalStay__Shown s = { .b = 2U };
     return s.b;
 }
 
-int main(void) {
-    const uint32_t h = Internal__useHidden();
-    const uint32_t s = Internal__useShown();
+int32_t entryStay(void) {
+    const uint32_t h = InternalStay__useHidden();
+    const uint32_t s = InternalStay__useShown();
     if (h != 1) {
         return 1;
     }

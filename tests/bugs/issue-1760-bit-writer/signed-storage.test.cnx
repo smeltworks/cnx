@@ -2,7 +2,7 @@
 // #1760 second review: a bit write's operators promote, and the result is
 // unsigned, so a signed target takes the MISRA C:2012 Rule 10.3 cast back to
 // its type at every width. An `i32` or `i64` target took none.
-u32 main() {
+u32 runSignedStorage() {
     mut i8 a <- -1;
     a[0, 4] <- 0;
     if (a != -16) {

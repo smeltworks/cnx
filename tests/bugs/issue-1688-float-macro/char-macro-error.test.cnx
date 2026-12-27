@@ -5,7 +5,7 @@
 // is unreadable.
 #include "char_macros.h"
 
-void main() {
+void entryCharMacro() {
     u8 b <- 1;
 
     // E0810 -- as `(b = 'A')` is

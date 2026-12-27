@@ -16,55 +16,55 @@
 // ADR-030 (define before use) makes source order a valid order, so each case
 // below declares a type, then a struct that uses it.
 // The original report: global, then scope.
-/* Scope: S */
+/* Scope: SScopeGlobal */
 
-uint32_t S__read(const S__Holder* h) {
+uint32_t SScopeGlobal__read(const SScopeGlobal__Holder* h) {
     return h->c.x;
 }
 
 // Scope, then global: the global struct must follow the scope struct it uses.
 // A reopened scope (#1333): this block's struct comes after a global declared
 // between the two blocks of S, not with the first block.
-/* Scope: S */
+/* Scope: SScopeGlobal */
 
 // Controls, which compiled before the fix and must keep compiling: one scope's
 // struct used by a later scope's struct, and a private scope struct (defined in
 // the .c, not the header) whose field is a global struct.
-/* Scope: A */
+/* Scope: AScopeGlobal */
 
-/* Scope: B */
+/* Scope: BScopeGlobal */
 
-typedef struct B__Hidden {
-    Config c;
-} B__Hidden;
+typedef struct BScopeGlobal__Hidden {
+    ConfigScopeGlobal c;
+} BScopeGlobal__Hidden;
 
-uint32_t B__viaHidden(void) {
-    const B__Hidden hid = { .c = { .x = 11U } };
+uint32_t BScopeGlobal__viaHidden(void) {
+    const BScopeGlobal__Hidden hid = { .c = { .x = 11U } };
     return hid.c.x;
 }
 
-int main(void) {
-    const S__Holder held = { .c = { .x = 7U } };
-    const uint32_t readBack = S__read(&held);
+uint32_t runScopeGlobal(void) {
+    const SScopeGlobal__Holder held = { .c = { .x = 7U } };
+    const uint32_t readBack = SScopeGlobal__read(&held);
     if (readBack != 7) {
         return 1U;
     }
-    const Top t = { .h = { .c = { .x = 9U } } };
+    const TopScopeGlobal t = { .h = { .c = { .x = 9U } } };
     if (t.h.c.x != 9) {
         return 2U;
     }
-    const S__Bounded b = { .l = { .max = 4U }, .h = { .c = { .x = 6U } } };
+    const SScopeGlobal__Bounded b = { .l = { .max = 4U }, .h = { .c = { .x = 6U } } };
     if (b.l.max != 4) {
         return 3U;
     }
     if (b.h.c.x != 6) {
         return 4U;
     }
-    const B__Outer o = { .i = { .y = 8U } };
+    const BScopeGlobal__Outer o = { .i = { .y = 8U } };
     if (o.i.y != 8) {
         return 5U;
     }
-    const uint32_t hidden = B__viaHidden();
+    const uint32_t hidden = BScopeGlobal__viaHidden();
     if (hidden != 11) {
         return 6U;
     }

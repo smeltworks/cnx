@@ -7,40 +7,40 @@ scope StrAssign {
     }
 }
 
-mut StrAssign.Config config;
+mut StrAssign.Config configAssignStruct;
 
 void setConfigName() {
-    config.name <- "TestConfig";
+    configAssignStruct.name <- "TestConfig";
 }
 
 void updateConfigName() {
-    config.name <- "Updated";
+    configAssignStruct.name <- "Updated";
 }
 
 void clearConfigName() {
-    config.name <- "";
+    configAssignStruct.name <- "";
 }
 
-u32 main() {
-    config.value <- 0;
+u32 runAssignStruct() {
+    configAssignStruct.value <- 0;
     setConfigName();
-    if (config.name.value_char_count != 10) {
+    if (configAssignStruct.name.value_char_count != 10) {
         return 1;
     }
 
     updateConfigName();
-    if (config.name.value_char_count != 7) {
+    if (configAssignStruct.name.value_char_count != 7) {
         return 2;
     }
 
     clearConfigName();
-    if (config.name.value_char_count != 0) {
+    if (configAssignStruct.name.value_char_count != 0) {
         return 3;
     }
 
     // Direct assignment in main
-    config.name <- "DirectAssign";
-    if (config.name.value_char_count != 12) {
+    configAssignStruct.name <- "DirectAssign";
+    if (configAssignStruct.name.value_char_count != 12) {
         return 4;
     }
 

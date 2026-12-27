@@ -10,57 +10,57 @@
 // test-execution
 // Issue #107: Negative Case Labels - i16 Type
 // Tests: negative literals with i16 switch expressions
-int32_t result = 0;
+int32_t resultNegativeI16 = 0;
 
 // Test i16 boundary values
 void testI16Boundaries(const int16_t val) {
     switch (val) {
         case -32768: {
-            result = 1;
+            resultNegativeI16 = 1;
             break;
         }
         case -32767: {
-            result = 2;
+            resultNegativeI16 = 2;
             break;
         }
         case -256: {
-            result = 3;
+            resultNegativeI16 = 3;
             break;
         }
         case -129: {
-            result = 4;
+            resultNegativeI16 = 4;
             break;
         }
         case -128: {
-            result = 5;
+            resultNegativeI16 = 5;
             break;
         }
         case -1: {
-            result = 6;
+            resultNegativeI16 = 6;
             break;
         }
         case 0: {
-            result = 7;
+            resultNegativeI16 = 7;
             break;
         }
         case 127: {
-            result = 8;
+            resultNegativeI16 = 8;
             break;
         }
         case 128: {
-            result = 9;
+            resultNegativeI16 = 9;
             break;
         }
         case 32766: {
-            result = 10;
+            resultNegativeI16 = 10;
             break;
         }
         case 32767: {
-            result = 11;
+            resultNegativeI16 = 11;
             break;
         }
         default: {
-            result = 99;
+            resultNegativeI16 = 99;
             break;
         }
     }
@@ -70,37 +70,37 @@ void testI16Boundaries(const int16_t val) {
 void testI16Hex(const int16_t val) {
     switch (val) {
         case -0x8000: {
-            result = 20;
+            resultNegativeI16 = 20;
             break;
         }
         case -0x100: {
-            result = 21;
+            resultNegativeI16 = 21;
             break;
         }
         case -0x80: {
-            result = 22;
+            resultNegativeI16 = 22;
             break;
         }
         case -0x01: {
-            result = 23;
+            resultNegativeI16 = 23;
             break;
         }
         case 0x00: {
-            result = 24;
+            resultNegativeI16 = 24;
             break;
         }
         case 0x7FFF: {
-            result = 25;
+            resultNegativeI16 = 25;
             break;
         }
         default: {
-            result = 99;
+            resultNegativeI16 = 99;
             break;
         }
     }
 }
 
-int main(void) {
+uint32_t runNegativeI16(void) {
     const int16_t minVal = -32768;
     const int16_t minPlus1 = -32767;
     const int16_t neg256 = -256;
@@ -114,75 +114,75 @@ int main(void) {
     const int16_t maxVal = 32767;
     const int16_t other = 1000;
     testI16Boundaries(minVal);
-    if (result != 1) {
+    if (resultNegativeI16 != 1) {
         return 1U;
     }
     testI16Boundaries(minPlus1);
-    if (result != 2) {
+    if (resultNegativeI16 != 2) {
         return 2U;
     }
     testI16Boundaries(neg256);
-    if (result != 3) {
+    if (resultNegativeI16 != 3) {
         return 3U;
     }
     testI16Boundaries(neg129);
-    if (result != 4) {
+    if (resultNegativeI16 != 4) {
         return 4U;
     }
     testI16Boundaries(neg128);
-    if (result != 5) {
+    if (resultNegativeI16 != 5) {
         return 5U;
     }
     testI16Boundaries(negOne);
-    if (result != 6) {
+    if (resultNegativeI16 != 6) {
         return 6U;
     }
     testI16Boundaries(zero);
-    if (result != 7) {
+    if (resultNegativeI16 != 7) {
         return 7U;
     }
     testI16Boundaries(pos127);
-    if (result != 8) {
+    if (resultNegativeI16 != 8) {
         return 8U;
     }
     testI16Boundaries(pos128);
-    if (result != 9) {
+    if (resultNegativeI16 != 9) {
         return 9U;
     }
     testI16Boundaries(maxMinus1);
-    if (result != 10) {
+    if (resultNegativeI16 != 10) {
         return 10U;
     }
     testI16Boundaries(maxVal);
-    if (result != 11) {
+    if (resultNegativeI16 != 11) {
         return 11U;
     }
     testI16Boundaries(other);
-    if (result != 99) {
+    if (resultNegativeI16 != 99) {
         return 12U;
     }
     testI16Hex(minVal);
-    if (result != 20) {
+    if (resultNegativeI16 != 20) {
         return 13U;
     }
     testI16Hex(neg256);
-    if (result != 21) {
+    if (resultNegativeI16 != 21) {
         return 14U;
     }
     testI16Hex(neg128);
-    if (result != 22) {
+    if (resultNegativeI16 != 22) {
         return 15U;
     }
     testI16Hex(negOne);
-    if (result != 23) {
+    if (resultNegativeI16 != 23) {
         return 16U;
     }
     testI16Hex(zero);
-    if (result != 24) {
+    if (resultNegativeI16 != 24) {
         return 17U;
     }
     testI16Hex(maxVal);
-    if (result != 25) {
+    if (resultNegativeI16 != 25) {
         return 18U;
     }
     return 0U;

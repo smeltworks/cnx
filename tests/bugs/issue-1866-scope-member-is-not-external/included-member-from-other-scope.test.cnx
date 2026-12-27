@@ -1,10 +1,10 @@
 // test-error
 // test-adr: 030
-// #1866: inside `scope Other`, a bare `go` is `Other.go` or a global `go`
+// #1866: inside `scope OtherFrom`, a bare `go` is `OtherFrom.go` or a global `go`
 // (ADR-057), never the included file's `Lib.go`.
 #include "scope-lib.cnx"
 
-scope Other {
+scope OtherFrom {
     public void run() {
         go();
     }

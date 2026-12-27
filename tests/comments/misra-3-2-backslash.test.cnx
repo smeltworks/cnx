@@ -4,4 +4,4 @@
 #include <stdint.h>
 
 // This comment ends with backslash \
-u32 x <- 0;
+u32 xBackslash <- 0;

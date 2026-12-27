@@ -1,7 +1,7 @@
 // test-execution
 // Issue #1029: .type_element_count should work on string arrays inside functions
 
-i32 main() {
+u32 runElementCount() {
     mut string<32>[4] items;
     items[0] <- "One";
     items[1] <- "Two";

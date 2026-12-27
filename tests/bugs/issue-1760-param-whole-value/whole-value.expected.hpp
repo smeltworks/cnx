@@ -13,24 +13,25 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Sm
+/* Bitmap: SmWhol
  *   A: bit 0
  *   B: bits 1-3 (3 bits)
  *   C: bits 4-7 (4 bits)
  */
-typedef uint8_t Sm;
+typedef uint8_t SmWhol;
 
 /* Struct definitions */
-typedef struct Pair {
+typedef struct PairWhol {
     uint8_t x;
     uint8_t y;
-} Pair;
+} PairWhol;
 
 /* Function prototypes */
-void copyPair(Pair& p, const Pair& q);
-void copyFlags(Sm& s, const Sm& o);
-void forwardFlags(Sm& s, const Sm& o);
-uint8_t fieldOf(const Sm& s);
+void copyPair(PairWhol& p, const PairWhol& q);
+void copyFlags(SmWhol& s, const SmWhol& o);
+void forwardFlags(SmWhol& s, const SmWhol& o);
+uint8_t fieldOf(const SmWhol& s);
+uint32_t runWhol(void);
 
 #ifdef __cplusplus
 }

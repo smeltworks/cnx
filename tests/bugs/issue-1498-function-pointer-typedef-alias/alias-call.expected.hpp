@@ -13,7 +13,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t tripled(const uint32_t value);
+uint32_t tripledAliasCall(const uint32_t value);
+uint32_t runAliasCall(void);
 
 #ifdef __cplusplus
 }

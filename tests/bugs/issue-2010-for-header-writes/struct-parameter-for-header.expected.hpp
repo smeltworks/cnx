@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Point {
+typedef struct PointStructParameter {
     uint32_t x;
     uint32_t y;
-} Point;
+} PointStructParameter;
 
 /* External variables */
-extern uint32_t sink;
+extern uint32_t sinkStructParameter;
 
 /* Function prototypes */
-void walkField(Point& p);
-void walkFieldStatement(Point& p);
+void walkField(PointStructParameter& p);
+void walkFieldStatement(PointStructParameter& p);
+uint32_t runStructParameter(void);
 
 #ifdef __cplusplus
 }

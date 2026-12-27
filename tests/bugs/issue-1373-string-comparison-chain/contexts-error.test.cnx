@@ -5,7 +5,7 @@
 
 bool gSame <- "abc" = 5;
 
-scope Names {
+scope NamesCont {
     public bool mSame <- "abc" != 6;
 
     public bool chained(string<8> s, string<8> t) {
@@ -13,7 +13,7 @@ scope Names {
     }
 }
 
-i32 main() {
+i32 entryCont() {
     for (bool done <- "abc" = 7; done = false; ) {
         return 1;
     }

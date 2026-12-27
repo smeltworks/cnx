@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t K;
-extern const uint8_t S__table[4];
+extern const uint32_t KScopeConst;
+extern const uint8_t SScopeConst__table[4];
 
 /* Function prototypes */
-uint32_t S__count(void);
+uint32_t SScopeConst__count(void);
+uint32_t runScopeConst(void);
 
 #ifdef __cplusplus
 }

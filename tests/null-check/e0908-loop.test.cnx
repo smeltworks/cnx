@@ -2,15 +2,15 @@
 // This is the idiomatic fgets-in-while pattern from ADR-046
 #include <stdio.h>
 
-mut string<256> buffer;
+mut string<256> bufferLoop;
 
 void testLoopPattern() {
     mut FILE c_file <- fopen("data.txt", "r");
     if (c_file != C_NULL) {
-        mut cstring c_line <- fgets(buffer, buffer.size, c_file);
+        mut cstring c_line <- fgets(bufferLoop, bufferLoop.size, c_file);
         while (c_line != C_NULL) {
-            (void)printf("%s", buffer);
-            c_line <- fgets(buffer, buffer.size, c_file);
+            (void)printf("%s", bufferLoop);
+            c_line <- fgets(bufferLoop, bufferLoop.size, c_file);
         }
         (void)fclose(c_file);
     }

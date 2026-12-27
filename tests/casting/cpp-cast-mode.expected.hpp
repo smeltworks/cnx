@@ -6,15 +6,20 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Priority__LOW = 1,
-    Priority__HIGH = 10
-} Priority;
+    PriorityMode__LOW = 1,
+    PriorityMode__HIGH = 10
+} PriorityMode;
+
+/* Function prototypes */
+uint32_t runMode(void);
 
 #ifdef __cplusplus
 }

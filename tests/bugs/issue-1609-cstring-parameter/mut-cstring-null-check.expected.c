@@ -29,35 +29,35 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-const char* fallback = "fallback";
+const char* fallbackNull = "fallback";
 
 uint32_t rebound = 0U;
 
-int32_t order = 1;
+int32_t orderNull = 1;
 
 /* MISRA C:2012 Rule 11.9: pointer declared without a value initialized to `NULL` (ADR-015's `{0}` would use the integer constant `0` as a null pointer constant, and the rule permits only `NULL`). */
 const char* c_found = NULL;
 
-void relabel(const char* c_label) {
+void relabelNull(const char* c_label) {
     /* MISRA C:2012 Rule 17.8: each `mut` C string parameter copied into a local on entry (the body can point it at another string, and a function should not modify its own parameter). */
     const char* cnx_copied_c_label = c_label;
-    cnx_copied_c_label = fallback;
+    cnx_copied_c_label = fallbackNull;
     if (strcmp(cnx_copied_c_label, "fallback") == 0) {
         rebound = cnx_clamp_add_u32(rebound, 1U);
     }
 }
 
-int main(void) {
+uint32_t runNull(void) {
     c_found = strstr("hello", "llo");
     if (c_found != NULL) {
-        relabel(c_found);
-        order = strcmp(c_found, "llo");
+        relabelNull(c_found);
+        orderNull = strcmp(c_found, "llo");
     }
     if (rebound != 1) {
-        return 1;
+        return 1U;
     }
-    if (order != 0) {
-        return 2;
+    if (orderNull != 0) {
+        return 2U;
     }
-    return 0;
+    return 0U;
 }

@@ -24,44 +24,44 @@ static inline int8_t cnx_clamp_neg_i8(int8_t a) {
 // test-execution
 // ADR-022: Ternary operator test for i8
 // Tests: ternary with i8 in conditions and branches, including negative values
-int8_t getMax(const int8_t a, const int8_t b) {
+int8_t getMaxTernaryI8(const int8_t a, const int8_t b) {
     return (a > b) ? a : b;
 }
 
-int8_t getMin(const int8_t a, const int8_t b) {
+int8_t getMinTernaryI8(const int8_t a, const int8_t b) {
     return (a < b) ? a : b;
 }
 
-int8_t getAbs(const int8_t x) {
+int8_t getAbsTernaryI8(const int8_t x) {
     return (x < 0) ? cnx_clamp_neg_i8(x) : x;
 }
 
-int main(void) {
+uint32_t runTernaryI8(void) {
     const int8_t a = 10;
     const int8_t b = 20;
     const int8_t c = -30;
     const int8_t d = -5;
-    const int8_t maxResult1 = getMax(a, b);
+    const int8_t maxResult1 = getMaxTernaryI8(a, b);
     if (maxResult1 != 20) {
         return 1U;
     }
-    const int8_t maxResult2 = getMax(c, d);
+    const int8_t maxResult2 = getMaxTernaryI8(c, d);
     if (maxResult2 != -5) {
         return 2U;
     }
-    const int8_t minResult1 = getMin(a, b);
+    const int8_t minResult1 = getMinTernaryI8(a, b);
     if (minResult1 != 10) {
         return 3U;
     }
-    const int8_t minResult2 = getMin(c, d);
+    const int8_t minResult2 = getMinTernaryI8(c, d);
     if (minResult2 != -30) {
         return 4U;
     }
-    const int8_t absResult1 = getAbs(c);
+    const int8_t absResult1 = getAbsTernaryI8(c);
     if (absResult1 != 30) {
         return 5U;
     }
-    const int8_t absResult2 = getAbs(a);
+    const int8_t absResult2 = getAbsTernaryI8(a);
     if (absResult2 != 10) {
         return 6U;
     }

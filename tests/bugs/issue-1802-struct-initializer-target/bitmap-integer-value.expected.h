@@ -13,18 +13,21 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Flags
+/* Bitmap: FlagsBitmapInteger
  *   A: bit 0
  *   B: bit 1
  *   C: bits 2-7 (6 bits)
  */
-typedef uint8_t Flags;
+typedef uint8_t FlagsBitmapInteger;
 
 /* Struct definitions */
-typedef struct Cfg {
+typedef struct CfgBitmapInteger {
     uint32_t word;
-    Flags f;
-} Cfg;
+    FlagsBitmapInteger f;
+} CfgBitmapInteger;
+
+/* Function prototypes */
+uint32_t runBitmapInteger(void);
 
 #ifdef __cplusplus
 }

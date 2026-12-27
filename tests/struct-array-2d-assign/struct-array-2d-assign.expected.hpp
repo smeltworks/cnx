@@ -21,10 +21,11 @@ typedef struct StructArr2D__TReading {
 } StructArr2D__TReading;
 
 /* External variables */
-extern StructArr2D__TReading readings[4][4];
+extern StructArr2D__TReading readingsArrayAssign[4][4];
 
 /* Function prototypes */
-uint32_t Test__run(void);
+uint32_t TestArrayAssign__run(void);
+uint32_t runArrayAssign(void);
 
 #ifdef __cplusplus
 }

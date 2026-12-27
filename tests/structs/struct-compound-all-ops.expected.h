@@ -27,7 +27,10 @@ typedef struct CompoundOps__Data {
 } CompoundOps__Data;
 
 /* External variables */
-extern CompoundOps__Data d;
+extern CompoundOps__Data dCompoundAll;
+
+/* Function prototypes */
+int32_t entryCompoundAll(void);
 
 #ifdef __cplusplus
 }

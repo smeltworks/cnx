@@ -24,6 +24,7 @@ uint8_t ArrayTest__getPublicAt(const uint8_t index);
 uint8_t ArrayTest__getMatrixAt(const uint8_t row, const uint8_t col);
 void ArrayTest__setIndex(const uint8_t index);
 uint16_t ArrayTest__sumFirstTwo(void);
+uint32_t runScopeConstArray(void);
 
 #ifdef __cplusplus
 }

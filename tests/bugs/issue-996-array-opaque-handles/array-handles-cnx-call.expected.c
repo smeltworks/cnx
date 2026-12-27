@@ -14,7 +14,7 @@
 // (opaque) params by value, so it never takes their address. Both must emit a
 // bare `arr[i]` (widget_t*), never `&arr[i]` (widget_t**), when an opaque array
 // element is forwarded to a function expecting widget_t*.
-#include "fake_lib.h"
+#include "../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
 
 #include <stdint.h>
 
@@ -31,18 +31,18 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-/* Scope: UI */
-static widget_t* UI__widgets[3] = {0};
+/* Scope: UICnx */
+static widget_t* UICnx__widgets[3] = {0};
 
-void UI__style(widget_t* w) {
+void UICnx__style(widget_t* w) {
     widget_move(w, 9);
 }
 
-void UI__run(void) {
+void UICnx__run(void) {
     for (uint8_t i = 0U; i < 3; i = cnx_clamp_add_u8(i, 1U)) {
-        UI__widgets[i] = widget_create();
+        UICnx__widgets[i] = widget_create();
     }
     for (uint8_t i = 0U; i < 3; i = cnx_clamp_add_u8(i, 1U)) {
-        UI__style(UI__widgets[i]);
+        UICnx__style(UICnx__widgets[i]);
     }
 }

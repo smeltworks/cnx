@@ -4,7 +4,7 @@
 // code generation. `N * 2` aborted on main; `N / -1` and `N % -1` aborted
 // once #1790 gave a signed division by -1 a helper.
 
-scope Limits {
+scope LimitsPrivateConst {
     i32 N <- 6;
     i32 LOW <- -2147483647 - 1;
     u8 BYTE <- 200;
@@ -30,24 +30,24 @@ scope Limits {
     }
 }
 
-u32 main() {
-    i32 p <- Limits.product();
+u32 runPrivateConst() {
+    i32 p <- LimitsPrivateConst.product();
     if (p != 12) {
         return 1;
     }
-    i32 q <- Limits.quotient();
+    i32 q <- LimitsPrivateConst.quotient();
     if (q != -6) {
         return 2;
     }
-    i32 r <- Limits.remainder();
+    i32 r <- LimitsPrivateConst.remainder();
     if (r != 0) {
         return 3;
     }
-    i32 low <- Limits.lowRemainder();
+    i32 low <- LimitsPrivateConst.lowRemainder();
     if (low != 0) {
         return 4;
     }
-    u8 s <- Limits.sum();
+    u8 s <- LimitsPrivateConst.sum();
     if (s != 250) {
         return 5;
     }

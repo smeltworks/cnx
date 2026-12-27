@@ -25,9 +25,9 @@
 // cnx bitmap field is -- `BF.a.type_bit_length` is 3, not its `uint32_t`'s 32 --
 // as a value, a dimension and a case label.
 //
-// NEGATIVE CONTROL: `Point`, a cnx struct, sized by the same rule; and
+// NEGATIVE CONTROL: `PointByte`, a cnx struct, sized by the same rule; and
 // `Wrap`, a cnx struct with a header struct's field, sized by it too.
-#include "shapes.h"
+#include "../../../../../tests/bugs/issue-1975-header-struct-byte-length/shapes.h"
 
 #include <stdint.h>
 
@@ -41,12 +41,12 @@ const uint8_t gearBytes[1] = {0};
 
 const uint8_t bfBits[5] = {0};
 
-/* Scope: Box */
+/* Scope: BoxByte */
 
-uint32_t Box__count(void) {
-    Slots s = {0};
+uint32_t BoxByte__count(void) {
+    SlotsByte s = {0};
     const uint32_t elements = 3;
-    s = (Slots){ .f = {0U, 0U, 0U} };
+    s = (SlotsByte){ .f = {0U, 0U, 0U} };
     return elements;
 }
 
@@ -71,7 +71,7 @@ uint32_t sizeName(const uint32_t n) {
     }
 }
 
-int main(void) {
+uint32_t runByte(void) {
     Cfg c = {0};
     Outer o = {0};
     if (5 != 5) {
@@ -119,11 +119,11 @@ int main(void) {
     if (1 != 1) {
         return 15U;
     }
-    Slots s = {0};
+    SlotsByte s = {0};
     if (3 != 3) {
         return 16U;
     }
-    const uint32_t counted = Box__count();
+    const uint32_t counted = BoxByte__count();
     if (counted != 3) {
         return 17U;
     }
@@ -150,7 +150,7 @@ int main(void) {
     }
     c = (Cfg){ .a = 0U, .b = 0U };
     o = (Outer){ .inner = (Cfg){ .a = 0U, .b = 0U }, .arr = {0U, 0U, 0U}, .i = 0 };
-    s = (Slots){ .f = {0U, 0U, 0U} };
+    s = (SlotsByte){ .f = {0U, 0U, 0U} };
     bf = (BF){ .a = 0U, .b = 0U };
     return 0U;
 }

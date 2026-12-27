@@ -10,7 +10,7 @@
 
 #include "conditional_features.h"
 
-void test() {
+void testNot() {
     // This should work - function is always available
     u32 x <- always_available();
 

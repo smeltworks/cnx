@@ -5,7 +5,7 @@
 // `u8[4][8]` does not fill a `u8[4][4]` slot (#1619).
 // NEGATIVE CONTROL -- grid44 has the slot's own [4][4]: silent.
 
-void gridSlot(u8[4][4] g) {
+void gridSlotInner(u8[4][4] g) {
     u8 b <- g[0][0];
 }
 
@@ -17,11 +17,11 @@ void grid48(u8[4][8] g) {
     u8 b <- g[0][0];
 }
 
-struct Slots {
-    gridSlot grid;
+struct SlotsInner {
+    gridSlotInner grid;
 }
 
-Slots ok <- { grid: grid44 };
+SlotsInner okInner <- { grid: grid44 };
 
 // ASSERTION -- grid48 takes uint8_t (*)[8].
-Slots wide <- { grid: grid48 };
+SlotsInner wideInner <- { grid: grid48 };

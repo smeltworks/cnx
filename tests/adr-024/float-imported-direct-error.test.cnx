@@ -7,17 +7,17 @@
 #include "float-declarations.cnx"
 
 // NEGATIVE CONTROL -- the explicit cast, which saturates.
-u32 castAtFileScope <- (u32)floatShared;
+u32 castAtFileScopeFloat <- (u32)floatShared;
 
 // ASSERTION -- global variable context.
-u32 atFileScope <- floatShared;
+u32 atFileScopeFloat <- floatShared;
 
-void f() {
+void fFloat() {
     // ASSERTION -- top-level function context.
     u32 local <- floatShared;
 }
 
-scope S {
+scope SFloat {
     // ASSERTION -- scope member context.
     u32 member <- floatShared;
 

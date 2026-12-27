@@ -8,30 +8,30 @@
 // are still properties.
 #include "cbuf.h"
 
-struct Buf {
+struct BufFields {
     u32 length;
     u32 size;
     u32 capacity;
     u32 bit_length;
 }
 
-mut Buf b;
-mut Buf[2] pair;
+mut BufFields bFields;
+mut BufFields[2] pairFields;
 
-u32 main() {
-    b.length <- 3;
-    b.size <- 4;
-    b.capacity <- 7;
-    b.bit_length <- 8;
-    pair[1].length <- 0;
-    pair[1].size <- 9;
-    pair[1].capacity <- 0;
-    pair[1].bit_length <- 0;
-    u32 total <- b.length + b.size + b.capacity + b.bit_length;
+u32 runFields() {
+    bFields.length <- 3;
+    bFields.size <- 4;
+    bFields.capacity <- 7;
+    bFields.bit_length <- 8;
+    pairFields[1].length <- 0;
+    pairFields[1].size <- 9;
+    pairFields[1].capacity <- 0;
+    pairFields[1].bit_length <- 0;
+    u32 total <- bFields.length + bFields.size + bFields.capacity + bFields.bit_length;
     if (total != 22) {
         return 1;
     }
-    if (pair[1].size != 9) {
+    if (pairFields[1].size != 9) {
         return 2;
     }
     u32 hs <- cbuf.size;
@@ -45,7 +45,7 @@ u32 main() {
     string<8> name <- "abc";
     u32 chars <- name.value_char_count;
     u32 room <- name.capacity;
-    u32 slots <- pair.type_element_count;
+    u32 slots <- pairFields.type_element_count;
     if (chars != 3) {
         return 5;
     }

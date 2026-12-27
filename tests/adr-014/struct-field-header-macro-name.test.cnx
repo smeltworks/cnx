@@ -7,7 +7,7 @@
 
 #include "lib/struct-field-header.h"
 
-u32 main() {
+u32 runName() {
     HeaderNamed n <- { value: 3, level: 4 };
     if (n.value != 3) {
         return 1;

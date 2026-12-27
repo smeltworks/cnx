@@ -37,7 +37,7 @@ u32 sumFourBytes(u8 b0, u8 b1, u8 b2, u8 b3) {
 // Scenario 2: Struct member array (THE FIX)
 // Array should decay to pointer, NOT have & added
 // ============================================================
-u8 sumArray(u8[6] arr, u8 len) {
+u8 sumArrayUnnecessary(u8[6] arr, u8 len) {
     mut u8 sum <- 0;
     mut u8 i <- 0;
     while (i < len) {
@@ -47,7 +47,7 @@ u8 sumArray(u8[6] arr, u8 len) {
     return sum;
 }
 
-u32 main() {
+u32 runUnnecessary() {
     // ============================================================
     // Test Scenario 1: Array element access
     // data[i] should pass the VALUE at index i, not &data[i]
@@ -81,9 +81,9 @@ u32 main() {
     result.data[5] <- 60;
     result.dataLen <- 6;
 
-    // This should generate: sumArray(result.data, result.dataLen)
-    // NOT: sumArray(&result.data, result.dataLen)
-    u8 total <- sumArray(result.data, result.dataLen);
+    // This should generate: sumArrayUnnecessary(result.data, result.dataLen)
+    // NOT: sumArrayUnnecessary(&result.data, result.dataLen)
+    u8 total <- sumArrayUnnecessary(result.data, result.dataLen);
 
     // Expected: 10 + 20 + 30 + 40 + 50 + 60 = 210
     if (total != 210) {

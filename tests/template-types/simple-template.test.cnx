@@ -14,6 +14,6 @@ Buffer<256, 16> sizedBuffer;
 // Template with mixed parameters (identifier and integer)
 Array<Element, 100> fixedArray;
 
-void main() {
+void entrySimple() {
     // Template types should be passed through to C++ unchanged
 }

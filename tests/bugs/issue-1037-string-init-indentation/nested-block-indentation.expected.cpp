@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "nested-block-indentation.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
@@ -28,7 +30,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // nested block (depth 2) must keep their continuation lines aligned with the
 // declaration line. This is the recursive-indent case the multi-line emitter
 // is most fragile at — generateBlock prefixes every line per nesting level.
-int main(void) {
+uint32_t runBlock(void) {
     const bool gate = !false;
     if (gate == true) {
         const char base[17] = "Hello";
@@ -43,14 +45,14 @@ int main(void) {
         char part[9] = "";
         cnx_string_copy(part, base + 0, 3U);
         if (strcmp(copied, "Hello") != 0) {
-            return 1;
+            return 1U;
         }
         if (strcmp(joined, "HelloHello") != 0) {
-            return 2;
+            return 2U;
         }
         if (strcmp(part, "Hel") != 0) {
-            return 3;
+            return 3U;
         }
     }
-    return 0;
+    return 0U;
 }

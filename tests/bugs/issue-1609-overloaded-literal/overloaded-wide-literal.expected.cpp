@@ -3,7 +3,9 @@
  * A safer C for embedded systems
  */
 
-#include "wide.hpp"
+#include "overloaded-wide-literal.test.hpp"
+
+#include "../../../../../tests/bugs/issue-1609-overloaded-literal/wide.hpp"
 
 // test-cpp-only
 // test-execution
@@ -14,18 +16,18 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runWide(void) {
     const uint32_t large = widest(4294967296U);
     if (large != 1) {
-        return 1;
+        return 1U;
     }
     const uint32_t edge = widest(2147483647);
     if (edge != 3) {
-        return 2;
+        return 2U;
     }
     const uint32_t added = widest(5);
     if (added != 3) {
-        return 3;
+        return 3U;
     }
-    return 0;
+    return 0U;
 }

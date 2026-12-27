@@ -2,17 +2,17 @@
 // Tests: #2191 - E0864 rejects an over-capacity assignment at every target spelling; a fitting write beside each is the control
 #include "lib.cnx"
 
-struct Inner {
+struct InnerAssignment {
     string<3> name;
 }
 
-struct Outer {
-    Inner inner;
+struct OuterAssignment {
+    InnerAssignment inner;
 }
 
-mut string<3> g <- "";
+mut string<3> gAssignment <- "";
 
-scope S {
+scope SAssignment {
     mut string<3> m <- "";
     public mut string<3> pm <- "";
 
@@ -22,12 +22,12 @@ scope S {
     }
 }
 
-void viaParam(mut Outer o) {
+void viaParamAssignment(mut OuterAssignment o) {
     o.inner.name <- "toolong";
     o.inner.name <- "ok";
 }
 
-void f() {
+void fAssignment() {
     string<8> wide <- "abc";
     string<2> narrow <- "ab";
     mut string<3> v <- "";
@@ -35,16 +35,16 @@ void f() {
     v <- "ok";
     v <- wide;
     v <- narrow;
-    global.g <- "toolong";
-    global.g <- "ok";
-    S.pm <- "toolong";
-    S.pm <- "ok";
-    mut Outer o;
+    global.gAssignment <- "toolong";
+    global.gAssignment <- "ok";
+    SAssignment.pm <- "toolong";
+    SAssignment.pm <- "ok";
+    mut OuterAssignment o;
     o.inner.name <- "toolong";
     o.inner.name <- "ok";
     mut string<3>[2][2] grid;
     grid[1][0] <- "toolong";
     grid[1][0] <- "ok";
-    Lib.name <- "toolong";
-    Lib.name <- "ok";
+    Lib2191Lib.name <- "toolong";
+    Lib2191Lib.name <- "ok";
 }

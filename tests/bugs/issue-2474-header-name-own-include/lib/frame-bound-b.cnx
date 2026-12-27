@@ -2,8 +2,8 @@
 // sized from its data, 8 bytes.
 #include "b-struct.h"
 
-mut u8[frame.data.type_element_count] bCopy;
+mut u8[frame.data.type_element_count] bCopyFrame;
 
-u32 bCopyCount() {
-    return bCopy.type_element_count;
+u32 bCopyCountFrame() {
+    return bCopyFrame.type_element_count;
 }

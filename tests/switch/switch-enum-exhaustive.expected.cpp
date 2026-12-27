@@ -16,17 +16,17 @@ void onActive(void) {
 void onStopped(void) {
 }
 
-void handleState(const EState state) {
+void handleStateExhaustive(const EStateExhaustive state) {
     switch (state) {
-        case EState__IDLE: {
+        case EStateExhaustive__IDLE: {
             onIdle();
             break;
         }
-        case EState__RUNNING: {
+        case EStateExhaustive__RUNNING: {
             onActive();
             break;
         }
-        case EState__STOPPED: {
+        case EStateExhaustive__STOPPED: {
             onStopped();
             break;
         }

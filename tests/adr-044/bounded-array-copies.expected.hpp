@@ -15,23 +15,24 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pad {
+typedef struct PadArray {
     uint8_t keys[4];
-} Pad;
+} PadArray;
 
 /* External variables */
-extern uint8_t raw[4];
-extern uint8_t pair[2];
-extern uint8_t digits[4];
-extern uint8_t same[4];
+extern uint8_t rawArray[4];
+extern uint8_t pairArray[2];
+extern uint8_t digitsArray[4];
+extern uint8_t sameArray[4];
 extern uint8_t rawGrid[2][2];
-extern uint8_t grid[2][2];
-extern Pad pad;
+extern uint8_t gridArray[2][2];
+extern PadArray padArray;
 
 /* Function prototypes */
-void filled(uint8_t cnx_return[4], const uint8_t v);
+void filledArray(uint8_t cnx_return[4], const uint8_t v);
 void boundedCopy(uint8_t cnx_return[4], const uint8_t values[4]);
-uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t d, const bool pick);
+uint32_t copiesArray(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t d, const bool pick);
+uint32_t runArray(void);
 
 #ifdef __cplusplus
 }

@@ -1,54 +1,54 @@
 // test-execution
 // ADR-022: Ternary operator test for i64
 // Tests: ternary with i64 in conditions and branches, including negative values
-i64 getMax(i64 a, i64 b) {
+i64 getMaxTernaryI64(i64 a, i64 b) {
     return (a > b) ? a : b;
 }
 
-i64 getMin(i64 a, i64 b) {
+i64 getMinTernaryI64(i64 a, i64 b) {
     return (a < b) ? a : b;
 }
 
-i64 getAbs(i64 x) {
+i64 getAbsTernaryI64(i64 x) {
     return (x < 0) ? -x : x;
 }
 
-u32 main() {
+u32 runTernaryI64() {
     i64 a <- 1000;
     i64 b <- 2000;
     i64 c <- -3000;
     i64 d <- -500;
 
     // Test max function with positive values
-    i64 maxResult1 <- getMax(a, b);
+    i64 maxResult1 <- getMaxTernaryI64(a, b);
     if (maxResult1 != 2000) {
         return 1;
     }
 
     // Test max with negative values
-    i64 maxResult2 <- getMax(c, d);
+    i64 maxResult2 <- getMaxTernaryI64(c, d);
     if (maxResult2 != -500) {
         return 2;
     }
 
     // Test min function with positive values
-    i64 minResult1 <- getMin(a, b);
+    i64 minResult1 <- getMinTernaryI64(a, b);
     if (minResult1 != 1000) {
         return 3;
     }
 
     // Test min with negative values
-    i64 minResult2 <- getMin(c, d);
+    i64 minResult2 <- getMinTernaryI64(c, d);
     if (minResult2 != -3000) {
         return 4;
     }
 
     // Test abs function
-    i64 absResult1 <- getAbs(c);
+    i64 absResult1 <- getAbsTernaryI64(c);
     if (absResult1 != 3000) {
         return 5;
     }
-    i64 absResult2 <- getAbs(a);
+    i64 absResult2 <- getAbsTernaryI64(a);
     if (absResult2 != 1000) {
         return 6;
     }

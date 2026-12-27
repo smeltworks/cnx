@@ -13,11 +13,12 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t eventCount;
+extern uint32_t eventCountCounterFrom;
 extern const uint32_t maxEvents;
 
 /* Function prototypes */
-void recordEvent(void);
+void recordEventCounterFrom(void);
+uint32_t runCounterFrom(void);
 
 #ifdef __cplusplus
 }

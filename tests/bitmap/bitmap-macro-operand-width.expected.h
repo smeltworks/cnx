@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /* Bitmaps */
-/* Bitmap: Word
+/* Bitmap: WordMacroWidth
  *   LOW: bits 0-15 (16 bits)
  *   HIGH: bits 16-31 (16 bits)
  */
-typedef uint32_t Word;
+typedef uint32_t WordMacroWidth;
 
 /* Function prototypes */
-uint32_t scaled(const uint32_t start);
+uint32_t scaledMacroWidth(const uint32_t start);
+uint32_t runMacroWidth(void);
 
 #ifdef __cplusplus
 }

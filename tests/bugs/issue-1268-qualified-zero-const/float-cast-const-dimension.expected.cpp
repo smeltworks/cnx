@@ -11,19 +11,19 @@
 // test-adr: 024
 // #1268 review: a const initialized by a float cast is worth the truncated
 // value (ADR-024), so it sizes an array as any integer const does (ADR-044).
-// Main rejected `u8[N]` with E0909 "'N' has no value known at compile time:
+// Main rejected `u8[NConstDimension]` with E0909 "'N' has no value known at compile time:
 // in its initializer, '2.5' is a floating-point value".
 //
 // CONTROL: M, from `(u32)3.99`, is 3 -- the cast truncates, it does not round.
-extern const uint32_t N = 2U;
+extern const uint32_t NConstDimension = 2U;
 
-extern const uint32_t M = 3U;
+extern const uint32_t MConstDimension = 3U;
 
-extern const uint8_t two[2] = {};
+extern const uint8_t twoConstDimension[2] = {};
 
-extern const uint8_t three[3] = {};
+extern const uint8_t threeConstDimension[3] = {};
 
-int main(void) {
+uint32_t runConstDimension(void) {
     if (2 != 2) {
         return 1U;
     }

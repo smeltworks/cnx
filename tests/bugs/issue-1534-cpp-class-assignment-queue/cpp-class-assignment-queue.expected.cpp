@@ -39,20 +39,20 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-CppTestClass shadowed = {};
+CppTestClass shadowedQueue = {};
 
-int32_t valueOf(const CppTestClass& o) {
+int32_t valueOfQueue(const CppTestClass& o) {
     return o.value;
 }
 
-CppTestClass made(void) {
+CppTestClass madeQueue(void) {
     CppTestClass cnx_tmp0 = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     cnx_tmp0.value = 6;
     return cnx_tmp0;
 }
 
-int main(void) {
+uint32_t runQueue(void) {
     CppTestClass obj = {};
     CppTestClass cnx_tmp1 = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
@@ -81,7 +81,7 @@ int main(void) {
     if (arr[1U].value != 4) {
         return 4U;
     }
-    Holder h = {};
+    HolderQueue h = {};
     h.n = 0U;
     CppTestClass cnx_tmp4 = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
@@ -90,21 +90,21 @@ int main(void) {
     if (h.c.value != 5) {
         return 5U;
     }
-    const CppTestClass r = made();
+    const CppTestClass r = madeQueue();
     if (r.value != 6) {
         return 6U;
     }
     CppTestClass cnx_tmp5 = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     cnx_tmp5.value = 7;
-    const int32_t passed = valueOf(cnx_tmp5);
+    const int32_t passed = valueOfQueue(cnx_tmp5);
     if (passed != 7) {
         return 7U;
     }
     CppTestClass cnx_tmp6 = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
     cnx_tmp6.value = 8;
-    const Holder nested = { .c = cnx_tmp6, .n = 2U };
+    const HolderQueue nested = { .c = cnx_tmp6, .n = 2U };
     if (nested.c.value != 8) {
         return 8U;
     }
@@ -130,14 +130,14 @@ int main(void) {
     if (declared.value != 12) {
         return 12U;
     }
-    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `shadowed` emitted as `main__shadowed` (a plain `shadowed` would hide the file-scope `shadowed` for the rest of its scope, so `global.shadowed` would reach the local). */
-    CppTestClass main__shadowed = {};
+    /* C11 6.2.1p4, C++ [basic.scope.hiding]: `shadowedQueue` emitted as `runQueue__shadowedQueue` (a plain `shadowedQueue` would hide the file-scope `shadowedQueue` for the rest of its scope, so `global.shadowedQueue` would reach the local). */
+    CppTestClass runQueue__shadowedQueue = {};
     /* ADR-014 / Issue #517, C++20 §9.4.2 (aggregates): a class with a user-declared constructor is not an aggregate, so no designated initializer can build it; it is constructed, then each field is assigned. */
-    main__shadowed.value = 13;
-    if (main__shadowed.value != 13) {
+    runQueue__shadowedQueue.value = 13;
+    if (runQueue__shadowedQueue.value != 13) {
         return 13U;
     }
-    if (shadowed.value != 0) {
+    if (shadowedQueue.value != 0) {
         return 14U;
     }
     uint32_t laps = 0U;

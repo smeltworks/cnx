@@ -12,4 +12,4 @@
 #define SQUARE(x) ((x) * (x)) // a macro
 #define SUM (4 + 4) // a value: the parenthesis does not touch the name
 
-void setup() {}
+void setupComment() {}

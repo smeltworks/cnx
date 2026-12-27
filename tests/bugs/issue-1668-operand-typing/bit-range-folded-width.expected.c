@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-folded-width.test.h"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -23,7 +25,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // constant does. The typer folded it without the length
 // property, so `flags[0, u8.type_bit_length]` had no width, the composite had no integer
 // type, and the ADR-044 clamp was dropped: 200 + 255 wrapped to 199.
-int main(void) {
+uint32_t runRangeFolded(void) {
     const uint8_t a = 200U;
     const uint32_t flags = 0xFFU;
     const uint8_t r = cnx_clamp_add_u8(a, (uint8_t)((flags) & 0xFFU));

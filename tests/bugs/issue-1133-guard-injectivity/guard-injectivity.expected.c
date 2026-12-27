@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "guard-injectivity.test.h"
+
 // test-execution
 // Issue #1133: include-guard macros were not injective.
 //
@@ -24,7 +26,7 @@
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runGuard(void) {
     const uint8_t small = AlphaModule__one();
     const uint64_t large = BetaModule__big();
     if (small != 1) {

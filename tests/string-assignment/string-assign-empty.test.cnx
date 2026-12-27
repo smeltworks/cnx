@@ -1,37 +1,37 @@
 // test-execution
 // Issue #139: Test empty string assignment
-mut string<32> msg <- "Initial";
+mut string<32> msgAssignEmpty <- "Initial";
 
 void clearMessage() {
-    msg <- "";
+    msgAssignEmpty <- "";
 }
 
-u32 main() {
-    if (msg.value_char_count != 7) {
+u32 runAssignEmpty() {
+    if (msgAssignEmpty.value_char_count != 7) {
         return 1;
     }
 
     clearMessage();
-    if (msg.value_char_count != 0) {
+    if (msgAssignEmpty.value_char_count != 0) {
         return 2;
     }
 
     // Assign empty then non-empty
-    msg <- "";
-    if (msg.value_char_count != 0) {
+    msgAssignEmpty <- "";
+    if (msgAssignEmpty.value_char_count != 0) {
         return 3;
     }
 
-    msg <- "Back";
-    if (msg.value_char_count != 4) {
+    msgAssignEmpty <- "Back";
+    if (msgAssignEmpty.value_char_count != 4) {
         return 4;
     }
 
     // Multiple empty assignments
-    msg <- "";
-    msg <- "";
-    msg <- "";
-    if (msg.value_char_count != 0) {
+    msgAssignEmpty <- "";
+    msgAssignEmpty <- "";
+    msgAssignEmpty <- "";
+    if (msgAssignEmpty.value_char_count != 0) {
         return 5;
     }
 

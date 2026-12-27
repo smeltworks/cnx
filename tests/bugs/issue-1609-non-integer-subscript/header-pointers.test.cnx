@@ -6,7 +6,7 @@
 // not one of those: `(*first_channel)[1]` does not compile.
 #include "header-pointers.h"
 
-i32 main() {
+u32 runPointers() {
     u32 status <- first_channel[1].status;
     if (status != 3) {
         return 1;

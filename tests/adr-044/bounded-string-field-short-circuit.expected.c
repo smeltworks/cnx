@@ -55,82 +55,82 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // ADR-044 "Bounded `clamp` and `wrap`" (#2602): a struct initializer whose
 // bounded `u8` array field is given a string is built before its statement,
 // so in the right operand of `&&` it is built only when that operand runs:
-// its other fields, `bump()` here, run then and not before.
+// its other fields, `bumpShort()` here, run then and not before.
 // NEGATIVE CONTROL: the same operand with a `string<4>` field copied in,
 // which #2236 already built only when its operand runs.
-Label Label_init(void) {
-    Label value = { .letters = { 65U, 65U, 65U, 65U } };
+LabelShort LabelShort_init(void) {
+    LabelShort value = { .letters = { 65U, 65U, 65U, 65U } };
     return value;
 }
 
-uint32_t calls = 0U;
+uint32_t callsShort = 0U;
 
-uint8_t bump(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint8_t bumpShort(void) {
+    callsShort = cnx_clamp_add_u32(callsShort, 1U);
     return 1U;
 }
 
-uint8_t firstOf(const Label* label) {
+uint8_t firstOfShort(const LabelShort* label) {
     return label->letters[0U];
 }
 
-uint8_t countOf(const Named* named) {
+uint8_t countOfShort(const NamedShort* named) {
     return named->count;
 }
 
-int main(void) {
+uint32_t runShort(void) {
     const bool skip = !true;
     const bool run = !false;
     const char text[5] = "aZ";
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp3 = (skip == true);
     if (cnx_tmp3) {
-        Label cnx_tmp0 = { .letters = { 0 }, .count = bump() };
+        LabelShort cnx_tmp0 = { .letters = { 0 }, .count = bumpShort() };
         /* ADR-044 / Issue #2602: a string given a bounded array fills a temporary, copied in a character at a time, each narrowed into the bounds. */
         const uint8_t cnx_tmp1[4] = "aZ";
         for (uint32_t cnx_tmp2 = 0U; cnx_tmp2 < 4U; cnx_tmp2++) {
             cnx_tmp0.letters[cnx_tmp2] = cnx_clamp_bounds_u8(cnx_tmp1[cnx_tmp2], 65U, 90U);
         }
-        cnx_tmp3 = (firstOf(&cnx_tmp0) == 90);
+        cnx_tmp3 = (firstOfShort(&cnx_tmp0) == 90);
     }
     const bool skipped = cnx_tmp3;
     if (skipped != false) {
         return 1U;
     }
-    if (calls != 0) {
+    if (callsShort != 0) {
         return 2U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp7 = (run == true);
     if (cnx_tmp7) {
-        Label cnx_tmp4 = { .letters = { 0 }, .count = bump() };
+        LabelShort cnx_tmp4 = { .letters = { 0 }, .count = bumpShort() };
         /* ADR-044 / Issue #2602: a string given a bounded array fills a temporary, copied in a character at a time, each narrowed into the bounds. */
         const uint8_t cnx_tmp5[4] = "aZ";
         for (uint32_t cnx_tmp6 = 0U; cnx_tmp6 < 4U; cnx_tmp6++) {
             cnx_tmp4.letters[cnx_tmp6] = cnx_clamp_bounds_u8(cnx_tmp5[cnx_tmp6], 65U, 90U);
         }
-        cnx_tmp7 = (firstOf(&cnx_tmp4) == 90);
+        cnx_tmp7 = (firstOfShort(&cnx_tmp4) == 90);
     }
     const bool ran = cnx_tmp7;
     if (ran != true) {
         return 3U;
     }
-    if (calls != 1) {
+    if (callsShort != 1) {
         return 4U;
     }
     /* C11 6.5.13p4, C++ [expr.log.and]: right operand of `&&` built under a test of the left one (building its temporary before the statement would evaluate the operand's calls even when the left side is false). */
     bool cnx_tmp9 = (skip == true);
     if (cnx_tmp9) {
         /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-        Named cnx_tmp8 = { .letters = { 0 }, .count = bump() };
+        NamedShort cnx_tmp8 = { .letters = { 0 }, .count = bumpShort() };
         cnx_string_copy(cnx_tmp8.letters, text, 4U);
-        cnx_tmp9 = (countOf(&cnx_tmp8) == 1);
+        cnx_tmp9 = (countOfShort(&cnx_tmp8) == 1);
     }
     const bool copiedSkipped = cnx_tmp9;
     if (copiedSkipped != false) {
         return 5U;
     }
-    if (calls != 1) {
+    if (callsShort != 1) {
         return 6U;
     }
     return 0U;

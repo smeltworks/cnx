@@ -8,20 +8,20 @@
 #include "states.h"
 #include "machine-kinds.cnx"
 
-enum Light {
+enum LightLabe {
     dark,
-    dim,
+    dimLabe,
     bright
 }
 
-Light dim <- Light.bright;
+LightLabe dimLabe <- LightLabe.bright;
 
-u32 fileConst(Light light) {
+u32 fileConstLabe(LightLabe light) {
     switch (light) {
         case dark {
             return 1;
         }
-        case dim {
+        case dimLabe {
             return 2;
         }
         default {
@@ -30,8 +30,8 @@ u32 fileConst(Light light) {
     }
 }
 
-u32 localConst(Light light) {
-    Light dark <- Light.dim;
+u32 localConstLabe(LightLabe light) {
+    LightLabe dark <- LightLabe.dimLabe;
     switch (light) {
         case dark {
             return 1;
@@ -45,15 +45,15 @@ u32 localConst(Light light) {
     }
 }
 
-scope Panel {
-    Light bright <- Light.dark;
+scope PanelLabe {
+    LightLabe bright <- LightLabe.dark;
 
-    public u32 scopeConst(Light light) {
+    public u32 scopeConst(LightLabe light) {
         switch (light) {
             case bright {
                 return 1;
             }
-            case Light.dim {
+            case LightLabe.dimLabe {
                 return 2;
             }
             default {
@@ -63,7 +63,7 @@ scope Panel {
     }
 }
 
-u32 headerConstant(MachineKind kind) {
+u32 headerConstant(MachineKindMachine kind) {
     switch (kind) {
         case idle {
             return 1;
@@ -94,7 +94,7 @@ u32 headerType(state_t state) {
     }
 }
 
-u32 number(u32 value) {
+u32 numberLabe(u32 value) {
     switch (value) {
         case busy {
             return 1;
@@ -108,12 +108,12 @@ u32 number(u32 value) {
     }
 }
 
-enum Mode {
+enum ModeLabe {
     paused,
     running
 }
 
-u32 headerNames(Mode mode) {
+u32 headerNames(ModeLabe mode) {
     switch (mode) {
         case paused {
             return 1;
@@ -127,37 +127,37 @@ u32 headerNames(Mode mode) {
     }
 }
 
-u32 main() {
-    Light held <- dim;
-    u32 ofFile <- fileConst(held);
+u32 runLabe() {
+    LightLabe held <- dimLabe;
+    u32 ofFile <- fileConstLabe(held);
     if (ofFile != 2) {
         return 1;
     }
-    u32 ofMember <- fileConst(Light.dim);
+    u32 ofMember <- fileConstLabe(LightLabe.dimLabe);
     if (ofMember != 3) {
         return 2;
     }
-    u32 ofLocal <- localConst(Light.dim);
+    u32 ofLocal <- localConstLabe(LightLabe.dimLabe);
     if (ofLocal != 1) {
         return 3;
     }
-    u32 notLocal <- localConst(Light.dark);
+    u32 notLocal <- localConstLabe(LightLabe.dark);
     if (notLocal != 2) {
         return 4;
     }
-    u32 ofScope <- Panel.scopeConst(Light.dark);
+    u32 ofScope <- PanelLabe.scopeConst(LightLabe.dark);
     if (ofScope != 1) {
         return 5;
     }
-    u32 notScope <- Panel.scopeConst(Light.bright);
+    u32 notScope <- PanelLabe.scopeConst(LightLabe.bright);
     if (notScope != 3) {
         return 6;
     }
-    u32 ofEnum <- headerConstant(MachineKind.busy);
+    u32 ofEnum <- headerConstant(MachineKindMachine.busy);
     if (ofEnum != 2) {
         return 7;
     }
-    u32 lastOfEnum <- headerConstant(MachineKind.off);
+    u32 lastOfEnum <- headerConstant(MachineKindMachine.off);
     if (lastOfEnum != 3) {
         return 8;
     }
@@ -165,19 +165,19 @@ u32 main() {
     if (ofHeader != 2) {
         return 9;
     }
-    u32 ofNumber <- number(3);
+    u32 ofNumber <- numberLabe(3);
     if (ofNumber != 1) {
         return 10;
     }
-    u32 ofOther <- number(9);
+    u32 ofOther <- numberLabe(9);
     if (ofOther != 2) {
         return 11;
     }
-    u32 ofMacro <- headerNames(Mode.paused);
+    u32 ofMacro <- headerNames(ModeLabe.paused);
     if (ofMacro != 1) {
         return 12;
     }
-    u32 ofVariable <- headerNames(Mode.running);
+    u32 ofVariable <- headerNames(ModeLabe.running);
     if (ofVariable != 2) {
         return 13;
     }

@@ -7,7 +7,7 @@
 #include "hidden.h"
 */
 
-i32 main() {
+i32 entryCommented() {
     hidden_fn();
     return 0;
 }

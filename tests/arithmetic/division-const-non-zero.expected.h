@@ -13,8 +13,8 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const uint32_t TEN;
-extern const uint32_t FIVE;
+extern const uint32_t TENNon;
+extern const uint32_t FIVENon;
 
 /* Function prototypes */
 void testDivisionByConstNonZero(void);

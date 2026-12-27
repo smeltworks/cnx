@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "comment-behind-directive.test.h"
+
 // Tests: a comment behind a conditional directive stays one space behind it (#2118)
 #define FAST
 #ifdef FAST
@@ -18,5 +20,5 @@
 #endif
 
 /* DEBUG */
-int main(void) {
+void entryBehind(void) {
 }

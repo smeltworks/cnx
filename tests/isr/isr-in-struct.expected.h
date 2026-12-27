@@ -31,6 +31,7 @@ void structHandler2(void);
 void structHandler3(void);
 void initStructHolder(IsrHolder* hld, ISR prim, ISR sec);
 void invokeStructHolder(const IsrHolder* hld);
+uint32_t runIsrStruct(void);
 
 #ifdef __cplusplus
 }

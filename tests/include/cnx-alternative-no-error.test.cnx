@@ -3,7 +3,7 @@
 
 #include "TestConfig.h"
 
-u32 main() {
+u32 entryAlternative() {
     // Should compile successfully since no .cnx alternative exists
     return 0;
 }

@@ -6,7 +6,7 @@ void swap(mut i32 a, mut i32 b) {
     b <- temp;
 }
 
-void main() {
+void entrySwap() {
     mut i32 x <- 5;
     mut i32 y <- 10;
     swap(x, y);

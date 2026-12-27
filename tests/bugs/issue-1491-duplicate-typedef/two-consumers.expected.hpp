@@ -16,6 +16,7 @@ extern "C" {
 
 /* Function prototypes */
 uint32_t combined(void);
+uint32_t runTwo(void);
 
 #ifdef __cplusplus
 }

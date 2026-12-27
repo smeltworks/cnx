@@ -13,10 +13,11 @@ extern "C" {
 #endif
 
 /* External variables */
-extern uint32_t total;
+extern uint32_t totalCritical;
 
 /* Function prototypes */
 void onCritical(const uint32_t n);
+uint32_t runCritical(void);
 
 #ifdef __cplusplus
 }

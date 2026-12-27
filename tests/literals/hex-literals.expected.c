@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "hex-literals.test.h"
+
 #include <stdint.h>
 
 // test-coverage: 32.1-hex-literals
 // test-execution
 // Tests: Unsuffixed hex literals with type inference
 // Validates that 0x... literals work correctly when type is inferred from context
-int main(void) {
+uint32_t runHexLiterals(void) {
     const uint8_t byte = 0xFFU;
     if (byte != 255) {
         return 1U;

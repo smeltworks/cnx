@@ -6,18 +6,18 @@
 
 i32 BACK <- -4;
 
-register Port {
+register PortOffset {
     BACK rw u32 DR,
 }
 
-Port P1(0 - 0x10);
+PortOffset P1(0 - 0x10);
 
-scope Board {
+scope BoardOffset {
     register Latch {
         BACK rw u32 Q,
     }
 }
 
-void main() {
+void entryOffset() {
     P1.DR <- 1;
 }

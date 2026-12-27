@@ -3,7 +3,7 @@
 // #1373: a string comparison takes exactly two operands, so a bool past its first pair is E0929 too; (a = b) = true says it outright
 #pragma target host
 
-i32 main() {
+i32 entryBoolOperand() {
     string<8> a <- "x";
     string<8> b <- "x";
     string<8> c <- "y";

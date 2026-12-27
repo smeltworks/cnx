@@ -2,14 +2,14 @@
 // test-adr: 017
 // Tests: Bare enum member in comparison should error (no expectedType)
 
-enum EPressureType {
+enum EPressureTypeComparison {
     PSIA <- 0,
     PSIG <- 1
 }
 
 scope EnumBareCompare {
     public struct Config {
-        EPressureType pType;
+        EPressureTypeComparison pType;
     }
 }
 
@@ -19,8 +19,8 @@ void okAssign(EnumBareCompare.Config cfg) {
     cfg.pType <- PSIG;
 }
 
-u32 main() {
-    EnumBareCompare.Config cfg <- { pType: EPressureType.PSIA };
+u32 entryComparison() {
+    EnumBareCompare.Config cfg <- { pType: EPressureTypeComparison.PSIA };
     if (cfg.pType != PSIA) {
         return 1;
     }

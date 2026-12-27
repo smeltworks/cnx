@@ -16,6 +16,9 @@ extern "C" {
 extern const uint16_t MAX_COUNTER;
 extern const uint16_t START_VALUE;
 
+/* Function prototypes */
+uint32_t runWrap(void);
+
 #ifdef __cplusplus
 }
 #endif

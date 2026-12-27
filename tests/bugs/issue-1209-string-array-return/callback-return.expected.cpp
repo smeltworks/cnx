@@ -33,7 +33,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // ADR-029 callback type too. Its `_fp` typedef fills a buffer, as the
 // function it names does, and a call through the callback passes one.
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void make(uint8_t cnx_return[4], const uint8_t seed) {
+void makeCallbackReturn(uint8_t cnx_return[4], const uint8_t seed) {
     const uint8_t a[4] = {seed, 2U, 3U, 4U};
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     for (uint32_t cnx_tmp0 = 0U; cnx_tmp0 < 4U; cnx_tmp0++) {
@@ -43,19 +43,19 @@ void make(uint8_t cnx_return[4], const uint8_t seed) {
 }
 
 /* ADR-045 / Issue #1209: C returns no array, so the result is written into a buffer the caller supplies. */
-void name(char cnx_return[9]) {
+void nameCallbackReturn(char cnx_return[9]) {
     /* ADR-045 / Issue #1209: the result is copied into the caller's buffer, which outlives the call. */
     cnx_string_copy(cnx_return, "ab", 8U);
     return;
 }
 
 Maker Maker_init(void) {
-    Maker value = { make, name };
+    Maker value = { makeCallbackReturn, nameCallbackReturn };
     return value;
 }
 
-int main(void) {
-    const Maker m = { .build = make, .label = name };
+uint32_t runCallbackReturn(void) {
+    const Maker m = { .build = makeCallbackReturn, .label = nameCallbackReturn };
     uint8_t a[4] = {};
     m.build(a, 9U);
     if (a[0U] != 9) {

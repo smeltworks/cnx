@@ -17,6 +17,9 @@ extern const uint32_t textBehind;
 extern const uint32_t noBreakSpace;
 extern const uint32_t blockComment;
 
+/* Function prototypes */
+uint32_t runNo(void);
+
 #ifdef __cplusplus
 }
 #endif

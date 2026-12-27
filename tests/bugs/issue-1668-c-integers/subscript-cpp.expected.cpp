@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "subscript-cpp.test.hpp"
+
 // test-cpp-only
 // test-execution
 // test-adr: 024
@@ -10,12 +12,12 @@
 // type with its own `operator[]` keeps its element access -- cnx knows no
 // bit layout for it -- where typing it as a scalar made `sbuf[2]` a shift of
 // a struct, which C++ rejects.
-#include "cpp_index.hpp"
+#include "../../../../../tests/bugs/issue-1668-c-integers/cpp_index.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>
 
-int main(void) {
+uint32_t runCpp(void) {
     const uint8_t a = sbuf[2U];
     if (a != 7) {
         return 1U;

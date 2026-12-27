@@ -10,37 +10,37 @@
 // test-execution
 // Test: Scope shadowing between global and scope (no const) (ADR-016)
 // Scope member should shadow global with same name
-const uint8_t globalFlags = 0U;
+const uint8_t globalFlagsTest2 = 0U;
 
 // Global with different name
-const uint8_t flags = 0U;
+const uint8_t flagsTest2 = 0U;
 
 // Global 'flags'
-/* Scope: Control */
-static uint8_t Control__flags = 0b11111111U;
+/* Scope: ControlTest2 */
+static uint8_t ControlTest2__flagsTest2 = 0b11111111U;
 
-void Control__setFlag(void) {
-    Control__flags = 0b10101010U;
+void ControlTest2__setFlag(void) {
+    ControlTest2__flagsTest2 = 0b10101010U;
 }
 
-uint8_t Control__getFlags(void) {
-    return Control__flags;
+uint8_t ControlTest2__getFlags(void) {
+    return ControlTest2__flagsTest2;
 }
 
-int main(void) {
-    uint8_t val = Control__getFlags();
+uint32_t runTest2(void) {
+    uint8_t val = ControlTest2__getFlags();
     if (val != 0b11111111) {
         return 1U;
     }
-    Control__setFlag();
-    val = Control__getFlags();
+    ControlTest2__setFlag();
+    val = ControlTest2__getFlags();
     if (val != 0b10101010) {
         return 2U;
     }
-    if (flags != 0) {
+    if (flagsTest2 != 0) {
         return 3U;
     }
-    if (globalFlags != 0) {
+    if (globalFlagsTest2 != 0) {
         return 4U;
     }
     return 0U;

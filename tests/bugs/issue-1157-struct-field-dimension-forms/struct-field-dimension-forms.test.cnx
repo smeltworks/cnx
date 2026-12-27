@@ -30,20 +30,20 @@
 //
 // Do not relax the snapshots on the strength of a compile-time check that is
 // not running.
-u8 SIZE <- 6;
+u8 SIZEForms <- 6;
 
-struct Buffer {
+struct BufferForms {
     u8[8] plain;
     u8[0x10] hex;
     u8[0b100] binary;
-    u8[SIZE] constRef;
+    u8[SIZEForms] constRef;
     u8[8 + 1] addLiteral;
-    u8[SIZE + 2] addConst;
+    u8[SIZEForms + 2] addConst;
     u8[u32.type_byte_length] byteLengthDim;
 }
 
-i32 main() {
-    mut Buffer b <- {
+u32 runForms() {
+    mut BufferForms b <- {
         plain: [0*],
         hex: [0*],
         binary: [0*],

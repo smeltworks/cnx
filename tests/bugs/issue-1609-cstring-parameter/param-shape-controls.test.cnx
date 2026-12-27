@@ -8,38 +8,38 @@
 // `u32` local still bit-indexes (ADR-007, ADR-071, ADR-045). Asserted
 // by the snapshots beside this file; the marker holds every unit this
 // fixture generates to `-O3 -Wall -Wextra -Werror`.
-mut u32 total <- 0;
+mut u32 totalControls <- 0;
 
-void keep(u32 value, mut u32 counter, string<8> name) {
+void keepControls(u32 value, mut u32 counter, string<8> name) {
     counter <- value;
-    total <- counter;
+    totalControls <- counter;
     if (name = "ready") {
-        total <- total + 1;
+        totalControls <- totalControls + 1;
     }
 }
 
-void gather(cstring label) {
+void gatherControls(cstring label) {
     if (label = "ready") {
-        total <- total + 2;
+        totalControls <- totalControls + 2;
     }
 }
 
-u32 pick() {
+u32 pickControls() {
     u32 local <- 5;
     return local[0];
 }
 
-i32 main() {
+u32 runControls() {
     mut u32 held <- 0;
     string<8> text <- "ready";
     cstring word <- "ready";
-    keep(3, held, text);
+    keepControls(3, held, text);
     if (held != 3) {
         return 2;
     }
-    gather(word);
-    total <- total + pick();
-    if (total != 7) {
+    gatherControls(word);
+    totalControls <- totalControls + pickControls();
+    if (totalControls != 7) {
         return 1;
     }
     return 0;

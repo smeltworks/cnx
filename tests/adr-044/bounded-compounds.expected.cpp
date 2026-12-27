@@ -203,37 +203,37 @@ static inline uint8_t cnx_wrap_bounds_u8(uint8_t value, uint8_t low, uint8_t hig
 // update. An atomic is reached by `bounded-compound-atomic-*`, one fixture per
 // form the read-modify-write takes.
 // known only at run time: a constant step of 250 is E0868 (ADR-044)
-uint8_t big = 250U;
+uint8_t bigCompounds = 250U;
 
-/* Scope: Counter */
-static uint8_t Counter__count = 0U;
+/* Scope: CounterCompounds */
+static uint8_t CounterCompounds__count = 0U;
 
-uint8_t Counter__bump(const uint8_t by) {
-    Counter__count = cnx_wrap_bounds_u8(cnx_clamp_add_u8(Counter__count, by), 0U, 9U);
-    return Counter__count;
+uint8_t CounterCompounds__bump(const uint8_t by) {
+    CounterCompounds__count = cnx_wrap_bounds_u8(cnx_clamp_add_u8(CounterCompounds__count, by), 0U, 9U);
+    return CounterCompounds__count;
 }
 
-uint8_t calls = 0U;
+uint8_t callsCompounds = 0U;
 
-uint8_t nextIndex(void) {
-    calls = cnx_clamp_add_u8(calls, 1U);
+uint8_t nextIndexCompounds(void) {
+    callsCompounds = cnx_clamp_add_u8(callsCompounds, 1U);
     return 1U;
 }
 
-void advance(uint8_t& dial) {
+void advanceCompounds(uint8_t& dial) {
     dial = cnx_wrap_bounds_add_u8(dial, 4U, 0U, 9U);
 }
 
-int main(void) {
+uint32_t runCompounds(void) {
     uint8_t digit = 0U;
     uint8_t digitExpanded = 0U;
     digit = cnx_wrap_bounds_sub_u8(digit, 1U, 0U, 9U);
     digitExpanded = cnx_wrap_bounds_sub_u8(digitExpanded, 1U, 0U, 9U);
     if (digit != 9) {
-        return 1;
+        return 1U;
     }
     if (digitExpanded != digit) {
-        return 2;
+        return 2U;
     }
     const uint8_t seven = 7U;
     uint8_t sum = 5U;
@@ -241,30 +241,30 @@ int main(void) {
     sum = cnx_wrap_bounds_add_u8(sum, seven, 0U, 9U);
     sumExpanded = cnx_wrap_bounds_add_u8(sumExpanded, seven, 0U, 9U);
     if (sum != 2) {
-        return 3;
+        return 3U;
     }
     if (sumExpanded != sum) {
-        return 4;
+        return 4U;
     }
     uint8_t bits = 3U;
     uint8_t bitsExpanded = 3U;
     bits = cnx_wrap_bounds_u8(bits | 8U, 0U, 9U);
     bitsExpanded = cnx_wrap_bounds_u8(bitsExpanded | 8U, 0U, 9U);
     if (bits != 1) {
-        return 5;
+        return 5U;
     }
     if (bitsExpanded != bits) {
-        return 6;
+        return 6U;
     }
     uint8_t circle = 20U;
     uint8_t circleExpanded = 20U;
-    circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, big), 10U, 20U);
-    circleExpanded = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circleExpanded, big), 10U, 20U);
+    circle = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circle, bigCompounds), 10U, 20U);
+    circleExpanded = cnx_wrap_bounds_u8(cnx_clamp_add_u8(circleExpanded, bigCompounds), 10U, 20U);
     if (circle != 13) {
-        return 7;
+        return 7U;
     }
     if (circleExpanded != circle) {
-        return 8;
+        return 8U;
     }
     const uint8_t eighty = 80U;
     uint8_t level = 90U;
@@ -272,48 +272,48 @@ int main(void) {
     level = cnx_clamp_bounds_u8(cnx_clamp_add_u8(level, eighty), 0U, 100U);
     levelExpanded = cnx_clamp_bounds_u8(cnx_clamp_add_u8(levelExpanded, eighty), 0U, 100U);
     if (level != 100) {
-        return 9;
+        return 9U;
     }
     if (levelExpanded != level) {
-        return 10;
+        return 10U;
     }
     uint8_t scaled = 60U;
     scaled = cnx_clamp_bounds_u8(cnx_clamp_mul_u8(scaled, 2U), 0U, 100U);
     if (scaled != 100) {
-        return 11;
+        return 11U;
     }
     const uint8_t index = 2U;
     uint8_t digits[4] = {5U, 5U, 5U, 5U};
     digits[index] = 0U;
     digits[index] = cnx_wrap_bounds_sub_u8(digits[index], 1U, 0U, 9U);
     if (digits[index] != 9) {
-        return 12;
+        return 12U;
     }
     /* ADR-044 / Issue #1887: target reached once through a temp (its subscript has a side effect, and the overflow helper reads the element as well as writing it). */
-    { volatile uint8_t* cnx_tmp0 = &digits[nextIndex()]; *cnx_tmp0 = cnx_wrap_bounds_add_u8(*cnx_tmp0, seven, 0U, 9U); }
+    { volatile uint8_t* cnx_tmp0 = &digits[nextIndexCompounds()]; *cnx_tmp0 = cnx_wrap_bounds_add_u8(*cnx_tmp0, seven, 0U, 9U); }
     if (digits[1U] != 2) {
-        return 13;
+        return 13U;
     }
-    if (calls != 1) {
-        return 14;
+    if (callsCompounds != 1) {
+        return 14U;
     }
-    Dial dial = { .tick = 8U };
+    DialCompounds dial = { .tick = 8U };
     dial.tick = cnx_wrap_bounds_add_u8(dial.tick, 3U, 0U, 9U);
     if (dial.tick != 1) {
-        return 15;
+        return 15U;
     }
-    const uint8_t first = Counter__bump(7U);
-    const uint8_t second = Counter__bump(7U);
+    const uint8_t first = CounterCompounds__bump(7U);
+    const uint8_t second = CounterCompounds__bump(7U);
     if (first != 7) {
-        return 16;
+        return 16U;
     }
     if (second != 4) {
-        return 17;
+        return 17U;
     }
     uint8_t turned = 7U;
-    advance(turned);
+    advanceCompounds(turned);
     if (turned != 1) {
-        return 18;
+        return 18U;
     }
     uint8_t visits = 0U;
     uint8_t last = 0U;
@@ -322,7 +322,7 @@ int main(void) {
         last = step;
     }
     if (last != 4) {
-        return 19;
+        return 19U;
     }
     const int8_t minusOne = -1;
     int8_t quotient = -128;
@@ -330,26 +330,26 @@ int main(void) {
     quotient = cnx_wrap_bounds_div_i8(quotient, minusOne, INT8_MIN, 0);
     quotientExpanded = cnx_wrap_bounds_div_i8(quotientExpanded, minusOne, INT8_MIN, 0);
     if (quotient != -1) {
-        return 20;
+        return 20U;
     }
     if (quotientExpanded != quotient) {
-        return 21;
+        return 21U;
     }
     const int8_t plainMinusOne = -1;
     int8_t mixed = -128;
     mixed = cnx_wrap_bounds_i8(cnx_clamp_div_i8(mixed, plainMinusOne), INT8_MIN, 0);
     if (mixed != -2) {
-        return 22;
+        return 22U;
     }
     int8_t remainder = -3;
     remainder = cnx_wrap_bounds_mod_i8(remainder, 2, (-3), 3);
     if (remainder != -1) {
-        return 23;
+        return 23U;
     }
     uint32_t wide = 4294967294U;
     wide = cnx_wrap_bounds_add_u32(wide, 1U, 0U, 4294967294U);
     if (wide != 0) {
-        return 24;
+        return 24U;
     }
-    return 0;
+    return 0U;
 }

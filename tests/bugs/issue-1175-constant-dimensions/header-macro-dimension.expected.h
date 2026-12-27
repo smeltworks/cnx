@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "buf-size.h"
+#include "../../../../../tests/bugs/issue-1175-constant-dimensions/buf-size.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -15,6 +15,9 @@ extern "C" {
 
 /* External variables */
 extern const uint8_t macroBuf[BUF_SIZE + 1];
+
+/* Function prototypes */
+void entryHeaderMacro(void);
 
 #ifdef __cplusplus
 }

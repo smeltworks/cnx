@@ -13,13 +13,14 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Counter__reset(void);
-void Counter__increment(void);
-void Counter__add(const uint32_t amount);
-uint32_t Counter__get(void);
+void CounterSimpleScope__reset(void);
+void CounterSimpleScope__increment(void);
+void CounterSimpleScope__add(const uint32_t amount);
+uint32_t CounterSimpleScope__get(void);
 void Temperature__set(const int32_t temp);
 int32_t Temperature__getCelsius(void);
 int32_t Temperature__getFahrenheit(void);
+uint32_t runSimpleScope(void);
 
 #ifdef __cplusplus
 }

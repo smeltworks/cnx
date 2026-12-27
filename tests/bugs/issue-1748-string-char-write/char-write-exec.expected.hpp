@@ -13,17 +13,20 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Pkt {
+typedef struct PktCharExec {
     uint8_t bits;
     char name[9];
-} Pkt;
+} PktCharExec;
 
 /* External variables */
-extern Pkt gp;
-extern Pkt parr[2];
-extern char names[2][9];
-extern char s[9];
-extern const char t[9];
+extern PktCharExec gpCharExec;
+extern PktCharExec parrCharExec[2];
+extern char namesCharExec[2][9];
+extern char sCharExec[9];
+extern const char tCharExec[9];
+
+/* Function prototypes */
+uint32_t runCharExec(void);
 
 #ifdef __cplusplus
 }

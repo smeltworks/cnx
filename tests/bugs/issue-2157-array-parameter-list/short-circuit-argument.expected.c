@@ -29,11 +29,11 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // test-execution
 // #2161 review: a list passed for an array parameter is evaluated where it
 // stands, as any argument is. Under `&&` and `?:` it is not evaluated when
-// its operand is not, so `bump()` runs only where the call does.
-uint32_t calls = 0U;
+// its operand is not, so `bumpCircuit()` runs only where the call does.
+uint32_t callsCircuit = 0U;
 
-uint8_t bump(void) {
-    calls = cnx_clamp_add_u32(calls, 1U);
+uint8_t bumpCircuit(void) {
+    callsCircuit = cnx_clamp_add_u32(callsCircuit, 1U);
     return 1U;
 }
 
@@ -41,30 +41,30 @@ uint32_t sumTwo(const uint8_t b[2]) {
     return cnx_clamp_add_u8(b[0U], b[1U]);
 }
 
-uint32_t probe(const uint32_t i) {
+uint32_t probeCircuit(const uint32_t i) {
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const bool ok = i < 2 && sumTwo((const uint8_t[2]){bump(), 0U}) > 0;
+    const bool ok = i < 2 && sumTwo((const uint8_t[2]){bumpCircuit(), 0U}) > 0;
     /* ADR-035 / Issue #2157: a list for an array parameter is an array of the parameter's shape, written where the argument stands. */
-    const uint32_t t = (i < 2) ? sumTwo((const uint8_t[2]){bump(), 0U}) : 0U;
+    const uint32_t t = (i < 2) ? sumTwo((const uint8_t[2]){bumpCircuit(), 0U}) : 0U;
     if (ok == true) {
         return t;
     }
     return 0U;
 }
 
-int main(void) {
-    const uint32_t skipped = probe(5U);
+uint32_t runCircuit(void) {
+    const uint32_t skipped = probeCircuit(5U);
     if (skipped != 0) {
         return 1U;
     }
-    if (calls != 0) {
+    if (callsCircuit != 0) {
         return 2U;
     }
-    const uint32_t taken = probe(1U);
+    const uint32_t taken = probeCircuit(1U);
     if (taken != 1) {
         return 3U;
     }
-    if (calls != 2) {
+    if (callsCircuit != 2) {
         return 4U;
     }
     return 0U;

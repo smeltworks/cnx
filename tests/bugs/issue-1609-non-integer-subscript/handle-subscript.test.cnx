@@ -7,7 +7,7 @@
 // array of handles, and two handles compared (ADR-030).
 #include "port-api.h"
 
-i32 main() {
+i32 entryHandle() {
     mut Port local <- port_open();
     mut Port other <- port_open();
     mut u8 bit <- 0;

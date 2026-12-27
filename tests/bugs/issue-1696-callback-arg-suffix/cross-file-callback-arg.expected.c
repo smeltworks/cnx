@@ -13,19 +13,19 @@
 
 #include <stdint.h>
 
-/* Scope: Bus */
-static const remoteSink_fp Bus__listener = remoteSink;
+/* Scope: BusArg */
+static const remoteSinkRemote_fp BusArg__listener = remoteSinkRemote;
 
-uint64_t Bus__fire(void) {
-    const uint64_t r = Bus__listener(5U);
+uint64_t BusArg__fire(void) {
+    const uint64_t r = BusArg__listener(5U);
     return r;
 }
 
-int main(void) {
-    const remoteSink_fp cb = remoteSink;
+uint32_t runArg(void) {
+    const remoteSinkRemote_fp cb = remoteSinkRemote;
     const uint64_t big = cb(12U);
-    const uint64_t control = remoteSink(12U);
-    const uint64_t fired = Bus__fire();
+    const uint64_t control = remoteSinkRemote(12U);
+    const uint64_t fired = BusArg__fire();
     if (big != 12) {
         return 1U;
     }

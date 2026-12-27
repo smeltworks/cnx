@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef void (*onTick_fp)(const uint32_t);
+typedef void (*onTickStructCallback_fp)(const uint32_t);
 
 /* Struct definitions */
 typedef struct Sched__PubHolder {
-    onTick_fp cb;
+    onTickStructCallback_fp cb;
     uint32_t n;
 } Sched__PubHolder;
 
 /* Function prototypes */
-void onTick(const uint32_t v);
+void onTickStructCallback(const uint32_t v);
 uint32_t Sched__countPrivate(void);
+int32_t entryStructCallback(void);
 
 #ifdef __cplusplus
 }

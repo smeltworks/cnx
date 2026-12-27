@@ -14,7 +14,7 @@ scope Lights {
     }
 }
 
-u32 main() {
+u32 runConstructed() {
     u8 level <- Lights.level();
     if (level != 7) {
         return 1;

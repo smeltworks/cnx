@@ -4,10 +4,10 @@
 
 scope NestedExtEnum {
     public struct Config {
-        ELevel level;
+        ELevelLevel2 level;
     }
 }
 
-void setMedium(mut NestedExtEnum.Config cfg) {
-    cfg.level <- ELevel.LEVEL_MEDIUM;
+void setMediumLevel1(mut NestedExtEnum.Config cfg) {
+    cfg.level <- ELevelLevel2.LEVEL_MEDIUM;
 }

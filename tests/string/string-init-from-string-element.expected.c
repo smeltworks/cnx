@@ -29,13 +29,13 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // #1731 sweep: a declaration initialized from one whole string is the same
 // copy an assignment makes, whatever spells the source. `names[0]` used to
 // be read as a one-character substring of `names` (`strncpy(t, names + 0, 1)`).
-Cfg c = {0};
+CfgInitFrom cInitFrom = {0};
 
-int main(void) {
+uint32_t runInitFrom(void) {
     // cppcheck-suppress misra-c2012-9.3
     // cppcheck-suppress misra-c2012-9.4
     const char names[2][9] = {"n0", "n1"};
-    cnx_string_copy(c.name, "cn", 8U);
+    cnx_string_copy(cInitFrom.name, "cn", 8U);
     const char s[9] = "sv";
     char fromElement[9] = "";
     cnx_string_copy(fromElement, names[1], 8U);
@@ -43,7 +43,7 @@ int main(void) {
         return 1U;
     }
     char fromField[9] = "";
-    cnx_string_copy(fromField, c.name, 8U);
+    cnx_string_copy(fromField, cInitFrom.name, 8U);
     if (strcmp(fromField, "cn") != 0) {
         return 2U;
     }

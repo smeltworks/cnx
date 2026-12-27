@@ -12,13 +12,13 @@
 #include "Config.hpp"
 #include "Modifier.hpp"
 
-/* Scope: Handler */
+/* Scope: HandlerHan */
 
-void Handler__passThrough(Config& config) {
+void HandlerHan__passThrough(ConfigCo& config) {
     Modifier__reset(config);
 }
 
-int main(void) {
-    Config c = { .value = 0U };
-    Handler__passThrough(c);
+void entryHan(void) {
+    ConfigCo c = { .value = 0U };
+    HandlerHan__passThrough(c);
 }

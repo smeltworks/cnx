@@ -14,32 +14,33 @@ extern "C" {
 
 /* Enumerations */
 typedef enum {
-    Mode__FAST = 1,
-    Mode__SLOW = 2
-} Mode;
+    ModeDeclaration__FAST = 1,
+    ModeDeclaration__SLOW = 2
+} ModeDeclaration;
 
 /* Callback typedefs */
-typedef void (*onTick_fp)(void);
+typedef void (*onTickDeclaration_fp)(void);
 
 /* Struct definitions */
-typedef struct Slot {
-    Mode mode;
-    onTick_fp handler;
+typedef struct SlotDeclaration {
+    ModeDeclaration mode;
+    onTickDeclaration_fp handler;
     uint8_t tag;
-} Slot;
-typedef struct Holder {
-    Slot inner;
+} SlotDeclaration;
+typedef struct HolderDeclaration {
+    SlotDeclaration inner;
     uint8_t count;
-} Holder;
+} HolderDeclaration;
 
 /* External variables */
-extern uint8_t ticks;
+extern uint8_t ticksDeclaration;
 
 /* Function prototypes */
-void onTick(void);
+void onTickDeclaration(void);
+uint32_t runDeclaration(void);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Slot Slot_init(void);
-Holder Holder_init(void);
+SlotDeclaration SlotDeclaration_init(void);
+HolderDeclaration HolderDeclaration_init(void);
 
 #ifdef __cplusplus
 }

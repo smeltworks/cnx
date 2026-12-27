@@ -6,23 +6,28 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Enumerations */
 typedef enum {
-    Status__IDLE = 0,
-    Status__RUNNING = 1,
-    Status__PAUSED = 2,
-    Status__STOPPED = 3
-} Status;
+    StatusSimpleEnum__IDLE = 0,
+    StatusSimpleEnum__RUNNING = 1,
+    StatusSimpleEnum__PAUSED = 2,
+    StatusSimpleEnum__STOPPED = 3
+} StatusSimpleEnum;
 typedef enum {
-    Priority__LOW = 1,
-    Priority__MEDIUM = 5,
-    Priority__HIGH = 10,
-    Priority__CRITICAL = 100
-} Priority;
+    PrioritySimpleEnum__LOW = 1,
+    PrioritySimpleEnum__MEDIUM = 5,
+    PrioritySimpleEnum__HIGH = 10,
+    PrioritySimpleEnum__CRITICAL = 100
+} PrioritySimpleEnum;
+
+/* Function prototypes */
+uint32_t runSimpleEnum(void);
 
 #ifdef __cplusplus
 }

@@ -4,16 +4,16 @@
 // typer leaves a string literal untyped, so these had no subject, no rule
 // fired, and the C was `"Hello".value_char_count` -- exit 0, and gcc rejects it.
 
-string<8> text <- "hi";
-bool flag <- true;
+string<8> textLiteral <- "hi";
+bool flagLiteral <- true;
 
 // NEGATIVE CONTROLS -- the same properties on declared values.
-u32 okCharCount() {
-    return text.value_char_count;
+u32 okCharCountLiteral() {
+    return textLiteral.value_char_count;
 }
 
 u32 okBitLength() {
-    return flag.type_bit_length;
+    return flagLiteral.type_bit_length;
 }
 
 // THE ASSERTIONS.

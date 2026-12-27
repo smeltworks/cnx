@@ -26,27 +26,27 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // that is written says `mut`. A read-only global passes to a read-only
 // parameter, and a `mut` local is written by assignment, by a `mut`
 // parameter and as a `for` variable.
-extern const uint32_t LIMIT = 5U;
+extern const uint32_t LIMITOnly = 5U;
 
-void bump(uint32_t& v) {
+void bumpOnly(uint32_t& v) {
     v = cnx_clamp_add_u32(v, 1U);
 }
 
-uint32_t readOnly(const uint32_t value) {
+uint32_t readOnlyOnly(const uint32_t value) {
     return cnx_clamp_add_u32(value, 1U);
 }
 
-int main(void) {
+uint32_t runOnly(void) {
     uint32_t count = 0U;
-    count = cnx_clamp_add_u32(count, LIMIT);
+    count = cnx_clamp_add_u32(count, LIMITOnly);
     if (count != 5) {
         return 1U;
     }
-    bump(count);
+    bumpOnly(count);
     if (count != 6) {
         return 2U;
     }
-    const uint32_t next = readOnly(LIMIT);
+    const uint32_t next = readOnlyOnly(LIMITOnly);
     if (next != 6) {
         return 3U;
     }

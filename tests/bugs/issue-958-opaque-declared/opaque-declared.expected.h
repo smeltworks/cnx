@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "opaque.h"
+#include "../../../../../tests/bugs/issue-958-opaque-declared/opaque.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -16,7 +16,7 @@ extern "C" {
 extern widget_t* gw;
 
 /* Function prototypes */
-void f(void);
+void fOpaque(void);
 
 #ifdef __cplusplus
 }

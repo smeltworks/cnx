@@ -3,7 +3,7 @@
 #include "Config.cnx"
 
 scope ZModifier {
-    public void reset(mut Config c) {
+    public void reset(mut ConfigCppConfig c) {
         c.value <- 42;
     }
 }

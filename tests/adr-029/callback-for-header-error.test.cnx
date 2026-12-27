@@ -4,52 +4,52 @@
 // E0879 and E0880 matrices, same file. The loop variable's initializer is a
 // callback slot, and so is an argument of a call in that initializer.
 
-struct Pixel {
+struct PixelCallbackFor {
     u32 v;
 }
 
-void onDown(Pixel p) {}
+void onDownCallbackFor(PixelCallbackFor p) {}
 
-void onUp(Pixel p) {}
+void onUpCallbackFor(PixelCallbackFor p) {}
 
 // Not used as anyone's field type.
-void plain(Pixel p) {}
+void plainCallbackFor(PixelCallbackFor p) {}
 
-// Differs in return type from onDown.
-u32 mismatched(Pixel p) {
+// Differs in return type from onDownCallbackFor.
+u32 mismatchedCallbackFor(PixelCallbackFor p) {
     return 0;
 }
 
-struct Handler {
-    onDown down;
-    onUp up;
+struct HandlerCallbackFor {
+    onDownCallbackFor down;
+    onUpCallbackFor up;
 }
 
-u32 countDown(onDown cb) {
+u32 countDownCallbackFor(onDownCallbackFor cb) {
     return 0;
 }
 
-mut u32 passes <- 0;
+mut u32 passesCallbackFor <- 0;
 
-void main() {
+void entryCallbackFor() {
     // NEGATIVE CONTROL -- a plain function of the right signature: silent in
     // both slots.
-    for (onDown okVar <- plain; passes < 1; passes +<- 1) {}
-    for (mut u32 i <- countDown(plain); i < 1; i +<- 1) {}
+    for (onDownCallbackFor okVar <- plainCallbackFor; passesCallbackFor < 1; passesCallbackFor +<- 1) {}
+    for (mut u32 i <- countDownCallbackFor(plainCallbackFor); i < 1; i +<- 1) {}
 
     // ASSERTION 1 -- E0879: the loop variable's initializer has the wrong
     // signature.
-    for (onDown badVar <- mismatched; passes < 1; passes +<- 1) {}
+    for (onDownCallbackFor badVar <- mismatchedCallbackFor; passesCallbackFor < 1; passesCallbackFor +<- 1) {}
 
     // ASSERTION 2 -- E0879: an argument in the initializer has the wrong
     // signature.
-    for (mut u32 j <- countDown(mismatched); j < 1; j +<- 1) {}
+    for (mut u32 j <- countDownCallbackFor(mismatchedCallbackFor); j < 1; j +<- 1) {}
 
     // ASSERTION 3 -- E0880: another field type in the loop variable's
     // initializer.
-    for (onDown otherVar <- onUp; passes < 1; passes +<- 1) {}
+    for (onDownCallbackFor otherVar <- onUpCallbackFor; passesCallbackFor < 1; passesCallbackFor +<- 1) {}
 
     // ASSERTION 4 -- E0880: another field type as an argument in the
     // initializer.
-    for (mut u32 k <- countDown(onUp); k < 1; k +<- 1) {}
+    for (mut u32 k <- countDownCallbackFor(onUpCallbackFor); k < 1; k +<- 1) {}
 }

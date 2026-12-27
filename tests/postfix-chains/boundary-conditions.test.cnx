@@ -10,47 +10,52 @@ scope BoundaryTest {
     }
 }
 
-mut BoundaryTest.Data[16] items <- [{ byte: 0, word: 0, dword: 0, qword: 0 }*]; // Max reasonable array size for testing
+mut BoundaryTest.Data[16] itemsBoundary <- [{
+    byte: 0,
+    word: 0,
+    dword: 0,
+    qword: 0
+}*]; // Max reasonable array size for testing
 
-void main() {
+void entryBoundary() {
 
     // Test maximum bit indices for each type
 
     // u8: bits 0-7
-    items[0].byte <- 0xFF;
-    items[0].byte[0] <- true; // First bit
-    items[0].byte[7] <- false; // Last bit
+    itemsBoundary[0].byte <- 0xFF;
+    itemsBoundary[0].byte[0] <- true; // First bit
+    itemsBoundary[0].byte[7] <- false; // Last bit
 
-    bool b0 <- items[0].byte[0];
-    bool b7 <- items[0].byte[7];
+    bool b0 <- itemsBoundary[0].byte[0];
+    bool b7 <- itemsBoundary[0].byte[7];
 
     // u16: bits 0-15
-    items[0].word <- 0xFFFF;
-    items[0].word[0] <- true;
-    items[0].word[15] <- false; // Last bit of u16
+    itemsBoundary[0].word <- 0xFFFF;
+    itemsBoundary[0].word[0] <- true;
+    itemsBoundary[0].word[15] <- false; // Last bit of u16
 
-    bool w0 <- items[0].word[0];
-    bool w15 <- items[0].word[15];
+    bool w0 <- itemsBoundary[0].word[0];
+    bool w15 <- itemsBoundary[0].word[15];
 
     // u32: bits 0-31
-    items[0].dword <- 0xFFFFFFFF;
-    items[0].dword[0] <- true;
-    items[0].dword[31] <- false; // Last bit of u32
+    itemsBoundary[0].dword <- 0xFFFFFFFF;
+    itemsBoundary[0].dword[0] <- true;
+    itemsBoundary[0].dword[31] <- false; // Last bit of u32
 
-    bool d0 <- items[0].dword[0];
-    bool d31 <- items[0].dword[31];
+    bool d0 <- itemsBoundary[0].dword[0];
+    bool d31 <- itemsBoundary[0].dword[31];
 
     // u64: bits 0-30 (testing bit 30 to avoid codegen issue with 1<<63/62)
-    items[0].qword <- 0;
-    items[0].qword[0] <- true;
-    items[0].qword[30] <- true;
+    itemsBoundary[0].qword <- 0;
+    itemsBoundary[0].qword[0] <- true;
+    itemsBoundary[0].qword[30] <- true;
 
-    bool q0 <- items[0].qword[0];
-    bool q30 <- items[0].qword[30];
+    bool q0 <- itemsBoundary[0].qword[0];
+    bool q30 <- itemsBoundary[0].qword[30];
 
     // Test maximum array indices
-    items[15].byte <- 0xAA; // Last element
-    u8 lastByte <- items[15].byte;
+    itemsBoundary[15].byte <- 0xAA; // Last element
+    u8 lastByte <- itemsBoundary[15].byte;
 
     // Multi-bit ranges at boundaries
 
@@ -75,13 +80,13 @@ void main() {
     bool maxBit <- maxBitTest[31];
 
     // Complex chain with maximum indices
-    items[15].dword <- 0xFFFFFFFF;
-    items[15].dword[31] <- false;
-    bool complexMax <- items[15].dword[31];
+    itemsBoundary[15].dword <- 0xFFFFFFFF;
+    itemsBoundary[15].dword[31] <- false;
+    bool complexMax <- itemsBoundary[15].dword[31];
 
     // Zero indices (edge case)
-    items[0].byte[0] <- true;
-    bool zeroIdx <- items[0].byte[0];
+    itemsBoundary[0].byte[0] <- true;
+    bool zeroIdx <- itemsBoundary[0].byte[0];
 
     // Consecutive bit access
     mut u8 consecutive <- 0xFF;

@@ -1,10 +1,10 @@
-// Includes nothing: every value belongs to provider.cnx's part of `Dev`, or to
+// Includes nothing: every value belongs to provider.cnx's part of `DevCalls`, or to
 // a scope only provider.cnx declares. Each is an E0427.
-scope Dev {
+scope DevCalls {
     mut u8 mine <- 0;
 
     public u32 readsRegister() {
-        return this.CTRL.DATA;
+        return this.CTRLOwn.DATA;
     }
 
     public u8 readsVariable() {
@@ -12,7 +12,7 @@ scope Dev {
     }
 
     public u8 readsConstant() {
-        return LIMIT;
+        return LIMITOwn;
     }
 
     // Negative control: this file's own part of the scope
@@ -23,5 +23,5 @@ scope Dev {
 }
 
 u8 readsScope() {
-    return Gauge.dial;
+    return GaugeProvider.dial;
 }

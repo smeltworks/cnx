@@ -6,14 +6,14 @@
  * Header file for cross-language interoperability
  */
 
-#include "opaque-dev.h"
+#include "../../../../tests/adr-071/opaque-dev.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* External variables */
-extern const Dev* G;
+extern const Dev* GGlobal;
 
 #ifdef __cplusplus
 }

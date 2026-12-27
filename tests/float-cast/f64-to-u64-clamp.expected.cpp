@@ -3,13 +3,15 @@
  * A safer C for embedded systems
  */
 
+#include "f64-to-u64-clamp.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: f64 to u64 cast should clamp negative values to 0
 // Note: f64 can't represent values > UINT64_MAX precisely, so we test negative clamping
-int main(void) {
+uint32_t runF64U64(void) {
     const double negative = -100.0;
     const double in_range = 1000000000000.0;
     uint64_t result = ((negative) >= ((double)UINT64_MAX) ? static_cast<uint64_t>(UINT64_MAX) : (negative) < 0.0 ? static_cast<uint64_t>(0) : static_cast<uint64_t>((negative)));

@@ -1,7 +1,7 @@
 // test-execution
 // Tests: i64 as array element type
 // Coverage: Section 1.2 i64 array element type
-u32 main() {
+u32 runI64Array() {
     // Basic i64 array with initialization
     i64[5] values <- [
         -9223372036854775808,

@@ -1,22 +1,22 @@
 // test-execution
 // Regression test: reading array members within structs in loops
 // Verifies postfix chain ordering: cfg.items[i].value
-struct Item {
+struct ItemMemberRead {
     u32 value;
     u8 flags;
 }
 
-struct Container {
-    Item[3] items;
+struct ContainerMemberRead {
+    ItemMemberRead[3] items;
 }
 
-i32 main() {
-    mut Container cfg;
+u32 runMemberRead() {
+    mut ContainerMemberRead cfg;
 
     // Initialize array items through intermediate variables
-    Item item0 <- { value: 100, flags: 0 };
-    Item item1 <- { value: 200, flags: 0 };
-    Item item2 <- { value: 300, flags: 0 };
+    ItemMemberRead item0 <- { value: 100, flags: 0 };
+    ItemMemberRead item1 <- { value: 200, flags: 0 };
+    ItemMemberRead item2 <- { value: 300, flags: 0 };
     cfg.items[0] <- item0;
     cfg.items[1] <- item1;
     cfg.items[2] <- item2;

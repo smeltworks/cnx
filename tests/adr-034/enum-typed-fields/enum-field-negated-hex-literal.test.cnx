@@ -10,19 +10,19 @@
 // The same written as C reads it, `0x80000002 % 0x7FFFFFFF`, is judged:
 // its MODE bits are 3, E0428.
 
-enum Mode {
+enum ModeNegated {
     Idle,
     Run,
     Fault
 }
 
-bitmap8 Control {
-    Mode MODE[2],
+bitmap8 ControlNegated {
+    ModeNegated MODE[2],
     COUNT[6]
 }
 
-u32 main() {
-    Control c <- 0x80000002 % -0x80000001;
+u32 runNegated() {
+    ControlNegated c <- 0x80000002 % -0x80000001;
     u8 bits <- c;
     if (bits != 0x03) {
         return 1;

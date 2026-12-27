@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "u16-compound-assign.test.hpp"
+
 #include <stdint.h>
 
 // ADR-044: Overflow helper functions
@@ -33,7 +35,7 @@ static inline uint16_t cnx_clamp_sub_u16(uint16_t a, uint32_t b) {
 // Validates: All 10 compound operators (+<-, -<-, *<-, /<-, %<-, &<-, |<-, ^<-, <<<-, >><-)
 // Coverage: Issue #22 - Complete compound assignment operator coverage
 // Range: 0 to 65535
-int main(void) {
+uint32_t runU16Assign(void) {
     uint16_t val = 30000U;
     val = cnx_clamp_add_u16(val, 20000U);
     if (val != 50000) {

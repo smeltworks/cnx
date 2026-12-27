@@ -7,15 +7,15 @@
 // CONTROL: Lim.M, from (u32)3.99, is 3 -- the cast truncates, it does not round.
 #include "float-cast-limits.cnx"
 
-u8[N] two;
-u8[Lim.M] three;
-u8[(u32)F] fromFloat;
+u8[NFloat] twoFloatImported;
+u8[LimFloat.M] threeFloatImported;
+u8[(u32)FFloat] fromFloat;
 
-u32 main() {
-    if (two.type_element_count != 2) {
+u32 runFloatImported() {
+    if (twoFloatImported.type_element_count != 2) {
         return 1;
     }
-    if (three.type_element_count != 3) {
+    if (threeFloatImported.type_element_count != 3) {
         return 2;
     }
     if (fromFloat.type_element_count != 2) {

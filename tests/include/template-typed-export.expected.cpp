@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "template-typed-export.test.hpp"
+
 // test-cpp-only
 // test-adr: 010
 // ADR-010: a file gives the file that includes it its public declarations,
@@ -12,5 +14,5 @@
 // includes.
 #include "template-typed-export-helper.hpp"
 
-int main(void) {
+void entryExport(void) {
 }

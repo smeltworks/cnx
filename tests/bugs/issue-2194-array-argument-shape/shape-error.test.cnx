@@ -5,45 +5,45 @@
 // exit 0, and the callee read past a shorter one.
 #include "readers.cnx"
 
-u8 third(u8[4] buf) {
+u8 thirdShape(u8[4] buf) {
     return buf[2];
 }
 
-u8 corner(u8[2][2] m) {
+u8 cornerShape(u8[2][2] m) {
     return m[1][1];
 }
 
-u8 initial(string<8>[2] names) {
+u8 initialShape(string<8>[2] names) {
     return (u8)names[0][0];
 }
 
-u8[2] small <- [1, 2];
-u8[6] wide <- [1, 2, 3, 4, 5, 6];
-u8[4] exact <- [1, 2, 3, 4];
+u8[2] smallShape <- [1, 2];
+u8[6] wideShape <- [1, 2, 3, 4, 5, 6];
+u8[4] exactShape <- [1, 2, 3, 4];
 u8[2][3] wideRows <- [[1, 2, 3], [4, 5, 6]];
-u8[2][2] square <- [[1, 2], [3, 4]];
-string<8>[2] labels <- ["ab", "cd"];
+u8[2][2] squareShape <- [[1, 2], [3, 4]];
+string<8>[2] labelsShape <- ["ab", "cd"];
 
-void f() {
+void fShape() {
     // NEGATIVE CONTROL -- an array of the parameter's shape, at each callee.
-    u8 ok <- third(exact);
-    u8 okRows <- corner(square);
-    u8 okIncluded <- fourth(exact);
-    u8 okStrings <- initial(labels);
+    u8 ok <- thirdShape(exactShape);
+    u8 okRows <- cornerShape(squareShape);
+    u8 okIncluded <- fourthReaders(exactShape);
+    u8 okStrings <- initialShape(labelsShape);
 
     // ASSERTION 1 -- a shorter array.
-    u8 a <- third(small);
+    u8 a <- thirdShape(smallShape);
     // ASSERTION 2 -- a longer array.
-    u8 b <- third(wide);
+    u8 b <- thirdShape(wideShape);
     // ASSERTION 3 -- a different inner size.
-    u8 c <- corner(wideRows);
+    u8 c <- cornerShape(wideRows);
     // ASSERTION 4 -- a callee declared across an include.
-    u8 d <- fourth(small);
+    u8 d <- fourthReaders(smallShape);
 
     // NEGATIVE CONTROL -- a ternary whose arms both have the parameter's shape.
-    u8 okTernary <- third((exact[0] = 1) ? exact : exact);
+    u8 okTernary <- thirdShape((exactShape[0] = 1) ? exactShape : exactShape);
     // ASSERTION 5 -- a ternary's arm of a shorter shape.
-    u8 e <- third((exact[0] = 1) ? exact : small);
+    u8 e <- thirdShape((exactShape[0] = 1) ? exactShape : smallShape);
     // ASSERTION 6 -- a ternary's arm that is a list, which is not passed as it stands.
-    u8 g <- third((exact[0] = 1) ? [1, 2, 3, 4] : exact);
+    u8 g <- thirdShape((exactShape[0] = 1) ? [1, 2, 3, 4] : exactShape);
 }

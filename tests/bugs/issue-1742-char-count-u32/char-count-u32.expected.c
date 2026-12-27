@@ -3,6 +3,8 @@
  * A safer C for embedded systems
  */
 
+#include "char-count-u32.test.h"
+
 #include <stdint.h>
 #include <string.h>
 
@@ -22,7 +24,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // test-execution
 // Issue #1742: .value_char_count is a u32 operand. Uncached, it is written as
 // (uint32_t) strlen(...), stored without narrowing, and adds as a u32.
-int main(void) {
+uint32_t runCount(void) {
     const char a[9] = "ab";
     const char b[9] = "xyz";
     const uint32_t first = (uint32_t) strlen(a);

@@ -1,7 +1,7 @@
 // test-error
 // test-adr: 068
 // Coverage: ADR-068 / #1075 - always-true relational literal condition (E0707)
-void run() {
+void runRel() {
     u8 state <- 0;
     // NEGATIVE CONTROL -- an always-FALSE literal comparison is #1076's, not
     // this rule's; it must stay silent here.

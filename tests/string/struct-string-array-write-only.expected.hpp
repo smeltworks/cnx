@@ -6,14 +6,19 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Config {
+typedef struct ConfigWriteOnly {
     char items[3][9];
-} Config;
+} ConfigWriteOnly;
+
+/* Function prototypes */
+uint32_t runWriteOnly(void);
 
 #ifdef __cplusplus
 }

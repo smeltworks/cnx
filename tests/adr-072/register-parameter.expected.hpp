@@ -13,49 +13,50 @@ extern "C" {
 #endif
 
 /* Registers (ADR-072) */
-typedef struct GpioPort {
+typedef struct GpioPortParameter {
     volatile uint32_t DR;
     uint8_t RESERVED__0x04[20];
     volatile uint32_t ISR;
-} GpioPort;
+} GpioPortParameter;
 
-typedef struct Uart {
+typedef struct UartParameter {
     union {
         volatile const uint8_t RBR;
         volatile uint8_t THR;
     } AT__0x00;
     uint8_t RESERVED__0x01[4];
     volatile const uint8_t LSR;
-} Uart;
+} UartParameter;
 
-/* Register: GPIO1 @ 0x401B8000U */
-#define GPIO1__DR (*(volatile uint32_t*)(0x401B8000U))
-#define GPIO1__ISR (*(volatile uint32_t*)(0x401B8018U))
+/* Register: GPIO1Parameter @ 0x401B8000U */
+#define GPIO1Parameter__DR (*(volatile uint32_t*)(0x401B8000U))
+#define GPIO1Parameter__ISR (*(volatile uint32_t*)(0x401B8018U))
 
-/* Register: GPIO2 @ 0x401BC000U */
-#define GPIO2__DR (*(volatile uint32_t*)(0x401BC000U))
-#define GPIO2__ISR (*(volatile uint32_t*)(0x401BC018U))
+/* Register: GPIO2Parameter @ 0x401BC000U */
+#define GPIO2Parameter__DR (*(volatile uint32_t*)(0x401BC000U))
+#define GPIO2Parameter__ISR (*(volatile uint32_t*)(0x401BC018U))
 
-/* Register: UART0 @ 0x40001000U */
-#define UART0__RBR (*(volatile uint8_t const *)(0x40001000U))
-#define UART0__THR (*(volatile uint8_t*)(0x40001000U))
-#define UART0__LSR (*(volatile uint8_t const *)(0x40001005U))
+/* Register: UART0Parameter @ 0x40001000U */
+#define UART0Parameter__RBR (*(volatile uint8_t const *)(0x40001000U))
+#define UART0Parameter__THR (*(volatile uint8_t*)(0x40001000U))
+#define UART0Parameter__LSR (*(volatile uint8_t const *)(0x40001005U))
 
-typedef struct Board__Port {
+typedef struct BoardParameter__Port {
     volatile uint32_t DR;
-} Board__Port;
+} BoardParameter__Port;
 
-/* Register: Board__P1 @ 0x40000000U */
-#define Board__P1__DR (*(volatile uint32_t*)(0x40000000U))
+/* Register: BoardParameter__P1 @ 0x40000000U */
+#define BoardParameter__P1__DR (*(volatile uint32_t*)(0x40000000U))
 
 /* Function prototypes */
-void setPin(GpioPort* port, const uint8_t pin);
-void setAndClear(GpioPort* port, const uint8_t pin);
-void send(Uart* u, const uint8_t b);
-uint8_t status(Uart* u);
-void Board__bare(Board__Port* p);
-void Board__viaThis(Board__Port* p);
-void qualified(Board__Port* p);
+void setPin(GpioPortParameter* port, const uint8_t pin);
+void setAndClear(GpioPortParameter* port, const uint8_t pin);
+void sendParameter(UartParameter* u, const uint8_t b);
+uint8_t statusParameter(UartParameter* u);
+void BoardParameter__bare(BoardParameter__Port* p);
+void BoardParameter__viaThis(BoardParameter__Port* p);
+void qualifiedParameter(BoardParameter__Port* p);
+uint32_t runParameter(void);
 
 #ifdef __cplusplus
 }

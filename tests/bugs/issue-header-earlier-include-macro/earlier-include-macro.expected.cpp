@@ -11,25 +11,25 @@
 // - generated: a macro declares it under the same SENSOR_WIDE, size 6
 // - frame: config-then-buffer.h sets FRAME_WIDE, then includes frame-buffer.h
 // - log_buffer: optional-config.h never opens wide-config.h, so C reads [4]
-#include "lib/sensor-config.h"
-#include "lib/sensor-buffer.h"
-#include "lib/generated-buffer.h"
-#include "lib/config-then-buffer.h"
-#include "lib/frame-buffer.h"
-#include "lib/optional-config.h"
-#include "lib/log-buffer.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-config.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-buffer.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/generated-buffer.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/config-then-buffer.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/frame-buffer.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/optional-config.h"
+#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/log-buffer.h"
 
 #include <stdint.h>
 
-uint8_t copy[8] = {};
+uint8_t copyEarlierInclude[8] = {};
 
-uint8_t made[6] = {};
+uint8_t madeEarlierInclude[6] = {};
 
-uint8_t frames[8] = {};
+uint8_t framesEarlierInclude[8] = {};
 
-uint8_t logs[4] = {};
+uint8_t logsEarlierInclude[4] = {};
 
-int main(void) {
+uint32_t runEarlierInclude(void) {
     if (8 != 8) {
         return 1U;
     }
@@ -42,8 +42,8 @@ int main(void) {
     if (4 != 4) {
         return 4U;
     }
-    copy[7] = 3U;
-    if (copy[7U] != 3) {
+    copyEarlierInclude[7] = 3U;
+    if (copyEarlierInclude[7U] != 3) {
         return 5U;
     }
     return 0U;

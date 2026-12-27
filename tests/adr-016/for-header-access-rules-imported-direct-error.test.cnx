@@ -8,12 +8,12 @@
 #include "scope-rules-lib.cnx"
 
 // Gate reopened here, so its own members are reached from inside it.
-scope Gate {
+scope GateLib {
     u32 selfCount() {
         mut u32 n <- 0;
         // ASSERTION 1 -- E0435: the scope's own imported member reached
         // through the scope's name.
-        for (mut u32 i <- Gate.width; i < 10; i +<- 1) {
+        for (mut u32 i <- GateLib.width; i < 10; i +<- 1) {
             n +<- 1;
         }
         // NEGATIVE CONTROL -- the sanctioned spelling.
@@ -24,7 +24,7 @@ scope Gate {
     }
 }
 
-scope Painter {
+scope PainterForHeader {
     u32 EShade <- 1;
 
     u32 shadeCount() {
@@ -42,20 +42,20 @@ scope Painter {
     }
 }
 
-u32 outsideCount() {
+u32 outsideCountForHeader() {
     mut u32 n <- 0;
     // ASSERTION 3 -- E0436: the imported scope's private member reached from
     // outside it.
-    for (mut u32 i <- Gate.code; i < 10; i +<- 1) {
+    for (mut u32 i <- GateLib.code; i < 10; i +<- 1) {
         n +<- 1;
     }
     // NEGATIVE CONTROL -- the public member of the same imported scope.
-    for (mut u32 j <- Gate.width; j < 10; j +<- 1) {
+    for (mut u32 j <- GateLib.width; j < 10; j +<- 1) {
         n +<- 1;
     }
     return n;
 }
 
-u32 main() {
-    return outsideCount();
+u32 entryForHeader() {
+    return outsideCountForHeader();
 }

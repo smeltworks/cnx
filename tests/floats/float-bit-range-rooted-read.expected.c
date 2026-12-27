@@ -21,36 +21,36 @@ _Static_assert(sizeof(double) == 8, "Float bit indexing requires 64-bit double")
 // A `this.` member's bit WRITE shared a shadow that its whole-variable write
 // did not invalidate -- the two named it differently -- so the second bit
 // write below wrote into 1.0's stale bits instead of 2.0's (0x40000000).
-const float g = 1.0;
+const float gRangeRooted = 1.0;
 
-/* Scope: Sensor */
-static float Sensor__reading = 1.0;
+/* Scope: SensorRangeRooted */
+static float SensorRangeRooted__reading = 1.0;
 
-uint8_t Sensor__topByte(void) {
+uint8_t SensorRangeRooted__topByte(void) {
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
     union { float f; uint32_t u; } cnx_tmp0;
-    cnx_tmp0.f = Sensor__reading;
+    cnx_tmp0.f = SensorRangeRooted__reading;
     const uint8_t b = ((cnx_tmp0.u >> 24U) & 0xFFU);
     return b;
 }
 
-uint32_t Sensor__rewrite(void) {
+uint32_t SensorRangeRooted__rewrite(void) {
     {
         /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
         union { float f; uint32_t u; } __bits;
-        __bits.f = Sensor__reading;
+        __bits.f = SensorRangeRooted__reading;
         __bits.u = (__bits.u & ~((uint32_t)0xFFU << 0)) | ((0x11U & (uint32_t)0xFFU) << 0);
-        Sensor__reading = __bits.f;
+        SensorRangeRooted__reading = __bits.f;
     }
-    Sensor__reading = 2.0;
+    SensorRangeRooted__reading = 2.0;
     {
         /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
         union { float f; uint32_t u; } __bits;
-        __bits.f = Sensor__reading;
+        __bits.f = SensorRangeRooted__reading;
         __bits.u = (__bits.u & ~((uint32_t)0xFFU << 8)) | ((0x22U & (uint32_t)0xFFU) << 8);
-        Sensor__reading = __bits.f;
+        SensorRangeRooted__reading = __bits.f;
     }
-    const float copy = Sensor__reading;
+    const float copy = SensorRangeRooted__reading;
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
     union { float f; uint32_t u; } __bits_copy;
     __bits_copy.f = copy;
@@ -61,19 +61,19 @@ uint32_t Sensor__rewrite(void) {
 uint8_t globalTopByte(void) {
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
     union { float f; uint32_t u; } cnx_tmp1;
-    cnx_tmp1.f = g;
+    cnx_tmp1.f = gRangeRooted;
     const uint8_t b = ((cnx_tmp1.u >> 24U) & 0xFFU);
     return b;
 }
 
-int main(void) {
-    const Reading r = { .value = 1.0 };
+uint32_t runRangeRooted(void) {
+    const ReadingRangeRooted r = { .value = 1.0 };
     const float values[2] = {2.0, 1.0};
     const uint8_t viaGlobal = globalTopByte();
     if (viaGlobal != 0x3F) {
         return 1U;
     }
-    const uint8_t viaThis = Sensor__topByte();
+    const uint8_t viaThis = SensorRangeRooted__topByte();
     if (viaThis != 0x3F) {
         return 2U;
     }
@@ -91,14 +91,14 @@ int main(void) {
     if (element != 0x3F) {
         return 4U;
     }
-    const uint32_t rewritten = Sensor__rewrite();
+    const uint32_t rewritten = SensorRangeRooted__rewrite();
     if (rewritten != 0x40002200) {
         return 6U;
     }
     /* MISRA C:2012 Rule 21.15: float bits accessed through a union (memcpy would pass incompatible pointer types: float* vs uint32_t*). */
-    union { float f; uint32_t u; } __bits_g;
-    __bits_g.f = g;
-    const uint8_t bare = ((__bits_g.u >> 24U) & 0xFFU);
+    union { float f; uint32_t u; } __bits_gRangeRooted;
+    __bits_gRangeRooted.f = gRangeRooted;
+    const uint8_t bare = ((__bits_gRangeRooted.u >> 24U) & 0xFFU);
     if (bare != 0x3F) {
         return 5U;
     }

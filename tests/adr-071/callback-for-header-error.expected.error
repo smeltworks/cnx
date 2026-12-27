@@ -1,6 +1,6 @@
-21:22 error[E0879]: Function 'reads' signature does not match callback type 'onWrite'
+21:31 error[E0879]: Function 'readsForHeader' signature does not match callback type 'onWriteForHeader'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-23:30 error[E0879]: Function 'reads' signature does not match callback type 'onWrite'
+23:39 error[E0879]: Function 'readsForHeader' signature does not match callback type 'onWriteForHeader'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).
-32:26 error[E0879]: Function 'reads' signature does not match callback type 'onWrite'
+32:35 error[E0879]: Function 'readsForHeader' signature does not match callback type 'onWriteForHeader'
        help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

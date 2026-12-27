@@ -6,6 +6,7 @@
  * Header file for cross-language interoperability
  */
 
+#include <stdint.h>
 #include <stdbool.h>
 #include "types.hpp"
 
@@ -14,9 +15,10 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-EPressureType selectPressure(const bool usePsig);
-bool isPsia(const EPressureType ptype);
-bool isPsig(const EPressureType ptype);
+EPressureTypeTypes selectPressure(const bool usePsig);
+bool isPsia(const EPressureTypeTypes ptype);
+bool isPsig(const EPressureTypeTypes ptype);
+uint32_t runExpressions(void);
 
 #ifdef __cplusplus
 }

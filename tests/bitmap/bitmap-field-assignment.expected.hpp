@@ -11,7 +11,8 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void Timer__init(void);
+void TimerAssignment__init(void);
+void entryAssignment(void);
 
 #ifdef __cplusplus
 }

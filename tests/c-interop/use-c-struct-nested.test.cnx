@@ -5,7 +5,7 @@
 
 #include "c-interop/structs.h"
 
-u32 main() {
+u32 runStructNested() {
 
     // Test 1: Use Rectangle with nested NamedPoint
     mut Rectangle rect;

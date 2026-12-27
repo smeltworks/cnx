@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-void narrow(void);
+void narrowNarrowingImported(void);
 
 #ifdef __cplusplus
 }

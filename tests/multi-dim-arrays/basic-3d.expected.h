@@ -16,7 +16,8 @@ extern "C" {
 extern uint8_t voxels[4][4][4];
 
 /* Function prototypes */
-void init(void);
+void initBas(void);
+int32_t entryBas(void);
 
 #ifdef __cplusplus
 }

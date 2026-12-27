@@ -5,8 +5,8 @@
 // not compile (exit 0).
 #include "lib/mid.cnx"
 
-mut u8[BUF_SIZE] x;
+mut u8[BUF_SIZE] xHop;
 
-u32 main() {
-    return count();
+u32 entryHop() {
+    return countMid();
 }

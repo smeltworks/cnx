@@ -3,16 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "header-value-named-as-type.test.h"
+
 // test-execution
 // #1975 review: a header name that is a value and a tag is a value. C keeps
 // tags apart, so `probe(1)` calls the function and `tick.sec` reads the
 // variable; on the PR head both were E0897 ("names a type"), and `tick` was
 // never declared at all.
-#include "values.h"
+#include "../../../../../tests/bugs/issue-1975-header-struct-byte-length/values.h"
 
 #include <stdint.h>
 
-int main(void) {
+uint32_t runAs(void) {
     const int32_t r = probe(1);
     if (r != 2) {
         return 1U;

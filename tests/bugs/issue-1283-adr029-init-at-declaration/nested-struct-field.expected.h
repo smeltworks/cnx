@@ -13,27 +13,27 @@ extern "C" {
 #endif
 
 /* Callback typedefs */
-typedef uint32_t (*onSample_fp)(const uint32_t);
+typedef uint32_t (*onSampleNested_fp)(const uint32_t);
 
 /* Struct definitions */
-typedef struct Inner {
-    onSample_fp handler;
+typedef struct InnerNested {
+    onSampleNested_fp handler;
     uint8_t v;
-} Inner;
-typedef struct Outer {
-    Inner inner;
-    Inner inners[2];
-} Outer;
+} InnerNested;
+typedef struct OuterNested {
+    InnerNested inner;
+    InnerNested inners[2];
+} OuterNested;
 
 /* External variables */
-extern Outer globalOuter;
-extern Outer o;
+extern OuterNested globalOuterNested;
+extern OuterNested oNested;
 
 /* Function prototypes */
-uint32_t onSample(const uint32_t input);
+uint32_t onSampleNested(const uint32_t input);
 /* MISRA C:2012 Rule 8.4: declaration for the ADR-029 generated init function (the definition has external linkage and would otherwise be undeclared). */
-Inner Inner_init(void);
-Outer Outer_init(void);
+InnerNested InnerNested_init(void);
+OuterNested OuterNested_init(void);
 
 #ifdef __cplusplus
 }

@@ -16,7 +16,7 @@ scope TemperatureSensorController {
 // A global whose name shares its first 31 characters with nothing.
 u8 ambientTemperatureCorrectionFactor <- 3;
 
-i32 main() {
+u32 runDistinct() {
     u8 total <- TemperatureSensorController.sumOffsets();
     if (total != 16) {
         return 1;

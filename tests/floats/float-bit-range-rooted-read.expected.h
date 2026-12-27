@@ -13,17 +13,18 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Reading {
+typedef struct ReadingRangeRooted {
     float value;
-} Reading;
+} ReadingRangeRooted;
 
 /* External variables */
-extern const float g;
+extern const float gRangeRooted;
 
 /* Function prototypes */
-uint8_t Sensor__topByte(void);
-uint32_t Sensor__rewrite(void);
+uint8_t SensorRangeRooted__topByte(void);
+uint32_t SensorRangeRooted__rewrite(void);
 uint8_t globalTopByte(void);
+uint32_t runRangeRooted(void);
 
 #ifdef __cplusplus
 }

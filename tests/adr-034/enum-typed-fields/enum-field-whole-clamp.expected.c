@@ -39,8 +39,8 @@ static inline uint32_t cnx_clamp_enum(uint32_t bits, const uint32_t runs[], uint
     return clamped;
 }
 
-static const uint32_t cnx_enum_runs_Mode[2U] = {0U, 2U};
-static const uint32_t cnx_enum_runs_Rank[2U] = {1U, 3U};
+static const uint32_t cnx_enum_runs_ModeWhole[2U] = {0U, 2U};
+static const uint32_t cnx_enum_runs_RankWhole[2U] = {1U, 3U};
 
 /* ADR-034 / Issue #2583: a value known only at run time written to a whole bitmap passes
    through here once for each field typed by an enum it can hold a non-member of.
@@ -76,68 +76,68 @@ static inline uint16_t cnx_clamp_enum_field_u16(uint16_t value, uint32_t mask, u
 // are stored as written, and a field its enum fills from 0 (Lane in [2]) is
 // never clamped.
 // A pattern known only at run time
-uint8_t atRunTime(const uint8_t bits) {
+uint8_t atRunTimeWhole(const uint8_t bits) {
     return bits;
 }
 
-uint16_t wideAtRunTime(const uint16_t bits) {
+uint16_t wideAtRunTimeWhole(const uint16_t bits) {
     return bits;
 }
 
-Control give(const uint8_t bits) {
-    return cnx_clamp_enum_field_u8(bits, 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+ControlWhole giveWhole(const uint8_t bits) {
+    return cnx_clamp_enum_field_u8(bits, 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U);
 }
 
 // Each check compares the whole bitmap, since a read of MODE is clamped too
-int main(void) {
-    Control c = cnx_clamp_enum_field_u8(atRunTime(0x07U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+uint32_t runWhole(void) {
+    ControlWhole c = cnx_clamp_enum_field_u8(atRunTimeWhole(0x07U), 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U);
     if (c != 0x06) {
-        return 1;
+        return 1U;
     }
-    c = cnx_clamp_enum_field_u8(atRunTime(0xFFU), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(atRunTimeWhole(0xFFU), 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U);
     if (c != 0xFE) {
-        return 2;
+        return 2U;
     }
-    const Holder h = { .c = cnx_clamp_enum_field_u8(atRunTime(0x0BU), 0x3U, 0U, cnx_enum_runs_Mode, 2U) };
+    const HolderWhole h = { .c = cnx_clamp_enum_field_u8(atRunTimeWhole(0x0BU), 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U) };
     if (h.c != 0x0A) {
-        return 3;
+        return 3U;
     }
-    const Control returned = give(0x13U);
+    const ControlWhole returned = giveWhole(0x13U);
     if (returned != 0x12) {
-        return 4;
+        return 4U;
     }
-    const bool high = atRunTime(1U) == 1;
-    c = cnx_clamp_enum_field_u8((uint8_t)((high == true) ? atRunTime(0x03U) : 0x01), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    const bool high = atRunTimeWhole(1U) == 1;
+    c = cnx_clamp_enum_field_u8((uint8_t)((high == true) ? atRunTimeWhole(0x03U) : 0x01), 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U);
     if (c != 0x02) {
-        return 5;
+        return 5U;
     }
-    const Control listed[2] = {cnx_clamp_enum_field_u8(atRunTime(0x23U), 0x3U, 0U, cnx_enum_runs_Mode, 2U), 0x01};
+    const ControlWhole listed[2] = {cnx_clamp_enum_field_u8(atRunTimeWhole(0x23U), 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U), 0x01};
     if (listed[0U] != 0x22) {
-        return 6;
+        return 6U;
     }
-    c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)atRunTime(0x41U) | (uint32_t)0x02), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8((uint8_t)((uint32_t)atRunTimeWhole(0x41U) | (uint32_t)0x02), 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U);
     if (c != 0x42) {
-        return 7;
+        return 7U;
     }
-    const Ranked r = cnx_clamp_enum_field_u8(atRunTime(0xFCU), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
+    const RankedWhole r = cnx_clamp_enum_field_u8(atRunTimeWhole(0xFCU), 0x3U, 0U, cnx_enum_runs_RankWhole, 2U);
     if (r != 0xFD) {
-        return 8;
+        return 8U;
     }
-    const Wide w = cnx_clamp_enum_field_u16(wideAtRunTime(0xF123U), 0x3U, 12U, cnx_enum_runs_Mode, 2U);
+    const WideWhole w = cnx_clamp_enum_field_u16(wideAtRunTimeWhole(0xF123U), 0x3U, 12U, cnx_enum_runs_ModeWhole, 2U);
     if (w != 0xE123) {
-        return 12;
+        return 12U;
     }
-    c = cnx_clamp_enum_field_u8(atRunTime(0x05U), 0x3U, 0U, cnx_enum_runs_Mode, 2U);
+    c = cnx_clamp_enum_field_u8(atRunTimeWhole(0x05U), 0x3U, 0U, cnx_enum_runs_ModeWhole, 2U);
     if (c != 0x05) {
-        return 9;
+        return 9U;
     }
-    const Pair p = cnx_clamp_enum_field_u8(atRunTime(0xFFU), 0x3U, 2U, cnx_enum_runs_Mode, 2U);
+    const PairWhole p = cnx_clamp_enum_field_u8(atRunTimeWhole(0xFFU), 0x3U, 2U, cnx_enum_runs_ModeWhole, 2U);
     if (p != 0xFB) {
-        return 10;
+        return 10U;
     }
-    const Ranked kept = cnx_clamp_enum_field_u8(atRunTime(0xFEU), 0x3U, 0U, cnx_enum_runs_Rank, 2U);
+    const RankedWhole kept = cnx_clamp_enum_field_u8(atRunTimeWhole(0xFEU), 0x3U, 0U, cnx_enum_runs_RankWhole, 2U);
     if (kept != 0xFE) {
-        return 11;
+        return 11U;
     }
-    return 0;
+    return 0U;
 }

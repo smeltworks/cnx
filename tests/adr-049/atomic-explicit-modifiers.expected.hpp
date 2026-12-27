@@ -19,7 +19,8 @@ extern volatile uint32_t globalVolatile;
 extern volatile uint32_t globalBoth;
 
 /* Function prototypes */
-void Timer__tick(void);
+void TimerModifiers__tick(void);
+void entryModifiers(void);
 
 #ifdef __cplusplus
 }

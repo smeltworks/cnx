@@ -14,6 +14,7 @@ extern "C" {
 
 /* Function prototypes */
 void swap(int32_t& a, int32_t& b);
+void entrySwap(void);
 
 #ifdef __cplusplus
 }

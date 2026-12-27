@@ -6,7 +6,7 @@
 #include "pointer-elements.h"
 #include "pointer-holder.cnx"
 
-i32 main() {
+u32 runElementSubscript() {
     u32 i <- 1;
 
     // A header's arrays of pointers
@@ -37,7 +37,7 @@ i32 main() {
     if (fromMine != 9) {
         return 6;
     }
-    Holder holder <- { parts: [rows[1], rows[0]] };
+    HolderPointer holder <- { parts: [rows[1], rows[0]] };
     u8 fromHolder <- holder.parts[0][2];
     if (fromHolder != 10) {
         return 7;
@@ -53,7 +53,7 @@ i32 main() {
     if (fromSlot != 10) {
         return 9;
     }
-    char fromParameter <- second(frame);
+    char fromParameter <- secondPointer(frame);
     if (fromParameter != 'x') {
         return 10;
     }

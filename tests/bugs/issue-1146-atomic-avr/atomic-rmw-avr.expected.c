@@ -73,25 +73,25 @@ static inline uint16_t cnx_clamp_add_u16(uint16_t a, uint32_t b) {
     return (uint16_t)(a + (uint16_t)b);
 }
 
-volatile uint16_t ticks = 0U;
+volatile uint16_t ticksRmw = 0U;
 
-uint16_t plain = 0U;
+uint16_t plainRmw = 0U;
 
-void onTick(void) {
+void onTickRmw(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        ticks = cnx_clamp_add_u16(ticks, 1U);
+        ticksRmw = cnx_clamp_add_u16(ticksRmw, 1U);
         __cnx_set_PRIMASK(__primask);
     }
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        plain = cnx_clamp_add_u16(plain, 1U);
+        plainRmw = cnx_clamp_add_u16(plainRmw, 1U);
         __cnx_set_PRIMASK(__primask);
     }
 }
 
-uint16_t readTicks(void) {
-    return cnx_atomic_load_uint16_t(&ticks);
+uint16_t readTicksRmw(void) {
+    return cnx_atomic_load_uint16_t(&ticksRmw);
 }

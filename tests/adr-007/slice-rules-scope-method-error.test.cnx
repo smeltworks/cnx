@@ -3,7 +3,7 @@
 // #1620: E0858, E0859 and E0861 inside a scope method -- matrix cells: scope
 // method / same file (slice-in-scope-method-error covers E0860 there).
 
-scope Packer {
+scope PackerScope {
     u8[8] buf;
     u8[2][8] board;
 

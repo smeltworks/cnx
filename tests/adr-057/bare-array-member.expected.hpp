@@ -17,6 +17,7 @@ extern "C" {
 void ArrayBug__callback(void);
 uint8_t ArrayBug__getData0(void);
 bool ArrayBug__getFlag(void);
+uint32_t runArrayMember(void);
 
 #ifdef __cplusplus
 }

@@ -16,15 +16,15 @@
 // Coverage: Full struct init, nested structs, struct with mixed types
 /* Scope: StructInit */
 
-int main(void) {
-    const Point p = { .x = 10, .y = 20 };
+uint32_t runStructInit(void) {
+    const PointStructInit p = { .x = 10, .y = 20 };
     if (p.x != 10) {
         return 1U;
     }
     if (p.y != 20) {
         return 2U;
     }
-    const Rectangle rect = { .topLeft = { .x = 0, .y = 0 }, .bottomRight = { .x = 100, .y = 100 } };
+    const RectangleStructInit rect = { .topLeft = { .x = 0, .y = 0 }, .bottomRight = { .x = 100, .y = 100 } };
     if (rect.topLeft.x != 0) {
         return 3U;
     }
@@ -41,7 +41,7 @@ int main(void) {
     if (d.count != 1000) {
         return 7U;
     }
-    Point p2 = {};
+    PointStructInit p2 = {};
     p2.x = 10;
     p2.y = 20;
     if (p2.x != 10) {

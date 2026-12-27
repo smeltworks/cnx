@@ -10,18 +10,18 @@
 // error code has a 2+hop fixture (#1219); this is one structural reason why.
 #include "deep-mid.cnx"
 
-mut DeepReading gDeep;
+mut DeepReadingLib gDeep;
 
 scope DeepConsumer {
-    private DeepReading cached <- { value: 0 };
+    private DeepReadingLib cached <- { value: 0 };
 
     public u32 read() {
-        return deepValue();
+        return deepValueLib();
     }
 }
 
-u32 main() {
-    gDeep.value <- viaDeep();
+u32 runDeep() {
+    gDeep.value <- viaDeepMid();
     if (gDeep.value != 9) {
         return 1;
     }

@@ -1,14 +1,14 @@
 // test-error
 // Issue #1183 review: the struct-field path had no test, and resolved only
 // depth-1 fields -- `outer.inner.ready` slipped through entirely.
-struct Inner {
+struct InnerStructField {
     bool ready;
 }
-struct Outer {
-    Inner inner;
+struct OuterStructField {
+    InnerStructField inner;
 }
 
-void main() {
-    Outer o <- { inner: { ready: false } };
+void entryStructField() {
+    OuterStructField o <- { inner: { ready: false } };
     o.inner.ready +<- true; // E0806: depth-independent
 }

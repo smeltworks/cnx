@@ -10,28 +10,28 @@
 
 #include "enum-field-relay.cnx"
 
-bitmap8 Codes {
-    Gappy CODE[2],
+bitmap8 CodesGapTransitive {
+    GappyDeclarations CODE[2],
     Reserved[6]
 }
 
-u8 atRunTime(u8 bits) {
+u8 atRunTimeGapTransitive(u8 bits) {
     return bits;
 }
 
-u32 main() {
-    mut Codes codes <- 0;
-    codes.CODE <- Gappy.Three;
-    Gappy written <- codes.CODE;
-    if (written != Gappy.Three) {
+u32 runGapTransitive() {
+    mut CodesGapTransitive codes <- 0;
+    codes.CODE <- GappyDeclarations.Three;
+    GappyDeclarations written <- codes.CODE;
+    if (written != GappyDeclarations.Three) {
         return 1;
     }
-    codes <- atRunTime(0x02);
+    codes <- atRunTimeGapTransitive(0x02);
     if (codes != 0x01) {
         return 3;
     }
-    Gappy clamped <- codes.CODE;
-    if (clamped != Gappy.One) {
+    GappyDeclarations clamped <- codes.CODE;
+    if (clamped != GappyDeclarations.One) {
         return 2;
     }
     return 0;

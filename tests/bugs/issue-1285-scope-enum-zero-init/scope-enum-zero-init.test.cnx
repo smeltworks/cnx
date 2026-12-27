@@ -1,6 +1,6 @@
 // Issue #1285 (PR4): getZeroInitializer resolved a bare `userType()` WITHOUT
 // ADR-057 scope qualification, so `knownEnums.has("Mode")` missed the
-// scope-local `S.Mode` and fell back to the aggregate zero brace. The
+// scope-local `SEnum.Mode` and fell back to the aggregate zero brace. The
 // DECLARATION `S__Mode ...` was qualified correctly by a different derivation
 // of the same name -- two derivations of one name, one of them wrong, which is
 // #1285 itself.
@@ -27,7 +27,7 @@ enum GlobalMode {
 // regress this line to the aggregate brace.
 mut GlobalMode globalControl;
 
-scope S {
+scope SEnum {
     enum Mode {
         ALPHA <- 5,
         BETA <- 6

@@ -3,12 +3,14 @@
  * A safer C for embedded systems
  */
 
+#include "f32-to-u32-clamp.test.hpp"
+
 #include <stdint.h>
 #include <limits.h>
 
 // test-execution
 // Tests: f32 to u32 cast should clamp values to 0-4294967295 range
-int main(void) {
+uint32_t runF32U32(void) {
     const float over = 5000000000.0;
     const float negative = -100.0;
     const float in_range = 1000000.0;

@@ -3,19 +3,21 @@
  * A safer C for embedded systems
  */
 
+#include "json-building.test.h"
+
 // test-execution
 // test-link: cjson_api.c ../../libs/cJSON/cJSON.c
 // Tests: cJSON object/array construction through ADR-061 C boundary layer
 // Issue #931: Real-world library integration tests
-#include "cjson_api.h"
+#include "../../../../../tests/real-libraries/cjson/cjson_api.h"
 // #1881: cJSON is named here, so cJSON.h is included here
-#include "../../libs/cJSON/cJSON.h"
+#include "../../../../../tests/libs/cJSON/cJSON.h"
 
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
 
-int main(void) {
+uint32_t runJson(void) {
     const char rpmKey[33] = "rpm";
     const char samplesKey[33] = "samples";
     const int32_t samples[3] = {1000, 1250, 1500};

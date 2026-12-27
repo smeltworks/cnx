@@ -14,21 +14,22 @@ extern "C" {
 #endif
 
 /* Struct definitions */
-typedef struct Packet {
+typedef struct PacketArrayOverflow {
     uint8_t bytes[2];
-} Packet;
+} PacketArrayOverflow;
 
 /* External variables */
 extern uint8_t globalLevels[2];
 extern uint8_t globalWrapped[2];
-extern uint32_t Tank__calls;
-extern uint8_t Tank__levels[2];
-extern uint8_t Tank__wrapped[2];
+extern uint32_t TankArrayOverflow__calls;
+extern uint8_t TankArrayOverflow__levels[2];
+extern uint8_t TankArrayOverflow__wrapped[2];
 
 /* Function prototypes */
-uint32_t Tank__nextIndex(void);
-void Tank__bumpViaThis(void);
-void Tank__bumpViaGlobal(void);
+uint32_t TankArrayOverflow__nextIndex(void);
+void TankArrayOverflow__bumpViaThis(void);
+void TankArrayOverflow__bumpViaGlobal(void);
+uint32_t runArrayOverflow(void);
 
 #ifdef __cplusplus
 }

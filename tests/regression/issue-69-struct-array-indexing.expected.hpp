@@ -17,16 +17,17 @@ typedef struct InputData {
     uint16_t assignedSpn;
     float coeffA;
 } InputData;
-typedef struct Configuration {
+typedef struct ConfigurationStructIndexing {
     InputData tempInputs[8];
-} Configuration;
+} ConfigurationStructIndexing;
 
 /* Function prototypes */
-uint16_t getSpn(const Configuration& conf, const uint32_t idx);
-float getCoeff(const Configuration& data, const uint32_t pos);
-void setSpn(Configuration& conf, const uint32_t idx, const uint16_t value);
-void setCoeff(Configuration& data, const uint32_t pos, const float value);
-void initializeAll(Configuration& conf, const uint16_t spnValue, const float coeffValue);
+uint16_t getSpn(const ConfigurationStructIndexing& conf, const uint32_t idx);
+float getCoeff(const ConfigurationStructIndexing& data, const uint32_t pos);
+void setSpn(ConfigurationStructIndexing& conf, const uint32_t idx, const uint16_t value);
+void setCoeff(ConfigurationStructIndexing& data, const uint32_t pos, const float value);
+void initializeAll(ConfigurationStructIndexing& conf, const uint16_t spnValue, const float coeffValue);
+uint32_t runStructIndexing(void);
 
 #ifdef __cplusplus
 }

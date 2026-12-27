@@ -5,18 +5,18 @@
 
 #include "rvalue-arg-cpp.h"
 
-u32 checkValue(u8 x) {
+u32 checkValueRvalueLoop(u8 x) {
     return x;
 }
 
-u32 main() {
+u32 runRvalueLoop() {
     u8 a <- 5;
     u8 b <- 3;
     mut u32 result <- 0;
 
     // Test 1: rvalue expression (a + b) in if condition
     // Temp var for (a + b) should be declared BEFORE the if
-    u32 check1 <- checkValue(a + b);
+    u32 check1 <- checkValueRvalueLoop(a + b);
     if (check1 > 5) {
         result <- 1;
     }
@@ -29,7 +29,7 @@ u32 main() {
     // This test uses a constant expression to verify compilation works
     mut u8 iterations <- 0;
     u8 limit <- 2;
-    u32 check2 <- checkValue(limit + 1);
+    u32 check2 <- checkValueRvalueLoop(limit + 1);
     while (check2 > iterations) {
         iterations <- iterations + 1;
         if (iterations > 10) {
@@ -45,7 +45,7 @@ u32 main() {
     // Note: Using loop var in rvalue would cause scoping issues
     mut u32 sum <- 0;
     u8 maxVal <- 3;
-    u32 check3 <- checkValue(maxVal + 1);
+    u32 check3 <- checkValueRvalueLoop(maxVal + 1);
     for (mut u8 i <- 0; i < check3; i <- i + 1) {
         sum <- sum + 1;
     }

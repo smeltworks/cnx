@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t runSliceBitExtractionSource(void);
+uint32_t runExtraction(void);
 
 #ifdef __cplusplus
 }

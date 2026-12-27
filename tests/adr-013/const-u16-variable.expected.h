@@ -16,6 +16,9 @@ extern "C" {
 extern const uint16_t MAX_PORT;
 extern const uint16_t DEFAULT_PORT;
 
+/* Function prototypes */
+uint32_t runU16Variable(void);
+
 #ifdef __cplusplus
 }
 #endif

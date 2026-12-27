@@ -14,10 +14,13 @@ extern "C" {
 #endif
 
 /* External variables */
-extern const char haystack[33];
-extern bool same;
+extern const char haystackOperandControl[33];
+extern bool sameOperandControl;
 extern bool earlier;
-extern int32_t order;
+extern int32_t orderOperandControl;
+
+/* Function prototypes */
+void entryOperandControl(void);
 
 #ifdef __cplusplus
 }

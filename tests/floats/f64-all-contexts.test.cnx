@@ -2,10 +2,10 @@
 // Global variable declarations
 mut f64 global_d <- 3.141592653589793;
 
-f64 global_uninit;
+f64 global_uninitF64All;
 
 // Struct member
-struct Vector {
+struct VectorF64All {
     f64 x;
     f64 y;
     f64 z;
@@ -15,25 +15,25 @@ struct Vector {
 mut f64[8] measurements;
 
 // Function with f64 parameter and return
-f64 multiply(f64 a, f64 b) {
+f64 multiplyF64All(f64 a, f64 b) {
     return a * b;
 }
 
 // Local variables in function
-void calculate() {
+void calculateF64All() {
     f64 local <- 2.718281828;
-    f64 result <- multiply(local, 2.0);
+    f64 result <- multiplyF64All(local, 2.0);
     measurements[0] <- result;
 }
 
 // In arithmetic expression
-void arithmetic() {
+void arithmeticF64All() {
     f64 x <- 100.0;
     f64 y <- x * 2.5 / 5.0;
 }
 
 // In comparison
-void compare() {
+void compareF64All() {
     f64 a <- 1.5;
     f64 b <- 2.5;
     if (a <= b) {
@@ -42,13 +42,13 @@ void compare() {
 }
 
 // In ternary expression
-f64 min(f64 a, f64 b) {
+f64 minF64All(f64 a, f64 b) {
     return (a < b) ? a : b;
 }
 
-void main() {
-    calculate();
-    arithmetic();
-    compare();
-    f64 result <- min(3.14159, 2.71828);
+void entryF64All() {
+    calculateF64All();
+    arithmeticF64All();
+    compareF64All();
+    f64 result <- minF64All(3.14159, 2.71828);
 }
