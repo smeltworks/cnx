@@ -240,6 +240,8 @@ describe("ProgramTarget", () => {
   it("takes nothing from the developer's environment", () => {
     const entry = write({
       ...PROGRAMS["takes the board of its platformio.ini"].files,
+      "cnx.config.json": '{ "include": ["~/sdk"] }',
+      "home/sdk/a.h": "int a(void);",
       "compile_commands.json": JSON.stringify([
         {
           directory: ROOT,
@@ -260,6 +262,7 @@ describe("ProgramTarget", () => {
       includeDirs: [join(dir, "vendor")],
     });
 
+    vi.stubEnv("HOME", join(dir, "home"));
     vi.stubEnv("PLATFORMIO_DEFAULT_ENVS", "another");
     vi.stubEnv("CNX_CROSS_COMPILER", "/of/the/developer/arm-none-eabi-gcc");
     expect(answers()).toEqual(expected);
