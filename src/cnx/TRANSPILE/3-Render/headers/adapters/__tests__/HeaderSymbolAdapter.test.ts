@@ -745,7 +745,7 @@ describe("HeaderSymbolAdapter", () => {
         }),
         functions: [],
         variables: [],
-        declarationSites: new Set<string>(),
+        declarationSites: new Map(),
       };
 
       const result = HeaderSymbolAdapter.fromTSymbol(tSymbol, state);
@@ -774,7 +774,7 @@ describe("HeaderSymbolAdapter", () => {
         }),
         functions: [],
         variables: [],
-        declarationSites: new Set<string>(),
+        declarationSites: new Map(),
       };
 
       const result = HeaderSymbolAdapter.fromTSymbol(tSymbol, state);

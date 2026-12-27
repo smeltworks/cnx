@@ -1,3 +1,4 @@
+import type ISourceSite from "../ISourceSite";
 import type IBaseSymbol from "./IBaseSymbol";
 import type IFunctionSymbol from "./IFunctionSymbol";
 
@@ -34,7 +35,8 @@ interface IScopeSymbol extends IBaseSymbol {
   readonly variables: unknown[];
 
   /**
-   * Every block that declares this scope, as `${sourceFile}:${sourceLine}`.
+   * Every block that declares this scope, keyed by `${sourceFile}:${sourceLine}`.
+   * A file sees the scope where it sees one of them (ADR-030).
    *
    * #1334: a scope may be REOPENED (ADR-016), so it has many declaration sites,
    * not one. `SymbolRegistry.getOrCreateScope` caches by path and `ScopeCollector`
@@ -43,17 +45,15 @@ interface IScopeSymbol extends IBaseSymbol {
    * naming two definitions printed the same location twice, because there was
    * only ever one position.
    *
-   * A `Set<string>` rather than a set of `{sourceFile, sourceLine}` objects: `Set`
-   * deduplicates objects by reference, so two literals with identical contents
-   * would both be retained -- it would look like deduplication and silently not
-   * be. The string is also exactly the display format conflict messages already
-   * build, so it is rendered directly and never split back apart.
+   * Keyed by the string rather than held as a list, so one block collected twice
+   * is one entry. The string is also exactly the display format conflict messages
+   * already build, so it is rendered directly and never split back apart.
    *
    * The scalar `sourceFile`/`sourceLine` inherited from IBaseSymbol carry the
    * FIRST site. That is not a lossy choice now, because the complete record is
    * here beside them.
    */
-  readonly declarationSites: ReadonlySet<string>;
+  readonly declarationSites: ReadonlyMap<string, ISourceSite>;
 }
 
 export default IScopeSymbol;

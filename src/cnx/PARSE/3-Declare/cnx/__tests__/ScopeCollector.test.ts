@@ -49,7 +49,9 @@ describe("ScopeCollector", () => {
       const last = collectBlock(`scope Span {\n  u32 d;\n}`, "span4-d.cnx");
 
       expect(
-        [...last.scopeSymbol.declarationSites].sort(DeclarationSite.compare),
+        [...last.scopeSymbol.declarationSites.keys()].sort(
+          DeclarationSite.compare,
+        ),
       ).toEqual([
         "span4-a.cnx:1",
         "span4-b.cnx:1",

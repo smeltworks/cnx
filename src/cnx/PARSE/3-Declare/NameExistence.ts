@@ -42,10 +42,10 @@
  */
 
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
-import type IForeignOrigin from "../../types/IForeignOrigin";
+import type TAnySymbol from "../../types/symbols/TAnySymbol";
 
 /** #1881: whether the asking file sees a C/C++ symbol (`IProgram.seesSymbol`) */
-type TSeesForeign = (symbol: IForeignOrigin) => boolean;
+type TSeesForeign = (symbol: TAnySymbol) => boolean;
 import ICodeGenSymbols from "../../types/ICodeGenSymbols";
 import type IResolvedSymbols from "../../types/IResolvedSymbols";
 

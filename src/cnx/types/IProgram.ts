@@ -14,6 +14,8 @@ import type TChainRoot from "./TChainRoot";
 import type TValueBinding from "./TValueBinding";
 import type TRunTarget from "./TRunTarget";
 import type IScopeSymbol from "./symbols/IScopeSymbol";
+import type TAnySymbol from "./symbols/TAnySymbol";
+import type ISourceSite from "./ISourceSite";
 import type TSymbol from "./symbols/TSymbol";
 import type IFileExports from "./IFileExports";
 import type IConflict from "./IConflict";
@@ -21,7 +23,6 @@ import type ICodeGenSymbols from "./ICodeGenSymbols";
 import type THeaderMacro from "./THeaderMacro";
 import type IResolvedSymbols from "./IResolvedSymbols";
 import type IHeaderTypeReading from "./IHeaderTypeReading";
-import type IForeignOrigin from "./IForeignOrigin";
 import type IOverflowBounds from "./IOverflowBounds";
 import type TMacroArgumentCount from "./TMacroArgumentCount";
 import type TMacroArgumentUse from "./TMacroArgumentUse";
@@ -256,7 +257,17 @@ interface IProgram {
    * in its include closure declares (#2275), and a C/C++ one only when a
    * header the file includes itself declares it (#1881).
    */
-  seesSymbol(sourceFile: string, symbol: IForeignOrigin): boolean;
+  seesSymbol(sourceFile: string, symbol: TAnySymbol): boolean;
+
+  /**
+   * Where `sourceFile` sees `symbol` declared, or undefined where it does not
+   * (`seesSymbol`). A scope reopened in several files is placed at a block the
+   * file sees, its own first, and not at the run's first (#2275).
+   */
+  visibleSiteOf(
+    sourceFile: string,
+    symbol: TAnySymbol,
+  ): ISourceSite | undefined;
 
   /**
    * #1881: whether `name` is a header's macro or C/C++ declaration that
@@ -488,8 +499,7 @@ interface IProgram {
   /**
    * The function a bare call to `name` means from inside `fromScopePath`
    * (`""` at file scope), walking current -> parent -> global (ADR-057) among
-   * the functions `sourceFile` can see (ADR-030, #2275). A path that names no
-   * scope resolves from the global scope.
+   * the functions `sourceFile` can see (ADR-030, #2275).
    *
    * It takes the PATH, not a scope, so where a lookup starts is decided here
    * once. The typer (#1698) and the C name a call is emitted under each

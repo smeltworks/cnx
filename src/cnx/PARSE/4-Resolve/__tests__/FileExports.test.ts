@@ -45,7 +45,7 @@ const scope = (name: string): IScopeSymbol => ({
   ...TestSymbolUtils.base({ kind: "scope", name }),
   functions: [],
   variables: [],
-  declarationSites: new Set(),
+  declarationSites: new Map(),
 });
 
 const exported = (symbols: TSymbol[]): string[] =>

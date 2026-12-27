@@ -4,8 +4,8 @@ import { relative } from "node:path";
  * DeclarationSite - the single source of truth for how cnx renders and orders
  * "where a declaration is", `sourceFile:line`.
  *
- * #1334 gave IScopeSymbol a `declarationSites` set so a reopened scope records every
- * block that declares it (ADR-016). The set is keyed on the rendered `file:line`, so
+ * #1334 gave IScopeSymbol a `declarationSites` map so a reopened scope records every
+ * block that declares it (ADR-016). The map is keyed on the rendered `file:line`, so
  * that string is simultaneously the storage key, the diagnostic text, and the sort
  * key -- and it was being written out at three independent sites, with a fourth
  * (a parse, to order the sites) about to be added. Changing the separator would have
@@ -26,7 +26,7 @@ class DeclarationSite {
   private static readonly SEPARATOR = ":";
 
   /**
-   * Encode a site for storage. Keeps the full path: `declarationSites` is a Set, and
+   * Encode a site for storage. Keeps the full path: `declarationSites` is keyed by it, and
    * two same-named files in different directories are different declarations.
    */
   static format(sourceFile: string, line: number): string {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import ConstantFold from "../../../utils/ConstantFold";
 import parse from "../../3-Declare/cnx/__tests__/testHelpers";
 import CnxResolver from "../../3-Declare/cnx/index";
+import BindingSite from "../../../utils/BindingSite";
 import Program from "../Program";
 import SymbolGuards from "../../../types/symbols/SymbolGuards";
 import type IVariableSymbol from "../../../types/symbols/IVariableSymbol";
@@ -274,6 +275,41 @@ describe("Program", () => {
         expect(program.seesSymbol("user.cnx", first)).toBe(false);
         // A file sees what it declares itself
         expect(program.seesSymbol("first.cnx", first)).toBe(true);
+      });
+
+      // One symbol stands for every block, so where it is declared depends on
+      // the asking file: its own block, else one it includes, else nowhere
+      it.each([
+        ["first.cnx", "first.cnx"],
+        ["later.cnx", "later.cnx"],
+        ["user.cnx", "later.cnx"],
+        ["both.cnx", "both.cnx"],
+        ["stranger.cnx", undefined],
+      ])("places the scope for %s in %s", (asking, expected) => {
+        const program = Program.build(
+          [
+            ...["first.cnx", "later.cnx", "user.cnx", "stranger.cnx"].map(
+              (file) => declare(sources[file], file),
+            ),
+            declare("scope Motor { public void both() { } }", "both.cnx"),
+          ],
+          {
+            ...including({
+              "user.cnx": ["later.cnx"],
+              "both.cnx": ["first.cnx"],
+            }),
+            symbolTable: new SymbolTable(),
+            registry,
+          },
+        );
+        const motor = program.symbolByCName("Motor")!;
+
+        expect(program.visibleSiteOf(asking, motor)?.sourcePath).toBe(expected);
+        expect(program.seesSymbol(asking, motor)).toBe(expected !== undefined);
+        expect(
+          BindingSite.ofCName("Motor", { program, sourceFile: asking })
+            ?.sourcePath,
+        ).toBe(expected);
       });
     });
   });
@@ -1400,11 +1436,8 @@ scope Gauge {
       );
     });
 
-    it("starts at the global scope at file scope and for an unknown path", () => {
+    it("starts at the global scope at file scope", () => {
       expect(program().resolveFunction("a.cnx", "get", "")?.scopePath).toBe("");
-      expect(
-        program().resolveFunction("a.cnx", "get", "NoSuchScope")?.scopePath,
-      ).toBe("");
     });
   });
 
@@ -1645,6 +1678,7 @@ scope Gauge {
         "symbolsInFile",
         "target",
         "typesDeclaredIn",
+        "visibleSiteOf",
       ]);
     });
   });

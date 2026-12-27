@@ -51,7 +51,7 @@ import PositionFreeScopeMember from "../../utils/PositionFreeScopeMember";
 import OperandTyper from "../../utils/OperandTyper";
 import TChainRoot from "../../types/TChainRoot";
 import type IAnalysisContext from "./types/IAnalysisContext";
-import type IForeignOrigin from "../../types/IForeignOrigin";
+import type TAnySymbol from "../../types/symbols/TAnySymbol";
 
 /**
  * #1991: walks 1.2's syntax, not the parse tree. A name is read at the head of
@@ -428,7 +428,7 @@ class UndeclaredValueAnalyzer {
   /** #1881: whether the analyzed file sees a C/C++ symbol */
   private static seesForeign(
     context: IAnalysisContext,
-  ): (symbol: IForeignOrigin) => boolean {
+  ): (symbol: TAnySymbol) => boolean {
     return (symbol) => context.program.seesSymbol(context.sourceFile, symbol);
   }
 }

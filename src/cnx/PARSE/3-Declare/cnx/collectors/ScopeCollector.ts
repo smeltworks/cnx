@@ -20,6 +20,7 @@ import StructCollector from "./StructCollector";
 import FunctionCollector from "./FunctionCollector";
 import VariableCollector from "./VariableCollector";
 import RegisterCollector from "./RegisterCollector";
+import type ISourceSite from "../../../../types/ISourceSite";
 import type ISourceSpan from "../../../../types/ISourceSpan";
 import UNSET_SOURCE_SPAN from "../../../../types/UNSET_SOURCE_SPAN";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
@@ -71,7 +72,7 @@ class ScopeCollector {
       span: ISourceSpan;
       sourceLanguage: ESourceLanguage;
       visibility: TVisibility;
-      declarationSites: Set<string>;
+      declarationSites: Map<string, ISourceSite>;
     };
 
     // #1334: RECORD this block; do not overwrite the previous one. ADR-016 lets a
@@ -80,7 +81,7 @@ class ScopeCollector {
     // four files reported only the fourth, and a conflict naming two definitions
     // printed one location twice because there was only ever one position.
     //
-    // Set membership is keyed on the rendered `file:line`, so re-collecting the
+    // An entry is keyed on the rendered `file:line`, so re-collecting the
     // same textual block is a no-op rather than a duplicate entry.
     //
     // #1301 removed the only thing that presented a duplicate: `CnxResolver.resolve`
@@ -90,8 +91,9 @@ class ScopeCollector {
     // a ratchet with nothing exercising it, kept so that a reintroduced second pass
     // is absorbed rather than silently duplicating. Stated plainly because the
     // alternative is a comment claiming coverage the code no longer has.
-    mutableScope.declarationSites.add(
+    mutableScope.declarationSites.set(
       DeclarationSite.format(sourceFile, span.line),
+      { sourcePath: sourceFile, line: span.line, column: span.column },
     );
 
     // The scalars keep the FIRST site. Lossless now that declarationSites holds

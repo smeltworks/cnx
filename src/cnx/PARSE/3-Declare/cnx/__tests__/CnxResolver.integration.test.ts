@@ -887,7 +887,7 @@ describe("CnxResolver Integration", () => {
       return {
         functions: scope.functions.map((f) => f.fullyQualifiedCName),
         variables: [...scope.variables],
-        declarationSites: [...scope.declarationSites].sort(),
+        declarationSites: [...scope.declarationSites.keys()].sort(),
       };
     };
 

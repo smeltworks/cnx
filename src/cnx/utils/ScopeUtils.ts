@@ -59,7 +59,7 @@ class ScopeUtils {
       functions: [],
       variables: [],
       // #1334: filled by ScopeCollector, one entry per declaring block.
-      declarationSites: new Set<string>(),
+      declarationSites: new Map(),
       sourceFile: "",
       span: UNSET_SOURCE_SPAN,
       sourceLanguage: ESourceLanguage.Cnx,
