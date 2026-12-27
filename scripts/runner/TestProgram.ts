@@ -35,10 +35,7 @@ class TestProgram {
       ...tests.map((test) => include(test.path)),
       "",
       "i32 main() {",
-      ...tests.flatMap((test, index) => [
-        `    u32 result${index} <- ${test.scope}.run();`,
-        `    report(result${index});`,
-      ]),
+      ...tests.map((test) => `    report(${test.scope}.run());`),
       "    return 0;",
       "}",
       "",
