@@ -26,7 +26,7 @@ import { join, resolve } from "node:path";
 
 import Transpiler from "../../src/cli/Transpiler";
 import TestMarkers from "../TestMarkers";
-import TestUtils from "../test-utils";
+import ProgramTarget from "../ProgramTarget";
 import type ToolchainProbes from "../../src/cli/ToolchainProbes";
 import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 import IncludeHops from "./IncludeHops";
@@ -61,7 +61,7 @@ async function of(
         input: fixture,
         outDir,
         includeDirs: [...includeDirs],
-        target: TestUtils.harnessTarget(source),
+        target: ProgramTarget.givenTo(source),
         // #1844 review: the mode of the harness's first run of this fixture,
         // so provenance comes from a run the harness performs
         cppRequired: !TestMarkers.modesOf(source).includes("c"),

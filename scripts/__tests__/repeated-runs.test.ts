@@ -36,7 +36,6 @@ import type IFileResult from "../../src/cnx/types/IFileResult";
 import type ITranspileError from "../../src/cnx/types/ITranspileError";
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
 import TestMarkers from "../TestMarkers";
-import TestUtils from "../test-utils";
 import SourceModule from "../utils/SourceModule";
 import CorpusSample from "./CorpusSample";
 import type ISampledProgram from "./ISampledProgram";
@@ -307,6 +306,15 @@ const falseCodes = ({ program, result }: TAnswer): string[] => {
 
 const ran = (mode: boolean | undefined): "c" | "cpp" => (mode ? "cpp" : "c");
 
+/** The lines of a code and its header, white space at their ends aside */
+const linesOf = (texts: string[]): string[] =>
+  texts.flatMap((text) =>
+    text
+      .trim()
+      .split("\n")
+      .map((line) => line.trimEnd()),
+  );
+
 /** The first line of its code or its header that its fixture's snapshots lack */
 const unlikeSnapshots = ({ program, result, mode }: TAnswer): string[] => {
   if (program.codes !== null) return [];
@@ -315,14 +323,17 @@ const unlikeSnapshots = ({ program, result, mode }: TAnswer): string[] => {
   if (!TestMarkers.modesOf(program.source).includes(ran(mode))) return [];
   const full = join(SourceModule.rootDir, program.path);
   const file = result.files.find(({ sourcePath }) => sourcePath === full);
-  const together = (texts: string[]): string =>
-    texts.map((text) => TestUtils.normalize(text)).join("\n");
-  const line = TestUtils.firstDifference(
-    together(CorpusSample.expectedOutput(program.path, ran(mode))),
-    together([file?.code ?? "", file?.headerCode ?? ""]),
+  const expected = linesOf(
+    CorpusSample.expectedOutput(program.path, ran(mode)),
   );
-  if (line === null) return [];
-  return [`${program.path}: "${line.actual}", not "${line.expected}"`];
+  const actual = linesOf([file?.code ?? "", file?.headerCode ?? ""]);
+  const at = [...expected, ...actual].findIndex(
+    (_, line) => (expected[line] ?? "") !== (actual[line] ?? ""),
+  );
+  if (at === -1) return [];
+  return [
+    `${program.path}: "${actual[at] ?? ""}", not "${expected[at] ?? ""}"`,
+  ];
 };
 
 /** Each line of a comparison opens with the path of its program */

@@ -22,9 +22,9 @@ import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 
 import MisraBaseline from "./misra-baseline";
-import TestUtils from "./test-utils";
 import Repo from "./utils/Repo";
 import ToolProcess from "./utils/ToolProcess";
+import TranslationUnit from "./utils/TranslationUnit";
 import TrackedFiles from "./utils/TrackedFiles";
 import MisraDump from "./misra-dump";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
@@ -104,10 +104,9 @@ function compileProbe(): string {
       "int main() { int* p = 0; return p == nullptr ? 0 : 1; }\n",
       "utf-8",
     );
-    const result = TestUtils.compileTranslationUnit(
+    const result = TranslationUnit.compile(
       unit,
       dir,
-      rootDir,
       "cpp",
       TargetToolchain.BUILD_MACHINE,
       false,

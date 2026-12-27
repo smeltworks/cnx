@@ -1,7 +1,7 @@
 {
   // scripts/ is outside the root tsconfig's `include`, so `npm run typecheck` has
-  // never opened it. That is not a cosmetic gap: the test harness (scripts/test.ts,
-  // scripts/test-utils.ts) and every gate the `lint` job runs live here, so the code
+  // never opened it. That is not a cosmetic gap: the test runner (scripts/run-tests.ts,
+  // scripts/runner/) and every gate the `lint` job runs live here, so the code
   // that decides whether everything else passes was the code nothing checked. It let
   // a scripts/ tool ship a template literal that closes on the `.ts` it means to
   // print -- a statically detectable TS2339 -- so the tool never did its one job

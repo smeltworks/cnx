@@ -20,13 +20,7 @@
  * after that. A read parses the whole file, and every cell of every fixture
  * asks, so a process makes one instance and hands it to whoever asks.
  */
-import {
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import TargetToolchain from "../src/cnx/utils/TargetToolchain";
@@ -169,42 +163,6 @@ class TargetMatrix {
     return toolchain.cmsisCore
       ? ["-I", CMSIS_CORE_DIR, "-D__PROGRAM_START"]
       : [];
-  }
-
-  /**
-   * A copy of `tests/` for each cross target, which that target's transpiles
-   * write into. The CLI writes every helper's output beside the helper, so a
-   * cross run inside `tests/` would overwrite the host's generated files.
-   *
-   * Each mirror's root carries a `package.json`, a project-root marker. ADR-063
-   * names a generated include guard from the file's path relative to the
-   * project root, found by walking up for such a marker. Without one, the guard
-   * falls back to the input directory, so a regenerated header's guard would
-   * differ from its committed twin's. A fixture that includes both a module's
-   * `.h` and its `.hpp` then defines its types twice.
-   */
-  static createMirrors(rootDir: string): Record<string, string> {
-    const mirrors: Record<string, string> = {};
-    for (const target of TargetMatrix.CROSS) {
-      const root = mkdtempSync(join(tmpdir(), "cnx-matrix-"));
-      writeFileSync(join(root, "package.json"), "{}\n");
-      const tests = join(root, "tests");
-      // A fixture's relative symlink names a file in the mirror, as it does
-      // in tests/; resolved, it would name the original (#2504)
-      cpSync(join(rootDir, "tests"), tests, {
-        recursive: true,
-        verbatimSymlinks: true,
-      });
-      mirrors[target] = tests;
-    }
-    return mirrors;
-  }
-
-  /** Remove what `createMirrors` made */
-  static removeMirrors(mirrors: Record<string, string>): void {
-    for (const tests of Object.values(mirrors)) {
-      rmSync(join(tests, ".."), { recursive: true, force: true });
-    }
   }
 
   /**

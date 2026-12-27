@@ -24,16 +24,21 @@ import type ITranspileError from "../src/cnx/types/ITranspileError";
 import type TResolvedTarget from "../src/cnx/types/TResolvedTarget";
 import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetMatrix from "./TargetMatrix";
+import TestMarkers from "./TestMarkers";
 import type ITargetCompiler from "./types/ITargetCompiler";
 import SourceModule from "./utils/SourceModule";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
-
-const INCLUDE_DIR = join(SourceModule.rootDir, "tests/include");
 
 /** Everything in a program and its project that can name its target. */
 type TTargetNames = Pick<IRunTargetInputs, "option" | "platformio" | "files">;
 
 class ProgramTarget {
+  /** The folder of the headers that any test may include */
+  static readonly SHARED_INCLUDE_DIR = join(
+    SourceModule.rootDir,
+    "tests/include",
+  );
+
   /**
    * The target of the program that starts at `entry`, or why it has none.
    *
@@ -69,31 +74,29 @@ class ProgramTarget {
   }
 
   /**
+   * The target option that every run of a test gets (#1668).
+   *
+   * ADR-049: every program names a target. A test that names none runs for the
+   * build machine; `// test-no-target` opts out, for tests about where the
+   * target comes from. A `#pragma` still decides, since source outranks the
+   * option. One function, so that the scripts which run a test cannot disagree.
+   */
+  static givenTo(source: string): string | undefined {
+    return TestMarkers.has("test-no-target", source)
+      ? undefined
+      : TargetMatrix.HOST;
+  }
+
+  /**
    * The include folders the program in `directory` gets from its project: its
    * config file's `include` and its compile database's `-I`, resolved by the
    * same discovery a run uses. Tests compile and analyze a fixture's generated
    * code with these, as the transpiler did.
    */
   static projectIncludeDirs(directory: string): readonly string[] {
-    return ProgramTarget.includeDirs(directory, []);
-  }
-
-  /**
-   * The include folders that a run of the test runner has for the program in
-   * `directory`, in their order: its project's and the shared one.
-   */
-  static runIncludeDirs(directory: string): readonly string[] {
-    return ProgramTarget.includeDirs(directory, [INCLUDE_DIR]);
-  }
-
-  /** @param given - the folders that a launch names in `--include` */
-  private static includeDirs(
-    directory: string,
-    given: string[],
-  ): readonly string[] {
     return TranspilerEnvironment.within(() => {
       const config = EffectiveConfig.of(
-        { inputFiles: [], includeDirs: given },
+        { inputFiles: [], includeDirs: [] },
         ConfigLoader.load(directory),
       );
       const settings = { ...config, outDir: directory, debugMode: false };
@@ -121,7 +124,11 @@ class ProgramTarget {
   ): TTargetNames | string {
     const directory = dirname(entry);
     const config = EffectiveConfig.of(
-      { inputFiles: [entry], includeDirs: [INCLUDE_DIR], target: option },
+      {
+        inputFiles: [entry],
+        includeDirs: [ProgramTarget.SHARED_INCLUDE_DIR],
+        target: option,
+      },
       ConfigLoader.load(directory),
     );
     const settings = { ...config, outDir: directory, debugMode: false };

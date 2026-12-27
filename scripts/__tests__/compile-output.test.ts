@@ -7,6 +7,7 @@
 import {
   chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -15,8 +16,8 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 
-import TestUtils from "../test-utils";
-import HarnessRun from "./HarnessRun";
+import ProgramTarget from "../ProgramTarget";
+import TranslationUnit from "../utils/TranslationUnit";
 
 describe("a compile check", () => {
   let folder: string;
@@ -36,15 +37,31 @@ describe("a compile check", () => {
     const compiler = join(folder, "stand-in-gcc");
     writeFileSync(compiler, `#!/bin/sh\n${script}\n`);
     chmodSync(compiler, 0o755);
-    return TestUtils.compileTranslationUnit(
+    return TranslationUnit.compile(
       join(folder, "unit.test.c"),
       folder,
-      HarnessRun.REPO_ROOT,
       "c",
       { driverPrefix: "stand-in-", archFlags: [], cmsisCore: false },
       false,
     ).valid;
   }
+
+  // #1553: a compile that spelled its own folders lacked the source root, so
+  // a generated header that included another as <name.h> was not found
+  it("searches the shared headers, the source root and the project's folders", () => {
+    writeFileSync(join(folder, "cnx.config.json"), '{ "include": ["vendor"] }');
+    mkdirSync(join(folder, "vendor"));
+
+    expect(check(`printf '%s\\n' "$@" > "${folder}/arguments"`)).toBe(true);
+
+    const given = readFileSync(join(folder, "arguments"), "utf-8").split("\n");
+    expect(given.filter((_, index) => given[index - 1] === "-I")).toEqual([
+      ProgramTarget.SHARED_INCLUDE_DIR,
+      folder,
+      join(folder, "vendor"),
+    ]);
+    expect(existsSync(ProgramTarget.SHARED_INCLUDE_DIR)).toBe(true);
+  });
 
   it.each([
     { passes: true, status: 0 },
