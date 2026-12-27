@@ -1,4 +1,3 @@
-// test-execution
 // Issue #1085 review, Finding 2: the slice source is evaluated exactly once.
 // The unrolled writes previously inlined the source expression into every
 // element, so an impure source (here a function that bumps a counter) ran once
@@ -12,28 +11,30 @@ u32 nextSliceValue() {
     return 0x11223344;
 }
 
-u32 main() {
-    mut u8[8] buffer;
-    buffer[0, 4] <- nextSliceValue();
+scope SliceSourceEvalOnce {
+    u32 run() {
+        mut u8[8] buffer;
+        buffer[0, 4] <- nextSliceValue();
 
-    // All four little-endian bytes must come from a single evaluation.
-    if (buffer[0] != 0x44) {
-        return 1;
-    }
-    if (buffer[1] != 0x33) {
-        return 2;
-    }
-    if (buffer[2] != 0x22) {
-        return 3;
-    }
-    if (buffer[3] != 0x11) {
-        return 4;
-    }
+        // All four little-endian bytes must come from a single evaluation.
+        if (buffer[0] != 0x44) {
+            return 1;
+        }
+        if (buffer[1] != 0x33) {
+            return 2;
+        }
+        if (buffer[2] != 0x22) {
+            return 3;
+        }
+        if (buffer[3] != 0x11) {
+            return 4;
+        }
 
-    // The source function must have run exactly once, not once per element.
-    if (sliceSourceCallCount != 1) {
-        return 5;
-    }
+        // The source function must have run exactly once, not once per element.
+        if (sliceSourceCallCount != 1) {
+            return 5;
+        }
 
-    return 0;
+        return 0;
+    }
 }

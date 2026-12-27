@@ -23,6 +23,7 @@
     "test:cli": "tsx scripts/test-cli.ts",
     "test:fresh-bundle": "tsx scripts/fresh-bundle-check.ts",
     "migrate:adr-071": "tsx scripts/migrate-adr-071.ts",
+    "test:run": "tsx scripts/run-tests.ts",
     "test:q": "tsx scripts/test.ts -q",
     "test:update": "tsx scripts/test.ts --update",
     "integration:transpile": "tsx scripts/test.ts --transpile-only",

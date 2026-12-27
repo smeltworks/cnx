@@ -149,3 +149,6 @@ cppcheck-addon-ctu-file-list*
 # Nothing links or regenerates a committed copy, so one only goes stale.
 docs/architecture/dependency-graph.svg
 dependency-graph.svg
+
+# The global main that the test runner writes
+tests/all-tests.cnx

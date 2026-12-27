@@ -3,14 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "slice-literal-source.test.h"
+
 #include <stdint.h>
 
-// test-execution
 // Issue #1085 review (Finding D): a bare integer literal is a valid slice source,
 // contextually typed to the slice byte-width (ADR-052). buf[0,4] <- 0x12345678
 // writes the 4 bytes little-endian. Previously rejected with a self-contradictory
 // "source must be an integer value, but ... is assigned a 'int'" message.
-int main(void) {
+/* Scope: SliceLiteralSource */
+
+uint32_t SliceLiteralSource__run(void) {
     uint8_t buf[8] = {0};
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp0 = (uint32_t)(0x12345678);

@@ -7,13 +7,14 @@
 
 #include <stdint.h>
 
-// test-execution
 // Tests: Slice assignment for struct field serialization
 // Validates copying struct fields into buffers with compile-time offsets
 // Layout: [magic:4][version:2][flags:1][timestamp:8] = 15 bytes total
 /* Scope: SliceFields */
 
-int main(void) {
+/* Scope: SliceStructFields */
+
+uint32_t SliceStructFields__run(void) {
     uint8_t buffer[256] = {0};
     SliceFields__Config config = {0};
     config.magic = 0x43534E58U;

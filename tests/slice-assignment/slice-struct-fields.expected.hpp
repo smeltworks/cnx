@@ -20,6 +20,9 @@ typedef struct SliceFields__Config {
     uint64_t timestamp;
 } SliceFields__Config;
 
+/* Function prototypes */
+uint32_t SliceStructFields__run(void);
+
 #ifdef __cplusplus
 }
 #endif

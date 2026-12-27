@@ -3,14 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "slice-elem-offset.test.h"
+
 #include <stdint.h>
 
-// test-execution
 // Issue #1081 review: for arrays wider than a byte, the slice OFFSET is an
 // element index (matching the old &arr[offset] base) while the LENGTH is a byte
 // count. A non-zero offset must land on element boundaries, leaving earlier
 // elements untouched.
-int main(void) {
+/* Scope: SliceElemOffset */
+
+uint32_t SliceElemOffset__run(void) {
     uint16_t arr[8] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
     const uint32_t v = 0x11223344U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint16_t* vs uint32_t*). */

@@ -3,14 +3,17 @@
  * A safer C for embedded systems
  */
 
+#include "bit-range-unchanged.test.hpp"
+
 #include <stdint.h>
 #include <stdbool.h>
 
-// test-execution
 // Tests: Verify bit manipulation operations still work correctly
 // Ensures that slice assignment fix doesn't break existing bit-range operations
 // Bit operations on scalar integers use bit manipulation, not slice serialization
-int main(void) {
+/* Scope: BitRangeUnchanged */
+
+uint32_t BitRangeUnchanged__run(void) {
     uint32_t flags = 0U;
     flags = (flags & ~((uint32_t)1U << 0)) | ((uint32_t)1U << 0);
     if (flags != 0x00000001) {

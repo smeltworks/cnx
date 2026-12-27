@@ -3,15 +3,18 @@
  * A safer C for embedded systems
  */
 
+#include "slice-bit-extraction-source.test.h"
+
 #include <stdint.h>
 
-// test-execution
 // Issue #1085 review: a bit-extraction slice source must serialize at its OWN
 // width, not be truncated to the destination element type. Before the fix,
 // buf[0,4] <- b[0,32] leaked the u8 element type as expectedType into the source
 // expression, generating (uint8_t)((b) & 0xFFFFFFFFU) and writing only the low
 // byte (78 00 00 00). The full 32 bits must be written little-endian.
-int main(void) {
+/* Scope: SliceBitExtractionSource */
+
+uint32_t SliceBitExtractionSource__run(void) {
     uint8_t buf[8] = {0};
     const uint32_t b = 0x12345678U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */

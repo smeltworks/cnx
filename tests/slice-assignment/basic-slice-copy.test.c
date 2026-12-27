@@ -3,13 +3,16 @@
  * A safer C for embedded systems
  */
 
+#include "basic-slice-copy.test.h"
+
 #include <stdint.h>
 
-// test-execution
 // Tests: Basic slice assignment functionality for multi-byte copies
 // Validates copying u8, u16, u32, u64 values into string buffers
 // Each byte is verified individually to ensure correct memory layout
-int main(void) {
+/* Scope: BasicSliceCopy */
+
+uint32_t BasicSliceCopy__run(void) {
     uint8_t buffer[64] = {0};
     const uint32_t value32 = 0x12345678U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */

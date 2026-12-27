@@ -20,7 +20,6 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
-// test-execution
 // Tests: Issue #234 - Slice assignment with const variable offsets
 // Validates that const variables are recognized as compile-time constants
 // and can be used for slice offset and length parameters.
@@ -36,7 +35,9 @@ const uint8_t LEN_VERSION = 2U;
 
 const uint8_t LEN_FLAGS = 1U;
 
-int main(void) {
+/* Scope: SliceConstOffsets */
+
+uint32_t SliceConstOffsets__run(void) {
     uint8_t buffer[64] = {0};
     const uint32_t magic = 0x12345678U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
