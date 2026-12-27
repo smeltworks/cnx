@@ -564,9 +564,12 @@ jobs:
         run: npm test -- --transpile-only
 
       - name: Pack the generated test files
-        # The files that `.cnx/tests/written.txt` lists, and the list. One file,
-        # because the artifact action leaves out what is below a hidden folder.
-        run: tar -czf generated-test-files.tgz -T .cnx/tests/written.txt .cnx/tests/written.txt
+        # All that the run generated, and not only what `.cnx/tests/written.txt`
+        # lists. The list says which files the checks read. A listed file
+        # includes headers of its own program that the list has from another
+        # program, and on a laptop those are there too. One file, because the
+        # artifact action leaves out what is below a hidden folder.
+        run: tar -czf generated-test-files.tgz .cnx/tests
 
       - name: Upload generated test files
         uses: actions/upload-artifact@v4
