@@ -445,14 +445,17 @@ describe("Program", () => {
       expect(program.mayBeHeaderName("a.cnx", null, "n", own)).toBe(false);
     });
 
-    it("is not a scope member above its declaration through `this.`", () => {
+    it("is no name through `this.`: no header declares a member of a scope", () => {
       const program = build(
         "scope S {\n  public void f() { this.x <- 1; this.y <- 1; }\n  u32 x;\n}\n",
       );
       const use = { line: 2, column: 20 };
+      // `x` is declared below the use, `y` nowhere
       expect(program.mayBeHeaderName("a.cnx", "this", "x", use)).toBe(false);
-      // negative control: a member S does not declare
-      expect(program.mayBeHeaderName("a.cnx", "this", "y", use)).toBe(true);
+      expect(program.mayBeHeaderName("a.cnx", "this", "y", use)).toBe(false);
+      // negative control: the same name without `this.`
+      expect(program.mayBeHeaderName("a.cnx", null, "y", use)).toBe(true);
+      expect(program.mayBeHeaderName("a.cnx", "global", "y", use)).toBe(true);
     });
 
     it("is a name declared only where it cannot bind: another function's local, a scope's member", () => {

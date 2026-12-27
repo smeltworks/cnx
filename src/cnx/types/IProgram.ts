@@ -395,7 +395,8 @@ interface IProgram {
   /**
    * ADR-030 / #2019: whether a spelling nothing binds at `at` may be a
    * header's `#define`: the file includes a C or C++ header itself (#1881), and no
-   * declaration of its own would bind the spelling there once closed
+   * declaration of its own would bind the spelling there once closed. Never one
+   * through `this.`, which asks the enclosing scope alone
    */
   mayBeHeaderName(
     sourceFile: string,

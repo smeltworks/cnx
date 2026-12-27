@@ -2127,7 +2127,8 @@ class Program {
    * header's `#define`, which reaches no symbol table: the file includes a C
    * or C++ header, and no declaration of the file would bind it there were
    * it closed. One that would is cnx's, and not defined yet (E0427). #1881:
-   * nor may it be a header name the file cannot see.
+   * nor may it be a header name the file cannot see. `this.x` asks the
+   * enclosing scope alone, and no header declares a member of a cnx scope.
    */
   private static mayBeHeaderName(
     facts: IBindingFacts,
@@ -2138,6 +2139,7 @@ class Program {
     at: TPosition,
   ): boolean {
     return (
+      root !== "this" &&
       files.includesForeignHeader(sourceFile) &&
       !files.hidesHeaderName(sourceFile, name) &&
       !Program.isUnclosedAt(facts, sourceFile, root, name, at)
