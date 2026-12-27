@@ -8,7 +8,7 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import TargetMatrix from "../TargetMatrix";
-import TestUtils from "../test-utils";
+import TranslationUnit from "../utils/TranslationUnit";
 import TargetXfails from "../TargetXfails";
 import MockFileSystem from "../../src/cli/__tests__/MockFileSystem";
 import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
@@ -251,10 +251,9 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
     try {
       const probe = join(dir, "model.c");
       writeFileSync(probe, source);
-      return TestUtils.compileTranslationUnit(
+      return TranslationUnit.compile(
         probe,
         dir,
-        process.cwd(),
         "c",
         TargetToolchain.BUILD_MACHINE,
         false,
@@ -460,25 +459,5 @@ describe("TargetXfails.settle", () => {
     expect(
       TargetXfails.settle("atmega328p", "cpp", null, "compiled", avr, matrix),
     ).toMatchObject({ outcome: "failed" });
-  });
-});
-
-describe("TestUtils.targetProblem", () => {
-  const pinned = "#pragma target cortex-m7\nvoid main() {}\n";
-
-  it("reports a run named other than the fixture's pin, even its alias", () => {
-    // teensy41 is an alias of cortex-m7: comparing catalog rows called them
-    // one target, while the run printed a name the fixture never asked for
-    expect(
-      TestUtils.targetProblem(pinned, { name: "teensy41", source: "pragma" }),
-    ).toBe(
-      "ran for target 'teensy41' (pragma), but the fixture pins 'cortex-m7'",
-    );
-  });
-
-  it("accepts a run named as the fixture pins it", () => {
-    expect(
-      TestUtils.targetProblem(pinned, { name: "cortex-m7", source: "pragma" }),
-    ).toBeNull();
   });
 });
