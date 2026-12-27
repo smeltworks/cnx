@@ -355,7 +355,7 @@ describe("FunctionCollector", () => {
         "private",
       );
 
-      const globalScope = registry.getGlobalScope();
+      const globalScope = registry.getScope("")!;
       expect(globalScope.functions).toHaveLength(1);
       expect(globalScope.functions[0].name).toBe("getValue");
     });
@@ -414,7 +414,7 @@ describe("FunctionCollector", () => {
       expect(testScope.functions[1].name).toBe("funcB");
     });
 
-    it("resolves function via SymbolRegistry.resolveFunction", () => {
+    it("registers a file-scope function on the global scope", () => {
       const code = `
         i32 calculate(u32 x) {
           return x * 2;
@@ -431,9 +431,11 @@ describe("FunctionCollector", () => {
         "private",
       );
 
-      const globalScope = registry.getGlobalScope();
-      const resolved = registry.resolveFunction("calculate", globalScope);
-      expect(resolved).not.toBeNull();
+      const globalScope = registry.getScope("")!;
+      const resolved = globalScope.functions.find(
+        (func) => func.name === "calculate",
+      );
+      expect(resolved).toBeDefined();
       expect(resolved!.name).toBe("calculate");
       expect(resolved!.returnType.kind).toBe("primitive");
       // Cast to primitive type to access primitive property

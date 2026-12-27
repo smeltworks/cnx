@@ -20,12 +20,17 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
-// Includes nothing. provider.cnx's part of `Dev` declares these three names
-// too, but this file does not see it, so each is the file's own global.
+// Includes nothing. provider.cnx's part of `Dev` declares these names too,
+// but this file does not see it, so each is the file's own global.
 const uint8_t LIMIT = 70U;
 
 uint8_t helper(void) {
     return 30U;
+}
+
+// Reads its argument, where `Dev.lift` writes it
+uint8_t lift(const uint8_t value) {
+    return cnx_clamp_add_u8(value, 5U);
 }
 
 /* Scope: Dev */
@@ -33,6 +38,11 @@ uint8_t helper(void) {
 uint8_t Dev__ownSum(void) {
     const uint8_t called = helper();
     return cnx_clamp_add_u8(called, LIMIT);
+}
+
+uint8_t Dev__ownLift(const uint8_t given) {
+    const uint8_t lifted = lift(given);
+    return lifted;
 }
 
 uint32_t Dev__ownRegister(void) {

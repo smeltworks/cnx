@@ -85,11 +85,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   two files of one run open the same scope, or one declares a function the other calls, a file could
   use the other's names without including it: a function by any name, and a scope's variables,
   constants and register instances as `Dev.item`. cnx wrote C that used a name it never declared. A
-  call is now E0422 and a value E0427, as they already were when the file is compiled alone. Include
-  the file that declares the name.
+  call by a bare name or `this.` is now E0422, and a value whose first name the file does not see is
+  E0427, as they already were when the file is compiled alone. Include the file that declares the
+  name. `Dev.item`, where the file sees `Dev` but not `item`, stops with an internal error, as any
+  missing member of a scope does (#1630).
 - **A scope member in a file that is not included does not hide a global** (ADR-057, #2275). A
-  global `item` read in `scope Dev` was taken for `Dev.item` when another file of the run gave `Dev`
-  a member `item`. That was a false E0437 for a register, and otherwise C that does not compile.
+  global `item` used in `scope Dev` was taken for `Dev.item` when another file of the run gave `Dev`
+  a member `item`. That was a false E0437 for a register, a false E0900 or E0899 for the argument of
+  a function, and otherwise C that does not compile.
 - **A comment behind a flag `#define` is accepted** (ADR-037, #2839). `#define FAST // debug builds` was
   E0502, "#define with value", and so was a flag with two blanks behind it. To C neither is a
   value. A comment or a blank may now follow every directive, and the comment is checked against

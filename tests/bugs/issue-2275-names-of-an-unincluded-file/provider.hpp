@@ -24,6 +24,7 @@ extern uint8_t Gauge__dial;
 /* Function prototypes */
 uint8_t sharedReading(void);
 uint8_t Dev__helper(void);
+uint8_t Dev__lift(uint8_t& value);
 uint8_t Gauge__read(void);
 
 #ifdef __cplusplus

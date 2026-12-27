@@ -487,8 +487,9 @@ interface IProgram {
 
   /**
    * The function a bare call to `name` means from inside `fromScopePath`
-   * (`""` at file scope), walking current -> parent -> global (ADR-057). A
-   * path that names no scope resolves from the global scope.
+   * (`""` at file scope), walking current -> parent -> global (ADR-057) among
+   * the functions `sourceFile` can see (ADR-030, #2275). A path that names no
+   * scope resolves from the global scope.
    *
    * It takes the PATH, not a scope, so where a lookup starts is decided here
    * once. The typer (#1698) and the C name a call is emitted under each
@@ -496,7 +497,11 @@ interface IProgram {
    * call is typed by and the name it is emitted under now share one
    * resolution rather than two that agreed.
    */
-  resolveFunction(name: string, fromScopePath: string): IFunctionSymbol | null;
+  resolveFunction(
+    sourceFile: string,
+    name: string,
+    fromScopePath: string,
+  ): IFunctionSymbol | null;
 }
 
 export default IProgram;

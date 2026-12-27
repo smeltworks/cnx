@@ -16,6 +16,11 @@ scope Dev {
         level <- 3;
         return level;
     }
+
+    public u8 lift(mut u8 value) {
+        value <- value + 1;
+        return value;
+    }
 }
 
 scope Gauge {

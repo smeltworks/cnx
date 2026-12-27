@@ -1,5 +1,5 @@
-// Includes nothing. provider.cnx's part of `Dev` declares these three names
-// too, but this file does not see it, so each is the file's own global.
+// Includes nothing. provider.cnx's part of `Dev` declares these names too,
+// but this file does not see it, so each is the file's own global.
 register Bank {
     0x00 rw u32 WORD,
 }
@@ -11,10 +11,20 @@ u8 helper() {
     return 30;
 }
 
+// Reads its argument, where `Dev.lift` writes it
+u8 lift(u8 value) {
+    return value + 5;
+}
+
 scope Dev {
     public u8 ownSum() {
         u8 called <- helper();
         return called + LIMIT;
+    }
+
+    public u8 ownLift(u8 given) {
+        u8 lifted <- lift(given);
+        return lifted;
     }
 
     // Never run: the address is a device's

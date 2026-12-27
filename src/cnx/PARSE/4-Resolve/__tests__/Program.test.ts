@@ -1389,21 +1389,47 @@ scope Gauge {
       );
 
     it("finds a scope's own function before a global of the same name", () => {
-      expect(program().resolveFunction("get", "Gauge")?.scopePath).toBe(
-        "Gauge",
-      );
+      expect(
+        program().resolveFunction("a.cnx", "get", "Gauge")?.scopePath,
+      ).toBe("Gauge");
     });
 
     it("walks out to the global scope from inside a scope", () => {
-      expect(program().resolveFunction("other", "Gauge")?.name).toBe("other");
+      expect(program().resolveFunction("a.cnx", "other", "Gauge")?.name).toBe(
+        "other",
+      );
     });
 
     it("starts at the global scope at file scope and for an unknown path", () => {
-      expect(program().resolveFunction("get", "")?.scopePath).toBe("");
-      expect(program().resolveFunction("get", "NoSuchScope")?.scopePath).toBe(
-        "",
-      );
+      expect(program().resolveFunction("a.cnx", "get", "")?.scopePath).toBe("");
+      expect(
+        program().resolveFunction("a.cnx", "get", "NoSuchScope")?.scopePath,
+      ).toBe("");
     });
+  });
+
+  // #2275: an unseen part of a scope hides no global from the file's own part
+  it("resolves a call among the functions the calling file sees", () => {
+    const program = Program.build(
+      [
+        declare("scope Dev { public u8 get() { return 1; } }", "part.cnx"),
+        declare("u8 get() { return 2; }\nscope Dev { }", "user.cnx"),
+        declare("u8 other() { return 3; }", "includer.cnx"),
+      ],
+      {
+        ...including({ "includer.cnx": ["part.cnx"] }),
+        symbolTable: new SymbolTable(),
+        registry,
+      },
+    );
+
+    expect(program.resolveFunction("user.cnx", "get", "Dev")?.scopePath).toBe(
+      "",
+    );
+    expect(
+      program.resolveFunction("includer.cnx", "get", "Dev")?.scopePath,
+    ).toBe("Dev");
+    expect(program.resolveFunction("includer.cnx", "get", "")).toBeNull();
   });
 
   describe("ADR-006 and ADR-029 facts (#1825)", () => {

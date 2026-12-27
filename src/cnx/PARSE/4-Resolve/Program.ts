@@ -105,6 +105,7 @@ import type TEnumMemberValue from "../../types/TEnumMemberValue";
 import type TSettledConst from "../../types/TSettledConst";
 import type THeaderMacro from "../../types/THeaderMacro";
 import OverflowBounds from "../../utils/OverflowBounds";
+import ScopeUtils from "../../utils/ScopeUtils";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type IMemberMacros from "../../types/IMemberMacros";
 import type TMacroArgumentCount from "../../types/TMacroArgumentCount";
@@ -561,22 +562,11 @@ class Program {
       scopePathOf: (name: string): string =>
         registry?.scopePathOf(name) ?? name,
       resolveFunction: (
+        sourceFile: string,
         name: string,
         fromScopePath: string,
-      ): IFunctionSymbol | null => {
-        const found =
-          registry?.resolveFunction(
-            name,
-            registry.getScope(fromScopePath) ?? registry.getGlobalScope(),
-          ) ?? null;
-        if (found === null) return null;
-        // #1209: the registry holds 1.3's function; the program answers with
-        // the one 1.4 settled, whose `u8[SIZE]` return is sized
-        const settled = symbolsByIdentity.get(
-          Program.identityKey(found.scopePath, found.name),
-        )?.[0].symbol;
-        return settled?.kind === "function" ? settled : found;
-      },
+      ): IFunctionSymbol | null =>
+        Program.visibleFunctionFrom(bound, sourceFile, name, fromScopePath),
     });
   }
 
@@ -1893,6 +1883,25 @@ class Program {
       sourceFile,
       Program.identityKey(scopePath, name),
     );
+  }
+
+  /** The function `name` means from `scopePath` outward, among visible files */
+  private static visibleFunctionFrom(
+    facts: IBindingFacts,
+    sourceFile: string,
+    name: string,
+    scopePath: string,
+  ): IFunctionSymbol | null {
+    const member = Program.visibleMemberIn(facts, sourceFile, scopePath, name);
+    if (member?.kind === "function") return member;
+    return ScopeUtils.isGlobalScopePath(scopePath)
+      ? null
+      : Program.visibleFunctionFrom(
+          facts,
+          sourceFile,
+          name,
+          ScopeUtils.parentOf(scopePath),
+        );
   }
 
   private static visibleSymbolIn(

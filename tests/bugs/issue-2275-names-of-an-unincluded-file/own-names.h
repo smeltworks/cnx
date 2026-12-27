@@ -21,7 +21,9 @@ extern const uint8_t LIMIT;
 
 /* Function prototypes */
 uint8_t helper(void);
+uint8_t lift(const uint8_t value);
 uint8_t Dev__ownSum(void);
+uint8_t Dev__ownLift(const uint8_t given);
 uint32_t Dev__ownRegister(void);
 
 #ifdef __cplusplus

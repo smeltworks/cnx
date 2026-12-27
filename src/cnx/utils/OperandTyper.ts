@@ -1856,7 +1856,7 @@ class OperandTyper {
     // expression, so `handler[0, 8]` reads the function (#2065)
     const nextIsCall = ops[0] !== undefined && OperandTyper.isCall(ops[0]);
     if (nextIsCall || ops[0]?.kind === "subscript") {
-      const fn = ctx.program.resolveFunction(name, scopePath);
+      const fn = ctx.program.resolveFunction(ctx.sourceFile, name, scopePath);
       if (fn)
         return {
           binding: null,
