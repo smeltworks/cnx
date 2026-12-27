@@ -1,11 +1,11 @@
 import { mkdirSync } from "node:fs";
 
+import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
 import type IPooledEnd from "../types/IPooledEnd";
 import type ProcessPool from "../utils/ProcessPool";
 import ToolProcess from "../utils/ToolProcess";
 import TranspilerLaunch from "../utils/TranspilerLaunch";
-import TestList from "./TestList";
 import type IProgram from "./types/IProgram";
 
 /** Starts cnx, for tests that must pass and for tests that it must refuse. */
@@ -27,7 +27,7 @@ class CnxLaunch {
         ...(target === undefined ? [] : ["--target", target]),
         program.mode === "cpp" ? "--cpp" : "--no-cpp",
         "--include",
-        TestList.HEADERS,
+        ProgramTarget.SHARED_INCLUDE_DIR,
         "-o",
         program.output,
       ],

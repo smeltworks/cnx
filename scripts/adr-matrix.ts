@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 
 import MatrixCheck from "./matrix/MatrixCheck";
+import ProgramTarget from "./ProgramTarget";
 import type IMatrixPaths from "./types/IMatrixPaths";
 import CheckOutcome from "./utils/CheckOutcome";
 
@@ -25,7 +26,7 @@ const decisionsDir = join(rootDir, "docs", "decisions");
 const testsDir = join(rootDir, "tests");
 const reportPath = join(rootDir, "docs", "scope-context-matrix.md");
 const registryPath = join(rootDir, "docs", "error-codes.md");
-const searchPaths = [join(testsDir, "include")];
+const searchPaths = [ProgramTarget.SHARED_INCLUDE_DIR];
 
 const paths: IMatrixPaths = {
   decisionsDir,

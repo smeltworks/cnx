@@ -26,6 +26,7 @@ import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import DistBundle from "./DistBundle";
 import ErrorTests from "./runner/ErrorTests";
 import Programs from "./runner/Programs";
 import TestBuilder from "./runner/TestBuilder";
@@ -156,6 +157,8 @@ async function main(): Promise<number> {
     writeFileSync(program.entry, Programs.entryOf(program));
   }
 
+  // Without a bundle a launch runs the sources through tsx, far slower
+  DistBundle.ensure(SourceModule.rootDir);
   const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));
   const builder = new TestBuilder(matrix, pool, isUpdate, isTranspileOnly);
   const run = async (some: readonly IProgram[]): Promise<void> => {

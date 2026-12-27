@@ -1,5 +1,6 @@
 import { dirname, join, relative, sep } from "node:path";
 
+import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
 import type TTestMode from "../types/TTestMode";
 import SourceModule from "../utils/SourceModule";
@@ -90,8 +91,8 @@ class Programs {
       output,
       Programs.mirrorOf(folder, beside),
       beside,
-      Programs.mirrorOf(folder, TestList.HEADERS),
-      TestList.HEADERS,
+      Programs.mirrorOf(folder, ProgramTarget.SHARED_INCLUDE_DIR),
+      ProgramTarget.SHARED_INCLUDE_DIR,
     ];
   }
 
