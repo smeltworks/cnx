@@ -342,7 +342,7 @@ describe("ArgumentCountAnalyzer, a C header's function", () => {
 
   it("judges only what the file's own headers declare", () => {
     const seen = (path: string) => ({
-      seesForeignSymbol: (_file: string, symbol: { sourceFile: string }) =>
+      seesSymbol: (_file: string, symbol: { sourceFile: string }) =>
         symbol.sourceFile === path,
     });
     expect(saysOfTwo(seen("other.h"))).toEqual([]);

@@ -1,9 +1,12 @@
 import type IProgram from "../types/IProgram";
+import type ITypingContext from "../types/ITypingContext";
+import type TMemberLookup from "../types/TMemberLookup";
 import type IRegisterSymbol from "../types/symbols/IRegisterSymbol";
 import type TSymbol from "../types/symbols/TSymbol";
 import type TType from "../types/TType";
 import RegisterLayout from "./RegisterLayout";
 import TypeResolver from "./TypeResolver";
+import VisibleMembers from "./VisibleMembers";
 
 /**
  * ADR-072 Part 1: the register instance 1.4 bound a declaration to, if any.
@@ -61,23 +64,23 @@ class RegisterInstance {
 
   /** By the scope path the declaration is a member of ("" is global) */
   static atPath(
-    program: IProgram | null | undefined,
+    memberOf: TMemberLookup,
     scopePath: string,
     name: string,
   ): IRegisterSymbol | null {
-    const symbol = program?.memberOf(scopePath, name);
+    const symbol = memberOf(scopePath, name);
     return RegisterInstance.isInstance(symbol) ? symbol : null;
   }
 
   /** By the scope name a program member records (null is global) */
   static inScope(
-    program: IProgram | null | undefined,
+    context: Pick<ITypingContext, "program" | "sourceFile">,
     scope: string | null,
     name: string,
   ): IRegisterSymbol | null {
     return RegisterInstance.atPath(
-      program,
-      RegisterInstance.scopePathOf(program, scope),
+      VisibleMembers.of(context),
+      RegisterInstance.scopePathOf(context.program, scope),
       name,
     );
   }

@@ -1,0 +1,15 @@
+// The same names again, through a file that includes their declaration.
+#include "middle.cnx"
+
+scope Dev {
+    public u8 throughSum() {
+        u8 called <- this.helper();
+        u8 bare <- helper();
+        return called + bare + this.level + LIMIT;
+    }
+}
+
+u8 throughOutside() {
+    u8 shared <- sharedReading();
+    return shared + Gauge.dial;
+}

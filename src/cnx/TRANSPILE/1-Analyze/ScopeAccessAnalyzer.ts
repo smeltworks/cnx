@@ -177,12 +177,13 @@ class ScopeAccessCheck {
 
   /** E0436: a private member reached from another scope or from file scope. */
   private reportPrivate(access: IAccess, here: string): boolean {
-    if (!this.context.symbols.knownScopes.has(access.scope)) return false;
     if (access.scope === here) return false;
-    const visibility = this.context.symbols.scopeMemberVisibility
-      .get(access.scope)
-      ?.get(access.member);
-    if (visibility !== "private") return false;
+    const member = this.context.program.memberOf(
+      this.context.sourceFile,
+      access.scope,
+      access.member,
+    );
+    if (member?.visibility !== "private") return false;
     const context =
       here === "" ? "from outside the scope" : `from scope '${here}'`;
     this.found.push({
@@ -215,7 +216,11 @@ class ScopeAccessCheck {
     if (!isEnum && !isRegister) return;
 
     const shadowedByMember =
-      symbols.scopeMembers.get(here)?.has(access.scope) ?? false;
+      this.context.program.memberOf(
+        this.context.sourceFile,
+        here,
+        access.scope,
+      ) !== undefined;
     const shadowedByLocal =
       isRegister &&
       this.context.program.bindValue(
@@ -241,7 +246,11 @@ class ScopeAccessCheck {
   }
 
   private isScopedRegister(access: IAccess): boolean {
-    const member = this.context.program.memberOf(access.scope, access.member);
+    const member = this.context.program.memberOf(
+      this.context.sourceFile,
+      access.scope,
+      access.member,
+    );
     return (
       member !== undefined &&
       this.context.symbols.scopedRegisters.has(member.fullyQualifiedCName)

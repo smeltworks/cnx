@@ -77,7 +77,7 @@ class WrittenBinding {
       memberName = rest[0].name;
       rest = rest.slice(1);
       binding = WrittenBinding.ofMember(
-        program.memberOf(binding.scopePath, memberName),
+        program.memberOf(context.sourceFile, binding.scopePath, memberName),
       );
     }
     return { binding, name: memberName, ops: rest };

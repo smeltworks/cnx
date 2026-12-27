@@ -6,7 +6,6 @@
  * Design decisions:
  * - One instance per RUN, threaded; there is no global to clear (#1452 box 3)
  * - `getOrCreateScope` handles scope merging across files (same scope path = same object)
- * - `resolveFunction` walks scope chain (current -> parent -> global)
  * - String keys in Maps for lookup, but values are proper symbol objects
  *
  * ## An instance per run, not a static (#1452 box 3)
@@ -53,18 +52,6 @@ class SymbolRegistry {
   // ============================================================================
   // Scope Management
   // ============================================================================
-
-  /**
-   * Get the global scope singleton.
-   *
-   * The global scope has:
-   * - name: "" (empty string)
-   * - scopePath: "" (it has no enclosing scope; #1298 removed the
-   *   self-reference that made the symbol graph cyclic)
-   */
-  getGlobalScope(): IScopeSymbol {
-    return this.globalScope;
-  }
 
   /**
    * Get a scope by its dotted path without creating it.
@@ -192,38 +179,6 @@ class SymbolRegistry {
       (existing: IFunctionSymbol) =>
         existing.fullyQualifiedCName === func.fullyQualifiedCName,
     );
-  }
-
-  /**
-   * Resolve a function by name, walking outward through enclosing scopes.
-   *
-   * Searches in order:
-   * 1. Current scope
-   * 2. Enclosing scope
-   * 3. Its enclosing scope (recursively)
-   * 4. Global scope
-   *
-   * Returns null if the function is not found.
-   *
-   * #1298: walks PATHS rather than parent references, so the walk is bounded by
-   * the number of separators in a string and cannot revisit a scope. The
-   * termination guard this replaces compared object identity, which is precisely
-   * the test that could not fire on a proxy chain.
-   */
-  resolveFunction(
-    name: string,
-    fromScope: IScopeSymbol,
-  ): IFunctionSymbol | null {
-    // Search in current scope
-    const found = fromScope.functions.find((f) => f.name === name);
-    if (found) return found;
-
-    if (ScopeUtils.isGlobalScope(fromScope)) return null;
-
-    // A scope's own `scopePath` IS its enclosing scope's path -- there is nothing
-    // to re-derive, and no second spelling of "one level out".
-    const enclosing = this.getScope(fromScope.scopePath);
-    return enclosing === null ? null : this.resolveFunction(name, enclosing);
   }
 
   // ============================================================================

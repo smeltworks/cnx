@@ -19,6 +19,7 @@ import type TType from "../../types/TType";
 import TTypeUtils from "../../utils/TTypeUtils";
 import IFunctionCallError from "./types/IFunctionCallError";
 import BindingSite from "../../utils/BindingSite";
+import VisibleMembers from "../../utils/VisibleMembers";
 import type ISourceSite from "../../types/ISourceSite";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 import DynamicAllocation from "./DynamicAllocation";
@@ -95,10 +96,7 @@ class FunctionCallWalk {
       baseName,
       scope,
       (name) => this.analyzer.isScope(name),
-      {
-        memberOf: (scopePath: string, name: string) =>
-          this.analyzer.memberOf(scopePath, name),
-      },
+      (scopePath, name) => this.analyzer.memberOf(scopePath, name),
     );
     if (!target.foundCall) return;
     this.analyzer.checkFunctionCall(
@@ -240,6 +238,7 @@ class FunctionCallAnalyzer {
    */
   public memberOf(scope: string, name: string): TSymbol | undefined {
     return this.context.program.memberOf(
+      this.context.sourceFile,
       scope === "" ? "" : this.scopePathOf(scope),
       name,
     );
@@ -443,7 +442,7 @@ class FunctionCallAnalyzer {
       name,
       currentScopePath,
       isGlobalCall,
-      this.context.program,
+      VisibleMembers.of(this.context),
     );
     if (qualifiedName !== null) {
       if (this.definedFunctions.has(qualifiedName)) {
@@ -638,7 +637,7 @@ class FunctionCallAnalyzer {
       name,
       currentScopePath,
       isGlobalCall,
-      this.context.program,
+      VisibleMembers.of(this.context),
     );
     if (scoped !== null) {
       // ADR-030: this file's own member, defined later, is not external (#786)
@@ -672,11 +671,11 @@ class FunctionCallAnalyzer {
   }
 
   /**
-   * Whether the run-wide table holds a function with this C name. That table
-   * holds C/C++ headers' functions, included .cnx files', and also this file's
-   * own and its includer's: callers rule out this file's own first (#786), and
-   * whether an includer's member is reachable is #1865. #1881: a header's
-   * function counts only where its header is included itself.
+   * Whether a file this one sees declares a function with this C name
+   * (`IProgram.seesSymbol`). The table is run-wide, so it also holds this
+   * file's own functions, which callers rule out first (#786), and those of
+   * its includer and of files it never includes, which are not visible here
+   * (#1865, #2275).
    */
   private namesExternalFunction(cName: string): boolean {
     return this.context.symbolTable
@@ -684,7 +683,7 @@ class FunctionCallAnalyzer {
       .some(
         (sym) =>
           sym.kind === "function" &&
-          this.context.program.seesForeignSymbol(this.context.sourceFile, sym),
+          this.context.program.seesSymbol(this.context.sourceFile, sym),
       );
   }
 

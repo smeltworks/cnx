@@ -1,6 +1,7 @@
 import type EFileType from "../PARSE/1-Discover/types/EFileType";
 import ForeignTypeFacts from "../utils/ForeignTypeFacts";
 import type ITargetDescription from "../types/ITargetDescription";
+import type TSymbol from "../types/symbols/TSymbol";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import ReservedCnxName from "../utils/ReservedCnxName";
@@ -654,9 +655,6 @@ class TranspileState {
   /** 2.2's answer for every parameter of the file being rendered (#1991) */
   plannedParameters: ReadonlyMap<string, TParameterInfo> = new Map();
 
-  /** Scope member names: scope -> Set of member names */
-  private scopeMembers: Map<string, Set<string>> = new Map();
-
   /** Float bit indexing: declared shadow variables */
   floatBitShadows: Set<string> = new Set();
 
@@ -882,8 +880,7 @@ class TranspileState {
         return program.qualifiedTypeName(sourcePath, written);
       },
       memberCName: (scopePath: string, name: string) =>
-        this.boundProgram().program.memberOf(scopePath, name)
-          ?.fullyQualifiedCName,
+        this.memberOf(scopePath, name)?.fullyQualifiedCName,
     };
   }
 
@@ -938,25 +935,10 @@ class TranspileState {
     return undefined;
   }
 
-  /**
-   * Get members of a scope.
-   */
-  getScopeMembers(scopePath: string): Set<string> | undefined {
-    return this.scopeMembers.get(scopePath);
-  }
-
-  /**
-   * Set members of a scope.
-   */
-  setScopeMembers(scopePath: string, members: Set<string>): void {
-    this.scopeMembers.set(scopePath, members);
-  }
-
-  /**
-   * Get all scope members (for IGeneratorState).
-   */
-  getAllScopeMembers(): ReadonlyMap<string, ReadonlySet<string>> {
-    return this.scopeMembers;
+  /** The member `name` of `scopePath` the file being generated sees (#2116) */
+  memberOf(scopePath: string, name: string): TSymbol | undefined {
+    const { program, sourcePath } = this.boundProgram();
+    return program.memberOf(sourcePath, scopePath, name);
   }
 
   // ===========================================================================
@@ -1042,7 +1024,11 @@ class TranspileState {
    * ("" for file scope): read off its symbol, never re-encoded (#2116).
    */
   declaredCName(scopePath: string, name: string): string {
-    return DeclaredMember.cNameOf(this.program, scopePath, name);
+    return DeclaredMember.cNameOf(
+      (path, member) => this.memberOf(path, member),
+      scopePath,
+      name,
+    );
   }
 
   private useInputs(inputs: TPlanInputs): void {
@@ -1053,9 +1039,6 @@ class TranspileState {
     this.cppMode = inputs.cppMode;
     this.includeRewrites = inputs.includeRewrites;
     this.includeKinds = inputs.includeKinds;
-    for (const [scope, members] of inputs.scopeMembers) {
-      this.setScopeMembers(scope, new Set(members));
-    }
   }
 
   /** ADR-029: the callback types 2.2 planned for the file */
@@ -1113,12 +1096,6 @@ class TranspileState {
       callbackTypes: new Map(this.callbackTypes),
       callbackTypeReferences: new Set(this.callbackTypeReferences),
       publicCallbackTypeReferences: new Set(this.publicCallbackTypeReferences),
-      scopeMembers: new Map(
-        [...this.scopeMembers].map(([scope, members]) => [
-          scope,
-          new Set(members),
-        ]),
-      ),
       parameters: decided.parameters,
     };
   }
@@ -1165,7 +1142,6 @@ class TranspileState {
     this.currentFunctionName = null;
     this.currentParameters = new Map();
     this.plannedParameters = new Map();
-    this.scopeMembers = new Map();
     this.floatBitShadows = new Set();
     this.floatShadowCurrent = new Set();
 

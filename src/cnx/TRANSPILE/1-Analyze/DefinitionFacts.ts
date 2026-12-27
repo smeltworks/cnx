@@ -580,11 +580,7 @@ class DefinitionFacts implements IDefinitionFacts {
       const declaration = member.declaration;
       let from = BEFORE_MAIN;
       if (declaration.kind === "function") {
-        const symbol = DefinedFunction.symbolOf(
-          member,
-          declaration,
-          context.program,
-        );
+        const symbol = DefinedFunction.symbolOf(member, declaration, context);
         from = symbol.fullyQualifiedCName;
         this.functions.set(from, {
           syntax: declaration,
@@ -629,7 +625,11 @@ class DefinitionFacts implements IDefinitionFacts {
     if (declaration.initializer !== null) return;
     const scopePath =
       member.scope === null ? "" : context.program.scopePathOf(member.scope);
-    const symbol = context.program.memberOf(scopePath, declaration.name);
+    const symbol = context.program.memberOf(
+      context.sourceFile,
+      scopePath,
+      declaration.name,
+    );
     invariant(
       symbol?.kind === "variable",
       `3-Declare declares every variable declared ('${declaration.name}')`,

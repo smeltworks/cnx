@@ -3487,43 +3487,54 @@ u32 main(u32 i) {
       }
     });
 
-    it("writes a slice of a 65536-element array and joins two paths through it, without a scan of its parts per part", () => {
-      const code = `u8 main(u8 pick) {
-  mut u8[65536] buffer;
-  buffer[0, 65536] <- 0;
+    const SMALL = 8192;
+    const LARGE = 65536;
+
+    /** The shortest of three analyses, so one pause of the machine is not counted */
+    const analysisTime = (code: string): number => {
+      const syntax = ProgramLowering.program(parse(code), null);
+      const times = [1, 2, 3].map(() => {
+        const context = contextFor(code);
+        const started = performance.now();
+        expect(analyzeAlone(context, syntax)).toEqual([]);
+        return performance.now() - started;
+      });
+      return Math.min(...times);
+    };
+
+    // The scans these replaced are built-ins no spy counts, so what is held is
+    // how the time grows, which a slow machine does not change: 8 times the
+    // elements take about 8 times as long looked up in a set, and 64 times
+    // as long scanned
+    it.each([
+      [
+        "a slice write and a join of two paths",
+        (elements: number) => `u8 main(u8 pick) {
+  mut u8[${elements}] buffer;
+  buffer[0, ${elements}] <- 0;
   if (pick = 1) {
     buffer[0] <- 1;
   } else {
     buffer[1] <- 2;
   }
   return buffer[7];
-}`;
-      const context = contextFor(code);
-      const syntax = ProgramLowering.program(parse(code), null);
-      // The scans this replaced, a split per element and a join's, are
-      // built-ins no spy counts: each took over ten seconds here, where the
-      // set lookups take well under one
-      const started = performance.now();
-      expect(analyzeAlone(context, syntax)).toEqual([]);
-      expect(performance.now() - started).toBeLessThan(3000);
-    });
-
-    it("applies a call that defines each element of a 65536-element array at once, not with a scan of its parts per element", () => {
-      const code = `mut u8[65536] buffer;
+}`,
+      ],
+      [
+        "a call that defines each element",
+        (elements: number) => `mut u8[${elements}] buffer;
 void fill() {
-  buffer[0, 65536] <- 0;
+  buffer[0, ${elements}] <- 0;
 }
 u8 main() {
   fill();
   return buffer[7];
-}`;
-      const context = contextFor(code);
-      const syntax = ProgramLowering.program(parse(code), null);
-      // An exit per element, each split and covered over every part, took
-      // minutes here
-      const started = performance.now();
-      expect(analyzeAlone(context, syntax)).toEqual([]);
-      expect(performance.now() - started).toBeLessThan(3000);
+}`,
+      ],
+    ])("takes time in proportion to its elements for %s", (_what, codeOf) => {
+      const small = analysisTime(codeOf(SMALL));
+      const large = analysisTime(codeOf(LARGE));
+      expect(large / small).toBeLessThan(24);
     });
   });
 });

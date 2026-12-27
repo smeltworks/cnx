@@ -773,7 +773,18 @@ describe("FunctionCallAnalyzer", () => {
       expect(errors).toHaveLength(0);
     });
 
-    it("allows cross-file cnx functions from SymbolTable (Issue #786)", () => {
+    it("allows a cnx function an included file declares (Issue #786)", () => {
+      const analysis = testAnalysisContextFor("void main() { cnxFunc(); }", {
+        helpers: { "module.cnx": "void cnxFunc() { }" },
+        cppMode: false,
+      });
+
+      expect(
+        new FunctionCallAnalyzer(analysis.context).analyze(analysis.syntax),
+      ).toEqual([]);
+    });
+
+    it("rejects a cnx function the run declares in a file not included (#2275)", () => {
       const code = `
         void main() {
           cnxFunc();
@@ -800,9 +811,9 @@ describe("FunctionCallAnalyzer", () => {
       const { syntax, analyzer } = analyzerFor(code, symbolTable);
       const errors = analyzer.analyze(syntax);
 
-      // Issue #786: Cross-file cnx functions from includes are now allowed
-      // without E0422 since they're defined in an included file
-      expect(errors).toHaveLength(0);
+      expect(errors.map((e) => [e.code, e.functionName])).toEqual([
+        ["E0422", "cnxFunc"],
+      ]);
     });
   });
 

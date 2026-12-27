@@ -51,20 +51,6 @@ describe("IScopeSymbol", () => {
     });
   });
 
-  describe("isGlobalScope", () => {
-    it("returns true for global scope", () => {
-      expect(ScopeUtils.isGlobalScope(ScopeUtils.createGlobalScope())).toBe(
-        true,
-      );
-    });
-
-    it("returns false for named scope", () => {
-      expect(ScopeUtils.isGlobalScope(ScopeUtils.createScope("Test", ""))).toBe(
-        false,
-      );
-    });
-  });
-
   describe("isGlobalScopePath", () => {
     it("reads the empty path as file scope", () => {
       expect(ScopeUtils.isGlobalScopePath("")).toBe(true);

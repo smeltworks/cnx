@@ -258,7 +258,6 @@ class FilePlanner {
       targetDescription: options.targetDescription,
       includeRewrites: options.includeRewrites,
       includeKinds: options.includeKinds,
-      scopeMembers: symbols.scopeMembers,
     };
   }
 
@@ -1412,9 +1411,9 @@ class FilePlanner {
         return [];
       }
       if (declaration.kind !== "constructorDeclaration") return [];
-      const instance = RegisterInstance.inScope(
-        this.state.program,
-        scope,
+      const instance = RegisterInstance.atPath(
+        (path, name) => this.state.memberOf(path, name),
+        RegisterInstance.scopePathOf(this.state.program, scope),
         declaration.name,
       );
       if (instance === null) return [];
@@ -1435,7 +1434,7 @@ class FilePlanner {
     requirements: PlannedRequirements,
   ): void {
     const program = this.state.program;
-    const type = program?.memberOf(
+    const type = this.state.memberOf(
       RegisterInstance.scopePathOf(program, scope),
       name,
     );
@@ -1839,8 +1838,8 @@ class FilePlanner {
       scope.members.flatMap(({ declaration }) =>
         declaration.kind === "constructorDeclaration" &&
         // ADR-072: an instance's address is folded, so its const is inlined
-        this.state.program?.memberOf(declaringScopePath, declaration.name)
-          ?.kind !== "register"
+        this.state.memberOf(declaringScopePath, declaration.name)?.kind !==
+          "register"
           ? declaration.arguments.map((argument) => argument.name)
           : [],
       ),
@@ -1848,10 +1847,7 @@ class FilePlanner {
     for (const { declaration } of scope.members) {
       if (declaration.kind !== "variableDeclaration") continue;
       if (constructorArguments.has(declaration.name)) continue;
-      const symbol = this.state.program?.memberOf(
-        declaringScopePath,
-        declaration.name,
-      );
+      const symbol = this.state.memberOf(declaringScopePath, declaration.name);
       invariant(
         symbol !== undefined,
         "3-Declare declares every scope variable",

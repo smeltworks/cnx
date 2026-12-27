@@ -960,7 +960,7 @@ const tryScopeMemberAccess = (
   }
   // #1322: `this` outside a scope is E0431 in 2.1.
   const output = initializeMemberOutput(ctx);
-  const member = orchestrator.state.program?.memberOf(
+  const member = orchestrator.state.memberOf(
     state.currentScopePath,
     ctx.memberName,
   );
@@ -1000,10 +1000,7 @@ const tryKnownScopeAccess = (
       ctx.memberName,
     );
   } else {
-    const member = orchestrator.state.program?.memberOf(
-      ctx.result,
-      ctx.memberName,
-    );
+    const member = orchestrator.state.memberOf(ctx.result, ctx.memberName);
     invariant(member !== undefined, "2.1 rejects a member its scope lacks");
     output.result = member.fullyQualifiedCName;
   }

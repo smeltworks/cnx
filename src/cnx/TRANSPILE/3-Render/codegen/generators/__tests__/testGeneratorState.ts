@@ -34,7 +34,6 @@ class TestGeneratorState {
       currentParameters: new Map(),
       expectedType: null,
       headerOwnsTypeDefinitions: false,
-      scopeMembers: new Map(),
       mainArgsName: null,
       floatBitShadows: new Set(),
       floatShadowCurrent: new Set(),

@@ -455,7 +455,6 @@ describe("CodeGenWalker", () => {
         expect(typeof state.indentLevel).toBe("number");
         expect(typeof state.inFunctionBody).toBe("boolean");
         expect(state.currentParameters).toBeInstanceOf(Map);
-        expect(state.scopeMembers).toBeInstanceOf(Map);
       });
     });
 

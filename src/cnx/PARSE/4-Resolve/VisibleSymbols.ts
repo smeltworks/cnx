@@ -38,10 +38,6 @@ interface IMergeAccumulator {
   readonly enumValueRanges: Map<string, IEnumValueRange>;
   readonly memberCNames: Map<string, Map<string, string>>;
   readonly functionReturnTypes: Map<string, string>;
-  readonly scopeMemberVisibility: Map<
-    string,
-    Map<string, "public" | "private">
-  >;
   readonly knownStructs: Set<string>;
   readonly knownBitmaps: Set<string>;
   readonly knownRegisterTypes: Set<string>;
@@ -101,9 +97,6 @@ class VisibleSymbols {
     const mergedEnumValueRanges = new Map(base.enumValueRanges);
     const mergedMemberCNames = VisibleSymbols._copyNestedMap(base.memberCNames);
     const mergedFunctionReturnTypes = new Map(base.functionReturnTypes);
-    const mergedScopeMemberVisibility = VisibleSymbols._copyNestedMap(
-      base.scopeMemberVisibility,
-    );
     const mergedKnownRegisters = new Set(base.knownRegisters);
     const mergedScopedRegisters = new Set(base.scopedRegisters);
     const mergedRegisterMemberAccess = new Map(base.registerMemberAccess);
@@ -126,7 +119,7 @@ class VisibleSymbols {
       base.structFieldDimensions,
     );
 
-    // Merge in external enum info, function return types, scopes and visibility
+    // Merge in external enum info, function return types and scopes
     for (const external of externalSources) {
       VisibleSymbols._mergeExternalSource(external, {
         knownEnums: mergedKnownEnums,
@@ -135,7 +128,6 @@ class VisibleSymbols {
         enumValueRanges: mergedEnumValueRanges,
         memberCNames: mergedMemberCNames,
         functionReturnTypes: mergedFunctionReturnTypes,
-        scopeMemberVisibility: mergedScopeMemberVisibility,
         knownStructs: mergedKnownStructs,
         knownBitmaps: mergedKnownBitmaps,
         knownRegisterTypes: mergedKnownRegisterTypes,
@@ -173,7 +165,6 @@ class VisibleSymbols {
       enumValueRanges: mergedEnumValueRanges,
       memberCNames: mergedMemberCNames,
       functionReturnTypes: mergedFunctionReturnTypes,
-      scopeMemberVisibility: mergedScopeMemberVisibility,
       knownRegisters: mergedKnownRegisters,
       scopedRegisters: mergedScopedRegisters,
       registerMemberAccess: mergedRegisterMemberAccess,
@@ -244,11 +235,6 @@ class VisibleSymbols {
     VisibleSymbols._mergePreferringLocal(
       external.bitmapBitWidth,
       into.bitmapBitWidth,
-    );
-    VisibleSymbols._mergePreferringLocal(
-      external.scopeMemberVisibility,
-      into.scopeMemberVisibility,
-      cloneMap,
     );
     VisibleSymbols._mergePreferringLocal(
       external.functionReturnTypes,

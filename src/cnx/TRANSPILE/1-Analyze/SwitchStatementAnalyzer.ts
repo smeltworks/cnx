@@ -24,6 +24,7 @@
  */
 
 import BindingSite from "../../utils/BindingSite";
+import VisibleMembers from "../../utils/VisibleMembers";
 import LengthProperty from "../../utils/LengthProperty";
 import CaseLabelSymbol from "../../utils/CaseLabelSymbol";
 import ScopeUtils from "../../utils/ScopeUtils";
@@ -355,7 +356,7 @@ class SwitchStatementCheck {
       name,
       OperandTyper.scopePathAt(at, this.context),
       {
-        memberOf: (scopePath, member) => program.memberOf(scopePath, member),
+        memberOf: VisibleMembers.of(this.context),
         scopeTypeOf: (scopePath, member) =>
           program.scopeTypeOf(sourceFile, scopePath, member),
       },
@@ -370,7 +371,11 @@ class SwitchStatementCheck {
     // ADR-016: scopes are flat, so only `Scope.member` names a symbol; a
     // longer chain goes through the member's type
     return label.path.length === 2
-      ? this.context.program.memberOf(scopePath, label.path[1])
+      ? this.context.program.memberOf(
+          this.context.sourceFile,
+          scopePath,
+          label.path[1],
+        )
       : undefined;
   }
 
@@ -396,7 +401,11 @@ class SwitchStatementCheck {
         // or #1630's
         if (member === undefined) {
           return SwitchStatementCheck.isConstantThrough(
-            program.memberOf(binding.scopePath, label.path[1])?.kind,
+            program.memberOf(
+              this.context.sourceFile,
+              binding.scopePath,
+              label.path[1],
+            )?.kind,
           );
         }
         return SwitchStatementCheck.isIntegral(
@@ -480,11 +489,7 @@ class SwitchStatementCheck {
     }
     if (label.kind === "qualified") {
       const head = this.headCName(label.root, label.path[0], label.span);
-      const named = CaseLabelSymbol.of(
-        this.context.program,
-        head,
-        label.path.slice(1),
-      );
+      const named = CaseLabelSymbol.of(this.context, head, label.path.slice(1));
       // A chain that names nothing is already E0427's; key it as written
       return named === undefined
         ? `written:${label.root ?? ""}.${label.path.join(".")}`

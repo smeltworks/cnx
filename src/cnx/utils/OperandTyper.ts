@@ -715,7 +715,9 @@ class OperandTyper {
   ): string | null {
     const registers = ctx.symbols.knownRegisters;
     const scoped =
-      scopePath === "" ? undefined : ctx.program.memberOf(scopePath, name);
+      scopePath === ""
+        ? undefined
+        : ctx.program.memberOf(ctx.sourceFile, scopePath, name);
     if (scoped !== undefined && registers.has(scoped.fullyQualifiedCName)) {
       return scoped.fullyQualifiedCName;
     }
@@ -1373,7 +1375,8 @@ class OperandTyper {
         qualifiedTypeName: (written: string) =>
           ctx.program.qualifiedTypeName(ctx.sourceFile, written),
         memberCName: (scopePath: string, name: string) =>
-          ctx.program.memberOf(scopePath, name)?.fullyQualifiedCName,
+          ctx.program.memberOf(ctx.sourceFile, scopePath, name)
+            ?.fullyQualifiedCName,
       },
     );
   }
@@ -1853,7 +1856,7 @@ class OperandTyper {
     // expression, so `handler[0, 8]` reads the function (#2065)
     const nextIsCall = ops[0] !== undefined && OperandTyper.isCall(ops[0]);
     if (nextIsCall || ops[0]?.kind === "subscript") {
-      const fn = ctx.program.resolveFunction(name, scopePath);
+      const fn = ctx.program.resolveFunction(ctx.sourceFile, name, scopePath);
       if (fn)
         return {
           binding: null,
@@ -2083,7 +2086,7 @@ class OperandTyper {
     name: string,
     ctx: ITypingContext,
   ): TChainValue {
-    const symbol = ctx.program.memberOf(scopePath, name);
+    const symbol = ctx.program.memberOf(ctx.sourceFile, scopePath, name);
     switch (symbol?.kind) {
       case "variable": {
         const t = OperandTyper.boundValue({ kind: "variable", symbol }, ctx);

@@ -51,7 +51,7 @@ import PositionFreeScopeMember from "../../utils/PositionFreeScopeMember";
 import OperandTyper from "../../utils/OperandTyper";
 import TChainRoot from "../../types/TChainRoot";
 import type IAnalysisContext from "./types/IAnalysisContext";
-import type IForeignOrigin from "../../types/IForeignOrigin";
+import type TAnySymbol from "../../types/symbols/TAnySymbol";
 
 /**
  * #1991: walks 1.2's syntax, not the parse tree. A name is read at the head of
@@ -335,26 +335,22 @@ class UndeclaredValueAnalyzer {
    * identically -- the bare outward walk reaches the enclosing scope, and
    * `this.` names it directly. #1582 briefly carried two copies eighty lines
    * apart, which is the shape CLAUDE.md forbids: the single source of truth is
-   * the DECISION, and the term `scopeMembers` is missing (it spans the run
-   * rather than the include graph, #1494) has to be added in one place.
+   * the DECISION. A member only a file this one never includes declares is not
+   * one here (`IProgram.memberOf`, #2275).
    */
   private static isScopeMemberValue(
     name: string,
     scopePath: string,
     context: IAnalysisContext,
   ): boolean {
-    const symbols = context.symbols;
+    const member = context.program.memberOf(
+      context.sourceFile,
+      scopePath,
+      name,
+    );
     return (
-      UndeclaredValueAnalyzer.isValueMember(
-        context.program.memberOf(scopePath, name),
-        context,
-      ) ||
-      PositionFreeScopeMember.is(
-        symbols.scopeMembers.get(scopePath),
-        scopePath,
-        name,
-        context.program,
-      )
+      UndeclaredValueAnalyzer.isValueMember(member, context) ||
+      PositionFreeScopeMember.is(member)
     );
   }
 
@@ -402,15 +398,6 @@ class UndeclaredValueAnalyzer {
     // per-file view of the same ADR-029 fact, on the identical key. The
     // qualified read below goes for the same reason, but on the key-shape
     // argument alone: reinstating it reddens no fixture.
-    //
-    // #1295 correction: that used to credit "the `scopeMembers` term beside it
-    // already answers cross-file (#1494)", and `scopeMembers` does NOT cross a
-    // file boundary -- `git grep -c scopeMembers -- VisibleSymbols.ts` is 0. It
-    // is absent from the merge accumulator and survives only via the `...base`
-    // spread, i.e. THIS file's symbols. `knownScopes` and
-    // `scopeMemberVisibility`, written by the same `processScope`, ARE merged,
-    // so the three disagree about what "visible" means. What actually answers
-    // cross-file here is the run-wide `symbolTable` term below.
     if (
       NameExistence.isValueName(
         name,
@@ -441,9 +428,8 @@ class UndeclaredValueAnalyzer {
   /** #1881: whether the analyzed file sees a C/C++ symbol */
   private static seesForeign(
     context: IAnalysisContext,
-  ): (symbol: IForeignOrigin) => boolean {
-    return (symbol) =>
-      context.program.seesForeignSymbol(context.sourceFile, symbol);
+  ): (symbol: TAnySymbol) => boolean {
+    return (symbol) => context.program.seesSymbol(context.sourceFile, symbol);
   }
 }
 

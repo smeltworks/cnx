@@ -42,6 +42,7 @@
  */
 
 import AnonymousStructName from "../../utils/AnonymousStructName";
+import VisibleMembers from "../../utils/VisibleMembers";
 import CompoundAssignmentAnalyzer from "./CompoundAssignmentAnalyzer";
 import CompoundValue from "./helpers/CompoundValue";
 import type IValueSite from "../../types/IValueSite";
@@ -574,7 +575,7 @@ class OperatorOperandAnalyzer {
 
     for (const [expr, enumBeingDeclared] of EnumMemberValue.expressions(
       program,
-      this.context.program,
+      VisibleMembers.of(this.context),
     )) {
       check.checkExpression(expr, enumBeingDeclared);
     }

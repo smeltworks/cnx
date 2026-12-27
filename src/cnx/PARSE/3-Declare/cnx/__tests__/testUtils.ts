@@ -31,7 +31,7 @@ class TestScopeUtils {
    * @deprecated Construct a fresh `SymbolRegistry` instead (#1452 box 3).
    */
   static resetGlobalScope(): void {
-    // No-op - each call to getGlobalScope() now returns a fresh instance
+    // No-op - a fresh registry holds a fresh global scope
   }
 }
 

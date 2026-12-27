@@ -20,6 +20,7 @@ import StructCollector from "./StructCollector";
 import FunctionCollector from "./FunctionCollector";
 import VariableCollector from "./VariableCollector";
 import RegisterCollector from "./RegisterCollector";
+import type ISourceSite from "../../../../types/ISourceSite";
 import type ISourceSpan from "../../../../types/ISourceSpan";
 import UNSET_SOURCE_SPAN from "../../../../types/UNSET_SOURCE_SPAN";
 import type IDeclareTypeFacts from "../../types/IDeclareTypeFacts";
@@ -71,7 +72,7 @@ class ScopeCollector {
       span: ISourceSpan;
       sourceLanguage: ESourceLanguage;
       visibility: TVisibility;
-      declarationSites: Set<string>;
+      declarationSites: Map<string, ISourceSite>;
     };
 
     // #1334: RECORD this block; do not overwrite the previous one. ADR-016 lets a
@@ -80,7 +81,7 @@ class ScopeCollector {
     // four files reported only the fourth, and a conflict naming two definitions
     // printed one location twice because there was only ever one position.
     //
-    // Set membership is keyed on the rendered `file:line`, so re-collecting the
+    // An entry is keyed on the rendered `file:line`, so re-collecting the
     // same textual block is a no-op rather than a duplicate entry.
     //
     // #1301 removed the only thing that presented a duplicate: `CnxResolver.resolve`
@@ -90,8 +91,9 @@ class ScopeCollector {
     // a ratchet with nothing exercising it, kept so that a reintroduced second pass
     // is absorbed rather than silently duplicating. Stated plainly because the
     // alternative is a comment claiming coverage the code no longer has.
-    mutableScope.declarationSites.add(
+    mutableScope.declarationSites.set(
       DeclarationSite.format(sourceFile, span.line),
+      { sourcePath: sourceFile, line: span.line, column: span.column },
     );
 
     // The scalars keep the FIRST site. Lossless now that declarationSites holds
@@ -107,34 +109,7 @@ class ScopeCollector {
     // and `PublicInterface` excludes kind "scope" from the header regardless.
     mutableScope.visibility = "public";
 
-    // Cast readonly collections to mutable (scope is being populated)
-    const memberVisibility = scope.memberVisibility as unknown as Map<
-      string,
-      TVisibility
-    >;
-    const members = scope.members as unknown as string[];
     const memberSymbols: TSymbol[] = [];
-
-    // #1334: `scope.members` is a shared mutable array on the cached scope, and
-    // `CnxResolver.resolve` USED TO run more than once per file, so every member
-    // was re-pushed on each pass -- measured, a four-block scope grew to
-    // [Point, Mode, fromC, runAll, Point, Mode, fromC]. #1301 removed that pass.
-    //
-    // Like the `declarationSites` dedup above, this one is now UNEXERCISED: a
-    // reopened scope contributes distinct names, and two members sharing a name in
-    // one scope are rejected as E0425 before this list is read. Kept as a ratchet
-    // against a reintroduced second pass, not because anything reaches it today.
-    //
-    // Harmless today only by coincidence: the one real consumer wraps it in a Set
-    // (TSymbolInfoAdapter.ts:395). That is a latent divergence, not a working
-    // path, so the duplication is stopped at the source instead. A scope cannot
-    // legitimately hold two members of one name -- that case is a conflict, and
-    // conflict detection reads the TSymbols, not this array.
-    const addMember = (memberName: string): void => {
-      if (!members.includes(memberName)) {
-        members.push(memberName);
-      }
-    };
 
     for (const member of syntax.members) {
       const declaration = member.declaration;
@@ -144,8 +119,6 @@ class ScopeCollector {
         member.visibility,
         declaration.kind === "function",
       );
-      memberVisibility.set(declaration.name, visibility);
-      addMember(declaration.name);
       memberSymbols.push(
         ScopeCollector.memberSymbol(
           registry,

@@ -673,7 +673,7 @@ class InitializationAnalyzer {
       const symbol = DefinedFunction.symbolOf(
         member,
         declaration,
-        this.context.program,
+        this.context,
       );
       const facts = this.facts.of(symbol);
       invariant(facts !== null, `the run has the body of '${symbol.name}'`);
@@ -857,6 +857,7 @@ class InitializationAnalyzer {
       const first = ops[0];
       if (first?.kind !== "member") return null;
       const symbol = this.context.program.memberOf(
+        this.context.sourceFile,
         binding.scopePath,
         first.name,
       );
