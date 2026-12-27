@@ -17,8 +17,8 @@
  *   npm test -- --transpile-only          compile and run nothing
  *
  * The files that it generates are below `.cnx/tests/`, one folder for each
- * program, and `.cnx/tests/written.txt` lists them for the checks that read
- * generated files.
+ * program. A run of every test lists them in `.cnx/tests/written.txt`, for the
+ * checks that read generated files. A run of some tests leaves no list.
  *
  * `CNX_JOBS` limits how many programs run at once.
  */
@@ -87,9 +87,9 @@ function parityProblems(builder: TestBuilder): ITestProblem[] {
  */
 function unreadProblems(
   folders: readonly string[],
+  isEveryTest: boolean,
   builder: TestBuilder,
 ): ITestProblem[] {
-  const isEveryTest = folders.includes(TestList.FOLDER);
   return folders
     .flatMap((folder) =>
       readdirSync(folder, { recursive: true })
@@ -122,6 +122,7 @@ async function main(): Promise<number> {
     given.length > 0
       ? given.map((folder) => resolve(folder))
       : [TestList.FOLDER];
+  const isEveryTest = folders.includes(TestList.FOLDER);
 
   // cnx names a file in an error as it is seen from here
   process.chdir(SourceModule.rootDir);
@@ -178,9 +179,11 @@ async function main(): Promise<number> {
   // An update writes what the host says, and then holds the others to it
   await run(isUpdate ? programs.filter(isHost) : programs);
   if (isUpdate) await run(programs.filter((program) => !isHost(program)));
-  WrittenFiles.record(programs);
+  // The checks that read the list are checks of every test. After a run of
+  // some there is no list, and they say so
+  if (isEveryTest) WrittenFiles.record(programs);
   findings.add("host", parityProblems(builder));
-  findings.add("source", unreadProblems(folders, builder));
+  findings.add("source", unreadProblems(folders, isEveryTest, builder));
 
   const count = findings.print();
   const seconds = ((Date.now() - started) / 1000).toFixed(1);

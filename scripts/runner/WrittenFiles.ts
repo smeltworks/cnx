@@ -11,10 +11,14 @@ const GENERATED = /\.(?:c|h|cpp|hpp)$/;
 const TEST = /\.test\.cnx$/;
 
 /**
- * The list of what the last run of the tests generated, for the checks that
+ * The list of what the last run of every test generated, for the checks that
  * read generated files. Many programs generate the same file. The list has
  * each once: a test's files from the program that is its home, and the files
  * of what tests include from the first program that wrote them.
+ *
+ * A run of some tests removes the generated files of the others, and writes
+ * no list. A check that read the files of such a run would pass with most of
+ * the tests unread.
  */
 class WrittenFiles {
   static readonly LIST = join(Programs.OUTPUT, "written.txt");
@@ -42,7 +46,7 @@ class WrittenFiles {
 
   /**
    * The listed files that have one of the extensions. There are none before
-   * the tests have run, and a check that reads them must then fail.
+   * every test has run, and a check that reads them must then fail.
    */
   static read(...extensions: readonly string[]): IWrittenFile[] {
     if (!existsSync(WrittenFiles.LIST)) return [];

@@ -4,7 +4,6 @@ import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
 import type IPooledEnd from "../types/IPooledEnd";
 import type ProcessPool from "../utils/ProcessPool";
-import ToolProcess from "../utils/ToolProcess";
 import TranspilerLaunch from "../utils/TranspilerLaunch";
 import type IProgram from "./types/IProgram";
 
@@ -19,19 +18,15 @@ class CnxLaunch {
   static run(program: IProgram, pool: ProcessPool): Promise<IPooledEnd> {
     mkdirSync(program.output, { recursive: true });
     const target = CnxLaunch.givenTarget(program);
-    return TranspilerLaunch.pooled(
-      pool,
-      [
-        program.entry,
-        ...(target === undefined ? [] : ["--target", target]),
-        program.mode === "cpp" ? "--cpp" : "--no-cpp",
-        "--include",
-        ProgramTarget.SHARED_INCLUDE_DIR,
-        "-o",
-        program.output,
-      ],
-      ToolProcess.TIME_LIMIT,
-    );
+    return TranspilerLaunch.pooled(pool, [
+      program.entry,
+      ...(target === undefined ? [] : ["--target", target]),
+      program.mode === "cpp" ? "--cpp" : "--no-cpp",
+      "--include",
+      ProgramTarget.SHARED_INCLUDE_DIR,
+      "-o",
+      program.output,
+    ]);
   }
 }
 

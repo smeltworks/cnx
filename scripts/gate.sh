@@ -112,6 +112,13 @@ run_check "Static Analysis"   "gate:roster:check"            npm run gate:roster
 
 one_at_a_time "One at a time"
 run_check "Unit Tests"        "unit"                         npm run unit
+# #2563: deletes dist/ and runs the tests of one folder from there. Every other
+# check that runs the tests has a bundle already, as every CI job does. This
+# check leaves a freshly built bundle behind for the checks after it.
+#
+# Before the suite: a run of one folder removes the files that the suite
+# generated, and the list of them that the last three checks read.
+run_check "CLI Tests"         "test:fresh-bundle"            npm run test:fresh-bundle
 # Cold, as CI's is: the checks above have filled the cache again.
 run_check "Integration Tests" "test" \
   bash -c 'drop_transpiler_cache && npm test'
@@ -124,10 +131,6 @@ run_check "Integration Tests" "re-run warm"                  npm test -- --trans
 run_check "CLI Tests"         "test:cli"                     npm run test:cli
 # It writes into examples/, and `working tree clean` below compares the result.
 run_check "CLI Tests"         "cli smoke"                    node --import tsx scripts/cli-smoke.ts
-# #2563: deletes dist/ and runs the harness from there. Every other check
-# that runs the harness has a bundle already, as every CI job does. This
-# check leaves a freshly built bundle behind for the checks after it.
-run_check "CLI Tests"         "test:fresh-bundle"            npm run test:fresh-bundle
 # After the suite: all three read the files it generated (`.cnx/tests/written.txt`).
 run_check "C Static Analysis" "validate:c"                   npm run validate:c -- --require-all
 run_check "Integration Tests" "headers:standalone:check"     npm run headers:standalone:check

@@ -27,17 +27,16 @@ class TranspilerLaunch {
    * `COMMAND` as one of the processes of `pool`, for a process that starts
    * many and has entered the transpiler's environment itself
    * (`TranspilerEnvironment.enter`): a pool's process has the environment of
-   * the process that started it.
+   * the process that started it. It has the time limit of every tool.
    */
   static pooled(
     pool: ProcessPool,
     args: readonly string[],
-    timeout: number,
   ): Promise<IPooledEnd> {
     return pool.end(
       process.execPath,
       [TranspilerLaunch.COMMAND, ...args],
-      timeout,
+      ToolProcess.TIME_LIMIT,
     );
   }
 }
