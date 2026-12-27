@@ -1484,7 +1484,7 @@ Linked fixtures with no derivable context:
 | ------------------ | --------- | ------ | ---------- | ----------- | ---------- |
 | global variable    | ok        | -      | -          | ok          | warn       |
 | top-level function | ok        | -      | -          | ok          | ok         |
-| scope member       | ok        | -      | -          | warn        | warn       |
+| scope member       | ok        | -      | -          | ok          | warn       |
 | scope method       | ok        | -      | -          | ok          | ok         |
 | for header         | ok        | -      | -          | warn        | warn       |
 
