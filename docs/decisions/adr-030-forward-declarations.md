@@ -17,19 +17,19 @@ This ADR investigates whether cnx should support forward declarations or take a 
 
 ## Research Findings
 
-### Current Behavior Gap (2024-12-30)
+### An Undeclared Call Is Caught Too Late
 
-Testing revealed that cnx currently does NOT enforce define-before-use:
+Without a rule in cnx, a call to a function that is not yet defined is left to the C compiler:
 
 ```cnx
 void first() {
-    second();  // Calls undefined function - no error from cnx!
+    second();  // Not yet defined
 }
 
 void second() { }
 ```
 
-This transpiles successfully, but the generated C fails compilation because `second()` is called before it's declared. The error is caught by the C compiler, not cnx.
+The generated C fails to compile because `second()` is called before it is declared, and the error names generated code the author did not write.
 
 ### Implicit Function Declarations Are Dangerous
 
@@ -140,11 +140,11 @@ void Api__doWork(uint32_t* value);
 
 This provides C compatibility without exposing forward declaration complexity to cnx developers.
 
-**Top-level (non-scope) functions get a prototype.** They are emitted with external linkage and no `static`, and ADR-016 makes functions public by default; neither `public` nor `private` parses at top level, so scopes are how cnx expresses privacy. They were previously treated as private and so never reached the header at all; #1161 fixed that, and the default a top-level function gets is now the same one ADR-016 defines rather than a second answer to the same question.
+**Top-level (non-scope) functions get a prototype.** They are emitted with external linkage and no `static`, and ADR-016 makes functions public by default; neither `public` nor `private` parses at top level, so scopes are how cnx expresses privacy.
 
-**`main` is excluded.** It is called by the C runtime, never by another translation unit, so a prototype serves no consumer. MISRA C:2012 Rule 8.4 — which otherwise requires a compatible declaration wherever a function with external linkage is defined — exempts `main` for exactly this reason. This is now an implemented exclusion rather than rationale: a top-level `main` is kept out of the header. A scoped `main` is not exempt, since `Scope__main` is an ordinary cross-file callee.
+**`main` is excluded.** It is called by the C runtime, never by another translation unit, so a prototype serves no consumer. MISRA C:2012 Rule 8.4 — which otherwise requires a compatible declaration wherever a function with external linkage is defined — exempts `main` for exactly this reason. A top-level `main` is kept out of the header. A scoped `main` is not exempt, since `Scope__main` is an ordinary cross-file callee.
 
-**The generated `.c` includes its own header.** One decision governs both whether a header is written and whether the implementation includes it, so a declaration is always visible at its definition. Before #1164 those were two predicates that disagreed, and a file could get a header nothing included. Because the header is included, it — not the `.c` — owns each type definition; emitting both is a redefinition error.
+**The generated `.c` includes its own header.** One decision governs both whether a header is written and whether the implementation includes it, so a declaration is always visible at its definition. Because the header is included, it — not the `.c` — owns each type definition; emitting both is a redefinition error.
 
 **A relay writes a header too.** A relay (ADR-010) declares nothing public, but a file that includes it uses what the relay includes. So its header declares nothing and includes the headers of the `.cnx` files the relay includes, and the generated include graph has the same shape as the cnx include graph. A file that gives its includer nothing writes no header, and ADR-010 makes including one an error, so a generated `#include` never names a header that is not written.
 
@@ -238,7 +238,7 @@ Generate `.h` file with prototypes for every public scope member:
 - Include guards (ADR-063 naming)
 - Named parameters (matching definition)
 - C++ compatibility (`extern "C"`)
-- Top-level functions (#1161) as well as public scope members; `main` is excluded (#1164) — see "Generated Headers Handle C Compatibility" above
+- Top-level functions as well as public scope members; `main` is excluded — see "Generated Headers Handle C Compatibility" above
 - A relay's header, which declares nothing and includes the headers of the relay's `.cnx` includes — see the same section
 
 ### 4. Parameter Name Enforcement
@@ -300,7 +300,7 @@ Could generate prototypes at top of `.c` file to allow any order.
 | scope member       | exercised through chain | warn     |
 | scope method       | exercised through chain | warn     |
 
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. ADR-030's opaque type is an incomplete C struct, always declared in a header and never in the cnx file, so no context can occupy `same file`; its cross-file case is the provider side.
+The imported columns measure the include hops to the declaration a diagnostic or provenance site is about. ADR-030's opaque type is an incomplete C struct, always declared in a header and never in the cnx file, so no context can occupy `same file`; its cross-file case is the provider side.
 
 <!-- MATRIX-SEVERITY code: E0422 -->
 
@@ -332,7 +332,7 @@ Could generate prototypes at top of `.c` file to allow any order.
 | scope method       | exercised through chain | error    |
 | for header         | exercised through chain | warn     |
 
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0422 reports a call to a name that is not yet declared, so it cannot occupy one; its cross-file case is the provider side.
+The imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0422 reports a call to a name that is not yet declared, so it cannot occupy one; its cross-file case is the provider side.
 
 <!-- MATRIX-SEVERITY code: E0423 -->
 
@@ -364,7 +364,7 @@ Could generate prototypes at top of `.c` file to allow any order.
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0423 reports a function calling itself, and that function is always declared in the file being transpiled, so it cannot occupy one; its cross-file case is the provider side.
+The imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0423 reports a function calling itself, and that function is always declared in the file being transpiled, so it cannot occupy one; its cross-file case is the provider side.
 
 off: E0423 only fires inside a function body; a global or scope member initializer has no enclosing function to call itself, and a call there is E0909.
 
@@ -398,7 +398,7 @@ off: E0423 only fires inside a function body; a global or scope member initializ
 | scope method       | exercised through chain | warn     |
 | for header         | exercised through chain | warn     |
 
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0426 reports a type name that nothing declares, so it cannot occupy one; its cross-file case is the provider side.
+The imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0426 reports a type name that nothing declares, so it cannot occupy one; its cross-file case is the provider side.
 
 <!-- MATRIX-SEVERITY code: E0427 -->
 
@@ -430,84 +430,31 @@ off: E0423 only fires inside a function body; a global or scope member initializ
 | scope method       | exercised through chain | error    |
 | for header         | exercised through chain | warn     |
 
-#1402: the imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0427 reports a value name that nothing declares, so it cannot occupy one; its cross-file case is the provider side.
+The imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0427 reports a value name that nothing declares, so it cannot occupy one; its cross-file case is the provider side.
 
 The code tables carry a `for header` row the ADR-wide table predates: each of the four codes fires in a `for` header's declaration.
 
-**`same file` is where this fact is observable, which is not obvious and was got
-wrong once here.** The relationship axis counts cnx include hops. An opaque
-type arrives from a C header — `#include "fake_lib.h"` — and a C header is not a
-hop on that axis, so a fixture using an opaque handle records at `same file` no
-matter how many headers it includes. An earlier version of this table declared
-every `same file` cell `off`, reasoning that cnx cannot declare a type it does
-not define. That reasoning is true and the conclusion drawn from it was false:
-the cell is not about where the type is DECLARED, it is about how far the cnx
-program reaches to USE it, and the answer for a C header is zero.
+**`same file` is where this fact is observable.** The relationship axis counts cnx include hops.
+An opaque type arrives from a C header — `#include "fake_lib.h"` — and a C header is not a hop on
+that axis, so a program using an opaque handle is at `same file` no matter how many headers it
+includes. The cell is not about where the type is declared. It is about how far the cnx program
+reaches to use it, and the answer for a C header is zero.
 
-The two `error` cells are the ones the opaque-handle decision itself reaches:
-`tests/bugs/issue-995-opaque-param-const/` passes an opaque handle as a scope
-method's parameter, and `tests/bugs/issue-996-array-opaque-handles/` stores an
-array of them as a scope member.
+A global variable or a top-level function can hold an opaque handle, and any file that includes the
+declaring C header itself can declare one, so `off` would be a false claim that they cannot exist.
+`warn` records the obligation without asserting an occupancy that is not there.
 
-Everything else is `warn`. A global variable or a top-level function can hold an
-opaque handle, and any file that includes the declaring C header itself can
-declare one, so `off` would be a false claim that they cannot exist. `error` would be
-an obligation the opaque-handle decision does not meet in those cells, so `warn`
-records the obligation without asserting an occupancy that is not there.
+**Occupancy is derived per ADR, not per code.** A cell of the ADR-wide table can therefore read as
+occupied by a define-before-use diagnostic, which says nothing about opaque handles. The
+opaque-handle decision is held by the two points where an incomplete type forces a pointer: a scope
+variable's declaration and a parameter's. A diagnostic occupies the cell of its own code's table on
+its own reported position.
 
-**Several of those `warn` cells nonetheless read as occupied, and by the wrong
-thing.** Occupancy is derived per ADR, not per code, so the define-before-use
-fixtures marked `// test-adr: 030` occupy cells here on their diagnostics'
-positions — which is why the four `same file` cells are no longer empty. They
-say nothing about opaque handles.
+## Visible Names
 
-The `direct` row is deliberately **not** among them. A cross-file fixture
-reports its diagnostic in the included file, and a snapshot recording only
-`line:column` is resolved against the ENTRY — so those positions occupied the
-row by naming a line in a file the diagnostic never came from, and the two
-halves of an order-swapped pair disagreed about which cell they filled while
-carrying identical snapshots. Such a position is now skipped rather than
-guessed at, and the row reads `warn`: a visible obligation rather than a closed
-question. Restoring it honestly needs the occupancy derivation to resolve each
-position against its own file, which is #1408. **The reverse also holds and is the sharper
-half: `scope method / same file` is now co-occupied by an E0427 fixture, so
-deleting the provenance recording behind the opaque-handle decision would leave
-this table green.** That is the coincidence the paragraph below warns about,
-arriving from the other direction — a cell can be occupied by a fixture that
-would not notice the thing the cell was declared for.
-
-**The cells above are occupied by provenance, not by diagnostics, and that
-distinction is load-bearing.** This ADR does raise diagnostics — the four in
-`## Diagnostics` below — but the two `error` cells here are reached by
-recording where the opaque-handle decision was applied: the two points where an
-incomplete type forces a pointer, a scope variable's declaration and a
-parameter's. Occupancy is derived per ADR and knows nothing about error codes,
-so a cell occupied this way reads as satisfied for _every_ obligation this ADR
-declares. A diagnostic fixture must therefore be able to occupy the cell it
-claims on its own reported position, or the gate would pass by coincidence in
-exactly the cell a missing diagnostic lives in — which is how #1582's write
-position stayed unreported while this table was green.
-
-An earlier version of this passage read "ADR-030 raises no diagnostic — it
-shapes generated code". That was already false when it was written: the
-define-before-use check is this ADR's, and it is the oldest diagnostic in the
-set.
-
-The `transitive` row is newly reachable rather than newly interesting: a fixture
-whose opaque handle arrives two include hops away could not link until #1508
-made the harness link the include closure.
-
-## Diagnostics
-
-Define-before-use is one promise, and a name can be used in three positions, so
-the rule is enforced in three places rather than decided in three places.
-
-| Code  | Reported when                                                               | Asserted by                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E0422 | A function is called before it is defined, or is defined nowhere visible    | `tests/forward-declarations/call-before-define-error`, `.../bare-undeclared-function-error`, `.../scope-member-undefined-error`, `tests/bugs/issue-2275-names-of-an-un-included-file/`, `tests/bugs/issue-1865-member-of-the-includer/`, `tests/adr-030/`                                                                                                                                                                                 |
-| E0423 | A function calls itself (MISRA C:2012 Rule 17.2)                            | `tests/forward-declarations/recursive-call-error`, `tests/analysis/self-recursion`, `tests/adr-030/`                                                                                                                                                                                                                                                                                                                                      |
-| E0426 | A name in a type position denotes nothing visible in the file that uses it  | `tests/bugs/issue-1312-undefined-type-position/` — same file, sibling, and both include orders; `tests/adr-030/`; `tests/bugs/issue-1458-qualified-define-before-use/` — `this.T`, `global.T` and `Scope.T` used above or inside their definition                                                                                                                                                                                         |
-| E0427 | A name in a value position denotes nothing visible in the file that uses it | `tests/bugs/issue-1353-undeclared-value-position/`, `tests/bugs/issue-1430-e0427-order-dependence/`, `tests/bugs/issue-1582-undeclared-write-target/`, `tests/bugs/issue-1643-self-referential-initializer/`, `tests/bugs/issue-1624-variable-above-declaration/`, `tests/bugs/issue-2019-header-unclosed-name/`, `tests/bugs/issue-1629-case-label-undeclared/`, `tests/bugs/issue-2275-names-of-an-un-included-file/`, `tests/adr-030/` |
+Define-before-use is one promise, and a name can be used in three positions, so the rule is
+enforced in three places rather than decided in three places: E0422 for a call, E0426 for a type
+and E0427 for a value. E0423 is a function that calls itself.
 
 **Visibility is answered per file, not per run.** A name declared in a sibling
 that this file never includes is not visible here, and saying so is the whole
@@ -522,27 +469,24 @@ includes a part sees its members, and the included file does not see those of
 its includer.
 
 **Reading and writing a name ask the same question.** E0427 covers both
-positions a value name can occupy, in every spelling. Treating the write as a
-separate case is what left `witness <- 5` against an out-of-scope name accepted
-while `u8 copy <- witness` beside it was rejected (#1582) — and treating the
-read as a separate case, which the first fix for #1582 did, inverted it for the
-qualified spellings: `this.gx <- 5` was rejected while `u8 copy <- this.gx`
-beside it was accepted. The promise is symmetric or it is not a promise, so the
-two positions are one decision.
+positions a value name can occupy, in every spelling. `witness <- 5` and `u8 copy <- witness`
+are both rejected where `witness` is not visible, and so are `this.gx <- 5` and
+`u8 copy <- this.gx`. The promise is symmetric or it is not a promise, so the two
+positions are one decision.
 
 What E0427 answers about is the name a spelling STARTS from. Whether a member
 further along a chain exists — the `nope` in `Scope.nope` or `this.cfg.nope` —
 is a different question and is not covered here, equally in both positions.
 
-A `switch` case label is a value position too (#1629), in every spelling it
+A `switch` case label is a value position too, in every spelling it
 admits: `case NOPE`, `case this.NOPE`, `case global.NOPE`, and the head of
-`case NOPE.RUN`, `case this.NOPE.RUN` and `case global.NOPE.RUN` (#147), looked
+`case NOPE.RUN`, `case this.NOPE.RUN` and `case global.NOPE.RUN`, looked
 up from its root like the rest. A bare enum member (`case IDLE`) is visible, and whether it
 may stand bare is E0424's question (ADR-017), not this one's.
 
 **A variable is defined once its declaration closes** — after its initializer
 — whatever declares it: a local, a `for` variable, a parameter, a global or a
-scope member (#1643). Its own initializer therefore names something not yet
+scope member. Its own initializer therefore names something not yet
 defined: `u32 n <- n + 1`, `string<32> s <- s[0, 2]`, `u32 x <- this.x + 1` in
 a scope and `u32 g <- global.g + 1` at file scope are each E0427, as a global
 or member named above its declaration is when nothing else of that name is
@@ -555,9 +499,8 @@ the global, and so does the C, since the local is emitted as `f__g`
 gets its own C name so the C reads the parameter too (ADR-057). A scope member
 named above its declaration, under a global of that name, means the global:
 in `scope S { const u32 M <- N; const u32 N <- 10; }` under `const u32 N <-
-4;`, `M` is 4 (owner ruling, 2026-10-12, on #2013). The variable is not
-zero-initialized-then-read, which is why this is not ADR-015's E0381 (owner
-ruling, 2026-10-12).
+4;`, `M` is 4. The variable is not
+zero-initialized-then-read, which is why this is not ADR-015's E0381.
 
 **A qualified spelling states which level to search, and searching any other
 level is a different answer, not a fallback.** `this.x` asks the enclosing
@@ -569,7 +512,7 @@ own `#include` lines. A header supplies names through the preprocessor — a
 `#define` is not a declaration and appears in no symbol table — so cnx
 cannot enumerate what is in scope and does not claim a name is undefined on
 evidence it does not have. A header's names are visible only in a file that
-includes that header itself (#1881), never through a `.cnx` it includes.
+includes that header itself, never through a `.cnx` it includes.
 Within the file's own includes C's rule holds: an include is textual, so a
 header the named header includes is part of it, system headers included, and
 its names are visible too. A name some header in the run supplies, but none the file
@@ -579,21 +522,14 @@ covers every name the file does not itself declare, not only the names that
 came from the header. It does not cover a spelling that a declaration of the
 file would bind where it is written, once that declaration has closed: that is
 evidence cnx has, so above the declaration's end it is E0427 in a file that
-includes a header as in any other (#2019). A declaration that could not bind
+includes a header as in any other. A declaration that could not bind
 there is no such evidence. Another function's local, or a scope's member under
 a bare name outside the scope, leaves the name to the header, as
-`global.REG_BYTE` beside a scope's own `REG_BYTE` names the header's macro
-(#1688). A header macro of the same name can still redirect the file's own
-declaration, which cnx cannot see today (#2032).
+`global.REG_BYTE` beside a scope's own `REG_BYTE` names the header's macro.
 
-The qualifier matters and an earlier draft of this passage got it wrong, saying
-a header "the transpiler does not parse". Parsing is not the criterion and
-never was: whether a header's declarations are read changes what the transpiler
-can resolve, never what the preprocessor can supply behind its back. A
-transpiler rewritten from this ADR would exempt fewer files and
-reject programs this language accepts, which is the failure the rewrite test
-exists to catch — and no gate can catch it, because the sentence names no
-module and no path.
+Whether cnx reads a header's declarations is not the criterion. Reading them changes what cnx can
+resolve, never what the preprocessor can supply behind its back, so a header that cnx reads in full
+exempts the file as well.
 
 ## References
 

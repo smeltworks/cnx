@@ -112,15 +112,10 @@ believed. Two answers cannot distinguish a real divergence from a key-space mism
 `scopeMemberVisibility` are keyed by a scope's `cnxScopedName` -- its dotted SOURCE path --
 while `knownStructs` and `functionReturnTypes` use the transpiled C name.
 
-> **Updated by #1295.** Those three were keyed by the bare leaf `scope.name` when this was
-> written, which collided whenever two scopes shared a leaf. The argument above is unchanged
-> by the correction: there are still two key spaces, so the control is still doing the work
-> described here. Only the spelling of the first one moved.
->
-> **Updated by #2275.** `scopeMembers` and `scopeMemberVisibility` are gone. Both were filled
-> from the scope object, which holds the members of every file that reopens the scope, so
-> neither was per file. A member and its visibility are read from its symbol, through
-> `IProgram.memberOf`, which answers for the asking file.
+> `scopeMembers` and `scopeMemberVisibility` no longer exist. Both were filled from the scope
+> object, which holds the members of every file that reopens the scope, so neither was per file. A
+> member and its visibility are read from its symbol, through `IProgram.memberOf`, which answers for
+> the asking file. `knownScopes` still has the first key space, so the argument above holds.
 
 **The identity control caught six defects in the measurement itself. Every one would have been
 published as a finding.** Two examples: a kind filter of `{struct, typedef}` misses C++ `class`
