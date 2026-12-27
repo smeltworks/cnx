@@ -365,6 +365,21 @@ describe("Program", () => {
       );
     });
 
+    it("is an internal error for a question about what it sees", () => {
+      const program = Program.build([declare("u32 x <- 1;", "a.cnx")], {
+        cppMode: false,
+      });
+      const x = program.symbolByCName("x")!;
+      expect(() => program.seesSymbol("nope.cnx", x)).toThrow(
+        "nope.cnx is a file of this program",
+      );
+      expect(() => program.memberOf("nope.cnx", "", "x")).toThrow(
+        "nope.cnx is a file of this program",
+      );
+      // negative control: the file it holds sees its own
+      expect(program.seesSymbol("a.cnx", x)).toBe(true);
+    });
+
     it("still answers for a file it holds", () => {
       const program = Program.build([declare("u32 x <- 1;", "a.cnx")], {
         cppMode: false,

@@ -294,7 +294,10 @@ class Program {
       symbol: TAnySymbol,
     ): ISourceSite | undefined => {
       if (symbol.sourceLanguage === ESourceLanguage.Cnx) {
-        return Program.siteAmong(visibleFiles.get(sourceFile), symbol);
+        return Program.siteAmong(
+          Program.closureOf(visibleFiles, sourceFile),
+          symbol,
+        );
       }
       return settled.fileFacts.seesForeignSymbol(sourceFile, symbol)
         ? BindingSite.ofSymbol(symbol)
@@ -1938,6 +1941,16 @@ class Program {
     );
   }
 
+  /** `sourceFile` and every file it includes, however far; it is a file of this program */
+  private static closureOf(
+    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
+    sourceFile: string,
+  ): ReadonlySet<string> {
+    const files = visibleFiles.get(sourceFile);
+    invariant(files, `${sourceFile} is a file of this program`);
+    return files;
+  }
+
   /**
    * ADR-030: where a file's include closure `files` declares `symbol`, or
    * undefined where it does not. The one test of whether a file sees a cnx
@@ -1947,10 +1960,9 @@ class Program {
    * the run declares files in decides nothing.
    */
   private static siteAmong(
-    files: ReadonlySet<string> | undefined,
+    files: ReadonlySet<string>,
     symbol: TSymbol,
   ): ISourceSite | undefined {
-    if (files === undefined) return undefined;
     if (symbol.kind !== "scope") {
       return files.has(symbol.sourceFile)
         ? BindingSite.ofSymbol(symbol)
@@ -1975,7 +1987,7 @@ class Program {
     sourceFile: string,
     key: string,
   ): TSymbol | undefined {
-    const files = visibleFiles.get(sourceFile);
+    const files = Program.closureOf(visibleFiles, sourceFile);
     return index
       .get(key)
       ?.find((symbol) => Program.siteAmong(files, symbol) !== undefined);

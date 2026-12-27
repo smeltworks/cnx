@@ -35,7 +35,7 @@ function parse(source: string) {
  * source the transpiler uses rather than a hand-built mock that could drift
  * from it -- which is the disagreement #1336 was.
  */
-function analyze(source: string) {
+function analyze(source: string, includesForeignHeader = false) {
   const tree = parse(source);
   const declared = CnxResolver.resolve(
     ProgramLowering.program(tree, null),
@@ -50,11 +50,10 @@ function analyze(source: string) {
   state.symbols =
     state.program.codeGenSymbolsFor("test.cnx") ??
     TSymbolInfoAdapter.convert(declared.symbols);
-  // `true` is the declining default -- the analyzer stays silent unless the
-  // transpiler knows the file's whole name universe. These sources include
-  // nothing, so the diagnostic is in scope.
+  // The analyzer stays silent unless the transpiler knows the file's whole
+  // name universe. These sources include nothing, so by default it does.
   return new UndeclaredTypeAnalyzer(
-    testAnalysisContext(state, { includesForeignHeader: false }),
+    testAnalysisContext(state, { includesForeignHeader }),
   ).analyze(ProgramLowering.program(tree, null));
 }
 
@@ -250,19 +249,9 @@ describe("UndeclaredTypeAnalyzer", () => {
       // name there is indistinguishable from a type the compiler will supply.
       // Rejecting valid interop code is a regression; not diagnosing is the
       // status quo -- so the analyzer declines rather than guesses.
-      const tree = parse(`u32 main() { Nowhere c; return 0; }`);
-      state.symbols = TSymbolInfoAdapter.convert(
-        CnxResolver.resolve(
-          ProgramLowering.program(tree, null),
-          "test.cnx",
-          registry,
-        ).symbols,
+      expect(analyze(`u32 main() { Nowhere c; return 0; }`, true)).toHaveLength(
+        0,
       );
-      expect(
-        new UndeclaredTypeAnalyzer(
-          testAnalysisContext(state, { includesForeignHeader: true }),
-        ).analyze(ProgramLowering.program(tree, null)),
-      ).toHaveLength(0);
     });
   });
 
@@ -337,18 +326,8 @@ describe("UndeclaredTypeAnalyzer", () => {
     });
 
     it("stays silent when the file can reach a foreign header (#985)", () => {
-      const tree = parse(`u32 main() { global.Nowhere c; return 0; }`);
-      state.symbols = TSymbolInfoAdapter.convert(
-        CnxResolver.resolve(
-          ProgramLowering.program(tree, null),
-          "test.cnx",
-          registry,
-        ).symbols,
-      );
       expect(
-        new UndeclaredTypeAnalyzer(
-          testAnalysisContext(state, { includesForeignHeader: true }),
-        ).analyze(ProgramLowering.program(tree, null)),
+        analyze(`u32 main() { global.Nowhere c; return 0; }`, true),
       ).toHaveLength(0);
     });
   });
