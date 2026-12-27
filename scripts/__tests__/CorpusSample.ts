@@ -5,6 +5,7 @@ import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
 import ProgramTarget from "../ProgramTarget";
 import ExpectedDiagnostics from "../diagnostics/ExpectedDiagnostics";
 import TestList from "../runner/TestList";
+import TestPlace from "../runner/TestPlace";
 import TestMarkers from "../TestMarkers";
 import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
@@ -104,7 +105,7 @@ class CorpusSample {
     );
     const folder = (path: string): string =>
       /^tests\/(?:[^/]+\/)?/.exec(path)?.[0] ?? path;
-    const folders = readdirSync(join(SourceModule.rootDir, "tests"), {
+    const folders = readdirSync(TestPlace.REPOSITORY.folder, {
       recursive: true,
       encoding: "utf-8",
     })
@@ -137,7 +138,7 @@ class CorpusSample {
 
   /** Every fixture, in the order in which the sample prefers them */
   private static fixtures(): ISampledProgram[] {
-    return FileScanner.findTestFiles(join(SourceModule.rootDir, "tests"))
+    return FileScanner.findTestFiles(TestPlace.REPOSITORY.folder)
       .map((path) => CorpusSample.read(path))
       .sort((a, b) => CorpusSample.byCost(a, b));
   }
@@ -152,7 +153,7 @@ class CorpusSample {
       path,
       source,
       config: {
-        include: [join(SourceModule.rootDir, "tests", "include")],
+        include: [TestPlace.REPOSITORY.sharedInclude],
         target: ProgramTarget.givenTo(source),
         // E0507 is reported only to a project that asks for C
         cppRequired: codes?.includes("E0507") ? false : undefined,

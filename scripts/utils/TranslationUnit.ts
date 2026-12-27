@@ -5,6 +5,7 @@ import { basename, join } from "node:path";
 
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import ProgramTarget from "../ProgramTarget";
+import TestPlace from "../runner/TestPlace";
 import type IValidationResult from "../types/IValidationResult";
 import type TTestMode from "../types/TTestMode";
 import CompileCheck from "./CompileCheck";
@@ -88,7 +89,7 @@ class TranslationUnit {
     return [
       "-Wno-main",
       "-I",
-      ProgramTarget.SHARED_INCLUDE_DIR,
+      TestPlace.REPOSITORY.sharedInclude,
       "-I",
       sourceRootDir,
       ...projectFolders.flatMap((folder) => ["-I", folder]),

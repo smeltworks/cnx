@@ -1,10 +1,10 @@
 import { mkdirSync } from "node:fs";
 
-import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
 import type IPooledEnd from "../types/IPooledEnd";
 import type ProcessPool from "../utils/ProcessPool";
 import TranspilerLaunch from "../utils/TranspilerLaunch";
+import type TestPlace from "./TestPlace";
 import type IProgram from "./types/IProgram";
 
 /** Starts cnx, for tests that must pass and for tests that it must refuse. */
@@ -15,7 +15,11 @@ class CnxLaunch {
     return TargetMatrix.ALL.includes(target) ? target : TargetMatrix.HOST;
   }
 
-  static run(program: IProgram, pool: ProcessPool): Promise<IPooledEnd> {
+  static run(
+    place: TestPlace,
+    program: IProgram,
+    pool: ProcessPool,
+  ): Promise<IPooledEnd> {
     mkdirSync(program.output, { recursive: true });
     const target = CnxLaunch.givenTarget(program);
     return TranspilerLaunch.pooled(pool, [
@@ -23,7 +27,7 @@ class CnxLaunch {
       ...(target === undefined ? [] : ["--target", target]),
       program.mode === "cpp" ? "--cpp" : "--no-cpp",
       "--include",
-      ProgramTarget.SHARED_INCLUDE_DIR,
+      place.sharedInclude,
       "-o",
       program.output,
     ]);

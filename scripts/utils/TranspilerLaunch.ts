@@ -25,9 +25,9 @@ class TranspilerLaunch {
 
   /**
    * `COMMAND` as one of the processes of `pool`, for a process that starts
-   * many and has entered the transpiler's environment itself
-   * (`TranspilerEnvironment.enter`): a pool's process has the environment of
-   * the process that started it. It has the time limit of every tool.
+   * many. The pool is made with the working folder and with the transpiler's
+   * environment (`TranspilerEnvironment.variables`): a pool's process has
+   * what its pool was given. It has the time limit of every tool.
    */
   static pooled(
     pool: ProcessPool,

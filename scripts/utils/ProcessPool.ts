@@ -5,6 +5,7 @@ import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import type IPooledEnd from "../types/IPooledEnd";
 import type IProcessEnd from "../types/IProcessEnd";
 import IProcessRunner from "../types/IProcessRunner";
+import type IToolOptions from "../types/IToolOptions";
 import ProcessEnd from "./ProcessEnd";
 import ToolProcess from "./ToolProcess";
 
@@ -20,7 +21,14 @@ class ProcessPool implements IProcessRunner {
   private free: number;
   private readonly waiting: (() => void)[] = [];
 
-  constructor(limit: number) {
+  /**
+   * @param launch - the working folder and the environment of every program
+   *   that it starts. What is left out is as for this process.
+   */
+  constructor(
+    limit: number,
+    readonly launch: Pick<IToolOptions, "cwd" | "env"> = {},
+  ) {
     this.free = limit;
   }
 
@@ -48,13 +56,13 @@ class ProcessPool implements IProcessRunner {
   ): Promise<IPooledEnd> {
     await this.takePlace();
     try {
-      return await ProcessPool.execute(command, args, timeout);
+      return await this.execute(command, args, timeout);
     } finally {
       this.givePlace();
     }
   }
 
-  private static execute(
+  private execute(
     command: string,
     args: readonly string[],
     timeout: number,
@@ -65,6 +73,7 @@ class ProcessPool implements IProcessRunner {
           command,
           [...args],
           {
+            ...this.launch,
             encoding: "utf-8",
             timeout,
             maxBuffer: ToolProcess.OUTPUT_LIMIT,

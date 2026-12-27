@@ -21,12 +21,14 @@ import ToolProcess from "../utils/ToolProcess";
 import CnxLaunch from "./CnxLaunch";
 import Programs from "./Programs";
 import TestList from "./TestList";
+import type TestPlace from "./TestPlace";
 import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
 
 /** What the objects of the hand-written files are called */
 const HAND_WRITTEN = "hand-written-";
+/** `report.c` and `report.h` are the runner's code, wherever the tests are */
 const RUNNER = join(SourceModule.rootDir, "scripts/runner");
 const RESULT = /\n@result (\d+)\n/;
 
@@ -41,6 +43,7 @@ class TestBuilder {
   readonly compared = new Set<string>();
 
   constructor(
+    private readonly place: TestPlace,
     private readonly matrix: TargetMatrix,
     private readonly pool: ProcessPool,
     private readonly isUpdate: boolean,
@@ -96,16 +99,20 @@ class TestBuilder {
   }
 
   private async transpile(program: IProgram): Promise<ITestProblem | null> {
-    const { failure, stdout } = await CnxLaunch.run(program, this.pool);
+    const { failure, stdout } = await CnxLaunch.run(
+      this.place,
+      program,
+      this.pool,
+    );
     if (failure !== null) {
       const said = TestBuilder.said(failure);
       const errors = said.slice(Math.max(0, said.search(/^Error: /m)));
       return TestBuilder.ofAll(program, `cnx refused it:\n${errors}`);
     }
-    const strays = TestBuilder.strays(program, stdout);
+    const strays = this.strays(program, stdout);
     if (strays.length > 0) {
       for (const stray of strays) rmSync(stray, { force: true });
-      const names = strays.map((stray) => TestList.nameOf(stray)).join(", ");
+      const names = strays.map((stray) => this.place.nameOf(stray)).join(", ");
       return TestBuilder.ofAll(
         program,
         `cnx wrote ${names} beside its source. A file that a test with a program of its own includes has to be in the test's folder, or below it`,
@@ -122,8 +129,9 @@ class TestBuilder {
    * The files that cnx wrote outside the program's folder. It writes a file
    * that is not below the folder of the entry beside that file's source,
    * whatever the output folder is, and no run may leave a file under `tests/`.
+   * It names each as it is seen from its working folder.
    */
-  private static strays(program: IProgram, stdout: string): string[] {
+  private strays(program: IProgram, stdout: string): string[] {
     const listed = /^Generated \d+ output files?:\n((?: {2}.+\n?)*)/m.exec(
       stdout,
     );
@@ -131,14 +139,14 @@ class TestBuilder {
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => line !== "")
-      .map((line) => resolve(line))
+      .map((line) => resolve(this.place.root, line))
       .filter((file) => !file.startsWith(program.output + sep));
   }
 
   /** What is generated for a file is what is expected, on every target. */
   private compare(program: IProgram): ITestProblem[] {
     const kinds = program.mode === "cpp" ? ["cpp", "hpp"] : ["c", "h"];
-    const helpers = TestBuilder.sourcesIn(program).filter(
+    const helpers = this.sourcesIn(program).filter(
       (source) => !source.endsWith(".test.cnx") && source !== program.entry,
     );
     return [
@@ -151,8 +159,9 @@ class TestBuilder {
         kinds
           .filter(
             (kind) =>
-              existsSync(Programs.writtenFor(program, helper, kind)) ||
-              existsSync(TestList.expected(helper, kind)),
+              existsSync(
+                Programs.writtenFor(this.place, program, helper, kind),
+              ) || existsSync(TestList.expected(helper, kind)),
           )
           .flatMap((kind) => this.compareOne(program, helper, kind)),
       ),
@@ -165,7 +174,7 @@ class TestBuilder {
     kind: string,
   ): ITestProblem[] {
     const written = TestBuilder.read(
-      Programs.writtenFor(program, source, kind),
+      Programs.writtenFor(this.place, program, source, kind),
     );
     const file = TestList.expected(source, kind);
     // The first program that has it writes it, and the others are held to that
@@ -204,10 +213,10 @@ class TestBuilder {
       .map(String)
       .filter((name) => name.endsWith(`.${program.mode}`))
       .map((name) => join(program.output, name))
-      .filter((unit) => TestBuilder.isOfTest(program, unit));
+      .filter((unit) => this.isOfTest(program, unit));
     const problems = await Promise.all([
       ...generated.map((unit) => {
-        const source = Programs.sourceOf(unit);
+        const source = this.place.sourceOf(unit);
         const isStrict =
           existsSync(source) &&
           TestMarkers.has("test-no-warnings", readFileSync(source, "utf-8"));
@@ -239,7 +248,7 @@ class TestBuilder {
     flags: readonly string[],
   ): Promise<ITestProblem[]> {
     const folders = [
-      ...Programs.includeFolders(program.folder, program.output, source),
+      ...this.place.includeFolders(program.folder, program.output, source),
       RUNNER,
       ...(Programs.isSingle(program)
         ? ProgramTarget.projectIncludeDirs(dirname(program.entry))
@@ -276,9 +285,9 @@ class TestBuilder {
   }
 
   /** The file that includes all tests is no test, and has their C headers. */
-  private static isOfTest(program: IProgram, unit: string): boolean {
+  private isOfTest(program: IProgram, unit: string): boolean {
     return (
-      Programs.isSingle(program) || Programs.sourceOf(unit) !== program.entry
+      Programs.isSingle(program) || this.place.sourceOf(unit) !== program.entry
     );
   }
 
@@ -334,7 +343,7 @@ class TestBuilder {
       const said = TestBuilder.said(failure);
       return [TestBuilder.ofAll(program, `it does not link:\n${said}`)];
     }
-    const run = FixtureProgram.run(file);
+    const run = FixtureProgram.run(file, this.pool.launch);
     if (Programs.isSingle(program)) {
       const { path } = program.tests[0];
       this.printed.set(program.name, new Map([[path, run.stdout]]));
@@ -388,16 +397,17 @@ class TestBuilder {
       program.entry,
       CnxLaunch.givenTarget(program),
       this.matrix.catalog,
+      this.place.sharedInclude,
     );
     return typeof compiler === "string" ? compiler : compiler.toolchain;
   }
 
   /** The `.cnx` files that something was generated from. */
-  private static sourcesIn(program: IProgram): string[] {
+  private sourcesIn(program: IProgram): string[] {
     const units = readdirSync(program.output, { recursive: true })
       .map(String)
       .filter((name) => /\.(?:c|h|cpp|hpp)$/.test(name))
-      .map((name) => Programs.sourceOf(join(program.output, name)));
+      .map((name) => this.place.sourceOf(join(program.output, name)));
     return [...new Set(units)].filter((source) => existsSync(source));
   }
 

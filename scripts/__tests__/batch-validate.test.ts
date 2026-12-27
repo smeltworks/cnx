@@ -1,15 +1,40 @@
 /**
  * `validate:c` as a program: its exit status is the answer that CI and the gate
  * read, and a check that did not run is never reported as passed (#1811).
+ *
+ * The program reads the generated files of the project that it is run in. So
+ * each test runs it in a small project of its own, with a list of what a run
+ * of the tests generated there, and none depends on a run of cnx's own tests.
  */
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import SourceModule from "../utils/SourceModule";
 import StandIns from "./StandIns";
+import TempPlace from "./TempPlace";
+
+/** tsx, by its file: a program that runs elsewhere finds no package of that name */
+const TSX = pathToFileURL(
+  join(SourceModule.rootDir, "node_modules/tsx/dist/loader.mjs"),
+).href;
+const PROGRAM = join(SourceModule.rootDir, "scripts/batch-validate.ts");
+
+/** What a run of every test leaves: the generated files, and their list. */
+const GENERATED = {
+  ".cnx/tests/written.txt": [
+    ".cnx/tests/all-tests-host-c/tests/math/add.test.c",
+    ".cnx/tests/all-tests-host-c/tests/math/add.test.h",
+    ".cnx/tests/all-tests-host-cpp/tests/math/add.test.cpp",
+    "",
+  ].join("\n"),
+  ".cnx/tests/all-tests-host-c/tests/math/add.test.c": "int added;\n",
+  ".cnx/tests/all-tests-host-c/tests/math/add.test.h": "extern int added;\n",
+  ".cnx/tests/all-tests-host-cpp/tests/math/add.test.cpp": "int added;\n",
+};
 
 /** A flawfinder that finds the flaw of the control, and no other. */
 const FLAWFINDER =
@@ -17,27 +42,29 @@ const FLAWFINDER =
 
 describe("batch-validate.ts", () => {
   let dir: string;
+  let project: TempPlace;
 
-  /** Run it where the only programs are the ones a test put into `dir`. */
+  /**
+   * Run it in the project, where the only programs are the ones a test put
+   * into `dir`.
+   */
   function validate(...args: readonly string[]): SpawnSyncReturns<string> {
-    return spawnSync(
-      process.execPath,
-      ["--import", "tsx", "scripts/batch-validate.ts", ...args],
-      {
-        cwd: SourceModule.rootDir,
-        encoding: "utf-8",
-        env: { ...process.env, PATH: dir },
-      },
-    );
+    return spawnSync(process.execPath, ["--import", TSX, PROGRAM, ...args], {
+      cwd: project.place.root,
+      encoding: "utf-8",
+      env: { ...process.env, PATH: dir },
+    });
   }
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-batch-validate-"));
+    project = new TempPlace(GENERATED);
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
+    project.remove();
   });
 
   it.each([
@@ -113,6 +140,24 @@ describe("batch-validate.ts", () => {
     expect(run.stderr).toMatch(
       /^FAIL \[flawfinder\] \d+ files\n {2}a finding\n/,
     );
+    expect(run.status).toBe(1);
+  });
+
+  it("reads the generated files of the project that it is run in", () => {
+    StandIns.program(dir, "flawfinder", 'echo "$@"; exit 1');
+    const run = validate("--tool", "flawfinder");
+    const root = project.place.root;
+    expect(run.stderr).toContain(
+      `${root}/.cnx/tests/all-tests-host-c/tests/math/add.test.c ${root}/.cnx/tests/all-tests-host-cpp/tests/math/add.test.cpp\n`,
+    );
+    expect(run.stderr).not.toContain(SourceModule.rootDir);
+  });
+
+  it("fails in a project where no run of every test listed what it generated", () => {
+    project.delete(".cnx/tests/written.txt");
+    StandIns.program(dir, "flawfinder", FLAWFINDER);
+    const run = validate("--tool", "flawfinder");
+    expect(run.stdout).toContain("No test files found");
     expect(run.status).toBe(1);
   });
 

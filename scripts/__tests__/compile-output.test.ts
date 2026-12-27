@@ -16,7 +16,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 
-import ProgramTarget from "../ProgramTarget";
+import TestPlace from "../runner/TestPlace";
 import TranslationUnit from "../utils/TranslationUnit";
 
 describe("a compile check", () => {
@@ -56,11 +56,11 @@ describe("a compile check", () => {
 
     const given = readFileSync(join(folder, "arguments"), "utf-8").split("\n");
     expect(given.filter((_, index) => given[index - 1] === "-I")).toEqual([
-      ProgramTarget.SHARED_INCLUDE_DIR,
+      TestPlace.REPOSITORY.sharedInclude,
       folder,
       join(folder, "vendor"),
     ]);
-    expect(existsSync(ProgramTarget.SHARED_INCLUDE_DIR)).toBe(true);
+    expect(existsSync(TestPlace.REPOSITORY.sharedInclude)).toBe(true);
   });
 
   it.each([

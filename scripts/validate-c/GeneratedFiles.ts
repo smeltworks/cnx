@@ -33,10 +33,13 @@ class GeneratedFiles {
    *
    * @param written - the `.c` and `.cpp` files the test runner generated
    * @param catalog - `TargetMatrix.catalog`
+   * @param sharedInclude - the include folder that the test runner gave the
+   *   run of every program (`TestPlace.sharedInclude`)
    */
   static read(
     written: readonly IWrittenFile[],
     catalog: ReadonlyMap<string, ITargetDescription>,
+    sharedInclude: string,
   ): {
     readonly files: readonly IGeneratedFile[];
     readonly report: ICheckReport;
@@ -54,7 +57,8 @@ class GeneratedFiles {
       }
       // A program's `.c` and `.cpp` have the same target
       const program =
-        programs.get(entry) ?? GeneratedFiles.programAt(entry, catalog);
+        programs.get(entry) ??
+        GeneratedFiles.programAt(entry, catalog, sharedInclude);
       programs.set(entry, program);
       const { compiler, includeDirs, uncompilable } = program;
       if (typeof compiler === "string") {
@@ -89,6 +93,7 @@ class GeneratedFiles {
   private static programAt(
     entry: string,
     catalog: ReadonlyMap<string, ITargetDescription>,
+    sharedInclude: string,
   ): IProgramFacts {
     const source = existsSync(entry) ? readFileSync(entry, "utf-8") : "";
     const transpileOnly = TestMarkers.has("test-transpile-only", source);
@@ -97,6 +102,7 @@ class GeneratedFiles {
         entry,
         ProgramTarget.givenTo(source),
         catalog,
+        sharedInclude,
       ),
       includeDirs: ProgramTarget.projectIncludeDirs(dirname(entry)),
       uncompilable:

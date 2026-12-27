@@ -1,5 +1,3 @@
-import { join } from "node:path";
-
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import TargetPreflight from "../TargetPreflight";
@@ -64,6 +62,7 @@ class ValidateC {
       const { files, report } = GeneratedFiles.read(
         corpus.generated,
         matrix.catalog,
+        corpus.includeDir,
       );
       checks.push(
         Promise.resolve(report),
@@ -84,7 +83,7 @@ class ValidateC {
     options: IValidateOptions,
     files: readonly IGeneratedFile[],
   ): Promise<ICheckReport>[] {
-    const includeDir = join(corpus.dir, "include");
+    const { includeDir } = corpus;
     const checks: Promise<ICheckReport>[] = [];
     if (options.tools.includes("cppcheck")) {
       console.log(`Running cppcheck on ${files.length} files...`);

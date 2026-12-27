@@ -4,15 +4,13 @@ import { basename, relative } from "node:path";
 import type ICliDiagnostic from "../types/ICliDiagnostic";
 import CliDiagnostics from "../utils/CliDiagnostics";
 import type ProcessPool from "../utils/ProcessPool";
-import SourceModule from "../utils/SourceModule";
 import CnxLaunch from "./CnxLaunch";
 import Programs from "./Programs";
 import TestList from "./TestList";
+import type TestPlace from "./TestPlace";
 import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
-
-const ROOT = SourceModule.rootDir;
 
 /** How many of the tests that printed nothing are named */
 const NAMED = 10;
@@ -24,18 +22,19 @@ const NAMED = 10;
  */
 class ErrorTests {
   static async problems(
+    place: TestPlace,
     program: IProgram,
     pool: ProcessPool,
     isUpdate: boolean,
   ): Promise<ITestProblem[]> {
-    const { failure } = await CnxLaunch.run(program, pool);
+    const { failure } = await CnxLaunch.run(place, program, pool);
     const printed = CliDiagnostics.of(failure?.stderr ?? "");
-    const problems = ErrorTests.judge(program, printed);
+    const problems = ErrorTests.judge(place, program, printed);
     if (failure !== null && failure.status !== 1) {
       const message = `cnx did not end as it does on an error: ${failure.message}`;
       return [{ path: null, message }, ...problems];
     }
-    return isUpdate ? ErrorTests.update(program, printed) : problems;
+    return isUpdate ? ErrorTests.update(place, program, printed) : problems;
   }
 
   /**
@@ -43,27 +42,30 @@ class ErrorTests {
    * it reached the tests that then print nothing.
    */
   static judge(
+    place: TestPlace,
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
-    return ErrorTests.judged(program, ErrorTests.byTest(program, printed));
+    const errors = ErrorTests.byTest(place, program, printed);
+    return ErrorTests.judged(place, program, errors);
   }
 
   private static judged(
+    place: TestPlace,
     program: IProgram,
     errors: ReadonlyMap<ITest | null, readonly ICliDiagnostic[]>,
   ): ITestProblem[] {
     const changed = program.tests.flatMap((test) => {
-      const actual = ErrorTests.rendered(test, errors.get(test) ?? []);
+      const actual = ErrorTests.rendered(place, test, errors.get(test) ?? []);
       const expected = ErrorTests.expectedOf(test);
       if (actual === "" || actual === expected) return [];
       const message = ErrorTests.difference(test, expected, actual);
       return [{ path: test.path, message }];
     });
     return [
-      ...ErrorTests.strays(program, errors.get(null) ?? []),
+      ...ErrorTests.strays(place, program, errors.get(null) ?? []),
       ...changed,
-      ...ErrorTests.silent(program, errors),
+      ...ErrorTests.silent(place, program, errors),
     ];
   }
 
@@ -73,24 +75,28 @@ class ErrorTests {
    * error can silence all the others, and what they assert would be lost.
    */
   private static update(
+    place: TestPlace,
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
-    const errors = ErrorTests.byTest(program, printed);
+    const errors = ErrorTests.byTest(place, program, printed);
     const isUnsafe =
-      errors.has(null) || ErrorTests.silent(program, errors).length > 0;
+      errors.has(null) || ErrorTests.silent(place, program, errors).length > 0;
     if (isUnsafe) {
       const message = "no .expected.error was updated, because:";
-      return [{ path: null, message }, ...ErrorTests.judged(program, errors)];
+      return [
+        { path: null, message },
+        ...ErrorTests.judged(place, program, errors),
+      ];
     }
     for (const test of program.tests) {
       if (!Programs.isHomeOf(program, test)) continue;
       writeFileSync(
         TestList.expected(test.path, "error"),
-        ErrorTests.rendered(test, errors.get(test) ?? []),
+        ErrorTests.rendered(place, test, errors.get(test) ?? []),
       );
     }
-    return ErrorTests.judged(program, errors);
+    return ErrorTests.judged(place, program, errors);
   }
 
   /**
@@ -99,11 +105,12 @@ class ErrorTests {
    * such as one that a test includes, are under `null`.
    */
   private static byTest(
+    place: TestPlace,
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): Map<ITest | null, ICliDiagnostic[]> {
     const tests = new Map(
-      program.tests.map((test) => [relative(ROOT, test.path), test]),
+      program.tests.map((test) => [relative(place.root, test.path), test]),
     );
     const errors = new Map<ITest | null, ICliDiagnostic[]>();
     for (const one of printed) {
@@ -118,6 +125,7 @@ class ErrorTests {
   }
 
   private static strays(
+    place: TestPlace,
     program: IProgram,
     ofNoTest: readonly ICliDiagnostic[],
   ): ITestProblem[] {
@@ -125,11 +133,12 @@ class ErrorTests {
       path: null,
       message:
         "an error is in no test. If a test expects it, that test belongs in alone.txt:\n" +
-        CliDiagnostics.render(one, program.entry, ROOT),
+        CliDiagnostics.render(one, program.entry, place.root),
     }));
   }
 
   private static silent(
+    place: TestPlace,
     program: IProgram,
     errors: ReadonlyMap<ITest | null, readonly ICliDiagnostic[]>,
   ): ITestProblem[] {
@@ -140,7 +149,7 @@ class ErrorTests {
     }
     const names = tests
       .slice(0, NAMED)
-      .map((test) => `\n  ${relative(ROOT, test.path)}`);
+      .map((test) => `\n  ${relative(place.root, test.path)}`);
     if (tests.length > NAMED) names.push("\n  ...");
     return [
       {
@@ -152,11 +161,12 @@ class ErrorTests {
 
   /** What cnx printed for a test, as its `.expected.error` has it. */
   private static rendered(
+    place: TestPlace,
     test: ITest,
     errors: readonly ICliDiagnostic[],
   ): string {
     return errors
-      .map((one) => `${CliDiagnostics.render(one, test.path, ROOT)}\n`)
+      .map((one) => `${CliDiagnostics.render(one, test.path, place.root)}\n`)
       .join("");
   }
 

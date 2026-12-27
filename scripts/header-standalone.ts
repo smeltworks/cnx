@@ -27,17 +27,18 @@
  *   npm run headers:standalone:check  -- fail on any unexpected result
  */
 
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname } from "node:path";
 
 import chalk from "chalk";
 
 import CompileCheck from "./utils/CompileCheck";
 import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
+import TestPlace from "./runner/TestPlace";
 import WrittenFiles from "./runner/WrittenFiles";
 import type IWrittenFile from "./types/IWrittenFile";
 
-const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
+/** The tests of the project that this is run in */
+const PLACE = TestPlace.ofProject(process.cwd());
 
 /**
  * Headers that do not compile alone, and the reason each is allowed to.
@@ -82,7 +83,7 @@ function compileAlone({ path, folders }: IWrittenFile): IOutcome {
 function main(): void {
   const check = process.argv.includes("check");
   // Every header that the tests' last run generated, a test's or not
-  const headers = WrittenFiles.read(".h", ".hpp");
+  const headers = WrittenFiles.read(PLACE, ".h", ".hpp");
   if (headers.length === 0) {
     console.log(
       chalk.red(
@@ -97,7 +98,7 @@ function main(): void {
   for (const header of headers) {
     const outcome = compileAlone(header);
     if (!outcome.compiled) {
-      failures.set(header.source.slice(rootDir.length + 1), outcome.error);
+      failures.set(PLACE.nameOf(header.source), outcome.error);
     }
   }
 
