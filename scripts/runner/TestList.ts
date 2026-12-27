@@ -2,14 +2,14 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 
 import ProgramTarget from "../ProgramTarget";
-import type TargetMatrix from "../TargetMatrix";
+import TargetMatrix from "../TargetMatrix";
 import TargetXfails from "../TargetXfails";
 import TestMarkers from "../TestMarkers";
 import SourceModule from "../utils/SourceModule";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
 
-const RUN = /^u32 (run[A-Z]\w*)\(\) \{$/m;
+const RUN = /^u32 (run\w+)\(\) \{$/m;
 const MAIN = /^\w+ main\(/m;
 const GENERATED = ["c", "h", "cpp", "hpp"];
 
@@ -45,11 +45,12 @@ class TestList {
     const source = readFileSync(path, "utf-8");
     const xfails = TargetXfails.of(source, this.matrix);
     if (typeof xfails === "string") throw new Error(`${path}: ${xfails}`);
+    const isGivenTarget = !TestMarkers.has("test-no-target", source);
     return {
       path,
       modes: TestMarkers.modesOf(source),
-      target: this.targetOf(path),
-      isGivenTarget: !TestMarkers.has("test-no-target", source),
+      target: this.targetOf(path, isGivenTarget),
+      isGivenTarget,
       isError: TestMarkers.has("test-error", source),
       isExecuted: TestMarkers.has("test-execution", source),
       isCompiled: !TestMarkers.has("test-transpile-only", source),
@@ -64,8 +65,12 @@ class TestList {
   }
 
   /** What cnx says: a program that it refuses for its target names none. */
-  private targetOf(path: string): string | null {
-    const target = ProgramTarget.of(path, "host", this.matrix.catalog);
+  private targetOf(path: string, isGivenTarget: boolean): string | null {
+    const target = ProgramTarget.of(
+      path,
+      isGivenTarget ? TargetMatrix.HOST : undefined,
+      this.matrix.catalog,
+    );
     return typeof target === "string" || target.source === "option"
       ? null
       : target.name;

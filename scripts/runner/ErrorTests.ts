@@ -36,7 +36,9 @@ class ErrorTests {
       const message = `cnx did not end as it does on an error: ${failure.message}`;
       return [{ path: null, message }, ...problems];
     }
-    if (isUpdate && program.target === TargetMatrix.HOST) {
+    const owns = (test: ITest) =>
+      program.target === (test.target ?? TargetMatrix.HOST);
+    if (isUpdate && program.tests.every(owns)) {
       return ErrorTests.update(program, printed);
     }
     return problems;

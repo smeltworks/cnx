@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
+import TargetMatrix from "../TargetMatrix";
 import type IPooledEnd from "../types/IPooledEnd";
 import type ProcessPool from "../utils/ProcessPool";
 import ToolProcess from "../utils/ToolProcess";
@@ -16,12 +17,16 @@ class CnxLaunch {
   static run(program: IProgram, pool: ProcessPool): Promise<IPooledEnd> {
     mkdirSync(program.folder, { recursive: true });
     const isGivenTarget = program.tests.every((test) => test.isGivenTarget);
+    // A target that its tests name outranks the one that cnx is given
+    const given = TargetMatrix.ALL.includes(program.target)
+      ? program.target
+      : TargetMatrix.HOST;
     return pool.end(
       process.execPath,
       [
         TranspilerLaunch.COMMAND,
         program.entry,
-        ...(isGivenTarget ? ["--target", program.target] : []),
+        ...(isGivenTarget ? ["--target", given] : []),
         program.mode === "cpp" ? "--cpp" : "--no-cpp",
         "--no-cache",
         "--include",

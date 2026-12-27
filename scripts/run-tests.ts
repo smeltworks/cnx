@@ -109,6 +109,14 @@ async function main(): Promise<number> {
     console.error("No test there");
     return 1;
   }
+  const findings = new Findings();
+  findings.add(
+    "source",
+    tests.flatMap((test) => TestList.problemOf(test)),
+  );
+  // The global main cannot call a test that has no run function
+  if (findings.print() > 0) return 1;
+
   const programs = Programs.of(tests);
   rmSync(Programs.OUTPUT, { recursive: true, force: true });
   for (const program of programs) {
@@ -116,11 +124,6 @@ async function main(): Promise<number> {
     writeFileSync(program.entry, Programs.mainOf(program));
   }
 
-  const findings = new Findings();
-  findings.add(
-    "source",
-    tests.flatMap((test) => TestList.problemOf(test)),
-  );
   const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));
   const builder = new TestBuilder(matrix, pool, isUpdate);
   const run = async (some: readonly IProgram[]): Promise<void> => {

@@ -87,7 +87,8 @@ class TestBuilder {
     const { failure, stdout } = await CnxLaunch.run(program, this.pool);
     if (failure !== null) {
       const said = TestBuilder.said(failure);
-      return TestBuilder.ofAll(program, `cnx refused it:\n${said}`);
+      const errors = said.slice(Math.max(0, said.search(/^Error: /m)));
+      return TestBuilder.ofAll(program, `cnx refused it:\n${errors}`);
     }
     // A test that names another target would silently move them all to it
     const target = /^Target: (\S+) /m.exec(stdout)?.[1];

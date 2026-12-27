@@ -58,6 +58,11 @@ class TargetMatrix {
    */
   static readonly CROSS: readonly string[] = ["cortex-m7", "atmega328p"];
 
+  static readonly ALL: readonly string[] = [
+    TargetMatrix.HOST,
+    ...TargetMatrix.CROSS,
+  ];
+
   /** Every target name, aliases and `host` included, to its row */
   readonly catalog: ReadonlyMap<string, ITargetDescription>;
 

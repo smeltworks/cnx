@@ -8,7 +8,6 @@ import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 
 const MODES: readonly TTestMode[] = ["c", "cpp"];
-const MATRIX = [TargetMatrix.HOST, ...TargetMatrix.CROSS];
 const REPORT = join(SourceModule.rootDir, "scripts/runner/report.h");
 
 /**
@@ -21,7 +20,7 @@ class Programs {
 
   static of(tests: readonly ITest[]): IProgram[] {
     const targets = new Set([
-      ...MATRIX,
+      ...TargetMatrix.ALL,
       ...tests.flatMap((test) => test.target ?? []),
     ]);
     return [...targets].flatMap((target) =>
@@ -91,9 +90,10 @@ class Programs {
       ? test.modes[0] === mode
       : test.modes.includes(mode);
     if (!isMode) return false;
-    if (!test.isGivenTarget) return target === (test.target ?? MATRIX[0]);
+    if (!test.isGivenTarget)
+      return target === (test.target ?? TargetMatrix.HOST);
     return test.target === null
-      ? MATRIX.includes(target)
+      ? TargetMatrix.ALL.includes(target)
       : test.target === target;
   }
 
