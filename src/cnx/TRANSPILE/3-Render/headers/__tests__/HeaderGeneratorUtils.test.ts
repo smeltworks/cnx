@@ -783,13 +783,13 @@ describe("HeaderGeneratorUtils", () => {
       expect(lines).toContain("extern const uint32_t VERSION;");
     });
 
-    it("includes volatile modifier for atomic", () => {
+    it("includes volatile modifier, which an atomic symbol carries too (ADR-049)", () => {
       const variables = [
         makeSymbol({
           name: "flag",
           kind: "variable",
           type: "bool",
-          isAtomic: true,
+          isVolatile: true,
         }),
       ];
       const lines = HeaderGeneratorUtils.generateVariableSection(

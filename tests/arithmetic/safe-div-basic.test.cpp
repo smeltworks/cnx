@@ -31,7 +31,7 @@ static inline bool cnx_safe_div_u32(uint32_t* output, uint32_t numerator, uint64
 // Tests the safe_div() built-in function with valid and zero divisors
 void testSafeDivBasic(void) {
     uint32_t result = 0U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_div_u32(&result, 10, 2, 0);
     result = 100U;
     err = cnx_safe_div_u32(&result, 10, 0, 99);
@@ -41,7 +41,7 @@ void testSafeDivBasic(void) {
 
 void testSafeDivEdgeCases(void) {
     uint32_t result = 0U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_div_u32(&result, 0, 5, 999);
     err = cnx_safe_div_u32(&result, 42, 1, 0);
     err = cnx_safe_div_u32(&result, 1000000, 1000, 0);

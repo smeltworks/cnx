@@ -1,0 +1,94 @@
+// test-no-warnings
+// test-adr: 049
+// #1414: ADR-049 Q4 makes every access to an atomic value wider than the
+// target's word atomic, a load and a plain store as much as a
+// read-modify-write. A 64-bit value on a 32-bit Cortex-M was read and
+// written as a bare volatile access, which an interrupt can tear. Each read
+// below is in a different position, and each must read through the masked
+// load; each store must be masked. The u32 values and the enum, a 32-bit C
+// int here, are the controls: the word holds them, so they stay a plain
+// volatile access. An argument the
+// callee is handed the address of is the variable itself, not a value read
+// from it, so it is passed as `&wide`.
+#pragma target cortex-m7
+
+#include "wide-c-api.h"
+
+atomic u64 wide <- 0;
+atomic i64 signedWide <- 0;
+atomic f64 real <- 0.0;
+atomic u32 natural <- 0;
+
+enum Mode {
+    OFF,
+    ON
+}
+
+atomic Mode mode <- Mode.OFF;
+mut u64 sink <- 0;
+mut u32 narrowSink <- 0;
+
+scope Clock {
+    atomic u64 ticks <- 0;
+
+    public u64 now() {
+        return this.ticks;
+    }
+
+    public void reset() {
+        this.ticks <- 0;
+    }
+
+    public void tick() {
+        this.ticks +<- 1;
+    }
+}
+
+u64 passThrough(u64 value) {
+    return value;
+}
+
+void reads(bool flag) {
+    sink <- wide + 1;
+    sink <- passThrough(wide);
+    sink <- (flag = true) ? wide : 0;
+    if (wide > 5) {
+        sink <- 1;
+    }
+    while (wide < 10) {
+        sink +<- 1;
+    }
+    mut u8 count <- 0;
+    for (u64 start <- wide; count < 3; count +<- 1) {
+        sink <- start;
+    }
+    if (wide[40] = true) {
+        sink <- 2;
+    }
+    sink <- wide[30, 4];
+    sink <- global.wide;
+    sink <- Clock.now();
+    i64 negative <- signedWide;
+    f64 value <- real;
+    if (negative < 0) {
+        sink <- 3;
+    }
+    if (value > 1.5) {
+        sink <- 4;
+    }
+    narrowSink <- natural;
+    watchTicks(wide);
+    if (mode = Mode.ON) {
+        narrowSink <- 1;
+    }
+}
+
+void stores() {
+    wide <- 42;
+    signedWide <- -7;
+    real <- 2.5;
+    global.wide <- sink;
+    natural <- 9;
+    mode <- Mode.ON;
+    Clock.reset();
+}

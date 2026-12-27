@@ -105,22 +105,22 @@ int8_t getSignedValue(const int8_t selector) {
 
 // Switch returning bool
 bool isSpecialValue(const uint16_t val) {
-    bool special = false;
+    bool special = !true;
     switch (val) {
         case 0: {
-            special = true;
+            special = !false;
             break;
         }
         case 100: {
-            special = true;
+            special = !false;
             break;
         }
         case 65535: {
-            special = true;
+            special = !false;
             break;
         }
         default: {
-            special = false;
+            special = !true;
             break;
         }
     }

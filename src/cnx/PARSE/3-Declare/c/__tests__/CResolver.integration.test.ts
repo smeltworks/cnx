@@ -87,6 +87,29 @@ describe("CResolver - Function Definitions", () => {
     }
   });
 
+  // The type a call gives is `type`; the qualifiers are the function's own
+  it.each([
+    ["const char *f(void);", "char*", "const char*"],
+    ["const char *f(void) { return 0; }", "char*", "const char*"],
+    ["volatile int *f(void);", "int*", "volatile int*"],
+    ["volatile int *f(void) { return 0; }", "int*", "volatile int*"],
+    ["char const *f(void);", "char*", "const char*"],
+    ["char *f(void);", "char*", undefined],
+    ["char *f(const char *text) { return 0; }", "char*", undefined],
+  ])("records what %s returns", (declaration, type, qualifiedType) => {
+    const result = CResolver.resolve(
+      TestHelpers.parseC(declaration)!,
+      "test.h",
+    );
+
+    expect(result.symbols[0]).toMatchObject({ kind: "function", type });
+    expect(
+      "qualifiedType" in result.symbols[0]
+        ? result.symbols[0].qualifiedType
+        : undefined,
+    ).toBe(qualifiedType);
+  });
+
   it("collects multiple function definitions", () => {
     const tree = TestHelpers.parseC(`
       void init() { }
@@ -101,6 +124,28 @@ describe("CResolver - Function Definitions", () => {
       "process",
       "cleanup",
     ]);
+  });
+
+  // A macro behind a declarator (`counts[2] PLACED`) makes the parser read a
+  // definition of what is a variable, and only the declarator tells the two
+  // apart
+  it.each([
+    ["uint32_t named[2] PLACED;", true],
+    ['uint32_t named[2] SECTION(".dma");', true],
+    ["Device *named PLACED = &other;", true],
+    ["uint32_t (*named)(uint32_t code) PLACED;", true],
+    ["uint32_t (*named[2])(uint32_t code) PLACED;", true],
+    ["uint32_t (*PLACED named)(uint32_t code);", true],
+    ["uint32_t named(uint32_t code) PLACED;", undefined],
+    ["uint32_t *named(uint32_t code) PLACED;", undefined],
+    ["void (*named(int number))(int) PLACED;", undefined],
+    ["uint32_t named(uint32_t code) { return code; }", undefined],
+    ["uint32_t named(code) uint32_t code; { return code; }", undefined],
+  ])("records whether `%s` declares a variable", (source, isVariable) => {
+    const tree = TestHelpers.parseC(source);
+    const symbol = CResolver.resolve(tree!, "test.h").symbols[0];
+    expect(symbol).toMatchObject({ name: "named", kind: "function" });
+    expect(symbol.kind === "function" && symbol.isVariable).toBe(isVariable);
   });
 });
 

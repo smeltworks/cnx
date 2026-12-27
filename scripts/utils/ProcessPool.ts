@@ -4,6 +4,7 @@ import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import IProcessRunner from "../types/IProcessRunner";
 import ProcessEnd from "./ProcessEnd";
+import ToolProcess from "./ToolProcess";
 
 /**
  * Runs external programs side by side, never more than `limit` at once.
@@ -52,7 +53,11 @@ class ProcessPool implements IProcessRunner {
         const child = execFile(
           command,
           [...args],
-          { encoding: "utf-8", timeout },
+          {
+            encoding: "utf-8",
+            timeout,
+            maxBuffer: ToolProcess.OUTPUT_LIMIT,
+          },
           (error, stdout, stderr) => {
             // A program that was stopped may still exit with a status of its
             // own. That says nothing: its work and its output were cut off.

@@ -46,6 +46,11 @@ typedef struct {
     int level : 3;
     uint8_t mode : 3;
 } Signal;
+typedef uint32_t (*poll_t)(void);
+typedef struct {
+    poll_t polls[2];
+} Panel;
+void fillPanel(Panel *panel);
 #endif
 `;
 
@@ -74,6 +79,10 @@ typedef struct {
     uint8_t level : 3;
     int mode : 3;
 } Signal;
+typedef uint8_t (*poll_t)(void);
+typedef struct {
+    poll_t polls[2];
+} Panel;
 #endif
 `;
 
@@ -83,9 +92,11 @@ mut Pack sharedPack;
 mut Gauge sharedGauge;
 mut Tally sharedTally;
 mut Signal sharedSignal;
+mut Panel sharedPanel;
 
 void fillShared() {
     fillPack(sharedPack);
+    fillPanel(sharedPanel);
 }
 
 u32 readNothing() {
@@ -199,6 +210,27 @@ describe("a header type read as its declaring file reads it (#2531, #2736)", () 
       );
 
       expect(result.errors).toEqual(["6:16 E0869", "7:15 E0869"]);
+    },
+  );
+
+  it.each(ORDERS.map((order, index) => [index, order] as const))(
+    "narrows the call of an element whose pointer packs-types.h makes wider (order %i)",
+    async (index, order) => {
+      const result = await transpile(
+        `element-${index}`,
+        order,
+        `void readElement() {
+    fillShared();
+    if (sharedPanel.polls[1] = C_NULL) {
+        return;
+    }
+    u8 narrow <- sharedPanel.polls[1]();
+    u32 wide <- sharedPanel.polls[1]();
+}
+`,
+      );
+
+      expect(result.errors).toEqual(["6:17 E0869"]);
     },
   );
 

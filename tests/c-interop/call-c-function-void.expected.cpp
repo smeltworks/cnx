@@ -14,12 +14,12 @@
 
 int main(void) {
     no_return_no_params();
-    set_global_flag(true);
+    set_global_flag(!false);
     bool flag_val = get_global_flag();
     if (flag_val != true) {
         return 1U;
     }
-    set_global_flag(false);
+    set_global_flag(!true);
     flag_val = get_global_flag();
     if (flag_val != false) {
         return 2U;

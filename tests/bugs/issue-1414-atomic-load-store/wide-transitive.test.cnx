@@ -1,0 +1,21 @@
+// test-no-warnings
+// test-adr: 049
+// #1414: the same reads and stores two includes away from the declaration
+#include "wide-middle.cnx"
+
+mut u64 sink <- 0;
+
+void readShared() {
+    sink <- sharedTicks;
+    sharedTicks <- 5;
+}
+
+scope Reader {
+    public u64 read() {
+        return sharedTicks;
+    }
+
+    public void write() {
+        sharedTicks <- 6;
+    }
+}

@@ -1,0 +1,24 @@
+// test-error
+// A header's function that returns a pointer to a function is held to what it
+// takes itself. `install_handler` takes a number and a handler; the
+// `(uint32_t)` after its parentheses is the list of the function it returns.
+
+#include "handlers.h"
+
+u32 single(u32 code) {
+    return code;
+}
+
+struct Slots {
+    single one;
+}
+
+u32 main() {
+    installer_t right <- install_handler;
+    Slots slots <- { one: install_handler };
+    u32 number <- slots.one(1);
+    if (right = C_NULL) {
+        return 0;
+    }
+    return number;
+}

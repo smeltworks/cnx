@@ -1,0 +1,20 @@
+// test-error
+// test-cpp-only
+// A C++ header's function, a namespace's, a class's and a scoped enum's member
+
+#include "device-events.hpp"
+
+u32 main() {
+    plain_event <- plain_other;
+    device.reset <- plain_event;
+    device.Speed.SLOW <- device.Speed.FAST;
+    device.IDLE <- device.BUSY;
+    Port.poll <- plain_event;
+    port.begin <- plain_event;
+
+    // Stays silent: a namespace's variable, a class's and an object's member
+    device.ticks <- 1;
+    Port.polled <- 2;
+    port.received <- 3;
+    return 0;
+}

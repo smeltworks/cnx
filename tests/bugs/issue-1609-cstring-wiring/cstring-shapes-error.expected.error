@@ -1,0 +1,28 @@
+24:18 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'const volatile char*'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+25:14 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'const char (*)[8]'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+26:14 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'void (*)(void)'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+27:16 error[E0879]: Function 'onReport' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+28:14 error[E0879]: Function 'onTexts' takes parameter 'texts' as an array of cstring, which is const char* const*, and the place it is given to calls it as taking 'const char*'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.
+29:31 error[E0879]: Function 'onTexts' takes parameter 'texts' as an array of cstring, which is const char* const*, and the place it is given to calls it as taking 'const char**'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.
+30:15 error[E0879]: Function 'onSlots' takes parameter 'slots' as an array of cstring, which is const char**, and the place it is given to calls it as taking 'const char* const*'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char**.
+31:15 error[E0879]: Function 'onSlots' takes parameter 'slots' as an array of cstring, which is const char**, and the place it is given to calls it as taking 'fixed_text_t*'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char**.
+32:16 error[E0879]: Function 'relabel' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'char*'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+36:16 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'line_t'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+37:15 error[E0879]: Function 'onText' takes parameter 'text' as a cstring, which is const char*, and the place it is given to calls it as taking 'lines_t'
+       help: A cstring is const char*, `mut` or not (ADR-046): declare the C function pointer's parameter const char*.
+38:28 error[E0879]: Function 'onTexts' takes parameter 'texts' as an array of cstring, which is const char* const*, and the place it is given to calls it as taking 'names_t'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char* const*.
+39:14 error[E0879]: Function 'onSlots' takes parameter 'slots' as an array of cstring, which is const char**, and the place it is given to calls it as taking 'const names_t'
+       help: An array of cstring is a pointer to its elements, which are const unless the parameter is `mut` (ADR-071): declare the C function pointer's parameter const char**.
+40:31 error[E0879]: Function 'clear_line' signature does not match callback type 'polled_cb_t'
+       help: A callback must match its type's signature exactly: return type, parameter count, and each parameter's type, const-ness and array-ness (ADR-029).

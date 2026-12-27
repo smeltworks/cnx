@@ -12,6 +12,7 @@ import type ICStructSyntax from "../../2-Parse/types/ICStructSyntax";
 import type TCExternalDeclarationSyntax from "../../2-Parse/types/TCExternalDeclarationSyntax";
 import type TCSymbol from "../../../types/symbols/c/TCSymbol";
 import SymbolTable from "../SymbolTable";
+import PointerLevels from "../../../utils/PointerLevels";
 import DeclaratorTypes from "../../2-Parse/shared/DeclaratorTypes";
 import StructCollector from "./collectors/StructCollector";
 import EnumCollector from "./collectors/EnumCollector";
@@ -101,20 +102,25 @@ class CResolver {
       isConst: decl.isConst,
       symbols,
     };
+    // #1609: the typedef that names a struct written with no tag, or null
+    const naming =
+      decl.isTypedef && decl.struct?.tag === null
+        ? DeclaratorTypes.namingDeclarator(decl.declarators)
+        : null;
     if (decl.struct) {
       CResolver.collectStructSymbol(
         decl,
         decl.struct,
+        naming?.name ?? null,
         ctx,
         symbolTable,
         warnings,
       );
     }
-    // #2602: a variable of a struct type with no name, `extern struct {
-    // uint8_t a; } loose;`, names it by the text its type spells; a typedef
-    // gives the struct its name instead. The grammar reads a lone declarator
-    // after the body as a typedef name, so the declaration has none to test.
-    if (decl.anonymous && !decl.isTypedef && symbolTable) {
+    // #2602: a struct type nothing names, a variable's (`extern struct {
+    // uint8_t a; } loose;`) or one a typedef only points to or makes an array
+    // of (#1609), goes by the text its type spells
+    if (decl.anonymous && naming === null && symbolTable) {
       StructCollector.collectAnonymous(
         decl.anonymous,
         sourceFile,
@@ -129,6 +135,7 @@ class CResolver {
       CResolver.collectDeclarators(
         decl.declarators,
         DeclaratorTypes.baseType(decl.typeSpecifiers),
+        naming,
         ctx,
       );
     } else {
@@ -139,6 +146,7 @@ class CResolver {
   private static collectStructSymbol(
     decl: TCDeclarationSyntax,
     struct: ICStructSyntax,
+    typedefName: string | null,
     ctx: IDeclarationContext,
     symbolTable: SymbolTable | null,
     warnings: string[],
@@ -149,18 +157,23 @@ class CResolver {
       ctx.span,
       symbolTable,
       {
-        // The name a typedef declares is its first declarator: C11 6.7.2p2
-        // keeps it out of the specifiers
-        typedefName: ctx.isTypedef
-          ? (decl.declarators?.[0]?.name ?? undefined)
-          : undefined,
-        isTypedef: ctx.isTypedef,
+        typedefName,
+        tagIsTypedef:
+          ctx.isTypedef &&
+          decl.declarators?.some(
+            (declarator) =>
+              declarator.name === struct.tag &&
+              DeclaratorTypes.declaresSpecifiedType(declarator),
+          ),
         warnings,
-        isPointerTypedef:
-          ctx.isTypedef && (decl.declarators?.[0]?.hasPointer ?? false),
       },
     );
     if (structSymbol) ctx.symbols.push(structSymbol);
+    if (ctx.isTypedef && symbolTable) {
+      for (const declarator of decl.declarators ?? []) {
+        StructCollector.markTypedef(struct, declarator, symbolTable);
+      }
+    }
     // Only the constants: C gives an enum inside a struct file scope, and its
     // tag names no value, so it must not shadow a same-named variable
     for (const memberEnum of struct.enums) {
@@ -172,7 +185,7 @@ class CResolver {
       ctx.symbols.push(
         ...members.map((member) => ({
           ...member,
-          inStruct: structSymbol?.name ?? "",
+          inStruct: structSymbol?.name ?? decl.anonymous?.name ?? "",
         })),
       );
     }
@@ -191,14 +204,22 @@ class CResolver {
     ctx.symbols.push(...enumResult.members);
   }
 
+  /**
+   * @param spelledType the type the specifiers spell
+   * @param naming the declarator that names it, for a struct written with no
+   *   tag: the others declare theirs by that name, as they would by a tag
+   */
   private static collectDeclarators(
     declarators: readonly IHeaderDeclaratorSyntax[],
-    baseType: string,
+    spelledType: string,
+    naming: IHeaderDeclaratorSyntax | null,
     ctx: IDeclarationContext,
   ): void {
     for (const declarator of declarators) {
       const name = declarator.name;
       if (!name) continue;
+      const baseType =
+        declarator === naming ? spelledType : (naming?.name ?? spelledType);
       if (ctx.isTypedef) {
         const typedef = DeclaratorTypes.typedefOf(
           CResolver.qualified(baseType, ctx),
@@ -213,21 +234,19 @@ class CResolver {
             typedef.dimensions,
             ctx.isConst === true,
             typedef.isFunctionType,
-            DeclaratorTypes.isConstPointer(declarator),
+            PointerLevels.endInConst(declarator.pointerLevels),
           ),
         );
       } else if (
-        declarator.isFunction &&
         // `char* (*g_make)(void)` is a variable whose type is the pointer
-        declarator.functionPointerParams === null
+        DeclaratorTypes.declaresFunction(declarator)
       ) {
         ctx.symbols.push(
           FunctionCollector.collectFromDeclaration(
             name,
             baseType,
             declarator,
-            ctx.sourceFile,
-            ctx.span,
+            ctx,
           ),
         );
       } else {

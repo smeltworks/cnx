@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import TypedefChain from "../TypedefChain";
+import CppResolver from "../../PARSE/3-Declare/cpp";
+import HeaderParser from "../../PARSE/2-Parse/HeaderParser";
 import SymbolTable from "../../PARSE/3-Declare/SymbolTable";
 import ESourceLanguage from "../types/ESourceLanguage";
 import TestSourceSpan from "../../types/__testUtils__/testSourceSpan";
 
 /**
  * `typedef char* names_t[4]`, a typedef of a const pointer, one of a function
- * type and a cycle
+ * type, two of `void` and a cycle
  */
 function typedefs(): SymbolTable {
   const table = new SymbolTable();
@@ -26,6 +28,9 @@ function typedefs(): SymbolTable {
   add("fixed_t", "char*", { isConstPointer: true });
   add("text_t", "fixed_t", { isConst: true });
   add("handler_t", "uint8_t (int32_t, const char*)", { isFunctionType: true });
+  add("VOID", "void");
+  add("NOTHING", "VOID", { isConst: true });
+  add("handle_t", "void*");
   add("loop_a", "loop_b");
   add("loop_b", "loop_a");
   return table;
@@ -83,5 +88,49 @@ describe("TypedefChain", () => {
 
   it("drops const and volatile, and spaces them out", () => {
     expect(TypedefChain.unqualified("const  volatile uint8_t")).toBe("uint8_t");
+  });
+});
+
+describe("TypedefChain.namesVoid", () => {
+  it.each(["void", "const void", "VOID", "NOTHING", "volatile NOTHING"])(
+    "%s is void",
+    (type) => {
+      expect(TypedefChain.namesVoid(type, typedefs())).toBe(true);
+    },
+  );
+
+  it.each(["void*", "handle_t", "VOID*", "unknown_t", "loop_a", "names_t", ""])(
+    "'%s' is not",
+    (type) => {
+      expect(TypedefChain.namesVoid(type, typedefs())).toBe(false);
+    },
+  );
+
+  // Such a typedef was recorded as a variable
+  describe("through a C++ typedef with an attribute", () => {
+    const namesVoid = (header: string): boolean => {
+      const { syntax } = HeaderParser.parseCpp(header);
+      if (syntax === null) throw new Error("the header did not parse");
+      const table = new SymbolTable();
+      table.addCppSymbols(CppResolver.resolve(syntax, "api.hpp").symbols);
+      return TypedefChain.namesVoid("result_t", table);
+    };
+
+    it.each([
+      "typedef __attribute__((unused)) void result_t;",
+      "typedef __attribute__((unused)) void lost_t; typedef lost_t result_t;",
+      "typedef void kept_t; typedef __attribute__((unused)) kept_t result_t;",
+    ])("%s is void", (header) => {
+      expect(namesVoid(header)).toBe(true);
+    });
+
+    it.each([
+      "typedef __attribute__((unused)) void *result_t;",
+      "typedef __attribute__((unused)) void (*result_t)(int);",
+      "typedef __attribute__((unused)) int result_t;",
+      "extern result_t result_t;",
+    ])("%s is not", (header) => {
+      expect(namesVoid(header)).toBe(false);
+    });
   });
 });

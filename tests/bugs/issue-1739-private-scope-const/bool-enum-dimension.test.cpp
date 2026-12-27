@@ -11,7 +11,7 @@
 // test-execution
 // Tests: a bool or enum const sizes an array as its literal or member does
 // (owner ruling on #2014, 2026-10-12)
-extern const bool FLAG = true;
+extern const bool FLAG = !false;
 
 extern const EMode MODE = EMode__STOP;
 

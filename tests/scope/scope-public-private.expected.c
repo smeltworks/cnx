@@ -27,9 +27,9 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // NEW DEFAULTS: Functions are public by default, variables are private by default
 /* Scope: Visibility */
 static uint8_t Visibility__privateCounter = 0U;
-static bool Visibility__privateFlag = false;
+static bool Visibility__privateFlag = !true;
 uint8_t Visibility__publicCounter = 10U;
-bool Visibility__publicFlag = true;
+bool Visibility__publicFlag = !false;
 
 static uint8_t Visibility__getPrivateCounterInternal(void) {
     return Visibility__privateCounter;
@@ -120,12 +120,12 @@ int main(void) {
     if (result9 != 31) {
         return 9U;
     }
-    Visibility__setPrivateFlag(true);
+    Visibility__setPrivateFlag(!false);
     const bool result10 = Visibility__getBothFlags();
     if (result10 != true) {
         return 10U;
     }
-    Visibility__setPublicFlag(false);
+    Visibility__setPublicFlag(!true);
     const bool result11 = Visibility__getBothFlags();
     if (result11 != false) {
         return 11U;

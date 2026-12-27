@@ -23,6 +23,7 @@ import type {
 } from "./grammar/CParser";
 import {
   DirectDeclaratorContext,
+  GccAttributeSpecifierContext,
   TypeQualifierContext,
   TypeQualifierListContext,
   TypeSpecifierContext,
@@ -44,9 +45,11 @@ import type IAnonymousMemberSpelling from "../../../utils/types/IAnonymousMember
 import LiteralUtils from "../../../utils/LiteralUtils";
 import ParserUtils from "../../../utils/ParserUtils";
 import SpacedText from "../shared/SpacedText";
+import SyntaxErrors from "../shared/SyntaxErrors";
 import type { ParseTree } from "antlr4ng";
 import ElaboratedTypeName from "../shared/ElaboratedTypeName";
-import ParameterDeclarator from "../shared/ParameterDeclarator";
+import ParameterDeclarator from "../../../utils/ParameterDeclarator";
+import PointerLevels from "../../../utils/PointerLevels";
 
 /** The specifiers a declaration, a definition or a parameter begins with */
 type TSpecifiers =
@@ -64,6 +67,12 @@ interface ISpecifiers {
     | DeclarationSpecifierContext
   )[];
 }
+
+/** What C's `int f()` says of its parameters */
+const UNPROTOTYPED: Pick<
+  IHeaderDeclaratorSyntax,
+  "functionParams" | "parameters" | "isUnprototyped"
+> = { functionParams: "", parameters: [], isUnprototyped: true };
 
 class CHeaderLowering {
   static header(
@@ -94,14 +103,44 @@ class CHeaderLowering {
     // type specifier to lower
     const declarationSpecifiers = functionDefinition.declarationSpecifiers();
     const declarator = functionDefinition.declarator();
+    const lowered = declarator ? CHeaderLowering.declarator(declarator) : null;
+    const behindList =
+      functionDefinition.declarationList()?.declaration() ?? [];
     return {
       kind: "functionDefinition",
       span: ParserUtils.getSpan(functionDefinition),
+      isVolatile:
+        declarationSpecifiers !== null &&
+        CHeaderLowering.hasQualifier(declarationSpecifiers, "volatile"),
+      isConst:
+        declarationSpecifiers !== null &&
+        CHeaderLowering.hasQualifier(declarationSpecifiers, "const"),
       typeSpecifiers: declarationSpecifiers
         ? CHeaderLowering.typeSpecifiers(declarationSpecifiers)
         : [],
-      declarator: declarator ? CHeaderLowering.declarator(declarator) : null,
+      declarator:
+        lowered !== null && CHeaderLowering.isOldStyle(lowered, behindList)
+          ? { ...lowered, ...UNPROTOTYPED }
+          : lowered,
     };
+  }
+
+  /**
+   * `int add(a, b) int a; int b; { ... }`, C's definition with no prototype:
+   * the list names its parameters and types none, and a call is not checked
+   * against them, so it declares what `int add()` does. What stands behind
+   * the list declares those names. The parser reads the macro of
+   * `int add(int a) PLACED;` as such a declaration too, and it declares none
+   * of them. A list the parser could not read stays unread.
+   */
+  private static isOldStyle(
+    declarator: IHeaderDeclaratorSyntax,
+    behindList: readonly DeclarationContext[],
+  ): boolean {
+    if (!declarator.functionParams || behindList.length === 0) return false;
+    const names = declarator.functionParams.split(",");
+    const declared = SpacedText.of(behindList[0]).split(/\W+/);
+    return names.some((name) => declared.includes(name));
   }
 
   private static declaration(
@@ -228,6 +267,8 @@ class CHeaderLowering {
     if (directDeclarator === null) return null;
     const held = CHeaderLowering.parenthesized(directDeclarator);
     if (held !== null) return CHeaderLowering.unwrapped(declarator, held);
+    const nested = CHeaderLowering.nestedFunction(declarator, directDeclarator);
+    if (nested !== null) return nested;
     // `f(int)` and `f()`; `(x)` is a parenthesized declarator, not a list
     const hasParams =
       directDeclarator.parameterTypeList() !== null ||
@@ -235,16 +276,21 @@ class CHeaderLowering {
         directDeclarator.declarator() === null);
     const isFunctionPointer =
       hasParams && CHeaderLowering.listAppliesToPointer(directDeclarator);
-    // The list as written, a function's or the one a pointer points to
-    const parameterList = hasParams
-      ? CHeaderLowering.parameterListText(directDeclarator.parameterTypeList())
-      : null;
+    // The list as written, a function's or the one a pointer points to; null
+    // where the parser could not read all of it
+    const parameterList =
+      hasParams && CHeaderLowering.readsWholeList(directDeclarator)
+        ? CHeaderLowering.parameterListText(
+            directDeclarator.parameterTypeList(),
+          )
+        : null;
     return {
       name: CHeaderLowering.declaratorName(declarator),
       isFunction: hasParams,
       hasPointer: declarator.pointer() !== null,
       pointerLevels: CHeaderLowering.pointerLevels(declarator.pointer()),
-      functionPointerParams: isFunctionPointer ? parameterList : null,
+      // C's `()` leaves a pointer's parameters open, as a list not read does
+      functionPointerParams: isFunctionPointer ? (parameterList ?? "") : null,
       functionParams: isFunctionPointer ? null : parameterList,
       parameters: CHeaderLowering.parameters(declarator),
       // `parameterList ',' '...'`: the ellipsis has no accessor of its own
@@ -255,8 +301,20 @@ class CHeaderLowering {
           isUnprototyped: true,
         }),
       isConstMember: false,
-      arrayDimensions: ArrayDimensionText.parseC(directDeclarator.getText()),
+      arrayDimensions: CHeaderLowering.sizesOf(
+        hasParams ? directDeclarator.directDeclarator() : directDeclarator,
+      ),
     };
+  }
+
+  /**
+   * The sizes of the arrays a declarator declares, read before its parameter
+   * list: `[6]` in `(*connected)(const uint8_t address[6])` is a parameter's
+   */
+  private static sizesOf(
+    beforeList: DirectDeclaratorContext | null,
+  ): (number | string)[] {
+    return ArrayDimensionText.parseC(beforeList?.getText() ?? "");
   }
 
   /** The generated accessor claims non-null; a recovery tree breaks that */
@@ -304,6 +362,57 @@ class CHeaderLowering {
       held = inner === null ? null : CHeaderLowering.parenthesized(inner);
     }
     return false;
+  }
+
+  /**
+   * Whether the parser read a declarator's list to the `)` that ends it. It
+   * leaves the list where it meets a spelling it does not know, and what it
+   * kept reads as a shorter one: of GNU C's `int f(int n; char s[n], int n)`,
+   * which declares `n` ahead of the list, `int n`.
+   */
+  private static readsWholeList(
+    directDeclarator: DirectDeclaratorContext,
+  ): boolean {
+    return (
+      directDeclarator.RightParen() !== null &&
+      !SyntaxErrors.within(directDeclarator)
+    );
+  }
+
+  /**
+   * `void (*signal(int number))(int)`: the name and the list that follows it
+   * stand inside the parentheses, so `signal` is a function, and what stands
+   * around them is what it returns. Null where what they hold is no function
+   * and no pointer to one, as in `(*handler)(int)` and `(*rows)[3]`.
+   */
+  private static nestedFunction(
+    declarator: DeclaratorContext,
+    directDeclarator: DirectDeclaratorContext,
+  ): IHeaderDeclaratorSyntax | null {
+    let base = directDeclarator;
+    for (
+      let next = base.directDeclarator();
+      next !== null;
+      next = base.directDeclarator()
+    ) {
+      base = next;
+    }
+    const held = base.declarator();
+    const inner = held === null ? null : CHeaderLowering.declarator(held);
+    if (inner?.isFunction !== true) return null;
+    // `(int)` after `(*signal(int number))`, or an array's `[3]`
+    const suffix = SpacedText.of(directDeclarator).slice(
+      SpacedText.of(base).length,
+    );
+    return {
+      ...inner,
+      hasPointer: true,
+      pointerLevels: CHeaderLowering.pointerLevels(declarator.pointer()),
+      returned: {
+        before: `(${"*".repeat(inner.pointerLevels.length)}${inner.returned?.before ?? ""}`,
+        after: `${inner.returned?.after ?? ""})${suffix}`,
+      },
+    };
   }
 
   /** `held`'s declarator, under the pointers written outside its parentheses */
@@ -439,10 +548,7 @@ class CHeaderLowering {
     directText: string,
   ): [type: string, isConst: boolean, isArray: boolean] {
     return [
-      DeclaratorTypes.withQualifiedPointers(
-        DeclaratorTypes.baseType(typeSpecifiers),
-        levels,
-      ),
+      PointerLevels.typeOf(DeclaratorTypes.baseType(typeSpecifiers), levels),
       CHeaderLowering.hasQualifier(specifiers, "const"),
       ParameterDeclarator.isArray(directText),
     ];
@@ -633,7 +739,12 @@ class CHeaderLowering {
       const identifier = enumSpec.Identifier();
       return identifier
         ? ElaboratedTypeName.of(true, identifier.getText())
-        : ElaboratedTypeName.ofAnonymousEnum(enumSpec.getText());
+        : ElaboratedTypeName.ofAnonymousEnum(
+            (enumSpec.children ?? [])
+              .filter((part) => !(part instanceof GccAttributeSpecifierContext))
+              .map((part) => part.getText())
+              .join(""),
+          );
     }
     return typeSpec.getText();
   }

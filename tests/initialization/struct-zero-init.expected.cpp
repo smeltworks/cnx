@@ -24,7 +24,7 @@ int main(void) {
     origin = (Point){ .x = 0, .y = 0 };
     settings.baudRate = 9600U;
     settings.dataBits = 8U;
-    settings.enabled = true;
+    settings.enabled = !false;
     if (origin.x == 0 && origin.y == 0) {
         if (settings.baudRate == 9600 && settings.dataBits == 8 && settings.enabled == true) {
             return 0U;

@@ -1,0 +1,4 @@
+8:18 error[E0982]: 'decoder_default.decode[0]' takes 1 argument, not 0
+       help: Its header declares which arguments it takes.
+12:18 error[E0982]: 'decoder_default.grid[0][1]' takes 1 argument, not 2
+       help: Its header declares which arguments it takes.

@@ -5,16 +5,13 @@
 
 #include "comma-call-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/darning.cpp calls mend(), this program's, after a comma in
 // `knot(needle), mend();`: `knot` names only a function, never a type, so
 // the statement is an expression, which calls both, and no declaration of
 // `needle` and of a function named mend(); darn() runs after mend() defines
 // what darn() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

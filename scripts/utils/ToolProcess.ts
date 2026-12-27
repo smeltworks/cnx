@@ -21,7 +21,8 @@ class ToolProcess {
    * How much a tool may print, in bytes. Node keeps 1 MiB unless it is told
    * otherwise, and stops a tool that prints more. A listing of the project's
    * files is longer than that (#2580), and so are the errors of a compiler that
-   * finds hundreds in one file.
+   * finds hundreds in one file, and what cppcheck's MISRA addon finds in a
+   * target's C library headers.
    */
   static readonly OUTPUT_LIMIT = 64 * 1024 * 1024;
 

@@ -5,14 +5,11 @@
 
 #include "jump-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/jump.cpp calls wake(), then work() again and again through a label a
 // goto jumps back to. Every way to work() runs wake() first, the way back
 // included, so what wake() defines is defined in work().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

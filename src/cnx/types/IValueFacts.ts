@@ -1,4 +1,5 @@
 import type ICPointerFact from "./ICPointerFact";
+import type IFunctionTypeFacts from "./IFunctionTypeFacts";
 import type TEnumValueKind from "./TEnumValueKind";
 
 /**
@@ -32,6 +33,15 @@ interface IValueFacts {
    * stands in for no other callback type (E0880). False for any other value
    */
   readonly nominalCallback: boolean;
+  /**
+   * The function types it can be, as `place.function` is the one the place
+   * takes: one for a cnx function or a value of a function type, one per
+   * overload for a C function a C++ run shares a name across (#2776), and
+   * empty for a value that is no function (#1498). `FunctionTypeFacts`
+   * compares these with the place's rather than deriving them again at the
+   * error, which is where E0879 names a parameter (#1609)
+   */
+  readonly function: ReadonlyArray<IFunctionTypeFacts>;
 }
 
 export default IValueFacts;

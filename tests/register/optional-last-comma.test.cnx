@@ -1,0 +1,44 @@
+#pragma target cortex-m7
+// Tests: the comma behind the last member of a register or an offset group is
+// optional
+register GpioPort {
+    0x00 rw u32 DATA,
+    0x04 rw u32 MASK
+}
+
+register Watchdog {
+    0x00 wo u32 FEED
+}
+
+register SerialPort {
+    0x00 {
+        ro u8 RECEIVED,
+        wo u8 SENT,
+    },
+    0x04 {
+        ro u8 LINE,
+        wo u8 CONTROL
+    },
+    0x08 {
+        rw u8 SPEED,
+    },
+    0x0C {
+        rw u8 PARITY
+    }
+}
+
+GpioPort Leds(0x40000000);
+
+Watchdog Guard(0x40000800);
+
+SerialPort Console(0x40001000);
+
+void main() {
+    Leds.DATA <- 1;
+    Leds.MASK <- 3;
+    Guard.FEED <- 5;
+    Console.SENT <- 2;
+    Console.CONTROL <- 4;
+    Console.SPEED <- 6;
+    Console.PARITY <- 7;
+}

@@ -39,7 +39,7 @@ int main(void) {
         return 5U;
     }
     MixedTypes mt = {0};
-    mt.active = true;
+    mt.active = !false;
     mt.byte_val = 255U;
     mt.word_val = 1000U;
     mt.dword_val = 100000U;

@@ -30,9 +30,9 @@ uint32_t result = 0;
 uint32_t counter = 0;
 
 int main(void) {
-    bool a = true;
-    bool b = true;
-    bool c = true;
+    bool a = !false;
+    bool b = !false;
+    bool c = !false;
     result = 0U;
     if (a == true) {
         if (b == true) {
@@ -44,7 +44,7 @@ int main(void) {
     if (result != 1) {
         return 1U;
     }
-    b = false;
+    b = !true;
     result = 0U;
     if (a == true) {
         if (b == true) {
@@ -56,9 +56,9 @@ int main(void) {
     if (result != 0) {
         return 2U;
     }
-    a = true;
-    b = false;
-    c = true;
+    a = !false;
+    b = !true;
+    c = !false;
     result = 0U;
     if (a == true) {
         if (b == true) {
@@ -72,8 +72,8 @@ int main(void) {
     if (result != 11) {
         return 3U;
     }
-    a = true;
-    b = true;
+    a = !false;
+    b = !false;
     counter = 0U;
     result = 0U;
     if (a == true) {
@@ -87,7 +87,7 @@ int main(void) {
     if (result != 30) {
         return 4U;
     }
-    a = true;
+    a = !false;
     counter = 0U;
     result = 0U;
     if (a == true) {
@@ -168,7 +168,7 @@ int main(void) {
     if (result != 10) {
         return 10U;
     }
-    a = true;
+    a = !false;
     result = 0U;
     if (a == true) {
         for (uint32_t f = 0U; f < 2; f = cnx_clamp_add_u32(f, 1U)) {
@@ -195,8 +195,8 @@ int main(void) {
     if (result != 14) {
         return 12U;
     }
-    a = true;
-    b = true;
+    a = !false;
+    b = !false;
     uint32_t sel = 2U;
     result = 0U;
     if (a == true) {
@@ -247,8 +247,8 @@ int main(void) {
         return 14U;
     }
     sel = 1U;
-    a = true;
-    b = true;
+    a = !false;
+    b = !false;
     result = 0U;
     switch (sel) {
         case 0: {
@@ -275,7 +275,7 @@ int main(void) {
     if (result != 201) {
         return 15U;
     }
-    a = true;
+    a = !false;
     counter = 0U;
     result = 0U;
     if (a == true) {

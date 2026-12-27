@@ -1,0 +1,34 @@
+// test-execution
+// test-no-warnings
+// #1609: a checked C string is still checked after a call that takes it as a
+// `mut cstring`. The parameter is the pointer by value (ADR-046), so the
+// function rebinds only its own copy, and the NULL check holds for the pointer
+// passed. The second use below was E0908.
+#include <string.h>
+
+cstring fallback <- "fallback";
+mut u32 rebound <- 0;
+mut i32 order <- 1;
+mut cstring c_found;
+
+void relabel(mut cstring c_label) {
+    c_label <- fallback;
+    if (c_label = "fallback") {
+        rebound +<- 1;
+    }
+}
+
+i32 main() {
+    c_found <- strstr("hello", "llo");
+    if (c_found != C_NULL) {
+        relabel(c_found);
+        order <- strcmp(c_found, "llo");
+    }
+    if (rebound != 1) {
+        return 1;
+    }
+    if (order != 0) {
+        return 2;
+    }
+    return 0;
+}

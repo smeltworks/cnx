@@ -26,7 +26,7 @@ const fsWith = (paths: string[]): IFileSystem =>
     isDirectory: () => false,
     isFile: (path: string) => paths.includes(path),
     readdir: () => [],
-    stat: () => ({ mtimeMs: 0 }),
+    stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
   });
 
 describe("CompilerIdentity.sameBinary", () => {

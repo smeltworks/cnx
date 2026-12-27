@@ -415,6 +415,7 @@ namespace Vendor { typedef unsigned short Word; }`;
 
     it("records an array or function typedef as a C header's typedef does (#1213)", () => {
       const source = `typedef unsigned char buffer_t[4];
+typedef const char *names_t[2];
 typedef void handler_t(int);`;
       const cppTree = TestHelpers.parseCpp(source);
       const cTree = CTestHelpers.parseC(source);
@@ -433,6 +434,7 @@ typedef void handler_t(int);`;
       // One rule for both headers: `buffer_t b` is four bytes from either
       expect(cpp).toEqual([
         ["buffer_t", "unsigned char", [4]],
+        ["names_t", "char*", [2]],
         ["handler_t", "void (int)", []],
       ]);
       expect(typesOf(CResolver.resolve(cTree!, "test.h").symbols)).toEqual(cpp);
@@ -470,6 +472,70 @@ typedef void handler_t(int);`;
           []),
       ]).toEqual(["x", "y"]);
     });
+
+    // #1609: only a typedef of the struct itself names it. A pointer's, an
+    // array's or a function's was read as the struct, its element count lost.
+    it.each([
+      ["a pointer", "*Registers", ["Registers = struct { int x; }*"]],
+      ["an array", "Tri[3]", ["Tri = struct { int x; }[3]"]],
+      ["a function", "Make(void)", ["Make = struct { int x; } (void)"]],
+      ["itself", "Dev", ["class:Dev"]],
+      [
+        "itself, then a pointer to it",
+        "Dev, *DevPtr",
+        ["class:Dev", "DevPtr = Dev*"],
+      ],
+      [
+        "each of these, spelled by the one that names it",
+        "*DevPtr, Dev, Devs[2], Again",
+        ["DevPtr = Dev*", "class:Dev", "Devs = Dev[2]", "Again = Dev"],
+      ],
+    ])("declares %s", (_what, declarators, expected) => {
+      const tree = TestHelpers.parseCpp(
+        `typedef struct { int x; } ${declarators};`,
+      );
+      expect(
+        CppResolver.resolve(tree!, "test.hpp", symbolTable).symbols.map((s) =>
+          s.kind === "type"
+            ? `${s.name} = ${s.type}${(s.arrayDimensions ?? []).map((n) => `[${n}]`).join("")}`
+            : `${s.kind}:${s.name}`,
+        ),
+      ).toEqual(expected);
+    });
+
+    it("keeps the members of a struct nothing names under the text that spells it", () => {
+      const tree = TestHelpers.parseCpp(
+        `typedef struct { int x; } *Registers;`,
+      );
+      CppResolver.resolve(tree!, "test.hpp", symbolTable);
+      expect(symbolTable.getStructFields("Registers")).toBeUndefined();
+      expect([
+        ...(symbolTable.getStructFields("struct { int x; }")?.keys() ?? []),
+      ]).toEqual(["x"]);
+    });
+
+    // #1609: its bounds read them (#2510), as a named class's do. The C++
+    // reader dropped them, so a later macro of the name was the bound.
+    it.each([
+      ["a typedef's pointer", "typedef ", " *Registers"],
+      ["a typedef's array", "typedef ", " Pair[2]"],
+      ["a variable", "extern ", " loose"],
+    ])(
+      "keeps the enum constants of a struct behind %s",
+      (_what, start, end) => {
+        const tree = TestHelpers.parseCpp(
+          `${start}struct { enum { DEPTH = 2 } kind; }${end};`,
+        );
+        expect(
+          CppResolver.resolve(tree!, "test.hpp", symbolTable).symbols.find(
+            (symbol) => symbol.kind === "enum_member",
+          ),
+        ).toMatchObject({
+          unqualifiedName: "DEPTH",
+          inStruct: "struct { enum {DEPTH=2} kind; }",
+        });
+      },
+    );
   });
 
   // ADR-058: "length" is no longer reserved since .length was deprecated

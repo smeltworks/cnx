@@ -417,164 +417,129 @@ const AFTER_PARSE = new RegExp(
 /** 1.2 Parse, which holds the tree, so every detector must find it there */
 const PARSE = /src\/cnx\/PARSE\/2-Parse\//;
 
-/**
- * Each assertion walks types across the whole program, and `npm run unit` runs
- * under v8 coverage in CI, which took these from ~0.5s to 5.8-11.4s -- past
- * vitest's 5000ms default. The local gate passed because it does not instrument.
- */
-const WALK_TIMEOUT_MS = 60_000;
-
 describe("artifact lifetime (#1445 box 2)", () => {
-  it(
-    "the walk works at all",
-    () => {
-      // The control, and it is load-bearing. Every assertion below is an
-      // emptiness claim, and an emptiness claim from a broken scan is
-      // indistinguishable from a true one, so the scan must see a class that
-      // holds a parse node on a field. The control used to be production code:
-      // `Transpiler.retainedParses` until #1932 deleted it, then
-      // `NullCheckAnalyzer.currentIfCtx` until #2003 moved 2.1's listeners onto
-      // the lowered tree. Each time the code got better, the control broke. So
-      // the class is written here, in a file the scan reads like any other.
-      const probe = project.createSourceFile(
-        join(repoRoot, "src/cnx/TRANSPILE/1-Analyze/ParseNodeHolderProbe.ts"),
-        [
-          'import * as Parser from "../../PARSE/2-Parse/grammar/CnxParser";',
-          "class ParseNodeHolderProbe {",
-          "  private held: Parser.IfStatementContext | null = null;",
-          "}",
-          "export default ParseNodeHolderProbe;",
-        ].join("\n"),
-      );
-      try {
-        const control = storedParseNodes(/ParseNodeHolderProbe\.ts$/);
+  it("the walk works at all", () => {
+    // The control, and it is load-bearing. Every assertion below is an
+    // emptiness claim, and an emptiness claim from a broken scan is
+    // indistinguishable from a true one, so the scan must see a class that
+    // holds a parse node on a field. The control used to be production code:
+    // `Transpiler.retainedParses` until #1932 deleted it, then
+    // `NullCheckAnalyzer.currentIfCtx` until #2003 moved 2.1's listeners onto
+    // the lowered tree. Each time the code got better, the control broke. So
+    // the class is written here, in a file the scan reads like any other.
+    const probe = project.createSourceFile(
+      join(repoRoot, "src/cnx/TRANSPILE/1-Analyze/ParseNodeHolderProbe.ts"),
+      [
+        'import * as Parser from "../../PARSE/2-Parse/grammar/CnxParser";',
+        "class ParseNodeHolderProbe {",
+        "  private held: Parser.IfStatementContext | null = null;",
+        "}",
+        "export default ParseNodeHolderProbe;",
+      ].join("\n"),
+    );
+    try {
+      const control = storedParseNodes(/ParseNodeHolderProbe\.ts$/);
 
-        expect(control).toEqual([
-          "src/cnx/TRANSPILE/1-Analyze/ParseNodeHolderProbe.ts:3 ParseNodeHolderProbe.held",
-        ]);
-      } finally {
-        project.removeSourceFile(probe);
-      }
-    },
-    WALK_TIMEOUT_MS,
-  );
-
-  it(
-    "no artifact a pass hands forward reaches a parse node",
-    () => {
-      const carriers = ARTIFACTS.filter(([file, name]) =>
-        reachesParseNode(namedType(file, name)),
-      ).map(([, name]) => name);
-
-      expect(carriers).toEqual([]);
-    },
-    WALK_TIMEOUT_MS,
-  );
-
-  it(
-    "no shared state holds one",
-    () => {
-      // `TranspileState`, `SymbolTable` and `SymbolRegistry` outlive every pass
-      // and are reachable from all of them, so a tree parked on one is the
-      // lifetime violation with the longest reach available.
-      //
-      // #1452 moved all three out of `src/transpiler/state/` and deleted that
-      // directory. The pattern kept pointing at it, so it matched zero files and
-      // the assertion was vacuously true -- proven by mutation: a
-      // `ProgramContext` field added to `TranspileState` reddened three sibling
-      // arms here and left this one green in 1ms. The same dead-path shape
-      // `e0245d08c` fixed for two depcruise rules, one directory over.
-      const shared =
-        /src\/cnx\/TRANSPILE\/TranspileState\.ts$|src\/cnx\/PARSE\/3-Declare\/Symbol(Table|Registry)\.ts$/;
-
-      // POPULATION CONTROL. An emptiness claim over a pattern that matches
-      // nothing is the defect this assertion just had, so prove the pattern
-      // reaches the three files before trusting that none of them holds a tree.
-      expect(matchingModules(shared).sort()).toEqual([
-        "src/cnx/PARSE/3-Declare/SymbolRegistry.ts",
-        "src/cnx/PARSE/3-Declare/SymbolTable.ts",
-        "src/cnx/TRANSPILE/TranspileState.ts",
+      expect(control).toEqual([
+        "src/cnx/TRANSPILE/1-Analyze/ParseNodeHolderProbe.ts:3 ParseNodeHolderProbe.held",
       ]);
+    } finally {
+      project.removeSourceFile(probe);
+    }
+  });
 
-      expect(storedParseNodes(shared)).toEqual([]);
-    },
-    WALK_TIMEOUT_MS,
-  );
+  it("no artifact a pass hands forward reaches a parse node", () => {
+    const carriers = ARTIFACTS.filter(([file, name]) =>
+      reachesParseNode(namedType(file, name)),
+    ).map(([, name]) => name);
 
-  it(
-    "no field outside the parser holds a parse node",
-    () => {
-      // The pattern is ALL of `src/` minus the two directories that may hold a
-      // tree, because a check scoped to where holders were already known cannot
-      // find one anywhere else. It used to name
-      // one directory, `src/transpiler/`, plus the walker's file -- so `src/cli/` was outside it, and `ServeCommand` sat unlisted.
-      // Found by review. `parse-tree-sites.md` reports modules that NAME a parse
-      // type, and `ServeCommand` names none -- transitive reach is precisely what
-      // this file exists to catch.
-      //
-      // This was a roster of two until #1932: `Transpiler.retainedParses`, and
-      // `ServeCommand.transpiler`, which reached a tree only through it. Since
-      // 2.1's `TreePasses` holds every tree as a local of one call, the host has
-      // none to hold, and a field that brings one back fails here.
-      const holders = storedParseNodes(/src\/(?!cnx\/PARSE\/2-Parse)/);
+    expect(carriers).toEqual([]);
+  });
 
-      expect(holders).toEqual([]);
-    },
-    WALK_TIMEOUT_MS,
-  );
+  it("no shared state holds one", () => {
+    // `TranspileState`, `SymbolTable` and `SymbolRegistry` outlive every pass
+    // and are reachable from all of them, so a tree parked on one is the
+    // lifetime violation with the longest reach available.
+    //
+    // #1452 moved all three out of `src/transpiler/state/` and deleted that
+    // directory. The pattern kept pointing at it, so it matched zero files and
+    // the assertion was vacuously true -- proven by mutation: a
+    // `ProgramContext` field added to `TranspileState` reddened three sibling
+    // arms here and left this one green in 1ms. The same dead-path shape
+    // `e0245d08c` fixed for two depcruise rules, one directory over.
+    const shared =
+      /src\/cnx\/TRANSPILE\/TranspileState\.ts$|src\/cnx\/PARSE\/3-Declare\/Symbol(Table|Registry)\.ts$/;
 
-  it(
-    "no pass after 1.2 holds one on a field",
-    () => {
-      // The passes proper. #1991: 1.3 and 2.1 read 1.2's plain data, so they are
-      // no longer excluded.
-      const holders = storedParseNodes(
-        /src\/cnx\/(PARSE\/(3-Declare|4-Resolve)|TRANSPILE\/(1-Analyze|2-Plan|3-Render))\//,
-      );
+    // POPULATION CONTROL. An emptiness claim over a pattern that matches
+    // nothing is the defect this assertion just had, so prove the pattern
+    // reaches the three files before trusting that none of them holds a tree.
+    expect(matchingModules(shared).sort()).toEqual([
+      "src/cnx/PARSE/3-Declare/SymbolRegistry.ts",
+      "src/cnx/PARSE/3-Declare/SymbolTable.ts",
+      "src/cnx/TRANSPILE/TranspileState.ts",
+    ]);
 
-      expect(holders).toEqual([]);
-    },
-    WALK_TIMEOUT_MS,
-  );
+    expect(storedParseNodes(shared)).toEqual([]);
+  });
 
-  it(
-    "nothing after 1.2 accepts a parse node, by name or by shape (#1932, #1991)",
-    () => {
-      // POPULATION CONTROL: the pattern reaches 1.3, 2.1, the walker, the state
-      // it writes into, and every layer and type directory after them.
-      const modules = matchingModules(AFTER_PARSE);
-      expect(modules).toContain("src/cnx/TRANSPILE/CodeGenWalker.ts");
-      expect(modules).toContain("src/cnx/TRANSPILE/TranspileState.ts");
-      for (const layer of [
-        "3-Declare/",
-        "4-Resolve/",
-        "1-Analyze/",
-        "2-Plan/",
-        "3-Render/",
-        "TRANSPILE/types/",
-        "src/cnx/WRITE/",
-      ])
-        expect(modules.some((m) => m.includes(layer))).toBe(true);
+  it("no field outside the parser holds a parse node", () => {
+    // The pattern is ALL of `src/` minus the two directories that may hold a
+    // tree, because a check scoped to where holders were already known cannot
+    // find one anywhere else. It used to name
+    // one directory, `src/transpiler/`, plus the walker's file -- so `src/cli/` was outside it, and `ServeCommand` sat unlisted.
+    // Found by review. `parse-tree-sites.md` reports modules that NAME a parse
+    // type, and `ServeCommand` names none -- transitive reach is precisely what
+    // this file exists to catch.
+    //
+    // This was a roster of two until #1932: `Transpiler.retainedParses`, and
+    // `ServeCommand.transpiler`, which reached a tree only through it. Since
+    // 2.1's `TreePasses` holds every tree as a local of one call, the host has
+    // none to hold, and a field that brings one back fails here.
+    const holders = storedParseNodes(/src\/(?!cnx\/PARSE\/2-Parse)/);
 
-      // DETECTOR CONTROL: 1.2 lowers the tree, so the same scan over it has to
-      // find acceptors -- otherwise an empty result below could mean a scan
-      // that cannot match.
-      expect(parseNodeAcceptors(PARSE).length).toBeGreaterThan(0);
+    expect(holders).toEqual([]);
+  });
 
-      expect(parseNodeAcceptors(AFTER_PARSE)).toEqual([]);
-    },
-    WALK_TIMEOUT_MS,
-  );
-  it(
-    "the value sweep finds the parse nodes 1.2 holds",
-    () => {
-      // DETECTOR CONTROL: 1.2 walks the tree, so the same sweep over it must
-      // find parse-node values -- otherwise an empty result below could mean
-      // a sweep that cannot match.
-      expect(heldParseValues(PARSE, 1)).toHaveLength(1);
-    },
-    WALK_TIMEOUT_MS,
-  );
+  it("no pass after 1.2 holds one on a field", () => {
+    // The passes proper. #1991: 1.3 and 2.1 read 1.2's plain data, so they are
+    // no longer excluded.
+    const holders = storedParseNodes(
+      /src\/cnx\/(PARSE\/(3-Declare|4-Resolve)|TRANSPILE\/(1-Analyze|2-Plan|3-Render))\//,
+    );
+
+    expect(holders).toEqual([]);
+  });
+
+  it("nothing after 1.2 accepts a parse node, by name or by shape (#1932, #1991)", () => {
+    // POPULATION CONTROL: the pattern reaches 1.3, 2.1, the walker, the state
+    // it writes into, and every layer and type directory after them.
+    const modules = matchingModules(AFTER_PARSE);
+    expect(modules).toContain("src/cnx/TRANSPILE/CodeGenWalker.ts");
+    expect(modules).toContain("src/cnx/TRANSPILE/TranspileState.ts");
+    for (const layer of [
+      "3-Declare/",
+      "4-Resolve/",
+      "1-Analyze/",
+      "2-Plan/",
+      "3-Render/",
+      "TRANSPILE/types/",
+      "src/cnx/WRITE/",
+    ])
+      expect(modules.some((m) => m.includes(layer))).toBe(true);
+
+    // DETECTOR CONTROL: 1.2 lowers the tree, so the same scan over it has to
+    // find acceptors -- otherwise an empty result below could mean a scan
+    // that cannot match.
+    expect(parseNodeAcceptors(PARSE).length).toBeGreaterThan(0);
+
+    expect(parseNodeAcceptors(AFTER_PARSE)).toEqual([]);
+  });
+  it("the value sweep finds the parse nodes 1.2 holds", () => {
+    // DETECTOR CONTROL: 1.2 walks the tree, so the same sweep over it must
+    // find parse-node values -- otherwise an empty result below could mean
+    // a sweep that cannot match.
+    expect(heldParseValues(PARSE, 1)).toHaveLength(1);
+  });
   // One test per pass: the sweep type-checks every module it reads, and all
   // of them in one test took 75s under CI's coverage run (#1991).
   it.each(AFTER_PARSE_PASSES)(
@@ -584,19 +549,14 @@ describe("artifact lifetime (#1445 box 2)", () => {
 
       expect(heldParseValues(modules)).toEqual([]);
     },
-    WALK_TIMEOUT_MS,
   );
-  it(
-    "the host holds no parse node as a value, however obtained (#1932)",
-    () => {
-      // `cli/` orchestrates the passes. Since #1932 the passes that read a tree
-      // run as one call, 2.1's `TreePasses`, so nothing here may obtain one --
-      // not by a parser call, not through a returned artifact.
-      const host = /src\/cli\//;
-      expect(matchingModules(host)).toContain("src/cli/Transpiler.ts");
+  it("the host holds no parse node as a value, however obtained (#1932)", () => {
+    // `cli/` orchestrates the passes. Since #1932 the passes that read a tree
+    // run as one call, 2.1's `TreePasses`, so nothing here may obtain one --
+    // not by a parser call, not through a returned artifact.
+    const host = /src\/cli\//;
+    expect(matchingModules(host)).toContain("src/cli/Transpiler.ts");
 
-      expect(heldParseValues(host)).toEqual([]);
-    },
-    WALK_TIMEOUT_MS,
-  );
+    expect(heldParseValues(host)).toEqual([]);
+  });
 });

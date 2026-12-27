@@ -1,0 +1,96 @@
+// test-error
+// A call passes as many arguments as its function declares. Too many stopped
+// the transpiler with an internal error, and too few wrote C that does not
+// compile. Each kind of call has one with the right count beside it, which
+// stays silent.
+
+struct Point {
+    u32 x;
+}
+
+u32 none() {
+    return 1;
+}
+
+u32 one(u32 a) {
+    return a;
+}
+
+u32 two(u32 a, u32 b) {
+    return a + b;
+}
+
+void advance(mut u32 value, u32 by) {
+    value <- value + by;
+}
+
+u32 measure(Point point) {
+    return point.x;
+}
+
+struct Steps {
+    one step;
+    one[2] list;
+}
+
+Steps makeSteps() {
+    Steps steps <- { step: one, list: [one, one] };
+    return steps;
+}
+
+scope Panel {
+    u32 width(u32 scale) {
+        return scale;
+    }
+
+    public u32 height(u32 scale, u32 offset) {
+        u32 bare <- width();
+        u32 rooted <- this.width(scale, offset);
+        u32 outside <- global.two(scale);
+        u32 right <- width(scale) + this.width(scale) + global.two(scale, offset);
+        return bare + rooted + outside + right;
+    }
+}
+
+u32 through(one callback) {
+    u32 parameter <- callback();
+    u32 right <- callback(1);
+    return parameter + right;
+}
+
+void onTick() {}
+
+void handle(ISR handler) {
+    handler(1);
+    handler();
+}
+
+u32 main() {
+    u32 tooMany <- none(5);
+    u32 tooFew <- two(5);
+    u32 missing <- one();
+    u32 nested <- one(two(1));
+    mut u32 total <- 0;
+    advance();
+    advance(total);
+    advance(total, 1, 2);
+    u32 measured <- measure();
+    Point point <- { x: 1 };
+    u32 extra <- measure(point, 1);
+    u32 member <- Panel.height(1);
+    u32 rooted <- global.Panel.height(1, 2, 3);
+    Steps steps <- makeSteps();
+    u32 field <- steps.step();
+    u32 element <- steps.list[0](1, 2);
+    u32 returned <- makeSteps().step(1, 2);
+    one local <- one;
+    u32 called <- local(1, 2);
+    onTick(1, 2, 3);
+
+    u32 right <- none() + two(1, one(2)) + Panel.height(1, 2) + steps.step(1);
+    u32 elementRight <- steps.list[1](1);
+    advance(total, right);
+    u32 measuredRight <- measure(point) + makeSteps().step(1) + local(1);
+    handle(onTick);
+    return total;
+}

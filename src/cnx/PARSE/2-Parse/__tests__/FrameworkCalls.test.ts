@@ -9,10 +9,14 @@ import FrameworkFlows from "../FrameworkFlows";
 import type IHeaderPreprocessor from "../preprocessor/types/IHeaderPreprocessor";
 import type IHeaderServices from "../types/IHeaderServices";
 
-/** What a file preprocesses to: its text, null for a failed run, and how long the run takes */
+/**
+ * What a file preprocesses to: its text, null for a failed run, and how long
+ * the run takes; one that never ends runs until it is stopped
+ */
 interface IUnit {
   readonly preprocessed: string | null;
   readonly milliseconds?: number;
+  readonly neverEnds?: boolean;
 }
 
 /** A compiled file `name`.cpp, its text `text` */
@@ -61,11 +65,13 @@ function services(
 ): {
   services: IHeaderServices;
   ran: string[];
+  stopped: string[];
   drivers: string[];
   args: (readonly string[])[];
   keys: (readonly unknown[])[];
 } {
   const ran: string[] = [];
+  const stopped: string[] = [];
   const args: (readonly string[])[] = [];
   const drivers: string[] = [];
   const keys: (readonly unknown[])[] = [];
@@ -82,12 +88,17 @@ function services(
       args.push(unit.args);
       keys.push(unit.key);
       const known = units[file];
-      return new Promise((resolve) =>
+      return new Promise((resolve) => {
+        unit.stop.addEventListener("abort", () => {
+          stopped.push(file);
+          resolve({ kind: "unread", why: "stopped" });
+        });
+        if (known.neverEnds) return;
         setTimeout(
           () => resolve(FrameworkCallsTest.reading(known, read)),
           known.milliseconds ?? 0,
-        ),
-      );
+        );
+      });
     },
   };
   return {
@@ -99,6 +110,7 @@ function services(
       headerCache: null,
     },
     ran,
+    stopped,
     drivers,
     args,
     keys,
@@ -277,6 +289,54 @@ describe("FrameworkCalls.read", () => {
       source: { file: "/work/broken.cpp" },
       why: "its compiler fails on it",
     });
+  });
+
+  it("stops what still runs behind the first file that cannot be read, and starts no more", async () => {
+    const behind = Array.from({ length: 9 }, (_, index) => `behind${index}`);
+    const host = services({
+      "main.cpp": preprocessed("main", "int main() { setup(); }"),
+      "broken.cpp": { preprocessed: null },
+      ...Object.fromEntries(
+        behind.map((name) => [
+          `${name}.cpp`,
+          { preprocessed: null, neverEnds: true },
+        ]),
+      ),
+    });
+
+    const reading = await FrameworkCalls.read(
+      ["main", "broken", ...behind].map((name) => source(name)),
+      NAMES,
+      host.services,
+    );
+
+    expect(reading).toMatchObject({
+      kind: "unread",
+      source: { file: "/work/broken.cpp" },
+      why: "its compiler fails on it",
+    });
+    expect(host.stopped).toEqual(host.ran.slice(2));
+    expect(host.ran).not.toContain("behind8.cpp");
+  });
+
+  it("waits for each file before one that cannot be read, since it may be the first", async () => {
+    const host = services({
+      "slow.cpp": { preprocessed: null, milliseconds: 30 },
+      "broken.cpp": { preprocessed: "#define SETUP setup\n" },
+    });
+
+    const reading = await FrameworkCalls.read(
+      [source("slow"), source("broken")],
+      NAMES,
+      host.services,
+    );
+
+    expect(reading).toMatchObject({
+      kind: "unread",
+      source: { file: "/work/slow.cpp" },
+      why: "its compiler fails on it",
+    });
+    expect(host.stopped).not.toContain("slow.cpp");
   });
 
   it("runs the compiler 1.1 trusts for a file, never the one its command names", async () => {

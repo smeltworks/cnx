@@ -5,15 +5,12 @@
 
 #include "condition-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/condition.cpp calls sprout() in a for statement's condition and then
 // bloom(). The loop ends only where its condition is tested, so every way to
 // bloom() runs sprout() first, and what sprout() defines is defined in
 // bloom().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -35,7 +32,7 @@ uint32_t petals = 0;
 
 bool sprout(void) {
     petals = 1U;
-    return true;
+    return !false;
 }
 
 void bloom(void) {

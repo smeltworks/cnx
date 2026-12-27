@@ -11,12 +11,14 @@ interface IStep {
   name?: string;
   uses?: string;
   if?: string;
+  run?: string;
 }
 
 interface IJob {
   if?: string;
   "runs-on"?: string;
   needs?: string | string[];
+  "continue-on-error"?: boolean;
   steps?: IStep[];
 }
 
@@ -188,6 +190,8 @@ const installsIn = (job?: IJob): IStep[] =>
  *   an AVR
  * - unit-tests: the example tests transpile and compile the Cortex-M examples
  * - cli-tests: the CLI smoke transpiles examples/nucleo-f446re/blink.cnx
+ * - c-validation: cppcheck and clang-tidy take what they are told of a file's
+ *   target from the compiler for it, and stop without that compiler (#1811)
  * - arm64.yml's job: the first two of those suites on the AArch64 machine,
  *   which nothing has provisioned, so it cannot be assumed to match the fleet
  *   the suite describes
@@ -195,7 +199,7 @@ const installsIn = (job?: IJob): IStep[] =>
  * and #2501's first runs failed (E0516: no C preprocessor was found).
  */
 describe("pr-checks.yml gives a GitHub-hosted run the cross toolchains", () => {
-  it.each(["lint", "integration", "unit-tests", "cli-tests"])(
+  it.each(["lint", "integration", "unit-tests", "cli-tests", "c-validation"])(
     "installs them in %s",
     (jobId) => {
       expect(installsIn(workflow.jobs[jobId])).toHaveLength(1);
@@ -223,5 +227,20 @@ describe("pr-checks.yml gives a GitHub-hosted run the cross toolchains", () => {
     );
 
     expect(dead).toEqual([]);
+  });
+});
+
+describe("pr-checks.yml makes C static analysis block a merge", () => {
+  it("does not mark c-validation continue-on-error", () => {
+    expect(workflow.jobs["c-validation"]?.["continue-on-error"]).not.toBe(true);
+  });
+
+  it("fails all-checks-passed when c-validation fails", () => {
+    const verify = (workflow.jobs["all-checks-passed"]?.steps ?? []).find(
+      (step) => step.name === "Verify all jobs succeeded",
+    );
+    expect(verify?.run).toContain(
+      '[ "${{ needs.c-validation.result }}" != "success" ] && echo "❌ C Static Analysis" && FAILED=1',
+    );
   });
 });

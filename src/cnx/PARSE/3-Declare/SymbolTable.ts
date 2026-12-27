@@ -742,7 +742,6 @@ class SymbolTable implements IResolvedSymbols {
   private pointerTypedef(
     name: string,
   ): (ITypeAsRead & { readonly isConstPointer: boolean }) | null {
-    let outerConst = false;
     for (const typedef of TypedefChain.of(name, this)) {
       // `typedef char *names_t[4]` is an array of pointers, not a pointer
       if (typedef.arrayDimensions.length > 0) return null;
@@ -751,12 +750,25 @@ class SymbolTable implements IResolvedSymbols {
         return {
           type,
           isConst: typedef.isConst,
-          isConstPointer: typedef.isConstPointer || outerConst,
+          isConstPointer: this.isConstObject(name),
         };
       }
-      outerConst ||= typedef.isConst;
     }
     return null;
+  }
+
+  /**
+   * Whether an object of the type a typedef names is itself const, an array's
+   * elements for one: `typedef const uint8_t byte_t`, `typedef const bytes_t
+   * fixed_t`, `typedef char *const name_t`. The `const` of `typedef const char
+   * *row_t[2]` is what each element points to.
+   */
+  private isConstObject(name: string): boolean {
+    return TypedefChain.of(name, this).some((typedef) =>
+      SymbolTable.spellsPointer(typedef.type.trimEnd())
+        ? typedef.isConstPointer
+        : typedef.isConst,
+    );
   }
 
   /** Whether a type spells a pointer itself: `T *` or `R (*)(...)` */
@@ -765,10 +777,70 @@ class SymbolTable implements IResolvedSymbols {
   }
 
   /**
+   * #1609: a parameter typed by an array typedef, as the array it declares:
+   * `mac_t b` (`typedef uint8_t mac_t[6]`) is `uint8_t b[6]`, and `mac_t m[2]`
+   * is `uint8_t m[2][6]`. A `const` on the typedef's name is its elements'
+   * (C11 6.7.3p9), and so is one that the element's own typedef has
+   * (`typedef const uint8_t byte_t`), of an array the declarator spells too.
+   * Null for any other type, and where the declarator makes the parameter a
+   * pointer or a reference to that array.
+   */
+  private spelledArrayOf(
+    parameter: ICParameterInfo | ICppParameterInfo,
+  ): Partial<ICParameterInfo> | null {
+    if (
+      parameter.isNestedDeclarator === true ||
+      ("isReference" in parameter && parameter.isReference === true)
+    ) {
+      return null;
+    }
+    let isConst = parameter.isConst;
+    let array: Partial<ICParameterInfo> | null = null;
+    const dimensions: Array<number | string> = [];
+    for (const typedef of TypedefChain.of(parameter.type, this)) {
+      if (typedef.arrayDimensions.length > 0) {
+        dimensions.push(...typedef.arrayDimensions);
+        // `const char *names_t[2]`: the leading `const` is what each element
+        // points to, and one on the typedef's name is the elements' own
+        const isPointer = SymbolTable.spellsPointer(typedef.type.trimEnd());
+        const constPointer = isPointer && (isConst || typedef.isConstPointer);
+        array = {
+          type: typedef.type,
+          isConst:
+            typedef.isConst ||
+            (!isPointer && (isConst || this.isConstObject(typedef.type))),
+          ...(constPointer && { constPointerElement: true }),
+          // Nothing but the parameter's own typedef names such an array
+          ...(AnonymousStructName.is(typedef.type) && {
+            arrayTypedef: {
+              name: TypedefChain.unqualified(parameter.type),
+              dimensions,
+            },
+          }),
+        };
+      }
+      isConst ||= typedef.isConst;
+    }
+    if (array === null) {
+      return parameter.isArray &&
+        !parameter.isConst &&
+        this.isConstObject(parameter.type)
+        ? { isConst: true }
+        : null;
+    }
+    return {
+      ...array,
+      isArray: true,
+      arrayDimensions: [...(parameter.arrayDimensions ?? []), ...dimensions],
+    };
+  }
+
+  /**
    * #2541: the data pointer a parameter's type names through a typedef, as
    * this table reads the typedef: `bytes_t` is `uint8_t*`, `bytes_t*` is
    * `uint8_t**`, and in `const bytes_t* p` the pointer `p` points to is
-   * const. Null where the declarator says what the parameter is (an array,
+   * const. `letter_t *` (`typedef const char letter_t`) is `const char *`
+   * (#1609). Null where the declarator says what the parameter is (an array,
    * a reference, a pointer to a function), where the type spells its own
    * pointers or names none, and for a callback typedef (ADR-029).
    */
@@ -786,8 +858,14 @@ class SymbolTable implements IResolvedSymbols {
     const type = parameter.type.trimEnd();
     const star = type.indexOf("*");
     const pointers = star < 0 ? "" : type.slice(star);
-    const pointer = this.pointerTypedef(star < 0 ? type : type.slice(0, star));
-    if (pointer === null || pointer.type.includes("(")) return null;
+    const named = star < 0 ? type : type.slice(0, star);
+    const pointer = this.pointerTypedef(named);
+    if (pointer === null) {
+      return star >= 0 && this.isConstObject(named)
+        ? { type, isConst: true }
+        : null;
+    }
+    if (AnonymousStructName.outsideOf(pointer.type).includes("(")) return null;
     if (pointers === "")
       return { type: pointer.type, isConst: pointer.isConst };
     // `const bytes_t* p` and `fixed_name_t* p`: what `p` points to is a
@@ -1219,12 +1297,13 @@ class SymbolTable implements IResolvedSymbols {
    */
   /**
    * #2541: each header function's parameter whose type names a data pointer
-   * through a typedef records that pointer (`spelledPointer`), so every pass
-   * that asks what the parameter points to reads one answer. The typedef is
-   * read as the function's own header reads it: that header's declarations
-   * first (#2474).
+   * through a typedef records that pointer (`spelledPointer`), and one whose
+   * type names an array is recorded as that array (#1609), so every pass that
+   * asks what the parameter points to reads one answer. The typedef is read as
+   * the function's own header reads it: that header's declarations first
+   * (#2474).
    */
-  settleParameterPointers(): void {
+  settleParameterTypedefs(): void {
     const readers = new Map<string, SymbolTable>();
     this.resettle((symbol) => {
       if (symbol.kind !== "function" || symbol.parameters === undefined) {
@@ -1237,10 +1316,16 @@ class SymbolTable implements IResolvedSymbols {
       }
       let changed = false;
       const parameters = symbol.parameters.map((parameter) => {
-        const spelledPointer = reader.spelledPointerOf(parameter);
-        if (spelledPointer === null) return parameter;
+        const array = reader.spelledArrayOf(parameter);
+        const spelledPointer =
+          array === null ? reader.spelledPointerOf(parameter) : null;
+        if (array === null && spelledPointer === null) return parameter;
         changed = true;
-        return { ...parameter, spelledPointer };
+        return {
+          ...parameter,
+          ...array,
+          ...(spelledPointer !== null && { spelledPointer }),
+        };
       });
       return changed ? { ...symbol, parameters } : symbol;
     });

@@ -167,6 +167,30 @@ describe("UndeclaredTypeAnalyzer", () => {
     });
   });
 
+  // The formatter gives each definition lines of its own, so no committed
+  // fixture can hold one of these texts
+  describe("a type used on the line of its definition (E0426, ADR-030)", () => {
+    it.each([
+      {
+        where: "before its definition",
+        source: "struct Holder { Later item; } struct Later { u8 value; }",
+        message:
+          "type 'Later' is not defined here: it is used before its " +
+          "definition at line 1 (ADR-030: define before use)",
+      },
+      {
+        where: "inside its definition",
+        source: "struct Node { Node next; }",
+        message:
+          "type 'Node' is not defined here: it is used inside its own " +
+          "definition (line 1): a type cannot hold itself (ADR-030: define " +
+          "before use)",
+      },
+    ])("says that it is used $where", ({ source, message }) => {
+      expect(analyze(source).map((error) => error.message)).toEqual([message]);
+    });
+  });
+
   describe("names that must stay silent", () => {
     it("accepts a struct declared in the file", () => {
       expect(

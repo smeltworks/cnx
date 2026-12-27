@@ -5,7 +5,6 @@
 
 #include "requires-clause-member-template-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/beekeeping.cpp calls fumigate() and then harvest() again and again.
 // Hive declares its own fumigate(), a member function template, after a
@@ -15,9 +14,7 @@
 // fumigate() is Hive's own, not the program's: no call in the file but the
 // entry's reaches the program's fumigate(), so harvest() runs after fumigate()
 // defines what harvest() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

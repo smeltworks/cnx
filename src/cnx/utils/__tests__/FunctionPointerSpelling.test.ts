@@ -10,6 +10,30 @@ describe("FunctionPointerSpelling.of", () => {
     ["char* (*)(void)", "char*", "(void)"],
     ["void (* )(void)", "void", "(void)"],
     ["const char* (*)(const char*, int)", "const char*", "(const char*, int)"],
+    ["_Atomic(int) (*)(void)", "_Atomic(int)", "(void)"],
+    [
+      "struct { void (*cb)(int); } (*)(void)",
+      "struct { void (*cb)(int); }",
+      "(void)",
+    ],
+    ["void (*)(void (*)(int), int)", "void", "(void (*)(int), int)"],
+    // The list beside the innermost `(*)` is the pointer's own; what stands
+    // around it is what the function it points to returns
+    ["void (*(*)(int a, int b))(char)", "void (*)(char)", "(int a, int b)"],
+    ["int (*(*)(int))[3]", "int (*)[3]", "(int)"],
+    [
+      "char* (*(*(*)(int a))(int b))(long)",
+      "char* (*(*)(int b))(long)",
+      "(int a)",
+    ],
+    // A bracket in a literal is none of the type's
+    ["int (*)(int a['('], int b)", "int", "(int a['('], int b)"],
+    ["int (*(*)(int a[')']))(long)", "int (*)(long)", "(int a[')'])"],
+    [
+      'struct { int a["]"[0]]; } (*)(int)',
+      'struct { int a["]"[0]]; }',
+      "(int)",
+    ],
   ])("reads %s", (type, result, parameters) => {
     expect(FunctionPointerSpelling.of(type)).toEqual({ result, parameters });
   });
@@ -23,6 +47,11 @@ describe("FunctionPointerSpelling.of", () => {
     ["no result", "(*)(int)"],
     ["a parenthesized type with no pointer", "_Atomic(int)"],
     ["text after the parameter list", "int (*)(int) tail"],
+    ["a function that takes a function pointer", "void (int (*)(int), int)"],
+    ["a struct whose member is one", "struct { void (*cb)(int); }"],
+    ["a pointer to an array of function pointers", "void (*(*)[3])(int)"],
+    ["a nested pointer with no result", "(*(*)(int))(char)"],
+    ["a nested declarator with no suffix", "void (*(*)(int))"],
   ])("reads none in %s", (_shape, type) => {
     expect(FunctionPointerSpelling.of(type)).toBeNull();
   });
@@ -34,6 +63,7 @@ describe("FunctionPointerSpelling.ofFunctionType", () => {
     ["uint8_t (int32_t, const char*)", "uint8_t", "(int32_t, const char*)"],
     ["char* (void)", "char*", "(void)"],
     ["void (uint8_t (*)(int32_t), int)", "void", "(uint8_t (*)(int32_t), int)"],
+    ["void (int a['('], int b)", "void", "(int a['('], int b)"],
   ])("reads %s", (type, result, parameters) => {
     expect(FunctionPointerSpelling.ofFunctionType(type)).toEqual({
       result,
@@ -75,7 +105,16 @@ describe("FunctionPointerSpelling.ofCFunction", () => {
     });
   });
 
-  it("reads none of a function whose declarator nests (#2294)", () => {
+  it("spells the qualifiers its header writes before the result", () => {
+    expect(
+      FunctionPointerSpelling.ofCFunction({
+        ...cFunction("char*", "void"),
+        qualifiedType: "const char*",
+      }),
+    ).toEqual({ result: "const char*", parameters: "(void)" });
+  });
+
+  it("reads none of a function whose list its header's parser could not read", () => {
     expect(
       FunctionPointerSpelling.ofCFunction(cFunction("uint32_t", null)),
     ).toBeNull();
@@ -110,12 +149,29 @@ describe("FunctionPointerSpelling.declaratorParameters", () => {
 });
 
 describe("FunctionPointerSpelling.pointerTo", () => {
-  it("spells a pointer to a function of a type", () => {
-    expect(
-      FunctionPointerSpelling.pointerTo({
-        result: "char*",
-        parameters: "(void)",
-      }),
-    ).toBe("char* (*)(void)");
-  });
+  it.each([
+    ["char*", "(void)", "char* (*)(void)"],
+    ["_Atomic(int)", "(void)", "_Atomic(int) (*)(void)"],
+    ["void (*)(char)", "(int a)", "void (*(*)(int a))(char)"],
+    ["int (*)[3]", "(int a)", "int (*(*)(int a))[3]"],
+    [
+      "char* (*(*)(int b))(long)",
+      "(int a)",
+      "char* (*(*(*)(int a))(int b))(long)",
+    ],
+    [
+      "struct { void (*cb)(int); }",
+      "(void)",
+      "struct { void (*cb)(int); } (*)(void)",
+    ],
+  ])(
+    "spells a pointer to a function of (%s, %s)",
+    (result, parameters, type) => {
+      expect(FunctionPointerSpelling.pointerTo({ result, parameters })).toBe(
+        type,
+      );
+      // `of` reads back what it was spelled from
+      expect(FunctionPointerSpelling.of(type)).toEqual({ result, parameters });
+    },
+  );
 });

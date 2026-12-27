@@ -19,6 +19,7 @@
 import { basename } from "node:path";
 import DatabaseEntryError from "../../utils/DatabaseEntryError";
 import type IFrameworkDefinition from "../../PARSE/2-Parse/types/IFrameworkDefinition";
+import ArgumentCounts from "../../utils/ArgumentCounts";
 import CompileDatabaseHelp from "../../utils/CompileDatabaseHelp";
 import LengthProperty from "../../utils/LengthProperty";
 import LengthSubject from "../../utils/LengthSubject";
@@ -646,7 +647,7 @@ class InitializationAnalyzer {
   /** Each need's place, path and site, so one is recorded once */
   private readonly needIds = new Set<string>();
 
-  /** Each `mut` parameter of the function being walked, by its position */
+  /** Each parameter of the function being walked whose argument it may write, by its position */
   private readonly mutParameters = new Map<ILocalDeclaration, number>();
 
   private functionName = "";
@@ -722,12 +723,19 @@ class InitializationAnalyzer {
     });
   }
 
-  /** One function's facts, from a walk of its body in its own file */
-  public definitionsOf(fn: IFunctionDeclarationSyntax): IFunctionDefinitions {
+  /**
+   * One function's facts, from a walk of its body in its own file. A
+   * parameter has them where a call may write its argument, which is what
+   * its callers ask (`argumentKind`); any other has a value from the start.
+   */
+  public definitionsOf(
+    fn: IFunctionDeclarationSyntax,
+    symbol: IFunctionSymbol,
+  ): IFunctionDefinitions {
     this.begin("caller");
     this.functionName = fn.name;
     fn.parameters?.forEach((parameter, index) => {
-      if (!parameter.mut) return;
+      if (!ArgumentWrite.byFunction(symbol, index)) return;
       const key = this.framedDeclaration(parameter.nameSpan);
       invariant(key !== null, `1.4 frames parameter '${parameter.name}'`);
       this.states.set(key, this.stateFor(key, "caller", false));
@@ -872,9 +880,8 @@ class InitializationAnalyzer {
 
   public callsOf(chain: TExpression): Map<TPostfixOpSyntax, IChainCall> {
     if (chain.kind !== "postfix") return new Map();
-    const scopePath = OperandTyper.scopePathAt(chain.span, this.context);
     return new Map(
-      FunctionReference.callsIn(chain, scopePath, this.context).map((call) => [
+      FunctionReference.callsIn(chain, this.context).map((call) => [
         call.call,
         call,
       ]),
@@ -1496,7 +1503,8 @@ class InitializationAnalyzer {
   /**
    * How a call takes argument `index`: read; written by a C callee, the
    * out-parameter convention, unless it is a handle passed by value, whose
-   * pointer is the value the callee reads; or handed to a cnx `mut`
+   * pointer is the value the callee reads, as a `cstring` is for a cnx one,
+   * `mut` or not (ADR-046, #1609); or handed to any other cnx `mut`
    * parameter, whose facts the callee's say -- for a call through a callback
    * value, the facts of the functions it may hold, and where the run uses
    * none as a value, nothing says what it writes, so it reads them.
@@ -2263,13 +2271,8 @@ class InitializationAnalyzer {
       case "private":
         return `'${name}' is private to its file, so the call reaches another function by its name`;
       case "arity":
-        return `the call passes ${InitializationAnalyzer.argumentCount(call.arguments)}, and '${name}' takes ${InitializationAnalyzer.argumentCount(call.callee.parameters.length)}`;
+        return `the call passes ${ArgumentCounts.inWords(call.arguments)}, and '${name}' takes ${ArgumentCounts.inWords(call.callee.parameters.length)}`;
     }
-  }
-
-  /** `count` arguments, in words */
-  private static argumentCount(count: number): string {
-    return count === 1 ? "1 argument" : `${count} arguments`;
   }
 
   private static helpOf(

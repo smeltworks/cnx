@@ -4,11 +4,10 @@
  *
  * Issue #1353. `#985` closed this hole for a CALL (`E0422`); the value
  * reference was never covered, so `u32 v <- notDeclaredAnywhere;` exited 0 and
- * emitted `uint32_t v = notDeclaredAnywhere;`. The cause is the same shape as
- * #1312's: `TypeValidator.resolveBareIdentifier` returns `string | null` where
- * `null` means BOTH "emit it unchanged, it is fine" (a local needing no rename,
- * or a known global at file scope) and "no idea what this is", so no caller can
- * tell a resolved name from an unresolved one.
+ * emitted `uint32_t v = notDeclaredAnywhere;`. The cause was the same shape as
+ * #1312's: a name codegen could not resolve was written as the source spelled
+ * it. `TypeValidator.resolveBareIdentifier` answers `null` for such a name, and
+ * this analyzer is what rejects it before it is written.
  *
  * Three positions can hold an undeclared name and they are one question asked
  * three ways -- "is this name visible here, as kind K?":

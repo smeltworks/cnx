@@ -1,0 +1,9 @@
+// A callback type another file holds: a `cstring` beside a plain parameter,
+// whose own `const` its typedef keeps.
+mut u32 alertCode <- 0;
+mut cstring alertText <- "none";
+
+void onAlert(u32 code, cstring text) {
+    alertCode <- code;
+    alertText <- text;
+}

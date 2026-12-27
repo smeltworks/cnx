@@ -124,11 +124,11 @@ int main(void) {
     if (bit1 != 0) {
         return 11U;
     }
-    setArrayBit(matrix, 0U, 1U, 0U, true);
+    setArrayBit(matrix, 0U, 1U, 0U, !false);
     if (matrix[0U][1U] != 0x01) {
         return 12U;
     }
-    setArrayBit(matrix, 0U, 0U, 7U, false);
+    setArrayBit(matrix, 0U, 0U, 7U, !true);
     if (matrix[0U][0U] != 0x7F) {
         return 13U;
     }

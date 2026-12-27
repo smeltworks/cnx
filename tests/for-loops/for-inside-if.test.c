@@ -25,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // Tests: for loops nested inside if/else branches
 int main(void) {
     uint32_t sum = 0U;
-    bool condition = true;
+    bool condition = !false;
     if (condition == true) {
         for (uint32_t i = 0U; i < 5; i = cnx_clamp_add_u32(i, 1U)) {
             sum = cnx_clamp_add_u32(sum, i);
@@ -35,7 +35,7 @@ int main(void) {
         return 1U;
     }
     sum = 0U;
-    condition = false;
+    condition = !true;
     if (condition == true) {
         sum = 100U;
     } else {
@@ -48,7 +48,7 @@ int main(void) {
     }
     uint32_t resultA = 0U;
     uint32_t resultB = 0U;
-    bool flag = true;
+    bool flag = !false;
     if (flag == true) {
         for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
             resultA = cnx_clamp_add_u32(resultA, 1U);
@@ -65,8 +65,8 @@ int main(void) {
         return 4U;
     }
     sum = 0U;
-    condition = true;
-    flag = true;
+    condition = !false;
+    flag = !false;
     if (condition == true) {
         if (flag == true) {
             for (uint32_t i = 0U; i < 5; i = cnx_clamp_add_u32(i, 1U)) {

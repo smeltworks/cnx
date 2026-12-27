@@ -43,7 +43,7 @@ int32_t Provider__valI32 = (int32_t)INT32_MIN;
 const int64_t Provider__valI64 = (int64_t)INT64_MIN;
 float Provider__valF32 = 3.14;
 double Provider__valF64 = 3.141592653589793;
-bool Provider__valBool = true;
+bool Provider__valBool = !false;
 uint32_t Provider__arrayU32[3] = {0U, 0U, 0U};
 const int16_t Provider__arrayI16[3] = {0};
 uint8_t Provider__clampVal = 200U;
@@ -79,7 +79,7 @@ void Provider__setBool(const bool val) {
 /* Scope: Consumer */
 uint32_t Consumer__result = 0U;
 int32_t Consumer__signedResult = 0;
-const bool Consumer__boolResult = false;
+const bool Consumer__boolResult = !true;
 
 uint8_t Consumer__readProviderU8(void) {
     return Provider__valU8;
@@ -238,13 +238,13 @@ int main(void) {
     if (Provider__valI32 != -999) {
         return 13U;
     }
-    Consumer__writeProviderBool(false);
+    Consumer__writeProviderBool(!true);
     if (Provider__valBool != false) {
         return 14U;
     }
     Provider__valU8 = 100U;
     Provider__valI32 = -500;
-    Provider__valBool = true;
+    Provider__valBool = !false;
     const uint8_t resultU8_2 = Consumer__callProviderGetU8();
     if (resultU8_2 != 100) {
         return 15U;

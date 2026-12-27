@@ -1,0 +1,64 @@
+// test-execution
+// test-no-warnings
+// #1609: a header's typedef can name a pointer to a struct with no tag, or an
+// array of it. Neither name is the struct's, so `regs[1].status` indexes a
+// pointer, and `sensors[1].level` an array. Both were E0925, "not valid on the
+// struct 'uart_regs_t'", for a program that compiles and runs.
+#include "unnamed-struct-typedefs.h"
+
+u32 statusOf(uart_regs_t regs) {
+    return regs[1].status;
+}
+
+u32 levelOf(sensors_t sensors) {
+    return sensors[2].level;
+}
+
+i32 main() {
+    mut uart_regs_t uart <- open_uart();
+    u32 status <- statusOf(uart);
+    if (status != 4) {
+        return 1;
+    }
+    uart[0].control <- 9;
+    if (uart[0].control != 9) {
+        return 2;
+    }
+
+    mut sensors_t sensors <- [
+        { name: "a", level: 1 },
+        { name: "b", level: 2 },
+        { name: "c", level: 3 }
+    ];
+    sensors[2].level <- 5;
+    u32 level <- levelOf(sensors);
+    if (level != 5) {
+        return 3;
+    }
+    u32 count <- sensors.type_element_count;
+    if (count != 3) {
+        return 4;
+    }
+
+    device_ref_t devices <- first_device();
+    if (devices[1].id != 8) {
+        return 5;
+    }
+
+    mut board_t board <- {
+        regs: uart,
+        sensors: [
+            { name: "a", level: 1 },
+            { name: "b", level: 2 },
+            { name: "c", level: 3 }
+        ]
+    };
+    board.sensors[1].level <- 6;
+    if (board.regs[0].status != 2) {
+        return 6;
+    }
+    if (board.sensors[1].level != 6) {
+        return 7;
+    }
+    return 0;
+}

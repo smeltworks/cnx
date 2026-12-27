@@ -25,7 +25,6 @@ import AdrProvenance from "../../../../instrumentation/AdrProvenance";
 import IParameterInput from "../types/IParameterInput";
 import type IPlannedParameter from "../types/IPlannedParameter";
 import IParameterSymbol from "../../../../utils/types/IParameterSymbol";
-import ICallbackTypeInfo from "../../../../types/ICallbackTypeInfo";
 import type IParameterPassing from "../../../../types/IParameterPassing";
 import invariant from "../../../../utils/invariant";
 
@@ -35,9 +34,6 @@ import invariant from "../../../../utils/invariant";
  * making the adapter more testable.
  */
 interface IFromASTDeps {
-  /** Map of callback type names to their info */
-  callbackTypes: ReadonlyMap<string, ICallbackTypeInfo>;
-
   /** #1639: how C declares the parameter, decided once in 2.2 */
   passing: IParameterPassing;
 
@@ -93,28 +89,18 @@ class ParameterInputAdapter {
       return this._buildRegisterInput(name, typeName, mappedType);
     }
 
-    // Check for callback type
-    // #1984: the planned type's answer; the map only spells the typedef
-    const callbackInfo = planned.isCallback
-      ? deps.callbackTypes.get(typeName)
-      : undefined;
-    if (callbackInfo) {
+    if (planned.isCallback) {
       // ADR-029 decided here: a parameter naming a function-as-type is written
-      // as its `_fp` typedef. Recorded at the PARAMETER's position so a
-      // codegen-only fixture occupies the enclosing function's matrix cell
-      // (#1929); ADR-029 had no recording site, so its typedef fixtures were
-      // listed as having no derivable context.
+      // as its `_fp` typedef, which `mappedType` is (`TypeGenerationHelper`).
+      // Recorded at the PARAMETER's position so a codegen-only fixture
+      // occupies the enclosing function's matrix cell (#1929); ADR-029 had no
+      // recording site, so its typedef fixtures were listed as having no
+      // derivable context.
       AdrProvenance.record(
         "029",
         planned.line,
         undefined,
         deps.declarationOf(typeName),
-      );
-      return this._buildCallbackInput(
-        name,
-        typeName,
-        mappedType,
-        callbackInfo.typedefName,
       );
     }
 
@@ -160,13 +146,16 @@ class ParameterInputAdapter {
       );
     }
     return this._buildScalarInput(
-      name,
-      typeName,
-      mappedType,
-      isConst,
+      {
+        name,
+        baseType: typeName,
+        mappedType,
+        isConst,
+        isCallback: planned.isCallback,
+        isOpaqueHandle: isOpaque,
+        isCFunctionType: deps.isCFunctionType,
+      },
       deps.passing,
-      isOpaque,
-      deps.isCFunctionType,
     );
   }
 
@@ -250,51 +239,43 @@ class ParameterInputAdapter {
       };
     }
 
-    // ADR-029 / #1164: a parameter whose type IS a callback function is written
-    // as its typedef, with no added pointer — the typedef is already a function
-    // pointer. Hardcoding isCallback false here made the header emit
-    // "onReceive_fp* handler" where the .c emits "onReceive_fp handler".
-    if (param.isCallback && param.callbackTypedefName) {
-      return this._buildCallbackInput(
-        param.emittedName,
-        param.type,
-        mappedType,
-        param.callbackTypedefName,
-      );
-    }
-
     return this._buildScalarInput(
-      param.emittedName,
-      param.type,
-      mappedType,
-      param.isConst,
+      {
+        name: param.emittedName,
+        baseType: param.type,
+        mappedType,
+        isConst: param.isConst,
+        isCallback: param.isCallback ?? false,
+        isOpaqueHandle: param.isOpaqueHandle,
+        isCFunctionType: param.isCFunctionType,
+      },
       ParameterInputAdapter._passingOf(param),
-      param.isOpaqueHandle ?? false,
-      param.isCFunctionType ?? false,
     );
   }
 
   /**
    * #1639: the one derivation of a scalar parameter's input, from the 2.2
    * passing decision, for both the `.c` and the `.h`. Each used to decide
-   * pointer-or-value for itself from different facts.
+   * pointer-or-value for itself from different facts. A parameter of a
+   * function type (ADR-029) is a scalar whose C type is its `_fp` typedef.
    */
   private static _buildScalarInput(
-    name: string,
-    baseType: string,
-    mappedType: string,
-    isConst: boolean,
+    declared: Pick<
+      IParameterInput,
+      | "name"
+      | "baseType"
+      | "mappedType"
+      | "isConst"
+      | "isCallback"
+      | "isOpaqueHandle"
+      | "isCFunctionType"
+    >,
     passing: IParameterPassing,
-    isOpaqueHandle: boolean,
-    isCFunctionType: boolean,
   ): IParameterInput {
+    const isOpaqueHandle = declared.isOpaqueHandle === true;
     return {
-      name,
-      baseType,
-      mappedType,
-      isConst,
+      ...declared,
       isArray: false,
-      isCallback: false,
       isString: false,
       isPassByValue: passing.byValue,
       isPassByReference: !passing.byValue,
@@ -302,7 +283,7 @@ class ParameterInputAdapter {
       forcePointerSyntax: passing.typedefPointer || isOpaqueHandle || undefined,
       forceConst: passing.typedefConst || undefined,
       isOpaqueHandle: isOpaqueHandle || undefined,
-      isCFunctionType: isCFunctionType || undefined,
+      isCFunctionType: declared.isCFunctionType || undefined,
     };
   }
 
@@ -313,29 +294,6 @@ class ParameterInputAdapter {
       `2.2 decided how '${param.name}' is passed before its prototype renders`,
     );
     return param.passing;
-  }
-
-  /**
-   * Build IParameterInput for a callback parameter.
-   */
-  private static _buildCallbackInput(
-    name: string,
-    typeName: string,
-    mappedType: string,
-    typedefName: string,
-  ): IParameterInput {
-    return {
-      name,
-      baseType: typeName,
-      mappedType,
-      isConst: false,
-      isArray: false,
-      isCallback: true,
-      callbackTypedefName: typedefName,
-      isString: false,
-      isPassByValue: true, // Callbacks are function pointers, pass by value
-      isPassByReference: false,
-    };
   }
 
   /**

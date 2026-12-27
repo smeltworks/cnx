@@ -52,6 +52,7 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
     directory: dir,
     file: join(dir, "main.c"),
     key: [],
+    stop: new AbortController().signal,
   });
 
   it("runs the command's own arguments from the command's own directory", async () => {
@@ -152,7 +153,13 @@ describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
     const cache = new PreprocessCache(dir, fs, FrameworkCallsShape.KIND);
     let started = false;
     const read = await testPreprocessor(fs, undefined, null, cache).readUnit(
-      { args, directory: dir, file: join(dir, file), key },
+      {
+        args,
+        directory: dir,
+        file: join(dir, file),
+        key,
+        stop: new AbortController().signal,
+      },
       (content) => {
         started = true;
         return reading(content);

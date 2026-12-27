@@ -1,0 +1,12 @@
+// test-error
+// test-c-only
+// test-adr: 070
+// A function with no prototype returns a value as any other does.
+#include "old-style.h"
+
+u32 main() {
+    area(1, 2);
+    (void)area(1, 2);
+    joined(1, 2);
+    return 0;
+}

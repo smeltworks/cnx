@@ -20,12 +20,12 @@ int main(void) {
     if (((f >> 1) & 0x1U) != false) {
         return 2U;
     }
-    const bool val = true;
+    const bool val = !false;
     f = (uint8_t)((f & ~(1U << 2)) | ((val ? 1U : 0U) << 2));
     if (((f >> 2) & 0x1U) != true) {
         return 3U;
     }
-    bool live = false;
+    bool live = !true;
     live = ((((f >> 0) & 0x1U)) != 0U);
     f = (uint8_t)((f & ~(1U << 3)) | ((live ? 1U : 0U) << 3));
     if (((f >> 3) & 0x1U) != true) {

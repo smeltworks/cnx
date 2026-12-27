@@ -68,10 +68,10 @@ int main(void) {
     }
     sensors[0].id = 100U;
     sensors[0].value = 1000;
-    sensors[0].active = true;
+    sensors[0].active = !false;
     sensors[1].id = 200U;
     sensors[1].value = 2000;
-    sensors[1].active = false;
+    sensors[1].active = !true;
     if (sensors[0U].id != 100) {
         errors = cnx_clamp_add_i32(errors, 1);
     }
@@ -93,7 +93,7 @@ int main(void) {
     const uint32_t idx = 2U;
     sensors[idx].id = 300U;
     sensors[idx].value = 3000;
-    sensors[idx].active = true;
+    sensors[idx].active = !false;
     if (sensors[2U].id != 300) {
         errors = cnx_clamp_add_i32(errors, 1);
     }

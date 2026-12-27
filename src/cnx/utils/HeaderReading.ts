@@ -91,6 +91,9 @@ class HeaderReading {
       : {
           type: { kind: "external", name: reading.named, header: element },
           dimensions: [...dimensions, ...reading.dimensions],
+          ...(reading.arrayTypedef !== undefined && {
+            arrayTypedef: reading.arrayTypedef,
+          }),
         };
   }
 

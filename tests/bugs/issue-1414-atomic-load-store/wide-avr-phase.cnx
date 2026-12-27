@@ -1,0 +1,11 @@
+// #1414: an atomic enum declared in an included file. On AVR a C enum is a
+// 16-bit int, so the includer reads and stores it with interrupts masked.
+#pragma target atmega328p
+
+enum Phase {
+    IDLE,
+    SAMPLING,
+    SENDING
+}
+
+atomic Phase phase <- Phase.IDLE;

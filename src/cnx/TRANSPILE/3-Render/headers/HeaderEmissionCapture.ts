@@ -237,7 +237,6 @@ class HeaderEmissionCapture {
             passing,
             type: typedefName,
             isCallback: true,
-            callbackTypedefName: typedefName,
             isStruct: false,
           };
         }

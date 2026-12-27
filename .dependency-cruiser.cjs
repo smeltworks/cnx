@@ -414,7 +414,8 @@ module.exports = {
       severity: "error",
       comment:
         "#1991 box 1, #1713: child processes run only in the compiler run, " +
-        "`Preprocessor` and `ToolchainDetector`. #1991 put them in 1.1; the " +
+        "`CompilerProcess` with its `CompilerSilenceLimit`, and " +
+        "`ToolchainDetector`. #1991 put them in 1.1; the " +
         "owner ruled on 2026-10-16 that 1.1 discovers the source files and " +
         "reads them, and that running a compiler over their headers is a " +
         "different concern, done once 1.2 has chosen the target. The host " +
@@ -425,7 +426,7 @@ module.exports = {
         path: "^src/",
         pathNot: [
           "(__tests__|__testUtils__)",
-          "^src/cnx/PARSE/2-Parse/preprocessor/(Preprocessor|ToolchainDetector)\\.ts$",
+          "^src/cnx/PARSE/2-Parse/preprocessor/(CompilerProcess|CompilerSilenceLimit|ToolchainDetector)\\.ts$",
         ],
       },
       to: { path: "^(node:)?child_process$" },

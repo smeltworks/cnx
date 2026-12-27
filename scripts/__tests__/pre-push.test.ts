@@ -1,15 +1,15 @@
 /**
- * The pre-push hook takes no more of the machine than the gate does, since both
- * get their limits from scripts/check-limits.sh, and it says what blocked a push.
+ * The pre-push hook lets through what the gate has passed on, and nothing else.
  *
- * Runs the real hook as husky does, `sh -e`, which is dash on Debian, Ubuntu
- * and the CI runners. The commands it calls are stubs that record how they were
- * started, so no check runs.
+ * Every test is a real `git push` between scratch repositories, so git itself
+ * tells the hook what is pushed. The hook and the record are the real files, and
+ * the hook runs as husky runs it, `sh -e`. The gate is a stand-in: gate.test.ts
+ * covers the real one.
  */
 
-import { spawnSync } from "node:child_process";
 import {
   chmodSync,
+  cpSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -18,113 +18,196 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import TrackedFiles from "../utils/TrackedFiles";
+import ScriptRun from "./ScriptRun";
+
+/** Says how it was started, then passes or fails as the file `verdict` says. */
+const GATE = `#!/bin/bash
+source scripts/gate-record.sh
+commit="$(checked_out_commit)"
+echo "options: $*, GIT_DIR: \${GIT_DIR-unset}" >>.cnx/gate-runs
+[ "$(cat .cnx/verdict)" = pass ] || exit 1
+record_gate_pass "$commit"
+`;
 
 describe("the pre-push hook", () => {
   let dir: string;
-  let record: string;
+  let work: string;
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-pre-push-"));
-    record = join(dir, "record");
-    mkdirSync(join(dir, "bin"));
-    const stub = `#!/bin/sh\necho "priority $(nice), jobs $CNX_JOBS" >>"${record}"\n`;
-    for (const command of ["npm", "npx"]) stubCommand(command, stub);
-    // The hook asks git only whether the tree is clean.
-    stubCommand("git", "#!/bin/sh\n");
+    work = join(dir, "work");
+    git(dir, "init", "--quiet", "--bare", "remote.git");
+    git(dir, "init", "--quiet", "--initial-branch=main", "work");
+    for (const file of [".husky/pre-push", "scripts/gate-record.sh"]) {
+      cpSync(join(ScriptRun.REPO_ROOT, file), join(work, file));
+    }
+    writeFileSync(join(work, "scripts", "gate.sh"), GATE);
+    chmodSync(join(work, "scripts", "gate.sh"), 0o755);
+    writeFileSync(join(work, ".gitignore"), ".cnx/\n");
+    mkdirSync(join(work, ".cnx"));
+    gateWill("pass");
+
+    mkdirSync(join(dir, "hooks"));
+    writeFileSync(
+      join(dir, "hooks", "pre-push"),
+      '#!/bin/sh\nexec sh -e .husky/pre-push "$@"\n',
+    );
+    chmodSync(join(dir, "hooks", "pre-push"), 0o755);
+    git(work, "config", "core.hooksPath", join(dir, "hooks"));
+    git(work, "config", "user.name", "test");
+    git(work, "config", "user.email", "test@example.com");
+    git(work, "remote", "add", "origin", join(dir, "remote.git"));
+    commit("first");
   });
   afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  function stubCommand(name: string, script: string): void {
-    writeFileSync(join(dir, "bin", name), script);
-    chmodSync(join(dir, "bin", name), 0o755);
-  }
-
-  function shell(
-    args: string[],
-    jobs?: string,
-  ): { status: number | null; output: string } {
-    const env: NodeJS.ProcessEnv = {
-      ...process.env,
-      PATH: `${join(dir, "bin")}${delimiter}${process.env.PATH}`,
-    };
-    delete env.CNX_JOBS;
-    if (jobs !== undefined) env.CNX_JOBS = jobs;
-    const run = spawnSync("sh", ["-e", ...args], {
-      cwd: repoRoot,
-      encoding: "utf-8",
-      env,
-      timeout: 25_000,
+  function run(cwd: string, args: string[]) {
+    // Without what a hook exports, or this would write to the project's own
+    // repository when the hook runs these tests.
+    return ScriptRun.of("git", args, {
+      cwd,
+      env: {
+        ...TrackedFiles.gitEnvironment(),
+        // Nor what the developer's own settings change.
+        GIT_CONFIG_GLOBAL: "/dev/null",
+      },
     });
-    return { status: run.status, output: `${run.stdout}${run.stderr}` };
   }
-
-  const push = (jobs?: string) => shell([".husky/pre-push"], jobs);
-
-  /** What the checks were started with, each distinct answer once. */
-  function limitsSeen(): string[] {
-    return [
-      ...new Set(readFileSync(record, "utf-8").trim().split("\n")),
-    ].sort();
+  function git(cwd: string, ...args: string[]): string {
+    const { status, output } = run(cwd, args);
+    if (status !== 0) throw new Error(`git ${args.join(" ")}: ${output}`);
+    return output.trim();
   }
+  function commit(content: string): void {
+    writeFileSync(join(work, "file"), content);
+    git(work, "add", "--all");
+    git(work, "commit", "--quiet", "--message", content);
+  }
+  function gateWill(verdict: string): void {
+    writeFileSync(join(work, ".cnx", "verdict"), verdict);
+  }
+  function gateRuns(): string[] {
+    const runs = join(work, ".cnx", "gate-runs");
+    return existsSync(runs)
+      ? readFileSync(runs, "utf-8").trim().split("\n")
+      : [];
+  }
+  const push = (...args: string[]) => run(work, ["push", "origin", ...args]);
+  const remoteRefs = () => git(join(dir, "remote.git"), "for-each-ref");
 
-  it("runs its checks at low priority, on the default number of jobs", () => {
-    // What the number is on which machine is check-limits.test.ts's subject.
-    const decided = shell([
-      "-c",
-      '. ./scripts/check-limits.sh; limit_checks; echo "$CNX_JOBS"',
-    ]).output.trim();
-    expect(decided).toMatch(/^[1-9][0-9]*$/);
-    push();
-    expect(limitsSeen()).toEqual([`priority 19, jobs ${decided}`]);
-  });
-
-  it("runs its checks on the number CNX_JOBS names, when it is set", () => {
-    // More than any default, so that the default cannot pass for it.
-    push("4321");
-    expect(limitsSeen()).toEqual(["priority 19, jobs 4321"]);
-  });
-
-  it("stops at the first check that fails, and says what blocked the push", () => {
-    stubCommand(
-      "npm",
-      `#!/bin/sh\necho "npm $*" >>"${record}"\n[ "$*" != "run cspell:check" ] || { echo "a misspelling"; exit 1; }\n`,
-    );
-    const run = push();
-    expect(run.status).toBe(1);
-    expect(run.output).toContain("❌ Spelling check failed");
-    expect(run.output).toContain("a misspelling");
-    expect(run.output).toContain("❌ Push blocked: Spelling check failed");
-    expect(readFileSync(record, "utf-8").trim().split("\n")).toEqual([
-      "npm run prettier:check",
-      "npm run cspell:check",
+  it("runs the gate once for a commit, however often it is pushed", () => {
+    expect(push("main").status).toBe(0);
+    expect(push("main:another").status).toBe(0);
+    expect(remoteRefs()).toContain("refs/heads/another");
+    expect(gateRuns()).toEqual([
+      "options: --stop-at-first-failure, GIT_DIR: unset",
     ]);
   });
 
-  it("blocks the push when a check left files changed", () => {
-    stubCommand("git", "#!/bin/sh\necho ' M generated.c'\n");
-    const run = push();
-    expect(run.status).toBe(1);
-    expect(run.output).toContain(" M generated.c");
-    expect(run.output).toContain("❌ Push blocked: Uncommitted changes");
-  });
-
-  it("lets the push through when every check passes (control)", () => {
-    const run = push();
-    expect(run.output).toContain("All quality checks passed");
-    expect(run.status).toBe(0);
-  });
-
-  it("stops before any check when it cannot read CNX_JOBS", () => {
-    const run = push("many");
-    expect(run.status).toBe(1);
-    expect(run.output).toContain(
-      "CNX_JOBS must be a positive whole number, not 'many'",
+  it("hides from the gate which repository git names for a hook", () => {
+    // git does so in a linked worktree, and a check's git commands would obey
+    // it over the directory they run in.
+    const linked = join(dir, "linked");
+    git(work, "worktree", "add", "--quiet", linked);
+    cpSync(join(work, ".cnx"), join(linked, ".cnx"), { recursive: true });
+    const hook = join(dir, "hooks", "pre-push");
+    writeFileSync(
+      hook,
+      readFileSync(hook, "utf-8").replace("exec", 'echo "in: $GIT_DIR"\nexec'),
     );
-    expect(existsSync(record)).toBe(false);
+    const pushed = run(linked, ["push", "origin", "linked"]);
+    const named = git(linked, "rev-parse", "--absolute-git-dir");
+    expect(pushed.output.split("\n")).toContain(`in: ${named}`); // control
+    expect(pushed.status).toBe(0);
+    expect(
+      readFileSync(join(linked, ".cnx", "gate-runs"), "utf-8").trim(),
+    ).toBe("options: --stop-at-first-failure, GIT_DIR: unset");
+  });
+
+  it("runs the gate again for another commit", () => {
+    push("main");
+    commit("second");
+    expect(push("main").status).toBe(0);
+    expect(gateRuns()).toHaveLength(2);
+  });
+
+  it("blocks the push when the gate fails, and asks it again next time", () => {
+    gateWill("fail");
+    const blocked = push("main");
+    expect(blocked.status).toBe(1);
+    expect(blocked.output).toContain("❌ Push blocked: the gate failed");
+    expect(push("main").status).toBe(1);
+    expect(gateRuns()).toHaveLength(2);
+    expect(remoteRefs()).toBe("");
+  });
+
+  it("asks the record, not only how the gate ended", () => {
+    writeFileSync(
+      join(work, "scripts", "gate.sh"),
+      "#!/bin/bash\necho ran >>.cnx/gate-runs\n",
+    );
+    commit("a gate that records nothing");
+    const blocked = push("main");
+    expect(blocked.status).toBe(1);
+    expect(blocked.output).toContain("the gate did not record a pass");
+    expect(gateRuns()).toEqual(["ran"]);
+  });
+
+  it("blocks uncommitted changes at once, without running the gate", () => {
+    writeFileSync(join(work, "file"), "not committed");
+    writeFileSync(join(work, "new-file"), "");
+    const blocked = push("main");
+    expect(blocked.status).toBe(1);
+    expect(blocked.output).toContain(" M file");
+    expect(blocked.output).toContain("?? new-file");
+    expect(blocked.output).toContain("❌ Push blocked: commit or remove");
+    expect(gateRuns()).toEqual([]);
+  });
+
+  it("checks what is pushed, not what is checked out", () => {
+    git(work, "checkout", "--quiet", "-b", "feature");
+    commit("second");
+    const blocked = push("main");
+    expect(blocked.status).toBe(1);
+    expect(blocked.output).toContain(
+      "the gate has not passed on refs/heads/main, which is not checked out",
+    );
+    expect(gateRuns()).toEqual([]);
+
+    // One the gate has passed on needs no checkout.
+    git(work, "checkout", "--quiet", "main");
+    push("main");
+    git(work, "checkout", "--quiet", "feature");
+    expect(push("main:another").status).toBe(0);
+    expect(gateRuns()).toHaveLength(1);
+  });
+
+  it("checks every ref of a push", () => {
+    push("main");
+    git(work, "branch", "passed");
+    commit("second");
+    gateWill("fail");
+    expect(push("passed", "main").status).toBe(1);
+    expect(gateRuns()).toHaveLength(2);
+    expect(remoteRefs()).not.toContain("passed");
+  });
+
+  it("reads an annotated tag as the commit it names", () => {
+    push("main");
+    git(work, "tag", "--annotate", "v1", "--message", "one");
+    expect(push("v1").status).toBe(0);
+    expect(gateRuns()).toHaveLength(1);
+  });
+
+  it("deletes a remote branch without running the gate", () => {
+    push("main", "main:another");
+    commit("second");
+    expect(push("--delete", "another").status).toBe(0);
+    expect(remoteRefs()).not.toContain("another");
+    expect(gateRuns()).toHaveLength(1);
   });
 });

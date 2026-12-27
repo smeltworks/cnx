@@ -1,0 +1,6 @@
+27:21 error[E0424]: 'busy' is a header's enum constant here, no member of MachineKind; did you mean 'MachineKind.busy'?
+       help: A bare enum member is accepted only where its enum is already named -- a declaration or assignment of that type, a return from a function of that type, a field of that type. Elsewhere, qualify it (ADR-017).
+32:26 error[E0424]: 'busy' is a header's enum constant here, no member of MachineKind; did you mean 'MachineKind.busy'?
+       help: A bare enum member is accepted only where its enum is already named -- a declaration or assignment of that type, a return from a function of that type, a field of that type. Elsewhere, qualify it (ADR-017).
+33:40 error[E0424]: 'busy' is a header's enum constant here, no member of MachineKind; did you mean 'MachineKind.busy'?
+       help: A bare enum member is accepted only where its enum is already named -- a declaration or assignment of that type, a return from a function of that type, a field of that type. Elsewhere, qualify it (ADR-017).

@@ -1,0 +1,21 @@
+// test-error
+// A macro in a header's parameter list that is a type, or nothing beside a
+// parameter, leaves the count certain. The call to `tail_joined` stays
+// silent: its list spells one parameter, and a macro in it adds another.
+
+#include "parameter-macros.h"
+
+u32 through(counted_joined_t joined) {
+    mut u32 result <- 0;
+    if (joined != C_NULL) {
+        result <- joined(1);
+        result +<- joined(1, 2);
+    }
+    return result;
+}
+
+u32 main() {
+    u32 wrong <- counted_joined(1);
+    u32 right <- counted_joined(1, 2) + tail_joined(1, 2);
+    return wrong + right + through(counted_joined);
+}

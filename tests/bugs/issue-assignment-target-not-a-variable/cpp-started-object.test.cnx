@@ -1,0 +1,48 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// A C++ header's object that starts with a value in parentheses reads as a
+// function's declaration. It is a variable: its fields are written (E0981) and
+// given to a `mut` parameter (E0915).
+
+#include "started.hpp"
+
+void increase(mut u32 level) {
+    level <- level + 1;
+}
+
+u32 main() {
+    if (device.rate != 3) {
+        return 1;
+    }
+
+    device.rate <- 10;
+    device.rate +<- 2;
+    if (device.rate != 12) {
+        return 2;
+    }
+
+    device.levels[1] <- 7;
+    if (device.levels[1] != 7) {
+        return 3;
+    }
+    if (device.levels[0] != 3) {
+        return 4;
+    }
+
+    copied.rate <- 20;
+    if (copied.rate != 20) {
+        return 5;
+    }
+
+    radio.device.rate <- 30;
+    if (radio.device.rate != 30) {
+        return 6;
+    }
+
+    increase(device.rate);
+    if (device.rate != 13) {
+        return 7;
+    }
+    return 0;
+}

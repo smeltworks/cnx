@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 035
+// Beside the pointers it takes, an array parameter still takes no number, no
+// macro, whose type cnx does not read, no array of another size, and no
+// pointer whose address C would need.
+#include "pointers.h"
+
+u32 main() {
+    mut u32 total <- pointers_ends(POINTERS_SIZE);
+    total +<- pointers_ends(pointers_get());
+    total +<- pointers_pick(pointers_data);
+    if (readers.ends != C_NULL) {
+        total +<- readers.ends(POINTERS_SIZE);
+        total +<- readers.ends(POINTERS_DATA);
+        total +<- readers.ends(pointers_few);
+        total +<- readers.ends((total = 0) ? pointers_data : POINTERS_SIZE);
+        total +<- readers.ends(pointers_get());
+    }
+    return total;
+}

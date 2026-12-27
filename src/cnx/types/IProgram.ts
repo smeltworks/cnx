@@ -1,4 +1,4 @@
-import type ICTypedefSymbol from "./symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "./ICallbackWiring";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
 import type IFoldedConstant from "./IFoldedConstant";
 import type TConstExpr from "./TConstExpr";
@@ -23,6 +23,8 @@ import type IResolvedSymbols from "./IResolvedSymbols";
 import type IHeaderTypeReading from "./IHeaderTypeReading";
 import type IForeignOrigin from "./IForeignOrigin";
 import type IOverflowBounds from "./IOverflowBounds";
+import type TMacroArgumentCount from "./TMacroArgumentCount";
+import type TMacroArgumentUse from "./TMacroArgumentUse";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -218,6 +220,32 @@ interface IProgram {
   seesHeaderMacro(sourceFile: string, name: string): boolean;
 
   /**
+   * How many arguments C may read one argument of a call as where it names
+   * `name`, by the macro `sourceFile` sees under that name: `#define PAIR 1, 2`
+   * (E0982)
+   */
+  macroArgumentCount(sourceFile: string, name: string): TMacroArgumentCount;
+
+  /**
+   * What the function-like macro `sourceFile` sees as `name` makes of the
+   * argument at `argument`, `TWICE(5)` (ADR-024); null where it sees none
+   */
+  macroArgumentUse(
+    sourceFile: string,
+    name: string,
+    argument: number,
+  ): TMacroArgumentUse | null;
+
+  /**
+   * Whether C may read a header's parameter list, as the header writes it, as
+   * another number of parameters than it spells: `int first TAIL` under
+   * `#define TAIL , int second` (E0982). It is asked of the run's headers, not
+   * of one file's: a value of a header's type reaches a file that includes
+   * neither the type's header nor its macros'.
+   */
+  macroSplitsList(list: string): boolean;
+
+  /**
    * #1881: whether `sourceFile` sees a symbol: any cnx one, and a C/C++ one
    * only when a header the file includes itself declares it.
    */
@@ -266,7 +294,8 @@ interface IProgram {
   passByValueParams(): ReadonlyMap<string, ReadonlySet<string>>;
 
   /**
-   * Functions used as an ADR-029 callback, to the typedef they are used as.
+   * Functions used as an ADR-029 callback, to the typedef they are used as and
+   * how that takes each of their parameters.
    *
    * A function assigned to a callback typedef must keep that typedef's parameter
    * shape, so it takes neither auto-const nor pass-by-value. The use can sit in
@@ -275,7 +304,7 @@ interface IProgram {
    * signatures on a partial answer (#1511). The typedef is the declaration the
    * using file sees (#2474), one answer for the definition and every call.
    */
-  callbackCompatibleFunctions(): ReadonlyMap<string, ICTypedefSymbol>;
+  callbackCompatibleFunctions(): ReadonlyMap<string, ICallbackWiring>;
 
   /**
    * ADR-071: every cnx function used as a callback at all (a type, or a
@@ -405,6 +434,15 @@ interface IProgram {
    * is not a cnx enum.
    */
   enumMemberValues(enumCName: string): ReadonlyArray<TEnumMemberValue>;
+
+  /**
+   * The bits the target's compiler gives the cnx enum with C name
+   * `enumCName` (ADR-072 ruling 14): with short enums the narrowest of 8, 16
+   * or 32 holding every member, otherwise a C int. Null for a name that is
+   * not a cnx enum, or where the target is unknown. ADR-049 Q4 reads it: an
+   * atomic enum wider than the target's word is accessed atomically (#1414).
+   */
+  enumBits(enumCName: string): number | null;
 
   /**
    * ADR-049: the run's one target, settled from every file's pragmas and the

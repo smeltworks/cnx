@@ -10,6 +10,8 @@ import ExpressionShape from "../../../utils/ExpressionShape";
 import type TChainRoot from "../../../types/TChainRoot";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
+import type TSymbol from "../../../types/symbols/TSymbol";
+import type TValueBinding from "../../../types/TValueBinding";
 import type ITypingContext from "../../../types/ITypingContext";
 import type IWrittenBinding from "../types/IWrittenBinding";
 
@@ -74,13 +76,33 @@ class WrittenBinding {
     while (binding?.kind === "scope" && rest[0]?.kind === "member") {
       memberName = rest[0].name;
       rest = rest.slice(1);
-      const symbol = program.memberOf(binding.scopePath, memberName);
-      if (symbol?.kind === "variable") binding = { kind: "variable", symbol };
-      else if (symbol?.kind === "scope")
-        binding = { kind: "scope", scopePath: symbol.cnxScopedName };
-      else binding = null;
+      binding = WrittenBinding.ofMember(
+        program.memberOf(binding.scopePath, memberName),
+      );
     }
     return { binding, name: memberName, ops: rest };
+  }
+
+  /**
+   * Not a cnx declaration: a header's name, or one nothing declares. Any cnx
+   * declaration a name binds to hides the header's of that name (ADR-057).
+   */
+  static isForeign(binding: TValueBinding | null): boolean {
+    return binding === null || binding.kind === "foreign";
+  }
+
+  /** What a scope's member is, as the binder answers for one written bare */
+  private static ofMember(symbol: TSymbol | undefined): TValueBinding | null {
+    switch (symbol?.kind) {
+      case "variable":
+        return { kind: "variable", symbol };
+      case "function":
+        return { kind: "function", symbol };
+      case "scope":
+        return { kind: "scope", scopePath: symbol.cnxScopedName };
+      default:
+        return null;
+    }
   }
 }
 

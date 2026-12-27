@@ -1,0 +1,2 @@
+tests/bugs/issue-1609-callback-parameter-taking/mut-match-library.cnx:6:24 error[E0879]: Function 'onImported' signature does not match callback type 'count_copy_cb_t': parameter 'count' is `mut`, and the type takes a copy
+       help: A callback's parameter is `mut` exactly where its C type's pointer is not const (ADR-071).

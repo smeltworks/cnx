@@ -64,6 +64,23 @@ const CASES: readonly ICase[] = [
     target: "esp32",
   },
   {
+    // #1414: a load and a store, no read-modify-write, record their own rows
+    name: "atomic load wider than the word (libatomic)",
+    source: `atomic u64 n <- 0;\nmut u64 copy <- 0;\nvoid main() { copy <- n; }`,
+    target: "esp32",
+  },
+  {
+    name: "atomic store wider than the word (libatomic)",
+    source: `atomic u64 n <- 0;\nvoid main() { n <- 5; }`,
+    target: "esp32",
+  },
+  {
+    // #1414: masked through the IRQ wrappers, as a critical block is
+    name: "atomic load and store wider than the word (interrupt-masked)",
+    source: `atomic u64 n <- 0;\nmut u64 copy <- 0;\nvoid main() { copy <- n; n <- 5; }`,
+    target: "cortex-m7",
+  },
+  {
     name: "atomic read-modify-write, no critical block",
     source: `atomic u32 n <- 0;\nvoid main() { n +<- 1; }`,
   },

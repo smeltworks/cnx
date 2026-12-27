@@ -191,7 +191,7 @@ describe("SymbolRegistry", () => {
     // Mutation-checking this needs sharing to be REACHABLE, and it is not: the
     // only way to make two registries agree is a static, and
     // `passes-hold-no-mutable-state.test.ts` fails on one added here --
-    // verified, it names `SymbolRegistry.ts` and the line. So the property is
+    // verified, it names `SymbolRegistry.ts` and the member. So the property is
     // defended upstream by a guard that IS mutation-checked, and this case
     // states the property that guard exists to preserve.
     //

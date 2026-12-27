@@ -22,6 +22,8 @@ const HEADER = [
   "typedef struct cpoint CAlias;",
   "typedef struct Dev Dev;",
   "extern CPoint shared_point;",
+  "typedef struct { int32_t z; } pair_t[2];",
+  "extern pair_t shared_pair;",
   "CPoint make_cpoint(void);",
   "Dev *dev_open(void);",
   "CPoint *cpoint_get(void);",
@@ -137,6 +139,12 @@ describe("E0971: a value of another type where a struct goes", () => {
       "a header's struct",
       "Point a <- shared_point;",
       "'shared_point' is a struct cpoint",
+    ],
+    // #1609: its text says `struct` itself
+    [
+      "a header's struct with no name",
+      "Point a <- shared_pair[1];",
+      "'shared_pair[1]' is a struct { int32_t z; }",
     ],
   ])("names %s", async (_what, line, named) => {
     expect(await e0971(inFunction([line]))).toEqual([

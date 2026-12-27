@@ -14,11 +14,13 @@ import CTokenSource from "../../utils/CTokenSource";
 import UnreadBitWidth from "../../utils/UnreadBitWidth";
 import type IUnreadBitWidth from "../../types/IUnreadBitWidth";
 import type IMacroReader from "./types/IMacroReader";
+import DirectiveLines from "../../utils/DirectiveLines";
 import LiteralUtils from "../../utils/LiteralUtils";
 import C_IDENTIFIER from "../../utils/constants/C_IDENTIFIER";
 import TARGET_DESCRIPTION_FIELDS from "../2-Parse/TARGET_DESCRIPTION_FIELDS";
 import type THeaderMacro from "../../types/THeaderMacro";
 import type TMemberMacro from "../../types/TMemberMacro";
+import type IMacroReplacement from "./types/IMacroReplacement";
 
 type TFloatingTypeName = "f32" | "f64" | null;
 
@@ -31,8 +33,12 @@ type TMacroToken =
   | { readonly kind: "operator"; readonly text: string }
   | { readonly kind: "other" };
 
-/** #1881: `#define NAME`, of either kind */
-const ANY_DEFINE = /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)/gm;
+/**
+ * #1881: `#define NAME body` or `#define NAME(a, b) body`: its name, its
+ * parameters where it is function-like, and what replaces it
+ */
+const ANY_DEFINE =
+  /^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)(?:\(([^)\n]*)\))?(.*)/gm;
 
 /** `#define NAME body`; a function-like macro's `(` follows its name directly */
 const OBJECT_LIKE_DEFINE =
@@ -154,9 +160,98 @@ class HeaderMacros {
     return null;
   }
 
-  /** #1881: every macro a dump defines, object-like or function-like */
-  static names(dump: string): string[] {
-    return [...dump.matchAll(ANY_DEFINE)].map((match) => match[1]);
+  /**
+   * #1881: every macro a dump defines, object-like or function-like, to the
+   * text that replaces it
+   */
+  static replacements(dump: string): ReadonlyMap<string, IMacroReplacement> {
+    return new Map(HeaderMacros.definitions(dump));
+  }
+
+  /** Each `#define` of `text`, in order: a name, and what replaces it */
+  private static definitions(text: string): [string, IMacroReplacement][] {
+    return [...text.matchAll(ANY_DEFINE)].map(([, name, list, replacement]) => {
+      const parameters =
+        list === undefined ? null : HeaderMacros.parameterNames(list);
+      return [
+        name,
+        {
+          text: replacement,
+          parameters,
+          isVariadic: list?.includes("...") === true,
+          isOnlyItsArguments:
+            parameters !== null &&
+            HeaderMacros.isOnlyItsParameters(parameters, replacement),
+        },
+      ];
+    });
+  }
+
+  /** The names a macro's text has for its parameters; GCC's `rest...` names the last */
+  private static parameterNames(list: string): readonly string[] {
+    return list
+      .split(",")
+      .map((name) => name.trim())
+      .map((name) =>
+        name === "..." ? "__VA_ARGS__" : name.replace("...", "").trim(),
+      );
+  }
+
+  /** Whether two definitions leave a parameter list the same number (`ExpandedCount`) */
+  private static readsAlike(
+    one: IMacroReplacement,
+    other: IMacroReplacement,
+  ): boolean {
+    return (
+      one.text === other.text &&
+      one.isVariadic === other.isVariadic &&
+      one.isOnlyItsArguments === other.isOnlyItsArguments
+    );
+  }
+
+  /** Whether a macro's text holds nothing of its own, so that a use may leave it empty */
+  private static isOnlyItsParameters(
+    names: readonly string[],
+    replacement: string,
+  ): boolean {
+    const tokens = replacement.match(/\w+|\S/g);
+    return tokens !== null && tokens.every((token) => names.includes(token));
+  }
+
+  /**
+   * Every text a macro of the run's headers may stand for, by name: each
+   * `#define` the headers' own `texts` hold, in any branch, and each still in
+   * force at the end of a file's includes (`replacements`), a system header's
+   * among them. Which of them holds where a header names the macro is not
+   * read: an `#undef` may have ended one, or C++ alone may define it.
+   */
+  static everyReplacement(
+    texts: Iterable<string>,
+    dumps: Iterable<ReadonlyMap<string, IMacroReplacement>>,
+  ): ReadonlyMap<string, readonly IMacroReplacement[]> {
+    const every = new Map<string, IMacroReplacement[]>();
+    const learn = (name: string, replacement: IMacroReplacement): void => {
+      const known = every.get(name);
+      if (known === undefined) every.set(name, [replacement]);
+      else if (
+        !known.some((each) => HeaderMacros.readsAlike(each, replacement))
+      ) {
+        known.push(replacement);
+      }
+    };
+    for (const text of texts) {
+      for (const directive of DirectiveLines.of(text)) {
+        if (directive.name !== "define") continue;
+        const [definition] = HeaderMacros.definitions(
+          `#define${directive.rest}`,
+        );
+        if (definition !== undefined) learn(...definition);
+      }
+    }
+    for (const dump of dumps) {
+      for (const [name, replacement] of dump) learn(name, replacement);
+    }
+    return every;
   }
 
   /**

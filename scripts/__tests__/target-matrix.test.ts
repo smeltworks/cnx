@@ -3,7 +3,7 @@
  * silent beside the one that must fire.
  */
 import { describe, expect, it, vi } from "vitest";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -12,6 +12,8 @@ import TestUtils from "../test-utils";
 import MockFileSystem from "../../src/cli/__tests__/MockFileSystem";
 import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
+import type TResolvedTarget from "../../src/cnx/types/TResolvedTarget";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 
 const gccAvailable = spawnSync("gcc", ["--version"]).status === 0;
@@ -28,7 +30,6 @@ describe("TargetMatrix", () => {
     asked.hostToolchain();
     asked.toolchainFor("avr");
     asked.cellOf("avr");
-    asked.toolchainForInline([]);
     asked.preflight(() => ({ valid: true }));
 
     expect(read).toHaveBeenCalledTimes(1);
@@ -56,55 +57,107 @@ describe("TargetMatrix.toolchainFor", () => {
 
 // #1760 review ruling, 2026-09-28: "Derive a toolchain" -- an inline
 // description compiles with the toolchain of the catalog row sharing its
-// platform facts, read by the transpiler's own resolver
-describe("TargetMatrix.toolchainForInline", () => {
-  const FACTS = [
-    "#pragma word_size 32",
-    "#pragma basepri false",
-    "#pragma interrupt_mask true",
-    "#pragma char_bits 8",
-    "#pragma char_signed false",
-    "#pragma short_bits 16",
-    "#pragma int_bits 32",
-    "#pragma long_bits 32",
-    "#pragma long_long_bits 64",
-    "#pragma size_t_bits 32",
-    "#pragma pointer_bits 32",
-    "#pragma float_bits 32",
-    "#pragma double_bits 64",
-    "#pragma long_double_bits 64",
-    "#pragma big_endian false",
-    "#pragma short_enums true",
-    "#pragma external_identifier_chars 31",
-    "#pragma internal_identifier_chars 63",
-  ];
-  const described = (ldrex: boolean) => [
-    {
-      sourcePath: "main.cnx",
-      source: [...FACTS, `#pragma ldrex_strex ${ldrex}`, ""].join("\n"),
-    },
-  ];
+// platform facts
+describe("TargetMatrix.compilerFor", () => {
+  const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
 
-  it("takes the toolchain of the catalog row with the same facts", () => {
-    // An ARMv6-M description: the cortex-m0 rows
-    const toolchain = matrix.toolchainForInline(described(false));
-    expect(typeof toolchain).not.toBe("string");
-    expect((toolchain as IGccToolchain).driverPrefix).toBe("arm-none-eabi-");
+  /** A settled target: a catalog name, or `facts` described inline. */
+  function settled(
+    name: string,
+    description: ITargetDescription = catalog.get(name)!,
+  ): TResolvedTarget {
+    return {
+      kind: "resolved",
+      name,
+      source: "pragma",
+      description,
+      isBuildMachine: false,
+    };
+  }
+
+  it("gives an inline description the catalog row with the same facts", () => {
+    const { basepri, ldrex_strex } = catalog.get("cortex-m0")!;
+    expect({ basepri, ldrex_strex }).toEqual({
+      basepri: false,
+      ldrex_strex: false,
+    });
+    const description = {
+      ...catalog.get("cortex-m0")!,
+      name: "inline",
+      toolchain_triple: undefined,
+      toolchain_cpu: undefined,
+    };
+    expect(
+      TargetMatrix.compilerFor(settled("inline", description), catalog),
+    ).toMatchObject({
+      row: { basepri: false, ldrex_strex: false },
+      toolchain: { driverPrefix: "arm-none-eabi-" },
+    });
   });
 
-  it("names none when no catalog row shares the facts", () => {
-    // LDREX without BASEPRI: an ARMv8-M Baseline core, which no row describes
-    expect(matrix.toolchainForInline(described(true))).toBe(
+  it("gives an inline LDREX without BASEPRI the Cortex-M23 row", () => {
+    // ARMv8-M Baseline: LDREX/STREX, no BASEPRI
+    const description = {
+      ...catalog.get("cortex-m0")!,
+      name: "inline",
+      ldrex_strex: true,
+    };
+    expect(
+      TargetMatrix.compilerFor(settled("inline", description), catalog),
+    ).toMatchObject({
+      row: { name: "cortex-m23", basepri: false, ldrex_strex: true },
+      toolchain: {
+        driverPrefix: "arm-none-eabi-",
+        archFlags: ["-mthumb", "-mcpu=cortex-m23"],
+      },
+    });
+  });
+
+  it("names none when no catalog row shares an inline description's facts", () => {
+    // No catalog row combines BASEPRI with no LDREX/STREX
+    const description = {
+      ...catalog.get("cortex-m0")!,
+      name: "inline",
+      ldrex_strex: false,
+      basepri: true,
+    };
+    expect(
+      TargetMatrix.compilerFor(settled("inline", description), catalog),
+    ).toBe(
       "no catalog row with a toolchain has the inline description's platform facts",
     );
   });
 
-  it("names none when the description does not resolve", () => {
-    expect(
-      matrix.toolchainForInline([
-        { sourcePath: "main.cnx", source: "#pragma word_size 32\n" },
-      ]),
-    ).toBe("the program's inline description does not resolve");
+  // cortex-m0 and cortex-m0+ have the same facts, and each names its own part
+  it.each([
+    ["cortex-m0", "-mcpu=cortex-m0"],
+    ["cortex-m0+", "-mcpu=cortex-m0plus"],
+  ])("gives %s its own row, not one with equal facts", (name, flag) => {
+    expect(TargetMatrix.compilerFor(settled(name), catalog)).toMatchObject({
+      row: { name },
+      toolchain: { archFlags: expect.arrayContaining([flag]) },
+    });
+  });
+
+  it("names none for a row that names no toolchain", () => {
+    expect(TargetMatrix.compilerFor(settled("esp32c5"), catalog)).toBe(
+      "target 'esp32c5' names no toolchain",
+    );
+  });
+});
+
+describe("TargetMatrix.cmsisArguments", () => {
+  it("configures the vendored header for a Cortex target", () => {
+    const toolchain = matrix.toolchainFor("cortex-m7") as IGccToolchain;
+    const [flag, folder, ...rest] = TargetMatrix.cmsisArguments(toolchain);
+    expect(flag).toBe("-I");
+    expect(existsSync(join(folder!, "cmsis_gcc.h"))).toBe(true);
+    expect(rest).toEqual(["-D__PROGRAM_START"]);
+  });
+
+  it("gives a target without CMSIS nothing", () => {
+    const toolchain = matrix.toolchainFor("atmega328p") as IGccToolchain;
+    expect(TargetMatrix.cmsisArguments(toolchain)).toEqual([]);
   });
 });
 
@@ -183,6 +236,7 @@ describe("TargetMatrix.catalogRows", () => {
     // The build machine's row, under its own name (ADR-049)
     expect(names).toContain(host.name);
     expect(names).toContain("cortex-m0+");
+    expect(names).toContain("cortex-m23");
     expect(names).toContain("atmega328p");
     // `avr` and `arduino-uno` are aliases of the atmega328p row
     expect(names.filter((name) => name === "atmega328p")).toHaveLength(1);

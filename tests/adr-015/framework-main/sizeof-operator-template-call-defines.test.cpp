@@ -5,16 +5,13 @@
 
 #include "sizeof-operator-template-call-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/glassworks.cpp measures `sizeof blowpipe.operator()<1>(0)`: an explicit
 // call of an operator function template, whose name goes on past its
 // template's arguments to its own, in an operand with no parentheses. Then it
 // calls dip(), and then inflate() again and again, so inflate() runs after
 // dip() defines what inflate() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

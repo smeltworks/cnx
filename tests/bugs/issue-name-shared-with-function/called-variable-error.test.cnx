@@ -1,0 +1,45 @@
+// test-error
+// test-adr: 057
+// A variable that is no callback cannot be called, whatever function has its
+// name: `tick` is the variable (ADR-057). cnx took each of these for a call of
+// the function.
+u32 tick() {
+    return 1;
+}
+
+u32 returned() {
+    mut u32 tick <- 5;
+    tick <- 6;
+    return tick();
+}
+
+u32 alone() {
+    u32 tick <- 5;
+    tick();
+    (void)tick();
+    return tick;
+}
+
+u32 passed(u32 tick) {
+    return tick();
+}
+
+u32 own() {
+    u32 own <- 5;
+    return own();
+}
+
+scope Motor {
+    public mut u32 tick <- 3;
+
+    public u32 run() {
+        tick <- 4;
+        return tick() + this.tick() + global.tick();
+    }
+}
+
+u32 main() {
+    u32 direct <- tick();
+    u32 unnamed <- 4;
+    return direct + Motor.tick() + unnamed();
+}

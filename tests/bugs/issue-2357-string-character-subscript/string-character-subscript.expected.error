@@ -1,0 +1,10 @@
+15:4 error[E0856]: too many subscripts on 'name': it is a 'string<8>', so it allows at most 1
+       help: 0 for the array dimensions plus one for the character and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)name[0])[bit]' (ADR-045).
+16:4 error[E0856]: too many subscripts on 'held.name': it is a 'string<8>', so it allows at most 1
+       help: 0 for the array dimensions plus one for the character and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)held.name[0])[bit]' (ADR-045).
+17:4 error[E0856]: too many subscripts on 'held.names': it is a 1-dimensional 'string<8>' array, so it allows at most 2
+       help: 1 for the array dimension plus one for the character and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)held.names[1][0])[bit]' (ADR-045).
+18:19 error[E0856]: too many subscripts on 'name': it is a 'string<8>', so it allows at most 1
+       help: 0 for the array dimensions plus one for the character and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)name[0])[bit]' (ADR-045).
+19:19 error[E0856]: too many subscripts on 'names': it is a 1-dimensional 'string<8>' array, so it allows at most 2
+       help: 1 for the array dimension plus one for the character and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)names[1][0])[bit]' (ADR-045).

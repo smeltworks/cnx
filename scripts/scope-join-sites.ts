@@ -64,7 +64,7 @@ async function main(): Promise<void> {
     document,
   );
 
-  process.exitCode = CheckOutcome.report(outcome);
+  CheckOutcome.report(outcome);
 }
 
 void main();

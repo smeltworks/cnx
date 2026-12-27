@@ -12,6 +12,24 @@ import IToolFailure from "../types/IToolFailure";
 import IProcessRunner from "../types/IProcessRunner";
 import ToolRun from "./ToolRun";
 
+/**
+ * What tells a file that cppcheck stopped at from one with style notes in it:
+ * the exit status is 1 for both, and whatever stops cppcheck or its addon has
+ * the severity `error`. The code after that point was not checked. A list of
+ * the ids would be a copy of cppcheck's own, which grows with its versions
+ * (#1811).
+ *
+ * A bug that cppcheck finds is an `error` too, and fails the file here as it
+ * does in cppcheck's own checks.
+ */
+const ERROR_LINE = /:\d+:\d+: error: /;
+
+/**
+ * The one error that stops nothing: the addon says it of a single expression
+ * whose type it does not know, and checks the rest of the file.
+ */
+const UNKNOWN_TYPE = "[misra-config]";
+
 class MisraAnalysis {
   /** Analyze one file, with the arguments `MisraBaseline.buildArgs` gave. */
   static async run(
@@ -47,8 +65,7 @@ class MisraAnalysis {
       const failure = MisraAnalysis.failure(file, unfinished);
       return { failure, output: "", dump };
     }
-    const output = `${end.stdout || ""}\n${end.stderr || ""}`;
-    return { failure: null, output, dump };
+    return { failure: null, output: ToolRun.output(end), dump };
   }
 
   /**
@@ -62,17 +79,18 @@ class MisraAnalysis {
     file: string,
     reading: IAddonReading,
   ): IToolFailure | null {
-    // An `#error` arm stops cppcheck before the addon reads the file, and its
-    // exit status is the same 1, so a file it never analyzed passed (#1147).
-    if (reading.output.includes("[preprocessorErrorDirective]")) {
-      return MisraAnalysis.failure(file, reading.output);
+    const errors = reading.output
+      .split("\n")
+      .filter((line) => ERROR_LINE.test(line) && !line.includes(UNKNOWN_TYPE));
+    if (errors.length > 0) {
+      return MisraAnalysis.failure(file, errors.join("\n"));
     }
-    // The dump check is a named Rule 11.9 guard (MISRA_GUARDS): a file cppcheck
-    // analyzed with no dump is a check that did not run, never a clean one
-    if (reading.dump === "") {
+    // A `cppcheck-suppress` comment in the file can hide what stopped cppcheck.
+    // The dump check, a named Rule 11.9 guard (MISRA_GUARDS), needs one too
+    if (!MisraDump.hasAnalysis(reading.dump)) {
       return MisraAnalysis.failure(
         file,
-        `cppcheck wrote no ${file}.dump, so MisraDump checked nothing`,
+        "cppcheck analyzed nothing in this file",
       );
     }
     const violations = MisraBaseline.findFailures([

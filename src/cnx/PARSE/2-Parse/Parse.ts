@@ -105,6 +105,7 @@ class Parse {
         anchor: graph.anchor,
         includes: graph.includes[mode],
         outputs: graph.outputs[mode],
+        headerTexts: graph.headerTexts,
         headerMacroDumps: headers.macroDumps,
         run: graph.run,
         frameworkCalls,

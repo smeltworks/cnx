@@ -31,6 +31,12 @@ describe("buildArgs", () => {
     expect(args).toContain("foo.test.c");
   });
 
+  // Its own default is C11, and the generated code is compiled as C99
+  it("reads C by the standard it is written to", () => {
+    const args = MisraBaseline.buildArgs("foo.test.c", "tests/include");
+    expect(args).toContain("--std=c99");
+  });
+
   it("passes a file's extra flags before the file itself (#1668)", () => {
     // A Cortex-M file is analyzed against the vendored CMSIS-Core with the
     // architecture macros that make it declare its intrinsics
@@ -87,6 +93,30 @@ describe("findFailures", () => {
     const failures = MisraBaseline.findFailures(violations);
     expect(failures.map((v) => v.raw)).toEqual(["y"]);
   });
+
+  it("waives a rule that cppcheck reports by mistake, in that file alone", () => {
+    const fixture = "tests/bugs/issue-header-member-array-of-functions";
+    const file = `/work/cnx/${fixture}/called.test.c`;
+    const failures = MisraBaseline.findFailures([
+      { file, ruleId: "misra-c2012-9.2", raw: "the false alarm" },
+      { file, ruleId: "misra-c2012-9.3", raw: "another rule" },
+      {
+        file: `/work/cnx/${fixture}/rig.test.c`,
+        ruleId: "misra-c2012-9.2",
+        raw: "another file",
+      },
+      {
+        file: "/work/cnx/tests/other/called.test.c",
+        ruleId: "misra-c2012-9.2",
+        raw: "a file of that name elsewhere",
+      },
+    ]);
+    expect(failures.map((violation) => violation.raw)).toEqual([
+      "another rule",
+      "another file",
+      "a file of that name elsewhere",
+    ]);
+  });
 });
 
 describe("BASELINE integrity", () => {
@@ -101,6 +131,12 @@ describe("BASELINE integrity", () => {
     // undeclared external-linkage definition appears, which is the whole
     // regression test for #1205.
     expect(MisraBaseline.BASELINE.has("misra-c2012-8.4")).toBe(false);
+  });
+
+  it("does NOT baseline Rule 17.8, whose C string rebind #2817 moved to a local", () => {
+    // It must stay out: cppcheck is what reports a write to a parameter that
+    // C passes by value, which the caller never sees (#2138).
+    expect(MisraBaseline.BASELINE.has("misra-c2012-17.8")).toBe(false);
   });
 
   it("does NOT baseline a rule with zero current violations (10.3)", () => {

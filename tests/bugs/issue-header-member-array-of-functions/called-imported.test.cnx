@@ -1,0 +1,17 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// Tests: the same call where an included file declares the struct that holds
+// the C struct, and this one does not include its header.
+#include "rig.cnx"
+
+u32 main() {
+    Rig rig <- standardRig();
+    if (rig.decoder.decode[0] != C_NULL) {
+        u32 value <- rig.decoder.decode[0](rig.raw);
+        if (value != 8) {
+            return 1;
+        }
+    }
+    return 0;
+}

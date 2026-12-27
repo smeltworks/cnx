@@ -72,6 +72,63 @@ describe("wholeParamValue", () => {
   });
 });
 
+// #1609 review: `p[1]` on the pointer a class's value is held through would
+// step the pointer, so the subscript is written on the object
+describe("memberAccessChain.subscriptedRoot", () => {
+  const classParameter = {
+    isStruct: true,
+    isArray: false,
+    isOpaqueHandle: false,
+    forcePointerSemantics: false,
+  };
+  const promoted = { ...classParameter, forcePointerSemantics: true };
+  const array = { ...promoted, isArray: true };
+
+  const byValue = { isPointerLocal: false };
+  const throughPointer = { isPointerLocal: true };
+
+  it.each<
+    [
+      string,
+      Parameters<typeof wholeParamValue>[1],
+      typeof byValue,
+      boolean,
+      string,
+    ]
+  >([
+    ["a C++ reference", classParameter, byValue, true, "address"],
+    ["a callback's pointer in C++", promoted, byValue, true, "(*address)"],
+    ["an array parameter", array, byValue, true, "address"],
+    [
+      "a local held through a pointer",
+      undefined,
+      throughPointer,
+      true,
+      "(*address)",
+    ],
+    ["a local held by value", undefined, byValue, true, "address"],
+    ["a scalar parameter", undefined, byValue, false, "address"],
+  ])(
+    "writes the subscript on %s",
+    (_label, parameter, held, cppMode, expected) => {
+      const holding = {
+        isStructParam: parameter?.isStruct ?? false,
+        forcePointerSemantics: parameter?.forcePointerSemantics ?? false,
+        ...held,
+        registerLayout: null,
+      };
+      expect(
+        memberAccessChain.subscriptedRoot(
+          "address",
+          parameter,
+          holding,
+          cppMode,
+        ),
+      ).toBe(expected);
+    },
+  );
+});
+
 // #1760 review: how a root is held, decided once for both member-access paths
 describe("memberAccessChain.rootHolding", () => {
   const facts = {
@@ -106,6 +163,14 @@ describe("memberAccessChain.rootHolding", () => {
       memberAccessChain.rootHolding(undefined, local("widget_t", true), facts)
         .isPointerLocal,
     ).toBe(true);
+  });
+
+  // #1609: each step of the chain says it for itself (`throughHeaderPointer`)
+  it("does not hold a header's own pointer as one cnx made", () => {
+    const header = { ...local("widget_t", true), isHeaderPointer: true };
+    expect(
+      memberAccessChain.rootHolding(undefined, header, facts).isPointerLocal,
+    ).toBe(false);
   });
 
   it.each([

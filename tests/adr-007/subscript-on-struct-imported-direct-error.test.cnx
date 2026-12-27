@@ -1,0 +1,31 @@
+// test-error
+// test-adr: 007
+// #1609: a struct declared across ONE include hop takes no subscript (E0925), in every context
+// one can be written -- matrix cells: imported direct. A subscript there used to be
+// read as a bit index of the whole struct, which is not C.
+
+#include "access-decls.cnx"
+
+// global variable
+u8 pairGlobal <- sharedPair[0];
+
+scope Probe {
+    // scope member
+    u8 pairMember <- sharedPair[0, 8];
+
+    // scope method
+    public void go() {
+        sharedPairs[1][0] <- true;
+    }
+}
+
+// top-level function, and the `for` header's declaration inside it
+void main() {
+    u8 low <- sharedPairs[0][0].low;
+    for (mut u8 i <- sharedPair[0]; i < 3; i +<- 1) {}
+    // NEGATIVE CONTROL -- a field, an element, an element's field, a field's bit
+    u8 field <- sharedPair.low;
+    sharedPairs[1] <- sharedPair;
+    sharedPairs[1].high <- field;
+    bool bit <- sharedPair.low[3];
+}

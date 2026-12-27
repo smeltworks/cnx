@@ -49,6 +49,7 @@ import DeclarationSite from "../../utils/DeclarationSite";
 import ESourceLanguage from "../../utils/types/ESourceLanguage";
 import NameExistence from "../../PARSE/3-Declare/NameExistence";
 import RegisterInstance from "../../utils/RegisterInstance";
+import SourceOrder from "../../utils/SourceOrder";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import StatementNodes from "../../utils/StatementNodes";
 import DeclarationParts from "../../utils/DeclarationParts";
@@ -400,7 +401,7 @@ class UndeclaredTypeAnalyzer {
     definition: ISourceSpan,
   ): void {
     const where =
-      span.line >= definition.line
+      SourceOrder.compare(span, definition) >= 0
         ? `inside its own definition (line ${definition.line}): a type cannot hold itself`
         : `before its definition at line ${definition.line}`;
     this._push(

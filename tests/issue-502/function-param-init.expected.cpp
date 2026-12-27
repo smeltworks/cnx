@@ -8,7 +8,6 @@
 #include "function-param-init.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #502 - Function parameters and return types with C++ namespaced types
 #include "SeaDash.hpp"
 
@@ -22,6 +21,6 @@ void processResult(const SeaDash::Parse::ParseResult& result) {
 
 // Function returning namespaced type
 SeaDash::Parse::ParseResult createResult(void) {
-    const SeaDash::Parse::ParseResult r = { .data = {0}, .count = 0, .success = true };
+    const SeaDash::Parse::ParseResult r = { .data = {0}, .count = 0, .success = !false };
     return r;
 }

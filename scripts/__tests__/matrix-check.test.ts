@@ -386,9 +386,11 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
    */
   const printedBy = (
     outcome: ICheckOutcome,
-  ): { stdout: string; stderr: string; exitCode: number } => {
+  ): { stdout: string; stderr: string; exitCode: typeof process.exitCode } => {
     let stdout = "";
     let stderr = "";
+    const before = process.exitCode;
+    process.exitCode = 0;
     const log = vi.spyOn(console, "log").mockImplementation((text) => {
       stdout += `${stripVTControlCharacters(String(text))}\n`;
     });
@@ -400,8 +402,10 @@ describe("MatrixCheck.read and MatrixCheck.check, on a temporary tree", () => {
       stderr += `${stripVTControlCharacters(String(text))}\n`;
     });
     try {
-      return { exitCode: CheckOutcome.report(outcome), stdout, stderr };
+      CheckOutcome.report(outcome);
+      return { exitCode: process.exitCode, stdout, stderr };
     } finally {
+      process.exitCode = before;
       log.mockRestore();
       error.mockRestore();
       warn.mockRestore();

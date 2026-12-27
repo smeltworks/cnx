@@ -13,11 +13,11 @@
  * not an array.
  *
  * The limit is `SubscriptDepth`'s, the one codegen's invariant reads too. It
- * covers integer, float, `bool` and `char` bases and bit-fields: a string is a
- * char array with its own rules and a bitmap rejects bracket indexing under
- * E0883. A `bool` and a 1-bit field take no bit index, since each already is
- * one bit (#2354); a `char` takes none, since MISRA forbids a shift on one
- * (ADR-045). A struct field is measured by the field's own declared shape, at
+ * covers integer, float, `bool`, `char` and string bases and bit-fields: a
+ * bitmap rejects bracket indexing under E0883. A `bool` and a 1-bit field take
+ * no bit index, since each already is one bit (#2354); a `char` and a string's
+ * character take none, since MISRA forbids a shift on one (ADR-045, #2357). A
+ * struct field is measured by the field's own declared shape, at
  * whatever depth of the chain it is reached (#1114).
  *
  * ## E0888: a float bit range needs somewhere to put the union
@@ -238,6 +238,7 @@ class BitAccessCheck {
     const baseType = run.indexed.typeName ?? "";
     if (run.fieldWidth !== null) return BitFieldText.named(run.fieldWidth);
     if (dimensions === 0) {
+      if (OperandTyper.isString(run.indexed)) return `a '${baseType}'`;
       return FunctionOperand.isFunctionTyped(run.indexed)
         ? `a function of type '${baseType}'`
         : `a scalar '${baseType}'`;
@@ -250,16 +251,19 @@ class BitAccessCheck {
     run: IOverIndexedRun,
   ): string {
     const dimensions = run.indexed.dimensions.length;
-    // A bit range applies to an element, so every dimension stays indexed
-    const element = ExpressionShape.writtenThrough(
-      chain,
-      run.start + dimensions,
-    );
-    const per = `${dimensions} for the array ${dimensions === 1 ? "dimension" : "dimensions"}`;
-    if (run.allowed > dimensions) {
+    const isString = OperandTyper.isString(run.indexed);
+    const elements = dimensions + (isString ? 1 : 0);
+    // A bit range applies to an element, so every dimension stays indexed, and
+    // a string to its character
+    const element = ExpressionShape.writtenThrough(chain, run.start + elements);
+    const per = `${dimensions} for the array ${dimensions === 1 ? "dimension" : "dimensions"}${isString ? " plus one for the character" : ""}`;
+    if (run.allowed > elements) {
       return `${per} plus one optional bit index (ADR-036/ADR-007). Indexing further indexes a value that is not an array. Did you mean the bit range '${element}[start, width]'?`;
     }
-    if (run.fieldWidth === null && run.indexed.category === "character") {
+    if (
+      run.fieldWidth === null &&
+      (isString || run.indexed.category === "character")
+    ) {
       return `${per} and no bit index: a bit index shifts and masks, which MISRA C:2012 Rule 10.1 forbids on a character. Cast it to an integer type first, as in '((u8)${element})[bit]' (ADR-045).`;
     }
     return `${per} and no bit index: '${element}' is already a single bit (ADR-036/ADR-007).`;

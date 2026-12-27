@@ -104,7 +104,7 @@ async function main(): Promise<void> {
     );
   }
 
-  process.exitCode = CheckOutcome.report(outcome);
+  CheckOutcome.report(outcome);
 }
 
 main().catch((err) => {

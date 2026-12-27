@@ -1,0 +1,81 @@
+// test-execution
+// test-no-warnings
+// #1609: the transpiler looks a type up by its name, and its tables answered
+// for `toString`, `constructor` and `valueOf` too, which every JavaScript
+// object has. A struct of such a name was an internal error.
+#include "inherited-names.cnx"
+
+// CONTROL: a type of any other name
+struct Reading {
+    u32 count;
+}
+
+bitmap8 valueOf {
+    Ready,
+    Mode[7]
+}
+
+struct Holder {
+    toString text;
+    constructor step;
+    valueOf flags;
+}
+
+u32 counted(toString given) {
+    return given.count;
+}
+
+u32 countedReading(Reading given) {
+    return given.count;
+}
+
+toString make(u32 count) {
+    toString made <- { count: count };
+    return made;
+}
+
+void bump(mut toString given) {
+    given.count <- given.count + 1;
+}
+
+constructor pick() {
+    return SECOND;
+}
+
+i32 main() {
+    mut toString made <- make(4);
+    bump(made);
+    u32 count <- counted(made);
+    if (count != 5) {
+        return 1;
+    }
+
+    Reading reading <- { count: 6 };
+    u32 control <- countedReading(reading);
+    if (control != 6) {
+        return 2;
+    }
+
+    toString[2] pair <- [{ count: 7 }, { count: 8 }];
+    if (pair[1].count != 8) {
+        return 3;
+    }
+
+    constructor picked <- pick();
+    if (picked != constructor.SECOND) {
+        return 4;
+    }
+
+    mut Holder holder <- { text: { count: 9 }, step: SECOND, flags: 0 };
+    holder.flags.Mode <- 3;
+    if (holder.text.count != 9) {
+        return 5;
+    }
+    if (holder.step != constructor.SECOND) {
+        return 6;
+    }
+    if (holder.flags.Mode != 3) {
+        return 7;
+    }
+    return 0;
+}

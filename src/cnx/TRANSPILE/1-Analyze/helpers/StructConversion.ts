@@ -1,3 +1,4 @@
+import AnonymousStructName from "../../../utils/AnonymousStructName";
 import BindingSite from "../../../utils/BindingSite";
 import OperandTyper from "../../../utils/OperandTyper";
 import type IOperandType from "../../../types/IOperandType";
@@ -54,6 +55,11 @@ class StructConversion {
     return typed.structTypeName;
   }
 
+  /** How a message names a struct: one with no name is the text that spells it */
+  private static named(struct: string): string {
+    return AnonymousStructName.is(struct) ? struct : `struct ${struct}`;
+  }
+
   /**
    * E0971 for a value `name` names -- another struct, a number, a string, a
    * pointer -- where the struct `struct` goes (`ValidTypeAssignment` decides the pair)
@@ -67,7 +73,7 @@ class StructConversion {
     return {
       code: "E0971",
       span: leaf.span,
-      message: `'${leaf.written}' is ${name}, written where a struct ${struct} goes; a struct holds only a struct of its own type`,
+      message: `'${leaf.written}' is ${name}, written where a ${StructConversion.named(struct)} goes; a struct holds only a struct of its own type`,
       helpText: INTO_HELP,
       declaredAt: BindingSite.ofCName(struct, context),
     };
@@ -86,7 +92,7 @@ class StructConversion {
     return {
       code: "E0971",
       span: leaf.span,
-      message: `'${leaf.written}' is a struct ${struct}, written where a ${place} goes; a struct converts to no other type`,
+      message: `'${leaf.written}' is a ${StructConversion.named(struct)}, written where a ${place} goes; a struct converts to no other type`,
       helpText: OUT_OF_HELP,
       declaredAt: BindingSite.ofCName(struct, context),
     };
@@ -103,7 +109,7 @@ class StructConversion {
     pointer: string | null,
     number: string | null,
   ): string | null {
-    if (struct !== null) return `a struct ${struct}`;
+    if (struct !== null) return `a ${StructConversion.named(struct)}`;
     if (string) return "a string";
     if (pointer !== null) return `a ${pointer}`;
     return number;
@@ -121,7 +127,7 @@ class StructConversion {
     return {
       code: "E0971",
       span: cast.span,
-      message: `'${cast.written}' casts to the struct ${struct}; a cast converts only between numbers`,
+      message: `'${cast.written}' casts to the ${StructConversion.named(struct)}; a cast converts only between numbers`,
       helpText: CAST_HELP,
       declaredAt: BindingSite.ofCName(struct, context),
     };
@@ -145,7 +151,7 @@ class StructConversion {
       return {
         code: "E0971",
         span: side.span,
-        message: `'${side.written}' is a struct ${struct}, compared with '${operator}'; C compares no struct`,
+        message: `'${side.written}' is a ${StructConversion.named(struct)}, compared with '${operator}'; C compares no struct`,
         helpText: COMPARED_HELP,
         declaredAt: BindingSite.ofCName(struct, context),
       };

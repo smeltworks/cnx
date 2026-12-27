@@ -1,0 +1,4 @@
+22:10 error[E0900]: cannot pass read-only 'fixed' to `mut` parameter 'count' of function 'watch'
+       help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).
+36:20 error[E0900]: cannot pass read-only 'fixed' to `mut` parameter 'count' of function 'held.writer'
+       help: The callee writes through that parameter, so the argument must be declared `mut` (ADR-071).

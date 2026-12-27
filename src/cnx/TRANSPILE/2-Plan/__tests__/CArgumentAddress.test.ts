@@ -7,6 +7,9 @@
 import { describe, it, expect } from "vitest";
 import CArgumentAddress from "../CArgumentAddress";
 import type ICArgumentFacts from "../types/ICArgumentFacts";
+import SymbolTable from "../../../PARSE/3-Declare/SymbolTable";
+import TestSourceSpan from "../../../types/__testUtils__/testSourceSpan";
+import ESourceLanguage from "../../../utils/types/ESourceLanguage";
 import TestCTypeContext from "../../../utils/__testUtils__/testCTypeContext";
 import type ICTypeContext from "../../../utils/types/ICTypeContext";
 
@@ -58,6 +61,28 @@ describe("CArgumentAddress.formOf", () => {
       ).toBe("address-of");
     },
   );
+
+  // #1609: `count_t` is a `uint32_t`, so a `u32` object is one
+  it("passes a number by its address for a pointer to its typedef", () => {
+    const symbolTable = new SymbolTable();
+    symbolTable.addCSymbol({
+      name: "count_t",
+      kind: "type",
+      sourceLanguage: ESourceLanguage.C,
+      sourceFile: "c.h",
+      span: TestSourceSpan.at(1),
+      visibility: "public",
+      type: "uint32_t",
+    });
+    const formFor = (argType: string, argCType: string) =>
+      CArgumentAddress.formOf(
+        facts(argType, argCType, "count_t*"),
+        queries,
+        TestCTypeContext.of(symbolTable),
+      );
+    expect(formFor("u32", "uint32_t")).toBe("address-of");
+    expect(formFor("u8", "uint8_t")).toBe("as-written");
+  });
 
   it.each([
     ["a narrower scalar", "u8", "uint8_t", "uint32_t*"],

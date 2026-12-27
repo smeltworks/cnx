@@ -2,6 +2,7 @@ import type IChainStep from "../types/IChainStep";
 import type IOverIndexedRun from "./types/IOverIndexedRun";
 import SubscriptClassifier from "./SubscriptClassifier";
 import FunctionOperand from "./FunctionOperand";
+import OperandTyper from "./OperandTyper";
 
 /**
  * ADR-036/ADR-007: how deep each run of subscripts in a typed chain may go.
@@ -10,9 +11,11 @@ import FunctionOperand from "./FunctionOperand";
  * or a call ends a run. Pass 2.1's E0856 and codegen's invariant both read
  * this, on the one typer's chain.
  *
- * A value the typer gives no type -- a C pointer (#2358) -- and a base the
- * limit does not cover -- a struct, an enum or a string (#2357, #2264) -- are
- * not measured.
+ * A value the typer gives no type -- a C pointer (#2358) -- is not measured,
+ * nor is one another rule decides: a C string, an opaque handle and a struct
+ * take no subscript at all (E0925, `OperatorOperandAnalyzer`), a bitmap takes
+ * no bracket index (E0883), and whether an enum has bits to index is open
+ * (#2612), so its subscript is lowered as an integer's is.
  */
 class SubscriptDepth {
   /** How many subscripts the run starting at `step` may take, or null */
@@ -34,12 +37,32 @@ class SubscriptDepth {
     if (FunctionOperand.isFunctionTyped(indexed)) {
       return { allowed: indexed.dimensions.length, fieldWidth: null };
     }
+    // A string's one subscript of its own is its character, and a character
+    // takes none (#2357, ADR-045)
+    if (OperandTyper.isString(indexed)) {
+      return { allowed: indexed.dimensions.length + 1, fieldWidth: null };
+    }
     if (indexed.typeName === null) return null;
     const allowed = SubscriptClassifier.depthLimit(
       indexed.typeName,
       indexed.dimensions.length,
     );
     return allowed === null ? null : { allowed, fieldWidth: null };
+  }
+
+  /**
+   * Whether the run at `at` takes a string's substring (`name[0, 3]`), which is
+   * a string and takes a subscript of its own (ADR-007 §1), so counting from
+   * the first string says nothing about it. cnx does not lower one yet (#1757).
+   */
+  private static takesSubstring(
+    steps: readonly IChainStep[],
+    at: number,
+  ): boolean {
+    const indexed = steps[at].before;
+    if (indexed === null || !OperandTyper.isString(indexed)) return false;
+    const own = steps[at + indexed.dimensions.length];
+    return own?.subscript === "array_slice";
   }
 
   /**
@@ -61,6 +84,7 @@ class SubscriptDepth {
         continue;
       }
       const step = steps[start - first];
+      if (SubscriptDepth.takesSubstring(steps, start - first)) continue;
       const limit = SubscriptDepth.limitOf(step);
       const count = index - start;
       if (limit === null || step.before === null || count <= limit.allowed) {

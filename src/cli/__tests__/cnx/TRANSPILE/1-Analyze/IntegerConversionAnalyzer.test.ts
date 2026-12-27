@@ -107,6 +107,68 @@ describe("IntegerConversionAnalyzer", () => {
   });
 
   // A `for` header's declaration is a declaration (#1760 second review)
+  // ADR-044: no unsigned type holds the divisor or the quotient
+  describe("E0868 -- a negative divisor of an unsigned division", () => {
+    const messagesOf = (body: string): string[] =>
+      errors(inMain(body)).map((error) => error.message);
+
+    it.each([
+      ["mut u32 m <- 9; u32 x <- m / -3;", "u32"],
+      ["bool x <- byte % -3 = 1;", "u8"],
+      ["mut u32 m <- 9; u32 x <- m / (1 - 4);", "u32"],
+      ["mut u32 x <- 9; x /<- -3;", "u32"],
+      ["mut u32 x <- 9; bool d <- safe_div(x, wide, -3, 1);", "u32"],
+      ["mut u32 x <- 9; bool d <- safe_mod(x, wide, -3, 1);", "u32"],
+    ])("rejects it once: %s", (body, type) => {
+      expect(messagesOf(body)).toEqual([
+        `Negative divisor -3 in a division of ${type} values`,
+      ]);
+    });
+
+    it.each([
+      "i32 x <- neg / -3;",
+      "u8 x <- byte / 300;",
+      "i32 x <- 7 / -3;",
+      "f32 x <- 2.0 / -3.0;",
+      "mut i32 x <- 9; bool d <- safe_div(x, neg, -3, 1);",
+      "i32 x <- (i32)byte[0, 8] % -3;",
+    ])("accepts a signed, floating or positive one: %s", (body) => {
+      expect(messagesOf(body)).toEqual([]);
+    });
+
+    it("says of a u64 that no signed type holds each value", () => {
+      const [error] = errors(inMain("u64 huge <- 9; bool x <- huge / -3 = 1;"));
+      expect(error.helpText).toContain("No signed type holds every u64 value");
+    });
+
+    it.each(["m * -3", "m / 3 * -3"])(
+      "is about a divisor, not the factor of %s",
+      (value) => {
+        const messages = messagesOf(`mut u32 m <- 9; u32 x <- ${value};`);
+        expect(messages).toHaveLength(1);
+        expect(messages[0]).not.toContain("divisor");
+      },
+    );
+
+    // Two rules, two errors: the divisor, and a known quotient no u32 holds
+    it("is E0910 as well where the quotient is known", () => {
+      expect(
+        errors(inMain("u32 x <- wide / -3;")).map((error) => error.code),
+      ).toEqual(expect.arrayContaining(["E0868", "E0910"]));
+      expect(errors(inMain("u32 x <- wide / -3;"))).toHaveLength(2);
+    });
+
+    it.each([
+      ["byte", "i16 dividend <- value[0, 8];"],
+      ["wide", "i64 dividend <- value[0, 32];"],
+    ])("names a signed type that holds each value of %s", (name, form) => {
+      const [error] = errors(
+        inMain(`u64 huge <- 9; bool x <- ${name} / -3 = 1;`),
+      );
+      expect(error.helpText).toContain(form);
+    });
+  });
+
   describe("a for header's declaration", () => {
     it.each([["E0868", "    for (u8 j <- 300; j < 10; j +<- 1) {\n    }"]])(
       "reports %s",

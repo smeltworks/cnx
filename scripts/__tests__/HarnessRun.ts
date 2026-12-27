@@ -1,35 +1,14 @@
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
-import ToolProcess from "../utils/ToolProcess";
-
-/**
- * How long each test and each hook may take, in milliseconds, in a file that
- * imports this one. A run of a few seconds becomes minutes on a slow or busy
- * machine. It is synchronous, so vitest looks at the limit only when the run
- * has ended: a short one fails a run that went well. One that hangs is stopped
- * by `ToolProcess`.
- */
-const TIME_LIMIT = 300_000;
-vi.setConfig({ testTimeout: TIME_LIMIT, hookTimeout: TIME_LIMIT });
-
-/** How one run of the harness ended, and all it printed. */
-interface IHarnessRun {
-  status: number;
-  output: string;
-}
+import ScriptRun from "./ScriptRun";
 
 /** Runs the real integration harness, `scripts/test.ts`, as `npm test` does. */
 class HarnessRun {
-  static readonly REPO_ROOT = join(
-    dirname(fileURLToPath(import.meta.url)),
-    "..",
-    "..",
-  );
+  static readonly REPO_ROOT = ScriptRun.REPO_ROOT;
 
   /**
-   * Runs the harness to its end, and throws when it does not end by itself: no
-   * test may take that for the failure that it expects.
+   * Runs the harness to its end, and throws when it does not end by itself.
    *
    * @param args - The harness's own arguments. A test path may be absolute, so
    *   a test can run fixtures it wrote into a folder of its own.
@@ -39,8 +18,8 @@ class HarnessRun {
   static of(
     args: readonly string[],
     environment: NodeJS.ProcessEnv = {},
-  ): IHarnessRun {
-    const run = ToolProcess.run(
+  ): ReturnType<typeof ScriptRun.of> {
+    return ScriptRun.of(
       process.execPath,
       [
         "--import",
@@ -49,7 +28,6 @@ class HarnessRun {
         ...args,
       ],
       {
-        cwd: HarnessRun.REPO_ROOT,
         env: {
           ...process.env,
           // One of them alone: with both set, Node prints a warning about it
@@ -64,11 +42,6 @@ class HarnessRun {
         },
       },
     );
-    const output = `${run.stdout}${run.stderr}`;
-    if (run.status === null) {
-      throw new Error(`The harness ${run.end}\n${output}`);
-    }
-    return { status: run.status, output };
   }
 
   /**

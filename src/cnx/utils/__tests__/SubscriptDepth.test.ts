@@ -69,6 +69,13 @@ describe("SubscriptDepth.limitOf", () => {
     ["a scalar bool", step(value("bool", { category: "boolean" })), 0],
     ["a scalar char", step(value("char", { category: "character" })), 0],
     ["a char[4]", step(value("char", { dimensions: [4] })), 1],
+    // ADR-045: its character, which has no bits to index (#2357)
+    ["a string<8>", step(value("string<8>", { category: "none" })), 1],
+    [
+      "a string<8>[2]",
+      step(value("string<8>", { category: "none", dimensions: [2] })),
+      2,
+    ],
     [
       "a 1-bit bitmap field (typed bool, no width)",
       step(value("bool"), true),
@@ -116,6 +123,7 @@ describe("SubscriptDepth.limitOf", () => {
   it.each([
     ["an untyped value (a C pointer)", step(value(null))],
     ["a struct", step(value("Point"))],
+    ["a C string", step(value("cstring", { category: "none" }))],
     ["no value", step(null)],
   ])("does not measure %s", (_what, at) => {
     expect(SubscriptDepth.limitOf(at)).toBeNull();
@@ -144,6 +152,19 @@ describe("SubscriptDepth.overIndexed", () => {
       [step(value("u8")), step(null)],
     );
     expect(runs).toMatchObject([{ start: 1, count: 2, allowed: 1 }]);
+  });
+
+  it("counts a string's character, and not from a substring", () => {
+    // `name[0][1]` indexes a character; `name[0, 3]` is a string itself
+    const chain = (first: IChainStep["subscript"]) =>
+      SubscriptDepth.overIndexed(ops("subscript", "subscript"), [
+        { ...step(value("string<8>")), subscript: first },
+        step(null),
+      ]);
+    expect(chain("array_element")).toMatchObject([
+      { start: 0, count: 2, allowed: 1 },
+    ]);
+    expect(chain("array_slice")).toEqual([]);
   });
 
   it("finds nothing in a chain within every limit", () => {

@@ -56,6 +56,21 @@ describe("DirectiveLines", () => {
     expect(directive.line).toBe(1);
   });
 
+  // The compilers join two lines across blanks behind the backslash as well
+  it.each([" ", "\t", " \f\v "])("joins two lines across %j", (blanks) => {
+    const splice = `\\${blanks}\n`;
+
+    expect(said(`#include ${splice}"a.h"\n`)).toEqual(['include "a.h"']);
+    expect(said(`#define TEXT "a${splice}b"\n`)).toEqual(['define TEXT "ab"']);
+    expect(said(`int x = 1 + ${splice}#include "a.h"\n`)).toEqual([]);
+    expect(said(`// a comment ${splice}#include "a.h"\n`)).toEqual([]);
+    expect(
+      DirectiveLines.of(`#define LONG ${splice}2\n#undef LONG\n`).map(
+        (directive) => directive.line,
+      ),
+    ).toEqual([1, 3]);
+  });
+
   it("keeps a directive a block comment carries onto the next line as one", () => {
     const text = '#include /* a\n b */ "a.h"\n#define C 3\n';
 

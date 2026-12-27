@@ -15,19 +15,11 @@
 type TPlannedCaseLabel =
   /** `EState.IDLE` -- the C name 3-Declare gave the symbol it names (#2116) */
   | { readonly kind: "qualified"; readonly cName: string }
-  /** A bare identifier: a const, or an enum member the switch's type declares. */
-  | {
-      readonly kind: "identifier";
-      readonly name: string;
-      /** The name as a use of it is written, when a binding resolves it */
-      readonly resolved: string | null;
-    }
   /**
-   * `this.LIMIT` or `global.LIMIT` (#1629): the const its root binds, as
-   * written by the planner. Never the switch enum's member, which a bare
-   * label may be -- the root already said where the name lives.
+   * A single name, as the planner writes it: a const's value, the member of
+   * the switch's enum a bare name stands for, or a header's constant
    */
-  | { readonly kind: "rooted"; readonly code: string }
+  | { readonly kind: "named"; readonly code: string }
   /** An integer or hex literal, with the minus that may precede it. */
   | {
       readonly kind: "numeric";

@@ -1,0 +1,69 @@
+// test-error
+// test-adr: 044
+// E0868: a negative divisor of an unsigned value, in each context and each
+// position. It is judged at the division: a condition, a switch, a shift's
+// count, a bit index and a cast give the division no unsigned destination.
+#include "negative-divisor.h"
+
+u32 dividend <- 7;
+mut u32 count <- 7;
+
+// file scope and a scope's variable
+u32 fileRest <- dividend % -3;
+
+scope Meter {
+    u32 scopeRest <- dividend % -3;
+
+    public u32 perMinus() {
+        return count / -3 + scopeRest;
+    }
+}
+
+void positions(u8 small, i32 low, f32 real) {
+    // NEGATIVE CONTROLS: signed, floating, and a positive divisor of any size
+    i32 signedQuotient <- low / -3;
+    f32 floating <- real / -3.0;
+    u8 past <- small / 300;
+    i32 widened <- (i32)small[0, 8] % -3;
+
+    // Conditions
+    if (count / -3 > 1) {
+        count <- 1;
+    }
+    while (count % -3 > 9) {
+        count <- 1;
+    }
+    u32 chosen <- (small % -3 = 1) ? 1 : 2;
+    switch (small % -3) {
+        case 1 {
+            count <- 1;
+        }
+        default {
+            count <- 2;
+        }
+    }
+
+    // Other positions
+    u32 shifted <- count << (small % -3);
+    bool bit <- count[small % -3];
+    u32 converted <- (u32)(count / -3);
+    count /<- -3;
+    count %<- -3;
+    bool divided <- safe_div(count, small, -3, 1);
+    bool reduced <- safe_mod(count, small, -3, 1);
+
+    // Other spellings of a negative number
+    u32 grouped <- count / (-3);
+    u32 folded <- count / (1 - 4);
+    u32 chained <- count / 2 / -3;
+    u32 expanded <- count / -THREE;
+}
+
+u32 main() {
+    u32 quotient <- count / -3;
+    for (mut u32 i <- count / -3; i < 9; i +<- 1) {
+        count +<- 1;
+    }
+    u32 metered <- Meter.perMinus();
+    return quotient + metered + fileRest;
+}

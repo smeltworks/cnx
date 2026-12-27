@@ -2,6 +2,7 @@ import TYPE_MAP from "./types/TYPE_MAP";
 import CallExprUtils from "./CallExprUtils";
 import type TArgumentForm from "./types/TArgumentForm";
 import type TArgumentShape from "./types/TArgumentShape";
+import type IPlannedArgument from "./types/IPlannedArgument";
 
 /** Parameter types a string's element is not cast to a pointer of */
 const NOT_CAST_TO = new Set(["float", "double", "bool", "void"]);
@@ -127,6 +128,21 @@ class ArgumentForm {
    */
   static isBuilt(form: TArgumentForm | null): boolean {
     return form?.kind === "string-built" || form?.kind === "array-temp";
+  }
+
+  /**
+   * ADR-049 (#1414): whether `planned` passes the argument's object itself --
+   * its address to a C pointer parameter, or the name or lvalue bound by
+   * reference -- rather than a value read from it. Such an argument is no
+   * load: the callee reaches the object, and an atomic load would leave it
+   * nothing to point at.
+   */
+  static passesItsObject(planned: IPlannedArgument): boolean {
+    return (
+      planned.cForm === "address-of" ||
+      planned.form?.kind === "identifier" ||
+      planned.form?.kind === "lvalue"
+    );
   }
 
   /** The C type `form` writes, or null */

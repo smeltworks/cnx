@@ -63,8 +63,14 @@ u32 readFlag() { return statusFlag; }
 `);
     // The .c defines it volatile; a declaration that drops the qualifier is a
     // "conflicting type qualifiers" error once the .c includes the header.
-    expect(code).toContain("volatile uint32_t statusFlag");
-    expect(headerCode).toContain("volatile");
+    // The two also write the qualifiers in one order (#2820): the definition
+    // wrote `const volatile` and the declaration `volatile const`.
+    const definition = /^(.*)uint32_t statusFlag = 0U;$/m.exec(code)?.[1];
+    const declaration = /^extern (.*)uint32_t statusFlag;$/m.exec(
+      headerCode,
+    )?.[1];
+    expect(definition).toBe("volatile const ");
+    expect(declaration).toBe(definition);
   });
 
   it("declares a string constant with its C type, not the cnx type", async () => {

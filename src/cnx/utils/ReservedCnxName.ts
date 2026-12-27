@@ -69,6 +69,15 @@ class ReservedCnxName {
   }
 
   /**
+   * MISRA C:2012 Rule 17.8 (#2817): the local a `mut` C string parameter is
+   * copied into on entry, e.g. `cnx_copied_name`. No other family's second
+   * word is `copied`.
+   */
+  static copiedParameter(parameterCName: string): string {
+    return `${ReservedCnxName.PREFIX}copied_${parameterCName}`;
+  }
+
+  /**
    * ADR-044 (#1790): an overflow helper of either family, `cnx_wrap_div_i32`.
    *
    * The clamp family already conformed before ADR-063 part 2; both families
@@ -127,6 +136,15 @@ class ReservedCnxName {
    */
   static enumRunsTable(enumCName: string): string {
     return `${ReservedCnxName.PREFIX}enum_runs_${enumCName}`;
+  }
+
+  /**
+   * ADR-049 (#1414): the load of an atomic value wider than the target's
+   * word, by its C type, `cnx_atomic_load_uint64_t`; a C type of more than
+   * one word (`unsigned long long`) is joined by underscores
+   */
+  static atomicLoadHelper(cType: string): string {
+    return `${ReservedCnxName.PREFIX}atomic_load_${cType.trim().split(/\s+/).join("_")}`;
   }
 
   /** #2207: the copy every string written from another string goes through, `cnx_string_copy` */

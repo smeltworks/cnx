@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import ITools from "./types/ITools";
 import ITestOptions from "./types/ITestOptions";
 import IValidationResult from "./types/IValidationResult";
+import type IExpectedDiagnostic from "./types/IExpectedDiagnostic";
 import ITestResult from "./types/ITestResult";
 import type TTestMode from "./types/TTestMode";
 import type IModeResult from "./types/ITestMode";
@@ -29,6 +30,7 @@ import TestMarkers from "./TestMarkers";
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import CaughtError from "../src/cnx/utils/CaughtError";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
+import ProgramTarget from "./ProgramTarget";
 import TargetMatrix from "./TargetMatrix";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import type ICliDiagnostic from "./types/ICliDiagnostic";
@@ -42,11 +44,13 @@ import IncludeDiscovery from "../src/cnx/PARSE/1-Discover/IncludeDiscovery";
 import IncludeResolver from "../src/cnx/PARSE/1-Discover/IncludeResolver";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
+import DiagnosticManifest from "./diagnostics/DiagnosticManifest";
 import FixtureFiles from "./headers/FixtureFiles";
 import CliDiagnostics from "./utils/CliDiagnostics";
 import CompileCheck from "./utils/CompileCheck";
 import CompilerEnvironment from "./utils/CompilerEnvironment";
 import FixtureProgram from "./utils/FixtureProgram";
+import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 import ToolProcess from "./utils/ToolProcess";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 import TranspilerLaunch from "./utils/TranspilerLaunch";
@@ -137,6 +141,26 @@ function renderDiagnostic(
   const entry = relative(root, entryPath);
   const where = e.file !== undefined && e.file !== entry ? `${e.file}:` : "";
   return `${where}${e.line}:${e.column} ${e.message}`;
+}
+
+/**
+ * Reads back what `renderDiagnostic` wrote: the diagnostics of an
+ * `.expected.error`, in their order. The help under one has no position of its
+ * own and is left out.
+ */
+function readDiagnostics(snapshot: string): IExpectedDiagnostic[] {
+  return snapshot.split("\n").flatMap((text) => {
+    const start = /^(?:(\S+?):)?(\d+):(\d+)/.exec(text);
+    if (start === null) return [];
+    return [
+      {
+        file: start[1] ?? null,
+        line: Number(start[2]),
+        column: Number(start[3]),
+        codes: DiagnosticManifest.named(DiagnosticManifest.parseCodes(text)),
+      },
+    ];
+  });
 }
 
 /**
@@ -264,6 +288,10 @@ function transpileViaCli(
 
 class TestUtils {
   private static transpilerBundle: string | undefined;
+  private static readonly fixtureIncludeDirs = new Map<
+    string,
+    readonly string[]
+  >();
 
   /**
    * The transpiler bundle every fixture runs through, built first when
@@ -286,8 +314,8 @@ class TestUtils {
    * ADR-049: every program names a target. A fixture that pins none runs for
    * the build machine; `// test-no-target` opts out, for fixtures about where
    * the target comes from. A pin still decides -- source outranks the option.
-   * One function, so the harness, the format-fidelity gate, the matrix's
-   * provenance run and the C++ snapshot generator cannot disagree.
+   * One function, so the harness and the matrix's provenance run cannot
+   * disagree.
    */
   static harnessTarget(source: string): string | undefined {
     return TestMarkers.has("test-no-target", source)
@@ -435,6 +463,13 @@ class TestUtils {
     return ["c", "cpp"]; // Default: both modes
   }
 
+  /** Where a fixture's diagnostics are asserted, if it asserts any */
+  static expectedErrorPath(cnxFile: string): string {
+    return `${cnxFile.replace(/\.test\.cnx$/, "")}.expected.error`;
+  }
+
+  static readDiagnostics = readDiagnostics;
+
   /**
    * Get expected file paths for a given mode
    */
@@ -460,9 +495,10 @@ class TestUtils {
     compiler: string;
     stdFlag: string;
   } {
-    return mode === "cpp"
-      ? { compiler: "g++", stdFlag: "-std=c++14" }
-      : { compiler: "gcc", stdFlag: "-std=c99" };
+    return {
+      compiler: mode === "cpp" ? "g++" : "gcc",
+      stdFlag: `-std=${LANGUAGE_STANDARDS[mode]}`,
+    };
   }
 
   /**
@@ -509,7 +545,19 @@ class TestUtils {
    * was being compiled against an include path its own contract does not use.
    */
   static fixtureCompileFlags(sourceRootDir: string, rootDir: string): string[] {
-    return ["-Wno-main", "-I", includeFolder(rootDir), "-I", sourceRootDir];
+    let projectIncludes = TestUtils.fixtureIncludeDirs.get(sourceRootDir);
+    if (projectIncludes === undefined) {
+      projectIncludes = ProgramTarget.projectIncludeDirs(sourceRootDir);
+      TestUtils.fixtureIncludeDirs.set(sourceRootDir, projectIncludes);
+    }
+    return [
+      "-Wno-main",
+      "-I",
+      includeFolder(rootDir),
+      "-I",
+      sourceRootDir,
+      ...projectIncludes.flatMap((folder) => ["-I", folder]),
+    ];
   }
 
   /**
@@ -562,15 +610,6 @@ class TestUtils {
     strict: boolean,
   ): IValidationResult {
     const compilerConfig = TestUtils.getCompilerConfig(mode);
-    // The vendored CMSIS-Core header, configured as every C++ Cortex build
-    // must: CMSIS's own startup helper (`__cmsis_start`) is not valid C++
-    // under GCC 13, in CMSIS 5.9.0 and 6.1.0 alike, and `__PROGRAM_START` is
-    // CMSIS's documented hook for a project that supplies its own startup.
-    // It removes only that helper; every intrinsic generated code calls stays.
-    // What a user is told about it is #1763.
-    const cmsis = toolchain.cmsisCore
-      ? ["-I", TargetMatrix.cmsisIncludeDir(PROJECT_ROOT), "-D__PROGRAM_START"]
-      : [];
     // Nobody reads the object. But ccache, which many developers have before
     // their compilers, cannot keep one that goes to /dev/null, and finds that
     // out by compiling a second time.
@@ -590,7 +629,7 @@ class TestUtils {
           toolchain,
         ),
         "-Werror",
-        ...cmsis,
+        ...TargetMatrix.cmsisArguments(toolchain),
         ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
         tuFile,
       ],
@@ -867,6 +906,24 @@ class TestUtils {
     }
     const transpile = readTranspile(run, mirrored, cppMode);
     return { mirror, mirrored, root, transpile };
+  }
+
+  /**
+   * The GCC toolchain of a program whose target is an inline description, or
+   * why it has none. The transpiler's report names that target `inline` and
+   * gives none of its facts, so they are read from the program.
+   */
+  private static inlineToolchain(
+    cnxFile: string,
+    source: string,
+    catalog: TargetMatrix["catalog"],
+  ): IGccToolchain | string {
+    const compiler = ProgramTarget.compilerOf(
+      cnxFile,
+      TestUtils.harnessTarget(source),
+      catalog,
+    );
+    return typeof compiler === "string" ? compiler : compiler.toolchain;
   }
 
   /**
@@ -1767,15 +1824,7 @@ class TestUtils {
           xfails,
           tools.matrix,
           reported.name === RunTarget.INLINE_NAME
-            ? tools.matrix.toolchainForInline([
-                ...TestUtils.findHelperCnxFiles(cnxFile, source).map(
-                  (helper) => ({
-                    sourcePath: helper,
-                    source: readFileSync(helper, "utf-8"),
-                  }),
-                ),
-                { sourcePath: cnxFile, source },
-              ])
+            ? TestUtils.inlineToolchain(cnxFile, source, tools.matrix.catalog)
             : tools.matrix.toolchainFor(reported.name),
         ),
       );
@@ -1870,7 +1919,7 @@ class TestUtils {
     }
 
     const basePath = cnxFile.replace(/\.test\.cnx$/, "");
-    const expectedErrorFile = basePath + ".expected.error";
+    const expectedErrorFile = TestUtils.expectedErrorPath(cnxFile);
 
     // Determine which modes to run (default: BOTH C and C++)
     const modes = TestUtils.getTestModes(source);

@@ -36,14 +36,14 @@ uint8_t CommandHandler__setValue(ConstCond__Config* cfg, const uint32_t val) {
 }
 
 uint8_t CommandHandler__enable(ConstCond__Config* cfg) {
-    cfg->enabled = true;
+    cfg->enabled = !false;
     return 0U;
 }
 
 // BUG: Declaration first, reassignment with modifying call inside if
 // This pattern triggers issue #565 - the reassignment's RHS isn't walked for calls
 void handleEnableSpn(ConstCond__Config* config) {
-    const bool enable = true;
+    const bool enable = !false;
     uint8_t errorCode = 0U;
     if (enable == true) {
         errorCode = CommandHandler__setValue(config, 42U);
@@ -54,7 +54,7 @@ void handleEnableSpn(ConstCond__Config* config) {
 
 // Variant: reassignment inside else branch
 void handleElseBranch(ConstCond__Config* config) {
-    const bool enable = false;
+    const bool enable = !true;
     uint8_t errorCode = 0U;
     if (enable == true) {
         errorCode = 1U;
@@ -83,7 +83,7 @@ void handleForLoop(ConstCond__Config* config) {
 
 // Control case: declaration with modifying call (this already works)
 void handleDeclaration(ConstCond__Config* config) {
-    const bool enable = true;
+    const bool enable = !false;
     if (enable == true) {
         const uint8_t errorCode = CommandHandler__setValue(config, 42U);
     }
@@ -98,19 +98,19 @@ void handleTopLevel(ConstCond__Config* config) {
 int main(void) {
     ConstCond__Config cfg = {0};
     cfg.value = 0U;
-    cfg.enabled = false;
+    cfg.enabled = !true;
     handleEnableSpn(&cfg);
     if (cfg.value != 42) {
         return 1U;
     }
     cfg.value = 0U;
-    cfg.enabled = false;
+    cfg.enabled = !true;
     handleElseBranch(&cfg);
     if (cfg.enabled != true) {
         return 2U;
     }
     cfg.value = 0U;
-    cfg.enabled = false;
+    cfg.enabled = !true;
     handleWhileLoop(&cfg);
     if (cfg.value != 100) {
         return 3U;

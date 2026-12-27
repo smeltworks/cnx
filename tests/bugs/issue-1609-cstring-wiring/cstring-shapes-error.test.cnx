@@ -1,0 +1,54 @@
+// test-error
+// test-adr: 029
+// #1609 / ADR-046, ADR-071: the other half of cstring-shapes.test.cnx. Each of
+// these functions was accepted, and the C did not compile. The first three were
+// compared by the pointee's name alone, `onReport` at the string's buffer, and
+// an array of C strings by no rule. `relabel`, in another file, was reported in
+// that file as well, for the wrong reason.
+#include "cstring-shapes.h"
+#include "relabel-library.cnx"
+
+void onText(cstring text) {}
+
+string<8> onReport(cstring text) {
+    return "ok";
+}
+
+void onTexts(cstring[2] texts) {}
+
+void onSlots(mut cstring[2] slots) {
+    slots[0] <- slots[1];
+}
+
+i32 main() {
+    hear_volatile(onText);
+    hear_rows(onText);
+    hear_done(onText);
+    hear_report(onReport);
+    hear_text(onTexts);
+    u32 readOnly <- hear_slots(onTexts);
+    hear_texts(onSlots);
+    hear_fixed(onSlots);
+    hear_writes(relabel);
+
+    // An array typedef: `char*`, `const char (*)[16]`, `const char**` and
+    // `const char* const*`
+    hear_buffer(onText);
+    hear_lines(onText);
+    u32 named <- hear_names(onTexts);
+    hear_held(onSlots);
+    u32 cleared <- hear_polled(clear_line);
+
+    // Controls: each is the callback's own type
+    hear_text(onText);
+    hear_text(relabel);
+    u32 labelled <- hear_label(onReport);
+    hear_texts(onTexts);
+    hear_fixed(onTexts);
+    u32 moved <- hear_slots(onSlots);
+    hear_line(onText);
+    hear_held(onTexts);
+    u32 renamed <- hear_names(onSlots);
+    u32 polled <- hear_polled(poll_line);
+    return 0;
+}

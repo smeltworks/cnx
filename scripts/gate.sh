@@ -7,7 +7,11 @@
 # `docs:throw-citations:check`. This is that missing alias.
 #
 # Runs everything and summarizes rather than stopping at the first failure:
-# when you are chasing green you want the whole list, not one line of it.
+# when you are chasing green you want the whole list, not one line of it. A push
+# needs only yes or no, so the pre-push hook passes --stop-at-first-failure.
+#
+# The hook has no list of its own (#1704). A pass is recorded for the commit it
+# ran on (scripts/gate-record.sh), and pushing that commit runs nothing again.
 #
 # It runs at the lowest priority and starts at most CNX_JOBS jobs at once, so
 # the machine stays usable. CNX_JOBS defaults to the number of physical
@@ -23,14 +27,11 @@
 # `one_at_a_time` when it writes to the tree or to dist/, or when it starts
 # CNX_JOBS workers itself.
 #
-# Every npm script CI runs that this file deliberately does NOT run is listed
-# below, with its reason. `npm run gate:roster:check` reads these lines, so a
-# check added to `pr-checks.yml` and forgotten here fails the lint job rather
-# than going unnoticed -- which is how `headers:standalone:check` sat outside
-# the roster.
-#
-# not-in-gate: antlr:all  regenerates the parser; CI runs it in `build`, and the
-#              working-tree check below catches a stale one
+# This file runs every npm script CI runs. One it deliberately did not run would
+# be listed here, as `not-in-gate:`, the script and the reason.
+# `npm run gate:roster:check` reads those lines, so a check added to
+# `pr-checks.yml` and forgotten here fails the lint job rather than going
+# unnoticed -- which is how `headers:standalone:check` sat outside the roster.
 #
 # Sonar and Deploy Coverage need tokens and run no npm script, so they are not
 # npm scripts to exclude -- they never enter the comparison.
@@ -38,8 +39,19 @@
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT" || exit 1
 
+# #2563: in a checkout that `npm ci` never ran in, every check fails for a reason
+# that does not name this one.
+if [ ! -x node_modules/.bin/tsx ]; then
+  echo "This checkout is not installed (no node_modules/.bin/tsx). Run: npm ci" >&2
+  exit 1
+fi
+
 source scripts/gate-runner.sh
-gate_begin
+source scripts/gate-record.sh
+gate_begin "$@"
+
+COMMIT="$(checked_out_commit)"
+forget_gate_pass "$COMMIT"
 
 # The transpiler's cache outlives a gate run, and only a new version of its
 # format or of the package discards it. So after a change to a C or C++ collector
@@ -52,7 +64,7 @@ drop_transpiler_cache() {
 }
 export -f drop_transpiler_cache # for the check below that runs in a shell of its own
 
-# For every check, since format:fidelity and coverage:matrix:check transpile too.
+# For every check, since coverage:matrix:check transpiles too.
 drop_transpiler_cache || exit 1
 
 echo -e "${BLUE}=== cnx full gate (every CI check that runs locally) ===${NC}"
@@ -61,16 +73,19 @@ echo "At most $CNX_JOBS jobs at once, at low priority. CNX_JOBS changes the numb
 # First: prettier:check and format:fidelity load prettier-plugin/dist, and a
 # stale copy would have them check the plugin as it used to be.
 one_at_a_time "Build"
+# Writes the parser in place, so `working tree clean` below catches one that is
+# older than its grammar. Before the build, which bundles it.
+run_check "Build"             "antlr:all"                    npm run antlr:all
 run_check "Build"             "build"                        npm run build
 
 # The longest first: the group ends when its slowest check does, so a long check
 # that starts late is time added.
 side_by_side "Side by side"
-run_check "Format Fidelity"   "format:fidelity"              npm run format:fidelity
 run_check "Static Analysis"   "coverage:matrix:check"        npm run coverage:matrix:check
 run_check "Static Analysis"   "knip"                         npx knip
 run_check "Static Analysis"   "prettier:check"               npm run prettier:check
 run_check "Static Analysis"   "unused-code:check"            npm run unused-code:check
+run_check "Format Fidelity"   "format:fidelity"              npm run format:fidelity
 run_check "Static Analysis"   "depcruise"                    npm run depcruise
 run_check "Static Analysis"   "parse-tree:check"             npm run parse-tree:check
 run_check "Static Analysis"   "layout:check"                 npm run layout:check
@@ -78,7 +93,7 @@ run_check "Static Analysis"   "cspell:check"                 npm run cspell:chec
 run_check "Build"             "typecheck"                    npm run typecheck
 run_check "Build"             "typecheck (scripts)"          npm run typecheck:scripts
 run_check "Static Analysis"   "plan-render-state:check"      npm run plan-render-state:check
-run_check "Grammar Coverage"  "coverage:grammar:check"       npm run coverage:grammar:check -- --threshold 80
+run_check "Grammar Coverage"  "coverage:grammar:check"       npm run coverage:grammar:check
 run_check "Static Analysis"   "docs:misra-guards:check"      npm run docs:misra-guards:check
 run_check "Static Analysis"   "plugin:test"                  npm run plugin:test
 run_check "Build"             "typecheck (prettier-plugin)"  npx tsc --noEmit -p prettier-plugin/tsconfig.json
@@ -115,7 +130,7 @@ run_check "CLI Tests"         "cli smoke"                    node --import tsx s
 # check leaves a freshly built bundle behind for the checks after it.
 run_check "CLI Tests"         "test:fresh-bundle"            npm run test:fresh-bundle
 # After the suite: both read the files it regenerated.
-run_check "C Static Analysis" "validate:c"                   npm run validate:c
+run_check "C Static Analysis" "validate:c"                   npm run validate:c -- --require-all
 run_check "Integration Tests" "headers:standalone:check"     npm run headers:standalone:check
 
 # Mirrors the Verify Clean job: the suite regenerates .test.c/.test.h, and a
@@ -127,7 +142,9 @@ run_check "Integration Tests" "headers:standalone:check"     npm run headers:sta
 # could not see -- which is how that command came to be wrong twice in ways that
 # cancelled: it counted the function definition and missed this.
 # Last, with nothing beside it: it reports on what every other check left.
+export -f uncommitted_changes # for the check below that runs in a shell of its own
 run_check "Verify Clean" "working tree clean" \
-  bash -c 'DIRTY="$(git status --porcelain)"; [ -z "$DIRTY" ] || { echo "$DIRTY"; echo "-- $(echo "$DIRTY" | wc -l) entries; run: git status"; exit 1; }'
+  bash -c 'DIRTY="$(uncommitted_changes)" || exit 1; [ -z "$DIRTY" ] || { echo "$DIRTY"; echo "-- $(echo "$DIRTY" | wc -l) entries; run: git status"; exit 1; }'
 
-gate_finish
+gate_finish || exit 1
+record_gate_pass "$COMMIT"

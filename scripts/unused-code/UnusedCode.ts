@@ -19,10 +19,34 @@
  */
 
 import IUnusedFinding from "../types/IUnusedFinding";
+import TrackedFiles from "../utils/TrackedFiles";
 
 class UnusedCode {
   /** `tsc` diagnostic codes for "declared but never read". */
   private static readonly UNUSED_CODES = ["TS6133", "TS6138", "TS6196"];
+
+  /**
+   * Every TypeScript program in the repository, discovered rather than listed.
+   *
+   * CI typechecks three -- `tsconfig.json`, `tsconfig.scripts.json` and
+   * `prettier-plugin/tsconfig.json` -- and a hand-written copy here was already
+   * short the third, so the detector never ran on the plugin at all, the one
+   * #1580 then deleted 45 dead lines from.
+   *
+   * Asking git means a fourth program is covered the day it is added, where a
+   * fourth entry in a list is remembered or it is not. The disk holds more: a
+   * clone below an ignored folder, or below `.git/`, brings its own programs,
+   * and their findings are not this repository's.
+   */
+  static projects(rootDir: string): string[] {
+    const found = TrackedFiles.list(rootDir, [":(glob)**/tsconfig*.json"]);
+    if (found.length === 0) {
+      throw new Error(
+        "No tsconfig found: the check would silently cover nothing.",
+      );
+    }
+    return found;
+  }
 
   /**
    * Every directory ANTLR writes into, taken from the `antlr*` scripts' `-o`.

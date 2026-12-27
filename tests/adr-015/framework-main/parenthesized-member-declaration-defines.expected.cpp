@@ -5,16 +5,13 @@
 
 #include "parenthesized-member-declaration-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/quilting.cpp calls piece() and then bind() again and again. Its class
 // Quilt declares a member function piece(), its name in parentheses, as `void
 // (piece)(void);`, which C++ reads as `void piece(void);`: Quilt's own, not
 // the program's, so no use in the file but the entry's names the program's
 // piece(), and bind() runs after piece() defines what bind() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

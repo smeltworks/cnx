@@ -1,0 +1,42 @@
+// test-cpp-only
+// test-execution
+// test-no-warnings
+// #1609: a literal takes the suffix of the parameter it is written for, and an
+// overload set has several. `begin(5U)` fits neither `begin(uint8_t)` nor
+// `begin(int)` exactly, so C++ called it ambiguous: where an overload takes an
+// `int` and none an `unsigned int`, the literal is the `int` it is.
+#include "bus.hpp"
+
+i32 main() {
+    mut Bus bus;
+
+    mut i32 got <- bus.begin(5);
+    if (got != 205) {
+        return 1;
+    }
+    got <- bus.begin(0x10);
+    if (got != 216) {
+        return 2;
+    }
+    got <- pick(7);
+    if (got != 707) {
+        return 3;
+    }
+
+    // CONTROLS: an exact overload for the suffixed literal, a typed literal
+    // and a function that is not overloaded
+    got <- bus.speed(9);
+    if (got != 300) {
+        return 4;
+    }
+    u8 small <- 6;
+    got <- bus.begin(small);
+    if (got != 106) {
+        return 5;
+    }
+    got <- bus.open(8);
+    if (got != 508) {
+        return 6;
+    }
+    return 0;
+}

@@ -34,7 +34,7 @@ uint32_t getValue(void) {
 }
 
 bool checkValue(void) {
-    return true;
+    return !false;
 }
 
 int main(void) {

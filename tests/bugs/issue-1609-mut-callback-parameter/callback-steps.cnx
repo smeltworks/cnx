@@ -1,0 +1,12 @@
+// The steps mut-callback.test.cnx chooses between, and one choice made here
+u32 step(u32 value) {
+    return value + 1;
+}
+
+u32 twice(u32 value) {
+    return value * 2;
+}
+
+void restore(mut step handler) {
+    handler <- step;
+}

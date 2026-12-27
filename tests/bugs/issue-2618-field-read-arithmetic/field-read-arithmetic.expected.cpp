@@ -77,17 +77,17 @@ uint8_t addPlain(const uint8_t v) {
 }
 
 bool decrementedNarrow(const Nibbles& p) {
-    bool taken = false;
+    bool taken = !true;
     if ((cnx_clamp_sub_u8(((p >> 0) & 0xFU), 1)) > 5) {
-        taken = true;
+        taken = !false;
     }
     return taken;
 }
 
 bool decrementedWide(const WideNibbles& p) {
-    bool taken = false;
+    bool taken = !true;
     if ((cnx_clamp_sub_u8(((p >> 0) & 0xFU), 1)) > 5) {
-        taken = true;
+        taken = !false;
     }
     return taken;
 }

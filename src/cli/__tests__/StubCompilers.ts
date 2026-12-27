@@ -13,7 +13,10 @@ import {
 import { join } from "node:path";
 
 class StubCompilers {
-  /** What a Preprocessor asks before it reads a header whose own include is found nowhere */
+  /** The question which directories a compiler searches */
+  static readonly SEARCH_LIST = "-E -Wp,-v -";
+
+  /** The question asked before a header whose own include is found nowhere is read */
   static readonly OPENED_PATHS = "-fno-canonical-system-headers -E -x c -";
 
   /** The `PATH` before any test put a stub on it */
@@ -60,14 +63,24 @@ class StubCompilers {
    * stub first there it would run the stub again, without end, inside a
    * synchronous spawn no test timeout can interrupt. The marker makes that a
    * failure instead.
+   *
+   * It fails on the question `refused`, if there is one.
    */
-  aroundGcc(path: string, version: string, modified?: number): void {
+  aroundGcc(
+    path: string,
+    version: string,
+    modified?: number,
+    refused?: string,
+  ): void {
     StubCompilers.script(
       path,
       [
         'if [ -n "$CNX_STUB_GCC" ]; then echo "the stub gcc ran itself" >&2; exit 1; fi',
         "export CNX_STUB_GCC=1",
         `case "$*" in *--version*|*-Wp,-v*|"${StubCompilers.OPENED_PATHS}") echo "$*" >> "${this.log}";; esac`,
+        ...(refused === undefined
+          ? []
+          : [`if [ "$*" = "${refused}" ]; then exit 1; fi`]),
         `if [ "$1" = "--version" ]; then echo "${version}"; exit 0; fi`,
         `PATH="${StubCompilers.machinePath}" exec gcc "$@"`,
       ],

@@ -5,15 +5,12 @@
 
 #include "later-declarator-initializer-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/wedging.cpp calls wedge(), this program's, in the initializer of a
 // declarator after another one, as `unsigned int clay = 2, weight = wedge();`
 // does: the declaration runs it, so slip() runs after wedge() defines what
 // slip() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

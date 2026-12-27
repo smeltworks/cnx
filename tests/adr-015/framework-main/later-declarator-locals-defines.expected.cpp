@@ -5,7 +5,6 @@
 
 #include "later-declarator-locals-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/shipyard.c, a C file, calls rivet() and then, again and again,
 // careen(), after a block whose declaration declares, past its first
@@ -14,9 +13,7 @@
 // without a pointer's mark, so each local is the block's own: the calls
 // are the program's, and careen() runs after rivet() defines what
 // careen() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

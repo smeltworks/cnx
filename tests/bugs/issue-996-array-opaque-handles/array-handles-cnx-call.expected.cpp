@@ -5,7 +5,6 @@
 
 #include "array-handles-cnx-call.test.hpp"
 
-// test-transpile-only
 // test-adr: 030
 // Issue #996: Array of opaque handles — cnx function call path.
 //

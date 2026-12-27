@@ -1,0 +1,75 @@
+// test-execution
+// Through a C function pointer, an object is passed by its address where the
+// parameter is a pointer, as a call that names the function passes it. cnx
+// passed the object itself: gcc refused the struct, and a number became the
+// pointer.
+#include "links.h"
+
+u32 main() {
+    mut spot_t at <- { x: 1 };
+    mut u32 total <- 0;
+    mut dev_t device <- links_open();
+    links_move(at);
+    links_count(total);
+    if (at.x != 2 || total != 2) {
+        return 1;
+    }
+    if (links.move != C_NULL) {
+        links.move(at);
+    }
+    if (links_hook != C_NULL) {
+        links_hook(at);
+    }
+    if (at.x != 4) {
+        return 2;
+    }
+    if (links.count != C_NULL) {
+        links.count(total);
+    }
+    if (links_hooks[1] != C_NULL) {
+        links_hooks[1](total);
+    }
+    if (total != 6) {
+        return 3;
+    }
+    mut spot_t[2] spots <- [{ x: 1 }, { x: 5 }];
+    if (links.move != C_NULL) {
+        links.move(spots[1]);
+    }
+    total <- 0;
+    if (links.read != C_NULL) {
+        total <- links.read(spots[1]);
+    }
+    if (total != 6) {
+        return 4;
+    }
+    if (links.speed != C_NULL) {
+        total <- links.speed(device);
+    }
+    if (total != 4) {
+        return 5;
+    }
+    if (links.next != C_NULL) {
+        links.next(device);
+    }
+    if (links.speed != C_NULL) {
+        total <- links.speed(device);
+    }
+    if (total != 9) {
+        return 6;
+    }
+    u32[2] values <- [3, 4];
+    if (links.sum != C_NULL) {
+        total <- links.sum(values);
+    }
+    if (total != 7) {
+        return 7;
+    }
+    if (links.value != C_NULL) {
+        total <- links.value(at);
+    }
+    if (total != 4) {
+        return 8;
+    }
+    return 0;
+}

@@ -8,6 +8,8 @@ interface IUnitRun {
   readonly file: string;
   /** What else what is read of it depends on, as JSON: it keys the cache */
   readonly key: readonly unknown[];
+  /** Stops its compiler, when nothing asks what is read of it any more */
+  readonly stop: AbortSignal;
 }
 
 export default IUnitRun;

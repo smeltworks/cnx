@@ -72,7 +72,7 @@ int main(void) {
     if (temps[2U] != 25) {
         return 12U;
     }
-    const bool flags[3] = {true, false, true};
+    const bool flags[3] = {!false, !true, !false};
     if (flags[0U] != true) {
         return 13U;
     }

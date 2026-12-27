@@ -1,15 +1,14 @@
-#!/bin/sh
+#!/bin/bash
 # How much of the machine the checks may take: the lowest priority, and one job
 # per physical core unless CNX_JOBS names a number. Decided here once, for the
-# gate and for the pre-push hook.
+# gate, which the pre-push hook runs too.
 #
 # The priority is what keeps the machine usable: a program at normal priority
 # gets nearly all of a core it shares with a check. It does nothing for a program
 # whose core has a check on its other thread, so the jobs stop at one per core.
 #
 # Sourced, from the root of an installed checkout, because reading CNX_JOBS needs
-# tsx. POSIX sh, because husky runs the hook as `sh -e`, and that sh is dash on
-# Debian and Ubuntu.
+# tsx.
 
 # What CNX_JOBS allows, or every available core when it is unset. JobLimit.ts is
 # the one reader of the setting, so a value that a check would refuse is refused
@@ -25,20 +24,33 @@ job_limit() {
     }'
 }
 
-# Where Linux says which threads share a core. Named, so that a test can describe
-# another machine.
+# Where Linux says which threads share a core, and which CPUs this process may run
+# on. Named, so that a test can describe another machine.
 cpu_topology=/sys/devices/system/cpu
+process_status=/proc/self/status
 
-# The physical cores, or nothing when the system does not say. The threads of one
-# core all name the same siblings. sysctl answers on macOS.
+# The CPUs this process may run on, one a line: "0-2,8" is 0, 1, 2 and 8. The list
+# can name CPUs that the machine does not have.
+allowed_cpus() {
+  sed -n 's/^Cpus_allowed_list:[[:space:]]*//p' "$process_status" 2>/dev/null |
+    tr ',' '\n' |
+    while IFS=- read -r first last; do
+      seq "$first" "${last:-$first}"
+    done
+}
+
+# The physical cores this process may run on, or nothing when the system does not
+# say. The threads of one core all name the same siblings. sysctl answers on macOS.
 physical_cores() {
-  # Under `sh -e` a failed assignment ends the shell before sysctl is asked.
-  siblings="$(cat "$cpu_topology"/cpu[0-9]*/topology/thread_siblings_list 2>/dev/null)" ||
-    siblings=""
+  siblings="$(
+    for cpu in $(allowed_cpus); do
+      cat "$cpu_topology/cpu$cpu/topology/thread_siblings_list" 2>/dev/null
+    done
+  )"
   if [ -n "$siblings" ]; then
     printf '%s\n' "$siblings" | sort -u | grep -c .
   else
-    sysctl -n hw.physicalcpu 2>/dev/null || true
+    sysctl -n hw.physicalcpu 2>/dev/null
   fi
 }
 
@@ -59,7 +71,7 @@ limit_checks() {
         [ "$checks_cores" -ge 1 ] || checks_cores=1
         ;;
     esac
-    # A process pinned to fewer cores than the machine has keeps to those.
+    # A container's share of the CPUs can be less than the cores it runs on.
     [ "$checks_cores" -ge "$checks_limit" ] || checks_limit="$checks_cores"
   fi
   export CNX_JOBS="$checks_limit"

@@ -43,6 +43,10 @@ const NOTHING: IEmissionFacts = {
   emittedWideCompareExchangeLoop: false,
   wideCompareExchangeSites: [],
   compareExchangeSites: [],
+  atomicLoads: new Map(),
+  wideAtomicLoadSites: [],
+  emittedWideAtomicStore: false,
+  wideAtomicStoreSites: [],
 };
 
 const facts = (over: Partial<IEmissionFacts>): IEmissionFacts => ({

@@ -1,0 +1,9 @@
+// #1414: the atomic values the cross-file fixtures read and store. This
+// file pins the target, so every fixture including it runs for cortex-m7.
+#pragma target cortex-m7
+
+atomic u64 sharedTicks <- 0;
+
+scope Timer {
+    public atomic u64 elapsed <- 0;
+}

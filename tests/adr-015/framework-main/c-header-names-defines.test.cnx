@@ -1,4 +1,3 @@
-// test-transpile-only
 // test-adr: 015
 // core/clock.c, a C file, includes core/gong.h and <sys/stat.h>, which
 // declare gong() and stat(), and calls wind(), which calls gong() and
@@ -9,9 +8,7 @@
 // `using ::gong;`, as a data member of struct dial, and in a declaration
 // noexcept proves a function's. None of them uses the program's gong()
 // either. Each runs only after wind() defines what it reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
 mut u32 ticks;
 

@@ -199,7 +199,7 @@ int main(void) {
     if (i64Result != -1000000000) {
         return 16U;
     }
-    const bool boolVal = true;
+    const bool boolVal = !false;
     const bool boolResult = flipBool(boolVal);
     if (boolVal != true) {
         return 17U;
@@ -222,7 +222,7 @@ int main(void) {
     if (modI32 != -49) {
         return 21U;
     }
-    bool modBool = false;
+    bool modBool = !true;
     toggleBool(modBool);
     if (modBool != true) {
         return 22U;

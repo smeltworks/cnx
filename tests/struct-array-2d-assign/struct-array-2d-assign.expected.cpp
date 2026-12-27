@@ -29,7 +29,7 @@ static inline int16_t cnx_clamp_add_i16(int16_t a, int32_t b) {
 // Tests: 2D struct array member assignment through global prefix (Issue #387)
 /* Scope: StructArr2D */
 
-StructArr2D__TReading readings[4][4] = {{{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}, {{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}, {{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}, {{ .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }, { .value = 0, .timestamp = 0U, .valid = false }}};
+StructArr2D__TReading readings[4][4] = {{{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}, {{ .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }, { .value = 0, .timestamp = 0U, .valid = !true }}};
 
 /* Scope: Test */
 
@@ -42,7 +42,7 @@ uint32_t Test__run(void) {
     if (readings[0U][0U].timestamp != 12345) {
         return 2U;
     }
-    readings[0][0].valid = true;
+    readings[0][0].valid = !false;
     if (readings[0U][0U].valid != true) {
         return 3U;
     }

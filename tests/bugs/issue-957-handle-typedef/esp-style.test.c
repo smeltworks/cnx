@@ -5,7 +5,6 @@
 
 #include "esp-style.test.h"
 
-// test-transpile-only
 // Issue #957: ESP-IDF style handle with no struct definition
 //
 // When typedef is `typedef struct X *Y` and struct X is NEVER defined,

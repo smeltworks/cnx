@@ -11,6 +11,8 @@ interface IAnonymousMemberSpelling {
     readonly pointerLevels: ReadonlyArray<readonly string[]>;
     readonly arrayDimensions: readonly (number | string)[];
     readonly functionPointerParams: string | null;
+    /** What stands around a pointer to a function that returns one */
+    readonly returned?: { readonly before: string; readonly after: string };
     readonly bitWidth?: number | string;
   } | null;
 }

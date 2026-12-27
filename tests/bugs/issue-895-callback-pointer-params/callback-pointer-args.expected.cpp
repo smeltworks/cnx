@@ -50,7 +50,7 @@ int main(void) {
     if (b != 5) {
         return 2U;
     }
-    CBox local = { .val = 0U, .flag = false };
+    CBox local = { .val = 0U, .flag = !true };
     const uint32_t r = viaMutParam(local);
     if (r != 42 || local.val != 42) {
         return 3U;

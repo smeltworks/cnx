@@ -104,7 +104,7 @@ int main(void) {
     if (dist != 7) {
         return 10U;
     }
-    const SimpleStruct__Sensor s1 = { .id = 42U, .temperature = 23.5, .active = true };
+    const SimpleStruct__Sensor s1 = { .id = 42U, .temperature = 23.5, .active = !false };
     if (s1.id != 42) {
         return 11U;
     }

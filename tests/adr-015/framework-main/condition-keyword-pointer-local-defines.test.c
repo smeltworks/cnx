@@ -5,7 +5,6 @@
 
 #include "condition-keyword-pointer-local-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/hatchery.cpp calls incubate(), and then, again and again, a local by
 // the name incubate that each of two conditions declares, and turnEggs().
@@ -15,9 +14,7 @@
 // mark, and its name is its condition's alone: the first call is the
 // program's, and turnEggs() runs after incubate() defines what turnEggs()
 // reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

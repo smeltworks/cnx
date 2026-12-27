@@ -1,0 +1,118 @@
+// test-execution
+// test-no-warnings
+// #2817: a `mut` C string parameter is the pointer by value (ADR-046), so a
+// write to it stays in the function. A function's parameter should not be
+// modified (MISRA C:2012 Rule 17.8), so each function here copies it into a
+// local on entry, and its body reads, writes and takes the address of that.
+// The last two are controls: a read-only parameter is used as it was passed,
+// and a `mut` integer is written through its pointer, so its caller sees it.
+#include "entry-copy.h"
+
+cstring louder <- "louder";
+mut cstring lastSeen <- "init";
+mut cstring label <- "global";
+
+// Hides a file-scope name, so its C name moves, and its local's follows it
+void hide(mut cstring label) {
+    label <- louder;
+    lastSeen <- label;
+}
+
+// Written on one path only
+void choose(mut cstring name, bool loud) {
+    if (loud = true) {
+        name <- louder;
+    }
+    lastSeen <- name;
+}
+
+// Written by C, through its address
+u32 retarget(mut cstring name) {
+    u32 length <- point_elsewhere(name);
+    lastSeen <- name;
+    return length;
+}
+
+// Passed on: the function called writes a copy of its own
+void forward(mut cstring name) {
+    hide(name);
+    lastSeen <- name;
+}
+
+// A block's local of the same name is a variable of its own
+void shadow(mut cstring name) {
+    name <- louder;
+    if (name = "louder") {
+        cstring name <- "inner";
+        lastSeen <- name;
+    }
+}
+
+scope Console {
+    public void show(mut cstring text) {
+        text <- louder;
+        lastSeen <- text;
+    }
+}
+
+// CONTROL
+void note(cstring text) {
+    lastSeen <- text;
+}
+
+// CONTROL
+void grow(mut u32 count) {
+    count +<- 1;
+}
+
+i32 main() {
+    mut cstring spoken <- "ready";
+    hide(spoken);
+    if (lastSeen != "louder") {
+        return 1;
+    }
+    choose(spoken, true);
+    if (lastSeen != "louder") {
+        return 2;
+    }
+    choose(spoken, false);
+    if (lastSeen != "ready") {
+        return 3;
+    }
+    u32 length <- retarget(spoken);
+    if (length != 5) {
+        return 4;
+    }
+    if (lastSeen != "hello") {
+        return 5;
+    }
+    forward(spoken);
+    if (lastSeen != "ready") {
+        return 6;
+    }
+    shadow(spoken);
+    if (lastSeen != "inner") {
+        return 7;
+    }
+    Console.show(spoken);
+    if (lastSeen != "louder") {
+        return 8;
+    }
+    note(spoken);
+    if (lastSeen != "ready") {
+        return 9;
+    }
+    if (label != "global") {
+        return 10;
+    }
+    mut u32 count <- 1;
+    grow(count);
+    if (count != 2) {
+        return 11;
+    }
+    spoken <- louder;
+    if (spoken != "louder") {
+        return 12;
+    }
+    return 0;
+}

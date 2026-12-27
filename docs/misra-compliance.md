@@ -23,17 +23,17 @@ Generated from the transpiler's requirements registry by
 contains, which is why they may read as deviations where a hand-written
 assessment claimed N/A.
 
-| guideline | bears on                                                        | emitted constructs                                                                                                                                                                                          |
-| --------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.1       | baseline, float bit indexing, register layout                   | `stdint fixed-width types, // comments, mixed declarations`; `nullptr, static_cast, reinterpret_cast`; `_Static_assert`; `_Static_assert of offsetof`                                                       |
-| 1.2       | interrupt masking, atomic read-modify-write, struct initializer | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `__atomic_load(), __atomic_compare_exchange()`; `__atomic_load_N(), __atomic_compare_exchange_N() library calls`; `(T){ ... } in C++` |
-| 20.8      | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                       |
-| 20.9      | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                       |
-| 20.14     | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                       |
-| 21.6      | overflow panic (--debug)                                        | `fprintf(stderr, ...), abort()`                                                                                                                                                                             |
-| 21.8      | overflow panic (--debug)                                        | `fprintf(stderr, ...), abort()`                                                                                                                                                                             |
-| Dir 4.3   | interrupt masking                                               | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`                                                                                                                                        |
-| Dir 4.9   | interrupt masking, atomic read-modify-write                     | `noInterrupts()`; `SREG, cli()`; `__LDREXB/H/W, __STREXB/H/W`                                                                                                                                               |
+| guideline | bears on                                                                                   | emitted constructs                                                                                                                                                                                                                                                                                                                                                   |
+| --------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.1       | baseline, float bit indexing, register layout                                              | `stdint fixed-width types, // comments, mixed declarations`; `nullptr, static_cast, reinterpret_cast`; `_Static_assert`; `_Static_assert of offsetof`                                                                                                                                                                                                                |
+| 1.2       | interrupt masking, atomic read-modify-write, atomic load, atomic store, struct initializer | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `__atomic_load(), __atomic_compare_exchange()`; `__atomic_load_N(), __atomic_compare_exchange_N() library calls`; `__atomic_load(), a __atomic_load_N() library call`; `a __atomic_compare_exchange() retry loop that stores the value, through libatomic's __atomic_*_N`; `(T){ ... } in C++` |
+| 20.8      | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                                                                                                                                                                                |
+| 20.9      | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                                                                                                                                                                                |
+| 20.14     | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`; `noInterrupts()`; `SREG, cli()`                                                                                                                                                                                                                                                                |
+| 21.6      | overflow panic (--debug)                                                                   | `fprintf(stderr, ...), abort()`                                                                                                                                                                                                                                                                                                                                      |
+| 21.8      | overflow panic (--debug)                                                                   | `fprintf(stderr, ...), abort()`                                                                                                                                                                                                                                                                                                                                      |
+| Dir 4.3   | interrupt masking                                                                          | `__asm volatile ("MRS %0, primask"), __attribute__((always_inline))`                                                                                                                                                                                                                                                                                                 |
+| Dir 4.9   | interrupt masking, atomic read-modify-write                                                | `noInterrupts()`; `SREG, cli()`; `__LDREXB/H/W, __STREXB/H/W`                                                                                                                                                                                                                                                                                                        |
 
 <!-- END GENERATED: toolchain-guidelines -->
 
@@ -47,7 +47,7 @@ assessment claimed N/A.
 | Rules 1-5        | 3        | 3         | 6       | 0       | 0   | 10           | 1         |
 | Rules 6-10       | 4        | 13        | 9       | 0       | 0   | 7            | 0         |
 | Rules 11-15      | 2        | 12        | 7       | 0       | 1   | 8            | 1         |
-| Rules 16-22      | 6        | 26        | 6       | 0       | 1   | 17           | 1         |
+| Rules 16-22      | 6        | 25        | 7       | 0       | 1   | 17           | 1         |
 
 Counted from the guideline tables below by `npm run docs:toolchain` (157 guidelines).
 
@@ -62,6 +62,24 @@ file via `scripts/batch-validate.ts`. cppcheck emits all MISRA findings at
 `style` severity, so the runner passes `--enable=style` — omitting it makes the
 check a silent no-op (issue #1057).
 
+cppcheck reads each file as C99 and for the target it was generated for. That
+target's own compiler says which macros to define for its architecture and
+where its C library headers are, and a Cortex file gets ARM's CMSIS-Core header.
+The sizes and widths are the host's for every target (#1714).
+
+No generated C file is left out in silence:
+
+- a file whose target has no compiler is not analyzed. It fails the check, or is
+  printed as a `SKIP` when its fixture cannot compile without destroying what it
+  tests, marked `// test-transpile-only` and `// test-uncompilable`;
+- a file that cppcheck stops at, for a syntax error or an unknown macro, fails
+  the check. So does one that it finds no code in. It reads past some broken
+  code without a word, such as a missing header or `#endif`. clang-tidy fails
+  such a file;
+- every run starts with a file that has two known violations. If cppcheck or its
+  addon misses one, the check fails, and no other file is analyzed or
+  remembered.
+
 The failure decision lives in `scripts/misra-baseline.ts`:
 
 - **Generated-only**: cppcheck also flags transitively-included third-party libs
@@ -73,14 +91,15 @@ The failure decision lives in `scripts/misra-baseline.ts`:
   on any **new** rule class. When a rule's issue is fixed, remove its entry from
   `BASELINE` to start enforcing it.
 
-### Files that are skipped
+### Files that are not analyzed again
 
 A file whose last analysis was clean is not analyzed again while nothing that
 analysis depends on has changed:
 
 - the file, and every header it can reach through any `#include`. A header that
   appears earlier in the search counts as a change too;
-- the cppcheck arguments, with the host's data-model macros;
+- the cppcheck arguments, with the host's data-model macros and the macros of
+  the file's target;
 - the installed cppcheck: its version, addons and library configuration, and
   the Python that runs the addons;
 - the code that runs cppcheck, judges its findings with `BASELINE`, and
@@ -89,7 +108,7 @@ analysis depends on has changed:
 The run prints how many files it analyzes and how many are unchanged. A file
 that fails is never remembered, so every run reports it. A file whose text does
 not say which headers it reads, such as one that includes a macro, is always
-analyzed. The addon and dump checks at the start always run.
+analyzed. The file with the known violations is too.
 
 The clean results are in `.cnx/validate-c/misra-clean.json`. A missing or
 damaged one only means more analysis. `npm run validate:c -- --full` analyzes
@@ -163,7 +182,6 @@ fails when such a row has no guard or names one that does not exist
 | 17.5      | none yet: #2320                                                                                      |
 | 17.6      | `validate:c` (cppcheck 17.6)                                                                         |
 | 17.7      | `validate:c` (cppcheck 17.7); E0708 fixture                                                          |
-| 17.8      | `validate:c` (cppcheck 17.8)                                                                         |
 | 18.1      | none yet: #2321                                                                                      |
 | 18.2      | none yet: #2322                                                                                      |
 | 18.3      | none yet: #2323                                                                                      |
@@ -488,16 +506,16 @@ E0929 (ADR-045: a string compares or orders only with a string, and a string com
 
 ## Rule 17 - Functions
 
-| Rule | Description                         | Status        | Reference                                                                                                                       |
-| ---- | ----------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 17.1 | No stdarg.h                         | **By Design** | No variadic functions                                                                                                           |
-| 17.2 | No recursion                        | Partial       | E0423 (ADR-030); a call through the function's own callback type is not detected: #2131                                         |
-| 17.3 | Function declared before use        | **By Design** | Module system                                                                                                                   |
-| 17.4 | All exit paths return value         | Partial       | Some detection                                                                                                                  |
-| 17.5 | Array parameter size                | **By Design** | Arrays have size info                                                                                                           |
-| 17.6 | No `static` in array parameter `[]` | **By Design** | `[static N]` is never emitted                                                                                                   |
-| 17.7 | Return value used or explicit void  | **Enforced**  | E0708 for author-written discards (ADR-070); string lowering calls `cnx_string_copy`, a `void` helper, so it discards no result |
-| 17.8 | Parameter not modified              | **By Design** | ADR-006: pass-by-value                                                                                                          |
+| Rule | Description                         | Status        | Reference                                                                                                                                                                                                                                                                                                                               |
+| ---- | ----------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 17.1 | No stdarg.h                         | **By Design** | No variadic functions                                                                                                                                                                                                                                                                                                                   |
+| 17.2 | No recursion                        | Partial       | E0423 (ADR-030); a call through the function's own callback type is not detected: #2131                                                                                                                                                                                                                                                 |
+| 17.3 | Function declared before use        | **By Design** | Module system                                                                                                                                                                                                                                                                                                                           |
+| 17.4 | All exit paths return value         | Partial       | Some detection                                                                                                                                                                                                                                                                                                                          |
+| 17.5 | Array parameter size                | **By Design** | Arrays have size info                                                                                                                                                                                                                                                                                                                   |
+| 17.6 | No `static` in array parameter `[]` | **By Design** | `[static N]` is never emitted                                                                                                                                                                                                                                                                                                           |
+| 17.7 | Return value used or explicit void  | **Enforced**  | E0708 for author-written discards (ADR-070); string lowering calls `cnx_string_copy`, a `void` helper, so it discards no result                                                                                                                                                                                                         |
+| 17.8 | Parameter not modified              | Partial       | A `mut` parameter is written through a pointer (ADR-006), and a `mut cstring`, whose pointer is the value (ADR-046), through a local copied from it on entry. Still assigned in place: a rebound `mut` opaque handle (#2817) and a `mut` parameter of a C header's typedef (#2138); `validate:c` fails on a generated file that does it |
 
 ---
 

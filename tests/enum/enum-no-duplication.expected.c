@@ -21,9 +21,9 @@ uint8_t Motor__start(void) {
 
 bool Motor__isRunning(void) {
     if (Motor__current == Motor__State__RUNNING) {
-        return true;
+        return !false;
     }
-    return false;
+    return !true;
 }
 
 int main(void) {

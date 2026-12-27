@@ -94,8 +94,10 @@ describe("MisraKey", () => {
   });
 
   describe("the installed cppcheck", () => {
-    function program(name: string, version: string): void {
-      const path = write(`bin/${name}`, `#!/bin/sh\necho '${version}'\n`);
+    /** It takes its version from elsewhere, as a wrapper around one does. */
+    function program(name: string, version: string, more = ""): void {
+      const from = write(`version-of-${name}`, `${version}\n`);
+      const path = write(`bin/${name}`, `#!/bin/sh\ncat '${from}'\n${more}`);
       chmodSync(path, 0o755);
     }
 
@@ -126,7 +128,9 @@ describe("MisraKey", () => {
     });
 
     it.each([
+      ["the program", () => program("cppcheck", "Cppcheck 1", "# new\n")],
       ["its version", () => program("cppcheck", "Cppcheck 2")],
+      ["the Python", () => program("python3", "Python 1", "# new\n")],
       ["the Python version", () => program("python3", "Python 2")],
       [
         "an addon file",

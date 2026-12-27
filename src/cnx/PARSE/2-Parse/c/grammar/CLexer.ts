@@ -837,5 +837,13 @@ export class CLexer extends antlr.Lexer {
         return CLexer.vocabulary;
     }
 
-    private static readonly decisionsToDFA = CLexer._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+    // Written by scripts/parser-tables.ts. ANTLR builds these when the module loads.
+    private static __decisionsToDFA: antlr.DFA[];
+    private static get decisionsToDFA(): antlr.DFA[] {
+        if (!CLexer.__decisionsToDFA) {
+            CLexer.__decisionsToDFA = CLexer._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+        }
+
+        return CLexer.__decisionsToDFA;
+    }
 }

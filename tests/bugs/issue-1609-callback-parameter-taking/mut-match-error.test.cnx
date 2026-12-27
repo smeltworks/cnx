@@ -1,0 +1,153 @@
+// test-error
+// test-adr: 071
+// #1609, #2146: a callback's `mut` is part of its type (ADR-071), and a C
+// callback type states it by how it takes the parameter. A copy has no `mut`
+// form: the write would not reach the caller. A pointer has one exactly where
+// it is not const, however C spells it. But for `unmarkedSlot`, whose type
+// spells its `*`, each was accepted, and gcc refused the pointer to it as
+// incompatible. CONTROLS: taken-as-c-reads-it wires the right form of each
+// pointer, and the `right...` functions here are the right form of each copy.
+#include "callback-parameters.h"
+
+mut u32 seen <- 0;
+
+u32 tick() {
+    return 1;
+}
+
+// C takes a copy
+void copiedCount(mut u32 count) {
+    count <- count + 1;
+}
+
+void copiedSample(mut Sample sample) {
+    sample.low <- sample.high;
+}
+
+void copiedLevel(mut level_t level) {
+    level <- LEVEL_HIGH;
+}
+
+void copiedTint(mut tint_t tint) {
+    tint <- TINT_BLUE;
+}
+
+void copiedTick(mut tick source) {
+    source <- tick;
+}
+
+void copiedTickType(mut tick source) {
+    source <- tick;
+}
+
+void copiedTask(mut task_t task) {
+    seen <- task_number(task);
+}
+
+// C takes a pointer it may write through
+void unmarkedCount(u32 count) {
+    seen <- count;
+}
+
+void unmarkedSample(Sample sample) {
+    seen <- sample.low;
+}
+
+void unmarkedQuad(u8[4] data) {
+    seen <- data[0];
+}
+
+void unmarkedArray(u8[4] data) {
+    seen <- data[0];
+}
+
+void unmarkedRows(u8[2][4] rows) {
+    seen <- rows[0][0];
+}
+
+void unmarkedSlot(tick slot) {
+    seen <- slot();
+}
+
+// C takes a pointer to const
+void markedCount(mut u32 count) {
+    count <- count + 1;
+}
+
+void markedAlias(mut u32 count) {
+    count <- count + 1;
+}
+
+void markedSample(mut Sample sample) {
+    sample.low <- sample.high;
+}
+
+void markedQuad(mut u8[4] data) {
+    data[0] <- data[1];
+}
+
+void markedViewQuad(mut u8[4] data) {
+    data[0] <- data[1];
+}
+
+void markedArray(mut u8[4] data) {
+    data[0] <- data[1];
+}
+
+// Controls
+void rightCount(u32 count) {
+    seen <- count;
+}
+
+void rightSample(Sample sample) {
+    seen <- sample.low;
+}
+
+void rightLevel(level_t level) {
+    seen <- 1;
+}
+
+void rightTint(tint_t tint) {
+    seen <- 1;
+}
+
+void rightTick(tick source) {
+    seen <- source();
+}
+
+void rightTask(task_t task) {
+    seen <- task_number(task);
+}
+
+i32 main() {
+    copy_count(copiedCount);
+    copy_sample(copiedSample);
+    copy_level(copiedLevel);
+    copy_tint(copiedTint);
+    copy_tick(copiedTick);
+    see_tick(copiedTickType);
+    see_task(copiedTask);
+
+    u32 counted <- hear_count(unmarkedCount);
+    u32 sampled <- hear_sample(unmarkedSample);
+    u32 quad <- hear_quad(unmarkedQuad);
+    u32 array <- hear_array(unmarkedArray);
+    u32 rows <- hear_rows(unmarkedRows);
+    u32 slotted <- hear_slot(unmarkedSlot);
+
+    see_count(markedCount);
+    see_alias(markedAlias);
+    see_sample(markedSample);
+    see_quad(markedQuad);
+    see_view_quad(markedViewQuad);
+    see_array(markedArray);
+
+    copy_count(rightCount);
+    copy_sample(rightSample);
+    copy_level(rightLevel);
+    copy_tint(rightTint);
+    copy_tick(rightTick);
+    see_tick(rightTick);
+    see_task(rightTask);
+    return 0;
+}

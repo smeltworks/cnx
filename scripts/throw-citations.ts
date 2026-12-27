@@ -180,7 +180,7 @@ function main(): void {
     ThrowSources.read(),
   );
 
-  process.exitCode = CheckOutcome.report({
+  CheckOutcome.report({
     ...outcome,
     errors: [
       "docs/architecture/throw-classification.md is out of date:",

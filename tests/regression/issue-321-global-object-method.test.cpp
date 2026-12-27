@@ -42,10 +42,10 @@ void testNamespace(void) {
 // SECTION 3: OBJECT INSTANCES - should use . syntax (THE BUG)
 // ============================================================================
 void testObjectInstances(void) {
-    Serial.begin(9600);
+    Serial.begin(9600U);
     Serial.println("Hello");
     Wire.begin();
-    Wire.beginTransmission(0x50);
+    Wire.beginTransmission(0x50U);
 }
 
 // ============================================================================
@@ -53,7 +53,7 @@ void testObjectInstances(void) {
 // ============================================================================
 void testMixedUsage(void) {
     ConfigStorage::load();
-    Serial.begin(115200);
+    Serial.begin(115200U);
     SystemUtils::initialize();
     Wire.begin();
 }

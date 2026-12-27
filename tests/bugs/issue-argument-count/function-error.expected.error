@@ -1,0 +1,42 @@
+47:20 error[E0982]: 'width' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'scale'.
+48:22 error[E0982]: 'width' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'scale'.
+49:23 error[E0982]: 'two' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'a', 'b'.
+56:21 error[E0982]: 'callback' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'a'.
+64:4 error[E0982]: 'handler' takes 0 arguments, not 1
+       help: It has no parameters, so call it with no arguments.
+69:19 error[E0982]: 'none' takes 0 arguments, not 1
+       help: It has no parameters, so call it with no arguments.
+70:18 error[E0982]: 'two' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'a', 'b'.
+71:19 error[E0982]: 'one' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'a'.
+72:22 error[E0982]: 'two' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'a', 'b'.
+74:4 error[E0982]: 'advance' takes 2 arguments, not 0
+       help: Pass one argument for each of its parameters: 'value', 'by'.
+75:4 error[E0982]: 'advance' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'value', 'by'.
+76:4 error[E0982]: 'advance' takes 2 arguments, not 3
+       help: Pass one argument for each of its parameters: 'value', 'by'.
+77:20 error[E0982]: 'measure' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'point'.
+79:17 error[E0982]: 'measure' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'point'.
+80:18 error[E0982]: 'height' takes 2 arguments, not 1
+       help: Pass one argument for each of its parameters: 'scale', 'offset'.
+81:18 error[E0982]: 'height' takes 2 arguments, not 3
+       help: Pass one argument for each of its parameters: 'scale', 'offset'.
+83:17 error[E0982]: 'steps.step' takes 1 argument, not 0
+       help: Pass one argument for each of its parameters: 'a'.
+84:19 error[E0982]: 'steps.list[0]' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'a'.
+85:20 error[E0982]: 'makeSteps().step' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'a'.
+87:18 error[E0982]: 'local' takes 1 argument, not 2
+       help: Pass one argument for each of its parameters: 'a'.
+88:4 error[E0982]: 'onTick' takes 0 arguments, not 3
+       help: It has no parameters, so call it with no arguments.

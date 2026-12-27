@@ -26,6 +26,8 @@ import ReservedCnxName from "../../utils/ReservedCnxName";
 import type TNameMove from "../../types/TNameMove";
 import SourceOrder from "../../utils/SourceOrder";
 import OverflowBounds from "../../utils/OverflowBounds";
+import ParameterByValue from "../../utils/ParameterByValue";
+import type TType from "../../types/TType";
 
 /** A use's position */
 type TPosition = Pick<ISourceSpan, "line" | "column">;
@@ -310,6 +312,7 @@ class LexicalFrames {
       constValue,
       ...LexicalFrames.names(
         declaration,
+        type,
         LexicalFrames.emittedName(
           declaration,
           functionCName,
@@ -320,27 +323,47 @@ class LexicalFrames {
     });
   }
 
-  /**
-   * The C names a declaration is emitted and read under. ADR-044 (#2602): a
-   * bounded parameter passed by value -- read-only, and not an array -- is
-   * narrowed on entry into a local the body reads instead. A `mut` or array
-   * parameter is passed by address, and so is not narrowed on entry.
-   */
+  /** The C names a declaration is emitted and used under */
   private static names(
     declaration: ILocalDeclaration,
+    type: TType,
     emitted: { emittedName: string; nameMoves: ReadonlyArray<TNameMove> },
-  ): Pick<ILocalDeclaration, "emittedName" | "narrowedName" | "nameMoves"> {
-    const narrowsOnEntry =
-      declaration.kind === "parameter" &&
-      declaration.isConst &&
-      declaration.arrayDimensions.length === 0 &&
-      declaration.overflowBounds !== null;
+  ): Pick<ILocalDeclaration, "emittedName" | "entryLocalName" | "nameMoves"> {
     return {
       ...emitted,
-      narrowedName: narrowsOnEntry
-        ? ReservedCnxName.narrowedParameter(emitted.emittedName)
-        : null,
+      entryLocalName:
+        declaration.kind === "parameter"
+          ? LexicalFrames.entryLocalName(declaration, type, emitted.emittedName)
+          : null,
     };
+  }
+
+  /**
+   * The local a parameter is given on entry, null where the body uses the
+   * parameter itself. ADR-044 (#2602): a bounded parameter passed by value --
+   * read-only, and not an array -- is narrowed into one. #2817: a `mut` C
+   * string is passed by value too (ADR-046), so writing it would modify the C
+   * parameter (MISRA C:2012 Rule 17.8), and it is copied into one. The
+   * declaration decides, not what the body does (ADR-071). No other `mut`
+   * parameter C passes by value is copied: that would hide a write its caller
+   * never sees (#2138). `type` is the settled one: 1.3 leaves the type of a
+   * parameter declared inside a scope deferred.
+   */
+  private static entryLocalName(
+    parameter: ILocalDeclaration,
+    type: TType,
+    parameterCName: string,
+  ): string | null {
+    const isArray = parameter.arrayDimensions.length > 0;
+    if (isArray) return null;
+    if (parameter.isConst) {
+      return parameter.overflowBounds === null
+        ? null
+        : ReservedCnxName.narrowedParameter(parameterCName);
+    }
+    return ParameterByValue.isPointerValuedParameter({ type, isArray })
+      ? ReservedCnxName.copiedParameter(parameterCName)
+      : null;
   }
 
   /**

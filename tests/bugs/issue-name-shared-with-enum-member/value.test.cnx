@@ -1,0 +1,99 @@
+// test-execution
+// test-no-warnings
+// A variable of an enum's own type that shares its name with a member of the
+// enum: each of these read the member's value in place of the variable's. The
+// positions are those that take a bare member (ADR-017).
+
+#include "shared-kinds.cnx"
+
+enum Kind {
+    idle,
+    busy,
+    done,
+    failed
+}
+
+struct Job {
+    Kind kind;
+}
+
+mut Kind done <- Kind.idle;
+
+Kind current() {
+    return done;
+}
+
+scope Worker {
+    mut Kind failed <- Kind.idle;
+
+    public Kind state() {
+        failed <- Kind.busy;
+        Kind copied <- failed;
+        if (copied != Kind.busy) {
+            return Kind.failed;
+        }
+        return failed;
+    }
+
+    public Kind outer() {
+        return done;
+    }
+}
+
+u32 main() {
+    Kind busy <- Kind.idle;
+    Kind declared <- busy;
+    if (declared != Kind.idle) {
+        return 1;
+    }
+    mut Kind assigned <- Kind.failed;
+    assigned <- busy;
+    if (assigned != Kind.idle) {
+        return 2;
+    }
+    Job job <- { kind: busy };
+    if (job.kind != Kind.idle) {
+        return 3;
+    }
+    Kind[2] kinds <- [busy, done];
+    if (kinds[0] != Kind.idle) {
+        return 4;
+    }
+    if (kinds[1] != Kind.idle) {
+        return 5;
+    }
+    Kind chosen <- (job.kind = Kind.idle) ? busy : failed;
+    if (chosen != Kind.idle) {
+        return 6;
+    }
+
+    Kind returned <- current();
+    if (returned != Kind.idle) {
+        return 7;
+    }
+    Kind state <- Worker.state();
+    if (state != Kind.busy) {
+        return 8;
+    }
+    Kind outer <- Worker.outer();
+    if (outer != Kind.idle) {
+        return 9;
+    }
+
+    // Declared in an included file, and in one that file includes
+    HeaderKind included <- header_first;
+    if (included != HeaderKind.header_idle) {
+        return 10;
+    }
+    BaseKind reached <- base_first;
+    if (reached != BaseKind.kept) {
+        return 11;
+    }
+
+    // Unchanged: a bare member no variable shares its name with
+    Kind bare <- failed;
+    if (bare != Kind.failed) {
+        return 12;
+    }
+    return 0;
+}

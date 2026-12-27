@@ -5327,7 +5327,15 @@ export class CnxParser extends antlr.Parser {
         return CnxParser.vocabulary;
     }
 
-    private static readonly decisionsToDFA = CnxParser._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+    // Written by scripts/parser-tables.ts. ANTLR builds these when the module loads.
+    private static __decisionsToDFA: antlr.DFA[];
+    private static get decisionsToDFA(): antlr.DFA[] {
+        if (!CnxParser.__decisionsToDFA) {
+            CnxParser.__decisionsToDFA = CnxParser._ATN.decisionToState.map( (ds: antlr.DecisionState, index: number) => new antlr.DFA(ds, index) );
+        }
+
+        return CnxParser.__decisionsToDFA;
+    }
 }
 
 export class ProgramContext extends antlr.ParserRuleContext {

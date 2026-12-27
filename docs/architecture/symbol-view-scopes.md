@@ -125,8 +125,8 @@ unanswerable for the reason in the next section. The tell for the second was dis
 
 Observations are recorded in **files mode**, never source mode. Under source mode there is no
 include graph, so `visibleFrom` collapses into `runWide` and every include-sensitive view agrees
-trivially. `scripts/format-fidelity.ts` and the matrix tooling both drive the transpiler one
-fixture at a time, which is why that trap is easy to fall into.
+trivially. The matrix tooling drives the transpiler one fixture at a time, which is why that
+trap is easy to fall into.
 
 ### Controls
 

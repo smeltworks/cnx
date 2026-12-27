@@ -10,7 +10,10 @@ interface ICppEnumMemberSymbol extends ICppBaseSymbol {
   /** Optional explicit value */
   readonly value?: number;
 
-  /** #2510 review: declared by an enum inside this class, which scopes it */
+  /**
+   * #2510 review: declared by an enum inside this class, which scopes it: the
+   * class's name, or its text where nothing names it (`AnonymousStructName`)
+   */
   readonly inStruct?: string;
 }
 

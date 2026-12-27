@@ -1,0 +1,27 @@
+// test-error
+// test-adr: 007
+// #1609: `local[0]` on an opaque handle was read as ADR-007's bit index, and
+// emitted `((local) & 0x1U)` -- C's `&` on a `Port*`. No header defines the
+// handle's struct, so it has no elements either: E0925.
+// NEGATIVE CONTROLS: a handle passed whole to a C function, an element of an
+// array of handles, and two handles compared (ADR-030).
+#include "port-api.h"
+
+i32 main() {
+    mut Port local <- port_open();
+    mut Port other <- port_open();
+    mut u8 bit <- 0;
+    bit <- local[0];
+    bool same <- local = other;
+    mut Port[2] ports;
+    ports[0] <- local;
+    port_close(ports[0]);
+    port_close(other);
+    if (same = true) {
+        return 1;
+    }
+    if (bit != 0) {
+        return 2;
+    }
+    return 0;
+}

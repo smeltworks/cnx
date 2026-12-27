@@ -59,6 +59,12 @@ const ACCOUNTED_TOKENS: ReadonlyArray<{
     pattern: /\b__atomic_compare_exchange\b/,
     keys: ["atomic-gnu-builtins"],
   },
+  // #1414: a wide atomic load's builtin; a read-modify-write's compare-
+  // exchange loop also reads through `__atomic_load(&`, which its row covers
+  {
+    pattern: /\b__atomic_load\b/,
+    keys: ["atomic-load-libatomic", "atomic-gnu-builtins"],
+  },
   { pattern: /\bfprintf\b/, keys: ["overflow-panic-hosted-libc"] },
   {
     // C99 spells designated initializers identically and pays nothing for

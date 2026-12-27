@@ -66,9 +66,9 @@ uint32_t firstMultiple(const uint32_t step) {
 }
 
 bool bothPositive(const int32_t a, const int32_t b) {
-    bool result = false;
+    bool result = !true;
     if (a > 0 && b > 0) {
-        result = true;
+        result = !false;
     }
     return result;
 }

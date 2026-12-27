@@ -117,11 +117,58 @@ describe("SpecialHandlers", () => {
       const kinds = specialHandlers.map(([kind]) => kind);
 
       expect(kinds).toContain(AssignmentKind.ATOMIC_RMW);
+      expect(kinds).toContain(AssignmentKind.ATOMIC_STORE);
       expect(kinds).toContain(AssignmentKind.OVERFLOW_HELPER);
     });
 
-    it("exports exactly 3 handlers", () => {
-      expect(specialHandlers).toHaveLength(3);
+    it("exports exactly 4 handlers", () => {
+      expect(specialHandlers).toHaveLength(4);
+    });
+  });
+
+  // ADR-049 Q4 (#1414): a store wider than the word, in the planned form
+  describe("handleAtomicStore (ATOMIC_STORE)", () => {
+    const getHandler = () =>
+      specialHandlers.find(
+        ([kind]) => kind === AssignmentKind.ATOMIC_STORE,
+      )?.[1];
+    const WHOLE = {
+      form: "interrupt-mask",
+      typeName: "u64",
+      cType: "uint64_t",
+      bits: 64,
+      operandCType: "uint64_t",
+      exclusive: null,
+      whole: true,
+    } as const;
+
+    it("stores the value, not one computed from the value read", () => {
+      const generateAtomicStore = vi.fn().mockReturnValue("masked store");
+      const generateAssignmentTarget = vi.fn().mockReturnValue("ticks");
+      HandlerTestUtils.setupMockGenerator(state, {
+        generateAtomicStore,
+        generateAssignmentTarget,
+      });
+      const ctx = createMockContext({
+        isCompound: false,
+        cOp: "=",
+        cnxOp: "<-",
+        generatedValue: "42ULL",
+        atomic: WHOLE,
+      });
+
+      expect(getHandler()!(ctx)).toBe("masked store");
+      const [target, value, atomic, newValue] =
+        generateAtomicStore.mock.calls[0];
+      expect([target, value, atomic]).toEqual(["ticks", "42ULL", WHOLE]);
+      expect(newValue("ticks", "42ULL")).toBe("42ULL");
+    });
+
+    it("is reached only with a whole store's plan", () => {
+      const ctx = createMockContext({ isCompound: false, atomic: null });
+      expect(() => getHandler()!(ctx)).toThrow(
+        "ATOMIC_STORE is classified only for a store 2.2 planned whole",
+      );
     });
   });
 

@@ -1,0 +1,8 @@
+24:17 error[E0424]: 'dark' is a const here, and holds no member of Light; did you mean 'Light.dark'?
+       help: The switch is on Light, and a bare label is what its name is in any expression (ADR-025): the const, though Light has a member of the name.
+39:13 error[E0424]: 'dim' is a const here, and holds no member of Light; did you mean 'Light.dim'?
+       help: The switch is on Light, and a bare label is what its name is in any expression (ADR-025): the const, though Light has a member of the name.
+39:20 error[E0424]: 'bright' is a const here, and holds no member of Light; did you mean 'Light.bright'?
+       help: The switch is on Light, and a bare label is what its name is in any expression (ADR-025): the const, though Light has a member of the name.
+54:13 error[E0424]: 'dark' is a const here, and holds no member of Light; did you mean 'Light.dark'?
+       help: The switch is on Light, and a bare label is what its name is in any expression (ADR-025): the const, though Light has a member of the name.

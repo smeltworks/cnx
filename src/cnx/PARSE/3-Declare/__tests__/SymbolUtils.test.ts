@@ -11,6 +11,10 @@ describe("SymbolUtils", () => {
   // ========================================================================
 
   describe("getTypeWidth", () => {
+    it("has none for a type named as something every object has (#1609)", () => {
+      expect(SymbolUtils.getTypeWidth("toString")).toBe(0);
+    });
+
     describe("stdint.h types", () => {
       it("should return 8 for 8-bit types", () => {
         expect(SymbolUtils.getTypeWidth("uint8_t")).toBe(8);

@@ -1,0 +1,96 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// A call reaches what its name binds to (ADR-057). A callback parameter is
+// called through its own type (ADR-029), and a struct's callback field through
+// the function that is the field's type, though another function has the name.
+// 2.1 judged each call against that other function: `first(fixed)` was a false
+// E0900, `first(point)` a false E0971, and `held.handler(fixed)` a false E0900
+// where the enclosing scope has its own `onTick`. The direct calls are the
+// controls.
+
+struct Point {
+    u32 x;
+}
+
+u32 first(mut u32 count) {
+    count +<- 1;
+    return count;
+}
+
+u32 onTick(u32 count) {
+    return count + 10;
+}
+
+u32 onMove(Point point) {
+    return point.x + 20;
+}
+
+struct Handlers {
+    onTick handler;
+}
+
+u32 callReadOnly(onTick first) {
+    u32 fixed <- 3;
+    return first(fixed);
+}
+
+u32 callStruct(onMove first) {
+    Point point <- { x: 4 };
+    return first(point);
+}
+
+scope Panel {
+    u32 onTick(mut u32 count) {
+        count +<- 30;
+        return count;
+    }
+
+    public u32 callField() {
+        Handlers held <- { handler: global.onTick };
+        u32 fixed <- 5;
+        return held.handler(fixed);
+    }
+
+    public u32 callParameter(global.onTick onTick) {
+        u32 fixed <- 6;
+        return onTick(fixed);
+    }
+
+    public u32 callOwn() {
+        mut u32 count <- 7;
+        return onTick(count);
+    }
+}
+
+i32 main() {
+    u32 readOnly <- callReadOnly(onTick);
+    if (readOnly != 13) {
+        return 1;
+    }
+    u32 moved <- callStruct(onMove);
+    if (moved != 24) {
+        return 2;
+    }
+    u32 field <- Panel.callField();
+    if (field != 15) {
+        return 3;
+    }
+    u32 parameter <- Panel.callParameter(onTick);
+    if (parameter != 16) {
+        return 4;
+    }
+
+    // Controls: where nothing else has the name, it is the function's.
+    u32 own <- Panel.callOwn();
+    if (own != 37) {
+        return 5;
+    }
+    mut u32 count <- 1;
+    u32 direct <- first(count);
+    if (direct != 2 || count != 2) {
+        return 6;
+    }
+
+    return 0;
+}

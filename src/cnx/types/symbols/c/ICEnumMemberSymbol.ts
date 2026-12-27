@@ -15,7 +15,8 @@ interface ICEnumMemberSymbol extends ICBaseSymbol {
 
   /**
    * #2510 review: declared by an enum inside a struct, which gives it file
-   * scope in C and the struct's scope in C++: that struct's name
+   * scope in C and the struct's scope in C++: that struct's name, or its text
+   * where nothing names it (`AnonymousStructName`)
    */
   readonly inStruct?: string;
 }

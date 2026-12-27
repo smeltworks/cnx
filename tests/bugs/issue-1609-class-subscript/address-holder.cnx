@@ -1,0 +1,7 @@
+// A struct that holds a class's value, for class-subscript.test.cnx
+#include "address.hpp"
+
+struct Host {
+    Address address;
+    Address[2] peers;
+}

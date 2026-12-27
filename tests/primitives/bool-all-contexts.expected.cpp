@@ -12,9 +12,9 @@
 // Tests: Boolean type in all language contexts
 // Covers: function params, return types, struct members, arrays
 // 1. Global variables
-extern const bool globalTrue = true;
+extern const bool globalTrue = !false;
 
-extern const bool globalFalse = false;
+extern const bool globalFalse = !true;
 
 // 2. Struct with bool members
 // 3. Bool arrays
@@ -37,8 +37,8 @@ int main(void) {
     if (globalFalse != false) {
         return 2U;
     }
-    const bool localTrue = true;
-    const bool localFalse = false;
+    const bool localTrue = !false;
+    const bool localFalse = !true;
     const bool negResult1 = negate(localTrue);
     if (negResult1 != false) {
         return 3U;
@@ -51,21 +51,21 @@ int main(void) {
     if (idResult != true) {
         return 5U;
     }
-    const bool localBool = true;
+    const bool localBool = !false;
     if (localBool != true) {
         return 6U;
     }
     Flags flags = {};
-    flags.enabled = true;
-    flags.active = false;
+    flags.enabled = !false;
+    flags.active = !true;
     if (flags.enabled != true) {
         return 7U;
     }
     if (flags.active != false) {
         return 8U;
     }
-    flagArray[0] = true;
-    flagArray[1] = false;
+    flagArray[0] = !false;
+    flagArray[1] = !true;
     if (flagArray[0U] != true) {
         return 9U;
     }

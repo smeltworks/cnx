@@ -1,5 +1,4 @@
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
-import OperandTyper from "../../../utils/OperandTyper";
 import RegisterInstance from "../../../utils/RegisterInstance";
 import FunctionReference from "./FunctionReference";
 import type IAnalysisContext from "../types/IAnalysisContext";
@@ -15,32 +14,29 @@ class RegisterArguments {
     chain: TExpressionOf<"postfix">,
     context: IAnalysisContext,
   ): IRegisterArgument[] {
-    const scopePath = OperandTyper.scopePathAt(chain.span, context);
-    return FunctionReference.callsIn(chain, scopePath, context).flatMap(
-      (chainCall) => {
-        const callee = chainCall.callee;
-        if (callee === null) return [];
-        return chainCall.call.arguments.flatMap((arg, index) => {
-          const param = callee.parameters[index];
-          if (param === undefined) return [];
-          const layout = RegisterInstance.typeNamedBy(
-            context.program,
-            param.type,
-          );
-          return layout === null
-            ? []
-            : [
-                {
-                  arg,
-                  paramName: param.name,
-                  callee,
-                  calledAs: chainCall.calledAs,
-                  layout,
-                },
-              ];
-        });
-      },
-    );
+    return FunctionReference.callsIn(chain, context).flatMap((chainCall) => {
+      const callee = chainCall.callee;
+      if (callee === null) return [];
+      return chainCall.call.arguments.flatMap((arg, index) => {
+        const param = callee.parameters[index];
+        if (param === undefined) return [];
+        const layout = RegisterInstance.typeNamedBy(
+          context.program,
+          param.type,
+        );
+        return layout === null
+          ? []
+          : [
+              {
+                arg,
+                paramName: param.name,
+                callee,
+                calledAs: chainCall.calledAs,
+                layout,
+              },
+            ];
+      });
+    });
   }
 }
 

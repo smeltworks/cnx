@@ -35,7 +35,7 @@ uint8_t bytes[NDIM] = {0U};
 
 Color colors[NDIM] = {Color__RED};
 
-bool flags[NDIM] = {false};
+bool flags[NDIM] = {!true};
 
 uint8_t rows[NDIM][2] = {{0U, 0U}};
 
@@ -44,7 +44,7 @@ Packet packet = { .data = {0U} };
 int main(void) {
     bytes[0] = 1U;
     colors[0] = Color__GREEN;
-    flags[0] = true;
+    flags[0] = !false;
     rows[0][1] = 1U;
     packet.data[0] = 1U;
     for (uint8_t i = 1U; i < 4; i = cnx_clamp_add_u8(i, 1U)) {
