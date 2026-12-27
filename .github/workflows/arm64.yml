@@ -90,15 +90,11 @@ jobs:
         uses: ./.github/actions/cross-toolchains
 
       - name: Run integration tests (transpile + compile + execute)
+        # The committed `.expected.c` files were generated on one machine. The
+        # run compares what a linux-aarch64 host generates with them, so a host
+        # row that changed what it generates fails here by name. That is the
+        # claim the split row makes: the corpus holds for AArch64 too.
         run: npm test
-
-      - name: Generated output for a linux-aarch64 host must match what is committed
-        # The committed `.expected.c` files were generated on one machine, and
-        # a host row that changed what it generates would otherwise show up
-        # as a cell that passes on X64 and fails here for a reason no one can
-        # read off the diff. A clean tree says the corpus holds for AArch64
-        # too, which is the claim the split row makes.
-        run: git diff --exit-code tests/
 
       - name: Run unit tests
         # InterruptMask.test.ts assembles the ADR-050 IRQ wrappers with

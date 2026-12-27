@@ -373,18 +373,6 @@ jobs:
         run: npm run unused-code:check
         continue-on-error: true
 
-      # Issue #1552: an ADR-029 `_fp` typedef must carry the same const its
-      # function's prototype carries, or the two are incompatible pointer types
-      # -- and when a declaring and a using file disagree, one translation unit
-      # holds two definitions of one name and cc rejects it at transpile exit 0.
-      # Fixtures could not see this: the contexts were occupied while the
-      # property was untested, because the fixture holding them took no
-      # parameters and its two typedefs were byte-identical.
-      - name: Check `_fp` typedef const matches its prototype
-        id: typedefconst
-        run: npm run typedef-const:parity:check
-        continue-on-error: true
-
       # Issue #1443: src/ is the pass table. Its first two levels are exactly
       # the tree docs/architecture/README.md §1 draws, and no module reaches a
       # later pass. It replaces #1653's destination map, which tracked modules
@@ -440,7 +428,6 @@ jobs:
           [ "${{ steps.scopejoins.outcome }}" != "success" ] && echo "❌ Scope-join sites" && FAILED=1 || echo "✅ Scope-join sites"
           [ "${{ steps.parsetree.outcome }}" != "success" ] && echo "❌ Parse-tree baseline" && FAILED=1 || echo "✅ Parse-tree baseline"
           [ "${{ steps.unusedcode.outcome }}" != "success" ] && echo "❌ Unused declarations" && FAILED=1 || echo "✅ Unused declarations"
-          [ "${{ steps.typedefconst.outcome }}" != "success" ] && echo "❌ Typedef const parity" && FAILED=1 || echo "✅ Typedef const parity"
           [ "${{ steps.layout.outcome }}" != "success" ] && echo "❌ Pass-table layout" && FAILED=1 || echo "✅ Pass-table layout"
           [ "${{ steps.planrenderstate.outcome }}" != "success" ] && echo "❌ Plan reads no Render state" && FAILED=1 || echo "✅ Plan reads no Render state"
           [ "${{ steps.gateroster.outcome }}" != "success" ] && echo "❌ Gate roster" && FAILED=1 || echo "✅ Gate roster"
@@ -555,28 +542,38 @@ jobs:
         # g++, because the step above compiles every fixture with them.
         run: npm run headers:standalone:check
 
+      # Issue #1552: an ADR-029 `_fp` typedef must carry the same const its
+      # function's prototype carries, or the two are incompatible pointer types
+      # -- and when a declaring and a using file disagree, one translation unit
+      # holds two definitions of one name and cc rejects it at transpile exit 0.
+      # Fixtures could not see this: the contexts were occupied while the
+      # property was untested, because the fixture holding them took no
+      # parameters and its two typedefs were byte-identical.
+      - name: Check `_fp` typedef const matches its prototype
+        # Here, and not in `lint`: it reads the files that the tests generated.
+        run: npm run typedef-const:parity:check
+
       - name: Re-run warm — a warm .cnx cache must produce identical output
         # Issue #1225: the run above populates .cnx/, so this one reads it. CI
         # otherwise only ever sees a cold cache (fresh checkout, .cnx gitignored),
         # which is why four cache-fidelity bugs reached main green.
         #
         # --transpile-only skips compile/execute: the divergence this guards is
-        # in generated text, so transpile + snapshot comparison catches it in
-        # full, at a fraction of the wall clock.
-        run: |
-          npm test -- --transpile-only
-          git diff --exit-code tests/
+        # in generated text, so transpile + the comparison with the `.expected`
+        # files catches it in full, at a fraction of the wall clock.
+        run: npm test -- --transpile-only
+
+      - name: Pack the generated test files
+        # The files that `.cnx/tests/written.txt` lists, and the list. One file,
+        # because the artifact action leaves out what is below a hidden folder.
+        run: tar -czf generated-test-files.tgz -T .cnx/tests/written.txt .cnx/tests/written.txt
 
       - name: Upload generated test files
         uses: actions/upload-artifact@v4
         with:
           name: generated-test-files
           retention-days: 1
-          path: |
-            tests/**/*.test.c
-            tests/**/*.test.cpp
-            tests/**/*.test.h
-            tests/**/*.test.hpp
+          path: generated-test-files.tgz
 
   unit-tests:
     name: Unit Tests
@@ -777,20 +774,13 @@ jobs:
         with:
           name: build-output
 
-      - name: Download generated test files
-        uses: actions/download-artifact@v4
-        with:
-          name: generated-test-files
-          path: tests
-
       - name: Check for uncommitted changes
         run: |
           if [ -n "$(git status --porcelain)" ]; then
             echo "::error::Uncommitted changes detected!"
             git status --porcelain
             echo ""
-            echo "Run 'npm run antlr:all' and 'npm test' locally, then commit."
-            echo "If expected output changed, run 'npm run test:update' first."
+            echo "Run 'npm run antlr:all' locally, then commit."
             exit 1
           fi
           echo "✅ No uncommitted changes"
@@ -846,7 +836,9 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: generated-test-files
-          path: tests
+
+      - name: Unpack the generated test files
+        run: tar -xzf generated-test-files.tgz && rm generated-test-files.tgz
 
       - name: Run validation
         env:
