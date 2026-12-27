@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t SliceSignedArrays__run(void);
+uint32_t runSliceSignedArrays(void);
 
 #ifdef __cplusplus
 }

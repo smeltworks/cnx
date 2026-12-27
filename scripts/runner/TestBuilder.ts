@@ -1,158 +1,266 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
-import LANGUAGE_STANDARDS from "../utils/LANGUAGE_STANDARDS";
+import TargetXfails from "../TargetXfails";
+import TestMarkers from "../TestMarkers";
+import FixtureProgram from "../utils/FixtureProgram";
+import GccArguments from "../utils/GccArguments";
 import type ProcessPool from "../utils/ProcessPool";
 import SourceModule from "../utils/SourceModule";
 import ToolProcess from "../utils/ToolProcess";
 import CnxLaunch from "./CnxLaunch";
+import Programs from "./Programs";
 import TestList from "./TestList";
+import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
-import type ITestBuild from "./types/ITestBuild";
 import type ITestProblem from "./types/ITestProblem";
 
 const REPORT = join(SourceModule.rootDir, "scripts/runner/report.c");
+const RESULT = /\n@result (\d+)\n/;
 
 /**
- * Builds the program of all tests for one language and one target: one launch
- * of cnx, one compile of each file that it wrote, and for the host one run.
+ * Builds a program of tests that must pass: one launch of cnx, one compile of
+ * each file that it wrote, and for the host one run.
  */
 class TestBuilder {
+  /** What each executed test printed, by the program's name and its path */
+  readonly printed = new Map<string, ReadonlyMap<string, string>>();
+  /** The `.expected` files that a program was compared with */
+  readonly compared = new Set<string>();
+
   constructor(
-    private readonly tests: readonly ITest[],
+    private readonly matrix: TargetMatrix,
     private readonly pool: ProcessPool,
     private readonly isUpdate: boolean,
   ) {}
 
-  async problems(build: ITestBuild): Promise<ITestProblem[]> {
-    const refusal = await this.transpile(build);
-    if (refusal !== null) return [refusal];
-    const compared = this.tests.flatMap((test) =>
-      TestBuilder.compare(test, build, this.isUpdate),
-    );
-    const compiled = await this.compile(build);
-    if (compiled.length > 0 || build.target !== TargetMatrix.HOST) {
-      return [...compared, ...compiled];
+  async problems(program: IProgram): Promise<ITestProblem[]> {
+    const { target, mode, tests } = program;
+    if (!Programs.mustFail(tests[0], target, mode)) {
+      return this.build(program, true);
     }
-    return [...compared, ...(await this.execute(build))];
-  }
-
-  private async transpile(build: ITestBuild): Promise<ITestProblem | null> {
-    const failure = await CnxLaunch.run(build, this.pool);
-    return failure === null
-      ? null
-      : {
-          path: null,
-          message: `cnx refused the program:\n${TestBuilder.said(failure)}`,
-        };
-  }
-
-  /** What is generated for a test is what is expected, on every target. */
-  private static compare(
-    test: ITest,
-    build: ITestBuild,
-    isUpdate: boolean,
-  ): ITestProblem[] {
-    const kinds = build.mode === "cpp" ? ["cpp", "hpp"] : ["c", "h"];
-    return kinds.flatMap((kind) => {
-      const written = TestBuilder.read(
-        join(build.folder, relative(TestList.FOLDER, test.path)).replace(
-          /\.cnx$/,
-          `.${kind}`,
-        ),
-      );
-      const file = TestList.expected(test, kind);
-      if (isUpdate && written !== null && build.target === TargetMatrix.HOST) {
-        writeFileSync(file, written);
-      }
-      if (written === TestBuilder.read(file)) return [];
-      return [
-        {
-          path: test.path,
-          message:
-            written === null
-              ? `cnx wrote no .${kind}, but there is a ${basename(file)}`
-              : `the .${kind} is not what ${basename(file)} says`,
-        },
-      ];
-    });
-  }
-
-  /** Every generated file, and for the host the program of them. */
-  private async compile(build: ITestBuild): Promise<ITestProblem[]> {
-    const units = readdirSync(build.folder, { recursive: true })
-      .map(String)
-      .filter((name) => name.endsWith(`.${build.mode}`))
-      .map((name) => join(build.folder, name));
-    const problems = await Promise.all(
-      [...units, REPORT].map(async (unit) => {
-        const failure = await this.pool.run(
-          TestBuilder.compiler(build),
-          [
-            ...build.toolchain.archFlags,
-            `-std=${LANGUAGE_STANDARDS[build.mode]}`,
-            "-Werror",
-            ...TargetMatrix.cmsisArguments(build.toolchain),
-            "-I",
-            build.folder,
-            "-I",
-            CnxLaunch.HEADERS,
-            "-c",
-            unit,
-            "-o",
-            TestBuilder.objectOf(build, unit),
-          ],
-          ToolProcess.TIME_LIMIT,
-        );
-        return failure === null
-          ? []
-          : [
-              {
-                path: TestBuilder.testBehind(build, unit),
-                message: `${basename(unit)} does not compile:\n${TestBuilder.said(failure)}`,
-              },
-            ];
-      }),
+    // It is alone here, and its marker says how it fails
+    const strict = await this.build(program, true);
+    const found =
+      strict.length === 0
+        ? null
+        : strict.map((problem) => problem.message).join("\n");
+    const { xfails, path } = tests[0];
+    const cell = TargetXfails.settle(
+      target,
+      mode,
+      found,
+      "compiled",
+      xfails,
+      this.matrix,
     );
+    if (cell.outcome === "failed") {
+      return [{ path, message: cell.detail ?? "failed" }];
+    }
+    // The marker excuses a warning, and not what the program then does
+    return target === TargetMatrix.HOST && tests[0].isExecuted
+      ? this.build(program, false)
+      : [];
+  }
+
+  private async build(
+    program: IProgram,
+    isWarningError: boolean,
+  ): Promise<ITestProblem[]> {
+    const refusal = await this.transpile(program);
+    if (refusal !== null) return [refusal];
+    const compared = this.compare(program);
+    if (!program.tests.some((test) => test.isCompiled)) return compared;
+    const compiled = await this.compile(program, isWarningError);
+    const isRun =
+      program.target === TargetMatrix.HOST &&
+      program.tests.some((test) => test.isExecuted);
+    if (compiled.length > 0 || !isRun) return [...compared, ...compiled];
+    return [...compared, ...(await this.execute(program))];
+  }
+
+  private async transpile(program: IProgram): Promise<ITestProblem | null> {
+    const { failure, stdout } = await CnxLaunch.run(program, this.pool);
+    if (failure !== null) {
+      const said = TestBuilder.said(failure);
+      return TestBuilder.ofAll(program, `cnx refused it:\n${said}`);
+    }
+    // A test that names another target would silently move them all to it
+    const target = /^Target: (\S+) /m.exec(stdout)?.[1];
+    return target === program.target
+      ? null
+      : TestBuilder.ofAll(program, `cnx transpiled it for ${target}`);
+  }
+
+  /** What is generated for a file is what is expected, on every target. */
+  private compare(program: IProgram): ITestProblem[] {
+    const kinds = program.mode === "cpp" ? ["cpp", "hpp"] : ["c", "h"];
+    const helpers = TestBuilder.sourcesIn(program).filter(
+      (source) => !source.endsWith(".test.cnx") && source !== program.entry,
+    );
+    return [
+      ...program.tests.flatMap((test) =>
+        kinds.flatMap((kind) => this.compareOne(program, test.path, kind)),
+      ),
+      // A file that tests include is compared where it has an expected one
+      ...helpers.flatMap((helper) =>
+        kinds
+          .filter((kind) => existsSync(TestList.expected(helper, kind)))
+          .flatMap((kind) => this.compareOne(program, helper, kind)),
+      ),
+    ];
+  }
+
+  private compareOne(
+    program: IProgram,
+    source: string,
+    kind: string,
+  ): ITestProblem[] {
+    const written = TestBuilder.read(
+      join(
+        program.folder,
+        relative(dirname(program.entry), source).replace(/\.cnx$/, `.${kind}`),
+      ),
+    );
+    const file = TestList.expected(source, kind);
+    // The first program that has it writes it, and the others are held to that
+    if (this.isUpdate && written !== null && !this.compared.has(file)) {
+      writeFileSync(file, written);
+    }
+    this.compared.add(file);
+    if (written === TestBuilder.read(file)) return [];
+    const message =
+      written === null
+        ? `cnx wrote no .${kind}, but there is a ${basename(file)}`
+        : `the .${kind} is not what ${basename(file)} says`;
+    return [{ path: source, message }];
+  }
+
+  /** Every generated file, and what else the host's program is linked from. */
+  private async compile(
+    program: IProgram,
+    isWarningError: boolean,
+  ): Promise<ITestProblem[]> {
+    const toolchain = this.toolchainOf(program);
+    if (typeof toolchain === "string") {
+      return [TestBuilder.ofAll(program, `nothing compiles it: ${toolchain}`)];
+    }
+    const generated = readdirSync(program.folder, { recursive: true })
+      .map(String)
+      .filter((name) => name.endsWith(`.${program.mode}`))
+      .map((name) => join(program.folder, name));
+    const problems = await Promise.all([
+      ...generated.map((unit) => {
+        const source = TestBuilder.sourceOf(program, unit);
+        const isStrict =
+          existsSync(source) &&
+          TestMarkers.has("test-no-warnings", readFileSync(source, "utf-8"));
+        const flags = GccArguments.compile(toolchain, program.mode, isStrict);
+        return this.compileOne(program, toolchain, unit, `${unit}.o`, source, [
+          ...flags.filter((flag) => isWarningError || flag !== "-Werror"),
+        ]);
+      }),
+      ...this.handWritten(program).map((unit, index) =>
+        this.compileOne(
+          program,
+          toolchain,
+          unit,
+          join(program.folder, `hand-written-${index}.o`),
+          unit,
+          GccArguments.standard(program.mode),
+        ),
+      ),
+    ]);
     return problems.flat();
   }
 
+  private async compileOne(
+    program: IProgram,
+    toolchain: IGccToolchain,
+    unit: string,
+    object: string,
+    source: string,
+    flags: readonly string[],
+  ): Promise<ITestProblem[]> {
+    const folders = [
+      program.folder,
+      dirname(source),
+      CnxLaunch.HEADERS,
+      ...(Programs.isSingle(program)
+        ? ProgramTarget.projectIncludeDirs(dirname(program.entry))
+        : []),
+    ];
+    const failure = await this.pool.run(
+      GccArguments.compiler(toolchain, program.mode),
+      [
+        ...flags,
+        ...folders.flatMap((folder) => ["-I", folder]),
+        "-c",
+        unit,
+        "-o",
+        object,
+      ],
+      ToolProcess.TIME_LIMIT,
+    );
+    if (failure === null) return [];
+    const message = `${basename(unit)} does not compile:\n${TestBuilder.said(failure)}`;
+    return [{ path: existsSync(source) ? source : null, message }];
+  }
+
+  private handWritten(program: IProgram): string[] {
+    if (program.target !== TargetMatrix.HOST) return [];
+    const links = program.tests
+      .filter((test) => test.isExecuted)
+      .flatMap((test) => test.links);
+    return [
+      ...new Set(Programs.isSingle(program) ? links : [...links, REPORT]),
+    ];
+  }
+
   /** Link the host's program and run it once. */
-  private async execute(build: ITestBuild): Promise<ITestProblem[]> {
-    const program = join(build.folder, "all-tests");
-    const objects = readdirSync(build.folder, { recursive: true })
+  private async execute(program: IProgram): Promise<ITestProblem[]> {
+    const file = join(program.folder, "program");
+    const objects = readdirSync(program.folder, { recursive: true })
       .map(String)
       .filter((name) => name.endsWith(".o"))
-      .map((name) => join(build.folder, name));
-    const list = join(build.folder, "objects.txt");
+      .map((name) => join(program.folder, name));
+    const list = join(program.folder, "objects.txt");
     writeFileSync(list, objects.map((name) => `"${name}"\n`).join(""));
     const failure = await this.pool.run(
-      TestBuilder.compiler(build),
-      [`@${list}`, "-o", program],
+      program.mode === "cpp" ? "g++" : "gcc",
+      [`@${list}`, "-o", file],
       ToolProcess.TIME_LIMIT,
     );
     if (failure !== null) {
-      return [
-        {
-          path: null,
-          message: `the program does not link:\n${TestBuilder.said(failure)}`,
-        },
-      ];
+      const said = TestBuilder.said(failure);
+      return [TestBuilder.ofAll(program, `it does not link:\n${said}`)];
     }
-    const run = ToolProcess.run(program, []);
-    return TestBuilder.judge(this.tests, run.stdout, run.status, run.end);
+    const run = FixtureProgram.run(file);
+    if (Programs.isSingle(program)) {
+      const { path } = program.tests[0];
+      this.printed.set(program.name, new Map([[path, run.stdout]]));
+      return run.failure === null ? [] : [{ path, message: run.failure }];
+    }
+    const executed = program.tests.filter((test) => test.isExecuted);
+    const parts = run.stdout.split(RESULT);
+    this.printed.set(
+      program.name,
+      new Map(executed.map((test, index) => [test.path, parts[2 * index]])),
+    );
+    return TestBuilder.judge(executed, run.stdout, run.failure);
   }
 
-  /** What the program reported: one line for each test, in their order. */
+  /** What the program reported: one result for each test, in their order. */
   static judge(
     tests: readonly ITest[],
     output: string,
-    status: number | null,
-    end: string,
+    failure: string | null,
   ): ITestProblem[] {
-    const results = output.split("\n").slice(0, -1);
+    const results = output.split(RESULT).filter((_, index) => index % 2 === 1);
     const problems: ITestProblem[] = tests
       .slice(0, results.length)
       .flatMap((test, index) =>
@@ -160,35 +268,55 @@ class TestBuilder {
           ? []
           : [{ path: test.path, message: `returned ${results[index]}` }],
       );
+    const how = failure ?? "exited 0";
     if (results.length < tests.length) {
       const left = tests.length - results.length - 1;
       problems.push({
         path: tests[results.length].path,
-        message: `ended the program: ${end}. ${left} tests after it did not run`,
+        message: `ended the program: ${how}. ${left} tests after it did not run`,
       });
-    } else if (results.length > tests.length || status !== 0) {
+    } else if (results.length > tests.length || failure !== null) {
       problems.push({
         path: null,
-        message: `the program reported ${results.length} results for ${tests.length} tests, and ended: ${end}`,
+        message: `the program reported ${results.length} results for ${tests.length} tests, and ended: ${how}`,
       });
     }
     return problems;
   }
 
-  private static testBehind(build: ITestBuild, unit: string): string | null {
-    const source = join(TestList.FOLDER, relative(build.folder, unit));
-    const path = source.replace(/\.\w+$/, ".cnx");
-    return unit !== REPORT && existsSync(path) ? path : null;
-  }
-
-  private static objectOf(build: ITestBuild, unit: string): string {
-    return unit === REPORT ? join(build.folder, "report.o") : `${unit}.o`;
-  }
-
-  private static compiler(build: ITestBuild): string {
-    return (
-      build.toolchain.driverPrefix + (build.mode === "cpp" ? "g++" : "gcc")
+  /** The compiler for an inline description is one with the same facts. */
+  private toolchainOf(program: IProgram): IGccToolchain | string {
+    if (!Programs.isSingle(program)) {
+      return this.matrix.toolchainFor(program.target);
+    }
+    const compiler = ProgramTarget.compilerOf(
+      program.entry,
+      program.target,
+      this.matrix.catalog,
     );
+    return typeof compiler === "string" ? compiler : compiler.toolchain;
+  }
+
+  /** The `.cnx` files that something was generated from. */
+  private static sourcesIn(program: IProgram): string[] {
+    const units = readdirSync(program.folder, { recursive: true })
+      .map(String)
+      .filter((name) => /\.(?:c|h|cpp|hpp)$/.test(name))
+      .map((name) => TestBuilder.sourceOf(program, join(program.folder, name)));
+    return [...new Set(units)].filter((source) => existsSync(source));
+  }
+
+  private static sourceOf(program: IProgram, unit: string): string {
+    return join(
+      dirname(program.entry),
+      relative(program.folder, unit).replace(/\.\w+$/, ".cnx"),
+    );
+  }
+
+  /** A problem of the one test, or of no test in particular. */
+  private static ofAll(program: IProgram, message: string): ITestProblem {
+    const path = Programs.isSingle(program) ? program.entry : null;
+    return { path, message };
   }
 
   private static read(path: string): string | null {

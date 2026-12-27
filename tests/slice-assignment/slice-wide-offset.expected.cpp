@@ -7,14 +7,13 @@
 
 #include <stdint.h>
 
+// test-execution
 // Issue #1085 review, Finding 1: for arrays wider than a byte the slice OFFSET
 // is an element index and the LENGTH is a byte count, so the bounds check must
 // compare element spans. A non-zero offset on a u32[]/u64[] slice that is
 // genuinely in bounds must be accepted (it was wrongly rejected when the check
 // mixed a byte length with an element capacity).
-/* Scope: SliceWideOffset */
-
-uint32_t SliceWideOffset__run(void) {
+uint32_t runSliceWideOffset(void) {
     uint64_t arr64[8] = {0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL, 0ULL};
     const uint64_t v64 = 0x0102030405060708ULL;
     arr64[4] = (uint64_t)(v64);

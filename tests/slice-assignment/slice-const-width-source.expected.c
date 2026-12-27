@@ -20,6 +20,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
     return (uint32_t)(a + (uint32_t)b);
 }
 
+// test-execution
 // Issue #1085 review: a composite slice source whose bit-extraction width is a
 // CONST (b[0, WIDTH]) must type at the extracted width, exactly like the literal
 // form (b[0, 24]). Before the fix, bitExtractionWidth() only matched a literal
@@ -28,9 +29,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 // "Slice assignment length (3 bytes) exceeds the source value width (1 bytes)".
 // The const width now folds to a precomputed mask byte-identical to the literal
 // form b[0, 24] (was a runtime `1U << WIDTH` before the #1094 fix).
-/* Scope: SliceConstWidthSource */
-
-uint32_t SliceConstWidthSource__run(void) {
+uint32_t runSliceConstWidthSource(void) {
     uint8_t buf[8] = {0};
     const uint8_t a = 0U;
     const uint32_t b = 0x12345678U;

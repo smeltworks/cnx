@@ -21,7 +21,7 @@ extern const uint8_t LEN_VERSION;
 extern const uint8_t LEN_FLAGS;
 
 /* Function prototypes */
-uint32_t SliceConstOffsets__run(void);
+uint32_t runSliceConstOffsets(void);
 
 #ifdef __cplusplus
 }

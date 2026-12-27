@@ -54,36 +54,6 @@ describe("test-utils exports", () => {
   });
 });
 
-describe("TestUtils.nullPointerConstantFlags (#1610)", () => {
-  const host = { driverPrefix: "", archFlags: [], cmsisCore: false };
-  const avr = { driverPrefix: "avr-", archFlags: [], cmsisCore: false };
-  const arm = {
-    driverPrefix: "arm-none-eabi-",
-    archFlags: [],
-    cmsisCore: true,
-  };
-
-  it("rejects a literal 0 used as a null pointer in host C++", () => {
-    expect(TestUtils.nullPointerConstantFlags("g++", host)).toEqual([
-      "-Wzero-as-null-pointer-constant",
-    ]);
-  });
-
-  it("asks nothing of C, where the flag does not exist", () => {
-    expect(TestUtils.nullPointerConstantFlags("gcc", host)).toEqual([]);
-  });
-
-  it("rejects it in Cortex-M C++ too", () => {
-    expect(TestUtils.nullPointerConstantFlags("g++", arm)).toEqual([
-      "-Wzero-as-null-pointer-constant",
-    ]);
-  });
-
-  it("asks nothing of the AVR driver (avr-g++ 7.3 misfires, #2327)", () => {
-    expect(TestUtils.nullPointerConstantFlags("g++", avr)).toEqual([]);
-  });
-});
-
 describe("normalize", () => {
   it("should trim trailing whitespace from each line", () => {
     const input = "line1   \nline2  \nline3";
@@ -968,13 +938,6 @@ describe("a run's output is compiled to the standard of its language", () => {
       false,
     );
   };
-
-  it.each([
-    ["c", { compiler: "gcc", stdFlag: "-std=c99" }],
-    ["cpp", { compiler: "g++", stdFlag: "-std=c++14" }],
-  ] as const)("has one compiler and one standard for %s", (mode, config) => {
-    expect(TestUtils.getCompilerConfig(mode)).toEqual(config);
-  });
 
   // The compiler's own macros say what it was told to read
   it.each([

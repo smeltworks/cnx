@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t SliceElemOffset__run(void);
+uint32_t runSliceElemOffset(void);
 
 #ifdef __cplusplus
 }

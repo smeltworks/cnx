@@ -7,12 +7,11 @@
 
 #include <stdint.h>
 
+// test-execution
 // Issue #1081 review: signed sources and signed destination arrays.
 // Verifies the source is cast to unsigned before shifting (MISRA Rule 10.1)
 // and that the resulting little-endian byte layout is correct.
-/* Scope: SliceSignedArrays */
-
-uint32_t SliceSignedArrays__run(void) {
+uint32_t runSliceSignedArrays(void) {
     uint8_t buf[8] = {0};
     const int32_t sval = 0x12345678;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs int32_t*). */

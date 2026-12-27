@@ -7,6 +7,7 @@
 
 #include <stdint.h>
 
+// test-execution
 // Issue #1085 review (Finding #1): no Rule 21.15 citation when an equivalent
 // memcpy would be compatible. arr is u32[] and getVal() returns u32, so the
 // source type matches the element type and only one element is written — the
@@ -15,9 +16,7 @@ uint32_t getVal(void) {
     return 0xAABBCCDDU;
 }
 
-/* Scope: SliceCallNoCitation */
-
-uint32_t SliceCallNoCitation__run(void) {
+uint32_t runSliceCallNoCitation(void) {
     uint32_t arr[8] = {0};
     arr[0] = (uint32_t)(getVal());
     if (arr[0U] != 0xAABBCCDD) {

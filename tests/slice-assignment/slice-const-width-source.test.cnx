@@ -1,3 +1,4 @@
+// test-execution
 // Issue #1085 review: a composite slice source whose bit-extraction width is a
 // CONST (b[0, WIDTH]) must type at the extracted width, exactly like the literal
 // form (b[0, 24]). Before the fix, bitExtractionWidth() only matched a literal
@@ -6,23 +7,21 @@
 // "Slice assignment length (3 bytes) exceeds the source value width (1 bytes)".
 // The const width now folds to a precomputed mask byte-identical to the literal
 // form b[0, 24] (was a runtime `1U << WIDTH` before the #1094 fix).
-scope SliceConstWidthSource {
-    u32 run() {
-        u8 WIDTH <- 24;
-        mut u8[8] buf;
-        u8 a <- 0;
-        u32 b <- 0x12345678;
-        buf[0, 3] <- a + b[0, WIDTH];
+u32 runSliceConstWidthSource() {
+    u8 WIDTH <- 24;
+    mut u8[8] buf;
+    u8 a <- 0;
+    u32 b <- 0x12345678;
+    buf[0, 3] <- a + b[0, WIDTH];
 
-        if (buf[0] != 0x78) {
-            return 1;
-        }
-        if (buf[1] != 0x56) {
-            return 2;
-        }
-        if (buf[2] != 0x34) {
-            return 3;
-        }
-        return 0;
+    if (buf[0] != 0x78) {
+        return 1;
     }
+    if (buf[1] != 0x56) {
+        return 2;
+    }
+    if (buf[2] != 0x34) {
+        return 3;
+    }
+    return 0;
 }

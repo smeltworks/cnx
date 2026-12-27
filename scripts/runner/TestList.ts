@@ -1,14 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 
+import ProgramTarget from "../ProgramTarget";
+import type TargetMatrix from "../TargetMatrix";
+import TargetXfails from "../TargetXfails";
 import TestMarkers from "../TestMarkers";
 import SourceModule from "../utils/SourceModule";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
 
-/** `run` is the scope's first member, as Prettier lays it out */
-const RUN = /^scope (\w+) \{\n(?: {4}public)? {4}u32 run\(\) \{$/m;
-
+const RUN = /^u32 (run[A-Z]\w*)\(\) \{$/m;
+const MAIN = /^\w+ main\(/m;
 const GENERATED = ["c", "h", "cpp", "hpp"];
 
 /** Finds the tests, and says which ones do not declare themselves correctly. */
@@ -16,67 +18,99 @@ class TestList {
   static readonly FOLDER = join(SourceModule.rootDir, "tests");
   private static readonly RUNNER = join(SourceModule.rootDir, "scripts/runner");
 
-  static below(folder: string): ITest[] {
-    return readdirSync(folder, { recursive: true })
-      .map(String)
-      .filter((name) => name.endsWith(".test.cnx"))
-      .sort()
-      .map((name) => TestList.testOf(join(folder, name)));
-  }
+  private readonly alone: ReadonlySet<string>;
 
-  static testOf(path: string): ITest {
-    const source = readFileSync(path, "utf-8");
-    return {
-      path,
-      modes: TestMarkers.modesOf(source),
-      isError: TestMarkers.has("test-error", source),
-      scope: RUN.exec(source)?.[1] ?? null,
-    };
+  constructor(private readonly matrix: TargetMatrix) {
+    this.alone = new Set(TestList.pathsIn("alone.txt"));
+    for (const path of this.alone) {
+      if (existsSync(path)) continue;
+      throw new Error(`alone.txt: there is no ${path}`);
+    }
   }
 
   /** The folders whose tests are written for this runner. */
   static convertedFolders(): string[] {
-    return TestList.linesOf("converted-folders.txt");
+    return TestList.pathsIn("converted-folders.txt");
   }
 
-  /** The error tests that hide the errors of others, or that others hide. */
-  static alone(): ReadonlySet<string> {
-    const paths = TestList.linesOf("alone.txt");
-    const wrong = paths.find(
-      (path) => !existsSync(path) || !TestList.testOf(path).isError,
-    );
-    if (wrong !== undefined) {
-      throw new Error(`alone.txt names ${wrong}, which is no error test`);
-    }
-    return new Set(paths);
+  below(folder: string): ITest[] {
+    return readdirSync(folder, { recursive: true })
+      .map(String)
+      .filter((name) => name.endsWith(".test.cnx"))
+      .sort()
+      .map((name) => this.testOf(join(folder, name)));
+  }
+
+  private testOf(path: string): ITest {
+    const source = readFileSync(path, "utf-8");
+    const xfails = TargetXfails.of(source, this.matrix);
+    if (typeof xfails === "string") throw new Error(`${path}: ${xfails}`);
+    return {
+      path,
+      modes: TestMarkers.modesOf(source),
+      target: this.targetOf(path),
+      isGivenTarget: !TestMarkers.has("test-no-target", source),
+      isError: TestMarkers.has("test-error", source),
+      isExecuted: TestMarkers.has("test-execution", source),
+      isCompiled: !TestMarkers.has("test-transpile-only", source),
+      isAlone: this.alone.has(path),
+      run: RUN.exec(source)?.[1] ?? null,
+      links: [...source.matchAll(TestMarkers.globalSpellingOf("test-link"))]
+        .flatMap((match) => match[1].split(/\s+/))
+        .filter((file) => file !== "")
+        .map((file) => join(dirname(path), file)),
+      xfails,
+    };
+  }
+
+  /** What cnx says: a program that it refuses for its target names none. */
+  private targetOf(path: string): string | null {
+    const target = ProgramTarget.of(path, "host", this.matrix.catalog);
+    return typeof target === "string" || target.source === "option"
+      ? null
+      : target.name;
   }
 
   /** What a test declares and the files beside it have to agree. */
   static problemOf(test: ITest): ITestProblem[] {
     const say = (message: string) => [{ path: test.path, message }];
-    if (!test.isError) {
-      if (existsSync(TestList.expected(test, "error"))) {
-        return say("has an .expected.error, but not `// test-error`");
-      }
-      return test.scope === null ? say("has no `run` function") : [];
+    if (test.isError) {
+      const extra = GENERATED.map((kind) =>
+        TestList.expected(test.path, kind),
+      ).filter((file) => existsSync(file));
+      if (extra.length === 0) return [];
+      const names = extra.map((file) => basename(file)).join(", ");
+      return say(`is an error test, but has ${names}`);
     }
-    const extra = GENERATED.map((kind) => TestList.expected(test, kind)).filter(
-      (file) => existsSync(file),
+    if (existsSync(TestList.expected(test.path, "error"))) {
+      return say("has an .expected.error, but not `// test-error`");
+    }
+    const hasMain = MAIN.test(readFileSync(test.path, "utf-8"));
+    if (test.isAlone) {
+      return test.isExecuted && !hasMain
+        ? say("is executed alone, so it needs a `main`")
+        : [];
+    }
+    if (hasMain) return say("has a `main`, but is not in alone.txt");
+    if (test.isExecuted === (test.run !== null)) return [];
+    return say(
+      test.isExecuted
+        ? "is `// test-execution`, but has no `u32 run...()` function"
+        : `has ${test.run}(), but is not \`// test-execution\``,
     );
-    return extra.length === 0
-      ? []
-      : say(
-          `is an error test, but has ${extra.map((file) => basename(file)).join(", ")}`,
-        );
   }
 
-  /** The file that says what cnx must write, or print, for a test. */
-  static expected(test: ITest, kind: string): string {
-    return test.path.replace(/\.test\.cnx$/, `.expected.${kind}`);
+  /** The file that says what cnx must write, or print, for a `.cnx` file. */
+  static expected(source: string, kind: string): string {
+    return source.replace(/(?:\.test)?\.cnx$/, `.expected.${kind}`);
+  }
+
+  static nameOf(path: string): string {
+    return relative(SourceModule.rootDir, path).replaceAll("\\", "/");
   }
 
   /** The paths in one of the runner's lists. `#` starts a comment. */
-  private static linesOf(list: string): string[] {
+  private static pathsIn(list: string): string[] {
     return readFileSync(join(TestList.RUNNER, list), "utf-8")
       .split("\n")
       .map((line) => line.replace(/#.*/, "").trim())

@@ -31,6 +31,7 @@ import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
 import CaughtError from "../src/cnx/utils/CaughtError";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
 import ProgramTarget from "./ProgramTarget";
+import TargetXfails from "./TargetXfails";
 import TargetMatrix from "./TargetMatrix";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
 import type ICliDiagnostic from "./types/ICliDiagnostic";
@@ -49,6 +50,7 @@ import FixtureFiles from "./headers/FixtureFiles";
 import CliDiagnostics from "./utils/CliDiagnostics";
 import CompileCheck from "./utils/CompileCheck";
 import CompilerEnvironment from "./utils/CompilerEnvironment";
+import GccArguments from "./utils/GccArguments";
 import FixtureProgram from "./utils/FixtureProgram";
 import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 import ToolProcess from "./utils/ToolProcess";
@@ -438,21 +440,6 @@ class TestUtils {
   }
 
   /**
-   * The compiler and the language standard for the output of a run: the mode of
-   * the run decides (#1557). A run in C mode writes C, since the CLI is told
-   * `--no-cpp`, so its `.c` is compiled as nothing else.
-   */
-  static getCompilerConfig(mode: TTestMode): {
-    compiler: string;
-    stdFlag: string;
-  } {
-    return {
-      compiler: mode === "cpp" ? "g++" : "gcc",
-      stdFlag: `-std=${LANGUAGE_STANDARDS[mode]}`,
-    };
-  }
-
-  /**
    * Get a unique path in the temp directory for what a compiler makes of a
    * source file
    */
@@ -512,26 +499,11 @@ class TestUtils {
   }
 
   /**
-   * #1610: MISRA C:2012 Rule 11.9 in generated C++ -- a literal `0` used as a
-   * null pointer fails the compile, so a generated null cannot regress to `0`
-   * or `{0}`. Every C++ cell asks but AVR's: avr-g++ 7.3 misfires on code with
-   * no pointer in it (the `}` closing `int main` and `x << 0`): #2327.
-   */
-  static nullPointerConstantFlags(
-    compiler: string,
-    toolchain: IGccToolchain,
-  ): string[] {
-    return compiler === "g++" && toolchain.driverPrefix !== "avr-"
-      ? ["-Wzero-as-null-pointer-constant"]
-      : [];
-  }
-
-  /**
    * Compile ONE translation unit for a target: how this corpus compiles every
    * unit, for every cell of the target matrix (#1668 box 15).
    *
    * The target's GCC and architecture flags wrap the language
-   * `getCompilerConfig` decides. `-Werror` makes anything the compiler warns
+   * `GccArguments` decides. `-Werror` makes anything the compiler warns
    * about by default fail the cell: a shift past the width of an AVR `int`, or
    * an intrinsic called with no declaration, is a warning and not an error in
    * GCC 13, and each is a real defect. `strict` adds what
@@ -560,27 +532,17 @@ class TestUtils {
     toolchain: IGccToolchain,
     strict: boolean,
   ): IValidationResult {
-    const compilerConfig = TestUtils.getCompilerConfig(mode);
     // Nobody reads the object. But ccache, which many developers have before
     // their compilers, cannot keep one that goes to /dev/null, and finds that
     // out by compiling a second time.
     const objectPath = TestUtils.getOutputPath(tuFile);
     const problems = CompileCheck.problems(
-      toolchain.driverPrefix + compilerConfig.compiler,
+      GccArguments.compiler(toolchain, mode),
       [
-        ...toolchain.archFlags,
+        ...GccArguments.compile(toolchain, mode, strict),
         "-c",
         "-o",
         objectPath,
-        ...(strict ? ["-O3"] : []),
-        compilerConfig.stdFlag,
-        ...(strict ? ["-Wall", "-Wextra"] : []),
-        ...TestUtils.nullPointerConstantFlags(
-          compilerConfig.compiler,
-          toolchain,
-        ),
-        "-Werror",
-        ...TargetMatrix.cmsisArguments(toolchain),
         ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
         tuFile,
       ],
@@ -660,7 +622,7 @@ class TestUtils {
       strict,
     );
     if (!compiled.valid) {
-      const settled = TestUtils.settleCell(
+      const settled = TargetXfails.settle(
         TargetMatrix.HOST,
         mode,
         `${mode.toUpperCase()} compilation failed: ${compiled.message}`,
@@ -691,7 +653,7 @@ class TestUtils {
       if (failure === null) {
         return { ...settled, executed: true };
       }
-      const execution = TestUtils.settleCell(
+      const execution = TargetXfails.settle(
         TargetMatrix.HOST,
         mode,
         failure,
@@ -702,7 +664,7 @@ class TestUtils {
       return execution.outcome === "xfail" ? settled : execution;
     }
     if (!TestMarkers.has("test-execution", source)) {
-      return TestUtils.settleCell(
+      return TargetXfails.settle(
         TargetMatrix.HOST,
         mode,
         null,
@@ -720,7 +682,7 @@ class TestUtils {
       mode,
       result,
     );
-    return TestUtils.settleCell(
+    return TargetXfails.settle(
       TargetMatrix.HOST,
       mode,
       failure,
@@ -743,7 +705,6 @@ class TestUtils {
     mode: TTestMode,
     result: IModeResult,
   ): string | null {
-    const compilerConfig = TestUtils.getCompilerConfig(mode);
     const execPath = TestUtils.getOutputPath(cnxFile);
     const sourceFiles: string[] = [
       entryImpl,
@@ -751,9 +712,9 @@ class TestUtils {
       ...TestUtils.findLinkedSourceFiles(cnxFile, source),
     ];
     const link = ToolProcess.run(
-      compilerConfig.compiler,
+      GccArguments.compiler(TargetToolchain.BUILD_MACHINE, mode),
       [
-        compilerConfig.stdFlag,
+        `-std=${LANGUAGE_STANDARDS[mode]}`,
         ...TestUtils.fixtureCompileFlags(dirname(entryImpl), rootDir),
         "-o",
         execPath,
@@ -819,7 +780,7 @@ class TestUtils {
       toolchain,
       strict,
     );
-    return TestUtils.settleCell(
+    return TargetXfails.settle(
       target,
       mode,
       compiled.valid
@@ -908,7 +869,7 @@ class TestUtils {
       const errors = transpile.errors
         .map((e) => CliDiagnostics.render(e, mirrored, root))
         .join("\n");
-      return TestUtils.settleCell(
+      return TargetXfails.settle(
         target,
         mode,
         `transpile for ${target} failed: ${errors || transpile.stderr}`,
@@ -1011,106 +972,6 @@ class TestUtils {
       }
     }
     return null;
-  }
-
-  /**
-   * A cell's outcome once its \`// test-target-xfail\` marker, if any, is
-   * applied: a marked cell must fail (#1668 box 12, "it must still fail"), and
-   * an unmarked one must not.
-   */
-  static settleCell(
-    target: string,
-    mode: TTestMode,
-    failure: string | null,
-    passed: "executed" | "compiled",
-    xfails: readonly ITargetXfail[],
-    matrix: TargetMatrix,
-  ): ITargetCell {
-    const xfail = xfails.find(
-      (candidate) =>
-        candidate.target === matrix.cellOf(target) &&
-        (candidate.mode === undefined || candidate.mode === mode),
-    );
-    if (xfail === undefined) {
-      return failure === null
-        ? { target, mode, outcome: passed }
-        : { target, mode, outcome: "failed", detail: failure };
-    }
-    if (failure === null) {
-      return {
-        target,
-        mode,
-        outcome: "failed",
-        detail: `\`// test-target-xfail: ${xfail.target} #${xfail.issue}\` expects ${target} to fail, and it passed: remove the marker and update #${xfail.issue}`,
-      };
-    }
-    if (xfail.expect !== undefined && !failure.includes(xfail.expect)) {
-      return {
-        target,
-        mode,
-        outcome: "failed",
-        detail: `\`// test-target-xfail\` expects ${target} to fail with "${xfail.expect}" (#${xfail.issue}), and it failed otherwise: ${failure}`,
-      };
-    }
-    return {
-      target,
-      mode,
-      outcome: "xfail",
-      detail: `#${xfail.issue}: ${failure}`,
-    };
-  }
-
-  /**
-   * The fixture's \`// test-target-xfail\` markers, or why one is malformed.
-   *
-   * \`// test-target-xfail: <target>... [c|cpp] #<issue> ["<text>"]\`: each
-   * named target's cells must fail until the issue is fixed -- in the named
-   * mode only, when one is given, and with a failure containing the quoted
-   * text, when one is given. A marker must name an issue, so an expected
-   * failure always says what fixes it.
-   */
-  static targetXfails(
-    source: string,
-    matrix: TargetMatrix,
-  ): ITargetXfail[] | string {
-    const xfails: ITargetXfail[] = [];
-    for (const match of source.matchAll(
-      TestMarkers.globalSpellingOf("test-target-xfail"),
-    )) {
-      const argument = match[1].trim();
-      const usage = `\`// test-target-xfail: ${argument}\` must name targets, an optional mode, an issue and an optional quoted failure text, e.g. \`// test-target-xfail: avr cpp #1234 "shift count"\``;
-      const quoted = /^(.*?)[ \t]+"([^"]+)"$/.exec(argument);
-      const words = (quoted?.[1] ?? argument).split(/[ \t]+/);
-      const issue = /^#(\d+)$/.exec(words.at(-1) ?? "");
-      if (issue === null || words.length < 2) {
-        return usage;
-      }
-      const modes = words.filter(
-        (word): word is TTestMode => word === "c" || word === "cpp",
-      );
-      if (modes.length > 1) {
-        return usage;
-      }
-      const targets = words
-        .slice(0, -1)
-        .filter((word) => word !== "c" && word !== "cpp");
-      if (targets.length === 0) {
-        return usage;
-      }
-      for (const target of targets) {
-        const cell = matrix.cellOf(target);
-        if (cell === undefined) {
-          return `\`// test-target-xfail: ${argument}\` names '${target}', which is not a catalog target`;
-        }
-        xfails.push({
-          target: cell,
-          mode: modes.at(0),
-          issue: Number(issue[1]),
-          ...(quoted === null ? {} : { expect: quoted[2] }),
-        });
-      }
-    }
-    return xfails;
   }
 
   /**
@@ -1726,7 +1587,7 @@ class TestUtils {
         "(<source>)` line. Update TestUtils.parseTarget to match.";
       return result;
     }
-    const xfails = TestUtils.targetXfails(source, tools.matrix);
+    const xfails = TargetXfails.of(source, tools.matrix);
     if (typeof xfails === "string") {
       result.error = xfails;
       return result;
@@ -1991,7 +1852,7 @@ class TestUtils {
     matrix: TargetMatrix,
   ): ITestResult {
     const cells = result.cells ?? [];
-    const xfails = TestUtils.targetXfails(source, matrix);
+    const xfails = TargetXfails.of(source, matrix);
     if (!result.passed || cells.length === 0 || typeof xfails === "string") {
       return result;
     }

@@ -151,6 +151,4 @@ docs/architecture/dependency-graph.svg
 dependency-graph.svg
 
 # The global mains that the test runner writes
-tests/all-tests.cnx
-tests/all-errors-c.cnx
-tests/all-errors-cpp.cnx
+tests/all-*.cnx

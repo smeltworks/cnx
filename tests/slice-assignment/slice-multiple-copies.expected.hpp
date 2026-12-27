@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t SliceMultipleCopies__run(void);
+uint32_t runSliceMultipleCopies(void);
 
 #ifdef __cplusplus
 }

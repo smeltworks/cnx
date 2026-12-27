@@ -7,12 +7,11 @@
 
 #include <stdint.h>
 
+// test-execution
 // Tests: Byte order verification for slice assignment
 // Slice assignment writes bytes least-significant-first (little-endian) by
 // construction on every target — the unrolled shifts make this deterministic.
-/* Scope: SliceEndianness */
-
-uint32_t SliceEndianness__run(void) {
+uint32_t runSliceEndianness(void) {
     uint8_t buffer[128] = {0};
     const uint32_t value32 = 0x12345678U;
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */

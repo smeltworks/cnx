@@ -13,7 +13,7 @@ extern "C" {
 #endif
 
 /* Function prototypes */
-uint32_t SliceLiteralSource__run(void);
+uint32_t runSliceLiteralSource(void);
 
 #ifdef __cplusplus
 }

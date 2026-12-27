@@ -20,6 +20,7 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
     return (uint8_t)(a + (uint8_t)b);
 }
 
+// test-execution
 // Issue #1085 review, Finding 2: the slice source is evaluated exactly once.
 // The unrolled writes previously inlined the source expression into every
 // element, so an impure source (here a function that bumps a counter) ran once
@@ -32,9 +33,7 @@ uint32_t nextSliceValue(void) {
     return 0x11223344U;
 }
 
-/* Scope: SliceSourceEvalOnce */
-
-uint32_t SliceSourceEvalOnce__run(void) {
+uint32_t runSliceSourceEvalOnce(void) {
     uint8_t buffer[8] = {0};
     /* MISRA C:2012 Rule 21.15: slice copy unrolled to per-element writes (memcpy would pass incompatible pointer types: uint8_t* vs uint32_t*). */
     const uint32_t cnx_tmp0 = (uint32_t)(nextSliceValue());

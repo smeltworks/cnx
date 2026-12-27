@@ -1,3 +1,4 @@
+// test-execution
 // Tests: Slice assignment for struct field serialization
 // Validates copying struct fields into buffers with compile-time offsets
 // Layout: [magic:4][version:2][flags:1][timestamp:8] = 15 bytes total
@@ -11,77 +12,75 @@ scope SliceFields {
     }
 }
 
-scope SliceStructFields {
-    u32 run() {
-        mut u8[256] buffer;
+u32 runSliceStructFields() {
+    mut u8[256] buffer;
 
-        // Create a config struct
-        mut SliceFields.Config config;
-        config.magic <- 0x43534E58;
-        config.version <- 0x0101;
-        config.flags <- 0x0F;
-        config.timestamp <- 0x123456789ABCDEF0;
+    // Create a config struct
+    mut SliceFields.Config config;
+    config.magic <- 0x43534E58;
+    config.version <- 0x0101;
+    config.flags <- 0x0F;
+    config.timestamp <- 0x123456789ABCDEF0;
 
-        // Serialize with compile-time constant offsets
-        // Layout: magic(4) + version(2) + flags(1) + timestamp(8) = 15 bytes
-        buffer[0, 4] <- config.magic;
-        buffer[4, 2] <- config.version;
-        buffer[6, 1] <- config.flags;
-        buffer[7, 8] <- config.timestamp;
+    // Serialize with compile-time constant offsets
+    // Layout: magic(4) + version(2) + flags(1) + timestamp(8) = 15 bytes
+    buffer[0, 4] <- config.magic;
+    buffer[4, 2] <- config.version;
+    buffer[6, 1] <- config.flags;
+    buffer[7, 8] <- config.timestamp;
 
-        // Validate magic (bytes 0-3)
-        if (buffer[0] != 0x58) {
-            return 1;
-        }
-        if (buffer[1] != 0x4E) {
-            return 2;
-        }
-        if (buffer[2] != 0x53) {
-            return 3;
-        }
-        if (buffer[3] != 0x43) {
-            return 4;
-        }
-
-        // Validate version (bytes 4-5)
-        if (buffer[4] != 0x01) {
-            return 5;
-        }
-        if (buffer[5] != 0x01) {
-            return 6;
-        }
-
-        // Validate flags (byte 6)
-        if (buffer[6] != 0x0F) {
-            return 7;
-        }
-
-        // Validate timestamp (bytes 7-14)
-        if (buffer[7] != 0xF0) {
-            return 8;
-        }
-        if (buffer[8] != 0xDE) {
-            return 9;
-        }
-        if (buffer[9] != 0xBC) {
-            return 10;
-        }
-        if (buffer[10] != 0x9A) {
-            return 11;
-        }
-        if (buffer[11] != 0x78) {
-            return 12;
-        }
-        if (buffer[12] != 0x56) {
-            return 13;
-        }
-        if (buffer[13] != 0x34) {
-            return 14;
-        }
-        if (buffer[14] != 0x12) {
-            return 15;
-        }
-
-        return 0;
+    // Validate magic (bytes 0-3)
+    if (buffer[0] != 0x58) {
+        return 1;
     }
+    if (buffer[1] != 0x4E) {
+        return 2;
+    }
+    if (buffer[2] != 0x53) {
+        return 3;
+    }
+    if (buffer[3] != 0x43) {
+        return 4;
+    }
+
+    // Validate version (bytes 4-5)
+    if (buffer[4] != 0x01) {
+        return 5;
+    }
+    if (buffer[5] != 0x01) {
+        return 6;
+    }
+
+    // Validate flags (byte 6)
+    if (buffer[6] != 0x0F) {
+        return 7;
+    }
+
+    // Validate timestamp (bytes 7-14)
+    if (buffer[7] != 0xF0) {
+        return 8;
+    }
+    if (buffer[8] != 0xDE) {
+        return 9;
+    }
+    if (buffer[9] != 0xBC) {
+        return 10;
+    }
+    if (buffer[10] != 0x9A) {
+        return 11;
+    }
+    if (buffer[11] != 0x78) {
+        return 12;
+    }
+    if (buffer[12] != 0x56) {
+        return 13;
+    }
+    if (buffer[13] != 0x34) {
+        return 14;
+    }
+    if (buffer[14] != 0x12) {
+        return 15;
+    }
+
+    return 0;
 }
