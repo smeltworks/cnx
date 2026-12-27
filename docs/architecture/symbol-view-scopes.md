@@ -108,14 +108,9 @@ Each hooked accessor records **three** answers for the same key at the same mome
 
 `asSpecified` is the **identity control**, and it is the reason the numbers below can be
 believed. Two answers cannot distinguish a real divergence from a key-space mismatch, and
-`ICodeGenSymbols` holds two key spaces at once: `knownScopes`, `scopeMembers` and
-`scopeMemberVisibility` are keyed by a scope's `cnxScopedName` -- its dotted SOURCE path --
-while `knownStructs` and `functionReturnTypes` use the transpiled C name.
-
-> `scopeMembers` and `scopeMemberVisibility` no longer exist. Both were filled from the scope
-> object, which holds the members of every file that reopens the scope, so neither was per file. A
-> member and its visibility are read from its symbol, through `IProgram.memberOf`, which answers for
-> the asking file. `knownScopes` still has the first key space, so the argument above holds.
+`ICodeGenSymbols` holds two key spaces at once: `knownScopes` is keyed by a scope's
+`cnxScopedName` -- its dotted SOURCE path -- while `knownStructs` and `functionReturnTypes` use
+the transpiled C name.
 
 **The identity control caught six defects in the measurement itself. Every one would have been
 published as a finding.** Two examples: a kind filter of `{struct, typedef}` misses C++ `class`

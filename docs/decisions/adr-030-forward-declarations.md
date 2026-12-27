@@ -432,7 +432,7 @@ The imported columns measure the include hops to the declaration a diagnostic or
 
 The imported columns measure the include hops to the declaration a diagnostic or provenance site is about. E0427 reports a value name that nothing declares, so it cannot occupy one; its cross-file case is the provider side.
 
-The code tables carry a `for header` row the ADR-wide table predates: each of the four codes fires in a `for` header's declaration.
+The code tables carry a `for header` row, which the ADR-wide table does not: each of the four codes fires in a `for` header's declaration.
 
 **`same file` is where this fact is observable.** The relationship axis counts cnx include hops.
 An opaque type arrives from a C header — `#include "fake_lib.h"` — and a C header is not a hop on

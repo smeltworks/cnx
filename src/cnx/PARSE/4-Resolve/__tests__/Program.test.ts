@@ -311,6 +311,35 @@ describe("Program", () => {
             ?.sourcePath,
         ).toBe(expected);
       });
+
+      it.each([
+        ["first.cnx", ["first.cnx", "later.cnx"]],
+        ["later.cnx", ["later.cnx", "first.cnx"]],
+      ])(
+        "places the scope at %s, the first its reader includes, in any run order",
+        (expected, included) => {
+          for (const parts of [
+            ["first.cnx", "later.cnx"],
+            ["later.cnx", "first.cnx"],
+          ]) {
+            registry = new SymbolRegistry();
+            const program = Program.build(
+              [...parts, "user.cnx"].map((file) =>
+                declare(sources[file], file),
+              ),
+              {
+                ...including({ "user.cnx": included }),
+                symbolTable: new SymbolTable(),
+                registry,
+              },
+            );
+            const motor = program.symbolByCName("Motor")!;
+            expect(program.visibleSiteOf("user.cnx", motor)?.sourcePath).toBe(
+              expected,
+            );
+          }
+        },
+      );
     });
   });
 

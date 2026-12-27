@@ -294,11 +294,7 @@ class Program {
       symbol: TAnySymbol,
     ): ISourceSite | undefined => {
       if (symbol.sourceLanguage === ESourceLanguage.Cnx) {
-        return Program.siteAmong(
-          visibleFiles.get(sourceFile),
-          sourceFile,
-          symbol,
-        );
+        return Program.siteAmong(visibleFiles.get(sourceFile), symbol);
       }
       return settled.fileFacts.seesForeignSymbol(sourceFile, symbol)
         ? BindingSite.ofSymbol(symbol)
@@ -1942,31 +1938,30 @@ class Program {
     );
   }
 
-  /** Every place `symbol` is declared: a scope's blocks, or its one position */
-  private static declarationSitesOf(
-    symbol: TSymbol,
-  ): ReadonlyArray<ISourceSite> {
-    return symbol.kind === "scope"
-      ? [...symbol.declarationSites.values()]
-      : [BindingSite.ofSymbol(symbol)];
-  }
-
   /**
-   * ADR-030: where `files` declare `symbol`, `sourceFile`'s own declaration
-   * before another's, or undefined where none does. The one test of whether a
-   * file sees a symbol: a scope reopened in several files is one symbol, seen
-   * through any of its blocks (#2275).
+   * ADR-030: where a file's include closure `files` declares `symbol`, or
+   * undefined where it does not. The one test of whether a file sees a cnx
+   * symbol. A scope reopened in several files is one symbol, seen through any
+   * of its blocks (#2275); it is placed at the first block of the closure,
+   * which starts with the file itself and follows its includes, so the order
+   * the run declares files in decides nothing.
    */
   private static siteAmong(
     files: ReadonlySet<string> | undefined,
-    sourceFile: string,
     symbol: TSymbol,
   ): ISourceSite | undefined {
-    const sites = Program.declarationSitesOf(symbol);
-    return (
-      sites.find((site) => site.sourcePath === sourceFile) ??
-      sites.find((site) => files?.has(site.sourcePath))
-    );
+    if (files === undefined) return undefined;
+    if (symbol.kind !== "scope") {
+      return files.has(symbol.sourceFile)
+        ? BindingSite.ofSymbol(symbol)
+        : undefined;
+    }
+    const blocks = [...symbol.declarationSites.values()];
+    for (const file of files) {
+      const block = blocks.find((site) => site.sourcePath === file);
+      if (block !== undefined) return block;
+    }
+    return undefined;
   }
 
   /**
@@ -1983,9 +1978,7 @@ class Program {
     const files = visibleFiles.get(sourceFile);
     return index
       .get(key)
-      ?.find(
-        (symbol) => Program.siteAmong(files, sourceFile, symbol) !== undefined,
-      );
+      ?.find((symbol) => Program.siteAmong(files, symbol) !== undefined);
   }
 
   /**

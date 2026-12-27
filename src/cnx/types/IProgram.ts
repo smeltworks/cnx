@@ -261,8 +261,8 @@ interface IProgram {
 
   /**
    * Where `sourceFile` sees `symbol` declared, or undefined where it does not
-   * (`seesSymbol`). A scope reopened in several files is placed at a block the
-   * file sees, its own first, and not at the run's first (#2275).
+   * (`seesSymbol`). A scope reopened in several files is placed at the file's
+   * own block, else at the first one its includes reach (#2275).
    */
   visibleSiteOf(
     sourceFile: string,
