@@ -54,6 +54,7 @@ import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 import ToolProcess from "./utils/ToolProcess";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 import TranspilerLaunch from "./utils/TranspilerLaunch";
+import TargetToolchain from "../src/cnx/utils/TargetToolchain";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -705,7 +706,7 @@ class TestUtils {
       helperImplFiles,
       rootDir,
       mode,
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       strict,
     );
     if (!compiled.valid) {

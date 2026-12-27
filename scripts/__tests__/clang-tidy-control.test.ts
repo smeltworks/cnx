@@ -14,6 +14,7 @@ import type ITargetCompiler from "../types/ITargetCompiler";
 import CLANG_ERRORS from "../validate-c/CLANG_ERRORS";
 import ClangTidyControl from "../validate-c/ClangTidyControl";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const matrix = new TargetMatrix(NodeFileSystem.instance);
 
@@ -28,7 +29,7 @@ const HOST: ITargetCompiler = {
   row: matrix
     .catalogRows()
     .find((row) => TargetMatrix.cellName(row) === TargetMatrix.HOST)!,
-  toolchain: matrix.hostToolchain(),
+  toolchain: TargetToolchain.BUILD_MACHINE,
 };
 
 const FILES: readonly IGeneratedFile[] = [

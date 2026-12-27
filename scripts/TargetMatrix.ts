@@ -154,23 +154,6 @@ class TargetMatrix {
   }
 
   /**
-   * The build machine's toolchain. "Always has one" was a false premise:
-   * a machine the catalog has no row for has no host row at all, and
-   * `preflight` reports that case before any fixture asks. The throw
-   * guards the harness's own wiring -- preflight passing while this
-   * throws means something else is wrong.
-   */
-  hostToolchain(): IGccToolchain {
-    const toolchain = this.toolchainFor(TargetMatrix.HOST);
-    if (typeof toolchain === "string") {
-      throw new TypeError(
-        `the catalog's host row has no toolchain: ${toolchain}`,
-      );
-    }
-    return toolchain;
-  }
-
-  /**
    * The arguments that give a Cortex target the vendored CMSIS-Core header,
    * configured as every C++ Cortex build must: CMSIS's own startup helper
    * (`__cmsis_start`) is not valid C++ under GCC 13, in CMSIS 5.9.0 and 6.1.0
@@ -241,8 +224,8 @@ class TargetMatrix {
     const rows = this.allRows();
     // The matrix runs every fixture's host cell with the build machine's
     // own GCC, which is a fact about the machine the cells are for, not an
-    // invariant: on a machine the catalog has no row for, `hostToolchain`
-    // would throw once per fixture. Say it once, here, with the platform
+    // invariant: on a machine the catalog has no row for, each fixture would
+    // fail for it. Say it once, here, with the platform
     // that is missing. `machine` defaults to this one; the tests ask the
     // question of a machine this box is not.
     problems.push(...TargetMatrix.hostRowProblems(rows, machine));

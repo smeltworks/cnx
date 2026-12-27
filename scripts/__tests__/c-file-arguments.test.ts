@@ -14,6 +14,7 @@ import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import CFileArguments from "../validate-c/CFileArguments";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const matrix = new TargetMatrix(NodeFileSystem.instance);
 
@@ -85,13 +86,10 @@ fi`,
     ]);
   });
 
-  // It is in the arguments of every file, and the host's compiler is found in
-  // the target catalog, which is parsed for each question
+  // It is in the arguments of every file
   it("finds the host's data model once", () => {
     const first = CFileArguments.hostDataModel();
-    const asked = vi.spyOn(TargetMatrix.prototype, "hostToolchain");
-    expect(CFileArguments.hostDataModel()).toEqual(first);
-    expect(asked).not.toHaveBeenCalled();
+    expect(CFileArguments.hostDataModel()).toBe(first);
   });
 
   it("takes the macros a compiler names after its architecture, and no data model", () => {
@@ -146,7 +144,7 @@ fi`,
     const hostRow = matrix
       .allRows()
       .find((row) => TargetMatrix.cellName(row) === TargetMatrix.HOST)!;
-    const host = { row: hostRow, toolchain: matrix.hostToolchain() };
+    const host = { row: hostRow, toolchain: TargetToolchain.BUILD_MACHINE };
     expect(CFileArguments.headers(host, "c")).toEqual([
       "-I",
       "/headers/host-c",

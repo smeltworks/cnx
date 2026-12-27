@@ -57,14 +57,13 @@ class ValidateC {
       // cppcheck and clang-tidy learn what a file's target is from the compiler
       // for it. Without that compiler they would read the file as something it
       // is not, so the check stops (#1811)
-      const problem = TargetPreflight.problem(
-        new TargetMatrix(NodeFileSystem.instance),
-      );
+      const matrix = new TargetMatrix(NodeFileSystem.instance);
+      const problem = TargetPreflight.problem(matrix);
       if (problem !== null) {
         console.error(`Error: ${problem}`);
         return false;
       }
-      const { files, report } = GeneratedFiles.read(paths);
+      const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
       checks.push(
         Promise.resolve(report),
         ...ValidateC.startOnFiles(runner, corpus, options, files),

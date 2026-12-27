@@ -17,6 +17,7 @@ import ProcessPool from "../utils/ProcessPool";
 import CppcheckBatches from "../validate-c/CppcheckBatches";
 import ToolRun from "../validate-c/ToolRun";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const matrix = new TargetMatrix(NodeFileSystem.instance);
 
@@ -223,7 +224,7 @@ fi`;
             language,
             compiler: {
               row: host,
-              toolchain: matrix.hostToolchain(),
+              toolchain: TargetToolchain.BUILD_MACHINE,
             },
           });
           const report = await CppcheckBatches.run(new ProcessPool(1), [file]);

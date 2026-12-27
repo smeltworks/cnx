@@ -1,12 +1,11 @@
-import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import MisraBaseline from "../misra-baseline";
 import MISRA_GUARDS from "../misra-guards/MISRA_GUARDS";
 import MisraGuards from "../misra-guards/MisraGuards";
-import TargetMatrix from "../TargetMatrix";
 import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type IProcessRunner from "../types/IProcessRunner";
@@ -64,11 +63,7 @@ class MisraCheck {
           return argsFor(file, detail.toolchain, detail.headers);
         },
         argsForControl: (file) =>
-          argsFor(
-            file,
-            new TargetMatrix(NodeFileSystem.instance).hostToolchain(),
-            [],
-          ),
+          argsFor(file, TargetToolchain.BUILD_MACHINE, []),
         storePath: options.storePath,
         sharedKey: MisraKey.shared(),
         full: options.full,

@@ -17,6 +17,7 @@ import ClangArguments from "../validate-c/ClangArguments";
 import ClangTidy from "../validate-c/ClangTidy";
 import ToolRun from "../validate-c/ToolRun";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const matrix = new TargetMatrix(NodeFileSystem.instance);
 
@@ -26,7 +27,7 @@ const HOST_FILE = StandIns.file(FILE, "any", {
     row: matrix
       .allRows()
       .find((row) => TargetMatrix.cellName(row) === TargetMatrix.HOST)!,
-    toolchain: matrix.hostToolchain(),
+    toolchain: TargetToolchain.BUILD_MACHINE,
   },
 });
 

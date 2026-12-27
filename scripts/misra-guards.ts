@@ -22,9 +22,7 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
-import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import MisraBaseline from "./misra-baseline";
-import TargetMatrix from "./TargetMatrix";
 import TestUtils from "./test-utils";
 import Repo from "./utils/Repo";
 import TrackedFiles from "./utils/TrackedFiles";
@@ -33,6 +31,7 @@ import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
 import MisraGuards from "./misra-guards/MisraGuards";
 import type TMisraGuard from "./misra-guards/types/TMisraGuard";
 import GeneratedMarkdown from "./utils/GeneratedMarkdown";
+import TargetToolchain from "../src/cnx/utils/TargetToolchain";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const misraPath = join(rootDir, "docs", "misra-compliance.md");
@@ -110,7 +109,7 @@ function compileProbe(): string {
       dir,
       rootDir,
       "cpp",
-      new TargetMatrix(NodeFileSystem.instance).hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       false,
     );
     return result.valid ? "" : (result.message ?? "");

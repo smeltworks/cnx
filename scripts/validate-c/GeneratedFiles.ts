@@ -1,8 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
-import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import ProgramTarget from "../ProgramTarget";
 import TestMarkers from "../TestMarkers";
@@ -35,12 +33,15 @@ class GeneratedFiles {
    *
    * @param paths - the `.c` and `.cpp` files the test runner generated, each
    *   beside the `.cnx` it comes from
+   * @param catalog - `TargetMatrix.catalog`
    */
-  static read(paths: readonly string[]): {
+  static read(
+    paths: readonly string[],
+    catalog: ReadonlyMap<string, ITargetDescription>,
+  ): {
     readonly files: readonly IGeneratedFile[];
     readonly report: ICheckReport;
   } {
-    const catalog = TargetCatalogFile.targets(NodeFileSystem.instance);
     const programs = new Map<string, IProgramFacts>();
     const files: IGeneratedFile[] = [];
     const reports: ICheckReport[] = [];

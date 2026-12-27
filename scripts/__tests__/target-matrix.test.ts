@@ -15,6 +15,7 @@ import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import type TResolvedTarget from "../../src/cnx/types/TResolvedTarget";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const gccAvailable = spawnSync("gcc", ["--version"]).status === 0;
 const matrix = new TargetMatrix(NodeFileSystem.instance);
@@ -27,7 +28,7 @@ describe("TargetMatrix", () => {
     const read = vi.spyOn(port, "readFile");
     const asked = new TargetMatrix(port);
 
-    asked.hostToolchain();
+    asked.toolchainFor(TargetMatrix.HOST);
     asked.toolchainFor("avr");
     asked.cellOf("avr");
     asked.preflight(() => ({ valid: true }));
@@ -208,8 +209,7 @@ describe("TargetMatrix.preflight", () => {
   });
 
   // A machine the catalog has no row for has no host cell at all -- a
-  // missing fact to report once, not a `hostToolchain` TypeError per
-  // fixture.
+  // missing fact to report once, not a failure per fixture.
   it("reports the machine no row describes, once, naming it", () => {
     const problems = matrix.preflight(
       (_unit, _mode, _toolchain) => ({ valid: true }),
@@ -255,7 +255,7 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
         dir,
         process.cwd(),
         "c",
-        matrix.hostToolchain(),
+        TargetToolchain.BUILD_MACHINE,
         false,
       ).valid;
     } finally {

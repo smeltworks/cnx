@@ -5,7 +5,8 @@
  * The decision is the transpiler's own: 1.1 Discover finds the program's files,
  * and `RunTarget.resolve` settles the target from them, as in a run. The run is
  * the test runner's: it gets a target option and the shared include folder,
- * over the config file of the project the program is in.
+ * over the config file of the project the program is in, in the environment that
+ * the test runner launches cnx with.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -25,6 +26,7 @@ import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetMatrix from "./TargetMatrix";
 import type ITargetCompiler from "./types/ITargetCompiler";
 import SourceModule from "./utils/SourceModule";
+import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 
 const INCLUDE_DIR = join(SourceModule.rootDir, "tests/include");
 
@@ -52,7 +54,9 @@ class ProgramTarget {
     const names =
       option !== undefined && !source.includes(".cnx")
         ? { option, files: [ProgramTarget.pragmasOf(entry, source)] }
-        : ProgramTarget.discover(entry, option);
+        : TranspilerEnvironment.within(() =>
+            ProgramTarget.discover(entry, option),
+          );
     if (typeof names === "string") return names;
     const target = RunTarget.resolve({
       ...names,
@@ -71,13 +75,15 @@ class ProgramTarget {
    * code with these, as the transpiler did.
    */
   static projectIncludeDirs(directory: string): readonly string[] {
-    const config = EffectiveConfig.of(
-      { inputFiles: [], includeDirs: [] },
-      ConfigLoader.load(directory),
-    );
-    const settings = { ...config, outDir: directory, debugMode: false };
-    return RunAnchor.at(directory, null, settings, NodeFileSystem.instance)
-      .includeDirs;
+    return TranspilerEnvironment.within(() => {
+      const config = EffectiveConfig.of(
+        { inputFiles: [], includeDirs: [] },
+        ConfigLoader.load(directory),
+      );
+      const settings = { ...config, outDir: directory, debugMode: false };
+      return RunAnchor.at(directory, null, settings, NodeFileSystem.instance)
+        .includeDirs;
+    });
   }
 
   /** The compiler of that target, or why it has none. */

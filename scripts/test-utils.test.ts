@@ -19,6 +19,7 @@ import IValidationResult from "./types/IValidationResult";
 import TestMarkers from "./TestMarkers";
 import type TTestMode from "./types/TTestMode";
 import SourceModule from "./utils/SourceModule";
+import TargetToolchain from "../src/cnx/utils/TargetToolchain";
 
 const matrix = new TargetMatrix(NodeFileSystem.instance);
 
@@ -896,7 +897,7 @@ describe("a C run's output is compiled as C, whatever its text looks like", () =
       tempDir,
       tempDir,
       "c",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       strict,
     );
   };
@@ -963,7 +964,7 @@ describe("a run's output is compiled to the standard of its language", () => {
       tempDir,
       tempDir,
       mode,
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       false,
     );
   };
@@ -1060,7 +1061,7 @@ describe("no-warnings check honours the harness mode (#1557)", () => {
       dirname(tuFile),
       tempDir,
       "cpp",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -1087,7 +1088,7 @@ describe("no-warnings check honours the harness mode (#1557)", () => {
       dirname(tuFile),
       tempDir,
       "cpp",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -1123,7 +1124,7 @@ describe("no-warnings check reports an unused local (#1791)", () => {
       dirname(tuFile),
       tempDir,
       "c",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       strict,
     );
   };

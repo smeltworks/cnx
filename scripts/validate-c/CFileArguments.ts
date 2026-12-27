@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import TargetMatrix from "../TargetMatrix";
 import type ITargetCompiler from "../types/ITargetCompiler";
@@ -38,12 +38,11 @@ class CFileArguments {
    * #1147: the memory orders an `__atomic` builtin takes (`__ATOMIC_RELAXED`)
    * are predefined by the compiler too, so they come from the same place.
    *
-   * It is worked out once, because the arguments of every file have it, and a
-   * `TargetMatrix` parses the whole target catalog.
+   * It is worked out once, because the arguments of every file have it.
    */
   static hostDataModel(): readonly string[] {
     CFileArguments.dataModel ??= CFileArguments.defines(
-      new TargetMatrix(NodeFileSystem.instance).hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       (name, value) => DATA_MODEL_MACRO.test(name) && /^\d+$/.test(value),
     );
     return CFileArguments.dataModel;

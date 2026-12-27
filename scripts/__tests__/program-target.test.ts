@@ -161,6 +161,7 @@ describe("ProgramTarget", () => {
   afterEach(() => {
     process.argv = argv;
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -232,6 +233,36 @@ describe("ProgramTarget", () => {
       join(dir, "shared"),
       join(dir, "vendor"),
     ]);
+  });
+
+  // Generated files come from a CLI that the test runner starts without these,
+  // so an answer that followed them would be another program's
+  it("takes nothing from the developer's environment", () => {
+    const entry = write({
+      ...PROGRAMS["takes the board of its platformio.ini"].files,
+      "compile_commands.json": JSON.stringify([
+        {
+          directory: ROOT,
+          file: "main.c",
+          arguments: ["gcc", `-I${ROOT}/vendor`, "-c", "main.c"],
+        },
+      ]),
+      "main.c": "int main(void) { return 0; }",
+      "vendor/b.h": "int b(void);",
+    });
+    const answers = () => ({
+      target: ProgramTarget.of(entry, undefined, CATALOG),
+      includeDirs: ProgramTarget.projectIncludeDirs(dirname(entry)),
+    });
+    const expected = answers();
+    expect(expected).toMatchObject({
+      target: { name: "teensy41" },
+      includeDirs: [join(dir, "vendor")],
+    });
+
+    vi.stubEnv("PLATFORMIO_DEFAULT_ENVS", "another");
+    vi.stubEnv("CNX_CROSS_COMPILER", "/of/the/developer/arm-none-eabi-gcc");
+    expect(answers()).toEqual(expected);
   });
 
   it("says why a program has no compiler", () => {

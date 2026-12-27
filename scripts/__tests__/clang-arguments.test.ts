@@ -12,8 +12,7 @@ import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import ClangArguments from "../validate-c/ClangArguments";
 import StandIns from "./StandIns";
-
-const matrix = new TargetMatrix(NodeFileSystem.instance);
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const CATALOG = TargetCatalogFile.targets(NodeFileSystem.instance);
 
@@ -73,7 +72,7 @@ describe("ClangArguments", () => {
   ])("reads %s for the host as clang does by itself", (path, expected) => {
     const compiler = {
       row: CATALOG.get(TargetMatrix.HOST)!,
-      toolchain: matrix.hostToolchain(),
+      toolchain: TargetToolchain.BUILD_MACHINE,
     };
     expect(ClangArguments.of(StandIns.file(path, "any", { compiler }))).toEqual(
       expected,

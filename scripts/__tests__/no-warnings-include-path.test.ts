@@ -14,9 +14,8 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TestUtils from "../test-utils";
-import TargetMatrix from "../TargetMatrix";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 // Precedent: scripts/__tests__/examples-transpile.test.ts. These cases shell
 // out to gcc, and a missing compiler surfaces through validateNoWarnings's
@@ -25,7 +24,6 @@ const gccAvailable =
   spawnSync("gcc", ["--version"], { encoding: "utf-8" }).status === 0;
 
 describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
-  const matrix = new TargetMatrix(NodeFileSystem.instance);
   let tempDir: string;
 
   beforeEach(() => {
@@ -49,7 +47,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -68,7 +66,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -90,7 +88,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -114,7 +112,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
     expect(entryOnly.valid).toBe(true);
@@ -124,7 +122,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [helperImpl],
       process.cwd(),
       "c",
-      matrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 

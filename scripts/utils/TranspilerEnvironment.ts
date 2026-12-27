@@ -11,6 +11,9 @@ import SourceModule from "./SourceModule";
  */
 const OWN_HOME = join(SourceModule.rootDir, ".cnx", "home");
 
+/** The home folder's name on Linux and macOS, and on Windows */
+const HOME_FOLDER: readonly string[] = ["HOME", "USERPROFILE"];
+
 /** With these a developer names a folder or a compiler outside the home folder */
 const OF_THE_DEVELOPER: readonly string[] = [
   ...CompilerEnvironment.SEARCHED,
@@ -57,9 +60,26 @@ class TranspilerEnvironment {
     TranspilerEnvironment.leaveTheDeveloper(process.env);
   }
 
+  /**
+   * For work that runs a part of the transpiler in a process that then starts
+   * compilers, as the harness does. The process has its own environment again
+   * when `work` returns, so `work` has to be over by then: it is no promise.
+   */
+  static within<T>(work: () => T): T {
+    const before = { ...process.env };
+    TranspilerEnvironment.enter();
+    try {
+      return work();
+    } finally {
+      for (const name of [...HOME_FOLDER, ...OF_THE_DEVELOPER]) {
+        if (before[name] === undefined) delete process.env[name];
+        else process.env[name] = before[name];
+      }
+    }
+  }
+
   private static leaveTheDeveloper(variables: NodeJS.ProcessEnv): void {
-    variables.HOME = OWN_HOME;
-    variables.USERPROFILE = OWN_HOME;
+    for (const name of HOME_FOLDER) variables[name] = OWN_HOME;
     for (const name of OF_THE_DEVELOPER) delete variables[name];
   }
 }

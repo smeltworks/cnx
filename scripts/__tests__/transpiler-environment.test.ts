@@ -28,6 +28,9 @@ const PLATFORMS = ["linux", "darwin", "win32"] as const;
 /** A value taken from the environment, by any name that cnx has for that */
 const READ = /\b(?:environment|search\.variables|process\.env)(?:\.[A-Z]|\[)/g;
 
+/** A run of the transpiler, or of the part of it that reads a project */
+const RUNS_CNX = /\b(?:new Transpiler|Discover\.run|RunAnchor\.at)\(/;
+
 /** Each variable that cnx asks for, where it looks for tools and headers */
 function variablesRead(): string[] {
   const read = new Set<string>();
@@ -144,14 +147,42 @@ describe("TranspilerEnvironment", () => {
     expect(process.env.CNX_CROSS_COMPILER).toBeUndefined();
   });
 
+  it("is left again when the work in it is done, or has failed", () => {
+    process.env.CNX_CROSS_COMPILER = "/of/the/developer/gcc";
+    delete process.env.USERPROFILE;
+    const developers = { ...process.env };
+
+    const inside = TranspilerEnvironment.within(() => ({ ...process.env }));
+    expect(inside).toEqual(
+      expect.objectContaining({ HOME: TranspilerEnvironment.variables().HOME }),
+    );
+    expect(inside.CNX_CROSS_COMPILER).toBeUndefined();
+    expect({ ...process.env }).toEqual(developers);
+
+    const fails = () =>
+      TranspilerEnvironment.within(() => {
+        throw new Error("no such project");
+      });
+    expect(fails).toThrow("no such project");
+    expect({ ...process.env }).toEqual(developers);
+  });
+
+  it.each([
+    "await new Transpiler(config, fs).transpile(input)",
+    "Discover.run(input, anchor, settings, fs, [])",
+    "RunAnchor.at(entry, null, settings, fs).includeDirs",
+  ])("is asked of a script that has %j", (source) => {
+    expect(RUNS_CNX.test(source)).toBe(true);
+  });
+
   it("is entered wherever a script runs the transpiler on the project's files", () => {
     const outside = TrackedFiles.list(SourceModule.rootDir, [
       "scripts/*.ts",
     ]).filter((path) => {
       const source = readFileSync(join(SourceModule.rootDir, path), "utf-8");
       return (
-        /\bnew Transpiler\(/.test(source) &&
-        !source.includes("TranspilerEnvironment.enter()")
+        RUNS_CNX.test(source) &&
+        !/\bTranspilerEnvironment\.(?:enter|within)\(/.test(source)
       );
     });
 
