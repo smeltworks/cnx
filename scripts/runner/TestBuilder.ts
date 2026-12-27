@@ -19,6 +19,8 @@ import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
 
+/** What the objects of the hand-written files are called */
+const HAND_WRITTEN = "hand-written-";
 const RUNNER = join(SourceModule.rootDir, "scripts/runner");
 const RESULT = /\n@result (\d+)\n/;
 
@@ -171,7 +173,7 @@ class TestBuilder {
           program,
           toolchain,
           unit,
-          join(program.folder, `hand-written-${index}.o`),
+          join(program.folder, `${HAND_WRITTEN}${index}.o`),
           unit,
           GccArguments.standard(program.mode),
         ),
@@ -235,20 +237,54 @@ class TestBuilder {
     );
   }
 
-  /** Link the host's program and run it once. */
-  private async execute(program: IProgram): Promise<ITestProblem[]> {
-    const file = join(program.folder, "program");
+  /**
+   * What is generated goes in a library, from which the linker takes only what
+   * the program calls: a test that is not run may name a C function that is
+   * defined nowhere. The hand-written files are not in it, because the linker
+   * would silently take the first of two functions with one name.
+   */
+  private async link(
+    program: IProgram,
+    file: string,
+  ): Promise<IExecFailure | null> {
     const objects = readdirSync(program.folder, { recursive: true })
       .map(String)
-      .filter((name) => name.endsWith(".o"))
-      .map((name) => join(program.folder, name));
+      .filter((name) => name.endsWith(".o"));
+    const isHandWritten = (name: string) => name.startsWith(HAND_WRITTEN);
     const list = join(program.folder, "objects.txt");
-    writeFileSync(list, objects.map((name) => `"${name}"\n`).join(""));
-    const failure = await this.pool.run(
-      program.mode === "cpp" ? "g++" : "gcc",
-      [`@${list}`, "-o", file],
-      ToolProcess.TIME_LIMIT,
+    writeFileSync(
+      list,
+      objects
+        .filter((name) => !isHandWritten(name))
+        .map((name) => `"${join(program.folder, name)}"\n`)
+        .join(""),
     );
+    const library = join(program.folder, "generated.a");
+    return (
+      (await this.pool.run(
+        "ar",
+        ["qcs", library, `@${list}`],
+        ToolProcess.TIME_LIMIT,
+      )) ??
+      (await this.pool.run(
+        program.mode === "cpp" ? "g++" : "gcc",
+        [
+          ...objects
+            .filter(isHandWritten)
+            .map((name) => join(program.folder, name)),
+          library,
+          "-o",
+          file,
+        ],
+        ToolProcess.TIME_LIMIT,
+      ))
+    );
+  }
+
+  /** Run the host's program once. */
+  private async execute(program: IProgram): Promise<ITestProblem[]> {
+    const file = join(program.folder, "program");
+    const failure = await this.link(program, file);
     if (failure !== null) {
       const said = TestBuilder.said(failure);
       return [TestBuilder.ofAll(program, `it does not link:\n${said}`)];

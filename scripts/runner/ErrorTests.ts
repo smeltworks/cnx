@@ -36,12 +36,7 @@ class ErrorTests {
       const message = `cnx did not end as it does on an error: ${failure.message}`;
       return [{ path: null, message }, ...problems];
     }
-    const owns = (test: ITest) =>
-      program.target === (test.target ?? TargetMatrix.HOST);
-    if (isUpdate && program.tests.every(owns)) {
-      return ErrorTests.update(program, printed);
-    }
-    return problems;
+    return isUpdate ? ErrorTests.update(program, printed) : problems;
   }
 
   /**
@@ -67,9 +62,9 @@ class ErrorTests {
   }
 
   /**
-   * Writes what the tests print. When a test prints nothing, or an error is of
-   * no test, nothing is written: one such error can silence all the others,
-   * and what they assert would be lost.
+   * Writes what the tests print, each for the target that it is about. When a
+   * test prints nothing, or an error is of no test, nothing is written: one such
+   * error can silence all the others, and what they assert would be lost.
    */
   private static update(
     program: IProgram,
@@ -83,12 +78,13 @@ class ErrorTests {
       return [{ path: null, message }, ...ErrorTests.judge(program, printed)];
     }
     for (const test of program.tests) {
+      if (program.target !== (test.target ?? TargetMatrix.HOST)) continue;
       writeFileSync(
         TestList.expected(test.path, "error"),
         ErrorTests.errorsOf(program, test, printed),
       );
     }
-    return [];
+    return ErrorTests.judge(program, printed);
   }
 
   /** The errors in a file that is no test, such as one that a test includes. */
