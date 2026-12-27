@@ -16,7 +16,6 @@ import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import PreprocessCache from "../PreprocessCache";
 import type IPreprocessCacheEntry from "../types/IPreprocessCacheEntry";
 import Write from "../../../../WRITE/1-Write/Write";
-import type ICacheWriter from "../types/ICacheWriter";
 import type IToolchain from "../types/IToolchain";
 import testPreprocessor from "./testPreprocessor";
 import TestToolchain from "./testToolchain";
@@ -56,10 +55,7 @@ describe.skipIf(!available)(
       writeFileSync(path, text);
       return path;
     };
-    const writer: ICacheWriter = {
-      file: (file, content) => Write.file(fs, file, content),
-      remove: (file) => Write.remove(fs, file),
-    };
+    const writer = Write.cacheWriter(fs);
     const preprocessor = (cached: boolean) =>
       testPreprocessor(fs, undefined, cached ? cache : null);
 

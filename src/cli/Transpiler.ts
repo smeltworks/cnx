@@ -55,7 +55,6 @@ import CacheManager from "./cache/CacheManager";
 import PreprocessCache from "../cnx/PARSE/2-Parse/preprocessor/PreprocessCache";
 import type IPreprocessCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IPreprocessCacheEntry";
 import type IUnitCacheEntry from "../cnx/PARSE/2-Parse/preprocessor/types/IUnitCacheEntry";
-import type ICacheWriter from "../cnx/PARSE/2-Parse/preprocessor/types/ICacheWriter";
 import FrameworkCallsShape from "../cnx/PARSE/2-Parse/FrameworkCallsShape";
 import Preprocessor from "../cnx/PARSE/2-Parse/preprocessor/Preprocessor";
 import WrittenHeaderMacroUse from "../cnx/PARSE/2-Parse/preprocessor/WrittenHeaderMacroUse";
@@ -1006,10 +1005,7 @@ class Transpiler {
     if (this.cacheManager) {
       this.cacheManager.flush();
     }
-    const writer: ICacheWriter = {
-      file: (path, content) => Write.file(this.fs, path, content),
-      remove: (path) => Write.remove(this.fs, path),
-    };
+    const writer = Write.cacheWriter(this.fs);
     this.preprocessCache?.flush(writer);
     this.unitCache?.flush(writer);
     return result;

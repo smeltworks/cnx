@@ -14,7 +14,6 @@ import testPreprocessor from "./testPreprocessor";
 import PreprocessCache from "../PreprocessCache";
 import FrameworkCallsShape from "../../FrameworkCallsShape";
 import Write from "../../../../WRITE/1-Write/Write";
-import type ICacheWriter from "../types/ICacheWriter";
 import type IUnitRun from "../types/IUnitRun";
 import type IFrameworkCalls from "../../types/IFrameworkCalls";
 import type TUnitReading from "../../types/TUnitReading";
@@ -124,10 +123,7 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
 describe.skipIf(!available)("Preprocessor.readUnit keeps what it read", () => {
   let dir: string;
   const fs = NodeFileSystem.instance;
-  const writer: ICacheWriter = {
-    file: (path, content) => Write.file(fs, path, content),
-    remove: (path) => Write.remove(fs, path),
-  };
+  const writer = Write.cacheWriter(fs);
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "cnx-unit-cache-"));
