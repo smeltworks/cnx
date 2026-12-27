@@ -14,6 +14,9 @@ import type ITestProblem from "./types/ITestProblem";
 
 const ROOT = SourceModule.rootDir;
 
+/** How many of the tests that printed nothing are named */
+const NAMED = 10;
+
 /**
  * Checks the errors that cnx prints for many tests in one launch. Each error
  * names its file, so each test gets its own, and they must equal its
@@ -69,13 +72,12 @@ class ErrorTests {
     launch: IErrorLaunch,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
-    const problems = [
-      ...ErrorTests.strays(launch, printed),
-      ...ErrorTests.silent(launch, printed),
-    ];
-    if (problems.length > 0) {
+    const isUnsafe =
+      ErrorTests.strays(launch, printed).length > 0 ||
+      ErrorTests.silent(launch, printed).length > 0;
+    if (isUnsafe) {
       const message = "no .expected.error was updated, because:";
-      return [{ path: null, message }, ...problems];
+      return [{ path: null, message }, ...ErrorTests.judge(launch, printed)];
     }
     for (const test of launch.tests) {
       writeFileSync(
@@ -115,7 +117,10 @@ class ErrorTests {
     if (tests.length === 1) {
       return [{ path: tests[0].path, message: "printed no error" }];
     }
-    const names = tests.map((test) => `\n  ${relative(ROOT, test.path)}`);
+    const names = tests
+      .slice(0, NAMED)
+      .map((test) => `\n  ${relative(ROOT, test.path)}`);
+    if (tests.length > NAMED) names.push("\n  ...");
     return [
       {
         path: null,
