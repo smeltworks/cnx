@@ -247,6 +247,22 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
     expect(entryFiles()).toEqual(["B.json"]);
   });
 
+  // A long-lived run (an editor's) holds one cache across its runs
+  it("deletes an entry it found changed once, not what a later run wrote there", () => {
+    run([], ["A"]);
+    writeFileSync(read, "int changed;\n");
+    utimesSync(read, new Date(), new Date(Date.now() + 5000));
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    expect(cache.lookup("A")).toBeNull();
+    cache.flush(writer);
+    expect(entryFiles()).toEqual([]);
+    run([], ["A"]);
+
+    cache.flush(writer);
+
+    expect(entryFiles()).toEqual(["A.json"]);
+  });
+
   it("forgets what this run recorded, once it finds it changed", () => {
     const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     cache.record("A", entry("int a;"));
