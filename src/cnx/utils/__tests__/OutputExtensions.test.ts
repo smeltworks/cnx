@@ -124,10 +124,10 @@ describe("OutputExtensions (#1319)", () => {
     // The regex catches a copy-paste of a deleted ternary -- the realistic
     // reintroduction -- and misses `if (cppMode) { ext = ".hpp"; }`, string
     // concatenation and template literals. `scripts/` is out of scope on
-    // purpose: `test-utils.ts` derives both extensions the same way, and the
-    // harness drives the CLI precisely so it does not import transpiler
-    // internals, so that copy is an independent oracle rather than a tenth
-    // derivation.
+    // purpose: `runner/TestBuilder.ts` derives both extensions the same way,
+    // and the test runner drives the CLI precisely so it does not import
+    // transpiler internals, so that copy is an independent oracle rather than
+    // a tenth derivation.
     const offenders = tsFilesUnder(SRC_ROOT, false)
       .filter((file) =>
         MODE_TO_EXTENSION.test(codeOf(readFileSync(file, "utf-8"))),

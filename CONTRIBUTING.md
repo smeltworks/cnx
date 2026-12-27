@@ -258,14 +258,14 @@ Always use the class name prefix for self-documenting code:
 
 ```typescript
 // ✅ Correct - self-documenting
-import TestUtils from "./test-utils";
-if (TestUtils.normalize(a) === TestUtils.normalize(b)) { ... }
-const result = TestUtils.validateCompilation(file, tools, rootDir);
+import TestMarkers from "./TestMarkers";
+if (TestMarkers.has("test-error", source)) { ... }
+const modes = TestMarkers.modesOf(source);
 
 // ❌ Wrong - obscures origin
-import TestUtils from "./test-utils";
-const { normalize, validateCompilation } = TestUtils;
-if (normalize(a) === normalize(b)) { ... }  // Where does normalize come from?
+import TestMarkers from "./TestMarkers";
+const { has, modesOf } = TestMarkers;
+if (has("test-error", source)) { ... }  // Where does has come from?
 ```
 
 #### Shared Types in `/types` Directory
@@ -274,12 +274,11 @@ Interfaces shared across multiple files go in a dedicated `types/` directory wit
 
 ```
 scripts/
-├── test-utils.ts
-├── test.ts
-├── test-worker.ts
+├── TargetMatrix.ts
+├── TestMarkers.ts
 └── types/
-    ├── ITools.ts          # One interface per file
-    ├── ITestResult.ts
+    ├── IMarkerSpelling.ts # One interface per file
+    ├── ITargetCell.ts
     └── IValidationResult.ts
 ```
 

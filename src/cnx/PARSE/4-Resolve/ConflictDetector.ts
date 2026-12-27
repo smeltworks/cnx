@@ -318,7 +318,7 @@ class ConflictDetector {
         // treats an unindented line as the start of a new diagnostic, so an
         // unindented sentence here is dropped by any consumer that parses stderr --
         // including the test harness, which would capture the locations and silently
-        // lose this line (scripts/test-utils.ts, continuation-line branch).
+        // lose this line (`CliDiagnostics.of` in scripts/utils/ keeps an indented one).
         message: `Symbol conflict: '${conflictingDefs[0].name}' is defined in multiple languages:\n  ${locations.join("\n  ")}\n  Rename the cnx symbol to resolve.`,
       };
     }
