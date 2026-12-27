@@ -2,28 +2,47 @@
  * #1668 (T4): the target matrix's rules, each with the case that must stay
  * silent beside the one that must fire.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
+import MockFileSystem from "../../src/cli/__tests__/MockFileSystem";
 import TargetCatalogFile from "../../src/cli/TargetCatalogFile";
-import TargetResolver from "../../src/cli/TargetResolver";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import type TResolvedTarget from "../../src/cnx/types/TResolvedTarget";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const gccAvailable = spawnSync("gcc", ["--version"]).status === 0;
+const matrix = new TargetMatrix(NodeFileSystem.instance);
+/** The build machine's row, which the catalog holds under its own name too */
+const host = TargetCatalogFile.targets(NodeFileSystem.instance).get("host")!;
+
+describe("TargetMatrix", () => {
+  it("reads the catalog once, through the port it is made with", () => {
+    const port = new MockFileSystem();
+    const read = vi.spyOn(port, "readFile");
+    const asked = new TargetMatrix(port);
+
+    asked.toolchainFor(TargetMatrix.HOST);
+    asked.toolchainFor("avr");
+    asked.cellOf("avr");
+    asked.preflight(() => ({ valid: true }));
+
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe("TargetMatrix.toolchainFor", () => {
   it("gives each cross target its GCC", () => {
-    expect(TargetMatrix.toolchainFor("cortex-m4")).toMatchObject({
+    expect(matrix.toolchainFor("cortex-m4")).toMatchObject({
       driverPrefix: "arm-none-eabi-",
     });
-    expect(TargetMatrix.toolchainFor("atmega328p")).toMatchObject({
+    expect(matrix.toolchainFor("atmega328p")).toMatchObject({
       driverPrefix: "avr-",
     });
   });
@@ -31,7 +50,7 @@ describe("TargetMatrix.toolchainFor", () => {
   it("names why an inline description has no toolchain", () => {
     // The transpiler reports an inline description as `inline`, which is not
     // a catalog name, so nothing here can know its compiler
-    expect(TargetMatrix.toolchainFor("inline")).toBe(
+    expect(matrix.toolchainFor("inline")).toBe(
       "'inline' is not a catalog target, so no toolchain is known for it",
     );
   });
@@ -130,7 +149,7 @@ describe("TargetMatrix.compilerFor", () => {
 
 describe("TargetMatrix.cmsisArguments", () => {
   it("configures the vendored header for a Cortex target", () => {
-    const toolchain = TargetMatrix.toolchainFor("cortex-m7") as IGccToolchain;
+    const toolchain = matrix.toolchainFor("cortex-m7") as IGccToolchain;
     const [flag, folder, ...rest] = TargetMatrix.cmsisArguments(toolchain);
     expect(flag).toBe("-I");
     expect(existsSync(join(folder!, "cmsis_gcc.h"))).toBe(true);
@@ -138,8 +157,20 @@ describe("TargetMatrix.cmsisArguments", () => {
   });
 
   it("gives a target without CMSIS nothing", () => {
-    const toolchain = TargetMatrix.toolchainFor("atmega328p") as IGccToolchain;
+    const toolchain = matrix.toolchainFor("atmega328p") as IGccToolchain;
     expect(TargetMatrix.cmsisArguments(toolchain)).toEqual([]);
+  });
+});
+
+describe("TargetMatrix.cellOf", () => {
+  it.each([
+    { target: "host", cell: "host", why: "the build machine" },
+    { target: host.name, cell: "host", why: "its row's own name" },
+    { target: "cortex-m7", cell: "cortex-m7", why: "another row" },
+    { target: "teensy41", cell: "cortex-m7", why: "an alias of that row" },
+    { target: "inline", cell: undefined, why: "a description has no name" },
+  ])("takes $target for the cell $cell: $why", ({ target, cell }) => {
+    expect(matrix.cellOf(target)).toBe(cell);
   });
 });
 
@@ -147,7 +178,7 @@ describe("TargetMatrix.preflight", () => {
   it("probes each cross target's library in both modes, and every catalog row's model", () => {
     const libraries: string[] = [];
     const models: string[] = [];
-    const problems = TargetMatrix.preflight((unit, mode, toolchain) => {
+    const problems = matrix.preflight((unit, mode, toolchain) => {
       const probe = `${toolchain.driverPrefix}${mode}`;
       (basename(unit).startsWith("model-") ? models : libraries).push(probe);
       return { valid: true };
@@ -160,11 +191,11 @@ describe("TargetMatrix.preflight", () => {
       "avr-cpp",
     ]);
     // one C probe per row that names a toolchain
-    expect(models).toHaveLength(TargetMatrix.catalogRows().length);
+    expect(models).toHaveLength(matrix.catalogRows().length);
   });
 
   it("reports each probe whose compile fails, by target and mode", () => {
-    const problems = TargetMatrix.preflight(
+    const problems = matrix.preflight(
       (_unit, _mode, toolchain: IGccToolchain) =>
         toolchain.driverPrefix === "avr-"
           ? { valid: false, message: "avr-gcc: not found" }
@@ -178,10 +209,9 @@ describe("TargetMatrix.preflight", () => {
   });
 
   // A machine the catalog has no row for has no host cell at all -- a
-  // missing fact to report once, not a `hostToolchain` TypeError per
-  // fixture.
+  // missing fact to report once, not a failure per fixture.
   it("reports the machine no row describes, once, naming it", () => {
-    const problems = TargetMatrix.preflight(
+    const problems = matrix.preflight(
       (_unit, _mode, _toolchain) => ({ valid: true }),
       "darwin-arm64",
     );
@@ -191,9 +221,9 @@ describe("TargetMatrix.preflight", () => {
   });
 
   it("asks nothing of a machine the catalog does name", () => {
-    expect(
-      TargetMatrix.hostRowProblems(TargetMatrix.allRows(), "linux-x64"),
-    ).toEqual([]);
+    expect(TargetMatrix.hostRowProblems(matrix.allRows(), "linux-x64")).toEqual(
+      [],
+    );
     expect(TargetMatrix.hostRowProblems([], "linux-x64")).toEqual([
       expect.stringContaining("host_platforms are none"),
     ]);
@@ -202,11 +232,9 @@ describe("TargetMatrix.preflight", () => {
 
 describe("TargetMatrix.catalogRows", () => {
   it("lists each row with a toolchain once, and skips one without", () => {
-    const names = TargetMatrix.catalogRows().map((row) => row.name);
+    const names = matrix.catalogRows().map((row) => row.name);
     // The build machine's row, under its own name (ADR-049)
-    expect(names).toContain(
-      TargetResolver.byName("host", NodeFileSystem.instance)!.name,
-    );
+    expect(names).toContain(host.name);
     expect(names).toContain("cortex-m0+");
     expect(names).toContain("cortex-m23");
     expect(names).toContain("atmega328p");
@@ -227,7 +255,7 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
         dir,
         process.cwd(),
         "c",
-        TargetMatrix.hostToolchain(),
+        TargetToolchain.BUILD_MACHINE,
         false,
       ).valid;
     } finally {
@@ -235,28 +263,21 @@ describe.skipIf(!gccAvailable)("TargetMatrix.modelProbeSource", () => {
     }
   }
 
-  const host = TargetResolver.byName(
-    TargetMatrix.HOST,
-    NodeFileSystem.instance,
-  );
-
   it("compiles for the host row, whose facts are this machine's", () => {
-    expect(compilesOnHost(TargetMatrix.modelProbeSource(host!))).toBe(true);
+    expect(compilesOnHost(TargetMatrix.modelProbeSource(host))).toBe(true);
   });
 
   it("fails for a host row that claims an interrupt mask (#1789)", () => {
     expect(
       compilesOnHost(
-        TargetMatrix.modelProbeSource({ ...host!, interrupt_mask: true }),
+        TargetMatrix.modelProbeSource({ ...host, interrupt_mask: true }),
       ),
     ).toBe(false);
   });
 
   it("fails for a host row that claims a 32-bit long", () => {
     expect(
-      compilesOnHost(
-        TargetMatrix.modelProbeSource({ ...host!, long_bits: 32 }),
-      ),
+      compilesOnHost(TargetMatrix.modelProbeSource({ ...host, long_bits: 32 })),
     ).toBe(false);
   });
 });
@@ -266,20 +287,22 @@ describe("TestUtils.targetXfails", () => {
     expect(
       TestUtils.targetXfails(
         "// test-execution\n// test-target-xfail: avr #1147\nu8 x <- 1;\n",
+        matrix,
       ),
     ).toEqual([{ target: "atmega328p", issue: 1147 }]);
   });
 
   it("reads nothing from a fixture with no marker", () => {
-    expect(TestUtils.targetXfails("// test-execution\nu8 x <- 1;\n")).toEqual(
-      [],
-    );
+    expect(
+      TestUtils.targetXfails("// test-execution\nu8 x <- 1;\n", matrix),
+    ).toEqual([]);
   });
 
   it("reads several targets, one mode, and the issue", () => {
     expect(
       TestUtils.targetXfails(
         "// test-target-xfail: host cortex-m4 cpp #1062\n",
+        matrix,
       ),
     ).toEqual([
       { target: "host", mode: "cpp", issue: 1062 },
@@ -293,7 +316,9 @@ describe("TestUtils.targetXfails", () => {
     ["avr c cpp #1147", "two modes"],
     ["cpp #1147", "a mode and no target"],
   ])("rejects `%s` (%s)", (argument) => {
-    expect(TestUtils.targetXfails(`// test-target-xfail: ${argument}\n`)).toBe(
+    expect(
+      TestUtils.targetXfails(`// test-target-xfail: ${argument}\n`, matrix),
+    ).toBe(
       `\`// test-target-xfail: ${argument}\` must name targets, an optional mode, an issue and an optional quoted failure text, e.g. \`// test-target-xfail: avr cpp #1234 "shift count"\``,
     );
   });
@@ -303,6 +328,7 @@ describe("TestUtils.targetXfails", () => {
     expect(
       TestUtils.targetXfails(
         '// test-target-xfail: host cortex-m7 #1062 "integer constant is so large"\n',
+        matrix,
       ),
     ).toEqual([
       {
@@ -321,7 +347,9 @@ describe("TestUtils.targetXfails", () => {
   });
 
   it("rejects a marker naming a target the catalog does not have", () => {
-    expect(TestUtils.targetXfails("// test-target-xfail: z80 #1\n")).toBe(
+    expect(
+      TestUtils.targetXfails("// test-target-xfail: z80 #1\n", matrix),
+    ).toBe(
       "`// test-target-xfail: z80 #1` names 'z80', which is not a catalog target",
     );
   });
@@ -342,6 +370,7 @@ describe("TestUtils.settleCell", () => {
         "error: SREG undeclared here",
         "compiled",
         quoted,
+        matrix,
       ).outcome,
     ).toBe("xfail");
     expect(
@@ -351,6 +380,7 @@ describe("TestUtils.settleCell", () => {
         "transpile crashed",
         "compiled",
         quoted,
+        matrix,
       ),
     ).toEqual({
       target: "atmega328p",
@@ -363,13 +393,20 @@ describe("TestUtils.settleCell", () => {
 
   it("passes an unmarked cell that compiled", () => {
     expect(
-      TestUtils.settleCell("cortex-m4", "c", null, "compiled", avr),
+      TestUtils.settleCell("cortex-m4", "c", null, "compiled", avr, matrix),
     ).toEqual({ target: "cortex-m4", mode: "c", outcome: "compiled" });
   });
 
   it("fails an unmarked cell that did not compile", () => {
     expect(
-      TestUtils.settleCell("cortex-m4", "c", "it broke", "compiled", avr),
+      TestUtils.settleCell(
+        "cortex-m4",
+        "c",
+        "it broke",
+        "compiled",
+        avr,
+        matrix,
+      ),
     ).toEqual({
       target: "cortex-m4",
       mode: "c",
@@ -386,6 +423,7 @@ describe("TestUtils.settleCell", () => {
         "SREG undeclared",
         "compiled",
         avr,
+        matrix,
       ),
     ).toEqual({
       target: "atmega328p",
@@ -406,17 +444,24 @@ describe("TestUtils.settleCell", () => {
         "narrowing",
         "compiled",
         cppOnly,
+        matrix,
       ).outcome,
     ).toBe("xfail");
     expect(
-      TestUtils.settleCell("atmega328p", "c", "narrowing", "compiled", cppOnly)
-        .outcome,
+      TestUtils.settleCell(
+        "atmega328p",
+        "c",
+        "narrowing",
+        "compiled",
+        cppOnly,
+        matrix,
+      ).outcome,
     ).toBe("failed");
   });
 
   it("fails a marked cell that passed, so a marker cannot outlive its bug", () => {
     expect(
-      TestUtils.settleCell("atmega328p", "cpp", null, "compiled", avr),
+      TestUtils.settleCell("atmega328p", "cpp", null, "compiled", avr, matrix),
     ).toMatchObject({ outcome: "failed" });
   });
 });

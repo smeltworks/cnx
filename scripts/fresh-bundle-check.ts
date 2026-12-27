@@ -20,12 +20,12 @@
  * bundle serves.
  */
 
-import { spawnSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import JobLimit from "./utils/JobLimit";
+import ToolProcess from "./utils/ToolProcess";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const fixtures = "tests/adr-034";
@@ -43,7 +43,7 @@ const env: NodeJS.ProcessEnv = {
 };
 delete env.CNX_SKIP_DIST_REBUILD;
 
-const run = spawnSync(
+const run = ToolProcess.run(
   process.execPath,
   [
     "--import",
@@ -54,13 +54,13 @@ const run = spawnSync(
     "--jobs",
     String(jobs),
   ],
-  { cwd: root, encoding: "utf-8", env },
+  { cwd: root, env },
 );
-const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;
+const output = `${run.stdout}${run.stderr}`;
 
 const problems: string[] = [];
 if (run.status !== 0) {
-  problems.push(`the harness exited ${run.status ?? run.signal}`);
+  problems.push(`the harness ${run.end}`);
 }
 if (!output.includes(buildNotice)) {
   problems.push(`the harness did not say "${buildNotice}"`);

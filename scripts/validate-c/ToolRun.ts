@@ -1,6 +1,3 @@
-import { execFileSync } from "node:child_process";
-
-import CaughtError from "../../src/cnx/utils/CaughtError";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import IProcessRunner from "../types/IProcessRunner";
 import IToolCommand from "../types/IToolCommand";
@@ -17,15 +14,9 @@ class ToolRun {
    * why. Its version is empty.
    */
   static versionOf(command: string): string | null {
-    try {
-      return execFileSync(command, ["--version"], {
-        encoding: "utf-8",
-        stdio: "pipe",
-        timeout: ToolProcess.TIME_LIMIT,
-      }).trim();
-    } catch (error: unknown) {
-      return CaughtError.systemCodeOf(error) === "ENOENT" ? null : "";
-    }
+    const run = ToolProcess.run(command, ["--version"]);
+    if (run.isMissing) return null;
+    return run.status === 0 ? run.stdout.trim() : "";
   }
 
   /** Run a tool to its end: how it failed, or null when it exited 0. */

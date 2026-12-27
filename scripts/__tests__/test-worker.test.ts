@@ -1,20 +1,15 @@
-import { describe, expect, it, beforeAll } from "vitest";
+import { describe, expect, it, beforeAll, vi } from "vitest";
 
 /**
  * The worker's readiness guard.
  *
- * A worker is forked into `workers` before it has processed its `init` message,
- * and #1488's "offer work to every idle worker" broadcast iterates that array.
- * An uninitialized worker therefore took a fixture and ran it with `tools`
- * undefined; the first dereference was `tools.gcc`, and the worker's own catch
- * reported the crash as `Worker error: ...` -- a FAILURE of whichever fixture it
- * happened to claim. On CI that reads as an unrelated test breaking
- * intermittently, which is how it presented on PR #1507.
+ * A worker without its `init` message once took a fixture and ran it with
+ * `tools` undefined. The crash was reported as a failure of whichever fixture
+ * it had, so on CI an unrelated test seemed to break now and then (PR #1507).
  *
- * `scripts/test.ts` is the real fix: it now assigns only to workers that have
- * answered `ready`. That race is timing-dependent and cannot be pinned by a
- * test, so what is pinned here is the second half -- that if it ever happens
- * again, the message names the harness rather than blaming a fixture.
+ * `FixtureWorkers` hands a worker no fixture before it says that it is ready,
+ * and its own tests hold it to that. This is the second half: if it ever
+ * happens again, the message names the harness and not the fixture.
  */
 describe("test-worker readiness", () => {
   let runTest: (cnxFile: string, updateMode: boolean) => Promise<unknown>;
@@ -31,5 +26,49 @@ describe("test-worker readiness", () => {
     await expect(runTest("anything.test.cnx", false)).rejects.toThrow(
       /harness scheduling fault, not a fixture failure/,
     );
+  });
+});
+
+/** What becomes of a worker whose first answer meets `error` */
+describe("a worker that cannot answer", () => {
+  async function answering(error: Error | null): Promise<unknown[][]> {
+    vi.resetModules();
+    process.send = ((
+      _message: unknown,
+      done: (error: Error | null) => void,
+    ) => {
+      done(error);
+      return true;
+    }) as typeof process.send;
+    const exit = vi.spyOn(process, "exit").mockImplementation((status) => {
+      throw new Error(`exit ${status}`);
+    });
+    try {
+      await import("../test-worker").catch((thrown: Error) => {
+        if (!thrown.message.startsWith("exit ")) throw thrown;
+      });
+      return exit.mock.calls;
+    } finally {
+      exit.mockRestore();
+    }
+  }
+  const failure = (code: string): Error =>
+    Object.assign(new Error(`write ${code}`), { code });
+
+  it.each(["EPIPE", "ERR_IPC_CHANNEL_CLOSED"])(
+    "ends without a word on %s, for its parent has ended",
+    async (code) => {
+      expect(await answering(failure(code))).toEqual([[1]]);
+    },
+  );
+
+  it("says of any other failure what it was", async () => {
+    await expect(answering(failure("ENOBUFS"))).rejects.toThrow(
+      "write ENOBUFS",
+    );
+  });
+
+  it("goes on when its answer has gone out", async () => {
+    expect(await answering(null)).toEqual([]);
   });
 });

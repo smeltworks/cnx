@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import ProcessPool from "../utils/ProcessPool";
@@ -16,14 +17,17 @@ import ClangArguments from "../validate-c/ClangArguments";
 import ClangTidy from "../validate-c/ClangTidy";
 import ToolRun from "../validate-c/ToolRun";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 const FILE = "/corpus/a/a.test.c";
 const HOST_FILE = StandIns.file(FILE, "any", {
   compiler: {
-    row: TargetMatrix.allRows().find(
-      (row) => TargetMatrix.cellName(row) === TargetMatrix.HOST,
-    )!,
-    toolchain: TargetMatrix.hostToolchain(),
+    row: matrix
+      .allRows()
+      .find((row) => TargetMatrix.cellName(row) === TargetMatrix.HOST)!,
+    toolchain: TargetToolchain.BUILD_MACHINE,
   },
 });
 

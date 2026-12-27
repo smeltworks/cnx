@@ -107,7 +107,7 @@ describe("DistBundle.ensure", () => {
     root = project("echo build-broke-here && exit 3");
 
     expect(() => DistBundle.ensure(root, false)).toThrow(
-      /npm run build failed \(exit 3\)[\s\S]*build-broke-here/,
+      /npm run build failed \(ended with exit status 3\)[\s\S]*build-broke-here/,
     );
   });
 
@@ -115,7 +115,7 @@ describe("DistBundle.ensure", () => {
     root = project("exit 0");
 
     expect(() => DistBundle.ensure(root, false)).toThrow(
-      /npm run build failed \(exit 0\)/,
+      /npm run build failed \(ended with exit status 0\)/,
     );
   });
 
@@ -206,7 +206,7 @@ describe("DistBundle.ensure", () => {
     process.env.PATH = join(root, "no-such-directory");
     try {
       expect(() => DistBundle.ensure(root, false)).toThrow(
-        /npm run build failed \(could not start: .*ENOENT/,
+        /npm run build failed \(.*ENOENT/,
       );
     } finally {
       process.env.PATH = savedPath;

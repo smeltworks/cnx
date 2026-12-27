@@ -154,6 +154,22 @@ describe("ProcessPool", () => {
     },
   );
 
+  it.each(["stdout", "stderr"])(
+    "names the output limit to a program that prints more on %s",
+    async (stream) => {
+      const program = `process.${stream}.write("x".repeat(${ToolProcess.OUTPUT_LIMIT + 1}))`;
+      const failure = await new ProcessPool(1).run(
+        NODE,
+        ["-e", program],
+        TIMEOUT,
+      );
+      expect(failure).toMatchObject({
+        message: "stopped at its output limit of 64 MiB",
+        status: undefined,
+      });
+    },
+  );
+
   it("goes on after a failure", async () => {
     const pool = new ProcessPool(1);
     await pool.run("cnx-no-such-program", [], TIMEOUT);

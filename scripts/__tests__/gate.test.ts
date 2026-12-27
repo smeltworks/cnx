@@ -34,8 +34,7 @@ const STUBS: Record<string, string> = {
       "run coverage:matrix:check" | test*) mkdir -p .cnx/cache tests/project/.cnx/cache ;;
     esac`,
   // CNX_JOBS is read for real. The other call is the CLI smoke check's.
-  node: `[ "$1" = --import ] && exec "${process.execPath}" "$@"
-    touch examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h`,
+  node: `[ "$3" = scripts/cli-smoke.ts ] || exec "${process.execPath}" "$@"`,
   npx: "",
 };
 
@@ -64,7 +63,6 @@ describe("scripts/gate.sh", () => {
     writeFileSync(join(dir, "package.json"), '{ "type": "module" }');
     for (const made of [
       "bin",
-      "examples/nucleo-f446re",
       ".cnx/cache",
       ".cnx/another-check",
       "tests/project/.cnx/cache",

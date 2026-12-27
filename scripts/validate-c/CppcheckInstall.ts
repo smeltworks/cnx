@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import ToolProcess from "../utils/ToolProcess";
 import ContentHash from "./ContentHash";
 import ToolRun from "./ToolRun";
 
@@ -79,12 +79,7 @@ class CppcheckInstall {
   /** The program a name on PATH runs, or null when there is none. */
   private static programPath(name: string): string | null {
     try {
-      return realpathSync(
-        execFileSync("which", [name], {
-          encoding: "utf-8",
-          stdio: "pipe",
-        }).trim(),
-      );
+      return realpathSync(ToolProcess.outputOf("which", [name]).trim());
     } catch {
       return null;
     }

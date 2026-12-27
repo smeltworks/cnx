@@ -123,22 +123,8 @@ run_check "Integration Tests" "test" \
 run_check "Integration Tests" "re-run warm" \
   bash -c 'npm test -- --transpile-only && git diff --exit-code tests/'
 run_check "CLI Tests"         "test:cli"                     npm run test:cli
-# Writes into examples/ ON PURPOSE, matching what CI's "Verify transpiler CLI"
-# step does. The committed example output is generated but nothing compared it,
-# so it drifted: a bitmap comment block moved from the .h to the .c and
-# examples/teensy4 kept the old shape. Writing in place makes `working tree
-# clean` below catch that; a temp directory would run the CLI and prove nothing
-# about the committed files.
-#
-# #1450: the outputs are REMOVED first, and the HEADER is asserted too. `test -f`
-# over a committed file proves it exists, not that this run wrote it -- so a
-# break in the header write path passed here with the stale file sitting on
-# disk, and `working tree clean` saw nothing because an unwritten file is an
-# unchanged file. Measured: suppressing the Stage 6 header write left 1247/1247
-# fixtures green and this check passing. Deleting first turns "did not write"
-# into a missing file, which both this assertion and `working tree clean` catch.
-run_check "CLI Tests"         "cli smoke" \
-  bash -c 'rm -f examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h && node dist/index.js examples/nucleo-f446re/blink.cnx && test -f examples/nucleo-f446re/blink.c && test -f examples/nucleo-f446re/blink.h'
+# It writes into examples/, and `working tree clean` below compares the result.
+run_check "CLI Tests"         "cli smoke"                    node --import tsx scripts/cli-smoke.ts
 # #2563: deletes dist/ and runs the harness from there. Every other check
 # that runs the harness has a bundle already, as every CI job does. This
 # check leaves a freshly built bundle behind for the checks after it.

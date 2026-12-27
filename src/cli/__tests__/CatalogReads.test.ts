@@ -16,7 +16,6 @@ import { join } from "node:path";
 
 import main from "../index";
 import TargetCatalogFile from "../TargetCatalogFile";
-import TargetResolver from "../TargetResolver";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetCatalogParser from "../../cnx/PARSE/2-Parse/TargetCatalogParser";
 
@@ -103,7 +102,7 @@ describe("a launch of the CLI and the target catalog", () => {
     expect(catalog).toEqual(READ_ONCE);
     // The help is wrapped to the terminal, so its spacing is not the text's
     const parts = printed.replace(/\s+/g, " ").split("Target platforms: ");
-    const names = TargetResolver.names(NodeFileSystem.instance).join(", ");
+    const names = TargetCatalogFile.names(NodeFileSystem.instance).join(", ");
     expect(parts).toHaveLength(2);
     expect(parts[1].startsWith(`${names} Config files`)).toBe(true);
   });

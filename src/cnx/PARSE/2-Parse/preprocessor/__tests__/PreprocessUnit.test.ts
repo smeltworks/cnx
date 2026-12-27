@@ -7,7 +7,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NodeFileSystem from "../../../1-Discover/NodeFileSystem";
 import testPreprocessor from "./testPreprocessor";
@@ -43,6 +43,7 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -61,6 +62,17 @@ describe.skipIf(!available)("Preprocessor.readUnit", () => {
       unit("-I", "inc", "main.c"),
       printed,
     );
+
+    expect(callsOf(read)?.unfollowed[0].name).toContain("int here;");
+  });
+
+  // GCC searches the folders that CPATH names. It is set here long after the
+  // module that starts the compiler was loaded.
+  it("starts the compiler in the environment of that moment", async () => {
+    vi.stubEnv("CPATH", join(dir, "inc"));
+    writeFileSync(join(dir, "main.c"), '#include "where.h"\nint WHERE;\n');
+
+    const read = await testPreprocessor().readUnit(unit("main.c"), printed);
 
     expect(callsOf(read)?.unfollowed[0].name).toContain("int here;");
   });

@@ -10,12 +10,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import ProcessPool from "../utils/ProcessPool";
 import CppcheckBatches from "../validate-c/CppcheckBatches";
 import ToolRun from "../validate-c/ToolRun";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 /** What makes cppcheck exit 1 for a finding, and which ones it looks for. */
 const COUNTS = ["--error-exitcode=1", "--enable=warning,performance"];
@@ -152,13 +156,13 @@ fi`;
   it.skipIf(ToolRun.versionOf("cppcheck") === null)(
     "reads AVR's own headers so SREG and cli() are declarations",
     async () => {
-      const toolchain = TargetMatrix.toolchainFor("atmega328p");
+      const toolchain = matrix.toolchainFor("atmega328p");
       if (typeof toolchain === "string") return;
       const avrGcc = `${toolchain.driverPrefix}gcc`;
       if (spawnSync(avrGcc, ["--version"]).status !== 0) return;
-      const row = TargetMatrix.allRows().find(
-        (candidate) => candidate.name === "atmega328p",
-      )!;
+      const row = matrix
+        .allRows()
+        .find((candidate) => candidate.name === "atmega328p")!;
       const probeDir = mkdtempSync(join(tmpdir(), "cnx-avr-cppcheck-"));
       try {
         const path = join(probeDir, "probe.test.c");
@@ -191,9 +195,11 @@ fi`;
   it.skipIf(ToolRun.versionOf("cppcheck") === null)(
     "reads the host's own headers, for C and C++",
     async () => {
-      const host = TargetMatrix.allRows().find(
-        (candidate) => TargetMatrix.cellName(candidate) === TargetMatrix.HOST,
-      );
+      const host = matrix
+        .allRows()
+        .find(
+          (candidate) => TargetMatrix.cellName(candidate) === TargetMatrix.HOST,
+        );
       if (host === undefined) return;
       // The stand-in gcc above has no real search paths: ask the real host
       // compiler, so cppcheck is given the folders the build machine uses.
@@ -218,7 +224,7 @@ fi`;
             language,
             compiler: {
               row: host,
-              toolchain: TargetMatrix.hostToolchain(),
+              toolchain: TargetToolchain.BUILD_MACHINE,
             },
           });
           const report = await CppcheckBatches.run(new ProcessPool(1), [file]);

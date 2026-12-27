@@ -84,9 +84,6 @@ const NOT_FOUND_MARK = "__INCLUDE_NOT_FOUND_";
 /** The most output a header's run may print */
 const HEADER_BUFFER = 50 * 1024 * 1024;
 
-/** A run whose standard error is read: its banners in English */
-const ENGLISH: NodeJS.ProcessEnv = { ...process.env, LC_ALL: "C" };
-
 /**
  * What a run reads: its input arguments, and the string on stdin if any.
  * `listed` is the input a listing reads: a file named absolute, so that every
@@ -226,7 +223,7 @@ class Preprocessor implements IHeaderPreprocessor {
         {
           content: null,
           cwd: unit.directory,
-          env: ENGLISH,
+          env: SearchList.environment(),
           silence: UnitFailure.SILENCE_MILLISECONDS,
           stop: unit.stop,
         },

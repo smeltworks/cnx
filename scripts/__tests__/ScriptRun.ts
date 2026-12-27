@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -6,7 +5,7 @@ import ToolProcess from "../utils/ToolProcess";
 
 /** How a script ended, and all it printed. */
 interface IScriptRun {
-  status: number | null;
+  status: number;
   output: string;
 }
 
@@ -19,23 +18,23 @@ class ScriptRun {
   );
 
   /**
-   * Throws when the script does not start, or hangs: what it printed by then
-   * is no answer to a test.
+   * Throws when the script does not end by itself: what it printed by then is
+   * no answer to a test, and no test may take that for the failure it expects.
    */
   static of(
     command: string,
     args: readonly string[],
     options: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
   ): IScriptRun {
-    const run = spawnSync(command, args, {
+    const run = ToolProcess.run(command, args, {
       cwd: ScriptRun.REPO_ROOT,
       ...options,
-      encoding: "utf-8",
-      // It blocks the worker, so vitest's own budget cannot end a hang.
-      timeout: ToolProcess.TIME_LIMIT,
     });
-    if (run.error) throw run.error;
-    return { status: run.status, output: `${run.stdout}${run.stderr}` };
+    const output = `${run.stdout}${run.stderr}`;
+    if (run.status === null) {
+      throw new Error(`${command} ${args.join(" ")}: ${run.end}\n${output}`);
+    }
+    return { status: run.status, output };
   }
 }
 

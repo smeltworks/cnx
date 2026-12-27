@@ -24,23 +24,19 @@
  * branch rather than of the tree.
  */
 
-import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
 import DiagnosticManifest from "./diagnostics/DiagnosticManifest";
+import ToolProcess from "./utils/ToolProcess";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 /** One git command's output, as text. */
 function git(args: string[]): string {
-  return execFileSync("git", args, {
-    cwd: rootDir,
-    encoding: "utf-8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  return ToolProcess.outputOf("git", args, { cwd: rootDir });
 }
 
 function baseManifest(ref: string): string {

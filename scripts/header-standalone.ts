@@ -37,18 +37,16 @@
  *   npm run headers:standalone:check  -- fail on any unexpected result
  */
 
-import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
-import ExecFailure from "../src/cnx/utils/ExecFailure";
+import CompileCheck from "./utils/CompileCheck";
 import FileScanner from "./utils/FileScanner";
 import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 import FixtureFiles from "./headers/FixtureFiles";
-import ToolProcess from "./utils/ToolProcess";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const testsDir = join(rootDir, "tests");
@@ -86,23 +84,12 @@ function compileAlone(header: string): IOutcome {
     dirname(header),
     header,
   ];
-  try {
-    execFileSync(compiler, args, {
-      encoding: "utf-8",
-      timeout: ToolProcess.TIME_LIMIT,
-      stdio: "pipe",
-    });
-    return { path: header, compiled: true, error: "" };
-  } catch (error: unknown) {
-    const failure = ExecFailure.of(error);
-    const output = failure.stderr || failure.stdout || failure.message;
-    const first =
-      output
-        .split("\n")
-        .find((line) => line.includes("error:"))
-        ?.trim() ?? output.split("\n")[0];
-    return { path: header, compiled: false, error: first };
-  }
+  const problems = CompileCheck.problems(compiler, args);
+  return {
+    path: header,
+    compiled: problems.length === 0,
+    error: problems.join("\n    "),
+  };
 }
 
 function generatedHeaders(): string[] {

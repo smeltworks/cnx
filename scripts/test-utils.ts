@@ -8,9 +8,14 @@
  * (e.g., validateMisra missing -I flag in one file but not the other).
  */
 
-import { readFileSync, writeFileSync, existsSync, unlinkSync } from "node:fs";
+import {
+  readFileSync,
+  writeFileSync,
+  existsSync,
+  rmSync,
+  unlinkSync,
+} from "node:fs";
 import { join, dirname, basename, relative } from "node:path";
-import { execFileSync, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { randomBytes, createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
@@ -23,24 +28,44 @@ import type TTestMode from "./types/TTestMode";
 import type IModeResult from "./types/ITestMode";
 import TestMarkers from "./TestMarkers";
 import CnxSourceParser from "../src/cnx/PARSE/2-Parse/CnxSourceParser";
-import ExecFailure from "../src/cnx/utils/ExecFailure";
-import TargetCatalogFile from "../src/cli/TargetCatalogFile";
-import TargetResolver from "../src/cli/TargetResolver";
+import CaughtError from "../src/cnx/utils/CaughtError";
 import type IGccToolchain from "../src/cnx/utils/types/IGccToolchain";
 import ProgramTarget from "./ProgramTarget";
 import TargetMatrix from "./TargetMatrix";
 import RunTarget from "../src/cnx/PARSE/2-Parse/RunTarget";
+import type ICliDiagnostic from "./types/ICliDiagnostic";
 import type ITargetCell from "./types/ITargetCell";
 import type ITargetXfail from "./types/ITargetXfail";
+import type IToolResult from "./types/IToolResult";
 import type ITranspileCell from "./types/ITranspileCell";
+import FileDiscovery from "../src/cnx/PARSE/1-Discover/FileDiscovery";
+import EFileType from "../src/cnx/PARSE/1-Discover/types/EFileType";
+import IncludeDiscovery from "../src/cnx/PARSE/1-Discover/IncludeDiscovery";
+import IncludeResolver from "../src/cnx/PARSE/1-Discover/IncludeResolver";
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
 import DiagnosticManifest from "./diagnostics/DiagnosticManifest";
+import FixtureFiles from "./headers/FixtureFiles";
+import CliDiagnostics from "./utils/CliDiagnostics";
+import CompileCheck from "./utils/CompileCheck";
+import CompilerEnvironment from "./utils/CompilerEnvironment";
+import FixtureProgram from "./utils/FixtureProgram";
 import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 import ToolProcess from "./utils/ToolProcess";
+import TranspilerEnvironment from "./utils/TranspilerEnvironment";
+import TranspilerLaunch from "./utils/TranspilerLaunch";
+import TargetToolchain from "../src/cnx/utils/TargetToolchain";
 
 // Project root for CLI invocation (this file is in /workspace/scripts/)
 const PROJECT_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+
+/**
+ * The folder that every launch names in `--include` and every compile in `-I`,
+ * in the project or in a cross target's mirror of it
+ */
+function includeFolder(root: string): string {
+  return join(root, "tests/include");
+}
 
 /**
  * Result from CLI transpilation
@@ -49,7 +74,7 @@ interface ICliTranspileResult {
   success: boolean;
   code: string;
   headerCode: string;
-  errors: Array<{ line: number; column: number; message: string }>;
+  errors: ICliDiagnostic[];
   stderr: string;
   /**
    * Implementation files the CLI reported writing, as absolute paths.
@@ -85,6 +110,16 @@ interface ICliTranspileResult {
   headerPath: string;
 }
 
+/** A fixture transpiled in a cross target's mirror of `tests/`. */
+interface IMirrorTranspile {
+  mirror: string;
+  /** The fixture's copy in the mirror */
+  mirrored: string;
+  /** The folder that holds the mirror, as the project holds `tests/` */
+  root: string;
+  transpile: ICliTranspileResult;
+}
+
 /**
  * How a diagnostic is written into a `.expected.error` snapshot.
  *
@@ -100,7 +135,7 @@ interface ICliTranspileResult {
  * filename already says.
  */
 function renderDiagnostic(
-  e: { line: number; column: number; message: string; file?: string },
+  e: ICliDiagnostic,
   entryPath: string,
   root: string = PROJECT_ROOT,
 ): string {
@@ -140,18 +175,20 @@ function readDiagnostics(snapshot: string): IExpectedDiagnostic[] {
  * @param cppMode - Whether to use C++ mode (--cpp flag)
  * @param cell - A cross-target transpile's target and include directory
  *   (#1668); the host transpile passes none
+ * @returns how the CLI ended and what it printed. When it did not end by
+ *   itself, that says nothing about the fixture.
  */
-function transpileViaCli(
+function launchCli(
   cnxFile: string,
   cppMode: boolean,
   cell?: ITranspileCell,
-): ICliTranspileResult {
+): IToolResult {
   // Build CLI args - use PROJECT_ROOT for CLI/includes, but cnxFile is the actual test file path
   // Note: We don't clean up stale files - the CLI overwrites them and they're tracked in git
   const cliArgs = [
     cnxFile,
     "--include",
-    join(cell?.root ?? PROJECT_ROOT, "tests/include"),
+    includeFolder(cell?.root ?? PROJECT_ROOT),
   ];
 
   // #1668 box 15: a cross cell transpiles for its matrix target; otherwise the
@@ -166,112 +203,23 @@ function transpileViaCli(
   // header, and a C-mode fixture meeting one is E0507, as it always was.
   cliArgs.push(cppMode ? "--cpp" : "--no-cpp");
 
+  return TranspilerLaunch.run(
+    TestUtils.ensureTranspilerBundle(),
+    cliArgs,
+    cell?.root ?? PROJECT_ROOT,
+  );
+}
+
+/** What a launch of the CLI that ended by itself says of `cnxFile`. */
+function readTranspile(
+  result: IToolResult,
+  cnxFile: string,
+  cppMode: boolean,
+): ICliTranspileResult {
   // The CLI writes next to the source
   const basePath = cnxFile.replace(/\.cnx$/, "");
   const codePath = basePath + (cppMode ? ".cpp" : ".c");
   const headerPath = basePath + (cppMode ? ".hpp" : ".h");
-
-  // Run CLI from project root (where src/cli/index.ts exists)
-  // Clear VITEST env so the CLI's main() function runs
-  // (src/cli/index.ts checks VITEST to skip auto-execution during unit tests)
-  const cleanEnv = { ...process.env };
-  delete cleanEnv.VITEST;
-
-  const result = spawnSync(
-    process.execPath,
-    [TestUtils.ensureTranspilerBundle(), ...cliArgs],
-    {
-      cwd: cell?.root ?? PROJECT_ROOT,
-      encoding: "utf-8",
-      timeout: ToolProcess.TIME_LIMIT,
-      env: cleanEnv,
-    },
-  );
-
-  // Parse errors from stderr
-  // CLI format: "Error: /path/file.cnx:line:column message" followed by optional indented continuation lines
-  // #1582 review: the path is CAPTURED, not merely matched. A diagnostic
-  // reported in an included file used to render as a bare `line:col`, which
-  // resolves against the ENTRY -- so a cross-file snapshot pointed at a real
-  // line in the wrong file. `11:4` meant a comment in one fixture and
-  // `return 0;` in its order-swapped twin.
-  const errors: Array<{
-    line: number;
-    column: number;
-    message: string;
-    file?: string;
-  }> = [];
-  if (result.stderr) {
-    const lines = result.stderr.split("\n");
-    let currentError: {
-      line: number;
-      column: number;
-      messageParts: string[];
-      file?: string;
-    } | null = null;
-
-    const flush = (): void => {
-      if (currentError) {
-        errors.push({
-          line: currentError.line,
-          column: currentError.column,
-          message: currentError.messageParts.join("\n"),
-          file: currentError.file,
-        });
-      }
-    };
-    for (const line of lines) {
-      // Skip empty lines and "Compilation failed" message
-      if (!line.trim() || line === "Compilation failed") continue;
-
-      // Match: "Error: /path/file.cnx:line:column message"
-      const fullMatch = line.match(
-        /^(?:Error|Warning):\s*([^:]+):(\d+):(\d+)\s+(.+)$/,
-      );
-      if (fullMatch) {
-        // Save previous error if any
-        flush();
-        currentError = {
-          line: parseInt(fullMatch[2], 10),
-          column: parseInt(fullMatch[3], 10),
-          messageParts: [fullMatch[4]],
-          file: fullMatch[1],
-        };
-        continue;
-      }
-
-      // Continuation line (starts with spaces)
-      if (currentError && /^\s+/.test(line)) {
-        currentError.messageParts.push(line);
-        continue;
-      }
-
-      // Fallback: simple "line:column message", i.e. a diagnostic with no
-      // source path in front of it.
-      const simpleMatch = line.match(/^(?:Error:\s*)?(\d+):(\d+)\s+(.+)$/);
-      if (simpleMatch) {
-        flush();
-        // #1319: become the current error rather than pushing immediately. This
-        // branch used to push and null `currentError`, so the continuation
-        // branch above could never fire for a pathless diagnostic and every
-        // line after the first was dropped -- silently, since a fixture
-        // regenerated under that behavior simply never recorded the guidance.
-        // The path-carrying branch has always accumulated; only this one did
-        // not, so the same diagnostic asserted more or less of itself depending
-        // on whether it happened to know its file.
-        // No path in front of it, so the diagnostic is the entry's own and
-        // `file` stays undefined -- which renders exactly as it always has.
-        currentError = {
-          line: parseInt(simpleMatch[1], 10),
-          column: parseInt(simpleMatch[2], 10),
-          messageParts: [simpleMatch[3]],
-        };
-      }
-    }
-
-    // Don't forget the last error
-    flush();
-  }
 
   // Read generated files if they exist
   // Handle CLI auto-detection: if we asked for C but got C++ (due to .hpp includes), use C++ paths
@@ -283,11 +231,9 @@ function transpileViaCli(
   // Issue #1314: the CLI names every file it wrote. Ask it, rather than probing
   // the filesystem for a name we guessed -- a leftover file from an older
   // transpiler answers an existence check just as convincingly as a fresh one.
-  const generatedImplPaths = TestUtils.parseGeneratedImplPaths(
-    result.stdout || "",
-  );
+  const generatedImplPaths = TestUtils.parseGeneratedImplPaths(result.stdout);
   const generatedHeaderPaths = TestUtils.parseGeneratedHeaderPaths(
-    result.stdout || "",
+    result.stdout,
   );
 
   if (result.status === 0) {
@@ -318,13 +264,27 @@ function transpileViaCli(
     success: result.status === 0,
     code,
     headerCode,
-    errors,
-    stderr: result.stderr || "",
+    errors: CliDiagnostics.of(result.stderr),
+    stderr: result.stderr,
     generatedImplPaths,
     generatedHeaderPaths,
     headerPath: actualHeaderPath,
-    target: TestUtils.parseTarget(result.stdout || ""),
+    target: TestUtils.parseTarget(result.stdout),
   };
+}
+
+/**
+ * Transpile a fixture for this machine. Throws when the CLI did not end by
+ * itself, so that no caller judges what it left: `--update` would write it as a
+ * snapshot.
+ */
+function transpileViaCli(
+  cnxFile: string,
+  cppMode: boolean,
+): ICliTranspileResult {
+  const run = launchCli(cnxFile, cppMode);
+  ToolProcess.statusOf("the transpiler", run);
+  return readTranspile(run, cnxFile, cppMode);
 }
 
 class TestUtils {
@@ -543,10 +503,11 @@ class TestUtils {
   }
 
   /**
-   * Get a unique path for a test executable in the temp directory
+   * Get a unique path in the temp directory for what a compiler makes of a
+   * source file
    */
-  static getExecutablePath(cnxFile: string): string {
-    const testName = basename(cnxFile, ".test.cnx");
+  static getOutputPath(sourceFile: string): string {
+    const testName = basename(sourceFile, ".test.cnx");
     const uniqueId = randomBytes(4).toString("hex");
     return join(tmpdir(), `cnx-test-${testName}-${uniqueId}`);
   }
@@ -593,7 +554,7 @@ class TestUtils {
     return [
       "-Wno-main",
       "-I",
-      join(rootDir, "tests/include"),
+      includeFolder(rootDir),
       "-I",
       sourceRootDir,
       ...projectIncludes.flatMap((folder) => ["-I", folder]),
@@ -649,53 +610,37 @@ class TestUtils {
     toolchain: IGccToolchain,
     strict: boolean,
   ): IValidationResult {
-    try {
-      const compilerConfig = TestUtils.getCompilerConfig(mode);
-      execFileSync(
-        toolchain.driverPrefix + compilerConfig.compiler,
-        [
-          ...toolchain.archFlags,
-          "-c",
-          "-o",
-          "/dev/null",
-          ...(strict ? ["-O3"] : []),
-          compilerConfig.stdFlag,
-          ...(strict ? ["-Wall", "-Wextra"] : []),
-          ...TestUtils.nullPointerConstantFlags(
-            compilerConfig.compiler,
-            toolchain,
-          ),
-          "-Werror",
-          ...TargetMatrix.cmsisArguments(toolchain),
-          ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
-          tuFile,
-        ],
-        {
-          encoding: "utf-8",
-          timeout: ToolProcess.TIME_LIMIT,
-          stdio: "pipe",
-        },
-      );
-      return { valid: true };
-    } catch (error: unknown) {
-      const failure = ExecFailure.of(error);
-      const output = failure.stderr || failure.stdout || failure.message;
-      const warnings = output
-        .split("\n")
-        .filter(
-          (line) =>
-            line.includes("warning:") ||
-            line.includes("error:") ||
-            line.includes("sorry, unimplemented:"),
-        )
-        .map((line) => line.replace(tuFile + ":", ""))
-        .slice(0, 5)
-        .join("\n");
-      return {
-        valid: false,
-        message: `${basename(tuFile)}: ${warnings || output.split("\n")[0]}`,
-      };
-    }
+    const compilerConfig = TestUtils.getCompilerConfig(mode);
+    // Nobody reads the object. But ccache, which many developers have before
+    // their compilers, cannot keep one that goes to /dev/null, and finds that
+    // out by compiling a second time.
+    const objectPath = TestUtils.getOutputPath(tuFile);
+    const problems = CompileCheck.problems(
+      toolchain.driverPrefix + compilerConfig.compiler,
+      [
+        ...toolchain.archFlags,
+        "-c",
+        "-o",
+        objectPath,
+        ...(strict ? ["-O3"] : []),
+        compilerConfig.stdFlag,
+        ...(strict ? ["-Wall", "-Wextra"] : []),
+        ...TestUtils.nullPointerConstantFlags(
+          compilerConfig.compiler,
+          toolchain,
+        ),
+        "-Werror",
+        ...TargetMatrix.cmsisArguments(toolchain),
+        ...TestUtils.fixtureCompileFlags(sourceRootDir, rootDir),
+        tuFile,
+      ],
+    );
+    rmSync(objectPath, { force: true });
+    if (problems.length === 0) return { valid: true };
+    const report = problems
+      .map((line) => line.replace(tuFile + ":", ""))
+      .join("\n");
+    return { valid: false, message: `${basename(tuFile)}: ${report}` };
   }
 
   /**
@@ -753,6 +698,7 @@ class TestUtils {
     rootDir: string,
     strict: boolean,
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
     result: IModeResult,
   ): ITargetCell {
     const compiled = TestUtils.compileProgram(
@@ -760,7 +706,7 @@ class TestUtils {
       helperImplFiles,
       rootDir,
       mode,
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       strict,
     );
     if (!compiled.valid) {
@@ -770,6 +716,7 @@ class TestUtils {
         `${mode.toUpperCase()} compilation failed: ${compiled.message}`,
         "compiled",
         xfails,
+        matrix,
       );
       if (
         settled.outcome !== "xfail" ||
@@ -800,6 +747,7 @@ class TestUtils {
         failure,
         "executed",
         xfails,
+        matrix,
       );
       return execution.outcome === "xfail" ? settled : execution;
     }
@@ -810,6 +758,7 @@ class TestUtils {
         null,
         "compiled",
         xfails,
+        matrix,
       );
     }
     const failure = TestUtils.executeOnHost(
@@ -827,6 +776,7 @@ class TestUtils {
       failure,
       "executed",
       xfails,
+      matrix,
     );
   }
 
@@ -844,48 +794,32 @@ class TestUtils {
     result: IModeResult,
   ): string | null {
     const compilerConfig = TestUtils.getCompilerConfig(mode);
-    const execPath = TestUtils.getExecutablePath(cnxFile);
+    const execPath = TestUtils.getOutputPath(cnxFile);
     const sourceFiles: string[] = [
       entryImpl,
       ...helperImplFiles,
       ...TestUtils.findLinkedSourceFiles(cnxFile, source),
     ];
-    try {
-      execFileSync(
-        compilerConfig.compiler,
-        [
-          compilerConfig.stdFlag,
-          ...TestUtils.fixtureCompileFlags(dirname(entryImpl), rootDir),
-          "-o",
-          execPath,
-          ...sourceFiles,
-        ],
-        {
-          encoding: "utf-8",
-          timeout: ToolProcess.TIME_LIMIT,
-          stdio: "pipe",
-        },
-      );
-    } catch (compileError: unknown) {
-      const failure = ExecFailure.of(compileError);
-      return `${mode.toUpperCase()} compile for execution failed: ${failure.stderr || failure.message}`;
+    const link = ToolProcess.run(
+      compilerConfig.compiler,
+      [
+        compilerConfig.stdFlag,
+        ...TestUtils.fixtureCompileFlags(dirname(entryImpl), rootDir),
+        "-o",
+        execPath,
+        ...sourceFiles,
+      ],
+      { env: CompilerEnvironment.variables() },
+    );
+    if (link.status !== 0) {
+      return `${mode.toUpperCase()} compile for execution failed: ${ToolProcess.reasonOf(link)}`;
     }
     try {
-      result.stdout = execFileSync(execPath, [], {
-        encoding: "utf-8",
-        // It needs a few milliseconds. This ends one that loops for ever.
-        timeout: 60_000,
-        stdio: "pipe",
-      });
-      return null;
-    } catch (execError: unknown) {
-      const failure = ExecFailure.of(execError);
-      result.stdout = failure.stdout;
-      // A crash has no exit code; reporting it as 1 made a trap read as a
-      // fixture's first failed check
-      return failure.signal === undefined
-        ? `${mode.toUpperCase()} execution failed with exit code ${failure.status || 1}`
-        : `${mode.toUpperCase()} execution was killed by ${failure.signal}`;
+      const run = FixtureProgram.run(execPath);
+      result.stdout = run.stdout;
+      return run.failure === null
+        ? null
+        : `${mode.toUpperCase()} execution failed: ${run.failure}`;
     } finally {
       try {
         if (existsSync(execPath)) unlinkSync(execPath);
@@ -908,6 +842,7 @@ class TestUtils {
     rootDir: string,
     strict: boolean,
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
     toolchain: IGccToolchain | string,
   ): ITargetCell {
     // #1760 second review: a cell nothing compiles is a failure. It passed
@@ -915,7 +850,7 @@ class TestUtils {
     // fixture that must not be compiled says so with `test-transpile-only`.
     if (typeof toolchain === "string") {
       const marked = xfails.some(
-        (xfail) => xfail.target === TestUtils.catalogName(target),
+        (xfail) => xfail.target === matrix.cellOf(target),
       );
       return {
         target,
@@ -942,7 +877,36 @@ class TestUtils {
         : `${target} ${mode.toUpperCase()} compile failed: ${compiled.message}`,
       "compiled",
       xfails,
+      matrix,
     );
+  }
+
+  /**
+   * Transpile a fixture for a cross target, in that target's mirror of
+   * `tests/`. A string says why there is nothing to judge: the mirror is
+   * missing, or the CLI did not end by itself.
+   */
+  private static transpileInMirror(
+    cnxFile: string,
+    cppMode: boolean,
+    target: string,
+    rootDir: string,
+    mirrors: Record<string, string> | undefined,
+  ): IMirrorTranspile | string {
+    const mirror = mirrors?.[target];
+    if (mirror === undefined) {
+      return `no mirror of tests/ for ${target}: the runner creates one per cross target before any fixture runs`;
+    }
+    const mirrored = join(mirror, relative(join(rootDir, "tests"), cnxFile));
+    // The mirror's own root, which its diagnostics are rendered against (#1760
+    // second review: the project root printed `../../tmp/cnx-matrix-…`)
+    const root = dirname(mirror);
+    const run = launchCli(mirrored, cppMode, { target, root });
+    if (run.status === null) {
+      return `transpile for ${target} did not finish: ${ToolProcess.reasonOf(run)}`;
+    }
+    const transpile = readTranspile(run, mirrored, cppMode);
+    return { mirror, mirrored, root, transpile };
   }
 
   /**
@@ -953,11 +917,12 @@ class TestUtils {
   private static inlineToolchain(
     cnxFile: string,
     source: string,
+    catalog: TargetMatrix["catalog"],
   ): IGccToolchain | string {
     const compiler = ProgramTarget.compilerOf(
       cnxFile,
       TestUtils.harnessTarget(source),
-      TargetCatalogFile.targets(NodeFileSystem.instance),
+      catalog,
     );
     return typeof compiler === "string" ? compiler : compiler.toolchain;
   }
@@ -975,24 +940,20 @@ class TestUtils {
     mirrors: Record<string, string> | undefined,
     strict: boolean,
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
   ): ITargetCell {
-    const mirror = mirrors?.[target];
-    if (mirror === undefined) {
-      return {
-        target,
-        mode,
-        outcome: "failed",
-        detail: `no mirror of tests/ for ${target}: the runner creates one per cross target before any fixture runs`,
-      };
-    }
-    const mirrored = join(mirror, relative(join(rootDir, "tests"), cnxFile));
-    // The mirror's own root, as `targetDependentDiagnostics` renders against
-    // (#1760 second review: the project root printed `../../tmp/cnx-matrix-…`)
-    const root = dirname(mirror);
-    const transpile = transpileViaCli(mirrored, mode === "cpp", {
+    const crossed = TestUtils.transpileInMirror(
+      cnxFile,
+      mode === "cpp",
       target,
-      root,
-    });
+      rootDir,
+      mirrors,
+    );
+    // No marker excuses it: it is no failure of the target
+    if (typeof crossed === "string") {
+      return { target, mode, outcome: "failed", detail: crossed };
+    }
+    const { mirror, mirrored, root, transpile } = crossed;
     if (!transpile.success) {
       const errors = transpile.errors
         .map((e) => renderDiagnostic(e, mirrored, root))
@@ -1003,6 +964,7 @@ class TestUtils {
         `transpile for ${target} failed: ${errors || transpile.stderr}`,
         "compiled",
         xfails,
+        matrix,
       );
     }
     const dependent = TestUtils.targetDependentOutput(
@@ -1023,10 +985,11 @@ class TestUtils {
       mode,
       entryImpl,
       transpile.generatedImplPaths.filter((path) => path !== entryImpl),
-      dirname(mirror),
+      root,
       strict,
       xfails,
-      TargetMatrix.toolchainFor(target),
+      matrix,
+      matrix.toolchainFor(target),
     );
   }
 
@@ -1076,16 +1039,18 @@ class TestUtils {
       return null;
     }
     for (const target of TargetMatrix.CROSS) {
-      const mirror = mirrors[target];
-      if (mirror === undefined) {
-        return `no mirror of tests/ for ${target}: the runner creates one per cross target before any fixture runs`;
-      }
-      const mirrored = join(mirror, relative(join(rootDir, "tests"), cnxFile));
-      const root = dirname(mirror);
-      const result = transpileViaCli(mirrored, cppMode, { target, root });
-      const diagnostics = result.success
+      const crossed = TestUtils.transpileInMirror(
+        cnxFile,
+        cppMode,
+        target,
+        rootDir,
+        mirrors,
+      );
+      if (typeof crossed === "string") return crossed;
+      const { mirrored, root, transpile } = crossed;
+      const diagnostics = transpile.success
         ? "(no errors)"
-        : result.errors
+        : transpile.errors
             .map((e) => renderDiagnostic(e, mirrored, root))
             .join("\n");
       if (
@@ -1109,13 +1074,11 @@ class TestUtils {
     failure: string | null,
     passed: "executed" | "compiled",
     xfails: readonly ITargetXfail[],
+    matrix: TargetMatrix,
   ): ITargetCell {
-    // `catalogName` resolves through the catalog, so once per cell, not
-    // once per candidate marker
-    const cellName = TestUtils.catalogName(target);
     const xfail = xfails.find(
       (candidate) =>
-        candidate.target === cellName &&
+        candidate.target === matrix.cellOf(target) &&
         (candidate.mode === undefined || candidate.mode === mode),
     );
     if (xfail === undefined) {
@@ -1148,21 +1111,6 @@ class TestUtils {
   }
 
   /**
-   * The matrix cell a target _name_ denotes: the catalog row it resolves
-   * to, aliases included, which is `host` for the build machine's row
-   * whatever name chose it (`TargetMatrix.cellName`). Where a caller already
-   * holds the row, it calls `cellName` on that instead of resolving the name
-   * a second time; what both go through is `cellName`, so a marker and a
-   * cell cannot name one cell two ways.
-   */
-  private static catalogName(target: string): string {
-    const description = TargetResolver.byName(target, NodeFileSystem.instance);
-    return description === undefined
-      ? target
-      : TargetMatrix.cellName(description);
-  }
-
-  /**
    * The fixture's \`// test-target-xfail\` markers, or why one is malformed.
    *
    * \`// test-target-xfail: <target>... [c|cpp] #<issue> ["<text>"]\`: each
@@ -1171,7 +1119,10 @@ class TestUtils {
    * text, when one is given. A marker must name an issue, so an expected
    * failure always says what fixes it.
    */
-  static targetXfails(source: string): ITargetXfail[] | string {
+  static targetXfails(
+    source: string,
+    matrix: TargetMatrix,
+  ): ITargetXfail[] | string {
     const xfails: ITargetXfail[] = [];
     for (const match of source.matchAll(
       TestMarkers.globalSpellingOf("test-target-xfail"),
@@ -1197,15 +1148,12 @@ class TestUtils {
         return usage;
       }
       for (const target of targets) {
-        const description = TargetResolver.byName(
-          target,
-          NodeFileSystem.instance,
-        );
-        if (description === undefined) {
+        const cell = matrix.cellOf(target);
+        if (cell === undefined) {
           return `\`// test-target-xfail: ${argument}\` names '${target}', which is not a catalog target`;
         }
         xfails.push({
-          target: TargetMatrix.cellName(description),
+          target: cell,
           mode: modes.at(0),
           issue: Number(issue[1]),
           ...(quoted === null ? {} : { expect: quoted[2] }),
@@ -1216,30 +1164,45 @@ class TestUtils {
   }
 
   /**
-   * Find helper .cnx files that are included by a test file
-   * Parses the source for #include <file.cnx> or #include "file.cnx" directives
-   * Only returns files in the same directory as the test (for cross-file execution)
+   * The helper `.cnx` files that `file` includes, other fixtures left out.
+   *
+   * The CLI's own functions read the directives and follow them, along the
+   * search path of a launch: the folder of the file, what 1.1 discovers from
+   * there, and the include folders of the launch.
+   *
+   * @param includeDirs - `ProgramTarget.runIncludeDirs` for the fixture, asked
+   *   only when a file includes a helper, which few do
    */
-  static findHelperCnxFiles(testFile: string, source?: string): string[] {
-    const testDir = dirname(testFile);
-    const helperFiles: string[] = [];
-
-    // If source is provided, parse it for .cnx includes
-    if (source) {
-      // Match #include <file.cnx> or #include "file.cnx"
-      const includeRegex = /#include\s*[<"]([^>"]+\.cnx)[>"]/g;
-      let match;
-      while ((match = includeRegex.exec(source)) !== null) {
-        const includedFile = match[1];
-        // Check if the file exists in the test directory
-        const fullPath = join(testDir, includedFile);
-        if (existsSync(fullPath) && !includedFile.endsWith(".test.cnx")) {
-          helperFiles.push(fullPath);
-        }
-      }
-    }
-
-    return helperFiles;
+  private static findHelperCnxFiles(
+    file: string,
+    source: string,
+    includeDirs: () => readonly string[],
+  ): string[] {
+    const includes = IncludeDiscovery.extractCnxIncludes(source).filter(
+      (include) =>
+        FileDiscovery.classifyFile(include.path).type === EFileType.Cnx &&
+        !include.path.endsWith(".test.cnx"),
+    );
+    if (includes.length === 0) return [];
+    const searchPaths = IncludeResolver.buildSearchPaths(
+      dirname(file),
+      includeDirs(),
+      IncludeDiscovery.discoverIncludePaths(
+        file,
+        NodeFileSystem.instance,
+        TranspilerEnvironment.variables(),
+      ),
+    );
+    return includes
+      .map((include) =>
+        IncludeDiscovery.resolveSpelling(
+          include,
+          dirname(file),
+          searchPaths,
+          NodeFileSystem.instance,
+        ),
+      )
+      .filter((helper) => helper !== null);
   }
 
   /**
@@ -1325,11 +1288,15 @@ class TestUtils {
    * direct helper -- comparing direct helpers alone would miss exactly that
    * pairing.
    *
-   * Built on findHelperCnxFiles so the scheduler and the guard cannot disagree
-   * about what a helper is.
+   * A file that a run writes and this does not find has no lock.
+   * `unknownHelperProblem` reports it. Such a file is another fixture that this
+   * one includes, which is no helper.
    */
   static helperClosure(testFile: string): string[] {
     const seen = new Set<string>();
+    let folders: readonly string[] | undefined;
+    const includeDirs = (): readonly string[] =>
+      (folders ??= ProgramTarget.runIncludeDirs(dirname(testFile)));
     const visit = (file: string): void => {
       let source: string;
       try {
@@ -1337,7 +1304,11 @@ class TestUtils {
       } catch {
         return;
       }
-      for (const helper of TestUtils.findHelperCnxFiles(file, source)) {
+      for (const helper of TestUtils.findHelperCnxFiles(
+        file,
+        source,
+        includeDirs,
+      )) {
         if (seen.has(helper)) {
           continue;
         }
@@ -1347,6 +1318,25 @@ class TestUtils {
     };
     visit(testFile);
     return [...seen];
+  }
+
+  /**
+   * Why the scheduler cannot protect what a run wrote, or null: it wrote files
+   * for a helper that `helperClosure` does not find.
+   */
+  private static unknownHelperProblem(
+    testFile: string,
+    generatedPaths: readonly string[],
+  ): string | null {
+    const helpers = generatedPaths
+      .map((path) => FixtureFiles.sourceOf(path, existsSync) ?? path)
+      .filter((source) => source !== testFile);
+    if (helpers.length === 0) return null;
+    const known = new Set(TestUtils.helperClosure(testFile));
+    const unknown = helpers.find((helper) => !known.has(helper));
+    return unknown === undefined
+      ? null
+      : `This run wrote the output of ${unknown}, a helper that TestUtils.helperClosure does not find. Another fixture could write it at the same time.`;
   }
 
   /**
@@ -1524,12 +1514,17 @@ class TestUtils {
       return result;
     }
 
-    const targetProblem = TestUtils.targetProblem(
-      readFileSync(cnxFile, "utf-8"),
-      transpileResult.target,
-    );
-    if (targetProblem) {
-      result.error = targetProblem;
+    const problem =
+      TestUtils.targetProblem(
+        readFileSync(cnxFile, "utf-8"),
+        transpileResult.target,
+      ) ??
+      TestUtils.unknownHelperProblem(cnxFile, [
+        ...transpileResult.generatedImplPaths,
+        ...transpileResult.generatedHeaderPaths,
+      ]);
+    if (problem) {
+      result.error = problem;
       return result;
     }
 
@@ -1781,7 +1776,7 @@ class TestUtils {
         "(<source>)` line. Update TestUtils.parseTarget to match.";
       return result;
     }
-    const xfails = TestUtils.targetXfails(source);
+    const xfails = TestUtils.targetXfails(source, tools.matrix);
     if (typeof xfails === "string") {
       result.error = xfails;
       return result;
@@ -1810,6 +1805,7 @@ class TestUtils {
           rootDir,
           strict,
           xfails,
+          tools.matrix,
           result,
         ),
       );
@@ -1824,6 +1820,7 @@ class TestUtils {
               options.targetMirrors,
               strict,
               xfails,
+              tools.matrix,
             ),
           );
         }
@@ -1840,9 +1837,10 @@ class TestUtils {
           rootDir,
           strict,
           xfails,
+          tools.matrix,
           reported.name === RunTarget.INLINE_NAME
-            ? TestUtils.inlineToolchain(cnxFile, source)
-            : TargetMatrix.toolchainFor(reported.name),
+            ? TestUtils.inlineToolchain(cnxFile, source, tools.matrix.catalog)
+            : tools.matrix.toolchainFor(reported.name),
         ),
       );
       if (execution) {
@@ -1870,14 +1868,11 @@ class TestUtils {
   }
 
   /**
-   * Run a single test file in dual-mode (C and C++)
+   * Run a single test file in dual-mode (C and C++), to a result.
    *
    * This is the core test runner logic, shared between test.ts (sequential mode)
-   * and test-worker.ts (parallel mode).
-   *
-   * Default behavior: Run BOTH C and C++ modes
-   * - `// test-c-only`: Skip C++ mode (MISRA-specific tests)
-   * - `// test-cpp-only`: Skip C mode (C++ interop tests)
+   * and test-worker.ts (parallel mode). An exception is a result as well: it
+   * fails this fixture, and the others of the run still get theirs.
    *
    * @param cnxFile - Path to the .test.cnx file
    * @param updateMode - Whether to update snapshots
@@ -1891,6 +1886,35 @@ class TestUtils {
     tools: ITools,
     rootDir: string,
     options: ITestOptions = {},
+  ): Promise<ITestResult> {
+    try {
+      return await TestUtils.runFixture(
+        cnxFile,
+        updateMode,
+        tools,
+        rootDir,
+        options,
+      );
+    } catch (error: unknown) {
+      return {
+        passed: false,
+        message: `The harness could not run this fixture: ${CaughtError.messageOf(error)}`,
+        actual: error instanceof Error ? error.stack : undefined,
+      };
+    }
+  }
+
+  /**
+   * Default behavior: Run BOTH C and C++ modes
+   * - `// test-c-only`: Skip C++ mode (MISRA-specific tests)
+   * - `// test-cpp-only`: Skip C mode (C++ interop tests)
+   */
+  private static async runFixture(
+    cnxFile: string,
+    updateMode: boolean,
+    tools: ITools,
+    rootDir: string,
+    options: ITestOptions,
   ): Promise<ITestResult> {
     const source = readFileSync(cnxFile, "utf-8");
 
@@ -2002,7 +2026,7 @@ class TestUtils {
       modes as TTestMode[],
       updateMode,
     );
-    return TestUtils.withStrayXfailCheck(aggregated, source);
+    return TestUtils.withStrayXfailCheck(aggregated, source, tools.matrix);
   }
 
   /**
@@ -2014,23 +2038,18 @@ class TestUtils {
   private static withStrayXfailCheck(
     result: ITestResult,
     source: string,
+    matrix: TargetMatrix,
   ): ITestResult {
     const cells = result.cells ?? [];
-    const xfails = TestUtils.targetXfails(source);
+    const xfails = TestUtils.targetXfails(source, matrix);
     if (!result.passed || cells.length === 0 || typeof xfails === "string") {
       return result;
     }
-    // One resolution per cell: `catalogName` reads the catalog, and doing
-    // it inside the pair loop would read it for every (marker, cell) pair
-    const cellNames = cells.map((cell) => ({
-      name: TestUtils.catalogName(cell.target),
-      mode: cell.mode,
-    }));
     const stray = xfails.find(
       (xfail) =>
-        !cellNames.some(
+        !cells.some(
           (cell) =>
-            cell.name === xfail.target &&
+            matrix.cellOf(cell.target) === xfail.target &&
             (xfail.mode === undefined || cell.mode === xfail.mode),
         ),
     );
@@ -2385,10 +2404,7 @@ class TestUtils {
     }
 
     const actualErrors = result.errors
-      .map(
-        (e: { line: number; column: number; message: string; file?: string }) =>
-          renderDiagnostic(e, cnxFile),
-      )
+      .map((e) => renderDiagnostic(e, cnxFile))
       .join("\n");
 
     const dependent = TestUtils.targetDependentDiagnostics(

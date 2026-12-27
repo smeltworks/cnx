@@ -22,7 +22,7 @@ import { tmpdir } from "node:os";
 import Transpiler from "../Transpiler";
 import CodeGenWalkerClass from "../../cnx/TRANSPILE/CodeGenWalker";
 import type CodeGenWalker from "../../cnx/TRANSPILE/CodeGenWalker";
-import TargetResolver from "../TargetResolver";
+import TargetCatalogFile from "../TargetCatalogFile";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
 
 /** Two members that are distinct at 31 characters but collide at 6. */
@@ -133,7 +133,7 @@ describe("External identifier significance (#1307)", () => {
     // leaves on the state Stage 4c used to read -- on THIS transpiler's
     // instance, so the second run below actually sees it.
     stateOf(earlier).targetDescription = {
-      ...TargetResolver.byName("host", NodeFileSystem.instance)!,
+      ...TargetCatalogFile.targets(NodeFileSystem.instance).get("host")!,
       external_identifier_chars: 6,
     };
     expect(stateOf(earlier).targetDescription?.external_identifier_chars).toBe(

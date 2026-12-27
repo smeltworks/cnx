@@ -6,7 +6,6 @@
 // The test uses undeclared external classes to reproduce Issue #314
 
 // C++11 typed enum to ensure C++ mode detection
-// (This triggers the requiresCpp14 check in the test runner)
 enum TestMode : uint8_t {
     TEST_OFF = 0,
     TEST_ON = 1

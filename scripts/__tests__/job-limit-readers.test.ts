@@ -8,27 +8,13 @@
 
 import { createRequire } from "node:module";
 
+import HarnessRun from "./HarnessRun";
 import ScriptRun from "./ScriptRun";
 
 /** No fixture is in it, so the harness says its number of workers and ends. */
 const NO_FIXTURES = "docs/decisions";
 
-function run(jobs: string | undefined, args: string[]): string {
-  const env: NodeJS.ProcessEnv = {
-    ...process.env,
-    FORCE_COLOR: "0",
-    NO_COLOR: "1",
-    CNX_SKIP_DIST_REBUILD: "1",
-  };
-  delete env.CNX_JOBS;
-  if (jobs !== undefined) env.CNX_JOBS = jobs;
-  return ScriptRun.of(process.execPath, ["--import", "tsx", ...args], { env })
-    .output;
-}
-
 describe("the integration harness", () => {
-  const harness = ["scripts/test.ts", NO_FIXTURES, "--transpile-only"];
-
   it.each([
     { jobs: "2", extra: [], workers: 2 },
     { jobs: "3", extra: [], workers: 3 },
@@ -36,19 +22,25 @@ describe("the integration harness", () => {
   ])(
     "starts $workers workers for CNX_JOBS=$jobs and $extra",
     ({ jobs, extra, workers }) => {
-      expect(run(jobs, [...harness, ...extra])).toContain(
-        `Workers: ${workers} parallel`,
+      const { output } = HarnessRun.of(
+        [NO_FIXTURES, "--transpile-only", ...extra],
+        { CNX_JOBS: jobs },
       );
+      expect(output).toContain(`Workers: ${workers} parallel`);
     },
   );
 });
 
 describe("vitest", () => {
-  const print = [
-    "--input-type=module",
-    "-e",
-    'import config from "./vitest.config.ts"; console.log("workers:", config.test.maxWorkers);',
-  ];
+  function configured(jobs: string | undefined): string {
+    const print =
+      'import config from "./vitest.config.ts"; console.log("workers:", config.test.maxWorkers);';
+    return ScriptRun.of(
+      process.execPath,
+      ["--import", "tsx", "--input-type=module", "-e", print],
+      { env: { ...process.env, CNX_JOBS: jobs } },
+    ).output;
+  }
 
   it.each([
     { jobs: "2", workers: "2" },
@@ -56,7 +48,7 @@ describe("vitest", () => {
     // Its own default, which differs between a run and watch mode.
     { jobs: undefined, workers: "undefined" },
   ])("is held to $workers workers for CNX_JOBS=$jobs", ({ jobs, workers }) => {
-    expect(run(jobs, print)).toContain(`workers: ${workers}\n`);
+    expect(configured(jobs)).toContain(`workers: ${workers}\n`);
   });
 });
 

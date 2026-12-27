@@ -7,8 +7,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import GeneratedFiles from "../validate-c/GeneratedFiles";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 describe("GeneratedFiles", () => {
   let dir: string;
@@ -47,7 +51,7 @@ describe("GeneratedFiles", () => {
         c: "int x; // See Skep::rob() and carafe<int>.\n",
       }),
     ];
-    const { files, report } = GeneratedFiles.read(paths);
+    const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
     expect(report).toEqual({ failures: [], skipped: [] });
     expect(files).toMatchObject([
       {
@@ -64,7 +68,7 @@ describe("GeneratedFiles", () => {
       {
         path: paths[2],
         language: "c",
-        compiler: { toolchain: TargetMatrix.hostToolchain() },
+        compiler: { toolchain: TargetToolchain.BUILD_MACHINE },
       },
     ]);
   });
@@ -76,7 +80,7 @@ describe("GeneratedFiles", () => {
     const paths = ["// test-no-target\n", ""].flatMap((marker, index) =>
       program(`number-${index}`, `${marker}void main() { }`, { c: "int x;\n" }),
     );
-    const names = GeneratedFiles.read(paths).files.map((file) =>
+    const names = GeneratedFiles.read(paths, matrix.catalog).files.map((file) =>
       TargetMatrix.cellName(file.compiler.row),
     );
     expect(names).toEqual(["cortex-m7", TargetMatrix.HOST]);
@@ -88,7 +92,7 @@ describe("GeneratedFiles", () => {
       "// test-transpile-only\n// test-uncompilable\nvoid main() { }",
       { c: "int x;\n" },
     );
-    expect(GeneratedFiles.read(paths).files).toMatchObject([
+    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
       { path: paths[0], uncompilable: true },
     ]);
   });
@@ -97,7 +101,7 @@ describe("GeneratedFiles", () => {
     const paths = program("marked", "// test-transpile-only\nvoid main() { }", {
       c: "int x;\n",
     });
-    expect(GeneratedFiles.read(paths).files).toMatchObject([
+    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
       { path: paths[0], uncompilable: false },
     ]);
   });
@@ -106,7 +110,7 @@ describe("GeneratedFiles", () => {
     const paths = program("marked", "// test-uncompilable\nvoid main() { }", {
       c: "int x;\n",
     });
-    expect(GeneratedFiles.read(paths).files).toMatchObject([
+    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
       { path: paths[0], uncompilable: false },
     ]);
   });
@@ -123,7 +127,7 @@ describe("GeneratedFiles", () => {
     mkdirSync(join(dir, "vendor"));
     writeFileSync(join(dir, "vendor/board.h"), "int board(void);\n");
     const paths = program("database", "void main() { }", { c: "int x;\n" });
-    expect(GeneratedFiles.read(paths).files).toMatchObject([
+    expect(GeneratedFiles.read(paths, matrix.catalog).files).toMatchObject([
       { path: paths[0], includeDirs: [join(dir, "vendor")] },
     ]);
   });
@@ -137,7 +141,10 @@ describe("GeneratedFiles", () => {
   ])("fails a file with %s in it", (_what, text) => {
     const source = "// test-transpile-only\nvoid main() { }";
     const [empty, full] = program("one", source, { cpp: text, c: "int x;\n" });
-    const { files, report } = GeneratedFiles.read([empty!, full!]);
+    const { files, report } = GeneratedFiles.read(
+      [empty!, full!],
+      matrix.catalog,
+    );
     expect(files.map((file) => file.path)).toEqual([full]);
     expect(report).toEqual({
       failures: [
@@ -150,7 +157,7 @@ describe("GeneratedFiles", () => {
   it("fails a file with no program beside it", () => {
     const path = join(dir, "orphan.test.c");
     writeFileSync(path, "int x;\n", "utf-8");
-    const { files, report } = GeneratedFiles.read([path]);
+    const { files, report } = GeneratedFiles.read([path], matrix.catalog);
     expect(files).toEqual([]);
     expect(report).toEqual({
       failures: [
@@ -179,7 +186,7 @@ describe("GeneratedFiles", () => {
       `${marker}#pragma target esp32c5\nvoid main() { }`,
       { c: "int x;\n" },
     );
-    const { files, report } = GeneratedFiles.read(paths);
+    const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
     expect(files).toEqual([]);
     expect(report).toEqual({
       failures: [],

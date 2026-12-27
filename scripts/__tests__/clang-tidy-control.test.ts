@@ -7,12 +7,16 @@ import { dirname } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type ITargetCompiler from "../types/ITargetCompiler";
 import CLANG_ERRORS from "../validate-c/CLANG_ERRORS";
 import ClangTidyControl from "../validate-c/ClangTidyControl";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 const ERROR: IExecFailure = StandIns.end({
   status: 1,
@@ -22,10 +26,10 @@ const ERROR: IExecFailure = StandIns.end({
 
 /** The catalog's row for a target the build machine's compiler covers. */
 const HOST: ITargetCompiler = {
-  row: TargetMatrix.catalogRows().find(
-    (row) => TargetMatrix.cellName(row) === TargetMatrix.HOST,
-  )!,
-  toolchain: TargetMatrix.hostToolchain(),
+  row: matrix
+    .catalogRows()
+    .find((row) => TargetMatrix.cellName(row) === TargetMatrix.HOST)!,
+  toolchain: TargetToolchain.BUILD_MACHINE,
 };
 
 const FILES: readonly IGeneratedFile[] = [

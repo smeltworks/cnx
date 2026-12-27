@@ -27,6 +27,7 @@ import Transpiler from "../../src/cli/Transpiler";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import ParserTables from "../parser-tables/ParserTables";
 import TrackedFiles from "../utils/TrackedFiles";
+import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 
 const BUILT_BY_LOADING = built.mock.calls.length;
 
@@ -68,6 +69,7 @@ describe("the tables of the generated lexers and parsers", () => {
     const dir = mkdtempSync(join(tmpdir(), "cnx-parser-tables-"));
     try {
       const sourcePath = join(dir, "main.cnx");
+      TranspilerEnvironment.enter();
       const result = await new Transpiler(
         { input: sourcePath, outDir: dir, noCache: true, target: "host" },
         NodeFileSystem.instance,

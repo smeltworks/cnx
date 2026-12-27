@@ -146,7 +146,7 @@ class ToolchainDetector {
       ...(directory === null ? {} : { cwd: directory }),
       input: "",
       encoding: "utf-8",
-      env: { ...process.env, LC_ALL: "C" },
+      env: SearchList.environment(),
     });
   }
 }

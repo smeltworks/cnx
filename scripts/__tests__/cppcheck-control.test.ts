@@ -7,16 +7,20 @@ import { describe, expect, it } from "vitest";
 
 import CppcheckBatches from "../validate-c/CppcheckBatches";
 import CppcheckControl from "../validate-c/CppcheckControl";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 /** The catalog's row for a target the build machine's compiler covers. */
 const HOST = {
-  row: TargetMatrix.catalogRows().find(
-    (row) => TargetMatrix.cellName(row) === TargetMatrix.HOST,
-  )!,
-  toolchain: TargetMatrix.hostToolchain(),
+  row: matrix
+    .catalogRows()
+    .find((row) => TargetMatrix.cellName(row) === TargetMatrix.HOST)!,
+  toolchain: TargetToolchain.BUILD_MACHINE,
 };
 
 const FILES: readonly IGeneratedFile[] = [

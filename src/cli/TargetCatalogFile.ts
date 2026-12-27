@@ -16,6 +16,10 @@
  * 2026-12-24, five processes on a busy laptop). The CLI makes one read for the
  * help it prints and no other: a transpile parses the text 1.1 read
  * (`CatalogReads.test.ts`).
+ *
+ * Names match exactly: `TEENSY41` is not `teensy41`. Nothing here decides a
+ * run's target. 1.4 Resolve settles that once, from every file's pragmas and
+ * the target option.
  */
 import Installation from "../cnx/PARSE/1-Discover/Installation";
 import TargetCatalogParser from "../cnx/PARSE/2-Parse/TargetCatalogParser";
@@ -37,6 +41,11 @@ class TargetCatalogFile {
       path,
       BuildMachine.platform(),
     );
+  }
+
+  /** Every name the catalog defines, aliases included */
+  static names(fs: IFileSystem): string[] {
+    return [...TargetCatalogFile.targets(fs).keys()];
   }
 
   /** The catalog's path; throws if the installation has none */

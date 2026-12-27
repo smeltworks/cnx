@@ -8,6 +8,7 @@
 import { mkdtempSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
+import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TestUtils from "./test-utils";
 import TargetMatrix from "./TargetMatrix";
 
@@ -18,6 +19,9 @@ import IValidationResult from "./types/IValidationResult";
 import TestMarkers from "./TestMarkers";
 import type TTestMode from "./types/TTestMode";
 import SourceModule from "./utils/SourceModule";
+import TargetToolchain from "../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 describe("test-utils exports", () => {
   it("should export ITools interface", () => {
@@ -28,6 +32,7 @@ describe("test-utils exports", () => {
     // wrong for as long as `scripts/` sat outside tsconfig's `include` (#1489).
     const tools: ITools = {
       gcc: true,
+      matrix,
     };
     expect(tools.gcc).toBe(true);
   });
@@ -170,16 +175,16 @@ describe("hasNoWarningsMarker", () => {
   });
 });
 
-describe("getExecutablePath", () => {
+describe("getOutputPath", () => {
   it("should return a path in the temp directory", () => {
-    const result = TestUtils.getExecutablePath("/path/to/test.test.cnx");
+    const result = TestUtils.getOutputPath("/path/to/test.test.cnx");
     expect(result).toContain("cnx-test-");
     expect(result).toContain("test");
   });
 
   it("should generate unique paths for the same input", () => {
-    const path1 = TestUtils.getExecutablePath("/path/to/test.test.cnx");
-    const path2 = TestUtils.getExecutablePath("/path/to/test.test.cnx");
+    const path1 = TestUtils.getOutputPath("/path/to/test.test.cnx");
+    const path2 = TestUtils.getOutputPath("/path/to/test.test.cnx");
     expect(path1).not.toBe(path2);
   });
 });
@@ -260,7 +265,7 @@ extern uint32_t WRONG_VAR_NAME;
 
     // Run the test - it should FAIL due to header mismatch
     // runTest(cnxFile, updateMode, tools, rootDir)
-    const tools: ITools = { gcc: false }; // Skip GCC for speed
+    const tools: ITools = { gcc: false, matrix }; // Skip GCC for speed
     const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
 
     // The test MUST fail with header mismatch. The message now also names the
@@ -290,7 +295,7 @@ extern uint32_t WRONG_VAR_NAME;
       '// test-c-only\n#include "thing.hpp"\n\nu32 main() { return 0; }\n',
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
 
     expect(result.passed).toBe(false);
@@ -348,7 +353,7 @@ extern const uint32_t goodVar;
 
     // Run the test - it should PASS
     // runTest(cnxFile, updateMode, tools, rootDir)
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
 
     expect(result.passed).toBe(true);
@@ -497,7 +502,7 @@ describe("runTest on a fixture whose run writes no header", () => {
   // the header files an older run would have left.
   let tempDir: string;
   let cnxFile: string;
-  const tools: ITools = { gcc: false };
+  const tools: ITools = { gcc: false, matrix };
   const staleHeader =
     "#ifndef STALE_H\n#define STALE_H\nextern int x;\n#endif\n";
 
@@ -605,7 +610,7 @@ describe("runTest on a run that writes no header for a dependency", () => {
   // back whatever dep.h held before the run, and does not report dep.h.
   let tempDir: string;
   let cnxFile: string;
-  const tools: ITools = { gcc: false };
+  const tools: ITools = { gcc: false, matrix };
 
   beforeEach(async () => {
     tempDir = mkdtempSync(join(tmpdir(), "cnx-no-dependency-header-"));
@@ -772,7 +777,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(result.passed).toBe(false);
@@ -791,7 +796,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(existsSync(expectedErrorFile)).toBe(true);
@@ -812,7 +817,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(existsSync(join(tempDir, "lost.expected.c"))).toBe(true);
@@ -835,7 +840,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const first = await TestUtils.runTest(cnxFile, true, tools, tempDir);
     const second = await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
@@ -855,7 +860,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
     const expectedErrorFile = join(tempDir, "kept.expected.error");
     writeFileSync(expectedErrorFile, "0:0 stale text to be refreshed\n");
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(result.passed).toBe(true);
@@ -892,7 +897,7 @@ describe("a C run's output is compiled as C, whatever its text looks like", () =
       tempDir,
       tempDir,
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       strict,
     );
   };
@@ -959,7 +964,7 @@ describe("a run's output is compiled to the standard of its language", () => {
       tempDir,
       tempDir,
       mode,
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       false,
     );
   };
@@ -1024,7 +1029,7 @@ u32 main() {
     const result = await TestUtils.runTest(
       cnxFile,
       true,
-      { gcc: true },
+      { gcc: true, matrix },
       SourceModule.rootDir,
     );
     expect(result.passed, result.message).toBe(true);
@@ -1056,7 +1061,7 @@ describe("no-warnings check honours the harness mode (#1557)", () => {
       dirname(tuFile),
       tempDir,
       "cpp",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -1083,7 +1088,7 @@ describe("no-warnings check honours the harness mode (#1557)", () => {
       dirname(tuFile),
       tempDir,
       "cpp",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -1119,7 +1124,7 @@ describe("no-warnings check reports an unused local (#1791)", () => {
       dirname(tuFile),
       tempDir,
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       strict,
     );
   };

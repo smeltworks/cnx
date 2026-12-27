@@ -1,5 +1,7 @@
 import { join } from "node:path";
 
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "../TargetMatrix";
 import TargetPreflight from "../TargetPreflight";
 import type ICheckReport from "../types/ICheckReport";
 import type ICorpus from "../types/ICorpus";
@@ -55,12 +57,13 @@ class ValidateC {
       // cppcheck and clang-tidy learn what a file's target is from the compiler
       // for it. Without that compiler they would read the file as something it
       // is not, so the check stops (#1811)
-      const problem = TargetPreflight.problem();
+      const matrix = new TargetMatrix(NodeFileSystem.instance);
+      const problem = TargetPreflight.problem(matrix);
       if (problem !== null) {
         console.error(`Error: ${problem}`);
         return false;
       }
-      const { files, report } = GeneratedFiles.read(paths);
+      const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
       checks.push(
         Promise.resolve(report),
         ...ValidateC.startOnFiles(runner, corpus, options, files),

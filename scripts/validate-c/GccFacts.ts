@@ -1,5 +1,3 @@
-import { execFileSync } from "node:child_process";
-
 import ToolchainDetector from "../../src/cnx/PARSE/2-Parse/preprocessor/ToolchainDetector";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import type ITargetCompiler from "../types/ITargetCompiler";
@@ -24,11 +22,7 @@ class GccFacts {
     const compiler = `${toolchain.driverPrefix}gcc`;
     const flags = [...toolchain.archFlags, "-dM", "-E", "-x", "c"];
     return GccFacts.once(GccFacts.macros, [compiler, ...flags], () => {
-      const printed = execFileSync(compiler, [...flags, "/dev/null"], {
-        encoding: "utf-8",
-        stdio: "pipe",
-        timeout: ToolProcess.TIME_LIMIT,
-      });
+      const printed = ToolProcess.outputOf(compiler, [...flags, "/dev/null"]);
       return new Map(
         [...printed.matchAll(/^#define (\w+) (.*)$/gm)].map((match) => [
           match[1],

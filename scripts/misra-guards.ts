@@ -14,7 +14,6 @@
  * issue that tracks adding one.
  */
 
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -23,15 +22,16 @@ import { fileURLToPath } from "node:url";
 import chalk from "chalk";
 
 import MisraBaseline from "./misra-baseline";
-import TargetMatrix from "./TargetMatrix";
 import TestUtils from "./test-utils";
 import Repo from "./utils/Repo";
+import ToolProcess from "./utils/ToolProcess";
 import TrackedFiles from "./utils/TrackedFiles";
 import MisraDump from "./misra-dump";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
 import MisraGuards from "./misra-guards/MisraGuards";
 import type TMisraGuard from "./misra-guards/types/TMisraGuard";
 import GeneratedMarkdown from "./utils/GeneratedMarkdown";
+import TargetToolchain from "../src/cnx/utils/TargetToolchain";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const misraPath = join(rootDir, "docs", "misra-compliance.md");
@@ -104,14 +104,12 @@ function compileProbe(): string {
       "int main() { int* p = 0; return p == nullptr ? 0 : 1; }\n",
       "utf-8",
     );
-    const toolchain = TargetMatrix.toolchainFor(TargetMatrix.HOST);
-    if (typeof toolchain === "string") throw new Error(toolchain);
     const result = TestUtils.compileTranslationUnit(
       unit,
       dir,
       rootDir,
       "cpp",
-      toolchain,
+      TargetToolchain.BUILD_MACHINE,
       false,
     );
     return result.valid ? "" : (result.message ?? "");
@@ -128,10 +126,10 @@ function compileProbe(): string {
 function openIssues(issues: readonly number[]): Set<number> {
   const open = new Set<number>();
   for (const issue of issues) {
-    const state = execFileSync(
+    const state = ToolProcess.outputOf(
       "gh",
       ["api", `repos/${Repo.slug()}/issues/${issue}`, "--jq", ".state"],
-      { cwd: rootDir, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: rootDir },
     ).trim();
     if (state !== "open" && state !== "closed") {
       throw new Error(

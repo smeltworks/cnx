@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import TestUtils from "../test-utils";
-import TargetMatrix from "../TargetMatrix";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 // Precedent: scripts/__tests__/examples-transpile.test.ts. These cases shell
 // out to gcc, and a missing compiler surfaces through validateNoWarnings's
@@ -47,7 +47,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -66,7 +66,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -88,7 +88,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -112,7 +112,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
     expect(entryOnly.valid).toBe(true);
@@ -122,7 +122,7 @@ describe.skipIf(!gccAvailable)("TestUtils.validateNoWarnings", () => {
       [helperImpl],
       process.cwd(),
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 

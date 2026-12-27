@@ -10,9 +10,13 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import CFileArguments from "../validate-c/CFileArguments";
 import StandIns from "./StandIns";
+import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 const PART = StandIns.toolchain("part");
 
@@ -82,13 +86,10 @@ fi`,
     ]);
   });
 
-  // It is in the arguments of every file, and the host's compiler is found in
-  // the target catalog, which is parsed for each question
+  // It is in the arguments of every file
   it("finds the host's data model once", () => {
     const first = CFileArguments.hostDataModel();
-    const asked = vi.spyOn(TargetMatrix, "hostToolchain");
-    expect(CFileArguments.hostDataModel()).toEqual(first);
-    expect(asked).not.toHaveBeenCalled();
+    expect(CFileArguments.hostDataModel()).toBe(first);
   });
 
   it("takes the macros a compiler names after its architecture, and no data model", () => {
@@ -131,19 +132,19 @@ fi`,
   echo 'End of search list.'
 } >&2`,
     );
-    const targetRow = TargetMatrix.allRows().find(
-      (row) => TargetMatrix.cellName(row) !== TargetMatrix.HOST,
-    )!;
+    const targetRow = matrix
+      .allRows()
+      .find((row) => TargetMatrix.cellName(row) !== TargetMatrix.HOST)!;
     expect(
       CFileArguments.headers(
         { row: targetRow, toolchain: StandIns.toolchain("folders") },
         "c",
       ),
     ).toEqual(["-I", "/headers/folders"]);
-    const hostRow = TargetMatrix.allRows().find(
-      (row) => TargetMatrix.cellName(row) === TargetMatrix.HOST,
-    )!;
-    const host = { row: hostRow, toolchain: TargetMatrix.hostToolchain() };
+    const hostRow = matrix
+      .allRows()
+      .find((row) => TargetMatrix.cellName(row) === TargetMatrix.HOST)!;
+    const host = { row: hostRow, toolchain: TargetToolchain.BUILD_MACHINE };
     expect(CFileArguments.headers(host, "c")).toEqual([
       "-I",
       "/headers/host-c",
@@ -173,7 +174,7 @@ fi`,
     ["cortex-m7", "7", "__ARM_ARCH_7EM__"],
     ["cortex-m0", "6", "__ARM_ARCH_6M__"],
   ])("with the real compiler for %s", (name, version, architecture) => {
-    const toolchain = TargetMatrix.toolchainFor(name) as IGccToolchain;
+    const toolchain = matrix.toolchainFor(name) as IGccToolchain;
     const installed =
       spawnSync(`${toolchain.driverPrefix}gcc`, ["--version"]).status === 0;
 
@@ -192,8 +193,7 @@ fi`,
       expect(
         macros.some((macro) => macro.startsWith("-D__ARM_FEATURE_LDREX=")),
       ).toBe(
-        TargetMatrix.catalogRows().find((row) => row.name === name)!
-          .ldrex_strex,
+        matrix.catalogRows().find((row) => row.name === name)!.ldrex_strex,
       );
     });
   });

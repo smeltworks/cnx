@@ -11,9 +11,9 @@ class TargetPreflight {
    * Every check that needs the targets' compilers asks before it starts, so
    * that a missing one stops it once and does not pass for a result.
    */
-  static problem(): string | null {
+  static problem(matrix: TargetMatrix): string | null {
     const rootDir = SourceModule.rootDir;
-    const problems = TargetMatrix.preflight((unit, mode, toolchain) =>
+    const problems = matrix.preflight((unit, mode, toolchain) =>
       TestUtils.compileTranslationUnit(
         unit,
         dirname(unit),
