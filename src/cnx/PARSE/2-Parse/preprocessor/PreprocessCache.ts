@@ -109,7 +109,6 @@ class PreprocessCache<E extends ICachedRun> {
 
   /** `key` must be a `keyOf` digest: it names the entry's file */
   record(key: string, entry: E): void {
-    this.forgotten.delete(key);
     this.recorded.set(key, entry);
   }
 

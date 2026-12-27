@@ -155,8 +155,11 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
     const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
     cache.record("A", entry("int a;"));
     cache.flush(writer);
+    const written = filesAndTimes();
     expect(cache.lookup("A")?.stdout).toBe("int a;");
     cache.flush(writer);
+    // Its second run wrote nothing again
+    expect(filesAndTimes()).toEqual(written);
     mkdirSync(join(root, "earlier"));
     writeFileSync(join(root, "earlier", "a.h"), "int earlier;\n");
 
@@ -169,6 +172,16 @@ describe("PreprocessCache keeps each run's outcome in its own file", () => {
 
     expect(cache.lookup("A")?.stdout).toBe("int a;");
     expect(existsSync(cachePath("preprocess"))).toBe(false);
+  });
+
+  it("asks to delete nothing for an entry no run wrote", () => {
+    const removed: string[] = [];
+    const cache = new PreprocessCache(root, fs, PreprocessCache.RUNS);
+    expect(cache.lookup("A")).toBeNull();
+    cache.record("B", entry("int b;"));
+    cache.flush({ ...writer, remove: (path) => removed.push(path) });
+
+    expect(removed).toEqual([]);
   });
 
   it("misses an entry whose file is gone, and keeps the others", () => {
@@ -383,6 +396,19 @@ describe("PreprocessCache is shared by runs at once", () => {
       cache.flush(writer);
 
       expect(entryFiles()).toEqual(["A.json", "B.json"]);
+    });
+
+    it("is left alone with the rest when it is the entry this run just wrote", () => {
+      withOldFile().flush({
+        ...writer,
+        move: (from, to) => {
+          writer.move(from, to);
+          // Another run found the entry changed and deleted it
+          rmSync(to);
+        },
+      });
+
+      expect(entryFiles()).toEqual(["A.json", "OLD.json"]);
     });
 
     it("control: a file that could not be deleted and is still there fails the run", () => {
