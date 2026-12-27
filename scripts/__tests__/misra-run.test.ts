@@ -123,6 +123,25 @@ describe("MisraRun", () => {
     expect(analyzed).toEqual([files[1]]);
   });
 
+  it("keeps clean results for a header whose comment mentions #include's", async () => {
+    const header = join(dir, "limits.h");
+    const nested = join(dir, "nested.h");
+    writeFileSync(
+      header,
+      "/*\n   #include's protect themselves */\n#include <nested.h>\n",
+      "utf-8",
+    );
+    writeFileSync(nested, "typedef int deep;\n", "utf-8");
+    writeFileSync(files[0]!, '#include "limits.h"\nint x;\n', "utf-8");
+    expect(await run()).toEqual([]);
+    expect(analyzed).toEqual(files);
+    expect(await run()).toEqual([]);
+    expect(analyzed).toEqual([]);
+    writeFileSync(nested, "typedef long deep;\n", "utf-8");
+    expect(await run()).toEqual([]);
+    expect(analyzed).toEqual([files[0]]);
+  });
+
   it.each<[string, Partial<IMisraRunOptions>]>([
     ["another shared key", { sharedKey: "other" }],
     ["no shared key", { sharedKey: null }],

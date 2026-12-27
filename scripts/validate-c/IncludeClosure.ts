@@ -7,17 +7,24 @@ import ContentHash from "./ContentHash";
 
 const FORCED_INCLUDE = "--include=";
 
-/** Blanks and block comments, which may sit between the parts of a directive. */
-const GAP = String.raw`(?:\s|/\*[\s\S]*?\*/)*`;
+/** Blanks between the parts of a directive, after comments are wiped to spaces. */
+const GAP = String.raw`[^\S\r\n]*`;
 
-/** An `#include` in any spelling, up to the start of its operand. */
+/** An `#include` at the start of a logical line, up to the start of its operand. */
 const DIRECTIVE = new RegExp(
-  String.raw`(?:#|%:|\?\?=)${GAP}include(?:_next)?\b${GAP}`,
-  "g",
+  String.raw`^${GAP}(?:#|%:|\?\?=)${GAP}include(?:_next)?\b${GAP}`,
+  "gm",
 );
 
 /** The operand that names its header, rather than a macro for one. */
 const HEADER_NAME = /"([^"\n]+)"|<([^>\n]+)>/y;
+
+/**
+ * A string or character literal, which is kept, or a comment, which becomes
+ * whitespace so a directive inside it is not read as one.
+ */
+const LITERAL_OR_COMMENT =
+  /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g;
 
 /**
  * Which files cppcheck can read for one C file, from the arguments it is run
@@ -78,7 +85,18 @@ class IncludeClosure {
   /** The headers a file names, or null when one is not named literally. */
   private static includedNames(content: Buffer): string[] | null {
     // Line splices first, since one may split a directive
-    const text = content.toString("utf-8").replace(/\\\r?\n/g, "");
+    const text = content
+      .toString("utf-8")
+      .replace(/\\\r?\n/g, "")
+      .replace(
+        LITERAL_OR_COMMENT,
+        (match: string, literal: string | undefined) => {
+          if (literal !== undefined) return match;
+          return match.startsWith("//")
+            ? match.replace(/[^\n]/g, " ")
+            : " ".repeat(match.length);
+        },
+      );
     if (text.includes("__has_include")) return null;
     const names: string[] = [];
     for (const directive of text.matchAll(DIRECTIVE)) {

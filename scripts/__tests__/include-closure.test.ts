@@ -102,6 +102,63 @@ describe("IncludeClosure", () => {
     expect(IncludeClosure.of(source, args)?.files.has(extra)).toBe(true);
   });
 
+  it("ignores an #include in a comment, as glibc's limits.h writes", () => {
+    write(
+      "src/glibc.h",
+      "/*\n" +
+        "   #include's protect themselves, and in GCC 2 we may #include_next through\n" +
+        "   multiple copies of this file before we get to GCC's.  */\n" +
+        "#include <deep.h>\n",
+    );
+    write("src/a.test.c", '#include "glibc.h"\n');
+    const closure = IncludeClosure.of(source, args);
+    expect(closure).not.toBeNull();
+    expect(closure?.files.has(join(dir, "late/deep.h"))).toBe(true);
+  });
+
+  it.each([
+    ["a line comment", "// #include <fake.h>\n#include <deep.h>\n"],
+    ["a block comment", "/* #include <fake.h> */\n#include <deep.h>\n"],
+    [
+      "a __has_include in a comment",
+      "/* __has_include */\n#include <deep.h>\n",
+    ],
+    [
+      "a string literal before the include",
+      'const char *s = "/*";\n#include <deep.h>\n',
+    ],
+    [
+      "a #include after code on the same line",
+      'const char *s = "#include <fake.h>";\n#include <deep.h>\n',
+    ],
+  ])("ignores %s and still follows the real include", (_what, text) => {
+    write("src/a.test.c", text);
+    const closure = IncludeClosure.of(source, args);
+    expect(closure).not.toBeNull();
+    expect(closure?.files.has(join(dir, "late/deep.h"))).toBe(true);
+    expect(closure?.files.has(join(dir, "src/fake.h"))).toBe(false);
+  });
+
+  it("keeps a header literal that contains comment markers", () => {
+    write("src/a//b.h", "int slash;\n");
+    write("src/a.test.c", '#include "a//b.h"\n');
+    const closure = IncludeClosure.of(source, args);
+    expect(closure).not.toBeNull();
+    expect(closure?.files.has(join(dir, "src/a//b.h"))).toBe(true);
+  });
+
+  it("changes when a header beneath the glibc comment changes", () => {
+    write(
+      "src/glibc.h",
+      "/*\n   #include's protect themselves */\n#include <deep.h>\n",
+    );
+    write("src/a.test.c", '#include "glibc.h"\n');
+    const before = IncludeClosure.of(source, args);
+    expect(before).not.toBeNull();
+    write("late/deep.h", "typedef long deep;\n");
+    expect(IncludeClosure.of(source, args)?.digest).not.toBe(before?.digest);
+  });
+
   it("follows headers that include each other", () => {
     write("src/direct.h", '#include "a.test.c"\n');
     expect(digest()).toBeDefined();
