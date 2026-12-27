@@ -25,7 +25,7 @@ import FileScanner from "../utils/FileScanner";
 import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
-import TestUtils from "../test-utils";
+import TranslationUnit from "../utils/TranslationUnit";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const examplesDir = join(repoRoot, "examples");
@@ -51,10 +51,9 @@ function compileCheck(
 ): string | null {
   const toolchain = matrix.toolchainFor(target);
   if (typeof toolchain === "string") return toolchain;
-  const compiled = TestUtils.compileTranslationUnit(
+  const compiled = TranslationUnit.compile(
     cPath,
     includeDir,
-    repoRoot,
     "c",
     toolchain,
     false,

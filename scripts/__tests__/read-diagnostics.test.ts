@@ -1,5 +1,5 @@
 /**
- * What the harness writes into an `.expected.error` has one reader, which the
+ * What the test runner writes into an `.expected.error` has one reader, which the
  * scope-context matrix and the sample of `repeated-runs.test.ts` both ask.
  */
 
@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
-import TestUtils from "../test-utils";
+import ExpectedDiagnostics from "../diagnostics/ExpectedDiagnostics";
+import TestList from "../runner/TestList";
 import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
 
@@ -22,7 +23,7 @@ describe("the reader of an .expected.error", () => {
       "9:2 mismatched input ';' expecting an expression",
       "",
     ].join("\n");
-    expect(TestUtils.readDiagnostics(snapshot)).toEqual([
+    expect(ExpectedDiagnostics.read(snapshot)).toEqual([
       { file: null, line: 3, column: 9, codes: ["E0427"] },
       { file: "tests/a/lib.cnx", line: 7, column: 0, codes: ["E0896"] },
       { file: null, line: 9, column: 2, codes: [DiagnosticManifest.UNCODED] },
@@ -32,7 +33,7 @@ describe("the reader of an .expected.error", () => {
   it("finds the one of every fixture that has one, and a diagnostic in it", () => {
     const tests = join(SourceModule.rootDir, "tests");
     const snapshots = FileScanner.findTestFiles(tests)
-      .map((fixture) => TestUtils.expectedErrorPath(fixture))
+      .map((fixture) => TestList.expected(fixture, "error"))
       .filter((path) => existsSync(path));
     expect(snapshots).not.toEqual([]);
     expect(new Set(snapshots)).toEqual(
@@ -40,7 +41,7 @@ describe("the reader of an .expected.error", () => {
     );
     const unread = snapshots.filter(
       (path) =>
-        TestUtils.readDiagnostics(readFileSync(path, "utf-8")).length === 0,
+        ExpectedDiagnostics.read(readFileSync(path, "utf-8")).length === 0,
     );
     expect(unread).toEqual([]);
   });

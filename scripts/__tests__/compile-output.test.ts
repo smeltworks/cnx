@@ -15,8 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 
-import TestUtils from "../test-utils";
-import HarnessRun from "./HarnessRun";
+import TranslationUnit from "../utils/TranslationUnit";
 
 describe("a compile check", () => {
   let folder: string;
@@ -36,10 +35,9 @@ describe("a compile check", () => {
     const compiler = join(folder, "stand-in-gcc");
     writeFileSync(compiler, `#!/bin/sh\n${script}\n`);
     chmodSync(compiler, 0o755);
-    return TestUtils.compileTranslationUnit(
+    return TranslationUnit.compile(
       join(folder, "unit.test.c"),
       folder,
-      HarnessRun.REPO_ROOT,
       "c",
       { driverPrefix: "stand-in-", archFlags: [], cmsisCore: false },
       false,

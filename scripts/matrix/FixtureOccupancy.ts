@@ -18,7 +18,9 @@ import FixtureContext from "./FixtureContext";
 import FixturePosition from "./FixturePosition";
 import MatrixCell from "./MatrixCell";
 import MatrixRule from "./MatrixRule";
-import TestUtils from "../test-utils";
+import TestMarkers from "../TestMarkers";
+import ExpectedDiagnostics from "../diagnostics/ExpectedDiagnostics";
+import TestList from "../runner/TestList";
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
 import FixtureRun from "./FixtureRun";
 import type IFixtureRun from "../types/IFixtureRun";
@@ -57,7 +59,7 @@ function diagnosticPositions(
   if (!existsSync(expectedErrorPath)) return byCode;
 
   const content = readFileSync(expectedErrorPath, "utf-8");
-  for (const { file, line, column, codes } of TestUtils.readDiagnostics(
+  for (const { file, line, column, codes } of ExpectedDiagnostics.read(
     content,
   )) {
     const sourcePath = file === null ? undefined : resolve(file);
@@ -248,7 +250,7 @@ function recordFixture(
     return;
   }
 
-  const adrs = TestUtils.findAdrReferences(source);
+  const adrs = TestMarkers.adrsOf(source);
   if (adrs.length === 0) return;
 
   const fixture = resolve(fixturePath);
@@ -258,7 +260,7 @@ function recordFixture(
   // speaks for every ADR it is tagged with. Provenance is not: it records WHICH
   // rule fired where, so contexts are resolved per ADR rather than once per file.
   const diagnostics = diagnosticPositions(
-    TestUtils.expectedErrorPath(fixturePath),
+    TestList.expected(fixturePath, "error"),
   );
   const { tree } = CnxSourceParser.parse(source);
   const treeOf = treeCache(fixture, tree);
@@ -358,7 +360,7 @@ async function build(
     } catch {
       continue;
     }
-    const run = TestUtils.findAdrReferences(source).length
+    const run = TestMarkers.adrsOf(source).length
       ? await FixtureRun.of(fixturePath, searchPaths, probes)
       : null;
 

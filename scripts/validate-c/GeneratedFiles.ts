@@ -4,7 +4,6 @@ import { dirname } from "node:path";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import ProgramTarget from "../ProgramTarget";
 import TestMarkers from "../TestMarkers";
-import TestUtils from "../test-utils";
 import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type ITargetCompiler from "../types/ITargetCompiler";
@@ -86,11 +85,11 @@ class GeneratedFiles {
     catalog: ReadonlyMap<string, ITargetDescription>,
   ): IProgramFacts {
     const source = existsSync(entry) ? readFileSync(entry, "utf-8") : "";
-    const transpileOnly = TestUtils.hasTranspileOnlyMarker(source);
+    const transpileOnly = TestMarkers.has("test-transpile-only", source);
     return {
       compiler: ProgramTarget.compilerOf(
         entry,
-        TestUtils.harnessTarget(source),
+        ProgramTarget.givenTo(source),
         catalog,
       ),
       includeDirs: ProgramTarget.projectIncludeDirs(dirname(entry)),

@@ -24,6 +24,7 @@ import type ITranspileError from "../src/cnx/types/ITranspileError";
 import type TResolvedTarget from "../src/cnx/types/TResolvedTarget";
 import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetMatrix from "./TargetMatrix";
+import TestMarkers from "./TestMarkers";
 import type ITargetCompiler from "./types/ITargetCompiler";
 import SourceModule from "./utils/SourceModule";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
@@ -66,6 +67,20 @@ class ProgramTarget {
     return target.kind === "resolved"
       ? target
       : ProgramTarget.messages(target.errors);
+  }
+
+  /**
+   * The target option that every run of a test gets (#1668).
+   *
+   * ADR-049: every program names a target. A test that names none runs for the
+   * build machine; `// test-no-target` opts out, for tests about where the
+   * target comes from. A `#pragma` still decides, since source outranks the
+   * option. One function, so that the scripts which run a test cannot disagree.
+   */
+  static givenTo(source: string): string | undefined {
+    return TestMarkers.has("test-no-target", source)
+      ? undefined
+      : TargetMatrix.HOST;
   }
 
   /**
