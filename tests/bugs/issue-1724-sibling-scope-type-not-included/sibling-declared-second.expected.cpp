@@ -13,7 +13,7 @@
 // include order flipped: the reopening file comes BEFORE the file that declares
 // `MotorConfig.Config`. Which scope types a file can see is a fact about its own
 // include closure, so the order its siblings arrive in must not move it.
-#include "../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-uses-ext.hpp"
 #include "motor-config.hpp"
 

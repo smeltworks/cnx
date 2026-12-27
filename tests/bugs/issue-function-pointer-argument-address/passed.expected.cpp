@@ -12,7 +12,7 @@
 // parameter is a pointer, as a call that names the function passes it. cnx
 // passed the object itself: gcc refused the struct, and a number became the
 // pointer.
-#include "../../../../../tests/bugs/issue-function-pointer-argument-address/links.h"
+#include "../../../../../../tests/bugs/issue-function-pointer-argument-address/links.h"
 
 #include <stdint.h>
 

@@ -7,7 +7,7 @@
 
 // E0504: Including .h without .cnx alternative should NOT produce error
 // TestConfig.h exists but TestConfig.cnx does NOT
-#include "../../../../tests/include/TestConfig.h"
+#include "../../../../../tests/include/TestConfig.h"
 
 #include <stdint.h>
 

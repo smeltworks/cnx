@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/functions/enum-bool-member-cpp.h"
+#include "../../../../../tests/functions/enum-bool-member-cpp.h"
 
 #ifdef __cplusplus
 extern "C" {

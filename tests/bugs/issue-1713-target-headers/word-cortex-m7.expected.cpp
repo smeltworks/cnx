@@ -5,7 +5,7 @@
 
 #include "word-cortex-m7.test.hpp"
 
-#include "../../../../../tests/bugs/issue-1713-target-headers/word.h"
+#include "../../../../../../tests/bugs/issue-1713-target-headers/word.h"
 
 // #1713: a header is read by the target's own compiler. On cortex-m7 a
 // pointer is 4 bytes, so word.h picks uint32_t and the literal is 255U; read

@@ -10,7 +10,7 @@
 // Issue #986: Array params transpile as const when passed to C APIs
 // ADR-006 says all params are pass-by-reference as mutable, but array params
 // that are not directly modified get auto-const, breaking C API compatibility.
-#include "../../../../../tests/bugs/issue-986-const-array-param/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-986-const-array-param/fake_lib.h"
 
 #include <stdint.h>
 

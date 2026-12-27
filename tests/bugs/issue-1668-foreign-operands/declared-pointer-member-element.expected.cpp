@@ -8,7 +8,7 @@
 // test-cpp-only
 // #1760 review: the C++ twin of declared-pointer-field-element. A member
 // declared as a pointer is one, so its subscript is an element, not a bit.
-#include "../../../../../tests/bugs/issue-1668-foreign-operands/declared_ops_cpp.hpp"
+#include "../../../../../../tests/bugs/issue-1668-foreign-operands/declared_ops_cpp.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>

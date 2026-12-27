@@ -12,8 +12,8 @@
 // unit reads nothing of shown-in-c.h but C. Its count_fn is a C callback
 // type, so a local holds onCountShows as one and calling it is a callback call.
 // A C run is E0507, as a C compile meets the class.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-only-hide-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/shown-in-c.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-only-hide-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/shown-in-c.h"
 
 #include <stdint.h>
 

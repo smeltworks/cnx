@@ -13,7 +13,7 @@
 // returns nothing, though another function of that name returns a value: a
 // callback in a parameter, a local, a scope's variable or an ISR, and a scope's
 // own function. E0708 judged each call as the other function's.
-#include "../../../../../tests/bugs/issue-name-shared-with-function/levels.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-function/levels.h"
 
 #include <stdint.h>
 

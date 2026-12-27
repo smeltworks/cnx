@@ -10,8 +10,8 @@
 // PINS_STRING(hidden-pins.h), which discovery cannot follow. Its class is
 // judged on the text C meets after hide-class-config.h, which hides it, so the
 // run is C, and a C run does not fail with E0507.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/hide-class-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/pins-by-string.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/hide-class-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/pins-by-string.h"
 
 #include <stdint.h>
 

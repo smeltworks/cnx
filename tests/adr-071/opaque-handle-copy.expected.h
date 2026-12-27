@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "../../../../tests/adr-071/opaque-dev-write.h"
+#include "../../../../../tests/adr-071/opaque-dev-write.h"
 
 #ifdef __cplusplus
 extern "C" {

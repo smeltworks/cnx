@@ -10,7 +10,7 @@
 // #1688 (ADR-024): what typing a macro from its replacement tokens must NOT
 // change. A float macro with no integer operand stays plain float arithmetic,
 // and an integer macro keeps ADR-044's integer clamp.
-#include "../../../../../tests/bugs/issue-1688-float-macro/float_macros.h"
+#include "../../../../../../tests/bugs/issue-1688-float-macro/float_macros.h"
 
 #include <stdint.h>
 

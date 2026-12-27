@@ -11,7 +11,7 @@
 // #2484 review: a header struct's char array field takes a string literal, as
 // a u8 array does. C only: g++ before 11 rejects a designated string for a
 // char array field.
-#include "../../../../tests/adr-034/header-bit-field.h"
+#include "../../../../../tests/adr-034/header-bit-field.h"
 
 #include <stdint.h>
 

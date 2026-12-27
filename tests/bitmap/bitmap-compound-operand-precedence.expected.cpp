@@ -7,7 +7,7 @@
 
 #include "bitmap-compound-operand-precedence.test.hpp"
 
-#include "../../../../tests/bitmap/compound_operand_macros.h"
+#include "../../../../../tests/bitmap/compound_operand_macros.h"
 
 
 #include <stdint.h>

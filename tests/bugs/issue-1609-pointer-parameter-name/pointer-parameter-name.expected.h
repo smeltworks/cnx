@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1609-pointer-parameter-name/pointer-parameters.h"
+#include "../../../../../../tests/bugs/issue-1609-pointer-parameter-name/pointer-parameters.h"
 
 #ifdef __cplusplus
 extern "C" {

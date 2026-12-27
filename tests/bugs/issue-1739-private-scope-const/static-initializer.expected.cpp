@@ -9,7 +9,7 @@
 // Tests: a private scope const named in a scope variable's initializer is a
 // C constant expression there (C99 6.7.8p4), whatever its type -- a char
 // literal and a header macro included
-#include "../../../../../tests/bugs/issue-1739-private-scope-const/limit.h"
+#include "../../../../../../tests/bugs/issue-1739-private-scope-const/limit.h"
 
 #include <stdint.h>
 #include <stdbool.h>

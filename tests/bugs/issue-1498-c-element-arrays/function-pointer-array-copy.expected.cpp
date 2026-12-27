@@ -9,7 +9,7 @@
 // of function pointers, so a whole-array copy of a header's array of them is
 // a copy element by element (#1498 review: code generation failed on it,
 // "a whole array's element type is named").
-#include "../../../../../tests/bugs/issue-1498-c-element-arrays/c-elements.h"
+#include "../../../../../../tests/bugs/issue-1498-c-element-arrays/c-elements.h"
 
 #include <stdint.h>
 

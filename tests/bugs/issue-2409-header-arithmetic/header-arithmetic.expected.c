@@ -13,7 +13,7 @@
 // INT32_MAX (and panics under `--debug`). `safe_div` and `safe_mod` over the
 // same operands divide through ADR-044's clamp helper. What stays C is the
 // header functions' own bodies.
-#include "../../../../../tests/bugs/issue-2409-header-arithmetic/header_values.h"
+#include "../../../../../../tests/bugs/issue-2409-header-arithmetic/header_values.h"
 
 #include <stdint.h>
 #include <stdbool.h>

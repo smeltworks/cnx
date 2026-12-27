@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/array-initializers/cpp-class-array-init.h"
+#include "../../../../../tests/array-initializers/cpp-class-array-init.h"
 
 #ifdef __cplusplus
 extern "C" {

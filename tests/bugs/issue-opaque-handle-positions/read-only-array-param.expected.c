@@ -17,7 +17,7 @@
 // write through one is E0900's to refuse.
 //
 // Control: the same array passed to a `mut` parameter, which was right before.
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 

@@ -9,7 +9,7 @@
 // #1609: an opaque handle that is not the first name in its typedef,
 // `typedef struct device *device_ref_t, device_t;`, was no handle to cnx, so a
 // parameter of it was a `device_t` by value, a type C has not defined.
-#include "../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
+#include "../../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
 
 #include <stdint.h>
 

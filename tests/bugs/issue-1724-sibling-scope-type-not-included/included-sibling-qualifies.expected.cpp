@@ -14,7 +14,7 @@
 // typedef `Config`. ADR-057 puts the scope tier before the global one, so the
 // bare `Config` in the scope below must still become `Motor__Config`. A fix
 // that stopped qualifying cross-file scope types altogether fails here.
-#include "../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-config.hpp"
 
 #include <stdint.h>

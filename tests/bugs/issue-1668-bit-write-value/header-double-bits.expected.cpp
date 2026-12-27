@@ -5,7 +5,7 @@
 
 #include "header-double-bits.test.hpp"
 
-#include "../../../../../tests/bugs/issue-1668-bit-write-value/double_bits.h"
+#include "../../../../../../tests/bugs/issue-1668-bit-write-value/double_bits.h"
 
 // test-execution
 // #1760 review: a header `double`'s subscript was typed as an element, not as

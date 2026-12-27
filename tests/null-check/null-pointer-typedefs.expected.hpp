@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/null-check/user-pointer-typedefs.h"
+#include "../../../../../tests/null-check/user-pointer-typedefs.h"
 
 #ifdef __cplusplus
 extern "C" {

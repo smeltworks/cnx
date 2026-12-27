@@ -11,7 +11,7 @@
 // A value of a non-pointer C++ `typedef` is the integer the typedef names,
 // so arithmetic takes it (#1213). Before, 1.3 collected the typedef as a
 // variable, and `b + 10` was E0925, "this operator takes numbers only".
-#include "../../../../tests/adr-024/cpp-typedef.hpp"
+#include "../../../../../tests/adr-024/cpp-typedef.hpp"
 
 #include <stdint.h>
 

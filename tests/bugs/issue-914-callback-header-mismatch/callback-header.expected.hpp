@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-914-callback-header-mismatch/widget.h"
+#include "../../../../../../tests/bugs/issue-914-callback-header-mismatch/widget.h"
 
 #ifdef __cplusplus
 extern "C" {

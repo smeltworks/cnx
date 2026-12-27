@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1668-int-float-clamp/cs_float.h"
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/cs_float.h"
 
 #ifdef __cplusplus
 extern "C" {

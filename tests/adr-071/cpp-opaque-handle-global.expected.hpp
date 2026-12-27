@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../tests/adr-071/opaque-dev.h"
+#include "../../../../../tests/adr-071/opaque-dev.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -9,7 +9,7 @@
 // Tests: ADR-046 null check on a pointer from a user C header that does not define NULL (#1610)
 // An uninitialized cstring is a pointer at every declaration site, so its zero
 // is the null pointer (MISRA C:2012 Rule 11.9), not ADR-015's brace zero.
-#include "../../../../tests/null-check/user-api-no-stddef.h"
+#include "../../../../../tests/null-check/user-api-no-stddef.h"
 
 #include <stdint.h>
 

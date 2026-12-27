@@ -12,7 +12,7 @@
 // rejects as a conflicting declaration, and named `size_t` with nothing
 // declaring it. `uint_fast8_t` and `int_least16_t` are <stdint.h>'s too.
 // Spelled: a return, a parameter, a variable and a struct field.
-#include "../../../../../tests/bugs/issue-header-system-type/system-relay.h"
+#include "../../../../../../tests/bugs/issue-header-system-type/system-relay.h"
 
 #include <stdint.h>
 #include <stddef.h>

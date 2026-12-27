@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1609-array-typedef-memory/sensors.h"
+#include "../../../../../../tests/bugs/issue-1609-array-typedef-memory/sensors.h"
 
 #ifdef __cplusplus
 extern "C" {

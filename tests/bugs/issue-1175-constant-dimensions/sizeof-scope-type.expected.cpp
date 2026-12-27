@@ -12,7 +12,7 @@
 // type is, folded beside the macro C evaluates.
 //
 // NEGATIVE CONTROL: `plainSizeofScope`, a primitive's length, which folds to 4.
-#include "../../../../../tests/bugs/issue-1175-constant-dimensions/mac.h"
+#include "../../../../../../tests/bugs/issue-1175-constant-dimensions/mac.h"
 
 #include <stdint.h>
 

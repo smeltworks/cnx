@@ -11,9 +11,9 @@
 // lib/vendor/sdk/once-board.h, which has #pragma once, so the compile opens it
 // only there, after once-config.h. The literal spelling below is the same
 // file and takes that reading: 8 pins, not the class and 4 pins it holds alone.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/once-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/once-board-by-macro.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/vendor/sdk/once-board.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/once-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/once-board-by-macro.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/vendor/sdk/once-board.h"
 
 #include <stdint.h>
 

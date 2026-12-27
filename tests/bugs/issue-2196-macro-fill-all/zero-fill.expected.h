@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "../../../../../tests/bugs/issue-2196-macro-fill-all/dims.h"
+#include "../../../../../../tests/bugs/issue-2196-macro-fill-all/dims.h"
 
 #ifdef __cplusplus
 extern "C" {

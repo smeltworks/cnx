@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
+#include "../../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #ifdef __cplusplus
 extern "C" {

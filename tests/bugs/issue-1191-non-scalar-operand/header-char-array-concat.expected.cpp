@@ -7,7 +7,7 @@
 
 // #2347 review: a header's char[N] is a string under '+' (ADR-045), as on
 // main, in either operand order and as a struct field
-#include "../../../../../tests/bugs/issue-1191-non-scalar-operand/header-aggregates.h"
+#include "../../../../../../tests/bugs/issue-1191-non-scalar-operand/header-aggregates.h"
 
 #include <stdint.h>
 #include <string.h>

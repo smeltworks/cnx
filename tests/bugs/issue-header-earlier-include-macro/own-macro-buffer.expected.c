@@ -9,7 +9,7 @@
 // #2504 review: a header that uses a function-like macro it defines is read
 // with the macro expanded, as C reads it, though no earlier include changes
 // it: own_buffer has 6 elements.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/own-macro-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/own-macro-buffer.h"
 
 #include <stdint.h>
 

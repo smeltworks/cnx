@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
+#include "../../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
 
 #ifdef __cplusplus
 extern "C" {

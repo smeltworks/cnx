@@ -12,7 +12,7 @@
 //
 // This test includes a C++ header (typed enum) to force g++ compilation.
 // The compound literal syntax &(uint8_t){...} is invalid in C++.
-#include "../../../../tests/functions/rvalue-arg-cpp.h"
+#include "../../../../../tests/functions/rvalue-arg-cpp.h"
 
 #include <stdint.h>
 

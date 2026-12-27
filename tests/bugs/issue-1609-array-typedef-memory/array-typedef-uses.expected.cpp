@@ -14,7 +14,7 @@
 // memory is measured by it, and a list given for a parameter of it is written
 // as it: a second spelling of the struct is another type in C, and in C++ is
 // no type a `sizeof` can define.
-#include "../../../../../tests/bugs/issue-1609-array-typedef-memory/sensors.h"
+#include "../../../../../../tests/bugs/issue-1609-array-typedef-memory/sensors.h"
 
 #include <stdint.h>
 

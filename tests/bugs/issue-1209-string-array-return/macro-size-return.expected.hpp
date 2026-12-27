@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1209-string-array-return/return-sizes.h"
+#include "../../../../../../tests/bugs/issue-1209-string-array-return/return-sizes.h"
 
 #ifdef __cplusplus
 extern "C" {

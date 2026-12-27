@@ -13,7 +13,7 @@
 // C++ passes them by address too, and a value by the address of the const
 // temporary it binds where it stands (#2140). A by-value parameter passed on
 // goes by its address too, as a local does (#2575).
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/scalar-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/scalar-cb.h"
 
 #include <stdint.h>
 

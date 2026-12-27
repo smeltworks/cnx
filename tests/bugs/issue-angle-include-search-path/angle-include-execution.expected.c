@@ -11,7 +11,7 @@
 // the header first. `lib/sensor.h`'s `#include <calibration.h>` is the
 // `calibration.h` in this directory, not `lib/calibration.h`, and its
 // `#include "units.h"` is `lib/units.h`, not the `units.h` here.
-#include "../../../../../tests/bugs/issue-angle-include-search-path/lib/sensor.h"
+#include "../../../../../../tests/bugs/issue-angle-include-search-path/lib/sensor.h"
 
 #include <stdint.h>
 

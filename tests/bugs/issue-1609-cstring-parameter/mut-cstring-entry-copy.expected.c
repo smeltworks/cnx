@@ -13,7 +13,7 @@
 // local on entry, and its body reads, writes and takes the address of that.
 // The last two are controls: a read-only parameter is used as it was passed,
 // and a `mut` integer is written through its pointer, so its caller sees it.
-#include "../../../../../tests/bugs/issue-1609-cstring-parameter/entry-copy.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-parameter/entry-copy.h"
 
 #include <stdint.h>
 #include <stdbool.h>

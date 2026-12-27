@@ -12,7 +12,7 @@
 // evaluated on its own. A plain number in it takes the type of the widest typed
 // operand beside it, so MISRA C:2012 Rule 10.4 holds: no `U` meets a signed
 // number, and no number without one meets an unsigned value.
-#include "../../../../tests/adr-024/untyped-argument.h"
+#include "../../../../../tests/adr-024/untyped-argument.h"
 
 #include <stdint.h>
 #include <stdbool.h>

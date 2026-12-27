@@ -14,7 +14,7 @@
 // undefined out of range. That `!k` is a Boolean, not a float, is asserted
 // in PlanTyping's unit test: a Boolean cast to an integer is a MISRA C:2012
 // Rule 10.5 violation in the C, which validate:c enforces.
-#include "../../../../../tests/bugs/issue-1668-int-float-clamp/cs_float.h"
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/cs_float.h"
 
 #include <stdint.h>
 #include <limits.h>

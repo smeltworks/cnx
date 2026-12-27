@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
 
 #ifdef __cplusplus
 extern "C" {

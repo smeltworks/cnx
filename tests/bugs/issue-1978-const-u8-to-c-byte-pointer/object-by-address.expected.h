@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/object-header.h"
+#include "../../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/object-header.h"
 
 #ifdef __cplusplus
 extern "C" {

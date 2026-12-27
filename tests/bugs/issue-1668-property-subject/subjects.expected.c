@@ -5,7 +5,7 @@
 
 #include "subjects.test.h"
 
-#include "../../../../../tests/bugs/issue-1668-property-subject/prop.h"
+#include "../../../../../../tests/bugs/issue-1668-property-subject/prop.h"
 
 // test-execution
 // #1668 review: a property measures the typer's type for the value it is

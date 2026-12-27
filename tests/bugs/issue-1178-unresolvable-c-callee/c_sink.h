@@ -8,7 +8,12 @@
 #define C_SINK_H
 
 #include <stdint.h>
+/* The header that cnx generates for the language of this build. */
+#ifdef __cplusplus
+#include "unresolvable-c-callee.test.hpp"
+#else
 #include "unresolvable-c-callee.test.h"
+#endif
 
 void c_bump(Sample* s);
 uint8_t c_read(const Sample* s);

@@ -11,7 +11,7 @@
 // a parenthesized declarator naming `uint8_t`, which lost the function, and
 // each call was E0422.
 // ADR-010: Unified ANTLR parsing for C interoperability
-#include "../../../../tests/c-interop/unnamed-typedef-parameter.h"
+#include "../../../../../tests/c-interop/unnamed-typedef-parameter.h"
 
 #include <stdint.h>
 

@@ -9,7 +9,7 @@
 // Issue #2736: a header struct's layout is the one the file's own header
 // declares. This file includes lib/plain.h, whose Gauge is two plain fields;
 // lib/packed-reader.cnx includes lib/packed.h, whose Gauge is two bit-fields.
-#include "../../../../../tests/bugs/issue-2736-struct-layout-by-header/lib/plain.h"
+#include "../../../../../../tests/bugs/issue-2736-struct-layout-by-header/lib/plain.h"
 #include "lib/packed-reader.hpp"
 
 #include <stdint.h>

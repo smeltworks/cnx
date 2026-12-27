@@ -13,7 +13,7 @@
 // `int32_t NAMED_VALUE;` under `#define NAMED_VALUE value` declares `value`,
 // and so through a macro the header includes. `{ value: 3, level: 4 }` and
 // `n.value` were E0963, against the unexpanded names (Devin, #2746).
-#include "../../../../tests/adr-014/lib/struct-field-header.h"
+#include "../../../../../tests/adr-014/lib/struct-field-header.h"
 
 #include <stdint.h>
 

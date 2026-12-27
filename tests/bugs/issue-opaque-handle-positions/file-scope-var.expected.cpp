@@ -22,7 +22,7 @@
 //
 // An element of a file-scope array of handles is the handle itself, so it
 // reaches a C function without an `&` -- the #996 rule for scope members.
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 

@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../tests/issue-497/data-types.h"
+#include "../../../../../tests/issue-497/data-types.h"
 
 #ifdef __cplusplus
 extern "C" {

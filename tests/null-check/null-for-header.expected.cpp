@@ -9,7 +9,7 @@
 // Tests: a `for` header's pointer declaration is planned the NULL it writes
 // (#1610 review 7): ADR-015's zero, as every declaration has (#2334), so the
 // file includes <stddef.h> for a NULL that is written.
-#include "../../../../tests/null-check/user-pointer-typedefs.h"
+#include "../../../../../tests/null-check/user-pointer-typedefs.h"
 
 #include <stdint.h>
 #include <stdbool.h>

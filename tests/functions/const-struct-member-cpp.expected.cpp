@@ -11,7 +11,7 @@
 // Tests: Issue #251 - const struct members passed to non-const parameters
 // In C++ mode, passing &const_struct->member to non-const T* is invalid
 // Must copy to temp variable first
-#include "../../../../tests/functions/const-struct-member-cpp.h"
+#include "../../../../../tests/functions/const-struct-member-cpp.h"
 
 #include <stdint.h>
 

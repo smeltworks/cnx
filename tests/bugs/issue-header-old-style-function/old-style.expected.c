@@ -12,7 +12,7 @@
 // it: one defined in the old style, a pointer to `f()`, and behind a `...`. A
 // literal is an `int`, as in C, whatever type the call's result lands in, and
 // one that no `i32` holds has its type written (ADR-024, ADR-044).
-#include "../../../../../tests/bugs/issue-header-old-style-function/old-style.h"
+#include "../../../../../../tests/bugs/issue-header-old-style-function/old-style.h"
 
 #include <stdint.h>
 #include <limits.h>

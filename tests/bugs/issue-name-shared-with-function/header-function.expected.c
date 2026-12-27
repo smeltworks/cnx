@@ -12,7 +12,7 @@
 // that name. 2.1 judged a call of a callback parameter, and of a scope's own
 // function, against the header's: `log_text(4)` was a false E0969, a number
 // for a `const char*`, and `fill(fixed)` a false E0900.
-#include "../../../../../tests/bugs/issue-name-shared-with-function/log-text.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-function/log-text.h"
 
 #include <stdint.h>
 

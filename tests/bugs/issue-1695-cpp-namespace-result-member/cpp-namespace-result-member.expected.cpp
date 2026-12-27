@@ -9,7 +9,7 @@
 // Tests: Issue #1695 - a member read off a C++ namespace function's result, or
 // off a namespace variable, joins with `.`: the `::` path ends where the value
 // begins. g++ compiles this fixture, so a `::value` join fails it.
-#include "../../../tests/bugs/issue-1695-cpp-namespace-result-member/dev_api.hpp"
+#include "../../../../../../tests/bugs/issue-1695-cpp-namespace-result-member/dev_api.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>

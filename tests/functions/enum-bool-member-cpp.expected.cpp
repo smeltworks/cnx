@@ -11,7 +11,7 @@
 // Tests: Issue #252 - enum and bool types not converted to u8
 // In C++ mode, bool* and enum* cannot convert to uint8_t*
 // Must use static_cast<uint8_t>() with temp variable
-#include "../../../../tests/functions/enum-bool-member-cpp.h"
+#include "../../../../../tests/functions/enum-bool-member-cpp.h"
 
 #include <stdint.h>
 #include <stdbool.h>

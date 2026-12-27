@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/functions/func-return-member-cpp.h"
+#include "../../../../../tests/functions/func-return-member-cpp.h"
 
 #ifdef __cplusplus
 extern "C" {

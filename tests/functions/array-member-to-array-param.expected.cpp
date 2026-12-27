@@ -12,7 +12,7 @@
 // When passing msg.buf (u8[8]) to a function expecting const u8[8] data,
 // the transpiler should NOT generate static_cast - just pass the array directly.
 // Arrays naturally decay to pointers in C/C++.
-#include "../../../../tests/functions/array-member-to-array-param.h"
+#include "../../../../../tests/functions/array-member-to-array-param.h"
 
 #include <stdint.h>
 

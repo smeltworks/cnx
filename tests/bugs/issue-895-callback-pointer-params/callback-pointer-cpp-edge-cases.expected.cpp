@@ -13,7 +13,7 @@
 // pointer callback is evaluated in place, so an untaken ternary arm does not
 // run the getter. C++ only: C passes `&makeBox().val`, the address of an
 // rvalue (#2577).
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/decay-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/decay-cb.h"
 
 #include <stdint.h>
 #include <stdbool.h>

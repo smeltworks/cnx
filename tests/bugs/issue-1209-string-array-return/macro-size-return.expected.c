@@ -9,7 +9,7 @@
 // test-adr: 035
 // Issue #1209: an array return sized by a C macro keeps the macro as its
 // buffer's size, the way a variable's does.
-#include "../../../../../tests/bugs/issue-1209-string-array-return/return-sizes.h"
+#include "../../../../../../tests/bugs/issue-1209-string-array-return/return-sizes.h"
 
 #include <stdint.h>
 

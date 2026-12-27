@@ -9,7 +9,7 @@
 // Issue #1881: C includes are textual, so a header main includes brings in
 // the headers it includes. LED is lib/board.h's own; PIN is lib/pins.h's,
 // which board.h includes, as is its pin_t. All are defined here.
-#include "../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/board.h"
+#include "../../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/board.h"
 
 #include <stdint.h>
 

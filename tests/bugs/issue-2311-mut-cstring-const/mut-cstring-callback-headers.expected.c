@@ -10,7 +10,7 @@
 // header. writable-names.cnx defines stored_nameWritable and reads a header where
 // name_text_t is char*, but name_fn's header makes it const char*, so the
 // cstring callback matches it.
-#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/name-callback.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/name-callback.h"
 #include "lib/writable-names.h"
 
 #include <stdint.h>

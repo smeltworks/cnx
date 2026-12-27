@@ -12,7 +12,7 @@
 // prototype while the typedef kept `const T*`: `const const char*` for a
 // cstring element and `const Dev*` for a handle, which gcc 14 and g++ reject
 // where the function initializes a field or a local of its own type.
-#include "../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-handles.h"
+#include "../../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-handles.h"
 
 #include <stdint.h>
 #include <string.h>

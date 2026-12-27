@@ -1,7 +1,7 @@
 // test-execution
 // Tests: bit indexing example for Reddit post
 
-u32 main() {
+u32 runRedditExample() {
     mut u8 header <- 0;
 
     // Writing bits

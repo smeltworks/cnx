@@ -14,7 +14,7 @@
 // itself.
 //
 // Control: the same handles passed to `out_poke`, a `Dev*`, stay unchanged.
-#include "../../../../../tests/bugs/issue-opaque-out-param/devout.h"
+#include "../../../../../../tests/bugs/issue-opaque-out-param/devout.h"
 #include "handles.h"
 
 #include <stdint.h>

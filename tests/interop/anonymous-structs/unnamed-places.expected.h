@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/interop/anonymous-structs/unnamed_places.h"
+#include "../../../../../../tests/interop/anonymous-structs/unnamed_places.h"
 
 #ifdef __cplusplus
 extern "C" {

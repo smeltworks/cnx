@@ -9,8 +9,8 @@
 // before the structs are in force at their members (Devin, #2746), so C
 // declares `uint8_t payload[4];`, four bytes, and the renamed member keeps
 // its length.
-#include "../../../tests/adr-058/late-member-macros.h"
-#include "../../../tests/adr-058/late-member-layouts.h"
+#include "../../../../../tests/adr-058/late-member-macros.h"
+#include "../../../../../tests/adr-058/late-member-layouts.h"
 
 #include <stdint.h>
 

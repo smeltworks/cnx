@@ -14,7 +14,7 @@
 // the union is one part: an initializer that names one member gives it its
 // value (no E0965), and a write of any member defines it, so the struct
 // holding it is defined once its other field is written (no E0381).
-#include "../../../../tests/adr-015/lib/aggregates.hpp"
+#include "../../../../../tests/adr-015/lib/aggregates.hpp"
 
 #include <stdint.h>
 

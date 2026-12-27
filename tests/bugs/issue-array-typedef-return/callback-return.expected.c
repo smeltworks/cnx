@@ -11,7 +11,7 @@
 // (ADR-029) whose calls fill a buffer, as the function's own calls do:
 // the typedef is `void (*)(uint8_t cnx_return[4])`, not a function
 // returning an array, which C rejects.
-#include "../../../../../tests/bugs/issue-array-typedef-return/hw.h"
+#include "../../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 
 #include <stdint.h>
 

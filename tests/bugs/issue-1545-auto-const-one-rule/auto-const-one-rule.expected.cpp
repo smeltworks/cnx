@@ -33,7 +33,7 @@
 // the MUTABLE typedef. That is the developer's escape hatch and cnx emits
 // it faithfully -- which makes it a C type error by construction, so it cannot
 // live in a fixture that must compile. `onLogConst` covers the const output.
-#include "../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
 
 #include <stdint.h>
 #include <string.h>

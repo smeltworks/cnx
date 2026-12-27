@@ -10,7 +10,7 @@
 // test-adr: 071
 // A private scope member built by a constructor (#375) has no `mut` to
 // write or remove, so nothing writing it is not E0899.
-#include "../../../../tests/adr-071/cpp-counter.hpp"
+#include "../../../../../tests/adr-071/cpp-counter.hpp"
 
 #include <stdint.h>
 

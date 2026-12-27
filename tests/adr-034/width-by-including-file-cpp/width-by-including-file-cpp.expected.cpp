@@ -13,7 +13,7 @@
 // #2484 review: a C++ header's bit-field width is read through the macros of
 // the files that include that header, as a C header's is. side.cnx defines
 // WCPP as 5 but never includes hw.hpp, so `a` is 3 bits.
-#include "../../../../../tests/adr-034/width-by-including-file-cpp/hw.hpp"
+#include "../../../../../../tests/adr-034/width-by-including-file-cpp/hw.hpp"
 #include "side.hpp"
 
 #include <stdint.h>

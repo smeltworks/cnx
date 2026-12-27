@@ -10,7 +10,7 @@
 // #2543: a C variable declared as a pointer to a function is called through,
 // once it is checked against C_NULL, and holds the cnx function written into
 // it: inline and through a typedef, in C and C++.
-#include "../../../../../tests/bugs/issue-2543-function-pointer-variable/operations.h"
+#include "../../../../../../tests/bugs/issue-2543-function-pointer-variable/operations.h"
 
 #include <stdint.h>
 

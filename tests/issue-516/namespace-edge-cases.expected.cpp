@@ -8,7 +8,7 @@
 // test-cpp-only
 // Tests: Edge cases for C++ namespace function calls (Issue #516)
 // Comprehensive regression prevention tests
-#include "../../../../tests/issue-516/CppNamespace.hpp"
+#include "../../../../../tests/issue-516/CppNamespace.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>

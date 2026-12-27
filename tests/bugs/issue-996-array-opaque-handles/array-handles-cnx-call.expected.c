@@ -14,7 +14,7 @@
 // (opaque) params by value, so it never takes their address. Both must emit a
 // bare `arr[i]` (widget_t*), never `&arr[i]` (widget_t**), when an opaque array
 // element is forwarded to a function expecting widget_t*.
-#include "../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
 
 #include <stdint.h>
 

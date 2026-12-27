@@ -14,7 +14,7 @@
 // `<function>__<name>` (ADR-057). Its member read took `.` on the pointer
 // while the write on the line above took `->`: the read decided "is this
 // the chain's root" by comparing the C name with the name as written.
-#include "../../../../../tests/bugs/issue-1994-pointer-local-shadow/full.h"
+#include "../../../../../../tests/bugs/issue-1994-pointer-local-shadow/full.h"
 
 #include <stdint.h>
 

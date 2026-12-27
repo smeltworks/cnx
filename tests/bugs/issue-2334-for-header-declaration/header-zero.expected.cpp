@@ -9,7 +9,7 @@
 // #2334: ADR-015 gives every declaration without an initializer its zero, a
 // `for` header's included: an integer its 0, a pointer typedef its NULL, as
 // the body locals beside them have theirs.
-#include "../../../../../tests/bugs/issue-2334-for-header-declaration/user-pointer-typedefs.h"
+#include "../../../../../../tests/bugs/issue-2334-for-header-declaration/user-pointer-typedefs.h"
 
 #include <stdint.h>
 #include <stdbool.h>

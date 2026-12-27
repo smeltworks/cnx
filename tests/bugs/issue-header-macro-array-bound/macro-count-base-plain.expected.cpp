@@ -10,7 +10,7 @@
 // PBased's base Plain declares no PN, so its data reads the macro PN, and
 // has 8 elements, as g++ reads it (macro-count-base-enum-error: a base that
 // declares the name).
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/based.hpp"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/based.hpp"
 
 #include <stdint.h>
 

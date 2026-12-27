@@ -10,8 +10,8 @@
 // c-only-api-config.h hides HiddenCounter from C alone. A C++ build reads
 // counter-in-cpp.h as g++ does, class and constructor included, so the
 // initializer goes through the constructor, not a designated initializer.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-api-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/counter-in-cpp.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-api-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/counter-in-cpp.h"
 
 #include <stdint.h>
 

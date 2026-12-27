@@ -13,7 +13,7 @@
 // so `twice`, `scaled` and `note` were never declared and each call was E0422.
 //
 // Control: `next` names its parameter, and was always declared.
-#include "../../../../../tests/bugs/issue-header-typedef-name-parameter/lib/readings.h"
+#include "../../../../../../tests/bugs/issue-header-typedef-name-parameter/lib/readings.h"
 
 #include <stdint.h>
 

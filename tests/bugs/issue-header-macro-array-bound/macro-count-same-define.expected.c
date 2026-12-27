@@ -8,7 +8,7 @@
 // test-execution
 // twice.h defines TWICE as 4 twice. The same body twice is one value, so
 // twice has 4 elements and mode 4 bits, as C reads them.
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/twice.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/twice.h"
 
 #include <stdint.h>
 

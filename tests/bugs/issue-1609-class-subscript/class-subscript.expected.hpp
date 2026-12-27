@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "address-holder.hpp"
-#include "../../../../../tests/bugs/issue-1609-class-subscript/address.hpp"
+#include "../../../../../../tests/bugs/issue-1609-class-subscript/address.hpp"
 
 #ifdef __cplusplus
 extern "C" {

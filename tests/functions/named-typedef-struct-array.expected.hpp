@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/functions/named-typedef-struct-array.h"
+#include "../../../../../tests/functions/named-typedef-struct-array.h"
 
 #ifdef __cplusplus
 extern "C" {

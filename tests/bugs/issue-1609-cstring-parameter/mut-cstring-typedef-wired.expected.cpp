@@ -12,7 +12,7 @@
 // cstring` was `const char**`: C read the text's bytes as a pointer, and C++
 // did not compile. A read-only one, passed on where C takes the pointer's
 // address, lost its `&`.
-#include "../../../../../tests/bugs/issue-1609-cstring-parameter/mut-cstring-typedef-wired.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-parameter/mut-cstring-typedef-wired.h"
 
 #include <stdint.h>
 #include <string.h>

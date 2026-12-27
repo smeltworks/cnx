@@ -10,7 +10,7 @@
 // Tests: C++ scope resolution for both declared and undeclared external classes
 // Bug: global.UndeclaredClass.method() generates "UndeclaredClass.method()" (dot)
 //      but should generate "UndeclaredClass::method()" (scope resolution)
-#include "../../../../tests/regression/issue-314-global-method-call.hpp"
+#include "../../../../../tests/regression/issue-314-global-method-call.hpp"
 
 #include <stdint.h>
 

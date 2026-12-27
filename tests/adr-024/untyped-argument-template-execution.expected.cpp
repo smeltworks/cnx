@@ -12,7 +12,7 @@
 // parameter from the argument, so a plain number there is evaluated on its own.
 // Inside an argument behind `...` it does not take the type beside the call,
 // which would pick the template for an unsigned value.
-#include "../../../../tests/adr-024/untyped-argument-template.hpp"
+#include "../../../../../tests/adr-024/untyped-argument-template.hpp"
 
 #include <stdint.h>
 

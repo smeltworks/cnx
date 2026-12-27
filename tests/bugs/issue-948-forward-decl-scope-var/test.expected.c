@@ -6,7 +6,7 @@
 #include "test.test.h"
 
 // test-no-warnings
-#include "../../../../../tests/bugs/issue-948-forward-decl-scope-var/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-948-forward-decl-scope-var/fake_lib.h"
 
 #include <stddef.h>
 

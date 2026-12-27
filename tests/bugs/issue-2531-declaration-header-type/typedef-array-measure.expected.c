@@ -16,7 +16,7 @@
 // the typedef's name was an internal error.
 //
 // NEGATIVE CONTROL: a cnx u16[4] sizes its arrays the same way.
-#include "../../../../../tests/bugs/issue-2531-declaration-header-type/lib/row-types.h"
+#include "../../../../../../tests/bugs/issue-2531-declaration-header-type/lib/row-types.h"
 #include "lib/rows.h"
 
 #include <stdint.h>

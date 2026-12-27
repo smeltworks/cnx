@@ -148,6 +148,7 @@ tests/include/empty-cnx-include-relayed-error.test.cnx
 # own project settings
 tests/adr-015/framework-main-no-database/no-database-error.test.cnx
 tests/adr-015/framework-main-other-driver/other-driver-error.test.cnx
+tests/adr-015/framework-main-own-output-cpp/own-output-defines.test.cnx
 tests/adr-015/framework-main-own-output/own-output-defines.test.cnx
 tests/adr-015/framework-main-same-name/same-name-error.test.cnx
 tests/adr-015/framework-main-unreadable/unreadable-error.test.cnx
@@ -485,3 +486,12 @@ tests/null-check/c-prefix-without-value-read-error.test.cnx
 
 # another test includes its C header, which defines a variable
 tests/bugs/issue-1668-bit-write-base/wide-bits.test.cnx
+
+# includes a header that is not there, and cnx then reads the other headers of its program differently
+tests/include/cnx-alternative-error-angle.test.cnx
+tests/include/cnx-alternative-error-hpp.test.cnx
+tests/include/cnx-alternative-error-quoted.test.cnx
+
+# one of a pair that must print the same errors, so the two give their variable one name
+tests/bugs/issue-2348-cstring-operand/c-pointer-byte-result-helper-first.test.cnx
+tests/bugs/issue-2348-cstring-operand/c-pointer-byte-result-system-first.test.cnx

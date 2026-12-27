@@ -9,7 +9,7 @@
 
 // test-cpp-only
 // Tests: Issue #502 - External C++ namespaced types in struct initialization
-#include "../../../../tests/issue-502/SeaDash.hpp"
+#include "../../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdbool.h>
 

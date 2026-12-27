@@ -9,7 +9,7 @@
 // #2188: the header carries the source's includes through, because its array
 // is sized by a header's macro (#424). The source writes <stdint.h> and
 // <stdbool.h> itself, so the header includes each once, as its .c does.
-#include "../../../../../tests/bugs/issue-2188-header-system-includes/issue-2188-dims.h"
+#include "../../../../../../tests/bugs/issue-2188-header-system-includes/issue-2188-dims.h"
 #include <stdint.h>
 #include <stdbool.h>
 

@@ -10,7 +10,7 @@
 // its array parameter, so a size that does not fold agrees with any other
 // there. A copy writes, so its sizes must be the same
 // (`tests/bugs/issue-1209-string-array-return/macro-size-copy-error`).
-#include "../../../../../tests/bugs/issue-1498-array-elements/sizes.h"
+#include "../../../../../../tests/bugs/issue-1498-array-elements/sizes.h"
 
 #include <stdint.h>
 

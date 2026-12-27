@@ -10,7 +10,7 @@
 // #1881 NEGATIVE CONTROL: this file includes macro-header.h itself, so its
 // typedef and its macro are both visible here, beside the .cnx that also
 // includes it.
-#include "../../../../../tests/bugs/issue-1353-undeclared-value-position/macro-header.h"
+#include "../../../../../../tests/bugs/issue-1353-undeclared-value-position/macro-header.h"
 #include <bugs/issue-1353-undeclared-value-position/macro-bridge.h>
 
 #include <stdint.h>

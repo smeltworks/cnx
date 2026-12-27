@@ -10,7 +10,7 @@
 // Issue #503: External C++ class variables should not be flagged as uninitialized
 // C++ classes with default constructors ARE initialized when declared
 // The initialization analyzer should recognize this and not emit E0381
-#include "../../../../tests/cpp-class-init/CppMessage.hpp"
+#include "../../../../../tests/cpp-class-init/CppMessage.hpp"
 
 #include <stdint.h>
 

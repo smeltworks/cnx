@@ -9,7 +9,7 @@
 // Tests: C++ namespace function calls WITHOUT global. prefix (Issue #516)
 // This test verifies that cnx can call C++ namespaced functions
 // without requiring the global. prefix
-#include "../../../../tests/issue-516/CppNamespace.hpp"
+#include "../../../../../tests/issue-516/CppNamespace.hpp"
 
 /* Scope: TestCall */
 

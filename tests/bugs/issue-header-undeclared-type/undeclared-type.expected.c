@@ -9,7 +9,7 @@
 // such as `time_t` from <time.h>, carries the source's own C includes. It
 // emitted `typedef struct time_t time_t;`, a guess at a struct that conflicts
 // with <time.h>'s integer. Spelled: a return, a parameter and a struct field.
-#include "../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
+#include "../../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
 
 time_t laterUndeclared(const time_t start) {
     return start;

@@ -12,7 +12,7 @@
 // spelling, `const_char_t *`, saw no `const`, and refused a string, a C string
 // and a read-only array for it (E0900). `writable-typedef-error` is the
 // control: a typedef with no `const` is still one C may write through.
-#include "../../../../../tests/bugs/issue-1609-const-typedef-parameter/const-typedef-parameter.h"
+#include "../../../../../../tests/bugs/issue-1609-const-typedef-parameter/const-typedef-parameter.h"
 
 #include <stdint.h>
 #include <string.h>

@@ -1,4 +1,4 @@
-import { join, relative } from "node:path";
+import { dirname, join, relative, sep } from "node:path";
 
 import TargetMatrix from "../TargetMatrix";
 import type TTestMode from "../types/TTestMode";
@@ -47,6 +47,58 @@ class Programs {
         ];
       }),
     );
+  }
+
+  /**
+   * Whether a program is the one that a test's files are taken from: of the
+   * target that the test names, or of the host.
+   */
+  static isHomeOf(program: IProgram, test: ITest): boolean {
+    return program.target === (test.target ?? TargetMatrix.HOST);
+  }
+
+  /** The file that cnx writes for a `.cnx` file that is below its entry. */
+  static writtenFor(program: IProgram, source: string, kind: string): string {
+    return Programs.mirrorOf(program.folder, source).replace(
+      /\.cnx$/,
+      `.${kind}`,
+    );
+  }
+
+  /** Where a program's folder has what is generated for a path. */
+  static mirrorOf(folder: string, path: string): string {
+    return join(folder, relative(SourceModule.rootDir, path));
+  }
+
+  /**
+   * Where a compiler finds what a generated file includes, besides the file's
+   * own folder: the hand-written headers beside its `.cnx` and those that any
+   * test may include, and what cnx generated beside each. A hand-written header
+   * can include a generated one.
+   *
+   * @param folder - its program's
+   * @param output - where its program's cnx wrote
+   * @param source - its `.cnx`
+   */
+  static includeFolders(
+    folder: string,
+    output: string,
+    source: string,
+  ): string[] {
+    const beside = dirname(source);
+    return [
+      output,
+      Programs.mirrorOf(folder, beside),
+      beside,
+      Programs.mirrorOf(folder, TestList.HEADERS),
+      TestList.HEADERS,
+    ];
+  }
+
+  /** The `.cnx` file that a generated file of any program is of. */
+  static sourceOf(written: string): string {
+    const [, ...below] = relative(Programs.OUTPUT, written).split(sep);
+    return join(SourceModule.rootDir, ...below).replace(/\.\w+$/, ".cnx");
   }
 
   /** Whether a program is one test and not a generated main. */
@@ -105,7 +157,7 @@ class Programs {
       : test.target === target;
   }
 
-  /** cnx keeps the folders below its entry's, so the main is in `tests/`. */
+  /** cnx keeps the folders below its entry's, so the entry is in `tests/`. */
   private static shared(
     kind: string,
     target: string,
@@ -115,8 +167,7 @@ class Programs {
     if (tests.length === 0) return [];
     const name = `all-${kind}-${target}-${mode}`;
     const entry = join(TestList.FOLDER, `${name}.cnx`);
-    const folder = join(Programs.OUTPUT, name);
-    return [{ name, entry, mode, target, tests, folder }];
+    return [Programs.at(name, entry, mode, target, tests)];
   }
 
   private static single(
@@ -126,8 +177,19 @@ class Programs {
   ): IProgram {
     const path = TestList.nameOf(test.path).replace(/\.test\.cnx$/, "");
     const name = `${path.replaceAll("/", ".")}-${target}-${mode}`;
+    return Programs.at(name, test.path, mode, target, [test]);
+  }
+
+  private static at(
+    name: string,
+    entry: string,
+    mode: TTestMode,
+    target: string,
+    tests: readonly ITest[],
+  ): IProgram {
     const folder = join(Programs.OUTPUT, name);
-    return { name, entry: test.path, mode, target, tests: [test], folder };
+    const output = join(folder, relative(SourceModule.rootDir, dirname(entry)));
+    return { name, entry, mode, target, tests, folder, output };
   }
 }
 

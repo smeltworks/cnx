@@ -12,7 +12,7 @@
 // plain parameter beside it is read as it was passed. Each value outside
 // the bounds is a `mut` global's, known only at run time: a constant outside
 // them is E0868 at the call (bounded-store-constants).
-#include "../../../../tests/adr-044/bounded-parameter-entry-cb.h"
+#include "../../../../../tests/adr-044/bounded-parameter-entry-cb.h"
 
 #include <stdint.h>
 

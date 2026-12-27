@@ -13,7 +13,7 @@
 // read-only `cstring[2]` parameter is `const char* const names[2]`, as the
 // list passed for it is, and a `char` array is the `char*` C passes, which
 // takes a string as it is (ADR-045).
-#include "../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-readers.h"
+#include "../../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-readers.h"
 
 #include <stdint.h>
 #include <string.h>

@@ -13,7 +13,7 @@
 // write does. Pinned to host because an atomic's lowering is the target's.
 // A header macro divisor is held in the helper's wider `b`, not the atomic's
 // type: `BIG` (300) narrowed into an i8 divided by 44 (#2413).
-#include "../../../../../tests/bugs/issue-1790-atomic-division/atomic_macros.h"
+#include "../../../../../../tests/bugs/issue-1790-atomic-division/atomic_macros.h"
 
 
 #include <stdint.h>

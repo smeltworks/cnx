@@ -10,7 +10,7 @@
 // Issue #322: Auto address-of for external C++ functions expecting pointers
 // The transpiler should automatically add & when passing structs to external
 // functions that expect pointer parameters (AppConfig*)
-#include "../../../../../tests/regression/issue-322-auto-address-of/issue-322-auto-address-of.hpp"
+#include "../../../../../../tests/regression/issue-322-auto-address-of/issue-322-auto-address-of.hpp"
 
 #include <stdint.h>
 

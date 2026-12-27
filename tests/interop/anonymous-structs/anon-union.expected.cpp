@@ -10,7 +10,7 @@
 // test-cpp-only
 // test-execution
 // Test: Anonymous union inside struct
-#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 

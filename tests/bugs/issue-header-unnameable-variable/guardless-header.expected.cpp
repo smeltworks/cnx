@@ -11,7 +11,7 @@
 // The header declares rateGuardless() and not config, whose type C cannot name, so
 // it does not include bare-config.hpp. This file's .cpp includes that header
 // once, and compiles: it has no include guard.
-#include "../../../../../tests/bugs/issue-header-unnameable-variable/bare-config.hpp"
+#include "../../../../../../tests/bugs/issue-header-unnameable-variable/bare-config.hpp"
 
 #include <stdint.h>
 

@@ -10,7 +10,7 @@
 // #1691 across files: a single-bit read of a float declared in a C header and
 // in an included .cnx reads its IEEE-754 bits through the union, as a bit range
 // does. -2.5f is 0xC0200000 and 2.5f is 0x40200000.
-#include "../../../../../tests/bugs/issue-1691-float-single-bit-read/float_bits.h"
+#include "../../../../../../tests/bugs/issue-1691-float-single-bit-read/float_bits.h"
 #include "float-bits-declarations.hpp"
 
 #include <stdint.h>

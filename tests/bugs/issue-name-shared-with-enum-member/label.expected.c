@@ -11,7 +11,7 @@
 // A bare case label is what the same name is as a value: a const that has the
 // name of a member of the switch's enum is the const, and a C header's enum
 // constant, variable or macro of that name is not
-#include "../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
 #include "machine-kinds.h"
 
 #include <stdint.h>

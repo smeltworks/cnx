@@ -11,13 +11,18 @@
  * A test that names a target is only in the programs for that one. The few in
  * `runner/alone.txt` are each a program of their own.
  *
- *   npm run test:run                      the folders in `converted-folders.txt`
- *   npm run test:run -- tests/scope       the tests below a folder
- *   npm run test:run -- --update          write the `.expected` files first
+ *   npm test                              every test below `tests/`
+ *   npm test -- tests/scope               the tests below a folder
+ *   npm test -- --update                  write the `.expected` files first
+ *   npm test -- --transpile-only          compile and run nothing
+ *
+ * The files that it generates are below `.cnx/tests/`, one folder for each
+ * program, and `.cnx/tests/written.txt` lists them for the checks that read
+ * generated files.
  *
  * `CNX_JOBS` limits how many programs run at once.
  */
-import { readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
@@ -25,15 +30,18 @@ import ErrorTests from "./runner/ErrorTests";
 import Programs from "./runner/Programs";
 import TestBuilder from "./runner/TestBuilder";
 import TestList from "./runner/TestList";
+import WrittenFiles from "./runner/WrittenFiles";
 import type IProgram from "./runner/types/IProgram";
 import type ITestProblem from "./runner/types/ITestProblem";
 import TargetMatrix from "./TargetMatrix";
+import TargetPreflight from "./TargetPreflight";
 import JobLimit from "./utils/JobLimit";
 import ProcessPool from "./utils/ProcessPool";
 import SourceModule from "./utils/SourceModule";
 import TranspilerEnvironment from "./utils/TranspilerEnvironment";
 
 const OUTPUT_KIND = /\.expected\.(?:c|h|cpp|hpp)$/;
+const OPTIONS = ["--update", "--transpile-only"];
 
 /** Every problem once, with the programs that have it. */
 class Findings {
@@ -70,11 +78,17 @@ function parityProblems(builder: TestBuilder): ITestProblem[] {
   );
 }
 
-/** An `.expected` file that no program was compared with asserts nothing. */
+/**
+ * An `.expected` file that no program was compared with asserts nothing.
+ *
+ * A test of another folder can include a file that is not a test. So the
+ * `.expected` files of such a file are asked about only when every test ran.
+ */
 function unreadProblems(
   folders: readonly string[],
   builder: TestBuilder,
 ): ITestProblem[] {
+  const isEveryTest = folders.includes(TestList.FOLDER);
   return folders
     .flatMap((folder) =>
       readdirSync(folder, { recursive: true })
@@ -82,7 +96,11 @@ function unreadProblems(
         .filter((name) => OUTPUT_KIND.test(name))
         .map((name) => join(folder, name)),
     )
-    .filter((file) => !builder.compared.has(file))
+    .filter(
+      (file) =>
+        !builder.compared.has(file) &&
+        (isEveryTest || existsSync(file.replace(OUTPUT_KIND, ".test.cnx"))),
+    )
     .map((path) => ({ path, message: "no program is compared with it" }));
 }
 
@@ -90,11 +108,19 @@ async function main(): Promise<number> {
   const started = Date.now();
   const args = process.argv.slice(2);
   const isUpdate = args.includes("--update");
-  const given = args.filter((arg) => arg !== "--update");
+  const isTranspileOnly = args.includes("--transpile-only");
+  const given = args.filter((arg) => !arg.startsWith("--"));
+  const unknown = args.filter(
+    (arg) => arg.startsWith("--") && !OPTIONS.includes(arg),
+  );
+  if (unknown.length > 0) {
+    console.error(`Unknown option: ${unknown.join(", ")}`);
+    return 1;
+  }
   const folders =
     given.length > 0
       ? given.map((folder) => resolve(folder))
-      : TestList.convertedFolders();
+      : [TestList.FOLDER];
 
   // cnx names a file in an error as it is seen from here
   process.chdir(SourceModule.rootDir);
@@ -103,6 +129,12 @@ async function main(): Promise<number> {
   process.env.CCACHE_DISABLE = "1";
 
   const matrix = new TargetMatrix(NodeFileSystem.instance);
+  // A compiler that is missing stops the run here, once, and fails no test
+  const missing = isTranspileOnly ? null : TargetPreflight.problem(matrix);
+  if (missing !== null) {
+    console.error(`Error: ${missing}`);
+    return 1;
+  }
   const list = new TestList(matrix);
   const tests = folders.flatMap((folder) => list.below(folder));
   if (tests.length === 0) {
@@ -125,7 +157,7 @@ async function main(): Promise<number> {
   }
 
   const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));
-  const builder = new TestBuilder(matrix, pool, isUpdate);
+  const builder = new TestBuilder(matrix, pool, isUpdate, isTranspileOnly);
   const run = async (some: readonly IProgram[]): Promise<void> => {
     const results = await Promise.all(
       some.map((program) =>
@@ -143,6 +175,7 @@ async function main(): Promise<number> {
   // An update writes what the host says, and then holds the others to it
   await run(isUpdate ? programs.filter(isHost) : programs);
   if (isUpdate) await run(programs.filter((program) => !isHost(program)));
+  WrittenFiles.record(programs);
   findings.add("host", parityProblems(builder));
   findings.add("source", unreadProblems(folders, builder));
 

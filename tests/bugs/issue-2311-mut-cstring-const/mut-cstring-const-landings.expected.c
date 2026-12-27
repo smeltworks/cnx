@@ -11,7 +11,7 @@
 // variables, written inline or through a typedef, are called. A cstring's
 // address goes to a `const char **`, which writes the pointer, not the
 // characters (ADR-046).
-#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-places.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-places.h"
 
 #include <stdint.h>
 #include <string.h>

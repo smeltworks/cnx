@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "lib/mid.hpp"
-#include "../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/buf-size.h"
+#include "../../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/buf-size.h"
 
 #ifdef __cplusplus
 extern "C" {

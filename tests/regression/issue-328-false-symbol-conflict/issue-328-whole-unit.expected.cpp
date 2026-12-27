@@ -16,7 +16,7 @@
 // the same name, so there is no conflict to report.
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
-#include "../../../../../tests/regression/issue-328-false-symbol-conflict/SomeModule.hpp"
+#include "../../../../../../tests/regression/issue-328-false-symbol-conflict/SomeModule.hpp"
 #include <regression/issue-328-false-symbol-conflict/Display/AppData.hpp>
 
 #include <stdint.h>

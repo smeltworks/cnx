@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1609-wired-parameter-position/wired-position.h"
+#include "../../../../../../tests/bugs/issue-1609-wired-parameter-position/wired-position.h"
 
 #ifdef __cplusplus
 extern "C" {

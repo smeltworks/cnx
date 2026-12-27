@@ -13,7 +13,7 @@
 // the call can reach, and the write checks judge that same overload:
 // `pRuns.put(passed, 2)` reaches the writer, so `passed` is written; `rRuns.put(one)`
 // reaches only the writer, so it is passed by its address.
-#include "../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-pw.hpp"
+#include "../../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-pw.hpp"
 
 #include <stdint.h>
 

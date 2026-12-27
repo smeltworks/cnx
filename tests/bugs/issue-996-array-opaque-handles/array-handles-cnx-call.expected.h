@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
 
 #ifdef __cplusplus
 extern "C" {

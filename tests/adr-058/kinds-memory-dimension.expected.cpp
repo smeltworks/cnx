@@ -12,7 +12,7 @@
 // dimension to C. Each array then holds exactly its subject's memory, at
 // file scope, in a function, for a cnx struct, a header struct, a header
 // struct holding a pointer, a string array, and in bits.
-#include "../../../../tests/adr-058/kinds-layouts.h"
+#include "../../../../../tests/adr-058/kinds-layouts.h"
 
 #include <stdint.h>
 #include <string.h>

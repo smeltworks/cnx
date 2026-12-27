@@ -12,7 +12,7 @@
 // fold now, in every dimension. A `bool` array's bits are no whole bytes, so
 // its bytes round up (ADR-058). The fixed-size array is the control, whose
 // lengths were already folded.
-#include "../../../../../tests/bugs/issue-1668-macro-length/sizes.h"
+#include "../../../../../../tests/bugs/issue-1668-macro-length/sizes.h"
 
 #include <stdint.h>
 #include <stdbool.h>

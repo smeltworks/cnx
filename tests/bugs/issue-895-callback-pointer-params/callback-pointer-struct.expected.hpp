@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
 
 #ifdef __cplusplus
 extern "C" {

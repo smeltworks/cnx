@@ -34,7 +34,7 @@
 // C++ mode is stronger still -- `const SensorReading&` is a reference, so it
 // is a hard `invalid conversion` error rather than a warning.
 #include <bugs/issue-1544-cross-file-callback/reading-handlers.h>
-#include "../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
+#include "../../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
 
 #include <stdint.h>
 

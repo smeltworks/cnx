@@ -14,7 +14,7 @@
 // all read one 2.2 decision per parameter. Decided apart, the signature and
 // the prototype could disagree, and gcc rejects that pair as conflicting
 // types -- so this file fails to compile, in C and in C++, if they diverge.
-#include "../../../../../tests/bugs/issue-1639-one-passing-decision/lib/passing-types.h"
+#include "../../../../../../tests/bugs/issue-1639-one-passing-decision/lib/passing-types.h"
 
 #include <stdint.h>
 #include <stdbool.h>

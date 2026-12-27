@@ -10,7 +10,7 @@
 // or a `volatile` one is of the type that says so, wherever it is given: to a
 // function, through a pointer to it, or to a place of a C function type. cnx
 // lost the `const` and called the two types different.
-#include "../../../../../tests/bugs/issue-callback-const-result/names.h"
+#include "../../../../../../tests/bugs/issue-callback-const-result/names.h"
 
 #include <stdint.h>
 #include <stddef.h>

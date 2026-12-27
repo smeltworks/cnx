@@ -16,6 +16,8 @@ const GENERATED = ["c", "h", "cpp", "hpp"];
 /** Finds the tests, and says which ones do not declare themselves correctly. */
 class TestList {
   static readonly FOLDER = join(SourceModule.rootDir, "tests");
+  /** The headers that any test may include */
+  static readonly HEADERS = join(TestList.FOLDER, "include");
   private static readonly RUNNER = join(SourceModule.rootDir, "scripts/runner");
 
   private readonly alone: ReadonlySet<string>;
@@ -26,11 +28,6 @@ class TestList {
       if (existsSync(path)) continue;
       throw new Error(`alone.txt: there is no ${path}`);
     }
-  }
-
-  /** The folders whose tests are written for this runner. */
-  static convertedFolders(): string[] {
-    return TestList.pathsIn("converted-folders.txt");
   }
 
   below(folder: string): ITest[] {

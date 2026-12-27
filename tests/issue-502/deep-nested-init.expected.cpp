@@ -9,7 +9,7 @@
 
 // test-cpp-only
 // Tests: Issue #502 - Deeply nested struct initialization with C++ namespaced types
-#include "../../../../tests/issue-502/SeaDash.hpp"
+#include "../../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdbool.h>
 

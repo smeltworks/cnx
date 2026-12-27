@@ -10,7 +10,7 @@
 // Tests: a C function with a macro behind its parameter list, `void
 // placed_setup(placed_t *config) PLACED;`, takes the parameters the list
 // declares: a struct by its address, an array, and a number it writes.
-#include "../../../../../tests/bugs/issue-header-old-style-function/placed-functions.h"
+#include "../../../../../../tests/bugs/issue-header-old-style-function/placed-functions.h"
 
 #include <stdint.h>
 

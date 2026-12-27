@@ -13,7 +13,7 @@
 // Tests: a C++ header's declarations are read whole where a compiler's
 // attribute is written on them: a packed struct, a field, a class with a
 // deprecated method, a typedef of void and a function.
-#include "../../../../../tests/bugs/issue-cpp-header-attributes/device.hpp"
+#include "../../../../../../tests/bugs/issue-cpp-header-attributes/device.hpp"
 
 #include <stdint.h>
 

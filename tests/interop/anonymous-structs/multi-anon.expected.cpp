@@ -10,7 +10,7 @@
 // test-cpp-only
 // test-execution
 // Test: Multiple anonymous struct fields in one parent struct
-#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 

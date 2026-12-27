@@ -10,7 +10,7 @@
 // test-no-warnings
 // Where a C header leaves the number of arguments open, a call is C's to
 // count, and each of these compiles.
-#include "../../../../../tests/bugs/issue-argument-count/open-counts.h"
+#include "../../../../../../tests/bugs/issue-argument-count/open-counts.h"
 
 #include <stdint.h>
 #include <stddef.h>

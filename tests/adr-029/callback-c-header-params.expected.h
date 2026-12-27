@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "../../../../tests/adr-029/callback-c-header-params.h"
+#include "../../../../../tests/adr-029/callback-c-header-params.h"
 
 #ifdef __cplusplus
 extern "C" {

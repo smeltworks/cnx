@@ -14,7 +14,7 @@
 // A local (ADR-057) named like a header's namespace: `hardware.send(4)` calls
 // the local's callback field, not `hardware::send`. 2.1 judged it against the
 // namespace's function, a false E0969.
-#include "../../../../../tests/bugs/issue-name-shared-with-function/hardware.hpp"
+#include "../../../../../../tests/bugs/issue-name-shared-with-function/hardware.hpp"
 
 #include <stdint.h>
 

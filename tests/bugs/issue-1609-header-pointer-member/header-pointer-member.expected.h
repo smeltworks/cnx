@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1609-header-pointer-member/header-pointer-member.h"
+#include "../../../../../../tests/bugs/issue-1609-header-pointer-member/header-pointer-member.h"
 
 #ifdef __cplusplus
 extern "C" {

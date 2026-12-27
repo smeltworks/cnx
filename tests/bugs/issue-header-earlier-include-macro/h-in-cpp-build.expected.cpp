@@ -9,8 +9,8 @@
 // test-cpp-only
 // c-only-config.h sets NO_MODE_BUFFER only in C, so a C++ build's g++ reads
 // mode-buffer.h's mode_buffer[8]. A .h in a C++ build reads the C++ unit.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/mode-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/mode-buffer.h"
 
 #include <stdint.h>
 

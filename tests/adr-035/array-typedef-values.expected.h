@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/adr-035/array-typedef.h"
+#include "../../../../../tests/adr-035/array-typedef.h"
 
 #ifdef __cplusplus
 extern "C" {

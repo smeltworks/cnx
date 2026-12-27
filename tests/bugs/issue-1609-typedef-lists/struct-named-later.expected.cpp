@@ -13,7 +13,7 @@
 // reading_t;` names one struct three ways. Only the first name was tied to the
 // struct's tag, and it is a pointer to the struct, so an array of it, an element
 // and a value were each E0895 where C takes a `const reading_t *`.
-#include "../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
+#include "../../../../../../tests/bugs/issue-1609-typedef-lists/typedef-lists.h"
 
 #include <stdint.h>
 

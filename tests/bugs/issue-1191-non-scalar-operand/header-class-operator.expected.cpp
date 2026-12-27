@@ -9,7 +9,7 @@
 // test-execution
 // #2347 review: a C++ header class may declare the operator, so Rule 10.1
 // leaves its operands to the C++ compiler, as on main
-#include "../../../../../tests/bugs/issue-1191-non-scalar-operand/header-class-operator.hpp"
+#include "../../../../../../tests/bugs/issue-1191-non-scalar-operand/header-class-operator.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>

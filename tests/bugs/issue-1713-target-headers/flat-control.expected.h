@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/bugs/issue-1713-target-headers/flat.h"
+#include "../../../../../../tests/bugs/issue-1713-target-headers/flat.h"
 
 #ifdef __cplusplus
 extern "C" {

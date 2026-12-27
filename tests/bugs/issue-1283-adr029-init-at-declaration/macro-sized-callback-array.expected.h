@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1283-adr029-init-at-declaration/handler_sizes.h"
+#include "../../../../../../tests/bugs/issue-1283-adr029-init-at-declaration/handler_sizes.h"
 
 #ifdef __cplusplus
 extern "C" {

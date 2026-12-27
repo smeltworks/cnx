@@ -5,7 +5,7 @@
 
 #include "overloaded-wide-literal.test.hpp"
 
-#include "../../../../../tests/bugs/issue-1609-overloaded-literal/wide.hpp"
+#include "../../../../../../tests/bugs/issue-1609-overloaded-literal/wide.hpp"
 
 // test-cpp-only
 // test-execution

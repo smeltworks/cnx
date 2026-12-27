@@ -25,8 +25,8 @@
 // taking its address, keeps its `&` -- that element is a value, not a
 // pointer, so the fix is keyed on the opaque-handle decision rather than on
 // the array.
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #include <stdint.h>
 

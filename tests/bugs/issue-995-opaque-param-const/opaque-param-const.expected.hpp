@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-995-opaque-param-const/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-995-opaque-param-const/fake_lib.h"
 
 #ifdef __cplusplus
 extern "C" {

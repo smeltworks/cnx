@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #ifdef __cplusplus
 extern "C" {

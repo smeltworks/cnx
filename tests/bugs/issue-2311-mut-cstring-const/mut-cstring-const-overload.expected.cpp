@@ -12,7 +12,7 @@
 // E0900; and where one takes a function returning char* and another one
 // returning const char*, a function returning a cstring lands in the second
 // and is not E0879.
-#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-overload.hpp"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-overload.hpp"
 
 #include <stdint.h>
 

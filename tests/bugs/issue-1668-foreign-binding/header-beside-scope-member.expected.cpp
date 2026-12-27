@@ -10,7 +10,7 @@
 // asked of a bare-name cnx lookup first, so a scope member of the same name
 // answered: `speed +<- 300` on the header's `uint32_t speed` was clamped at the
 // scope's u8 width, 255 instead of 1300.
-#include "../../../../../tests/bugs/issue-1668-foreign-binding/motor_speed.h"
+#include "../../../../../../tests/bugs/issue-1668-foreign-binding/motor_speed.h"
 
 #include <stdint.h>
 

@@ -34,7 +34,7 @@
 //
 //    `readKnob` below is that whole-value use: handing the parameter to
 //    another cnx function, which takes it by pointer for the same reason.
-#include "../../../../../tests/bugs/issue-1545-auto-const-one-rule/shapes_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/shapes_api.h"
 
 #include <stdint.h>
 

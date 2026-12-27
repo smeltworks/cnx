@@ -12,7 +12,7 @@
 // a C++ namespace. The typedef must name it the way the prototype does,
 // `hw::Dev&`. Spelling it from a primitive-only map emitted the C join
 // `hw__Dev` with no `&`, and g++ rejected the header.
-#include "../../../../../tests/bugs/issue-1929-one-callback-builder/hw-dev.hpp"
+#include "../../../../../../tests/bugs/issue-1929-one-callback-builder/hw-dev.hpp"
 
 #include <stdint.h>
 

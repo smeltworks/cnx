@@ -14,7 +14,7 @@
 // Bug: When widget_t (an opaque handle) is passed as a function parameter,
 // the transpiler emits `const widget_t* w` instead of `widget_t* w`.
 // This breaks calling C APIs like widget_move() that take non-const pointers.
-#include "../../../../../tests/bugs/issue-995-opaque-param-const/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-995-opaque-param-const/fake_lib.h"
 
 #include <stdint.h>
 

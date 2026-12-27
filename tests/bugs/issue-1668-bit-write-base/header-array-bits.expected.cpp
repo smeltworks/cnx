@@ -10,7 +10,7 @@
 // any other element's. The handler asserted the ROOT's cnx array
 // dimensions, which a header variable does not have, so `gbuf[1][3]` was an
 // internal error.
-#include "../../../../../tests/bugs/issue-1668-bit-write-base/wide.h"
+#include "../../../../../../tests/bugs/issue-1668-bit-write-base/wide.h"
 
 #include <stdint.h>
 #include <stdbool.h>

@@ -13,7 +13,7 @@
 // whichever name each of them goes: `byte_t` is the `uint8_t` it names, and
 // `probe_t` the `sensor_t`. Compared by the names alone, each call here was
 // E0895, `byte_of(plain)` for a `byte_t plain` included.
-#include "../../../../../tests/bugs/issue-1609-pointee-by-each-name/pointee-names.h"
+#include "../../../../../../tests/bugs/issue-1609-pointee-by-each-name/pointee-names.h"
 
 #include <stdint.h>
 

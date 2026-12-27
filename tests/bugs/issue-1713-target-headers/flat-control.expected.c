@@ -7,6 +7,6 @@
 
 // #1713 negative control: a typedef that does not depend on the data model
 // reads the same on every target.
-#include "../../../../../tests/bugs/issue-1713-target-headers/flat.h"
+#include "../../../../../../tests/bugs/issue-1713-target-headers/flat.h"
 
 const flat_t maskFlat = 255U;

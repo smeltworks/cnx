@@ -12,7 +12,7 @@
 // cannot bind at the use is no such evidence: a scope's member, under a bare
 // name outside the scope, leaves the name to the header's macro (ADR-030, as
 // #1688's `global.REG_BYTE` beside the scope's own `REG_BYTE`).
-#include "../../../../../tests/bugs/issue-2019-header-unclosed-name/limit_macro.h"
+#include "../../../../../../tests/bugs/issue-2019-header-unclosed-name/limit_macro.h"
 
 #include <stdint.h>
 

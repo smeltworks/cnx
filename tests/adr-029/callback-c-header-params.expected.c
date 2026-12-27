@@ -19,7 +19,7 @@
 // contains `const` or `volatile` is not qualified. An array typedef's element
 // (`const mac_t macs[2]` is `const uint8_t (*)[6]`) and an unprototyped `f()`,
 // whose parameters C leaves open, are accepted here and gcc is the check.
-#include "../../../../tests/adr-029/callback-c-header-params.h"
+#include "../../../../../tests/adr-029/callback-c-header-params.h"
 
 #include <stdint.h>
 #include <stdbool.h>

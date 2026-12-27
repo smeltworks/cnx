@@ -12,7 +12,7 @@
 // macro stands, so a plain number in it has the sign of that place (MISRA C:2012
 // Rule 10.4). It keeps at least 32 bits, since the macro may narrow it. One the
 // macro joins to a name or quotes is written as it stands.
-#include "../../../tests/adr-024/macro-argument.h"
+#include "../../../../../tests/adr-024/macro-argument.h"
 
 #include <stdint.h>
 #include <limits.h>

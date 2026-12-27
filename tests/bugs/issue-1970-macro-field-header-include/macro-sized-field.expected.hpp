@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1970-macro-field-header-include/buf_size.h"
+#include "../../../../../../tests/bugs/issue-1970-macro-field-header-include/buf_size.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "typedef-source.hpp"
-#include "../../../../../tests/bugs/issue-array-typedef-return/hw.h"
+#include "../../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 
 #ifdef __cplusplus
 extern "C" {

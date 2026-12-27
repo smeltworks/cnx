@@ -8,7 +8,7 @@
 // Issue #914: Public scope function matching callback typedef
 // The header prototype must have pointer params matching the .c implementation
 // Specifically tests that primitive params (u8) get pointer syntax in headers
-#include "../../../../../tests/bugs/issue-914-callback-header-mismatch/widget.h"
+#include "../../../../../../tests/bugs/issue-914-callback-header-mismatch/widget.h"
 
 #include <stdint.h>
 

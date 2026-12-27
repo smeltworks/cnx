@@ -10,7 +10,7 @@
 // A pointer of a header's is passed for an array parameter, which C takes as
 // a pointer to its element, whether the call names the function or goes
 // through a pointer to it. cnx asked for a list. A whole array still is one.
-#include "../../../../../tests/bugs/issue-header-callee-array-parameter/pointers.h"
+#include "../../../../../../tests/bugs/issue-header-callee-array-parameter/pointers.h"
 
 #include <stdint.h>
 

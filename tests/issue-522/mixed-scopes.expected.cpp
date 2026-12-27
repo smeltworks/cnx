@@ -10,7 +10,7 @@
 // test-cpp-only
 // Tests: Issue #522 - Mixed cnx scopes and C++ namespaces
 // cnx scope types should appear in header, C++ namespace types should not
-#include "../../../../tests/issue-522/Lib.hpp"
+#include "../../../../../tests/issue-522/Lib.hpp"
 
 #include <stdint.h>
 #include <stdbool.h>

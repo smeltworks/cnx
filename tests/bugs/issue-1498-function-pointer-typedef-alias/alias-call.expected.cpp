@@ -11,7 +11,7 @@
 // too. A cnx value of it holds a cnx function and is called through, a
 // header variable of it is called once checked against C_NULL, and a C
 // parameter of it takes a cnx function, in C and C++.
-#include "../../../../../tests/bugs/issue-1498-function-pointer-typedef-alias/aliases.h"
+#include "../../../../../../tests/bugs/issue-1498-function-pointer-typedef-alias/aliases.h"
 
 #include <stdint.h>
 

@@ -12,7 +12,7 @@
 // a `mut` array passed there was E0899, as nothing wrote it, and one that was
 // not `mut` was passed as const to a pointer that is not, so the function could
 // not be called at all.
-#include "../../../../../tests/bugs/issue-array-typedef-parameter/array-typedefs.h"
+#include "../../../../../../tests/bugs/issue-array-typedef-parameter/array-typedefs.h"
 
 #include <stdint.h>
 #include <string.h>

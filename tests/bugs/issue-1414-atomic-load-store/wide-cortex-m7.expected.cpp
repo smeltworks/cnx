@@ -7,7 +7,7 @@
 
 #include "wide-cortex-m7.test.hpp"
 
-#include "../../../../../tests/bugs/issue-1414-atomic-load-store/wide-c-api.h"
+#include "../../../../../../tests/bugs/issue-1414-atomic-load-store/wide-c-api.h"
 
 // test-no-warnings
 // test-adr: 049

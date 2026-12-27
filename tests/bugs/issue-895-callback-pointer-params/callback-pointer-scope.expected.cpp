@@ -7,7 +7,7 @@
 
 // Issue #895 Bug C: Callback functions INSIDE a scope
 // Verifies that scope-based callbacks also generate correct pointer signatures
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
 
 #include <stdint.h>
 #include <stdbool.h>

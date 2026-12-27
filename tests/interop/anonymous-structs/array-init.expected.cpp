@@ -10,7 +10,7 @@
 // test-cpp-only
 // test-execution
 // Test: Array of structs with anonymous members
-#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 

@@ -27,7 +27,7 @@
 // include order flipped), motor-uses-ext-alone.test.cnx (the sibling is not in
 // the run) and included-sibling-qualifies.test.cnx (the reopening file DOES
 // include the declaring one, so a bare `Config` must still qualify there).
-#include "../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-config.h"
 #include "motor-uses-ext.h"
 

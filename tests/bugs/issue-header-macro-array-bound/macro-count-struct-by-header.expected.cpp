@@ -9,7 +9,7 @@
 // lanes-a.h and lanes-b.h each declare a lanes_t whose field d is sized by
 // the header's own macro. Each file reads the lanes_t its header declares:
 // here d has LANES_A (2) elements, and in lanes-reader.cnx LANES_B (5).
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/lanes-a.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/lanes-a.h"
 #include "lib/lanes-reader.hpp"
 
 #include <stdint.h>

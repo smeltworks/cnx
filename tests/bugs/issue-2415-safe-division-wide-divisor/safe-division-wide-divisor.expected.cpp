@@ -10,7 +10,7 @@
 // overflow helper's wider type, so a header macro past the operand's type
 // divides whole, as `/` does, rather than narrowing first: 300 is not 44, and
 // 256 is not a zero divisor
-#include "../../../../../tests/bugs/issue-2415-safe-division-wide-divisor/wide_divisors.h"
+#include "../../../../../../tests/bugs/issue-2415-safe-division-wide-divisor/wide_divisors.h"
 
 #include <stdint.h>
 #include <stdbool.h>

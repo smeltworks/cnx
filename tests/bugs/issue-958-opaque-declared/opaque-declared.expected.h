@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/bugs/issue-958-opaque-declared/opaque.h"
+#include "../../../../../../tests/bugs/issue-958-opaque-declared/opaque.h"
 
 #ifdef __cplusplus
 extern "C" {

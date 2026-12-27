@@ -11,7 +11,7 @@
 // test-adr: 035
 // #2484 review: a header struct's array field takes a fill-all for its whole
 // size. A dimension is read as C reads it, so octal 010 is 8 slots.
-#include "../../../../tests/adr-034/header-bit-field.h"
+#include "../../../../../tests/adr-034/header-bit-field.h"
 
 #include <stdint.h>
 

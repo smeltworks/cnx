@@ -10,7 +10,7 @@
 // `void *`, `int *` and a function pointer are pointers spelled with no `*`, so
 // their zero is NULL / nullptr (MISRA C:2012 Rule 11.9) at every declaration site,
 // as is a typedef of one (`vh2_t`), whose own declared type has no `*` either.
-#include "../../../../tests/null-check/user-pointer-typedefs.h"
+#include "../../../../../tests/null-check/user-pointer-typedefs.h"
 
 #include <stdint.h>
 #include <stddef.h>

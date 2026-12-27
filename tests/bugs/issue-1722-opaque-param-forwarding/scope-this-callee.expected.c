@@ -16,7 +16,7 @@
 // `UI__inner(UI__held)`. It is already a pointer, so it takes neither `*` nor
 // `&` -- which is why the fix is not to pass opaque arguments by reference:
 // that route emits `&UI__held` here, a `Dev**` where a `Dev*` is expected.
-#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #include <stdint.h>
 #include <stddef.h>

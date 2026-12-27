@@ -9,7 +9,7 @@
 // test-adr: 029
 // #2065: a C struct's function-pointer field takes a cnx function of its
 // signature, and is called through once it is checked against C_NULL.
-#include "../../../../../tests/bugs/issue-2065-function-pointer-field/driver-instance.h"
+#include "../../../../../../tests/bugs/issue-2065-function-pointer-field/driver-instance.h"
 
 #include <stdint.h>
 

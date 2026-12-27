@@ -10,7 +10,7 @@
 // A C function's pointer parameter writes its argument, bracketed or not:
 // `cfill((x))` is `cfill(&(x))` (#1203 review). Before the fix C wrote
 // `cfill((x))`, an integer where gcc expects a pointer.
-#include "../../../../../tests/bugs/issue-1203-non-addressable-mut-argument/c-fill.h"
+#include "../../../../../../tests/bugs/issue-1203-non-addressable-mut-argument/c-fill.h"
 
 #include <stdint.h>
 

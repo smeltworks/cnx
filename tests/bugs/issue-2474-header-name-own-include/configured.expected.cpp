@@ -11,9 +11,9 @@
 // and configured-trailing.h sized, then unsized. cnx reads each header as the
 // compile does (#2504), and C composes the declarations, so samples has the
 // 8 elements C reads, as a value and as a dimension.
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured.h"
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-samples.h"
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-trailing.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-samples.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-trailing.h"
 
 #include <stdint.h>
 

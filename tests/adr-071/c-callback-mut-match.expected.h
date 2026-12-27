@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/adr-071/c-callback-api.h"
+#include "../../../../../tests/adr-071/c-callback-api.h"
 
 #ifdef __cplusplus
 extern "C" {

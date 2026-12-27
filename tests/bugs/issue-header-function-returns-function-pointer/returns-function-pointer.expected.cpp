@@ -12,7 +12,7 @@
 // A header's function that returns a pointer to a function, as C's `signal`
 // does, is a function: it is called, its result is kept, and it stands for
 // itself where a pointer to such a function is taken.
-#include "../../../../../tests/bugs/issue-header-function-returns-function-pointer/handlers.h"
+#include "../../../../../../tests/bugs/issue-header-function-returns-function-pointer/handlers.h"
 
 #include <stdint.h>
 

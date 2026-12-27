@@ -16,7 +16,7 @@
 //   read-only `Dev[2]` is; the const was looked for before the first `*`;
 // - `uint32_t (*source)(void)` points to a function, which is a value and has
 //   no const to match.
-#include "../../../../../tests/bugs/issue-1609-wired-parameter-position/wired-position.h"
+#include "../../../../../../tests/bugs/issue-1609-wired-parameter-position/wired-position.h"
 
 #include <stdint.h>
 #include <string.h>

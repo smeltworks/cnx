@@ -13,7 +13,7 @@
 // so `width_of(area)` named nothing, and `width_of((area))` was an internal
 // error.
 // NEGATIVE CONTROL: a parameter whose name nothing else has keeps it.
-#include "../../../../../tests/bugs/issue-1609-pointer-parameter-name/pointer-parameters.h"
+#include "../../../../../../tests/bugs/issue-1609-pointer-parameter-name/pointer-parameters.h"
 
 #include <stdint.h>
 

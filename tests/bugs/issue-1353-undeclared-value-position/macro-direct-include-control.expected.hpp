@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <bugs/issue-1353-undeclared-value-position/macro-bridge.hpp>
-#include "../../../../../tests/bugs/issue-1353-undeclared-value-position/macro-header.h"
+#include "../../../../../../tests/bugs/issue-1353-undeclared-value-position/macro-header.h"
 
 #ifdef __cplusplus
 extern "C" {

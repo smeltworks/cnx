@@ -10,7 +10,7 @@
 // #1373 control: a string compares with a C char array and a cstring, and two C char arrays compare by content, not address
 // cppcheck-suppress misra-c2012-21.6
 #include <stdio.h>
-#include "../../../../../tests/bugs/issue-1373-string-comparison-chain/c-strings.h"
+#include "../../../../../../tests/bugs/issue-1373-string-comparison-chain/c-strings.h"
 
 
 #include <stdint.h>

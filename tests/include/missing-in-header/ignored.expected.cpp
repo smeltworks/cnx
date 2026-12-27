@@ -13,7 +13,7 @@
 // declare themselves is found, including the one behind a __has_include of a
 // header that was read as empty. The C compile needs headers found nowhere, so
 // it is marked test-uncompilable and checked by its transpile.
-#include "../../../tests/include/missing-in-header/board.h"
+#include "../../../../../../tests/include/missing-in-header/board.h"
 
 #include <stdint.h>
 

@@ -7,7 +7,7 @@
 
 #include "callback-invoke.test.hpp"
 
-#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 // test-cpp-only
 // test-execution

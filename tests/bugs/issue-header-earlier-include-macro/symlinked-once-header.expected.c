@@ -10,9 +10,9 @@
 // has #pragma once, so the compile opens it only under its first spelling,
 // after once-config.h. The second spelling is the same file and takes that
 // reading: C, with 8 pins, not the class and 4 pins it holds alone.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/once-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/include-link/once-board.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/vendor/sdk/once-board.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/once-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/include-link/once-board.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/vendor/sdk/once-board.h"
 
 #include <stdint.h>
 

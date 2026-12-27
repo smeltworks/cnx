@@ -16,7 +16,7 @@
 // - a returned `string<8>` is C's first parameter, so `text` is its second;
 // - `relabelRelabel`'s `mut` is about its own copy of the pointer, and its file and
 //   this one each had a different answer about it.
-#include "../../../../../tests/bugs/issue-1609-cstring-wiring/cstring-shapes.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-wiring/cstring-shapes.h"
 #include "relabel-library.hpp"
 
 #include <stdint.h>

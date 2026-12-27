@@ -5,7 +5,7 @@
 
 #include "bitmap-static-macro-arm.test.hpp"
 
-#include "../../../../tests/bitmap/unknown_width_macros.h"
+#include "../../../../../tests/bitmap/unknown_width_macros.h"
 
 #include <stdint.h>
 

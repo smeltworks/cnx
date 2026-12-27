@@ -8,8 +8,8 @@
 
 #include <stdint.h>
 #include "lib/unit-screen.hpp"
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-reg.h"
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-depth.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-reg.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-depth.h"
 
 #ifdef __cplusplus
 extern "C" {

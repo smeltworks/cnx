@@ -9,7 +9,7 @@
 // Issue #2474 review: frames is first declared through an array typedef, then
 // redeclared with its size written. Both give it 4 elements, as a value and
 // as a dimension, and 4 bytes.
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/typedef-array.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/typedef-array.h"
 
 #include <stdint.h>
 

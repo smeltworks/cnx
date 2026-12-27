@@ -13,7 +13,7 @@
 // passed by its address. `first_length` reads one through a
 // `const char* const*`, `count_first` through `names_t`, a typedef of one,
 // and `fixed_first` through a pointer to a typedef of a const pointer.
-#include "../../../../../tests/bugs/issue-pointer-out-parameter-write/lib/handles.h"
+#include "../../../../../../tests/bugs/issue-pointer-out-parameter-write/lib/handles.h"
 
 #include <stdint.h>
 

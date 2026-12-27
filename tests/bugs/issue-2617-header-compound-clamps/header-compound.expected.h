@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2617-header-compound-clamps/counter_header.h"
+#include "../../../../../../tests/bugs/issue-2617-header-compound-clamps/counter_header.h"
 
 #ifdef __cplusplus
 extern "C" {

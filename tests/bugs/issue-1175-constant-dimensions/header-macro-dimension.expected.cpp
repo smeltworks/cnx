@@ -9,7 +9,7 @@
 // header is the one case where C, not cnx, supplies the value. It keeps the
 // macro for C to evaluate, written the same way in the .c and the .h, and it is
 // neither folded nor rejected.
-#include "../../../../../tests/bugs/issue-1175-constant-dimensions/buf-size.h"
+#include "../../../../../../tests/bugs/issue-1175-constant-dimensions/buf-size.h"
 
 #include <stdint.h>
 

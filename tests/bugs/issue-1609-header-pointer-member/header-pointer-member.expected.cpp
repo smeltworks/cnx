@@ -12,7 +12,7 @@
 // a field, an element or a call that gives a pointer, the member was written
 // `uart.status`, which C rejects. CONTROL: `box.inside` and `channel`, structs
 // held by value.
-#include "../../../../../tests/bugs/issue-1609-header-pointer-member/header-pointer-member.h"
+#include "../../../../../../tests/bugs/issue-1609-header-pointer-member/header-pointer-member.h"
 
 #include <stdint.h>
 

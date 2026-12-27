@@ -29,7 +29,7 @@
 //
 // NEGATIVE CONTROL: `PointByte`, a cnx struct, sized by the same rule; and
 // `Wrap`, a cnx struct with a header struct's field, sized by it too.
-#include "../../../../../tests/bugs/issue-1975-header-struct-byte-length/shapes.h"
+#include "../../../../../../tests/bugs/issue-1975-header-struct-byte-length/shapes.h"
 
 #include <stdint.h>
 

@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
@@ -38,11 +38,14 @@ class TestBuilder {
     private readonly matrix: TargetMatrix,
     private readonly pool: ProcessPool,
     private readonly isUpdate: boolean,
+    /** Nothing is compiled or run: only what cnx writes is checked */
+    private readonly isTranspileOnly: boolean,
   ) {}
 
   async problems(program: IProgram): Promise<ITestProblem[]> {
     const { target, mode, tests } = program;
-    if (!Programs.mustFail(tests[0], target, mode)) {
+    // What must fail there fails when it is compiled, or when it is run
+    if (this.isTranspileOnly || !Programs.mustFail(tests[0], target, mode)) {
       return this.build(program, true);
     }
     // It is alone here, and its marker says how it fails
@@ -76,6 +79,7 @@ class TestBuilder {
     const refusal = await this.transpile(program);
     if (refusal !== null) return [refusal];
     const compared = this.compare(program);
+    if (this.isTranspileOnly) return compared;
     if (!program.tests.some((test) => test.isCompiled)) return compared;
     const compiled = await this.compile(program, isWarningError);
     const isRun =
@@ -109,10 +113,15 @@ class TestBuilder {
       ...program.tests.flatMap((test) =>
         kinds.flatMap((kind) => this.compareOne(program, test.path, kind)),
       ),
-      // A file that tests include is compared where it has an expected one
+      // A file that tests include has an expected file for all that cnx
+      // writes for it, as a test has
       ...helpers.flatMap((helper) =>
         kinds
-          .filter((kind) => existsSync(TestList.expected(helper, kind)))
+          .filter(
+            (kind) =>
+              existsSync(Programs.writtenFor(program, helper, kind)) ||
+              existsSync(TestList.expected(helper, kind)),
+          )
           .flatMap((kind) => this.compareOne(program, helper, kind)),
       ),
     ];
@@ -124,10 +133,7 @@ class TestBuilder {
     kind: string,
   ): ITestProblem[] {
     const written = TestBuilder.read(
-      join(
-        program.folder,
-        relative(dirname(program.entry), source).replace(/\.cnx$/, `.${kind}`),
-      ),
+      Programs.writtenFor(program, source, kind),
     );
     const file = TestList.expected(source, kind);
     // The first program that has it writes it, and the others are held to that
@@ -136,11 +142,21 @@ class TestBuilder {
     }
     this.compared.add(file);
     if (written === TestBuilder.read(file)) return [];
-    const message =
-      written === null
-        ? `cnx wrote no .${kind}, but there is a ${basename(file)}`
-        : `the .${kind} is not what ${basename(file)} says`;
+    const message = TestBuilder.difference(written, file, kind);
     return [{ path: source, message }];
+  }
+
+  private static difference(
+    written: string | null,
+    file: string,
+    kind: string,
+  ): string {
+    if (written === null) {
+      return `cnx wrote no .${kind}, but there is a ${basename(file)}`;
+    }
+    return existsSync(file)
+      ? `the .${kind} is not what ${basename(file)} says`
+      : `cnx wrote a .${kind}, but there is no ${basename(file)}`;
   }
 
   /** Every generated file, and what else the host's program is linked from. */
@@ -152,14 +168,14 @@ class TestBuilder {
     if (typeof toolchain === "string") {
       return [TestBuilder.ofAll(program, `nothing compiles it: ${toolchain}`)];
     }
-    const generated = readdirSync(program.folder, { recursive: true })
+    const generated = readdirSync(program.output, { recursive: true })
       .map(String)
       .filter((name) => name.endsWith(`.${program.mode}`))
-      .map((name) => join(program.folder, name))
+      .map((name) => join(program.output, name))
       .filter((unit) => TestBuilder.isOfTest(program, unit));
     const problems = await Promise.all([
       ...generated.map((unit) => {
-        const source = TestBuilder.sourceOf(program, unit);
+        const source = Programs.sourceOf(unit);
         const isStrict =
           existsSync(source) &&
           TestMarkers.has("test-no-warnings", readFileSync(source, "utf-8"));
@@ -191,9 +207,7 @@ class TestBuilder {
     flags: readonly string[],
   ): Promise<ITestProblem[]> {
     const folders = [
-      program.folder,
-      dirname(source),
-      CnxLaunch.HEADERS,
+      ...Programs.includeFolders(program.folder, program.output, source),
       RUNNER,
       ...(Programs.isSingle(program)
         ? ProgramTarget.projectIncludeDirs(dirname(program.entry))
@@ -232,8 +246,7 @@ class TestBuilder {
   /** The file that includes all tests is no test, and has their C headers. */
   private static isOfTest(program: IProgram, unit: string): boolean {
     return (
-      Programs.isSingle(program) ||
-      TestBuilder.sourceOf(program, unit) !== program.entry
+      Programs.isSingle(program) || Programs.sourceOf(unit) !== program.entry
     );
   }
 
@@ -349,18 +362,11 @@ class TestBuilder {
 
   /** The `.cnx` files that something was generated from. */
   private static sourcesIn(program: IProgram): string[] {
-    const units = readdirSync(program.folder, { recursive: true })
+    const units = readdirSync(program.output, { recursive: true })
       .map(String)
       .filter((name) => /\.(?:c|h|cpp|hpp)$/.test(name))
-      .map((name) => TestBuilder.sourceOf(program, join(program.folder, name)));
+      .map((name) => Programs.sourceOf(join(program.output, name)));
     return [...new Set(units)].filter((source) => existsSync(source));
-  }
-
-  private static sourceOf(program: IProgram, unit: string): string {
-    return join(
-      dirname(program.entry),
-      relative(program.folder, unit).replace(/\.\w+$/, ".cnx"),
-    );
   }
 
   /** A problem of the one test, or of no test in particular. */

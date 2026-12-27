@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/bugs/issue-1713-target-headers/word.h"
+#include "../../../../../../tests/bugs/issue-1713-target-headers/word.h"
 
 #ifdef __cplusplus
 extern "C" {

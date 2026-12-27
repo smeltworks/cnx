@@ -18,7 +18,7 @@
 // Control: a function NOT registered with the typedef keeps ADR-006 reference
 // semantics, so in C++ its parameter is a `const Full&` and a whole-value use
 // stays the bare name.
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/full_cb.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full_cb.h"
 
 #include <stdint.h>
 

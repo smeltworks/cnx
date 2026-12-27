@@ -13,7 +13,7 @@
 // was bit-indexed: `((address >> 1U) & 0x1U)`, which compiles where the class
 // converts to an integer and reads 1 for the octet 20. CONTROL: `highBit`, a
 // bit of an integer.
-#include "../../../../../tests/bugs/issue-1609-class-subscript/address.hpp"
+#include "../../../../../../tests/bugs/issue-1609-class-subscript/address.hpp"
 #include "address-holder.hpp"
 
 #include <stdint.h>

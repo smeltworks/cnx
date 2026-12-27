@@ -12,7 +12,7 @@
 // pointers has the type its header gives it, for a local, a scope's member
 // and a header's variable, and whatever the index is. An element takes a
 // cnx function of its type.
-#include "../../../../../tests/bugs/issue-header-member-array-of-functions/decoders.h"
+#include "../../../../../../tests/bugs/issue-header-member-array-of-functions/decoders.h"
 
 #include <stdint.h>
 #include <stddef.h>

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/adr-014/lib/struct-literal-callback-types.h"
+#include "../../../../../tests/adr-014/lib/struct-literal-callback-types.h"
 
 #ifdef __cplusplus
 extern "C" {

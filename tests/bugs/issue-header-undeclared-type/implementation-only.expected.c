@@ -8,7 +8,7 @@
 // The control: a C include that only the implementation needs stays out of
 // the header. The interface names a cnx struct and `u32`, which cnx declares,
 // so the header carries no C include.
-#include "../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
+#include "../../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
 
 #include <stdint.h>
 

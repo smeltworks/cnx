@@ -17,7 +17,7 @@
 // BUG: The transpiler generates Serial::begin() when it should generate Serial.begin()
 //      because Serial is declared as "extern HardwareSerial Serial;" (an object instance),
 //      not as a class with static methods.
-#include "../../../tests/regression/issue-321-global-object-method.hpp"
+#include "../../../../../tests/regression/issue-321-global-object-method.hpp"
 
 #include <stdint.h>
 

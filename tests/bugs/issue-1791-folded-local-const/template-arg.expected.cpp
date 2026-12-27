@@ -9,7 +9,7 @@
 // test-cpp-only
 // #1791 review: a C++ template argument is written by name, so a const it
 // names keeps its declaration even when its other use is a dimension.
-#include "../../../../../tests/bugs/issue-1791-folded-local-const/Pool.hpp"
+#include "../../../../../../tests/bugs/issue-1791-folded-local-const/Pool.hpp"
 
 #include <stdint.h>
 

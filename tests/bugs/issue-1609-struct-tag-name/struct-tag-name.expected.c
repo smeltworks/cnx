@@ -12,7 +12,7 @@
 // giving `_widget` one, so the output named a type C does not know; the
 // elements of a list, `(const pair[2]){...}`, did so for every tag. CONTROL:
 // `same` and `ahead`, which a typedef names, and `widget_t` itself.
-#include "../../../tests/bugs/issue-1609-struct-tag-name/struct-tag-name.h"
+#include "../../../../../../tests/bugs/issue-1609-struct-tag-name/struct-tag-name.h"
 
 #include <stdint.h>
 

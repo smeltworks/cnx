@@ -8,8 +8,8 @@
 // test-execution
 // A header an earlier include's macro turns off is not met by the C compile:
 // its C++ class does not make this C build an E0507.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/fallback-cfg.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/fallback-wrap.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/fallback-cfg.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/fallback-wrap.h"
 
 #include <stdint.h>
 

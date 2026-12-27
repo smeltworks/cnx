@@ -9,7 +9,7 @@
 // Issue #2140 review: the pointer decision is read from the typedef the callee
 // is wired to, even where the wiring is in an included file: a direct call
 // from the includer passes a variable and a struct literal by address.
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
 #include "struct-cb-lib.h"
 
 #include <stdint.h>

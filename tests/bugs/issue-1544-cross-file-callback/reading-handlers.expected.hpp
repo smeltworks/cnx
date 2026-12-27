@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
+#include "../../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
 
 #ifdef __cplusplus
 extern "C" {

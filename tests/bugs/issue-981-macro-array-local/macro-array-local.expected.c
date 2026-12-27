@@ -6,7 +6,7 @@
 #include "macro-array-local.test.h"
 
 // test-execution
-#include "../../../../../tests/bugs/issue-981-macro-array-local/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-981-macro-array-local/fake_lib.h"
 
 #include <stdint.h>
 

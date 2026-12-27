@@ -12,7 +12,7 @@
 // pointer, `Handler *const handler`, as every read-only parameter is const
 // (ADR-071), in the .c, the .h and its callback type alike. A const before
 // the type would qualify the function type itself, which C leaves undefined.
-#include "../../../../tests/c-interop/function-type-parameter.h"
+#include "../../../../../tests/c-interop/function-type-parameter.h"
 
 #include <stdint.h>
 

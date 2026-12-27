@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../tests/bugs/issue-1609-struct-tag-name/struct-tag-name.h"
+#include "../../../../../../tests/bugs/issue-1609-struct-tag-name/struct-tag-name.h"
 
 #ifdef __cplusplus
 extern "C" {

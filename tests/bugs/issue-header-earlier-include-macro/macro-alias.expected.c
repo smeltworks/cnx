@@ -10,8 +10,8 @@
 // function-like macro, in a branch sensor-config.h picks. The parser cannot
 // read DECLARE(aliased) as the declaration it writes, so the header is read
 // expanded: 6 elements.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/alias-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/alias-buffer.h"
 
 #include <stdint.h>
 

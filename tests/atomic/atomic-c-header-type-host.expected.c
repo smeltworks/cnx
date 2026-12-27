@@ -13,7 +13,7 @@
 // header integer type is a compare-exchange loop in its C type. `main`
 // crashed on this compound write; an earlier head of #2155 wrote it plainly.
 // The atomic is a local: a public global of a header type is #2248's.
-#include "../../../../tests/atomic/atomic-c-header-type.h"
+#include "../../../../../tests/atomic/atomic-c-header-type.h"
 
 
 #include <stdint.h>

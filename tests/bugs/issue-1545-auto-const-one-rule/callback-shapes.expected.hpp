@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1545-auto-const-one-rule/shapes_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/shapes_api.h"
 
 #ifdef __cplusplus
 extern "C" {

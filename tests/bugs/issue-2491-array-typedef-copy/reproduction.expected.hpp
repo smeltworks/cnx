@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
+#include "../../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #ifdef __cplusplus
 extern "C" {

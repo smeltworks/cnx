@@ -9,7 +9,7 @@
 // test-no-warnings
 // A header's variable and function that share their names with an enum's
 // member are the header's
-#include "../../../../../tests/bugs/issue-name-shared-with-enum-member/kinds.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-enum-member/kinds.h"
 #include "shared-kinds.h"
 
 #include <stdint.h>

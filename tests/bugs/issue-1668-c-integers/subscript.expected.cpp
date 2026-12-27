@@ -11,7 +11,7 @@
 // a C header's integer too. An array -- sized or not -- and a pointer stay
 // element access. Before, `word[4]` emitted an element access on a scalar,
 // which the C compiler rejects.
-#include "../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
+#include "../../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
 
 #include <stdint.h>
 #include <stdbool.h>

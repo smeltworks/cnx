@@ -13,7 +13,7 @@
 // "unguarded-pair.h" too, which has no include guard and which the .c also
 // includes, so Pair was defined twice.
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-header-system-type/unguarded-pair.h"
+#include "../../../../../../tests/bugs/issue-header-system-type/unguarded-pair.h"
 
 uint8_t firstUnguarded(const uint8_t x) {
     return x;

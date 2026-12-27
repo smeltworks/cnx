@@ -8,8 +8,8 @@
 // test-execution
 // no-cpp-config.h sets NO_CPP_API, so C reads nothing of cpp-api.h, and the
 // C++ class it would declare does not make this a C++ run.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/no-cpp-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-api.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/no-cpp-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-api.h"
 
 #include <stdint.h>
 

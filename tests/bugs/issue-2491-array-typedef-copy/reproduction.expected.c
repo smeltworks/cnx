@@ -9,7 +9,7 @@
 // #2491: the issue's reproduction. `const hw_bytes_t copy = patternReproduction;` was
 // rejected by C as an invalid initializer. Nothing else in this file writes
 // a <stdint.h> type, so the copy's loop index is the only one that needs it.
-#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
+#include "../../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #include <stdint.h>
 

@@ -9,7 +9,7 @@
 // #2348 review: a variable named like a function returning a cstring is a
 // value of its own type. 'label' here is a writable_get, which returns char*,
 // so it may land in a char* (*)(void) field, and is not E0879.
-#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/shadowed-callback.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/shadowed-callback.h"
 
 #include <stdint.h>
 

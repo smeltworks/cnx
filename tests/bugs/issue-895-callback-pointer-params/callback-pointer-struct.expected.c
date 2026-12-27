@@ -12,7 +12,7 @@
 // element, a struct literal and a `mut` argument. A parameter passed on goes
 // as the callee takes it: a C++ reference to the pointer parameter by its
 // address, and the pointer parameter to a C++ reference by its value.
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/struct-cb.h"
 
 #include <stdint.h>
 

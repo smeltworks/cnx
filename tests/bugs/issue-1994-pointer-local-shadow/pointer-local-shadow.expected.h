@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1994-pointer-local-shadow/full.h"
+#include "../../../../../../tests/bugs/issue-1994-pointer-local-shadow/full.h"
 
 #ifdef __cplusplus
 extern "C" {

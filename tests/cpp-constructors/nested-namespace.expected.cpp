@@ -9,7 +9,7 @@
 // test-execution
 // Issue #924: Nested namespace C++ class with constructor
 // Classes in nested namespaces should also use field assignment pattern
-#include "../../../../tests/cpp-constructors/NestedNamespace.hpp"
+#include "../../../../../tests/cpp-constructors/NestedNamespace.hpp"
 
 #include <stdint.h>
 

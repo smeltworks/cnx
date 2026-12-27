@@ -13,7 +13,7 @@
 // C type is its own (ADR-046), so it stays `const char*` by value and the body
 // reads the pointer, not a dereference of it. The call from C and the direct
 // call both pass the string.
-#include "../../../../../tests/bugs/issue-1609-cstring-parameter/cstring-callback-param.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-parameter/cstring-callback-param.h"
 
 #include <stdint.h>
 #include <string.h>

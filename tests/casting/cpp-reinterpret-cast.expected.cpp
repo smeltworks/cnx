@@ -11,7 +11,7 @@
 // Tests: Issue #267 - reinterpret_cast for string-to-pointer in C++ mode
 // When cppMode is enabled, passing string bytes to u8 parameters should
 // use reinterpret_cast<uint8_t*> instead of C-style (uint8_t*) cast
-#include "../../../../tests/casting/cpp-cast-mode.hpp"
+#include "../../../../../tests/casting/cpp-cast-mode.hpp"
 
 #include <stdint.h>
 #include <string.h>

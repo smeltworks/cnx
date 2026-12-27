@@ -15,7 +15,7 @@
 //
 // `wholeElementProperty` is the form 1.4 measured first; it must stay a value while the
 // element (`mElementProperty[0]`) and header (`table`) forms are measured the same way.
-#include "../../../../../tests/bugs/issue-1175-constant-dimensions/table.h"
+#include "../../../../../../tests/bugs/issue-1175-constant-dimensions/table.h"
 
 #include <stdint.h>
 

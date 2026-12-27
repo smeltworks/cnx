@@ -7,7 +7,7 @@
 
 // Issue #1881 control: main includes lib/hw.h itself, so its function,
 // variable and type are all visible here.
-#include "../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/hw.h"
+#include "../../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/hw.h"
 #include "lib/hw-user.h"
 
 #include <stdint.h>

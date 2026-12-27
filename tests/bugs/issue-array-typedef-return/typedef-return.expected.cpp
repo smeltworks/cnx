@@ -14,7 +14,7 @@
 // declared in an included file. Received: into the typedef, into a `u8[4]`,
 // and as an argument. The `u8[4]` function received into the typedef is the
 // control.
-#include "../../../../../tests/bugs/issue-array-typedef-return/hw.h"
+#include "../../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 #include "typedef-source.hpp"
 
 #include <stdint.h>

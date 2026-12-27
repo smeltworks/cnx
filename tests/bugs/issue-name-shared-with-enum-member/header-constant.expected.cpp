@@ -13,7 +13,7 @@
 // A C header's enum constant has the name of a cnx enum's member. Where the
 // position names the cnx enum, the name is its member, as it is without the
 // header; everywhere else it is the header's constant
-#include "../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
 #include "machine-kinds.hpp"
 
 #include <stdint.h>

@@ -11,7 +11,7 @@
 // in the typedef's shape (#2549, #895) -- except a `cstring`, whose C type is
 // its own (ADR-046, #2311): the parameter is `const char*` by value, and its
 // body uses the pointer itself, not a dereference of a reference to it.
-#include "../../../../../tests/bugs/issue-1609-cstring-parameter/cstring-callback-param.h"
+#include "../../../../../../tests/bugs/issue-1609-cstring-parameter/cstring-callback-param.h"
 
 #include <stdint.h>
 #include <string.h>

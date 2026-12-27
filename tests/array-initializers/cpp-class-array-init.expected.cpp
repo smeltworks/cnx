@@ -8,7 +8,7 @@
 // test-cpp-only
 // Tests: C++ class array initialization uses {} instead of {0}
 // Bug: CppClass[4] items generated = {0} which fails for C++ classes
-#include "../../../../tests/array-initializers/cpp-class-array-init.h"
+#include "../../../../../tests/array-initializers/cpp-class-array-init.h"
 
 #include <stdint.h>
 

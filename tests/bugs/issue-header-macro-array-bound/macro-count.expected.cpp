@@ -13,7 +13,7 @@
 // a macro named like a struct tag, which sizes nothing: 2. typed is a
 // buf_t, an array typedef of SENSOR_COUNT (3); kinds reads KIND_COUNT, a macro
 // named like an enum tag: 2.
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/counted.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/counted.h"
 
 #include <stdint.h>
 

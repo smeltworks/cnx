@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/structs/External.h"
+#include "../../../../../tests/structs/External.h"
 
 #ifdef __cplusplus
 extern "C" {

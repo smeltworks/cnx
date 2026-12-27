@@ -11,8 +11,8 @@
 // compile opens it, so this file reads WIDTH as 3 and DEPTH as 4, as C does.
 // It also defines SPAN as 7, which spanTable, sized in unit-reg.h, does not
 // read: only this file includes unit-reg.h, and here SPAN is 2.
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-reg.h"
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-depth.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-reg.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/unit-depth.h"
 #include "lib/unit-screen.h"
 
 #include <stdint.h>

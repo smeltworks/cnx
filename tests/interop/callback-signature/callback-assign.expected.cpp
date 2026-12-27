@@ -7,7 +7,7 @@
 
 #include "callback-assign.test.hpp"
 
-#include "../../../../../tests/interop/callback-signature/callback_types.h"
+#include "../../../../../../tests/interop/callback-signature/callback_types.h"
 
 // test-execution
 // Test: Assigning cnx function to C callback typedef

@@ -9,7 +9,7 @@
 
 // test-cpp-only
 // Tests: Issue #502 - Mixed cnx scopes and C++ namespaces in struct initialization
-#include "../../../../tests/issue-502/SeaDash.hpp"
+#include "../../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdbool.h>
 

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1975-header-struct-byte-length/shapes.h"
+#include "../../../../../../tests/bugs/issue-1975-header-struct-byte-length/shapes.h"
 
 #ifdef __cplusplus
 extern "C" {

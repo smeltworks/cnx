@@ -7,8 +7,8 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/full_cb.h"
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full_cb.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #ifdef __cplusplus
 extern "C" {

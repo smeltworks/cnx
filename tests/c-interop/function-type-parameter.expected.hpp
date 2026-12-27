@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/c-interop/function-type-parameter.h"
+#include "../../../../../tests/c-interop/function-type-parameter.h"
 
 #ifdef __cplusplus
 extern "C" {

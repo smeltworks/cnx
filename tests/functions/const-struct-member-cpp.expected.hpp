@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/functions/const-struct-member-cpp.h"
+#include "../../../../../tests/functions/const-struct-member-cpp.h"
 
 #ifdef __cplusplus
 extern "C" {

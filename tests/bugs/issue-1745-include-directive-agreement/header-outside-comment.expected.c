@@ -7,7 +7,7 @@
 
 // Issue #1745 (b), negative control: the same header as
 // commented-out-header-error, as a real directive, declares `hidden_fn`.
-#include "../../../../../tests/bugs/issue-1745-include-directive-agreement/hidden.h"
+#include "../../../../../../tests/bugs/issue-1745-include-directive-agreement/hidden.h"
 
 #include <stdint.h>
 

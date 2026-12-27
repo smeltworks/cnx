@@ -8,7 +8,7 @@
 // test-execution
 // #2063: a callback parameter whose type name begins with `const`
 // (`constraint_t`) is not const, so a `mut constraint_t` callback matches `Cb`.
-#include "../../../../../tests/bugs/issue-2063-callback-const-prefix/api.h"
+#include "../../../../../../tests/bugs/issue-2063-callback-const-prefix/api.h"
 
 #include <stdint.h>
 

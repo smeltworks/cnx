@@ -13,7 +13,7 @@
 // `{0U}`, `{Color__RED}` and `{false}` leave every slot after the first to
 // C's zero fill, which the rule forbids. C++ converts no `0` to an enum,
 // so it keeps the value. Every slot reads back as zero, whatever its type.
-#include "../../../../../tests/bugs/issue-2196-macro-fill-all/dims.h"
+#include "../../../../../../tests/bugs/issue-2196-macro-fill-all/dims.h"
 
 #include <stdint.h>
 #include <stdbool.h>

@@ -5,7 +5,7 @@
 
 #include "bitmap-macro-operand-clamp.test.h"
 
-#include "../../../../tests/bitmap/mode_mask.h"
+#include "../../../../../tests/bitmap/mode_mask.h"
 
 
 #include <stdint.h>

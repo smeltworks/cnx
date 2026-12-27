@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "lib/a.h"
-#include "../../../tests/bugs/issue-1725-transitive-include-spelling/lib/dev.h"
+#include "../../../../../../tests/bugs/issue-1725-transitive-include-spelling/lib/dev.h"
 
 #ifdef __cplusplus
 extern "C" {

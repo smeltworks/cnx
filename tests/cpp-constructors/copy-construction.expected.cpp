@@ -9,7 +9,7 @@
 // test-execution
 // Issue #924: Copy construction of C++ class instances
 // When initializing from another instance, should use copy semantics
-#include "../../../../tests/cpp-constructors/CopyConstructible.hpp"
+#include "../../../../../tests/cpp-constructors/CopyConstructible.hpp"
 
 #include <stdint.h>
 

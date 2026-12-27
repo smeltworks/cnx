@@ -10,8 +10,8 @@
 // so C reads nothing of cpp-api-in-cpp.h. A header's language is judged on
 // the text C meets (#1542 ruling 4), so the class it declares under C++ does
 // not make this a C++ run.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-api-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-api-in-cpp.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/c-only-api-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/cpp-api-in-cpp.h"
 
 #include <stdint.h>
 

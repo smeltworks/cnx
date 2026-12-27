@@ -10,7 +10,7 @@
 // array. The array's size is its parameter's: a member, a variable and an
 // element of an array of such pointers are each called, and what the call
 // returns has the type the header gives it.
-#include "../../../tests/bugs/issue-header-callee-array-parameter/radio.h"
+#include "../../../../../../tests/bugs/issue-header-callee-array-parameter/radio.h"
 
 #include <stdint.h>
 #include <stddef.h>

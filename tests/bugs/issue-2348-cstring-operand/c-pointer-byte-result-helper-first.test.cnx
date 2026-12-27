@@ -9,11 +9,11 @@
 #include "lib/byte-search.h"
 #include <stdint.h>
 
-string<8> sHelper <- "abc";
+string<8> s <- "abc";
 
 void entryHelper() {
     // ASSERTION -- a pointer to uint8_t
-    (void)first_byte(sHelper + "x");
+    (void)first_byte(s + "x");
     // NEGATIVE CONTROL -- a pointer to uint16_t cannot point at characters
-    (void)first_word(sHelper + "y");
+    (void)first_word(s + "y");
 }

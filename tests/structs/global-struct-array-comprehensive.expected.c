@@ -7,7 +7,7 @@
 
 // Issue #612 comprehensive tests: Array indexing on struct fields via global/this
 // Tests various edge cases to prevent regression
-#include "../../../../tests/structs/External.h"
+#include "../../../../../tests/structs/External.h"
 
 #include <stdint.h>
 

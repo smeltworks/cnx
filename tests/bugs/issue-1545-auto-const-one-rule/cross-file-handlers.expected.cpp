@@ -8,7 +8,7 @@
 // Declared HERE; wired to the callback in cross-file-callback-const.test.cnx.
 // #1545's relationship axis: the same auto-const decision, reached with the
 // wiring in a DIFFERENT file from the declaration. The shape must not change.
-#include "../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
 
 #include <stdint.h>
 #include <string.h>

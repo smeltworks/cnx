@@ -16,7 +16,7 @@
 // Not marked `test-adr: 030`, like #1722's cross-file fixture: the matrix
 // would credit what it records to the `direct` row through this file's include
 // depth (#1402), an occupancy that would move when #1402 is fixed.
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 #include "pokers.h"
 
 #include <stdint.h>

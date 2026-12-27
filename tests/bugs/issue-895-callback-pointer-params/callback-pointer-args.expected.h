@@ -7,8 +7,8 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/decay-cb.h"
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/member-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/decay-cb.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/member-cb.h"
 
 #ifdef __cplusplus
 extern "C" {

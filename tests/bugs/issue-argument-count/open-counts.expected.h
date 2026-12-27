@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-argument-count/open-counts.h"
+#include "../../../../../../tests/bugs/issue-argument-count/open-counts.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -8,7 +8,7 @@
 // Issue #895: Callback functions with pointer parameters
 // Tests that cnx functions assigned to C callback typedefs
 // generate the correct pointer signatures
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
 
 #include <stdint.h>
 #include <stdbool.h>

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1498-array-elements/sizes.h"
+#include "../../../../../../tests/bugs/issue-1498-array-elements/sizes.h"
 
 #ifdef __cplusplus
 extern "C" {

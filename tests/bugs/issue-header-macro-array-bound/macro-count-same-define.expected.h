@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/twice.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/twice.h"
 
 #ifdef __cplusplus
 extern "C" {

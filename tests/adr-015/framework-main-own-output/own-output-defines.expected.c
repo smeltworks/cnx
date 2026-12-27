@@ -5,11 +5,13 @@
 
 #include "own-output-defines.test.h"
 
+// test-c-only
 // test-adr: 015
 // This project's compile_commands.json also builds the files this run
-// generates from this program, in C and in C++. The run replaces their text,
-// so neither is read: each defines setup() and loop(), which would make the
-// calls of core/main.cpp another setup()'s and another loop()'s. Nor is
+// generates from this program, in C and in C++, where the test runner has cnx
+// write them. The run replaces their text, so neither is read: each defines
+// setup() and loop(), which would make the calls of core/main.cpp another
+// setup()'s and another loop()'s. Nor is
 // old/own-output-defines.c, an older copy of this program's C output left in
 // another directory: its banner says cnx generated it from this program, and
 // the header it includes is not beside it, so it could not be read at all.

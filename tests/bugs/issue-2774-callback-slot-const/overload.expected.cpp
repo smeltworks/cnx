@@ -13,7 +13,7 @@
 // a pointer to a pointer to Other, one const apart. Issue #2780: the header
 // overloads pick with no other C++ syntax, so cnx reads it as C; a C++ run
 // still sees all three overloads.
-#include "../../../../../tests/bugs/issue-2774-callback-slot-const/pick.h"
+#include "../../../../../../tests/bugs/issue-2774-callback-slot-const/pick.h"
 
 #include <stdint.h>
 

@@ -11,7 +11,7 @@
 // supplies, so its C type is void (*)(char cnx_return[17]). A C function of
 // that type is the callback type's own: placing c_fill_name is accepted, and
 // calling the field fills the buffer.
-#include "../../../../../tests/bugs/issue-return-buffer-callback-slot/namer.h"
+#include "../../../../../../tests/bugs/issue-return-buffer-callback-slot/namer.h"
 
 #include <stdint.h>
 #include <string.h>

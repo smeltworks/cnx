@@ -8,8 +8,8 @@
 // test-execution
 // test-cpp-only
 // A wrapper the C unit drops still opens its C++ header: the run is C++.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/asks-cpp-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/asks-cpp-wrap.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/asks-cpp-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/asks-cpp-wrap.h"
 
 #include <stdint.h>
 

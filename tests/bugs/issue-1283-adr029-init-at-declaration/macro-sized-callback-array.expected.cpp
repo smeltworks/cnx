@@ -10,7 +10,7 @@
 // #1283 review: a callback array sized by a C macro still holds the default
 // function in every element. cnx reads the macro's integer value from the
 // header, so it can spell each element; the dimension stays the macro.
-#include "../../../../../tests/bugs/issue-1283-adr029-init-at-declaration/handler_sizes.h"
+#include "../../../../../../tests/bugs/issue-1283-adr029-init-at-declaration/handler_sizes.h"
 
 #include <stdint.h>
 

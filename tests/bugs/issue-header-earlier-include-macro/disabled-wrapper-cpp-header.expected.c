@@ -9,8 +9,8 @@
 // test-c-only
 // off-wrap-config.h turns off-wrap.h off, so its C++ header is never
 // opened: the run stays C.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/off-wrap-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/off-wrap-outer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/off-wrap-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/off-wrap-outer.h"
 
 #include <stdint.h>
 

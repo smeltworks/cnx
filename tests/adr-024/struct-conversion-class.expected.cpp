@@ -10,7 +10,7 @@
 // E0971 (ADR-024) judges no C++ class. A class's constructors and conversion
 // operators may convert a value into it, so `Meters m = 5;` is C++ that
 // compiles, and cnx leaves it to the compiler.
-#include "../../../../tests/adr-024/struct-conversion-class.hpp"
+#include "../../../../../tests/adr-024/struct-conversion-class.hpp"
 
 #include <stdint.h>
 

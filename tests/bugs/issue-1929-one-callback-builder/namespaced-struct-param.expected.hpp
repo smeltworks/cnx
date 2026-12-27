@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1929-one-callback-builder/hw-dev.hpp"
+#include "../../../../../../tests/bugs/issue-1929-one-callback-builder/hw-dev.hpp"
 
 #ifdef __cplusplus
 extern "C" {

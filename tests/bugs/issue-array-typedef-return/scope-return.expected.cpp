@@ -11,7 +11,7 @@
 // caller supplies, inside the scope and out of it. Nothing else the header
 // declares names `hw_bytes_t`, so the header names only the element, and
 // includes <stdint.h> for it without declaring it again.
-#include "../../../../../tests/bugs/issue-array-typedef-return/hw.h"
+#include "../../../../../../tests/bugs/issue-array-typedef-return/hw.h"
 
 #include <stdint.h>
 

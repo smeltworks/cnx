@@ -11,7 +11,7 @@
 // `unsigned short`. #2765 took that element for a pointer, so this was E0866.
 // Pinned to the host: on atmega328p `uint16_t` is `unsigned int`, another type
 // of the same width, so C rejects the call there, as cnx leaves it to C to do.
-#include "../../../../../tests/bugs/issue-1498-c-element-arrays/c-elements.h"
+#include "../../../../../../tests/bugs/issue-1498-c-element-arrays/c-elements.h"
 
 
 #include <stdint.h>

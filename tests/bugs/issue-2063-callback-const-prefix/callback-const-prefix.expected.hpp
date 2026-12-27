@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2063-callback-const-prefix/api.h"
+#include "../../../../../../tests/bugs/issue-2063-callback-const-prefix/api.h"
 
 #ifdef __cplusplus
 extern "C" {

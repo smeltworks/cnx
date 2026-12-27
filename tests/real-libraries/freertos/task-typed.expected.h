@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/real-libraries/freertos/task_types.h"
+#include "../../../../../../tests/real-libraries/freertos/task_types.h"
 
 #ifdef __cplusplus
 extern "C" {

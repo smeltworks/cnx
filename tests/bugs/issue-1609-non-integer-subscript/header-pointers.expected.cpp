@@ -11,7 +11,7 @@
 // A struct cnx itself holds through a pointer is dereferenced before a
 // subscript (issue-1609-class-subscript), and a header's pointer to a struct is
 // not one of those: `(*first_channel)[1]` does not compile.
-#include "../../../../../tests/bugs/issue-1609-non-integer-subscript/header-pointers.h"
+#include "../../../../../../tests/bugs/issue-1609-non-integer-subscript/header-pointers.h"
 
 #include <stdint.h>
 

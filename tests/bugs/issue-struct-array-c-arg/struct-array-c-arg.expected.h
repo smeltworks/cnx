@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
+#include "../../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
 
 #ifdef __cplusplus
 extern "C" {

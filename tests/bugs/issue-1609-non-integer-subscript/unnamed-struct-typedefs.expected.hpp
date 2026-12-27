@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1609-non-integer-subscript/unnamed-struct-typedefs.h"
+#include "../../../../../../tests/bugs/issue-1609-non-integer-subscript/unnamed-struct-typedefs.h"
 
 #ifdef __cplusplus
 extern "C" {

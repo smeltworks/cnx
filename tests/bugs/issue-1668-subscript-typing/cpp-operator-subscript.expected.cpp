@@ -8,7 +8,7 @@
 // test-cpp-only
 // #1760 review: a C++ `operator[]` result is not a character. `fv[1]` was
 // typed `char`, so `fv[1] * kCpp` was a false E0810 "character and floating".
-#include "../../../../../tests/bugs/issue-1668-subscript-typing/float_vec.hpp"
+#include "../../../../../../tests/bugs/issue-1668-subscript-typing/float_vec.hpp"
 
 extern const float kCpp = 2.0;
 

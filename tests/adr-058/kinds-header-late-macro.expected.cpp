@@ -11,9 +11,9 @@
 // one renames a member, or the same header defines the macro below the
 // struct. Each was E0867, as if the macro were in force at the member.
 // kinds-header-early-macro includes the macros first.
-#include "../../../tests/adr-058/late-member-layouts.h"
-#include "../../../tests/adr-058/late-member-macros.h"
-#include "../../../tests/adr-058/late-member-one.h"
+#include "../../../../../tests/adr-058/late-member-layouts.h"
+#include "../../../../../tests/adr-058/late-member-macros.h"
+#include "../../../../../tests/adr-058/late-member-one.h"
 
 #include <stdint.h>
 

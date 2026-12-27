@@ -7,7 +7,7 @@
 
 #include "c-header-include.test.hpp"
 
-#include "../../../../tests/issue-497/data-types.h"
+#include "../../../../../tests/issue-497/data-types.h"
 
 /* Scope: ManagerCInclude */
 

@@ -5,7 +5,7 @@
 
 #include "bitmap-macro-operand-unknown-width.test.h"
 
-#include "../../../../tests/bitmap/unknown_width_macros.h"
+#include "../../../../../tests/bitmap/unknown_width_macros.h"
 
 
 #include <stdint.h>

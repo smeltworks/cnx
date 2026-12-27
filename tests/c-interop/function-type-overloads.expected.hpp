@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../tests/c-interop/function-type-overloads.hpp"
+#include "../../../../../tests/c-interop/function-type-overloads.hpp"
 
 #ifdef __cplusplus
 extern "C" {

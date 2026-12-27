@@ -11,7 +11,7 @@
 // bitmap const set to 0 is one: a bitmap's value is the integer its fields
 // are packed into (ADR-034). It was E0866 for a size cnx does not fold, a C
 // macro, as a non-zero fill is. Every slot reads back as zero.
-#include "../../../../../tests/bugs/issue-2602-bitmap-zero-fill/dims.h"
+#include "../../../../../../tests/bugs/issue-2602-bitmap-zero-fill/dims.h"
 
 #include <stdint.h>
 #include <stdbool.h>

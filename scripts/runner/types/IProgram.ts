@@ -10,8 +10,13 @@ interface IProgram {
   readonly mode: TTestMode;
   readonly target: string;
   readonly tests: readonly ITest[];
-  /** Where its generated files and its objects go */
+  /** Its own folder, for all that is made from it */
   readonly folder: string;
+  /**
+   * Where cnx writes. A generated file is below `folder` where its `.cnx` is
+   * below the repository, so the one says where the other is.
+   */
+  readonly output: string;
 }
 
 export default IProgram;

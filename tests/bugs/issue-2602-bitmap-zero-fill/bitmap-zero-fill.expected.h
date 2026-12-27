@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2602-bitmap-zero-fill/dims.h"
+#include "../../../../../../tests/bugs/issue-2602-bitmap-zero-fill/dims.h"
 
 #ifdef __cplusplus
 extern "C" {

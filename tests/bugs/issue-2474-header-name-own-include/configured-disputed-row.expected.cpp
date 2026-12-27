@@ -9,8 +9,8 @@
 // Issue #2514: the files that include configured-grid.h read grid's rows as
 // 4 and 2, but both read a row as 3 elements, so a row's count is 3 as a
 // value and as a dimension; only the number of rows is unknown.
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured.h"
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-grid.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/configured-grid.h"
 #include "lib/grid-reader.hpp"
 
 #include <stdint.h>

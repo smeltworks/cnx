@@ -14,7 +14,7 @@
 // through the u32 clamp helper, which converted 2.5 to 2 and gave 6.0.
 // `c *<- choose(y)` is the same operator (ADR-024), so it computes 7.5 too
 // and stores 7, where the helper would store 6 (#1754 review).
-#include "../../../../../tests/bugs/issue-1668-int-float-clamp/ovl.hpp"
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/ovl.hpp"
 
 #include <stdint.h>
 

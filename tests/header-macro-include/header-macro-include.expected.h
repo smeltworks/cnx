@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../tests/header-macro-include/config.h"
+#include "../../../../../tests/header-macro-include/config.h"
 
 #ifdef __cplusplus
 extern "C" {

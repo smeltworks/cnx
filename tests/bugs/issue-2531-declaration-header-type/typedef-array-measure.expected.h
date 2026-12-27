@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "lib/rows.h"
-#include "../../../../../tests/bugs/issue-2531-declaration-header-type/lib/row-types.h"
+#include "../../../../../../tests/bugs/issue-2531-declaration-header-type/lib/row-types.h"
 
 #ifdef __cplusplus
 extern "C" {

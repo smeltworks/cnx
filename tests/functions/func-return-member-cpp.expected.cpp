@@ -11,7 +11,7 @@
 // Tests: Issue #256 - function return member passing in C++ mode
 // When passing getConfig().member to u8 parameter, must generate temp variable
 // because bool* and enum* cannot convert to uint8_t* in C++
-#include "../../../../tests/functions/func-return-member-cpp.h"
+#include "../../../../../tests/functions/func-return-member-cpp.h"
 
 #include <stdint.h>
 #include <stdbool.h>

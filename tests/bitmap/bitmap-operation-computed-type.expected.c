@@ -5,7 +5,7 @@
 
 #include "bitmap-operation-computed-type.test.h"
 
-#include "../../../../tests/bitmap/wide_divisor.h"
+#include "../../../../../tests/bitmap/wide_divisor.h"
 
 
 #include <stdint.h>

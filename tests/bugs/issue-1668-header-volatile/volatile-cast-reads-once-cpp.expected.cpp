@@ -9,7 +9,7 @@
 // #1760 review: a C++ header's volatile variable is volatile too -- its
 // saturating cast reads it once, through the helper. The C++ collector kept
 // simple type specifiers alone, so `volatile float` was recorded as `float`.
-#include "../../../../../tests/bugs/issue-1668-header-volatile/sensor_regs_cpp.hpp"
+#include "../../../../../../tests/bugs/issue-1668-header-volatile/sensor_regs_cpp.hpp"
 
 #include <stdint.h>
 #include <limits.h>

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-places.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/const-places.h"
 
 #ifdef __cplusplus
 extern "C" {

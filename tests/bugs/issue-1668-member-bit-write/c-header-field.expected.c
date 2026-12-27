@@ -10,7 +10,7 @@
 // cnx one. The write path knew only cnx integer names, so `uint8_t`
 // was not an integer to it and `csCHeader.flags[3] <- true` was emitted
 // `csCHeader.flags[3] = true;`, which C rejects.
-#include "../../../../../tests/bugs/issue-1668-member-bit-write/cf.h"
+#include "../../../../../../tests/bugs/issue-1668-member-bit-write/cf.h"
 
 #include <stdint.h>
 #include <stdbool.h>

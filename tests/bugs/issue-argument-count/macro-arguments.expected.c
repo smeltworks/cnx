@@ -8,7 +8,7 @@
 // test-execution
 // A header macro may hold several arguments, so a call that names one and
 // writes too few is C's to count: it compiles as it is written.
-#include "../../../../../tests/bugs/issue-argument-count/argument-macros.h"
+#include "../../../../../../tests/bugs/issue-argument-count/argument-macros.h"
 
 #include <stdint.h>
 

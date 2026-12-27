@@ -16,7 +16,7 @@
 // mask cleared its upper half; it is now written in `uintmax_t` and cast back
 // (owner ruling). The u32 field and the float variable are controls that were
 // already right.
-#include "../../../../../tests/bugs/issue-1668-bit-write-value/fast_bits.h"
+#include "../../../../../../tests/bugs/issue-1668-bit-write-value/fast_bits.h"
 
 #include <stdint.h>
 #include <stdbool.h>

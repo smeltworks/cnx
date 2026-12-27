@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
+#include "../../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
 
 #ifdef __cplusplus
 extern "C" {

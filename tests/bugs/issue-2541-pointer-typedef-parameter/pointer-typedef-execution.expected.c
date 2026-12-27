@@ -13,7 +13,7 @@
 // of one to an out-parameter of it (`point_away(&held)`). A call that writes
 // through one counts as a write of a `mut` argument, so no `mut` is E0899.
 // The typedefs are one include away, in `lib/types.h`.
-#include "../../../tests/bugs/issue-2541-pointer-typedef-parameter/lib/bytes.h"
+#include "../../../../../../tests/bugs/issue-2541-pointer-typedef-parameter/lib/bytes.h"
 
 #include <stdint.h>
 

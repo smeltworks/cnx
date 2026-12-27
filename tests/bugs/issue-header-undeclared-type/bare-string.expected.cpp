@@ -8,7 +8,7 @@
 // The second control: a parameter's unsized `string` (#2160) is the
 // language's own type, written as `const char*`, not a name nothing declares.
 // So the C include only the implementation needs stays out of the header.
-#include "../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
+#include "../../../../../../tests/bugs/issue-header-undeclared-type/clock-relay.h"
 
 #include <stdint.h>
 #include <string.h>

@@ -10,7 +10,7 @@
 // ADR-015: a C union's members share one storage, so the union is one part:
 // a write of any member defines it, and an initializer that names one member
 // gives it its value (no E0965).
-#include "../../../../tests/adr-015/lib/pair-header.h"
+#include "../../../../../tests/adr-015/lib/pair-header.h"
 
 #include <stdint.h>
 

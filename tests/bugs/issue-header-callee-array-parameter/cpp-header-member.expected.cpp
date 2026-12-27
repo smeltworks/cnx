@@ -11,7 +11,7 @@
 // test-cpp-only
 // test-adr: 029
 // Tests: the same call through a member of a C++ header's struct.
-#include "../../../../../tests/bugs/issue-header-callee-array-parameter/radio-link.hpp"
+#include "../../../../../../tests/bugs/issue-header-callee-array-parameter/radio-link.hpp"
 
 #include <stdint.h>
 

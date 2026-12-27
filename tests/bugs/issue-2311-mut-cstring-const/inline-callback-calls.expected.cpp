@@ -8,7 +8,7 @@
 // test-execution
 // #2348 review: a header's function-pointer variable written inline, and an
 // element of an array of them, is called like any C function pointer.
-#include "../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/callbacks.h"
+#include "../../../../../../tests/bugs/issue-2311-mut-cstring-const/lib/callbacks.h"
 
 #include <stdint.h>
 

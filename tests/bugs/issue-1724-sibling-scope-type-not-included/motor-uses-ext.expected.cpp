@@ -9,7 +9,7 @@
 // `Config` bare. It includes the C header that declares `Config` and does NOT
 // include motor-config.cnx, so the C typedef is the only `Config` this file can
 // see: there is no scope type for ADR-057 to prefer over it.
-#include "../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 
 #include <stdint.h>
 

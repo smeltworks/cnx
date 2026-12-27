@@ -10,7 +10,7 @@
 // A macro in a header's own parameter list may be another parameter, all of
 // them, or none. cnx reads the list as the header writes it, so it leaves the
 // count to C.
-#include "../../../../../tests/bugs/issue-argument-count/parameter-macros.h"
+#include "../../../../../../tests/bugs/issue-argument-count/parameter-macros.h"
 #include "parameter-macros-holder.h"
 
 #include <stdint.h>

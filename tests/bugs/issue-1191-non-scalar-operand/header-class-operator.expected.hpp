@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1191-non-scalar-operand/header-class-operator.hpp"
+#include "../../../../../../tests/bugs/issue-1191-non-scalar-operand/header-class-operator.hpp"
 
 #ifdef __cplusplus
 extern "C" {

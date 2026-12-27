@@ -11,13 +11,13 @@
 // - generated: a macro declares it under the same SENSOR_WIDE, size 6
 // - frame: config-then-buffer.h sets FRAME_WIDE, then includes frame-buffer.h
 // - log_buffer: optional-config.h never opens wide-config.h, so C reads [4]
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-buffer.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/generated-buffer.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/config-then-buffer.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/frame-buffer.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/optional-config.h"
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/log-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/sensor-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/generated-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/config-then-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/frame-buffer.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/optional-config.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/log-buffer.h"
 
 #include <stdint.h>
 

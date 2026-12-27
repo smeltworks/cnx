@@ -9,7 +9,7 @@
 // This file's compile reads log-sink.h without NO_LOG, so it declares
 // `log_sink[6]`. quiet-log.cnx includes no-log-config.h first and its own
 // compile reads nothing there; that reading must not empty this file's.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/log-sink.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/log-sink.h"
 #include "quiet-log.hpp"
 
 #include <stdint.h>

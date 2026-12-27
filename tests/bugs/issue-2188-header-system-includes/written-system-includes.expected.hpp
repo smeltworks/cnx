@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../../tests/bugs/issue-2188-header-system-includes/issue-2188-dims.h"
+#include "../../../../../../tests/bugs/issue-2188-header-system-includes/issue-2188-dims.h"
 #include <stdint.h>
 #include <stdbool.h>
 

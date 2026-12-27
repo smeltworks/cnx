@@ -12,7 +12,7 @@
 // `b` was the operand type turned `BIG` (300) into 44 for an i8 and `HUGE`
 // (3000000000) into -1294967296 for an i32. `b` is now the wider type, as for
 // every helper (#94), and a divisor past the type is answered exactly.
-#include "../../../../../tests/bugs/issue-1790-macro-divisor/divisor_macros.h"
+#include "../../../../../../tests/bugs/issue-1790-macro-divisor/divisor_macros.h"
 
 #include <stdint.h>
 

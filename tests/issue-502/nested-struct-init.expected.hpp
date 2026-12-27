@@ -6,7 +6,7 @@
  * Header file for cross-language interoperability
  */
 
-#include "../../../../tests/issue-502/SeaDash.hpp"
+#include "../../../../../tests/issue-502/SeaDash.hpp"
 
 #ifdef __cplusplus
 extern "C" {

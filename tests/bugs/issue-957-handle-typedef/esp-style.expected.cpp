@@ -9,7 +9,7 @@
 //
 // When typedef is `typedef struct X *Y` and struct X is NEVER defined,
 // the type is ALREADY a pointer. No extra * should be added.
-#include "../../../../../tests/bugs/issue-957-handle-typedef/esp_style.h"
+#include "../../../../../../tests/bugs/issue-957-handle-typedef/esp_style.h"
 
 #include <stdint.h>
 

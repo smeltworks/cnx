@@ -14,7 +14,7 @@
 //   #define FEATURE_LABEL 1
 //
 // Therefore create_label() should be visible to the transpiler.
-#include "../../../../../tests/bugs/issue-945-conditional-header/conditional_features.h"
+#include "../../../../../../tests/bugs/issue-945-conditional-header/conditional_features.h"
 
 #include <stdint.h>
 

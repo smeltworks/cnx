@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "parameter-macros-holder.hpp"
-#include "../../../../../tests/bugs/issue-argument-count/parameter-macros.h"
+#include "../../../../../../tests/bugs/issue-argument-count/parameter-macros.h"
 
 #ifdef __cplusplus
 extern "C" {

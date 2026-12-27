@@ -12,7 +12,7 @@
 // and from a cnx array. C has no array initializer that names another array,
 // so `const hw_bytes_t copy = patternTypedefCopy;` was rejected by every compiler. The
 // `u8[4]` copied from a typedef beside them is the control.
-#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
+#include "../../../../../../tests/bugs/issue-2491-array-typedef-copy/hw.h"
 
 #include <stdint.h>
 

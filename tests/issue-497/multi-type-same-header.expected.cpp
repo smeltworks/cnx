@@ -8,7 +8,7 @@
 #include "multi-type-same-header.test.hpp"
 
 // Test: Multiple types from same C header should only include header once
-#include "../../../../tests/issue-497/multi-type-same-header.h"
+#include "../../../../../tests/issue-497/multi-type-same-header.h"
 
 /* Scope: GeometryMultiType */
 

@@ -10,7 +10,7 @@
 // test-execution
 // test-no-warnings
 // Tests: #2332 - a file whose only bool is the one a lowered && writes still includes <stdbool.h>
-#include "../../../../../tests/bugs/issue-2332-short-circuit-built-initializer/lib/bool-take.h"
+#include "../../../../../../tests/bugs/issue-2332-short-circuit-built-initializer/lib/bool-take.h"
 
 #include <stdint.h>
 #include <stdbool.h>

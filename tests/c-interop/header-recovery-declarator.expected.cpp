@@ -6,7 +6,7 @@
 #include "header-recovery-declarator.test.hpp"
 
 // Tests: a declarator error recovery damages skips only that declarator, not the header's other symbols (#1991 review)
-#include "../../../../tests/c-interop/header-recovery-declarator.h"
+#include "../../../../../tests/c-interop/header-recovery-declarator.h"
 
 void entryRecovery(void) {
     good(1);

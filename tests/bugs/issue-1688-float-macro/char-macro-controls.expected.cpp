@@ -10,7 +10,7 @@
 // #1688 review (owner ruling 2026-10-05): a macro whose expansion is a
 // character constant, parenthesized or not, is typed as the constant written
 // inline, so `b + LETTER_A` is accepted as `b + 'A'` is.
-#include "../../../../../tests/bugs/issue-1688-float-macro/char_macros.h"
+#include "../../../../../../tests/bugs/issue-1688-float-macro/char_macros.h"
 
 #include <stdint.h>
 

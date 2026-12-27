@@ -9,7 +9,7 @@
 // #1978: a `u8` passed to a C `const uint8_t*` is passed by its address. It
 // was `sum_u8(oneConstU8, 1U)`, a pointer made from an integer, exit 0. Each call
 // also carries warning E0896: cnx cannot see how `sum_u8` uses it.
-#include "../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/const-byte-sum.h"
+#include "../../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/const-byte-sum.h"
 
 #include <stdint.h>
 

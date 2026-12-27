@@ -13,7 +13,7 @@
 // `+` on them does. They emitted plain C and wrapped: 255 +<- 1 stored 0.
 //
 // CONTROL: a sum that fits is stored exactly.
-#include "../../../../../tests/bugs/issue-2617-header-compound-clamps/counter_header.h"
+#include "../../../../../../tests/bugs/issue-2617-header-compound-clamps/counter_header.h"
 
 #include <stdint.h>
 

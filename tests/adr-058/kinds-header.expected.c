@@ -11,7 +11,7 @@
 // so it answers where cnx cannot sum -- a pointer, a union, bit-fields --
 // and a bit-field member's type length is its declared width, padding
 // declared after it in the same declaration not included.
-#include "../../../../tests/adr-058/kinds-layouts.h"
+#include "../../../../../tests/adr-058/kinds-layouts.h"
 
 #include <stdint.h>
 

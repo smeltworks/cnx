@@ -11,7 +11,7 @@
 // type NAME, which matched only `u64`/`i64`: a header's `uint64_t`, and a
 // `u64` struct field or element, got `1U << 40` -- undefined behavior, which
 // gcc only warns about, and the bit was never set.
-#include "../../../tests/bugs/issue-1668-bit-write-base/wide.h"
+#include "../../../../../../tests/bugs/issue-1668-bit-write-base/wide.h"
 
 #include <stdint.h>
 #include <stdbool.h>

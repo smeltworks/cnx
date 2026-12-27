@@ -12,7 +12,7 @@
 // which folds dimensions, could not see a header's structs.
 //
 // NEGATIVE CONTROL: `PointHeaderStruct`, a cnx struct, sized by the same rule.
-#include "../../../../../tests/bugs/issue-2076-header-struct-dimension/dims.h"
+#include "../../../../../../tests/bugs/issue-2076-header-struct-dimension/dims.h"
 
 #include <stdint.h>
 

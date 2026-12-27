@@ -10,7 +10,7 @@
 // frame-a.hpp and frame-b.hpp each declare a Frame. Only frame-a.hpp's has
 // an enum constant FN, and only frame-reader.cnx's compile reads it. So here
 // frame-b.hpp's d reads the macro FN, and has 4 elements, as g++ reads it.
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/frame-b.hpp"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/frame-b.hpp"
 #include "lib/frame-reader.hpp"
 
 #include <stdint.h>

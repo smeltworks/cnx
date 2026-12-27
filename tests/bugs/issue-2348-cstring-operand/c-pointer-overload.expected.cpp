@@ -10,7 +10,7 @@
 // #2348 review: E0948 judges the overloads a call can reach. `find(sCOverload + "!")`
 // reaches only the one-argument find, which returns no pointer, so the built
 // string is passed; the pointer-returning find takes two arguments.
-#include "../../../../../tests/bugs/issue-2348-cstring-operand/lib/overloaded-find.hpp"
+#include "../../../../../../tests/bugs/issue-2348-cstring-operand/lib/overloaded-find.hpp"
 
 #include <stdint.h>
 #include <string.h>

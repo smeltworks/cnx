@@ -12,7 +12,7 @@
 //   1. A brace initializer `= {0}`, NOT a scalar `= NULL`.
 //   2. Plain element access `arr[i]` (widget_t*) when passed to a
 //      function expecting widget_t* — NOT `&arr[i]` (widget_t**).
-#include "../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-996-array-opaque-handles/fake_lib.h"
 
 #include <stdint.h>
 

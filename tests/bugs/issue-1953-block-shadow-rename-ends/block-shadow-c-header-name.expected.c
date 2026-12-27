@@ -9,7 +9,7 @@
 // test-adr: 057
 // Issue #1953: a block-local named like a C header's function is renamed inside its block,
 // so the header's declaration stays visible to the rest of the file
-#include "../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/ticks.h"
+#include "../../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/ticks.h"
 
 #include <stdint.h>
 

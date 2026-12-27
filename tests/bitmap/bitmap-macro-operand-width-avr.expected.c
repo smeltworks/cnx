@@ -5,7 +5,7 @@
 
 #include "bitmap-macro-operand-width-avr.test.h"
 
-#include "../../../../tests/bitmap/big_macros.h"
+#include "../../../../../tests/bitmap/big_macros.h"
 
 
 #include <stdint.h>

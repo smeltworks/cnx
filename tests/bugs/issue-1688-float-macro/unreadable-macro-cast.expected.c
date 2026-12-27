@@ -9,7 +9,7 @@
 // test-adr: 024
 // #1688 (ADR-024): the cast E0811 asks for. An unreadable macro cast to the
 // type it has combines with an integer as that type does.
-#include "../../../../../tests/bugs/issue-1688-float-macro/unreadable_macros.h"
+#include "../../../../../../tests/bugs/issue-1688-float-macro/unreadable_macros.h"
 
 #include <stdint.h>
 

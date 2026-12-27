@@ -9,7 +9,7 @@
 // #1741: a C header's function-pointer variable is called like a C function,
 // whether its type is a typedef or written inline, the same as a struct field
 // of that type (ADR-029). Each call is after its C_NULL check (#2559).
-#include "../../../../../tests/bugs/issue-1741-c-fp-variable-call/getters.h"
+#include "../../../../../../tests/bugs/issue-1741-c-fp-variable-call/getters.h"
 
 #include <stdint.h>
 #include <stddef.h>

@@ -8,7 +8,7 @@
 // test-no-exec
 // Issue #978: External global of concrete struct type passed by value
 // instead of by reference when calling C function expecting pointer
-#include "../../../../../tests/bugs/issue-978-extern-global-pointer/fake_lib.h"
+#include "../../../../../../tests/bugs/issue-978-extern-global-pointer/fake_lib.h"
 
 #include <stdint.h>
 

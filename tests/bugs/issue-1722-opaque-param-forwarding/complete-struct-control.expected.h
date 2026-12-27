@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/full.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/full.h"
 
 #ifdef __cplusplus
 extern "C" {

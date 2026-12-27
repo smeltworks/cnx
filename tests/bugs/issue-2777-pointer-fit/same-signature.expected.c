@@ -11,7 +11,7 @@
 // a Callback goes to a SameCallback* by its address, and the callee's write
 // through it is the caller's: `handler` then calls c_replacement, which
 // returns 7, not fit_report's 3.
-#include "../../../../../tests/bugs/issue-2777-pointer-fit/c-slots.h"
+#include "../../../../../../tests/bugs/issue-2777-pointer-fit/c-slots.h"
 
 #include <stdint.h>
 #include <stddef.h>

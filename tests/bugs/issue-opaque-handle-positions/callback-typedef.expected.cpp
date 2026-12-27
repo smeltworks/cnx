@@ -23,8 +23,8 @@
 // the opaque-handle decision, not on struct-ness. It is checked by the
 // assignment alone: under test-no-warnings an incompatible typedef fails the
 // build. A call through a callback-typed value is issue-callback-call-args'.
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/full.h"
 
 #include <stdint.h>
 

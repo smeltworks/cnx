@@ -17,7 +17,7 @@
 //
 // The transpiler should NOT report a conflict because Display/AppData.hpp was generated
 // from Display/AppData.cnx and contains the generated-by-cnx banner.
-#include "../../../../../tests/regression/issue-328-false-symbol-conflict/SomeModule.hpp"
+#include "../../../../../../tests/regression/issue-328-false-symbol-conflict/SomeModule.hpp"
 #include <regression/issue-328-false-symbol-conflict/Display/AppData.hpp>
 
 #include <stdint.h>

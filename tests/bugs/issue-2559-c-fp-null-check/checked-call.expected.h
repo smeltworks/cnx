@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
+#include "../../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
 
 #ifdef __cplusplus
 extern "C" {

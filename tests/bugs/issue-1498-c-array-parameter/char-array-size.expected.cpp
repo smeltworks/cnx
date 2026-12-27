@@ -12,7 +12,7 @@
 // is given: a string of as many bytes as a `char` array parameter or more,
 // a concatenation built at as many, a `char` array of its size, and a
 // string of as many bytes as C may write.
-#include "../../../../../tests/bugs/issue-1498-c-array-parameter/c-labels.h"
+#include "../../../../../../tests/bugs/issue-1498-c-array-parameter/c-labels.h"
 
 #include <stdint.h>
 #include <string.h>

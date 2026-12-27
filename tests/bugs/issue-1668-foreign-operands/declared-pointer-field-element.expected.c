@@ -9,7 +9,7 @@
 // is an element. `uint8_t *buf` was recorded as a `uint8_t` field, and
 // `dops.buf[2]` read bit 2 of the pointer: `(dops.buf >> 2U) & 1`, which gcc
 // rejects.
-#include "../../../../../tests/bugs/issue-1668-foreign-operands/declared_ops.h"
+#include "../../../../../../tests/bugs/issue-1668-foreign-operands/declared_ops.h"
 
 #include <stdint.h>
 #include <stdbool.h>

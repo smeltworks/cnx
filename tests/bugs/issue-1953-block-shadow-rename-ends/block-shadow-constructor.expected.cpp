@@ -9,7 +9,7 @@
 // test-execution
 // Issue #1953: a constructor-declared block-local that shadows a global is renamed
 // only inside its block, and the global stays reachable after it
-#include "../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/Tally.hpp"
+#include "../../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/Tally.hpp"
 
 #include <stdint.h>
 

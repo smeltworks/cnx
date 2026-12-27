@@ -11,7 +11,7 @@
 // #2498: the subscript after an element of an array of C pointers reads what
 // the pointer points to. It was read as a bit of the pointer, which no C
 // compiler takes: `((ptrs[1U] >> i) & 0x1U)`.
-#include "../../../../../tests/bugs/issue-2498-pointer-element-subscript/pointer-elements.h"
+#include "../../../../../../tests/bugs/issue-2498-pointer-element-subscript/pointer-elements.h"
 #include "pointer-holder.hpp"
 
 #include <stdint.h>

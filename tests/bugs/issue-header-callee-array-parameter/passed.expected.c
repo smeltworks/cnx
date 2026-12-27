@@ -12,7 +12,7 @@
 // function takes it as a function that is called by its name does: an array
 // that it writes, with no value before the call, one of a computed size, rows,
 // a cnx function, and nothing where the list is a typedef of void.
-#include "../../../../../tests/bugs/issue-header-callee-array-parameter/samples.h"
+#include "../../../../../../tests/bugs/issue-header-callee-array-parameter/samples.h"
 
 #include <stdint.h>
 #include <stddef.h>

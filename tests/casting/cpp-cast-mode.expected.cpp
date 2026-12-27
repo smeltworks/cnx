@@ -9,7 +9,7 @@
 // test-coverage: 267-cpp-casts
 // test-execution
 // Tests: C++ casts are generated when cppMode is enabled (Issue #267)
-#include "../../../../tests/casting/cpp-cast-mode.hpp"
+#include "../../../../../tests/casting/cpp-cast-mode.hpp"
 
 #include <stdint.h>
 

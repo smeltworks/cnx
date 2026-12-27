@@ -8,7 +8,7 @@
 // test-execution
 // #2559: a call through a C function pointer compiles once a C_NULL check
 // holds, under ADR-046's rules for where a check holds.
-#include "../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
+#include "../../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
 
 #include <stdint.h>
 #include <stdbool.h>

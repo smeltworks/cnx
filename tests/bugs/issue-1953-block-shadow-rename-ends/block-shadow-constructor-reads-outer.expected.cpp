@@ -13,7 +13,7 @@
 // local it shadows reads that one -- the new one is not defined until its
 // declaration closes (ADR-030). C++ scopes it from its declarator, so it gets
 // its own C name; emitted as `Tally seed(seed)` it would copy itself.
-#include "../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/Tally.hpp"
+#include "../../../../../../tests/bugs/issue-1953-block-shadow-rename-ends/Tally.hpp"
 
 #include <stdint.h>
 

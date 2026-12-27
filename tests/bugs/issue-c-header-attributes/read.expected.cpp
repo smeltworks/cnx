@@ -10,7 +10,7 @@
 // test-execution
 // A C struct, union or enum with an attribute before its tag, or before a
 // member, keeps its members and what the header declares after it
-#include "../../../../../tests/bugs/issue-c-header-attributes/message.h"
+#include "../../../../../../tests/bugs/issue-c-header-attributes/message.h"
 
 #include <stdint.h>
 

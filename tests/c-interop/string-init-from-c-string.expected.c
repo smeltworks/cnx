@@ -11,7 +11,7 @@
 // struct's char array field, and a choice between two strings.
 // NEGATIVE CONTROL -- fromLiteral is still initialized as a C array, and each
 // assignment from the same C string still copies it.
-#include "../../../../tests/c-interop/string-init-from-c-string.h"
+#include "../../../../../tests/c-interop/string-init-from-c-string.h"
 
 #include <stdint.h>
 #include <string.h>

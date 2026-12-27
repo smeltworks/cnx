@@ -13,7 +13,7 @@
 // `S__cfg__b`, `GPIO.DR`); since #1975 the size is ADR-058's `.type_byte_length`,
 // read from the same chain as the value. Each is checked against the width
 // of the type the ordinary expression reads.
-#include "../../../tests/bugs/issue-1972-sizeof-member-chain/widget.h"
+#include "../../../../../../tests/bugs/issue-1972-sizeof-member-chain/widget.h"
 
 // test-execution
 

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1609-const-typedef-parameter/const-typedef-parameter.h"
+#include "../../../../../../tests/bugs/issue-1609-const-typedef-parameter/const-typedef-parameter.h"
 
 #ifdef __cplusplus
 extern "C" {

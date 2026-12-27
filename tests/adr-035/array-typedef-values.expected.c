@@ -11,7 +11,7 @@
 // does -- a declaration, a struct field, a parameter and an assignment target
 // -- and each element lands in its slot. A fill-all list fills every slot the
 // typedef's size gives it, at file scope and in a function.
-#include "../../../../tests/adr-035/array-typedef.h"
+#include "../../../../../tests/adr-035/array-typedef.h"
 
 #include <stdint.h>
 

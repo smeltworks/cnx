@@ -20,7 +20,7 @@
 //   - the same parameter forwarded to a C function stays `dev_poke(d)`;
 //   - an opaque LOCAL forwarded to the same cnx function stays `aPokeSameFile(e)`.
 // The complete-struct control is `complete-struct-control.test.cnx`.
-#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #include <stdint.h>
 

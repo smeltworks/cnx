@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "machine-kinds.h"
-#include "../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
+#include "../../../../../../tests/bugs/issue-name-shared-with-enum-member/states.h"
 
 #ifdef __cplusplus
 extern "C" {

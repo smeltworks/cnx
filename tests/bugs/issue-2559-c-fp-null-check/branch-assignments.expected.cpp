@@ -9,7 +9,7 @@
 // #2559 review: a cnx function assigned on every path holds as a check after
 // the branches, lazy initialization included, and one place spelled with
 // spaces in its index or with this. holds the check spelled the other way.
-#include "../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
+#include "../../../../../../tests/bugs/issue-2559-c-fp-null-check/fp.h"
 
 #include <stdint.h>
 

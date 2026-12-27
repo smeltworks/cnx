@@ -13,7 +13,7 @@
 // a whole-value use of an opaque-handle parameter rendered `(*d)` wherever it
 // appeared, so an initializer, an assignment and a comparison each emitted a
 // dereference of an incomplete type. Each is the handle itself.
-#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #include <stdint.h>
 #include <stdbool.h>

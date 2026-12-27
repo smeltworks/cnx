@@ -9,7 +9,7 @@
 
 // test-cpp-only
 // Tests: Issue #502 - Array of C++ namespaced structs
-#include "../../../../tests/issue-502/SeaDash.hpp"
+#include "../../../../../tests/issue-502/SeaDash.hpp"
 
 #include <stdbool.h>
 

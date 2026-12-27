@@ -16,7 +16,7 @@
 // It is a separate fixture rather than a case in the same-file one because the
 // axis being varied is the file relationship, and a fixture cannot vary that
 // within itself.
-#include "../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
+#include "../../../../../../tests/bugs/issue-1545-auto-const-one-rule/log_api.h"
 #include "cross-file-handlers.h"
 
 #include <stdint.h>

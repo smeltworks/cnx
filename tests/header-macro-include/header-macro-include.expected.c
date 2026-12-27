@@ -11,7 +11,7 @@
 //
 // Note: We avoid accessing the array here because macro-defined array
 // sizes have a known limitation with bit-indexing detection.
-#include "../../../../tests/header-macro-include/config.h"
+#include "../../../../../tests/header-macro-include/config.h"
 
 #include <stdint.h>
 

@@ -14,7 +14,7 @@
 //
 // NEGATIVE CONTROL: an operand with no side effect keeps the bounded ternary,
 // and saturates as the helper would, under one cast or two.
-#include "../../../../../tests/bugs/issue-2727-cast-untypeable-call/reads.h"
+#include "../../../../../../tests/bugs/issue-2727-cast-untypeable-call/reads.h"
 
 #include <stdint.h>
 #include <limits.h>

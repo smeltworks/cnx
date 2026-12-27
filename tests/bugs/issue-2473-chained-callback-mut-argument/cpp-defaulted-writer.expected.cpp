@@ -11,7 +11,7 @@
 // reaches the writer, though the class also declares a `()` overload (#2473
 // review), and a by-value overload whose second argument has no default.
 // `o.put(got)` reaches only the writer, so `got` is no "never written" E0899.
-#include "../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-ops.hpp"
+#include "../../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-ops.hpp"
 
 #include <stdint.h>
 

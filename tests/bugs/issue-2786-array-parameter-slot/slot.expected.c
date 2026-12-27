@@ -12,7 +12,7 @@
 // Grid** points to a RowsCallback, whose parameter is a pointer to rows of
 // three. Each callback goes by its address, so the callee's write through it
 // is the caller's: each then calls the function its callee stored.
-#include "../../../../../tests/bugs/issue-2786-array-parameter-slot/slots.h"
+#include "../../../../../../tests/bugs/issue-2786-array-parameter-slot/slots.h"
 
 #include <stdint.h>
 

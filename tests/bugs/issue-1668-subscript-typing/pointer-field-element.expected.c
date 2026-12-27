@@ -8,7 +8,7 @@
 // #1760 review: only a string's element is a character. A header value with
 // no dimensions -- here a `float*` struct field -- was typed `char` when
 // subscripted, so `fb.fp[1] * kPointer` was a false E0810 "character and floating".
-#include "../../../../../tests/bugs/issue-1668-subscript-typing/pointer_fields.h"
+#include "../../../../../../tests/bugs/issue-1668-subscript-typing/pointer_fields.h"
 
 const float kPointer = 2.0;
 

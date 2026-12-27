@@ -11,7 +11,7 @@
 // A value of a `using` alias declared inside a C++ namespace is the integer
 // the alias names, so arithmetic takes it. Before, cnx could not read
 // `Vendor::Word`, and `w + w` was E0925, "this operator takes numbers only".
-#include "../../../../tests/adr-024/cpp-namespace-alias.hpp"
+#include "../../../../../tests/adr-024/cpp-namespace-alias.hpp"
 
 #include <stdint.h>
 

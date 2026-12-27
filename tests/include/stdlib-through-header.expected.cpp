@@ -14,7 +14,7 @@
 // abs and toupper are C library functions cnx knows by name; isblank is one
 // it knows only from the header, so all three are declared here and called
 // bare, as ADR-057 resolves them.
-#include "../../../../tests/include/stdlib-through-header-outer.h"
+#include "../../../../../tests/include/stdlib-through-header-outer.h"
 
 #include <stdint.h>
 

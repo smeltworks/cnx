@@ -12,7 +12,7 @@
 // overload set has several. `begin(5U)` fits neither `begin(uint8_t)` nor
 // `begin(int)` exactly, so C++ called it ambiguous: where an overload takes an
 // `int` and none an `unsigned int`, the literal is the `int` it is.
-#include "../../../../../tests/bugs/issue-1609-overloaded-literal/bus.hpp"
+#include "../../../../../../tests/bugs/issue-1609-overloaded-literal/bus.hpp"
 
 #include <stdint.h>
 

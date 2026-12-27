@@ -18,7 +18,7 @@
 // The pairing is what makes the fixture unfakeable in both directions. A fix
 // that recognises nothing leaves onEventSameFileReading wrong; a fix that recognises
 // everything strips the `const` neverWiredReading must keep.
-#include "../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
+#include "../../../../../../tests/bugs/issue-1544-cross-file-callback/sensor_api.h"
 
 #include <stdint.h>
 

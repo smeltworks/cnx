@@ -17,7 +17,7 @@
 // fixture records is `configureCrossCallee`'s own parameter, in this file, but the matrix
 // would credit it to the `direct` row through this file's include depth
 // (#1402) -- an occupancy that would move when #1402 is fixed.
-#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 #include "poker.hpp"
 
 #include <stdint.h>

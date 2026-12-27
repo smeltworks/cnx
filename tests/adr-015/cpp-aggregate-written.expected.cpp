@@ -12,7 +12,7 @@
 // test-adr: 015
 // ADR-015: a C++ aggregate is defined by a complete initializer, or by a
 // write of each field before it is read.
-#include "../../../../tests/adr-015/lib/aggregates.hpp"
+#include "../../../../../tests/adr-015/lib/aggregates.hpp"
 
 #include <stdint.h>
 

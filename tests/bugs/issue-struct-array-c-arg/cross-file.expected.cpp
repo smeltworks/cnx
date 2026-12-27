@@ -15,7 +15,7 @@
 // where a `CPoint*` belongs.
 //
 // Control: one element of the same array is a value, passed by address.
-#include "../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
+#include "../../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
 #include "shared_pts.hpp"
 
 #include <stdint.h>

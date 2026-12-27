@@ -8,7 +8,7 @@
 // test-cpp-only
 // Tests: C++ namespace type references from cnx (Issue #388)
 // This test verifies that cnx can reference types nested in C++ namespaces
-#include "../../../../tests/cpp-interop/MockLib.hpp"
+#include "../../../../../tests/cpp-interop/MockLib.hpp"
 
 // Test 1: Two-level namespace type (MockLib::Parse::ParseResult)
 MockLib::Parse::ParseResult parsedNamespace = {};

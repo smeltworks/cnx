@@ -16,7 +16,7 @@
 // struct is not an opaque handle. Dropping the dereference for struct
 // parameters in general, rather than for opaque handles only, reddens this
 // fixture.
-#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/full.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/full.h"
 
 #include <stdint.h>
 

@@ -11,7 +11,7 @@
 // create-call form was in the corpus, and there #895's arm reaches the same
 // answer, so dropping #958's arm reddened nothing. An opaque type has no size,
 // so the non-pointer declaration is one C rejects.
-#include "../../../../../tests/bugs/issue-958-opaque-declared/opaque.h"
+#include "../../../../../../tests/bugs/issue-958-opaque-declared/opaque.h"
 
 #include <stddef.h>
 

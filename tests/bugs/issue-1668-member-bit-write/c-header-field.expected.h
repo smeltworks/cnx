@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1668-member-bit-write/cf.h"
+#include "../../../../../../tests/bugs/issue-1668-member-bit-write/cf.h"
 
 #ifdef __cplusplus
 extern "C" {

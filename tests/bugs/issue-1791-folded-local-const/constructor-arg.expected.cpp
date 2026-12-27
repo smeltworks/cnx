@@ -10,7 +10,7 @@
 // test-no-warnings
 // #1791 review: a constructor argument is written by name, so a const it
 // names keeps its declaration even when its other use is a folded width.
-#include "../../../../../tests/bugs/issue-1791-folded-local-const/Tally.hpp"
+#include "../../../../../../tests/bugs/issue-1791-folded-local-const/Tally.hpp"
 
 #include <stdint.h>
 

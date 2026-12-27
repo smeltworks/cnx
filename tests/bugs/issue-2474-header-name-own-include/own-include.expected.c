@@ -12,7 +12,7 @@
 // volatile-user.cnx includes volatile-state.h, so its table holds 4; the
 // build's last declaration of table, 8, used to answer for it too.
 #include "lib/volatile-user.h"
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/plain-state.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/plain-state.h"
 
 #include <stdint.h>
 

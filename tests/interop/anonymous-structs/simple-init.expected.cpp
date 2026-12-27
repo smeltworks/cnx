@@ -10,7 +10,7 @@
 // test-cpp-only
 // test-execution
 // Test: Simple anonymous struct field initialization (issue #882)
-#include "../../../../../tests/interop/anonymous-structs/anon_types.h"
+#include "../../../../../../tests/interop/anonymous-structs/anon_types.h"
 
 #include <stdint.h>
 

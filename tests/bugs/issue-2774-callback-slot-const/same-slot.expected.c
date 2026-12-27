@@ -11,7 +11,7 @@
 // function type goes by its address, so the callee's write through it is the
 // caller's: `handler` then calls c_replacement, which returns 7, not
 // c_report's 3.
-#include "../../../../../tests/bugs/issue-2774-callback-slot-const/slots.h"
+#include "../../../../../../tests/bugs/issue-2774-callback-slot-const/slots.h"
 
 #include <stdint.h>
 #include <stddef.h>

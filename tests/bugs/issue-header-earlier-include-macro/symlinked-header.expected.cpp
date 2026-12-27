@@ -9,7 +9,7 @@
 // lib/include-link is a symlink to lib/vendor/sdk, so board.h is one file
 // under two spellings. Its second opening reads only board_count, outside
 // its guard; that opening must not stand for either spelling's declarations.
-#include "../../../../../tests/bugs/issue-header-earlier-include-macro/lib/vendor/sdk/board.h"
+#include "../../../../../../tests/bugs/issue-header-earlier-include-macro/lib/vendor/sdk/board.h"
 #include "linked-board.hpp"
 
 #include <stdint.h>

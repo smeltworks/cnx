@@ -9,7 +9,7 @@
 // Through a C function pointer, a number has the type of the parameter, as in a
 // call that names the function. cnx gave it the type of the call's result, so
 // `-1` became 4294967295 for an `int64_t` and for a `float`.
-#include "../../../../../tests/bugs/issue-function-pointer-argument-address/numbers.h"
+#include "../../../../../../tests/bugs/issue-function-pointer-argument-address/numbers.h"
 
 #include <stdint.h>
 

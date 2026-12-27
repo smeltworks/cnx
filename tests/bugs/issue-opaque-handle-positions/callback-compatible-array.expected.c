@@ -15,7 +15,7 @@
 // of pointers (#996), was therefore `void onPairCompatible(Dev* pair[2])` in the `.c`
 // and `void onPairCompatible(Dev pair[2]);` in the `.h` the `.c` includes: an array of
 // an incomplete type, and a declaration contradicting its definition.
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 

@@ -8,7 +8,7 @@
 // test-execution
 // Issue #1881 negative control: main includes buf-size.h itself as well as
 // lib/mid.cnx, so its header carries the include from its own list.
-#include "../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/buf-size.h"
+#include "../../../../../../tests/bugs/issue-1881-macro-reached-through-cnx/lib/buf-size.h"
 #include "lib/mid.h"
 
 #include <stdint.h>

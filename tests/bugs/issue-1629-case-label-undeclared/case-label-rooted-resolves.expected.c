@@ -15,7 +15,7 @@
 // folds as `global.LIMITRooted` does. A header's macro is a label in both bare and
 // `global.` spellings, written by its name as in any value position.
 #include <bugs/issue-1629-case-label-undeclared/case-label-far.h>
-#include "../../../../../tests/bugs/issue-1629-case-label-undeclared/case_label_macro.h"
+#include "../../../../../../tests/bugs/issue-1629-case-label-undeclared/case_label_macro.h"
 
 #include <stdint.h>
 

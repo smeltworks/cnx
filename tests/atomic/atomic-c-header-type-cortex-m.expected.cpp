@@ -14,7 +14,7 @@
 // masked region: LDREX/STREX names no header type. On `main` this emitted the
 // masked region; an earlier head of #2155 wrote a plain `f += 1;`.
 // The atomics are locals: a public global of a header type is #2248's.
-#include "../../../../tests/atomic/atomic-c-header-type.h"
+#include "../../../../../tests/atomic/atomic-c-header-type.h"
 
 
 #include <stdint.h>

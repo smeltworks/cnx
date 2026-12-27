@@ -6,7 +6,7 @@
 #include "c-pointer-ternary-width.test.hpp"
 
 #include <string.h>
-#include "../../../../../tests/bugs/issue-2348-cstring-operand/lib/text-measure.h"
+#include "../../../../../../tests/bugs/issue-2348-cstring-operand/lib/text-measure.h"
 
 // test-execution
 // #2348 review: a ternary built in branches, because one arm passes a built

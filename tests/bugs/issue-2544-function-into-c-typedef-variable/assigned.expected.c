@@ -9,7 +9,7 @@
 // test-adr: 029
 // #2544: a cnx function of a C function-pointer variable's own type is
 // accepted for it, and C calls it through the variable.
-#include "../../../../../tests/bugs/issue-2544-function-into-c-typedef-variable/ops.h"
+#include "../../../../../../tests/bugs/issue-2544-function-into-c-typedef-variable/ops.h"
 
 #include <stdint.h>
 

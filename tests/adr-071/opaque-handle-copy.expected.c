@@ -10,7 +10,7 @@
 // The control: `mut` sources copied through a ternary and an array literal
 // compile, with no E0899, since the copy may write their object. The handle
 // comes from the C API, which defines it (ADR-015).
-#include "../../../../tests/adr-071/opaque-dev-write.h"
+#include "../../../../../tests/adr-071/opaque-dev-write.h"
 
 #include <stdint.h>
 #include <stdbool.h>

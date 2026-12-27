@@ -10,7 +10,7 @@
 // test-adr: 046
 // Tests: a member of a C++ header that points to a `noexcept` function is a
 // pointer to a function: it is checked against C_NULL and called.
-#include "../../../../../tests/bugs/issue-cpp-pointer-noexcept/hooks.hpp"
+#include "../../../../../../tests/bugs/issue-cpp-pointer-noexcept/hooks.hpp"
 
 #include <stdint.h>
 

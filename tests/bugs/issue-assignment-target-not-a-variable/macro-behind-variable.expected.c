@@ -9,9 +9,9 @@
 // test-no-warnings
 // A macro behind a C variable's declarator makes the header's parser read a
 // function's definition. It is a variable: E0981 and E0915 leave it alone.
-#include "../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-counts.h"
-#include "../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-devices.h"
-#include "../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-hook.h"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-counts.h"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-devices.h"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/placed-hook.h"
 
 #include <stdint.h>
 

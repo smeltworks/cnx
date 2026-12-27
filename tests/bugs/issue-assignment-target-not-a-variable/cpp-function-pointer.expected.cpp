@@ -10,7 +10,7 @@
 // test-no-warnings
 // A C++ header's pointer to a function is a variable, so it takes a function;
 // E0981 is for the function itself, which `cpp-header-error` holds.
-#include "../../../../../tests/bugs/issue-assignment-target-not-a-variable/hooks.hpp"
+#include "../../../../../../tests/bugs/issue-assignment-target-not-a-variable/hooks.hpp"
 
 #include <stdint.h>
 

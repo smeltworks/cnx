@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1175-constant-dimensions/mac.h"
+#include "../../../../../../tests/bugs/issue-1175-constant-dimensions/mac.h"
 
 #ifdef __cplusplus
 extern "C" {

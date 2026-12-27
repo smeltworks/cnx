@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-handles.h"
+#include "../../../../../../tests/bugs/issue-2205-c-array-parameter-list/c-handles.h"
 
 #ifdef __cplusplus
 extern "C" {

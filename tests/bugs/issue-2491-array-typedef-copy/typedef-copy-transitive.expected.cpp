@@ -9,7 +9,7 @@
 // test-adr: 035
 // #2491: the typedef named two includes away, through hw-relay.h, is copied
 // element by element as it is one include away.
-#include "../../../../../tests/bugs/issue-2491-array-typedef-copy/hw-relay.h"
+#include "../../../../../../tests/bugs/issue-2491-array-typedef-copy/hw-relay.h"
 
 #include <stdint.h>
 

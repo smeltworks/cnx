@@ -15,7 +15,7 @@
 // fixtures, and the harness fails the suite when two fixtures generate one
 // helper differently. So this entry also pins that helper's output to NOT
 // depend on whether an unrelated file is in the same run.
-#include "../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
+#include "../../../../../../tests/bugs/issue-1724-sibling-scope-type-not-included/ext_config.h"
 #include "motor-uses-ext.h"
 
 #include <stdint.h>

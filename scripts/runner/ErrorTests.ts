@@ -1,7 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, relative } from "node:path";
 
-import TargetMatrix from "../TargetMatrix";
 import type ICliDiagnostic from "../types/ICliDiagnostic";
 import CliDiagnostics from "../utils/CliDiagnostics";
 import type ProcessPool from "../utils/ProcessPool";
@@ -78,7 +77,7 @@ class ErrorTests {
       return [{ path: null, message }, ...ErrorTests.judge(program, printed)];
     }
     for (const test of program.tests) {
-      if (program.target !== (test.target ?? TargetMatrix.HOST)) continue;
+      if (!Programs.isHomeOf(program, test)) continue;
       writeFileSync(
         TestList.expected(test.path, "error"),
         ErrorTests.errorsOf(program, test, printed),

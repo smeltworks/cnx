@@ -21,7 +21,7 @@
 // Controls, which keep their `&`: one ELEMENT of the array is a value passed
 // by address (`&p[1U]`), and so is a single struct parameter. A primitive
 // array never took an `&` (`u32s_bump2(n)`).
-#include "../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
+#include "../../../../../../tests/bugs/issue-struct-array-c-arg/pts.h"
 
 #include <stdint.h>
 

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-1175-constant-dimensions/buf-size.h"
+#include "../../../../../../tests/bugs/issue-1175-constant-dimensions/buf-size.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/interop/callback-signature/callback_types.h"
+#include "../../../../../../tests/interop/callback-signature/callback_types.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "csi-rec.hpp"
-#include "../../../../../tests/bugs/issue-2497-pointer-typedef-subscript/csi-bytes.h"
+#include "../../../../../../tests/bugs/issue-2497-pointer-typedef-subscript/csi-bytes.h"
 
 #ifdef __cplusplus
 extern "C" {

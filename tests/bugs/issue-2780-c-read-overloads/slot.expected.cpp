@@ -13,7 +13,7 @@
 // and replace's write through it is the caller's: `handler` then
 // calls c_replacement, which returns 7. The two-argument overload is
 // reached too.
-#include "../../../../../tests/bugs/issue-2780-c-read-overloads/replace.h"
+#include "../../../../../../tests/bugs/issue-2780-c-read-overloads/replace.h"
 
 #include <stdint.h>
 

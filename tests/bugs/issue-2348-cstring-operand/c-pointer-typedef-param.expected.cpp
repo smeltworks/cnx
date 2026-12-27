@@ -5,7 +5,7 @@
 
 #include "c-pointer-typedef-param.test.hpp"
 
-#include "../../../../../tests/bugs/issue-2348-cstring-operand/lib/text-length.h"
+#include "../../../../../../tests/bugs/issue-2348-cstring-operand/lib/text-length.h"
 
 // test-execution
 // #2348 review: a string is built for every C parameter that points to char,

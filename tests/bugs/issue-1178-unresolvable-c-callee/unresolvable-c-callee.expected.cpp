@@ -25,7 +25,7 @@
 // forwardToReader proves the answer is read from the declaration rather than
 // blanket-disabling auto-const for every C callee: c_read takes a `const
 // Sample*`, cannot mutate, and keeps its auto-const.
-#include "../../../tests/bugs/issue-1178-unresolvable-c-callee/c_sink.h"
+#include "../../../../../../tests/bugs/issue-1178-unresolvable-c-callee/c_sink.h"
 
 #include <stdint.h>
 

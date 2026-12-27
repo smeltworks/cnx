@@ -15,7 +15,7 @@
 //
 // A value that mixes a header's name with a cnx const is C's to evaluate,
 // as a dimension is: the const is written as its value, never read.
-#include "../../../../../tests/bugs/issue-1735-static-initializer-arithmetic/static-limit.h"
+#include "../../../../../../tests/bugs/issue-1735-static-initializer-arithmetic/static-limit.h"
 #include "static-provider.h"
 
 #include <stdint.h>

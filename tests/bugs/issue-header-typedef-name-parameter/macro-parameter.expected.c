@@ -13,7 +13,7 @@
 // list was read as a second type, so the function was never declared and the
 // call was E0422. Read without expanding the macro, its parameter is a type
 // named `HAND_ARGS`, so `pt` would be passed by value where C takes a pointer.
-#include "../../../../../tests/bugs/issue-header-typedef-name-parameter/lib/hand.h"
+#include "../../../../../../tests/bugs/issue-header-typedef-name-parameter/lib/hand.h"
 
 #include <stdint.h>
 

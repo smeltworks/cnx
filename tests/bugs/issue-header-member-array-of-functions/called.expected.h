@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-header-member-array-of-functions/decoders.h"
+#include "../../../../../../tests/bugs/issue-header-member-array-of-functions/decoders.h"
 
 #ifdef __cplusplus
 extern "C" {

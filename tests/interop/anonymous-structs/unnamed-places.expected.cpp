@@ -16,7 +16,7 @@
 // must run once. A string for an array member is written in C++ as its
 // characters, each cast to the element's type (GCC before 11 takes no string
 // literal in a C++ designated initializer)
-#include "../../../../../tests/interop/anonymous-structs/unnamed_places.h"
+#include "../../../../../../tests/interop/anonymous-structs/unnamed_places.h"
 
 #include <stdint.h>
 

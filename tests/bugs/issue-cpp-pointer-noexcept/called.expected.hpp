@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-cpp-pointer-noexcept/hooks.hpp"
+#include "../../../../../../tests/bugs/issue-cpp-pointer-noexcept/hooks.hpp"
 
 #ifdef __cplusplus
 extern "C" {

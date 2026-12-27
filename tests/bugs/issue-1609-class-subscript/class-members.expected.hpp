@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../tests/bugs/issue-1609-class-subscript/counter.hpp"
+#include "../../../../../../tests/bugs/issue-1609-class-subscript/counter.hpp"
 
 #ifdef __cplusplus
 extern "C" {

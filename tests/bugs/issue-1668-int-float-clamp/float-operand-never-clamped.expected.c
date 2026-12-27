@@ -14,7 +14,7 @@
 // `i * 2.5` used to evaluate to 6.0. The cast alone makes each product
 // floating, so the macro rows check the spelling E0810's hint asks for, not
 // how the macro is typed -- the E0810 fixtures guard that.
-#include "../../../../../tests/bugs/issue-1668-int-float-clamp/scale_macros.h"
+#include "../../../../../../tests/bugs/issue-1668-int-float-clamp/scale_macros.h"
 
 #include <stdint.h>
 #include <limits.h>

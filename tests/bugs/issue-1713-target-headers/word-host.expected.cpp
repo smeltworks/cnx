@@ -5,7 +5,7 @@
 
 #include "word-host.test.hpp"
 
-#include "../../../../../tests/bugs/issue-1713-target-headers/word.h"
+#include "../../../../../../tests/bugs/issue-1713-target-headers/word.h"
 
 // #1713 control: on host a pointer is 8 bytes, so the same word.h picks
 // uint64_t and the literal is 255ULL.

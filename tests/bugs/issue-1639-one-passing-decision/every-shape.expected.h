@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
-#include "../../../../../tests/bugs/issue-1639-one-passing-decision/lib/passing-types.h"
+#include "../../../../../../tests/bugs/issue-1639-one-passing-decision/lib/passing-types.h"
 
 #ifdef __cplusplus
 extern "C" {

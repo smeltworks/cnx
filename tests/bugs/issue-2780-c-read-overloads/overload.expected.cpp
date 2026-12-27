@@ -11,7 +11,7 @@
 // Issue #2780: devices.h overloads pick, so a C++ run reaches pick(Dev*) for
 // a Dev handle. Read as one C function, pick took a Widget* only, and
 // `pick(d)` was a false E0895.
-#include "../../../../../tests/bugs/issue-2780-c-read-overloads/devices.h"
+#include "../../../../../../tests/bugs/issue-2780-c-read-overloads/devices.h"
 
 #include <stdint.h>
 

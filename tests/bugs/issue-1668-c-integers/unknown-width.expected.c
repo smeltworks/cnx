@@ -11,7 +11,7 @@
 // (`uint_fast16_t`) cannot size an ADR-044 clamp helper, so the composite is
 // native C. Before, 2.2 skipped the foreign leaf and sized the helper by `b`
 // alone, so `b + cFast` saturated at u8's 255.
-#include "../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
+#include "../../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
 
 #include <stdint.h>
 

@@ -10,7 +10,7 @@
 // Tests: Issue #308 - Unnecessary & added to struct member arrays
 // NOTE: Uses cpp mode because C++ has stricter type checking that catches this error
 // The .hpp include triggers C++ mode automatically
-#include "../../../../tests/regression/issue-308-unnecessary-address-of.hpp"
+#include "../../../../../tests/regression/issue-308-unnecessary-address-of.hpp"
 
 #include <stdint.h>
 

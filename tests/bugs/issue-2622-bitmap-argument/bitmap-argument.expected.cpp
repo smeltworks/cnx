@@ -26,7 +26,7 @@
 // copied, so never clamped (#2776 review).
 // NEGATIVE CONTROL: an object of the bitmap's own type is passed as it is.
 #include "bitmap-argument-remote.hpp"
-#include "../../../../../tests/bugs/issue-2622-bitmap-argument/bitmap-argument-values.h"
+#include "../../../../../../tests/bugs/issue-2622-bitmap-argument/bitmap-argument-values.h"
 
 #include <stdint.h>
 

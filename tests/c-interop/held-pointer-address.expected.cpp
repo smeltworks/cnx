@@ -11,7 +11,7 @@
 // to a parameter of its own type. A typedef of a pointer is one deep by its
 // type, whether the parameter spells the pointer or the typedef, and named
 // through `global.` or bare.
-#include "../../../../tests/c-interop/held-pointer-address.h"
+#include "../../../../../tests/c-interop/held-pointer-address.h"
 
 #include <stdint.h>
 

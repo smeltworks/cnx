@@ -5,7 +5,7 @@
 
 #include "array-of-pointers.test.hpp"
 
-#include "../../../../../tests/bugs/issue-1498-c-array-parameter/c-names.h"
+#include "../../../../../../tests/bugs/issue-1498-c-array-parameter/c-names.h"
 
 #include <stdint.h>
 

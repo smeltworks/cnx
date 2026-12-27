@@ -10,7 +10,7 @@
 // readings sized 4, then unsized. C composes one type from both declarations
 // (C11 6.2.7), in either order, so each array has 4 elements: as a value, as
 // a bit and byte length, and as a dimension.
-#include "../../../../../tests/bugs/issue-2474-header-name-own-include/lib/redeclared-array.h"
+#include "../../../../../../tests/bugs/issue-2474-header-name-own-include/lib/redeclared-array.h"
 
 #include <stdint.h>
 

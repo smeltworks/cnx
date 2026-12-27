@@ -13,7 +13,7 @@
 // - cnx code is pure and type-safe (no void*)
 // - cnx includes shared types header
 // - C wrapper (separate file) handles void* casting
-#include "../../../../../tests/real-libraries/freertos/task_types.h"
+#include "../../../../../../tests/real-libraries/freertos/task_types.h"
 
 #include <stdint.h>
 #include <stdbool.h>

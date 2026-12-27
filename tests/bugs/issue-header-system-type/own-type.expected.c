@@ -7,6 +7,6 @@
 
 // The control for a type a local header declares itself: the generated header
 // includes that header, as it did before the fix (#2723).
-#include "../../../../../tests/bugs/issue-header-system-type/ticks.h"
+#include "../../../../../../tests/bugs/issue-header-system-type/ticks.h"
 
 const ticks_t now = 5U;

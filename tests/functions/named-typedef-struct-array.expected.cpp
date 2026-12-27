@@ -12,7 +12,7 @@
 // Tests: Issue #355 - Array member via pointer generates invalid static_cast in C++ mode
 // This test reproduces the EXACT pattern from issue #355:
 // A scope method calls another scope method, passing a const struct array member.
-#include "../../../../tests/functions/named-typedef-struct-array.h"
+#include "../../../../../tests/functions/named-typedef-struct-array.h"
 
 #include <stdint.h>
 

@@ -13,7 +13,7 @@
 // for `.bit_length` -- including a header struct's, whose fields the program
 // cannot rename. The string and the array are controls: their properties
 // are still properties.
-#include "../../../../../tests/bugs/issue-1668-field-named-like-property/cbuf.h"
+#include "../../../../../../tests/bugs/issue-1668-field-named-like-property/cbuf.h"
 
 #include <stdint.h>
 #include <string.h>

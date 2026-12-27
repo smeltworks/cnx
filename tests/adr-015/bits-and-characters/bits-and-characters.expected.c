@@ -14,7 +14,7 @@
 // branch, a header's integer, an element of an array a macro sizes, calls in
 // another file that write the halves, and a bit of a bounded place that is
 // defined first.
-#include "../../../../../tests/adr-015/bits-and-characters/bits-settings.h"
+#include "../../../../../../tests/adr-015/bits-and-characters/bits-settings.h"
 #include "bits-relay.h"
 
 #include <stdint.h>

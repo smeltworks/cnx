@@ -10,7 +10,7 @@
 // #1668 (S23): a composite's ADR-044 clamp helper counts a C header's
 // integer at its C type's width. Before, 2.2 skipped the foreign leaf and
 // sized the helper by `b` alone, so `b + cU32` saturated at u8's 255.
-#include "../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
+#include "../../../../../../tests/bugs/issue-1668-c-integers/c_int.h"
 
 #include <stdint.h>
 

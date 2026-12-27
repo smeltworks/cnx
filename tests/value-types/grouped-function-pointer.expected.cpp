@@ -9,7 +9,7 @@
 // A C typedef of a pointer to a function holds one when parentheses that only
 // group its name surround the pointer: `((*Grouped))` declares what
 // `(*Grouped)` does, so a variable of it is a value, not E0962
-#include "../../../../tests/value-types/grouped-function-pointer.h"
+#include "../../../../../tests/value-types/grouped-function-pointer.h"
 
 #include <stdint.h>
 

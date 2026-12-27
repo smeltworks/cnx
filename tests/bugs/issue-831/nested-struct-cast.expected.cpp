@@ -9,7 +9,7 @@
 
 // test-execution
 // Issue #831: Nested struct initializer casts to parent type instead of field type
-#include "../../../../../tests/bugs/issue-831/nested.h"
+#include "../../../../../../tests/bugs/issue-831/nested.h"
 
 #include <stdint.h>
 

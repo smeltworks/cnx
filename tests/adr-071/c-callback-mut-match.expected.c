@@ -11,7 +11,7 @@
 // const -- transpiles with no diagnostic, and the read-only one keeps the
 // typedef's const in the emitted C. Companion to c-callback-mut-match-error,
 // which holds the mismatches.
-#include "../../../../tests/adr-071/c-callback-api.h"
+#include "../../../../../tests/adr-071/c-callback-api.h"
 
 #include <stdint.h>
 #include <string.h>

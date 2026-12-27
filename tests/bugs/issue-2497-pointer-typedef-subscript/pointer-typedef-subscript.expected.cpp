@@ -14,7 +14,7 @@
 // rejects; a header struct's `CsiBytes` field was already an element.
 // `RecCsi` is declared in an included file, so its fields reach the typer
 // across the include.
-#include "../../../../../tests/bugs/issue-2497-pointer-typedef-subscript/csi-bytes.h"
+#include "../../../../../../tests/bugs/issue-2497-pointer-typedef-subscript/csi-bytes.h"
 #include "csi-rec.hpp"
 
 #include <stdint.h>

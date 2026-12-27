@@ -11,7 +11,7 @@
 // array of it. Neither name is the struct's, so `regs[1].status` indexes a
 // pointer, and `sensors[1].level` an array. Both were E0925, "not valid on the
 // struct 'uart_regs_t'", for a program that compiles and runs.
-#include "../../../../../tests/bugs/issue-1609-non-integer-subscript/unnamed-struct-typedefs.h"
+#include "../../../../../../tests/bugs/issue-1609-non-integer-subscript/unnamed-struct-typedefs.h"
 
 #include <stdint.h>
 

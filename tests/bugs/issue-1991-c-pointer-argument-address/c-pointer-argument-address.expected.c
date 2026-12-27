@@ -8,7 +8,7 @@
 // test-execution
 // #1991: 2.2 decides whether an argument to a C function takes `&` for the
 // pointer parameter the header declares, and 2.3 writes that answer.
-#include "../../../../../tests/bugs/issue-1991-c-pointer-argument-address/counter.h"
+#include "../../../../../../tests/bugs/issue-1991-c-pointer-argument-address/counter.h"
 
 #include <stdint.h>
 

@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-opaque-out-param/devout.h"
+#include "../../../../../../tests/bugs/issue-opaque-out-param/devout.h"
 
 #ifdef __cplusplus
 extern "C" {

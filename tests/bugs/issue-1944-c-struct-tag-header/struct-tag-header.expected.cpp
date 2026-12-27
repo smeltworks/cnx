@@ -12,7 +12,7 @@
 // must be written `struct Point` everywhere C names it. The .c wrote the
 // keyword and the .h did not, so every prototype, field and extern in the
 // header named a type C does not have, and gcc rejected it at exit 0.
-#include "../../../../../tests/bugs/issue-1944-c-struct-tag-header/pt-tag.h"
+#include "../../../../../../tests/bugs/issue-1944-c-struct-tag-header/pt-tag.h"
 
 #include <stdint.h>
 

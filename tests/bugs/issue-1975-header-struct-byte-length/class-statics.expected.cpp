@@ -12,7 +12,7 @@
 // `Dev` is its two fields, 4 + 1 (on the PR head `Dev.make(3)` and
 // `Dev.LIMIT` were E0897, and `LIMIT` was summed into `Dev`). A class's
 // bit-field is its declared width, as a C struct's is (owner ruling).
-#include "../../../../../tests/bugs/issue-1975-header-struct-byte-length/statics.hpp"
+#include "../../../../../../tests/bugs/issue-1975-header-struct-byte-length/statics.hpp"
 
 #include <stdint.h>
 

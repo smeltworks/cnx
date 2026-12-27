@@ -6,8 +6,8 @@
 #include "multiple-headers.test.h"
 
 // Test: Types from different C headers should include both headers
-#include "../../../../tests/issue-497/known-header-types.h"
-#include "../../../../tests/issue-497/second-header.h"
+#include "../../../../../tests/issue-497/known-header-types.h"
+#include "../../../../../tests/issue-497/second-header.h"
 
 /* Scope: Graphics */
 

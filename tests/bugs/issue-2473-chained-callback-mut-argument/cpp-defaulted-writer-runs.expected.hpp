@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-pw.hpp"
+#include "../../../../../../tests/bugs/issue-2473-chained-callback-mut-argument/lib/cpp-pw.hpp"
 
 #ifdef __cplusplus
 extern "C" {

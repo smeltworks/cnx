@@ -7,7 +7,7 @@
 
 // #2003: a function registered as a C callback inside `forever` takes the
 // typedef's pointer parameters, so the registration compiles under -Werror
-#include "../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
+#include "../../../../../../tests/bugs/issue-895-callback-pointer-params/widget.h"
 
 #include <stdint.h>
 

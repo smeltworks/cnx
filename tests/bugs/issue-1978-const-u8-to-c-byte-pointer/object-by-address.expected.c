@@ -11,7 +11,7 @@
 // variable is. Each was a pointer made from an integer, exit 0. A header's
 // size_t is compared as C declares it. Each call also carries warning E0896:
 // cnx cannot see how the C function uses it.
-#include "../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/object-header.h"
+#include "../../../../../../tests/bugs/issue-1978-const-u8-to-c-byte-pointer/object-header.h"
 
 #include <stdint.h>
 

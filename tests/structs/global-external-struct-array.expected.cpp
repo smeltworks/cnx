@@ -10,7 +10,7 @@
 // Issue #612: Array indexing on global external struct field
 // This tests that global.structVar.arrayField[N] generates array access,
 // not bit-slice code.
-#include "../../../../tests/structs/External.h"
+#include "../../../../../tests/structs/External.h"
 
 #include <stdint.h>
 

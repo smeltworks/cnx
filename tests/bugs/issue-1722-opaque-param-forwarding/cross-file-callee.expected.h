@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 #include "poker.h"
-#include "../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
+#include "../../../../../../tests/bugs/issue-1722-opaque-param-forwarding/dev.h"
 
 #ifdef __cplusplus
 extern "C" {

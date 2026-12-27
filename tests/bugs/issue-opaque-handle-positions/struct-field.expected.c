@@ -16,7 +16,7 @@
 // The field holds the handle itself, so it reaches a C function and a cnx
 // function without an `&`, and a poke through it reaches the same object. An
 // element of an array field of handles is a handle too (the #996 rule).
-#include "../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
+#include "../../../../../../tests/bugs/issue-opaque-handle-positions/dev.h"
 
 #include <stdint.h>
 

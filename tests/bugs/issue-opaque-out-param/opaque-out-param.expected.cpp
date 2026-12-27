@@ -25,7 +25,7 @@
 // parameters are `Dev*`, stay unchanged -- the #1722 fixtures pin that rule
 // too -- and so does `dev_slots` passed to a `Dev**`. It was briefly
 // `&dev_slots` there: the registry said only "a pointer" for a `Dev**`.
-#include "../../../../../tests/bugs/issue-opaque-out-param/devout.h"
+#include "../../../../../../tests/bugs/issue-opaque-out-param/devout.h"
 
 #include <stdint.h>
 

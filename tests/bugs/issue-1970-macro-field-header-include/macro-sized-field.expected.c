@@ -10,7 +10,7 @@
 // #1970: a struct field sized by a header macro is spelled in the generated
 // header, so the header includes the macro's header -- here no variable is
 // sized by the same macro, which used to be the only thing that added it.
-#include "../../../../../tests/bugs/issue-1970-macro-field-header-include/buf_size.h"
+#include "../../../../../../tests/bugs/issue-1970-macro-field-header-include/buf_size.h"
 
 #include <stdint.h>
 

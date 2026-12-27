@@ -7,7 +7,7 @@
  */
 
 #include <stdint.h>
-#include "../../../../../tests/bugs/issue-header-macro-array-bound/lib/counted.h"
+#include "../../../../../../tests/bugs/issue-header-macro-array-bound/lib/counted.h"
 
 #ifdef __cplusplus
 extern "C" {
