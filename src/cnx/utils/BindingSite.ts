@@ -61,9 +61,8 @@ class BindingSite {
 
   /**
    * #1402: a declaration by its C name -- this file's own first, then one
-   * this file sees (`seesForeignSymbol`: a cnx file, or a header it includes
-   * itself); undefined for a name nothing it sees declares. `kind` keeps only
-   * symbols of that kind.
+   * this file sees (`IProgram.visibleSiteOf`); undefined for a name nothing it
+   * sees declares. `kind` keeps only symbols of that kind.
    */
   static ofCName(
     cName: string | null,
@@ -71,7 +70,7 @@ class BindingSite {
     kind?: TSymbol["kind"],
   ): ISourceSite | undefined {
     const symbol = BindingSite.declarationOfCName(cName, context, kind);
-    return symbol && BindingSite.ofSymbol(symbol);
+    return symbol && context.program.visibleSiteOf(context.sourceFile, symbol);
   }
 
   /** The declaration `ofCName` places, for a caller that needs what it is */
@@ -87,8 +86,7 @@ class BindingSite {
       .filter(
         (candidate) =>
           (kind === undefined || candidate.kind === kind) &&
-          (candidate.sourceFile === context.sourceFile ||
-            context.program.seesForeignSymbol(context.sourceFile, candidate)),
+          context.program.seesSymbol(context.sourceFile, candidate),
       );
     return (
       found.find((candidate) => candidate.sourceFile === context.sourceFile) ??
@@ -119,10 +117,14 @@ class BindingSite {
   static ofMember(
     scopePath: string,
     name: string,
-    context: Pick<ITypingContext, "program">,
+    context: Pick<ITypingContext, "program" | "sourceFile">,
   ): ISourceSite | undefined {
-    const symbol = context.program.memberOf(scopePath, name);
-    return symbol && BindingSite.ofSymbol(symbol);
+    const symbol = context.program.memberOf(
+      context.sourceFile,
+      scopePath,
+      name,
+    );
+    return symbol && context.program.visibleSiteOf(context.sourceFile, symbol);
   }
 
   /**

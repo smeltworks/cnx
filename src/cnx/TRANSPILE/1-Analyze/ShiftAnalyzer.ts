@@ -33,6 +33,7 @@ import type IValuePositions from "../../types/IValuePositions";
 import IShiftError from "./types/IShiftError";
 import type ISourceSpan from "../../types/ISourceSpan";
 import OperandTyper from "../../utils/OperandTyper";
+import VisibleMembers from "../../utils/VisibleMembers";
 import TypeCheckUtils from "../../utils/TypeCheckUtils";
 import EnumMemberValue from "./EnumMemberValue";
 import ShiftedWidth from "./helpers/ShiftedWidth";
@@ -226,7 +227,7 @@ class ShiftAnalyzer {
 
     for (const [expr, enumBeingDeclared] of EnumMemberValue.expressions(
       program,
-      this.context.program,
+      VisibleMembers.of(this.context),
     )) {
       if (expr.kind === "binary") check.checkLevel(expr, enumBeingDeclared);
     }

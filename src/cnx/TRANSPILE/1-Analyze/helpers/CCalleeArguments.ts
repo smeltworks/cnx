@@ -82,7 +82,7 @@ class CCalleeArguments {
       .filter(
         (declared) =>
           declared.isUnprototyped !== true &&
-          context.program.seesForeignSymbol(context.sourceFile, declared),
+          context.program.seesSymbol(context.sourceFile, declared),
       );
     return prototypes.some((symbol) => symbol.parameterList === null)
       ? []

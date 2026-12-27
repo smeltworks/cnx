@@ -12,7 +12,7 @@ describe("FunctionReference.candidatesForTypeText", () => {
   const declared: Pick<IProgram, "memberOf" | "qualifiedTypeName"> = {
     qualifiedTypeName: (_sourceFile, written) =>
       QualifiedTypeNames.read(NONE_WRITTEN, written),
-    memberOf: (scopePath, name) =>
+    memberOf: (_sourceFile, scopePath, name) =>
       scopePath === "S" && name === "handler"
         ? ({ fullyQualifiedCName: "S__handler" } as unknown as TSymbol)
         : undefined,

@@ -14,6 +14,8 @@ import type TChainRoot from "./TChainRoot";
 import type TValueBinding from "./TValueBinding";
 import type TRunTarget from "./TRunTarget";
 import type IScopeSymbol from "./symbols/IScopeSymbol";
+import type TAnySymbol from "./symbols/TAnySymbol";
+import type ISourceSite from "./ISourceSite";
 import type TSymbol from "./symbols/TSymbol";
 import type IFileExports from "./IFileExports";
 import type IConflict from "./IConflict";
@@ -21,7 +23,6 @@ import type ICodeGenSymbols from "./ICodeGenSymbols";
 import type THeaderMacro from "./THeaderMacro";
 import type IResolvedSymbols from "./IResolvedSymbols";
 import type IHeaderTypeReading from "./IHeaderTypeReading";
-import type IForeignOrigin from "./IForeignOrigin";
 import type IOverflowBounds from "./IOverflowBounds";
 import type TMacroArgumentCount from "./TMacroArgumentCount";
 import type TMacroArgumentUse from "./TMacroArgumentUse";
@@ -103,10 +104,16 @@ interface IProgram {
 
   /**
    * The symbol declared as `name` directly in `scopePath` ("" for file
-   * scope), found by the identity 3-Declare gave it rather than by an encoded
-   * C name (#2116). Read `.fullyQualifiedCName` from the result.
+   * scope) that `sourceFile` can see, found by the identity 3-Declare gave it
+   * rather than by an encoded C name (#2116). Read `.fullyQualifiedCName` from
+   * the result. It asks for the file because a scope may be reopened in a
+   * file this one never includes, whose members are not here (ADR-030, #2275).
    */
-  memberOf(scopePath: string, name: string): TSymbol | undefined;
+  memberOf(
+    sourceFile: string,
+    scopePath: string,
+    name: string,
+  ): TSymbol | undefined;
 
   /** The settled symbols a file declares. */
   symbolsInFile(sourceFile: string): ReadonlyArray<TSymbol>;
@@ -246,10 +253,21 @@ interface IProgram {
   macroSplitsList(list: string): boolean;
 
   /**
-   * #1881: whether `sourceFile` sees a symbol: any cnx one, and a C/C++ one
-   * only when a header the file includes itself declares it.
+   * ADR-030: whether `sourceFile` sees a symbol: a cnx one that it or a file
+   * in its include closure declares (#2275), and a C/C++ one only when a
+   * header the file includes itself declares it (#1881).
    */
-  seesForeignSymbol(sourceFile: string, symbol: IForeignOrigin): boolean;
+  seesSymbol(sourceFile: string, symbol: TAnySymbol): boolean;
+
+  /**
+   * Where `sourceFile` sees `symbol` declared, or undefined where it does not
+   * (`seesSymbol`). A scope reopened in several files is placed at the file's
+   * own block, else at the first one its includes reach (#2275).
+   */
+  visibleSiteOf(
+    sourceFile: string,
+    symbol: TAnySymbol,
+  ): ISourceSite | undefined;
 
   /**
    * #1881: whether `name` is a header's macro or C/C++ declaration that
@@ -377,7 +395,8 @@ interface IProgram {
   /**
    * ADR-030 / #2019: whether a spelling nothing binds at `at` may be a
    * header's `#define`: the file includes a C or C++ header itself (#1881), and no
-   * declaration of its own would bind the spelling there once closed
+   * declaration of its own would bind the spelling there once closed. Never one
+   * through `this.`, which asks the enclosing scope alone
    */
   mayBeHeaderName(
     sourceFile: string,
@@ -480,8 +499,8 @@ interface IProgram {
 
   /**
    * The function a bare call to `name` means from inside `fromScopePath`
-   * (`""` at file scope), walking current -> parent -> global (ADR-057). A
-   * path that names no scope resolves from the global scope.
+   * (`""` at file scope), walking current -> parent -> global (ADR-057) among
+   * the functions `sourceFile` can see (ADR-030, #2275).
    *
    * It takes the PATH, not a scope, so where a lookup starts is decided here
    * once. The typer (#1698) and the C name a call is emitted under each
@@ -489,7 +508,11 @@ interface IProgram {
    * call is typed by and the name it is emitted under now share one
    * resolution rather than two that agreed.
    */
-  resolveFunction(name: string, fromScopePath: string): IFunctionSymbol | null;
+  resolveFunction(
+    sourceFile: string,
+    name: string,
+    fromScopePath: string,
+  ): IFunctionSymbol | null;
 }
 
 export default IProgram;

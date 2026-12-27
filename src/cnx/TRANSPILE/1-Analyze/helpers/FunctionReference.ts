@@ -18,6 +18,7 @@ import type IFunctionSymbol from "../../../types/symbols/IFunctionSymbol";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TExpressionOf from "../../../types/syntax/TExpressionOf";
 import CallParameter from "../../../utils/CallParameter";
+import VisibleMembers from "../../../utils/VisibleMembers";
 import ExpressionShape from "../../../utils/ExpressionShape";
 import TypeText from "../../../utils/TypeText";
 import invariant from "../../../utils/invariant";
@@ -47,7 +48,7 @@ class FunctionReference {
       const member =
         scopePath === ""
           ? undefined
-          : program.memberOf(scopePath, text.slice("this.".length));
+          : program.memberOf(sourceFile, scopePath, text.slice("this.".length));
       return member === undefined ? [] : [member.fullyQualifiedCName];
     }
     if (text.startsWith("global.")) {
@@ -63,7 +64,7 @@ class FunctionReference {
         text,
         scopePath,
         false,
-        program,
+        VisibleMembers.of({ program, sourceFile }),
       ),
       [text],
     );

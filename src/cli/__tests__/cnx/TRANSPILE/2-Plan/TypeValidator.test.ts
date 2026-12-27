@@ -25,7 +25,6 @@ interface SetupStateOptions {
   callbackTypes?: Map<string, ICallbackTypeInfo>;
   knownFunctions?: Set<string>;
   currentScopePath?: string | null;
-  scopeMembers?: Map<string, Set<string>>;
   currentParameters?: Map<string, TParameterInfo>;
 }
 
@@ -46,11 +45,6 @@ function setupState(options: SetupStateOptions = {}): void {
   }
   if (options.currentScopePath !== undefined) {
     enterScope(state, options.currentScopePath);
-  }
-  if (options.scopeMembers) {
-    for (const [scope, members] of options.scopeMembers) {
-      state.setScopeMembers(scope, members);
-    }
   }
   if (options.currentParameters) {
     state.currentParameters = options.currentParameters;

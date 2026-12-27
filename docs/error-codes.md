@@ -158,7 +158,8 @@ so `global.Nope c;` is not yet diagnosed while `global.Config c;` above `Config`
 Both are reported only where the transpiler knows the file's whole name universe —
 a file including an unparsed C/C++ header keeps the previous permissive behavior, because
 rejecting a type the compiler will supply is a regression while failing to diagnose is
-the status quo.
+the status quo. A value written `this.x` is reported there too: it asks the enclosing scope
+alone, and no header declares a member of a cnx scope.
 
 Both also answer per FILE, not per run (#1398). A value declared in a sibling this file
 never included is undefined here, exactly as a type is — the value check reads the

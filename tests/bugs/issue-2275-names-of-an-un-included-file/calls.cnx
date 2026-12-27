@@ -1,0 +1,24 @@
+// Includes nothing: every call names a function only provider.cnx declares.
+// Each is an E0422, as it is when this file is the entry.
+scope Dev {
+    public u8 callsThis() {
+        return this.helper();
+    }
+
+    public u8 callsBare() {
+        return helper();
+    }
+}
+
+u8 callsGlobal() {
+    return sharedReading();
+}
+
+// Negative control: a function this file declares is called without a word
+u8 ownReading() {
+    return 1;
+}
+
+u8 callsOwn() {
+    return ownReading();
+}

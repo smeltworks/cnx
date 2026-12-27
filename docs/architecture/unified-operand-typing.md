@@ -374,13 +374,13 @@ The walker's three call sites pass the node's position. The emitted names are ex
 
 ### 3.2 Calls
 
-| Shape                                 | Binding                                                                                                                           | Result                                                                                                                    |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Bare `f()`                            | `program.resolveFunction(f, program.scope(frame.scopePath) ?? program.globalScope())` (`IProgram.ts:221`), the rule emission uses | `IFunctionSymbol.returnType`. Fixes G1/#1698, and C02 (a header function no longer answers for the scope's own function). |
-| `this.f()`, `Scope.f()`, `global.f()` | Function symbol by C name                                                                                                         | Return type. Fixes C17; 2.2 types none of these today (`ETR.ts:495`).                                                     |
-| Callback `s.fn()` (ADR-029)           | The current value's `TType` is a callback; `symbolByCName` gives its defining function                                            | Its return type                                                                                                           |
-| `get().v`, `make().fn()`              | The walk continues from every call result                                                                                         | Typed. Fixes C10 and C27 (`OperandTypeResolver.ts:227`) and C28.                                                          |
-| C/C++ function                        | `ForeignTypeFacts.operandType` (§3.5)                                                                                             | Typed foreign result, possibly indeterminate                                                                              |
+| Shape                                 | Binding                                                                                | Result                                                                                                                    |
+| ------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Bare `f()`                            | `program.resolveFunction(sourceFile, f, frame.scopePath)`, the rule emission uses      | `IFunctionSymbol.returnType`. Fixes G1/#1698, and C02 (a header function no longer answers for the scope's own function). |
+| `this.f()`, `Scope.f()`, `global.f()` | Function symbol by C name                                                              | Return type. Fixes C17; 2.2 types none of these today (`ETR.ts:495`).                                                     |
+| Callback `s.fn()` (ADR-029)           | The current value's `TType` is a callback; `symbolByCName` gives its defining function | Its return type                                                                                                           |
+| `get().v`, `make().fn()`              | The walk continues from every call result                                              | Typed. Fixes C10 and C27 (`OperandTypeResolver.ts:227`) and C28.                                                          |
+| C/C++ function                        | `ForeignTypeFacts.operandType` (§3.5)                                                  | Typed foreign result, possibly indeterminate                                                                              |
 
 ### 3.3 Casts, literals, ternaries, unary operators, shifts, Boolean-valued sub-expressions
 

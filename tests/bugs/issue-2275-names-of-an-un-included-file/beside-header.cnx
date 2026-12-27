@@ -1,0 +1,39 @@
+// Includes a C header, whose macros cnx cannot list. No header declares a member
+// of a scope, so each `this.` name that only provider.cnx, or nothing, declares
+// is an E0427 here as in values.cnx.
+#include "board.h"
+
+scope Dev {
+    mut u8 mine <- 0;
+    mut u8[this.BOARD_LEVEL] sized;
+
+    public u8 reads() {
+        return this.level;
+    }
+
+    public void writes() {
+        this.level <- 3;
+    }
+
+    public u8 readsWhatNothingDeclares() {
+        return this.nothing;
+    }
+
+    public u8 selects(u8 value) {
+        switch (value) {
+            case this.LIMIT {
+                return 1;
+            }
+            default {
+                return 2;
+            }
+        }
+        return 0;
+    }
+
+    // Negative control: a bare name may be the header's macro, and here it is
+    public u8 readsMacro() {
+        mine <- BOARD_LEVEL;
+        return this.mine;
+    }
+}

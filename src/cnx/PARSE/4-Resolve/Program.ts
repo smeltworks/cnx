@@ -44,6 +44,10 @@ import ScopeFunctions from "./ScopeFunctions";
 import type TRunTarget from "../../types/TRunTarget";
 import invariant from "../../utils/invariant";
 import emittedLocalName from "../../utils/emittedLocalName";
+import type TMemberLookup from "../../types/TMemberLookup";
+import type TAnySymbol from "../../types/symbols/TAnySymbol";
+import type ISourceSite from "../../types/ISourceSite";
+import BindingSite from "../../utils/BindingSite";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type TType from "../../types/TType";
 import type TDefinedAt from "../../utils/types/TDefinedAt";
@@ -104,6 +108,7 @@ import type TEnumMemberValue from "../../types/TEnumMemberValue";
 import type TSettledConst from "../../types/TSettledConst";
 import type THeaderMacro from "../../types/THeaderMacro";
 import OverflowBounds from "../../utils/OverflowBounds";
+import ScopeUtils from "../../utils/ScopeUtils";
 import type IOverflowBounds from "../../types/IOverflowBounds";
 import type IMemberMacros from "../../types/IMemberMacros";
 import type TMacroArgumentCount from "../../types/TMacroArgumentCount";
@@ -184,7 +189,6 @@ type TSettleInputs = Pick<
   IProgramInputs,
   | "foreign"
   | "visibility"
-  | "registry"
   | "filesIncludingForeignHeaders"
   | "headerPathsByFile"
   | "symbolTable"
@@ -277,11 +281,27 @@ class Program {
       framesByFile,
       symbolsByCName,
       symbolsByIdentity,
-      registry,
       foreignNames,
       foreignNamesByFile,
       foreignValues,
       visibleFiles,
+    };
+    // ADR-030: visibility is per file for a cnx symbol as for a header's. The
+    // first is seen through the file's include closure, the second only
+    // where the file includes the header itself (#1881, #2275)
+    const visibleSiteOf = (
+      sourceFile: string,
+      symbol: TAnySymbol,
+    ): ISourceSite | undefined => {
+      if (symbol.sourceLanguage === ESourceLanguage.Cnx) {
+        return Program.siteAmong(
+          Program.closureOf(visibleFiles, sourceFile),
+          symbol,
+        );
+      }
+      return settled.fileFacts.seesForeignSymbol(sourceFile, symbol)
+        ? BindingSite.ofSymbol(symbol)
+        : undefined;
     };
     const knownEnums = Program.deriveKnownEnums(symbolsByFile);
     const externalStructFields =
@@ -337,9 +357,13 @@ class Program {
         knownForeign: boolean,
       ) => settled.readHeaderTypeIn(sourceFile)(name, knownForeign),
       symbolByCName: (cName: string): TSymbol | undefined =>
-        symbolsByCName.get(cName),
-      memberOf: (scopePath: string, name: string): TSymbol | undefined =>
-        symbolsByIdentity.get(Program.identityKey(scopePath, name)),
+        symbolsByCName.get(cName)?.[0],
+      memberOf: (
+        sourceFile: string,
+        scopePath: string,
+        name: string,
+      ): TSymbol | undefined =>
+        Program.visibleMemberIn(bound, sourceFile, scopePath, name),
       qualifiedTypeName: (sourceFile: string, written: string): string =>
         fileFacts.qualifiedTypeName(sourceFile, written),
       isCallbackType: (sourceFile: string, cName: string): boolean =>
@@ -353,6 +377,7 @@ class Program {
         if (inFile === undefined) {
           inFile = Program.scopeTypeIn(
             symbolsByIdentity,
+            visibleFiles,
             isScopeTypeVisibleFrom,
             sourceFile,
           );
@@ -430,7 +455,12 @@ class Program {
       // A macro of a compile that could not be read may stand in any list
       macroSplitsList: (list: string): boolean =>
         foreign.macrosUnread.size > 0 || splitsList(list),
-      seesForeignSymbol: settled.fileFacts.seesForeignSymbol,
+      seesSymbol: (sourceFile: string, symbol: TAnySymbol): boolean =>
+        visibleSiteOf(sourceFile, symbol) !== undefined,
+      visibleSiteOf: (
+        sourceFile: string,
+        symbol: TAnySymbol,
+      ): ISourceSite | undefined => visibleSiteOf(sourceFile, symbol),
       hidesHeaderName: settled.fileFacts.hidesHeaderName,
       headerMacrosUnread: (sourceFile: string): boolean =>
         foreign.macrosUnread.has(sourceFile),
@@ -557,22 +587,11 @@ class Program {
       scopePathOf: (name: string): string =>
         registry?.scopePathOf(name) ?? name,
       resolveFunction: (
+        sourceFile: string,
         name: string,
         fromScopePath: string,
-      ): IFunctionSymbol | null => {
-        const found =
-          registry?.resolveFunction(
-            name,
-            registry.getScope(fromScopePath) ?? registry.getGlobalScope(),
-          ) ?? null;
-        if (found === null) return null;
-        // #1209: the registry holds 1.3's function; the program answers with
-        // the one 1.4 settled, whose `u8[SIZE]` return is sized
-        const settled = symbolsByIdentity.get(
-          Program.identityKey(found.scopePath, found.name),
-        );
-        return settled?.kind === "function" ? settled : found;
-      },
+      ): IFunctionSymbol | null =>
+        Program.visibleFunctionFrom(bound, sourceFile, name, fromScopePath),
     });
   }
 
@@ -603,7 +622,6 @@ class Program {
   ): ISettledFiles {
     const foreign = inputs.foreign ?? NO_FOREIGN;
     const visibility = inputs.visibility ?? NO_VISIBILITY;
-    const registry = inputs.registry ?? null;
 
     // Each derivation is its own step, in dependency order: the scope types
     // each file can see settle the types, settled types yield const values,
@@ -651,8 +669,7 @@ class Program {
       sourceFile: string,
       symbol: IForeignOrigin,
     ): boolean =>
-      symbol.sourceLanguage === ESourceLanguage.Cnx ||
-      (headerPathsByFile.get(sourceFile)?.has(symbol.sourceFile) ?? false);
+      headerPathsByFile.get(sourceFile)?.has(symbol.sourceFile) ?? false;
     const hidesHeaderName = (sourceFile: string, name: string): boolean => {
       if (seesHeaderMacro(sourceFile, name)) return false;
       const declared = (headers?.getOverloadsByCName(name) ?? []).filter(
@@ -698,6 +715,7 @@ class Program {
     };
     const settledByFile = Program.settleEveryFile(
       files,
+      visibleFiles,
       isScopeTypeVisibleFrom,
       opaqueTypes,
       settlesAsCallback,
@@ -720,7 +738,6 @@ class Program {
       ),
       symbolsByCName: Program.indexByCName(settledByFile),
       symbolsByIdentity: Program.indexByIdentity(settledByFile),
-      registry,
       foreignNames,
       foreignNamesByFile,
       foreignValues,
@@ -745,9 +762,12 @@ class Program {
         LexicalFrames.settle(
           file.lexicalScopes,
           Program.scopeTypeCNameIn(
-            declared.symbolsByIdentity,
-            isScopeTypeVisibleFrom,
-            file.sourceFile,
+            Program.scopeTypeIn(
+              declared.symbolsByIdentity,
+              visibleFiles,
+              isScopeTypeVisibleFrom,
+              file.sourceFile,
+            ),
           ),
           (name, settled) =>
             ConstantNames.valueOf(
@@ -1101,7 +1121,7 @@ class Program {
    * The kind of cnx symbol a C name is, where a file can see it. A function
    * there makes that name, written as a type, a callback (ADR-029, #1984); a
    * struct, enum, bitmap or register makes it cnx's type and no header's
-   * (#2531). Seen the way the binder sees a declaration (`visibleByCName`),
+   * (#2531). Seen the way the binder sees a declaration (`visibleIn`),
    * since a type crosses the include boundary on the same terms as its
    * declaration.
    */
@@ -1113,8 +1133,7 @@ class Program {
       new Map(files.map((file) => [file.sourceFile, file.symbols])),
     );
     return (sourceFile, cName) =>
-      Program.visibleByCName(declaredByCName, visibleFiles, sourceFile, cName)
-        ?.kind;
+      Program.visibleIn(declaredByCName, visibleFiles, sourceFile, cName)?.kind;
   }
 
   /**
@@ -1131,6 +1150,7 @@ class Program {
    */
   private static settleEveryFile(
     files: ReadonlyArray<IFileSymbols>,
+    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
     isScopeTypeVisibleFrom: (
       sourceFile: string,
       qualifiedName: string,
@@ -1149,9 +1169,12 @@ class Program {
         DeferredTypes.settle(
           file.symbols,
           Program.scopeTypeCNameIn(
-            declaredByIdentity,
-            isScopeTypeVisibleFrom,
-            file.sourceFile,
+            Program.scopeTypeIn(
+              declaredByIdentity,
+              visibleFiles,
+              isScopeTypeVisibleFrom,
+              file.sourceFile,
+            ),
           ),
           (typeName) => opaqueTypes.has(typeName),
           (cName) => isFunctionVisibleFrom(file.sourceFile, cName),
@@ -1455,7 +1478,7 @@ class Program {
       spelling: where.spelling,
       at: where.at,
     });
-    const symbol = facts.symbolsByCName.get(enumCName);
+    const symbol = facts.symbolsByCName.get(enumCName)?.[0];
     const index =
       symbol?.kind === "enum" ? [...symbol.members.keys()].indexOf(member) : -1;
     if (index < 0) return without("undeclaredMember");
@@ -1878,13 +1901,31 @@ class Program {
     scopePath: string,
     name: string,
   ): TSymbol | undefined {
-    const symbol = facts.symbolsByIdentity.get(
+    return Program.visibleIn(
+      facts.symbolsByIdentity,
+      facts.visibleFiles,
+      sourceFile,
       Program.identityKey(scopePath, name),
     );
-    return symbol !== undefined &&
-      facts.visibleFiles.get(sourceFile)?.has(symbol.sourceFile)
-      ? symbol
-      : undefined;
+  }
+
+  /** The function `name` means from `scopePath` outward, among visible files */
+  private static visibleFunctionFrom(
+    facts: IBindingFacts,
+    sourceFile: string,
+    name: string,
+    scopePath: string,
+  ): IFunctionSymbol | null {
+    const member = Program.visibleMemberIn(facts, sourceFile, scopePath, name);
+    if (member?.kind === "function") return member;
+    return ScopeUtils.isGlobalScopePath(scopePath)
+      ? null
+      : Program.visibleFunctionFrom(
+          facts,
+          sourceFile,
+          name,
+          ScopeUtils.parentOf(scopePath),
+        );
   }
 
   private static visibleSymbolIn(
@@ -1892,7 +1933,7 @@ class Program {
     sourceFile: string,
     cName: string,
   ): TSymbol | undefined {
-    return Program.visibleByCName(
+    return Program.visibleIn(
       facts.symbolsByCName,
       facts.visibleFiles,
       sourceFile,
@@ -1900,17 +1941,56 @@ class Program {
     );
   }
 
-  private static visibleByCName(
-    symbolsByCName: ReadonlyMap<string, TSymbol>,
+  /** `sourceFile` and every file it includes, however far; it is a file of this program */
+  private static closureOf(
     visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
     sourceFile: string,
-    cName: string,
+  ): ReadonlySet<string> {
+    const files = visibleFiles.get(sourceFile);
+    invariant(files, `${sourceFile} is a file of this program`);
+    return files;
+  }
+
+  /**
+   * ADR-030: where a file's include closure `files` declares `symbol`, or
+   * undefined where it does not. The one test of whether a file sees a cnx
+   * symbol. A scope reopened in several files is one symbol, seen through any
+   * of its blocks (#2275); it is placed at the first block of the closure,
+   * which starts with the file itself and follows its includes, so the order
+   * the run declares files in decides nothing.
+   */
+  private static siteAmong(
+    files: ReadonlySet<string>,
+    symbol: TSymbol,
+  ): ISourceSite | undefined {
+    if (symbol.kind !== "scope") {
+      return files.has(symbol.sourceFile)
+        ? BindingSite.ofSymbol(symbol)
+        : undefined;
+    }
+    const blocks = [...symbol.declarationSites.values()];
+    for (const file of files) {
+      const block = blocks.find((site) => site.sourcePath === file);
+      if (block !== undefined) return block;
+    }
+    return undefined;
+  }
+
+  /**
+   * ADR-030: the symbol `key` finds in `index`, where `sourceFile` or a file
+   * in its include closure declares it. Every lookup of a cnx declaration for
+   * a file is this one, by C name or by identity.
+   */
+  private static visibleIn(
+    index: ReadonlyMap<string, readonly TSymbol[]>,
+    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
+    sourceFile: string,
+    key: string,
   ): TSymbol | undefined {
-    const symbol = symbolsByCName.get(cName);
-    return symbol !== undefined &&
-      visibleFiles.get(sourceFile)?.has(symbol.sourceFile)
-      ? symbol
-      : undefined;
+    const files = Program.closureOf(visibleFiles, sourceFile);
+    return index
+      .get(key)
+      ?.find((symbol) => Program.siteAmong(files, symbol) !== undefined);
   }
 
   /**
@@ -1991,12 +2071,10 @@ class Program {
     if (local) {
       return { kind: "local", declaration: local, scopePath };
     }
-    const symbol = facts.symbolsByIdentity.get(
-      Program.identityKey(scopePath, name),
-    );
-    return symbol?.kind === "variable" && symbol.sourceFile === sourceFile
-      ? { kind: "variable", symbol }
-      : null;
+    const symbol = facts.symbolsByIdentity
+      .get(Program.identityKey(scopePath, name))
+      ?.find((declared) => declared.sourceFile === sourceFile);
+    return symbol?.kind === "variable" ? { kind: "variable", symbol } : null;
   }
 
   /** Whether a variable of `sourceFile` has not closed its declaration at `at` */
@@ -2049,7 +2127,8 @@ class Program {
    * header's `#define`, which reaches no symbol table: the file includes a C
    * or C++ header, and no declaration of the file would bind it there were
    * it closed. One that would is cnx's, and not defined yet (E0427). #1881:
-   * nor may it be a header name the file cannot see.
+   * nor may it be a header name the file cannot see. `this.x` asks the
+   * enclosing scope alone, and no header declares a member of a cnx scope.
    */
   private static mayBeHeaderName(
     facts: IBindingFacts,
@@ -2060,6 +2139,7 @@ class Program {
     at: TPosition,
   ): boolean {
     return (
+      root !== "this" &&
       files.includesForeignHeader(sourceFile) &&
       !files.hidesHeaderName(sourceFile, name) &&
       !Program.isUnclosedAt(facts, sourceFile, root, name, at)
@@ -2111,7 +2191,7 @@ class Program {
     const declared = (cName: string): TValueBinding | null =>
       boundTo(visibleSymbol(cName));
     const scope = (): TValueBinding | null =>
-      facts.registry?.getScope(name)
+      visibleMember("", name)?.kind === "scope"
         ? { kind: "scope", scopePath: name }
         : null;
     const foreign = (): TValueBinding | null =>
@@ -2299,15 +2379,21 @@ class Program {
    * `IProgram.scopeTypeOf`, so none of them encodes a name to ask about.
    */
   private static scopeTypeIn(
-    byIdentity: ReadonlyMap<string, TSymbol>,
+    byIdentity: ReadonlyMap<string, readonly TSymbol[]>,
+    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
     isScopeTypeVisibleFrom: (
       sourceFile: string,
       qualifiedName: string,
     ) => boolean,
     sourceFile: string,
-  ): (scopePath: string, name: string) => TSymbol | undefined {
+  ): TMemberLookup {
     return (scopePath, name) => {
-      const member = byIdentity.get(Program.identityKey(scopePath, name));
+      const member = Program.visibleIn(
+        byIdentity,
+        visibleFiles,
+        sourceFile,
+        Program.identityKey(scopePath, name),
+      );
       return member !== undefined &&
         isScopeTypeVisibleFrom(sourceFile, member.fullyQualifiedCName)
         ? member
@@ -2317,18 +2403,8 @@ class Program {
 
   /** `scopeTypeIn`'s answer as the C name 3-Declare stored on the type */
   private static scopeTypeCNameIn(
-    byIdentity: ReadonlyMap<string, TSymbol>,
-    isScopeTypeVisibleFrom: (
-      sourceFile: string,
-      qualifiedName: string,
-    ) => boolean,
-    sourceFile: string,
+    scopeTypeOf: TMemberLookup,
   ): (scopePath: string, name: string) => string | undefined {
-    const scopeTypeOf = Program.scopeTypeIn(
-      byIdentity,
-      isScopeTypeVisibleFrom,
-      sourceFile,
-    );
     return (scopePath, name) =>
       scopeTypeOf(scopePath, name)?.fullyQualifiedCName;
   }
@@ -2345,12 +2421,24 @@ class Program {
    */
   private static indexByIdentity(
     symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
-  ): Map<string, TSymbol> {
-    const index = new Map<string, TSymbol>();
+  ): Map<string, readonly TSymbol[]> {
+    return Program.indexBy(symbolsByFile, (symbol) =>
+      Program.identityKey(symbol.scopePath, symbol.name),
+    );
+  }
+
+  /** Every declaration under its key, in the order the files were declared */
+  private static indexBy(
+    symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
+    keyOf: (symbol: TSymbol) => string,
+  ): Map<string, readonly TSymbol[]> {
+    const index = new Map<string, TSymbol[]>();
     for (const symbols of symbolsByFile.values()) {
       for (const symbol of symbols) {
-        const key = Program.identityKey(symbol.scopePath, symbol.name);
-        if (!index.has(key)) index.set(key, symbol);
+        const key = keyOf(symbol);
+        const declared = index.get(key);
+        if (declared === undefined) index.set(key, [symbol]);
+        else declared.push(symbol);
       }
     }
     return index;
@@ -2378,16 +2466,11 @@ class Program {
 
   private static indexByCName(
     symbolsByFile: ReadonlyMap<string, ReadonlyArray<TSymbol>>,
-  ): Map<string, TSymbol> {
-    const symbolsByCName = new Map<string, TSymbol>();
-    for (const symbols of symbolsByFile.values()) {
-      for (const symbol of symbols) {
-        if (!symbolsByCName.has(symbol.fullyQualifiedCName)) {
-          symbolsByCName.set(symbol.fullyQualifiedCName, symbol);
-        }
-      }
-    }
-    return symbolsByCName;
+  ): Map<string, readonly TSymbol[]> {
+    return Program.indexBy(
+      symbolsByFile,
+      (symbol) => symbol.fullyQualifiedCName,
+    );
   }
 
   /**

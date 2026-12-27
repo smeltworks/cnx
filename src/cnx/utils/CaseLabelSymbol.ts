@@ -1,4 +1,6 @@
-import type IProgram from "../types/IProgram";
+import type ITypingContext from "../types/ITypingContext";
+import type TMemberLookup from "../types/TMemberLookup";
+import VisibleMembers from "./VisibleMembers";
 import type TSymbol from "../types/symbols/TSymbol";
 import type IEnumMemberSymbol from "../types/symbols/IEnumMemberSymbol";
 
@@ -10,27 +12,27 @@ import type IEnumMemberSymbol from "../types/symbols/IEnumMemberSymbol";
  */
 class CaseLabelSymbol {
   static of(
-    program: Pick<IProgram, "symbolByCName" | "memberOf">,
+    context: Pick<ITypingContext, "program" | "sourceFile">,
     headCName: string,
     rest: readonly string[],
   ): TSymbol | IEnumMemberSymbol | undefined {
     let named: TSymbol | IEnumMemberSymbol | undefined =
-      program.symbolByCName(headCName);
+      context.program.symbolByCName(headCName);
     for (const name of rest) {
-      named = CaseLabelSymbol.memberOf(program, named, name);
+      named = CaseLabelSymbol.memberOf(VisibleMembers.of(context), named, name);
     }
     return named;
   }
 
   /** ADR-016: a scope's members are found by its path, an enum's by name */
   private static memberOf(
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
     owner: TSymbol | IEnumMemberSymbol | undefined,
     name: string,
   ): TSymbol | IEnumMemberSymbol | undefined {
     switch (owner?.kind) {
       case "scope":
-        return program.memberOf(owner.cnxScopedName, name);
+        return memberOf(owner.cnxScopedName, name);
       case "enum":
         return owner.members.get(name);
       default:

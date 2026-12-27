@@ -4,12 +4,12 @@
  * Issue #63: Validation logic separated for independent testing
  */
 import OperandTyper from "../../utils/OperandTyper";
+import VisibleMembers from "../../utils/VisibleMembers";
 import type TValueBinding from "../../types/TValueBinding";
 import type ISourcePosition from "../../utils/types/ISourcePosition";
 import BindingSite from "../../utils/BindingSite";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 // SonarCloud S3776: Extracted literal parsing to reduce complexity
-import invariant from "../../utils/invariant";
 import PositionFreeScopeMember from "../../utils/PositionFreeScopeMember";
 import type TranspileState from "../TranspileState";
 
@@ -198,27 +198,15 @@ class TypeValidator {
     currentScopePath: string,
     state: TranspileState,
   ): string | null {
-    // #1295: getScopeMembers is keyed by the scope's dotted source path.
     // Its variables and functions were answered above, from the binding
     // (#1760 review); one the binder skipped is not there yet (#1643).
-    if (
-      PositionFreeScopeMember.is(
-        state.getScopeMembers(currentScopePath),
-        currentScopePath,
-        identifier,
-        state.typingContext().program,
-      )
-    ) {
-      const member = state
-        .typingContext()
-        .program.memberOf(currentScopePath, identifier);
-      invariant(
-        member !== undefined,
-        "a position-free scope member is declared",
-      );
-      return member.fullyQualifiedCName;
-    }
-    return null;
+    const member = VisibleMembers.of(state.typingContext())(
+      currentScopePath,
+      identifier,
+    );
+    return PositionFreeScopeMember.is(member)
+      ? member.fullyQualifiedCName
+      : null;
   }
 
   private static _isDeclaredInScope(

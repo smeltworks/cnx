@@ -133,7 +133,6 @@ export default class CodeGenerator implements IOrchestrator {
       headerOwnsTypeDefinitions:
         this.state.declarationPlan().headerOwnsTypeDefinitions, // #369/#1450
       // Issue #644: Postfix expression state
-      scopeMembers: this.state.getAllScopeMembers(),
       mainArgsName: this.state.mainArgsName,
       floatBitShadows: this.state.floatBitShadows,
       floatShadowCurrent: this.state.floatShadowCurrent,

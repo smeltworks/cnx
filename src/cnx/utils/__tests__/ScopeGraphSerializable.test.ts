@@ -44,7 +44,7 @@ beforeEach(() => {
 
 describe("the symbol graph is serializable (#1298)", () => {
   it("encodes the global scope without exhausting the stack", () => {
-    const global = registry.getGlobalScope();
+    const global = registry.getScope("")!;
     expect(() => JsonCodec.encode(global)).not.toThrow();
   });
 
