@@ -70,6 +70,13 @@ async function of(
       probes,
     );
     const result = await transpiler.transpile({ kind: "files" });
+    // cnx writes a file that the fixture includes from another folder beside
+    // that file's source, whatever the output folder is. No generated file
+    // stays under `tests/`.
+    for (const written of result.outputFiles) {
+      if (!resolve(written).startsWith(outDir))
+        rmSync(written, { force: true });
+    }
     return {
       sites: result.adrSites ?? [],
       errors: result.errors,

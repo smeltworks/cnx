@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 
 import FileScanner from "../utils/FileScanner";
-import FixtureFiles from "../headers/FixtureFiles";
+import FixtureFiles from "./FixtureFiles";
 
 const rootDir = join(__dirname, "..", "..");
 const testsDir = join(rootDir, "tests");
@@ -36,7 +36,16 @@ function readSource(path: string): string {
   return text;
 }
 
-/** Every file under `tests/` the transpiler wrote or a snapshot of one. */
+function isThere(path: string): boolean {
+  try {
+    readSource(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Every C or C++ file under `tests/`: hand-written, generated or a snapshot. */
 function transpilerArtifacts(): string[] {
   const found: string[] = [];
   for (const suffix of [".c", ".h", ".cpp", ".hpp"]) {
@@ -60,14 +69,7 @@ describe("snapshots and generated files match their fixture's mode (#1149)", () 
   it("has no file for a mode its fixture excludes", () => {
     const orphans: string[] = [];
     for (const artifact of artifacts) {
-      const source = FixtureFiles.sourceOf(artifact, (candidate) => {
-        try {
-          readSource(candidate);
-          return true;
-        } catch {
-          return false;
-        }
-      });
+      const source = FixtureFiles.sourceOf(artifact, isThere);
       if (source === null) continue; // hand-written, or vendored
       if (FixtureFiles.isModeOrphan(artifact, readSource(source))) {
         orphans.push(artifact.slice(rootDir.length + 1));
@@ -77,33 +79,20 @@ describe("snapshots and generated files match their fixture's mode (#1149)", () 
     expect(orphans).toEqual([]);
   });
 
-  it("has no generated file whose fixture no longer exists (#1322)", () => {
-    // The check above returns early when it can find no source for an artifact,
-    // reading that as "hand-written, or vendored". A generated file whose
-    // fixture was DELETED or MOVED looks identical from there, so it was passed
-    // over -- and such a file is never regenerated and never compared, which is
-    // the same dead-snapshot state #1149 removed 90 of.
-    //
-    // It happened while moving fixtures into `tests/adr-017/`: two
-    // `.test.c`/`.test.h` pairs stayed behind in `tests/enum/` and were
-    // committed, with the suite green and no gate saying otherwise.
-    //
-    // The rule needs no mode reasoning: a file called `X.test.c` exists only
-    // because `X.test.cnx` was transpiled, so the fixture has to be there. A
-    // helper's artifact is `X.c` from `X.cnx` and is untouched by this.
-    const stranded = artifacts
-      .filter((artifact) => /\.test\.(c|h|cpp|hpp)$/.test(artifact))
-      .filter((artifact) => {
-        const fixture = artifact.replace(/\.test\.(c|h|cpp|hpp)$/, ".test.cnx");
-        try {
-          readSource(fixture);
-          return false;
-        } catch {
-          return true;
-        }
-      })
+  it("has no generated file beside the `.cnx` it comes from", () => {
+    // The test runner writes below `.cnx/tests/`, so a generated file under
+    // `tests/` is one that somebody's own run of cnx left. No run writes it
+    // again and none compares it: it is the dead copy that #1149 and #1322
+    // were about. `X.test.c` can only come from `X.test.cnx`, there or not.
+    const generated = artifacts
+      .filter((artifact) => !/\.expected\.(c|h|cpp|hpp)$/.test(artifact))
+      .filter(
+        (artifact) =>
+          /\.test\.(c|h|cpp|hpp)$/.test(artifact) ||
+          FixtureFiles.sourceOf(artifact, isThere) !== null,
+      )
       .map((artifact) => artifact.slice(rootDir.length + 1));
 
-    expect(stranded).toEqual([]);
+    expect(generated).toEqual([]);
   });
 });

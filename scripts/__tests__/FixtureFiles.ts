@@ -1,13 +1,13 @@
 /**
  * Which `.cnx` a file under `tests/` came from, and which mode it belongs to.
  *
- * #1449: which files `headers:standalone:check` is entitled to compile, and
- * #1149: which files exist for a mode their fixture excludes.
+ * #1149: which files exist for a mode their fixture excludes, and which are
+ * generated files beside their source, where the test runner writes none. The
+ * guards that ask are `snapshot-modes.test.ts`'s.
  *
- * Separated from the check itself, and injected rather than reading the disk,
- * because this is the half with a bug history and it fails SILENTLY. A wrong
- * answer here does not make the gate red -- it makes it compile the wrong set,
- * which looks exactly like compiling the right one.
+ * Injected rather than reading the disk, because this is the half with a bug
+ * history and it fails SILENTLY: a wrong answer here does not make a guard
+ * red, it makes it look at the wrong set of files.
  *
  * The first version conflated the two output shapes and picked up hand-written
  * INPUT as though the transpiler had produced it: `comprehensive-cpp.hpp` is a

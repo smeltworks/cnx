@@ -1,5 +1,11 @@
-import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
@@ -96,11 +102,37 @@ class TestBuilder {
       const errors = said.slice(Math.max(0, said.search(/^Error: /m)));
       return TestBuilder.ofAll(program, `cnx refused it:\n${errors}`);
     }
+    const strays = TestBuilder.strays(program, stdout);
+    if (strays.length > 0) {
+      for (const stray of strays) rmSync(stray, { force: true });
+      const names = strays.map((stray) => TestList.nameOf(stray)).join(", ");
+      return TestBuilder.ofAll(
+        program,
+        `cnx wrote ${names} beside its source. A file that a test with a program of its own includes has to be in the test's folder, or below it`,
+      );
+    }
     // A test that names another target would silently move them all to it
     const target = /^Target: (\S+) /m.exec(stdout)?.[1];
     return target === program.target
       ? null
       : TestBuilder.ofAll(program, `cnx transpiled it for ${target}`);
+  }
+
+  /**
+   * The files that cnx wrote outside the program's folder. It writes a file
+   * that is not below the folder of the entry beside that file's source,
+   * whatever the output folder is, and no run may leave a file under `tests/`.
+   */
+  private static strays(program: IProgram, stdout: string): string[] {
+    const listed = /^Generated \d+ output files?:\n((?: {2}.+\n?)*)/m.exec(
+      stdout,
+    );
+    return (listed?.[1] ?? "")
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line !== "")
+      .map((line) => resolve(line))
+      .filter((file) => !file.startsWith(program.output + sep));
   }
 
   /** What is generated for a file is what is expected, on every target. */
