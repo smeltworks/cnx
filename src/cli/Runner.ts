@@ -25,8 +25,9 @@ class Runner {
   /**
    * Execute the transpiler with the given configuration
    * @param config - CLI configuration
+   * @returns the exit code
    */
-  static async execute(config: ICliConfig): Promise<void> {
+  static async execute(config: ICliConfig): Promise<number> {
     const resolvedInput = resolve(config.input);
     const { outDir, explicitOutputFile } = this._determineOutputPath(
       config,
@@ -64,7 +65,7 @@ class Runner {
     this._renameOutputIfNeeded(result, explicitOutputFile);
 
     ResultPrinter.print(result);
-    process.exit(result.success ? 0 : 1);
+    return result.success ? 0 : 1;
   }
 
   /**

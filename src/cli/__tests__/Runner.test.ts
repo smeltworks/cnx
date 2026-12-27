@@ -30,7 +30,6 @@ describe("Runner", () => {
   let consoleLogSpy: ReturnType<typeof vi.spyOn>;
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let processExitSpy: any;
   let mockConfig: ICliConfig;
   let mockTranspilerInstance: { transpile: ReturnType<typeof vi.fn> };
 
@@ -38,9 +37,6 @@ describe("Runner", () => {
     vi.clearAllMocks();
     consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    processExitSpy = vi.spyOn(process, "exit").mockImplementation((code) => {
-      throw new Error(`process.exit(${code})`);
-    });
 
     // Default config
     mockConfig = {
@@ -80,14 +76,11 @@ describe("Runner", () => {
   afterEach(() => {
     consoleLogSpy.mockRestore();
     consoleErrorSpy.mockRestore();
-    processExitSpy.mockRestore();
   });
 
   describe("execute", () => {
     it("resolves input and runs transpiler", async () => {
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
       expect(Transpiler).toHaveBeenCalled();
       expect(mockTranspilerInstance.transpile).toHaveBeenCalled();
@@ -97,9 +90,7 @@ describe("Runner", () => {
     it("passes include paths to Transpiler", async () => {
       mockConfig.includeDirs = ["/extra/include"];
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
       const transpilerCall = vi.mocked(Transpiler).mock.calls[0][0];
       expect(transpilerCall.includeDirs).toEqual(["/extra/include"]);
@@ -114,9 +105,7 @@ describe("Runner", () => {
         isDirectory: () => true,
       } as fs.Stats);
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
       const transpilerCall = vi.mocked(Transpiler).mock.calls[0][0];
       expect(transpilerCall.outDir).toBe("build/");
@@ -125,9 +114,7 @@ describe("Runner", () => {
     it("uses same directory as input when no output specified", async () => {
       mockConfig.outputPath = "";
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
       const transpilerCall = vi.mocked(Transpiler).mock.calls[0][0];
       // outDir should be dirname of resolved input
@@ -143,9 +130,7 @@ describe("Runner", () => {
         errors: [],
       });
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
       // #1653: 3.1 Write creates the destination's directory, then moves the
       // file into it. Mocked, or the test makes a real ./output/ (#1826 review).
@@ -180,9 +165,7 @@ describe("Runner", () => {
         isDirectory: () => true,
       } as fs.Stats);
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
       const transpilerCall = vi.mocked(Transpiler).mock.calls[0][0];
       expect(transpilerCall.cppRequired).toBe(true);
@@ -200,9 +183,7 @@ describe("Runner", () => {
         errors: [],
       });
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
     });
 
     it("exits with 1 on failure", async () => {
@@ -212,9 +193,7 @@ describe("Runner", () => {
         errors: ["Some error"],
       });
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(1)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(1);
     });
 
     it("doesn't rename when generated file matches explicit path", async () => {
@@ -226,9 +205,7 @@ describe("Runner", () => {
         errors: [],
       });
 
-      await expect(Runner.execute(mockConfig)).rejects.toThrow(
-        "process.exit(0)",
-      );
+      await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
       expect(fs.renameSync).not.toHaveBeenCalled();
     });
@@ -248,9 +225,7 @@ describe("Runner", () => {
           files: [{ sourcePath: "/project/src/led.cnx" }],
         });
 
-        await expect(Runner.execute(mockConfig)).rejects.toThrow(
-          "process.exit(0)",
-        );
+        await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
         expect(consoleLogSpy).toHaveBeenCalledWith(
           expect.stringContaining("Scanning main.cpp for cnx includes..."),
@@ -281,9 +256,7 @@ describe("Runner", () => {
           files: [],
         });
 
-        await expect(Runner.execute(mockConfig)).rejects.toThrow(
-          /process.exit/,
-        );
+        await expect(Runner.execute(mockConfig)).resolves.toBe(1);
 
         expect(consoleLogSpy).not.toHaveBeenCalledWith(
           expect.stringContaining("To get started"),
@@ -307,9 +280,7 @@ describe("Runner", () => {
           ],
         });
 
-        await expect(Runner.execute(mockConfig)).rejects.toThrow(
-          /process.exit/,
-        );
+        await expect(Runner.execute(mockConfig)).resolves.toBe(1);
 
         expect(consoleLogSpy).toHaveBeenCalledWith(
           expect.stringContaining("Found 2 cnx source file(s)"),
@@ -327,9 +298,7 @@ describe("Runner", () => {
           files: [],
         });
 
-        await expect(Runner.execute(mockConfig)).rejects.toThrow(
-          /process.exit/,
-        );
+        await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
         expect(consoleLogSpy).toHaveBeenCalledWith(
           expect.stringContaining("To get started"),
@@ -348,9 +317,7 @@ describe("Runner", () => {
           ],
         });
 
-        await expect(Runner.execute(mockConfig)).rejects.toThrow(
-          "process.exit(0)",
-        );
+        await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
         expect(consoleLogSpy).toHaveBeenCalledWith(
           expect.stringContaining("Found 2 cnx source file(s)"),
@@ -372,9 +339,7 @@ describe("Runner", () => {
           files: [],
         });
 
-        await expect(Runner.execute(mockConfig)).rejects.toThrow(
-          "process.exit(0)",
-        );
+        await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
         expect(consoleLogSpy).toHaveBeenCalledWith(
           expect.stringContaining("No cnx files found"),
@@ -400,9 +365,7 @@ describe("Runner", () => {
           files: [{ sourcePath: "/project/src/main.cnx" }],
         });
 
-        await expect(Runner.execute(mockConfig)).rejects.toThrow(
-          "process.exit(0)",
-        );
+        await expect(Runner.execute(mockConfig)).resolves.toBe(0);
 
         expect(consoleLogSpy).not.toHaveBeenCalledWith(
           expect.stringContaining("Scanning"),

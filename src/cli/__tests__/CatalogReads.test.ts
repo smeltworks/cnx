@@ -38,9 +38,11 @@ describe("a launch of the CLI and the target catalog", () => {
   });
 
   /** Runs `cnx <args>` to its exit: what it printed, and its catalog use */
-  async function launch(
-    ...args: string[]
-  ): Promise<{ printed: string; catalog: typeof NOT_READ }> {
+  async function launch(...args: string[]): Promise<{
+    printed: string;
+    exitCode: number | null;
+    catalog: typeof NOT_READ;
+  }> {
     const path = TargetCatalogFile.locate(NodeFileSystem.instance);
     const printed: string[] = [];
     vi.spyOn(console, "log").mockImplementation((text) => printed.push(text));
@@ -52,10 +54,15 @@ describe("a launch of the CLI and the target catalog", () => {
     const parse = vi.spyOn(TargetCatalogParser, "parse");
     process.argv = ["node", "cnx", ...args];
 
-    await expect(main()).rejects.toThrow(/^process\.exit\(/);
+    // An option error ends the process itself
+    const exitCode = await main().catch((error: unknown) => {
+      expect(String(error)).toMatch(/^Error: process\.exit\(/);
+      return null;
+    });
 
     return {
       printed: printed.join("\n"),
+      exitCode,
       catalog: {
         reads: readFile.mock.calls.filter(([file]) => file === path).length,
         parses: parse.mock.calls.length,
@@ -78,14 +85,14 @@ describe("a launch of the CLI and the target catalog", () => {
   });
 
   it("a transpile reads it once, for its target", async () => {
-    const { catalog } = await launch(
+    const { exitCode, catalog } = await launch(
       join(directory, "main.cnx"),
       "--target",
       "cortex-m7",
       "--no-cache",
     );
 
-    expect(process.exit).toHaveBeenCalledWith(0);
+    expect(exitCode).toBe(0);
     expect(catalog).toEqual(READ_ONCE);
   });
 
