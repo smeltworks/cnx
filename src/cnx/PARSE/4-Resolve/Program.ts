@@ -44,6 +44,7 @@ import ScopeFunctions from "./ScopeFunctions";
 import type TRunTarget from "../../types/TRunTarget";
 import invariant from "../../utils/invariant";
 import emittedLocalName from "../../utils/emittedLocalName";
+import type TMemberLookup from "../../types/TMemberLookup";
 import type IFunctionSymbol from "../../types/symbols/IFunctionSymbol";
 import type TType from "../../types/TType";
 import type TDefinedAt from "../../utils/types/TDefinedAt";
@@ -742,10 +743,12 @@ class Program {
         LexicalFrames.settle(
           file.lexicalScopes,
           Program.scopeTypeCNameIn(
-            declared.symbolsByIdentity,
-            visibleFiles,
-            isScopeTypeVisibleFrom,
-            file.sourceFile,
+            Program.scopeTypeIn(
+              declared.symbolsByIdentity,
+              visibleFiles,
+              isScopeTypeVisibleFrom,
+              file.sourceFile,
+            ),
           ),
           (name, settled) =>
             ConstantNames.valueOf(
@@ -1147,10 +1150,12 @@ class Program {
         DeferredTypes.settle(
           file.symbols,
           Program.scopeTypeCNameIn(
-            declaredByIdentity,
-            visibleFiles,
-            isScopeTypeVisibleFrom,
-            file.sourceFile,
+            Program.scopeTypeIn(
+              declaredByIdentity,
+              visibleFiles,
+              isScopeTypeVisibleFrom,
+              file.sourceFile,
+            ),
           ),
           (typeName) => opaqueTypes.has(typeName),
           (cName) => isFunctionVisibleFrom(file.sourceFile, cName),
@@ -2325,7 +2330,7 @@ class Program {
       qualifiedName: string,
     ) => boolean,
     sourceFile: string,
-  ): (scopePath: string, name: string) => TSymbol | undefined {
+  ): TMemberLookup {
     return (scopePath, name) => {
       const member = Program.visibleIn(
         byIdentity,
@@ -2342,20 +2347,8 @@ class Program {
 
   /** `scopeTypeIn`'s answer as the C name 3-Declare stored on the type */
   private static scopeTypeCNameIn(
-    byIdentity: ReadonlyMap<string, readonly ISymbolDeclaration[]>,
-    visibleFiles: ReadonlyMap<string, ReadonlySet<string>>,
-    isScopeTypeVisibleFrom: (
-      sourceFile: string,
-      qualifiedName: string,
-    ) => boolean,
-    sourceFile: string,
+    scopeTypeOf: TMemberLookup,
   ): (scopePath: string, name: string) => string | undefined {
-    const scopeTypeOf = Program.scopeTypeIn(
-      byIdentity,
-      visibleFiles,
-      isScopeTypeVisibleFrom,
-      sourceFile,
-    );
     return (scopePath, name) =>
       scopeTypeOf(scopePath, name)?.fullyQualifiedCName;
   }
