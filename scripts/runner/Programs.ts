@@ -1,10 +1,8 @@
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join, relative } from "node:path";
 
-import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
 import type TTestMode from "../types/TTestMode";
-import SourceModule from "../utils/SourceModule";
-import TestList from "./TestList";
+import type TestPlace from "./TestPlace";
 import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 
@@ -16,9 +14,7 @@ const MODES: readonly TTestMode[] = ["c", "cpp"];
  * that is alone is a program by itself.
  */
 class Programs {
-  static readonly OUTPUT = join(SourceModule.rootDir, ".cnx", "tests");
-
-  static of(tests: readonly ITest[]): IProgram[] {
+  static of(place: TestPlace, tests: readonly ITest[]): IProgram[] {
     const targets = new Set([
       ...TargetMatrix.ALL,
       ...tests.flatMap((test) => test.target ?? []),
@@ -31,12 +27,14 @@ class Programs {
         );
         return [
           ...Programs.shared(
+            place,
             "tests",
             target,
             mode,
             together.filter((test) => !test.isError),
           ),
           ...Programs.shared(
+            place,
             "errors",
             target,
             mode,
@@ -44,7 +42,7 @@ class Programs {
           ),
           ...here
             .filter((test) => !together.includes(test))
-            .map((test) => Programs.single(test, target, mode)),
+            .map((test) => Programs.single(place, test, target, mode)),
         ];
       }),
     );
@@ -59,47 +57,13 @@ class Programs {
   }
 
   /** The file that cnx writes for a `.cnx` file that is below its entry. */
-  static writtenFor(program: IProgram, source: string, kind: string): string {
-    return Programs.mirrorOf(program.folder, source).replace(
-      /\.cnx$/,
-      `.${kind}`,
-    );
-  }
-
-  /** Where a program's folder has what is generated for a path. */
-  static mirrorOf(folder: string, path: string): string {
-    return join(folder, relative(SourceModule.rootDir, path));
-  }
-
-  /**
-   * Where a compiler finds what a generated file includes, besides the file's
-   * own folder: the hand-written headers beside its `.cnx` and those that any
-   * test may include, and what cnx generated beside each. A hand-written header
-   * can include a generated one.
-   *
-   * @param folder - its program's
-   * @param output - where its program's cnx wrote
-   * @param source - its `.cnx`
-   */
-  static includeFolders(
-    folder: string,
-    output: string,
+  static writtenFor(
+    place: TestPlace,
+    program: IProgram,
     source: string,
-  ): string[] {
-    const beside = dirname(source);
-    return [
-      output,
-      Programs.mirrorOf(folder, beside),
-      beside,
-      Programs.mirrorOf(folder, ProgramTarget.SHARED_INCLUDE_DIR),
-      ProgramTarget.SHARED_INCLUDE_DIR,
-    ];
-  }
-
-  /** The `.cnx` file that a generated file of any program is of. */
-  static sourceOf(written: string): string {
-    const [, ...below] = relative(Programs.OUTPUT, written).split(sep);
-    return join(SourceModule.rootDir, ...below).replace(/\.\w+$/, ".cnx");
+    kind: string,
+  ): string {
+    return place.mirrorOf(program.folder, source).replace(/\.cnx$/, `.${kind}`);
   }
 
   /** Whether a program is one test and not a generated main. */
@@ -108,9 +72,9 @@ class Programs {
   }
 
   /** What cnx is given: a file that includes every test, and nothing else. */
-  static entryOf(program: IProgram): string {
+  static entryOf(place: TestPlace, program: IProgram): string {
     return program.tests
-      .map((test) => `#include "${relative(TestList.FOLDER, test.path)}"\n`)
+      .map((test) => `#include "${relative(place.folder, test.path)}"\n`)
       .join("")
       .replaceAll("\\", "/");
   }
@@ -160,6 +124,7 @@ class Programs {
 
   /** cnx keeps the folders below its entry's, so the entry is in `tests/`. */
   private static shared(
+    place: TestPlace,
     kind: string,
     target: string,
     mode: TTestMode,
@@ -167,29 +132,31 @@ class Programs {
   ): IProgram[] {
     if (tests.length === 0) return [];
     const name = `all-${kind}-${target}-${mode}`;
-    const entry = join(TestList.FOLDER, `${name}.cnx`);
-    return [Programs.at(name, entry, mode, target, tests)];
+    const entry = join(place.folder, `${name}.cnx`);
+    return [Programs.at(place, name, entry, mode, target, tests)];
   }
 
   private static single(
+    place: TestPlace,
     test: ITest,
     target: string,
     mode: TTestMode,
   ): IProgram {
-    const path = TestList.nameOf(test.path).replace(/\.test\.cnx$/, "");
+    const path = place.nameOf(test.path).replace(/\.test\.cnx$/, "");
     const name = `${path.replaceAll("/", ".")}-${target}-${mode}`;
-    return Programs.at(name, test.path, mode, target, [test]);
+    return Programs.at(place, name, test.path, mode, target, [test]);
   }
 
   private static at(
+    place: TestPlace,
     name: string,
     entry: string,
     mode: TTestMode,
     target: string,
     tests: readonly ITest[],
   ): IProgram {
-    const folder = join(Programs.OUTPUT, name);
-    const output = join(folder, relative(SourceModule.rootDir, dirname(entry)));
+    const folder = join(place.output, name);
+    const output = place.mirrorOf(folder, dirname(entry));
     return { name, entry, mode, target, tests, folder, output };
   }
 }

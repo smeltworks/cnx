@@ -128,7 +128,11 @@ describe("ValidateC", () => {
       });
     const passed = await ValidateC.run(
       runner,
-      { dir: corpus, generated, misraResults: join(dir, "misra.json") },
+      {
+        includeDir: join(corpus, "include"),
+        generated,
+        misraResults: join(dir, "misra.json"),
+      },
       { tools, full },
     );
     const callsOf = (tool: TAnalysisTool) =>

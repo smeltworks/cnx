@@ -18,11 +18,13 @@ import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetDescriptions from "../../src/cnx/PARSE/2-Parse/TargetDescriptions";
 import type ITargetDescription from "../../src/cnx/types/ITargetDescription";
 import ProgramTarget from "../ProgramTarget";
+import TestPlace from "../runner/TestPlace";
 import TargetMatrix from "../TargetMatrix";
-import SourceModule from "../utils/SourceModule";
 import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 
 const HOST = TargetMatrix.HOST;
+/** The include folder that the test runner gives every run of cnx's tests */
+const SHARED = TestPlace.REPOSITORY.sharedInclude;
 const CATALOG = TargetCatalogFile.targets(NodeFileSystem.instance);
 
 /** `cortex-m0`'s platform facts, written as an inline description. */
@@ -170,7 +172,7 @@ describe("ProgramTarget", () => {
     async (_what, { files, option, expected }) => {
       const entry = write(files);
       const [name, source] = expected;
-      expect(ProgramTarget.of(entry, option, CATALOG)).toMatchObject({
+      expect(ProgramTarget.of(entry, option, CATALOG, SHARED)).toMatchObject({
         name,
         source,
       });
@@ -184,18 +186,20 @@ describe("ProgramTarget", () => {
     const entry = write({
       "main.test.cnx": "#include <helper-types.cnx>\nvoid main() { }",
     });
-    ProgramTarget.of(entry, HOST, CATALOG);
+    ProgramTarget.of(entry, HOST, CATALOG, SHARED);
     const { graph } = discovery.mock.results[0].value;
     expect(graph.cnxFiles).toContainEqual(
       expect.objectContaining({
-        path: join(SourceModule.rootDir, "tests/include/helper-types.cnx"),
+        path: join(SHARED, "helper-types.cnx"),
       }),
     );
   });
 
   it("gives a program the compiler of its target", () => {
     const entry = write({ "main.test.cnx": "#pragma target cortex-m4" });
-    expect(ProgramTarget.compilerOf(entry, HOST, CATALOG)).toMatchObject({
+    expect(
+      ProgramTarget.compilerOf(entry, HOST, CATALOG, SHARED),
+    ).toMatchObject({
       row: { name: "cortex-m4" },
       toolchain: { driverPrefix: "arm-none-eabi-" },
     });
@@ -208,7 +212,9 @@ describe("ProgramTarget", () => {
       "middle.cnx": '#include "deep/board.cnx"\nu32 middle <- 1;',
       "deep/board.cnx": `${INLINE_CORTEX_M0}\nu32 shared <- 1;`,
     });
-    expect(ProgramTarget.compilerOf(entry, HOST, CATALOG)).toMatchObject({
+    expect(
+      ProgramTarget.compilerOf(entry, HOST, CATALOG, SHARED),
+    ).toMatchObject({
       row: { ldrex_strex: false },
       toolchain: { driverPrefix: "arm-none-eabi-" },
     });
@@ -253,7 +259,7 @@ describe("ProgramTarget", () => {
       "vendor/b.h": "int b(void);",
     });
     const answers = () => ({
-      target: ProgramTarget.of(entry, undefined, CATALOG),
+      target: ProgramTarget.of(entry, undefined, CATALOG, SHARED),
       includeDirs: ProgramTarget.projectIncludeDirs(dirname(entry)),
     });
     const expected = answers();
@@ -270,14 +276,16 @@ describe("ProgramTarget", () => {
 
   it("says why a program has no compiler", () => {
     const entry = write({ "main.test.cnx": "void main() { }" });
-    expect(ProgramTarget.compilerOf(entry, undefined, CATALOG)).toContain(
-      "E0515",
-    );
+    expect(
+      ProgramTarget.compilerOf(entry, undefined, CATALOG, SHARED),
+    ).toContain("E0515");
   });
 
   it("says why a program has no target", () => {
     const entry = write({ "main.test.cnx": "void main() { }" });
-    expect(ProgramTarget.of(entry, undefined, CATALOG)).toContain("E0515");
+    expect(ProgramTarget.of(entry, undefined, CATALOG, SHARED)).toContain(
+      "E0515",
+    );
   });
 
   it("says why a program has more than one", () => {
@@ -286,12 +294,12 @@ describe("ProgramTarget", () => {
         '#include "helper.cnx"\n#pragma target cortex-m4\nvoid main() { }',
       "helper.cnx": "#pragma target cortex-m0\nu32 shared <- 1;",
     });
-    expect(ProgramTarget.of(entry, HOST, CATALOG)).toContain("E0511");
+    expect(ProgramTarget.of(entry, HOST, CATALOG, SHARED)).toContain("E0511");
   });
 
   it("says that there is no program to read", () => {
     expect(
-      ProgramTarget.of(join(dir, "gone.test.cnx"), HOST, CATALOG),
+      ProgramTarget.of(join(dir, "gone.test.cnx"), HOST, CATALOG, SHARED),
     ).toContain("gone.test.cnx");
   });
 });

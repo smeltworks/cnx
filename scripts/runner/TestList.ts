@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 import ProgramTarget from "../ProgramTarget";
 import type TargetMatrix from "../TargetMatrix";
 import TargetXfails from "../TargetXfails";
 import TestMarkers from "../TestMarkers";
-import SourceModule from "../utils/SourceModule";
+import type TestPlace from "./TestPlace";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
 
@@ -15,37 +15,37 @@ const GENERATED = ["c", "h", "cpp", "hpp"];
 
 /** Finds the tests, and says which ones do not declare themselves correctly. */
 class TestList {
-  static readonly FOLDER = join(SourceModule.rootDir, "tests");
-  private static readonly RUNNER = join(SourceModule.rootDir, "scripts/runner");
-
   private readonly alone: ReadonlySet<string>;
 
-  constructor(private readonly matrix: TargetMatrix) {
-    this.alone = new Set(TestList.pathsIn("alone.txt"));
+  constructor(
+    private readonly place: TestPlace,
+    private readonly matrix: TargetMatrix,
+  ) {
+    this.alone = new Set(TestList.pathsIn(place));
     for (const path of this.alone) {
       if (existsSync(path)) continue;
       throw new Error(`alone.txt: there is no ${path}`);
     }
   }
 
-  /** The tests below a folder, or the one test that `place` is. */
-  at(place: string): ITest[] {
-    return TestList.filesAt(place)
+  /** The tests below a folder, or the one test that `path` is. */
+  at(path: string): ITest[] {
+    return TestList.filesAt(path)
       .filter((file) => file.endsWith(".test.cnx"))
       .map((file) => this.testOf(file));
   }
 
-  /** The files below a folder, or the files of the one test that `place` is. */
-  static filesAt(place: string): string[] {
-    if (!existsSync(place)) return [];
-    if (statSync(place).isDirectory()) {
-      return readdirSync(place, { recursive: true })
-        .map((name) => join(place, String(name)))
+  /** The files below a folder, or the files of the one test that `path` is. */
+  static filesAt(path: string): string[] {
+    if (!existsSync(path)) return [];
+    if (statSync(path).isDirectory()) {
+      return readdirSync(path, { recursive: true })
+        .map((name) => join(path, String(name)))
         .sort();
     }
     return [
-      place,
-      ...GENERATED.map((kind) => TestList.expected(place, kind)),
+      path,
+      ...GENERATED.map((kind) => TestList.expected(path, kind)),
     ].filter((file) => existsSync(file));
   }
 
@@ -74,7 +74,12 @@ class TestList {
 
   /** What cnx says: a program that it refuses for its target names none. */
   private targetOf(path: string, given: string | undefined): string | null {
-    const target = ProgramTarget.of(path, given, this.matrix.catalog);
+    const target = ProgramTarget.of(
+      path,
+      given,
+      this.matrix.catalog,
+      this.place.sharedInclude,
+    );
     return typeof target === "string" || target.source === "option"
       ? null
       : target.name;
@@ -114,17 +119,13 @@ class TestList {
     return source.replace(/(?:\.test)?\.cnx$/, `.expected.${kind}`);
   }
 
-  static nameOf(path: string): string {
-    return relative(SourceModule.rootDir, path).replaceAll("\\", "/");
-  }
-
-  /** The paths in one of the runner's lists. `#` starts a comment. */
-  private static pathsIn(list: string): string[] {
-    return readFileSync(join(TestList.RUNNER, list), "utf-8")
+  /** The tests that `alone.txt` lists. `#` starts a comment. */
+  private static pathsIn(place: TestPlace): string[] {
+    return readFileSync(place.aloneList, "utf-8")
       .split("\n")
       .map((line) => line.replace(/#.*/, "").trim())
       .filter((line) => line !== "")
-      .map((line) => join(SourceModule.rootDir, line));
+      .map((line) => join(place.root, line));
   }
 }
 

@@ -8,12 +8,15 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TestPlace from "../runner/TestPlace";
 import TargetMatrix from "../TargetMatrix";
 import type IWrittenFile from "../types/IWrittenFile";
 import GeneratedFiles from "../validate-c/GeneratedFiles";
 import TargetToolchain from "../../src/cnx/utils/TargetToolchain";
 
 const matrix = new TargetMatrix(NodeFileSystem.instance);
+/** The include folder that the test runner gives every run of cnx's tests */
+const SHARED = TestPlace.REPOSITORY.sharedInclude;
 
 describe("GeneratedFiles", () => {
   let dir: string;
@@ -66,6 +69,7 @@ describe("GeneratedFiles", () => {
     const { files, report } = GeneratedFiles.read(
       written(paths),
       matrix.catalog,
+      SHARED,
     );
     expect(report).toEqual({ failures: [], skipped: [] });
     expect(files).toMatchObject([
@@ -95,9 +99,11 @@ describe("GeneratedFiles", () => {
     const paths = ["// test-no-target\n", ""].flatMap((marker, index) =>
       program(`number-${index}`, `${marker}void main() { }`, { c: "int x;\n" }),
     );
-    const names = GeneratedFiles.read(written(paths), matrix.catalog).files.map(
-      (file) => TargetMatrix.cellName(file.compiler.row),
-    );
+    const names = GeneratedFiles.read(
+      written(paths),
+      matrix.catalog,
+      SHARED,
+    ).files.map((file) => TargetMatrix.cellName(file.compiler.row));
     expect(names).toEqual(["cortex-m7", TargetMatrix.HOST]);
   });
 
@@ -108,7 +114,7 @@ describe("GeneratedFiles", () => {
       { c: "int x;\n" },
     );
     expect(
-      GeneratedFiles.read(written(paths), matrix.catalog).files,
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
     ).toMatchObject([{ path: paths[0], uncompilable: true }]);
   });
 
@@ -117,7 +123,7 @@ describe("GeneratedFiles", () => {
       c: "int x;\n",
     });
     expect(
-      GeneratedFiles.read(written(paths), matrix.catalog).files,
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
     ).toMatchObject([{ path: paths[0], uncompilable: false }]);
   });
 
@@ -126,7 +132,7 @@ describe("GeneratedFiles", () => {
       c: "int x;\n",
     });
     expect(
-      GeneratedFiles.read(written(paths), matrix.catalog).files,
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
     ).toMatchObject([{ path: paths[0], uncompilable: false }]);
   });
 
@@ -143,7 +149,7 @@ describe("GeneratedFiles", () => {
     writeFileSync(join(dir, "vendor/board.h"), "int board(void);\n");
     const paths = program("database", "void main() { }", { c: "int x;\n" });
     expect(
-      GeneratedFiles.read(written(paths), matrix.catalog).files,
+      GeneratedFiles.read(written(paths), matrix.catalog, SHARED).files,
     ).toMatchObject([{ path: paths[0], includeDirs: [join(dir, "vendor")] }]);
   });
 
@@ -153,6 +159,7 @@ describe("GeneratedFiles", () => {
     const { files } = GeneratedFiles.read(
       written(paths, folders),
       matrix.catalog,
+      SHARED,
     );
     expect(files).toMatchObject([{ path: paths[0], includeDirs: [], folders }]);
   });
@@ -169,6 +176,7 @@ describe("GeneratedFiles", () => {
     const { files, report } = GeneratedFiles.read(
       written([empty!, full!]),
       matrix.catalog,
+      SHARED,
     );
     expect(files.map((file) => file.path)).toEqual([full]);
     expect(report).toEqual({
@@ -185,6 +193,7 @@ describe("GeneratedFiles", () => {
     const { files, report } = GeneratedFiles.read(
       written([path]),
       matrix.catalog,
+      SHARED,
     );
     expect(files).toEqual([]);
     expect(report).toEqual({
@@ -217,6 +226,7 @@ describe("GeneratedFiles", () => {
     const { files, report } = GeneratedFiles.read(
       written(paths),
       matrix.catalog,
+      SHARED,
     );
     expect(files).toEqual([]);
     expect(report).toEqual({

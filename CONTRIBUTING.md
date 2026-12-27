@@ -370,7 +370,7 @@ Because the tests are one program, a name at file scope belongs to one test.
 Give a global, a function, a type or a scope a name that no other test has:
 `runBasicChaining`, not `run`. The few tests that cannot share a program, such
 as one that needs its own `main`, are listed with the reason in
-`scripts/runner/alone.txt`, and each is a small program of its own.
+`tests/alone.txt`, and each is a small program of its own.
 
 ### Test Commands
 

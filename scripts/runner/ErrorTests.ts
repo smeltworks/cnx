@@ -4,15 +4,13 @@ import { basename, relative } from "node:path";
 import type ICliDiagnostic from "../types/ICliDiagnostic";
 import CliDiagnostics from "../utils/CliDiagnostics";
 import type ProcessPool from "../utils/ProcessPool";
-import SourceModule from "../utils/SourceModule";
 import CnxLaunch from "./CnxLaunch";
 import Programs from "./Programs";
 import TestList from "./TestList";
+import type TestPlace from "./TestPlace";
 import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
-
-const ROOT = SourceModule.rootDir;
 
 /** How many of the tests that printed nothing are named */
 const NAMED = 10;
@@ -24,18 +22,19 @@ const NAMED = 10;
  */
 class ErrorTests {
   static async problems(
+    place: TestPlace,
     program: IProgram,
     pool: ProcessPool,
     isUpdate: boolean,
   ): Promise<ITestProblem[]> {
-    const { failure } = await CnxLaunch.run(program, pool);
+    const { failure } = await CnxLaunch.run(place, program, pool);
     const printed = CliDiagnostics.of(failure?.stderr ?? "");
-    const problems = ErrorTests.judge(program, printed);
+    const problems = ErrorTests.judge(place, program, printed);
     if (failure !== null && failure.status !== 1) {
       const message = `cnx did not end as it does on an error: ${failure.message}`;
       return [{ path: null, message }, ...problems];
     }
-    return isUpdate ? ErrorTests.update(program, printed) : problems;
+    return isUpdate ? ErrorTests.update(place, program, printed) : problems;
   }
 
   /**
@@ -43,20 +42,21 @@ class ErrorTests {
    * it reached the tests that then print nothing.
    */
   static judge(
+    place: TestPlace,
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
     const changed = program.tests.flatMap((test) => {
-      const actual = ErrorTests.errorsOf(program, test, printed);
+      const actual = ErrorTests.errorsOf(place, program, test, printed);
       const expected = ErrorTests.expectedOf(test);
       if (actual === "" || actual === expected) return [];
       const message = ErrorTests.difference(test, expected, actual);
       return [{ path: test.path, message }];
     });
     return [
-      ...ErrorTests.strays(program, printed),
+      ...ErrorTests.strays(place, program, printed),
       ...changed,
-      ...ErrorTests.silent(program, printed),
+      ...ErrorTests.silent(place, program, printed),
     ];
   }
 
@@ -66,50 +66,58 @@ class ErrorTests {
    * error can silence all the others, and what they assert would be lost.
    */
   private static update(
+    place: TestPlace,
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
     const isUnsafe =
-      ErrorTests.strays(program, printed).length > 0 ||
-      ErrorTests.silent(program, printed).length > 0;
+      ErrorTests.strays(place, program, printed).length > 0 ||
+      ErrorTests.silent(place, program, printed).length > 0;
     if (isUnsafe) {
       const message = "no .expected.error was updated, because:";
-      return [{ path: null, message }, ...ErrorTests.judge(program, printed)];
+      return [
+        { path: null, message },
+        ...ErrorTests.judge(place, program, printed),
+      ];
     }
     for (const test of program.tests) {
       if (!Programs.isHomeOf(program, test)) continue;
       writeFileSync(
         TestList.expected(test.path, "error"),
-        ErrorTests.errorsOf(program, test, printed),
+        ErrorTests.errorsOf(place, program, test, printed),
       );
     }
-    return ErrorTests.judge(program, printed);
+    return ErrorTests.judge(place, program, printed);
   }
 
   /** The errors in a file that is no test, such as one that a test includes. */
   private static strays(
+    place: TestPlace,
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
     return printed
       .filter(
         (one) =>
-          !program.tests.some((test) => ErrorTests.isOf(program, test, one)),
+          !program.tests.some((test) =>
+            ErrorTests.isOf(place, program, test, one),
+          ),
       )
       .map((one) => ({
         path: null,
         message:
           "an error is in no test. If a test expects it, that test belongs in alone.txt:\n" +
-          CliDiagnostics.render(one, program.entry, ROOT),
+          CliDiagnostics.render(one, program.entry, place.root),
       }));
   }
 
   private static silent(
+    place: TestPlace,
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
     const tests = program.tests.filter(
-      (test) => ErrorTests.errorsOf(program, test, printed) === "",
+      (test) => ErrorTests.errorsOf(place, program, test, printed) === "",
     );
     if (tests.length === 0) return [];
     if (tests.length === 1) {
@@ -117,7 +125,7 @@ class ErrorTests {
     }
     const names = tests
       .slice(0, NAMED)
-      .map((test) => `\n  ${relative(ROOT, test.path)}`);
+      .map((test) => `\n  ${relative(place.root, test.path)}`);
     if (tests.length > NAMED) names.push("\n  ...");
     return [
       {
@@ -129,25 +137,27 @@ class ErrorTests {
 
   /** What cnx printed for a test, as its `.expected.error` has it. */
   private static errorsOf(
+    place: TestPlace,
     program: IProgram,
     test: ITest,
     printed: readonly ICliDiagnostic[],
   ): string {
     return printed
-      .filter((one) => ErrorTests.isOf(program, test, one))
-      .map((one) => `${CliDiagnostics.render(one, test.path, ROOT)}\n`)
+      .filter((one) => ErrorTests.isOf(place, program, test, one))
+      .map((one) => `${CliDiagnostics.render(one, test.path, place.root)}\n`)
       .join("");
   }
 
   /** All that a test prints in a launch of its own is its own. */
   private static isOf(
+    place: TestPlace,
     program: IProgram,
     test: ITest,
     diagnostic: ICliDiagnostic,
   ): boolean {
     return (
       Programs.isSingle(program) ||
-      diagnostic.file === relative(ROOT, test.path)
+      diagnostic.file === relative(place.root, test.path)
     );
   }
 

@@ -50,6 +50,7 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
+import TestPlace from "./runner/TestPlace";
 import WrittenFiles from "./runner/WrittenFiles";
 import FileScanner from "./utils/FileScanner";
 
@@ -280,9 +281,13 @@ function main(): void {
   // that `const` by hand still printed `0 disagree`.
   // What the tests' last run generated: a program's folder has a test's files
   // and those of what it includes together, as the folder of the test has them
-  const ofTests = WrittenFiles.read(".h", ".hpp", ".c", ".cpp").map(
-    (file) => file.path,
-  );
+  const ofTests = WrittenFiles.read(
+    TestPlace.ofProject(process.cwd()),
+    ".h",
+    ".hpp",
+    ".c",
+    ".cpp",
+  ).map((file) => file.path);
   if (ofTests.length === 0) {
     console.log(
       chalk.red("There is no generated file. Run the tests first (npm test)."),

@@ -1,3 +1,4 @@
+import type IToolOptions from "../types/IToolOptions";
 import ToolProcess from "./ToolProcess";
 
 /**
@@ -18,13 +19,18 @@ class FixtureProgram {
    * The limit is a soft one, so that the system ends the program with SIGXCPU,
    * which nothing else sends. At a hard limit it sends SIGKILL, as it does
    * when the memory runs out.
+   *
+   * @param launch - where and how it runs
    */
-  static run(program: string): { stdout: string; failure: string | null } {
-    const run = ToolProcess.run("sh", [
-      "-c",
-      `ulimit -S -t ${CPU_SECONDS} && exec "$0"`,
-      program,
-    ]);
+  static run(
+    program: string,
+    launch: IToolOptions = {},
+  ): { stdout: string; failure: string | null } {
+    const run = ToolProcess.run(
+      "sh",
+      ["-c", `ulimit -S -t ${CPU_SECONDS} && exec "$0"`, program],
+      launch,
+    );
     if (run.status === 0) return { stdout: run.stdout, failure: null };
     return {
       stdout: run.stdout,

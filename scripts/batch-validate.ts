@@ -43,22 +43,24 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import CaughtError from "../src/cnx/utils/CaughtError";
-import TestList from "./runner/TestList";
+import TestPlace from "./runner/TestPlace";
 import WrittenFiles from "./runner/WrittenFiles";
 import type TAnalysisTool from "./types/TAnalysisTool";
 import CompilerEnvironment from "./utils/CompilerEnvironment";
 import JobLimit from "./utils/JobLimit";
 import ProcessPool from "./utils/ProcessPool";
-import SourceModule from "./utils/SourceModule";
 import ToolRun from "./validate-c/ToolRun";
 import ValidateC from "./validate-c/ValidateC";
 
+/** The tests of the project that this is run in */
+const PLACE = TestPlace.ofProject(process.cwd());
+
 const CORPUS = {
-  dir: TestList.FOLDER,
-  generated: WrittenFiles.read(".test.c", ".test.cpp"),
+  includeDir: PLACE.sharedInclude,
+  generated: WrittenFiles.read(PLACE, ".test.c", ".test.cpp"),
   // Beside the transpiler's own caches: git ignores `.cnx/`, and nothing else
   // reads or clears this directory
-  misraResults: join(SourceModule.rootDir, ".cnx/validate-c/misra-clean.json"),
+  misraResults: join(PLACE.root, ".cnx/validate-c/misra-clean.json"),
 };
 
 // The tools read headers, and so does GCC when it is asked where they are
