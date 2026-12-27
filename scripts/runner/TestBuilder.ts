@@ -8,11 +8,13 @@ import {
 import { basename, dirname, join, resolve, sep } from "node:path";
 
 import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import DependencyList from "../../src/cnx/utils/DependencyList";
 import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
 import ProgramTarget from "../ProgramTarget";
 import TargetMatrix from "../TargetMatrix";
 import TargetXfails from "../TargetXfails";
 import TestMarkers from "../TestMarkers";
+import type TTestMode from "../types/TTestMode";
 import FixtureProgram from "../utils/FixtureProgram";
 import GccArguments from "../utils/GccArguments";
 import type ProcessPool from "../utils/ProcessPool";
@@ -31,6 +33,8 @@ const HAND_WRITTEN = "hand-written-";
 /** `report.c` and `report.h` are the runner's code, wherever the tests are */
 const RUNNER = join(SourceModule.rootDir, "scripts/runner");
 const RESULT = /\n@result (\d+)\n/;
+/** The target that a unit's list of what it includes is written for */
+const INCLUDER = "unit";
 
 /**
  * Builds a program of tests that must pass: one launch of cnx, one compile of
@@ -41,6 +45,8 @@ class TestBuilder {
   readonly printed = new Map<string, ReadonlyMap<string, string>>();
   /** The `.expected` files that a program was compared with */
   readonly compared = new Set<string>();
+  /** The programs that were compared with nothing: cnx refused their launch */
+  readonly refused = new Set<string>();
 
   constructor(
     private readonly place: TestPlace,
@@ -86,7 +92,10 @@ class TestBuilder {
     isWarningError: boolean,
   ): Promise<ITestProblem[]> {
     const refusal = await this.transpile(program);
-    if (refusal !== null) return [refusal];
+    if (refusal !== null) {
+      this.refused.add(program.name);
+      return [refusal];
+    }
     const compared = this.compare(program);
     if (this.isTranspileOnly) return compared;
     if (!program.tests.some((test) => test.isCompiled)) return compared;
@@ -209,22 +218,29 @@ class TestBuilder {
     if (typeof toolchain === "string") {
       return [TestBuilder.ofAll(program, `nothing compiles it: ${toolchain}`)];
     }
-    const generated = readdirSync(program.output, { recursive: true })
+    const units = readdirSync(program.output, { recursive: true })
       .map(String)
       .filter((name) => name.endsWith(`.${program.mode}`))
       .map((name) => join(program.output, name))
       .filter((unit) => this.isOfTest(program, unit));
+    const marked = new Set(units.filter((unit) => this.isMarkedStrict(unit)));
+    const generated = (unit: string, isStrict: boolean, why: string) =>
+      this.compileOne(
+        program,
+        toolchain,
+        unit,
+        `${unit}.o`,
+        this.place.sourceOf(unit),
+        [
+          ...GccArguments.compile(toolchain, program.mode, isStrict).filter(
+            (flag) => isWarningError || flag !== "-Werror",
+          ),
+          ...TestBuilder.listing(unit),
+        ],
+        why,
+      );
     const problems = await Promise.all([
-      ...generated.map((unit) => {
-        const source = this.place.sourceOf(unit);
-        const isStrict =
-          existsSync(source) &&
-          TestMarkers.has("test-no-warnings", readFileSync(source, "utf-8"));
-        const flags = GccArguments.compile(toolchain, program.mode, isStrict);
-        return this.compileOne(program, toolchain, unit, `${unit}.o`, source, [
-          ...flags.filter((flag) => isWarningError || flag !== "-Werror"),
-        ]);
-      }),
+      ...units.map((unit) => generated(unit, marked.has(unit), "")),
       ...this.handWritten(program).map((unit, index) =>
         this.compileOne(
           program,
@@ -233,10 +249,79 @@ class TestBuilder {
           join(program.folder, `${HAND_WRITTEN}${index}.o`),
           unit,
           GccArguments.standard(program.mode),
+          "",
         ),
       ),
     ]);
-    return problems.flat();
+    // `// test-no-warnings` asks it of all that the test generates: its own
+    // file, and the file of each `.cnx` that it includes. Which those are is
+    // known when the test's file has compiled, so they compile once more
+    const included = TestBuilder.includedBy(
+      this.place.root,
+      program.mode,
+      units,
+      marked,
+    );
+    const strict = await Promise.all(
+      [...included].map(([unit, test]) =>
+        generated(
+          unit,
+          true,
+          ` without a warning, which \`// test-no-warnings\` in ${this.place.nameOf(this.place.sourceOf(test))} asks of what it includes`,
+        ),
+      ),
+    );
+    return [...problems, ...strict].flat();
+  }
+
+  /** Whether the `.cnx` file of a unit asks for no warning itself. */
+  private isMarkedStrict(unit: string): boolean {
+    const source = this.place.sourceOf(unit);
+    return (
+      existsSync(source) &&
+      TestMarkers.has("test-no-warnings", readFileSync(source, "utf-8"))
+    );
+  }
+
+  /** What has the compiler write the list of the files that a unit includes */
+  private static listing(unit: string): string[] {
+    return ["-MMD", "-MF", `${unit}.d`, "-MT", INCLUDER];
+  }
+
+  /**
+   * The units of the files that the marked units include, at any depth, each
+   * with the marked unit that it is reached from. The compiler says what a
+   * unit includes (`listing`), so nothing here reads an `#include`. cnx
+   * writes a file's header beside its unit, so the unit of an included header
+   * is the file of that name with the unit's extension.
+   *
+   * A unit that did not compile has no list, and leads to nothing.
+   *
+   * @param root - where the compilers ran: a name that is not absolute is
+   *   one from there
+   */
+  static includedBy(
+    root: string,
+    mode: TTestMode,
+    units: readonly string[],
+    marked: ReadonlySet<string>,
+  ): Map<string, string> {
+    const known = new Set(units);
+    const found = new Map<string, string>();
+    const reached = new Set(marked);
+    const open = [...marked].map((unit) => ({ unit, from: unit }));
+    for (let next = open.pop(); next !== undefined; next = open.pop()) {
+      const { unit, from } = next;
+      const list = TestBuilder.read(`${unit}.d`) ?? "";
+      for (const name of DependencyList.namesOf(list, INCLUDER)) {
+        const other = resolve(root, name).replace(/\.\w+$/, `.${mode}`);
+        if (!known.has(other) || reached.has(other)) continue;
+        reached.add(other);
+        found.set(other, from);
+        open.push({ unit: other, from });
+      }
+    }
+    return found;
   }
 
   private async compileOne(
@@ -246,6 +331,8 @@ class TestBuilder {
     object: string,
     source: string,
     flags: readonly string[],
+    /** How it has to compile, when that is more than a marker of its own asks */
+    how: string,
   ): Promise<ITestProblem[]> {
     const folders = [
       ...this.place.includeFolders(program.folder, program.output, source),
@@ -267,7 +354,7 @@ class TestBuilder {
       ToolProcess.TIME_LIMIT,
     );
     if (failure === null) return [];
-    const message = `${basename(unit)} does not compile:\n${TestBuilder.said(failure)}`;
+    const message = `${basename(unit)} does not compile${how}:\n${TestBuilder.said(failure)}`;
     return [{ path: existsSync(source) ? source : null, message }];
   }
 
@@ -278,7 +365,7 @@ class TestBuilder {
       return [];
     }
     const links = new Set(executed.flatMap((test) => test.links));
-    if (Programs.isSingle(program)) return [...links];
+    if (!Programs.hasGlobalMain(program)) return [...links];
     const main = join(program.folder, `main.${program.mode}`);
     writeFileSync(main, Programs.mainOf(program));
     return [...links, main, join(RUNNER, "report.c")];
@@ -344,7 +431,7 @@ class TestBuilder {
       return [TestBuilder.ofAll(program, `it does not link:\n${said}`)];
     }
     const run = FixtureProgram.run(file, this.pool.launch);
-    if (Programs.isSingle(program)) {
+    if (!Programs.hasGlobalMain(program)) {
       const { path } = program.tests[0];
       this.printed.set(program.name, new Map([[path, run.stdout]]));
       return run.failure === null ? [] : [{ path, message: run.failure }];

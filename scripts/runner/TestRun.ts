@@ -6,6 +6,7 @@ import DistBundle from "../DistBundle";
 import TargetMatrix from "../TargetMatrix";
 import TargetPreflight from "../TargetPreflight";
 import type IToolOptions from "../types/IToolOptions";
+import CompilerEnvironment from "../utils/CompilerEnvironment";
 import JobLimit from "../utils/JobLimit";
 import ProcessPool from "../utils/ProcessPool";
 import SourceModule from "../utils/SourceModule";
@@ -60,10 +61,10 @@ class TestRun {
       return 1;
     }
     const findings = new Findings(place);
-    findings.add(
-      "source",
-      tests.flatMap((test) => TestList.problemOf(test)),
-    );
+    findings.add("source", [
+      ...list.problems,
+      ...tests.flatMap((test) => TestList.problemOf(test)),
+    ]);
     // The global main cannot call a test that has no run function
     if (findings.print(output.log) > 0) return 1;
 
@@ -97,13 +98,14 @@ class TestRun {
   /**
    * Where and how every program of a run starts. cnx names a file in an error
    * as it is seen from its working folder, and looks for libraries and
-   * compilers in the home folder.
+   * compilers in the home folder. A compiler says the same on every machine:
+   * a test quotes it (`// test-target-xfail`).
    */
   private static launchOf(place: TestPlace): IToolOptions {
     return {
       cwd: place.root,
       env: {
-        ...TranspilerEnvironment.variables(),
+        ...CompilerEnvironment.variables(TranspilerEnvironment.variables()),
         // A kept result could be of a header that has changed (`CompileCheck`)
         CCACHE_DISABLE: "1",
       },
@@ -171,6 +173,8 @@ class TestRun {
     // some there is no list, and they say so
     if (isEveryTest) WrittenFiles.record(place, programs);
     findings.add("host", TestRun.parityProblems(builder));
+    // A program that cnx refused was compared with nothing, and says so once
+    if (builder.refused.size > 0) return;
     findings.add(
       "source",
       TestRun.unreadProblems(asked.paths, isEveryTest, builder),

@@ -25,6 +25,8 @@ interface ITest {
   readonly links: readonly string[];
   /** Where it must fail until an issue is fixed */
   readonly xfails: readonly ITargetXfail[];
+  /** What is wrong with a marker of it, or null. Then `xfails` is empty. */
+  readonly markerProblem: string | null;
 }
 
 export default ITest;

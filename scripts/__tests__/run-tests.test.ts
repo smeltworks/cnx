@@ -100,10 +100,10 @@ describe("run-tests.ts", () => {
     it("exits with 1 when `tests/alone.txt` names a file that is not there, and names it", () => {
       failing.write({ "tests/alone.txt": "tests/gone/missing.test.cnx\n" });
       const run = runIn(failing, ".");
-      expect(run.stderr).toContain(
-        `alone.txt: there is no ${failing.at("tests/gone/missing.test.cnx")}`,
+      expect(run.stderr).toBe("");
+      expect(run.stdout).toBe(
+        "FAIL  all tests [source] tests/alone.txt names tests/gone/missing.test.cnx, and there is no such file\n",
       );
-      expect(run.stdout).toBe("");
       expect(run.status).toBe(1);
     });
   });

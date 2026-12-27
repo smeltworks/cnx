@@ -16,9 +16,14 @@ class CompilerEnvironment {
     "CPLUS_INCLUDE_PATH",
   ];
 
-  /** For one compiler */
-  static variables(): NodeJS.ProcessEnv {
-    const variables = { ...process.env };
+  /**
+   * For one compiler.
+   *
+   * @param from - the environment that it is made of: this process's, or one
+   *   that a launch of cnx also has
+   */
+  static variables(from: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
+    const variables = { ...from };
     CompilerEnvironment.leaveTheDeveloper(variables);
     return variables;
   }

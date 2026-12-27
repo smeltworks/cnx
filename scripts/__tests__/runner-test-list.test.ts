@@ -100,6 +100,7 @@ describe("TestList", () => {
       run: null,
       links: [],
       xfails: [],
+      markerProblem: null,
     });
   });
 
@@ -174,10 +175,32 @@ describe("TestList", () => {
     ]);
   });
 
-  it("refuses a list of the tests that are alone that names a file that is not there", () => {
-    expect(() =>
-      listOf({ "tests/alone.txt": "tests/own/gone.test.cnx\n" }),
-    ).toThrow(`alone.txt: there is no ${temp.at("tests/own/gone.test.cnx")}`);
+  it("names each file that the list of the tests that are alone names and that is not there", () => {
+    const list = listOf({
+      "tests/own/here.test.cnx": TestSources.withMain(),
+      "tests/alone.txt":
+        "tests/own/gone.test.cnx\ntests/own/here.test.cnx\ntests/own/lost.test.cnx\n",
+    });
+    expect(list.problems).toEqual([
+      {
+        path: null,
+        message:
+          "tests/alone.txt names tests/own/gone.test.cnx, and there is no such file",
+      },
+      {
+        path: null,
+        message:
+          "tests/alone.txt names tests/own/lost.test.cnx, and there is no such file",
+      },
+    ]);
+  });
+
+  it("has nothing against a list of the tests that are alone whose files are all there", () => {
+    const list = listOf({
+      "tests/own/here.test.cnx": TestSources.withMain(),
+      "tests/alone.txt": "tests/own/here.test.cnx\n",
+    });
+    expect(list.problems).toEqual([]);
   });
 
   it.each([
@@ -188,12 +211,14 @@ describe("TestList", () => {
       "names 'no-such-board', which is not a catalog target",
     ],
   ])(
-    "refuses a marker of where a test must fail with %s",
+    "says what is wrong with a marker of where a test must fail with %s",
     (_what, marker, why) => {
-      const list = listOf({ "tests/one/only.test.cnx": `${marker}\n` });
-      expect(() => list.at(temp.place.folder)).toThrow(
-        new RegExp(`^${temp.at("tests/one/only.test.cnx")}: .*${why}`),
-      );
+      const test = testOf(`${marker}\n`);
+      expect(test.markerProblem).toContain(why);
+      expect(test.xfails).toEqual([]);
+      expect(TestList.problemOf(test)).toEqual([
+        { path: test.path, message: test.markerProblem },
+      ]);
     },
   );
 });
@@ -258,6 +283,28 @@ describe("TestList.problemOf", () => {
         "tests/one/only.expected.error": "4:4 an error\n",
       }),
     ).toEqual(["has an .expected.error, but not `// test-error`"]);
+  });
+
+  it("fails a test that is not compiled and that alone.txt does not list", () => {
+    expect(
+      problemsOf(`// test-transpile-only\n${TestSources.compiled("Plain")}`),
+    ).toEqual(["is `// test-transpile-only`, but is not in alone.txt"]);
+  });
+
+  it("has nothing against a test that is not compiled and that alone.txt lists", () => {
+    expect(
+      problemsOf(
+        `// test-transpile-only\n${TestSources.compiled("Plain")}`,
+        {},
+        "tests/one/only.test.cnx\n",
+      ),
+    ).toEqual([]);
+  });
+
+  it("has nothing against a test that cnx must refuse and that says it is not compiled", () => {
+    expect(
+      problemsOf(`// test-transpile-only\n${TestSources.refused("Write")}`),
+    ).toEqual([]);
   });
 
   it("fails a test with a `main` that alone.txt does not list", () => {

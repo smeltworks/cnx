@@ -71,6 +71,15 @@ class Programs {
     return program.entry === program.tests[0].path;
   }
 
+  /**
+   * Whether the global main is generated for it. A test that is alone has a
+   * `main`. Every other executed test has a run function, also the one that
+   * is a program by itself because it must fail there.
+   */
+  static hasGlobalMain(program: IProgram): boolean {
+    return !program.tests[0].isAlone;
+  }
+
   /** What cnx is given: a file that includes every test, and nothing else. */
   static entryOf(place: TestPlace, program: IProgram): string {
     return program.tests

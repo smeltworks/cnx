@@ -57,6 +57,17 @@ const FILES = {
     '#include "wide.h"',
     TestSources.withMain(2),
   ].join("\n"),
+  // Not alone: each has a run function, which the global main calls
+  "tests/host/run-passes.test.cnx": [
+    '// test-target-xfail: host #1 "pointers are wide here"',
+    '#include "wide.h"',
+    TestSources.executed("RunPasses"),
+  ].join("\n"),
+  "tests/host/run-fails.test.cnx": [
+    '// test-target-xfail: host #1 "pointers are wide here"',
+    '#include "wide.h"',
+    TestSources.executed("RunFails", 3),
+  ].join("\n"),
 };
 
 describe("a run of tests with cells that must fail", () => {
@@ -83,7 +94,7 @@ describe("a run of tests with cells that must fail", () => {
 
   it("exits with 1 and counts the problems", () => {
     expect(end.code).toBe(1);
-    expect(end.log.at(-1)).toMatch(/^4 problems in 6 tests, [\d.]+ s$/);
+    expect(end.log.at(-1)).toMatch(/^5 problems in 8 tests, [\d.]+ s$/);
   });
 
   it("passes a cell that fails as its marker quotes", () => {
@@ -128,6 +139,16 @@ describe("a run of tests with cells that must fail", () => {
     ]);
   });
 
+  it("runs such a test that is not alone through a global main of its own program", () => {
+    expect(failuresOf("host/run-passes")).toEqual([]);
+    expect(failuresOf("host/run-fails")).toEqual([
+      "[host c, host cpp] returned 3",
+    ]);
+    expect(temp.has(".cnx/tests/tests.host.run-passes-host-c/main.c")).toBe(
+      true,
+    );
+  });
+
   describe("with `--transpile-only`", () => {
     let only: ITestRunEnd;
 
@@ -139,7 +160,7 @@ describe("a run of tests with cells that must fail", () => {
       expect(only).toEqual({
         code: 0,
         errors: [],
-        log: [expect.stringMatching(/^6 tests passed in [\d.]+ s$/)],
+        log: [expect.stringMatching(/^8 tests passed in [\d.]+ s$/)],
       });
     });
 

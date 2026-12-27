@@ -16,16 +16,21 @@ const GENERATED = ["c", "h", "cpp", "hpp"];
 /** Finds the tests, and says which ones do not declare themselves correctly. */
 class TestList {
   private readonly alone: ReadonlySet<string>;
+  /** What is wrong with the list of the tests that are alone */
+  readonly problems: readonly ITestProblem[];
 
   constructor(
     private readonly place: TestPlace,
     private readonly matrix: TargetMatrix,
   ) {
     this.alone = new Set(TestList.pathsIn(place));
-    for (const path of this.alone) {
-      if (existsSync(path)) continue;
-      throw new Error(`alone.txt: there is no ${path}`);
-    }
+    const list = place.nameOf(place.aloneList);
+    this.problems = [...this.alone]
+      .filter((path) => !existsSync(path))
+      .map((path) => ({
+        path: null,
+        message: `${list} names ${place.nameOf(path)}, and there is no such file`,
+      }));
   }
 
   /** The tests below a folder, or the one test that `path` is. */
@@ -52,10 +57,10 @@ class TestList {
   private testOf(path: string): ITest {
     const source = readFileSync(path, "utf-8");
     const xfails = TargetXfails.of(source, this.matrix);
-    if (typeof xfails === "string") throw new Error(`${path}: ${xfails}`);
     const given = ProgramTarget.givenTo(source);
     return {
       path,
+      markerProblem: typeof xfails === "string" ? xfails : null,
       modes: TestMarkers.modesOf(source),
       target: this.targetOf(path, given),
       isGivenTarget: given !== undefined,
@@ -68,7 +73,7 @@ class TestList {
         .flatMap((match) => match[1].split(/\s+/))
         .filter((file) => file !== "")
         .map((file) => join(dirname(path), file)),
-      xfails,
+      xfails: typeof xfails === "string" ? [] : xfails,
     };
   }
 
@@ -88,6 +93,7 @@ class TestList {
   /** What a test declares and the files beside it have to agree. */
   static problemOf(test: ITest): ITestProblem[] {
     const say = (message: string) => [{ path: test.path, message }];
+    if (test.markerProblem !== null) return say(test.markerProblem);
     if (test.isError) {
       const extra = GENERATED.map((kind) =>
         TestList.expected(test.path, kind),
@@ -100,6 +106,10 @@ class TestList {
       return say("has an .expected.error, but not `// test-error`");
     }
     const hasMain = MAIN.test(readFileSync(test.path, "utf-8"));
+    // In a program with other tests every generated file is compiled
+    if (!test.isCompiled && !test.isAlone) {
+      return say("is `// test-transpile-only`, but is not in alone.txt");
+    }
     if (test.isAlone) {
       return test.isExecuted && !hasMain
         ? say("is executed alone, so it needs a `main`")

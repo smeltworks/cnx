@@ -106,6 +106,7 @@ describe("a run of tests that declare themselves wrongly", () => {
       "tests/alone.txt": [
         "# It has a run function, and no main",
         "tests/wrong/alone-no-main.test.cnx",
+        "tests/wrong/gone.test.cnx",
         "",
       ].join("\n"),
       "tests/wrong/alone-no-main.test.cnx": TestSources.executed("AloneNoMain"),
@@ -120,6 +121,8 @@ describe("a run of tests that declare themselves wrongly", () => {
       "tests/wrong/no-error-marker.test.cnx":
         TestSources.compiled("NoErrorMarker"),
       "tests/wrong/no-error-marker.expected.error": "an error\n",
+      "tests/wrong/not-compiled.test.cnx": `// test-transpile-only\n${TestSources.compiled("NotCompiled")}`,
+      "tests/wrong/bad-marker.test.cnx": `// test-target-xfail: no-such-board #1\n${TestSources.compiled("BadMarker")}`,
       "tests/fine/fine.test.cnx": TestSources.executed("Fine"),
     });
     end = await temp.update();
@@ -139,16 +142,33 @@ describe("a run of tests that declare themselves wrongly", () => {
     ["no-marker", "has runNoMarker(), but is not `// test-execution`"],
     ["error-with-c", "is an error test, but has error-with-c.expected.c"],
     ["no-error-marker", "has an .expected.error, but not `// test-error`"],
+    ["not-compiled", "is `// test-transpile-only`, but is not in alone.txt"],
   ])("fails %s: it %s", (name, message) => {
     expect(end.log).toContain(
       `FAIL  tests/wrong/${name}.test.cnx [source] ${message}`,
     );
   });
 
+  it("fails a marker of where a test must fail that names no target of the catalog", () => {
+    const lines = end.log.filter((line) =>
+      line.startsWith("FAIL  tests/wrong/bad-marker.test.cnx [source] "),
+    );
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain(
+      "names 'no-such-board', which is not a catalog target",
+    );
+  });
+
+  it("fails a list of the tests that are alone that names a file that is not there", () => {
+    expect(end.log).toContain(
+      "FAIL  all tests [source] tests/alone.txt names tests/wrong/gone.test.cnx, and there is no such file",
+    );
+  });
+
   it("exits with 1, with those lines alone", () => {
     expect(end.code).toBe(1);
     expect(end.errors).toEqual([]);
-    expect(end.log).toHaveLength(6);
+    expect(end.log).toHaveLength(9);
   });
 
   it("builds nothing and writes no `.expected` file, even with `--update`: no program of them can be made", () => {

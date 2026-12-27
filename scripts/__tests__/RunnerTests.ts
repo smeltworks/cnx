@@ -34,6 +34,7 @@ class RunnerTests {
       run: null,
       links: [],
       xfails: [],
+      markerProblem: null,
       ...changes,
     };
   }

@@ -74,6 +74,19 @@ describe("a run of tests whose generated code does not build", () => {
       "tests/build/fine.test.cnx": TestSources.executed("Fine"),
       "tests/warn/marked.test.cnx": `// test-no-warnings\n${unusedLocal("Marked")}`,
       "tests/warn/unmarked.test.cnx": unusedLocal("Unmarked"),
+      // A marked test with no warning of its own, and two in what it includes
+      "tests/warn/leaky.cnx": unusedLocal("Leaky"),
+      "tests/warn/inner.cnx": unusedLocal("Inner"),
+      "tests/warn/outer.cnx": `#include "inner.cnx"\n${TestSources.compiled("Outer")}`,
+      "tests/warn/quiet-marked.test.cnx": [
+        "// test-no-warnings",
+        '#include "leaky.cnx"',
+        '#include "outer.cnx"',
+        TestSources.compiled("QuietMarked"),
+      ].join("\n"),
+      // The same warning in what a test without the marker includes
+      "tests/warn/loose.cnx": unusedLocal("Loose"),
+      "tests/warn/loose-user.test.cnx": `#include "loose.cnx"\n${TestSources.compiled("LooseUser")}`,
       // A test with a program of its own, which includes from another folder
       "tests/other/far.cnx": [
         "u32 farValue(u32 value) {",
@@ -93,7 +106,7 @@ describe("a run of tests whose generated code does not build", () => {
 
   it("exits with 1 and counts the problems", () => {
     expect(end.code).toBe(1);
-    expect(end.log.at(-1)).toMatch(/^16 problems in 6 tests, [\d.]+ s$/);
+    expect(end.log.at(-1)).toMatch(/^28 problems in 8 tests, [\d.]+ s$/);
   });
 
   it("fails a generated file that does not compile, for each program, with what the compiler said", () => {
@@ -127,6 +140,34 @@ describe("a run of tests whose generated code does not build", () => {
   it("has nothing against the same warning in a test without the marker", () => {
     expect(failuresOf(end, "tests/warn/unmarked.test.cnx")).toEqual([]);
     expect(failuresOf(end, "tests/build/fine.test.cnx")).toEqual([]);
+  });
+
+  it.each([
+    ["a file that a `// test-no-warnings` test includes", "leaky", "Leaky"],
+    ["a file that such a file includes", "inner", "Inner"],
+  ])("fails a warning in %s", (_, file, name) => {
+    const failures = failuresOf(end, `tests/warn/${file}.cnx`);
+    expect(failures.map((line) => line.split("\n")[0])).toEqual(
+      CELLS.map(
+        (cell) =>
+          `[${cell}] ${file}.${cell.split(" ")[1]} does not compile without a warning, which \`// test-no-warnings\` in tests/warn/quiet-marked.test.cnx asks of what it includes:`,
+      ),
+    );
+    for (const failure of failures) {
+      expect(failure).toContain(
+        `error: unused variable 'neverRead${name}' [-Werror=unused-variable]`,
+      );
+    }
+  });
+
+  it("has nothing against the marked test itself, or a file with no warning", () => {
+    expect(failuresOf(end, "tests/warn/quiet-marked.test.cnx")).toEqual([]);
+    expect(failuresOf(end, "tests/warn/outer.cnx")).toEqual([]);
+  });
+
+  it("has nothing against the same warning in what a test without the marker includes", () => {
+    expect(failuresOf(end, "tests/warn/loose.cnx")).toEqual([]);
+    expect(failuresOf(end, "tests/warn/loose-user.test.cnx")).toEqual([]);
   });
 
   it("fails a program that does not link, with what the linker said", () => {
@@ -192,5 +233,32 @@ describe("a run in which cnx refuses the tests that must pass", () => {
       "tests/a/second.test.cnx",
       "tests/a/wrong.test.cnx",
     ]);
+  });
+});
+
+describe("a run in which cnx refuses tests that have `.expected` files", () => {
+  let temp: TempPlace;
+  let end: ITestRunEnd;
+
+  beforeAll(async () => {
+    temp = new TempPlace({
+      "tests/a/first.test.cnx": TestSources.executed("First"),
+      "tests/a/second.test.cnx": TestSources.compiled("Second"),
+    });
+    await temp.update();
+    temp.write({ "tests/a/wrong.test.cnx": TestSources.wrongWrite("Wrong") });
+    end = await temp.run();
+  });
+
+  afterAll(() => {
+    temp.remove();
+  });
+
+  it("says once that cnx refused them, and not that each `.expected` file was compared with nothing", () => {
+    expect(temp.filesBelow("tests/a")).toContain("tests/a/first.expected.c");
+    expect(end.code).toBe(1);
+    expect(end.log).toHaveLength(2);
+    expect(end.log[0]).toContain(`[${CELLS.join(", ")}] cnx refused it:`);
+    expect(end.log[1]).toMatch(/^1 problems in 3 tests, [\d.]+ s$/);
   });
 });
