@@ -8,12 +8,12 @@ bool hasMore() {
 }
 
 // NEGATIVE CONTROL -- the same call, hoisted out of the condition.
-void okHoisted() {
+void okHoistedWhile() {
     bool more <- hasMore();
     while (more = true) {}
 }
 
-void test() {
+void testWhile() {
     while (hasMore() = true) {
         // body
     }

@@ -150,5 +150,7 @@ cppcheck-addon-ctu-file-list*
 docs/architecture/dependency-graph.svg
 dependency-graph.svg
 
-# The global main that the test runner writes
+# The global mains that the test runner writes
 tests/all-tests.cnx
+tests/all-errors-c.cnx
+tests/all-errors-cpp.cnx

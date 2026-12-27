@@ -1,3 +1,5 @@
+import { relative } from "node:path";
+
 import type ICliDiagnostic from "../types/ICliDiagnostic";
 
 /**
@@ -12,7 +14,10 @@ const WITH_PATH = /^(?:Error|Warning):\s*([^:]+):(\d+):(\d+)\s+(.+)$/;
 /** One with no path in front of it, which is the entry's own */
 const WITHOUT_PATH = /^(?:Error:\s*)?(\d+):(\d+)\s+(.+)$/;
 
-/** Reads the diagnostics back out of what the CLI printed on stderr. */
+/**
+ * Reads the diagnostics back out of what the CLI printed on stderr, and writes
+ * them as an `.expected.error` has them.
+ */
 class CliDiagnostics {
   /**
    * An indented line continues the message before it, whether or not that one
@@ -33,6 +38,28 @@ class CliDiagnostics {
       }
     }
     return diagnostics;
+  }
+
+  /**
+   * `line:col message` when the diagnostic belongs to the fixture itself, and
+   * `path:line:col message` when it does not. #1582 review: a bare `line:col`
+   * is resolved by every reader -- human and `FixtureOccupancy` alike -- against
+   * the ENTRY file, so a diagnostic reported in an included sibling pointed at a
+   * real line in the wrong file. The two halves of an order-swapped pair carried
+   * byte-identical snapshots meaning different lines.
+   *
+   * Conditional rather than unconditional on purpose: prefixing every diagnostic
+   * would rewrite every single-file snapshot in the corpus to say what the
+   * filename already says.
+   */
+  static render(
+    diagnostic: ICliDiagnostic,
+    fixture: string,
+    root: string,
+  ): string {
+    const { file, line, column, message } = diagnostic;
+    const isElsewhere = file !== undefined && file !== relative(root, fixture);
+    return `${isElsewhere ? `${file}:` : ""}${line}:${column} ${message}`;
   }
 
   private static begunOn(line: string): ICliDiagnostic | null {

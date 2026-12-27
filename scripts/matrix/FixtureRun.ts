@@ -25,6 +25,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 import Transpiler from "../../src/cli/Transpiler";
+import TestMarkers from "../TestMarkers";
 import TestUtils from "../test-utils";
 import type ToolchainProbes from "../../src/cli/ToolchainProbes";
 import TranspilerEnvironment from "../utils/TranspilerEnvironment";
@@ -63,7 +64,7 @@ async function of(
         target: TestUtils.harnessTarget(source),
         // #1844 review: the mode of the harness's first run of this fixture,
         // so provenance comes from a run the harness performs
-        cppRequired: !TestUtils.getTestModes(source).includes("c"),
+        cppRequired: !TestMarkers.modesOf(source).includes("c"),
       },
       NodeFileSystem.instance,
       probes,

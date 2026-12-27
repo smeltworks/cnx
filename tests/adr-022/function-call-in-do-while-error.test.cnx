@@ -10,12 +10,12 @@ bool shouldContinue() {
 // NEGATIVE CONTROL -- the same call, hoisted out of the condition. That is
 // what the diagnostic tells the author to write, so a rule that rejected the
 // CALL rather than the call IN A CONDITION would fail here.
-void okHoisted() {
+void okHoistedCall() {
     bool more <- shouldContinue();
     do {} while (more = true);
 }
 
-void test() {
+void testCall() {
     do {
         // body
     } while (shouldContinue() = true);

@@ -10,12 +10,12 @@ u32 getValue() {
 // NEGATIVE CONTROL -- the same call, hoisted out of the condition. Note the
 // condition below IS a comparison, so E0701 is satisfied; what it violates is
 // the no-call rule, and the two must stay distinguishable.
-void okHoisted() {
+void okHoistedIf() {
     u32 v <- getValue();
     if (v > 0) {}
 }
 
-void test() {
+void testIf() {
     if (getValue() > 0) {
         // body
     }

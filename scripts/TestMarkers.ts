@@ -25,6 +25,7 @@
  */
 
 import IMarkerSpelling from "./types/IMarkerSpelling";
+import type TTestMode from "./types/TTestMode";
 
 /**
  * A comment line naming a marker and nothing else.
@@ -116,6 +117,13 @@ class TestMarkers {
   /** Whether `source` carries `marker`, spelled the way the harness reads it. */
   static has(marker: string, source: string): boolean {
     return TestMarkers.spellingOf(marker).test(source);
+  }
+
+  /** The languages a test is generated in: both, unless a marker names one. */
+  static modesOf(source: string): TTestMode[] {
+    if (TestMarkers.has("test-c-only", source)) return ["c"];
+    if (TestMarkers.has("test-cpp-only", source)) return ["cpp"];
+    return ["c", "cpp"];
   }
 
   /**

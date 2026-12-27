@@ -8,16 +8,16 @@
 
 // NEGATIVE CONTROL -- the same imported names in explicit comparisons, with
 // the call stored first.
-u32 okGlobal <- (libFlag = true) ? 1 : 0;
+u32 okGlobalTransitive <- (libFlag = true) ? 1 : 0;
 
 // ASSERTION 1 -- global variable initializer (E0701).
-u32 globalBare <- (libFlag) ? 1 : 0;
+u32 globalBareTransitive <- (libFlag) ? 1 : 0;
 
 // ASSERTION 2 -- global variable initializer (E0702).
-u32 globalCall <- (libReady() = true) ? 1 : 0;
+u32 globalCallTransitive <- (libReady() = true) ? 1 : 0;
 
 // ASSERTION 3 -- top-level function (E0701, E0702).
-void check() {
+void checkTransitive() {
     bool ready <- libReady();
     if (ready = true) {
         libCount <- 2;
@@ -30,7 +30,7 @@ void check() {
     }
 }
 
-void loop() {
+void loopTransitive() {
     // ASSERTION 4 -- `for` header declaration (E0701).
     for (u32 i <- (libFlag) ? 1 : 0; i < 3; i +<- 1) {
         libCount <- i;
@@ -41,7 +41,7 @@ void loop() {
     }
 }
 
-scope Board {
+scope BoardTransitive {
     // ASSERTION 6 -- scope member initializer (E0701).
     u32 memberBare <- (libFlag) ? 1 : 0;
 

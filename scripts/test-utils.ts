@@ -121,31 +121,7 @@ interface IMirrorTranspile {
 }
 
 /**
- * How a diagnostic is written into a `.expected.error` snapshot.
- *
- * `line:col message` when the diagnostic belongs to the fixture itself, and
- * `path:line:col message` when it does not. #1582 review: a bare `line:col`
- * is resolved by every reader -- human and `FixtureOccupancy` alike -- against
- * the ENTRY file, so a diagnostic reported in an included sibling pointed at a
- * real line in the wrong file. The two halves of an order-swapped pair carried
- * byte-identical snapshots meaning different lines.
- *
- * Conditional rather than unconditional on purpose: prefixing every diagnostic
- * would rewrite every single-file snapshot in the corpus to say what the
- * filename already says.
- */
-function renderDiagnostic(
-  e: ICliDiagnostic,
-  entryPath: string,
-  root: string = PROJECT_ROOT,
-): string {
-  const entry = relative(root, entryPath);
-  const where = e.file !== undefined && e.file !== entry ? `${e.file}:` : "";
-  return `${where}${e.line}:${e.column} ${e.message}`;
-}
-
-/**
- * Reads back what `renderDiagnostic` wrote: the diagnostics of an
+ * Reads back what `CliDiagnostics.render` wrote: the diagnostics of an
  * `.expected.error`, in their order. The help under one has no position of its
  * own and is left out.
  */
@@ -436,32 +412,6 @@ class TestUtils {
    */
   static hasTranspileOnlyMarker(source: string): boolean {
     return TestMarkers.has("test-transpile-only", source);
-  }
-
-  /**
-   * Check if source has test-c-only marker
-   * Tests with this marker run ONLY in C mode (e.g., MISRA-specific tests)
-   */
-  static hasCOnlyMarker(source: string): boolean {
-    return TestMarkers.has("test-c-only", source);
-  }
-
-  /**
-   * Check if source has test-cpp-only marker
-   * Tests with this marker run ONLY in C++ mode (e.g., C++ template interop tests)
-   */
-  static hasCppOnlyMarker(source: string): boolean {
-    return TestMarkers.has("test-cpp-only", source);
-  }
-
-  /**
-   * Determine which test modes to run based on markers
-   * Default: run both C and C++ modes
-   */
-  static getTestModes(source: string): TTestMode[] {
-    if (TestUtils.hasCOnlyMarker(source)) return ["c"];
-    if (TestUtils.hasCppOnlyMarker(source)) return ["cpp"];
-    return ["c", "cpp"]; // Default: both modes
   }
 
   /** Where a fixture's diagnostics are asserted, if it asserts any */
@@ -956,7 +906,7 @@ class TestUtils {
     const { mirror, mirrored, root, transpile } = crossed;
     if (!transpile.success) {
       const errors = transpile.errors
-        .map((e) => renderDiagnostic(e, mirrored, root))
+        .map((e) => CliDiagnostics.render(e, mirrored, root))
         .join("\n");
       return TestUtils.settleCell(
         target,
@@ -1051,7 +1001,7 @@ class TestUtils {
       const diagnostics = transpile.success
         ? "(no errors)"
         : transpile.errors
-            .map((e) => renderDiagnostic(e, mirrored, root))
+            .map((e) => CliDiagnostics.render(e, mirrored, root))
             .join("\n");
       if (
         TestUtils.normalize(diagnostics) !==
@@ -1508,7 +1458,7 @@ class TestUtils {
 
     if (!transpileResult.success) {
       const errors = transpileResult.errors
-        .map((e) => renderDiagnostic(e, cnxFile))
+        .map((e) => CliDiagnostics.render(e, cnxFile, PROJECT_ROOT))
         .join("\n");
       result.error = `Transpilation failed: ${errors || transpileResult.stderr}`;
       return result;
@@ -1937,7 +1887,7 @@ class TestUtils {
     const expectedErrorFile = TestUtils.expectedErrorPath(cnxFile);
 
     // Determine which modes to run (default: BOTH C and C++)
-    const modes = TestUtils.getTestModes(source);
+    const modes = TestMarkers.modesOf(source);
     // #1508 needed the TRANSITIVE closure here, not the entry's direct
     // includes: a fixture calling a function two hops away emitted correct C
     // and still died at `undefined reference`, because the file defining the
@@ -2404,7 +2354,7 @@ class TestUtils {
     }
 
     const actualErrors = result.errors
-      .map((e) => renderDiagnostic(e, cnxFile))
+      .map((e) => CliDiagnostics.render(e, cnxFile, PROJECT_ROOT))
       .join("\n");
 
     const dependent = TestUtils.targetDependentDiagnostics(

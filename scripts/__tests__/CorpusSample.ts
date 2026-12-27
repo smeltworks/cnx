@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
+import TestMarkers from "../TestMarkers";
 import TestUtils from "../test-utils";
 import FileScanner from "../utils/FileScanner";
 import SourceModule from "../utils/SourceModule";
@@ -180,7 +181,7 @@ class CorpusSample {
 
   /** From C where a fixture has both, as a server settles most of them */
   private static formsOf(path: string, source: string): string[] {
-    const [mode] = TestUtils.getTestModes(source);
+    const [mode] = TestMarkers.modesOf(source);
     const output = CorpusSample.expectedOutput(path, mode).join("\n");
     const forms = CorpusSample.FORMS.flatMap(
       (form) => output.match(form) ?? [],

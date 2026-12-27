@@ -1,0 +1,4 @@
+# The folders whose tests are written for this runner. When every folder is
+# here, this list and the old runner are deleted.
+tests/adr-022
+tests/slice-assignment

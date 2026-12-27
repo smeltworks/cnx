@@ -1,13 +1,10 @@
 import type IGccToolchain from "../../../src/cnx/utils/types/IGccToolchain";
-import type TTestMode from "../../types/TTestMode";
+import type ICnxLaunch from "./ICnxLaunch";
 
-/** One of the programs that all tests are built into: a language and a target. */
-interface ITestBuild {
-  readonly mode: TTestMode;
-  readonly target: string;
+/** The program of all tests for one language and one target. */
+interface ITestBuild extends ICnxLaunch {
+  /** What compiles it */
   readonly toolchain: IGccToolchain;
-  /** Where its generated files and its objects go */
-  readonly folder: string;
 }
 
 export default ITestBuild;

@@ -8,12 +8,12 @@ u32 getLimit() {
 }
 
 // NEGATIVE CONTROL -- the same call, hoisted out of the condition.
-void okHoisted() {
+void okHoistedFunction() {
     u32 limit <- getLimit();
     for (u32 i <- 0; i < limit; i +<- 1) {}
 }
 
-void test() {
+void testFunction() {
     for (u32 i <- 0; i < getLimit(); i +<- 1) {
         // body
     }

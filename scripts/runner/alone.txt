@@ -1,0 +1,6 @@
+# Error tests that are launched alone. In one launch with the others they would
+# hide errors, or their own would be hidden.
+
+# A syntax error: cnx stops before it checks any file
+tests/adr-022/nested-ternary-unparenthesized-contexts-error.test.cnx
+tests/adr-022/nested-ternary-unparenthesized-error.test.cnx

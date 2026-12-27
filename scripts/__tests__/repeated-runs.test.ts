@@ -35,6 +35,7 @@ import type ITranspilerResult from "../../src/cli/types/ITranspilerResult";
 import type IFileResult from "../../src/cnx/types/IFileResult";
 import type ITranspileError from "../../src/cnx/types/ITranspileError";
 import DiagnosticManifest from "../diagnostics/DiagnosticManifest";
+import TestMarkers from "../TestMarkers";
 import TestUtils from "../test-utils";
 import SourceModule from "../utils/SourceModule";
 import CorpusSample from "./CorpusSample";
@@ -311,7 +312,7 @@ const unlikeSnapshots = ({ program, result, mode }: TAnswer): string[] => {
   if (program.codes !== null) return [];
   if (!result.success) return [`${program.path}: rejected`];
   // A fixture for C++ alone has no snapshot of what it is in C
-  if (!TestUtils.getTestModes(program.source).includes(ran(mode))) return [];
+  if (!TestMarkers.modesOf(program.source).includes(ran(mode))) return [];
   const full = join(SourceModule.rootDir, program.path);
   const file = result.files.find(({ sourcePath }) => sourcePath === full);
   const together = (texts: string[]): string =>

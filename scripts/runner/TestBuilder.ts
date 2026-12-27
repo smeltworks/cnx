@@ -7,14 +7,13 @@ import LANGUAGE_STANDARDS from "../utils/LANGUAGE_STANDARDS";
 import type ProcessPool from "../utils/ProcessPool";
 import SourceModule from "../utils/SourceModule";
 import ToolProcess from "../utils/ToolProcess";
-import TranspilerLaunch from "../utils/TranspilerLaunch";
-import TestProgram from "./TestProgram";
-import type IRunnableTest from "./types/IRunnableTest";
+import CnxLaunch from "./CnxLaunch";
+import TestList from "./TestList";
+import type ITest from "./types/ITest";
 import type ITestBuild from "./types/ITestBuild";
 import type ITestProblem from "./types/ITestProblem";
 
 const REPORT = join(SourceModule.rootDir, "scripts/runner/report.c");
-const TEST_HEADERS = join(TestProgram.FOLDER, "include");
 
 /**
  * Builds the program of all tests for one language and one target: one launch
@@ -22,7 +21,7 @@ const TEST_HEADERS = join(TestProgram.FOLDER, "include");
  */
 class TestBuilder {
   constructor(
-    private readonly tests: readonly IRunnableTest[],
+    private readonly tests: readonly ITest[],
     private readonly pool: ProcessPool,
     private readonly isUpdate: boolean,
   ) {}
@@ -41,22 +40,7 @@ class TestBuilder {
   }
 
   private async transpile(build: ITestBuild): Promise<ITestProblem | null> {
-    const failure = await this.pool.run(
-      process.execPath,
-      [
-        TranspilerLaunch.COMMAND,
-        TestProgram.MAIN,
-        "--target",
-        build.target,
-        build.mode === "cpp" ? "--cpp" : "--no-cpp",
-        "--no-cache",
-        "--include",
-        TEST_HEADERS,
-        "-o",
-        build.folder,
-      ],
-      ToolProcess.TIME_LIMIT,
-    );
+    const failure = await CnxLaunch.run(build, this.pool);
     return failure === null
       ? null
       : {
@@ -67,19 +51,19 @@ class TestBuilder {
 
   /** What is generated for a test is what is expected, on every target. */
   private static compare(
-    test: IRunnableTest,
+    test: ITest,
     build: ITestBuild,
     isUpdate: boolean,
   ): ITestProblem[] {
     const kinds = build.mode === "cpp" ? ["cpp", "hpp"] : ["c", "h"];
     return kinds.flatMap((kind) => {
       const written = TestBuilder.read(
-        join(build.folder, relative(TestProgram.FOLDER, test.path)).replace(
+        join(build.folder, relative(TestList.FOLDER, test.path)).replace(
           /\.cnx$/,
           `.${kind}`,
         ),
       );
-      const file = test.path.replace(/\.test\.cnx$/, `.expected.${kind}`);
+      const file = TestList.expected(test, kind);
       if (isUpdate && written !== null && build.target === TargetMatrix.HOST) {
         writeFileSync(file, written);
       }
@@ -114,7 +98,7 @@ class TestBuilder {
             "-I",
             build.folder,
             "-I",
-            TEST_HEADERS,
+            CnxLaunch.HEADERS,
             "-c",
             unit,
             "-o",
@@ -163,7 +147,7 @@ class TestBuilder {
 
   /** What the program reported: one line for each test, in their order. */
   static judge(
-    tests: readonly IRunnableTest[],
+    tests: readonly ITest[],
     output: string,
     status: number | null,
     end: string,
@@ -192,7 +176,7 @@ class TestBuilder {
   }
 
   private static testBehind(build: ITestBuild, unit: string): string | null {
-    const source = join(TestProgram.FOLDER, relative(build.folder, unit));
+    const source = join(TestList.FOLDER, relative(build.folder, unit));
     const path = source.replace(/\.\w+$/, ".cnx");
     return unit !== REPORT && existsSync(path) ? path : null;
   }
