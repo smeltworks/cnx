@@ -19,7 +19,7 @@ import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 import type ITestProblem from "./types/ITestProblem";
 
-const REPORT = join(SourceModule.rootDir, "scripts/runner/report.c");
+const RUNNER = join(SourceModule.rootDir, "scripts/runner");
 const RESULT = /\n@result (\d+)\n/;
 
 /**
@@ -153,7 +153,8 @@ class TestBuilder {
     const generated = readdirSync(program.folder, { recursive: true })
       .map(String)
       .filter((name) => name.endsWith(`.${program.mode}`))
-      .map((name) => join(program.folder, name));
+      .map((name) => join(program.folder, name))
+      .filter((unit) => TestBuilder.isOfTest(program, unit));
     const problems = await Promise.all([
       ...generated.map((unit) => {
         const source = TestBuilder.sourceOf(program, unit);
@@ -191,6 +192,7 @@ class TestBuilder {
       program.folder,
       dirname(source),
       CnxLaunch.HEADERS,
+      RUNNER,
       ...(Programs.isSingle(program)
         ? ProgramTarget.projectIncludeDirs(dirname(program.entry))
         : []),
@@ -212,14 +214,25 @@ class TestBuilder {
     return [{ path: existsSync(source) ? source : null, message }];
   }
 
+  /** What the host's program needs that no test generates */
   private handWritten(program: IProgram): string[] {
-    if (program.target !== TargetMatrix.HOST) return [];
-    const links = program.tests
-      .filter((test) => test.isExecuted)
-      .flatMap((test) => test.links);
-    return [
-      ...new Set(Programs.isSingle(program) ? links : [...links, REPORT]),
-    ];
+    const executed = program.tests.filter((test) => test.isExecuted);
+    if (program.target !== TargetMatrix.HOST || executed.length === 0) {
+      return [];
+    }
+    const links = new Set(executed.flatMap((test) => test.links));
+    if (Programs.isSingle(program)) return [...links];
+    const main = join(program.folder, `main.${program.mode}`);
+    writeFileSync(main, Programs.mainOf(program));
+    return [...links, main, join(RUNNER, "report.c")];
+  }
+
+  /** The file that includes all tests is no test, and has their C headers. */
+  private static isOfTest(program: IProgram, unit: string): boolean {
+    return (
+      Programs.isSingle(program) ||
+      TestBuilder.sourceOf(program, unit) !== program.entry
+    );
   }
 
   /** Link the host's program and run it once. */
@@ -292,7 +305,7 @@ class TestBuilder {
     }
     const compiler = ProgramTarget.compilerOf(
       program.entry,
-      program.target,
+      CnxLaunch.givenTarget(program),
       this.matrix.catalog,
     );
     return typeof compiler === "string" ? compiler : compiler.toolchain;

@@ -1,5 +1,5 @@
 /**
- * The test runner. All tests are one program: a global main calls the `run`
+ * The test runner. All tests are one program: a global main calls the run
  * function of each. That program is transpiled once, compiled once and run
  * once for the host, in C and in C++. For each cross target it is transpiled
  * and compiled. What cnx writes for a test must equal its `.expected` files.
@@ -121,7 +121,7 @@ async function main(): Promise<number> {
   rmSync(Programs.OUTPUT, { recursive: true, force: true });
   for (const program of programs) {
     if (Programs.isSingle(program)) continue;
-    writeFileSync(program.entry, Programs.mainOf(program));
+    writeFileSync(program.entry, Programs.entryOf(program));
   }
 
   const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));

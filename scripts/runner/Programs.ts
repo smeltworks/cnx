@@ -8,7 +8,6 @@ import type IProgram from "./types/IProgram";
 import type ITest from "./types/ITest";
 
 const MODES: readonly TTestMode[] = ["c", "cpp"];
-const REPORT = join(SourceModule.rootDir, "scripts/runner/report.h");
 
 /**
  * Says which tests are one program. For each target and language there are
@@ -55,22 +54,31 @@ class Programs {
     return program.entry === program.tests[0].path;
   }
 
+  /** What cnx is given: a file that includes every test, and nothing else. */
+  static entryOf(program: IProgram): string {
+    return program.tests
+      .map((test) => `#include "${relative(TestList.FOLDER, test.path)}"\n`)
+      .join("")
+      .replaceAll("\\", "/");
+  }
+
   /**
-   * The global main. It includes every test, calls the `run` function of each
-   * that has one, and reports what that returned.
+   * The global main. It calls the run function of each test and reports what
+   * that returned. It is not in cnx, which would include every test's C headers
+   * in one file, where many of them clash.
    */
   static mainOf(program: IProgram): string {
-    const executed = program.tests.filter((test) => test.isExecuted);
-    const files = program.tests.map((test) => test.path);
-    if (executed.length > 0) files.unshift(REPORT);
+    const runs = program.tests.flatMap((test) =>
+      test.isExecuted ? `${test.run}` : [],
+    );
+    const linkage = program.mode === "cpp" ? 'extern "C" ' : "";
     return [
-      ...files.map(
-        (file) =>
-          `#include "${relative(TestList.FOLDER, file).replaceAll("\\", "/")}"`,
-      ),
+      '#include "report.h"',
       "",
-      "i32 main() {",
-      ...executed.map((test) => `    report(${test.run}());`),
+      ...runs.map((run) => `${linkage}uint32_t ${run}(void);`),
+      "",
+      "int main(void) {",
+      ...runs.map((run) => `    report(${run}());`),
       "    return 0;",
       "}",
       "",
