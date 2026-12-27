@@ -40,7 +40,7 @@ const Bank first = { .handler = onA };
 
 const Bank second = { .handler = onA };
 
-bool flag = true;
+bool flag = !false;
 
 int main(void) {
     const uint32_t selected = ((flag == true) ? first : second).handler(5U);

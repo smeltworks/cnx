@@ -28,9 +28,9 @@ uint8_t Motor__stop(void) {
 bool Motor__isRunning(void) {
     const Motor__State currentState = Motor__current;
     if (currentState == Motor__State__RUNNING) {
-        return true;
+        return !false;
     }
-    return false;
+    return !true;
 }
 
 // Usage from outside the scope

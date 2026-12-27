@@ -38,10 +38,15 @@ describe("ServeCommand", () => {
     ).handleLine.bind(ServeCommand);
     handleLine(line);
 
-    // Wait for async dispatch to complete and write response
-    await vi.waitFor(() => {
-      expect(stdoutWriteSpy.mock.calls.length).toBeGreaterThan(0);
-    });
+    // Wait for async dispatch to complete and write response. A run that reads a
+    // C header starts a compiler for it, and can take longer than waitFor's own
+    // limit of a second.
+    await vi.waitFor(
+      () => {
+        expect(stdoutWriteSpy.mock.calls.length).toBeGreaterThan(0);
+      },
+      { timeout: 20_000 },
+    );
 
     // Parse the response from the latest stdout.write call
     const writeCall =
@@ -250,6 +255,69 @@ describe("ServeCommand", () => {
         process.chdir(cwd);
         rmSync(project, { recursive: true, force: true });
       }
+    });
+
+    // An editor starts the server once, and names the workspace once. `cnx`
+    // looks the folders up for every run.
+    describe("searches the include folders of the workspace's config", () => {
+      let project: string;
+
+      /** Put a header into a folder of the project, and make the folder. */
+      function writeHeader(folder: string, name: string): void {
+        mkdirSync(join(project, folder), { recursive: true });
+        writeFileSync(
+          join(project, folder, `${name}.h`),
+          `#include <stdint.h>\nuint32_t ${name}(void);\n`,
+        );
+      }
+
+      /** What the server says of a program that includes this header. */
+      async function transpileWith(name: string): Promise<object> {
+        stdoutWriteSpy.mockClear();
+        return sendRequest({
+          id: 121,
+          method: "transpile",
+          params: {
+            source: `#include <${name}.h>\n\nu32 main() {\n    u32 result <- ${name}();\n    return result;\n}\n`,
+            filePath: join(project, "main.cnx"),
+          },
+        });
+      }
+
+      beforeEach(async () => {
+        project = mkdtempSync(join(tmpdir(), "cnx-serve-include-"));
+        writeFileSync(
+          join(project, "cnx.config.json"),
+          '{ "target": "host", "include": ["lib/**", "late"] }\n',
+        );
+        writeHeader("lib/deep", "deep");
+        await sendRequest({
+          id: 120,
+          method: "initialize",
+          params: { workspacePath: project },
+        });
+      });
+
+      afterEach(() => {
+        rmSync(project, { recursive: true, force: true });
+      });
+
+      it("with every folder below one that ends in /**", async () => {
+        expect(await transpileWith("deep")).toMatchObject({
+          result: { success: true, errors: [] },
+        });
+      });
+
+      it.each([
+        ["below one that ends in /**", "lib/new"],
+        ["that has its own entry", "late"],
+      ])("with a folder made since, %s", async (_what, folder) => {
+        expect(JSON.stringify(await transpileWith("later"))).toContain("E0972");
+        writeHeader(folder, "later");
+        expect(await transpileWith("later")).toMatchObject({
+          result: { success: true, errors: [] },
+        });
+      });
     });
 
     it("returns errors for invalid source", async () => {

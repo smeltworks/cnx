@@ -5,16 +5,13 @@
 
 #include "condition-cast-comma-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/reservoir.cpp's entry runs spill() again and again once its condition
 // holds: `Valve(notches), impound()`, which starts with a type's cast, as a
 // declaration may, but no `;` ends a condition, so it declares nothing, and
 // its comma is an operator's: the condition calls impound(), which defines
 // what spill() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -36,7 +33,7 @@ uint32_t cubits = 0;
 
 bool impound(void) {
     cubits = 0U;
-    return true;
+    return !false;
 }
 
 void spill(void) {

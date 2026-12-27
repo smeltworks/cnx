@@ -29,7 +29,7 @@ const float single = 3.14;
 
 const double double_val = 3.14159265359;
 
-const bool flag = true;
+const bool flag = !false;
 
 int main(void) {
     if (byte == 255 && word == 65535 && sbyte == -128 && flag == true) {

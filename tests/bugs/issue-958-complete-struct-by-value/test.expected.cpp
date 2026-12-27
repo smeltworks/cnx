@@ -7,7 +7,6 @@
 
 #include "test.test.hpp"
 
-// test-transpile-only
 #include "fake_lib.h"
 
 #include <stdint.h>

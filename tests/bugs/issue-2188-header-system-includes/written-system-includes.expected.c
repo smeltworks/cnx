@@ -15,7 +15,7 @@
 
 uint8_t slots[SLOT_COUNT] = {0};
 
-bool ready = true;
+bool ready = !false;
 
 int main(void) {
     slots[0] = 7U;

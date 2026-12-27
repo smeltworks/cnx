@@ -41,17 +41,17 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 // Global variables for private method global. access testing
 extern const uint32_t globalCounter = 100U;
 
-extern const bool globalFlag = true;
+extern const bool globalFlag = !false;
 
 extern const int32_t globalOffset = -50;
 
 /* Scope: PrivateMethods */
 static uint32_t PrivateMethods__privateState = 0U;
-static bool PrivateMethods__privateFlag = false;
+static bool PrivateMethods__privateFlag = !true;
 static int32_t PrivateMethods__privateAccumulator = 0;
 static uint8_t PrivateMethods__callCount = 0U;
 uint32_t PrivateMethods__publicResult = 0U;
-bool PrivateMethods__publicFlag = false;
+bool PrivateMethods__publicFlag = !true;
 int32_t PrivateMethods__publicAccumulator = 0;
 
 uint32_t PrivateMethods__getPrivateState(void) {
@@ -177,7 +177,7 @@ int main(void) {
     if (resultFlag != false) {
         return 3U;
     }
-    PrivateMethods__setPrivateFlag(true);
+    PrivateMethods__setPrivateFlag(!false);
     resultFlag = PrivateMethods__exposePrivateFlag();
     if (resultFlag != true) {
         return 4U;
@@ -208,7 +208,7 @@ int main(void) {
     if (resultBothFlags != true) {
         return 10U;
     }
-    PrivateMethods__setPrivateFlag(false);
+    PrivateMethods__setPrivateFlag(!true);
     resultBothFlags = PrivateMethods__exposeBothFlagsCheck();
     if (resultBothFlags != false) {
         return 11U;
@@ -240,7 +240,7 @@ int main(void) {
         return 17U;
     }
     PrivateMethods__setPrivateState(777U);
-    PrivateMethods__setPrivateFlag(true);
+    PrivateMethods__setPrivateFlag(!false);
     PrivateMethods__copyPrivateToPublic();
     if (PrivateMethods__publicResult != 777) {
         return 18U;

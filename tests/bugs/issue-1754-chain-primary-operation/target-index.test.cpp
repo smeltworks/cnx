@@ -40,7 +40,7 @@ Pick first = {};
 
 extern const Pick second = { .idx = 0U };
 
-bool flag = true;
+bool flag = !false;
 
 uint8_t i = 1U;
 

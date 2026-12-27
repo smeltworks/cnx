@@ -5,7 +5,6 @@
 
 #include "member-names-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/usb.cpp, a C++ file, calls tether() and then drift() again and again,
 // as STM32duino's main() calls setup() and loop(), and core/ports.c, a C
@@ -31,9 +30,7 @@
 // Both files name drift() as a function's parameter or local, which only a
 // call in that function reaches, so nothing starts drift() before tether()
 // runs.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

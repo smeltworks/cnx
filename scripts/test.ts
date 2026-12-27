@@ -44,6 +44,7 @@ import TExecSkipReason from "./types/TExecSkipReason";
 // Import shared test utilities
 import TestUtils from "./test-utils";
 import TargetMatrix from "./TargetMatrix";
+import TargetPreflight from "./TargetPreflight";
 import type ITargetCell from "./types/ITargetCell";
 import FixtureScheduler from "./utils/FixtureScheduler";
 import FileScanner from "./utils/FileScanner";
@@ -737,26 +738,9 @@ async function main(): Promise<void> {
   // #1668 box 13: every cross target's compiler and real library, checked
   // once before any fixture runs. A missing one fails here, loudly.
   if (!transpileOnly) {
-    const problems = TargetMatrix.preflight((unit, mode, toolchain) =>
-      TestUtils.compileTranslationUnit(
-        unit,
-        dirname(unit),
-        rootDir,
-        mode,
-        toolchain,
-        false,
-      ),
-    );
-    if (problems.length > 0) {
-      console.error(
-        chalk.red("Error: the target matrix cannot compile for every target:"),
-      );
-      for (const problem of problems) {
-        console.error(chalk.red(`  ${problem}`));
-      }
-      console.error(
-        `Install the cross toolchains: ${TargetMatrix.installCommand(rootDir)}`,
-      );
+    const problem = TargetPreflight.problem();
+    if (problem !== null) {
+      console.error(chalk.red(`Error: ${problem}`));
       process.exit(1);
     }
   }

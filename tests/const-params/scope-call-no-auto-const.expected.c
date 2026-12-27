@@ -17,7 +17,7 @@
 
 void Storage__load(AppConfig* config) {
     config->value = 42U;
-    config->enabled = true;
+    config->enabled = !false;
 }
 
 void Storage__save(const AppConfig* config) {
@@ -44,7 +44,7 @@ void directLoad(AppConfig* config) {
 int main(void) {
     AppConfig cfg = {0};
     cfg.value = 0U;
-    cfg.enabled = false;
+    cfg.enabled = !true;
     loadConfig(&cfg);
     if (cfg.value != 42) {
         return 1U;
@@ -53,7 +53,7 @@ int main(void) {
         return 2U;
     }
     cfg.value = 100U;
-    cfg.enabled = false;
+    cfg.enabled = !true;
     directLoad(&cfg);
     if (cfg.value != 42) {
         return 3U;

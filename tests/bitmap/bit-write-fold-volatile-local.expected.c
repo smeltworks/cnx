@@ -16,9 +16,9 @@
 // `-Wall -Werror` accepts the file. A file-scope const still folds.
 volatile const uint8_t V = 0U;
 
-volatile const bool VB = true;
+volatile const bool VB = !false;
 
-const bool ON = true;
+const bool ON = !false;
 
 int main(void) {
     F g = {0};
@@ -31,7 +31,7 @@ int main(void) {
     if (word != 4) {
         return 2U;
     }
-    const bool on = true;
+    const bool on = !false;
     g = (uint8_t)((g & ~(1U << 1)) | ((on ? 1U : 0U) << 1));
     if (((g >> 1) & 0x1U) != true) {
         return 3U;

@@ -33,7 +33,7 @@ extern const uint8_t VERSION_MINOR = 2U;
 
 extern const float PI = 3.14159;
 
-extern const bool ENABLED = true;
+extern const bool ENABLED = !false;
 
 int main(void) {
     if (MAX_VALUE != 100) {

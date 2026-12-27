@@ -52,11 +52,11 @@ int main(void) {
     if (precise < 3.141592653589792 || precise > 3.141592653589794) {
         return 10U;
     }
-    bool flag = true;
+    bool flag = !false;
     if (flag != true) {
         return 11U;
     }
-    flag = false;
+    flag = !true;
     if (flag != false) {
         return 12U;
     }

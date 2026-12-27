@@ -5,16 +5,13 @@
 
 #include "sizeof-comparison-after-greater-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/baling.cpp calls twine(), this program's, then compares `sizeof bins`,
 // an operand with no parentheses, in `sizeof bins < maxSize && count < limit
 // && count > 0`: no template's arguments close at a `>` that only an
 // operand's start follows, as `0` does, so the comparison opens none, and
 // bale() runs after twine() defines what bale() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

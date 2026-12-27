@@ -5,7 +5,6 @@
 
 #include "opaque-locals.test.hpp"
 
-// test-transpile-only
 // Issue #895 Bug B: Opaque type local variables should be pointers
 // when initialized from a C function returning pointer to opaque type.
 #include "widget.h"

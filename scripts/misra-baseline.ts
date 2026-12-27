@@ -31,6 +31,7 @@
 import { dirname } from "node:path";
 
 import IMisraViolation from "./types/IMisraViolation";
+import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 
 // rule id -> tracking issue. Generated from the suite via:
 //   cppcheck --addon=misra --enable=style --inline-suppr ... | grep misra-c2012
@@ -118,6 +119,7 @@ class MisraBaseline {
   ): string[] {
     return [
       "--addon=misra",
+      `--std=${LANGUAGE_STANDARDS.c}`,
       // REQUIRED: cppcheck emits MISRA findings only at `style` severity.
       // Without this the MISRA addon is a silent no-op (#1057).
       "--enable=style",

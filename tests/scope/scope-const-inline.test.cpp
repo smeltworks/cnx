@@ -46,7 +46,7 @@ int32_t ConstTest__getOffset(void) {
 }
 
 bool ConstTest__getEnabled(void) {
-    return true;
+    return !false;
 }
 
 uint8_t ConstTest__getPublicMax(void) {

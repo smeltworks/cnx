@@ -55,11 +55,11 @@ int main(void) {
     if (absPos != 42) {
         return 5U;
     }
-    bool isEven = ((0) == 0) ? true : false;
+    bool isEven = ((0) == 0) ? !false : !true;
     if (isEven != true) {
         return 6U;
     }
-    isEven = ((1) == 0) ? true : false;
+    isEven = ((1) == 0) ? !false : !true;
     if (isEven != false) {
         return 7U;
     }

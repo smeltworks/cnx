@@ -27,14 +27,14 @@ uint32_t sideEffectCounter = 0U;
 
 bool causeSideEffect(void) {
     sideEffectCounter = cnx_clamp_add_u32(sideEffectCounter, 1U);
-    return true;
+    return !false;
 }
 
 void testAndShortCircuit(void) {
     sideEffectCounter = 0U;
-    const bool result1 = false && causeSideEffect();
+    const bool result1 = !true && causeSideEffect();
     sideEffectCounter = 0U;
-    const bool result2 = true && causeSideEffect();
+    const bool result2 = !false && causeSideEffect();
 }
 
 void testAndShortCircuitWithComparison(void) {
@@ -45,5 +45,5 @@ void testAndShortCircuitWithComparison(void) {
 
 void testAndShortCircuitChained(void) {
     sideEffectCounter = 0U;
-    const bool result = false && causeSideEffect() && causeSideEffect();
+    const bool result = !true && causeSideEffect() && causeSideEffect();
 }

@@ -11,12 +11,14 @@
 #include "wide-esp32.test.h"
 
 // test-transpile-only
+// test-uncompilable
 // test-adr: 049
 // #1414: esp32 cannot mask interrupts (both cores run), so a u64 and an
 // f64, wider than its 32-bit word, are read through the GNU __atomic_load
 // builtin and stored by a compare-exchange loop, which the compiler makes
-// libatomic calls, in every position a value is read in. Transpile-only: no compiler in the target matrix builds
-// for esp32. The u32 value is the control, a plain volatile access.
+// libatomic calls, in every position a value is read in. This fixture is
+// marked test-uncompilable: no compiler in the target matrix builds for
+// esp32. The u32 value is the control, a plain volatile access.
 
 #include <stdint.h>
 #include <stdbool.h>

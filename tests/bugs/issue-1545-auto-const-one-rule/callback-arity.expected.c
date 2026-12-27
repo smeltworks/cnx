@@ -6,6 +6,7 @@
 #include "callback-arity.test.h"
 
 // test-transpile-only
+// test-uncompilable
 // test-adr: 013
 // #1545: the .c and .h must agree about EVERY parameter of a callback-
 // compatible function, including one the typedef does not describe.
@@ -23,9 +24,9 @@
 // Verbatim the error the fixture beside this one quotes as the defect #1545
 // exists to remove, one parameter over.
 //
-// transpile-only deliberately: the registration below is an arity mismatch and
-// therefore an incompatible-pointer assignment whatever cnx emits, so a
-// compiled fixture could only assert the developer's own error. The two
+// Marked test-uncompilable deliberately: the registration below is an arity
+// mismatch and therefore an incompatible-pointer assignment whatever cnx emits,
+// so a compiled fixture could only assert the developer's own error. The two
 // SNAPSHOTS are the assertion -- they disagreed before the fix and agree now.
 #include "arity_api.h"
 

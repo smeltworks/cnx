@@ -139,6 +139,33 @@ TargetDescription CORTEX_M3 <- {
     host_platform: ""
 };
 
+// ARMv8-M Baseline
+TargetDescription CORTEX_M23 <- {
+    name: "cortex-m23",
+    word_size: 32,
+    ldrex_strex: true,
+    basepri: false,
+    interrupt_mask: true,
+    char_bits: 8,
+    char_signed: false,
+    short_bits: 16,
+    int_bits: 32,
+    long_bits: 32,
+    long_long_bits: 64,
+    size_t_bits: 32,
+    pointer_bits: 32,
+    float_bits: 32,
+    double_bits: 64,
+    long_double_bits: 64,
+    big_endian: false,
+    short_enums: true,
+    external_identifier_chars: 31,
+    internal_identifier_chars: 63,
+    toolchain_triple: "thumbv8m.base-none-eabi",
+    toolchain_cpu: "cortex-m23",
+    host_platform: ""
+};
+
 // ARMv6-M: no exclusive monitor, so no LDREX/STREX, and no BASEPRI
 TargetDescription CORTEX_M0_PLUS <- {
     name: "cortex-m0+",

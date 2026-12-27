@@ -1,32 +1,29 @@
 /**
- * The cppcheck arguments one generated C file needs beyond the shared ones.
+ * The cppcheck arguments that tell it about the target of a generated C file.
  */
 
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import InterruptMask from "../../src/cnx/TRANSPILE/3-Render/codegen/helpers/InterruptMask";
-import IRQ_WRAPPER_GUARDS from "../../src/cnx/utils/constants/IRQ_WRAPPER_GUARDS";
+import type IGccToolchain from "../../src/cnx/utils/types/IGccToolchain";
+import TargetMatrix from "../TargetMatrix";
+import type ITargetCompiler from "../types/ITargetCompiler";
 import SourceModule from "../utils/SourceModule";
-import ToolProcess from "../utils/ToolProcess";
+import GccFacts from "./GccFacts";
 
-const CMSIS_DIR = join(SourceModule.rootDir, "vendor/cmsis-core");
 const GNU_ATOMIC_BUILTINS = join(
   SourceModule.rootDir,
   "tools/gnu-atomic-builtins.h",
 );
 
+/** A width, a size or a memory order, each of them a number. */
+const DATA_MODEL_MACRO = /^(?:__SIZEOF_\w+__|__\w+_WIDTH__|__ATOMIC_\w+)$/;
+
+/** GCC names a macro about the architecture after it. */
+const ARCHITECTURE_MACRO = /^__(?:ARM|arm|THUMB|thumb|AVR)/;
+
 class CFileArguments {
-  /**
-   * The macros that pick the wrappers' ARM arm, read from the guard itself
-   * (`IRQ_WRAPPER_GUARDS.armDefines`): the M profile, which that arm's `#if`
-   * requires (ADR-050: PRIMASK is M-profile only). They used to be spelled
-   * here as `-D__arm__=1` plus the profile -- and once the guard moved to
-   * `__ARM_ARCH_PROFILE`, `__arm__` was read by nothing, so the batch asked
-   * for an arm it was not selecting.
-   */
-  static readonly ARM_ARCH: readonly string[] = IRQ_WRAPPER_GUARDS.armDefines;
+  private static dataModel: readonly string[] | undefined;
 
   /**
    * #1713: a header can pick its types from the compiler's data-model macros
@@ -39,59 +36,65 @@ class CFileArguments {
    *
    * #1147: the memory orders an `__atomic` builtin takes (`__ATOMIC_RELAXED`)
    * are predefined by the compiler too, so they come from the same place.
+   *
+   * It is worked out once, because the arguments of every file have it, and
+   * `hostToolchain` parses the whole target catalog on each call.
    */
-  static hostDataModel(): string[] {
-    const macros = execFileSync("gcc", ["-dM", "-E", "-x", "c", "/dev/null"], {
-      encoding: "utf-8",
-      stdio: "pipe",
-      timeout: ToolProcess.TIME_LIMIT,
-    });
-    return [
-      ...macros.matchAll(
-        /^#define (__SIZEOF_\w+__|__\w+_WIDTH__|__ATOMIC_\w+) (\d+)$/gm,
-      ),
-    ].map((match) => `-D${match[1]}=${match[2]}`);
+  static hostDataModel(): readonly string[] {
+    CFileArguments.dataModel ??= CFileArguments.defines(
+      TargetMatrix.hostToolchain(),
+      (name, value) => DATA_MODEL_MACRO.test(name) && /^\d+$/.test(value),
+    );
+    return CFileArguments.dataModel;
   }
 
-  /** Every argument the MISRA analysis of `file` needs for that file. */
-  static forMisra(file: string): string[] {
+  /**
+   * #1811: what a file's target is, as its own compiler says it, and the folder
+   * of ARM's header where the target has one. Generated code and that header
+   * pick their arms by these macros (`__AVR__`, `__ARM_ARCH_PROFILE`,
+   * `__ARM_FEATURE_LDREX`), and cppcheck defines none of them. The ones a
+   * compiler defines for another reason are left out, because the data model is
+   * the host's: `__ARM_SIZEOF_WCHAR_T` is a size (#1714).
+   */
+  static target(toolchain: IGccToolchain): string[] {
     return [
-      ...CFileArguments.cortex(file),
-      ...CFileArguments.interruptMask(file),
-      ...CFileArguments.atomicBuiltins(file),
+      ...TargetMatrix.cmsisArguments(toolchain),
+      ...CFileArguments.defines(
+        toolchain,
+        (name) => ARCHITECTURE_MACRO.test(name) && !name.includes("SIZEOF"),
+      ),
     ];
   }
 
   /**
-   * #1147: the critical-section wrappers have an arm for the compilers that can
-   * mask interrupts (ARM, AVR) and `#error` for every other one, the host
-   * included. A file with them was generated for a target that can, so it is
-   * analyzed on its ARM arm, the way a Cortex file is.
+   * The compiler's own C library headers for cppcheck, host included. Without
+   * these folders cppcheck skips system headers and silently analyzes the code
+   * that needs them without their declarations.
    */
-  static interruptMask(file: string): readonly string[] {
-    return readFileSync(file, "utf-8").includes(InterruptMask.NO_ARM_ERROR)
-      ? CFileArguments.ARM_ARCH
-      : [];
+  static headers(compiler: ITargetCompiler, language: "c" | "c++"): string[] {
+    return GccFacts.headerArguments(compiler, language, "-I");
   }
 
-  /**
-   * #1668: a file generated for a Cortex-M target includes `<cmsis_gcc.h>`.
-   * ARM's real header, vendored for the target matrix, declares its intrinsics
-   * only for architectures that have them, and this analysis runs on the host.
-   * So a Cortex file is analyzed as ARMv7E-M code against ARM's own
-   * declarations, which declares every intrinsic generated code calls. It
-   * replaced a test stub that declared them for every CPU, and whose presence
-   * hid 34 MISRA C:2012 Rule 15.6 violations from cppcheck. Analyzing each file
-   * for its own target is #1714.
-   */
-  private static cortex(file: string): string[] {
-    return /#include\s*<cmsis_gcc\.h>/.test(readFileSync(file, "utf-8"))
-      ? ["-I", CMSIS_DIR, "-D__ARM_ARCH_7EM__=1", "-D__ARM_FEATURE_LDREX=7"]
-      : [];
+  /** Every argument the MISRA analysis of `file` needs for that file. */
+  static forMisra(file: string, toolchain: IGccToolchain): string[] {
+    return [
+      ...CFileArguments.target(toolchain),
+      ...CFileArguments.atomicBuiltins(file),
+    ];
+  }
+
+  /** The macros a compiler predefines that `wanted` picks, as `-D` flags. */
+  private static defines(
+    toolchain: IGccToolchain,
+    wanted: (name: string, value: string) => boolean,
+  ): string[] {
+    return [...GccFacts.predefinedMacros(toolchain)]
+      .filter(([name, value]) => wanted(name, value))
+      .map(([name, value]) => `-D${name}=${value}`);
   }
 
   /** A file that calls the `__atomic` builtins gets the compiler's declarations. */
-  private static atomicBuiltins(file: string): readonly string[] {
+  private static atomicBuiltins(file: string): string[] {
     return readFileSync(file, "utf-8").includes("__atomic_")
       ? [`--include=${GNU_ATOMIC_BUILTINS}`]
       : [];

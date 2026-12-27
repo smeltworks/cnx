@@ -35,11 +35,11 @@ int main(void) {
     if (differ != true) {
         return 3;
     }
-    const bool same = allSame(true, false, false);
+    const bool same = allSame(!false, !true, !true);
     if (same != true) {
         return 4;
     }
-    const bool apart = apartChain(true, false, false);
+    const bool apart = apartChain(!false, !true, !true);
     if (apart != true) {
         return 5;
     }

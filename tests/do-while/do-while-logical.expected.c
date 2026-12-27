@@ -26,9 +26,9 @@ const uint32_t MAX_RETRIES = 5U;
 
 void retryLoop(void) {
     uint32_t attempts = 0U;
-    bool success = false;
+    bool success = !true;
     do {
         attempts = cnx_clamp_add_u32(attempts, 1U);
-        success = true;
+        success = !false;
     } while (success == false && attempts < MAX_RETRIES);
 }

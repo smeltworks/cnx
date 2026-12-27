@@ -47,7 +47,7 @@ uint16_t Combos__publicWrapWord = 65530U;
 static uint8_t Combos__privateWrapByte = 5U;
 static uint16_t Combos__privateWrapWord = 100U;
 const uint8_t Combos__PUBLIC_CONST = 42U;
-const bool Combos__PUBLIC_FLAG = true;
+const bool Combos__PUBLIC_FLAG = !false;
 
 uint8_t Combos__getMaxBrightness(void) {
     return 255U;
@@ -122,7 +122,7 @@ uint8_t Combos__getPrivateConst(void) {
 }
 
 bool Combos__getPrivateFlag(void) {
-    return false;
+    return !true;
 }
 
 void Combos__increasePublicClampByte(void) {

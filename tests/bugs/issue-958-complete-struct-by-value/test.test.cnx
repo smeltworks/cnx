@@ -1,4 +1,3 @@
-// test-transpile-only
 #include "fake_lib.h"
 
 scope App {

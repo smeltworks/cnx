@@ -9,8 +9,8 @@
 
 // ADR-027: Do-while with boolean variable condition
 void menuLoop(void) {
-    bool running = true;
+    bool running = !false;
     do {
-        running = false;
+        running = !true;
     } while (running == true);
 }

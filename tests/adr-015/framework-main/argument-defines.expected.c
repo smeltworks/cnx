@@ -5,13 +5,10 @@
 
 #include "argument-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/argument.cpp calls dish(ladle()): ladle() runs first, as an
 // argument does, so what ladle() defines is defined in dish().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

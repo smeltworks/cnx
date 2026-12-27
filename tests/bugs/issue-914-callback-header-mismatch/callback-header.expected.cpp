@@ -5,7 +5,6 @@
 
 #include "callback-header.test.hpp"
 
-// test-transpile-only
 // Issue #914: Public scope function matching callback typedef
 // The header prototype must have pointer params matching the .c implementation
 // Specifically tests that primitive params (u8) get pointer syntax in headers

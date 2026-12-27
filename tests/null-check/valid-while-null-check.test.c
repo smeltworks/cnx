@@ -16,7 +16,7 @@
 
 const char line[257] = "";
 
-const bool keepReading = true;
+const bool keepReading = !false;
 
 void testWhileNullCheck(void) {
     FILE* c_file = fopen("data.txt", "r");

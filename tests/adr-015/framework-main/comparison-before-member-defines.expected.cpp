@@ -5,16 +5,13 @@
 
 #include "comparison-before-member-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/rowing.cpp calls heave() and then oar() again and again. A comparison
 // at file scope that no `>` closes, `benches < 2`, comes before Crew::row()'s
 // definition, which calls Crew's own heave(), not the program's: no call in
 // the file but the entry's reaches the program's heave(), so oar() runs after
 // heave() defines what oar() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

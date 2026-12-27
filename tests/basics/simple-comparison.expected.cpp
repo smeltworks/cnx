@@ -65,16 +65,16 @@ int main(void) {
     if (either != false) {
         return 13U;
     }
-    const bool flag = true;
+    const bool flag = !false;
     bool notFlag = !flag;
     if (notFlag != false) {
         return 14U;
     }
-    notFlag = !false;
+    notFlag = !!true;
     if (notFlag != true) {
         return 15U;
     }
-    const bool complex = ((a == c) && (b > a)) || false;
+    const bool complex = ((a == c) && (b > a)) || !true;
     if (complex != true) {
         return 16U;
     }

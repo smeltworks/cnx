@@ -5,16 +5,13 @@
 
 #include "variable-and-call-condition-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/cellar.cpp calls mash() and then loops while `sweet && sieve()`
 // holds, where `sweet` is a variable: no declaration gives `sweet` a type,
 // so no declaration starts with it, that `&&` is an operator, and the
 // condition calls sieve() after mash(). What mash() defines is defined in
 // sieve().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -40,5 +37,5 @@ void mash(void) {
 
 bool sieve(void) {
     pomace = cnx_clamp_add_u32(pomace, 1U);
-    return true;
+    return !false;
 }

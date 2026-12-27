@@ -5,7 +5,6 @@
 
 #include "specialization-in-class-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/wheelwright.cpp calls hubcap() and then trundle() again and again. In
 // Wheelwright's body, an explicit specialization of a member function
@@ -14,9 +13,7 @@
 // Wheelwright::assemble()'s definition calls, not the program's: no call in
 // the file but the entry's reaches the program's hubcap(), so trundle() runs
 // after hubcap() defines what trundle() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

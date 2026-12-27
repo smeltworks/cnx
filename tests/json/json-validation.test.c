@@ -39,7 +39,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 
 int main(void) {
     char candidate[1025] = "";
-    bool accepted = false;
+    bool accepted = !true;
     cnx_string_copy(candidate, "{\"a\": [1, -2.5e+3, true, null, {}], \"b\": \"x\"}", 1024U);
     accepted = Json__isValidJson(candidate);
     if (accepted == false) {

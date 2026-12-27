@@ -14,11 +14,11 @@
 // Issue #779: Array member access without this. should still get scope prefix
 /* Scope: ArrayBug */
 static uint8_t ArrayBug__data[4] = {0U, 0U, 0U, 0U};
-static bool ArrayBug__flag = false;
+static bool ArrayBug__flag = !true;
 
 void ArrayBug__callback(void) {
     ArrayBug__data[0] = 42U;
-    ArrayBug__flag = true;
+    ArrayBug__flag = !false;
 }
 
 uint8_t ArrayBug__getData0(void) {

@@ -5,13 +5,11 @@
 
 #include "parameters-define.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/level.cpp calls level(5) and stamp(thePad), whose callees take
 // parameters, and then settle() and blot(): what level() and stamp() define is
 // defined in both.
-// The database describes a host build, so the fixture is pinned to the host
-// and checked by its transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

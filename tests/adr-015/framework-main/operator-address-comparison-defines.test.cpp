@@ -5,16 +5,13 @@
 
 #include "operator-address-comparison-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/fencing.cpp compares the address of the operator function `&&`
 // names, as `&Foil::operator&& == (parry(), guard)` does: the name ends at
 // its own `&&`, which makes no operation, so `==` compares, and its right
 // operand, which calls parry(), always runs. The file then calls riposte(),
 // so what parry() defines is defined in riposte().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

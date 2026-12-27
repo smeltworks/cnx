@@ -19,7 +19,7 @@ static const uint8_t S__first = static_cast<uint8_t>('A');
 static const uint32_t S__fromMacro = (LIMIT);
 
 uint32_t S__check(void) {
-    if (true != true) {
+    if (!false != true) {
         return 1U;
     }
     if (1.0f != 1.0) {
@@ -28,7 +28,7 @@ uint32_t S__check(void) {
     if (EMode__RUN != EMode__RUN) {
         return 3U;
     }
-    if (true != true) {
+    if (!false != true) {
         return 4U;
     }
     if (S__first != 65) {

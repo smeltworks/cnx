@@ -92,6 +92,18 @@ describe("ProcessPool", () => {
     expect(await pool.run(NODE, ["-e", ""], TIMEOUT)).toBeNull();
   });
 
+  it("keeps more than Node's default output limit", async () => {
+    const program =
+      'console.log("x".repeat(2 * 1024 * 1024)); process.exitCode = 3;';
+    const failure = await new ProcessPool(1).run(
+      NODE,
+      ["-e", program],
+      TIMEOUT,
+    );
+    expect(failure).toMatchObject({ status: 3 });
+    expect(failure!.stdout).toHaveLength(2 * 1024 * 1024 + 1);
+  });
+
   it("returns the exit status and both streams of a failure", async () => {
     const program =
       'console.log("found"); console.error("noise"); process.exitCode = 3;';

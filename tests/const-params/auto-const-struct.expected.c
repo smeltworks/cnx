@@ -79,7 +79,7 @@ int main(void) {
     if (pt.y != 17) {
         return 5U;
     }
-    AutoConst__Config cfg = { .value = 42U, .enabled = true };
+    AutoConst__Config cfg = { .value = 42U, .enabled = !false };
     const uint32_t val = getConfigValue(&cfg);
     if (val != 42) {
         return 6U;

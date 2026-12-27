@@ -6,7 +6,6 @@
 #include "cpp-namespace-types.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: C++ namespace type references from cnx (Issue #388)
 // This test verifies that cnx can reference types nested in C++ namespaces
 #include "MockLib.hpp"

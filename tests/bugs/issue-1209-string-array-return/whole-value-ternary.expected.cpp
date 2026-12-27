@@ -88,7 +88,7 @@ uint8_t first(const uint8_t p[2]) {
 }
 
 int main(void) {
-    const bool pickLeft = false;
+    const bool pickLeft = !true;
     /* C11 6.5.15p4, C++ [expr.cond]: each arm of `?:` built in its own branch (building both arms' temporaries before the statement would evaluate the calls of the arm that is not chosen). */
     /* ADR-045 / Issue #1209: C returns no array, so the call fills a temporary its caller supplies. */
     char cnx_tmp2[9] = {};

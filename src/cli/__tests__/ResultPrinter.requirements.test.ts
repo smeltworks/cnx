@@ -167,7 +167,7 @@ describe("ResultPrinter toolchain requirements", () => {
       { key: "atomic-ldrex-cmsis", sites: [] },
     ]);
     expect(output).not.toContain("one of, by target");
-    expect(output).toContain("CMSIS + ARMv7-M");
+    expect(output).toContain("CMSIS + a core with LDREX/STREX");
   });
 
   it("shows a bare path when a site has no line", () => {

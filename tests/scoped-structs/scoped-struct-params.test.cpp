@@ -50,9 +50,9 @@ int32_t Math__dot(const Math__Vec2& a, const Math__Vec2& b) {
 
 bool Math__equals(const Math__Vec2& a, const Math__Vec2& b) {
     if (a.x == b.x && a.y == b.y) {
-        return true;
+        return !false;
     }
-    return false;
+    return !true;
 }
 
 void Math__copy(Math__Vec2& dest, const Math__Vec2& src) {
