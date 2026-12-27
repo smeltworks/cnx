@@ -90,25 +90,9 @@ class ProgramTarget {
    * code with these, as the transpiler did.
    */
   static projectIncludeDirs(directory: string): readonly string[] {
-    return ProgramTarget.includeDirs(directory, []);
-  }
-
-  /**
-   * The include folders that a run of the test runner has for the program in
-   * `directory`, in their order: its project's and the shared one.
-   */
-  static runIncludeDirs(directory: string): readonly string[] {
-    return ProgramTarget.includeDirs(directory, [INCLUDE_DIR]);
-  }
-
-  /** @param given - the folders that a launch names in `--include` */
-  private static includeDirs(
-    directory: string,
-    given: string[],
-  ): readonly string[] {
     return TranspilerEnvironment.within(() => {
       const config = EffectiveConfig.of(
-        { inputFiles: [], includeDirs: given },
+        { inputFiles: [], includeDirs: [] },
         ConfigLoader.load(directory),
       );
       const settings = { ...config, outDir: directory, debugMode: false };
