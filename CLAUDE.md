@@ -294,12 +294,12 @@ Rule 10.4 is there (#858), so a new violation of it passes. Compare the generate
 **Transpiler failures**: `npx tsx src/cli/index.ts` prints `Error:` (capital E) and exits non-zero —
 detect with the exit code. `grep -q error` silently misses every diagnostic.
 
-**Mismatch masks execution**: a fixture failing `C output mismatch` never runs, so behavioral
-regressions only surface _after_ `npm run test:update`. Re-run the suite post-regeneration before
-calling a codegen change behavior-preserving.
+**A failed compile masks execution**: the tests are one program (see Testing), so one test whose
+generated code does not compile stops every run function of that program from running. A mismatch
+with an `.expected.*` file does not: the program is still compiled and run.
 
 **Snapshot updates**: `.expected.*` files are rewritten **only** under `--update`. A plain
-`npm test` regenerates transpiler output (`.test.c/.h/.cpp/.hpp`) and _compares_ it against the
+`npm test` writes the transpiler's output below `.cnx/tests/` and _compares_ it against the
 snapshots — it never edits them. That is why `test:all` is a gate and must never include an
 update step: an `--update` inside it could not fail on a mismatch. `npm run test:update`
 regenerates every snapshot, `tests/bugs/` included (#1142); `npm run test:bugs:update` narrows
@@ -729,7 +729,7 @@ E0424 is a 2.1 Analyze diagnostic since #1322, and render asserts it never sees 
 | _(none)_                                                       | Run in BOTH C and C++ modes                                                                                                       |
 | `// test-c-only`                                               | C mode only                                                                                                                       |
 | `// test-cpp-only`                                             | C++ mode only                                                                                                                     |
-| `// test-execution`                                            | Execute and validate (MUST use `if (x != y) return N;`)                                                                           |
+| `// test-execution`                                            | Execute and validate: a `u32 run<Name>()` function and no `main` (MUST use `if (x != y) return N;`)                               |
 | `// test-error`                                                | Expect compile error (create `.expected.error`)                                                                                   |
 | `// test-transpile-only`                                       | Skip compilation entirely                                                                                                         |
 | `// test-no-warnings`                                          | Compile `-O3 -Wall -Wextra -Werror` (every TU)                                                                                    |
@@ -737,6 +737,20 @@ E0424 is a 2.1 Analyze diagnostic since #1322, and render asserts it never sees 
 | `// test-target-xfail: <target>... [c\|cpp] #<issue> "<text>"` | Those targets' cells must fail until the issue is fixed (every mode, or the one named), with a failure containing the quoted text |
 
 **Execution tests MUST validate every result** with unique return codes (1, 2, 3...). Return 0 only if ALL pass.
+
+### How the tests run
+
+`npm test` is `scripts/run-tests.ts` (`scripts/runner/`). All tests are one program: the runner writes
+one `main` that calls each test's run function. For each target, in C and in C++, it starts cnx once,
+compiles what cnx wrote and runs the host's program. The `// test-error` tests are a second program,
+checked in each test's first language. A name at file scope therefore belongs to one test: a global,
+function, type or scope needs a name no other test has. A test that cannot share a program is listed
+with its reason in `scripts/runner/alone.txt` and is a program of its own.
+
+The generated files are below `.cnx/tests/<program>/` and are not committed. An `#include` in an
+`.expected.*` file is spelled from that folder. A run of every test lists what it generated in
+`.cnx/tests/written.txt`, which `validate:c`, `headers:standalone:check` and
+`typedef-const:parity:check` read; after a run of one folder there is no list and they fail.
 
 ### File Patterns
 
@@ -847,11 +861,10 @@ generator (#1489 deleted the one that duplicated this).
 - **String comparison vs indexing**: `a = b` / `a != b` on whole `string<N>` values compiles to `strcmp` (value comparison, ADR-045). Indexing a string (`s[i]`) yields a `char` and compares as a `char` — e.g. `s[0] != 'H'` generates `s[0] != 'H'`, not `strcmp`. (Verified 2026-06-26; the prior note claiming `str[0]` generates `strcmp` was stale.)
 - **Array declarations**: use prefix syntax `u32[N] arr` — C-style `u32 arr[N]` is rejected. `N` may be a literal or a `const`; the transpiler resolves consts to their value (no C VLA), so const-sized arrays are fine
 - **C++ mode**: `const T` params become `const T&` with `.` access (not pointers)
-- **Helper files**: the harness does not clean up a helper's generated files. An `.expected.h`/`.expected.c` beside a helper is a snapshot it compares (#1521) — create one to assert that helper's output, not to protect it from cleanup
+- **Helper files**: an `.expected.h`/`.expected.c` beside a helper is a snapshot the runner compares (#1521). One that no program is compared with fails a run of every test
 - **Struct tests**: Need `.expected.h` alongside `.expected.c`
 - **Bug reproduction**: `tests/bugs/issue-<name>/` directories — commit with fixes for regression prevention. They live under `tests/` so every fixture-walking script picks them up (#1142); a top-level `bugs/` tree was invisible to `npm test`, `test:all` and `validate:c`
-- **test-error stale artifacts**: a test that compiled before becoming `test-error` leaves `.test.c/.test.h` behind — `rm` them or the guard fails with "stale generated artifacts". **This also contaminates mutation-checking**: a mutation that lets a `test-error` fixture compile leaves those artifacts behind, and they fail the guard on every later run even after the source is restored — so one mutation appears to redden fixtures it never touched. Delete them between runs or the attribution is wrong (found while mutation-checking #847's E0708 fixtures; the first table read as a stronger result than the truth)
-- **Mutation-checking a fixture directory**: apply the mutation → `npm run build` → `rm` that directory's generated `.test.c/.test.h/.test.cpp/.test.hpp` → `npm test -- <dir>` → restore the source and clean again. **Clear `.cnx/cache` too when the mutation is in a C or C++ collector.** The header symbol cache is keyed on `CACHE_VERSION` and the package version, not on the transpiler's code, so a mutated collector's symbols outlive the restore: the control then fails on the host cell alone, reported as "target-dependent diagnostics", which reads as a real defect rather than the mutation's residue. **Assert the edit actually applied**: a scripted replacement matches on source text and prettier moves source text, so a stale anchor silently mutates nothing and reports the same green as a guard that cannot fail (three times in #1260 — an en-dash in `scripts/misra-baseline.mjs`, a prettier-rewritten emphasis marker in `docs/decisions/adr-070-return-value-use.md`, and a joined line in `ReturnValueUseAnalyzer.ts`). A correct table reddens exactly one fixture per mutation. **Assert the restore too, and never `git checkout --` a file
+- **Mutation-checking a fixture directory**: apply the mutation → `npm run build` → `npm test -- <dir>` → restore the source and build again. **Clear `.cnx/cache` too when the mutation is in a C or C++ collector.** The header symbol cache is keyed on `CACHE_VERSION` and the package version, not on the transpiler's code, so a mutated collector's symbols outlive the restore: the control then fails on the host cell alone, reported as "target-dependent diagnostics", which reads as a real defect rather than the mutation's residue. **Assert the edit actually applied**: a scripted replacement matches on source text and prettier moves source text, so a stale anchor silently mutates nothing and reports the same green as a guard that cannot fail (three times in #1260 — an en-dash in `scripts/misra-baseline.mjs`, a prettier-rewritten emphasis marker in `docs/decisions/adr-070-return-value-use.md`, and a joined line in `ReturnValueUseAnalyzer.ts`). A correct table reddens exactly one fixture per mutation. **Assert the restore too, and never `git checkout --` a file
   carrying uncommitted work** — that reverts the fix along with the mutation. It happened
   twice in #1399, and the second time was noticed only when a fixture failed for an
   unrelated-looking reason, because the mutation _and_ the change under test had both
@@ -867,7 +880,7 @@ generator (#1489 deleted the one that duplicated this).
 - **Match an invariant's test on text only that invariant produces**: two invariants that
   share a message prefix let `toThrow(prefix)` pass with either one removed (#1824 review)
 - **Counting fixtures**: `git ls-files 'tests/**/*.test.cnx'` misses the top-level
-  `tests/*.test.cnx`. Add that pattern, or read the harness's `Passed:` line
+  `tests/*.test.cnx`. Add that pattern, or read the runner's `N tests passed` line
 - **A mutation must imitate the defect, not fit the guard.** Both are green-to-red, and
   only one is evidence. Twice in #1657 a guard was re-aimed and "mutation-checked" with a
   probe written to match its own pattern: the `isScopeType` guard kept the STATIC spelling
@@ -894,14 +907,13 @@ generator (#1489 deleted the one that duplicated this).
   (66 snapshots, 24 generated files); all are deleted, and
   `scripts/__tests__/snapshot-modes.test.ts` fails on another. Nothing needs excluding, so
   nothing has to remember to
-- **Dependency snapshots are compared (#1521).** The harness walks `*.test.cnx`, so a helper's
+- **Dependency snapshots are compared (#1521).** The old harness walked `*.test.cnx`, so a helper's
   `.expected.h` had no fixture to drive it: 60 were compared by nothing and 48 had gone stale —
   `chain-types-base.expected.h` still described a transpiler that predated scope-qualified C
-  names, with the suite green. `runTest` now checks and updates every file a run generated for
-  something other than the entry. CLAUDE.md's own "create `.expected.h` to prevent test framework
-  cleanup" is what made them look like snapshots; the harness stopped cleaning helper files, so
-  they are assertions now instead
-- **`// test-no-warnings`** compiles `-c -O3` (`TestUtils.validateNoWarnings`). `-Wstringop-overflow`/`-Warray-bounds` are middle-end diagnostics — under the previous `-fsyntax-only` with no `-O` they could never fire, so the marker was inert (#1143). It compiles **every translation unit the fixture generates**, entry and helpers: until #1553 it compiled the entry alone, so a warning in a helper's implementation was invisible — that file reaches a compiler only at the execution link step, which passes neither `-Wall` nor `-Werror`. #1553 also passes the fixture's own directory on the include path, without which a generated `#include <sibling.h>` is not found and the check fails on a missing header rather than on warnings; a **quoted** include resolves relative to the includer and never needed it, which is why one multi-file fixture carried the marker for months without hitting it. **Line form only**, like every other marker. It was read in _block_ form only until #1555 — a spelling nothing decided (`7bd86291` glossed it "marker in block comment"; #239's extraction pinned it as a characterization test) and the corpus had already voted against, 954 line-form markers to 17. One fixture asked for the check and silently never got it. The block form is now **rejected loudly** by `scripts/__tests__/marker-spellings.test.ts`, which asks `scripts/TestMarkers.ts` — the one vocabulary naming every marker and its single spelling, and the thing to extend rather than re-deriving a regex at a sixth site
+  names, with the suite green. The runner checks and updates every file a program generated,
+  a test's or not. CLAUDE.md's own "create `.expected.h` to prevent test framework
+  cleanup" is what made them look like snapshots; they are assertions now instead
+- **`// test-no-warnings`** compiles `-c -O3` (`TestBuilder`). `-Wstringop-overflow`/`-Warray-bounds` are middle-end diagnostics — under the previous `-fsyntax-only` with no `-O` they could never fire, so the marker was inert (#1143). It compiles **every translation unit the fixture generates**, entry and helpers: until #1553 it compiled the entry alone, so a warning in a helper's implementation was invisible — that file reaches a compiler only at the execution link step, which passes neither `-Wall` nor `-Werror`. #1553 also passes the fixture's own directory on the include path, without which a generated `#include <sibling.h>` is not found and the check fails on a missing header rather than on warnings; a **quoted** include resolves relative to the includer and never needed it, which is why one multi-file fixture carried the marker for months without hitting it. **Line form only**, like every other marker. It was read in _block_ form only until #1555 — a spelling nothing decided (`7bd86291` glossed it "marker in block comment"; #239's extraction pinned it as a characterization test) and the corpus had already voted against, 954 line-form markers to 17. One fixture asked for the check and silently never got it. The block form is now **rejected loudly** by `scripts/__tests__/marker-spellings.test.ts`, which asks `scripts/TestMarkers.ts` — the one vocabulary naming every marker and its single spelling, and the thing to extend rather than re-deriving a regex at a sixth site
 
 ### Transpiler Entry Point
 
@@ -1146,8 +1158,8 @@ and [`docs/WORKFLOW.md`](docs/WORKFLOW.md) for how work moves on the project boa
 - Never work directly on main — create feature branch first
 - Check branch: `git branch --show-current`
 - Branch naming: `feature/`, `fix/`, `docs/`, `test/` + descriptive name
-- Commit generated `.test.c`/`.test.h` files — they're part of the test suite
-- **Never delete generated test files** or run `git restore tests/`
+- Generated test output is not committed: the runner writes it below `.cnx/tests/`, which git ignores. Commit a test's `.test.cnx` and its `.expected.*` files
+- **Never run `git restore tests/`**
 - **Never squash-merge** — always use merge commits (`gh pr merge --merge`)
 
 ---
