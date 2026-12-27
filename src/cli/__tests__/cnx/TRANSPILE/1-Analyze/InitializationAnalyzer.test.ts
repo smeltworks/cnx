@@ -7,7 +7,7 @@ import type IFrameworkDefinition from "../../../../../cnx/PARSE/2-Parse/types/IF
 import CompileDatabaseHelp from "../../../../../cnx/utils/CompileDatabaseHelp";
 import TestSymbolTable from "../../../../../cnx/TRANSPILE/__tests__/TestSymbolTable";
 import { CharStream, CommonTokenStream } from "antlr4ng";
-import { describe, expect, it, beforeEach, vi } from "vitest";
+import { describe, expect, it, beforeEach } from "vitest";
 import { CnxLexer } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxLexer";
 import { CnxParser } from "../../../../../cnx/PARSE/2-Parse/grammar/CnxParser";
 import InitializationAnalyzer from "../../../../../cnx/TRANSPILE/1-Analyze/InitializationAnalyzer";
@@ -23,6 +23,8 @@ import type IProgram from "../../../../../cnx/types/IProgram";
 import testAnalysisContextFor from "./testAnalysisContextFor";
 import DefinitionFacts from "../../../../../cnx/TRANSPILE/1-Analyze/DefinitionFacts";
 import VariableParts from "../../../../../cnx/TRANSPILE/1-Analyze/helpers/VariableParts";
+import CallCount from "../../../../../cnx/utils/__testUtils__/CallCount";
+import WalkCount from "../../../../../cnx/utils/__testUtils__/WalkCount";
 import type IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
 import type IAnalysisContext from "../../../../../cnx/TRANSPILE/1-Analyze/types/IAnalysisContext";
 import type IProgramSyntax from "../../../../../cnx/types/syntax/IProgramSyntax";
@@ -3458,6 +3460,13 @@ u32 main(u32 i) {
   describe("a large array", () => {
     const COMPARATORS = ["covers", "overlaps", "relativeTo"] as const;
 
+    /** The analysis of `code`, made ready, so that a count of what it does is of it alone */
+    function analysisOf(code: string) {
+      const context = contextFor(code);
+      const syntax = ProgramLowering.program(parse(code), null);
+      return () => analyzeAlone(context, syntax);
+    }
+
     it("compares each part of a 2048-element array a bounded number of times", () => {
       const code = `u32 main() {
   mut u8[2048] buffer;
@@ -3471,44 +3480,21 @@ u32 main(u32 i) {
   levels[0, 2040] <- [2, 3];
   return slice + buffer[7] + levels[5];
 }`;
-      const context = contextFor(code);
-      const syntax = ProgramLowering.program(parse(code), null);
-      const spies = COMPARATORS.map((name) => vi.spyOn(VariableParts, name));
-      try {
-        analyzeAlone(context, syntax);
-        const calls = spies.reduce(
-          (sum, spy) => sum + spy.mock.calls.length,
-          0,
-        );
-        // Pairwise, the fill alone is 2048 x 2048 comparisons
-        expect(calls).toBeLessThan(20 * 2048);
-      } finally {
-        for (const spy of spies) spy.mockRestore();
-      }
+      const { result, calls } = CallCount.during(
+        analysisOf(code),
+        VariableParts,
+        COMPARATORS,
+      );
+      expect(result).toEqual([]);
+      // A count that saw no comparison would keep within any bound
+      expect(calls).toBeGreaterThan(0);
+      // Pairwise, the fill alone is 2048 x 2048 comparisons
+      expect(calls).toBeLessThan(20 * 2048);
     });
 
-    const SMALL = 8192;
-    const LARGE = 65536;
-
-    /** The shortest of three analyses, so one pause of the machine is not counted */
-    const analysisTime = (code: string): number => {
-      const syntax = ProgramLowering.program(parse(code), null);
-      const times = [1, 2, 3].map(() => {
-        const context = contextFor(code);
-        const started = performance.now();
-        expect(analyzeAlone(context, syntax)).toEqual([]);
-        return performance.now() - started;
-      });
-      return Math.min(...times);
-    };
-
-    // The scans these replaced are built-ins no spy counts, so what is held is
-    // how the time grows, which a slow machine does not change: 8 times the
-    // elements take about 8 times as long looked up in a set, and 64 times
-    // as long scanned
     it.each([
       [
-        "a slice write and a join of two paths",
+        "writes a slice of an array and joins two paths through it",
         (elements: number) => `u8 main(u8 pick) {
   mut u8[${elements}] buffer;
   buffer[0, ${elements}] <- 0;
@@ -3521,7 +3507,14 @@ u32 main(u32 i) {
 }`,
       ],
       [
-        "a call that defines each element",
+        "writes and reads a slice of an array whose length it does not know",
+        (elements: number) => `void fill(mut u8[] buffer) {
+  buffer[0, ${elements}] <- 0;
+  u32 slice <- buffer[0, ${elements}];
+}`,
+      ],
+      [
+        "applies a call that defines each element of an array",
         (elements: number) => `mut u8[${elements}] buffer;
 void fill() {
   buffer[0, ${elements}] <- 0;
@@ -3531,10 +3524,27 @@ u8 main() {
   return buffer[7];
 }`,
       ],
-    ])("takes time in proportion to its elements for %s", (_what, codeOf) => {
-      const small = analysisTime(codeOf(SMALL));
-      const large = analysisTime(codeOf(LARGE));
-      expect(large / small).toBeLessThan(24);
-    });
+    ])(
+      "%s with no more walks of its parts for twice the elements",
+      (_what, code) => {
+        /**
+         * How often the analysis goes through the parts of an array of
+         * `elements`: through a collection of at least half as many, for a
+         * write that splits parts off one by one makes it larger as it goes
+         */
+        const walksFor = (elements: number) => {
+          const { result, walks } = WalkCount.during(
+            analysisOf(code(elements)),
+            elements / 2,
+          );
+          expect(result).toEqual([]);
+          // A count that saw no walk would keep within any bound
+          expect(walks).toBeGreaterThan(0);
+          return walks;
+        };
+        // Each of these once made a walk or more for each element
+        expect(walksFor(256)).toBeLessThanOrEqual(walksFor(128));
+      },
+    );
   });
 });
