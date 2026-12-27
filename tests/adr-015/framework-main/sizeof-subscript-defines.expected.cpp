@@ -5,14 +5,11 @@
 
 #include "sizeof-subscript-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/sifting.c, a C file, takes the size of `(bowls)[0]`, an operand in
 // parentheses a subscript goes on with, then calls sift(), this program's,
 // so leaven() runs after sift() defines what leaven() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

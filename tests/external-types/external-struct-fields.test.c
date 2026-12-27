@@ -17,13 +17,13 @@ void configureSerial(ExternalSerialConfig* cfg) {
     cfg->baudRate = 115200U;
     cfg->dataBits = 8U;
     cfg->stopBits = 1U;
-    cfg->parityEnabled = false;
+    cfg->parityEnabled = !true;
 }
 
 void configureI2C(ExternalI2CConfig* cfg) {
     cfg->address = 0x50U;
     cfg->channel = 1U;
-    cfg->enabled = true;
+    cfg->enabled = !false;
 }
 
 uint32_t readBaudRate(const ExternalSerialConfig* cfg) {

@@ -69,7 +69,7 @@ void handleCritical(ConstEdge__Config* config) {
 }
 
 int main(void) {
-    ConstEdge__Config cfg = { .value = 0U, .enabled = true };
+    ConstEdge__Config cfg = { .value = 0U, .enabled = !false };
     handleCritical(&cfg);
     if (cfg.value != 40) {
         return 1U;

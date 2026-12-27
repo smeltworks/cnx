@@ -5,16 +5,13 @@
 
 #include "specialization-before-member-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/bowing.cpp calls bow() and then recite() again and again. An explicit
 // specialization whose declarator cnx does not read, `cue<int>`, comes before
 // Troupe::act()'s definition, which calls Troupe's own bow(), not the
 // program's: no call in the file but the entry's reaches the program's bow(),
 // so recite() runs after bow() defines what recite() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

@@ -17,7 +17,7 @@
 static uint8_t AllTypesTest__valU8 = 255U;
 static float AllTypesTest__valF32 = 3.14;
 static double AllTypesTest__valF64 = 3.141592653589793;
-static bool AllTypesTest__valBool = true;
+static bool AllTypesTest__valBool = !false;
 
 uint8_t AllTypesTest__getU8(void) {
     return AllTypesTest__valU8;
@@ -134,7 +134,7 @@ int main(void) {
     if (resultU8 != 100) {
         return 12;
     }
-    const bool newBoolValue = false;
+    const bool newBoolValue = !true;
     AllTypesTest__setBool(newBoolValue);
     resultBool = AllTypesTest__getBool();
     if (resultBool != false) {

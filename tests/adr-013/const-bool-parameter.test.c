@@ -27,27 +27,27 @@ uint32_t selectByBool(const bool flag, const uint32_t ifTrue, const uint32_t ifF
 }
 
 int main(void) {
-    const bool result = readConstBool(true);
+    const bool result = readConstBool(!false);
     if (result == false) {
         return 1U;
     }
-    const bool falseResult = readConstBool(false);
+    const bool falseResult = readConstBool(!true);
     if (falseResult == true) {
         return 2U;
     }
-    const bool notTrue = notConstBool(true);
+    const bool notTrue = notConstBool(!false);
     if (notTrue == true) {
         return 3U;
     }
-    const bool notFalse = notConstBool(false);
+    const bool notFalse = notConstBool(!true);
     if (notFalse == false) {
         return 4U;
     }
-    const uint32_t selected = selectByBool(true, 100U, 200U);
+    const uint32_t selected = selectByBool(!false, 100U, 200U);
     if (selected != 100) {
         return 5U;
     }
-    const uint32_t selected2 = selectByBool(false, 100U, 200U);
+    const uint32_t selected2 = selectByBool(!true, 100U, 200U);
     if (selected2 != 200) {
         return 6U;
     }

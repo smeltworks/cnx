@@ -72,7 +72,7 @@ tickSource_fp Clock__asTick(void) {
 // The callback type `pick` returns a callback type, so its typedef writes
 // that return type as tickSource_fp
 uint32_t callChooser(pick_fp chooser) {
-    const tickSource_fp chosen = chooser(false);
+    const tickSource_fp chosen = chooser(!true);
     return chosen();
 }
 
@@ -92,12 +92,12 @@ uint32_t callLater(chooseLater_fp chooser) {
 }
 
 int main(void) {
-    const tickSource_fp chosen = pick(false);
+    const tickSource_fp chosen = pick(!true);
     const uint32_t fromPick = chosen();
     if (fromPick != 3) {
         return 1U;
     }
-    const tickSource_fp other = pick(true);
+    const tickSource_fp other = pick(!false);
     const uint32_t fromOther = other();
     if (fromOther != 4) {
         return 2U;

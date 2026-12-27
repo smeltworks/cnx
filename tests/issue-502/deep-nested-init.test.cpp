@@ -8,11 +8,10 @@
 #include "deep-nested-init.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #502 - Deeply nested struct initialization with C++ namespaced types
 #include "SeaDash.hpp"
 
 #include <stdbool.h>
 
 // Deep nesting: Outer -> Inner -> ParseResult
-extern const Outer o = { .inner = { .result = { .data = {0}, .count = 0, .success = false } } };
+extern const Outer o = { .inner = { .result = { .data = {0}, .count = 0, .success = !true } } };

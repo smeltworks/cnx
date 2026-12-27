@@ -15,7 +15,7 @@
 uint32_t result = 0U;
 
 int main(void) {
-    bool cond = true;
+    bool cond = !false;
     uint32_t selector = 1U;
     if (cond == true) {
         switch (selector) {
@@ -41,7 +41,7 @@ int main(void) {
         return 1U;
     }
     result = 0U;
-    cond = false;
+    cond = !true;
     if (cond == true) {
         switch (selector) {
                 case 0: {
@@ -61,7 +61,7 @@ int main(void) {
     if (result != 0) {
         return 2U;
     }
-    cond = false;
+    cond = !true;
     selector = 2U;
     if (cond == true) {
         result = 300U;
@@ -88,7 +88,7 @@ int main(void) {
     if (result != 402) {
         return 3U;
     }
-    cond = true;
+    cond = !false;
     selector = 0U;
     if (cond == true) {
         switch (selector) {
@@ -111,7 +111,7 @@ int main(void) {
     if (result != 500) {
         return 4U;
     }
-    cond = true;
+    cond = !false;
     const uint32_t selA = 1U;
     const uint32_t selB = 2U;
     if (cond == true) {
@@ -152,7 +152,7 @@ int main(void) {
     if (result != 601) {
         return 5U;
     }
-    cond = false;
+    cond = !true;
     if (cond == true) {
         switch (selA) {
                 case 0: {
@@ -191,8 +191,8 @@ int main(void) {
     if (result != 702) {
         return 6U;
     }
-    bool outer = true;
-    bool inner = true;
+    bool outer = !false;
+    bool inner = !false;
     selector = 1U;
     if (outer == true) {
         if (inner == true) {
@@ -215,8 +215,8 @@ int main(void) {
     if (result != 801) {
         return 7U;
     }
-    outer = false;
-    inner = true;
+    outer = !true;
+    inner = !false;
     selector = 0U;
     if (outer == true) {
         result = 900U;
@@ -241,7 +241,7 @@ int main(void) {
     if (result != 901) {
         return 8U;
     }
-    outer = true;
+    outer = !false;
     selector = 99U;
     if (outer == true) {
         switch (selector) {
@@ -262,7 +262,7 @@ int main(void) {
     if (result != 1099) {
         return 9U;
     }
-    cond = true;
+    cond = !false;
     const uint32_t first = 0U;
     const uint32_t second = 1U;
     uint32_t resultA = 0U;
@@ -304,7 +304,7 @@ int main(void) {
         return 11U;
     }
     const int8_t signedSel = 1;
-    cond = true;
+    cond = !false;
     if (cond == true) {
         switch (signedSel) {
                 case 0: {

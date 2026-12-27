@@ -51,6 +51,7 @@ describe("fixture markers are written in a spelling the harness reads (#1555)", 
       "test-c-only",
       "test-cpp-only",
       "test-transpile-only",
+      "test-uncompilable",
       "test-no-warnings",
       "test-no-target",
       "test-adr",
@@ -70,6 +71,20 @@ describe("fixture markers are written in a spelling the harness reads (#1555)", 
       }
     }
 
+    expect(offenses).toEqual([]);
+  });
+
+  it("marks a fixture uncompilable only beside test-transpile-only", () => {
+    const offenses: string[] = [];
+    for (const file of found) {
+      const source = readFileSync(file, "utf-8");
+      if (
+        TestMarkers.has("test-uncompilable", source) &&
+        !TestMarkers.has("test-transpile-only", source)
+      ) {
+        offenses.push(relative(rootDir, file));
+      }
+    }
     expect(offenses).toEqual([]);
   });
 });

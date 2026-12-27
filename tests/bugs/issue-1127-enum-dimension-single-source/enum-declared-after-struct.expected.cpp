@@ -7,7 +7,6 @@
 
 #include <stdint.h>
 
-// test-transpile-only
 // Issue #1127: the qualification pass must not depend on declaration order.
 //
 // Structs and enums are processed by one loop over the collected symbols, in
@@ -20,13 +19,6 @@
 // so moving the qualification pass back inside the loop fails here rather than
 // silently reintroducing the order dependence. Same standard CnxResolver
 // Pass 0b is held to.
-//
-// Transpile-only because the generated .c does not compile in this order, for
-// a reason unrelated to qualification: the .c emits declarations in source
-// order while the .h groups them by kind, so naming the enum before it is
-// defined is a forward reference (#1176). The qualification itself is correct
-// either way -- both files say EColor__COUNT -- which is what this asserts.
-// Should become a compiling test once #1176 is fixed.
 extern const uint8_t globalSlots[3] = {};
 
 int main(void) {

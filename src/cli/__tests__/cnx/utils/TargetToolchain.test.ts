@@ -19,6 +19,7 @@ describe("TargetToolchain.gccFor", () => {
     ["cortex-m4", ["-mthumb", "-mcpu=cortex-m4"]],
     ["cortex-m7", ["-mthumb", "-mcpu=cortex-m7"]],
     ["cortex-m0+", ["-mthumb", "-mcpu=cortex-m0plus"]],
+    ["cortex-m23", ["-mthumb", "-mcpu=cortex-m23"]],
     ["teensy41", ["-mthumb", "-mcpu=cortex-m7"]],
   ])(
     "compiles %s with the ARM cross GCC and the CMSIS intrinsics",

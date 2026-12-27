@@ -5,14 +5,12 @@
 
 #include <board_dial.h>
 
-// test-transpile-only
 // test-adr: 010
 // This project's build writes its compile database in build/, which its
 // cnx.config.json names. An angle include found only along that database's
 // -I is found, so it is no E0972: the run reads the database the config
 // names. The database describes a host build, so the fixture is pinned to
-// the host. The harness compiles a fixture without the database's -I, so it
-// is checked by its transpile.
+// the host.
 
 #include <stdint.h>
 

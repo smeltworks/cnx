@@ -19,8 +19,8 @@
 import type IGccToolchain from "./types/IGccToolchain";
 import type ITargetDescription from "../types/ITargetDescription";
 
-/** A Cortex-M triple: `thumbv7em-none-eabi`, `thumbv6m-none-eabi`, ... */
-const CORTEX_M_TRIPLE = /^thumbv\d+[a-z]*-none-eabi$/;
+/** A Cortex-M triple: `thumbv7em-none-eabi`, `thumbv6m-none-eabi`, `thumbv8m.base-none-eabi`, ... */
+const CORTEX_M_TRIPLE = /^thumbv\d+[a-z]*(?:\.[a-z]+)*-none-eabi$/;
 
 class TargetToolchain {
   /**

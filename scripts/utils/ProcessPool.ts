@@ -13,6 +13,14 @@ import IProcessRunner from "../types/IProcessRunner";
  * shell.
  */
 class ProcessPool implements IProcessRunner {
+  /**
+   * How much output a program may print before it is cut off. Node's 1 MiB
+   * default was smaller than cppcheck's MISRA output for a file that reads
+   * its target's C library headers, which can be several MiB of library
+   * findings alone.
+   */
+  static readonly MAX_BUFFER = 64 * 1024 * 1024;
+
   private free: number;
   private readonly waiting: (() => void)[] = [];
 
@@ -51,7 +59,11 @@ class ProcessPool implements IProcessRunner {
         const child = execFile(
           command,
           [...args],
-          { encoding: "utf-8", timeout },
+          {
+            encoding: "utf-8",
+            timeout,
+            maxBuffer: ProcessPool.MAX_BUFFER,
+          },
           (error, stdout, stderr) => {
             // A program that was stopped may still exit with a status of its
             // own. That says nothing: its work and its output were cut off.

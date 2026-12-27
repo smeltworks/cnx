@@ -51,23 +51,23 @@ int64_t pickCast(const bool flag) {
 }
 
 int main(void) {
-    const uint32_t first = pick(true);
-    const uint32_t second = pick(false);
+    const uint32_t first = pick(!false);
+    const uint32_t second = pick(!true);
     if (first != 4000000000 || second != 1) {
         return 1U;
     }
-    const uint32_t large = pickLarge(true, 7U);
-    const uint32_t other = pickLarge(false, 7U);
+    const uint32_t large = pickLarge(!false, 7U);
+    const uint32_t other = pickLarge(!true, 7U);
     if (large != 4000000000 || other != 7) {
         return 2U;
     }
-    const int64_t positive = pickWide(true);
-    const int64_t negative = pickWide(false);
+    const int64_t positive = pickWide(!false);
+    const int64_t negative = pickWide(!true);
     if (positive != 4000000000 || negative != -5) {
         return 3U;
     }
-    const int64_t cast = pickCast(true);
-    const int64_t below = pickCast(false);
+    const int64_t cast = pickCast(!false);
+    const int64_t below = pickCast(!true);
     if (cast != 4000000000 || below != -1) {
         return 4U;
     }

@@ -5,7 +5,6 @@
 
 #include "const-alias-template-redeclaration-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/quarry.cpp declares hew() as its generated header does, the array cnx
 // reads only const, by an alias template's instance: `const` before an
@@ -13,9 +12,7 @@
 // program's hew(), and no overload. Its call hew(stones) reaches the
 // program's hew(), so cart() runs after hew() defines what cart() reads
 // (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

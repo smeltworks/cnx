@@ -16,14 +16,14 @@ uint32_t counter = 0;
 
 int32_t offset = 0;
 
-bool flag = false;
+bool flag = !true;
 
 uint8_t byte = 0;
 
 int main(void) {
     counter = 7U;
     offset = -7;
-    flag = true;
+    flag = !false;
     byte = 9U;
     if (counter == 7 && offset == -7 && flag == true && byte == 9) {
         return 0U;

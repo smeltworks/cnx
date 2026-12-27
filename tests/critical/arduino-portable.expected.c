@@ -10,7 +10,6 @@
 #include <Arduino.h>
 
 // test-c-only
-// test-transpile-only
 // Test: Critical blocks should generate platform-portable IRQ wrappers
 // When Arduino.h is included, the generated code must work on Arduino platforms
 // See GitHub issue #778
@@ -54,7 +53,7 @@ static inline void __cnx_disable_irq(void) { cli(); }
 #endif
 
 /* Scope: CriticalTest */
-static volatile bool CriticalTest__flag = false;
+static volatile bool CriticalTest__flag = !true;
 static uint8_t CriticalTest__value = 0U;
 
 void CriticalTest__safeWrite(const uint8_t newValue) {
@@ -62,7 +61,7 @@ void CriticalTest__safeWrite(const uint8_t newValue) {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
         CriticalTest__value = newValue;
-        CriticalTest__flag = true;
+        CriticalTest__flag = !false;
         __cnx_set_PRIMASK(__primask);
     }
 }

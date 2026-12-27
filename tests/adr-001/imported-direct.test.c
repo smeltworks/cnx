@@ -49,11 +49,11 @@ const uint8_t LOCAL_ALSO_FIVE = 5U;
 
 // global-variable context.
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const bool gEqual = true;
+const bool gEqual = !false;
 
 /* Scope: Cfg */
 /* C11 6.7.9p4: static-storage initializer written as its folded value (C requires a constant expression there, and neither a read of a variable, even a `const` one, nor an ADR-044 clamp helper call is one). */
-const bool Cfg__mEqual = true;
+const bool Cfg__mEqual = !false;
 
 uint32_t Cfg__check(void) {
     uint8_t seen = 0U;

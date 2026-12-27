@@ -102,20 +102,20 @@ static bool Json__isHexDigit(const uint8_t character) {
 }
 
 static void Json__skipWhitespace(Json__ParseState& parseState) {
-    bool moreCharacters = true;
+    bool moreCharacters = !false;
     while (moreCharacters == true) {
         const uint8_t character = Json__currentCharacter(parseState);
         if (character == static_cast<uint8_t>(' ') || character == static_cast<uint8_t>('\t') || character == static_cast<uint8_t>('\n') || character == static_cast<uint8_t>('\r')) {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
         } else {
-            moreCharacters = false;
+            moreCharacters = !true;
         }
     }
 }
 
 static void Json__parseFourHexDigits(Json__ParseState& parseState) {
     uint32_t digitsSeen = 0U;
-    bool moreCharacters = true;
+    bool moreCharacters = !false;
     while (moreCharacters == true && digitsSeen < 4) {
         const uint8_t character = Json__currentCharacter(parseState);
         const bool characterIsHex = Json__isHexDigit(character);
@@ -123,8 +123,8 @@ static void Json__parseFourHexDigits(Json__ParseState& parseState) {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
             digitsSeen = cnx_clamp_add_u32(digitsSeen, 1U);
         } else {
-            parseState.stillValid = false;
-            moreCharacters = false;
+            parseState.stillValid = !true;
+            moreCharacters = !true;
         }
     }
 }
@@ -138,22 +138,22 @@ static void Json__parseEscapeSequence(Json__ParseState& parseState) {
         parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
         Json__parseFourHexDigits(parseState);
     } else {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
     }
 }
 
 static void Json__parseStringToken(Json__ParseState& parseState) {
     parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
-    bool tokenClosed = false;
+    bool tokenClosed = !true;
     while (parseState.stillValid == true && tokenClosed == false) {
         const uint8_t character = Json__currentCharacter(parseState);
         if (character == static_cast<uint8_t>('"')) {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
-            tokenClosed = true;
+            tokenClosed = !false;
         } else if (character == static_cast<uint8_t>('\\')) {
             Json__parseEscapeSequence(parseState);
         } else if (character < static_cast<uint8_t>(0x20)) {
-            parseState.stillValid = false;
+            parseState.stillValid = !true;
         } else {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
         }
@@ -162,7 +162,7 @@ static void Json__parseStringToken(Json__ParseState& parseState) {
 
 static void Json__parseDigitRun(Json__ParseState& parseState) {
     uint32_t digitCount = 0U;
-    bool moreCharacters = true;
+    bool moreCharacters = !false;
     while (moreCharacters == true) {
         const uint8_t character = Json__currentCharacter(parseState);
         const bool characterIsDigit = Json__isDigit(character);
@@ -170,11 +170,11 @@ static void Json__parseDigitRun(Json__ParseState& parseState) {
             parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
             digitCount = cnx_clamp_add_u32(digitCount, 1U);
         } else {
-            moreCharacters = false;
+            moreCharacters = !true;
         }
     }
     if (digitCount == 0) {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
     }
 }
 
@@ -186,7 +186,7 @@ static void Json__parseNumber(Json__ParseState& parseState) {
     const uint8_t afterSign = Json__currentCharacter(parseState);
     const bool characterIsDigit = Json__isDigit(afterSign);
     if (characterIsDigit == false) {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
         return;
     }
     if (afterSign == static_cast<uint8_t>('0')) {
@@ -212,7 +212,7 @@ static void Json__parseNumber(Json__ParseState& parseState) {
 
 static void Json__matchKeyword(Json__ParseState& parseState, const char* keyword) {
     const uint32_t keywordLength = (uint32_t) strlen(keyword);
-    bool keywordMatches = true;
+    bool keywordMatches = !false;
     uint32_t offset = 0U;
     while (keywordMatches == true && offset < keywordLength) {
         const uint8_t wanted = static_cast<uint8_t>(keyword[offset]);
@@ -220,13 +220,13 @@ static void Json__matchKeyword(Json__ParseState& parseState, const char* keyword
         if (wanted == found) {
             offset = cnx_clamp_add_u32(offset, 1U);
         } else {
-            keywordMatches = false;
+            keywordMatches = !true;
         }
     }
     if (keywordMatches == true) {
         parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, keywordLength);
     } else {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
     }
 }
 
@@ -239,7 +239,7 @@ static void Json__parseLiteral(Json__ParseState& parseState) {
     } else if (lead == static_cast<uint8_t>('n')) {
         Json__matchKeyword(parseState, "null");
     } else {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
     }
 }
 
@@ -259,7 +259,7 @@ static void Json__closeContainer(Json__ParseState& parseState) {
 
 static void Json__openContainer(Json__ParseState& parseState, const uint8_t openingBracket) {
     if (parseState.containerDepth >= 32) {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
         return;
     }
     parseState.openContainers[parseState.containerDepth] = openingBracket;
@@ -281,7 +281,7 @@ static void Json__parseObjectKey(Json__ParseState& parseState) {
     Json__skipWhitespace(parseState);
     const uint8_t character = Json__currentCharacter(parseState);
     if (character != static_cast<uint8_t>('"')) {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
         return;
     }
     Json__parseStringToken(parseState);
@@ -292,7 +292,7 @@ static void Json__parseColon(Json__ParseState& parseState) {
     Json__skipWhitespace(parseState);
     const uint8_t character = Json__currentCharacter(parseState);
     if (character != static_cast<uint8_t>(':')) {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
         return;
     }
     parseState.characterIndex = cnx_clamp_add_u32(parseState.characterIndex, 1U);
@@ -322,7 +322,7 @@ static void Json__parseValue(Json__ParseState& parseState) {
         parseState.parseStep = Json__ParseStep__After;
         return;
     }
-    parseState.stillValid = false;
+    parseState.stillValid = !true;
 }
 
 static void Json__finishMember(Json__ParseState& parseState) {
@@ -348,7 +348,7 @@ static void Json__finishMember(Json__ParseState& parseState) {
         Json__closeContainer(parseState);
         return;
     }
-    parseState.stillValid = false;
+    parseState.stillValid = !true;
 }
 
 static void Json__parseDocument(Json__ParseState& parseState) {
@@ -363,19 +363,19 @@ static void Json__parseDocument(Json__ParseState& parseState) {
         } else if (parseState.parseStep == Json__ParseStep__After) {
             Json__finishMember(parseState);
         } else {
-            parseState.stillValid = false;
+            parseState.stillValid = !true;
         }
     }
 }
 
 bool Json__isValidJson(const char* document) {
     /* ADR-045 / Issue #2236: a string<N> field is copied in like any string; C initializes a char[] only from a literal. */
-    Json__ParseState cnx_tmp0 = { .document = { 0 }, .documentLength = (uint32_t) strlen(document), .characterIndex = 0U, .containerDepth = 0U, .stillValid = true, .parseStep = Json__ParseStep__Value, .openContainers = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
+    Json__ParseState cnx_tmp0 = { .document = { 0 }, .documentLength = (uint32_t) strlen(document), .characterIndex = 0U, .containerDepth = 0U, .stillValid = !false, .parseStep = Json__ParseStep__Value, .openContainers = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U} };
     cnx_string_copy(cnx_tmp0.document, document, 1024U);
     Json__ParseState parseState = cnx_tmp0;
     Json__parseDocument(parseState);
     if (parseState.stillValid == true && parseState.characterIndex != parseState.documentLength) {
-        parseState.stillValid = false;
+        parseState.stillValid = !true;
     }
     return parseState.stillValid;
 }

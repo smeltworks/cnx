@@ -27,5 +27,6 @@ every CPU let ARMv6-M code with `__LDREXW` compile cleanly for a Cortex-M0+.
 ## Updating
 
 Replace both files from a newer CMSIS release, update the tag, file version and
-checksums above, and run the integration tests: the Cortex-M cells compile
-against this header.
+checksums above, and run the integration tests and `npm run validate:c`: the
+Cortex-M cells compile against this header, and the analysis of a Cortex-M file
+reads it.

@@ -1,5 +1,4 @@
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #502 - Mixed cnx scopes and C++ namespaces in struct initialization
 
 #include "SeaDash.hpp"

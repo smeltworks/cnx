@@ -144,7 +144,7 @@ run_check "CLI Tests"         "cli smoke" \
 # check leaves a freshly built bundle behind for the checks after it.
 run_check "CLI Tests"         "test:fresh-bundle"            npm run test:fresh-bundle
 # After the suite: both read the files it regenerated.
-run_check "C Static Analysis" "validate:c"                   npm run validate:c
+run_check "C Static Analysis" "validate:c"                   npm run validate:c -- --require-all
 run_check "Integration Tests" "headers:standalone:check"     npm run headers:standalone:check
 
 # Mirrors the Verify Clean job: the suite regenerates .test.c/.test.h, and a

@@ -5,7 +5,6 @@
 
 #include "parenthesized-typedef-base-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/berthing.cpp calls berth() and then sail() again and again, and a
 // member function of its class Boat calls berth(), the member of Boat's base
@@ -14,9 +13,7 @@
 // Hull, so Hull is still the class, and the call is its member's. A call at
 // file scope reaches no member, so the entry's call of berth() is the
 // program's, and sail() runs after it defines what sail() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

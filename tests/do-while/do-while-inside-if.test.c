@@ -25,7 +25,7 @@ static inline uint32_t cnx_clamp_add_u32(uint32_t a, uint64_t b) {
 int main(void) {
     uint32_t count = 0U;
     uint32_t i = 0U;
-    bool condition = true;
+    bool condition = !false;
     if (condition == true) {
         i = 0U;
         do {
@@ -37,7 +37,7 @@ int main(void) {
         return 1U;
     }
     count = 0U;
-    condition = false;
+    condition = !true;
     if (condition == true) {
         count = 100U;
     } else {
@@ -52,7 +52,7 @@ int main(void) {
     }
     uint32_t resultA = 0U;
     uint32_t resultB = 0U;
-    bool flag = false;
+    bool flag = !true;
     if (flag == true) {
         i = 0U;
         do {
@@ -73,8 +73,8 @@ int main(void) {
         return 4U;
     }
     count = 0U;
-    condition = true;
-    flag = true;
+    condition = !false;
+    flag = !false;
     if (condition == true) {
         if (flag == true) {
             i = 0U;

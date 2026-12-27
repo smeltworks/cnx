@@ -5,7 +5,6 @@
 
 #include "const-namespace-alias-redeclaration-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/slaking.cpp declares slake() as its generated header does, the
 // parameter cnx reads only const, and again without the const, which C++
@@ -13,9 +12,7 @@
 // finds is <stdint.h>'s, not the array the namespace foundry names alike.
 // Its call slake(1) is the program's, so cool() runs after slake() defines
 // what cool() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

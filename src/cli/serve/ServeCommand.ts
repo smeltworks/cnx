@@ -8,13 +8,16 @@
  */
 
 import { createInterface, Interface } from "node:readline";
+import { isDeepStrictEqual } from "node:util";
 import JsonRpcHandler from "./JsonRpcHandler";
 import IJsonRpcRequest from "./types/IJsonRpcRequest";
 import IJsonRpcResponse from "./types/IJsonRpcResponse";
-import type IFileConfig from "../types/IFileConfig";
 import ConfigPrinter from "../ConfigPrinter";
 import ConfigLoader from "../ConfigLoader";
+import EffectiveConfig from "../EffectiveConfig";
 import Transpiler from "../Transpiler";
+import type ICliConfig from "../types/ICliConfig";
+import type IFileConfig from "../types/IFileConfig";
 import parseWithSymbols from "../../lib/parseWithSymbols";
 import parseCHeader from "../../lib/parseCHeader";
 import NodeFileSystem from "../../cnx/PARSE/1-Discover/NodeFileSystem";
@@ -62,7 +65,12 @@ class ServeCommand {
   private static shouldShutdown = false;
   private static readline: Interface | null = null;
   private static debugMode = false;
+  /** The workspace's config file, as `initialize` read it */
+  private static fileConfig: IFileConfig = {};
+  /** The pipeline requests are answered with, null before `initialize` */
   private static transpiler: Transpiler | null = null;
+  /** The include folders that pipeline searches */
+  private static includeDirs: readonly string[] = [];
 
   /**
    * Method handlers registry
@@ -265,11 +273,11 @@ class ServeCommand {
     ServeCommand.log(`initializing with workspace: ${workspacePath}`);
 
     const config = ConfigLoader.load(workspacePath);
-
-    ServeCommand.transpiler = ServeCommand.transpilerFor(config);
+    ServeCommand.fileConfig = config;
+    ServeCommand._startTranspiler(EffectiveConfig.of({}, config));
 
     ServeCommand.log(
-      `initialized (cppRequired=${config.cppRequired ?? "unset"}, includeDirs=${(config.include ?? []).length})`,
+      `initialized (cppRequired=${config.cppRequired ?? "unset"}, includeDirs=${ServeCommand.includeDirs.length})`,
     );
 
     return {
@@ -280,25 +288,56 @@ class ServeCommand {
 
   /**
    * The Transpiler a server runs every request on, in a project with this
-   * config. `repeated-runs.test.ts` gets one here too, so what it finds is what
-   * an editor would meet.
+   * config.
+   *
+   * @public test seam: `repeated-runs.test.ts` gets one here too, so what it
+   * finds is what an editor would meet
    */
   static transpilerFor(config: IFileConfig): Transpiler {
+    return ServeCommand._transpiler(EffectiveConfig.of({}, config));
+  }
+
+  /** The one place a Transpiler is made, from the config its run is given. */
+  private static _transpiler(config: ICliConfig): Transpiler {
     return new Transpiler(
       {
         input: "",
         // #2101: "" makes the header root the process cwd, so a sideways include's
         // #include text varies with where the server was started.
         outDir: "",
-        includeDirs: config.include ?? [],
+        includeDirs: config.includeDirs,
         cppRequired: config.cppRequired,
-        target: config.target ?? "",
-        debugMode: config.debugMode ?? false,
-        noCache: config.noCache ?? false,
-        compileCommands: ConfigLoader.configuredDatabase(config),
+        target: config.target,
+        debugMode: config.debugMode,
+        noCache: config.noCache,
+        compileCommands: config.compileCommands,
       },
       NodeFileSystem.instance,
     );
+  }
+
+  /** Answer requests with a new pipeline from here on. */
+  private static _startTranspiler(config: ICliConfig): Transpiler {
+    ServeCommand.includeDirs = config.includeDirs;
+    ServeCommand.transpiler = ServeCommand._transpiler(config);
+    return ServeCommand.transpiler;
+  }
+
+  /**
+   * The pipeline for the include folders that are there now.
+   *
+   * An editor keeps one server for as long as its window is open, and names the
+   * workspace to it once. `cnx` looks up the folders of `include` on every run,
+   * so this does for every request: a folder made since is searched too, whether
+   * it has an entry of its own or is below one that ends in `/**`. While the
+   * folders stay the same, so does the pipeline, because a new one asks each
+   * compiler again where its headers are (#1713).
+   */
+  private static _currentTranspiler(last: Transpiler): Transpiler {
+    const config = EffectiveConfig.of({}, ServeCommand.fileConfig);
+    return isDeepStrictEqual(config.includeDirs, ServeCommand.includeDirs)
+      ? last
+      : ServeCommand._startTranspiler(config);
   }
 
   /**
@@ -320,7 +359,11 @@ class ServeCommand {
 
     const options = filePath ? { sourcePath: filePath } : undefined;
 
-    const transpileResult = await ServeCommand.transpiler.transpile({
+    // One pipeline for the whole request: a later request can start another
+    // before this run ends
+    const transpiler = ServeCommand._currentTranspiler(ServeCommand.transpiler);
+
+    const transpileResult = await transpiler.transpile({
       kind: "source",
       source,
       ...options,
@@ -343,7 +386,7 @@ class ServeCommand {
           // protocol break. The value is the run's mode as 1.1 Discover
           // settled it (#1844), and is absent when the run stopped before 1.1
           // settled one (#1428) rather than reported as C.
-          cppDetected: ServeCommand.transpiler.isCppMode(),
+          cppDetected: transpiler.isCppMode(),
         },
       };
     }
@@ -355,7 +398,7 @@ class ServeCommand {
         code: fileResult.code,
         errors: fileResult.errors,
         // #1319: wire name kept for extension compatibility (see above).
-        cppDetected: ServeCommand.transpiler.isCppMode(),
+        cppDetected: transpiler.isCppMode(),
       },
     };
   }

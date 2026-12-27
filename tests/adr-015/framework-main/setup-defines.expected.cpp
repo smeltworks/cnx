@@ -5,14 +5,11 @@
 
 #include "setup-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // The Arduino framework's main(), which this project's compile_commands.json
 // builds (core/main.cpp), calls setup() once and then loop() again and again,
 // so neither is an entry point, and what setup() defines is defined in loop().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

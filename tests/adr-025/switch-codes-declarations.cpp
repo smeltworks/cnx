@@ -20,4 +20,4 @@ extern const uint8_t LEVEL_C = 2U;
 
 uint8_t levelSetting = 0U;
 
-bool levelFlag = false;
+bool levelFlag = !true;

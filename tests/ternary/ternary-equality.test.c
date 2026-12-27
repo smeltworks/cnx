@@ -15,7 +15,7 @@ uint32_t getValue(const uint32_t x) {
 }
 
 bool isZero(const int32_t n) {
-    return (n == 0) ? true : false;
+    return (n == 0) ? !false : !true;
 }
 
 void test(void) {

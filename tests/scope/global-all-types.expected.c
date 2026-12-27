@@ -37,7 +37,7 @@ float globalF32 = 3.14;
 double globalF64 = 3.141592653589793;
 
 // Boolean global
-bool globalBool = true;
+bool globalBool = !false;
 
 /* Scope: GlobalAccessTest */
 
@@ -156,7 +156,7 @@ int main(void) {
     if (resultU8_2 != 100) {
         return 12;
     }
-    const bool newBoolValue = false;
+    const bool newBoolValue = !true;
     GlobalAccessTest__setGlobalBool(newBoolValue);
     const bool resultBool2 = GlobalAccessTest__getGlobalBool();
     if (resultBool2 != false) {

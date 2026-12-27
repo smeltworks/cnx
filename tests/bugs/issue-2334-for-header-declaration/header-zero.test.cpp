@@ -36,7 +36,7 @@ uint8_t witness = 0U;
 
 uint32_t total = 0U;
 
-bool matched = false;
+bool matched = !true;
 
 int main(void) {
     const vhandle_t first = user_handle();
@@ -47,7 +47,7 @@ int main(void) {
     for (vhandle_t h = nullptr; witness < 2; witness = cnx_clamp_add_u8(witness, 1U)) {
         h = user_handle();
         if (h == first) {
-            matched = true;
+            matched = !false;
         }
     }
     uint32_t count = 0;

@@ -5,7 +5,6 @@
 
 #include "requires-clause-before-member-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/roasting.cpp calls preheat() and then baste() again and again. A
 // template's requires-clause in parentheses, `requires (sizeof(T) > 1)`, comes
@@ -13,9 +12,7 @@
 // not the program's: no call in the file but the entry's reaches the program's
 // preheat(), so baste() runs after preheat() defines what baste() reads
 // (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

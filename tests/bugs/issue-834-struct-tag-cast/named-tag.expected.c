@@ -6,7 +6,6 @@
 #include "named-tag.test.h"
 
 // test-c-only
-// test-transpile-only
 // Issue #834: Compound literal cast missing struct keyword for named struct tags
 // When a struct is defined as 'struct my_type_t' (no typedef), the compound
 // literal cast must also use 'struct my_type_t', not just 'my_type_t'

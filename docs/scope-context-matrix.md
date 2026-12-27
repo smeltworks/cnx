@@ -1446,7 +1446,7 @@ Linked fixtures with no derivable context:
 - `bugs/issue-1866-scope-member-is-not-external/included-member-from-reopened-scope.test.cnx`
 - `bugs/issue-1953-block-shadow-rename-ends/block-shadow-constructor-reads-outer.test.cnx`
 - `bugs/issue-2019-header-unclosed-name/declared-elsewhere.test.cnx`
-- `bugs/issue-2275-names-of-an-unincluded-file/included.test.cnx`
+- `bugs/issue-2275-names-of-an-un-included-file/included.test.cnx`
 
 ## ADR-030 E0422
 

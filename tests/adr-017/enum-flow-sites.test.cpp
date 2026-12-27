@@ -33,7 +33,7 @@ Mode pick(const bool c) {
 int main(void) {
     Holder h = { .m = Mode__M0 };
     h = (Holder){ .m = echo(Mode__M1) };
-    const Mode pair[2] = {Mode__M2, pick(false)};
+    const Mode pair[2] = {Mode__M2, pick(!true)};
     if (h.m != Mode__M1) {
         return 1U;
     }

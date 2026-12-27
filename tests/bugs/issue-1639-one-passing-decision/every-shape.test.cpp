@@ -115,7 +115,7 @@ int main(void) {
     if (r3 != 1) {
         return 4U;
     }
-    const uint32_t r4 = readFlag(true);
+    const uint32_t r4 = readFlag(!false);
     if (r4 != 1) {
         return 5U;
     }

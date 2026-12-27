@@ -8,14 +8,13 @@
 #include "function-local-init.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #502 - Function-local struct initialization with C++ namespaced types
 #include "SeaDash.hpp"
 
 #include <stdbool.h>
 
 void test(void) {
-    const SeaDash::Parse::ParseResult result = { .data = {0}, .count = 0, .success = false };
+    const SeaDash::Parse::ParseResult result = { .data = {0}, .count = 0, .success = !true };
     SeaDash::Parse::ParseResult result2 = {};
-    result2 = (SeaDash::Parse::ParseResult){ .data = {1, 2, 3, 0, 0, 0, 0, 0}, .count = 3, .success = true };
+    result2 = (SeaDash::Parse::ParseResult){ .data = {1, 2, 3, 0, 0, 0, 0, 0}, .count = 3, .success = !false };
 }

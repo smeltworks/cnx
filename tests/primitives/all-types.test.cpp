@@ -38,6 +38,6 @@ extern const float single = 3.14;
 extern const double precise = 3.141592653589793;
 
 // Boolean
-extern const bool flag = true;
+extern const bool flag = !false;
 
-extern const bool ready = false;
+extern const bool ready = !true;

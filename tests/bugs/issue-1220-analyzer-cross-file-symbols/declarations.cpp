@@ -23,4 +23,4 @@ extern const int32_t otherSignedValue = -2;
 
 extern const uint32_t importedUnsignedValue = 8U;
 
-extern const bool flagValue = true;
+extern const bool flagValue = !false;

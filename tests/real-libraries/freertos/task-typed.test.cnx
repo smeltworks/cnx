@@ -1,4 +1,3 @@
-// test-transpile-only
 // test-c-only
 // Tests: FreeRTOS integration using C boundary layer (ADR-061)
 // Issue #931: Real-world library integration tests

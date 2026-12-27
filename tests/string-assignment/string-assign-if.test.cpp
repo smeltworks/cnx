@@ -48,11 +48,11 @@ void setNested(const uint32_t level) {
 }
 
 int main(void) {
-    setStatus(true);
+    setStatus(!false);
     if ((uint32_t) strlen(status) != 7) {
         return 1U;
     }
-    setStatus(false);
+    setStatus(!true);
     if ((uint32_t) strlen(status) != 7) {
         return 2U;
     }

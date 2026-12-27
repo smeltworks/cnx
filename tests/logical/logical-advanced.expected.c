@@ -11,8 +11,8 @@
 // Coverage: Section 6.1-6.3 for standalone expressions, chaining, and negation
 // cppcheck-suppress knownConditionTrueFalse
 int main(void) {
-    const bool t = true;
-    const bool f = false;
+    const bool t = !false;
+    const bool f = !true;
     const bool and_result1 = t && t;
     if (and_result1 != true) {
         return 1U;
@@ -25,10 +25,10 @@ int main(void) {
     if (and_result3 != false) {
         return 3U;
     }
-    const bool a = true;
+    const bool a = !false;
     const bool b = (1 == 1);
     const bool c = (2 == 2);
-    const bool d = false;
+    const bool d = !true;
     const bool chain1 = a && b && c;
     if (chain1 != true) {
         return 4U;

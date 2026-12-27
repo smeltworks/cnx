@@ -65,7 +65,7 @@ void configure(const GpioMode wanted, const bool pulled) {
 int main(void) {
     GPIOA__MODER = (GPIOA__MODER & ~((uint32_t)0x3U << 10)) | ((uint32_t)1U << 10);
     GPIOA__MODER = (GPIOA__MODER & ~((uint32_t)0x3U << 12)) | ((uint32_t)1U << 12);
-    configure(GpioMode__Alternate, false);
+    configure(GpioMode__Alternate, !true);
     const GpioMode mode = pin5();
     if (mode != GpioMode__Output) {
         return 1U;

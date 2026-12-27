@@ -141,6 +141,16 @@ const generateLiteral = (
   let literalText = text;
 
   if (literalText === "true" || literalText === "false") {
+    // MISRA C:2012 Rule 10.3: in C99 `true` and `false` are `int` macros from
+    // <stdbool.h>, so assigning one to a bool object converts a different
+    // essential type category. A logical negation is an essentially boolean
+    // expression, and `true`/`false` remain the literal outside a bool write.
+    if (state.expectedType === "bool") {
+      return {
+        code: literalText === "true" ? "!false" : "!true",
+        effects,
+      };
+    }
     return { code: literalText, effects };
   }
 

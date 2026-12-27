@@ -29,14 +29,14 @@ static inline uint8_t cnx_clamp_add_u8(uint8_t a, uint32_t b) {
 
 uint8_t witness = 0U;
 
-bool matched = false;
+bool matched = !true;
 
 int main(void) {
     const vhandle_t first = user_handle();
     for (vhandle_t h = nullptr; witness < 1; witness = cnx_clamp_add_u8(witness, 1U)) {
         h = user_handle();
         if (h == first) {
-            matched = true;
+            matched = !false;
         }
     }
     return 0U;
