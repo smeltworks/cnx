@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 
 import ProgramTarget from "../ProgramTarget";
@@ -28,12 +28,25 @@ class TestList {
     }
   }
 
-  below(folder: string): ITest[] {
-    return readdirSync(folder, { recursive: true })
-      .map(String)
-      .filter((name) => name.endsWith(".test.cnx"))
-      .sort()
-      .map((name) => this.testOf(join(folder, name)));
+  /** The tests below a folder, or the one test that `place` is. */
+  at(place: string): ITest[] {
+    return TestList.filesAt(place)
+      .filter((file) => file.endsWith(".test.cnx"))
+      .map((file) => this.testOf(file));
+  }
+
+  /** The files below a folder, or the files of the one test that `place` is. */
+  static filesAt(place: string): string[] {
+    if (!existsSync(place)) return [];
+    if (statSync(place).isDirectory()) {
+      return readdirSync(place, { recursive: true })
+        .map((name) => join(place, String(name)))
+        .sort();
+    }
+    return [
+      place,
+      ...GENERATED.map((kind) => TestList.expected(place, kind)),
+    ].filter((file) => existsSync(file));
   }
 
   private testOf(path: string): ITest {

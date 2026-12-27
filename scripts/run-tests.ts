@@ -13,6 +13,7 @@
  *
  *   npm test                              every test below `tests/`
  *   npm test -- tests/scope               the tests below a folder
+ *   npm test -- tests/scope/a.test.cnx    one test
  *   npm test -- --update                  write the `.expected` files first
  *   npm test -- --transpile-only          compile and run nothing
  *
@@ -22,8 +23,8 @@
  *
  * `CNX_JOBS` limits how many programs run at once.
  */
-import { existsSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, rmSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import DistBundle from "./DistBundle";
@@ -86,17 +87,13 @@ function parityProblems(builder: TestBuilder): ITestProblem[] {
  * `.expected` files of such a file are asked about only when every test ran.
  */
 function unreadProblems(
-  folders: readonly string[],
+  places: readonly string[],
   isEveryTest: boolean,
   builder: TestBuilder,
 ): ITestProblem[] {
-  return folders
-    .flatMap((folder) =>
-      readdirSync(folder, { recursive: true })
-        .map(String)
-        .filter((name) => OUTPUT_KIND.test(name))
-        .map((name) => join(folder, name)),
-    )
+  return places
+    .flatMap((place) => TestList.filesAt(place))
+    .filter((file) => OUTPUT_KIND.test(file))
     .filter(
       (file) =>
         !builder.compared.has(file) &&
@@ -118,11 +115,9 @@ async function main(): Promise<number> {
     console.error(`Unknown option: ${unknown.join(", ")}`);
     return 1;
   }
-  const folders =
-    given.length > 0
-      ? given.map((folder) => resolve(folder))
-      : [TestList.FOLDER];
-  const isEveryTest = folders.includes(TestList.FOLDER);
+  const places =
+    given.length > 0 ? given.map((place) => resolve(place)) : [TestList.FOLDER];
+  const isEveryTest = places.includes(TestList.FOLDER);
 
   // cnx names a file in an error as it is seen from here
   process.chdir(SourceModule.rootDir);
@@ -138,7 +133,7 @@ async function main(): Promise<number> {
     return 1;
   }
   const list = new TestList(matrix);
-  const tests = folders.flatMap((folder) => list.below(folder));
+  const tests = places.flatMap((place) => list.at(place));
   if (tests.length === 0) {
     console.error("No test there");
     return 1;
@@ -183,7 +178,7 @@ async function main(): Promise<number> {
   // some there is no list, and they say so
   if (isEveryTest) WrittenFiles.record(programs);
   findings.add("host", parityProblems(builder));
-  findings.add("source", unreadProblems(folders, isEveryTest, builder));
+  findings.add("source", unreadProblems(places, isEveryTest, builder));
 
   const count = findings.print();
   const seconds = ((Date.now() - started) / 1000).toFixed(1);
