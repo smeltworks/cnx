@@ -40,6 +40,7 @@ class StandIns {
         toolchain: StandIns.toolchain(part),
       },
       includeDirs: [],
+      folders: [],
       uncompilable: false,
       ...changes,
     };

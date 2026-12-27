@@ -50,6 +50,7 @@ import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
+import WrittenFiles from "./runner/WrittenFiles";
 import FileScanner from "./utils/FileScanner";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -277,11 +278,20 @@ function main(): void {
   // the `typedef uint32_t (*describe_fp)(const char*)` #1552 restores. Reading
   // headers alone, this gate could not see the typedef it exists for: reverting
   // that `const` by hand still printed `0 disagree`.
+  // What the tests' last run generated: a program's folder has a test's files
+  // and those of what it includes together, as the folder of the test has them
+  const ofTests = WrittenFiles.read(".h", ".hpp", ".c", ".cpp").map(
+    (file) => file.path,
+  );
+  if (ofTests.length === 0) {
+    console.log(
+      chalk.red("There is no generated file. Run the tests first (npm test)."),
+    );
+    process.exitCode = 1;
+    return;
+  }
   const generated = [
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".h"),
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".hpp"),
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".c"),
-    ...FileScanner.findFiles(join(rootDir, "tests"), ".cpp"),
+    ...ofTests,
     ...FileScanner.findFiles(join(rootDir, "examples"), ".h"),
     ...FileScanner.findFiles(join(rootDir, "examples"), ".hpp"),
     ...FileScanner.findFiles(join(rootDir, "examples"), ".c"),

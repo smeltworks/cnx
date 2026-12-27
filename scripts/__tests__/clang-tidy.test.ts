@@ -136,6 +136,13 @@ describe("ClangTidy", () => {
     );
   });
 
+  it("searches the folders that the test runner lists the file with", async () => {
+    const { calls } = await run(null, { folders: ["/listed/a", "/listed/b"] });
+    expect(calls[0]).toEqual(
+      expect.arrayContaining(["-I", "/listed/a", "-I", "/listed/b"]),
+    );
+  });
+
   it("skips an uncompilable file it reports errors in, and says so", async () => {
     expect((await run(BROKEN, { uncompilable: true })).report).toEqual({
       failures: [],

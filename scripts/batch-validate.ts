@@ -43,6 +43,8 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 
 import CaughtError from "../src/cnx/utils/CaughtError";
+import TestList from "./runner/TestList";
+import WrittenFiles from "./runner/WrittenFiles";
 import type TAnalysisTool from "./types/TAnalysisTool";
 import CompilerEnvironment from "./utils/CompilerEnvironment";
 import JobLimit from "./utils/JobLimit";
@@ -52,7 +54,8 @@ import ToolRun from "./validate-c/ToolRun";
 import ValidateC from "./validate-c/ValidateC";
 
 const CORPUS = {
-  dir: join(SourceModule.rootDir, "tests"),
+  dir: TestList.FOLDER,
+  generated: WrittenFiles.read(".test.c", ".test.cpp"),
   // Beside the transpiler's own caches: git ignores `.cnx/`, and nothing else
   // reads or clears this directory
   misraResults: join(SourceModule.rootDir, ".cnx/validate-c/misra-clean.json"),

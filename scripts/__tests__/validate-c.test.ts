@@ -12,6 +12,7 @@ import type IExecFailure from "../../src/cnx/utils/types/IExecFailure";
 import MISRA_GUARDS from "../misra-guards/MISRA_GUARDS";
 import MisraGuards from "../misra-guards/MisraGuards";
 import type TAnalysisTool from "../types/TAnalysisTool";
+import FileScanner from "../utils/FileScanner";
 import CppcheckInstall from "../validate-c/CppcheckInstall";
 import ValidateC from "../validate-c/ValidateC";
 import StandIns from "./StandIns";
@@ -118,9 +119,16 @@ describe("ValidateC", () => {
     full = true,
   ) {
     const { runner, calls } = StandIns.runner(endOf);
+    // As the test runner lists them: each with the `.cnx` that it is of
+    const generated = [".test.c", ".test.cpp"]
+      .flatMap((extension) => FileScanner.findFiles(corpus, extension))
+      .map((path) => {
+        const source = path.replace(/\.(?:c|cpp)$/, ".cnx");
+        return { path, source, folders: [] };
+      });
     const passed = await ValidateC.run(
       runner,
-      { dir: corpus, misraResults: join(dir, "misra.json") },
+      { dir: corpus, generated, misraResults: join(dir, "misra.json") },
       { tools, full },
     );
     const callsOf = (tool: TAnalysisTool) =>

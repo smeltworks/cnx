@@ -15,6 +15,13 @@ interface IGeneratedFile {
   /** The project's own include folders, from its config and compile database. */
   readonly includeDirs: readonly string[];
   /**
+   * Where the test runner finds what the file includes: `IWrittenFile.folders`.
+   * Only a tool that compiles the file is given them. cppcheck is not: with
+   * them it also reads the hand-written headers of `tests/include`, which it
+   * does not check.
+   */
+  readonly folders: readonly string[];
+  /**
    * Its fixture is `// test-transpile-only` and `// test-uncompilable`: it
    * cannot compile without destroying what the fixture tests.
    */

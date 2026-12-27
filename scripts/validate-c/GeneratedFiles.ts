@@ -8,6 +8,7 @@ import TestUtils from "../test-utils";
 import type ICheckReport from "../types/ICheckReport";
 import type IGeneratedFile from "../types/IGeneratedFile";
 import type ITargetCompiler from "../types/ITargetCompiler";
+import type IWrittenFile from "../types/IWrittenFile";
 import SourceText from "../utils/SourceText";
 import CheckReport from "./CheckReport";
 
@@ -31,12 +32,11 @@ class GeneratedFiles {
    * report the others: no tool can say anything of a file without code, or be
    * told what the file is for without a compiler.
    *
-   * @param paths - the `.c` and `.cpp` files the test runner generated, each
-   *   beside the `.cnx` it comes from
+   * @param written - the `.c` and `.cpp` files the test runner generated
    * @param catalog - `TargetMatrix.catalog`
    */
   static read(
-    paths: readonly string[],
+    written: readonly IWrittenFile[],
     catalog: ReadonlyMap<string, ITargetDescription>,
   ): {
     readonly files: readonly IGeneratedFile[];
@@ -45,7 +45,7 @@ class GeneratedFiles {
     const programs = new Map<string, IProgramFacts>();
     const files: IGeneratedFile[] = [];
     const reports: ICheckReport[] = [];
-    for (const path of paths) {
+    for (const { path, source: entry, folders } of written) {
       if (!GeneratedFiles.hasCode(path)) {
         const message = "there is no code in it";
         reports.push(
@@ -54,7 +54,6 @@ class GeneratedFiles {
         continue;
       }
       // A program's `.c` and `.cpp` have the same target
-      const entry = path.replace(/\.(?:c|cpp)$/, ".cnx");
       const program =
         programs.get(entry) ?? GeneratedFiles.programAt(entry, catalog);
       programs.set(entry, program);
@@ -64,7 +63,14 @@ class GeneratedFiles {
         reports.push(CheckReport.unanalyzed(problem, uncompilable));
       } else {
         const language = path.endsWith(".cpp") ? "cpp" : "c";
-        files.push({ path, language, compiler, includeDirs, uncompilable });
+        files.push({
+          path,
+          language,
+          compiler,
+          includeDirs,
+          folders,
+          uncompilable,
+        });
       }
     }
     return { files, report: CheckReport.join(reports) };

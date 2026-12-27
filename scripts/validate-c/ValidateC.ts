@@ -9,7 +9,6 @@ import type IGeneratedFile from "../types/IGeneratedFile";
 import type IProcessRunner from "../types/IProcessRunner";
 import type IToolFailure from "../types/IToolFailure";
 import type IValidateOptions from "../types/IValidateOptions";
-import FileScanner from "../utils/FileScanner";
 import CheckReport from "./CheckReport";
 import ClangTidy from "./ClangTidy";
 import ClangTidyControl from "./ClangTidyControl";
@@ -38,12 +37,11 @@ class ValidateC {
     corpus: ICorpus,
     options: IValidateOptions,
   ): Promise<boolean> {
-    const cFiles = FileScanner.findFiles(corpus.dir, ".test.c");
-    const cppFiles = FileScanner.findFiles(corpus.dir, ".test.cpp");
+    const paths = corpus.generated.map((file) => file.path);
+    const cFiles = paths.filter((path) => path.endsWith(".c"));
     console.log(
-      `Found ${cFiles.length} C files and ${cppFiles.length} C++ files`,
+      `Found ${cFiles.length} C files and ${paths.length - cFiles.length} C++ files`,
     );
-    const paths = [...cFiles, ...cppFiles];
     if (paths.length === 0) {
       console.log(
         "No test files found — run integration tests first (npm test)",
@@ -63,7 +61,10 @@ class ValidateC {
         console.error(`Error: ${problem}`);
         return false;
       }
-      const { files, report } = GeneratedFiles.read(paths, matrix.catalog);
+      const { files, report } = GeneratedFiles.read(
+        corpus.generated,
+        matrix.catalog,
+      );
       checks.push(
         Promise.resolve(report),
         ...ValidateC.startOnFiles(runner, corpus, options, files),
