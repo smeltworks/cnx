@@ -8,7 +8,7 @@
  * a plain cnx function in C++ takes a reference.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -85,25 +85,22 @@ describe("two fixtures that write one helper differently", () => {
 
 /**
  * The scheduler never runs two fixtures at a time that write one helper. It
- * goes by the includes it can follow before anything runs, and the CLI has
- * more ways to find a file, such as a folder that a config names. A helper that
- * the scheduler does not know of is reported by the fixture that wrote it,
- * rather than by a wrong comparison now and then.
+ * goes by the includes it can follow before anything runs. A fixture that
+ * includes another one writes that one's output, which is no helper's. The
+ * fixture that did so is reported, rather than a wrong comparison now and then.
  */
-describe("a helper that the scheduler does not know of", () => {
+describe("a file that the scheduler does not know of", () => {
   let folder: string;
 
   beforeEach(() => {
     folder = mkdtempSync(join(tmpdir(), "cnx-unknown-helper-"));
-    mkdirSync(join(folder, "elsewhere"));
-    writeFileSync(join(folder, "elsewhere", "limits.cnx"), "u32 LIMIT <- 3;\n");
     writeFileSync(
-      join(folder, "one.test.cnx"),
-      "// test-c-only\n#include <limits.cnx>\n\nu32 main() {\n    return LIMIT - 3;\n}\n",
+      join(folder, "limits.test.cnx"),
+      "// test-c-only\nu32 LIMIT <- 3;\n",
     );
     writeFileSync(
-      join(folder, "cnx.config.json"),
-      '{ "include": ["elsewhere"] }\n',
+      join(folder, "one.test.cnx"),
+      '// test-c-only\n#include "limits.test.cnx"\n\nu32 main() {\n    return LIMIT - 3;\n}\n',
     );
   });
 
@@ -115,7 +112,7 @@ describe("a helper that the scheduler does not know of", () => {
     const run = HarnessRun.of([folder, "--transpile-only", "--update"]);
 
     expect(run.output).toContain(
-      `This run wrote the output of ${join(folder, "elsewhere", "limits.cnx")}, a helper that TestUtils.helperClosure does not find.`,
+      `This run wrote the output of ${join(folder, "limits.test.cnx")}, a helper that TestUtils.helperClosure does not find.`,
     );
     expect(run.status).toBe(1);
   });

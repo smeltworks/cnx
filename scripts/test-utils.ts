@@ -1168,9 +1168,16 @@ class TestUtils {
    *
    * The CLI's own functions read the directives and follow them, along the
    * search path of a launch: the folder of the file, what 1.1 discovers from
-   * there, and the folder that the harness names in `--include`.
+   * there, and the include folders of the launch.
+   *
+   * @param includeDirs - `ProgramTarget.runIncludeDirs` for the fixture, asked
+   *   only when a file includes a helper, which few do
    */
-  private static findHelperCnxFiles(file: string, source: string): string[] {
+  private static findHelperCnxFiles(
+    file: string,
+    source: string,
+    includeDirs: () => readonly string[],
+  ): string[] {
     const includes = IncludeDiscovery.extractCnxIncludes(source).filter(
       (include) =>
         FileDiscovery.classifyFile(include.path).type === EFileType.Cnx &&
@@ -1179,7 +1186,7 @@ class TestUtils {
     if (includes.length === 0) return [];
     const searchPaths = IncludeResolver.buildSearchPaths(
       dirname(file),
-      [includeFolder(PROJECT_ROOT)],
+      includeDirs(),
       IncludeDiscovery.discoverIncludePaths(
         file,
         NodeFileSystem.instance,
@@ -1281,12 +1288,15 @@ class TestUtils {
    * direct helper -- comparing direct helpers alone would miss exactly that
    * pairing.
    *
-   * The CLI can find a helper in more ways than this follows, by a folder that
-   * a config or a compile database names. `unknownHelperProblem` reports one
-   * that this does not know of.
+   * A file that a run writes and this does not find has no lock.
+   * `unknownHelperProblem` reports it. Such a file is another fixture that this
+   * one includes, which is no helper.
    */
   static helperClosure(testFile: string): string[] {
     const seen = new Set<string>();
+    let folders: readonly string[] | undefined;
+    const includeDirs = (): readonly string[] =>
+      (folders ??= ProgramTarget.runIncludeDirs(dirname(testFile)));
     const visit = (file: string): void => {
       let source: string;
       try {
@@ -1294,7 +1304,11 @@ class TestUtils {
       } catch {
         return;
       }
-      for (const helper of TestUtils.findHelperCnxFiles(file, source)) {
+      for (const helper of TestUtils.findHelperCnxFiles(
+        file,
+        source,
+        includeDirs,
+      )) {
         if (seen.has(helper)) {
           continue;
         }

@@ -3,15 +3,18 @@
  * must not depend on what its developer has installed, so nothing that cnx
  * reads there may lead to a developer's folder or compiler.
  *
- * Which variables those are is asked of cnx's own readers, in `variablesRead`. A
- * variable that one of them learns to read fails here until the environment
- * leaves it out, and so does a reader that is not asked.
+ * Which variables those are is asked of cnx's own readers, in `variablesRead`
+ * and `variablesThatFindCompilers`. A variable that one of them learns to read
+ * fails here until the environment leaves it out, and so does a module that is
+ * not known to read the environment or to hand it on.
  */
 
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
+import CompilerIdentity from "../../src/cnx/PARSE/1-Discover/CompilerIdentity";
+import CompilerLocation from "../../src/cnx/PARSE/1-Discover/CompilerLocation";
 import CrossCompilerVariable from "../../src/cnx/PARSE/1-Discover/CrossCompilerVariable";
 import IncludeDiscovery from "../../src/cnx/PARSE/1-Discover/IncludeDiscovery";
 import PlatformIOIni from "../../src/cnx/PARSE/1-Discover/PlatformIOIni";
@@ -25,14 +28,18 @@ import SourceScan from "./SourceScan";
 
 const PLATFORMS = ["linux", "darwin", "win32"] as const;
 
-/** A value taken from the environment, by any name that cnx has for that */
-const READ = /\b(?:environment|search\.variables|process\.env)(?:\.[A-Z]|\[)/g;
+/**
+ * A value taken from the environment, by any name that cnx has for that, or the
+ * whole of it
+ */
+const READ =
+  /\bprocess\.env\b|\b(?:environment|search\.variables)(?:\.[A-Z]|\[)/g;
 
 /** A run of the transpiler, or of the part of it that reads a project */
 const RUNS_CNX = /\b(?:new Transpiler|Discover\.run|RunAnchor\.at)\(/;
 
-/** Each variable that cnx asks for, where it looks for tools and headers */
-function variablesRead(): string[] {
+/** The names that `work` asks an environment for */
+function namesAsked(work: (variables: TEnvironment) => void): string[] {
   const read = new Set<string>();
   const variables: TEnvironment = new Proxy(
     {},
@@ -43,21 +50,38 @@ function variablesRead(): string[] {
       },
     },
   );
-  for (const platform of PLATFORMS) {
-    for (const layout of ToolchainFolderLayouts.all()) {
-      layout.root({ home: "/home/developer", variables, platform });
-    }
-  }
-  const project = new MockFileSystem();
-  project.addFile("/project/platformio.ini", "[env:one]\nboard = uno\n");
-  PlatformIOIni.read("/project", project, variables);
-  CrossCompilerVariable.compiler(variables);
-  IncludeDiscovery.discoverIncludePaths(
-    "/project/main.cnx",
-    project,
-    variables,
-  );
+  work(variables);
   return [...read].sort((a, b) => a.localeCompare(b));
+}
+
+/** Each variable that cnx asks for, where it looks for tools and headers */
+function variablesRead(): string[] {
+  return namesAsked((variables) => {
+    for (const platform of PLATFORMS) {
+      for (const layout of ToolchainFolderLayouts.all()) {
+        layout.root({ home: "/home/developer", variables, platform });
+      }
+    }
+    const project = new MockFileSystem();
+    project.addFile("/project/platformio.ini", "[env:one]\nboard = uno\n");
+    PlatformIOIni.read("/project", project, variables);
+    CrossCompilerVariable.compiler(variables);
+    IncludeDiscovery.discoverIncludePaths(
+      "/project/main.cnx",
+      project,
+      variables,
+    );
+  });
+}
+
+/** Each variable by which cnx finds the file that a compiler's name stands for */
+function variablesThatFindCompilers(): string[] {
+  return namesAsked((variables) => {
+    const machine = new MockFileSystem();
+    machine.addFile("/usr/lib/ccache/ccache", "");
+    CompilerLocation.onPath("gcc", variables, machine);
+    CompilerIdentity.filesRun("/usr/lib/ccache/ccache", variables, machine);
+  });
 }
 
 describe("TranspilerEnvironment", () => {
@@ -81,7 +105,14 @@ describe("TranspilerEnvironment", () => {
       "src/cli/PathNormalizer.ts",
       // Whether a unit test imports it
       "src/cli/index.ts",
-      // Where the compilers of this machine are, as every tool finds them
+      // These hand all of it to one of the readers below
+      "src/cli/MachineToolchain.ts",
+      "src/cli/ToolchainProbes.ts",
+      "src/cnx/PARSE/1-Discover/Discover.ts",
+      // And this one to the compiler that cnx starts, which reads the last
+      // three names of the next test
+      "src/cnx/PARSE/2-Parse/preprocessor/SearchList.ts",
+      // `variablesThatFindCompilers` asks these
       "src/cnx/PARSE/1-Discover/CompilerIdentity.ts",
       "src/cnx/PARSE/1-Discover/CompilerLocation.ts",
       // `variablesRead` asks these
@@ -126,8 +157,19 @@ describe("TranspilerEnvironment", () => {
     expect(variables.USERPROFILE).toBe(variables.HOME);
   });
 
-  it("keeps the rest, such as the PATH that the compilers are on", () => {
-    expect(TranspilerEnvironment.variables().PATH).toBe(before.PATH);
+  // Where the compilers of this machine are, as every tool finds them. ccache
+  // looks along CCACHE_PATH in place of PATH, for cnx as for the harness: with
+  // the one kept and the other left out, the two would run other compilers.
+  it("keeps the variables by which a compiler's name is a file", () => {
+    const names = variablesThatFindCompilers();
+    expect(new Set(names)).toEqual(new Set(["CCACHE_PATH", "PATH", "Path"]));
+    for (const name of names) process.env[name] = `/of/this/machine/${name}`;
+
+    const variables = TranspilerEnvironment.variables();
+
+    expect(names.map((name) => variables[name])).toEqual(
+      names.map((name) => `/of/this/machine/${name}`),
+    );
   });
 
   it("lets a launch run, which a unit test's own mark would stop", () => {

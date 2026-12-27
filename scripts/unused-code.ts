@@ -14,39 +14,33 @@
  * for why the flag cannot simply live in `tsconfig.json`.
  */
 
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
-import ExecFailure from "../src/cnx/utils/ExecFailure";
 import UnusedCode from "./unused-code/UnusedCode";
+import ToolProcess from "./utils/ToolProcess";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 function tscOutput(project: string): string {
-  let output: string;
-  try {
-    execFileSync(
-      "npx",
-      [
-        "tsc",
-        "--noEmit",
-        "--noUnusedLocals",
-        "--noUnusedParameters",
-        "-p",
-        project,
-      ],
-      { cwd: rootDir, encoding: "utf-8", stdio: "pipe" },
-    );
-    return "";
-  } catch (error: unknown) {
-    // A non-zero exit is the normal path -- tsc reports findings on stdout.
-    const failure = ExecFailure.of(error);
-    output = failure.stdout ?? failure.stderr ?? failure.message;
-  }
+  const run = ToolProcess.run(
+    "npx",
+    [
+      "tsc",
+      "--noEmit",
+      "--noUnusedLocals",
+      "--noUnusedParameters",
+      "-p",
+      project,
+    ],
+    { cwd: rootDir },
+  );
+  if (ToolProcess.statusOf("tsc", run) === 0) return "";
+  // A non-zero exit is the normal path -- tsc reports findings on stdout.
+  const output = run.stdout || ToolProcess.reasonOf(run);
   // ...but a non-zero exit with no positioned diagnostic means the compiler
   // never ran: a bad `-p`, a missing binary, no inputs. Returning it would
   // report a clean codebase forever.

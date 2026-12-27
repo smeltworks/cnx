@@ -14,7 +14,6 @@
  * issue that tracks adding one.
  */
 
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -25,6 +24,7 @@ import chalk from "chalk";
 import MisraBaseline from "./misra-baseline";
 import TestUtils from "./test-utils";
 import Repo from "./utils/Repo";
+import ToolProcess from "./utils/ToolProcess";
 import TrackedFiles from "./utils/TrackedFiles";
 import MisraDump from "./misra-dump";
 import MISRA_GUARDS from "./misra-guards/MISRA_GUARDS";
@@ -126,10 +126,10 @@ function compileProbe(): string {
 function openIssues(issues: readonly number[]): Set<number> {
   const open = new Set<number>();
   for (const issue of issues) {
-    const state = execFileSync(
+    const state = ToolProcess.outputOf(
       "gh",
       ["api", `repos/${Repo.slug()}/issues/${issue}`, "--jq", ".state"],
-      { cwd: rootDir, encoding: "utf-8", stdio: ["ignore", "pipe", "pipe"] },
+      { cwd: rootDir },
     ).trim();
     if (state !== "open" && state !== "closed") {
       throw new Error(

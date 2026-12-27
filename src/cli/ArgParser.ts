@@ -6,7 +6,7 @@
 import yargs, { type Argv } from "yargs";
 import { hideBin } from "yargs/helpers";
 import ConfigPrinter from "./ConfigPrinter";
-import TargetResolver from "./TargetResolver";
+import TargetCatalogFile from "./TargetCatalogFile";
 import NodeFileSystem from "../cnx/PARSE/1-Discover/NodeFileSystem";
 import IParsedArgs from "./types/IParsedArgs";
 import CONFIG_FILE_NAMES from "../cnx/types/CONFIG_FILE_NAMES";
@@ -48,7 +48,7 @@ function helpEpilogue(): string {
   cnx src/main.cnx                          # Entry point (follows includes)
   cnx main.cnx -o build/main.c              # Explicit output path
 
-Target platforms: ${TargetResolver.names(NodeFileSystem.instance).join(", ")}
+Target platforms: ${TargetCatalogFile.names(NodeFileSystem.instance).join(", ")}
 
 Config files (JSON; the first non-empty one in the project root is read):
   ${CONFIG_FILE_NAMES.join(", ")}

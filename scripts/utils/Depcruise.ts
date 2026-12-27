@@ -1,8 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { join } from "node:path";
 
-import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import type IDepcruiseViolation from "../types/IDepcruiseViolation";
+import ToolProcess from "./ToolProcess";
 
 /**
  * dependency-cruiser, run through the SAME binary and config `npm run
@@ -17,27 +16,21 @@ class Depcruise {
    * `depcruise` exits non-zero when there are ERROR-severity violations, but a
    * sibling rule going red must not make a caller throw something unreadable
    * instead of reporting its own result, so the exit code is ignored and the
-   * JSON is what is trusted. `maxBuffer` is raised because the full graph is
-   * several megabytes and the default 1MB truncates it into a parse error that
-   * reads like a depcruise bug.
+   * JSON is what is trusted. A run that was stopped has written only a part of
+   * it, so that one throws.
    */
   static violations(rootDir: string): readonly IDepcruiseViolation[] {
     const bin = join(rootDir, "node_modules", ".bin", "depcruise");
-    let stdout: string;
-    try {
-      stdout = execFileSync(
-        bin,
-        ["src", "--config", ".dependency-cruiser.cjs", "--output-type", "json"],
-        { cwd: rootDir, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
-      );
-    } catch (error: unknown) {
-      const failure = ExecFailure.of(error);
-      if (failure.stdout === undefined || failure.stdout.length === 0) {
-        throw error;
-      }
-      stdout = failure.stdout;
+    const run = ToolProcess.run(
+      bin,
+      ["src", "--config", ".dependency-cruiser.cjs", "--output-type", "json"],
+      { cwd: rootDir },
+    );
+    ToolProcess.statusOf("dependency-cruiser", run);
+    if (run.stdout === "") {
+      throw new Error(`dependency-cruiser: ${ToolProcess.reasonOf(run)}`);
     }
-    const parsed: unknown = JSON.parse(stdout);
+    const parsed: unknown = JSON.parse(run.stdout);
     const summary = (parsed as { summary?: { violations?: unknown } }).summary;
     if (!Array.isArray(summary?.violations)) {
       throw new Error(

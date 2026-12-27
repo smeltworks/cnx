@@ -36,6 +36,7 @@ describe("batch-validate.ts", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -114,6 +115,19 @@ describe("batch-validate.ts", () => {
     );
     expect(run.status).toBe(1);
   });
+
+  // cppcheck gets the folders in which GCC looks for headers, and clang-tidy
+  // reads these variables itself
+  it.each(["CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH", "LC_ALL"])(
+    "keeps the developer's %s from its tools, and so from GCC",
+    (name) => {
+      vi.stubEnv(name, "of-the-developer");
+      StandIns.program(dir, "flawfinder", `echo "sees $${name}"; exit 1`);
+      const run = validate("--tool", "flawfinder");
+      expect(run.stderr).toContain("sees ");
+      expect(run.stderr).not.toContain("of-the-developer");
+    },
+  );
 
   // What a check misses depends on its version, and a log of CI has to show it
   it("starts with each check and the version of its program", () => {

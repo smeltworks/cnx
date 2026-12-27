@@ -76,15 +76,34 @@ describe("CompileCheck", () => {
     expect(sees("CCACHE_NODIRECT", "1")).toBe(true);
   });
 
-  // Their warnings read comments and indentation, which ccache does not compare
-  it.each(["-Wall", "-Wextra"])(
-    "takes no result that ccache kept with %s",
+  // Their warnings read comments and indentation, which ccache does not compare,
+  // or may do so: the last two are not known to
+  it.each([
+    "-Wall",
+    "-Wextra",
+    "-Wimplicit-fallthrough",
+    "-Wimplicit-fallthrough=5",
+    "-Wmisleading-indentation",
+    "-Wcomment",
+    "-Wshadow",
+    "-Wof-a-later-gcc",
+  ])("takes no result that ccache kept with %s", (option) => {
+    expect(sees("CCACHE_DISABLE", "1", [option])).toBe(true);
+  });
+
+  it.each(["-Werror", "-Wno-main", "-Wzero-as-null-pointer-constant", "-O3"])(
+    "lets ccache keep the result of a compile with %s",
     (option) => {
-      expect(sees("CCACHE_DISABLE", "1", [option])).toBe(true);
+      expect(sees("CCACHE_DISABLE", "", [option])).toBe(true);
     },
   );
 
-  it("lets ccache keep the result of any other", () => {
-    expect(sees("CCACHE_DISABLE", "", ["-Werror"])).toBe(true);
-  });
+  // The scripts read what it says, and the fixtures quote it
+  it.each(["LC_ALL", "LANG", "LC_MESSAGES"])(
+    "has the compiler speak English to a developer whose %s is another language",
+    (variable) => {
+      vi.stubEnv(variable, "de_DE.UTF-8");
+      expect(sees("LC_ALL", "C")).toBe(true);
+    },
+  );
 });

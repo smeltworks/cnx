@@ -11,11 +11,11 @@
  *   - CI pipeline jobs
  */
 
-import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 
 import CliBundle from "./CliBundle";
 import DistBundle from "./DistBundle";
+import ToolProcess from "./utils/ToolProcess";
 
 // #2563: esbuild writes nothing itself. DistBundle.publish renames each file
 // into place, so a harness reading dist/index.js while another process builds
@@ -37,17 +37,15 @@ DistBundle.publish(bundle.outputFiles);
 // that tree has not been installed.
 const pluginDir = new URL("../prettier-plugin/", import.meta.url);
 if (existsSync(new URL("node_modules/antlr4ng/", pluginDir))) {
-  const result = spawnSync(
+  const plugin = ToolProcess.run(
     "npm",
     ["--prefix", "prettier-plugin", "run", "build"],
-    {
-      stdio: "inherit",
-      shell: process.platform === "win32",
-    },
+    { shell: process.platform === "win32" },
   );
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
+  process.stdout.write(plugin.stdout);
+  process.stderr.write(plugin.stderr);
+  const status = ToolProcess.statusOf("the build of prettier-plugin", plugin);
+  if (status !== 0) process.exit(status);
 } else {
   // `prepare` installs this tree on `npm install`, so reaching here means a
   // deliberately partial checkout. Fail rather than warn: `.prettierrc` points

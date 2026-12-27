@@ -1,11 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IGhCommand from "../types/IGhCommand";
 import IGhPaginationOutcome from "../types/IGhPaginationOutcome";
 import IGhPaginationViolation from "../types/IGhPaginationViolation";
+import ToolProcess from "../utils/ToolProcess";
 
 /**
  * Every `gh` read in this repository must be bounded, and must be able to tell
@@ -466,36 +465,30 @@ class GhPagination {
    * way the defect under gate hides issues.
    */
   static candidates(rootDir: string): string[] {
-    try {
-      const found = execFileSync(
-        "git",
-        [
-          "grep",
-          "-lIF",
-          // A new file that is not committed yet is exactly when this gate is
-          // most useful: the local run before the push. Without --untracked it
-          // reported clean on a brand-new skill carrying an unbounded command.
-          // --exclude-standard keeps .gitignore honoured, so node_modules and
-          // build output stay out.
-          "--untracked",
-          "--exclude-standard",
-          "gh ",
-          "--",
-          ".",
-        ],
-        {
-          cwd: rootDir,
-          encoding: "utf-8",
-          maxBuffer: 64 * 1024 * 1024,
-        },
-      );
-      return found.split("\n").filter((line) => line.length > 0);
-    } catch (error: unknown) {
-      // `git grep -l` exits 1 for "no matches", which is clean. Anything else is
-      // a real failure and must not be reported as an empty, passing scan.
-      if (ExecFailure.of(error).status === 1) return [];
-      throw error;
+    const run = ToolProcess.run(
+      "git",
+      [
+        "grep",
+        "-lIF",
+        // A new file that is not committed yet is exactly when this gate is
+        // most useful: the local run before the push. Without --untracked it
+        // reported clean on a brand-new skill carrying an unbounded command.
+        // --exclude-standard keeps .gitignore honoured, so node_modules and
+        // build output stay out.
+        "--untracked",
+        "--exclude-standard",
+        "gh ",
+        "--",
+        ".",
+      ],
+      { cwd: rootDir },
+    );
+    // `git grep -l` exits 1 for "no matches", which is clean. Anything else is
+    // a real failure and must not be reported as an empty, passing scan.
+    if (run.status !== 0 && run.status !== 1) {
+      throw new Error(`git grep: ${ToolProcess.reasonOf(run)}`);
     }
+    return run.stdout.split("\n").filter((line) => line.length > 0);
   }
 
   static run(rootDir: string): IGhPaginationOutcome {

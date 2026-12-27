@@ -65,7 +65,7 @@ describe("the time limit of a tool", () => {
 
   // A new line here is a tool that may hang for ever. Start it with
   // `ToolProcess` instead.
-  it("is on every tool but these, which scripts start themselves", () => {
+  it("is on every tool, for no other module starts one", () => {
     const starts = scripts()
       .map(({ path, source }) => [path, startsIn(source).join(", ")])
       .filter(([, names]) => names !== "");
@@ -75,17 +75,6 @@ describe("the time limit of a tool", () => {
       "scripts/utils/ToolProcess.ts": "spawnSync",
       // The workers, which live as long as the run
       "scripts/test.ts": "fork",
-      "scripts/build.ts": "spawnSync",
-      "scripts/diagnostic-manifest-compare.ts": "execFileSync",
-      "scripts/gh-pagination/GhPagination.ts": "execFileSync",
-      "scripts/measure-header-parse-errors.ts": "execFileSync",
-      "scripts/misra-guards.ts": "execFileSync",
-      "scripts/release-milestones.ts": "execFileSync",
-      "scripts/throw-citations.ts": "execFileSync",
-      "scripts/unused-code.ts": "execFileSync",
-      "scripts/utils/Depcruise.ts": "execFileSync",
-      "scripts/utils/ProjectBoard.ts": "execFileSync",
-      "scripts/validate-c/CppcheckInstall.ts": "execFileSync",
     });
   });
 

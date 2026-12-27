@@ -3,8 +3,10 @@
  * starts it or cnx does.
  *
  * A file must compile, or fail, in the same way on every machine. So the
- * folders that a developer has GCC search are left out. The home folder stays:
- * GCC does not look there, and ccache has its cache and its settings there.
+ * folders that a developer has GCC search are left out, and GCC speaks English,
+ * in which the scripts read what it says and the fixtures quote it. The home
+ * folder stays: GCC does not look there, and ccache has its cache and its
+ * settings there.
  */
 class CompilerEnvironment {
   /** GCC searches the folders that these name for the headers of every file */
@@ -14,10 +16,25 @@ class CompilerEnvironment {
     "CPLUS_INCLUDE_PATH",
   ];
 
+  /** For one compiler */
   static variables(): NodeJS.ProcessEnv {
     const variables = { ...process.env };
-    for (const name of CompilerEnvironment.SEARCHED) delete variables[name];
+    CompilerEnvironment.leaveTheDeveloper(variables);
     return variables;
+  }
+
+  /**
+   * For a process whose every compiler and analyzer reads those files, before
+   * it starts one. All that it starts has this environment too.
+   */
+  static enter(): void {
+    CompilerEnvironment.leaveTheDeveloper(process.env);
+  }
+
+  private static leaveTheDeveloper(variables: NodeJS.ProcessEnv): void {
+    for (const name of CompilerEnvironment.SEARCHED) delete variables[name];
+    // It outranks LANG and LC_MESSAGES, and with it GCC ignores LANGUAGE
+    variables.LC_ALL = "C";
   }
 }
 

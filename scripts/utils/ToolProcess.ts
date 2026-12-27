@@ -26,6 +26,13 @@ class ToolProcess {
    */
   static readonly OUTPUT_LIMIT = 64 * 1024 * 1024;
 
+  /**
+   * How much of what a tool said is quoted as the reason of its end, in
+   * characters. A tool may say as much as the limit above, and the reason
+   * becomes the result of a fixture and a line on the console.
+   */
+  static readonly QUOTE_LIMIT = 16 * 1024;
+
   static run(
     command: string,
     args: readonly string[],
@@ -84,9 +91,17 @@ class ToolProcess {
     return run.status;
   }
 
-  /** Why a tool gave no good result: how it ended, and what it said of it */
+  /**
+   * Why a tool gave no good result: how it ended, and what it said of it, or
+   * the end of that when it said a lot
+   */
   static reasonOf(run: IToolResult): string {
-    return `${run.end}\n${run.stderr}`.trimEnd();
+    const said = run.stderr.trimEnd();
+    const quoted =
+      said.length > ToolProcess.QUOTE_LIMIT
+        ? `[...]${said.slice(-ToolProcess.QUOTE_LIMIT)}`
+        : said;
+    return `${run.end}\n${quoted}`.trimEnd();
   }
 }
 

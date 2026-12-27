@@ -44,6 +44,7 @@ import { parseArgs } from "node:util";
 
 import CaughtError from "../src/cnx/utils/CaughtError";
 import type TAnalysisTool from "./types/TAnalysisTool";
+import CompilerEnvironment from "./utils/CompilerEnvironment";
 import JobLimit from "./utils/JobLimit";
 import ProcessPool from "./utils/ProcessPool";
 import SourceModule from "./utils/SourceModule";
@@ -56,6 +57,9 @@ const CORPUS = {
   // reads or clears this directory
   misraResults: join(SourceModule.rootDir, ".cnx/validate-c/misra-clean.json"),
 };
+
+// The tools read headers, and so does GCC when it is asked where they are
+CompilerEnvironment.enter();
 
 /** Shared by every tool, so that `CNX_JOBS` limits all of them together */
 const pool = new ProcessPool(JobLimit.of(process.env.CNX_JOBS));

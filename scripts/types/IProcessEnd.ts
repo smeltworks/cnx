@@ -1,6 +1,6 @@
 /** How a program ended. Of the facts that are there, the first one decides. */
 interface IProcessEnd {
-  /** Why it did not start, or why Node stopped reading it */
+  /** Why it did not start */
   error?: Error;
   /** The time limit that stopped it, in milliseconds */
   timeLimit?: number;

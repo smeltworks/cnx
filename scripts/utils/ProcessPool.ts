@@ -2,6 +2,7 @@ import { execFile, type ExecFileException } from "node:child_process";
 
 import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import type IProcessEnd from "../types/IProcessEnd";
 import IProcessRunner from "../types/IProcessRunner";
 import ProcessEnd from "./ProcessEnd";
 import ToolProcess from "./ToolProcess";
@@ -67,7 +68,10 @@ class ProcessPool implements IProcessRunner {
               return;
             }
             resolve({
-              ...ProcessPool.failureOf(error, stopped ? timeout : undefined),
+              ...ProcessPool.failureOf(
+                error,
+                stopped ? ProcessPool.limitReached(error, timeout) : null,
+              ),
               stdout,
               stderr,
             });
@@ -80,22 +84,33 @@ class ProcessPool implements IProcessRunner {
     });
   }
 
-  /** @param timeLimit - the limit that stopped the program, if one did */
+  /** The limit that stopped a program which one of the two did stop */
+  private static limitReached(
+    error: ExecFileException | null,
+    timeLimit: number,
+  ): IProcessEnd {
+    return error?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"
+      ? { outputLimit: ToolProcess.OUTPUT_LIMIT }
+      : { timeLimit };
+  }
+
+  /** @param limit - the limit that stopped the program, if one did */
   private static failureOf(
     error: ExecFileException | null,
-    timeLimit: number | undefined,
+    limit: IProcessEnd | null,
   ): IExecFailure {
     const failure = ExecFailure.of(error);
     return {
       ...failure,
-      message: ProcessEnd.describe({
-        // It did not start, or it printed more than Node keeps
-        error: typeof error?.code === "string" ? error : undefined,
-        timeLimit,
-        signal: failure.signal,
-        status: failure.status,
-      }),
-      status: timeLimit === undefined ? failure.status : undefined,
+      message: ProcessEnd.describe(
+        limit ?? {
+          // It did not start
+          error: typeof error?.code === "string" ? error : undefined,
+          signal: failure.signal,
+          status: failure.status,
+        },
+      ),
+      status: limit === null ? failure.status : undefined,
     };
   }
 

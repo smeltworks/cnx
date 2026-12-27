@@ -29,7 +29,6 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import TargetResolver from "../src/cli/TargetResolver";
 import TargetToolchain from "../src/cnx/utils/TargetToolchain";
 import BuildMachine from "../src/cnx/utils/BuildMachine";
 import TargetCatalogFile from "../src/cli/TargetCatalogFile";
@@ -87,7 +86,7 @@ class TargetMatrix {
    * `compilerFor`.
    */
   toolchainFor(target: string): IGccToolchain | string {
-    const description = TargetResolver.byName(target, this.catalog);
+    const description = this.catalog.get(target);
     if (description === undefined) {
       return `'${target}' is not a catalog target, so no toolchain is known for it`;
     }
@@ -111,7 +110,7 @@ class TargetMatrix {
    * ask here, so they cannot name one cell two ways.
    */
   cellOf(target: string): string | undefined {
-    const row = TargetResolver.byName(target, this.catalog);
+    const row = this.catalog.get(target);
     return row === undefined ? undefined : TargetMatrix.cellName(row);
   }
 

@@ -145,21 +145,28 @@ describe("ProcessPool", () => {
   it.each([
     ["is not there", "cnx-no-such-program", [], "ENOENT"],
     ["gets arguments the system does not take", NODE, ["a\0b"], "null bytes"],
-    [
-      "prints more than the output limit",
-      NODE,
-      [
-        "-e",
-        `process.stdout.write("x".repeat(${ToolProcess.OUTPUT_LIMIT + 1}))`,
-      ],
-      "maxBuffer",
-    ],
   ])(
     "gives no exit status to a program that %s",
     async (_what, command, args, message) => {
       const failure = await new ProcessPool(1).run(command, args, TIMEOUT);
       expect(failure).toMatchObject({ status: undefined });
       expect(failure!.message).toContain(message);
+    },
+  );
+
+  it.each(["stdout", "stderr"])(
+    "names the output limit to a program that prints more on %s",
+    async (stream) => {
+      const program = `process.${stream}.write("x".repeat(${ToolProcess.OUTPUT_LIMIT + 1}))`;
+      const failure = await new ProcessPool(1).run(
+        NODE,
+        ["-e", program],
+        TIMEOUT,
+      );
+      expect(failure).toMatchObject({
+        message: "stopped at its output limit of 64 MiB",
+        status: undefined,
+      });
     },
   );
 

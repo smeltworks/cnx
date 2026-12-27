@@ -117,6 +117,27 @@ describe("ToolProcess", () => {
     });
   });
 
+  describe("reasonOf", () => {
+    it("quotes all that a tool said when that is little", () => {
+      const run = shell("echo first >&2; echo last >&2; exit 2");
+      expect(ToolProcess.reasonOf(run)).toBe(
+        "ended with exit status 2\nfirst\nlast",
+      );
+    });
+
+    // It becomes the result of a fixture, and a line on the console
+    it("quotes the end of it when a tool said a lot", () => {
+      const run = shell("yes 'again and again' >&2");
+      const reason = ToolProcess.reasonOf(run);
+      expect(run.stderr.length).toBeGreaterThan(ToolProcess.QUOTE_LIMIT);
+      expect(reason).toMatch(
+        /^stopped at its output limit of 64 MiB\n\[\.\.\.\]/,
+      );
+      expect(reason).toContain("again and again\nagain and again");
+      expect(reason.length).toBeLessThan(ToolProcess.QUOTE_LIMIT + 100);
+    });
+  });
+
   describe("outputOf", () => {
     it("gives what a tool printed", () => {
       expect(ToolProcess.outputOf("echo", ["1.2.3"])).toBe("1.2.3\n");
