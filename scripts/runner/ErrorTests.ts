@@ -46,17 +46,24 @@ class ErrorTests {
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
+    return ErrorTests.judged(program, ErrorTests.byTest(program, printed));
+  }
+
+  private static judged(
+    program: IProgram,
+    errors: ReadonlyMap<ITest | null, readonly ICliDiagnostic[]>,
+  ): ITestProblem[] {
     const changed = program.tests.flatMap((test) => {
-      const actual = ErrorTests.errorsOf(program, test, printed);
+      const actual = ErrorTests.rendered(test, errors.get(test) ?? []);
       const expected = ErrorTests.expectedOf(test);
       if (actual === "" || actual === expected) return [];
       const message = ErrorTests.difference(test, expected, actual);
       return [{ path: test.path, message }];
     });
     return [
-      ...ErrorTests.strays(program, printed),
+      ...ErrorTests.strays(program, errors.get(null) ?? []),
       ...changed,
-      ...ErrorTests.silent(program, printed),
+      ...ErrorTests.silent(program, errors),
     ];
   }
 
@@ -69,48 +76,64 @@ class ErrorTests {
     program: IProgram,
     printed: readonly ICliDiagnostic[],
   ): ITestProblem[] {
+    const errors = ErrorTests.byTest(program, printed);
     const isUnsafe =
-      ErrorTests.strays(program, printed).length > 0 ||
-      ErrorTests.silent(program, printed).length > 0;
+      errors.has(null) || ErrorTests.silent(program, errors).length > 0;
     if (isUnsafe) {
       const message = "no .expected.error was updated, because:";
-      return [{ path: null, message }, ...ErrorTests.judge(program, printed)];
+      return [{ path: null, message }, ...ErrorTests.judged(program, errors)];
     }
     for (const test of program.tests) {
       if (!Programs.isHomeOf(program, test)) continue;
       writeFileSync(
         TestList.expected(test.path, "error"),
-        ErrorTests.errorsOf(program, test, printed),
+        ErrorTests.rendered(test, errors.get(test) ?? []),
       );
     }
-    return ErrorTests.judge(program, printed);
+    return ErrorTests.judged(program, errors);
   }
 
-  /** The errors in a file that is no test, such as one that a test includes. */
-  private static strays(
+  /**
+   * What cnx printed, by the test whose file it names. All that a test prints
+   * in a launch of its own is its own. The errors in a file that is no test,
+   * such as one that a test includes, are under `null`.
+   */
+  private static byTest(
     program: IProgram,
     printed: readonly ICliDiagnostic[],
+  ): Map<ITest | null, ICliDiagnostic[]> {
+    const tests = new Map(
+      program.tests.map((test) => [relative(ROOT, test.path), test]),
+    );
+    const errors = new Map<ITest | null, ICliDiagnostic[]>();
+    for (const one of printed) {
+      const named = one.file === undefined ? undefined : tests.get(one.file);
+      const test = Programs.isSingle(program) ? program.tests[0] : named;
+      const key = test ?? null;
+      const own = errors.get(key) ?? [];
+      own.push(one);
+      errors.set(key, own);
+    }
+    return errors;
+  }
+
+  private static strays(
+    program: IProgram,
+    ofNoTest: readonly ICliDiagnostic[],
   ): ITestProblem[] {
-    return printed
-      .filter(
-        (one) =>
-          !program.tests.some((test) => ErrorTests.isOf(program, test, one)),
-      )
-      .map((one) => ({
-        path: null,
-        message:
-          "an error is in no test. If a test expects it, that test belongs in alone.txt:\n" +
-          CliDiagnostics.render(one, program.entry, ROOT),
-      }));
+    return ofNoTest.map((one) => ({
+      path: null,
+      message:
+        "an error is in no test. If a test expects it, that test belongs in alone.txt:\n" +
+        CliDiagnostics.render(one, program.entry, ROOT),
+    }));
   }
 
   private static silent(
     program: IProgram,
-    printed: readonly ICliDiagnostic[],
+    errors: ReadonlyMap<ITest | null, readonly ICliDiagnostic[]>,
   ): ITestProblem[] {
-    const tests = program.tests.filter(
-      (test) => ErrorTests.errorsOf(program, test, printed) === "",
-    );
+    const tests = program.tests.filter((test) => !errors.has(test));
     if (tests.length === 0) return [];
     if (tests.length === 1) {
       return [{ path: tests[0].path, message: "printed no error" }];
@@ -128,27 +151,13 @@ class ErrorTests {
   }
 
   /** What cnx printed for a test, as its `.expected.error` has it. */
-  private static errorsOf(
-    program: IProgram,
+  private static rendered(
     test: ITest,
-    printed: readonly ICliDiagnostic[],
+    errors: readonly ICliDiagnostic[],
   ): string {
-    return printed
-      .filter((one) => ErrorTests.isOf(program, test, one))
+    return errors
       .map((one) => `${CliDiagnostics.render(one, test.path, ROOT)}\n`)
       .join("");
-  }
-
-  /** All that a test prints in a launch of its own is its own. */
-  private static isOf(
-    program: IProgram,
-    test: ITest,
-    diagnostic: ICliDiagnostic,
-  ): boolean {
-    return (
-      Programs.isSingle(program) ||
-      diagnostic.file === relative(ROOT, test.path)
-    );
   }
 
   private static expectedOf(test: ITest): string | null {

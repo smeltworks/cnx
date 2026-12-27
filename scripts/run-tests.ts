@@ -170,10 +170,15 @@ async function main(): Promise<number> {
       findings.add(`${target} ${mode}`, problems);
     });
   };
+  // The programs of many tests first. The run ends when its slowest program
+  // does, so a long one that starts late is time added
+  const longestFirst = [...programs].sort(
+    (one, other) => other.tests.length - one.tests.length,
+  );
   const isHost = (program: IProgram) => program.target === TargetMatrix.HOST;
   // An update writes what the host says, and then holds the others to it
-  await run(isUpdate ? programs.filter(isHost) : programs);
-  if (isUpdate) await run(programs.filter((program) => !isHost(program)));
+  await run(isUpdate ? longestFirst.filter(isHost) : longestFirst);
+  if (isUpdate) await run(longestFirst.filter((program) => !isHost(program)));
   // The checks that read the list are checks of every test. After a run of
   // some there is no list, and they say so
   if (isEveryTest) WrittenFiles.record(programs);
