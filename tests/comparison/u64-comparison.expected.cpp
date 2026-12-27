@@ -139,10 +139,10 @@ int main(void) {
         return 33U;
     }
     const uint64_t threshold = 1000000000ULL;
-    bool nested_passed = false;
+    bool nested_passed = !true;
     if (counter > 0) {
         if (counter < threshold) {
-            nested_passed = true;
+            nested_passed = !false;
         }
     }
     if (nested_passed != true) {
@@ -188,10 +188,10 @@ int main(void) {
     const uint64_t chain_a = 1000ULL;
     const uint64_t chain_b = 5000ULL;
     const uint64_t chain_c = 10000ULL;
-    bool chain_result = false;
+    bool chain_result = !true;
     if (chain_a < chain_b) {
         if (chain_b < chain_c) {
-            chain_result = true;
+            chain_result = !false;
         }
     }
     if (chain_result != true) {

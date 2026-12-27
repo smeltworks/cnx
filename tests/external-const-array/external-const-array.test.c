@@ -14,10 +14,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-bool enabled[4] = {false, false, false, false};
+bool enabled[4] = {!true, !true, !true, !true};
 
 int main(void) {
-    enabled[0] = true;
+    enabled[0] = !false;
     if (enabled[0U] != true) {
         return 1U;
     }

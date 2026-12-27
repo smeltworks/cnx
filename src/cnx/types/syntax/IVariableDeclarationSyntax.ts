@@ -8,13 +8,12 @@ import type TTypeSyntax from "./TTypeSyntax";
 interface IVariableDeclarationSyntax extends ISyntaxNode {
   readonly modifiers: {
     readonly atomic: boolean;
+    /** ADR-064: C's `volatile` -- written, or implied by `atomic` (ADR-049) */
     readonly volatile: boolean;
     /** ADR-071: parsed only so it can be rejected; always false in a for header */
     readonly const: boolean;
-    /** ADR-071: the binding may be written -- `mut`, or `atomic`, which implies it (#2233) */
+    /** ADR-071: the binding may be written -- `mut`, or `atomic`, which implies it (ADR-049) */
     readonly mut: boolean;
-    /** #2233: `mut` written beside `atomic`; parsed only so E0919 can reject it */
-    readonly atomicMut: boolean;
     readonly overflow: "clamp" | "wrap" | null;
     /** ADR-044: `clamp(low, high)`'s bounds; null when none are written */
     readonly overflowBounds: IOverflowBoundsSyntax | null;

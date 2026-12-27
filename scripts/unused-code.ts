@@ -14,73 +14,33 @@
  * for why the flag cannot simply live in `tsconfig.json`.
  */
 
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import chalk from "chalk";
 
-import ExecFailure from "../src/cnx/utils/ExecFailure";
-import FileScanner from "./utils/FileScanner";
 import UnusedCode from "./unused-code/UnusedCode";
+import ToolProcess from "./utils/ToolProcess";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-/**
- * Every TypeScript program in the repo, discovered rather than listed.
- *
- * CI typechecks three -- `tsconfig.json`, `tsconfig.scripts.json` and
- * `prettier-plugin/tsconfig.json` -- and a hand-written copy here was already
- * short the third, so the detector never ran on the plugin at all. That is the
- * file this PR deleted 45 dead lines from (#1580 review).
- *
- * Reading them off disk means a fourth program is covered the day it is added,
- * where a fourth entry in a list is remembered or it is not.
- */
-function projects(): string[] {
-  const found = [
-    ...FileScanner.findFiles(rootDir, ".json").filter((f) =>
-      /(^|[/\\])tsconfig[^/\\]*\.json$/.test(f),
-    ),
-  ]
-    .filter((f) => !f.includes(`${sep}node_modules${sep}`))
-    .map((f) =>
-      f
-        .slice(rootDir.length + 1)
-        .split(sep)
-        .join("/"),
-    )
-    .sort();
-  if (found.length === 0) {
-    throw new Error(
-      "No tsconfig found: the check would silently cover nothing.",
-    );
-  }
-  return found;
-}
-
 function tscOutput(project: string): string {
-  let output: string;
-  try {
-    execFileSync(
-      "npx",
-      [
-        "tsc",
-        "--noEmit",
-        "--noUnusedLocals",
-        "--noUnusedParameters",
-        "-p",
-        project,
-      ],
-      { cwd: rootDir, encoding: "utf-8", stdio: "pipe" },
-    );
-    return "";
-  } catch (error: unknown) {
-    // A non-zero exit is the normal path -- tsc reports findings on stdout.
-    const failure = ExecFailure.of(error);
-    output = failure.stdout ?? failure.stderr ?? failure.message;
-  }
+  const run = ToolProcess.run(
+    "npx",
+    [
+      "tsc",
+      "--noEmit",
+      "--noUnusedLocals",
+      "--noUnusedParameters",
+      "-p",
+      project,
+    ],
+    { cwd: rootDir },
+  );
+  if (ToolProcess.statusOf("tsc", run) === 0) return "";
+  // A non-zero exit is the normal path -- tsc reports findings on stdout.
+  const output = run.stdout || ToolProcess.reasonOf(run);
   // ...but a non-zero exit with no positioned diagnostic means the compiler
   // never ran: a bad `-p`, a missing binary, no inputs. Returning it would
   // report a clean codebase forever.
@@ -97,7 +57,7 @@ function main(): void {
     }
   ).scripts;
 
-  const findings = projects().flatMap((project) =>
+  const findings = UnusedCode.projects(rootDir).flatMap((project) =>
     UnusedCode.authored(tscOutput(project), scripts),
   );
 

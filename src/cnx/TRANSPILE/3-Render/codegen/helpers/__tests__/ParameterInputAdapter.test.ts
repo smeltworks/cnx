@@ -19,7 +19,6 @@ import { describe, it, expect } from "vitest";
 import ParameterInputAdapter from "../ParameterInputAdapter";
 import ParameterSignatureBuilder from "../ParameterSignatureBuilder";
 import IParameterSymbol from "../../../../../utils/types/IParameterSymbol";
-import ICallbackTypeInfo from "../../../../../types/ICallbackTypeInfo";
 import type IPlannedParameter from "../../types/IPlannedParameter";
 import type IParameterPassing from "../../../../../types/IParameterPassing";
 
@@ -85,12 +84,9 @@ function createDefaultASTDeps(overrides?: {
   isModified?: boolean;
   passing?: IParameterPassing;
   isOpaqueHandle?: boolean;
-  callbackTypes?: ReadonlyMap<string, ICallbackTypeInfo>;
 }) {
   return {
     declarationOf: () => undefined,
-    callbackTypes:
-      overrides?.callbackTypes ?? new Map<string, ICallbackTypeInfo>(),
     isModified: overrides?.isModified ?? false,
     passing: overrides?.passing ?? passing(),
     isOpaqueHandle: overrides?.isOpaqueHandle ?? false,
@@ -443,41 +439,32 @@ describe("ParameterInputAdapter", () => {
     });
 
     /**
-     * The dimensions are a thunk, and a callback parameter returns before any
-     * of them is needed. Rendering one is not free -- a non-constant dimension
-     * goes through expression generation, which can queue a pending temp
-     * declaration -- so a rendered-then-discarded dimension leaks it.
+     * The dimensions are a thunk, since rendering one is not free: a
+     * non-constant dimension goes through expression generation, which can
+     * queue a pending temp declaration. So each is rendered once, and an array
+     * of callbacks keeps its own.
      */
-    it("renders no dimension for a parameter whose type is a callback", () => {
+    it("renders an array of callbacks' dimensions, once", () => {
       let rendered = 0;
-      const callbackTypes = new Map<string, ICallbackTypeInfo>([
-        [
-          "handleClick",
-          {
-            functionName: "handleClick",
-            returnType: "void",
-            parameters: [],
-            typedefName: "handleClick_fp",
-            returnBuffer: null,
-          },
-        ],
-      ]);
 
       const result = ParameterInputAdapter.fromAST(
         planned({
           name: "onClick",
           typeName: "handleClick",
+          mappedType: "handleClick_fp",
           isCallback: true,
           renderDimensions: () => {
             rendered += 1;
             return ["4"];
           },
         }),
-        createDefaultASTDeps({ callbackTypes }),
+        createDefaultASTDeps(),
       );
 
-      expect(result.isCallback).toBe(true);
-      expect(rendered).toBe(0);
+      expect(result.isArray).toBe(true);
+      expect(result.mappedType).toBe("handleClick_fp");
+      expect(result.arrayDimensions).toEqual(["4"]);
+      expect(rendered).toBe(1);
     });
 
     it("converts non-array string parameter", () => {
@@ -499,30 +486,28 @@ describe("ParameterInputAdapter", () => {
       expect(result.isPassByReference).toBe(false);
     });
 
-    it("converts callback parameter", () => {
-      const callbackTypes = new Map<string, ICallbackTypeInfo>([
-        [
-          "handleClick",
-          {
-            functionName: "handleClick",
-            returnType: "void",
-            parameters: [],
-            typedefName: "handleClick_fp",
-            returnBuffer: null,
-          },
-        ],
-      ]);
+    it.each([
+      ["read-only", true],
+      ["`mut`", false],
+    ])(
+      "passes a %s callback parameter as 2.2 decided",
+      (_declared, byValue) => {
+        const result = ParameterInputAdapter.fromAST(
+          planned({
+            name: "onClick",
+            typeName: "handleClick",
+            mappedType: "handleClick_fp",
+            isCallback: true,
+          }),
+          createDefaultASTDeps({ passing: passing(byValue) }),
+        );
 
-      const result = ParameterInputAdapter.fromAST(
-        planned({ name: "onClick", typeName: "handleClick", isCallback: true }),
-        createDefaultASTDeps({ callbackTypes }),
-      );
-
-      expect(result.isCallback).toBe(true);
-      expect(result.callbackTypedefName).toBe("handleClick_fp");
-      expect(result.isPassByValue).toBe(true);
-      expect(result.isPassByReference).toBe(false);
-    });
+        expect(result.isCallback).toBe(true);
+        expect(result.mappedType).toBe("handleClick_fp");
+        expect(result.isPassByValue).toBe(byValue);
+        expect(result.isPassByReference).toBe(!byValue);
+      },
+    );
 
     it("sets isPassByReference for known struct", () => {
       const result = ParameterInputAdapter.fromAST(

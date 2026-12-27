@@ -17,6 +17,7 @@ import ICppFieldInfo from "../../../../types/symbols/cpp/ICppFieldInfo";
 import SymbolTable from "../../SymbolTable";
 import SymbolUtils from "../../SymbolUtils";
 import DeclaratorTypes from "../../../2-Parse/shared/DeclaratorTypes";
+import PointerLevels from "../../../../utils/PointerLevels";
 import EnumCollector from "./EnumCollector";
 import FunctionCollector from "./FunctionCollector";
 import type ISourceSpan from "../../../../types/ISourceSpan";
@@ -56,22 +57,22 @@ class ClassCollector {
    * Collect a class specifier and return an ICppClassSymbol with member functions.
    *
    * @param classSyntax The class 1.2 lowered
+   * @param name What the class is called: its own name, or the typedef's that
+   *   names a class written with none
    * @param sourceFile Source file path
    * @param span Source span of the declaration
    * @param currentNamespace Optional current namespace
    * @param symbolTable Optional symbol table for storing field info
-   * @returns The class symbol with member functions, or null if no name
+   * @returns The class symbol with member functions
    */
   static collect(
     classSyntax: ICppClassSyntax,
+    name: string,
     sourceFile: string,
     span: ISourceSpan,
     currentNamespace?: string,
     symbolTable?: SymbolTable | null,
-  ): IClassCollectorResult | null {
-    const name = classSyntax.name;
-    if (!name) return null;
-
+  ): IClassCollectorResult {
     const fullName = CppNamespaceUtils.qualify(currentNamespace, name);
 
     const memberFunctions: ICppFunctionSymbol[] = [];
@@ -169,76 +170,6 @@ class ClassCollector {
     );
   }
 
-  /**
-   * Collect an anonymous class from a typedef.
-   *
-   * @param classSyntax The anonymous class 1.2 lowered
-   * @param typedefName The typedef name to use as the class name
-   * @param sourceFile Source file path
-   * @param span Source span of the declaration
-   * @param symbolTable Symbol table for storing field info
-   * @returns The class symbol result, or null on error
-   */
-  static collectAnonymousTypedef(
-    classSyntax: ICppClassSyntax,
-    unqualifiedName: string,
-    typedefName: string,
-    currentNamespace: string | undefined,
-    sourceFile: string,
-    span: ISourceSpan,
-    symbolTable: SymbolTable,
-  ): IClassCollectorResult | null {
-    const members = classSyntax.members;
-    if (!members) return null;
-
-    const memberFunctions: ICppFunctionSymbol[] = [];
-    const staticMembers: ICppVariableSymbol[] = [];
-    const warnings: string[] = [];
-    const fields = new Map<string, ICppFieldInfo>();
-
-    const ctx: IMemberCollectionContext = {
-      className: typedefName,
-      sourceFile,
-      symbolTable,
-      fields,
-      memberFunctions,
-      staticMembers,
-      warnings,
-    };
-    ClassCollector._collectClassMembers(ctx, members);
-    ClassCollector._recordShape(
-      typedefName,
-      classSyntax,
-      sourceFile,
-      symbolTable,
-    );
-
-    const classSymbol = ClassCollector._classSymbol(
-      classSyntax,
-      typedefName,
-      unqualifiedName,
-      currentNamespace,
-      sourceFile,
-      span,
-      fields,
-    );
-
-    const enumMembers = ClassCollector._enumMembers(
-      classSyntax,
-      typedefName,
-      sourceFile,
-      span,
-      currentNamespace,
-    );
-    return {
-      classSymbol,
-      memberFunctions,
-      staticMembers,
-      enumMembers,
-      warnings,
-    };
-  }
-
   private static _enumMembers(
     classSyntax: ICppClassSyntax,
     className: string,
@@ -307,15 +238,20 @@ class ClassCollector {
   }
 
   /**
-   * The members of the class a variable's type writes with no name,
-   * `struct { int32_t a; } loose;`, recorded as a member's are (#2602)
+   * The members of a class no name reaches, recorded as a member's are: a
+   * variable's, `struct { int32_t a; } loose;` (#2602), or one a typedef only
+   * points to or makes an array of, `typedef struct { int32_t a; }
+   * *Registers;` (#1609). Gives the constants its enums declare, which its own
+   * bounds and widths read (#2510), as the C reader gives them.
    */
-  static collectUnnamedVariableType(
+  static collectUnnamed(
     anonymous: ICppAnonymousClassSyntax,
     sourceFile: string,
+    span: ISourceSpan,
+    currentNamespace: string | undefined,
     symbolTable: SymbolTable | null,
     warnings: string[],
-  ): void {
+  ): ICppEnumMemberSymbol[] {
     ClassCollector._collectAnonymous(anonymous, {
       className: anonymous.name,
       sourceFile,
@@ -325,6 +261,13 @@ class ClassCollector {
       staticMembers: [],
       warnings,
     });
+    return ClassCollector._enumMembers(
+      anonymous.class,
+      anonymous.name,
+      sourceFile,
+      span,
+      currentNamespace,
+    );
   }
 
   /**
@@ -405,7 +348,7 @@ class ClassCollector {
 
     // Check if this is a member function -- a pointer to one is a data
     // member, as a C struct's function-pointer field is (#1760 review)
-    if (declarator.isFunction && declarator.functionPointerParams === null) {
+    if (DeclaratorTypes.declaresFunction(declarator)) {
       ctx.memberFunctions.push(
         FunctionCollector.collectMemberFunction(
           ctx.className,
@@ -432,7 +375,7 @@ class ClassCollector {
     ClassCollector._collectDataField(
       fieldName,
       declarator,
-      DeclaratorTypes.qualified(fieldType, member.isConst, member.isVolatile),
+      PointerLevels.qualified(fieldType, member.isConst, member.isVolatile),
       ctx,
     );
   }

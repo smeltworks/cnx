@@ -133,7 +133,6 @@ export default class CodeGenerator implements IOrchestrator {
       headerOwnsTypeDefinitions:
         this.state.declarationPlan().headerOwnsTypeDefinitions, // #369/#1450
       // Issue #644: Postfix expression state
-      scopeMembers: this.state.getAllScopeMembers(),
       mainArgsName: this.state.mainArgsName,
       floatBitShadows: this.state.floatBitShadows,
       floatShadowCurrent: this.state.floatShadowCurrent,
@@ -806,7 +805,8 @@ export default class CodeGenerator implements IOrchestrator {
   }
 
   /**
-   * ADR-049 (#2200): a bit write to an `atomic` value, in the planned form.
+   * ADR-049 (#2200): a bit write to an `atomic` value, or a store of one
+   * wider than the target's word (#1414), in the planned form.
    * Dispatched through `ICodeGenApi`, as `generateAtomicRMW` is.
    *
    * @public

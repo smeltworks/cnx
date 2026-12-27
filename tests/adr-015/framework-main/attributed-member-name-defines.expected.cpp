@@ -5,7 +5,6 @@
 
 #include "attributed-member-name-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/apiary.cpp calls soothe() and then extract() again and again.
 // There, Skep::rob()'s definition puts its name in parentheses after a GNU
@@ -13,9 +12,7 @@
 // own soothe(), not the program's: no call in the file but the entry's
 // reaches the program's soothe(), so extract() runs after soothe() defines
 // what extract() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

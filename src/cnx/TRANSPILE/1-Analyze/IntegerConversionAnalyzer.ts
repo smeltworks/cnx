@@ -42,10 +42,22 @@ import type IValuePosition from "../../types/IValuePosition";
 import type IOperandType from "../../types/IOperandType";
 import SourceOrder from "../../utils/SourceOrder";
 import BitFieldIntegerType from "../../utils/BitFieldIntegerType";
+import AdrProvenance from "../../instrumentation/AdrProvenance";
+import SafeDivision from "../../utils/SafeDivision";
 import NumberPointerConversion from "./helpers/NumberPointerConversion";
 import StructConversion from "./helpers/StructConversion";
 
 const INTEGER_LITERAL = /^-?(?:\d+|0[xX][0-9a-fA-F]+|0[bB][01]+)$/;
+
+/** E0868's advice where a target sets the type */
+const FIT_THE_TARGET = "Widen the target type, or narrow the value.";
+
+/** E0868's advice in an argument no parameter types (ADR-024, ADR-044) */
+const WRITE_ITS_TYPE =
+  "No parameter gives this argument a type, so a number in it takes the type beside it, or i32. Write the type you mean on the number, such as 4000000000u32.";
+
+/** ADR-044's rule table for a divisor's cause of E0868 */
+const NEGATIVE_DIVISOR = "negative-divisor";
 
 /** What a literal operand must fit: the range, the width, or nothing */
 type TLiteralRole = "value" | "bits" | "exempt";
@@ -110,6 +122,7 @@ class IntegerConversionCheck {
     switch (expr.kind) {
       case "postfix":
         this.checkCallArguments(expr);
+        this.checkSafeDivisor(expr);
         return;
       case "structInitializer":
         this.checkFields(expr);
@@ -122,6 +135,7 @@ class IntegerConversionCheck {
           this.checkComparedPointers(expr);
         }
         if (expr.level === "equality") this.checkComparedStructs(expr);
+        if (expr.level === "multiplicative") this.checkDivisors(expr);
         return;
       default:
         return;
@@ -151,6 +165,65 @@ class IntegerConversionCheck {
   private checkElements(expr: TExpressionOf<"arrayInitializer">): void {
     if (expr.fill) this.checkAt(expr.fill);
     for (const element of expr.elements) this.checkAt(element);
+  }
+
+  /**
+   * ADR-044 "Compile time first": a negative divisor of an unsigned division.
+   * No unsigned type holds the divisor or the quotient, so it is judged at
+   * the division, wherever its result lands or is read.
+   */
+  private checkDivisors(level: TBinaryExpression): void {
+    const type = CompositeType.integerNameOf(
+      Evaluated.operation(level, this.context).type,
+    );
+    level.operators.forEach((operator, i) => {
+      if (operator === "*") return;
+      this.checkDivisor(level.operands[i + 1], type, level.operands);
+    });
+  }
+
+  /** The same divisor given to `safe_div` or `safe_mod` (ADR-051) */
+  private checkSafeDivisor(expr: TExpressionOf<"postfix">): void {
+    const call = SafeDivision.callOf(expr);
+    const given = call === null ? null : SafeDivision.argumentsOf(call.args);
+    if (given === null) return;
+    const type = CompositeType.integerNameOf(
+      Evaluated.division(expr, this.context).type,
+    );
+    this.checkDivisor(given.divisor, type, [given.numerator, given.divisor]);
+  }
+
+  private checkDivisor(
+    divisor: TExpression,
+    type: string | null,
+    operands: readonly TExpression[],
+  ): void {
+    if (type === null || !TypeCheckUtils.isUnsigned(type)) return;
+    const known = OperandTyper.constantResultOf(divisor, this.context);
+    if (known.kind !== "value" || known.value >= 0n) return;
+    const declaredAt = BindingSite.ofOperands(operands, this.context);
+    AdrProvenance.record(
+      "044",
+      divisor.span,
+      NEGATIVE_DIVISOR,
+      declaredAt ?? "its-position",
+    );
+    this.found.push({
+      code: "E0868",
+      span: divisor.span,
+      declaredAt,
+      message: `Negative divisor ${known.value} in a division of ${type} values`,
+      helpText: `An unsigned type holds no negative values. ${IntegerConversionCheck.signedDividendOf(type)}`,
+    });
+  }
+
+  /** The signed dividend to write: twice as wide, so it holds each value */
+  private static signedDividendOf(type: string): string {
+    const width = TYPE_WIDTH[type];
+    if (width === 64) {
+      return "No signed type holds every u64 value: where this one is never above the i64 maximum, read its bits into an i64 first, as in i64 dividend <- value[0, 64];";
+    }
+    return `Divide in a signed type: read the value's bits into one first, as in i${width * 2} dividend <- value[0, ${width}];`;
   }
 
   /**
@@ -210,9 +283,21 @@ class IntegerConversionCheck {
     // The type 2.1 settled for the site, so a C typedef is judged as the type
     // it names, as its u8 twin is (#2721)
     const type = this.landingAt(value);
-    if (type === null) return;
-    if (TypeCheckUtils.isInteger(type)) {
+    if (type === null) {
+      this.checkUntypedArgument(value);
+    } else if (TypeCheckUtils.isInteger(type)) {
       this.check(type, value, declaredAt);
+    }
+  }
+
+  /**
+   * ADR-024 "Positions without a destination": a literal of an argument no
+   * parameter types takes the type 2.1 evaluates it at, and must fit it
+   */
+  private checkUntypedArgument(value: TExpression): void {
+    const type = Evaluated.untypedArgument(value, this.context);
+    if (typeof type === "string") {
+      this.check(type, value, undefined, WRITE_ITS_TYPE);
     }
   }
 
@@ -279,6 +364,7 @@ class IntegerConversionCheck {
     value: TExpression,
     role: TLiteralRole,
     declaredAt: ISourceSite | undefined,
+    helpText: string,
   ): void {
     const roles = new Map<TExpression, TLiteralRole>([[value, role]]);
     // The range a `+ - *` literal must fit: the narrower of the target and
@@ -324,7 +410,13 @@ class IntegerConversionCheck {
       if (leafRole === "bits") {
         this.checkBits(target, text, leaf, declaredAt);
       } else {
-        this.checkLiteral(ranges.get(leaf) ?? target, text, leaf, declaredAt);
+        this.checkLiteral(
+          ranges.get(leaf) ?? target,
+          text,
+          leaf,
+          declaredAt,
+          helpText,
+        );
       }
     }
   }
@@ -512,19 +604,20 @@ class IntegerConversionCheck {
     target: string,
     value: TExpression,
     declaredAt: ISourceSite | undefined,
+    helpText: string = FIT_THE_TARGET,
   ): void {
     const text = IntegerConversionCheck.integerLiteralText(value);
     if (text !== null) {
-      this.checkLiteral(target, text, value, declaredAt);
+      this.checkLiteral(target, text, value, declaredAt, helpText);
       return;
     }
     const ternary = IntegerConversionCheck.ternaryOf(value);
     if (ternary !== null) {
-      this.check(target, ternary.whenTrue, declaredAt);
-      this.check(target, ternary.whenFalse, declaredAt);
+      this.check(target, ternary.whenTrue, declaredAt, helpText);
+      this.check(target, ternary.whenFalse, declaredAt, helpText);
       return;
     }
-    this.checkLiteralLeaves(target, value, "value", declaredAt);
+    this.checkLiteralLeaves(target, value, "value", declaredAt, helpText);
   }
 
   /** The ternary a value is, past its parentheses: each arm lands (ADR-022) */
@@ -551,6 +644,7 @@ class IntegerConversionCheck {
     text: string,
     at: TExpression,
     declaredAt: ISourceSite | undefined,
+    helpText: string,
   ): void {
     const value = IntegerConversionCheck.literalValue(text);
 
@@ -573,7 +667,7 @@ class IntegerConversionCheck {
         span: at.span,
         declaredAt,
         message: `Value ${text} exceeds ${target} range (${min} to ${max})`,
-        helpText: "Widen the target type, or narrow the value.",
+        helpText,
       });
     }
   }

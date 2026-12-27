@@ -42,6 +42,24 @@ describe("LiteralGenerator", () => {
       expect(result.code).toBe("false");
       expect(result.effects).toEqual([]);
     });
+
+    it.each([
+      ["true", "!false"],
+      ["false", "!true"],
+    ])(
+      "spells %s as an essentially boolean expression in a bool write (MISRA 10.3)",
+      (literal, code) => {
+        const result = generateLiteral(
+          literal,
+          { expectedType: "bool" } as IGeneratorState,
+          state,
+          null,
+        );
+
+        expect(result.code).toBe(code);
+        expect(result.effects).toEqual([]);
+      },
+    );
   });
 
   describe("float suffixes (ADR-024)", () => {

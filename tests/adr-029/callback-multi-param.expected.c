@@ -97,11 +97,11 @@ int main(void) {
     }
     MixedHandler mh = { .handler = mixedParams };
     mh.handler = mixedParams;
-    result = mh.handler(50U, true);
+    result = mh.handler(50U, !false);
     if (result != 100) {
         return 6U;
     }
-    result = mh.handler(50U, false);
+    result = mh.handler(50U, !true);
     if (result != 50) {
         return 7U;
     }

@@ -323,7 +323,13 @@ describe("WrittenHeaderPreprocessor", () => {
         graphOf({ "/p/hand.h": HAND }, ["/p/lib.h"]),
       );
       expect(reader).not.toBe(inner);
-      const unit = { args: ["-c"], directory: "/p", file: "/p/a.c", key: [] };
+      const unit = {
+        args: ["-c"],
+        directory: "/p",
+        file: "/p/a.c",
+        key: [],
+        stop: new AbortController().signal,
+      };
 
       const reading = await reader.readUnit(unit, (content) => content);
       const missing = await reader.missingIncludes(["<gone.h>", "<stdio.h>"]);

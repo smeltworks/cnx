@@ -1,0 +1,12 @@
+// test-error
+// What a call through such an element returns is used, or discarded with
+// `(void)`.
+#include "decoders.h"
+
+u32 main() {
+    if (decoder_default.decode[0] != C_NULL) {
+        decoder_default.decode[0](1);
+        (void)decoder_default.decode[0](1);
+    }
+    return 0;
+}

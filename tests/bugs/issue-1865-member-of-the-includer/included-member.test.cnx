@@ -1,0 +1,29 @@
+// test-execution
+// test-adr: 030
+// #1865: the direction that is legal. An includer calls the half of the scope
+// its include declares, bare and through `this.`.
+#include "silent-half.cnx"
+
+scope Meter {
+    public u32 useBare() {
+        u32 sum <- add(2);
+        return sum;
+    }
+
+    public u32 useThis() {
+        u32 sum <- this.add(3);
+        return sum;
+    }
+}
+
+u32 main() {
+    u32 first <- Meter.useBare();
+    if (first != 2) {
+        return 1;
+    }
+    u32 second <- Meter.useThis();
+    if (second != 5) {
+        return 2;
+    }
+    return 0;
+}

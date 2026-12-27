@@ -5,14 +5,11 @@
 
 #include "c-grouped-function-declaration-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/spinning.c, a C file, declares ply() with its name in parentheses, as
 // `void (ply)(void);`, which C reads as `void ply(void);`: this program's
 // ply(), so skein() runs after ply() defines what skein() reads.
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

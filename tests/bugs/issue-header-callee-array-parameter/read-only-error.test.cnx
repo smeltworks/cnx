@@ -1,0 +1,24 @@
+// test-error
+// test-adr: 071
+// A header's `bytes[8]` is an array C may write through, so it takes a `mut`
+// one, whether the call names the function or goes through a pointer to it.
+// A `const` parameter takes either.
+#include "samples.h"
+
+u32 main() {
+    u8[8] fixed <- [0*];
+    mut u32 total <- samples_fill(fixed, 1);
+    if (samples.fill != C_NULL) {
+        total +<- samples.fill(fixed, 1);
+    }
+    if (samples.fills[1] != C_NULL) {
+        total +<- samples.fills[1](fixed, 1);
+    }
+    if (samples_hook != C_NULL) {
+        total +<- samples_hook(fixed, 1);
+    }
+    if (samples.sum != C_NULL) {
+        total +<- samples.sum(fixed);
+    }
+    return total;
+}

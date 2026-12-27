@@ -46,9 +46,8 @@ describe("ToolchainDetector", () => {
   });
 
   describe("PATH search", () => {
-    it("takes the first PATH directory that holds the executable", () => {
+    it("takes the first PATH directory that holds the executable, and runs nothing", () => {
       process.env.PATH = ["/opt/a", "/usr/bin"].join(delimiter);
-      whenRun(() => "gcc 13\n");
 
       const result = TestToolchain.find(
         "gcc",
@@ -56,6 +55,8 @@ describe("ToolchainDetector", () => {
       ).toolchain;
 
       expect(result!.cc).toBe("/opt/a/gcc");
+      expect(execFileSync).not.toHaveBeenCalled();
+      expect(spawnSync).not.toHaveBeenCalled();
     });
 
     it("skips an empty PATH entry instead of searching the current directory", () => {
@@ -177,12 +178,9 @@ End of search list.
         throw new Error("not found");
       });
 
-      const result = TestToolchain.find(
-        "gcc",
-        installed("/usr/bin/gcc"),
-      ).toolchain;
-
-      expect(result!.version).toBe("gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0");
+      expect(ToolchainDetector.versionOf("/usr/bin/gcc")).toBe(
+        "gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0",
+      );
     });
 
     it("handles missing version gracefully", () => {
@@ -190,12 +188,8 @@ End of search list.
         throw new Error("version failed");
       });
 
-      const result = TestToolchain.find(
-        "gcc",
-        installed("/usr/bin/gcc"),
-      ).toolchain;
-
-      expect(result!.version).toBeUndefined();
+      expect(ToolchainDetector.versionOf("/usr/bin/gcc")).toBeUndefined();
+      expect(execFileSync).toHaveBeenCalledOnce();
     });
   });
 });

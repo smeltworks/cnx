@@ -1,0 +1,4 @@
+11:18 error[E0982]: 'joined' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.
+18:17 error[E0982]: 'counted_joined' takes 2 arguments, not 1
+       help: Its header declares which arguments it takes.

@@ -1,0 +1,11 @@
+// test-error
+// The wrong count stands in the included file. The file that includes it
+// reads that file's calls too, and is reported for its own alone.
+
+#include "miscounted.cnx"
+
+u32 main() {
+    u32 own <- twice(1, 2);
+    u32 right <- twice(1) + Counter.next();
+    return own + right;
+}

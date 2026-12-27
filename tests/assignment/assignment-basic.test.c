@@ -15,12 +15,12 @@ uint32_t counter = 0U;
 
 int32_t offset = -10;
 
-bool flag = true;
+bool flag = !false;
 
 void updateValues(void) {
     counter = 42U;
     offset = 100;
-    flag = false;
+    flag = !true;
 }
 
 int main(void) {

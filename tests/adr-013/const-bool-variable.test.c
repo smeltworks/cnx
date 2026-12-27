@@ -11,9 +11,9 @@
 // test-execution
 // ADR-013: Const bool variable
 // Tests: const bool declaration and read access
-const bool FEATURE_ENABLED = true;
+const bool FEATURE_ENABLED = !false;
 
-const bool DEBUG_MODE = false;
+const bool DEBUG_MODE = !true;
 
 int main(void) {
     const bool enabled = FEATURE_ENABLED;

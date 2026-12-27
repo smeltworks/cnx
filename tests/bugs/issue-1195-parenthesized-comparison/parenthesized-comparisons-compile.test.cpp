@@ -33,7 +33,7 @@ static inline uint8_t cnx_clamp_sub_u8(uint8_t a, uint32_t b) {
 // a fix that reached only one of them leaves this fixture failing.
 uint8_t n = 3U;
 
-extern const bool ready = true;
+extern const bool ready = !false;
 
 uint8_t hits = 0U;
 

@@ -8,7 +8,6 @@
 #include "mixed-scopes.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #522 - Mixed cnx scopes and C++ namespaces
 // cnx scope types should appear in header, C++ namespace types should not
 #include "Lib.hpp"
@@ -21,4 +20,4 @@
 const int32_t MyScope__scopeVar = 10;
 
 // C++ namespace type - should NOT appear in header
-extern const Lib::Sub::Data cppVar = { .value = 20, .active = true };
+extern const Lib::Sub::Data cppVar = { .value = 20, .active = !false };

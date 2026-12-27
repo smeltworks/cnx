@@ -95,7 +95,7 @@ void testStructInit(void) {
     p.x = 10;
     p.y = 20;
     Settings s = {};
-    s.enabled = false;
+    s.enabled = !true;
     s.timeout = 1000;
     s.mode = EMode::OFF;
     const bool enabled = s.enabled;
@@ -138,7 +138,7 @@ uint32_t processByte(const uint32_t crc, const uint8_t byte) {
 
 void testTypeConversions(void) {
     SensorConfig cfg = {};
-    cfg.enabled = true;
+    cfg.enabled = !false;
     cfg.mode = EMode::ON;
     cfg.flags = 0x0FU;
     cfg.permissions = FLAG_READ;
@@ -156,15 +156,15 @@ void testTypeConversions(void) {
 void testArrayMembers(void) {
     DeviceConfig device = {};
     for (uint32_t i = 0U; i < 4; i = cnx_clamp_add_u32(i, 1U)) {
-        device.sensors[i].enabled = false;
+        device.sensors[i].enabled = !true;
         device.sensors[i].mode = EMode::OFF;
         device.sensors[i].flags = 0U;
         device.sensors[i].permissions = FLAG_NONE;
     }
-    device.sensors[0].enabled = true;
+    device.sensors[0].enabled = !false;
     device.sensors[0].mode = EMode::ON;
     device.sensors[0].flags = 0x01U;
-    device.sensors[1].enabled = false;
+    device.sensors[1].enabled = !true;
     device.sensors[1].mode = EMode::OFF;
     device.sensors[2].flags = 0x0FU;
     const bool enabled = device.sensors[0U].enabled;

@@ -1,0 +1,101 @@
+// test-execution
+// test-no-warnings
+// #1609: a struct written with its tag's name is `struct _widget` in C where no
+// typedef has that name. `typedef struct _widget { ... } widget_t;` was read as
+// giving `_widget` one, so the output named a type C does not know; the
+// elements of a list, `(const pair[2]){...}`, did so for every tag. CONTROL:
+// `same` and `ahead`, which a typedef names, and `widget_t` itself.
+#include "struct-tag-name.h"
+
+u32 gainOf(_widget widget) {
+    return widget.gain;
+}
+
+_widget makeWidget() {
+    _widget widget <- { level: 3, gain: 9 };
+    return widget;
+}
+
+u32 lastGain(sensors_t sensors) {
+    return sensors[2].gain;
+}
+
+u32 lastFirst(pair[2] pairs) {
+    return pairs[1].first;
+}
+
+u32 sameGain(same value) {
+    return value.gain;
+}
+
+i32 main() {
+    mut _widget widget <- { level: 1, gain: 2 };
+    widget.gain <- 4;
+    u32 gain <- gainOf(widget);
+    if (gain != 4) {
+        return 1;
+    }
+    _widget made <- makeWidget();
+    if (made.gain != 9) {
+        return 2;
+    }
+    _limit limit <- { top: 6 };
+    if (limit.top != 6) {
+        return 3;
+    }
+
+    // An array typedef's element, whose type is the tag's
+    u32 last <- lastGain([
+        { level: 1, gain: 10 },
+        { level: 2, gain: 20 },
+        { level: 3, gain: 30 }
+    ]);
+    if (last != 30) {
+        return 4;
+    }
+    mut sensors_t sensors <- [
+        { level: 1, gain: 10 },
+        { level: 2, gain: 20 },
+        { level: 3, gain: 30 }
+    ];
+    sensors[1] <- { level: 5, gain: 6 };
+    if (sensors[1].gain != 6) {
+        return 5;
+    }
+    if (sensors_t.memory_byte_length != sensor_s.memory_byte_length * 3) {
+        return 6;
+    }
+
+    // A list for a parameter and for an assignment
+    u32 first <- lastFirst([{ first: 1, second: 2 }, { first: 3, second: 4 }]);
+    if (first != 3) {
+        return 7;
+    }
+    u32 second <- second_of_last([
+        { first: 1, second: 2 },
+        { first: 3, second: 4 }
+    ]);
+    if (second != 4) {
+        return 8;
+    }
+    mut pair[2] pairs <- [{ first: 1, second: 2 }, { first: 3, second: 4 }];
+    pairs <- [{ first: 5, second: 6 }, { first: 7, second: 8 }];
+    if (pairs[1].second != 8) {
+        return 9;
+    }
+
+    same plain <- { level: 1, gain: 11 };
+    u32 plainGain <- sameGain(plain);
+    if (plainGain != 11) {
+        return 10;
+    }
+    ahead declaredAhead <- { gain: 12 };
+    if (declaredAhead.gain != 12) {
+        return 11;
+    }
+    widget_t named <- { level: 1, gain: 13 };
+    if (named.gain != 13) {
+        return 12;
+    }
+    return 0;
+}

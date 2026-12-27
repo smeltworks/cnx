@@ -136,7 +136,7 @@ choice between two bad states; that shape usually means an option was ruled out 
 - If two code paths must produce identical output, they MUST share the same logic — not copy it
 - When fixing a bug caused by divergent paths, **unify the paths** rather than patching both independently
 - **Single source of truth means the _decision_, not just the data.** Sharing one detection function (or setting one flag on a shared model) is NOT enough if each path then re-derives the _consequences_ independently. Paths that agree only "by coincidence" — e.g. because some unrelated predicate currently happens to hold — are a latent divergence, not a unified path
-- **Example (Issue #914):** `.c` and `.h` generation had separate callback-handling logic. The fix put the decision in one parser, `TypedefParamParser`: the `.h` path stores its answer on `IParameterSymbol` (`isCallbackPointer`/`isCallbackConst`) and the `.c` path asks the same parser (`FunctionContextManager.getCallbackTypedefParamInfo`). One rule — but the rest of a parameter's signature is still derived twice, once per path, which #1639 tracks
+- **Example (Issue #914):** `.c` and `.h` generation had separate callback-handling logic, and 2.1 had a third reading of the same typedef. The decision is one record now: 1.4 says how the callback typedef takes each parameter (`ICallbackWiring`), 2.2's `ParameterPassing` reads it for both files and for every call, and 2.1 holds the parameter's `mut` to it (E0879)
 
 Having to update something in 2 places instead of 1 is the WORST anti-pattern in this project. When you find it, fix it.
 
@@ -196,6 +196,10 @@ When in doubt: **ASK.** Syntax changes require ADR discussion and user approval.
 | C++ mode               | `npx tsx src/cli/index.ts <file.cnx> --cpp --target host` |
 | Generate snapshots     | `npm test -- <path> --update`                             |
 | ANTLR regenerate       | `npm run antlr`                                           |
+
+**cnx as the tests run it**: `npx tsx scripts/run-cnx.ts <file.cnx> --target host`, after `npm run build`.
+The "Local transpiler" command also finds the libraries and compilers that you have installed, and
+the tests do not, so a header can be found by hand and missing in a fixture.
 
 **GitHub CLI**: `gh issue view` may fail — use `gh api repos/smeltworks/cnx/issues/<number>` instead. `gh pr edit` fails here on a Projects-classic GraphQL deprecation — use `gh api -X PATCH repos/smeltworks/cnx/pulls/<n> -F body=@<file>`, then re-read the body to confirm; it errors on stderr, so an `&&` chain hides it and the body silently keeps its old text. The project board (`/issue-check`
 Phase 1d) needs `gh auth refresh -s read:project`; **writing** a board field needs
@@ -280,6 +284,13 @@ a single utility module and yields seven errors under `reachable`, since everyth
 
 **MISRA rule details**: `cppcheck --addon=misra -I tests/include <file.c>` shows specific rule violations (batch-validate only shows file names)
 
+**MISRA wins, over a reviewer and over consistency with other output** (owner ruling,
+2026-12-26). Before changing a literal's suffix, a cast or a type because a review asks for it,
+read the ADR that owns the position, and run the MISRA check on the C from before and after.
+
+**A green `validate:c` says nothing about a rule in `BASELINE`** (`scripts/misra-baseline.ts`).
+Rule 10.4 is there (#858), so a new violation of it passes. Compare the generated C yourself.
+
 **Transpiler failures**: `npx tsx src/cli/index.ts` prints `Error:` (capital E) and exits non-zero —
 detect with the exit code. `grep -q error` silently misses every diagnostic.
 
@@ -294,8 +305,8 @@ update step: an `--update` inside it could not fail on a mismatch. `npm run test
 regenerates every snapshot, `tests/bugs/` included (#1142); `npm run test:bugs:update` narrows
 it to the regression fixtures.
 
-**`test:all` is four checks of thirty-nine — run `npm run test:gate` before pushing.**
-`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-five more with no local
+**`test:all` is four checks of forty — run `npm run test:gate` before pushing.**
+`test:all` is `build && unit && test:q && validate:c`. CI runs thirty-six more with no local
 alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `test:hooks`,
 `cspell:check`, `oxlint:check`, `knip`, `depcruise`, `lint:test-location`,
 `analyze:duplication`, `docs:toolchain:check`, `docs:misra-guards:check`, `coverage:matrix:check`,
@@ -305,7 +316,7 @@ alias: the whole **`Static Analysis`** job (`prettier:check`, `plugin:test`, `te
 `gate:roster:check`), plus `typecheck`, `typecheck` for
 `prettier-plugin`, `typecheck` for `scripts` (`typecheck:scripts`), `test:cli`, `cli smoke`,
 `test:fresh-bundle`,
-`coverage:grammar:check`, `format:fidelity`, `headers:standalone:check`, `re-run warm`, and the
+`coverage:grammar:check`, `antlr:all`, `format:fidelity`, `headers:standalone:check`, `re-run warm`, and the
 `working tree clean` check that `Verify Clean` performs.
 
 **This roster is no longer maintained by hand.** `npm run gate:roster:check` derives it: it
@@ -328,8 +339,16 @@ of a moved module resolves to `unknown` rather than erroring at the import line,
 surfaces far away: one move produced six `TS18046: 'a' is of type 'unknown'` in a sort
 comparator.
 
-**Run the gate ALONE, from a committed tree.** Its last two checks assert over the whole
-working directory (`git diff --exit-code tests/`, `working tree clean`), so a second gate
+**The push reads the gate's answer (#1704).** A passed gate records its commit in `.cnx/gate-passed/`,
+and the pre-push hook lets that commit through at once. For any other commit it runs the gate, up to
+the first failure. The hook names no check, so a new one goes in `gate.sh` alone. A new commit, a
+merge of `main` included, needs a new run.
+
+**`CNX_JOBS` limits how many jobs run at once.** The header of `scripts/gate.sh` says how, and
+which group a new check goes in.
+
+**Run the gate ALONE, from a committed tree.** Two of its checks assert over the
+working directory (`re-run warm` and `working tree clean`), so a second gate
 running beside it — or any uncommitted change — fails them for reasons that read exactly like
 real defects: #1511 nearly went hunting for a warm-cache divergence that was its own
 concurrent run. A process search for `gate.sh` also matches the command asking, so filter on
@@ -337,7 +356,7 @@ an elapsed time above a few seconds. **Never pipe it**: `npm run test:gate | tai
 `tail`'s status, not the gate's. Redirect to a file and capture `$?`, or read the printed
 `All N checks passed` line.
 
-The one npm script CI runs that the gate deliberately skips (`antlr:all`) is listed in `gate.sh`'s header
+The gate skips no npm script that CI runs. One it had to skip would be listed in `gate.sh`'s header
 as a `# not-in-gate:` line with its reason, and `gate:roster:check` fails on any script that
 is neither run nor listed — in either direction, so an exclusion CI stopped running also fails. Sonar and Deploy Coverage need tokens and run no npm script, so they
 never enter the comparison. A green `test:all` says nothing about any of
@@ -696,7 +715,7 @@ E0424 is a 2.1 Analyze diagnostic since #1322, and render asserts it never sees 
   removed `trackIfFloat` and `SignedShiftAnalyzer`'s `trackType`, and #1668 the
   last, `ArrayIndexTypeAnalyzer.trackType` -- the helpers this entry used to recommend
 - **Ternary grammar** (1.2's lowering only; analyzers read the lowered syntax, not `ternaryExpression`): `ternaryExpression` has 3 `orExpression` children: `[0]` = condition, `[1]` = true value, `[2]` = false value. When validating value types, skip index 0 — and address them via `orExpression()`, **never `getChild(i)`**: the condition is parenthesized, so `getChild(0)` is `(` and an index-based skip silently does nothing
-- **Callback header params**: a callback-compatible function's parameters take pointer and const from its typedef, found by `TranspileState.callbackTypedefTypeFor` and read by `TypedefParamParser.isParamPointer`/`isParamConst` — one rule for both files. The `.h` path (`Transpiler.convertToHeaderSymbols()`) stores it on `IParameterSymbol.isCallbackPointer`/`isCallbackConst`; the `.c` path asks the parser through `FunctionContextManager.getCallbackTypedefParamInfo`. The two paths are two call chains to one rule, the shape #1639 tracks
+- **Callback params**: a function wired to a C callback typedef takes each parameter as the typedef does, through a pointer or by value. 1.4 decides it once, in `CallbackCompatibility` through `CPointerParameter.taking`, with the C type's typedefs and arrays followed, and relative to the cnx parameter's own type: a `TaskHandle_t` C takes as a `TaskHandle_t` is a value. Read it from `IProgram.callbackCompatibleFunctions()` (`ICallbackWiring.takes`); never look for a `*` in a typedef's text
 - **Scope type predicate**: `TranspileState.isScopeType(qualifiedName)` checks whether a qualified name is a scope type — an enum, struct, bitmap or ADR-029 function-as-type (the kinds are `TYPE_FORMING_KINDS`) — that the file being generated can see: declared by it or by a file in its include closure (`IProgram.isScopeTypeVisibleFrom`, #1724). Codegen sites bind it through `TranspileState.typeBindingDeps()`, which pairs `TranspileState.scopeTypePredicate` with the caller's `resolveQualifiedType` — don't re-pair the predicate with `currentScopePath` at each site, and don't inline `knownEnums || knownStructs || knownBitmaps`. This used to name `CodeGenState.qualifyScopeType(bareName)`; that method had **no production caller** and is deleted (#1452), because a rule naming a helper nothing uses teaches the next reader a pattern the codebase does not have.
 
 ---
@@ -1015,7 +1034,7 @@ This used to name a third, `buildStructParamMemberAccess()`, "for chains". It ha
 - **Self-scope reference**: `Scope.member` inside `Scope` → error, use `this.member`
 - **Global prefix**: `global.Scope.member` inside `Scope` → allowed
 - **Private access**: Own scope can access via `this.` or `global.Scope.`
-- **ADR-057 type qualification**: Check the _qualified_ name against the scope types the file can see (`TranspileState.isScopeType`), not the bare name against `scopeMembers`. This prevents non-type scope members (functions/variables) from capturing a same-named global type at a type position.
+- **ADR-057 type qualification**: Check the _qualified_ name against the scope types the file can see (`TranspileState.isScopeType`), not the bare name against the scope's members. This prevents non-type scope members (functions/variables) from capturing a same-named global type at a type position.
 - **Qualify only the bare `userType()` branch.** `this.T`, `global.T` and `Scope.T` state their answer in the syntax and keep their own branches. This is not a style point: once a type name is resolved to a string, `global.Mode` and a bare `Mode` are byte-identical, so anything that qualifies _after_ resolution silently rewrites `global.` references. A post-pass over resolved names cannot be made correct — qualify while the parse tree is still available.
 - **Two resolution points, one decision.** Type names are resolved twice, in different layers, and both must qualify:
   - **Symbols layer** — `TypeUtils.resolveType()`, fed an `isScopeType` predicate threaded from `CnxResolver.resolve()`. (`dispatchTypeResolution` was named here and was removed by #1285.) It answers with a settled name OR a `TDeferredType` when 1.3 cannot settle a bare name, and 1.4 Resolve settles those against the scope types that file can see — its own and its include closure's (`IProgram.isScopeTypeVisibleFrom`, #1724). Everything downstream (`TSymbol`, `HeaderSymbolAdapter`, the `.h`) inherits the name from here and must NOT re-qualify.

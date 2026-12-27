@@ -34,7 +34,7 @@ void testPreserveSpeedOnZeroTime(void) {
     uint32_t speed = 60U;
     const uint32_t distance = 120U;
     const uint32_t time = 0U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_div_u32(&speed, distance, time, speed);
 }
 
@@ -42,12 +42,12 @@ void testPreserveMultipleValues(void) {
     uint32_t avgTemp = 72U;
     const uint32_t totalTemp = 500U;
     const uint32_t sampleCount = 0U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_div_u32(&avgTemp, totalTemp, sampleCount, avgTemp);
 }
 
 void testUpdateOnSuccess(void) {
     uint32_t value = 50U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_div_u32(&value, 100, 2, value);
 }

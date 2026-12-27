@@ -26,11 +26,11 @@ bool isPsig(const EPressureType ptype) {
 }
 
 int main(void) {
-    const EPressureType p1 = selectPressure(true);
+    const EPressureType p1 = selectPressure(!false);
     if (p1 != EPressureType__PRESSURE_TYPE_PSIG) {
         return 1U;
     }
-    const EPressureType p2 = selectPressure(false);
+    const EPressureType p2 = selectPressure(!true);
     if (p2 != EPressureType__PRESSURE_TYPE_PSIA) {
         return 2U;
     }

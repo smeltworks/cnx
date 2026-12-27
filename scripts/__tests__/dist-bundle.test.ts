@@ -107,7 +107,7 @@ describe("DistBundle.ensure", () => {
     root = project("echo build-broke-here && exit 3");
 
     expect(() => DistBundle.ensure(root, false)).toThrow(
-      /npm run build failed \(exit 3\)[\s\S]*build-broke-here/,
+      /npm run build failed \(ended with exit status 3\)[\s\S]*build-broke-here/,
     );
   });
 
@@ -115,7 +115,7 @@ describe("DistBundle.ensure", () => {
     root = project("exit 0");
 
     expect(() => DistBundle.ensure(root, false)).toThrow(
-      /npm run build failed \(exit 0\)/,
+      /npm run build failed \(ended with exit status 0\)/,
     );
   });
 
@@ -137,6 +137,9 @@ describe("DistBundle.ensure", () => {
     writeFileSync(join(dir, "tsconfig.json"), "{}\n");
     mkdirSync(join(dir, "scripts"));
     writeFileSync(join(dir, "scripts", "build.ts"), "\n");
+    writeFileSync(join(dir, "scripts", "CliBundle.ts"), "\n");
+    mkdirSync(join(dir, "targets"));
+    writeFileSync(join(dir, "targets", "targets.cnx"), "\n");
     mkdirSync(join(dir, "dist"));
     writeFileSync(join(dir, "dist", "index.js"), "");
     writeFileSync(
@@ -149,6 +152,8 @@ describe("DistBundle.ensure", () => {
       "package.json",
       "tsconfig.json",
       "scripts/build.ts",
+      "scripts/CliBundle.ts",
+      "targets/targets.cnx",
     ]) {
       utimesSync(join(dir, input), past, past);
     }
@@ -171,6 +176,8 @@ describe("DistBundle.ensure", () => {
     ["a source file", "src/index.ts"],
     ["package.json, which the bundle embeds", "package.json"],
     ["the build script", "scripts/build.ts"],
+    ["what the build script tells esbuild", "scripts/CliBundle.ts"],
+    ["the target catalog, which the bundle carries", "targets/targets.cnx"],
     ["tsconfig.json", "tsconfig.json"],
   ])("rebuilds a bundle older than %s", (_name, file) => {
     root = builtProject("echo rebuilt-stale && exit 4");
@@ -199,7 +206,7 @@ describe("DistBundle.ensure", () => {
     process.env.PATH = join(root, "no-such-directory");
     try {
       expect(() => DistBundle.ensure(root, false)).toThrow(
-        /npm run build failed \(could not start: .*ENOENT/,
+        /npm run build failed \(.*ENOENT/,
       );
     } finally {
       process.env.PATH = savedPath;

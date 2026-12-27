@@ -1,0 +1,34 @@
+// test-error
+// test-adr: 017
+// A C header's enum constant is no value of a cnx enum, though the enum has a
+// member of its name: a comparison names no enum, so there the name is the
+// header's
+
+#include "states.h"
+#include "machine-kinds.cnx"
+
+u32 main() {
+    MachineKind kind <- busy;
+    if (kind = busy) {
+        return 1;
+    }
+    if (busy != kind) {
+        return 2;
+    }
+    if (kind = state_ready) {
+        return 3;
+    }
+
+    // Its own member, and the header's constants among themselves
+    if (kind = MachineKind.busy) {
+        return 4;
+    }
+    state_t state <- busy;
+    if (state = busy) {
+        return 5;
+    }
+    if (busy = off) {
+        return 6;
+    }
+    return 0;
+}

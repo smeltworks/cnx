@@ -5,16 +5,13 @@
 
 #include "c-cplusplus-word-variable-condition-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/dairy.c, a C file, names its flag `new`, which only C++ keeps as a
 // word, and its entry calls churn() and then loops while `new && curdle()`
 // holds. C has no references, so that `&&` is an operator, and the
 // condition calls curdle() after churn(). What churn() defines is defined
 // in curdle().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 #include <stdbool.h>
@@ -40,5 +37,5 @@ void churn(void) {
 
 bool curdle(void) {
     butter = cnx_clamp_add_u32(butter, 1U);
-    return true;
+    return !false;
 }

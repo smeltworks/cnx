@@ -20,7 +20,7 @@ import NodeFileSystem from "../NodeFileSystem";
 
 /** The include directories discovered from `inputFile`. */
 function includePaths(inputFile: string, fs: IFileSystem): readonly string[] {
-  return IncludeDiscovery.discoverIncludePaths(inputFile, fs);
+  return IncludeDiscovery.discoverIncludePaths(inputFile, fs, process.env);
 }
 
 /** The project root found from `startDir`, or null. */
@@ -114,7 +114,7 @@ describe("IncludeDiscovery", () => {
         isDirectory: () => true,
         isFile: () => false,
         readdir: () => [],
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
 
       const result = projectRoot("/some/deep/path", mockFs);
@@ -128,7 +128,7 @@ describe("IncludeDiscovery", () => {
         isDirectory: () => true,
         isFile: () => false,
         readdir: () => [],
-        stat: () => ({ mtimeMs: 0 }),
+        stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
       });
 
       expect(projectRoot("/some/deep/path", mockFs)).toBe("/");

@@ -102,7 +102,6 @@ function varDecl(
 ): IPlannedForVarDecl {
   return {
     const: "",
-    atomic: "",
     volatile: "",
     typeName: "int32_t",
     emittedName: "i",
@@ -419,18 +418,15 @@ describe("ControlFlowGenerator", () => {
       expect(renderInitializer).toHaveBeenCalledWith();
     });
 
-    it.each([
-      ["atomic", { atomic: "volatile " }, "volatile int32_t i = 0"],
-      ["volatile", { volatile: "volatile " }, "volatile int32_t i = 0"],
-    ])("carries the %s modifier", (_label, mods, expected) => {
+    it("carries volatile", () => {
       expect(
         generateForVarDecl(
-          varDecl(mods),
+          varDecl({ volatile: "volatile " }),
           INPUT,
           STATE,
           createMockOrchestrator(),
         ).code,
-      ).toBe(expected);
+      ).toBe("volatile int32_t i = 0");
     });
 
     // ADR-016/ADR-057: registration is what yields the EMITTED name, and it

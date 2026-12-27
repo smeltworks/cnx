@@ -13,7 +13,7 @@
 // test-execution
 // Tests: Basic scoped struct declaration, read and write operations
 /* Scope: Motor */
-Motor__Config Motor__current = { .speed = 0U, .direction = 0U, .enabled = false };
+Motor__Config Motor__current = { .speed = 0U, .direction = 0U, .enabled = !true };
 
 void Motor__setSpeed(const uint8_t s) {
     Motor__current.speed = s;
@@ -28,11 +28,11 @@ void Motor__setDirection(const uint8_t d) {
 }
 
 void Motor__enable(void) {
-    Motor__current.enabled = true;
+    Motor__current.enabled = !false;
 }
 
 void Motor__disable(void) {
-    Motor__current.enabled = false;
+    Motor__current.enabled = !true;
 }
 
 bool Motor__isEnabled(void) {
@@ -79,7 +79,7 @@ int main(void) {
     if (Motor__current.direction != 2) {
         return 10U;
     }
-    Motor__current.enabled = true;
+    Motor__current.enabled = !false;
     if (Motor__current.enabled != true) {
         return 11U;
     }

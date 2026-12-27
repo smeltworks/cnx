@@ -1,0 +1,4 @@
+// #1414: the hop between wide-transitive and the declaration it reads
+#include "wide-shared.cnx"
+
+void touchShared() {}

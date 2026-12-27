@@ -1,0 +1,9 @@
+u32 offset(u32 value) {
+    return value + 1;
+}
+
+scope Gear {
+    public u32 ratio(u32 teeth) {
+        return teeth;
+    }
+}

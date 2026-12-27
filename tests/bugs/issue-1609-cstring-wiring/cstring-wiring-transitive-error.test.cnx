@@ -1,0 +1,34 @@
+// test-error
+// test-adr: 029
+// #1609: cstring-wiring.test.cnx, with the C callback types declared TWO
+// include hops away -- matrix cells: imported transitive. A cnx function's
+// `cstring` parameter is judged by the C type the header gives the parameter.
+
+#include "log-relay.h"
+
+mut u8 seen <- 0;
+
+void onLog(cstring msg) {
+    seen <- 1;
+}
+
+// global variable
+bad_cb_t slot <- onLog;
+
+scope Probe {
+    // scope member
+    bad_cb_t member <- onLog;
+
+    // scope method
+    public void go() {
+        register_bad(onLog);
+    }
+}
+
+// top-level function
+void main() {
+    register_bad(onLog);
+    // NEGATIVE CONTROL -- const char*, spelled directly and by a typedef
+    register_good(onLog);
+    frozen_cb_t frozen <- onLog;
+}

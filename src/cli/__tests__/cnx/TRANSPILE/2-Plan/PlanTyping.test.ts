@@ -75,6 +75,30 @@ describe("PlanTyping.castSourceType (ADR-024)", () => {
   });
 });
 
+describe("PlanTyping.holdsPlainInts (C11 6.4.4.1p5)", () => {
+  // The host's `int` is 32 bits
+  it.each([
+    ["5", true],
+    ["0x10", true],
+    ["0b11", true],
+    ["-5", true],
+    ["2 + 3", true],
+    ["2147483647", true],
+    ["2147483648", false],
+    ["0x80000000", false],
+    ["4294967296", false],
+    ["1 + 4294967296", false],
+    // A suffix is a type of cnx's own, which C's `int` is not
+    ["5u8", false],
+    ["5i32", false],
+  ])("%s: %s", (literal, isPlain) => {
+    const { expression, context } = initializerOf(
+      `void main() {\ni64 r <- ${literal};\n}`,
+    );
+    expect(PlanTyping.holdsPlainInts(expression, context)).toBe(isPlain);
+  });
+});
+
 describe("OperandTyper.directTypeName", () => {
   const globals = "u16 a <- 1;\nu16 b <- 2;\nu8 half() {\nreturn 1;\n}\n";
   const directTypeOf = (body: string): string | null => {

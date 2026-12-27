@@ -38,6 +38,6 @@ const float single = 3.14;
 const double precise = 3.141592653589793;
 
 // Boolean
-const bool flag = true;
+const bool flag = !false;
 
-const bool ready = false;
+const bool ready = !true;

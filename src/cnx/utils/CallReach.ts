@@ -5,6 +5,8 @@
  * checks judge the overloads an argument so written can reach, so the two
  * passes read one answer.
  */
+import type IArgumentRange from "./types/IArgumentRange";
+
 /** What `cOverloads` reads of a C function's declaration */
 interface ICDeclaredFunction {
   readonly parameters?: readonly object[];
@@ -51,20 +53,42 @@ class CallReach {
 
   /**
    * Whether a call of `count` arguments can reach a function of these
-   * parameters: it passes every one without a default argument, and no more
-   * than it declares unless it is variadic
+   * parameters
    */
   static takes(
     parameters: readonly object[],
     isVariadic: boolean,
     count: number,
   ): boolean {
+    return CallReach.overlap(CallReach.range(parameters, isVariadic), {
+      least: count,
+      most: count,
+    });
+  }
+
+  /**
+   * How many arguments a function of these parameters takes: every one
+   * without a default argument, and no more than it declares unless it is
+   * variadic
+   */
+  static range(
+    parameters: readonly object[],
+    isVariadic: boolean,
+  ): IArgumentRange {
     // A C++ parameter records `hasDefault`; a C one never has a default
     const required = parameters.filter(
       (parameter) =>
         !("hasDefault" in parameter && parameter.hasDefault === true),
     ).length;
-    return count >= required && (count <= parameters.length || isVariadic);
+    return { least: required, most: isVariadic ? null : parameters.length };
+  }
+
+  /** Whether some count is in both ranges */
+  static overlap(one: IArgumentRange, other: IArgumentRange): boolean {
+    return (
+      (one.most === null || other.least <= one.most) &&
+      (other.most === null || one.least <= other.most)
+    );
   }
 
   /**

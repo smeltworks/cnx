@@ -8,7 +8,6 @@
 #include "assignment-after-decl.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #502 - Assignment after declaration (not just initialization)
 #include "SeaDash.hpp"
 
@@ -16,5 +15,5 @@
 
 void test(void) {
     SeaDash::Parse::ParseResult result = {};
-    result = (SeaDash::Parse::ParseResult){ .data = {1, 2, 3, 0, 0, 0, 0, 0}, .count = 3, .success = true };
+    result = (SeaDash::Parse::ParseResult){ .data = {1, 2, 3, 0, 0, 0, 0, 0}, .count = 3, .success = !false };
 }

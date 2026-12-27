@@ -70,16 +70,8 @@ class FixtureScheduler {
     return fixture;
   }
 
-  /**
-   * Release the helpers a claimed fixture held.
-   *
-   * Safe to call with `undefined` or a fixture that was never claimed: the crash
-   * paths call it without knowing whether the worker held anything.
-   */
-  release(fixture: string | undefined): void {
-    if (!fixture) {
-      return;
-    }
+  /** Release the helpers a claimed fixture held. */
+  release(fixture: string): void {
     for (const helper of this.helpersOf(fixture)) {
       this.activeHelpers.delete(helper);
     }

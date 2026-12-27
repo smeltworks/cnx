@@ -5,7 +5,6 @@
 
 #include "operator-comma-member-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/cooperage.cpp calls hoop() and then stave() again and again. Its class
 // Cask declares the comma operator and then a member function hoop() in one
@@ -13,9 +12,7 @@
 // `operator` names the operator and separates no declarators, so hoop() is
 // Cask's own, not the program's, and stave() runs after hoop() defines what
 // stave() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

@@ -12,8 +12,8 @@
  *   npm run test:cli
  */
 
-import { execFileSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
   unlinkSync,
   writeFileSync,
@@ -28,15 +28,19 @@ import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import chalk from "chalk";
 
-import ExecFailure from "../src/cnx/utils/ExecFailure";
+import CaughtError from "../src/cnx/utils/CaughtError";
+import type IToolResult from "./types/IToolResult";
+import CompilerEnvironment from "./utils/CompilerEnvironment";
 import FormerName from "./utils/FormerName";
+import ToolProcess from "./utils/ToolProcess";
+import TranspilerEnvironment from "./utils/TranspilerEnvironment";
+import TranspilerLaunch from "./utils/TranspilerLaunch";
 import packageJson from "../package.json" with { type: "json" };
 
-/** One CLI run, as runCliInDir reports it. */
+/** One program that ran to its end, as resultOf reports it. */
 interface ICliResult {
   success: boolean;
   output: string;
-  /** Empty on success: a successful run's stderr is not captured. */
   stderr: string;
   exitCode: number;
 }
@@ -74,10 +78,23 @@ interface IIncludePathOutcome {
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const rootDir = join(__dirname, "..");
-const cliPath = join(rootDir, "bin", "cnx.js");
 
 let passed = 0;
 let failed = 0;
+
+/**
+ * What a program that ran came to. One that did not end by itself has no exit
+ * code, so it throws: no test may take it for the error that it expects.
+ */
+function resultOf(name: string, run: IToolResult): ICliResult {
+  const exitCode = ToolProcess.statusOf(name, run);
+  return {
+    success: exitCode === 0,
+    output: run.stdout,
+    stderr: run.stderr,
+    exitCode,
+  };
+}
 
 /**
  * Run a CLI command in a specific directory and return result
@@ -87,26 +104,16 @@ function runCliInDir(
   args: string[] = [],
   expectError = false,
 ): ICliResult {
-  try {
-    const output = execFileSync("node", [cliPath, ...args], {
-      encoding: "utf-8",
-      cwd,
-      timeout: 10000,
-      stdio: ["pipe", "pipe", "pipe"],
-    });
-    return { success: true, output, stderr: "", exitCode: 0 };
-  } catch (error: unknown) {
-    if (expectError) {
-      const failure = ExecFailure.of(error);
-      return {
-        success: false,
-        output: failure.stdout || "",
-        stderr: failure.stderr || "",
-        exitCode: failure.status || 1,
-      };
-    }
-    throw error;
+  const result = resultOf(
+    `cnx ${args.join(" ")}`,
+    TranspilerLaunch.run(TranspilerLaunch.COMMAND, args, cwd),
+  );
+  if (!result.success && !expectError) {
+    throw new Error(
+      `cnx ${args.join(" ")} exited ${result.exitCode}:\n${result.stderr}`,
+    );
   }
+  return result;
 }
 
 /**
@@ -126,7 +133,7 @@ function test(name: string, fn: () => void): void {
     passed++;
   } catch (error: unknown) {
     console.log(`${chalk.red("FAIL")}    ${name}`);
-    console.log(`        ${chalk.dim(ExecFailure.of(error).message)}`);
+    console.log(`        ${chalk.dim(CaughtError.messageOf(error))}`);
     failed++;
   }
 }
@@ -156,7 +163,7 @@ function cleanup(files: readonly string[]): void {
 // ============================================================================
 
 console.log(chalk.cyan("cnx CLI Integration Tests"));
-console.log(chalk.dim(`CLI path: ${cliPath}`));
+console.log(chalk.dim(`CLI path: ${TranspilerLaunch.COMMAND}`));
 console.log();
 
 // --version flag
@@ -226,6 +233,20 @@ test("no arguments shows help and exits 0", () => {
   assert(result.success, "Command should succeed (showing help)");
   assert(result.exitCode === 0, "Exit code should be 0");
   assert(result.output.includes("Usage:"), "Should show usage help");
+});
+
+test("an option without its value exits 1 with an error that names it", () => {
+  const result = runCli(["--include"], true);
+  assert(result.exitCode === 1, `Exit code should be 1: ${result.exitCode}`);
+  const [error] = result.stderr.split("\n");
+  assert(
+    error.includes("include"),
+    `The first line should name the option: ${error}`,
+  );
+  assert(
+    !/^\s+at /m.test(result.stderr),
+    `The error should not be a stack trace: ${result.stderr}`,
+  );
 });
 
 // Default output path (alongside input)
@@ -667,29 +688,29 @@ function onPath(name: string): string {
 
 /** Run `tempDir`'s cnx_build.py for teensy41 with only `pathDirs` on PATH. */
 function runHook(tempDir: string, pathDirs: string[]): ICliResult {
-  const python = onPath("python3");
-  try {
-    const output = execFileSync(
-      python,
-      ["-c", PLATFORMIO_STUB, "cnx_build.py", "teensy41"],
-      {
-        encoding: "utf-8",
-        cwd: tempDir,
-        env: { PATH: pathDirs.join(delimiter) },
-        timeout: 30000,
-        stdio: ["pipe", "pipe", "pipe"],
+  const python = ToolProcess.run(
+    onPath("python3"),
+    ["-c", PLATFORMIO_STUB, "cnx_build.py", "teensy41"],
+    {
+      cwd: tempDir,
+      env: {
+        HOME: TranspilerEnvironment.variables().HOME,
+        PATH: pathDirs.join(delimiter),
       },
-    );
-    return { success: true, output, stderr: "", exitCode: 0 };
-  } catch (error: unknown) {
-    const failure = ExecFailure.of(error);
-    // No status: killed (the timeout), so no exit code a test could expect
-    return {
-      success: false,
-      output: failure.stdout || "",
-      stderr: failure.stderr || failure.message,
-      exitCode: failure.status ?? -1,
-    };
+    },
+  );
+  return resultOf("cnx_build.py", python);
+}
+
+/** Do `work` in the environment of a developer whose home folder is `home`. */
+function withDevelopersHome(home: string, work: () => void): void {
+  const own = process.env.HOME;
+  process.env.HOME = home;
+  try {
+    work();
+  } finally {
+    if (own === undefined) delete process.env.HOME;
+    else process.env.HOME = own;
   }
 }
 
@@ -730,7 +751,7 @@ test("cnx_build.py runs cnx for the environment being built", () => {
   withHookProject(atomicCnx, (tempDir) => {
     const bin = join(tempDir, "bin");
     mkdirSync(bin);
-    symlinkSync(cliPath, join(bin, "cnx"));
+    symlinkSync(TranspilerLaunch.COMMAND, join(bin, "cnx"));
     const result = runHook(tempDir, [bin, dirname(process.execPath)]);
     assert(result.success, `Hook should succeed: ${result.stderr}`);
     assert(
@@ -744,6 +765,40 @@ test("cnx_build.py runs cnx for the environment being built", () => {
     assert(
       existsSync(join(tempDir, "src", "main.c")),
       "Should write src/main.c",
+    );
+  });
+});
+
+// cnx searches the home folder for headers and compilers. What a developer has
+// there must not decide a test of this file.
+test("a launch finds no Arduino library of the developer's", () => {
+  withTempTest("cnx-home-test-", ({ tempDir, cnxFile }) => {
+    const library = join(tempDir, "home", "Arduino", "libraries", "Sensors");
+    mkdirSync(library, { recursive: true });
+    writeFileSync(join(library, "sensors.h"), "typedef int Sensor;\n");
+    writeFileSync(cnxFile, "#include <sensors.h>\n\nSensor sensor;\n");
+    withDevelopersHome(join(tempDir, "home"), () => {
+      const result = runCliInDir(tempDir, ["--target", "host", cnxFile], true);
+      assert(
+        result.stderr.includes("Included header not found: <sensors.h>"),
+        `Should not find it: ${result.output}${result.stderr}`,
+      );
+    });
+  });
+});
+
+test("cnx_build.py runs cnx with a home folder of its own", () => {
+  withHookProject(atomicCnx, (tempDir) => {
+    const cnx = join(tempDir, "cnx");
+    // The hook hands on what a run that succeeds says on stderr alone
+    writeFileSync(cnx, '#!/bin/sh\necho "at home in $HOME" >&2\n');
+    chmodSync(cnx, 0o755);
+    const result = runHook(tempDir, [tempDir]);
+    assert(
+      result.output.includes(
+        `at home in ${TranspilerEnvironment.variables().HOME}`,
+      ),
+      `Should have it: ${result.output}${result.stderr}`,
     );
   });
 });
@@ -1430,19 +1485,14 @@ function runIncludePathCase(
     };
   }
 
-  let gccExitCode = 0;
-  let gccOutput = "";
-  try {
-    execFileSync(
+  const gcc = resultOf(
+    "gcc",
+    ToolProcess.run(
       "gcc",
       ["-c", "build/main.c", "-I", "include", "-o", "/dev/null"],
-      { cwd: projectRoot, encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
-    );
-  } catch (error: unknown) {
-    const failure = ExecFailure.of(error);
-    gccExitCode = failure.status ?? 1;
-    gccOutput = failure.stderr || failure.stdout || "";
-  }
+      { cwd: projectRoot, env: CompilerEnvironment.variables() },
+    ),
+  );
 
   // Where the header actually landed, relative to --header-out.
   const headerRoot = join(projectRoot, "include");
@@ -1460,8 +1510,8 @@ function runIncludePathCase(
       readFileSync(join(projectRoot, "include", "main.h"), "utf-8"),
     ),
     headerWrittenAt,
-    gccExitCode,
-    gccOutput,
+    gccExitCode: gcc.exitCode,
+    gccOutput: gcc.stderr,
   };
 }
 

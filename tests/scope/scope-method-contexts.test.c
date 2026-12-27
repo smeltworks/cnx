@@ -65,7 +65,7 @@ const uint16_t GLOBAL_THRESHOLD = 1000U;
 
 const uint8_t globalCounter = 50U;
 
-const bool globalEnabled = true;
+const bool globalEnabled = !false;
 
 const int16_t globalOffset = -25;
 
@@ -75,12 +75,12 @@ const float globalScale = 2.5;
 static uint8_t Contexts__privateValue = 10U;
 static uint8_t Contexts__privateClampValue = 200U;
 static uint8_t Contexts__privateWrapValue = 250U;
-static bool Contexts__privateFlag = false;
+static bool Contexts__privateFlag = !true;
 static int16_t Contexts__privateOffset = -50;
 uint8_t Contexts__publicValue = 20U;
 uint16_t Contexts__publicClampValue = 60000U;
 uint16_t Contexts__publicWrapValue = 65530U;
-bool Contexts__publicFlag = true;
+bool Contexts__publicFlag = !false;
 int32_t Contexts__publicOffset = -1000;
 
 uint8_t Contexts__getPrivateValue(void) {
@@ -359,8 +359,8 @@ int main(void) {
     if (res22 != 134) {
         return 22U;
     }
-    Contexts__setPrivateFlag(true);
-    Contexts__setPublicFlag(false);
+    Contexts__setPrivateFlag(!false);
+    Contexts__setPublicFlag(!true);
     const bool res24 = Contexts__getPublicFlag();
     if (res24 != false) {
         return 24U;
@@ -433,7 +433,7 @@ int main(void) {
     if (res42 != 99) {
         return 42U;
     }
-    Contexts__publicFlag = false;
+    Contexts__publicFlag = !true;
     const bool res43 = Contexts__getPublicFlag();
     if (res43 != false) {
         return 43U;

@@ -25,7 +25,7 @@ uint32_t process(const uint32_t crc, const uint8_t byte) {
 
 uint32_t testArrayStructMembers(void) {
     uint32_t crc = 0U;
-    sensors[0].active = true;
+    sensors[0].active = !false;
     sensors[0].sensorType = SENSOR_PRESSURE;
     sensors[0].status = STATUS_ON;
     sensors[0].value = 42U;
@@ -38,16 +38,16 @@ uint32_t testArrayStructMembers(void) {
 
 uint32_t testMultipleIndices(void) {
     uint32_t crc = 0U;
-    sensors[1].active = false;
+    sensors[1].active = !true;
     sensors[1].sensorType = SENSOR_HUMIDITY;
     sensors[2].status = STATUS_ERROR;
     sensors[3].value = 100U;
     sensors[1].status = STATUS_OFF;
     sensors[1].value = 0U;
-    sensors[2].active = false;
+    sensors[2].active = !true;
     sensors[2].sensorType = SENSOR_TEMP;
     sensors[2].value = 0U;
-    sensors[3].active = false;
+    sensors[3].active = !true;
     sensors[3].sensorType = SENSOR_TEMP;
     sensors[3].status = STATUS_OFF;
     crc = process(crc, (sensors[1U].active == true) ? 1U : 0U);

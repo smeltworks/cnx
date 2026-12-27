@@ -5,7 +5,6 @@
 
 #include "deep-uncredited-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/vat.c, a C file, calls pulp(), then deckle() with deckle() calls
 // nested thirteen deep among its arguments, and then couch() again and
@@ -14,9 +13,7 @@
 // none is credited. A walk takes only the calls cnx credits, so the ways
 // through so many unordered arguments, more than cnx follows, are none of
 // its: couch() runs after pulp() defines what couch() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

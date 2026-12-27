@@ -261,8 +261,8 @@ typeSpecifier
     ;
 
 structOrUnionSpecifier
-    : structOrUnion Identifier? '{' structDeclarationList '}'
-    | structOrUnion Identifier
+    : structOrUnion gccAttributeSpecifier* Identifier? '{' structDeclarationList '}'
+    | structOrUnion gccAttributeSpecifier* Identifier
     ;
 
 structOrUnion
@@ -275,8 +275,8 @@ structDeclarationList
     ;
 
 structDeclaration // The first two rules have priority order and cannot be simplified to one expression.
-    : specifierQualifierList structDeclaratorList ';'
-    | specifierQualifierList ';'
+    : gccAttributeSpecifier* specifierQualifierList structDeclaratorList ';'
+    | gccAttributeSpecifier* specifierQualifierList ';'
     | staticAssertDeclaration
     ;
 
@@ -296,8 +296,8 @@ structDeclarator
     ;
 
 enumSpecifier
-    : 'enum' Identifier? '{' enumeratorList ','? '}'
-    | 'enum' Identifier
+    : 'enum' gccAttributeSpecifier* Identifier? '{' enumeratorList ','? '}'
+    | 'enum' gccAttributeSpecifier* Identifier
     ;
 
 enumeratorList

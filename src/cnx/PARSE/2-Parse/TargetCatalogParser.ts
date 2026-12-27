@@ -11,7 +11,10 @@
  * or `false`, or a string with no escapes. Anything else -- `16 + 16`, `-1`,
  * `(true)`, `32u8`, a reference to another constant -- is reported, because
  * no reader of the catalog may have to evaluate code to learn a target.
+ *
+ * The CLI's bundle holds the shipped catalog already read (`BundledCatalog`).
  */
+import BundledCatalog from "./BundledCatalog";
 import CnxSourceParser from "./CnxSourceParser";
 import type * as Parser from "./grammar/CnxParser";
 import ExpressionUnwrapper from "./ExpressionUnwrapper";
@@ -21,6 +24,10 @@ import type TTargetFieldValue from "../../types/TTargetFieldValue";
 
 class TargetCatalogParser {
   static parse(text: string): ITargetCatalogSource {
+    return BundledCatalog.sourceOf(text) ?? TargetCatalogParser.read(text);
+  }
+
+  private static read(text: string): ITargetCatalogSource {
     const parsed = CnxSourceParser.parse(text);
     const errors = parsed.parseErrors.map(
       (error) => `line ${error.line}: ${error.message}`,

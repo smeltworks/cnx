@@ -11,6 +11,8 @@
  *   (#1653, carrying #1451 box 3): only `NodeFileSystem` imports `node:fs`
  */
 
+import type IFileStats from "./IFileStats";
+
 interface IFileSystem {
   /**
    * Read a file's contents as UTF-8 string.
@@ -82,10 +84,9 @@ interface IFileSystem {
 
   /**
    * Get file stats (for cache key generation).
-   * @returns Object with at least mtimeMs (modification time in milliseconds)
    * @throws Error if file doesn't exist or can't be read
    */
-  stat(path: string): { mtimeMs: number };
+  stat(path: string): IFileStats;
 
   /**
    * Resolve symlinks to get the real path.

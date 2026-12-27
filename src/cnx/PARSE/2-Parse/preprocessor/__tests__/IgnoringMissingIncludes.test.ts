@@ -1,8 +1,10 @@
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
   mkdtempSync,
+  realpathSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -22,10 +24,7 @@ import TestToolchain from "./testToolchain";
 const available = testPreprocessor().isAvailable();
 const avr = TestToolchain.find("avr-gcc", NodeFileSystem.instance).toolchain;
 /** A compiler that lists each header as it opened it, and has no flag to ask */
-const clang =
-  ["clang", "clang-18"]
-    .map((name) => TestToolchain.find(name, NodeFileSystem.instance).toolchain)
-    .find((toolchain) => toolchain !== null) ?? null;
+const clang = TestToolchain.clang();
 
 /**
  * Owner decision 1 (2026-12-14): a missing include inside a C/C++ header is
@@ -275,6 +274,47 @@ describe.skipIf(!available)(
       expect(result.success).toBe(false);
       expect(result.diagnostics).toContain("needs what Gone.h would define");
     });
+
+    it.each([
+      // An included header is read from a string, in a directory without headers
+      { read: "through an include", refusedHere: false },
+      { read: "as the main file", refusedHere: true },
+    ])(
+      "reaches it $read, with a compiler that takes gcc's flag only there",
+      async ({ refusedHere }) => {
+        // A wrapper that chooses gcc or clang by the directory it is started in
+        const gcc = TestToolchain.find("gcc", fs).toolchain!;
+        const wrapper = join(dir, "wrapped-gcc");
+        writeFileSync(
+          wrapper,
+          [
+            "#!/bin/sh",
+            `here=false; [ "$(pwd -P)" = "${realpathSync(process.cwd())}" ] && here=true`,
+            'for argument in "$@"; do',
+            `  if [ "$argument" = -fno-canonical-system-headers ] && [ $here = ${refusedHere} ]; then`,
+            `    echo "clang: error: unknown argument: '$argument'" >&2; exit 1`,
+            "  fi",
+            "done",
+            `exec "${gcc.cpp}" "$@"`,
+            "",
+          ].join("\n"),
+        );
+        chmodSync(wrapper, 0o755);
+        const path = header(
+          "h.h",
+          "#include <Gone.h>\n#if __has_include(<Gone.h>)\n" +
+            "#include <Second.h>\n#endif\nint helper(void);\n",
+        );
+        const wrapped = testPreprocessor(fs, { ...gcc, cpp: wrapper });
+
+        const result = refusedHere
+          ? await wrapped.preprocess(path)
+          : await wrapped.preprocessString(`#include "${path}"\n`, "unit.h");
+
+        expect(result.success).toBe(true);
+        expect(result.content).toContain("int helper(void);");
+      },
+    );
 
     it("turns __has_include true for the name in the same run", async () => {
       // The empty file is found, so a header asking about it in the run that

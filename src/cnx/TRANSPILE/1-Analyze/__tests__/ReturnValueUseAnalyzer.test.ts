@@ -13,7 +13,15 @@ import SymbolRegistry from "../../../PARSE/3-Declare/SymbolRegistry";
 import TranspileState from "../../TranspileState";
 import Program from "../../../PARSE/4-Resolve/Program";
 import ReturnValueUseAnalyzer from "../ReturnValueUseAnalyzer";
+import TestResolvedTarget from "../../../types/__testUtils__/testResolvedTarget";
+import type ITargetDescription from "../../../types/ITargetDescription";
 import testAnalysisContext from "./testAnalysisContext";
+
+/** Every program has a target (ADR-049), which typing a call's chain reads */
+const HOST = TestResolvedTarget.of(
+  { pointer_bits: 64, int_bits: 32 } as ITargetDescription,
+  { name: "host" },
+);
 
 function parse(source: string) {
   const charStream = CharStream.fromString(source);
@@ -38,6 +46,7 @@ function analyze(source: string) {
   state.program = Program.build([declared], {
     registry,
     cppMode: state.cppMode,
+    target: HOST,
   });
   return ReturnValueUseAnalyzer.analyze(
     ProgramLowering.program(tree, null),

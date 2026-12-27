@@ -130,6 +130,6 @@ void set(const bool on) {
 }
 
 int main(void) {
-    set(true);
+    set(!false);
     Sc__viaThis();
 }

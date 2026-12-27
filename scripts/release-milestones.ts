@@ -27,8 +27,6 @@
  * detaches every item silently.
  */
 
-import { execFileSync } from "node:child_process";
-
 import chalk from "chalk";
 
 import ReleaseAttribution from "./releases/ReleaseAttribution";
@@ -36,6 +34,7 @@ import ReleaseItems from "./releases/ReleaseItems";
 import MilestoneWriter from "./releases/MilestoneWriter";
 import ReleaseWindows from "./releases/ReleaseWindows";
 import Repo from "./utils/Repo";
+import ToolProcess from "./utils/ToolProcess";
 import type IReleaseAssignment from "./types/IReleaseAssignment";
 import type IReleaseItem from "./types/IReleaseItem";
 
@@ -80,27 +79,23 @@ query($owner: String!, $name: String!, $after: String) {
 }`;
 
 function gh(args: readonly string[]): string {
-  return execFileSync("gh", [...args], {
-    encoding: "utf-8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  return ToolProcess.outputOf("gh", args);
 }
 
 function git(args: readonly string[]): string {
-  return execFileSync("git", [...args], {
-    encoding: "utf-8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  return ToolProcess.outputOf("git", args);
 }
 
 /** Whether a ref resolves, without failing the run when it does not. */
 function refExists(ref: string): boolean {
-  try {
-    git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
-    return true;
-  } catch {
-    return false;
-  }
+  const commit = `${ref}^{commit}`;
+  const run = ToolProcess.run("git", [
+    "rev-parse",
+    "--verify",
+    "--quiet",
+    commit,
+  ]);
+  return ToolProcess.statusOf("git rev-parse", run) === 0;
 }
 
 function lines(output: string): string[] {

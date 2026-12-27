@@ -1,0 +1,65 @@
+// test-execution
+// test-no-warnings
+// test-adr: 029
+// Tests: a call through an element of a C struct's array of function
+// pointers has the type its header gives it, for a local, a scope's member
+// and a header's variable, and whatever the index is. An element takes a
+// cnx function of its type.
+#include "decoders.h"
+
+u32 triple(u32 raw) {
+    return raw * 3;
+}
+
+scope Panel {
+    mut u32 total <- 0;
+
+    public u32 sum(decoder_t decoder, u32 raw) {
+        this.total <- 0;
+        for (mut u32 index <- 0; index < 2; index +<- 1) {
+            if (decoder.decode[index] != C_NULL) {
+                this.total +<- decoder.decode[index](raw);
+            }
+        }
+        return this.total;
+    }
+}
+
+u32 main() {
+    mut decoder_t decoder <- {
+        decode: [decode_twice, triple],
+        named: [triple, decode_next],
+        grid: [[decode_next*], [decode_twice*]],
+        count: 2
+    };
+    if (decoder.decode[1] != C_NULL) {
+        u32 second <- decoder.decode[1](5);
+        if (second != 15) {
+            return 1;
+        }
+    }
+    if (decoder.named[1] != C_NULL) {
+        u8 narrow <- decoder.named[1](5)[0, 8];
+        if (narrow != 6) {
+            return 2;
+        }
+    }
+    if (decoder.grid[1][2] != C_NULL) {
+        u32 nested <- decoder.grid[1][2](5);
+        if (nested != 10) {
+            return 3;
+        }
+    }
+    decoder.decode[0] <- triple;
+    u32 summed <- Panel.sum(decoder, 2);
+    if (summed != 12) {
+        return 4;
+    }
+    if (decoder_default.decode[0] != C_NULL) {
+        u32 header <- decoder_default.decode[0](7);
+        if (header != 14) {
+            return 5;
+        }
+    }
+    return 0;
+}

@@ -26,13 +26,10 @@
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const harness = join(repoRoot, "scripts", "test.ts");
+import HarnessRun from "./HarnessRun";
 
 /** One fixture, minimal, so the run's outcome is attributable to it alone. */
 const FIXTURE = `// Issue #1397: fixture used to probe missing-snapshot reporting
@@ -41,11 +38,8 @@ i32 main() {
 }
 `;
 
-/** Built without a literal control character so the source stays printable. */
-const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
-
-interface IHarnessRun {
-  status: number;
+interface ISummary {
+  status: number | null;
   output: string;
   /** Fixtures printed under a `FAIL` line. */
   failLines: string[];
@@ -64,32 +58,15 @@ function summaryCount(output: string, label: string): number {
  * Run the real harness over `dir`. `--transpile-only` keeps the run off gcc so
  * the reporting behavior under test is what decides the outcome.
  */
-function runHarness(dir: string, extraArgs: string[] = []): IHarnessRun {
-  const run = spawnSync(
-    process.execPath,
-    ["--import", "tsx", harness, dir, "--transpile-only", ...extraArgs],
-    {
-      encoding: "utf-8",
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        FORCE_COLOR: "0",
-        NO_COLOR: "1",
-        // This child is spawned, not forked, so it has no `process.send` and
-        // falls outside the guard that keeps vitest workers off `test-utils`'
-        // auto-rebuild path. Without this, `npm run unit` would build the
-        // project as a side effect and could rewrite `dist/index.js` under a
-        // concurrent `npm test`. What is asserted here is how the harness
-        // REPORTS, so a stale bundle is immaterial.
-        CNX_SKIP_DIST_REBUILD: "1",
-      },
-    },
-  );
-
-  const output = `${run.stdout ?? ""}${run.stderr ?? ""}`.replace(ANSI, "");
+function runHarness(dir: string, extraArgs: string[] = []): ISummary {
+  const { status, output } = HarnessRun.of([
+    dir,
+    "--transpile-only",
+    ...extraArgs,
+  ]);
 
   return {
-    status: run.status ?? -1,
+    status,
     output,
     failLines: output.split("\n").filter((line) => /^FAIL\s/.test(line)),
     passed: summaryCount(output, "Passed"),
@@ -100,8 +77,8 @@ function runHarness(dir: string, extraArgs: string[] = []): IHarnessRun {
 
 describe("missing-snapshot reporting (Issue #1397)", () => {
   let workDir: string;
-  let withoutSnapshot: IHarnessRun;
-  let withSnapshot: IHarnessRun;
+  let withoutSnapshot: ISummary;
+  let withSnapshot: ISummary;
 
   beforeAll(() => {
     workDir = mkdtempSync(join(tmpdir(), "cnx-1397-"));
@@ -113,7 +90,7 @@ describe("missing-snapshot reporting (Issue #1397)", () => {
     // Control: the same fixture once its snapshots exist.
     runHarness(workDir, ["--update"]);
     withSnapshot = runHarness(workDir);
-  }, 300_000);
+  });
 
   afterAll(() => {
     rmSync(workDir, { recursive: true, force: true });

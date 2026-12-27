@@ -26,6 +26,6 @@ int main(void) {
     if (typed != 12) {
         return 3U;
     }
-    static_cast<void>(g_ops[0U](4));
+    static_cast<void>(g_ops[0U](4U));
     return 0U;
 }

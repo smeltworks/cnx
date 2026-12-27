@@ -14,9 +14,9 @@ beforeEach(() => {
 });
 
 describe("SymbolRegistry", () => {
-  describe("getGlobalScope", () => {
+  describe("the global scope", () => {
     it("returns the global scope singleton", () => {
-      const global = registry.getGlobalScope();
+      const global = registry.getScope("")!;
       expect(global.kind).toBe("scope");
       expect(global.name).toBe("");
       // #1298: no self-reference. The global scope states where it sits with an
@@ -25,8 +25,8 @@ describe("SymbolRegistry", () => {
     });
 
     it("returns same instance on multiple calls", () => {
-      const g1 = registry.getGlobalScope();
-      const g2 = registry.getGlobalScope();
+      const g1 = registry.getScope("")!;
+      const g2 = registry.getScope("")!;
       expect(g1).toBe(g2);
     });
   });
@@ -34,7 +34,7 @@ describe("SymbolRegistry", () => {
   describe("getOrCreateScope", () => {
     it("returns global scope for empty path", () => {
       const scope = registry.getOrCreateScope("");
-      expect(scope).toBe(registry.getGlobalScope());
+      expect(scope).toBe(registry.getScope("")!);
     });
 
     it("creates scope with global parent for simple name", () => {
@@ -140,58 +140,15 @@ describe("SymbolRegistry", () => {
     });
   });
 
-  describe("resolveFunction", () => {
-    it("finds function in current scope", () => {
-      const scope = registry.getOrCreateScope("Test");
-      const func = FunctionUtils.create({
-        name: "fillData",
-        scopePath: "Test",
-        parameters: [],
-        returnType: TTypeUtils.createPrimitive("void"),
-        visibility: "private",
-        sourceFile: "test.cnx",
-        span: TestSourceSpan.at(1),
-      });
-      registry.registerFunction(func);
-
-      const found = registry.resolveFunction("fillData", scope);
-      expect(found).toBe(func);
-    });
-
-    it("finds function in parent scope", () => {
-      const func = FunctionUtils.create({
-        name: "helper",
-        scopePath: "",
-        parameters: [],
-        returnType: TTypeUtils.createPrimitive("void"),
-        visibility: "public",
-        sourceFile: "test.cnx",
-        span: TestSourceSpan.at(1),
-      });
-      registry.registerFunction(func);
-
-      const childScope = registry.getOrCreateScope("Test");
-      const found = registry.resolveFunction("helper", childScope);
-      expect(found).toBe(func);
-    });
-
-    it("returns null for unknown function", () => {
-      const scope = registry.getOrCreateScope("Test");
-      const found = registry.resolveFunction("unknown", scope);
-      expect(found).toBeNull();
-    });
-  });
-
   // #1452 box 3 deleted `reset()`, and the block that tested it could not fail
   // once the call went: it registered `foo` in scope `Test` and then asserted
-  // on the GLOBAL scope, where `resolveFunction` walks outward and never
-  // inward -- so both assertions held whether or not anything had been cleared.
+  // on the GLOBAL scope, which a lookup walking outward never leaves -- so both assertions held whether or not anything had been cleared.
   // What replaces it is the property that made `reset()` unnecessary.
   describe("isolation between instances (#1452 box 3)", () => {
     // Mutation-checking this needs sharing to be REACHABLE, and it is not: the
     // only way to make two registries agree is a static, and
     // `passes-hold-no-mutable-state.test.ts` fails on one added here --
-    // verified, it names `SymbolRegistry.ts` and the line. So the property is
+    // verified, it names `SymbolRegistry.ts` and the member. So the property is
     // defended upstream by a guard that IS mutation-checked, and this case
     // states the property that guard exists to preserve.
     //
@@ -214,7 +171,7 @@ describe("SymbolRegistry", () => {
       const other = new SymbolRegistry();
 
       expect(other.getScope("Test")).toBeNull();
-      expect(other.resolveFunction("foo", other.getGlobalScope())).toBeNull();
+      expect(other.getScope("")!.functions).toEqual([]);
       // Control: the registry that DID register it still has it, so the
       // assertions above are about isolation rather than about registration
       // silently failing.

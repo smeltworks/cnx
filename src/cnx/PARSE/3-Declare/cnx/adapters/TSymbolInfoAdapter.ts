@@ -18,8 +18,6 @@ import IEnumSymbol from "../../../../types/symbols/IEnumSymbol";
 import IFunctionSymbol from "../../../../types/symbols/IFunctionSymbol";
 import IStructSymbol from "../../../../types/symbols/IStructSymbol";
 import IRegisterSymbol from "../../../../types/symbols/IRegisterSymbol";
-import IScopeSymbol from "../../../../types/symbols/IScopeSymbol";
-import IVariableSymbol from "../../../../types/symbols/IVariableSymbol";
 import TypeResolver from "../../../../utils/TypeResolver";
 import DeclaredTypeFacts from "../../../../utils/DeclaredTypeFacts";
 import LengthProperty from "../../../../utils/LengthProperty";
@@ -57,13 +55,6 @@ class TSymbolInfoAdapter {
     const knownEnums = new Set<string>();
     const knownBitmaps = new Set<string>();
     const knownRegisters = new Set<string>();
-
-    // === Scope Information ===
-    const scopeMembers = new Map<string, Set<string>>();
-    const scopeMemberVisibility = new Map<
-      string,
-      Map<string, "public" | "private">
-    >();
 
     // === Struct Information ===
     const structFields = new Map<string, Map<string, string>>();
@@ -129,12 +120,10 @@ class TSymbolInfoAdapter {
           break;
 
         case "scope":
-          TSymbolInfoAdapter.processScope(
-            symbol,
-            knownScopes,
-            scopeMembers,
-            scopeMemberVisibility,
-          );
+          // #1295: keyed by the scope's IDENTITY, never its leaf.
+          // `cnxScopedName` is the dotted source path -- `Motor`,
+          // `Outer.Inner` -- which every reader already holds.
+          knownScopes.add(symbol.cnxScopedName);
           break;
 
         case "register":
@@ -147,11 +136,6 @@ class TSymbolInfoAdapter {
             registerMemberCTypes,
             memberCNames,
           });
-          break;
-
-        case "variable":
-          // Track scope membership and file-scope names
-          TSymbolInfoAdapter.processVariable(symbol, scopeMembers);
           break;
 
         // Track function return types for enum validation
@@ -169,10 +153,6 @@ class TSymbolInfoAdapter {
       knownEnums,
       knownBitmaps,
       knownRegisters,
-
-      // Scope info
-      scopeMembers,
-      scopeMemberVisibility,
 
       // Struct info
       structFields,
@@ -363,45 +343,6 @@ class TSymbolInfoAdapter {
     bitmapFields.set(cName, fields);
   }
 
-  private static processScope(
-    scope: IScopeSymbol,
-    knownScopes: Set<string>,
-    scopeMembers: Map<string, Set<string>>,
-    scopeMemberVisibility: Map<string, Map<string, "public" | "private">>,
-  ): void {
-    // #1295: keyed by the scope's IDENTITY, never its leaf. `cnxScopedName` is
-    // the dotted source path -- `Motor`, `Outer.Inner` -- which is the same
-    // string every reader already holds (`currentScopePath`, a symbol's
-    // `scopePath`), so no site converts. Keyed by the leaf, `Outer.Inner` and
-    // `Other.Inner` collide and the second write silently replaces the first.
-    knownScopes.add(scope.cnxScopedName);
-
-    // Use scope.members as the authoritative list of member names
-    // This includes functions, variables, enums, structs, etc.
-    //
-    // MERGED, not replaced. `processVariable` writes into the same key with
-    // get-or-create-and-add, so an unconditional `set` here dropped every
-    // variable that happened to be processed first. That was invisible because
-    // `_collectScopeDeclaration` pushes the scope before its members -- an
-    // emission-order coincidence nothing asserted, which is the shape this
-    // whole line of work exists to remove.
-    //
-    // `scopeMemberVisibility` below needs no equivalent: `processScope` is its
-    // only writer, and a reopened scope (ADR-016) is ONE symbol carrying many
-    // `declarationSites` (#1334), not two symbols to merge.
-    const members = scopeMembers.get(scope.cnxScopedName) ?? new Set<string>();
-    for (const member of scope.members) {
-      members.add(member);
-    }
-    scopeMembers.set(scope.cnxScopedName, members);
-
-    // Copy visibility map
-    scopeMemberVisibility.set(
-      scope.cnxScopedName,
-      new Map(scope.memberVisibility),
-    );
-  }
-
   private static processRegister(
     register: IRegisterSymbol,
     maps: IRegisterMaps,
@@ -448,27 +389,6 @@ class TSymbolInfoAdapter {
     const isScoped = !ScopeUtils.isGlobalScopePath(register.scopePath);
     if (isScoped) {
       maps.scopedRegisters.add(cName);
-    }
-  }
-
-  private static processVariable(
-    variable: IVariableSymbol,
-    scopeMembers: Map<string, Set<string>>,
-  ): void {
-    // #1295: `scopeMembers` is keyed by the scope's dotted source path, which is
-    // exactly what `scopePath` already holds -- no conversion here, and no
-    // collision at depth two.
-    const scopeName = variable.scopePath;
-    const isScoped = !ScopeUtils.isGlobalScopePath(variable.scopePath);
-
-    // Track scoped variables as scope members (needed for name resolution)
-    if (isScoped) {
-      let members = scopeMembers.get(scopeName);
-      if (!members) {
-        members = new Set<string>();
-        scopeMembers.set(scopeName, members);
-      }
-      members.add(variable.name); // Add local name (e.g., "value"), not transpiled C name
     }
   }
 

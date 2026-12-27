@@ -1,0 +1,23 @@
+// test-error
+// test-adr: 029
+// #1609 / ADR-046: a cnx function with a `cstring` parameter, `const char*` in
+// C, given where C calls that parameter as `char *`: as a callback variable's
+// value, and as an argument to a C function. Each was accepted, and the C did
+// not compile without a warning about the pointer's type.
+// NEGATIVE CONTROLS: `good_cb_t` takes `const char*`, and `frozen_cb_t` takes
+// it by a typedef's name.
+#include "log-api.h"
+
+mut u8 seen <- 0;
+
+void onLog(cstring msg) {
+    seen <- 1;
+}
+
+void wire() {
+    bad_cb_t slot <- onLog;
+    register_bad(onLog);
+    good_cb_t ok <- onLog;
+    register_good(onLog);
+    frozen_cb_t frozen <- onLog;
+}

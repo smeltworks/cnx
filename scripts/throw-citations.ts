@@ -21,7 +21,6 @@
  *   npm run docs:throw-citations:check  - fail if the committed copy is stale
  */
 
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,25 +31,20 @@ import ThrowCitations from "./diagnostics/ThrowCitations";
 import ThrowSources from "./diagnostics/ThrowSources";
 import type IRevision from "./diagnostics/IRevision";
 import CheckOutcome from "./utils/CheckOutcome";
+import ToolProcess from "./utils/ToolProcess";
 
 const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const docPath = ThrowSources.docPath;
 
 /** A file's text at HEAD, or null when it did not exist there. */
 function revisionAtHead(path: string): string | null {
-  try {
-    return execFileSync("git", ["show", `HEAD:${path}`], {
-      encoding: "utf-8",
-      cwd: rootDir,
-      maxBuffer: 32 * 1024 * 1024,
-      // git writes `fatal: path ... exists on disk, but not in HEAD` to stderr
-      // for a file added since HEAD. That is the expected answer here, not a
-      // failure, so it is not surfaced as one.
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return null;
-  }
+  const run = ToolProcess.run("git", ["show", `HEAD:${path}`], {
+    cwd: rootDir,
+  });
+  // git fails with `fatal: path ... exists on disk, but not in HEAD` for a file
+  // added since HEAD. That is the expected answer here, not a failure, so it is
+  // not surfaced as one.
+  return ToolProcess.statusOf("git show", run) === 0 ? run.stdout : null;
 }
 
 /**
@@ -63,10 +57,10 @@ function revisionAtHead(path: string): string | null {
 function changedRevisions(
   corpus: ReadonlyMap<string, string>,
 ): Map<string, IRevision> {
-  const changed = execFileSync(
+  const changed = ToolProcess.outputOf(
     "git",
     ["diff", "--name-only", "HEAD", "--", "src"],
-    { encoding: "utf-8", cwd: rootDir },
+    { cwd: rootDir },
   )
     .split("\n")
     .filter((path) => corpus.has(path));
@@ -180,7 +174,7 @@ function main(): void {
     ThrowSources.read(),
   );
 
-  process.exitCode = CheckOutcome.report({
+  CheckOutcome.report({
     ...outcome,
     errors: [
       "docs/architecture/throw-classification.md is out of date:",

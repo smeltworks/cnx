@@ -78,14 +78,14 @@ uint32_t globalWriteIndex = 0U;
 
 uint32_t globalReadIndex = 0U;
 
-bool globalBufferLock = false;
+bool globalBufferLock = !true;
 
 /* Scope: CriticalTest */
 static uint8_t CriticalTest__buffer[32] = {0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U, 0U};
 static uint32_t CriticalTest__writeIndex = 0U;
 static uint32_t CriticalTest__readIndex = 0U;
 static uint8_t CriticalTest__count = 0U;
-static bool CriticalTest__locked = false;
+static bool CriticalTest__locked = !true;
 
 void CriticalTest__internalEnqueue(const uint8_t data) {
     {
@@ -118,7 +118,7 @@ void CriticalTest__internalUpdateGlobal(void) {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
         globalWriteIndex = cnx_clamp_add_u32(globalWriteIndex, 1U);
-        globalBufferLock = true;
+        globalBufferLock = !false;
         __cnx_set_PRIMASK(__primask);
     }
 }
@@ -136,13 +136,13 @@ void CriticalTest__internalTransfer(void) {
 }
 
 bool CriticalTest__internalTryLock(void) {
-    bool acquired = false;
+    bool acquired = !true;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
         if (CriticalTest__locked == false) {
-            CriticalTest__locked = true;
-            acquired = true;
+            CriticalTest__locked = !false;
+            acquired = !false;
         }
         __cnx_set_PRIMASK(__primask);
     }
@@ -153,7 +153,7 @@ void CriticalTest__internalUnlock(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        CriticalTest__locked = false;
+        CriticalTest__locked = !true;
         __cnx_set_PRIMASK(__primask);
     }
 }
@@ -219,13 +219,13 @@ uint8_t CriticalTest__getCount(void) {
 }
 
 bool CriticalTest__tryLock(void) {
-    bool acquired = false;
+    bool acquired = !true;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
         if (CriticalTest__locked == false) {
-            CriticalTest__locked = true;
-            acquired = true;
+            CriticalTest__locked = !false;
+            acquired = !false;
         }
         __cnx_set_PRIMASK(__primask);
     }
@@ -236,13 +236,13 @@ void CriticalTest__unlock(void) {
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
-        CriticalTest__locked = false;
+        CriticalTest__locked = !true;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
 bool CriticalTest__isLocked(void) {
-    bool result = false;
+    bool result = !true;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();
@@ -259,13 +259,13 @@ void CriticalTest__resetAll(void) {
         CriticalTest__writeIndex = 0U;
         CriticalTest__readIndex = 0U;
         CriticalTest__count = 0U;
-        CriticalTest__locked = false;
+        CriticalTest__locked = !true;
         __cnx_set_PRIMASK(__primask);
     }
 }
 
 bool CriticalTest__isInSync(void) {
-    bool inSync = false;
+    bool inSync = !true;
     {
         uint32_t __primask = __cnx_get_PRIMASK();
         __cnx_disable_irq();

@@ -8,7 +8,7 @@
 #include <stdbool.h>
 
 // Test all float comparison operations
-bool result = false;
+bool result = !true;
 
 void test_f32_comparison(void) {
     const float a = 10.5;
@@ -61,10 +61,10 @@ void test_literal_comparison(void) {
 void test_in_control_flow(void) {
     float temp = 25.5;
     if (temp > 30.0) {
-        result = true;
+        result = !false;
     }
     if (temp <= 25.5) {
-        result = true;
+        result = !false;
     }
     while (temp < 100.0) {
         temp = temp + 1.0;

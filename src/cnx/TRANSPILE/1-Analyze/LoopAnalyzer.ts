@@ -39,7 +39,6 @@ import ExpressionNodes from "../../utils/ExpressionNodes";
 import ExpressionShape from "../../utils/ExpressionShape";
 import StatementNodes from "../../utils/StatementNodes";
 import ILoopError from "./types/ILoopError";
-import OperandTyper from "../../utils/OperandTyper";
 import BuiltStringArgument from "./helpers/BuiltStringArgument";
 import CCallee from "./helpers/CCallee";
 import FunctionReference from "./helpers/FunctionReference";
@@ -176,17 +175,12 @@ class LoopCheck {
    * every pass, so it would read its parts as they were before the loop
    */
   private checkBuiltInUpdate(update: IAssignmentSyntax): void {
-    const scopePath = OperandTyper.scopePathAt(update.span, this.context);
     for (const node of [update.target, update.value].flatMap((expr) =>
       ExpressionNodes.direct(expr),
     )) {
       if (this.cnxBuilt.has(node)) this.reportBuiltInUpdate(node);
       if (node.kind !== "postfix") continue;
-      for (const call of FunctionReference.callsIn(
-        node,
-        scopePath,
-        this.context,
-      )) {
+      for (const call of FunctionReference.callsIn(node, this.context)) {
         const callee = call.cCallee;
         if (callee === null) continue;
         const reached = CCallee.reachable(callee);

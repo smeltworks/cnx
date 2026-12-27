@@ -5,16 +5,13 @@
 
 #include "decltype-local-in-block-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/larder.cpp calls preserve(), and then, again and again, a local by
 // the name preserve that a block declares, a pointer to pickle() whose type
 // `decltype` gives, and portion(). The local's declarator names no function,
 // and its name is the block's alone, so the first call is the program's, and
 // portion() runs after preserve() defines what portion() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

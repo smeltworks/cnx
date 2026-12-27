@@ -33,8 +33,6 @@ function createMockSymbols(
     knownRegisterTypes: new Set(),
 
     // Scope information
-    scopeMembers: new Map(),
-    scopeMemberVisibility: new Map(),
 
     // Struct information
     structFields: new Map(),

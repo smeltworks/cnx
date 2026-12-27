@@ -25,7 +25,7 @@ void onCount(const uint32_t value) {
 
 int main(void) {
     const count_fn f = onCount;
-    f(3);
+    f(3U);
     if (counted != 3) {
         return 1U;
     }

@@ -1,0 +1,47 @@
+// test-error
+// test-adr: 057
+// test-adr: 070
+// The other way round: what the name binds to returns a value, and the other
+// function of that name returns none. Dropping the value is E0708.
+#include "levels.h"
+
+mut u32 count <- 0;
+
+u32 tick() {
+    return 1;
+}
+
+void advance() {
+    count +<- 1;
+}
+
+void step() {
+    count +<- 2;
+}
+
+void callParameter(tick advance) {
+    advance();
+}
+
+scope Panel {
+    u32 step() {
+        return 3;
+    }
+
+    public void run() {
+        step();
+        this.step();
+        global.step();
+    }
+}
+
+u32 main() {
+    callParameter(tick);
+    Panel.run();
+    step();
+    tick();
+    global.tick();
+    read_level();
+    (void)tick();
+    return count;
+}

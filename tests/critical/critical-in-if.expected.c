@@ -68,7 +68,7 @@ static inline uint32_t cnx_clamp_mul_u32(uint32_t a, uint64_t b) {
 // Tests: critical sections inside if/else branches
 uint32_t sharedValue = 0U;
 
-bool flag = false;
+bool flag = !true;
 
 void criticalInIfBranch(void) {
     if (flag == true) {
@@ -113,7 +113,7 @@ void criticalInBothBranches(void) {
 }
 
 void criticalInNestedIf(void) {
-    const bool condition = true;
+    const bool condition = !false;
     if (condition == true) {
         if (sharedValue < 100) {
             {
@@ -153,7 +153,7 @@ void criticalInIfElseChain(void) {
 }
 
 int main(void) {
-    flag = false;
+    flag = !true;
     criticalInIfBranch();
     criticalInElseBranch();
     criticalInBothBranches();

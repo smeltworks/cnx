@@ -196,5 +196,5 @@ uint32_t copies(const uint8_t a, const uint8_t b, const uint8_t c, const uint8_t
 }
 
 int main(void) {
-    return copies(11U, 12U, 3U, 19U, true);
+    return copies(11U, 12U, 3U, 19U, !false);
 }

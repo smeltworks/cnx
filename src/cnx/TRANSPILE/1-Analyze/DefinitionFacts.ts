@@ -35,7 +35,6 @@ import type IFrameworkDefinition from "../../PARSE/2-Parse/types/IFrameworkDefin
 import invariant from "../../utils/invariant";
 import ExpressionNodes from "../../utils/ExpressionNodes";
 import DeclarationParts from "../../utils/DeclarationParts";
-import OperandTyper from "../../utils/OperandTyper";
 import FunctionReference from "./helpers/FunctionReference";
 import DefinedFunction from "./helpers/DefinedFunction";
 import CallbackSignature from "./helpers/CallbackSignature";
@@ -358,7 +357,7 @@ class DefinitionFacts implements IDefinitionFacts {
       facts = new InitializationAnalyzer(
         this.context(defined.sourceFile),
         this,
-      ).definitionsOf(defined.syntax);
+      ).definitionsOf(defined.syntax, defined.symbol);
       read = this.provisionalReads.pop()!;
       const soFar = this.underWay.get(name)!;
       if (!read.has(name) || DefinitionFacts.same(soFar, facts)) break;
@@ -581,11 +580,7 @@ class DefinitionFacts implements IDefinitionFacts {
       const declaration = member.declaration;
       let from = BEFORE_MAIN;
       if (declaration.kind === "function") {
-        const symbol = DefinedFunction.symbolOf(
-          member,
-          declaration,
-          context.program,
-        );
+        const symbol = DefinedFunction.symbolOf(member, declaration, context);
         from = symbol.fullyQualifiedCName;
         this.functions.set(from, {
           syntax: declaration,
@@ -611,11 +606,10 @@ class DefinitionFacts implements IDefinitionFacts {
       ExpressionNodes.of,
     )) {
       if (callees.has(node)) continue;
-      const scopePath = OperandTyper.scopePathAt(node.span, context);
       if (node.kind === "postfix") {
-        this.indexCalls(node, from, scopePath, callees, context);
+        this.indexCalls(node, from, callees, context);
       }
-      const value = FunctionReference.ofValue(node, scopePath, context);
+      const value = FunctionReference.ofValue(node, context);
       if (value !== null) {
         this.handOver(node, [value], member.declaration, from);
       }
@@ -631,7 +625,11 @@ class DefinitionFacts implements IDefinitionFacts {
     if (declaration.initializer !== null) return;
     const scopePath =
       member.scope === null ? "" : context.program.scopePathOf(member.scope);
-    const symbol = context.program.memberOf(scopePath, declaration.name);
+    const symbol = context.program.memberOf(
+      context.sourceFile,
+      scopePath,
+      declaration.name,
+    );
     invariant(
       symbol?.kind === "variable",
       `3-Declare declares every variable declared ('${declaration.name}')`,
@@ -682,7 +680,6 @@ class DefinitionFacts implements IDefinitionFacts {
   private indexCalls(
     node: TExpressionOf<"postfix">,
     from: string,
-    scopePath: string,
     callees: Set<TExpression>,
     context: IAnalysisContext,
   ): void {
@@ -690,7 +687,7 @@ class DefinitionFacts implements IDefinitionFacts {
     // A function subscripted is not handed over: no bits or elements of a
     // function exist, which E0856 reports (#2065)
     if (node.ops[0]?.kind === "subscript") callees.add(node.primary);
-    for (const call of FunctionReference.callsIn(node, scopePath, context)) {
+    for (const call of FunctionReference.callsIn(node, context)) {
       if (call.callee !== null && call.named) {
         this.start(from, call.callee.fullyQualifiedCName);
       }

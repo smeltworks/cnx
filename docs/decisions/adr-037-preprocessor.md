@@ -74,6 +74,8 @@ cnx enforces a **safety-first preprocessor policy**:
 - `#define FLAG` — Flag-only defines for conditional compilation
 - `#ifdef` / `#ifndef` / `#else` / `#endif` — Conditional compilation
 - `#include` — Already implemented
+- A comment behind any of them. To C a comment is a blank, so `#define FLAG // why`
+  has no value and is a flag.
 
 ### Forbidden (Compile Errors)
 
@@ -290,14 +292,19 @@ conditionalDirective
 ### Lexer Tokens
 
 ```antlr
-DEFINE_FUNCTION   : '#' [ \t]* 'define' [ \t]+ ID [ \t]* '(' ~[\r\n]* ;
-DEFINE_WITH_VALUE : '#' [ \t]* 'define' [ \t]+ ID [ \t]+ ~[\r\n]+ ;
-DEFINE_FLAG       : '#' [ \t]* 'define' [ \t]+ ID [ \t]* ;
-IFDEF_DIRECTIVE   : '#' [ \t]* 'ifdef' [ \t]+ ID [ \t]* ;
-IFNDEF_DIRECTIVE  : '#' [ \t]* 'ifndef' [ \t]+ ID [ \t]* ;
-ELSE_DIRECTIVE    : '#' [ \t]* 'else' [ \t]* ;
-ENDIF_DIRECTIVE   : '#' [ \t]* 'endif' [ \t]* ;
+DEFINE_FUNCTION   : '#' [ \t]* 'define' [ \t]+ ID '(' ~[\r\n]* ;
+DEFINE_WITH_VALUE : '#' [ \t]* 'define' [ \t]+ ID ([ \t] | BLOCK_COMMENT_TEXT)+
+                    (~[ \t\r\n/] | '/' ~[/*\r\n]) ~[\r\n]* ;
+DEFINE_FLAG       : '#' [ \t]* 'define' [ \t]+ ID ;
+IFDEF_DIRECTIVE   : '#' [ \t]* 'ifdef' [ \t]+ ID ;
+IFNDEF_DIRECTIVE  : '#' [ \t]* 'ifndef' [ \t]+ ID ;
+ELSE_DIRECTIVE    : '#' [ \t]* 'else' ;
+ENDIF_DIRECTIVE   : '#' [ \t]* 'endif' ;
 ```
+
+A directive's token ends with its last word. The blanks and comments behind it are
+read by the tokens for blanks and comments, as on every other line, so a comment
+behind a directive is held to ADR-043's rules like any other.
 
 ### Directive Handling
 

@@ -11,7 +11,6 @@ type TPlanInputs = Pick<
   | "targetDescription"
   | "includeRewrites"
   | "includeKinds"
-  | "scopeMembers"
 >;
 
 export default TPlanInputs;

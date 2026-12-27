@@ -5,7 +5,6 @@
 
 #include "requires-clause-in-class-defines.test.h"
 
-// test-transpile-only
 // test-adr: 015
 // core/tailoring.cpp calls stitch() and then hem() again and again. In
 // Tailor's body, a member function template whose requires-clause is in
@@ -13,9 +12,7 @@
 // which Tailor::sew()'s definition calls, not the program's: no call in the
 // file but the entry's reaches the program's stitch(), so hem() runs after
 // stitch() defines what hem() reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

@@ -31,7 +31,7 @@ static inline bool cnx_safe_mod_u32(uint32_t* output, uint32_t numerator, uint64
 // Tests the safe_mod() built-in function with valid and zero divisors
 void testSafeModBasic(void) {
     uint32_t result = 0U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_mod_u32(&result, 10, 3, 0);
     result = 100U;
     err = cnx_safe_mod_u32(&result, 10, 0, 99);
@@ -41,7 +41,7 @@ void testSafeModBasic(void) {
 
 void testSafeModEdgeCases(void) {
     uint32_t result = 0U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_mod_u32(&result, 0, 5, 999);
     err = cnx_safe_mod_u32(&result, 10, 10, 0);
     err = cnx_safe_mod_u32(&result, 5, 10, 0);
@@ -50,7 +50,7 @@ void testSafeModEdgeCases(void) {
 void testSafeModCircularBuffer(void) {
     uint32_t index = 0U;
     const uint32_t bufferSize = 16U;
-    bool err = false;
+    bool err = !true;
     err = cnx_safe_mod_u32(&index, 10, bufferSize, 0);
     err = cnx_safe_mod_u32(&index, 17, bufferSize, 0);
 }

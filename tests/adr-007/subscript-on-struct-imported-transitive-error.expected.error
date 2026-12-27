@@ -1,0 +1,10 @@
+10:17 error[E0925]: Subscript 'sharedPair[0]' is not valid on a struct: 'sharedPair' is a 'SharedPair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+14:21 error[E0925]: Subscript 'sharedPair[0, 8]' is not valid on a struct: 'sharedPair' is a 'SharedPair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+18:8 error[E0925]: Subscript 'sharedPairs[1][0]' is not valid on a struct: 'sharedPairs[1]' is a 'SharedPair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+24:14 error[E0925]: Subscript 'sharedPairs[0][0]' is not valid on a struct: 'sharedPairs[0]' is a 'SharedPair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+25:21 error[E0925]: Subscript 'sharedPair[0]' is not valid on a struct: 'sharedPair' is a 'SharedPair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.

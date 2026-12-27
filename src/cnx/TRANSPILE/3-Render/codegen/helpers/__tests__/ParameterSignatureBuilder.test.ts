@@ -29,17 +29,51 @@ function createInput(overrides: Partial<IParameterInput>): IParameterInput {
 
 describe("ParameterSignatureBuilder", () => {
   describe("callback parameters", () => {
-    it("generates callback typedef name", () => {
+    const callback = {
+      name: "onClick",
+      baseType: "handleClick",
+      mappedType: "handleClick_fp",
+      isCallback: true,
+    };
+
+    it("writes a read-only one as its typedef, with no const beside it", () => {
       const input = createInput({
-        name: "onClick",
-        baseType: "handleClick",
-        isCallback: true,
-        callbackTypedefName: "HandleClickCallback",
+        ...callback,
+        isConst: true,
+        isPassByValue: true,
+        isPassByReference: false,
       });
 
-      const result = ParameterSignatureBuilder.build(input, "*");
+      expect(ParameterSignatureBuilder.build(input, "*")).toBe(
+        "handleClick_fp onClick",
+      );
+    });
 
-      expect(result).toBe("HandleClickCallback onClick");
+    it("passes a `mut` one by reference (ADR-006)", () => {
+      const input = createInput(callback);
+
+      expect(ParameterSignatureBuilder.build(input, "*")).toBe(
+        "handleClick_fp* onClick",
+      );
+      expect(ParameterSignatureBuilder.build(input, "&")).toBe(
+        "handleClick_fp& onClick",
+      );
+    });
+
+    it("writes an array of them with its dimensions", () => {
+      const input = createInput({
+        ...callback,
+        isArray: true,
+        arrayDimensions: ["2"],
+        isPassByReference: false,
+      });
+
+      expect(ParameterSignatureBuilder.build(input, "*")).toBe(
+        "handleClick_fp onClick[2]",
+      );
+      expect(
+        ParameterSignatureBuilder.build({ ...input, isConst: true }, "*"),
+      ).toBe("const handleClick_fp onClick[2]");
     });
   });
 

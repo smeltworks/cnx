@@ -1,0 +1,43 @@
+// test-error
+// test-adr: 024
+// E0868 and E0910 in an argument no parameter types: a plain number takes the
+// type of the widest typed operand beside it, or `i32` beside none, and must
+// fit it. Each error stands beside the form that is right.
+#include "untyped-argument.h"
+
+i32 one <- 1;
+
+void show(bool flag, i32 low, u32 count, u8 small, i64 wide) {
+    // NEGATIVE CONTROLS: each number fits the type beside it, or has its own
+    u32 fits <- read_word(1, (flag = true) ? 4000000000 : count);
+    u32 named <- read_word(1, 4000000000u32);
+    u32 cast <- read_word(1, (u32)4000000000);
+    i64 held <- read_double_word(1, wide + 4000000000);
+    u32 plain <- read_word(1, count & 0xFFFFFFFF);
+    u32 macro <- read_word(1, TYPED_LIMIT);
+    u32 sum <- read_word(1, count + THOUSAND);
+
+    // Beside no type
+    u32 alone <- read_word(1, 4000000000);
+    u32 hexadecimal <- read_word(1, 0xDEADBEEF);
+    u32 chosen <- read_word(1, (flag = true) ? 4000000000 : 1);
+    i64 negated <- read_double_word(1, -4000000000);
+    u32 added <- read_word(1, 2147483647 + 1);
+    u32 mixed <- read_word(1, (flag = true) ? 4000000000 : THOUSAND);
+    u32 unread <- read_word(1, (flag = true) ? TYPED_LIMIT : 4000000000);
+    u32 expanded <- read_word(1, TWICE(5) + 4000000000);
+
+    // Beside a type that does not hold it
+    u32 signed <- read_word(1, (flag = true) ? 4000000000 : low);
+    u32 typed <- read_word(1, (flag = true) ? 4000000000 : (i32)1);
+    u32 constant <- read_word(1, (flag = true) ? 4000000000 : one);
+    u32 clamped <- read_word(1, low + 4000000000);
+    u32 narrow <- read_word(1, small + 300);
+    u32 below <- read_word(1, (flag = true) ? count : -1);
+    u32 limited <- read_word(1, small + THOUSAND);
+}
+
+u32 main() {
+    show(true, 1, 2, 3, 4);
+    return 0;
+}

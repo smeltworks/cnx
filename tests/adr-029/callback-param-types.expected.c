@@ -104,11 +104,11 @@ int main(void) {
     }
     BoolHandler bh = { .handler = processBool };
     bh.handler = processBool;
-    result = bh.handler(true);
+    result = bh.handler(!false);
     if (result != 1) {
         return 5U;
     }
-    result = bh.handler(false);
+    result = bh.handler(!true);
     if (result != 0) {
         return 6U;
     }

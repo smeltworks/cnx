@@ -89,7 +89,6 @@ function createMockInput(overrides?: {
 function createMockState(overrides?: {
   currentScopePath?: string;
   currentParameters?: Map<string, TParameterInfo>;
-  scopeMembers?: Map<string, Set<string>>;
   mainArgsName?: string | null;
   lengthCache?: Map<string, string> | null;
   inFunctionBody?: boolean;
@@ -101,7 +100,6 @@ function createMockState(overrides?: {
     currentScopePath: overrides?.currentScopePath ?? "",
     inFunctionBody: overrides?.inFunctionBody ?? true,
     currentParameters: overrides?.currentParameters ?? new Map(),
-    scopeMembers: overrides?.scopeMembers ?? new Map(),
     mainArgsName: overrides?.mainArgsName ?? null,
     lengthCache: overrides?.lengthCache ?? null,
   });
@@ -157,7 +155,7 @@ function createMockOrchestrator(overrides?: {
     planCallArguments: vi.fn(
       (ctx: { expression: () => { getText: () => string }[] } | null) =>
         ctx?.expression().map((expression) => ({
-          simpleIdentifier: expression.getText(),
+          renderBoundName: () => expression.getText(),
           render: () => expression.getText(),
           renderByReference: () => `&${expression.getText()}`,
         })) ?? null,
@@ -334,8 +332,7 @@ function createMockPostfixOp(options?: {
     // generator stopped asking for it.
     planArguments: () =>
       options?.argumentList?.expression().map((expression) => ({
-        simpleIdentifier: expression.getText(),
-        parameter: undefined,
+        renderBoundName: () => expression.getText(),
         render: () => expression.getText(),
         renderByReference: () => `&${expression.getText()}`,
         planned: options?.plannedArgument ?? {
@@ -371,6 +368,7 @@ function createMockPostfixExpressionContext(
     rootIdentifier,
     renderPrimary: () => primaryText,
     ops,
+    loadAfter: (_index, text) => text,
   };
 }
 
@@ -543,7 +541,7 @@ describe("PostfixExpressionGenerator", () => {
     // the member is a private const (#1739)
     sharedState.program = {
       // the C name 3-Declare gives a scope member (#2116)
-      memberOf: (scopePath: string, name: string) => ({
+      memberOf: (_file: string, scopePath: string, name: string) => ({
         fullyQualifiedCName: `${scopePath}__${name}`,
       }),
       symbolTable: () => new SymbolTable(),
@@ -660,7 +658,6 @@ describe("PostfixExpressionGenerator", () => {
               isArray: false,
               isStruct: true,
               isConst: false,
-              isCallback: false,
               isString: false,
               ...overrides,
             },
@@ -693,6 +690,29 @@ describe("PostfixExpressionGenerator", () => {
 
       const result = runPostfix(ctx, input, state, orchestrator);
       expect(result.code).toBe("counter");
+    });
+
+    // ADR-049 (#1414): the value an op names is read through the atomic
+    // load 2.2 planned after that op, and nowhere else
+    it("reads the value after an op through its planned atomic load", () => {
+      const ctx = {
+        ...createMockPostfixExpressionContext("global", [
+          createMockPostfixOp({ identifier: "ticks" }),
+        ]),
+        loadAfter: (index: number, text: string) =>
+          index === 0 ? `cnx_atomic_load_uint64_t(&${text})` : text,
+      };
+      const orchestrator = createMockOrchestrator({
+        generatePrimaryExpr: () => "__GLOBAL_PREFIX__",
+      });
+
+      const result = runPostfix(
+        ctx,
+        createMockInput(),
+        createMockState(),
+        orchestrator,
+      );
+      expect(result.code).toBe("cnx_atomic_load_uint64_t(&ticks)");
     });
 
     it("global.x still reaches the global when a local shadows it (ADR-057)", () => {
@@ -743,14 +763,12 @@ describe("PostfixExpressionGenerator", () => {
 
   describe("this.member handling (ADR-016)", () => {
     it("resolves this.length when length is a scope member", () => {
-      const scopeMembers = new Map([["Motor", new Set(["length", "speed"])]]);
       const ctx = createMockPostfixExpressionContext("this", [
         createMockPostfixOp({ identifier: "length" }),
       ]);
       const input = createMockInput();
       const state = createMockState({
         currentScopePath: "Motor",
-        scopeMembers,
       });
       const orchestrator = createMockOrchestrator({
         generatePrimaryExpr: () => "__THIS_SCOPE__",
@@ -802,7 +820,7 @@ describe("PostfixExpressionGenerator", () => {
       };
       const program = {
         // the C name 3-Declare gives a scope member (#2116)
-        memberOf: (scopePath: string, name: string) => ({
+        memberOf: (_file: string, scopePath: string, name: string) => ({
           fullyQualifiedCName: `${scopePath}__${name}`,
         }),
         symbolTable: () => new SymbolTable(),
@@ -1204,10 +1222,8 @@ describe("PostfixExpressionGenerator", () => {
         createMockPostfixOp({ identifier: "Red" }),
       ]);
       const input = createMockInput({ symbols });
-      const scopeMembers = new Map([["Motor", new Set(["speed"])]]);
       const state = createMockState({
         currentScopePath: "Motor",
-        scopeMembers,
       });
       const orchestrator = createMockOrchestrator({
         generatePrimaryExpr: () => "Color",
@@ -1246,10 +1262,8 @@ describe("PostfixExpressionGenerator", () => {
         createMockPostfixOp({ identifier: "PIN0" }),
       ]);
       const input = createMockInput({ symbols });
-      const scopeMembers = new Map([["Motor", new Set(["speed"])]]);
       const state = createMockState({
         currentScopePath: "Motor",
-        scopeMembers,
       });
       const orchestrator = createMockOrchestrator({
         generatePrimaryExpr: () => "GPIO",
@@ -1271,7 +1285,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: true,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],
@@ -1300,7 +1313,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: true,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],
@@ -1824,7 +1836,6 @@ describe("PostfixExpressionGenerator", () => {
             isArray: false,
             isStruct: false,
             isConst: false,
-            isCallback: false,
             isString: false,
           },
         ],
@@ -1994,7 +2005,6 @@ describe("PostfixExpressionGenerator", () => {
           },
         ],
       ]);
-      const scopeMembers = new Map([["Motor", new Set(["length", "speed"])]]);
       const ctx = createMockPostfixExpressionContext("this", [
         createMockPostfixOp({ identifier: "length" }),
         createMockPostfixOp({ identifier: "value" }),
@@ -2002,7 +2012,6 @@ describe("PostfixExpressionGenerator", () => {
       const input = createMockInput({ typeRegistry });
       const state = createMockState({
         currentScopePath: "Motor",
-        scopeMembers,
       });
       const orchestrator = createMockOrchestrator({
         generatePrimaryExpr: () => "__THIS_SCOPE__",

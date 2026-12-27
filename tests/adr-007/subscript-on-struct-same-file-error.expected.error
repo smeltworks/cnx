@@ -1,0 +1,10 @@
+16:17 error[E0925]: Subscript 'pair[0]' is not valid on a struct: 'pair' is a 'Pair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+20:21 error[E0925]: Subscript 'pair[0, 8]' is not valid on a struct: 'pair' is a 'Pair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+24:8 error[E0925]: Subscript 'pairs[1][0]' is not valid on a struct: 'pairs[1]' is a 'Pair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+30:14 error[E0925]: Subscript 'pairs[0][0]' is not valid on a struct: 'pairs[0]' is a 'Pair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.
+31:21 error[E0925]: Subscript 'pair[0]' is not valid on a struct: 'pair' is a 'Pair'
+       help: ADR-007: a struct's members are named, not indexed. Use one of its fields.

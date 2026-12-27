@@ -1,0 +1,12 @@
+// test-error
+// test-cpp-only
+// A struct with an attribute has the members it declares, and no other: an
+// initializer that gives each is right, and one that leaves one out names it.
+#include "device.hpp"
+
+u32 main() {
+    Sample whole <- { value: 3, count: 4 };
+    Sample part <- { value: 3 };
+    Message empty <- { kind: 1 };
+    return whole.count + part.count + empty.value;
+}

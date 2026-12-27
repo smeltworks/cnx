@@ -1,0 +1,91 @@
+// test-execution
+// Tests: comments and blank lines between the items of an initializer. Each keeps
+// its place, and none of them breaks a list that fits its line (#2118)
+struct SerialPort {
+    u32 baudRate;
+    u8 parity;
+    u16 receiveLength;
+    u16 transmitLength;
+}
+
+struct Point {
+    u8 x;
+    u8 y;
+}
+
+struct Limit {
+    u8 value;
+}
+
+// Rows of a table, each on its own line
+u8[2][4] QUARTERS <- [
+    // Even
+    [0, 25, 50, 75], // up to three quarters
+    // Odd
+    [1, 26, 51, 76] // one more each
+];
+
+u8[3] LIMITS <- [ // of all three axes
+    /* x */
+    10,
+
+    /* y */
+    20,
+
+    // z, with the comma that may stand behind the last element
+    30,
+    // More axes go here
+];
+
+u32 area(Point corner) {
+    return corner.x * corner.y;
+}
+
+u32 main() {
+    SerialPort port <- {
+        // Line
+        baudRate: 115200,
+        parity: 0, // none
+
+        /* Buffers, which grew
+           together */
+        receiveLength: 256,
+        transmitLength: 128, // and the one behind the last field
+    };
+    if (port.baudRate != 115200) {
+        return 1;
+    }
+    if (port.receiveLength + port.transmitLength != 384) {
+        return 2;
+    }
+
+    if (QUARTERS[0][3] != 75 || QUARTERS[1][0] != 1) {
+        return 3;
+    }
+    if (LIMITS[0] + LIMITS[1] + LIMITS[2] != 60) {
+        return 4;
+    }
+
+    Point[2] corners <- [{ x: 1, y: 2 }, { x: 3 /* right */, y: 4 }]; // they fit the line
+    if (corners[0].y != 2 || corners[1].x != 3) {
+        return 5;
+    }
+    u8[1] single <- [9,]; // one element, and the comma
+    Limit limit <- { value: 8, }; // one field, and the comma
+    if (single[0] + limit.value != 17) {
+        return 6;
+    }
+
+    Point corner <-
+        // Below the arrow the whole initializer is indented
+        {
+            x: 5,
+            // Down
+            y: 6
+        };
+    u32 covered <- area(corner);
+    if (covered != 30) {
+        return 7;
+    }
+    return 0;
+}

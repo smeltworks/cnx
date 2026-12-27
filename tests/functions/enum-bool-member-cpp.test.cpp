@@ -31,7 +31,7 @@ uint32_t testEnumBoolMembers(const SensorConfig& cfg) {
 
 int main(void) {
     SensorConfig cfg = {};
-    cfg.enabled = true;
+    cfg.enabled = !false;
     cfg.pressureType = PRESSURE_HIGH;
     cfg.thermocoupleType = TC_TYPE_J;
     cfg.value = 4U;

@@ -4,12 +4,14 @@
  */
 import { describe, expect, it } from "vitest";
 import TargetToolchain from "../../../../cnx/utils/TargetToolchain";
-import TargetResolver from "../../../TargetResolver";
+import TargetCatalogFile from "../../../TargetCatalogFile";
 import type ITargetDescription from "../../../../cnx/types/ITargetDescription";
 import NodeFileSystem from "../../../../cnx/PARSE/1-Discover/NodeFileSystem";
 
 function row(name: string): ITargetDescription {
-  const description = TargetResolver.byName(name, NodeFileSystem.instance);
+  const description = TargetCatalogFile.targets(NodeFileSystem.instance).get(
+    name,
+  );
   expect(description).toBeDefined();
   return description!;
 }
@@ -19,6 +21,7 @@ describe("TargetToolchain.gccFor", () => {
     ["cortex-m4", ["-mthumb", "-mcpu=cortex-m4"]],
     ["cortex-m7", ["-mthumb", "-mcpu=cortex-m7"]],
     ["cortex-m0+", ["-mthumb", "-mcpu=cortex-m0plus"]],
+    ["cortex-m23", ["-mthumb", "-mcpu=cortex-m23"]],
     ["teensy41", ["-mthumb", "-mcpu=cortex-m7"]],
   ])(
     "compiles %s with the ARM cross GCC and the CMSIS intrinsics",

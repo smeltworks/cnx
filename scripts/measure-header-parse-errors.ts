@@ -16,16 +16,16 @@
  */
 
 import { readFileSync } from "fs";
-import { execFileSync } from "child_process";
 
 import { CharStream, CommonTokenStream } from "antlr4ng";
 
 import { CLexer } from "../src/cnx/PARSE/2-Parse/c/grammar/CLexer";
 import { CParser } from "../src/cnx/PARSE/2-Parse/c/grammar/CParser";
+import ToolProcess from "./utils/ToolProcess";
 
 /** Every `.h` under `tests/`, the corpus the cited counts are taken over. */
 function headerFiles(): string[] {
-  return execFileSync("find", ["tests", "-name", "*.h"], { encoding: "utf8" })
+  return ToolProcess.outputOf("find", ["tests", "-name", "*.h"])
     .trim()
     .split("\n")
     .filter((line) => line.length > 0);

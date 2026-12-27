@@ -1,3 +1,5 @@
+import NameTable from "../../../utils/NameTable";
+
 /**
  * Maps cnx types to C limit macros from limits.h
  */
@@ -5,7 +7,7 @@
 /**
  * Maps cnx types to C max value macros
  */
-const TYPE_MAX: Record<string, string> = {
+const TYPE_MAX: Readonly<Record<string, string>> = NameTable.of({
   u8: "UINT8_MAX",
   u16: "UINT16_MAX",
   u32: "UINT32_MAX",
@@ -14,12 +16,12 @@ const TYPE_MAX: Record<string, string> = {
   i16: "INT16_MAX",
   i32: "INT32_MAX",
   i64: "INT64_MAX",
-};
+});
 
 /**
  * Maps cnx types to C min value macros
  */
-const TYPE_MIN: Record<string, string> = {
+const TYPE_MIN: Readonly<Record<string, string>> = NameTable.of({
   u8: "0",
   u16: "0",
   u32: "0",
@@ -28,7 +30,7 @@ const TYPE_MIN: Record<string, string> = {
   i16: "INT16_MIN",
   i32: "INT32_MIN",
   i64: "INT64_MIN",
-};
+});
 
 const TYPE_LIMITS = {
   TYPE_MAX,

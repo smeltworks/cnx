@@ -1,0 +1,12 @@
+enum BaseKind {
+    kept,
+    twice,
+    Holder,
+    base_first
+}
+
+BaseKind base_first <- BaseKind.kept;
+
+scope Holder {
+    public mut u32 held <- 9;
+}

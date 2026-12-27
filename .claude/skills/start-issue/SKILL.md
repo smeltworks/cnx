@@ -268,7 +268,7 @@ FOR bugs, follow Test-Driven Development with cnx test conventions:
 
   6. After approval, implement the fix UPSTREAM (never work around cnx bugs) and verify:
      - The previously failing test now passes
-     - npm run test:gate is green — test:all is four checks of twenty-four
+     - npm run test:gate is green — test:all is only four of its checks
      - Commit generated .test.c / .test.h files — they are part of the suite
 ```
 

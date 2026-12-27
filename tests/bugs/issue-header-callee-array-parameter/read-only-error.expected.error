@@ -1,0 +1,8 @@
+10:34 error[E0900]: 'fixed' is read-only, and parameter 1 of 'samples_fill' is an array 'samples_fill' may write through
+       help: Declare 'fixed' `mut`, or declare the C parameter const.
+12:31 error[E0900]: 'fixed' is read-only, and parameter 1 of 'samples.fill' is an array 'samples.fill' may write through
+       help: Declare 'fixed' `mut`, or declare the C parameter const.
+15:35 error[E0900]: 'fixed' is read-only, and parameter 1 of 'samples.fills[1]' is an array 'samples.fills[1]' may write through
+       help: Declare 'fixed' `mut`, or declare the C parameter const.
+18:31 error[E0900]: 'fixed' is read-only, and parameter 1 of 'samples_hook' is an array 'samples_hook' may write through
+       help: Declare 'fixed' `mut`, or declare the C parameter const.

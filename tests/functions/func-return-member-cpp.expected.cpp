@@ -30,7 +30,7 @@ uint32_t process(const uint32_t crc, const uint8_t byte) {
 
 uint32_t testFuncReturnMember(void) {
     uint32_t crc = 0U;
-    globalConfig.enabled = true;
+    globalConfig.enabled = !false;
     globalConfig.mode = MODE_AUTO;
     globalConfig.value = 42U;
     crc = process(crc, static_cast<uint8_t>(getConfig().enabled));

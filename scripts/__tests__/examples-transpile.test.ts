@@ -22,12 +22,14 @@ import { fileURLToPath } from "node:url";
 import ToolchainProbes from "../../src/cli/ToolchainProbes";
 import Transpiler from "../../src/cli/Transpiler";
 import FileScanner from "../utils/FileScanner";
+import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const examplesDir = join(repoRoot, "examples");
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 /** An Arduino sketch includes its framework's header */
 const ARDUINO_SKETCH = /^\s*#\s*include\s*<Arduino\.h>/m;
 const examples = FileScanner.findFiles(examplesDir, ".cnx")
@@ -47,7 +49,7 @@ function compileCheck(
   includeDir: string,
   target: string,
 ): string | null {
-  const toolchain = TargetMatrix.toolchainFor(target);
+  const toolchain = matrix.toolchainFor(target);
   if (typeof toolchain === "string") return toolchain;
   const compiled = TestUtils.compileTranslationUnit(
     cPath,
@@ -62,6 +64,10 @@ function compileCheck(
 
 describe("examples transpile and compile cleanly (Issue #1048)", () => {
   const probes = new ToolchainProbes(NodeFileSystem.instance);
+
+  beforeAll(() => {
+    TranspilerEnvironment.enter();
+  });
 
   it("finds example .cnx files to check", () => {
     expect(examples.length).toBeGreaterThan(0);

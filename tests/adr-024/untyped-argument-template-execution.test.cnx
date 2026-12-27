@@ -1,0 +1,22 @@
+// test-execution
+// test-cpp-only
+// test-adr: 024
+// ADR-024, positions without a destination: C++ picks a member template's
+// parameter from the argument, so a plain number there is evaluated on its own.
+// Inside an argument behind `...` it does not take the type beside the call,
+// which would pick the template for an unsigned value.
+#include "untyped-argument-template.hpp"
+
+u32 total <- 4000000000;
+
+u32 main() {
+    u32 alone <- read_word(1, probe.signOf(5));
+    if (alone != 1) {
+        return 1;
+    }
+    u32 beside <- read_word(1, total + probe.signOf(5));
+    if (beside != 4000000001) {
+        return 2;
+    }
+    return 0;
+}

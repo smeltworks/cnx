@@ -551,9 +551,7 @@ jobs:
         run: npm test
 
       - name: Every generated header compiles on its own
-        # In the blocking `integration` job, not `c-validation`, which is
-        # ADVISORY -- its result never sets FAILED, so a gate placed there
-        # could not fail a pull request. This job also provably has gcc and
+        # In the blocking `integration` job, which also provably has gcc and
         # g++, because the step above compiles every fixture with them.
         run: npm run headers:standalone:check
 
@@ -681,17 +679,7 @@ jobs:
 
       - name: Verify transpiler CLI
         run: |
-          # #1450: remove first, and assert the HEADER too. `test -f` over a
-          # committed file proves it exists, not that this run wrote it -- a
-          # break in the Stage 6 header write passed this step with the stale
-          # file on disk. Kept in step with scripts/gate.sh's "cli smoke".
-          # examples/teensy4 includes <Arduino.h>, which only its build's
-          # database finds: the owner moved this step to a program that
-          # needs none (#2746), and #2750 tests teensy4 against a real core.
-          rm -f examples/nucleo-f446re/blink.c examples/nucleo-f446re/blink.h
-          node dist/index.js examples/nucleo-f446re/blink.cnx
-          test -f examples/nucleo-f446re/blink.c || exit 1
-          test -f examples/nucleo-f446re/blink.h || exit 1
+          node --import tsx scripts/cli-smoke.ts
           # Verify Clean is its own job and runs no generator, so a stale
           # committed example is caught here, where it is regenerated.
           git diff --exit-code examples/nucleo-f446re/
@@ -733,15 +721,15 @@ jobs:
           name: build-output
 
       - name: Check grammar coverage
-        run: npm run coverage:grammar:check -- --threshold 80
+        run: npm run coverage:grammar:check
 
   # ============================================================================
   # Issue #1364: the formatter must not change what the code means.
   #
-  # Formats every fixture in the corpus and asserts the transpiler produces
-  # byte-identical output and the same diagnostics from the formatted source, that
-  # every comment survives verbatim, and that formatting is idempotent. This is
-  # what makes reformatting 1000+ committed fixtures a mechanical change.
+  # Lays out every .cnx file git tracks, and short programs written from the
+  # grammar, in ways nobody typed, and formats them. Every token and comment has
+  # to come out as it went in, and one text whatever the blanks were. The header
+  # of scripts/format-fidelity.ts says what is checked here and what elsewhere.
   # ============================================================================
   format-fidelity:
     name: Format Fidelity
@@ -814,8 +802,6 @@ jobs:
     name: C Static Analysis (${{ matrix.tool }})
     runs-on: ${{ (github.event_name == 'push' || !github.event.pull_request.head.repo.fork) && 'self-hosted' || 'ubuntu-24.04' }}
     needs: [integration]
-    # Advisory: pre-existing MISRA violations exist; don't block PR merges
-    continue-on-error: true
     strategy:
       fail-fast: false
       matrix:
@@ -847,6 +833,14 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq cppcheck clang-tidy flawfinder
+
+      # cppcheck and clang-tidy read each file for the target it was generated
+      # for, and what they are told of that target comes from its compiler
+      # (#1811). Without it the check stops. The self-hosted runner has the
+      # toolchains already.
+      - name: Install the target matrix's cross toolchains
+        if: runner.environment == 'github-hosted'
+        uses: ./.github/actions/cross-toolchains
 
       - name: Download generated test files
         uses: actions/download-artifact@v4
@@ -918,7 +912,7 @@ jobs:
           [ "${{ needs.grammar-coverage.result }}" != "success" ] && echo "❌ Grammar Coverage" && FAILED=1 || echo "✅ Grammar Coverage"
           [ "${{ needs.format-fidelity.result }}" != "success" ] && echo "❌ Format Fidelity" && FAILED=1 || echo "✅ Format Fidelity"
           [ "${{ needs.verify-clean.result }}" != "success" ] && echo "❌ Verify Clean" && FAILED=1 || echo "✅ Verify Clean"
-          [ "${{ needs.c-validation.result }}" != "success" ] && echo "⚠️ C Static Analysis (advisory)" || echo "✅ C Static Analysis"
+          [ "${{ needs.c-validation.result }}" != "success" ] && echo "❌ C Static Analysis" && FAILED=1 || echo "✅ C Static Analysis"
           # A fork's Sonar job is skipped by design: sonar.yml scans it, and the ruleset requires the App's "SonarCloud Code Analysis" check (#1680).
           [ "${{ needs.sonar.result }}" != "success" ] && ! { [ "${{ github.event.pull_request.head.repo.fork }}" = "true" ] && [ "${{ needs.sonar.result }}" = "skipped" ]; } && echo "❌ SonarCloud" && FAILED=1 || echo "✅ SonarCloud"
           [ $FAILED -eq 1 ] && exit 1 || echo "::notice::All checks passed!"

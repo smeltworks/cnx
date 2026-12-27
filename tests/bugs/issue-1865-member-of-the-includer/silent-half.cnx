@@ -1,0 +1,8 @@
+scope Meter {
+    mut u32 total <- 0;
+
+    public u32 add(u32 amount) {
+        total <- total + amount;
+        return total;
+    }
+}

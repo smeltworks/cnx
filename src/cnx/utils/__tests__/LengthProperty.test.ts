@@ -471,6 +471,23 @@ describe("LengthProperty (ADR-058, #1175, #1975 review 2)", () => {
       );
     });
 
+    // #1609: `typedef struct { ... } grid_t[2][3];` names the array, and
+    // nothing names its element
+    it.each([
+      ["the typedef's array", [2, 3], false, "sizeof(grid_t)"],
+      ["one row of it", [3], false, "sizeof(grid_t) / 2U"],
+      ["one element of it", [], false, "sizeof(grid_t) / 2U / 3U"],
+      ["an array of it", [4, 2, 3], false, "sizeof(grid_t) * 4U"],
+      ["an element's bits", [], true, "sizeof(grid_t) / 2U / 3U * 8U"],
+    ])("measures %s by the typedef", (_what, dimensions, bits, product) => {
+      expect(
+        LengthProperty.memoryC("sizeof(struct { })", dimensions, bits, {
+          name: "grid_t",
+          dimensions: [2, 3],
+        }),
+      ).toBe(`((uint32_t)${product})`);
+    });
+
     it("reads a string's characters now only for its value lengths", () => {
       expect(LengthProperty.readsStringNow("value_char_count")).toBe(true);
       expect(LengthProperty.readsStringNow("value_byte_length")).toBe(true);

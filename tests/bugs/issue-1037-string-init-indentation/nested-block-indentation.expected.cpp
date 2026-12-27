@@ -29,7 +29,7 @@ static inline void cnx_string_copy(char* target, const char* source, uint32_t ca
 // declaration line. This is the recursive-indent case the multi-line emitter
 // is most fragile at — generateBlock prefixes every line per nesting level.
 int main(void) {
-    const bool gate = true;
+    const bool gate = !false;
     if (gate == true) {
         const char base[17] = "Hello";
         char copied[33] = "";

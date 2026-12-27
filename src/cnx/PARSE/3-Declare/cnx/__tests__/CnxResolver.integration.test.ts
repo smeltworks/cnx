@@ -839,9 +839,9 @@ describe("CnxResolver Integration", () => {
       );
       // 1.4's own settling (#2036), not a predicate written here to stand in
       // for it: the answer under test is whatever 1.4 decides.
-      const symbols = Program.settleFiles([declared], {
-        registry,
-      }).symbolsByFile.get("test.cnx");
+      const symbols = Program.settleFiles([declared], {}).symbolsByFile.get(
+        "test.cnx",
+      );
       expect(symbols).toBeDefined();
 
       const use = symbols!.find((sym) => sym.name === "use");
@@ -886,10 +886,8 @@ describe("CnxResolver Integration", () => {
       const scope = registry.getScope("Motor")!;
       return {
         functions: scope.functions.map((f) => f.fullyQualifiedCName),
-        members: [...scope.members],
         variables: [...scope.variables],
-        declarationSites: [...scope.declarationSites].sort(),
-        memberVisibility: [...scope.memberVisibility.entries()].sort(),
+        declarationSites: [...scope.declarationSites.keys()].sort(),
       };
     };
 
@@ -911,7 +909,6 @@ describe("CnxResolver Integration", () => {
       // Absolute assertion first: before/after equality alone cannot tell
       // "idempotent" from "consistently wrong on both passes".
       expect(afterFirst.functions).toEqual(["Motor__start", "Motor__stop"]);
-      expect(afterFirst.members).toEqual(["start", "stop"]);
 
       CnxResolver.resolve(
         ProgramLowering.program(parse(code), null),

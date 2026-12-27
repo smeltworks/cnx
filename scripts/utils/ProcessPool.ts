@@ -2,7 +2,10 @@ import { execFile, type ExecFileException } from "node:child_process";
 
 import ExecFailure from "../../src/cnx/utils/ExecFailure";
 import IExecFailure from "../../src/cnx/utils/types/IExecFailure";
+import type IProcessEnd from "../types/IProcessEnd";
 import IProcessRunner from "../types/IProcessRunner";
+import ProcessEnd from "./ProcessEnd";
+import ToolProcess from "./ToolProcess";
 
 /**
  * Runs external programs side by side, never more than `limit` at once.
@@ -51,7 +54,11 @@ class ProcessPool implements IProcessRunner {
         const child = execFile(
           command,
           [...args],
-          { encoding: "utf-8", timeout },
+          {
+            encoding: "utf-8",
+            timeout,
+            maxBuffer: ToolProcess.OUTPUT_LIMIT,
+          },
           (error, stdout, stderr) => {
             // A program that was stopped may still exit with a status of its
             // own. That says nothing: its work and its output were cut off.
@@ -60,13 +67,13 @@ class ProcessPool implements IProcessRunner {
               resolve(null);
               return;
             }
-            const failure = ExecFailure.of(error);
             resolve({
-              message: ProcessPool.howItEnded(error, stopped, timeout),
+              ...ProcessPool.failureOf(
+                error,
+                stopped ? ProcessPool.limitReached(error, timeout) : null,
+              ),
               stdout,
               stderr,
-              status: stopped ? undefined : failure.status,
-              signal: failure.signal,
             });
           },
         );
@@ -77,17 +84,34 @@ class ProcessPool implements IProcessRunner {
     });
   }
 
-  /** In one line: Node's own message repeats the command with every file. */
-  private static howItEnded(
+  /** The limit that stopped a program which one of the two did stop */
+  private static limitReached(
     error: ExecFileException | null,
-    stopped: boolean,
-    timeout: number,
-  ): string {
-    // It did not start, or it printed more than Node keeps
-    if (typeof error?.code === "string") return error.message;
-    if (stopped) return `stopped at its time limit of ${timeout / 1000} s`;
-    if (error?.signal) return `stopped by ${error.signal}`;
-    return `ended with exit status ${error?.code}`;
+    timeLimit: number,
+  ): IProcessEnd {
+    return error?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"
+      ? { outputLimit: ToolProcess.OUTPUT_LIMIT }
+      : { timeLimit };
+  }
+
+  /** @param limit - the limit that stopped the program, if one did */
+  private static failureOf(
+    error: ExecFileException | null,
+    limit: IProcessEnd | null,
+  ): IExecFailure {
+    const failure = ExecFailure.of(error);
+    return {
+      ...failure,
+      message: ProcessEnd.describe(
+        limit ?? {
+          // It did not start
+          error: typeof error?.code === "string" ? error : undefined,
+          signal: failure.signal,
+          status: failure.status,
+        },
+      ),
+      status: limit === null ? failure.status : undefined,
+    };
   }
 
   private takePlace(): Promise<void> {

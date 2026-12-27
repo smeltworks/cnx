@@ -1,11 +1,8 @@
-// test-transpile-only
 // test-adr: 015
 // The calls can be made by a function C hands over by pointer: core/task.cpp's
 // runTask(), which its app_main() starts as a task, calls begin() and then
 // tick(), so what begin() defines is defined in tick().
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 #pragma target host
 mut u32 ticks;
 

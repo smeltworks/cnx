@@ -4,12 +4,12 @@
  * Issue #63: Validation logic separated for independent testing
  */
 import OperandTyper from "../../utils/OperandTyper";
+import VisibleMembers from "../../utils/VisibleMembers";
 import type TValueBinding from "../../types/TValueBinding";
 import type ISourcePosition from "../../utils/types/ISourcePosition";
 import BindingSite from "../../utils/BindingSite";
 import AdrProvenance from "../../instrumentation/AdrProvenance";
 // SonarCloud S3776: Extracted literal parsing to reduce complexity
-import invariant from "../../utils/invariant";
 import PositionFreeScopeMember from "../../utils/PositionFreeScopeMember";
 import type TranspileState from "../TranspileState";
 
@@ -72,7 +72,10 @@ class TypeValidator {
   // in pass 2.1, decided once from the frames and the program's symbols
   // rather than from `currentParameters` and the type registry.
   /**
-   * The C name a bare identifier emits under, or null to leave it as written.
+   * The C name a bare identifier emits under, or null when nothing declares
+   * it: an enum's member, which the enum its position names qualifies. A
+   * declaration of the spelling comes first, so a variable that shares its
+   * name with a member is the variable (ADR-057).
    *
    * #1668 (C7): which declaration a value name means is the binder's -- local,
    * then scope, then global (ADR-057) -- at the reference's position. This
@@ -115,12 +118,11 @@ class TypeValidator {
     state: TranspileState,
   ): string | null {
     if (binding?.kind === "local") {
-      // ADR-057: a local normally emits under its own name (null = "leave it
-      // alone"). One that shadows a file-scope symbol, or whose initializer
-      // reads the enclosing local it shadows (#1643), was given a distinct C
-      // identifier at its declaration, and every reference must follow it.
-      const emitted = state.localCName(binding.declaration, at);
-      return emitted === identifier ? null : emitted;
+      // ADR-057: a local normally emits under its own name. One that shadows a
+      // file-scope symbol, or whose initializer reads the enclosing local it
+      // shadows (#1643), was given a distinct C identifier at its declaration,
+      // and every reference must follow it.
+      return state.localCName(binding.declaration, at);
     }
 
     // A scope member, by the binder's middle tier: a variable, or a function
@@ -180,19 +182,15 @@ class TypeValidator {
           : BindingSite.ofSymbol(binding.symbol),
       );
     }
-    if (
-      isGlobalValue ||
+    return binding !== null ||
       TypeValidator._isKnownGlobalIdentifier(
         identifier,
         currentScopePath,
         isKnownStruct,
         state,
       )
-    ) {
-      return currentScopePath ? identifier : null;
-    }
-
-    return null;
+      ? identifier
+      : null;
   }
 
   private static _resolveScopeMember(
@@ -200,27 +198,15 @@ class TypeValidator {
     currentScopePath: string,
     state: TranspileState,
   ): string | null {
-    // #1295: getScopeMembers is keyed by the scope's dotted source path.
     // Its variables and functions were answered above, from the binding
     // (#1760 review); one the binder skipped is not there yet (#1643).
-    if (
-      PositionFreeScopeMember.is(
-        state.getScopeMembers(currentScopePath),
-        currentScopePath,
-        identifier,
-        state.typingContext().program,
-      )
-    ) {
-      const member = state
-        .typingContext()
-        .program.memberOf(currentScopePath, identifier);
-      invariant(
-        member !== undefined,
-        "a position-free scope member is declared",
-      );
-      return member.fullyQualifiedCName;
-    }
-    return null;
+    const member = VisibleMembers.of(state.typingContext())(
+      currentScopePath,
+      identifier,
+    );
+    return PositionFreeScopeMember.is(member)
+      ? member.fullyQualifiedCName
+      : null;
   }
 
   private static _isDeclaredInScope(

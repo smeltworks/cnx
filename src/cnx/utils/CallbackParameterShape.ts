@@ -133,7 +133,11 @@ class CallbackParameterShape {
       return {
         name: param.emittedName,
         ...shape,
-        isConst: ParameterConst.isWritten(param.isConst, typeName, isCallback),
+        // An array's elements are the caller's, so a read-only one's are const
+        // whatever they are, as its prototype spells them
+        isConst: param.isArray
+          ? param.isConst
+          : ParameterConst.isWritten(param.isConst, typeName, isCallback),
         isFunctionType: param.isCFunctionType === true,
         isArray: param.isArray,
         // ADR-071 Q6: a `mut` scalar is a pointer, as in its prototype

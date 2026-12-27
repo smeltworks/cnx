@@ -22,9 +22,9 @@ const uint32_t ExternConstTest__MAGIC_NUMBER = 0xCAFEBABEU;
 
 bool ExternConstTest__isSuccess(const uint8_t status) {
     if (status == ExternConstTest__STATUS_OK) {
-        return true;
+        return !false;
     }
-    return false;
+    return !true;
 }
 
 uint8_t ExternConstTest__getErrorCode(void) {

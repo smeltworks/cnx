@@ -6,7 +6,7 @@
  * process left behind. Each is a test here.
  */
 
-import { spawn, spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   existsSync,
   mkdtempSync,
@@ -16,10 +16,10 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+import ToolProcess from "../utils/ToolProcess";
+import ScriptRun from "./ScriptRun";
 
 let dir: string;
 beforeEach(() => {
@@ -30,7 +30,7 @@ afterEach(() => {
 });
 
 /** A gate over stub checks, writing its logs under `dir`. */
-function gateScript(checks: string): string {
+function gateScript(checks: string, option = ""): string {
   // `stub` records its start and its end, so a test can read what overlapped.
   return `
     source scripts/gate-runner.sh
@@ -38,7 +38,7 @@ function gateScript(checks: string): string {
       echo "start $1" >>"${dir}/events"; sleep "$2"
       echo "output of $1"; echo "end $1" >>"${dir}/events"; return "$3"
     }
-    gate_begin
+    gate_begin ${option}
     ${checks}
     gate_finish`;
 }
@@ -53,15 +53,11 @@ function environment(jobs: string | undefined): NodeJS.ProcessEnv {
 function runGate(
   checks: string,
   jobs?: string,
+  option?: string,
 ): { status: number | null; output: string } {
-  const run = spawnSync("bash", ["-c", gateScript(checks)], {
-    cwd: repoRoot,
-    encoding: "utf-8",
+  return ScriptRun.of("bash", ["-c", gateScript(checks, option)], {
     env: environment(jobs),
-    // spawnSync blocks the worker, so vitest's own budget cannot end a hang.
-    timeout: 25_000,
   });
-  return { status: run.status, output: `${run.stdout}${run.stderr}` };
 }
 
 function events(): string[] {
@@ -149,6 +145,40 @@ describe("the gate's runner", () => {
     expect(events()).toContain("end last");
   });
 
+  it("ends at the first failure when asked, and stops what still runs", () => {
+    const run = runGate(
+      `side_by_side "group"
+       run_check "J" "long" bash -c 'sleep 20; echo "end long" >>"${dir}/events"'
+       run_check "J" "broken" stub broken 0.3 1
+       run_check "J" "waiting" stub waiting 0 0
+       one_at_a_time "group"
+       run_check "J" "last" stub last 0 0`,
+      "2",
+      "--stop-at-first-failure",
+    );
+    expect(run.status).toBe(1);
+    expect(run.output).toContain("1 failed, 0 passed:");
+    expect(run.output).toContain("output of broken");
+    expect(events()).toEqual(["start broken", "end broken"]);
+  });
+
+  it("passes when nothing fails, though asked to end at the first failure", () => {
+    const run = runGate(
+      `side_by_side "group"\n${SIX_CHECKS}`,
+      "3",
+      "--stop-at-first-failure",
+    );
+    expect(run.output).toContain("All 6 checks passed.");
+    expect(run.status).toBe(0);
+  });
+
+  it("refuses an option it does not have, before running anything", () => {
+    const run = runGate(SIX_CHECKS, "3", "--stop-at-first-failures");
+    expect(run.output).toContain("The gate has one option");
+    expect(run.status).toBe(1);
+    expect(existsSync(join(dir, "events"))).toBe(false);
+  });
+
   it("keeps a failing check's whole log and says where it is (#1617)", () => {
     const run = runGate(
       `side_by_side "group"\nrun_check "J" "long" bash -c 'seq 1 50; exit 1'`,
@@ -196,11 +226,10 @@ describe("the gate's runner", () => {
     "does not take '%s' for a process it may signal",
     (pid) => {
       // Asks the predicate only; nothing is signaled.
-      const run = spawnSync(
-        "bash",
-        ["-c", `source scripts/gate-runner.sh; is_own_check "${pid}"`],
-        { cwd: repoRoot },
-      );
+      const run = ScriptRun.of("bash", [
+        "-c",
+        `source scripts/gate-runner.sh; is_own_check "${pid}"`,
+      ]);
       expect(run.status).toBe(1);
     },
   );
@@ -216,20 +245,21 @@ describe("the gate's runner", () => {
     {
       check: "a check's own child",
       // A level below the process the runner started.
-      script: (pidFile: string) =>
-        `bash -c 'echo $$ >"${pidFile}"; exec sleep 60' & wait`,
+      script: (pidFile: string, endedFile: string) =>
+        `bash -c 'echo $$ >"${pidFile}"; sleep 60; touch "${endedFile}"' & wait`,
       signals: 1,
     },
     {
       check: "a check that ignores the request, though asked to hurry",
       // Ends by itself, so a runner that fails this leaves nothing for long.
-      script: (pidFile: string) =>
-        `trap "" TERM; echo $$ >"${pidFile}"; for _ in $(seq 150); do sleep 0.1; done`,
+      script: (pidFile: string, endedFile: string) =>
+        `trap "" TERM; echo $$ >"${pidFile}"; for _ in $(seq 150); do sleep 0.1; done; touch "${endedFile}"`,
       signals: 2,
     },
   ])("stops $check when it is stopped", async ({ script, signals }) => {
     const pidFile = join(dir, "pid");
-    writeFileSync(join(dir, "check.sh"), script(pidFile));
+    const endedFile = join(dir, "ended");
+    writeFileSync(join(dir, "check.sh"), script(pidFile, endedFile));
     const gate = spawn(
       "bash",
       [
@@ -238,14 +268,14 @@ describe("the gate's runner", () => {
           `side_by_side "group"\nrun_check "J" "slow" bash "${dir}/check.sh"\nrun_check "J" "slow too" sleep 60`,
         ),
       ],
-      { cwd: repoRoot, env: environment("2"), stdio: "ignore" },
+      { cwd: ScriptRun.REPO_ROOT, env: environment("2"), stdio: "ignore" },
     );
     const exited = new Promise<number | null>((resolve) => {
       gate.on("exit", resolve);
     });
     await vi.waitUntil(
       () => existsSync(pidFile) && readFileSync(pidFile, "utf-8") !== "",
-      { timeout: 20_000 },
+      { timeout: ToolProcess.TIME_LIMIT },
     );
     // Only ever asked whether it is there: signal 0 is never delivered. The
     // one process this test signals is the gate it spawned, by its handle.
@@ -265,7 +295,10 @@ describe("the gate's runner", () => {
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
     expect(await exited).toBe(143);
-    expect(isThere()).toBe(false);
+    // The system may take a moment to remove a process that was killed, so
+    // this waits for that. One that ended by itself instead says so.
+    await vi.waitUntil(() => !isThere(), { timeout: ToolProcess.TIME_LIMIT });
+    expect(existsSync(endedFile)).toBe(false);
     expect(logDirectories()).toEqual([]);
   });
 });

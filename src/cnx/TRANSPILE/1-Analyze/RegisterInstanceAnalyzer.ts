@@ -63,7 +63,11 @@ class RegisterInstanceAnalyzer {
       ) {
         continue;
       }
-      const symbol = this.context.program.memberOf(scopePath, declaration.name);
+      const symbol = this.context.program.memberOf(
+        this.context.sourceFile,
+        scopePath,
+        declaration.name,
+      );
       if (symbol?.kind !== "register") {
         if (
           declaration.kind === "constructorDeclaration" &&
@@ -352,7 +356,7 @@ class RegisterInstanceAnalyzer {
     // the nearest TYPE wins: a scoped struct shadows a global register type,
     // a scoped variable or instance of the same name does not
     for (const [path, name] of candidates) {
-      const symbol = program.memberOf(path, name);
+      const symbol = program.memberOf(this.context.sourceFile, path, name);
       if (symbol === undefined || symbol === null) continue;
       if (symbol.kind === "register") {
         if (symbol.registerType === null) return true;

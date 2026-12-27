@@ -20,8 +20,8 @@ class ScopeUtils {
   /**
    * Create the global scope.
    *
-   * The global scope has an empty name and an empty `scopePath`, which together
-   * are what `isGlobalScope` identifies. It no longer points at itself: #1298
+   * The global scope has an empty name and an empty `scopePath`, and no other
+   * scope has either. It no longer points at itself: #1298
    * replaced the scope REFERENCE with a path, so the self-reference that made the
    * symbol graph cyclic -- and made `JsonCodec` recurse until the stack was
    * exhausted -- has nothing to be written into.
@@ -56,12 +56,10 @@ class ScopeUtils {
       // `Inner` inside `Outer` is `Outer__Inner` without any site knowing how
       // deep it sits.
       ...ScopeUtils.identityOf({ name, scopePath: parentPath }),
-      members: [],
       functions: [],
       variables: [],
-      memberVisibility: new Map(),
       // #1334: filled by ScopeCollector, one entry per declaring block.
-      declarationSites: new Set<string>(),
+      declarationSites: new Map(),
       sourceFile: "",
       span: UNSET_SOURCE_SPAN,
       sourceLanguage: ESourceLanguage.Cnx,
@@ -77,24 +75,10 @@ class ScopeUtils {
    * Is this scope path the global (file) scope?
    *
    * The one place `""` is read as "no enclosing scope", rather than the same
-   * comparison written at every call site. `null` used to be a second spelling of
-   * the same state -- every helper here guarded `if (!scope || isGlobalScope(scope))`
-   * -- and both now collapse into the empty path.
+   * comparison written at every call site.
    */
   static isGlobalScopePath(scopePath: string): boolean {
     return scopePath === "";
-  }
-
-  /**
-   * Is this scope the global scope?
-   *
-   * The global scope is the only scope with no name, so it is also the only one
-   * whose own path (`cnxScopedName`) is empty. This used to compare
-   * `parent === scope`, which is exactly the identity test that could not fire on
-   * a proxy chain (#1298).
-   */
-  static isGlobalScope(scope: IScopeSymbol): boolean {
-    return scope.name === "" && ScopeUtils.isGlobalScopePath(scope.scopePath);
   }
 
   /**

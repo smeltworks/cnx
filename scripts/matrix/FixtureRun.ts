@@ -13,7 +13,8 @@
  * demonstrably fired.
  *
  * #1402: the run is a files run over the fixture, as the harness's own CLI
- * transpile is (`transpileViaCli`, with the same include directory), so every
+ * transpile is (`transpileViaCli`, with the same include directory and the
+ * same environment), so every
  * `.cnx` file the fixture reaches is transpiled too and a rule firing in one
  * is recorded at that file. A source run transpiled the fixture alone and read
  * its includes for symbols only, so every site carried the fixture's own path.
@@ -26,6 +27,7 @@ import { join, resolve } from "node:path";
 import Transpiler from "../../src/cli/Transpiler";
 import TestUtils from "../test-utils";
 import type ToolchainProbes from "../../src/cli/ToolchainProbes";
+import TranspilerEnvironment from "../utils/TranspilerEnvironment";
 import IncludeHops from "./IncludeHops";
 import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import type IFixtureRun from "../types/IFixtureRun";
@@ -50,6 +52,7 @@ async function of(
 ): Promise<IFixtureRun | null> {
   const fixture = resolve(fixturePath);
   const outDir = scratchDir();
+  TranspilerEnvironment.enter();
   try {
     const source = readFileSync(fixture, "utf-8");
     const transpiler = new Transpiler(

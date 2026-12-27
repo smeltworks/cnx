@@ -1,4 +1,3 @@
-// test-transpile-only
 // Issue #895: Callback functions with pointer parameters
 // Tests that cnx functions assigned to C callback typedefs
 // generate the correct pointer signatures

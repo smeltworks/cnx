@@ -187,7 +187,7 @@ class ConflictDetector {
     }
     // Sorted through DeclarationSite, not `.sort()`: these keys end in a line
     // number, and a text sort orders `:10` ahead of `:3` (SonarCloud S2871).
-    const sites = [...scope.declarationSites]
+    const sites = [...scope.declarationSites.keys()]
       .sort(DeclarationSite.compare)
       .map(DeclarationSite.displaySite);
     // Indented: the CLI's error format treats an unindented line as a new

@@ -19,10 +19,17 @@
 import type IGccToolchain from "./types/IGccToolchain";
 import type ITargetDescription from "../types/ITargetDescription";
 
-/** A Cortex-M triple: `thumbv7em-none-eabi`, `thumbv6m-none-eabi`, ... */
-const CORTEX_M_TRIPLE = /^thumbv\d+[a-z]*-none-eabi$/;
+/** A Cortex-M triple: `thumbv7em-none-eabi`, `thumbv6m-none-eabi`, `thumbv8m.base-none-eabi`, ... */
+const CORTEX_M_TRIPLE = /^thumbv\d+[a-z]*(?:\.[a-z]+)*-none-eabi$/;
 
 class TargetToolchain {
+  /** The build machine's own GCC, which is the same whatever row describes it */
+  static readonly BUILD_MACHINE: IGccToolchain = {
+    driverPrefix: "",
+    archFlags: [],
+    cmsisCore: false,
+  };
+
   /**
    * The GCC toolchain for a target, or why there is none: the description
    * names no toolchain (an `esp32` row), or names an architecture no GCC
@@ -35,9 +42,7 @@ class TargetToolchain {
     description: ITargetDescription,
     isBuildMachine: boolean,
   ): IGccToolchain | string {
-    if (isBuildMachine) {
-      return { driverPrefix: "", archFlags: [], cmsisCore: false };
-    }
+    if (isBuildMachine) return TargetToolchain.BUILD_MACHINE;
     const triple = description.toolchain_triple;
     const cpu = description.toolchain_cpu;
     if (triple === undefined || cpu === undefined) {

@@ -5,7 +5,6 @@
 
 #include "callback-pointer.test.h"
 
-// test-transpile-only
 // Issue #895: Callback functions with pointer parameters
 // Tests that cnx functions assigned to C callback typedefs
 // generate the correct pointer signatures
@@ -18,7 +17,7 @@
 // The typedef expects: void (*)(widget_t *, const rect_t *, uint8_t *)
 // So all params should be pointers, not values
 void my_flush(widget_t* w, const rect_t* area, uint8_t* buf) {
-    widget_flush_was_called = true;
+    widget_flush_was_called = !false;
     widget_flush_area_x = area->x;
     widget_flush_area_y = area->y;
     widget_flush_buf_first_byte = (*buf);

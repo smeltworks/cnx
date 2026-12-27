@@ -24,6 +24,14 @@ const table = (): SymbolTable => {
     ["CByte", "uint8_t", { isConst: true }],
     ["Handler", "uint8_t (*)(int32_t)", {}],
     ["Row", "uint8_t", { arrayDimensions: [4] }],
+    ["Rows", "Row", { arrayDimensions: [2] }],
+    ["ConstRow", "uint8_t", { arrayDimensions: [4], isConst: true }],
+    ["Names", "char*", { arrayDimensions: [2], isConst: true }],
+    ["RowRef", "Row *", {}],
+    ["Pairs", "struct { int x; }", { arrayDimensions: [2] }],
+    ["FixedText", "char*", { isConst: true, isConstPointer: true }],
+    ["Mode", "enum {MODE_OFF,MODE_ON}", {}],
+    ["ModeAlias", "Mode", {}],
     ["loop_a", "loop_b", {}],
     ["loop_b", "loop_a", {}],
   ] as const) {
@@ -145,6 +153,58 @@ describe("CTypeIdentity.parse", () => {
   });
 });
 
+// #1609: a struct with no name is its text, whose `*` and `const` are its
+// members'
+describe("CTypeIdentity on a struct with no name", () => {
+  const unnamed = "struct { const char *name; }";
+  const other = "struct { const char *label; }";
+
+  /** The context, its table holding the members each struct was recorded with */
+  const withMembers = (): ICTypeContext => {
+    const base = context(false);
+    const symbolTable = table();
+    symbolTable.addStructField(
+      unnamed,
+      "name",
+      "char*",
+      undefined,
+      undefined,
+      "h.h",
+    );
+    symbolTable.addStructField(
+      other,
+      "label",
+      "char*",
+      undefined,
+      undefined,
+      "h.h",
+    );
+    return { ...base, symbolTable };
+  };
+
+  it("reads only the pointers and qualifiers written outside it", () => {
+    expect(parsed(`const ${unnamed} *`)).toEqual({
+      base: unnamed,
+      indirection: "*",
+      levels: [level(true), level()],
+    });
+  });
+
+  it.each([
+    ["itself", unnamed, "match"],
+    ["another", other, "mismatch"],
+    ["a named one", "Sample", "mismatch"],
+  ])("compares it with %s", (_what, type, match) => {
+    expect(
+      CTypeIdentity.same(
+        parsed(`${unnamed}*`),
+        parsed(`${type}*`),
+        withMembers(),
+      ),
+    ).toBe(match);
+  });
+});
+
 describe("CTypeIdentity.same", () => {
   it.each([
     ["the same spelling", "int32_t", "int32_t", "match"],
@@ -183,6 +243,15 @@ describe("CTypeIdentity.same", () => {
       "const Sample**",
       "mismatch",
     ],
+    [
+      "a typedef's own const pointer",
+      "FixedText*",
+      "const char*const*",
+      "match",
+    ],
+    ["a typedef's own const pointer", "FixedText*", "const char**", "mismatch"],
+    ["an unnamed enum and its alias", "Mode*", "ModeAlias*", "match"],
+    ["an unnamed enum and an integer", "Mode*", "uint8_t*", "mismatch"],
     ["a struct and its tag", "struct Sample", "Sample", "match"],
     ["bool and _Bool", "bool", "_Bool", "match"],
     ["a name no header declares", "time_t", "int64_t", "unknown"],
@@ -205,6 +274,51 @@ describe("CTypeIdentity.same", () => {
     ).toMatchObject({
       base: "loop_a",
     });
+  });
+});
+
+describe("CTypeIdentity.isRead", () => {
+  it.each([
+    ["CByte", true],
+    ["SampleRef", true],
+    ["Mode", true],
+    ["Row", false],
+    ["Handler", false],
+    ["time_t", false],
+  ])("%s: %s", (type, isRead) => {
+    expect(CTypeIdentity.isRead(type, context(false))).toBe(isRead);
+  });
+});
+
+describe("CTypeIdentity.asParameter", () => {
+  /** The type, with each pointer level's const, the pointee's first */
+  const read = (type: string, isConst = false) => {
+    const taken = CTypeIdentity.asParameter(type, isConst, table());
+    return [
+      `${taken.base}${taken.indirection}`,
+      taken.levels.map((level) => level.isConst),
+    ];
+  };
+
+  // An array's `const` is its elements' (C11 6.7.3p9), a pointer's its own
+  it.each([
+    ["a value", "CByte", false, ["uint8_t", [true]]],
+    ["a pointer", "SampleRef", false, ["Sample*", [false, false]]],
+    ["a const pointer", "SampleRef", true, ["Sample*", [false, true]]],
+    ["an array", "Row", false, ["uint8_t*", [false, false]]],
+    ["a const array", "Row", true, ["uint8_t*", [true, false]]],
+    ["an array of const", "ConstRow", false, ["uint8_t*", [true, false]]],
+    ["an array of arrays", "Rows", false, ["uint8_t*", [false, false]]],
+    ["a pointer to an array", "Row*", false, ["uint8_t*", [false, false]]],
+    ["a pointer to a const array", "Row*", true, ["uint8_t*", [true, false]]],
+    ["a type nothing declares", "time_t*", false, ["time_t*", [false, false]]],
+    ["a pointer to a function", "Handler", false, ["Handler", [false]]],
+  ])("reads %s, %s, const %s", (_case, type, isConst, taken) => {
+    expect(read(type, isConst)).toEqual(taken);
+  });
+
+  it("ends a typedef cycle at the name it saw twice", () => {
+    expect(read("loop_a")).toEqual(["loop_a", [false]]);
   });
 });
 
@@ -345,7 +459,137 @@ describe("CTypeIdentity.sameFunctionType", () => {
       "(Row ids[2])",
       "void",
       "(uint8_t ids[2][4])",
+      "match",
+    ],
+    [
+      "an array of an array typedef of another size",
+      "void",
+      "(Row ids[2])",
+      "void",
+      "(uint8_t ids[2][6])",
+      "mismatch",
+    ],
+    // C reads an array typedef as the pointer it adjusts the parameter to
+    ["an array typedef", "void", "(Row row)", "void", "(uint8_t*)", "match"],
+    [
+      "an array typedef's own const",
+      "void",
+      "(Row row)",
+      "void",
+      "(const uint8_t*)",
+      "mismatch",
+    ],
+    [
+      "a const on an array typedef's name",
+      "void",
+      "(const Row row)",
+      "void",
+      "(const uint8_t*)",
+      "match",
+    ],
+    [
+      "one array typedef, const and not",
+      "void",
+      "(const Row row)",
+      "void",
+      "(Row row)",
+      "mismatch",
+    ],
+    [
+      "a volatile on an array typedef's name",
+      "void",
+      "(volatile Row row)",
+      "void",
+      "(volatile uint8_t*)",
+      "match",
+    ],
+    [
+      "one array typedef, volatile and not",
+      "void",
+      "(volatile Row row)",
+      "void",
+      "(Row row)",
+      "mismatch",
+    ],
+    [
+      "one value typedef, volatile and not",
+      "void",
+      "(volatile time_t at)",
+      "void",
+      "(time_t at)",
+      "match",
+    ],
+    [
+      "one value typedef, const and not",
+      "void",
+      "(const time_t at)",
+      "void",
+      "(time_t at)",
+      "match",
+    ],
+    [
+      "an array typedef of arrays",
+      "void",
+      "(Rows grid)",
+      "void",
+      "(uint8_t grid[2][4])",
+      "match",
+    ],
+    [
+      "an array typedef of arrays and its element",
+      "void",
+      "(Rows grid)",
+      "void",
+      "(uint8_t*)",
+      "mismatch",
+    ],
+    [
+      "a pointer to an array typedef",
+      "void",
+      "(RowRef row)",
+      "void",
+      "(uint8_t (*row)[4])",
+      "match",
+    ],
+    [
+      "an array typedef of pointers",
+      "void",
+      "(Names names)",
+      "void",
+      "(const char**)",
+      "match",
+    ],
+    [
+      "an array typedef of pointers and const slots",
+      "void",
+      "(Names names)",
+      "void",
+      "(const char* const*)",
+      "mismatch",
+    ],
+    [
+      "an array typedef under two pointers",
+      "void",
+      "(Row** rows)",
+      "void",
+      "(uint8_t*)",
       "unknown",
+    ],
+    [
+      "an array typedef of a struct with no name",
+      "void",
+      "(Pairs pairs)",
+      "void",
+      "(uint8_t*)",
+      "unknown",
+    ],
+    [
+      "a row sized by a name, and another element",
+      "void",
+      "(uint8_t grid[4][ROW])",
+      "void",
+      "(char grid[4][8])",
+      "mismatch",
     ],
     [
       "a pointer to a function, spelled two ways",

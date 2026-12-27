@@ -117,6 +117,7 @@ describe("AtomicGenerator", () => {
         form: "ldrex-strex",
         operandCType: access.cType,
         exclusive: ExclusiveAccess.of(access),
+        whole: false,
       };
     };
     it("generates LDREX/STREX loop for u32", () => {
@@ -298,6 +299,7 @@ describe("AtomicGenerator", () => {
         form,
         operandCType,
         exclusive: form === "ldrex-strex" ? ExclusiveAccess.of(access) : null,
+        whole: false,
       };
     };
     const rmw = (typeName: string, form: TAtomicForm) =>
@@ -397,5 +399,80 @@ describe("AtomicGenerator", () => {
         "/* ADR-049 / Issue #1789: atomic read-modify-write as a compare-exchange retry loop,",
       );
     });
+  });
+});
+
+// ADR-049 Q2/Q4 (#1414): a load and a plain store wider than the word
+describe("AtomicGenerator: wide loads and stores (#1414)", () => {
+  const WIDE = {
+    typeName: "u64",
+    cType: "uint64_t",
+    bits: 64,
+    operandCType: "uint64_t",
+    exclusive: null,
+  } as const;
+  const store = (form: TAtomicForm, whole: boolean) =>
+    atomicGenerators.generateAtomicStore(
+      "ticks",
+      "42ULL",
+      { ...WIDE, form, whole },
+      (_read, value) => value,
+    ).code;
+
+  it("masks a whole store and says why", () => {
+    const code = store("interrupt-mask", true);
+    expect(code).toContain(
+      "/* ADR-049 / Issue #1414: an atomic value wider than the target's word is stored with interrupts masked",
+    );
+    expect(code).toContain("ticks = 42ULL;");
+  });
+
+  it("keeps a masked bit write's region unannotated", () => {
+    expect(store("interrupt-mask", false)).not.toContain("Issue #1414");
+  });
+
+  it("names a whole store's compare-exchange loop a store, through libatomic", () => {
+    const code = store("compare-exchange-libatomic", true);
+    expect(code).toContain(
+      "/* ADR-049 / Issue #1414: atomic store of a value wider than the target's word, as a compare-exchange retry loop,",
+    );
+    expect(code).toContain("calls libatomic's __atomic_*_N");
+    expect(code).toContain("__new = __operand;");
+  });
+
+  it("reads through a masked helper where the target masks", () => {
+    const lines = atomicGenerators.generateAtomicLoadHelper({
+      helper: "cnx_atomic_load_uint64_t",
+      cType: "uint64_t",
+      masked: true,
+      follows: null,
+    });
+    const code = lines.join("\n");
+    expect(code).toContain(
+      "static inline uint64_t cnx_atomic_load_uint64_t(const volatile uint64_t *p) {",
+    );
+    const disabled = code.indexOf("__cnx_disable_irq();");
+    const read = code.indexOf("v = *p;");
+    const restored = code.indexOf("__cnx_set_PRIMASK(__primask);");
+    expect(disabled).toBeGreaterThan(0);
+    expect(read).toBeGreaterThan(disabled);
+    expect(restored).toBeGreaterThan(read);
+    expect(code).not.toContain("__atomic_load");
+  });
+
+  it("reads through __atomic_load where the target cannot mask", () => {
+    const code = atomicGenerators
+      .generateAtomicLoadHelper({
+        helper: "cnx_atomic_load_double",
+        cType: "double",
+        masked: false,
+        follows: null,
+      })
+      .join("\n");
+    expect(code).toContain("__atomic_load(p, &v, __ATOMIC_SEQ_CST);");
+    expect(code).toContain("MISRA C:2012 Rule 1.2");
+    expect(code).not.toContain("__cnx_disable_irq");
+    // Not the read-modify-write's libatomic phrase, which records that row
+    expect(code).not.toContain("__atomic_*_N");
   });
 });

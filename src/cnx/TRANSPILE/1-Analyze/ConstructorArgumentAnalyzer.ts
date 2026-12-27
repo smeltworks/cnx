@@ -106,7 +106,7 @@ class ConstructorArgumentAnalyzer {
       if (
         declaration.kind === "constructorDeclaration" &&
         RegisterInstance.inScope(
-          this.context.program,
+          this.context,
           member.scope,
           declaration.name,
         ) !== null

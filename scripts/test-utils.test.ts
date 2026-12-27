@@ -8,6 +8,7 @@
 import { mkdtempSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { tmpdir } from "node:os";
+import NodeFileSystem from "../src/cnx/PARSE/1-Discover/NodeFileSystem";
 import TestUtils from "./test-utils";
 import TargetMatrix from "./TargetMatrix";
 
@@ -16,6 +17,11 @@ import ITools from "./types/ITools";
 import ITestResult from "./types/ITestResult";
 import IValidationResult from "./types/IValidationResult";
 import TestMarkers from "./TestMarkers";
+import type TTestMode from "./types/TTestMode";
+import SourceModule from "./utils/SourceModule";
+import TargetToolchain from "../src/cnx/utils/TargetToolchain";
+
+const matrix = new TargetMatrix(NodeFileSystem.instance);
 
 describe("test-utils exports", () => {
   it("should export ITools interface", () => {
@@ -26,6 +32,7 @@ describe("test-utils exports", () => {
     // wrong for as long as `scripts/` sat outside tsconfig's `include` (#1489).
     const tools: ITools = {
       gcc: true,
+      matrix,
     };
     expect(tools.gcc).toBe(true);
   });
@@ -168,267 +175,16 @@ describe("hasNoWarningsMarker", () => {
   });
 });
 
-describe("TestUtils.requiresCpp14", () => {
-  let tempDir: string;
-
-  beforeEach(() => {
-    tempDir = mkdtempSync(join(tmpdir(), "cnx-cpp14-"));
-  });
-
-  afterEach(() => {
-    rmSync(tempDir, { recursive: true, force: true });
-  });
-
-  it("should be a function", () => {
-    expect(typeof TestUtils.requiresCpp14).toBe("function");
-  });
-
-  it("should detect C++ class keyword in included header", () => {
-    const headerContent = `#ifndef TEST_H\n#define TEST_H\nclass MyClass {\npublic:\n    int value;\n};\n#endif\n`;
-    writeFileSync(join(tempDir, "test.h"), headerContent);
-    const cContent = `#include "test.h"\nint main(void) { return 0; }\n`;
-    const cFile = join(tempDir, "test.c");
-    writeFileSync(cFile, cContent);
-    expect(TestUtils.requiresCpp14(cFile)).toBe(true);
-  });
-
-  it("should detect namespace keyword in included header", () => {
-    const headerContent = `namespace utils {\n    void helper();\n}\n`;
-    writeFileSync(join(tempDir, "test.h"), headerContent);
-    const cContent = `#include "test.h"\nint main(void) { return 0; }\n`;
-    const cFile = join(tempDir, "test.c");
-    writeFileSync(cFile, cContent);
-    expect(TestUtils.requiresCpp14(cFile)).toBe(true);
-  });
-
-  it("should detect access specifiers in included header", () => {
-    const headerContent = `struct Foo {\npublic:\n    int x;\n};\n`;
-    writeFileSync(join(tempDir, "test.h"), headerContent);
-    const cContent = `#include "test.h"\nint main(void) { return 0; }\n`;
-    const cFile = join(tempDir, "test.c");
-    writeFileSync(cFile, cContent);
-    expect(TestUtils.requiresCpp14(cFile)).toBe(true);
-  });
-
-  it("should detect typed enum in included header", () => {
-    const headerContent = `enum Color : uint8_t { RED, GREEN, BLUE };\n`;
-    writeFileSync(join(tempDir, "test.h"), headerContent);
-    const cContent = `#include "test.h"\nint main(void) { return 0; }\n`;
-    const cFile = join(tempDir, "test.c");
-    writeFileSync(cFile, cContent);
-    expect(TestUtils.requiresCpp14(cFile)).toBe(true);
-  });
-
-  it("should detect template declaration in included header", () => {
-    const headerContent = `template<typename T>\nT max(T a, T b) { return a > b ? a : b; }\n`;
-    writeFileSync(join(tempDir, "test.h"), headerContent);
-    const cContent = `#include "test.h"\nint main(void) { return 0; }\n`;
-    const cFile = join(tempDir, "test.c");
-    writeFileSync(cFile, cContent);
-    expect(TestUtils.requiresCpp14(cFile)).toBe(true);
-  });
-
-  it("should return false for plain C header", () => {
-    const headerContent = `#ifndef TEST_H\n#define TEST_H\ntypedef struct { int x; int y; } Point;\n#endif\n`;
-    writeFileSync(join(tempDir, "test.h"), headerContent);
-    const cContent = `#include "test.h"\nint main(void) { return 0; }\n`;
-    const cFile = join(tempDir, "test.c");
-    writeFileSync(cFile, cContent);
-    expect(TestUtils.requiresCpp14(cFile)).toBe(false);
-  });
-
-  it("should detect C++ features in inline code without headers", () => {
-    const cContent = `static_cast<int>(x);\n`;
-    const cFile = join(tempDir, "test.c");
-    writeFileSync(cFile, cContent);
-    expect(TestUtils.requiresCpp14(cFile)).toBe(true);
-  });
-
-  it("should return false when file does not exist", () => {
-    expect(TestUtils.requiresCpp14(join(tempDir, "nonexistent.c"))).toBe(false);
-  });
-});
-
-describe("TestUtils.hasCppFeatures", () => {
-  // Issue #267: C++ casts
-  describe("C++ casts", () => {
-    it("should detect static_cast", () => {
-      expect(TestUtils.hasCppFeatures("static_cast<int>(x)")).toBe(true);
-    });
-
-    it("should detect reinterpret_cast", () => {
-      expect(TestUtils.hasCppFeatures("reinterpret_cast<char*>(p)")).toBe(true);
-    });
-
-    it("should detect const_cast", () => {
-      expect(TestUtils.hasCppFeatures("const_cast<int*>(p)")).toBe(true);
-    });
-
-    it("should detect dynamic_cast", () => {
-      expect(TestUtils.hasCppFeatures("dynamic_cast<Derived*>(base)")).toBe(
-        true,
-      );
-    });
-  });
-
-  // Issue #291: C++ template types
-  describe("C++ template types", () => {
-    it("should detect template types", () => {
-      expect(TestUtils.hasCppFeatures("vector<int> v;")).toBe(true);
-    });
-
-    it("should detect nested templates", () => {
-      expect(TestUtils.hasCppFeatures("map<string, int> m;")).toBe(true);
-    });
-
-    it("should NOT detect string<N> (cnx bounded string)", () => {
-      expect(TestUtils.hasCppFeatures("string<64> name;")).toBe(false);
-    });
-
-    it("should NOT detect comparison operators", () => {
-      expect(TestUtils.hasCppFeatures("if (x < y) { }")).toBe(false);
-    });
-  });
-
-  // Issue #322: Scope resolution operator
-  describe("scope resolution operator", () => {
-    it("should detect namespace access", () => {
-      expect(TestUtils.hasCppFeatures("std::cout << x;")).toBe(true);
-    });
-
-    it("should detect static method calls", () => {
-      expect(TestUtils.hasCppFeatures("MyClass::staticMethod();")).toBe(true);
-    });
-  });
-
-  // Issue #375: C++ constructor syntax
-  describe("C++ constructor syntax", () => {
-    it("should detect single-arg constructor", () => {
-      expect(
-        TestUtils.hasCppFeatures("Adafruit_MAX31856 thermocouple(pin);"),
-      ).toBe(true);
-    });
-
-    it("should detect multi-arg constructor", () => {
-      expect(TestUtils.hasCppFeatures("MyClass obj(arg1, arg2, arg3);")).toBe(
-        true,
-      );
-    });
-
-    it("should detect constructor at start of line with indent", () => {
-      expect(TestUtils.hasCppFeatures("    SomeClass instance(value);")).toBe(
-        true,
-      );
-    });
-
-    // Regression tests - these should NOT be detected as constructors
-    it("should NOT detect return statements as constructors", () => {
-      expect(TestUtils.hasCppFeatures("return strlen(s);")).toBe(false);
-    });
-
-    it("should NOT detect return with function call", () => {
-      expect(TestUtils.hasCppFeatures("    return getValue(x);")).toBe(false);
-    });
-
-    it("should NOT detect if statements", () => {
-      expect(TestUtils.hasCppFeatures("if (condition) { }")).toBe(false);
-    });
-
-    it("should NOT detect while loops", () => {
-      expect(TestUtils.hasCppFeatures("while (running) { }")).toBe(false);
-    });
-
-    it("should NOT detect for loops", () => {
-      expect(TestUtils.hasCppFeatures("for (i) { }")).toBe(false);
-    });
-
-    it("should NOT detect switch statements", () => {
-      expect(TestUtils.hasCppFeatures("switch (x) { }")).toBe(false);
-    });
-
-    it("should NOT detect sizeof expressions", () => {
-      expect(TestUtils.hasCppFeatures("sizeof (int);")).toBe(false);
-    });
-
-    it("should NOT detect standalone function calls", () => {
-      // Function calls don't have a type before them
-      expect(TestUtils.hasCppFeatures("printf(msg);")).toBe(false);
-    });
-  });
-
-  // Function prototypes should not trigger C++ detection
-  describe("function prototypes", () => {
-    it("should NOT detect void function prototype", () => {
-      expect(TestUtils.hasCppFeatures("void foo(int x);")).toBe(false);
-    });
-
-    it("should NOT detect int function prototype", () => {
-      expect(TestUtils.hasCppFeatures("int getValue(void);")).toBe(false);
-    });
-
-    it("should NOT detect uint32_t function prototype", () => {
-      expect(TestUtils.hasCppFeatures("uint32_t getCount(void);")).toBe(false);
-    });
-
-    it("should NOT detect bool function prototype", () => {
-      expect(TestUtils.hasCppFeatures("bool isReady(void);")).toBe(false);
-    });
-
-    it("should NOT detect static function prototype", () => {
-      expect(TestUtils.hasCppFeatures("static init(void);")).toBe(false);
-    });
-
-    it("should NOT detect enum return type prototype", () => {
-      expect(TestUtils.hasCppFeatures("enum getState(void);")).toBe(false);
-    });
-
-    it("should NOT detect struct return type prototype", () => {
-      expect(TestUtils.hasCppFeatures("struct getConfig(void);")).toBe(false);
-    });
-
-    it("should NOT detect custom type return with typed args", () => {
-      expect(TestUtils.hasCppFeatures("Motor_EMode Motor_getMode(void);")).toBe(
-        false,
-      );
-    });
-
-    it("should NOT detect custom type return with const param", () => {
-      expect(
-        TestUtils.hasCppFeatures(
-          "void DeviceManager_configure(const DeviceConfig* newConfig);",
-        ),
-      ).toBe(false);
-    });
-  });
-
-  // Plain C code should not trigger C++ detection
-  describe("plain C code", () => {
-    it("should NOT detect plain C functions", () => {
-      expect(TestUtils.hasCppFeatures("int main(void) { return 0; }")).toBe(
-        false,
-      );
-    });
-
-    it("should NOT detect C variable declarations", () => {
-      expect(TestUtils.hasCppFeatures("int x = 5;")).toBe(false);
-    });
-
-    it("should NOT detect C array declarations", () => {
-      expect(TestUtils.hasCppFeatures("char buffer[64];")).toBe(false);
-    });
-  });
-});
-
-describe("getExecutablePath", () => {
+describe("getOutputPath", () => {
   it("should return a path in the temp directory", () => {
-    const result = TestUtils.getExecutablePath("/path/to/test.test.cnx");
+    const result = TestUtils.getOutputPath("/path/to/test.test.cnx");
     expect(result).toContain("cnx-test-");
     expect(result).toContain("test");
   });
 
   it("should generate unique paths for the same input", () => {
-    const path1 = TestUtils.getExecutablePath("/path/to/test.test.cnx");
-    const path2 = TestUtils.getExecutablePath("/path/to/test.test.cnx");
+    const path1 = TestUtils.getOutputPath("/path/to/test.test.cnx");
+    const path2 = TestUtils.getOutputPath("/path/to/test.test.cnx");
     expect(path1).not.toBe(path2);
   });
 });
@@ -509,7 +265,7 @@ extern uint32_t WRONG_VAR_NAME;
 
     // Run the test - it should FAIL due to header mismatch
     // runTest(cnxFile, updateMode, tools, rootDir)
-    const tools: ITools = { gcc: false }; // Skip GCC for speed
+    const tools: ITools = { gcc: false, matrix }; // Skip GCC for speed
     const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
 
     // The test MUST fail with header mismatch. The message now also names the
@@ -539,7 +295,7 @@ extern uint32_t WRONG_VAR_NAME;
       '// test-c-only\n#include "thing.hpp"\n\nu32 main() { return 0; }\n',
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
 
     expect(result.passed).toBe(false);
@@ -597,7 +353,7 @@ extern const uint32_t goodVar;
 
     // Run the test - it should PASS
     // runTest(cnxFile, updateMode, tools, rootDir)
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, false, tools, tempDir);
 
     expect(result.passed).toBe(true);
@@ -746,7 +502,7 @@ describe("runTest on a fixture whose run writes no header", () => {
   // the header files an older run would have left.
   let tempDir: string;
   let cnxFile: string;
-  const tools: ITools = { gcc: false };
+  const tools: ITools = { gcc: false, matrix };
   const staleHeader =
     "#ifndef STALE_H\n#define STALE_H\nextern int x;\n#endif\n";
 
@@ -854,7 +610,7 @@ describe("runTest on a run that writes no header for a dependency", () => {
   // back whatever dep.h held before the run, and does not report dep.h.
   let tempDir: string;
   let cnxFile: string;
-  const tools: ITools = { gcc: false };
+  const tools: ITools = { gcc: false, matrix };
 
   beforeEach(async () => {
     tempDir = mkdtempSync(join(tmpdir(), "cnx-no-dependency-header-"));
@@ -1021,7 +777,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(result.passed).toBe(false);
@@ -1040,7 +796,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(existsSync(expectedErrorFile)).toBe(true);
@@ -1061,7 +817,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(existsSync(join(tempDir, "lost.expected.c"))).toBe(true);
@@ -1084,7 +840,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
       "1:0 E0001 a diagnostic this fixture exists to assert\n",
     );
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const first = await TestUtils.runTest(cnxFile, true, tools, tempDir);
     const second = await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
@@ -1104,7 +860,7 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
     const expectedErrorFile = join(tempDir, "kept.expected.error");
     writeFileSync(expectedErrorFile, "0:0 stale text to be refreshed\n");
 
-    const tools: ITools = { gcc: false };
+    const tools: ITools = { gcc: false, matrix };
     const result = await TestUtils.runTest(cnxFile, true, tools, tempDir);
 
     expect(result.passed).toBe(true);
@@ -1114,87 +870,170 @@ describe("runTest on an error fixture that stopped erroring (#1316)", () => {
 });
 
 /**
- * Issue #1557: the no-warnings check ran in C mode only, and chose its compiler
- * by sniffing the translation unit's contents while the harness already knew the
- * mode. Two derivations of one fact -- the ordinary compile at the mode-aware
- * site treats `mode === "cpp"` as authoritative and falls back to sniffing, the
- * no-warnings compile sniffed and ignored the mode entirely.
+ * The mode of a run decides which language its output is compiled as (#1557).
  *
- * Measured before the fix: 11 of the 17 marker-carrying fixtures generate a
- * `.cpp` that trips none of the sniffer's patterns, so each would have been
- * handed to `gcc -std=c99` -- which rejects the option outright for a C++ file.
+ * In C mode the harness also looked into the text of a generated `.c`, and took
+ * it for C++ when it found something like a cast, a template or a reference.
+ * That guess was wrong both ways. The CLI is told `--no-cpp`, so whatever it
+ * writes there has to be C, and a compile as C++ hid that it was not. And plain
+ * C with `_tmp<N>` in a comment, or with `(a & b)`, was held to C++.
  */
-describe("getCompilerConfig is the one language decision (#1557)", () => {
+describe("a C run's output is compiled as C, whatever its text looks like", () => {
   let tempDir: string;
 
   beforeEach(() => {
-    tempDir = mkdtempSync(join(tmpdir(), "cnx-1557-"));
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-c-mode-"));
   });
 
   afterEach(() => {
     rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it("is what the no-warnings compile asks, rather than sniffing itself", () => {
-    // This used to assert only that the function EXISTS, which passes unchanged
-    // if both compile sites revert to their own inline
-    // `mode === "cpp" || requiresCpp14(...)` -- the state this fix exists to
-    // end. A guard that cannot fail on the property its name claims is
-    // decoration; assert the call instead.
-    const spy = vi.spyOn(TestUtils, "getCompilerConfig");
-    const tuFile = join(tempDir, "plain.test.c");
-    writeFileSync(tuFile, "int main(void) { return 0; }\n");
-
-    TestUtils.compileTranslationUnit(
+  const compile = (source: string, strict: boolean): IValidationResult => {
+    const tuFile = join(tempDir, "unit.test.c");
+    writeFileSync(tuFile, source);
+    return TestUtils.compileTranslationUnit(
       tuFile,
-      dirname(tuFile),
+      tempDir,
       tempDir,
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
+      strict,
+    );
+  };
+
+  it.each([true, false])(
+    "fails when a header it includes is not C (strict: %s)",
+    (strict) => {
+      writeFileSync(
+        join(tempDir, "level.h"),
+        "static inline int level(void) { return static_cast<int>(3); }\n",
+      );
+      const result = compile(
+        '#include "level.h"\nint main(void) { return level() - 3; }\n',
+        strict,
+      );
+      expect(result.valid).toBe(false);
+      expect(result.message).toContain("static_cast");
+    },
+  );
+
+  it.each([
+    ["a comment that reads like a template", "/* kept in _tmp<N> */\n", "1"],
+    ["a bitwise and that reads like a reference", "", "(mask & bits)"],
+  ])("passes plain C that C++ rejects, with %s", (_what, comment, value) => {
+    // No C++: it converts no `void *` by itself
+    const result = compile(
+      `${comment}#include <stdlib.h>
+int main(void) {
+    int mask = 3;
+    int bits = 5;
+    int *cell = malloc(sizeof *cell);
+    int wrong = cell == NULL || ${value} != 1 || mask > bits;
+    free(cell);
+    return wrong;
+}
+`,
       true,
     );
+    expect(result).toEqual({ valid: true });
+  });
+});
 
-    expect(spy).toHaveBeenCalledWith("c", tuFile);
-    spy.mockRestore();
+/**
+ * GCC by itself reads a later standard than the one that generated code is
+ * written to, and its own extensions with it. A compile like that passes code
+ * that a C99 or a C++14 compiler refuses.
+ */
+describe("a run's output is compiled to the standard of its language", () => {
+  let tempDir: string;
+
+  beforeEach(() => {
+    tempDir = mkdtempSync(join(tmpdir(), "cnx-standard-"));
   });
 
-  it("treats cpp mode as authoritative when the file sniffs as C", () => {
-    // Function overloading: valid C++, invalid C99, and trips none of the
-    // sniffer's patterns (no ::, no casts, no templates, no reference params).
-    const tuFile = join(tempDir, "overload.test.cpp");
-    writeFileSync(
+  afterEach(() => {
+    rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  const compile = (mode: TTestMode, source: string): IValidationResult => {
+    const tuFile = join(tempDir, `unit.test.${mode}`);
+    writeFileSync(tuFile, source);
+    return TestUtils.compileTranslationUnit(
       tuFile,
-      "int twice(int value) { return value * 2; }\n" +
-        "long twice(long value) { return value * 2L; }\n" +
-        "int main(void) { return twice(1) == 2 ? 0 : 1; }\n",
+      tempDir,
+      tempDir,
+      mode,
+      TargetToolchain.BUILD_MACHINE,
+      false,
     );
+  };
 
-    expect(TestUtils.requiresCpp14(tuFile)).toBe(false);
-    expect(TestUtils.getCompilerConfig("cpp", tuFile)).toEqual({
-      compiler: "g++",
-      stdFlag: "-std=c++14",
-    });
+  it.each([
+    ["c", { compiler: "gcc", stdFlag: "-std=c99" }],
+    ["cpp", { compiler: "g++", stdFlag: "-std=c++14" }],
+  ] as const)("has one compiler and one standard for %s", (mode, config) => {
+    expect(TestUtils.getCompilerConfig(mode)).toEqual(config);
   });
 
-  it("falls back to sniffing in c mode, so C++ interop keeps its g++", () => {
-    const tuFile = join(tempDir, "interop.test.c");
-    writeFileSync(tuFile, "int value = static_cast<int>(0);\n");
+  // The compiler's own macros say what it was told to read
+  it.each([
+    ["c", "__STDC_VERSION__ != 199901L"],
+    ["cpp", "__cplusplus != 201402L"],
+  ] as const)(
+    "compiles a .%s file with it, and without extensions",
+    (mode, differs) => {
+      const result = compile(
+        mode,
+        `#if ${differs} || !defined(__STRICT_ANSI__)
+#error "not the standard of the language"
+#endif
+int unit;
+`,
+      );
+      expect(result).toEqual({ valid: true });
+    },
+  );
 
-    expect(TestUtils.getCompilerConfig("c", tuFile)).toEqual({
-      compiler: "g++",
-      stdFlag: "-std=c++14",
-    });
+  // #1610: the flag for it goes to `g++` alone
+  it("refuses C++ that writes a null pointer as 0", () => {
+    const result = compile("cpp", "int *cell = 0;\n");
+    expect(result.valid).toBe(false);
+    expect(result.message).toContain("zero-as-null-pointer-constant");
   });
 
-  it("chooses gcc for a plain C translation unit in c mode", () => {
-    const tuFile = join(tempDir, "plain.test.c");
-    writeFileSync(tuFile, "int main(void) { return 0; }\n");
-
-    expect(TestUtils.getCompilerConfig("c", tuFile)).toEqual({
-      compiler: "gcc",
-      stdFlag: "-std=c99",
-    });
-  });
+  // A program is built once more to run it, and returns what it was built as
+  it("builds the program that it runs with it too", async () => {
+    writeFileSync(
+      join(tempDir, "standard.h"),
+      `#include <stdint.h>
+#if defined(__STRICT_ANSI__) && (__STDC_VERSION__ == 199901L || __cplusplus == 201402L)
+static inline uint32_t differs(void) { return 0U; }
+#else
+static inline uint32_t differs(void) { return 1U; }
+#endif
+`,
+    );
+    const cnxFile = join(tempDir, "asks.test.cnx");
+    writeFileSync(
+      cnxFile,
+      `#pragma target host
+// test-execution
+#include "standard.h"
+u32 main() {
+    u32 result <- differs();
+    return result;
+}
+`,
+    );
+    const result = await TestUtils.runTest(
+      cnxFile,
+      true,
+      { gcc: true, matrix },
+      SourceModule.rootDir,
+    );
+    expect(result.passed, result.message).toBe(true);
+  }, 60000);
 });
 
 describe("no-warnings check honours the harness mode (#1557)", () => {
@@ -1222,7 +1061,7 @@ describe("no-warnings check honours the harness mode (#1557)", () => {
       dirname(tuFile),
       tempDir,
       "cpp",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -1249,7 +1088,7 @@ describe("no-warnings check honours the harness mode (#1557)", () => {
       dirname(tuFile),
       tempDir,
       "cpp",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       true,
     );
 
@@ -1285,7 +1124,7 @@ describe("no-warnings check reports an unused local (#1791)", () => {
       dirname(tuFile),
       tempDir,
       "c",
-      TargetMatrix.hostToolchain(),
+      TargetToolchain.BUILD_MACHINE,
       strict,
     );
   };

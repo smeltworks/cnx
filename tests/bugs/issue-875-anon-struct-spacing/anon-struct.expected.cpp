@@ -8,7 +8,6 @@
 #include "anon-struct.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Issue #875: Anonymous struct compound literal missing spaces between tokens
 // When initializing an anonymous struct field, the transpiler concatenates
 // tokens without spaces: "unsignedintflag_a" instead of "unsigned int flag_a"

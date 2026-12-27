@@ -6,12 +6,12 @@ import type IFrameworkCalls from "./IFrameworkCalls";
 import type IFrameworkDefinition from "./IFrameworkDefinition";
 
 /**
- * The run's facts the passes after 1.2 read: 1.1's anchor and settings, and
- * what 1.2 settled from the headers it read with the target's compiler
- * (#1713) -- the run's mode, that mode's include spellings and output paths,
- * and each cnx file's header macro dump.
+ * The run's facts the passes after 1.2 read: 1.1's anchor, settings and header
+ * texts, and what 1.2 settled from the headers it read with the target's
+ * compiler (#1713) -- the run's mode, that mode's include spellings and output
+ * paths, and each cnx file's header macro dump.
  */
-type TRunFacts = Pick<ISourceGraph, "anchor" | "run"> & {
+type TRunFacts = Pick<ISourceGraph, "anchor" | "run" | "headerTexts"> & {
   readonly cppMode: boolean;
   readonly includes: ReadonlyMap<string, IFileIncludes>;
   readonly outputs: ReadonlyMap<string, IOutputPaths>;

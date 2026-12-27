@@ -48,6 +48,7 @@ import type TExpression from "../../types/syntax/TExpression";
 import type ISourceSpan from "../../types/ISourceSpan";
 import type ISourceSite from "../../types/ISourceSite";
 import BindingSite from "../../utils/BindingSite";
+import VisibleMembers from "../../utils/VisibleMembers";
 import IMixedTypeCategoryError from "./types/IMixedTypeCategoryError";
 import OperatorOperandAnalyzer from "./OperatorOperandAnalyzer";
 import EnumValueResolver from "./EnumValueResolver";
@@ -277,8 +278,8 @@ class MixedCategoryCheck {
     right: IOperandType | null,
   ): boolean {
     return (
-      !OperatorOperandAnalyzer.admits(operator, left, this.context) ||
-      !OperatorOperandAnalyzer.admits(operator, right, this.context)
+      !OperatorOperandAnalyzer.admits(operator, left) ||
+      !OperatorOperandAnalyzer.admits(operator, right)
     );
   }
 
@@ -335,7 +336,7 @@ class MixedTypeCategoryAnalyzer {
     const check = new MixedCategoryCheck(this, this.context, positions.sites);
     const expressions = EnumMemberValue.expressions(
       program,
-      this.context.program,
+      VisibleMembers.of(this.context),
     );
 
     // Levels are met outermost first; checked innermost first, so a level

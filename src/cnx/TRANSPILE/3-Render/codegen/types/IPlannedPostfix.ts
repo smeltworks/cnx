@@ -33,6 +33,13 @@ interface IPlannedPostfix {
   readonly ops: readonly TPlannedPostfixOp[];
 
   /**
+   * ADR-049 (#1414): the chain's value after operation `index`, `text`,
+   * read through the atomic load 2.2 planned there, or `text` where it
+   * planned none
+   */
+  readonly loadAfter: (index: number, text: string) => string;
+
+  /**
    * #1668 (C7): what the chain's leading names bind -- the root, and the
    * variable its leading part reaches -- by the one operand typer
    */

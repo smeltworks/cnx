@@ -1,0 +1,64 @@
+// test-execution
+// test-no-warnings
+// #1609: C reads `const_char_t *text` as `const char *text` where the typedef
+// is `const char`, so the function writes nothing through it. cnx read the
+// spelling, `const_char_t *`, saw no `const`, and refused a string, a C string
+// and a read-only array for it (E0900). `writable-typedef-error` is the
+// control: a typedef with no `const` is still one C may write through.
+#include "const-typedef-parameter.h"
+
+void hear(cstring text) {
+    say(text);
+}
+
+// `line_ref_t` is `const char (*)[4]`, and `first` writes no element of it
+u32 lead(line_ref_t line) {
+    return first(line);
+}
+
+i32 main() {
+    say("B");
+    caption("-C");
+    if (total != 133) {
+        return 1;
+    }
+
+    string<8> name <- "D";
+    say(name);
+    if (total != 201) {
+        return 2;
+    }
+
+    cstring label <- "-E";
+    caption(label);
+    if (total != 270) {
+        return 3;
+    }
+
+    // A callback type's parameter is read the same way
+    hand(hear);
+    if (total != 335) {
+        return 4;
+    }
+
+    u8[3] data <- [1, 2, 3];
+    u32 added <- sum(data, 3);
+    if (added != 6) {
+        return 5;
+    }
+
+    // An array of a const typedef is an array of const, however it is spelled
+    u32 packed <- sum_packet(data);
+    if (packed != 6) {
+        return 6;
+    }
+    u32 three <- sum_three(data);
+    if (three != 6) {
+        return 7;
+    }
+    u32 letter <- lead(get_line());
+    if (letter != 70) {
+        return 8;
+    }
+    return 0;
+}

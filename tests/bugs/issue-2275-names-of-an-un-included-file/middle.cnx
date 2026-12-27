@@ -1,0 +1,5 @@
+#include "provider.cnx"
+
+u8 middleReading() {
+    return 1;
+}

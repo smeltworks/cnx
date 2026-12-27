@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
-import { spawnSync } from "node:child_process";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+
+import HarnessRun from "./HarnessRun";
 
 /**
  * The harness accepts at most ONE test path.
@@ -21,24 +22,8 @@ import { fileURLToPath } from "node:url";
  * regenerate snapshots and only the first was regenerated, which then showed
  * up as an unexplained gate failure.
  */
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const harness = join(repoRoot, "scripts", "test.ts");
-
 function runHarness(args: string[]) {
-  return spawnSync(
-    process.execPath,
-    ["--import", "tsx", harness, ...args, "--transpile-only"],
-    {
-      encoding: "utf-8",
-      cwd: repoRoot,
-      env: {
-        ...process.env,
-        FORCE_COLOR: "0",
-        NO_COLOR: "1",
-        CNX_SKIP_DIST_REBUILD: "1",
-      },
-    },
-  );
+  return HarnessRun.of([...args, "--transpile-only"]);
 }
 
 const ONE = "tests/include/adr-010-matrix-direct";
@@ -48,9 +33,7 @@ describe("test harness path arity (#1508 follow-up)", () => {
   it("refuses two paths instead of silently running the first", () => {
     const run = runHarness([ONE, TWO]);
     expect(run.status).toBe(1);
-    expect(`${run.stdout}${run.stderr}`).toContain(
-      "expected at most one test path",
-    );
+    expect(run.output).toContain("expected at most one test path");
   });
 
   // Negative controls. Each is a case that must stay SILENT -- without them a
@@ -71,8 +54,58 @@ describe("test harness path arity (#1508 follow-up)", () => {
     // reject this valid invocation and only this one.
     const run = runHarness(["--jobs", "4", ONE]);
     expect(run.status).toBe(0);
-    expect(`${run.stdout}${run.stderr}`).not.toContain(
-      "expected at most one test path",
+    expect(run.output).not.toContain("expected at most one test path");
+  });
+});
+
+/**
+ * One fixture has one name in a run: the path that the CLI gives when it says
+ * which files it wrote. A path that was typed in another way made the fixture's
+ * own output that of an unknown helper, and the run failed.
+ */
+describe("an absolute path to one fixture", () => {
+  let folder: string;
+
+  beforeEach(() => {
+    folder = mkdtempSync(join(tmpdir(), "cnx-test-path-"));
+    writeFileSync(
+      join(folder, "one.test.cnx"),
+      "// test-c-only\nu32 main() {\n    return 0;\n}\n",
     );
+  });
+
+  afterEach(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it.each([
+    { way: "in the shortest way", between: "/" },
+    { way: "with a doubled slash", between: "//" },
+    { way: "by way of another folder", between: "/../FOLDER/" },
+  ])("may be typed $way", ({ between }) => {
+    const path = `${folder}${between}one.test.cnx`;
+    const run = runHarness([
+      path.replace("FOLDER", basename(folder)),
+      "--update",
+    ]);
+    expect(run.output).toMatch(/Passed:\s+1\n/);
+    expect(run.status).toBe(0);
+  });
+});
+
+/**
+ * A run that tested nothing is not a pass. A folder without fixtures used to
+ * end with status 0, so a mistyped folder read like one that is fine.
+ */
+describe("a test path with no fixture in it", () => {
+  it.each([
+    { path: "docs/decisions", extra: [] },
+    { path: "docs/decisions", extra: ["--quiet"] },
+    { path: "docs/decisions", extra: ["--update"] },
+    { path: "docs/no-such-folder", extra: [] },
+  ])("fails a run on $path with $extra, and is named", ({ path, extra }) => {
+    const run = runHarness([path, ...extra]);
+    expect(run.status).toBe(1);
+    expect(run.output).toMatch(new RegExp(`^Error: .*${path}`, "m"));
   });
 });

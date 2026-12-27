@@ -8,6 +8,9 @@ import type IOperandType from "../../types/IOperandType";
 import type ITypingContext from "../../types/ITypingContext";
 import type TExpression from "../../types/syntax/TExpression";
 import Evaluated from "../../utils/Evaluated";
+import ExpressionChildren from "../../utils/ExpressionChildren";
+import invariant from "../../utils/invariant";
+import LiteralUtils from "../../utils/LiteralUtils";
 
 class PlanTyping {
   /**
@@ -19,6 +22,33 @@ class PlanTyping {
     typing: ITypingContext,
   ): number | null {
     return Evaluated.operandValue(expr, typing);
+  }
+
+  /**
+   * Whether each literal in an expression is an `int` to C as cnx writes it
+   * with no suffix: it has none in cnx (`5u8` is a `u8`), and it fits the
+   * target's `int`. A larger one is a `long`, or an `unsigned int` in
+   * hexadecimal (C11 6.4.4.1p5).
+   */
+  static holdsPlainInts(expr: TExpression, typing: ITypingContext): boolean {
+    const target = typing.program.target();
+    invariant(
+      target.kind === "resolved",
+      "Stage 3b halts a run whose target did not resolve",
+    );
+    const limit = 2 ** (target.description.int_bits - 1) - 1;
+    const isPlain = (part: TExpression): boolean => {
+      if (part.kind !== "literal") {
+        return ExpressionChildren.of(part).every(isPlain);
+      }
+      const value = LiteralUtils.integerValue(part.text);
+      return (
+        LiteralUtils.typeOf(part.text) === "int" &&
+        value !== null &&
+        value <= limit
+      );
+    };
+    return isPlain(expr);
   }
 
   /**

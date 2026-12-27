@@ -1,0 +1,8 @@
+9:33 error[E0866]: An array must be given a list, not '5'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+11:30 error[E0866]: An array must be given a list, not '5'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+15:35 error[E0866]: An array must be given a list, not '5'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).
+18:31 error[E0866]: An array must be given a list, not '5'
+       help: Write the elements out in brackets, or set them one at a time (ADR-035).

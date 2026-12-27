@@ -1,0 +1,7 @@
+// What a header calls its own enum's constants changes no enum here
+
+enum MachineKind {
+    idle,
+    busy,
+    off
+}

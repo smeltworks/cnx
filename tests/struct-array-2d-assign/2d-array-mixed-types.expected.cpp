@@ -43,7 +43,7 @@ int main(void) {
     matrix[0][0].signedByte = -128;
     matrix[0][0].signedShort = -32768;
     matrix[0][0].signedInt = (int32_t)INT32_MIN;
-    matrix[0][0].flag = true;
+    matrix[0][0].flag = !false;
     if (matrix[0U][0U].byteVal != 255) {
         return 1U;
     }
@@ -71,7 +71,7 @@ int main(void) {
     matrix[1][1].signedByte = 127;
     matrix[1][1].signedShort = 32767;
     matrix[1][1].signedInt = 2147483647;
-    matrix[1][1].flag = false;
+    matrix[1][1].flag = !true;
     if (matrix[1U][1U].byteVal != 0) {
         return 8U;
     }
@@ -93,7 +93,7 @@ int main(void) {
     if (matrix[1U][1U].flag != false) {
         return 14U;
     }
-    matrix[0][1] = (MixedData){ .byteVal = 0U, .shortVal = 0U, .intVal = 0U, .signedByte = 0, .signedShort = 0, .signedInt = 0, .flag = false };
+    matrix[0][1] = (MixedData){ .byteVal = 0U, .shortVal = 0U, .intVal = 0U, .signedByte = 0, .signedShort = 0, .signedInt = 0, .flag = !true };
     matrix[0][1].byteVal = 100U;
     matrix[0][1].byteVal = cnx_clamp_add_u8(matrix[0][1].byteVal, 50U);
     if (matrix[0U][1U].byteVal != 150) {

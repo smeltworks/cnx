@@ -6,6 +6,7 @@ import IToolFailure from "../types/IToolFailure";
 import CleanResults from "./CleanResults";
 import IncludeClosure from "./IncludeClosure";
 import MisraAnalysis from "./MisraAnalysis";
+import MisraControl from "./MisraControl";
 import MisraKey from "./MisraKey";
 
 /**
@@ -15,12 +16,19 @@ import MisraKey from "./MisraKey";
  * Only a clean result is remembered, so a failure is found again and reported
  * in full by every run. A file is analyzed whenever it is not certain that its
  * result would be the same.
+ *
+ * cppcheck and its addon are checked first. When they miss a violation that is
+ * there, that is all a run reports: their silence about a file is no clean
+ * result, and it was remembered as one (#1811).
  */
 class MisraRun {
   static async run(
     runner: IProcessRunner,
     options: IMisraRunOptions,
   ): Promise<IToolFailure[]> {
+    const broken = await MisraControl.run(runner, options.argsForControl);
+    if (broken.length > 0) return broken;
+
     const store = options.full
       ? CleanResults.empty(options.storePath)
       : CleanResults.load(options.storePath, options.files);

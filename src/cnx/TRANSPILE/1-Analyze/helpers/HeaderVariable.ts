@@ -23,25 +23,42 @@ class HeaderVariable {
     context: Pick<ITypingContext, "program" | "sourceFile" | "symbolTable">,
   ): IHeaderVariable | null {
     const head = ExpressionShape.placeHeadOf(value);
-    const identifier = head.identifier;
-    if (identifier === null || head.ops.length !== head.opsConsumed) {
+    if (head.ops.length !== head.opsConsumed) return null;
+    const symbol = HeaderVariable.symbolAt(head, context);
+    if (symbol?.kind !== "variable" || !symbol.type || symbol.isArray) {
       return null;
     }
+    return { name: symbol.name, type: symbol.type };
+  }
+
+  /**
+   * What a header declares by the name `value` begins with, whatever follows
+   * it: `box->data`'s `box`, `get_data()`'s function. Undefined for a name of
+   * cnx's own, and for a macro, which is no declaration.
+   */
+  static rootOf(
+    value: TExpression,
+    context: Pick<ITypingContext, "program" | "sourceFile" | "symbolTable">,
+  ): ReturnType<typeof ForeignTypeFacts.foreignSymbol> {
+    return HeaderVariable.symbolAt(ExpressionShape.placeHeadOf(value), context);
+  }
+
+  /** What a header declares by the name at the head of a value, if it does */
+  private static symbolAt(
+    head: ReturnType<typeof ExpressionShape.placeHeadOf>,
+    context: Pick<ITypingContext, "program" | "sourceFile" | "symbolTable">,
+  ): ReturnType<typeof ForeignTypeFacts.foreignSymbol> {
+    const identifier = head.identifier;
+    if (identifier === null) return undefined;
     const binding = context.program.bindValue(
       context.sourceFile,
       head.root,
       identifier.name,
       { line: identifier.span.line, column: identifier.span.column },
     );
-    if (binding?.kind !== "foreign") return null;
-    const symbol = ForeignTypeFacts.foreignSymbol(
-      context.symbolTable,
-      binding.name,
-    );
-    if (symbol?.kind !== "variable" || !symbol.type || symbol.isArray) {
-      return null;
-    }
-    return { name: binding.name, type: symbol.type };
+    return binding?.kind === "foreign"
+      ? ForeignTypeFacts.foreignSymbol(context.symbolTable, binding.name)
+      : undefined;
   }
 }
 

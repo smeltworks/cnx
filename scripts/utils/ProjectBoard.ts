@@ -1,9 +1,9 @@
-import { execFileSync } from "node:child_process";
-
+import CaughtError from "../../src/cnx/utils/CaughtError";
 import Repo from "./Repo";
 import type IBacklogCard from "../types/IBacklogCard";
 import type IBoardItem from "../types/IBoardItem";
 import type IProjectRef from "../types/IProjectRef";
+import ToolProcess from "./ToolProcess";
 
 /**
  * Read and write access to the cnx project board.
@@ -56,12 +56,9 @@ class ProjectBoard {
     }
     let raw: string;
     try {
-      raw = execFileSync("gh", args, {
-        encoding: "utf-8",
-        maxBuffer: 64 * 1024 * 1024,
-      });
+      raw = ToolProcess.outputOf("gh", args);
     } catch (error) {
-      const details = error instanceof Error ? error.message : String(error);
+      const details = CaughtError.messageOf(error);
       if (details.includes("INSUFFICIENT_SCOPES")) {
         throw new Error(
           "The gh token cannot read Projects.\n\n  Run: gh auth refresh -s project\n",

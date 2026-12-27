@@ -31,12 +31,17 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
 
 const rootDir = join(__dirname, "..", "..");
 
 /** No gcc: these cases are decided at transpile time, before compilation. */
-const TOOLS = { gcc: false };
+const TOOLS = {
+  gcc: false,
+  matrix: new TargetMatrix(NodeFileSystem.instance),
+};
 
 const VALID = "u32 main() {\n    return 0;\n}\n";
 const REJECTED =

@@ -1,0 +1,17 @@
+// test-execution
+// test-cpp-only
+// test-adr: 029
+// Tests: the same call through a member of a C++ header's struct.
+#include "radio-link.hpp"
+
+u32 main() {
+    u8[6] address <- [1, 2, 3, 4, 5, 6];
+    RadioLink link <- { connected: link_sum, count: 3 };
+    if (link.connected != C_NULL) {
+        u32 member <- link.connected(address, 4);
+        if (member != 10) {
+            return 1;
+        }
+    }
+    return 0;
+}

@@ -1,0 +1,24 @@
+// test-error
+// The function may stand in a file this one includes, or in one that includes
+
+#include "function-names.cnx"
+
+scope Drive {
+    public void change() {
+        advance <- 1;
+        global.settle <- 1;
+        Motor.stop <- advance;
+    }
+}
+
+u32 main() {
+    settle <- advance;
+    Motor.stop <- 1;
+
+    // Stays silent: a variable of the same scope, and a local of a function's name
+    Motor.speed <- 1;
+    mut u32 settle <- 1;
+    settle <- 2;
+    advance();
+    return settle - 2;
+}

@@ -24,11 +24,14 @@
  *     today while failing on any NEW rule class (or any baselined rule once its
  *     issue is fixed and the entry is removed). Remove a rule from BASELINE as
  *     part of resolving its issue to start enforcing it.
+ *   - False alarms: a rule that cppcheck reports for a generated file that
+ *     keeps it is waived by name, in that file alone.
  */
 
 import { dirname } from "node:path";
 
 import IMisraViolation from "./types/IMisraViolation";
+import LANGUAGE_STANDARDS from "./utils/LANGUAGE_STANDARDS";
 
 // rule id -> tracking issue. Generated from the suite via:
 //   cppcheck --addon=misra --enable=style --inline-suppr ... | grep misra-c2012
@@ -52,6 +55,11 @@ const BASELINE = new Map<string, string>([
   ["misra-c2012-11.4", "#867"],
   ["misra-c2012-12.1", "#865"],
   ["misra-c2012-15.5", "#861"],
+  // Rule 17.8 is deliberately absent: a `mut cstring` parameter, whose write
+  // stays in the callee (ADR-046), is copied into a local on entry, so no
+  // fixture's generated C assigns a parameter. A rebound `mut` opaque handle
+  // (#2817) and a `mut` parameter of a C header's typedef (#2138) still would,
+  // and must fail here.
   ["misra-c2012-18.4", "#859"],
   // Rule 17.7 is deliberately absent: string lowering calls the void helper
   // cnx_string_copy (#2207, #1902), and #847 / ADR-070 makes author-written
@@ -75,6 +83,16 @@ const BASELINE = new Map<string, string>([
   ["misra-c2012-10.1", "#1070"],
   ["misra-c2012-14.1", "#1071"],
 ]);
+
+const FALSE_ALARMS = [
+  // cppcheck 2.13 takes a struct's member that is a two-dimensional array of
+  // pointers to functions for one value, and reports the braces of its rows.
+  // Each level of the initializer has its own braces, as the rule asks.
+  {
+    file: "/tests/bugs/issue-header-member-array-of-functions/called.test.c",
+    ruleId: "misra-c2012-9.2",
+  },
+];
 
 // Matches a cppcheck finding line and captures the file path and MISRA rule id:
 //   path/to/file.test.c:12:8: style: misra violation ... [misra-c2012-14.4]
@@ -101,6 +119,7 @@ class MisraBaseline {
   ): string[] {
     return [
       "--addon=misra",
+      `--std=${LANGUAGE_STANDARDS.c}`,
       // REQUIRED: cppcheck emits MISRA findings only at `style` severity.
       // Without this the MISRA addon is a silent no-op (#1057).
       "--enable=style",
@@ -140,6 +159,14 @@ class MisraBaseline {
     return /\.test\.(c|h)$/.test(file);
   }
 
+  private static isFalseAlarm(violation: IMisraViolation): boolean {
+    return FALSE_ALARMS.some(
+      (alarm) =>
+        alarm.ruleId === violation.ruleId &&
+        violation.file.endsWith(alarm.file),
+    );
+  }
+
   /** Violations that should fail the build: generated code, un-baselined rule. */
   static findFailures(
     violations: readonly IMisraViolation[],
@@ -147,7 +174,8 @@ class MisraBaseline {
     return violations.filter(
       (violation) =>
         MisraBaseline.isGenerated(violation.file) &&
-        !BASELINE.has(violation.ruleId),
+        !BASELINE.has(violation.ruleId) &&
+        !MisraBaseline.isFalseAlarm(violation),
     );
   }
 }

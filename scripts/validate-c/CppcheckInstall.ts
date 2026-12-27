@@ -1,8 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 
+import ToolProcess from "../utils/ToolProcess";
 import ContentHash from "./ContentHash";
+import ToolRun from "./ToolRun";
 
 /** Where a distribution's cppcheck package installs its addons */
 const DISTRO_ADDON_DIRS = [
@@ -47,6 +48,8 @@ class CppcheckInstall {
     const cppcheck = CppcheckInstall.programPath("cppcheck");
     const python = CppcheckInstall.programPath("python3");
     if (cppcheck === null || python === null) return null;
+    const versions = ["cppcheck", "python3"].map(ToolRun.versionOf);
+    if (versions.some((version) => !version)) return null;
     try {
       const binaryDir = dirname(cppcheck);
       const files = [
@@ -64,8 +67,7 @@ class CppcheckInstall {
       ].filter((file) => existsSync(file));
       return ContentHash.of(
         JSON.stringify([
-          CppcheckInstall.versionOf("cppcheck"),
-          CppcheckInstall.versionOf("python3"),
+          versions,
           files.map((file) => [file, ContentHash.of(readFileSync(file))]),
         ]),
       );
@@ -77,23 +79,10 @@ class CppcheckInstall {
   /** The program a name on PATH runs, or null when there is none. */
   private static programPath(name: string): string | null {
     try {
-      return realpathSync(
-        execFileSync("which", [name], {
-          encoding: "utf-8",
-          stdio: "pipe",
-        }).trim(),
-      );
+      return realpathSync(ToolProcess.outputOf("which", [name]).trim());
     } catch {
       return null;
     }
-  }
-
-  private static versionOf(name: string): string {
-    return execFileSync(name, ["--version"], {
-      encoding: "utf-8",
-      stdio: "pipe",
-      timeout: 5000,
-    });
   }
 
   /** Every file below `dir`, in a fixed order, but for Python's own cache. */

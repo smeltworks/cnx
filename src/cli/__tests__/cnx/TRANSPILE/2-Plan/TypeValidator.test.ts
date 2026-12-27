@@ -25,7 +25,6 @@ interface SetupStateOptions {
   callbackTypes?: Map<string, ICallbackTypeInfo>;
   knownFunctions?: Set<string>;
   currentScopePath?: string | null;
-  scopeMembers?: Map<string, Set<string>>;
   currentParameters?: Map<string, TParameterInfo>;
 }
 
@@ -46,11 +45,6 @@ function setupState(options: SetupStateOptions = {}): void {
   }
   if (options.currentScopePath !== undefined) {
     enterScope(state, options.currentScopePath);
-  }
-  if (options.scopeMembers) {
-    for (const [scope, members] of options.scopeMembers) {
-      state.setScopeMembers(scope, members);
-    }
   }
   if (options.currentParameters) {
     state.currentParameters = options.currentParameters;
@@ -136,7 +130,7 @@ u32 after <- 1;`;
       ["an enum", "State"],
       ["a struct", "Point"],
       ["a register", "GPIO"],
-    ])("returns null for %s identifier when outside scope", (_what, name) => {
+    ])("names %s as written when outside scope", (_what, name) => {
       const { context } = testAnalysisContextFor(SOURCE, { cppMode: false });
       setupState({ symbols: context.symbols, currentScopePath: "" });
       state.program = context.program;
@@ -144,10 +138,10 @@ u32 after <- 1;`;
       const result = TypeValidator.resolveBareIdentifier(
         name,
         { line: 10, column: 0 },
-        () => false,
+        (typeName) => context.symbols.knownStructs.has(typeName),
         state,
       );
-      expect(result).toBeNull();
+      expect(result).toBe(name);
     });
   });
 

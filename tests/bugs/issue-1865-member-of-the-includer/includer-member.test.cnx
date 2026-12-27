@@ -1,0 +1,22 @@
+// test-error
+// test-adr: 030
+// #1865: an included file does not see the members its includer adds to a
+// scope both of them open. The run accepted the calls: `store(amount)` reached
+// C as `Meter__store(amount)` with no declaration.
+#include "included-half.cnx"
+
+scope Meter {
+    public void store(u32 amount) {
+        total <- amount;
+    }
+
+    // Negative control: the includer does see the included half
+    public u32 useAdd() {
+        u32 sum <- add(2);
+        return sum;
+    }
+}
+
+u32 main() {
+    return 0;
+}

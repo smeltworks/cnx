@@ -3,8 +3,7 @@
  *
  * Determines whether a parameter needs to be dereferenced when used as a value.
  * cnx uses pass-by-reference for most types, but some types use pass-by-value:
- * - Callbacks (function pointers)
- * - Read-only scalars: integers, floats, enums (ADR-071 Q6)
+ * - Read-only scalars: integers, floats, enums, callbacks (ADR-071 Q6)
  * - Structs (use -> instead of dereference)
  * - Arrays (already pointers)
  * - Unknown types (external enums, typedefs)
@@ -33,18 +32,14 @@ class ParameterDereferenceResolver {
       return false; // Needs dereferencing when used as a value
     }
 
-    // ADR-029: Callback parameters are function pointers
-    if (paramInfo.isCallback) {
-      return true;
-    }
-
     // ADR-045: String parameters are passed as char*
     if (paramInfo.isString) {
       return true;
     }
 
-    // #1639: 2.2 passed it by value -- a read-only scalar (ADR-071 Q6) or an
-    // external type (#551) -- the decision the signature is written from
+    // #1639: 2.2 passed it by value -- a read-only scalar (ADR-071 Q6), a
+    // read-only callback (ADR-029) or an external type (#551) -- the decision
+    // the signature is written from
     if (paramInfo.isPassByValue) {
       return true;
     }
@@ -55,7 +50,7 @@ class ParameterDereferenceResolver {
     }
 
     // #1639: anything else 2.2 passed through a pointer -- a `mut` scalar, an
-    // enum, an external type -- is `(*p)` where its value is used
+    // enum, a callback, an external type -- is `(*p)` where its value is used
     return false;
   }
 

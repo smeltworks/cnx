@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 import HeaderCompiler from "../../../../../cnx/PARSE/2-Parse/HeaderCompiler";
-import TargetResolver from "../../../../TargetResolver";
+import TargetCatalogFile from "../../../../TargetCatalogFile";
 import TestResolvedTarget from "../../../../../cnx/types/__testUtils__/testResolvedTarget";
 import type ITargetDescription from "../../../../../cnx/types/ITargetDescription";
 import NodeFileSystem from "../../../../../cnx/PARSE/1-Discover/NodeFileSystem";
@@ -13,7 +13,9 @@ import type IHeaderPreprocessor from "../../../../../cnx/PARSE/2-Parse/preproces
 
 /** The row a name denotes, and a settled target for it as 1.4 would give */
 function row(name: string): ITargetDescription {
-  const description = TargetResolver.byName(name, NodeFileSystem.instance);
+  const description = TargetCatalogFile.targets(NodeFileSystem.instance).get(
+    name,
+  );
   expect(description).toBeDefined();
   return description!;
 }

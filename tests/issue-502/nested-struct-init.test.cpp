@@ -8,11 +8,10 @@
 #include "nested-struct-init.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #502 - Nested struct initialization with C++ namespaced types
 #include "SeaDash.hpp"
 
 #include <stdbool.h>
 
 // This should trigger nested struct field lookup
-extern const Wrapper w = { .result = { .data = {0}, .count = 0, .success = false } };
+extern const Wrapper w = { .result = { .data = {0}, .count = 0, .success = !true } };

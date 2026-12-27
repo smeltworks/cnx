@@ -1,0 +1,2 @@
+14:11 error[E0925]: Subscript 'local[0]' is not valid on an opaque handle: 'local' is a 'Port'
+       help: ADR-030: no header defines the struct an opaque handle points to, so it has no elements. Pass it whole to the C functions that take it.

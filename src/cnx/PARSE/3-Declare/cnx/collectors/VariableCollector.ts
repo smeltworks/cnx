@@ -107,7 +107,6 @@ class VariableCollector {
         // The constructor form has no modifier slot; a C++ object built this
         // way is written through its own methods, so it stays writable.
         mut: true,
-        atomicMut: false,
         overflow: null,
         overflowBounds: null,
       },
@@ -280,6 +279,7 @@ class VariableCollector {
       ...ScopeUtils.identityOf({ name, scopePath }),
       sourceFile,
       span: variable.span,
+      nameSpan: variable.nameSpan,
       sourceLanguage: ESourceLanguage.Cnx,
       visibility,
       type: facts.type,

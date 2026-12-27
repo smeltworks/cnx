@@ -1,7 +1,9 @@
+import NameTable from "../utils/NameTable";
+
 /**
  * Maps primitive types to their bit widths
  */
-const TYPE_WIDTH: Record<string, number> = {
+const TYPE_WIDTH: Readonly<Record<string, number>> = NameTable.of({
   u8: 8,
   i8: 8,
   u16: 16,
@@ -13,6 +15,6 @@ const TYPE_WIDTH: Record<string, number> = {
   f32: 32,
   f64: 64,
   bool: 8, // Storage size is 1 byte (8 bits), not 1 bit
-};
+});
 
 export default TYPE_WIDTH;

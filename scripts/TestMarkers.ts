@@ -70,6 +70,9 @@ class TestMarkers {
     ["test-c-only", /^[ \t]*\/\/[ \t]*test-c-only[ \t]*$/m],
     ["test-cpp-only", /^[ \t]*\/\/[ \t]*test-cpp-only[ \t]*$/m],
     ["test-transpile-only", /^[ \t]*\/\/[ \t]*test-transpile-only[ \t]*$/m],
+    // #1811: the fixture cannot be compiled without destroying what it tests,
+    // which is the only reason validate:c may skip a tool's error in it
+    ["test-uncompilable", /^[ \t]*\/\/[ \t]*test-uncompilable[ \t]*$/m],
     ["test-no-warnings", /^[ \t]*\/\/[ \t]*test-no-warnings[ \t]*$/m],
     ["test-no-target", /^[ \t]*\/\/[ \t]*test-no-target[ \t]*$/m],
     ["test-adr", /^[ \t]*\/\/[ \t]*test-adr:[ \t]*(.+)$/m],

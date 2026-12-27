@@ -38,7 +38,7 @@ class ArgumentGenerator {
    *   review), a parameter's too (#1290 review: a moved parameter passed
    *   under the name as written was the global it shadows):
    *   a shadowing local's ADR-057 name, or a scope member's qualified name.
-   *   This used to be decided here from `getScopeMembers().has(id)` or the
+   *   This used to be decided here from the scope's member list or the
    *   bare `id`, so a local shadowing a global or a member was passed as the
    *   global or the member, and a scope member array as its bare name.
    */

@@ -1,0 +1,27 @@
+// test-execution
+// test-no-warnings
+// Controls for MISRA C:2012 Rule 3.2: C reads the line after each of these
+// comments as code, as cnx does
+
+// The default folder is C:\logs\ on this machine
+u32 textBehind <- 1;
+
+// A no-break space, which is text to C: C:\logs\ 
+u32 noBreakSpace <- 2;
+
+/* A block comment ends at its own mark: C:\logs\ 
+*/
+u32 blockComment <- 3;
+
+u32 main() {
+    if (textBehind != 1) {
+        return 1;
+    }
+    if (noBreakSpace != 2) {
+        return 2;
+    }
+    if (blockComment != 3) {
+        return 3;
+    }
+    return 0;
+}

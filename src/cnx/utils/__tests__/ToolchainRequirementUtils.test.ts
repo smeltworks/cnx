@@ -228,7 +228,7 @@ describe("ToolchainRequirementUtils", () => {
         "c",
       );
       expect(lines).toContain(
-        "atomic read-modify-write requires CMSIS + ARMv7-M.",
+        "atomic read-modify-write requires CMSIS + a core with LDREX/STREX.",
       );
     });
 

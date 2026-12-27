@@ -640,6 +640,26 @@ describe("NullCheckAnalyzer: where a C function pointer's check holds (#2559 rev
       ),
     ).toEqual(["h_arr[i]@11", "ops.get@15"]);
   });
+
+  // #1609 (ADR-046): a `mut cstring` parameter is the pointer by value, so the
+  // function rebinds its own copy and the caller's is still the one checked
+  it("keeps a check on a C string passed to a mut cstring parameter", () => {
+    expect(
+      e0908(
+        [
+          'cstring spare <- "spare";',
+          "void relabel(mut cstring c_label) { c_label <- spare; }",
+          "void t() {",
+          "    if (c_text != C_NULL) {",
+          "        relabel(c_text);",
+          "        use_text(c_text);",
+          "    }",
+          "    use_text(c_text);",
+          "}",
+        ].join("\n"),
+      ),
+    ).toEqual(["c_text@8"]);
+  });
 });
 
 describe("NullCheckAnalyzer: what ends a C function pointer's check (#2559 review 2)", () => {

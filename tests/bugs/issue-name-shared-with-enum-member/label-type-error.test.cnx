@@ -1,0 +1,76 @@
+// test-error
+// test-adr: 025
+// A label is the const that has the name of a member of the switch's enum
+// (ADR-057). One that holds no member of the enum is a case that never runs, so
+// the member must be qualified. A switch on a number takes the const
+
+#include "machine-kinds.cnx"
+
+enum Light {
+    dark,
+    dim,
+    bright
+}
+
+u32 dim <- 7;
+
+MachineKind bright <- MachineKind.busy;
+
+scope Panel {
+    u32 dark <- 9;
+
+    public u32 pick(Light light) {
+        switch (light) {
+            case dark {
+                return 1;
+            }
+            default {
+                return 2;
+            }
+        }
+    }
+}
+
+u32 fileConst(Light light) {
+    switch (light) {
+        case dark {
+            return 1;
+        }
+        case dim || bright {
+            return 2;
+        }
+        default(0) {
+            return 3;
+        }
+    }
+}
+
+u32 localConst(Light light) {
+    u8 dark <- 3;
+    switch (light) {
+        case Light.dark {
+            return 1;
+        }
+        case dark {
+            return 2;
+        }
+        default {
+            return 3;
+        }
+    }
+}
+
+u32 number(u32 value) {
+    switch (value) {
+        case dim {
+            return 1;
+        }
+        default {
+            return 2;
+        }
+    }
+}
+
+u32 main() {
+    return number(7);
+}

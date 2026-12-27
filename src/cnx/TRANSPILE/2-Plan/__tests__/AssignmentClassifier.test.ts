@@ -779,11 +779,38 @@ describe("AssignmentClassifier - Special Compound", () => {
           strex: "__STREXW",
           pointee: "uint32_t",
         },
+        whole: false,
       },
       cnxOp: "+<-",
     });
 
     expect(classify(ctx)).toBe(AssignmentKind.ATOMIC_RMW);
+  });
+
+  // #1414: a plain store 2.2 planned atomic, the value wider than the word
+  it("classifies an atomic store planned whole", () => {
+    declare("ticks", createTypeInfo({ baseType: "u64", isAtomic: true }));
+    const wholeStore = (whole: boolean) =>
+      createMockContext(state, {
+        identifiers: ["ticks"],
+        isSimpleIdentifier: true,
+        isCompound: false,
+        cOp: "=",
+        atomic: {
+          form: "interrupt-mask",
+          typeName: "u64",
+          cType: "uint64_t",
+          bits: 64,
+          operandCType: "uint64_t",
+          exclusive: null,
+          whole,
+        },
+        cnxOp: "<-",
+      });
+
+    expect(classify(wholeStore(true))).toBe(AssignmentKind.ATOMIC_STORE);
+    // A bit write's plan is not whole: its own kind writes it (#2200)
+    expect(classify(wholeStore(false))).not.toBe(AssignmentKind.ATOMIC_STORE);
   });
 
   it("classifies overflow clamp", () => {

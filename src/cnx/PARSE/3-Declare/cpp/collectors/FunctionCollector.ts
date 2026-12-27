@@ -37,7 +37,10 @@ class FunctionCollector {
     };
   }
 
-  /** A function prototype; null when its declarator has no name */
+  /**
+   * A function prototype, or a pointer to a function; null when its declarator
+   * has no name
+   */
   static collectDeclaration(
     declarator: IHeaderDeclaratorSyntax,
     baseType: string,
@@ -61,6 +64,7 @@ class FunctionCollector {
       parent: currentNamespace,
       parameters: params.length > 0 ? params : undefined,
       isVariadic: declarator.isVariadic || undefined,
+      isVariable: !DeclaratorTypes.declaresFunction(declarator) || undefined,
       isDeclaration: true,
     };
   }

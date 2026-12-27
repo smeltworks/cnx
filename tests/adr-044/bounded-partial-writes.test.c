@@ -116,5 +116,5 @@ uint32_t partialWrites(const bool on, const uint8_t nibble, const uint16_t pair)
 }
 
 int main(void) {
-    return partialWrites(true, 15U, 0x0C0BU);
+    return partialWrites(!false, 15U, 0x0C0BU);
 }

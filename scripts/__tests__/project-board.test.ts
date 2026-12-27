@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const execFileSync = vi.hoisted(() => vi.fn());
-vi.mock("node:child_process", () => ({ execFileSync }));
+import ProjectBoard from "../utils/ProjectBoard";
+import ToolProcess from "../utils/ToolProcess";
 
-const { default: ProjectBoard } = await import("../utils/ProjectBoard");
+const outputOf = vi.spyOn(ToolProcess, "outputOf");
 
 /** Queues one gh response per call, in order. */
 function replies(...payloads: unknown[]): void {
   for (const payload of payloads) {
-    execFileSync.mockReturnValueOnce(JSON.stringify(payload));
+    outputOf.mockReturnValueOnce(JSON.stringify(payload));
   }
 }
 
@@ -43,12 +43,12 @@ function item(
 }
 
 beforeEach(() => {
-  execFileSync.mockReset();
+  outputOf.mockReset();
 });
 
 describe("ProjectBoard.graphql", () => {
   it("turns a missing Projects scope into the command that fixes it", () => {
-    execFileSync.mockImplementationOnce(() => {
+    outputOf.mockImplementationOnce(() => {
       throw new Error(
         "GraphQL: your token has not been granted INSUFFICIENT_SCOPES",
       );
@@ -59,7 +59,7 @@ describe("ProjectBoard.graphql", () => {
   });
 
   it("surfaces a gh failure that is not a scope problem", () => {
-    execFileSync.mockImplementationOnce(() => {
+    outputOf.mockImplementationOnce(() => {
       throw new Error("could not resolve to a node with that id");
     });
     expect(() => ProjectBoard.graphql("query {}")).toThrow(
@@ -80,7 +80,7 @@ describe("ProjectBoard.graphql", () => {
   it("passes each variable to gh as its own -f pair", () => {
     replies({ data: { ok: true } });
     ProjectBoard.graphql("query {}", { projectId: "P1", cursor: "C1" });
-    const args = execFileSync.mock.calls[0]?.[1] as string[];
+    const args = outputOf.mock.calls[0]?.[1] as string[];
     expect(args).toContain("projectId=P1");
     expect(args).toContain("cursor=C1");
   });
@@ -116,7 +116,7 @@ describe("ProjectBoard.findProject", () => {
     // a viewer lookup reads every board as absent.
     replies({ data: { organization: { projectV2: BOARD } } });
     ProjectBoard.findProject();
-    const args = execFileSync.mock.calls[0]?.[1] as string[];
+    const args = outputOf.mock.calls[0]?.[1] as string[];
     expect(args).toContain("owner=smeltworks");
     expect(args.join("\n")).toMatch(/organization\(login: \$owner\)/);
     expect(args.join("\n")).toMatch(/projectV2\(number: 1\)/);
@@ -128,7 +128,7 @@ describe("ProjectBoard.ownerId", () => {
   it("returns the owning organization's node id", () => {
     replies({ data: { organization: { id: "O_1" } } });
     expect(ProjectBoard.ownerId()).toBe("O_1");
-    expect(execFileSync.mock.calls[0]?.[1] as string[]).toContain(
+    expect(outputOf.mock.calls[0]?.[1] as string[]).toContain(
       "owner=smeltworks",
     );
   });
@@ -152,10 +152,8 @@ describe("ProjectBoard.columnCards", () => {
     expect(
       ProjectBoard.columnCards("P1", "Backlog").map((c) => c.number),
     ).toEqual([1, 2]);
-    expect(execFileSync).toHaveBeenCalledTimes(2);
-    expect(execFileSync.mock.calls[1]?.[1] as string[]).toContain(
-      "cursor=CURSOR2",
-    );
+    expect(outputOf).toHaveBeenCalledTimes(2);
+    expect(outputOf.mock.calls[1]?.[1] as string[]).toContain("cursor=CURSOR2");
   });
 
   it("preserves board order across a page boundary", () => {
@@ -183,7 +181,7 @@ describe("ProjectBoard.columnCards", () => {
   it("asks GitHub for each issue's built-in relationship", () => {
     replies(page([]));
     ProjectBoard.columnCards("P1", "Backlog");
-    const args = execFileSync.mock.calls[0]?.[1] as string[];
+    const args = outputOf.mock.calls[0]?.[1] as string[];
     expect(args.join("\n")).toMatch(/blockedBy\(first: 50\)/);
   });
 
@@ -218,7 +216,7 @@ describe("ProjectBoard.moveAfter", () => {
   it("sends the three ids the mutation needs", () => {
     replies({ data: { updateProjectV2ItemPosition: {} } });
     ProjectBoard.moveAfter("P1", "ITEM", "AFTER");
-    const args = execFileSync.mock.calls[0]?.[1] as string[];
+    const args = outputOf.mock.calls[0]?.[1] as string[];
     expect(args).toContain("projectId=P1");
     expect(args).toContain("itemId=ITEM");
     expect(args).toContain("afterId=AFTER");
@@ -276,7 +274,7 @@ describe("ProjectBoard.items", () => {
       "i2",
       "i1",
     ]);
-    expect(execFileSync.mock.calls[1]?.[1] as string[]).toContain("cursor=C2");
+    expect(outputOf.mock.calls[1]?.[1] as string[]).toContain("cursor=C2");
   });
 });
 
@@ -316,7 +314,7 @@ describe("ProjectBoard writes", () => {
   it("adds an item and returns the new item's id", () => {
     replies({ data: { addProjectV2ItemById: { item: { id: "NEW" } } } });
     expect(ProjectBoard.addItem("P1", "I_1")).toBe("NEW");
-    const args = execFileSync.mock.calls[0]?.[1] as string[];
+    const args = outputOf.mock.calls[0]?.[1] as string[];
     expect(args).toContain("projectId=P1");
     expect(args).toContain("contentId=I_1");
   });
@@ -324,7 +322,7 @@ describe("ProjectBoard writes", () => {
   it("sets a Status by option id", () => {
     replies({ data: { updateProjectV2ItemFieldValue: {} } });
     ProjectBoard.setStatus("P1", "ITEM", "FIELD", "OPTION");
-    const args = execFileSync.mock.calls[0]?.[1] as string[];
+    const args = outputOf.mock.calls[0]?.[1] as string[];
     expect(args).toContain("itemId=ITEM");
     expect(args).toContain("fieldId=FIELD");
     expect(args).toContain("optionId=OPTION");
@@ -342,7 +340,7 @@ describe("ProjectBoard.projectAt", () => {
       number: BOARD.number,
       url: BOARD.url,
     });
-    const args = execFileSync.mock.calls[0]?.[1] as string[];
+    const args = outputOf.mock.calls[0]?.[1] as string[];
     expect(args).toContain("owner=someone");
     expect(args.join("\n")).toMatch(root);
     expect(args.join("\n")).toMatch(/projectV2\(number: 3\)/);
@@ -353,7 +351,7 @@ describe("ProjectBoard.projectAt", () => {
     expect(() => ProjectBoard.projectAt("user", "someone", 1.5)).toThrow(
       /positive integer/,
     );
-    expect(execFileSync).not.toHaveBeenCalled();
+    expect(outputOf).not.toHaveBeenCalled();
   });
 
   it("reports a board that does not exist", () => {

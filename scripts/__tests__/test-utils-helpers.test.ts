@@ -21,7 +21,10 @@
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
+import NodeFileSystem from "../../src/cnx/PARSE/1-Discover/NodeFileSystem";
+import TargetMatrix from "../TargetMatrix";
 import TestUtils from "../test-utils";
+import HarnessRun from "./HarnessRun";
 
 describe("TestUtils.helperClosure", () => {
   let tempDir: string;
@@ -31,6 +34,7 @@ describe("TestUtils.helperClosure", () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
     rmSync(tempDir, { recursive: true, force: true });
   });
 
@@ -92,6 +96,95 @@ describe("TestUtils.helperClosure", () => {
 
   it("ignores an include with no file on disk", () => {
     const entry = write("a.test.cnx", '#include "absent.cnx"\n');
+
+    expect(TestUtils.helperClosure(entry)).toEqual([]);
+  });
+
+  // As the CLI finds it, so that the scheduler can lock it
+  describe("a helper in a folder that the project names", () => {
+    it.each([
+      ["its config", "cnx.config.json", { include: ["elsewhere"] }],
+      [
+        "its compile database",
+        "compile_commands.json",
+        [
+          {
+            directory: ".",
+            file: "main.c",
+            arguments: ["gcc", "-I./elsewhere", "-c", "main.c"],
+          },
+        ],
+      ],
+    ])("is found when %s does", (_what, name, content) => {
+      const helper = write("elsewhere/limits.cnx", "u32 LIMIT <- 3;\n");
+      const project = JSON.stringify(content).replace(
+        '"directory":"."',
+        `"directory":${JSON.stringify(tempDir)}`,
+      );
+      write("cnx.config.json", "{}\n");
+      write(name, `${project}\n`);
+      const entry = write("a.test.cnx", "#include <limits.cnx>\n");
+
+      expect(TestUtils.helperClosure(entry)).toEqual([helper]);
+    });
+
+    it("gives a fixture that passes, whose output the harness compares", () => {
+      write("elsewhere/limits.cnx", "u32 LIMIT <- 3;\n");
+      write("cnx.config.json", '{ "include": ["elsewhere"] }\n');
+      write(
+        "a.test.cnx",
+        "// test-c-only\n#include <limits.cnx>\n\nu32 main() {\n    return LIMIT - 3;\n}\n",
+      );
+
+      const run = HarnessRun.of([tempDir, "--transpile-only", "--update"]);
+
+      expect(run.output).toContain("Passed:  1");
+      expect(run.status).toBe(0);
+    });
+  });
+
+  describe("a helper in tests/include, which every launch names in --include", () => {
+    const NAME = "issue-332-cnx-types.cnx";
+    const inInclude = join(HarnessRun.REPO_ROOT, "tests/include", NAME);
+
+    it("is found by an angle include", () => {
+      const entry = write("a.test.cnx", `#include <${NAME}>\n`);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([inInclude]);
+    });
+
+    it("is found by a helper's angle include", () => {
+      const mid = write("mid.cnx", `#include <${NAME}>\n`);
+      const entry = write("a.test.cnx", '#include "mid.cnx"\n');
+
+      expect(TestUtils.helperClosure(entry)).toEqual([mid, inInclude]);
+    });
+
+    it("gives way to a file beside the one that includes it", () => {
+      const beside = write(NAME, "enum E { A <- 0 }\n");
+      const entry = write("a.test.cnx", `#include <${NAME}>\n`);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([beside]);
+    });
+
+    it("is found before an Arduino library of the developer's, as in a launch", () => {
+      write(`Arduino/libraries/Types/${NAME}`, "enum E { A <- 0 }\n");
+      const entry = write("a.test.cnx", `#include <${NAME}>\n`);
+      vi.stubEnv("HOME", tempDir);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([inInclude]);
+    });
+
+    it("is not what a quoted include means (ADR-010)", () => {
+      const entry = write("a.test.cnx", `#include "${NAME}"\n`);
+
+      expect(TestUtils.helperClosure(entry)).toEqual([]);
+    });
+  });
+
+  it("ignores an include in a comment, as the CLI does", () => {
+    write("types.cnx", "enum E { A <- 0 }\n");
+    const entry = write("a.test.cnx", '/*\n#include "types.cnx"\n*/\n');
 
     expect(TestUtils.helperClosure(entry)).toEqual([]);
   });
@@ -293,5 +386,21 @@ describe("TestUtils.findDependencyDisagreement", () => {
     );
 
     expect(result).toBeNull();
+  });
+});
+
+describe("TestUtils.runTest", () => {
+  it("fails a fixture it cannot run, so that the others still get their result", async () => {
+    // Only a run with workers caught this; with one job it ended the run
+    const result = await TestUtils.runTest(
+      "/no/such/folder/gone.test.cnx",
+      false,
+      { gcc: false, matrix: new TargetMatrix(NodeFileSystem.instance) },
+      "/no/such/folder",
+    );
+
+    expect(result.passed).toBe(false);
+    expect(result.message).toContain("ENOENT");
+    expect(result.message).toContain("gone.test.cnx");
   });
 });

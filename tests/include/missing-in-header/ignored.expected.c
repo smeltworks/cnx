@@ -6,12 +6,13 @@
 #include "ignored.test.h"
 
 // test-transpile-only
+// test-uncompilable
 // test-adr: 010
 // board.h and board_middle.h include headers found nowhere. Inside a header
 // each is read as an empty file (ADR-010), so every name the two headers
 // declare themselves is found, including the one behind a __has_include of a
-// header that was read as empty. The C compile of this file needs the headers
-// the build provides, so it is checked by its transpile.
+// header that was read as empty. The C compile needs headers found nowhere, so
+// it is marked test-uncompilable and checked by its transpile.
 #include "board.h"
 
 #include <stdint.h>

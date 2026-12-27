@@ -108,7 +108,7 @@ describe("one channel per fact (#1659)", () => {
     pipeline.filter((fn) => fn.where.startsWith(prefix));
   beforeAll(() => {
     pipeline = functionsIn(sourceFiles("src/cnx/TRANSPILE/"));
-  }, 120_000);
+  });
 
   it("2.1: nothing that can reach an IAnalysisContext also takes a SymbolTable", () => {
     const reachesContext = under("src/cnx/TRANSPILE/1-Analyze/").filter(

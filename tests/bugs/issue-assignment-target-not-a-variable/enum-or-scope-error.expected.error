@@ -1,0 +1,26 @@
+19:8 error[E0981]: 'this.Mode' names an enum, not a variable
+       help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
+20:8 error[E0981]: 'global.Motor' names a scope, not a variable
+       help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
+21:8 error[E0981]: 'this.Mode.NOPE' names a member its enum does not have, not a variable
+       help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
+26:4 error[E0981]: 'Color' names an enum, not a variable
+       help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
+27:4 error[E0981]: 'Color' names an enum, not a variable
+       help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
+28:4 error[E0981]: 'Color' names an enum, not a variable
+       help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
+29:4 error[E0981]: 'Color.NOPE' names a member its enum does not have, not a variable
+       help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
+30:4 error[E0981]: 'Color.NOPE' names a member its enum does not have, not a variable
+       help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
+31:4 error[E0981]: 'Motor' names a scope, not a variable
+       help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
+32:4 error[E0981]: 'Motor' names a scope, not a variable
+       help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.
+33:4 error[E0981]: 'Motor.Mode' names an enum, not a variable
+       help: An enum is a type (ADR-017). Assign to a `mut` variable of it.
+34:4 error[E0981]: 'Motor.Mode.NOPE' names a member its enum does not have, not a variable
+       help: An enum's members are constants (ADR-017). Assign one it has to a `mut` variable of the enum.
+35:32 error[E0981]: 'Motor' names a scope, not a variable
+       help: A scope holds variables and functions (ADR-016). Assign to one of its `mut` variables: `Motor.speed <- 1`.

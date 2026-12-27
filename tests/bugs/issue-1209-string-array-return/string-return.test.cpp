@@ -113,12 +113,12 @@ int main(void) {
         return 5U;
     }
     char e[17] = "";
-    pick(e, true);
+    pick(e, !false);
     if (strcmp(e, "first") != 0) {
         return 6U;
     }
     char f[17] = "";
-    pick(f, false);
+    pick(f, !true);
     if (strcmp(f, "label") != 0) {
         return 7U;
     }

@@ -49,7 +49,7 @@ int main(void) {
     if (retrievedCfg.address != 0x42) {
         return 2U;
     }
-    const DeviceStatus stat = { .state = EDeviceState__STATE_ACTIVE, .errorCount = 0U, .connected = true };
+    const DeviceStatus stat = { .state = EDeviceState__STATE_ACTIVE, .errorCount = 0U, .connected = !false };
     DeviceManager__setStatus(&stat);
     const DeviceStatus retrievedStat = DeviceManager__getStatus();
     if (retrievedStat.state != EDeviceState__STATE_ACTIVE) {

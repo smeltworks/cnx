@@ -1,0 +1,35 @@
+// test-execution
+// test-adr: 030
+// #2275: the controls of provider-first.test.cnx, run. A file reads the names
+// it includes, directly or through another file, and that holds when an
+// earlier part of the scope is in the run and not in its include closure.
+//
+// own-names.cnx is the other half: a part of `Dev` it does not include
+// declares `helper`, `LIMIT` and `CTRL`, and hid the file's own globals.
+#include "first-part.cnx"
+#include "sees-direct.cnx"
+#include "sees-through.cnx"
+
+u32 main() {
+    u8 direct <- Dev.directSum();
+    if (direct != 11) {
+        return 1;
+    }
+    u8 outside <- directOutside();
+    if (outside != 15) {
+        return 2;
+    }
+    u8 through <- Dev.throughSum();
+    if (through != 11) {
+        return 3;
+    }
+    u8 throughOut <- throughOutside();
+    if (throughOut != 10) {
+        return 4;
+    }
+    u8 first <- Dev.firstPart();
+    if (first != 9) {
+        return 5;
+    }
+    return 0;
+}

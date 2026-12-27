@@ -1,0 +1,155 @@
+// test-execution
+// test-no-warnings
+// #1609: a function is a value (ADR-029), and a `mut` parameter of a function
+// type is the caller's variable, as a `mut u32` is (ADR-006). It was passed by
+// value: the caller kept the function it had, and the generated function wrote
+// its own parameter (MISRA C:2012 Rule 17.8). Each choice below is read back
+// where it was made for. CONTROL: `ask` takes a copy, and is generated so.
+#include "callback-steps.cnx"
+
+void choose(mut step handler) {
+    handler <- twice;
+}
+
+u32 ask(step handler, u32 value) {
+    return handler(value);
+}
+
+// Called, copied and passed on, both ways, inside the function
+u32 replace(mut step handler) {
+    u32 before <- handler(10);
+    step held <- handler;
+    choose(handler);
+    u32 after <- ask(handler, 10);
+    return (before * 100) + (after * 10) + held(1);
+}
+
+void fill(mut step[2] handlers) {
+    handlers[1] <- twice;
+    choose(handlers[0]);
+}
+
+void corner(mut step[2][2] grid) {
+    grid[1][0] <- twice;
+}
+
+struct Machine {
+    step next;
+    step[2] steps;
+    choose change;
+}
+
+scope Panel {
+    mut step held <- step;
+
+    u32 advance() {
+        choose(held);
+        return held(10);
+    }
+}
+
+mut step chosen <- step;
+mut u32 rung <- 0;
+
+void ring() {
+    rung <- rung + 1;
+}
+
+void hush() {
+    rung <- 0;
+}
+
+void rewire(mut ISR handler) {
+    handler <- hush;
+}
+
+i32 main() {
+    // A local, a global and a scope's member
+    mut step local <- step;
+    choose(local);
+    u32 fromLocal <- local(10);
+    if (fromLocal != 20) {
+        return 1;
+    }
+    choose(chosen);
+    u32 fromGlobal <- chosen(10);
+    if (fromGlobal != 20) {
+        return 2;
+    }
+    u32 fromScope <- Panel.advance();
+    if (fromScope != 20) {
+        return 3;
+    }
+
+    // An included file's function
+    restore(local);
+    u32 restored <- local(10);
+    if (restored != 11) {
+        return 4;
+    }
+
+    // 11, then 20, and the copy made before the change: 2
+    u32 seen <- replace(local);
+    if (seen != 1302) {
+        return 5;
+    }
+    u32 replaced <- local(10);
+    if (replaced != 20) {
+        return 6;
+    }
+
+    // A struct's field, an element of its array, and a call through a field
+    mut Machine machine <- { next: step, steps: [step, step], change: choose };
+    choose(machine.next);
+    u32 fromField <- machine.next(10);
+    if (fromField != 20) {
+        return 7;
+    }
+    choose(machine.steps[1]);
+    u32 fromElement <- ask(machine.steps[1], 10);
+    if (fromElement != 20) {
+        return 8;
+    }
+    restore(machine.next);
+    machine.change(machine.next);
+    u32 changed <- machine.next(10);
+    if (changed != 20) {
+        return 9;
+    }
+
+    // Arrays of them
+    mut step[2] pair <- [step, step];
+    fill(pair);
+    u32 fromFirst <- ask(pair[0], 10);
+    u32 fromSecond <- ask(pair[1], 10);
+    if (fromFirst != 20) {
+        return 10;
+    }
+    if (fromSecond != 20) {
+        return 11;
+    }
+    mut step[2][2] grid <- [[step, step], [step, step]];
+    corner(grid);
+    u32 fromCorner <- ask(grid[1][0], 10);
+    u32 fromKept <- ask(grid[0][1], 10);
+    if (fromCorner != 20) {
+        return 12;
+    }
+    if (fromKept != 11) {
+        return 13;
+    }
+
+    // The built-in type of an interrupt handler
+    mut ISR handler <- ring;
+    handler();
+    if (rung != 1) {
+        return 14;
+    }
+    rewire(handler);
+    handler();
+    if (rung != 0) {
+        return 15;
+    }
+
+    return 0;
+}

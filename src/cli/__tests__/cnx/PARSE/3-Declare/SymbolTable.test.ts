@@ -13,7 +13,7 @@ import TSymbol from "../../../../../cnx/types/symbols/TSymbol";
 import IVariableSymbol from "../../../../../cnx/types/symbols/IVariableSymbol";
 import IFunctionSymbol from "../../../../../cnx/types/symbols/IFunctionSymbol";
 import IEnumSymbol from "../../../../../cnx/types/symbols/IEnumSymbol";
-import TargetResolver from "../../../../TargetResolver";
+import TargetCatalogFile from "../../../../TargetCatalogFile";
 import TTypeUtils from "../../../../../cnx/utils/TTypeUtils";
 import TCSymbol from "../../../../../cnx/types/symbols/c/TCSymbol";
 import TCppSymbol from "../../../../../cnx/types/symbols/cpp/TCppSymbol";
@@ -61,6 +61,7 @@ describe("SymbolTable", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createPrimitive("u32"),
         isArray: false,
         isConst: false,
@@ -94,6 +95,7 @@ describe("SymbolTable", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createPrimitive("u32"),
         isArray: false,
         isConst: false,
@@ -113,6 +115,7 @@ describe("SymbolTable", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(5),
         type: TTypeUtils.createPrimitive("u32"),
         isArray: false,
         isConst: false,
@@ -140,6 +143,7 @@ describe("SymbolTable", () => {
             sourceLanguage: ESourceLanguage.Cnx,
             visibility: "public",
           }),
+          nameSpan: TestSourceSpan.at(1),
           type: TTypeUtils.createPrimitive("u32"),
           isArray: false,
           isConst: false,
@@ -158,6 +162,7 @@ describe("SymbolTable", () => {
             sourceLanguage: ESourceLanguage.Cnx,
             visibility: "public",
           }),
+          nameSpan: TestSourceSpan.at(2),
           type: TTypeUtils.createPrimitive("i32"),
           isArray: false,
           isConst: false,
@@ -789,6 +794,7 @@ describe("SymbolTable", () => {
           sourceLanguage: ESourceLanguage.Cnx,
           visibility: "public",
         }),
+        nameSpan: TestSourceSpan.at(1),
         type: TTypeUtils.createPrimitive("u32"),
         isArray: false,
         isConst: false,
@@ -1355,9 +1361,8 @@ describe("SymbolTable", () => {
     const LONG_SCOPE = "TemperatureSensorController";
 
     // A real catalog row, budget 31: C99's guarantee
-    const targetCaps = TargetResolver.byName(
+    const targetCaps = TargetCatalogFile.targets(NodeFileSystem.instance).get(
       "cortex-m7",
-      NodeFileSystem.instance,
     )!;
 
     /** A scope member variable, public unless told otherwise. */
@@ -1376,6 +1381,7 @@ describe("SymbolTable", () => {
           span: TestSourceSpan.at(line),
           visibility,
         }),
+        nameSpan: TestSourceSpan.at(line),
         type: TTypeUtils.createPrimitive("u8"),
         isArray: false,
         isConst: false,

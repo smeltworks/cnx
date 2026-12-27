@@ -80,5 +80,5 @@ uint32_t partialWrites(const bool on, const uint8_t nibble) {
 }
 
 int main(void) {
-    return partialWrites(true, 15U);
+    return partialWrites(!false, 15U);
 }

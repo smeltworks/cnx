@@ -5,7 +5,6 @@
 
 #include "qualified-value-member-call-defines.test.hpp"
 
-// test-transpile-only
 // test-adr: 015
 // core/canal.cpp calls flood() and then dock() again and again. Floodgate's
 // member functions call its own flood() after `&&`, past a value a
@@ -13,9 +12,7 @@
 // condition, not the program's: no call in the file but the entry's reaches
 // the program's flood(), so dock() runs after flood() defines what dock()
 // reads (#2769).
-// The database describes a host build, and the harness compiles a fixture
-// without it, so the fixture is pinned to the host and checked by its
-// transpile.
+// The database describes a host build, so the fixture is pinned to the host.
 
 #include <stdint.h>
 

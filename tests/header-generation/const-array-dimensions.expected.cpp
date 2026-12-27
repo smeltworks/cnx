@@ -17,10 +17,10 @@ extern const uint8_t DEVICE_COUNT = 4U;
 extern const uint8_t CHANNEL_COUNT = 2U;
 
 // Single dimension with constant - should generate: extern bool enabled[4];
-bool enabled[4] = {false, false, false, false};
+bool enabled[4] = {!true, !true, !true, !true};
 
 // Multi-dimensional with constants - should generate: extern TReading readings[4][4];
-extern const TReading readings[4][4] = {{{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}, {{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}, {{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}, {{ .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }, { .value = 0, .valid = false }}};
+extern const TReading readings[4][4] = {{{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}, {{ .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }, { .value = 0, .valid = !true }}};
 
 // Mixed: constant first, literal second - should generate: extern i32 mixed[4][8];
 extern const int32_t mixed[4][8] = {};
@@ -37,7 +37,7 @@ extern const bool literal_arr[4] = {};
 /* Scope: Manager */
 
 void Manager__test(void) {
-    enabled[0] = true;
+    enabled[0] = !false;
 }
 
 int main(void) {

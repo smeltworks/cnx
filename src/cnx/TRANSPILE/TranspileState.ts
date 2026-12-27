@@ -1,6 +1,7 @@
 import type EFileType from "../PARSE/1-Discover/types/EFileType";
 import ForeignTypeFacts from "../utils/ForeignTypeFacts";
 import type ITargetDescription from "../types/ITargetDescription";
+import type TSymbol from "../types/symbols/TSymbol";
 import type IHeaderTypeReading from "../types/IHeaderTypeReading";
 import type IResolvedSymbols from "../types/IResolvedSymbols";
 import ReservedCnxName from "../utils/ReservedCnxName";
@@ -233,9 +234,9 @@ class TranspileState {
             }),
       );
     }
-    // ADR-044 (#2602): the body reads a parameter narrowed on entry through
-    // the local it was narrowed into
-    return declaration.narrowedName ?? emitted;
+    // The body uses a parameter given a local on entry through that local: a
+    // bounded one narrowed (ADR-044, #2602), a `mut` C string copied (#2817)
+    return declaration.entryLocalName ?? emitted;
   }
 
   /**
@@ -301,11 +302,11 @@ class TranspileState {
     at: ISourcePosition,
   ): ILocalDeclaration | null {
     const binding = this.bindingAt(null, name, at);
-    // ADR-044 (#2602): after entry, a parameter narrowed on entry is the
-    // `const` local it was narrowed into, read as a value whatever C passed
+    // After entry, a parameter given a local is that local, a plain variable
+    // whatever C passed (ADR-044 #2602, #2817)
     return binding?.kind === "local" &&
       binding.declaration.kind === "parameter" &&
-      binding.declaration.narrowedName === null
+      binding.declaration.entryLocalName === null
       ? binding.declaration
       : null;
   }
@@ -654,9 +655,6 @@ class TranspileState {
   /** 2.2's answer for every parameter of the file being rendered (#1991) */
   plannedParameters: ReadonlyMap<string, TParameterInfo> = new Map();
 
-  /** Scope member names: scope -> Set of member names */
-  private scopeMembers: Map<string, Set<string>> = new Map();
-
   /** Float bit indexing: declared shadow variables */
   floatBitShadows: Set<string> = new Set();
 
@@ -882,8 +880,7 @@ class TranspileState {
         return program.qualifiedTypeName(sourcePath, written);
       },
       memberCName: (scopePath: string, name: string) =>
-        this.boundProgram().program.memberOf(scopePath, name)
-          ?.fullyQualifiedCName,
+        this.memberOf(scopePath, name)?.fullyQualifiedCName,
     };
   }
 
@@ -923,33 +920,6 @@ class TranspileState {
    */
 
   /**
-   * Issue #895: Get the typedef type string for a C typedef by name.
-   * Used to look up function pointer typedef signatures for callback-compatible functions.
-   *
-   * @param typedefName - Name of the typedef (e.g., "flush_cb_t")
-   * @returns The type string (e.g., "void (*)(widget_t *, const rect_t *, uint8_t *)") or undefined
-   */
-  /**
-   * The C callback typedef TYPE a function is assigned to, or undefined.
-   *
-   * #1545 review: "is this function callback-compatible?" was answered in
-   * three places with three spellings -- the header asked the two steps and
-   * consumed them as truthiness, the body asked them and consumed `!==
-   * undefined`, and the pass-by-value decision asked only `.has()` and never
-   * resolved the typedef at all. The first two disagree on `""`, which
-   * getTypedefType can return because it forwards `symbol.type` unchecked; the
-   * third disagrees whenever the map holds a function whose typedef does not
-   * resolve.
-   *
-   * One home, so the predicate cannot be spelled a fourth way. Whether an
-   * unresolvable typedef should suppress auto-const at all is #1603, and this
-   * is the single place that question now has to be answered.
-   */
-  callbackTypedefTypeFor(functionName: string): string | undefined {
-    return this.program?.callbackCompatibleFunctions().get(functionName)?.type;
-  }
-
-  /**
    * The type a header typedef names, a C header's or a C++ one's, by the
    * lookup the operand typer's typedef walk makes (#1213): a C++ alias the
    * typer reads as `uint8_t` gives a literal MISRA 7.2's `U` as a C one does
@@ -965,25 +935,10 @@ class TranspileState {
     return undefined;
   }
 
-  /**
-   * Get members of a scope.
-   */
-  getScopeMembers(scopePath: string): Set<string> | undefined {
-    return this.scopeMembers.get(scopePath);
-  }
-
-  /**
-   * Set members of a scope.
-   */
-  setScopeMembers(scopePath: string, members: Set<string>): void {
-    this.scopeMembers.set(scopePath, members);
-  }
-
-  /**
-   * Get all scope members (for IGeneratorState).
-   */
-  getAllScopeMembers(): ReadonlyMap<string, ReadonlySet<string>> {
-    return this.scopeMembers;
+  /** The member `name` of `scopePath` the file being generated sees (#2116) */
+  memberOf(scopePath: string, name: string): TSymbol | undefined {
+    const { program, sourcePath } = this.boundProgram();
+    return program.memberOf(sourcePath, scopePath, name);
   }
 
   // ===========================================================================
@@ -1069,7 +1024,11 @@ class TranspileState {
    * ("" for file scope): read off its symbol, never re-encoded (#2116).
    */
   declaredCName(scopePath: string, name: string): string {
-    return DeclaredMember.cNameOf(this.program, scopePath, name);
+    return DeclaredMember.cNameOf(
+      (path, member) => this.memberOf(path, member),
+      scopePath,
+      name,
+    );
   }
 
   private useInputs(inputs: TPlanInputs): void {
@@ -1080,9 +1039,6 @@ class TranspileState {
     this.cppMode = inputs.cppMode;
     this.includeRewrites = inputs.includeRewrites;
     this.includeKinds = inputs.includeKinds;
-    for (const [scope, members] of inputs.scopeMembers) {
-      this.setScopeMembers(scope, new Set(members));
-    }
   }
 
   /** ADR-029: the callback types 2.2 planned for the file */
@@ -1140,12 +1096,6 @@ class TranspileState {
       callbackTypes: new Map(this.callbackTypes),
       callbackTypeReferences: new Set(this.callbackTypeReferences),
       publicCallbackTypeReferences: new Set(this.publicCallbackTypeReferences),
-      scopeMembers: new Map(
-        [...this.scopeMembers].map(([scope, members]) => [
-          scope,
-          new Set(members),
-        ]),
-      ),
       parameters: decided.parameters,
     };
   }
@@ -1192,7 +1142,6 @@ class TranspileState {
     this.currentFunctionName = null;
     this.currentParameters = new Map();
     this.plannedParameters = new Map();
-    this.scopeMembers = new Map();
     this.floatBitShadows = new Set();
     this.floatShadowCurrent = new Set();
 

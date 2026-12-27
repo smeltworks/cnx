@@ -15,7 +15,7 @@
 
 extern const char line[257] = "";
 
-extern const bool keepReading = true;
+extern const bool keepReading = !false;
 
 void testWhileNullCheck(void) {
     FILE* c_file = fopen("data.txt", "r");

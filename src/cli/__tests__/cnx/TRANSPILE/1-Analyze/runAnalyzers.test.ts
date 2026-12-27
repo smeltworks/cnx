@@ -209,6 +209,66 @@ void run(u8 index) {
   // Identifier syntax - ADR-063
   // ========================================================================
 
+  // #1609: a subscript on a value it can work on none of is typed as the bit or
+  // bits ADR-007 gives a value that is no array, so each step that reads that
+  // type used to report the consequence first
+  describe("a subscript on a C string or a struct", () => {
+    const codes = (body: string) => {
+      const { parsed, contextWith } = parseWithComments(`
+        struct Pair { u8 low; }
+        mut Pair whole <- { low: 1 };
+        mut Pair other <- { low: 2 };
+        mut Pair[2] pairs <- [{ low: 1 }, { low: 2 }];
+        cstring fixed <- "a";
+        mut cstring text <- "b";
+        mut u32 word <- 0;
+        mut u8[4] row <- [0*];
+        u32 next() { return 0; }
+        void take(Pair given) { }
+        void work() {
+          text <- fixed;
+          whole <- other;
+          ${body}
+        }
+      `);
+      return runAnalyzers(
+        parsed,
+        aloneOptions(parsed, contextWith(new SymbolTable())),
+      ).errors.map((e) => /error\[(E\d{4})\]/.exec(e.message)?.[1]);
+    };
+
+    it.each([
+      ["the bit goes where a struct does", "Pair r <- whole[0]; take(r);"],
+      ["a struct goes where the bit does", "whole[0] <- other;"],
+      ["the bit is a struct argument", "take(whole[0]);"],
+      [
+        "the value it is written to is not defined",
+        "mut Pair late; late[0] <- other; take(late);",
+      ],
+      ["the bits are more than the target holds", "word <- text[0, 64];"],
+      ["the value is read-only", "fixed[0] <- true;"],
+      ["the index is a call", "text[next()] <- true;"],
+      ["the write is compound", "text[0] +<- 1;"],
+      ["the index is signed", "i32 at <- 1; bool r <- text[at];"],
+      ["a second subscript follows", "bool r <- text[0, 8][9];"],
+    ])("is E0925 alone where %s", (_label, body) => {
+      expect(codes(body)).toEqual(["E0925"]);
+    });
+
+    it.each([
+      ["E0971", "take(pairs[0].low);"],
+      ["E0381", "mut Pair late; take(late);"],
+      ["E0869", "u8 r <- word[0, 16];"],
+      ["E0900", "u32 held <- 1; held[0] <- true;"],
+      ["E0890", "word[next()] <- true;"],
+      ["E0857", "word[0] +<- 1;"],
+      ["E0850", "i32 at <- 1; u8 r <- row[at];"],
+      ["E0920", "bool r <- word[40];"],
+    ])("leaves %s to a value a subscript or a call may take", (code, body) => {
+      expect(codes(body)).toEqual([code]);
+    });
+  });
+
   describe("identifier syntax", () => {
     // #1991: the spelling of a name is syntax, so 1.2 reports it
     // (IdentifierForm). 2.1 reporting it too would print it twice.

@@ -25,7 +25,7 @@ const fsWith = (
     isDirectory: () => false,
     isFile: (path: string) => paths.includes(path),
     readdir: () => [],
-    stat: () => ({ mtimeMs: 0 }),
+    stat: () => ({ mtimeMs: 0, ctimeMs: 0 }),
     realpath: (path: string) => links[path] ?? path,
   });
 

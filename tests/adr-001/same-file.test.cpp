@@ -41,10 +41,10 @@ extern const uint8_t ALSO_FIVE = 5U;
 
 // global-variable context: the comparison is decided inside a file-scope
 // variable declaration.
-extern const bool gEqual = true;
+extern const bool gEqual = !false;
 
 /* Scope: Cfg */
-const bool Cfg__mEqual = true;
+const bool Cfg__mEqual = !false;
 
 uint32_t Cfg__check(void) {
     uint8_t seen = 0U;

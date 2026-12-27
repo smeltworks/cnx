@@ -16,7 +16,7 @@
  * here as the classification rather than re-derived.
  */
 
-import type ICTypedefSymbol from "../../../../../types/symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "../../../../../types/ICallbackWiring";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import FunctionContextManager from "../FunctionContextManager";
 import ParameterInfoPlanner from "../../../../2-Plan/ParameterInfoPlanner";
@@ -163,7 +163,7 @@ function generatingFunction(stamps: Record<string, boolean> = {}): void {
             parameters: settledParameters(stamps),
           }
         : undefined,
-    callbackCompatibleFunctions: () => new Map<string, ICTypedefSymbol>(),
+    callbackCompatibleFunctions: () => new Map<string, ICallbackWiring>(),
     passByValueParams: () => new Map<string, ReadonlySet<string>>(),
     knownEnums: () => new Set<string>(),
     symbolTableFor: () => ({ getStructFields: () => undefined }),
@@ -229,7 +229,6 @@ describe("FunctionContextManager", () => {
         isArray: false,
         isStruct: false,
         isConst: false,
-        isCallback: false,
         isString: false,
       });
       const callbacks = createMockCallbacks();
@@ -417,7 +416,6 @@ describe("FunctionContextManager", () => {
 
       expect(result.typeName).toBe("u32");
       expect(result.isStruct).toBe(false);
-      expect(result.isCallback).toBe(false);
       expect(result.isString).toBe(false);
     });
 
@@ -530,7 +528,6 @@ describe("FunctionContextManager", () => {
 
       expect(result.typeName).toBe("SomeUnknownType");
       expect(result.isStruct).toBe(false);
-      expect(result.isCallback).toBe(false);
       expect(result.isString).toBe(false);
     });
   });
@@ -582,7 +579,6 @@ describe("FunctionContextManager", () => {
         isArray: false,
         isStruct: false,
         isConst: false,
-        isCallback: false,
         isString: false,
       });
 

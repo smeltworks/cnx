@@ -1,0 +1,129 @@
+// test-execution
+// test-no-warnings
+// test-adr: 017
+// A C header's enum constant has the name of a cnx enum's member. Where the
+// position names the cnx enum, the name is its member, as it is without the
+// header; everywhere else it is the header's constant
+
+#include "states.h"
+#include "machine-kinds.cnx"
+
+struct Job {
+    MachineKind kind;
+    u32 rank;
+}
+
+MachineKind first <- busy;
+
+mut MachineKind latest <- MachineKind.idle;
+
+MachineKind picked() {
+    return busy;
+}
+
+u32 rankOf(Job job) {
+    if (job.kind != MachineKind.busy) {
+        return 0;
+    }
+    return job.rank;
+}
+
+u32 doubled(u32 value) {
+    return value * 2;
+}
+
+scope Motor {
+    MachineKind held <- busy;
+    public mut MachineKind seen <- off;
+
+    public MachineKind current() {
+        return busy;
+    }
+
+    public MachineKind kept() {
+        return held;
+    }
+
+    public void note() {
+        MachineKind now <- busy;
+        this.seen <- now;
+    }
+}
+
+u32 main() {
+    if (first != MachineKind.busy) {
+        return 1;
+    }
+    latest <- busy;
+    if (latest != MachineKind.busy) {
+        return 2;
+    }
+    MachineKind returned <- picked();
+    if (returned != MachineKind.busy) {
+        return 3;
+    }
+    u32 choice <- 1;
+    MachineKind chosen <- (choice = 1) ? busy : off;
+    if (chosen != MachineKind.busy) {
+        return 4;
+    }
+    MachineKind[2] listed <- [off, busy];
+    if (listed[0] != MachineKind.off || listed[1] != MachineKind.busy) {
+        return 5;
+    }
+    Job job <- { kind: busy, rank: busy };
+    if (job.kind != MachineKind.busy || job.rank != 3) {
+        return 6;
+    }
+    u32 ranked <- rankOf({ kind: busy, rank: off });
+    if (ranked != 9) {
+        return 7;
+    }
+    MachineKind current <- Motor.current();
+    if (current != MachineKind.busy) {
+        return 8;
+    }
+    MachineKind kept <- Motor.kept();
+    if (kept != MachineKind.busy) {
+        return 9;
+    }
+    if (Motor.seen != MachineKind.off) {
+        return 10;
+    }
+    Motor.note();
+    if (Motor.seen != MachineKind.busy) {
+        return 11;
+    }
+
+    // The header's own constant: a number, an argument, an index, a
+    // comparison's operand, a value of the header's type
+    u32 number <- busy;
+    if (number != 3) {
+        return 12;
+    }
+    u32 twice <- doubled(busy);
+    if (twice != 6) {
+        return 13;
+    }
+    MachineKind[4] kinds <- [off, off, off, busy];
+    MachineKind indexed <- kinds[busy];
+    if (indexed != MachineKind.busy) {
+        return 14;
+    }
+    MachineKind compared <- (number = busy) ? busy : off;
+    if (compared != MachineKind.busy) {
+        return 15;
+    }
+    state_t state <- busy;
+    if ((u32)state != 3) {
+        return 16;
+    }
+
+    // A local of the name is the local
+    MachineKind busy <- MachineKind.idle;
+    MachineKind shadowed <- busy;
+    if (shadowed != MachineKind.idle) {
+        return 17;
+    }
+    return 0;
+}

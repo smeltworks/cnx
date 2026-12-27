@@ -8,7 +8,6 @@
 #include "mixed-scope-init.test.hpp"
 
 // test-cpp-only
-// test-transpile-only
 // Tests: Issue #502 - Mixed cnx scopes and C++ namespaces in struct initialization
 #include "SeaDash.hpp"
 
@@ -19,4 +18,4 @@
 
 // Wrapper combining cnx scope type and C++ namespace type
 // Initialize with both types - Motor.State should use _, SeaDash.Parse.ParseResult should use ::
-extern const MixedWrapper mw = { .motor = { .position = 0, .running = false }, .parsed = { .data = {0}, .count = 0, .success = false } };
+extern const MixedWrapper mw = { .motor = { .position = 0, .running = !true }, .parsed = { .data = {0}, .count = 0, .success = !true } };

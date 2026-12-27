@@ -1,24 +1,20 @@
 /**
- * Resolves the qualified name of the function a postfix expression calls.
+ * Resolves the qualified name of the function a postfix expression calls, as
+ * its spelling gives it, for ADR-030's define-before-use rule
+ * (FunctionCallAnalyzer): the callee may be defined nowhere, and the error
+ * names it as it is written. A rule about what the callee takes or returns
+ * asks `FunctionReference`, which binds the name (ADR-057).
  *
- * "What function does this call target?" is one decision, and it is asked by
- * more than one analyzer: FunctionCallAnalyzer (ADR-030 define-before-use) and
- * ReturnValueUseAnalyzer (ADR-070 / E0708). It is deliberately owned here
- * rather than implemented per-caller.
- *
- * This matters more than it looks. ADR-016 makes `this` and `global` their own
- * tokens, and each qualifier resolves differently (`this.m` -> CurrentScope__m,
- * `global.m` -> m, `Scope.m` -> Scope__m). Two implementations of that would
- * agree only for as long as nobody touched either -- and a caller that resolved
- * a name differently would silently enforce its rule on a different function
- * than the one being called.
+ * ADR-016 makes `this` and `global` their own tokens, and each qualifier
+ * resolves differently (`this.m` -> CurrentScope__m, `global.m` -> m,
+ * `Scope.m` -> Scope__m).
  *
  * Callers supply their own context (enclosing scope, known scope names) rather
  * than this module reaching for global state, so the resolution is a pure
  * function of what the caller can see.
  */
 
-import type IProgram from "../../../types/IProgram";
+import type TMemberLookup from "../../../types/TMemberLookup";
 import type TExpression from "../../../types/syntax/TExpression";
 import type TPostfixOpSyntax from "../../../types/syntax/TPostfixOpSyntax";
 import QualifiedCName from "../../../utils/QualifiedCName";
@@ -40,19 +36,19 @@ class CalleeNameResolver {
    * is not something a cnx call can be named against. The new name is null for
    * a scope member 3-Declare never declared, which has no C name (#2116).
    */
-  static resolveMemberAccess(
+  private static resolveMemberAccess(
     resolvedName: string,
     memberName: string,
     currentScopePath: string,
     isScope: (name: string) => boolean,
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): { resolvedName: string | null } | null {
     // this.member -> the current scope's member (only meaningful inside a scope)
     if (resolvedName === "this") {
       return currentScopePath
         ? {
             resolvedName: CalleeNameResolver.declaredCName(
-              program,
+              memberOf,
               currentScopePath,
               memberName,
             ),
@@ -68,7 +64,7 @@ class CalleeNameResolver {
     if (isScope(resolvedName)) {
       return {
         resolvedName: CalleeNameResolver.declaredCName(
-          program,
+          memberOf,
           resolvedName,
           memberName,
         ),
@@ -88,7 +84,7 @@ class CalleeNameResolver {
     baseName: string,
     currentScopePath: string,
     isScope: (name: string) => boolean,
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): ICalleeResolution {
     let resolvedName: string | null = baseName;
     let writtenName = baseName;
@@ -104,7 +100,7 @@ class CalleeNameResolver {
                 op.name,
                 currentScopePath,
                 isScope,
-                program,
+                memberOf,
               );
         if (resolved === null) {
           return { resolvedName, writtenName, foundCall: false, isGlobalCall };
@@ -128,45 +124,13 @@ class CalleeNameResolver {
   }
 
   /**
-   * Full resolution for a postfix expression, keeping `isGlobalCall`.
-   *
-   * Callers that look a name up need that flag: an unqualified name inside a
-   * scope may mean the scope's member (ADR-057), but an explicitly
-   * `global.`-qualified one never does. Dropping it would make the two
-   * indistinguishable at the lookup.
-   */
-  static resolveDetailed(
-    postfix: TExpression,
-    currentScopePath: string,
-    isScope: (name: string) => boolean,
-    program: Pick<IProgram, "memberOf">,
-  ): { name: string; isGlobalCall: boolean } | null {
-    if (postfix.kind !== "postfix") return null;
-    const base = CalleeNameResolver.baseName(postfix.primary);
-    if (base === null) return null;
-
-    const result = CalleeNameResolver.resolveCallTarget(
-      postfix.ops,
-      base,
-      currentScopePath,
-      isScope,
-      program,
-    );
-    if (!result.foundCall || result.resolvedName === null) return null;
-    if (result.resolvedName === "this" || result.resolvedName === "global") {
-      return null;
-    }
-    return { name: result.resolvedName, isGlobalCall: result.isGlobalCall };
-  }
-
-  /**
    * ADR-057: inside a scope, a bare `read()` may mean `this.read()`. The name
    * a caller should retry its lookup against, or null when the fallback does
    * not apply.
    *
    * This is the *decision* -- "when does an unqualified name mean a scope
    * member" -- and it is shared deliberately. Each caller then applies it to
-   * its own index (defined functions, return types), but none of them re-derives
+   * its own index (defined functions, a written type), but none of them re-derives
    * when the fallback is allowed. `global.`-qualified calls are excluded because
    * `global.` explicitly means the global scope.
    */
@@ -174,12 +138,12 @@ class CalleeNameResolver {
     name: string,
     currentScopePath: string,
     isGlobalCall: boolean,
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
   ): string | null {
     if (!currentScopePath || isGlobalCall) return null;
     // Already qualified -- there is nothing to fall back from.
     if (QualifiedCName.isQualified(name)) return null;
-    return CalleeNameResolver.declaredCName(program, currentScopePath, name);
+    return CalleeNameResolver.declaredCName(memberOf, currentScopePath, name);
   }
 
   /**
@@ -187,11 +151,11 @@ class CalleeNameResolver {
    * none there: an undeclared callee has no C name (#2116).
    */
   private static declaredCName(
-    program: Pick<IProgram, "memberOf">,
+    memberOf: TMemberLookup,
     scopePath: string,
     name: string,
   ): string | null {
-    return program.memberOf(scopePath, name)?.fullyQualifiedCName ?? null;
+    return memberOf(scopePath, name)?.fullyQualifiedCName ?? null;
   }
 }
 

@@ -5,7 +5,6 @@
 
 #include "test.test.h"
 
-// test-transpile-only
 #include "fake_lib.h"
 
 #include <stdint.h>

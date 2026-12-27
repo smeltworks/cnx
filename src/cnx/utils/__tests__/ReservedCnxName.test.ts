@@ -54,6 +54,10 @@ describe("ReservedCnxName", () => {
       );
     });
 
+    it("builds a copied parameter's local carrying the prefix", () => {
+      expect(ReservedCnxName.copiedParameter("name")).toBe("cnx_copied_name");
+    });
+
     it("builds clamp helpers carrying the prefix", () => {
       expect(ReservedCnxName.overflowHelper("clamp", "add", "u8")).toBe(
         "cnx_clamp_add_u8",
@@ -71,6 +75,7 @@ describe("ReservedCnxName", () => {
         ReservedCnxName.temporary(3),
         ReservedCnxName.stringLengthCache("msg"),
         ReservedCnxName.narrowedParameter("level"),
+        ReservedCnxName.copiedParameter("name"),
         ReservedCnxName.overflowHelper("clamp", "sub", "u16"),
         ReservedCnxName.ENUM_CLAMP_HELPER,
         ReservedCnxName.STRING_COPY_HELPER,
@@ -117,5 +122,18 @@ describe("ReservedCnxName.ENUM_CLAMP_HELPER (#2583)", () => {
     expect(ReservedCnxName.ENUM_CLAMP_HELPER).not.toMatch(
       /^cnx_clamp_[a-z]+_[a-z]\d+$/,
     );
+  });
+
+  // #1414: an atomic load helper, named by the C type it reads
+  it("names an atomic load helper by its C type, words joined", () => {
+    expect(ReservedCnxName.atomicLoadHelper("uint64_t")).toBe(
+      "cnx_atomic_load_uint64_t",
+    );
+    expect(ReservedCnxName.atomicLoadHelper("unsigned long long")).toBe(
+      "cnx_atomic_load_unsigned_long_long",
+    );
+    expect(
+      ReservedCnxName.isReserved(ReservedCnxName.atomicLoadHelper("double")),
+    ).toBe(true);
   });
 });

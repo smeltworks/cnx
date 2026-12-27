@@ -14,9 +14,6 @@ interface IToolchain {
   /** Path to the preprocessor (usually same as cc with -E flag) */
   cpp: string;
 
-  /** Toolchain version string */
-  version?: string;
-
   /** Whether this is a cross-compiler (e.g., for ARM) */
   isCrossCompiler: boolean;
 

@@ -1,0 +1,19 @@
+// test-error
+// `VOID` is a header's typedef of `void`: a function that `start` points to
+// takes no argument, and a function that takes one is of another type.
+#include "samples.h"
+
+u32 begin() {
+    return 1;
+}
+
+u32 beginAt(u32 code) {
+    return code;
+}
+
+u32 main() {
+    mut samples_t own <- samples;
+    own.start <- begin;
+    own.start <- beginAt;
+    return 0;
+}

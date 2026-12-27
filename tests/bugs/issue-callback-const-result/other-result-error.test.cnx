@@ -1,0 +1,20 @@
+// test-error
+// test-adr: 029
+// A pointer that C may write through is not one it may not: a function that
+// returns the one is no function that returns the other, either way round.
+#include "names.h"
+
+u32 main() {
+    mut u32 total <- use_label(names_buffer);
+    total +<- use_buffer(names_label);
+    total +<- use_label(names_label);
+    if (names.label != C_NULL) {
+        total +<- names.label(names_buffer);
+    }
+    if (names.buffer != C_NULL) {
+        total +<- names.buffer(names_label);
+        total +<- names.buffer(names_buffer);
+    }
+    names.held <- names_buffer;
+    return total;
+}

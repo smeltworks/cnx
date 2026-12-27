@@ -30,17 +30,24 @@ describe("ParameterDereferenceResolver", () => {
       isArray: false,
       isStruct: false,
       isConst: false,
-      isCallback: false,
       isString: false,
       ...overrides,
     };
   }
 
   describe("isPassByValue", () => {
-    it("should return true for callback parameters", () => {
-      const param = createParamInfo({ isCallback: true });
+    it("should return true for a read-only callback, and false for a `mut` one", () => {
+      const callback = { baseType: "onTick" };
 
-      expect(ParameterDereferenceResolver.isPassByValue(param)).toBe(true);
+      expect(
+        ParameterDereferenceResolver.isPassByValue(
+          createParamInfo({ ...callback, isPassByValue: true }),
+        ),
+      ).toBe(true);
+      // ADR-006: a `mut` one is the caller's variable, `(*handler)` in C
+      expect(
+        ParameterDereferenceResolver.isPassByValue(createParamInfo(callback)),
+      ).toBe(false);
     });
 
     it("should return true for a read-only float (ADR-071 Q6)", () => {
@@ -107,7 +114,7 @@ describe("ParameterDereferenceResolver", () => {
   describe("resolve", () => {
     it("should return bare id for pass-by-value parameters", () => {
       const deps = createMockDeps();
-      const param = createParamInfo({ isCallback: true });
+      const param = createParamInfo({ isPassByValue: true });
 
       const result = ParameterDereferenceResolver.resolve(
         { info: param, emittedName: "cb" },
@@ -209,12 +216,6 @@ describe("ParameterDereferenceResolver", () => {
   });
 
   describe("priority ordering", () => {
-    it("should check callback before float", () => {
-      const param = createParamInfo({ isCallback: true, baseType: "f32" });
-
-      expect(ParameterDereferenceResolver.isPassByValue(param)).toBe(true);
-    });
-
     it("should check a read-only enum's declaration before its enum-ness", () => {
       const param = createParamInfo({
         isPassByValue: true,

@@ -1,4 +1,4 @@
-import type ICTypedefSymbol from "./symbols/c/ICTypedefSymbol";
+import type ICallbackWiring from "./ICallbackWiring";
 import type IFunctionSymbol from "./symbols/IFunctionSymbol";
 import type IFoldedConstant from "./IFoldedConstant";
 import type TConstExpr from "./TConstExpr";
@@ -14,6 +14,8 @@ import type TChainRoot from "./TChainRoot";
 import type TValueBinding from "./TValueBinding";
 import type TRunTarget from "./TRunTarget";
 import type IScopeSymbol from "./symbols/IScopeSymbol";
+import type TAnySymbol from "./symbols/TAnySymbol";
+import type ISourceSite from "./ISourceSite";
 import type TSymbol from "./symbols/TSymbol";
 import type IFileExports from "./IFileExports";
 import type IConflict from "./IConflict";
@@ -21,8 +23,9 @@ import type ICodeGenSymbols from "./ICodeGenSymbols";
 import type THeaderMacro from "./THeaderMacro";
 import type IResolvedSymbols from "./IResolvedSymbols";
 import type IHeaderTypeReading from "./IHeaderTypeReading";
-import type IForeignOrigin from "./IForeignOrigin";
 import type IOverflowBounds from "./IOverflowBounds";
+import type TMacroArgumentCount from "./TMacroArgumentCount";
+import type TMacroArgumentUse from "./TMacroArgumentUse";
 
 /**
  * `Program` — the artifact 1.4 Resolve emits, and the only place a cross-file
@@ -101,10 +104,16 @@ interface IProgram {
 
   /**
    * The symbol declared as `name` directly in `scopePath` ("" for file
-   * scope), found by the identity 3-Declare gave it rather than by an encoded
-   * C name (#2116). Read `.fullyQualifiedCName` from the result.
+   * scope) that `sourceFile` can see, found by the identity 3-Declare gave it
+   * rather than by an encoded C name (#2116). Read `.fullyQualifiedCName` from
+   * the result. It asks for the file because a scope may be reopened in a
+   * file this one never includes, whose members are not here (ADR-030, #2275).
    */
-  memberOf(scopePath: string, name: string): TSymbol | undefined;
+  memberOf(
+    sourceFile: string,
+    scopePath: string,
+    name: string,
+  ): TSymbol | undefined;
 
   /** The settled symbols a file declares. */
   symbolsInFile(sourceFile: string): ReadonlyArray<TSymbol>;
@@ -218,10 +227,47 @@ interface IProgram {
   seesHeaderMacro(sourceFile: string, name: string): boolean;
 
   /**
-   * #1881: whether `sourceFile` sees a symbol: any cnx one, and a C/C++ one
-   * only when a header the file includes itself declares it.
+   * How many arguments C may read one argument of a call as where it names
+   * `name`, by the macro `sourceFile` sees under that name: `#define PAIR 1, 2`
+   * (E0982)
    */
-  seesForeignSymbol(sourceFile: string, symbol: IForeignOrigin): boolean;
+  macroArgumentCount(sourceFile: string, name: string): TMacroArgumentCount;
+
+  /**
+   * What the function-like macro `sourceFile` sees as `name` makes of the
+   * argument at `argument`, `TWICE(5)` (ADR-024); null where it sees none
+   */
+  macroArgumentUse(
+    sourceFile: string,
+    name: string,
+    argument: number,
+  ): TMacroArgumentUse | null;
+
+  /**
+   * Whether C may read a header's parameter list, as the header writes it, as
+   * another number of parameters than it spells: `int first TAIL` under
+   * `#define TAIL , int second` (E0982). It is asked of the run's headers, not
+   * of one file's: a value of a header's type reaches a file that includes
+   * neither the type's header nor its macros'.
+   */
+  macroSplitsList(list: string): boolean;
+
+  /**
+   * ADR-030: whether `sourceFile` sees a symbol: a cnx one that it or a file
+   * in its include closure declares (#2275), and a C/C++ one only when a
+   * header the file includes itself declares it (#1881).
+   */
+  seesSymbol(sourceFile: string, symbol: TAnySymbol): boolean;
+
+  /**
+   * Where `sourceFile` sees `symbol` declared, or undefined where it does not
+   * (`seesSymbol`). A scope reopened in several files is placed at the file's
+   * own block, else at the first one its includes reach (#2275).
+   */
+  visibleSiteOf(
+    sourceFile: string,
+    symbol: TAnySymbol,
+  ): ISourceSite | undefined;
 
   /**
    * #1881: whether `name` is a header's macro or C/C++ declaration that
@@ -266,7 +312,8 @@ interface IProgram {
   passByValueParams(): ReadonlyMap<string, ReadonlySet<string>>;
 
   /**
-   * Functions used as an ADR-029 callback, to the typedef they are used as.
+   * Functions used as an ADR-029 callback, to the typedef they are used as and
+   * how that takes each of their parameters.
    *
    * A function assigned to a callback typedef must keep that typedef's parameter
    * shape, so it takes neither auto-const nor pass-by-value. The use can sit in
@@ -275,7 +322,7 @@ interface IProgram {
    * signatures on a partial answer (#1511). The typedef is the declaration the
    * using file sees (#2474), one answer for the definition and every call.
    */
-  callbackCompatibleFunctions(): ReadonlyMap<string, ICTypedefSymbol>;
+  callbackCompatibleFunctions(): ReadonlyMap<string, ICallbackWiring>;
 
   /**
    * ADR-071: every cnx function used as a callback at all (a type, or a
@@ -348,7 +395,8 @@ interface IProgram {
   /**
    * ADR-030 / #2019: whether a spelling nothing binds at `at` may be a
    * header's `#define`: the file includes a C or C++ header itself (#1881), and no
-   * declaration of its own would bind the spelling there once closed
+   * declaration of its own would bind the spelling there once closed. Never one
+   * through `this.`, which asks the enclosing scope alone
    */
   mayBeHeaderName(
     sourceFile: string,
@@ -407,6 +455,15 @@ interface IProgram {
   enumMemberValues(enumCName: string): ReadonlyArray<TEnumMemberValue>;
 
   /**
+   * The bits the target's compiler gives the cnx enum with C name
+   * `enumCName` (ADR-072 ruling 14): with short enums the narrowest of 8, 16
+   * or 32 holding every member, otherwise a C int. Null for a name that is
+   * not a cnx enum, or where the target is unknown. ADR-049 Q4 reads it: an
+   * atomic enum wider than the target's word is accessed atomically (#1414).
+   */
+  enumBits(enumCName: string): number | null;
+
+  /**
    * ADR-049: the run's one target, settled from every file's pragmas and the
    * target option. Asking a program built without target inputs is a caller
    * error: only a test builds one, and only a test that never asks.
@@ -442,8 +499,8 @@ interface IProgram {
 
   /**
    * The function a bare call to `name` means from inside `fromScopePath`
-   * (`""` at file scope), walking current -> parent -> global (ADR-057). A
-   * path that names no scope resolves from the global scope.
+   * (`""` at file scope), walking current -> parent -> global (ADR-057) among
+   * the functions `sourceFile` can see (ADR-030, #2275).
    *
    * It takes the PATH, not a scope, so where a lookup starts is decided here
    * once. The typer (#1698) and the C name a call is emitted under each
@@ -451,7 +508,11 @@ interface IProgram {
    * call is typed by and the name it is emitted under now share one
    * resolution rather than two that agreed.
    */
-  resolveFunction(name: string, fromScopePath: string): IFunctionSymbol | null;
+  resolveFunction(
+    sourceFile: string,
+    name: string,
+    fromScopePath: string,
+  ): IFunctionSymbol | null;
 }
 
 export default IProgram;

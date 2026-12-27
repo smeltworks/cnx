@@ -1,0 +1,2 @@
+8:8 error[E0708]: Return value of non-void function 'decoder_default.decode[0]' is discarded
+       help: Use the value, or discard it explicitly: (void) decoder_default.decode[0](...);
