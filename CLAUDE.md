@@ -197,6 +197,10 @@ When in doubt: **ASK.** Syntax changes require ADR discussion and user approval.
 | Generate snapshots     | `npm test -- <path> --update`                             |
 | ANTLR regenerate       | `npm run antlr`                                           |
 
+**cnx as the tests run it**: `npx tsx scripts/run-cnx.ts <file.cnx> --target host`, after `npm run build`.
+The "Local transpiler" command also finds the libraries and compilers that you have installed, and
+the tests do not, so a header can be found by hand and missing in a fixture.
+
 **GitHub CLI**: `gh issue view` may fail — use `gh api repos/smeltworks/cnx/issues/<number>` instead. `gh pr edit` fails here on a Projects-classic GraphQL deprecation — use `gh api -X PATCH repos/smeltworks/cnx/pulls/<n> -F body=@<file>`, then re-read the body to confirm; it errors on stderr, so an `&&` chain hides it and the body silently keeps its old text. The project board (`/issue-check`
 Phase 1d) needs `gh auth refresh -s read:project`; **writing** a board field needs
 `-s project` — `read:project` is not enough and the mutation fails with
